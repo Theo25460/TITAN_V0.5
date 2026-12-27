@@ -291,7 +291,7 @@
       "name": "v2-23",
       "applied": null,
       "title": "Un serveur prêt à grandir : 10 000 comptes (mission F4)",
-      "requires": "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+      "requires": "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet",
       "out": "supabase/release-v2-23",
       "versions": [
         "20270105170100",
@@ -331,6 +331,16 @@
       "out": "supabase/release-v2-26",
       "versions": [
         "20270105200100"
+      ]
+    },
+    {
+      "name": "v2-27",
+      "applied": null,
+      "title": "La communauté et la Cordée de deux à dix (mission N8)",
+      "requires": "v2-11 (le jour d'une séance), v2-17 (l'Atlas : atlas_works, atlas_marks, atlas_packs), v2-21 (les zones privées, pour couper un parcours partagé) et v2-23 (la liste des relations). Les applications marchent avec et sans ce paquet. Tout reste fermé tant que le drapeau screens.cordee_commune n'est pas ouvert, sauf le relais d'une Grande Cordée, corrigé pour une séance faite sans réseau",
+      "out": "supabase/release-v2-27",
+      "versions": [
+        "20270105210100"
       ]
     }
   ],
@@ -1179,7 +1189,7 @@
         "version": "20261226010100",
         "package": "supabase/release-v2-10",
         "present": true,
-        "sha256": "a7fd715446916dfd631519c2775c192b0a62d2edb4b02999f28e7e2d2bcc9200"
+        "sha256": "215cff165be36084549052cb7b7a82e078ef675455ab797d220f508cd3734d67"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1202,7 +1212,7 @@
         "version": "20261226040100",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "26aa0e87b9d4e66cafa3963801c4dc31921131d75974f68399f4aebe8815df14"
+        "sha256": "e85c6910dac4df2ba8c21dc4e1fb521dd2d252354af7b9d7c96276b65d8e2245"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1225,7 +1235,7 @@
         "version": "20261226040200",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "d53cf7a4470348fd844a98e7f54cfe4dd50d99062458767f0d824b2b0b0ffcad"
+        "sha256": "abd8b4aeff86ad10c24bb077b17bba3a8f47cf8f8cda383e60b882f9b2deabd4"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1248,7 +1258,7 @@
         "version": "20261226040300",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "698bb288aa79f1cbee418e3d9220e69bacc8116365b18749709bc1ca9a1440f8"
+        "sha256": "cc2047c3c760b7334325e4fa993293ef34e1d38ab75b1b8985f76f2c28c7901e"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1271,7 +1281,7 @@
         "version": "20261226060100",
         "package": "supabase/release-v2-12",
         "present": true,
-        "sha256": "8cb308a415cdbf466824f0ffe857d534a02267c55764bcd4772d676fea20e700"
+        "sha256": "9f2a48206be30eb5ae4480218dea1471181d32e229edfd1662837750b19c88dd"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1294,7 +1304,7 @@
         "version": "20261226060200",
         "package": "supabase/release-v2-12",
         "present": true,
-        "sha256": "f46bb14c58c22738a0f4a7b149003f1f32a199f211e55fec6e41fd0a9f906fe9"
+        "sha256": "19b5ac980da6985b1e63a32a8b0424ac18323f3fe05e8d4409ae3687573d812e"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1317,7 +1327,7 @@
         "version": "20261226060300",
         "package": "supabase/release-v2-12",
         "present": true,
-        "sha256": "ba05fd41d9308f1a57213f84c9098c5e0bee95b108803be9f2ccbf77a3af3b65"
+        "sha256": "3337f0022bf3490aa54860bbc15d87855ea888bf2782f42b71527a891ca136a5"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1340,7 +1350,7 @@
         "version": "20261226080100",
         "package": "supabase/release-v2-13",
         "present": true,
-        "sha256": "43e50f37e651a0bdeb82febc3ca514d501ef5384002f9527d478b835f1436899"
+        "sha256": "ef4f92aa89ba90bdd124d7fb09f6f03921a17514ecf986099c0ebd328c09ee24"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1363,7 +1373,7 @@
         "version": "20261226080200",
         "package": "supabase/release-v2-13",
         "present": true,
-        "sha256": "505bdd46bb31a932b90913af775b6418eab2d42e8507fe2ce68f9549e0048b40"
+        "sha256": "1be89c75d841b3a6ab0c19fcfac819ea90a23e382a5e8fe7d8a4c669092a5fb7"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1386,7 +1396,7 @@
         "version": "20261226090100",
         "package": "supabase/release-v2-14",
         "present": true,
-        "sha256": "7f6a9aa0dfd3e05d8d81c61d469531dd8dd5b050c89f477162d7c9bda619f8dd"
+        "sha256": "cfb2b5b63b60b8a3c94ca1b9ff9960fbc2ed9760c076dc7a6a97021a472fb8b0"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1409,7 +1419,7 @@
         "version": "20270102010100",
         "package": "supabase/release-v2-15",
         "present": true,
-        "sha256": "e5cc1eea2403c7b3e3343dcf9d385a57044d865e165a617d48e5f9b32127886b"
+        "sha256": "52d22f36a03a63fb2026304a91fec9353c8a695245a5c116123161abe514bf0b"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1432,7 +1442,7 @@
         "version": "20270103010100",
         "package": "supabase/release-v2-16",
         "present": true,
-        "sha256": "f5483f2913196ff6e5eb82aec5c5ff4b581537da2a5e3ae2761c4156fe78f46f"
+        "sha256": "732fe9fe3dcb7b69b67e8fa5b08e55df9c40d67cfee148828ba1e1165d5efe68"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1455,7 +1465,7 @@
         "version": "20270105010100",
         "package": "supabase/release-v2-17",
         "present": true,
-        "sha256": "2e3ab6bcf0742d809da5185cfccbbf19d9fc1bc41f56244f78613ca5698c7e73"
+        "sha256": "83a4bb6ee7ac7fb7e4afdaa17f6028f8bd0a4e9af25006aa05524edf6e983878"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1478,7 +1488,7 @@
         "version": "20270105120100",
         "package": "supabase/release-v2-18",
         "present": true,
-        "sha256": "92ea211bb127b30c33d8390e6da8c2ae35fe1ab36c05cfbe1bd063082cefb309"
+        "sha256": "08568a542f0cdeaaca88300edef2bb7d681afc4db699787ee2b2c324a841a5ab"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1501,7 +1511,7 @@
         "version": "20270105130100",
         "package": "supabase/release-v2-19",
         "present": true,
-        "sha256": "e0b53101d63a71370ca9b74d1ec0eea59376ba8e10ae2f98215b686fb3018c68"
+        "sha256": "cc21201f752269562f97f0fa74e073299cc54f8c5af01a806d596c5066ad9943"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1524,7 +1534,7 @@
         "version": "20270105140100",
         "package": "supabase/release-v2-20",
         "present": true,
-        "sha256": "92153413d204e8d2bd776dc613b7e948006056b295fd925516da3ab229710e8a"
+        "sha256": "6f96b2277829c2f822509a324341aff4a023621db1f4ca76e5e8e4ffab1bb900"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1547,7 +1557,7 @@
         "version": "20270105150100",
         "package": "supabase/release-v2-21",
         "present": true,
-        "sha256": "bda4bf2190aec45b41cefa7942777ed717c2b74ad88bc072d02db828a63d89bc"
+        "sha256": "fdf02ce0f02a7d5eb02b9321bb46fabffcd8cf9feb7abd41a8528b4056454675"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1570,7 +1580,7 @@
         "version": "20270105160100",
         "package": "supabase/release-v2-22",
         "present": true,
-        "sha256": "589f8fb3462b27796539216fda61356ac0ba3372271d2eeac8c54bd09e5b688e"
+        "sha256": "a02c0096d83dadb4f40bc172ca94a6c6eb572db3e945e76325948902f0e1f380"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1593,7 +1603,7 @@
         "version": "20270105170100",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "7b517166f50bd4a9b39c32cd1668223001d30928eb50638763a59c66a418c363"
+        "sha256": "ab0f9c7b083c0713c69a011442ed66bd62a00f6c651cc06c36e706b9c1070bd0"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1616,7 +1626,7 @@
         "version": "20270105170200",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "ab51f261f5e2249d73a0132457b4e93f49396bbae10f7b39b574e7a0c3899dbc"
+        "sha256": "82d2ade3c44b52e609e5e6235ce5a013a3f66a39efa32ec1e5cbb94e36cca844"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1639,7 +1649,7 @@
         "version": "20270105170300",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "18ca1b11024bea8e5bb62c04d6e7d6a720b1b270cc353ea74c2d4b271b218b37"
+        "sha256": "30fc66c3cb31e66e0200b87b8711e05cb5553aba392bafce3e48079a32405795"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1662,7 +1672,7 @@
         "version": "20270105170400",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "b290c19b97ff34f7ce24db12e5f0dfb9f3fafcc8ab9480b64155ed8574ddc270"
+        "sha256": "1f2616b9fc6fa85ca0cc12505fc7c3e5658eb377450dac7906f70700cefbed98"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1685,7 +1695,7 @@
         "version": "20270105170500",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "a0aab0bed4581801f84e88cee44d4ab0611cbc02a85d016801a78c0681be2a70"
+        "sha256": "8d27a7619dc6ec667064d7d54dea82ca13cc2f472a2a665461a06369e9b7eec1"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1708,7 +1718,7 @@
         "version": "20270105170600",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "3946924ca894e610c7eb1cda7cf5ce3abacb66370b50a81941399ac48b722d97"
+        "sha256": "d786c5e99752a78cf081540d70d4ee4f2dcb7ea26a99abe8bbb5033f6d44de56"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1731,7 +1741,7 @@
         "version": "20270105170700",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "d1ed66acec8c5810916a6435f3ed8e1ffae0f4f89c09eb1db182337e6465685a"
+        "sha256": "1c7910b798e9ddd6eae322eeb2b9a2a04db29bb07c1eae8713ebc5f2355737d5"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1754,7 +1764,7 @@
         "version": "20270105180100",
         "package": "supabase/release-v2-24",
         "present": true,
-        "sha256": "fbb9070ec0d1c6c1ee2e5b56126be0be515b38707380415944ceff1c68963155"
+        "sha256": "4cd58f51c7ad1453d57e596cb0bb006ac12e5558e720003f775f24e3247a2d58"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1777,7 +1787,7 @@
         "version": "20270105190100",
         "package": "supabase/release-v2-25",
         "present": true,
-        "sha256": "22cfb9717500d65855dde29dbca1125ad248fea22b28d9392b9a26e45fb23188"
+        "sha256": "729a43384d73adcd60094eae698b215bcc133862e3fbacadd1d01717437a8008"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1800,11 +1810,34 @@
         "version": "20270105200100",
         "package": "supabase/release-v2-26",
         "present": true,
-        "sha256": "013a422857ed3f5577286c4bbe39d2b3dc2a6c82268167055a0f910ef01e0702"
+        "sha256": "54c32d7898c17c7b88b0b14ba57624a7882d28188db303f41cf53e47a5cb762b"
       },
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F6: optional fields added to 93 sports of the catalogue (result of a match, distance on the rowing machine, race distance and kind of jump or throw in athletics, place of a lap time) and « Nul » in eight racket sports. A field already there is kept as it is. No session, function, right or flag changed.",
+      "edit": null
+    },
+    {
+      "lot": "N8",
+      "bundle": "v2-27",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105210100_community_crew.sql",
+        "version": "20270105210100",
+        "package": "supabase/release-v2-27",
+        "present": true,
+        "sha256": "72ae3ed45f82b642642ff4ea45e07429cc0e5f1586ca43dfa0674a2d027728fb"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Applied again after its rollback, it puts in order what moved in between (a block, a departure, an answered report). Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself.",
       "edit": null
     }
   ]

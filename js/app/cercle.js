@@ -18,22 +18,27 @@
   }
   const memoire = () => gardee()?.vue || null;
   const retenir = (compte, vue, le = Date.now()) => { try { sessionStorage.setItem(CLE, JSON.stringify({ compte, le, vue })); } catch { /* sans mémoire, la page suivante relira */ } return vue; };
-  /** Une invitation reçue compte dans ce qui attend. duo : undefined quand son drapeau n'était pas ouvert ; il n'a donc pas été demandé. */
-  const avecDuo = ({ moments, attend }, duo) => ({ moments, attend: attend + (duo?.status === "pending" && duo.role === "invitee" ? 1 : 0), ...(duo === undefined ? { sansDuo: true } : {}) });
+  /** Une invitation reçue compte dans ce qui attend, comme ce que la Cordée attend (N8). undefined : son drapeau n'était pas ouvert, la
+      lecture n'a donc pas été faite et se fera s'il s'ouvre. */
+  const avec = ({ moments, attend }, { duo, cordee }) => ({ moments, attend: attend + (duo?.status === "pending" && duo.role === "invitee" ? 1 : 0) + compter(cordee),
+    ...(duo === undefined ? { sansDuo: true } : {}), ...(cordee === undefined ? { sansCordee: true } : {}) });
+  const compter = (r) => ["invites", "outings", "proposals", "defis"].reduce((n, k) => n + (Array.isArray(r?.[k]) ? r[k].length : 0), 0);
   /** La vue entière, telle que le serveur l'a donnée à une page. */
-  function poser(vue, duo = undefined) {
+  function poser(vue, duo = undefined, cordee = undefined) {
     const c = contexte();
-    return visiteur(c) || !vue ? null : retenir(c.owner, avecDuo(garder(vue), duo));
+    return visiteur(c) || !vue ? null : retenir(c.owner, avec(garder(vue), { duo, cordee }));
   }
-  const duoOuvert = () => root.titanFlags?.enabled?.("screens.buddy", false) === true;
+  const drapeau = (nom) => root.titanFlags?.enabled?.(nom, false) === true, duoOuvert = () => drapeau("screens.buddy"), cordeeOuverte = () => drapeau("screens.cordee_commune");
+  /** Ce qu'il reste à lire d'une mémoire faite avant l'arrivée d'un drapeau. */
+  const manque = (v) => ({ duo: Boolean(v.sansDuo) && duoOuvert(), cordee: Boolean(v.sansCordee) && cordeeOuverte() });
   let vol = null;
-  /** Les drapeaux du compte arrivent parfois après la vue d'ensemble : le duo, resté sans lecture, se lit alors seul, une fois.
-      @returns {Promise<null | { moments: any[], attend: number, sansDuo?: boolean }>} null : visiteur, hors ligne, ou le serveur n'a pas répondu. */
+  /** Les drapeaux du compte arrivent parfois après la vue d'ensemble : le duo ou la Cordée, restés sans lecture, se lisent alors seuls, une fois.
+      @returns {Promise<null | { moments: any[], attend: number, sansDuo?: boolean, sansCordee?: boolean }>} null : visiteur, hors ligne, ou le serveur n'a pas répondu. */
   function lire() {
     const j = contexte();
     if (!courant(j) || !j.client || !navigator.onLine) return Promise.resolve(null);
     const deja = memoire();
-    if (deja && (!deja.sansDuo || !duoOuvert())) return Promise.resolve(deja);
+    if (deja && !manque(deja).duo && !manque(deja).cordee) return Promise.resolve(deja);
     if (vol && courant(vol.j)) return vol.promesse;
     const tour = vol = { j, promesse: null };
     const appel = (async () => {
@@ -41,15 +46,19 @@
       if (refus || !session?.access_token || session.user?.id !== j.owner || !courant(j)) return null;
       const demander = (nom) => j.client.rpc(nom, {}).setHeader("Authorization", `Bearer ${session.access_token}`);
       // Le duo a sa propre lecture, que l'ancien Accueil faisait déjà. Sans réponse, elle ne change rien au reste.
-      const lireDuo = async () => { if (!duoOuvert()) return undefined; try { const r = await demander("titan_buddy_v1"); return r?.error ? null : r?.data ?? null; } catch { return null; } };
+      const seule = async (oui, nom) => { if (!oui) return undefined; try { const r = await demander(nom); return r?.error ? null : r?.data ?? null; } catch { return null; } };
+      const lireDuo = () => seule(duoOuvert(), "titan_buddy_v1"), lireCordee = () => seule(cordeeOuverte(), "titan_waiting_v1");
       if (deja) {
-        const duo = await lireDuo(), g = courant(j) ? gardee() : null;
-        return g?.vue.sansDuo ? retenir(j.owner, avecDuo(g.vue, duo), g.le) : g?.vue || null;
+        const m = manque(deja), [duo, cordee] = await Promise.all([m.duo ? lireDuo() : undefined, m.cordee ? lireCordee() : undefined]), g = courant(j) ? gardee() : null;
+        if (!g) return null;
+        const suite = avec(g.vue, { duo: g.vue.sansDuo ? duo : null, cordee: g.vue.sansCordee ? cordee : null });
+        return retenir(j.owner, suite, g.le);
       }
-      let [{ data, error }, duo] = await Promise.all([demander("titan_social_overview"), lireDuo()]);
+      let [{ data, error }, duo, cordee] = await Promise.all([demander("titan_social_overview"), lireDuo(), lireCordee()]);
       if (error || !courant(j) || data?.me?.id !== j.owner) return null;
       if (duo === undefined) duo = await lireDuo();
-      return courant(j) ? poser(data, duo) : null;
+      if (cordee === undefined) cordee = await lireCordee();
+      return courant(j) ? poser(data, duo, cordee) : null;
     })().catch(() => null);
     tour.promesse = Promise.race([appel, new Promise((ok) => root.setTimeout(() => ok(null), PATIENCE))]).then((v) => v || (deja && courant(j) ? deja : null)).finally(() => { if (vol === tour) vol = null; });
     return tour.promesse;

@@ -14,6 +14,11 @@ const HEALTH_DISTANCE = process.env.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1" ? ["an
 // PROPOSAL until the owner registers it in an Apple Developer account (no account exists yet: nothing is signed or uploaded from here).
 // The Apple Team ID is never guessed: it only comes from TITAN_APPLE_TEAM_ID, and universal links (applinks) are only declared with it,
 // because the website's apple-app-site-association file must name the same team.
+/* N8: the notices of the Cordée on the phone (docs/human-design-iii/PUBLICATION.md). The identifier of the Expo project that carries them; it is not a
+   secret. Empty, which is the case today: the build cannot receive any, the app does not offer them, and the iPhone build asks for no push right.
+   Android also needs the Firebase file of the app; its path is given at build time and the file never enters the repository. */
+const EXPO_PROJECT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(process.env.TITAN_EXPO_PROJECT_ID ?? "") ? process.env.TITAN_EXPO_PROJECT_ID! : "";
+const GOOGLE_SERVICES_FILE = EXPO_PROJECT_ID ? process.env.TITAN_GOOGLE_SERVICES_FILE || "" : "";
 const IOS_BUNDLE_ID = process.env.TITAN_IOS_BUNDLE_ID || PACKAGE;
 const IOS_BUILD_NUMBER = String(Math.max(1, Number.parseInt(process.env.TITAN_IOS_BUILD_NUMBER ?? "", 10) || 1));
 const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/.test(process.env.TITAN_APPLE_TEAM_ID ?? "") ? process.env.TITAN_APPLE_TEAM_ID : undefined;
@@ -126,6 +131,7 @@ const config: ExpoConfig = {
   android: {
     package: PACKAGE,
     versionCode,
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     adaptiveIcon: {
       foregroundImage: "./assets/brand/adaptive-foreground.png",
       monochromeImage: "./assets/brand/adaptive-monochrome.png",
@@ -304,6 +310,7 @@ const config: ExpoConfig = {
   extra: {
     supabaseUrl: "https://oubmftfufwwzwpgvrcag.supabase.co",
     siteUrl: "https://titan-app.fr",
+    ...(EXPO_PROJECT_ID ? { push: EXPO_PROJECT_ID } : {}),
   },
 };
 

@@ -2739,7 +2739,7 @@
        guild message (titan_guild_message_report_v1). Each decision is human: dismiss, or hide the content for everyone (every open report
        on the same target is closed with it). The reported person is never told who reported. The functions come from two proposed
        migrations: on a server without them the view says which migration to apply. */
-    const MEMBER_REPORT_KINDS = { profile: 'Nom du joueur', moment: 'Moment', challenge: 'Défi', guild: 'Guilde' };
+    const MEMBER_REPORT_KINDS = { profile: 'Nom du joueur', moment: 'Moment', challenge: 'Défi', guild: 'Guilde', reply: 'Réponse', outing: 'Sortie', work: 'Inscription d’un ouvrage' };
     function memberReportRows(list, queue) {
         return list.map((r) => {
             const text = queue === 'guild' ? r.content : r.snapshot; // a copy of the text as it was when reported (500 characters at most)

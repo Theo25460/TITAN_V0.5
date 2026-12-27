@@ -247,7 +247,7 @@ English version (same content) to paste for an English-speaking reviewer:
 ## 9. TestFlight — instructions (à exécuter par le propriétaire, aucune étape faite ici)
 
 1. Adhérer à l'Apple Developer Program à titre individuel (décision A6, 99 USD/an) ; lancer la vérification « trader » UE (DSA).
-2. Certificates, IDs & Profiles : App ID `fr.titanapp.app`, **aucune capacité** (pas de push, pas d'App Groups).
+2. Certificates, IDs & Profiles : App ID `fr.titanapp.app`, **aucune capacité** (pas de push tant que les avis de N8 sont éteints, pas d'App Groups).
 3. Certificat « Apple Distribution » : CSR générée sans Mac (`openssl req -new -newkey rsa:2048 -nodes -keyout titan.key -out titan.csr`),
    certificat téléchargé, `.p12` exporté (`openssl pkcs12 -export`). Profil « App Store » pour `fr.titanapp.app`.
 4. Clé API App Store Connect (rôle « App Manager ») pour l'envoi.

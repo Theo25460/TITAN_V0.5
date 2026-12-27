@@ -3,6 +3,7 @@ import * as actual from "../../src/data/hooks";
 import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
+import { COMMUNE } from "../commune";
 import { seancesLabo } from "../labo";
 import { LABO } from "../laboServeur";
 import { planning } from "../planning";
@@ -31,7 +32,8 @@ export const useGoals = () => q(empty ? [] : goals);
 export const useAdventure = () =>
   q(empty ? { ...adventure, level: 1, xp: 0, next_level_xp: 500, credits: 0, campaigns: adventure.campaigns.map((c) => ({ ...c, chapter: 0 })), rewards: [] } : etape(adventure));
 export const useAtelier = () => q(atelier);
-export const useSocial = () => q(empty ? { ...social, friends: [], requests_in: [], requests_out: [], moments: [], challenges: [], expedition: null, guild: null } : social);
+/** #Community?cordee=quatre : les relations viennent du serveur simulé de la Cordée. */
+export const useSocial = COMMUNE ? actual.useSocial : () => q(empty ? { ...social, friends: [], requests_in: [], requests_out: [], moments: [], challenges: [], expedition: null, guild: null } : social);
 export const useCardSettings = () => q({ enabled: true, slug: "camille-7k2", show: { name: true, level: true, totals: false, sports: true, titles: true } });
 export const useSavePrefs = mutation;
 export const useSaveGoal = mutation;

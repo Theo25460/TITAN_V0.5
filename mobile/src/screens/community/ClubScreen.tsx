@@ -16,6 +16,7 @@ import { IconButton } from "../../ui/Button";
 import { Block, Empty, ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
+import { RefugeClub } from "../commune/Profil";
 import { ClubAgendaBlock, ClubMatchBlock, ClubSeasonBlock, rdvCode, useAgendaInvite } from "./ClubTogether";
 import { Failed, Mark } from "./parts";
 import { useClubs, useFlagsState } from "./reads";
@@ -60,6 +61,7 @@ function Page({ c, owner, invited }: { c: api.Club; owner: string; invited: Para
           <IconButton icon="share" label={t("community.clubs.share")} onPress={() => { Share.share({ message: t("community.clubs.shareText", { name: c.name, code: c.code! }) }).catch(() => {}); }} testID={`club-share-${c.id}`} />
         </View>
       ) : null}
+      <RefugeClub owner={owner} club={c.id} />
       <ClubWeek owner={owner} club={c.id} />
       <Section title={t("community.clubs.news")}>
         {news.length ? <View>{news.map((a, i) => (

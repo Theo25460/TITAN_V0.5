@@ -32,15 +32,7 @@ end $titan_guard$;
 -- The applications work with and without this migration. Idempotent. No session, reward or balance is read, changed or deleted.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: put back the previous definition of each function below (supabase/migrations, latest file before this one that defines
--- it), then:
---   alter table public.titan_expeditions drop column if exists day_rule;
---   drop function if exists private.titan_active_day_count(uuid[]), private.titan_expedition_member(text, uuid),
---     private.titan_day_totals(uuid, date, date, timestamptz, numeric), private.titan_day_facts(uuid, timestamptz, timestamptz, timestamptz, numeric),
---     private.titan_counted_sessions(uuid, timestamptz, timestamptz, timestamptz), private.titan_day_over(date, uuid),
---     private.titan_user_today(uuid), private.titan_user_zone(uuid), private.titan_day_is_active(numeric),
---     private.titan_session_minutes(text, text, numeric, jsonb), private.titan_session_effort(text, text, numeric, jsonb),
---     private.titan_declared_minutes(jsonb), private.titan_session_day(timestamptz, jsonb), private.titan_session_zone(jsonb);
+-- Rollback: tools/db/rollback/v2-11.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 
 -- 1. The rule. Pure reads of their arguments, callable by a signed-in player because the reports run with the player's rights.

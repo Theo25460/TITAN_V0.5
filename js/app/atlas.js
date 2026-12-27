@@ -6,6 +6,8 @@
   const UI = root.TitanUI;
   const { esc, ecrire, icone, bouton, boutonIcone, rangee, poser } = UI;
   const T = (cle, v) => UI.texte(`atlas.${cle}`, v);
+  /** La Cordée sur la carte (N8) : présent seulement quand son drapeau est ouvert. */
+  const CM = () => root.TitanAtlasCommune;
   const A = () => root.TitanAtlas, P = () => root.TitanAtlasPartie, E = () => root.TitanAtlasEtat, C = () => root.TitanAtlasCarte, F = () => root.TitanFormat;
   const existe = (cle) => { let v = root.TITAN_TEXTES?.atlas; for (const k of cle.split(".")) v = v?.[k]; return v !== undefined; };
   const DOSSIER = "/assets/atlas/";
@@ -66,7 +68,7 @@
     const geste = bivouac?.dabord ? `<p class="t-secondaire">${ecrire(T("halte.charge"))}</p>${grand({ libelle: T("halte.ouvrir"), attrs: { "data-at": "halte" } })}` : "";
     const vert = suite ? grand({ libelle: nommerChose(suite), cout: suite.cout || null, inactif: !suite.riche, attrs: { "data-at": suite.k, "data-id": suite.id || null } }) + (suite.riche ? "" : manque(suite.cout - etat.elan)) : "";
     const suggestion = !suite && !bivouac?.dabord ? sansAction(v) : "";
-    return `${tete}${geste}${vert}${suggestion}${lignes.length ? `<div class="at-lignes">${lignes.join("")}</div>` : ""}`;
+    return `${tete}${geste}${vert}${suggestion}${lignes.length ? `<div class="at-lignes">${lignes.join("")}</div>` : ""}${CM()?.lieuHtml(v, lieu) || ""}`;
   }
   /** Rien à faire dans ce lieu : le chemin suivant, s'il y en a un à portée ; sinon ce qu'il manque d'Élan. */
   function sansAction({ pack, etat }) {
@@ -82,7 +84,7 @@
     const geste = s?.ok ? grand({ libelle: T(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir"), cout: s.ouvert ? null : s.cout, inactif: s.cout > etat.elan, attrs: { "data-at": "voyager", "data-id": s.id } }) + (s.cout > etat.elan ? manque(s.cout - etat.elan) : "")
       : relais ? grand({ libelle: T("feuilleBas.rejoindre"), attrs: { "data-at": "rejoindre", "data-id": choisi } }) : "";
     return `<div class="at-tete"><h2 class="t-section" tabindex="-1">${ecrire(nom)}</h2>${boutonIcone({ icone: "close", nom: T("feuilleBas.fermer"), attrs: { "data-at": "ici" } })}</div><p class="t-texte">${ecrire(phrase)}</p>
-      ${vu && s && !s.ok ? `<p class="t-secondaire">${ecrire(P().pourquoi(pack, etat, s.raisons[0], T))}</p>` : ""}${geste}`;
+      ${vu && s && !s.ok ? `<p class="t-secondaire">${ecrire(P().pourquoi(pack, etat, s.raisons[0], T))}</p>` : ""}${geste}${CM()?.lieuHtml(v, choisi) || ""}`;
   }
 
   function outilsHtml(etat) {
@@ -117,7 +119,10 @@
     titrer(T(`feuille.${v.pack.id}`), avancee(v), outilsHtml(v.etat));
     if (choisi === A().ici(v.pack, v.etat).lieu) choisi = "";
     poser(feuille, `${v.attend && !enLigne() ? `<p class="t-legende" data-at-attente>${ecrire(T("fait.attente"))}</p>` : ""}${choisi ? ailleursHtml(v) : iciHtml(v)}`);
-    carte.dessiner(v.etat, { choisi });
+    carte.dessiner(v.etat, { choisi, signes: CM()?.signes(v) || [] });
+    // Une épreuve passée pour un défi s'ouvre d'abord ; l'accueil attend qu'elle se ferme.
+    const defi = document.querySelector("dialog[open]") ? null : CM()?.prendreDefi(v);
+    if (defi) { epreuve(defi); return; }
     if (accueilli !== compte() && !document.querySelector("dialog[open]")) { accueilli = compte(); racontees.clear(); accueillir(v); }
   }
   function regarder(lieu) {
@@ -226,8 +231,9 @@
   /* ---------- Une épreuve ---------- */
   const signe = (n) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
   const jauge = (nom, n, total, classe, appui = 0) => `<div class="at-jauge ${classe}" role="img" aria-label="${esc(T("duel.jauge", { nom: T(`duel.${nom}`), n, total }))}"><span class="t-etiquette" aria-hidden="true">${ecrire(T(`duel.${nom}`))}</span><span class="at-pas" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "fait" : ""}${i === appui - 1 ? " appui" : ""}"></i>`).join("")}</span></div>`;
-  function epreuve() {
-    const v = E().vue(), lieu = A().ici(v.pack, v.etat).lieu, id = v.pack.lieux[lieu].epreuve, ep = v.pack.epreuves[id], outil = v.etat.outil;
+  /** defi : la même épreuve, jouée pour un défi entre relations. Le personnage ne bouge pas et rien ne se gagne ; le serveur rejoue les gestes. */
+  function epreuve(defi = null) {
+    const v = E().vue(), lieu = A().ici(v.pack, v.etat).lieu, id = defi?.epreuve || v.pack.lieux[lieu].epreuve, ep = v.pack.epreuves[id], outil = v.etat.outil;
     const d = pleinEcran("epreuve", T(`epreuve.${id}`)), loin = A().vrai(v.pack, v.etat, "savoir.reperage.3") ? 3 : 2;
     let e, gestes;
     const recommencer = () => { e = A().epreuveDebut(ep, outil); gestes = []; montrer(); };
@@ -245,19 +251,28 @@
       const b = (actif && zone.querySelector(`[data-coup="${actif}"]:not(:disabled)`)) || (gestes.length ? zone.querySelector("[data-coup]:not(:disabled)") : null);
       b?.focus({ preventScroll: true });
     }
+    async function finirDefi(fin) {
+      const r = fin === "rate" ? null : await CM().envoyer(defi, [...gestes], outil);
+      if (!d.open) return;
+      zone.innerHTML = `<div class="at-bas at-fin"><h2 class="t-ouverture" tabindex="-1">${ecrire(T(`duel.${fin}`))}</h2><p class="t-texte" role="status">${ecrire(r ? r.texte : T("duel.rateSuite"))}</p>
+        ${r?.ok ? CM().voirDefi() : ""}${r && !r.ok ? bouton({ libelle: UI.texte("commun.reessayer"), attrs: { "data-renvoyer": fin } }) : ""}${r ? "" : bouton({ libelle: T("duel.recommencer"), attrs: { "data-recommencer": true } })}${bouton({ libelle: T("duel.quitter"), genre: "texte", attrs: { "data-fin": true } })}</div>`;
+      zone.querySelector("h2").focus({ preventScroll: true });
+    }
     function finir(fin) {
       d.removeAttribute("data-regard");
+      if (defi) { void finirDefi(fin); return; }
       const gagne = fin !== "rate", ev = gagne ? jouer({ v: "tenter", gestes }) : [];
       if (!ev) { d.close(); return; }
       zone.innerHTML = `<div class="at-bas at-fin"><h2 class="t-ouverture" tabindex="-1">${ecrire(T(`duel.${fin}`))}</h2><p class="t-texte">${ecrire(T(`duel.${fin}Suite`))}</p>
         ${ev.filter((x) => x.t === "objet").map((x) => `<div class="at-recu"><img src="${DOSSIER}objets/${x.id}.webp" alt="" width="72" height="72"><p class="t-secondaire">${ecrire(T("fait.objet", { objet: T(`objet.${x.id}`) }))}</p></div>`).join("")}
-        ${gagne ? "" : bouton({ libelle: T("duel.recommencer"), attrs: { "data-recommencer": true } })}${bouton({ libelle: T("duel.quitter"), genre: gagne ? "principal" : "texte", attrs: { "data-fin": true } })}</div>`;
+        ${gagne ? "" : bouton({ libelle: T("duel.recommencer"), attrs: { "data-recommencer": true } })}${bouton({ libelle: T("duel.quitter"), genre: gagne ? "principal" : "texte", attrs: { "data-fin": true } })}${gagne ? CM()?.laisser(id) || "" : ""}</div>`;
       zone.querySelector("h2").focus({ preventScroll: true });
     }
     d.addEventListener("click", (x) => {
       const b = x.target instanceof Element ? x.target.closest("button") : null;
       if (!b) return;
-      if (b.dataset.fin !== undefined) { d.close(); if (E().vue()) raconter(); return; }
+      if (b.dataset.fin !== undefined) { d.close(); if (E().vue() && !defi) raconter(); return; }
+      if (b.dataset.renvoyer !== undefined) { b.setAttribute("aria-busy", "true"); void finirDefi(b.dataset.renvoyer); return; }
       if (b.dataset.recommencer !== undefined) { recommencer(); return; }
       const c = b.dataset.coup;
       e = A().epreuveTour(ep, e, c);
@@ -298,10 +313,12 @@
   const nomObjectif = (id) => (id ? objectifs?.find((g) => String(g.id) === id)?.title || "" : "");
   const tenu = (g) => { const p = root.TitanInsights?.goalProgress?.(g, root.TitanData?.logs?.() || []); return Boolean(p && p.value >= Number(g.target)); };
   function serment(id) {
-    const v = E().vue(), libres = (objectifs || []).filter((g) => !g.archived_at && !Object.entries(A().faits(v.pack, v.etat)).some(([k, x]) => k.startsWith("serment.") && x === String(g.id)));
+    // Un serment ne demande jamais plus de cinq jours par semaine : le repos ne se négocie pas.
+    const permis = (g) => root.TitanCordeeCommune?.sermentPermis(g) !== false;
+    const v = E().vue(), gravables = (objectifs || []).filter((g) => !g.archived_at && !Object.entries(A().faits(v.pack, v.etat)).some(([k, x]) => k.startsWith("serment.") && x === String(g.id))), libres = gravables.filter(permis), trop = libres.length < gravables.length;
     if (id) { const g = objectifs?.find((x) => String(x.id) === id); choisirDans(g && tenu(g) ? T("serment.tenu", { nom: g.title }) : T("serment.enCours", { nom: nomObjectif(id) }), [option("effacer", T("serment.effacer"))], () => jouer({ v: "construire", serment: "" })); return; }
-    if (!libres.length) { UI.message({ texte: T("serment.aucun"), action: { libelle: UI.texte("objectifs.titre"), faire: () => { location.href = "/objectifs"; } } }); return; }
-    choisirDans(T("serment.graver"), [`<p class="t-secondaire">${ecrire(T("serment.aide"))}</p>`, ...libres.map((g) => option(String(g.id), g.title))], (x) => finirGeste(jouer({ v: "construire", serment: x })));
+    if (!libres.length) { UI.message({ texte: T(trop ? "serment.cinq" : "serment.aucun"), action: { libelle: UI.texte("objectifs.titre"), faire: () => { location.href = "/objectifs"; } } }); return; }
+    choisirDans(T("serment.graver"), [`<p class="t-secondaire">${ecrire(`${T("serment.aide")}${trop ? ` ${T("serment.cinq")}` : ""}`)}</p>`, ...libres.map((g) => option(String(g.id), g.title))], (x) => finirGeste(jouer({ v: "construire", serment: x })));
   }
   /** Les pierres gravées : les lieux dont le serment est tenu. */
   const gravees = ({ pack, etat }) => Object.entries(A().faits(pack, etat)).filter(([k]) => k.startsWith("serment.")).map(([k, x]) => ({ lieu: k.slice(8), g: objectifs?.find((y) => String(y.id) === x) })).filter((x) => x.g && tenu(x.g));
@@ -462,12 +479,12 @@
       rejoindre: () => voyager({ v: "voyager", vers: id }, id, ""),
       scene: () => scene(id), epreuve: () => epreuve(), halte: () => bivouac(),
       balise: () => finirGeste(jouer({ v: "allumer" })), ouvrage: () => batir(id), serment: () => serment(id),
-      libre: () => choisirDans(T("feuilleBas.libre"), v.pack.libres.map((x) => option(x, T(`libre.${x}`))), (x) => finirGeste(jouer({ v: "construire", libre: x }))),
+      libre: () => choisirDans(T("feuilleBas.libre"), v.pack.libres.map((x) => option(x, T(`libre.${x}`))), (x) => { const ev = jouer({ v: "construire", libre: x }); finirGeste(ev); if (ev && x === "cairn") CM()?.choisirMot(ici); }),
       raccourci: () => choisirDans(T("feuilleBas.raccourci"), A().gestes(v.pack, v.etat).raccourcis.map((x) => option(x, T("feuilleBas.raccourciVers", { lieu: T(`lieu.${x}`) }))), (x) => finirGeste(jouer({ v: "construire", raccourci: x }))),
       relire: () => { void E().relire(); }, image: () => { void exporter(); }, "plus-chronique": () => { chroniqueLongue = true; dessiner(); },
       region: () => { e.preventDefault(); page.querySelector("[data-retour]")?.click(); },
     }[quoi];
-    faire?.();
+    if (faire) faire(); else CM()?.gestes[quoi]?.(id);
     return true;
   }
   const barreSemaine = (s) => `<ol class="at-semaine">${A().SEMAINE.map((n, i) => `<li${i < s.jours ? ' class="fait"' : ""}><span class="n t-chiffre-rangee">+${n}</span></li>`).join("")}</ol>`;

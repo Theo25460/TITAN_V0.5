@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
-import { etat, ouvrir } from "./_progres.mjs";
+import { TARDIFS, etat, ouvrir } from "./_progres.mjs";
 import { tenirServeur as tenir } from "./_progres.mjs";
 import { completer } from "./_completer.mjs";
 export { demarrer, etat, ouvrir, pret, plat, feuille, releve } from "./_progres.mjs";
@@ -104,11 +104,11 @@ const POSER = `
     const q = { setHeader: (k, x) => { window.entetes.push([n, k, x]); return q; }, abortSignal: () => q, then: (oui, non) => p.then(oui, non) }; return q; }; })();`;
 /** Un compte de démonstration dont le serveur a de la mémoire. serveur : une fonction jouée dans la page avant tout, qui pose
     window.reponses = { nom_de_la_fonction: (paramètres) => réponse } ; une erreur lancée est l'erreur du serveur. window.appels les note. */
-export async function servi(chemin, { nom = "regulier", changer = null, serveur = null, donnees = null, drapeaux = {}, width = 390, height = 844 } = {}) {
+export async function servi(chemin, { nom = "regulier", changer = null, serveur = null, donnees = null, drapeaux = {}, drapeauxTardifs = false, width = 390, height = 844 } = {}) {
   let data = null;
   const f = await ouvrir(nom, "/journal", { width, height, changer: (d) => { changer?.(d); Object.assign(d.flags, drapeaux); Object.assign(d.rpc.titan_feature_flags_v1.flags, drapeaux); data = d; } });
   if (serveur) await f.context.addInitScript(serveur, donnees);
-  const script = connectedScript(data) + POSER;
+  const script = connectedScript(data) + (drapeauxTardifs ? TARDIFS : "") + POSER;
   await f.context.route((url) => url.pathname === "/js/config.js", route => completer(route, script));
   await f.page.goto(etat.base + chemin, { waitUntil: "load" });
   if (/^\/social/.test(chemin)) await f.page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");

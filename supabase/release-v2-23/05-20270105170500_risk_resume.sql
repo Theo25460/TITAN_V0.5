@@ -30,7 +30,7 @@ end $titan_guard$;
 -- It still changes no account, no session and no reward (20261019220000).
 --
 -- The applications do not change. Requires 20261019220000 and 20261226040100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/ten-thousand/rollback.sql (it holds the previous function word for word, and is replayed by the tests).
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_risk_state (
   one boolean primary key default true check (one),

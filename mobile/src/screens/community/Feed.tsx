@@ -28,7 +28,7 @@ import { capital } from "./words";
 
 const FIRST = 3, MORE = 6;
 /** « Hier, 15:28 », then the day alone when it is older than a week. */
-function when(iso: string): string {
+export function when(iso: string): string {
   const days = Format.daysSince(iso), day = capital(Format.relativeDay(iso));
   return days !== null && days < 7 ? `${day}, ${Format.time(iso).replace(/^0/, "")}` : day;
 }
@@ -123,7 +123,7 @@ function OpenToAll({ owner, expedition, onOpen, onByLink }: { owner: string; exp
 }
 
 /** My own share: what it says, and taking it back. */
-function MySheet({ owner, moment, onClose }: { owner: string; moment: api.Moment | null; onClose: () => void }) {
+export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; moment: api.Moment | null; onClose: () => void; /** N8 : le fil de la Cordée se lit à part. */ onRemoved?: (id: string) => void }) {
   const { act } = useAct(owner);
   const m = useLast(moment);
   if (!m) return null;
@@ -132,7 +132,7 @@ function MySheet({ owner, moment, onClose }: { owner: string; moment: api.Moment
     await sheetsClosed();
     Alert.alert(t("community.shares.removeTitle", { title: m.title }), t("community.shares.removeText"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("community.shares.removeYes"), style: "destructive", onPress: () => { void act(`del-${m.id}`, () => api.momentDelete(m.id), { done: t("community.shares.removed") }); } },
+      { text: t("community.shares.removeYes"), style: "destructive", onPress: async () => { const r = await act(`del-${m.id}`, () => api.momentDelete(m.id), { done: t("community.shares.removed") }); if (r.ok) onRemoved?.(m.id); } },
     ]);
   };
   return (

@@ -318,7 +318,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            109
+            131
           ],
           "evidence": "literal"
         }
@@ -413,7 +413,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            110
+            132
           ],
           "evidence": "literal"
         }
@@ -555,7 +555,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -650,7 +650,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            113
+            135
           ],
           "evidence": "literal"
         }
@@ -1027,7 +1027,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            115
+            137
           ],
           "evidence": "literal"
         }
@@ -1600,7 +1600,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            117
+            139
           ],
           "evidence": "literal"
         }
@@ -1789,7 +1789,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            118
+            140
           ],
           "evidence": "literal"
         }
@@ -2072,7 +2072,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            119
+            141
           ],
           "evidence": "literal"
         }
@@ -2450,7 +2450,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -2969,7 +2969,7 @@
           "lines": [
             15,
             66,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -3488,7 +3488,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -3520,6 +3520,1091 @@
       "capture": null
     },
     {
+      "path": "assets/atlas/ouvrages/four-0.webp",
+      "family": "brand",
+      "bytes": 51426,
+      "sha256": "5c2468939633f0b90deca275bc9d0a1292a7b153bbf5f3a62cb854f317d11f2c",
+      "version": "sha256:5c2468939633f0b90deca275bc9d0a1292a7b153bbf5f3a62cb854f317d11f2c",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            78
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51426,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-1.webp",
+      "family": "brand",
+      "bytes": 51166,
+      "sha256": "bba458f500269f36cc7577dd93c4f29561f9e9a02fb65bbfc8058b2f4bada5ba",
+      "version": "sha256:bba458f500269f36cc7577dd93c4f29561f9e9a02fb65bbfc8058b2f4bada5ba",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            79
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51166,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-2.webp",
+      "family": "brand",
+      "bytes": 51970,
+      "sha256": "2eab63d3331a86698e852440c8c84bb15b8656bf6fe9909f14746335ec32793d",
+      "version": "sha256:2eab63d3331a86698e852440c8c84bb15b8656bf6fe9909f14746335ec32793d",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51970,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-3-bois.webp",
+      "family": "brand",
+      "bytes": 51638,
+      "sha256": "d9d862c45723d2335e7495a780c13af92a438e961cf50a1979c187e36c01d67c",
+      "version": "sha256:d9d862c45723d2335e7495a780c13af92a438e961cf50a1979c187e36c01d67c",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51638,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51828,
+      "sha256": "4ec06cda85906c7833ae59f06cc2ffe8ceeb3610bb79a5679dccfd8e07731f14",
+      "version": "sha256:4ec06cda85906c7833ae59f06cc2ffe8ceeb3610bb79a5679dccfd8e07731f14",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51828,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51712,
+      "sha256": "2d4655aebec6447adcd9b5ddac7fdfa81acf01a8cfe4a697c2bd705ae00bc921",
+      "version": "sha256:2d4655aebec6447adcd9b5ddac7fdfa81acf01a8cfe4a697c2bd705ae00bc921",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51712,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/four-3.webp",
+      "family": "brand",
+      "bytes": 51576,
+      "sha256": "9472fc97b3d74a94b11466c55ae6d04f5d651371aaabc73330489ab86a014ef6",
+      "version": "sha256:9472fc97b3d74a94b11466c55ae6d04f5d651371aaabc73330489ab86a014ef6",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            52
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51576,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-0.webp",
+      "family": "brand",
+      "bytes": 51630,
+      "sha256": "c3b8e19d881fc1112464ecdb50be06b52ac8fa482e97c469f64cf29c07087833",
+      "version": "sha256:c3b8e19d881fc1112464ecdb50be06b52ac8fa482e97c469f64cf29c07087833",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51630,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-1.webp",
+      "family": "brand",
+      "bytes": 51292,
+      "sha256": "d41d158532e98bb04fd273e6af932dee89ccb6541a956336c98ec8f567761de8",
+      "version": "sha256:d41d158532e98bb04fd273e6af932dee89ccb6541a956336c98ec8f567761de8",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51292,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-2.webp",
+      "family": "brand",
+      "bytes": 51644,
+      "sha256": "0f437da81e26a3d20614398618f86922988e2ae516baf392894767892260229b",
+      "version": "sha256:0f437da81e26a3d20614398618f86922988e2ae516baf392894767892260229b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51644,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-3-bois.webp",
+      "family": "brand",
+      "bytes": 51878,
+      "sha256": "423eeb4bbe7f1ff0acef1a6a459de9df7dace4768d578a83ffdd60e69651171a",
+      "version": "sha256:423eeb4bbe7f1ff0acef1a6a459de9df7dace4768d578a83ffdd60e69651171a",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51878,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51952,
+      "sha256": "86e3df2933344fc1af075cbedd88751d27ef4247fbb30765494161451aefcc97",
+      "version": "sha256:86e3df2933344fc1af075cbedd88751d27ef4247fbb30765494161451aefcc97",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51952,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51804,
+      "sha256": "8257eb5851d99a0ffcd4472599cc5a274268c106f2dff24a69bd85b90f7a3a56",
+      "version": "sha256:8257eb5851d99a0ffcd4472599cc5a274268c106f2dff24a69bd85b90f7a3a56",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            90
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51804,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/passerelle-3.webp",
+      "family": "brand",
+      "bytes": 51628,
+      "sha256": "ce901384b66e050b4ea0787d7a518bfcc6bd5ce05d700b4c3f0e118ccd6bc8b0",
+      "version": "sha256:ce901384b66e050b4ea0787d7a518bfcc6bd5ce05d700b4c3f0e118ccd6bc8b0",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            91
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51628,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-0.webp",
+      "family": "brand",
+      "bytes": 51800,
+      "sha256": "cebb8ebfbf41be08c7e2c0b4d63cdf694dbc439d7b4876c252eb52b81fddd916",
+      "version": "sha256:cebb8ebfbf41be08c7e2c0b4d63cdf694dbc439d7b4876c252eb52b81fddd916",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            67,
+            68,
+            170
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            92
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51800,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-1.webp",
+      "family": "brand",
+      "bytes": 51248,
+      "sha256": "9d598789c0cab7b7e44e35abdc0ac1fadb188d9a5bcb88b3bcd818670522bd2e",
+      "version": "sha256:9d598789c0cab7b7e44e35abdc0ac1fadb188d9a5bcb88b3bcd818670522bd2e",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51248,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-2.webp",
+      "family": "brand",
+      "bytes": 51092,
+      "sha256": "5a9fd36518dd2fa8c4276055ab6fb9c5965382d70e3a3b71c11fe8c392521b73",
+      "version": "sha256:5a9fd36518dd2fa8c4276055ab6fb9c5965382d70e3a3b71c11fe8c392521b73",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            94
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51092,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-3-bois.webp",
+      "family": "brand",
+      "bytes": 51370,
+      "sha256": "15352810b4de4b07871033cfde3006948bbc82dc26511ff47cd9b208d25b4869",
+      "version": "sha256:15352810b4de4b07871033cfde3006948bbc82dc26511ff47cd9b208d25b4869",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            95
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51370,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51584,
+      "sha256": "97a60318a4bc56d09a5eb1272e72f208b24d77090d2f193341a8e74f8153cc3b",
+      "version": "sha256:97a60318a4bc56d09a5eb1272e72f208b24d77090d2f193341a8e74f8153cc3b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            96
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51584,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51260,
+      "sha256": "302a70941913dba8c063b966386c3c34b51168bbfdf7b2e5e5d94c35955308c1",
+      "version": "sha256:302a70941913dba8c063b966386c3c34b51168bbfdf7b2e5e5d94c35955308c1",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51260,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/salle-3.webp",
+      "family": "brand",
+      "bytes": 51268,
+      "sha256": "1c2674bb99978db019939e311b519f7c1f08bda85f1327bc6e8cbd63570f920b",
+      "version": "sha256:1c2674bb99978db019939e311b519f7c1f08bda85f1327bc6e8cbd63570f920b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            69,
+            168
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            98
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 51268,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/ouvrages/versants.webp",
+      "family": "brand",
+      "bytes": 40532,
+      "sha256": "33178496d8593bf75d5e96944870fac6e27cddc0d656c561cdc846d9de02d318",
+      "version": "sha256:33178496d8593bf75d5e96944870fac6e27cddc0d656c561cdc846d9de02d318",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/defis-communs.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/cordee-commune.js",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            99
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/cordee-commune.js",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 40532,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/defis-communs.js",
+          "js/core/cordee-commune.js",
+          "mobile/src/core/atlasImages.generated.ts",
+          "mobile/src/core/web/cordee-commune.js"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/atlas/perso/aucune-cape.webp",
       "family": "brand",
       "bytes": 3964,
@@ -3535,8 +4620,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78,
-            94
+            100,
+            116
           ],
           "evidence": "literal"
         }
@@ -3583,8 +4668,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79,
-            95
+            101,
+            117
           ],
           "evidence": "literal"
         }
@@ -3631,8 +4716,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80,
-            96
+            102,
+            118
           ],
           "evidence": "literal"
         }
@@ -3679,8 +4764,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81,
-            97
+            103,
+            119
           ],
           "evidence": "literal"
         }
@@ -3727,8 +4812,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82,
-            98
+            104,
+            120
           ],
           "evidence": "literal"
         }
@@ -3775,8 +4860,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83,
-            99
+            105,
+            121
           ],
           "evidence": "literal"
         }
@@ -3823,8 +4908,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84,
-            100
+            106,
+            122
           ],
           "evidence": "literal"
         }
@@ -3871,8 +4956,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85,
-            101
+            107,
+            123
           ],
           "evidence": "literal"
         }
@@ -3919,8 +5004,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86,
-            102
+            108,
+            124
           ],
           "evidence": "literal"
         }
@@ -3967,8 +5052,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87,
-            103
+            109,
+            125
           ],
           "evidence": "literal"
         }
@@ -4015,8 +5100,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88,
-            104
+            110,
+            126
           ],
           "evidence": "literal"
         }
@@ -4063,8 +5148,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89,
-            105
+            111,
+            127
           ],
           "evidence": "literal"
         }
@@ -4111,8 +5196,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90,
-            106
+            112,
+            128
           ],
           "evidence": "literal"
         }
@@ -4159,8 +5244,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91,
-            107
+            113,
+            129
           ],
           "evidence": "literal"
         }
@@ -4207,8 +5292,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92,
-            108
+            114,
+            130
           ],
           "evidence": "literal"
         }
@@ -4257,7 +5342,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -4304,8 +5389,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78,
-            94
+            100,
+            116
           ],
           "evidence": "literal"
         }
@@ -4352,8 +5437,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79,
-            95
+            101,
+            117
           ],
           "evidence": "literal"
         }
@@ -4400,8 +5485,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80,
-            96
+            102,
+            118
           ],
           "evidence": "literal"
         }
@@ -4448,8 +5533,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81,
-            97
+            103,
+            119
           ],
           "evidence": "literal"
         }
@@ -4496,8 +5581,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82,
-            98
+            104,
+            120
           ],
           "evidence": "literal"
         }
@@ -4544,8 +5629,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83,
-            99
+            105,
+            121
           ],
           "evidence": "literal"
         }
@@ -4592,8 +5677,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84,
-            100
+            106,
+            122
           ],
           "evidence": "literal"
         }
@@ -4640,8 +5725,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85,
-            101
+            107,
+            123
           ],
           "evidence": "literal"
         }
@@ -4688,8 +5773,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86,
-            102
+            108,
+            124
           ],
           "evidence": "literal"
         }
@@ -4736,8 +5821,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87,
-            103
+            109,
+            125
           ],
           "evidence": "literal"
         }
@@ -4784,8 +5869,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88,
-            104
+            110,
+            126
           ],
           "evidence": "literal"
         }
@@ -4832,8 +5917,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89,
-            105
+            111,
+            127
           ],
           "evidence": "literal"
         }
@@ -4880,8 +5965,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90,
-            106
+            112,
+            128
           ],
           "evidence": "literal"
         }
@@ -4928,8 +6013,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91,
-            107
+            113,
+            129
           ],
           "evidence": "literal"
         }
@@ -4976,8 +6061,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92,
-            108
+            114,
+            130
           ],
           "evidence": "literal"
         }
@@ -5025,7 +6110,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            109
+            131
           ],
           "evidence": "literal"
         }
@@ -5073,7 +6158,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            110
+            132
           ],
           "evidence": "literal"
         }
@@ -5120,7 +6205,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111
+            133
           ],
           "evidence": "literal"
         }
@@ -5168,7 +6253,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -5216,7 +6301,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            113
+            135
           ],
           "evidence": "literal"
         }
@@ -5263,7 +6348,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114
+            136
           ],
           "evidence": "literal"
         }
@@ -5311,7 +6396,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            115
+            137
           ],
           "evidence": "literal"
         }
@@ -5358,7 +6443,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            116
+            138
           ],
           "evidence": "literal"
         }
@@ -5406,7 +6491,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            117
+            139
           ],
           "evidence": "literal"
         }
@@ -5454,7 +6539,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            118
+            140
           ],
           "evidence": "literal"
         }
@@ -5502,7 +6587,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            119
+            141
           ],
           "evidence": "literal"
         }
@@ -26132,7 +27217,7 @@
         {
           "source": "regles-communaute.html",
           "lines": [
-            44
+            46
           ],
           "evidence": "literal"
         },
@@ -26227,7 +27312,7 @@
         {
           "source": "regles-communaute.html",
           "lines": [
-            44
+            46
           ],
           "evidence": "literal"
         },
@@ -27929,7 +29014,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            109
+            131
           ],
           "evidence": "literal"
         }
@@ -28024,7 +29109,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            110
+            132
           ],
           "evidence": "literal"
         }
@@ -28166,7 +29251,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -28261,7 +29346,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            113
+            135
           ],
           "evidence": "literal"
         }
@@ -28638,7 +29723,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            115
+            137
           ],
           "evidence": "literal"
         }
@@ -29211,7 +30296,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            117
+            139
           ],
           "evidence": "literal"
         }
@@ -29400,7 +30485,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            118
+            140
           ],
           "evidence": "literal"
         }
@@ -29683,7 +30768,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            119
+            141
           ],
           "evidence": "literal"
         }
@@ -30061,7 +31146,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -30580,7 +31665,7 @@
           "lines": [
             15,
             66,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -31099,7 +32184,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -31131,6 +32216,1091 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/atlas/ouvrages/four-0.webp",
+      "family": "brand",
+      "bytes": 51426,
+      "sha256": "5c2468939633f0b90deca275bc9d0a1292a7b153bbf5f3a62cb854f317d11f2c",
+      "version": "sha256:5c2468939633f0b90deca275bc9d0a1292a7b153bbf5f3a62cb854f317d11f2c",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            78
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51426,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-1.webp",
+      "family": "brand",
+      "bytes": 51166,
+      "sha256": "bba458f500269f36cc7577dd93c4f29561f9e9a02fb65bbfc8058b2f4bada5ba",
+      "version": "sha256:bba458f500269f36cc7577dd93c4f29561f9e9a02fb65bbfc8058b2f4bada5ba",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            79
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51166,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-2.webp",
+      "family": "brand",
+      "bytes": 51970,
+      "sha256": "2eab63d3331a86698e852440c8c84bb15b8656bf6fe9909f14746335ec32793d",
+      "version": "sha256:2eab63d3331a86698e852440c8c84bb15b8656bf6fe9909f14746335ec32793d",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51970,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-3-bois.webp",
+      "family": "brand",
+      "bytes": 51638,
+      "sha256": "d9d862c45723d2335e7495a780c13af92a438e961cf50a1979c187e36c01d67c",
+      "version": "sha256:d9d862c45723d2335e7495a780c13af92a438e961cf50a1979c187e36c01d67c",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51638,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51828,
+      "sha256": "4ec06cda85906c7833ae59f06cc2ffe8ceeb3610bb79a5679dccfd8e07731f14",
+      "version": "sha256:4ec06cda85906c7833ae59f06cc2ffe8ceeb3610bb79a5679dccfd8e07731f14",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51828,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51712,
+      "sha256": "2d4655aebec6447adcd9b5ddac7fdfa81acf01a8cfe4a697c2bd705ae00bc921",
+      "version": "sha256:2d4655aebec6447adcd9b5ddac7fdfa81acf01a8cfe4a697c2bd705ae00bc921",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51712,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/four-3.webp",
+      "family": "brand",
+      "bytes": 51576,
+      "sha256": "9472fc97b3d74a94b11466c55ae6d04f5d651371aaabc73330489ab86a014ef6",
+      "version": "sha256:9472fc97b3d74a94b11466c55ae6d04f5d651371aaabc73330489ab86a014ef6",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            52
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51576,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-0.webp",
+      "family": "brand",
+      "bytes": 51630,
+      "sha256": "c3b8e19d881fc1112464ecdb50be06b52ac8fa482e97c469f64cf29c07087833",
+      "version": "sha256:c3b8e19d881fc1112464ecdb50be06b52ac8fa482e97c469f64cf29c07087833",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51630,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-1.webp",
+      "family": "brand",
+      "bytes": 51292,
+      "sha256": "d41d158532e98bb04fd273e6af932dee89ccb6541a956336c98ec8f567761de8",
+      "version": "sha256:d41d158532e98bb04fd273e6af932dee89ccb6541a956336c98ec8f567761de8",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51292,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-2.webp",
+      "family": "brand",
+      "bytes": 51644,
+      "sha256": "0f437da81e26a3d20614398618f86922988e2ae516baf392894767892260229b",
+      "version": "sha256:0f437da81e26a3d20614398618f86922988e2ae516baf392894767892260229b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51644,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-3-bois.webp",
+      "family": "brand",
+      "bytes": 51878,
+      "sha256": "423eeb4bbe7f1ff0acef1a6a459de9df7dace4768d578a83ffdd60e69651171a",
+      "version": "sha256:423eeb4bbe7f1ff0acef1a6a459de9df7dace4768d578a83ffdd60e69651171a",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51878,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51952,
+      "sha256": "86e3df2933344fc1af075cbedd88751d27ef4247fbb30765494161451aefcc97",
+      "version": "sha256:86e3df2933344fc1af075cbedd88751d27ef4247fbb30765494161451aefcc97",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51952,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51804,
+      "sha256": "8257eb5851d99a0ffcd4472599cc5a274268c106f2dff24a69bd85b90f7a3a56",
+      "version": "sha256:8257eb5851d99a0ffcd4472599cc5a274268c106f2dff24a69bd85b90f7a3a56",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            90
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51804,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/passerelle-3.webp",
+      "family": "brand",
+      "bytes": 51628,
+      "sha256": "ce901384b66e050b4ea0787d7a518bfcc6bd5ce05d700b4c3f0e118ccd6bc8b0",
+      "version": "sha256:ce901384b66e050b4ea0787d7a518bfcc6bd5ce05d700b4c3f0e118ccd6bc8b0",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            91
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51628,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-0.webp",
+      "family": "brand",
+      "bytes": 51800,
+      "sha256": "cebb8ebfbf41be08c7e2c0b4d63cdf694dbc439d7b4876c252eb52b81fddd916",
+      "version": "sha256:cebb8ebfbf41be08c7e2c0b4d63cdf694dbc439d7b4876c252eb52b81fddd916",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            67,
+            68,
+            170
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            92
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51800,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-1.webp",
+      "family": "brand",
+      "bytes": 51248,
+      "sha256": "9d598789c0cab7b7e44e35abdc0ac1fadb188d9a5bcb88b3bcd818670522bd2e",
+      "version": "sha256:9d598789c0cab7b7e44e35abdc0ac1fadb188d9a5bcb88b3bcd818670522bd2e",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51248,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-2.webp",
+      "family": "brand",
+      "bytes": 51092,
+      "sha256": "5a9fd36518dd2fa8c4276055ab6fb9c5965382d70e3a3b71c11fe8c392521b73",
+      "version": "sha256:5a9fd36518dd2fa8c4276055ab6fb9c5965382d70e3a3b71c11fe8c392521b73",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            94
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51092,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-3-bois.webp",
+      "family": "brand",
+      "bytes": 51370,
+      "sha256": "15352810b4de4b07871033cfde3006948bbc82dc26511ff47cd9b208d25b4869",
+      "version": "sha256:15352810b4de4b07871033cfde3006948bbc82dc26511ff47cd9b208d25b4869",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            95
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51370,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-3-fanions.webp",
+      "family": "brand",
+      "bytes": 51584,
+      "sha256": "97a60318a4bc56d09a5eb1272e72f208b24d77090d2f193341a8e74f8153cc3b",
+      "version": "sha256:97a60318a4bc56d09a5eb1272e72f208b24d77090d2f193341a8e74f8153cc3b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            96
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51584,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-3-lanternes.webp",
+      "family": "brand",
+      "bytes": 51260,
+      "sha256": "302a70941913dba8c063b966386c3c34b51168bbfdf7b2e5e5d94c35955308c1",
+      "version": "sha256:302a70941913dba8c063b966386c3c34b51168bbfdf7b2e5e5d94c35955308c1",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51260,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/salle-3.webp",
+      "family": "brand",
+      "bytes": 51268,
+      "sha256": "1c2674bb99978db019939e311b519f7c1f08bda85f1327bc6e8cbd63570f920b",
+      "version": "sha256:1c2674bb99978db019939e311b519f7c1f08bda85f1327bc6e8cbd63570f920b",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/commune.js",
+          "lines": [
+            69,
+            168
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            98
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 51268,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/commune.js",
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/ouvrages/versants.webp",
+      "family": "brand",
+      "bytes": 40532,
+      "sha256": "33178496d8593bf75d5e96944870fac6e27cddc0d656c561cdc846d9de02d318",
+      "version": "sha256:33178496d8593bf75d5e96944870fac6e27cddc0d656c561cdc846d9de02d318",
+      "format": "webp",
+      "width": 1080,
+      "height": 720,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/defis-communs.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/cordee-commune.js",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            99
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/cordee-commune.js",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 40532,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/defis-communs.js",
+          "js/core/cordee-commune.js",
+          "mobile/src/core/atlasImages.generated.ts",
+          "mobile/src/core/web/cordee-commune.js"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/atlas/perso/aucune-cape.webp",
       "family": "brand",
       "bytes": 3964,
@@ -31146,8 +33316,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78,
-            94
+            100,
+            116
           ],
           "evidence": "literal"
         }
@@ -31194,8 +33364,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79,
-            95
+            101,
+            117
           ],
           "evidence": "literal"
         }
@@ -31242,8 +33412,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80,
-            96
+            102,
+            118
           ],
           "evidence": "literal"
         }
@@ -31290,8 +33460,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81,
-            97
+            103,
+            119
           ],
           "evidence": "literal"
         }
@@ -31338,8 +33508,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82,
-            98
+            104,
+            120
           ],
           "evidence": "literal"
         }
@@ -31386,8 +33556,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83,
-            99
+            105,
+            121
           ],
           "evidence": "literal"
         }
@@ -31434,8 +33604,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84,
-            100
+            106,
+            122
           ],
           "evidence": "literal"
         }
@@ -31482,8 +33652,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85,
-            101
+            107,
+            123
           ],
           "evidence": "literal"
         }
@@ -31530,8 +33700,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86,
-            102
+            108,
+            124
           ],
           "evidence": "literal"
         }
@@ -31578,8 +33748,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87,
-            103
+            109,
+            125
           ],
           "evidence": "literal"
         }
@@ -31626,8 +33796,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88,
-            104
+            110,
+            126
           ],
           "evidence": "literal"
         }
@@ -31674,8 +33844,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89,
-            105
+            111,
+            127
           ],
           "evidence": "literal"
         }
@@ -31722,8 +33892,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90,
-            106
+            112,
+            128
           ],
           "evidence": "literal"
         }
@@ -31770,8 +33940,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91,
-            107
+            113,
+            129
           ],
           "evidence": "literal"
         }
@@ -31818,8 +33988,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92,
-            108
+            114,
+            130
           ],
           "evidence": "literal"
         }
@@ -31868,7 +34038,7 @@
           "lines": [
             55,
             77,
-            93
+            115
           ],
           "evidence": "literal"
         }
@@ -31915,8 +34085,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78,
-            94
+            100,
+            116
           ],
           "evidence": "literal"
         }
@@ -31963,8 +34133,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79,
-            95
+            101,
+            117
           ],
           "evidence": "literal"
         }
@@ -32011,8 +34181,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80,
-            96
+            102,
+            118
           ],
           "evidence": "literal"
         }
@@ -32059,8 +34229,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81,
-            97
+            103,
+            119
           ],
           "evidence": "literal"
         }
@@ -32107,8 +34277,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82,
-            98
+            104,
+            120
           ],
           "evidence": "literal"
         }
@@ -32155,8 +34325,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83,
-            99
+            105,
+            121
           ],
           "evidence": "literal"
         }
@@ -32203,8 +34373,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84,
-            100
+            106,
+            122
           ],
           "evidence": "literal"
         }
@@ -32251,8 +34421,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85,
-            101
+            107,
+            123
           ],
           "evidence": "literal"
         }
@@ -32299,8 +34469,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86,
-            102
+            108,
+            124
           ],
           "evidence": "literal"
         }
@@ -32347,8 +34517,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87,
-            103
+            109,
+            125
           ],
           "evidence": "literal"
         }
@@ -32395,8 +34565,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88,
-            104
+            110,
+            126
           ],
           "evidence": "literal"
         }
@@ -32443,8 +34613,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89,
-            105
+            111,
+            127
           ],
           "evidence": "literal"
         }
@@ -32491,8 +34661,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90,
-            106
+            112,
+            128
           ],
           "evidence": "literal"
         }
@@ -32539,8 +34709,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91,
-            107
+            113,
+            129
           ],
           "evidence": "literal"
         }
@@ -32587,8 +34757,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92,
-            108
+            114,
+            130
           ],
           "evidence": "literal"
         }
@@ -32636,7 +34806,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            109
+            131
           ],
           "evidence": "literal"
         }
@@ -32684,7 +34854,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            110
+            132
           ],
           "evidence": "literal"
         }
@@ -32731,7 +34901,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111
+            133
           ],
           "evidence": "literal"
         }
@@ -32779,7 +34949,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            112
+            134
           ],
           "evidence": "literal"
         }
@@ -32827,7 +34997,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            113
+            135
           ],
           "evidence": "literal"
         }
@@ -32874,7 +35044,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114
+            136
           ],
           "evidence": "literal"
         }
@@ -32922,7 +35092,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            115
+            137
           ],
           "evidence": "literal"
         }
@@ -32969,7 +35139,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            116
+            138
           ],
           "evidence": "literal"
         }
@@ -33017,7 +35187,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            117
+            139
           ],
           "evidence": "literal"
         }
@@ -33065,7 +35235,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            118
+            140
           ],
           "evidence": "literal"
         }
@@ -33113,7 +35283,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            119
+            141
           ],
           "evidence": "literal"
         }
@@ -33160,7 +35330,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            130
+            136
           ],
           "evidence": "literal"
         }
@@ -33207,7 +35377,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            131
+            137
           ],
           "evidence": "literal"
         }
@@ -33478,7 +35648,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            73
+            78
           ],
           "evidence": "literal"
         },
@@ -33709,7 +35879,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            244
+            250
           ],
           "evidence": "literal"
         },
@@ -33772,8 +35942,8 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            227,
-            268
+            233,
+            274
           ],
           "evidence": "literal"
         }
@@ -33875,7 +36045,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            244
+            250
           ],
           "evidence": "literal"
         }
@@ -33922,7 +36092,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            254
+            260
           ],
           "evidence": "literal"
         }
@@ -33969,7 +36139,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            253
+            259
           ],
           "evidence": "literal"
         }
@@ -34016,7 +36186,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            261
+            267
           ],
           "evidence": "literal"
         }
@@ -34063,7 +36233,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            260
+            266
           ],
           "evidence": "literal"
         }
@@ -34110,7 +36280,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            258
+            264
           ],
           "evidence": "literal"
         }
@@ -34157,7 +36327,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            259
+            265
           ],
           "evidence": "literal"
         }
@@ -34204,7 +36374,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            256
+            262
           ],
           "evidence": "literal"
         }
@@ -34251,7 +36421,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            255
+            261
           ],
           "evidence": "literal"
         }
@@ -34298,7 +36468,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            257
+            263
           ],
           "evidence": "literal"
         }
@@ -41718,7 +43888,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:78f299dfa470ae9b3e3e2d085d0472430fac71f5088eb73fc67baa0a0e27585c",
+      "version": "sha256:fa36987557f18321612c0e1aedc4036618cb557d7302ee3f602e5b458c7070b6",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -41843,8 +44013,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 38501,
-      "version": "sha256:c90d1f4a6668482c27b901007fab9001816dd44086f132206f748bb9e1fb76e3",
+      "bytes": 39062,
+      "version": "sha256:3a2e60a547db8072fb9f95f73ed30a57fa76f1b0c2381c314198662efa5b9461",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -41879,8 +44049,8 @@
       ],
       "source": "mobile/src/lib/notificationChannels.ts",
       "description": "System channels and monochrome mark",
-      "bytes": 3444,
-      "version": "sha256:3aab623e87a2d5e340cb2dd960234b1079cacd42a6b72e3f906e98168dec9c92",
+      "bytes": 3672,
+      "version": "sha256:24c9bd0522aa9f49c747edf5efc55118b7c9ca29d20c015757feb988b3c58367",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -46635,6 +48805,11 @@
       "capture": null
     },
     {
+      "source": "js/app/atlas-commune.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/atlas-etat.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -46870,6 +49045,16 @@
       "capture": null
     },
     {
+      "source": "js/app/commune-profil.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/commune.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/comparer.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -46906,6 +49091,11 @@
     },
     {
       "source": "js/app/defi.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/defis-communs.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -47185,6 +49375,11 @@
       "capture": null
     },
     {
+      "source": "js/app/sorties.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/sport-icons.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -47386,6 +49581,46 @@
     },
     {
       "source": "mobile/src/screens/auth/WelcomeScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Cordee.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Defis.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Feuilles.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Fil.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Profil.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/Sorties.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/SurCarte.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/commune/pieces.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

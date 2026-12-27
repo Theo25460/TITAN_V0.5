@@ -16,13 +16,7 @@
 -- No existing table, row, XP or credit is changed. Requires 20261226040100 (active days). Idempotent. The caller owns the transaction: never
 -- BEGIN/COMMIT here.
 --
--- Rollback: drop function public.titan_atlas_v1(date), public.titan_atlas_act_v1(uuid, jsonb); drop function private.titan_export_extras_v1(uuid);
--- alter function private.titan_export_extras_before_atlas_v1(uuid) rename to titan_export_extras_v1; drop function private.titan_atlas_view(uuid),
--- private.titan_atlas_rebuild(uuid), private.titan_atlas_sync(uuid), private.titan_atlas_open(uuid, date), private.titan_atlas_apply(jsonb, jsonb, jsonb),
--- private.titan_atlas_give(jsonb, jsonb, jsonb), private.titan_atlas_trial(jsonb, jsonb, text), private.titan_atlas_chapters(jsonb, jsonb),
--- private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_key(jsonb, jsonb), private.titan_atlas_new(jsonb),
--- private.titan_atlas_week(date), private.titan_atlas_week_elan(integer); drop table private.atlas_marks, private.atlas_works,
--- private.atlas_elan, private.atlas_events, private.atlas_state, private.atlas_packs; drop function private.titan_atlas_event_guard().
+-- Rollback: tools/db/rollback/v2-17.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 -- 1. The six tables.
 create table if not exists private.atlas_packs (

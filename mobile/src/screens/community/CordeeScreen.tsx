@@ -12,6 +12,7 @@ import { Format } from "../../core";
 import { Cordee, type CordeeState, type CordeeSuiteAction, type CordeeTurn } from "../../core/cordee";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { COMMUNE_FLAG } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -57,7 +58,9 @@ function Page({ c, owner, onLeft }: { c: CordeeState; owner: string; onLeft: () 
   const say = useMessage();
   const { act, busy, notice, forget } = useAct(owner, cordeeRefusal);
   const [sheet, setSheet] = useState<"story" | "rules" | "propose" | "handover" | null>(null);
-  const suiteOn = useServerFlag("screens.cordee_suite");
+  const commune = useServerFlag(COMMUNE_FLAG);
+  // Once the shared Cordée (N8) is open, these routes go to their end and no new one starts: the structure takes over.
+  const suiteOn = useServerFlag("screens.cordee_suite") && !commune;
   const words = Cordee.explain(c), active = c.status === "active", inside = c.myStatus === "joined", relay = Cordee.relay(c), suite = active ? null : Cordee.suite(c);
   const close = () => setSheet(null);
   /** The gesture, then what the server's answer means, in the module's words. */

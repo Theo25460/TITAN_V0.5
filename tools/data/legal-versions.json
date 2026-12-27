@@ -129,6 +129,11 @@
       "ref": "Version 30",
       "updated": "27 décembre 2026",
       "sha256": "4e36d7765ff03eae56dfcff1bcf364f5a7f0b34427f23090d8c6a5045dc58682"
+    },
+    {
+      "ref": "Version 31",
+      "updated": "27 décembre 2026",
+      "sha256": "deb34e140ceb1c4699883c6bcd3915defd7aca40b64fb246f1207a7051da36b1"
     }
   ],
   "regles-communaute": [
@@ -141,6 +146,11 @@
       "ref": "Version 3",
       "updated": "26 décembre 2026",
       "sha256": "7424fc4772682763b3ed8dd601f91739a686e0e4727b70ac1908851f78543e81"
+    },
+    {
+      "ref": "Version 4",
+      "updated": "27 décembre 2026",
+      "sha256": "8256d256876bec5bf852710f019624a5ab5d4687d958d67316b77b3c7cf36990"
     }
   ],
   "supprimer-mon-compte": [
@@ -178,6 +188,11 @@
       "ref": "Version 10",
       "updated": "26 décembre 2026",
       "sha256": "2b8076092c8939c2c0556a11f77f9a7d6cdf59cc5576d36e75a7c27ceb0763d6"
+    },
+    {
+      "ref": "Version 11",
+      "updated": "27 décembre 2026",
+      "sha256": "745a5c56ce394390d16bb311074445605455abf566336d5152699d6c163e10cd"
     }
   ]
 }

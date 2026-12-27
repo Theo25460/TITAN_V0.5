@@ -110,7 +110,7 @@ begin
   update private.titan_health_hourly set database_percent = 71 where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = '{}', 'seventy for days: silent';
   perform pg_temp.full_at(86); update private.titan_health_hourly set database_percent = 86 where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'the last one does not stop';
   pub := public.titan_health_v1();
-  assert pub -> 'problems' = '["capacity"]'::jsonb and pub::text !~ '86|percent' and (select array_agg(k order by k) from jsonb_object_keys(pub) k) = array['computedAt', 'problems', 'state', 'version'], 'no figure in public: ' || pub::text;
+  assert pub -> 'problems' = '["capacity"]'::jsonb and (pub - 'computedAt')::text !~ '86|percent' and (pub ->> 'computedAt')::timestamptz = r.computed_at and (select array_agg(k order by k) from jsonb_object_keys(pub) k) = array['computedAt', 'problems', 'state', 'version'], 'no figure in public: ' || pub::text;
   -- Already half full when this file arrives: told for two days, whatever the older lines (which did not measure it).
   perform pg_temp.full_at(60); update private.titan_health_hourly set database_percent = null where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told at the start';
   delete from private.titan_health_hourly; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told on the very first line';

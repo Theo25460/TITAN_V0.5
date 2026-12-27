@@ -28,9 +28,7 @@
 --
 -- Core tables (when present): auth.users, public.profiles, public.training_logs, public.activities, public.user_achievements,
 -- public.inventory, public.adventure_profiles, private.titan_entitlements.
--- Rollback (in one transaction that first runs select set_config('titan.shield_allow', 'on', true)): drop the triggers titan_shield_* on
--- those tables, `drop event trigger if exists titan_shield_drop_guard`, put back public.delete_inactive_users() of 20261005230000, drop the functions
--- private.titan_shield_*, the pg_cron job 'titan_shield_erasures_purge' and the table private.titan_shield_erasures.
+-- Rollback: tools/db/rollback/v2-12.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 -- The caller owns the transaction: never BEGIN/COMMIT here. Idempotent: a second run changes nothing.
 
 create schema if not exists private;

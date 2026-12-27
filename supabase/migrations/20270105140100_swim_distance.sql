@@ -13,8 +13,7 @@
 -- shows the metres already swum at its next reading, a result already kept does not move. Requires 20261226040100. Idempotent. The caller owns
 -- the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: run again private.titan_day_facts and private.titan_challenge_progress of 20261226040100_session_day.sql and
--- private.titan_club_agenda_slot of 20261130104600_club_agenda.sql, then drop function private.titan_session_km(text, text, numeric).
+-- Rollback: tools/db/rollback/v2-20.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function private.titan_session_km(p_sport text, p_unit text, p_val numeric)
 returns numeric

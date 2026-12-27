@@ -12,6 +12,7 @@ import { Screen } from "../../components/Screen";
 import { Codex, Format } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { useAttente } from "../../data/commune";
 import { keys, useSocial } from "../../data/hooks";
 import { useInbox, type InboxItem } from "../../data/inbox";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -39,6 +40,13 @@ export const messageOf = (m: { coach: string; athletes: number }) => (m.athletes
 function lineOf(item: InboxItem, navigation: Nav): Line {
   const community = (vue: "amis" | "defis") => () => navigation.navigate("Tabs", { screen: "Community", params: { vue } });
   switch (item.kind) {
+    case "cordee": {
+      const nom = item.nom || t("commune.membre"), detail = item.at ? capital(day(item.at)) : undefined;
+      if (item.quoi === "invite") return { icon: "group", text: t("commune.invite", { nom, cordee: item.de }), open: () => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } }) };
+      if (item.quoi === "sortie") return { icon: "pin", text: t("commune.sorties.recue", { nom }), detail, open: () => navigation.navigate("Outing", { id: item.de }) };
+      if (item.quoi === "seance") return { icon: "calendar", text: t("commune.proposer.recue", { nom }), detail, open: () => navigation.navigate("Tabs", { screen: "Community", params: { vue: "fil" } }) };
+      return { icon: "flag", text: t("commune.defis.recu", { nom }), open: community("defis") };
+    }
     case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("amis") };
     case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("defis") };
     case "coach": return { icon: "group", text: t("common.inbox.coach", { coach: item.coach || t("common.nav.myCoach"), title: item.title }), detail: item.at ? t("common.inbox.planned", { date: day(item.at) }) : undefined, open: () => navigation.navigate("MyCoach") };
@@ -57,17 +65,19 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const qc = useQueryClient();
   const online = useOnline();
   const social = useSocial(), held = useHeldWeeks(owner);
+  // Ce que la Cordée attend (N8) : seulement quand elle est ouverte, et une panne se dit comme les autres.
+  const cordee = useAttente(owner);
   const message = useMessage();
   const { items } = useInbox();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // The community could not be read, or only an old answer is here: « nothing is waiting » would be a guess, and a short list a partial one.
-  const unread = held.failed || (!social.isFetching && (social.isError || !social.data || (!online && social.isStale)));
+  const unread = held.failed || cordee.panne || (!social.isFetching && (social.isError || !social.data || (!online && social.isStale)));
   // A phone that knows a coach asks what they changed; without one, no call is added (L8).
   const coach = useCoachNews();
   useEffect(coach, [coach]);
   useWaitingMessages(owner);
-  const again = () => { void social.refetch(); void held.refetch(); coach(); };
+  const again = () => { void social.refetch(); void held.refetch(); coach(); if (cordee.relire) void cordee.relire(); };
 
   const answering = useRef(false);
   const nommer = useNomAvant(owner);

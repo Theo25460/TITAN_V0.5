@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { createReturnWatch, exchange, googleNoReturn, googleOffered, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
 import { isOnline } from "../lib/network";
 import { NOM_PROVISOIRE } from "../lib/nom";
+import { oublierTelephone } from "../lib/avis";
 import { forgetAccountCache } from "../lib/storage";
 import { supabase } from "../lib/supabase";
 import { Accords, type AgeBand } from "../core";
@@ -240,6 +241,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const { data } = await supabase.auth.getSession();
           if (account.current?.owner === owner && data.session?.user.id === owner) {
             explicitSignOut.current = true;
+            // N8: this phone stops receiving the notices of this account, said while its session still answers.
+            // A slow network never holds a person who leaves.
+            await Promise.race([oublierTelephone(owner).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]);
             await supabase.auth.signOut({ scope: "local" });
           }
         }

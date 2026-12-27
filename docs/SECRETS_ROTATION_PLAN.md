@@ -33,9 +33,10 @@ Une fonction Netlify `functions/<nom>.mjs` ne lit que les noms de sa ligne. Un s
 
 | Secret | Lu par | Contrôle après changement |
 |---|---|---|
-| `SUPABASE_SECRET_KEY` | `assistance`, `play-billing`, `play-notifications`, `play-reconcile`, `apple-api` (achats, notifications et rapprochement Apple), `admob-ssv`, `garmin`, `webhook` | envoyer une demande d'aide ; journal de `play-reconcile` sans erreur au passage suivant ; synchronisation Garmin d'un compte de recette |
+| `SUPABASE_SECRET_KEY` | `assistance`, `play-billing`, `play-notifications`, `play-reconcile`, `apple-api` (achats, notifications et rapprochement Apple), `admob-ssv`, `garmin`, `webhook`, `avis-envoi` | envoyer une demande d'aide ; journal de `play-reconcile` sans erreur au passage suivant ; synchronisation Garmin d'un compte de recette |
 | `SUPABASE_SERVICE_ROLE_KEY` | `webhook` seulement, et seulement si `SUPABASE_SECRET_KEY` est absente | aucun : la variable peut être supprimée dès que `SUPABASE_SECRET_KEY` est posée |
 | `PADDLE_WEBHOOK_SECRET` | `webhook` | §3, étape 4 |
+| `EXPO_ACCESS_TOKEN` (facultatif, N8) | `avis-envoi`, seulement si la protection renforcée des notifications est allumée dans le projet Expo | journal de `avis-envoi` sans erreur au passage suivant |
 | `PLAY_SERVICE_ACCOUNT_JSON` | `play-billing`, `play-notifications`, `play-reconcile` ; sur GitHub, `probe-prod.yml` teste sa présence sans la lire | restauration d'achat sur un compte testeur, journal de `play-reconcile` |
 | `PLAY_RTDN_TOKEN` (facultatif, si l'authentification Pub/Sub n'est pas utilisée) | `play-notifications` | notification de test depuis Play Console |
 | `APPLE_IAP_PRIVATE_KEY` (avec `APPLE_IAP_KEY_ID` et `APPLE_IAP_ISSUER_ID`) | `apple-api` | notification de test App Store Connect |

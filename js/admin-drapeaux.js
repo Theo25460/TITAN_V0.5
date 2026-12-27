@@ -41,6 +41,7 @@
     ["screens.commonquest", [S, A], "Quête commune de la semaine."],
     ["screens.consultations", [S], "Votes et idées, dans l'Aide."],
     ["screens.cordee", [S, A, B], "La Grande Cordée."],
+    ["screens.cordee_commune", [S, A, B], "Communauté : la Cordée de deux à dix personnes et son ouvrage, les sorties, les réponses et les trois défis, à la place de « Ton équipe ». À ouvrir après screens.atlas."],
     ["screens.cordee_relay", [B], "Grande Cordée : relais de la Sentinelle."],
     ["screens.cordee_reprise", [B], "Grande Cordée : prendre et passer le relais. À ouvrir après screens.cordee_relay."],
     ["screens.cordee_suite", [S, A, B], "Grande Cordée : repartir ensemble après une cordée terminée."],

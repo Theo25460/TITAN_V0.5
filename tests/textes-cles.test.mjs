@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const { TEXTES } = require("../js/textes/fr.js");
 // N5 : les textes de l'Atlas sont dans leur propre fichier, demandé avec ses écrans.
 TEXTES.atlas = require("../js/textes/atlas.js");
+TEXTES.commune = require("../js/textes/commune.js");
 // Le laboratoire (N7) a son propre fichier, chargé avec lui : ses clés se vérifient comme les autres.
 TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);

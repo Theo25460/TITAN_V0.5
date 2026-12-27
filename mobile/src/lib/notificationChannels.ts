@@ -22,6 +22,24 @@ export const CHANNELS: Record<"reminders" | "recap" | "recording" | "rest", Chan
 export const CATEGORY_REMINDER = "titan-reminder";
 export const ACTION_OPEN_SESSION = "open-session";
 
+/** One channel, with TITAN's look. Those of CHANNELS exist from the first start; another one is created when its feature is turned on. */
+export async function creerCanal(c: ChannelDef) {
+  if (Platform.OS !== "android") return;
+  await Notifications.setNotificationChannelAsync(c.id, {
+    name: c.name,
+    description: c.description,
+    groupId: GROUP,
+    importance: c.importance === "LOW" ? Notifications.AndroidImportance.LOW : Notifications.AndroidImportance.DEFAULT,
+    lightColor: ACCENT,
+    enableLights: c.importance !== "LOW",
+    enableVibrate: c.vibrate,
+    vibrationPattern: c.vibrate ? [0, 180, 90, 180] : undefined,
+    sound: c.sound ? "default" : null,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE, // title only is not shown on a locked screen: private content stays private
+    showBadge: false,
+  }).catch(() => {});
+}
+
 export async function ensureChannels() {
   if (Platform.OS !== "android") {
     // iOS has no channels, but the reminder's action button only appears once its category is registered (E3).
@@ -29,20 +47,7 @@ export async function ensureChannels() {
     return;
   }
   await Notifications.setNotificationChannelGroupAsync(GROUP, { name: "TITAN", description: t("settings.channels.groupDescription") }).catch(() => {});
-  for (const c of Object.values(CHANNELS))
-    await Notifications.setNotificationChannelAsync(c.id, {
-      name: c.name,
-      description: c.description,
-      groupId: GROUP,
-      importance: c.importance === "LOW" ? Notifications.AndroidImportance.LOW : Notifications.AndroidImportance.DEFAULT,
-      lightColor: ACCENT,
-      enableLights: c.importance !== "LOW",
-      enableVibrate: c.vibrate,
-      vibrationPattern: c.vibrate ? [0, 180, 90, 180] : undefined,
-      sound: c.sound ? "default" : null,
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE, // title only is not shown on a locked screen: private content stays private
-      showBadge: false,
-    }).catch(() => {});
+  for (const c of Object.values(CHANNELS)) await creerCanal(c);
   await registerCategories();
 }
 

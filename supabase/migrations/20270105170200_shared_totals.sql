@@ -16,7 +16,7 @@
 --
 -- Existing rows are not touched. The applications work with and without it, and do not change. Requires 20261226040100. Idempotent.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/ten-thousand/rollback.sql (it holds the previous functions word for word, and is replayed by the tests).
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_shared_totals (
   kind text not null check (kind in ('world_goal', 'common_quest', 'faction', 'expedition')),

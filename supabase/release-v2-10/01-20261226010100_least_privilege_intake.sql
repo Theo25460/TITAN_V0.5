@@ -31,13 +31,7 @@ end $titan_guard$;
 -- Reopening the measurement after INTAKE_FULL: delete the rows that caused it, then « vacuum full public.analytics_events; » (a
 -- plain DELETE does not shrink the file, so the size stays above the ceiling).
 --
--- Rollback:
---   drop trigger if exists titan_intake_size_guard on public.analytics_events;
---   drop function if exists private.titan_intake_size_guard_v1();
---   grant insert on public.bug_reports, public.contact_messages to anon, authenticated;
---   grant insert on public.titan_moderation_reports to authenticated;
---   grant execute on function public.titan_submit_combat_victory(text, text, text, text, integer, numeric, integer, jsonb) to authenticated;
---   notify pgrst, 'reload schema';
+-- Rollback: tools/db/rollback/v2-10.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 -- 1 and 2. Tables nobody writes directly any more.
 revoke insert on public.bug_reports, public.contact_messages from public, anon, authenticated;

@@ -29,8 +29,7 @@ end $titan_guard$;
 -- trace as version 1. No table, no column, no flag, no row read or changed by the file itself. Idempotent. The caller owns the transaction: never
 -- BEGIN/COMMIT here.
 --
--- Rollback: run again public.titan_route_save_v1 of 20261102120000_routes.sql, then drop function public.titan_routes_health_v1(boolean),
--- private.titan_track_points_v2(jsonb). The version 2 traces already kept stay as they are and stay readable.
+-- Rollback: tools/db/rollback/v2-16.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function private.titan_track_points_v2(p_track jsonb)
 returns integer

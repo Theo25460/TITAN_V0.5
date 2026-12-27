@@ -127,3 +127,18 @@ test("un bravo déjà donné ailleurs n'est pas retiré : le serveur bascule, l'
   assert.equal(appels.filter(([n]) => n === "titan_moment_cheer").length, 2);
   assert.equal((await cercle.lire()).moments[0].cheered, true);
 });
+
+test("ce que la Cordée attend s'ajoute au duo ; fermée, en panne ou inconnue du serveur, elle ne compte pas ; son drapeau peut arriver tard", async () => {
+  const attend = { data: { invites: [{ crew: "c" }], outings: [{ id: "o" }], proposals: [], defis: [{ id: "d" }] } }, noms = (b) => b.appels.map(([nom]) => nom);
+  const avec = (b, ouvert) => { b.window.titanFlags.enabled = (nom) => ouvert() && nom === "screens.cordee_commune"; return b; };
+  const b = avec(boot({ reponses: { titan_waiting_v1: attend } }), () => true);
+  assert.equal((await b.cercle.lire()).attend, 5);
+  assert.deepEqual(noms(b), ["titan_social_overview", "titan_waiting_v1"]);
+  assert.equal((await b.cercle.lire()).attend, 5); assert.equal(b.appels.length, 2);
+  for (const muet of [{ error: { code: "PGRST202", message: "x" } }, () => Promise.reject(new Error("réseau")), { data: "?" }]) assert.equal((await avec(boot({ reponses: { titan_waiting_v1: muet } }), () => true).cercle.lire()).attend, 2);
+  let ouvert = false;
+  const tard = avec(boot({ reponses: { titan_waiting_v1: attend } }), () => ouvert);
+  assert.equal((await tard.cercle.lire()).attend, 2); ouvert = true;
+  assert.equal((await tard.cercle.lire()).attend, 5); assert.equal((await tard.cercle.lire()).attend, 5, "compté une fois");
+  assert.deepEqual(noms(tard), ["titan_social_overview", "titan_waiting_v1"]);
+});
