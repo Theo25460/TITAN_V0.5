@@ -67,6 +67,7 @@ function dimensions(bytes, path) {
 
 function familyOf(path) {
   const name = basename(path);
+  if (path.startsWith('image/vitrine/')) return 'public-auth-hero';
   if (path.includes('/play-store/')) return 'store-listing';
   if (/fonts|\.ttf|\.woff/.test(path)) return 'typography';
   if (name.includes('notification')) return 'notifications';
@@ -132,6 +133,7 @@ function inventoryAsset(path) {
     width, height, ratio: width ? Number((width / height).toFixed(4)) : null,
     source: family === 'insignes' ? 'drawn with code, design/insignes and tools/insignes (F8, 2026-12-26)' : family === 'ranks' && TOP_RANK.test(path) ? 'rank badge candidate « mission-1 » of 2026-11-17, design/titan-visual-library/global-v2/proposed/exports/ranks/mission-1-20261117 (byte-identical to PR #147)'
       : family === 'ranks' ? 'approved rank badge export, design/titan-visual-library/global-v2/approved/exports/ranks (PR #147)'
+      : path.startsWith('image/vitrine/') ? 'computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README'
       : path.startsWith('mobile/assets/rpg/') ? 'existing bundled reuse of Web artwork' : 'existing repository asset',
     visualOwner: family === 'insignes' ? 'TITAN owner, drawings approved on 2026-12-27' : family === 'ranks' && TOP_RANK.test(path) ? 'integrated by the release of 2026-11-18 after a quality review (same sculpted family, real transparency); owner approval pending'
       : family === 'ranks' ? 'TITAN owner, badge approved for the library on 2026-11-14' : 'not established', usage, platform: native ? 'native' : 'web', distribution,

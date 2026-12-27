@@ -61,14 +61,19 @@ try {
       // Le compte de l'aperçu s'est rendu trouvable ; un compte neuf ne l'est pas (mobile/src/data/api.ts).
       let ferme = !ecran.ferme;
       const fermer = (js) => (ecran.ferme ? js.replace(/privacy:\{publicProfile:!0,showStats:!1,socialPresence:!1,friendRankings:!1\}/g, (m) => { ferme = true; return m.replace("!0", "!1"); }) : js);
-      await contexte.route((u) => u.pathname.endsWith(".js"), async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: fermer(retoucher(await reponse.text(), langue)) }); });
+      // « scout » : personne n'a choisi de portrait, la montagne calculée apparaît.
+      let montagne = !ecran.montagne;
+      const gravir = (js) => (ecran.montagne ? js.replace(/avatar:"keeper"(?=,selected_world)/g, () => { montagne = true; return 'avatar:"scout"'; }) : js);
+      await contexte.route((u) => u.pathname.endsWith(".js"), async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: gravir(fermer(retoucher(await reponse.text(), langue))) }); });
       await page.goto(`http://127.0.0.1:${apercu.address().port}/#${ecran.application}&lang=${langue}`);
       await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 });
       if (!ferme) throw new Error(`${nom} : la confidentialité de l'aperçu a changé de forme`);
+      if (!montagne) throw new Error(`${nom} : le portrait de l'aperçu a changé de forme`);
     } else {
       await contexte.addInitScript(() => localStorage.setItem("titan_ga4_consent_v1", "denied"));
       const compte = profil(ecran.profil, { now: new Date(JOUR), flags: "production" });
       if (ecran.ferme) compte.profile.privacy = { publicProfile: false, showStats: false, socialPresence: false, friendRankings: false };
+      if (ecran.montagne) compte.rpc.titan_adventure_snapshot.avatar = "scout";
       if (ecran.exemple) compte.history = EXEMPLES[ecran.exemple](compte.history, new Date(JOUR));
       const donnees = retoucher(connectedScript(compte), langue);
       await contexte.route((u) => u.pathname === "/js/config.js", async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: (await reponse.text()) + donnees }); });
