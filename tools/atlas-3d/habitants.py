@@ -40,8 +40,33 @@ class Habitant(Personne):
         s.bod = np.array(sorted(grp['body']))
         s.objets = {}
 
+    def draper(s, tours=26):
+        """L'étoffe ne suit pas les muscles : elle se tend d'une bosse à l'autre. On lisse le corps, sans jamais passer sous la peau."""
+        n = len(s.Q)
+        A = np.concatenate([np.array([(f[i], f[(i + 1) % len(f)]) for i in range(len(f))]) for f in s.moule])
+        A = np.concatenate([A, A[:, ::-1]])
+        d = np.maximum(np.bincount(A[:, 0], minlength=n), 1)[:, None]
+        moyenne = lambda P: np.stack([np.bincount(A[:, 0], P[A[:, 1], i], n) for i in range(3)], 1) / d
+        la = np.bincount(A[:, 0], minlength=n) > 0
+        P, N = s.Q.copy(), s.NQ.copy()
+        for _ in range(tours):
+            P[la] = (.35 * P + .65 * moyenne(P))[la]
+            P += N * np.maximum(0, ((s.Q - P) * N).sum(1))[:, None]
+        for _ in range(3):
+            P[la] = (.5 * P + .5 * moyenne(P))[la]
+            N[la] = moyenne(N)[la]
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)
+        s.D, s.ND = P, N
+
     def habiller(s, **k):
         s.vetir(**k)
+        s.draper()
+        # la chemise et le pantalon sont refaits sur l'étoffe tendue : manches et jambes un peu larges
+        for o in (s.chem, s.pant):
+            bpy.data.objects.remove(o)
+        H, manches = s.H, k.get('manches')
+        s.pant = mesh('pantalon', s.D + s.ND * .012, [f for f in s.moule if s.cz(f) < .60 * H and abs(s.ax(f)) < .25], bpy.data.materials['toile'], sub=1)
+        s.chem = mesh('chemise', s.D + s.ND * .015, [f for f in s.moule if s.cz(f) >= .57 * H and (manches is None or abs(s.ax(f)) < manches)], s.lin, sub=1)
         b = s.peau.data.materials[0].node_tree.nodes['Principled BSDF']
         for l in list(b.inputs['Base Color'].links):
             s.peau.data.materials[0].node_tree.links.remove(l)
@@ -51,51 +76,63 @@ class Habitant(Personne):
     def bassin(s):
         return s.os('pelvis')
 
-    def jupe(s, col, bas=.13, ampl=.27, tour=.155, avant=0.0, nom='jupe', plis=13, graine=0, ouvre=None, recul=0.0, taille=.615):
-        """Une jupe froncée à la taille ; ouvre=(a0, a1) n'en garde qu'un secteur : c'est un tablier."""
+    def jupe(s, col, bas=.17, ampl=.27, avant=0.0, nom='jupe', plis=13, graine=0, ouvre=None, recul=0.0, taille=.615, jeu=.016, bande=True):
+        """Une jupe froncée, montée sur une ceinture qui épouse la taille ; ouvre=(a0, a1) n'en garde qu'un secteur : c'est un tablier."""
         r = np.random.default_rng(graine)
         q = s.bassin()
-        z0 = q[2] + (taille * s.H - s.V[s.moule[0][0], 2] * 0 - s.R.head['pelvis'][2])
-        n, k = 120, 30
+        z0 = q[2] + taille * s.H - s.R.head['pelvis'][2]
+        n, k = 160, 34
         a = np.linspace(*(ouvre or (0, 2 * math.pi)), n, endpoint=bool(ouvre))
+        T = s.D[np.unique(np.concatenate([np.asarray(f) for f in s.moule if abs(s.ax(f)) < .2]))]
+        T = T[np.abs(T[:, 2] - z0) < .035]
+        c = (T[:, :2].max(0) + T[:, :2].min(0)) / 2                            # le tour de taille de cette personne, dans cette pose
+        d, b = np.hypot(T[:, 0] - c[0], T[:, 1] - c[1]), np.arctan2(T[:, 1] - c[1], T[:, 0] - c[0])
+        tour = np.array([d[np.abs((b - t + np.pi) % (2 * np.pi) - np.pi) < .32].max(initial=np.median(d)) for t in a])
+        for _ in range(6):
+            v = np.pad(tour, 1, mode='edge' if ouvre else 'wrap')
+            tour = (v[:-2] + 2 * v[1:-1] + v[2:]) / 4
+        tour = tour + .016 + jeu
         ph = r.uniform(0, 6.28, 4)
         P = np.zeros((k, n, 3))
         for i, t in enumerate(np.linspace(0, 1, k)):
-            z = z0 + (bas - z0) * t
-            rr = tour + (ampl - tour) * (1 - (1 - min(1, t * 1.6)) ** 2) * .62 + (ampl - tour) * .38 * t
-            pl = (.004 + .026 * t) * (np.sin(plis * a + ph[0] + .8 * np.sin(3 * a + ph[1])) + .5 * np.sin(plis * .5 * a // 1 * 0 + 5 * a + ph[2]))
-            P[i, :, 0] = q[0] + np.cos(a) * (rr * 1.10 + pl)
-            P[i, :, 1] = q[1] + .012 + np.sin(a) * (rr * .92 + pl) - avant * t ** 1.4 + recul * t
-            P[i, :, 2] = z + (.012 * np.sin(4 * a + ph[3]) if i == k - 1 else 0)
-        o = grid(nom, P, mat(nom, col, .92, sheen=.25, bump=.5, scale=110, dirt=(0, .30), var=.14), close=not ouvre)
+            f = .62 * (1 - (1 - min(1, t * 1.6)) ** 2) + .38 * t
+            pl = (.003 + .024 * t) * (np.sin(plis * a + ph[0] + .8 * np.sin(3 * a + ph[1])) + .5 * np.sin(5 * a + ph[2]))
+            P[i, :, 0] = c[0] + (q[0] - c[0]) * t + np.cos(a) * (tour + (ampl * 1.10 - tour) * f + pl)
+            P[i, :, 1] = c[1] + (q[1] - c[1]) * t + np.sin(a) * (tour + (ampl * .92 - tour) * f + pl) - avant * t ** 1.4 + recul * t
+            P[i, :, 2] = z0 + (bas - z0) * t + .006 * t * np.sin(2 * a + ph[3])
+        m = mat(nom, col, .92, sheen=.25, bump=.5, scale=110, dirt=(0, .30), var=.14)
+        o = grid(nom, P, m, close=not ouvre)
         o.modifiers.new('t', 'SOLIDIFY').thickness = .005
         o.modifiers.new('s', 'SUBSURF').render_levels = 1
+        if bande:
+            tube(nom + '-ceinture', [tuple(p + np.array([0, 0, .004])) for p in P[0]], .013, m, not ouvre)
         return s
 
-    def tablier(s, col, bas=.34, bavette=True, nom='tablier', **k):
-        s.jupe(col, bas, .325, .190, nom=nom, plis=5, ouvre=(-2.75, -.39), graine=5, **k)
+    def tablier(s, col, bas=.34, bavette=True, nom='tablier', ampl=.30, graine=5, ouvre=(-2.60, -.54), **k):
+        """Posé sur une jupe : la même graine donne les mêmes plis, le tablier les suit."""
+        s.jupe(col, bas, ampl, nom=nom, ouvre=ouvre, graine=graine, jeu=.036, **k)
         if bavette:
             m = bpy.data.materials.get(nom) or mat(nom, col, .9)
             ok = lambda f: .60 * s.H < s.cz(f) < .765 * s.H and abs(s.ax(f)) < .105 and np.mean([s.NV[i, 1] for i in f]) < -.35
-            mesh(nom + '-bavette', s.Q + s.NQ * .024, [f for f in s.moule if ok(f)], m, sub=1)
+            mesh(nom + '-bavette', s.D + s.ND * .030, [f for f in s.moule if ok(f)], m, sub=1)
         return s
 
     def gilet(s, col, bas=.56, nom='gilet', ouvert=.028):
         ok = lambda f: bas * s.H < s.cz(f) < .815 * s.H and abs(s.ax(f)) < .165 and not (abs(s.ax(f)) < ouvert and np.mean([s.NV[i, 1] for i in f]) < -.2)
-        o = mesh(nom, s.Q + s.NQ * .024, [f for f in s.moule if ok(f)], mat(nom, col, .93, sheen=.3, bump=.6, scale=80, var=.15), sub=1)
+        o = mesh(nom, s.D + s.ND * .027, [f for f in s.moule if ok(f)], mat(nom, col, .93, sheen=.3, bump=.6, scale=80, var=.15), sub=1)
         o.modifiers.new('t', 'SOLIDIFY').thickness = .006
         return s
 
     def chale(s, col, nom='chale'):
         """Châle noué : les épaules couvertes, la pointe dans le dos."""
         ok = lambda f: (s.cz(f) > .715 * s.H + abs(s.ax(f)) * .10 if np.mean([s.NV[i, 1] for i in f]) < 0 else s.cz(f) > .60 * s.H + abs(s.ax(f)) * .85) and abs(s.ax(f)) < .27 and s.cz(f) < .845 * s.H
-        o = mesh(nom, s.Q + s.NQ * .030, [f for f in s.moule if ok(f)], mat(nom, col, .96, sheen=.5, bump=.9, scale=60, var=.2), sub=1)
+        o = mesh(nom, s.D + s.ND * .040, [f for f in s.moule if ok(f)], mat(nom, col, .96, sheen=.5, bump=.9, scale=60, var=.2), sub=1)
         o.modifiers.new('t', 'SOLIDIFY').thickness = .010
         return s
 
     def ceinture(s, col=(.07, .035, .018)):
         ok = lambda f: .585 * s.H < s.cz(f) < .612 * s.H and abs(s.ax(f)) < .2
-        mesh('ceinture', s.Q + s.NQ * .021, [f for f in s.moule if ok(f)], mat('ceinture', col, .5), sub=1)
+        mesh('ceinture', s.D + s.ND * .030, [f for f in s.moule if ok(f)], mat('ceinture', col, .5), sub=1)
         return s
 
     def foulard(s, col, nom='foulard'):
@@ -202,12 +239,12 @@ def debout(p, tete=0, hanche=2):
 
 # ------------------------------------------------------------------ les dix
 def odile():
-    """Celle qui part tôt et revient à pied : panier au bras, bâton."""
+    """Celle qui part tôt et revient à pied : tunique courte sur un pantalon et des bottes, panier au bras, bâton."""
     p = Habitant('female', .15, teint=(.6, .4, 0), peau=(.22, .115, .065))
     rot = marche(p, .5)
     ik = {'bras_l': ((.235, -.17, 1.06), (1, .6, -.4)), 'bras_r': ((-.36, -.20, 1.02), (-.6, 1, -.2))}
-    p.poser(rot, ik).habiller(pantalon=(.05, .045, .05), chemise=(.45, .40, .31))
-    p.jupe((.115, .145, .165), .16, .30, recul=.02).chale((.36, .12, .055))
+    p.poser(rot, ik).habiller(pantalon=(.085, .070, .052), chemise=(.46, .42, .34))
+    p.jupe((.075, .125, .150), .52, .215, nom='tunique', plis=9).gilet((.075, .125, .150), .58, ouvert=0).chale((.30, .165, .045))
     chignon(p, (.028, .020, .016))
     h = p.main('r')
     manche((h[0] - .01, h[1] - .10, .0), (h[0] - .005, h[1] + .02, 1.42), .014)
@@ -235,7 +272,7 @@ def perrine():
     rot = debout(p, -16)
     rot['spine_02'], rot['neck_01'] = [(X, 7)], [(X, 6)]
     ik = {'bras_l': ((.12, -.28, 1.0), (1, .5, -.3)), 'bras_r': ((-.08, -.29, 1.03), (-1, .5, -.3))}
-    p.poser(rot, ik).habiller(chemise=(.32, .30, .29)).jupe((.075, .060, .070), .12, .30, .165, graine=3).tablier((.44, .41, .35), .36, False).chale((.16, .20, .15))
+    p.poser(rot, ik).habiller(chemise=(.32, .30, .29)).jupe((.105, .060, .085), .15, .29, graine=3).tablier((.44, .41, .35), .36, False, ampl=.325, graine=3).chale((.16, .20, .15))
     chignon(p, (.46, .45, .43))
     panier((.03, -.27, .84), .15, .13, 'herbes')
 
@@ -258,7 +295,7 @@ def lison():
     p = Habitant('female', .35, 'averagemuscle', 'maxweight', (1, 0, 0), (.42, .235, .16))
     rot = debout(p, 10, 2)
     ik = {'bras_l': ((.215, -.36, 1.08), (1, .5, -.6)), 'bras_r': ((-.215, -.36, 1.08), (-1, .5, -.6))}
-    p.poser(rot, ik).habiller(manches=.43, chemise=(.50, .45, .37)).jupe((.24, .115, .060), .15, .34, .19, graine=6).tablier((.62, .58, .50), .30)
+    p.poser(rot, ik).habiller(manches=.43, chemise=(.50, .45, .37)).jupe((.24, .115, .060), .17, .33, graine=6).tablier((.62, .58, .50), .34, ampl=.37, graine=6)
     p.foulard((.52, .47, .38))
     boite((0, -.44, 1.075), (.62, .30, .022), mat('planche-pain', (.33, .22, .12), .8, bump=.6, scale=18, var=.2))
     m = mat('pain', (.42, .20, .070), .7, var=.3, bump=.4, scale=26)
@@ -267,13 +304,25 @@ def lison():
 
 
 def sacha():
-    """Celui qui organise les jeux et les fêtes : il accroche une lanterne."""
+    """Celui qui organise les jeux et les fêtes : une lanterne levée, une corde roulée sur l'épaule."""
     p = Habitant('male', 0, 'averagemuscle', 'minweight', (.2, .1, .7), (.38, .215, .13))
-    rot = debout(p, 0, -3)
-    rot['head'], rot['neck_01'] = [(X, -16)], [(X, -10)]
-    ik = {'bras_r': ((-.20, -.30, 2.00), (-1, -.3, 0)), 'bras_l': ((.10, -.34, 1.93), (1, -.4, 0))}
+    rot = debout(p, 14, -3)
+    ik = {'bras_r': ((-.30, -.36, 1.44), (-1, .3, -.6))}
     p.poser(rot, ik).habiller(manches=.44, pantalon=(.12, .10, .075), chemise=(.13, .22, .19)).ceinture()
     cheveux_courts(p, (.020, .015, .013), longueur=.028)
+    h, fer = p.main('r'), mat('fer-lanterne', (.05, .046, .042), .5, .8)
+    x, y, z = h[0], h[1] - .02, h[2] - .34
+    boite((x, y, z), (.13, .13, .02), fer, biseau=.004)
+    boite((x, y, z + .20), (.14, .14, .025), fer, biseau=.006)
+    boite((x, y, z + .10), (.085, .085, .16), mat('flamme-lanterne', (.9, .5, .16), .6), biseau=.01)
+    for a in (-.055, .055):
+        for b in (-.055, .055):
+            tube('montant', [(x + a, y + b, z), (x + a, y + b, z + .20)], .006, fer)
+    tube('anse', [(x + .05 * math.cos(t), y, z + .21 + .11 * math.sin(t)) for t in np.linspace(0, math.pi, 14)], .005, fer)
+    e = p.os('upperarm_l')
+    corde = mat('corde', (.34, .26, .15), .9, bump=.8, scale=80, var=.2)
+    for k in range(4):
+        tube('corde', [(e[0] - .03 + .012 * k + .10 * math.sin(t) * .5, e[1] + (.15 + .006 * k) * math.cos(t), e[2] - .10 + .19 * math.sin(t)) for t in np.linspace(0, 6.283, 40)], .010, corde, True)
 
 
 def marthe():
@@ -281,7 +330,7 @@ def marthe():
     p = Habitant('female', .4, 'maxmuscle', 'averageweight', (.5, .5, 0), (.20, .10, .058))
     rot = debout(p, -10, 3)
     ik = {'bras_r': ((-.15, -.32, 1.12), (-1, .3, -.5)), 'bras_l': ((-.06, -.33, .99), (1, .4, -.4))}
-    p.poser(rot, ik).habiller(manches=.42, pantalon=(.080, .085, .060), chemise=(.40, .30, .22)).tablier((.10, .13, .10), .42).paille(bord=.235, ruban=(.06, .09, .12))
+    p.poser(rot, ik).habiller(manches=.42, pantalon=(.080, .070, .050), chemise=(.30, .38, .42)).tablier((.30, .24, .15), .60, ampl=.20, ouvre=(-2.35, -.79)).paille(bord=.235, ruban=(.06, .09, .12))
     chignon(p, (.03, .022, .018))
     h = p.main('r')
     manche((h[0] + .03, h[1], .22), (h[0] + .01, h[1], 1.18), .016)
@@ -295,7 +344,7 @@ def joren():
     rot.update(upperarm_r=[(Y, -30)], upperarm_l=[(Y, 30)], lowerarm_r=[(X, 6)], lowerarm_l=[(X, 6)])
     poing(rot, 'r')
     poing(rot, 'l')
-    p.poser(rot).habiller(pantalon=(.055, .050, .048), chemise=(.24, .10, .055)).gilet((.13, .105, .075)).bonnet((.075, .11, .13)).barbe((.22, .11, .045))
+    p.poser(rot).habiller(pantalon=(.055, .050, .048), chemise=(.36, .40, .42)).gilet((.115, .070, .040)).bonnet((.075, .11, .13)).barbe((.22, .11, .045))
     for c in 'rl':
         h = p.main(c)
         seau((h[0], h[1], h[2] - .50), h)
@@ -333,7 +382,7 @@ def tomaz_libre():
 def marthe_libre():
     """La jardinière un soir de fête : jupe, châle, sans outil."""
     p = Habitant('female', .4, 'maxmuscle', 'averageweight', (.5, .5, 0), (.20, .10, .058))
-    p.poser(debout(p, -12, 3), {'bras_l': ((.10, -.27, 1.10), (1, .4, -.5)), 'bras_r': ((-.10, -.25, 1.06), (-1, .4, -.5))}).habiller(chemise=(.42, .35, .26)).jupe((.10, .15, .11), .14, .32, graine=11).chale((.42, .27, .08))
+    p.poser(debout(p, -12, 3), {'bras_l': ((.10, -.27, 1.10), (1, .4, -.5)), 'bras_r': ((-.10, -.25, 1.06), (-1, .4, -.5))}).habiller(chemise=(.42, .35, .26)).jupe((.10, .15, .11), .17, .31, graine=11).chale((.42, .27, .08))
     chignon(p, (.03, .022, .018))
 
 
@@ -349,7 +398,7 @@ def danse(sexe, haut, bas, sens, **k):
 
 def danse_a():
     p = danse('female', (.50, .44, .34), (.05, .05, .05), 1, teint=(.4, .6, 0), peau=(.17, .088, .052))
-    p.jupe((.34, .085, .050), .24, .38, graine=8)
+    p.jupe((.34, .085, .050), .26, .37, graine=8)
     chignon(p, (.025, .018, .015))
 
 
@@ -360,7 +409,7 @@ def danse_b():
 
 
 HABITANTS = dict(odile=odile, tomaz=tomaz, perrine=perrine, gil=gil, lison=lison, sacha=sacha, marthe=marthe, joren=joren,
-                 ilde=lambda: assise('female', (.16, .20, .24), (.24, .19, .115), (.3, 0, .7), (.40, .235, .15), (.018, .014, .013), .1, 1).jupe((.24, .19, .115), .16, .30, .165, avant=.30, taille=.62),
+                 ilde=lambda: assise('female', (.16, .20, .24), (.13, .10, .070), (.3, 0, .7), (.40, .235, .15), (.018, .014, .013), .1, 1).gilet((.20, .055, .045)),
                  anselme=lambda: assise('male', (.38, .32, .23), (.085, .070, .055), (1, 0, 0), (.42, .25, .175), (.50, .49, .47), 1.0).gilet((.14, .055, .035)).barbe((.52, .51, .49), 7000, .06),
                  tomaz_libre=tomaz_libre, marthe_libre=marthe_libre, danse_a=danse_a, danse_b=danse_b)
 

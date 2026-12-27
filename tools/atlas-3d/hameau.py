@@ -24,17 +24,18 @@ LON, LAT = (-46, 46), (-4, 40)                       # ce que couvre le panorama
 
 # ------------------------------------------------------------------ les ambiances : d'où vient la lumière, et sa couleur
 # soleil : élévation, azimut (0 devant nous, 90 à droite, 180 dans le dos), force, couleur, diamètre
+# vitres : l'éclat des fenêtres. De jour, une lampe se devine derrière le carreau, elle n'éclaire pas la façade.
 AMB = {
     'matin': dict(soleil=(21, 118, 9.4, (1, .70, .44), .03), ciel=[(0, (.86, .66, .52)), (.10, (.62, .60, .62)), (.35, (.34, .45, .60)), (1, (.12, .22, .40))],
-                  fond=1.0, appoint=.82, brume=(.62, .60, .60), portee=21000, pres=4200, expo=.75, saison='printemps'),
+                  fond=1.0, appoint=.82, brume=(.62, .60, .60), portee=21000, pres=4200, expo=.75, saison='printemps', vitres=.55),
     'jour': dict(soleil=(40, 138, 5.4, (1, .86, .68), .02), ciel=[(0, (.66, .74, .82)), (.12, (.44, .60, .80)), (.4, (.22, .40, .70)), (1, (.08, .20, .46))],
-                 fond=1.0, appoint=.85, brume=(.55, .64, .74), portee=30000, pres=6000, expo=.25, saison='ete'),
-    'soir': dict(soleil=(11, 62, 4.6, (1, .52, .25), .03), ciel=[(0, (1.0, .56, .28)), (.09, (.80, .47, .33)), (.26, (.44, .38, .44)), (.6, (.17, .22, .36)), (1, (.07, .11, .22))],
-                 fond=1.0, appoint=.95, brume=(.62, .42, .34), portee=19000, pres=3800, expo=1.0, saison='automne'),
+                 fond=1.0, appoint=.85, brume=(.55, .64, .74), portee=30000, pres=6000, expo=.25, saison='ete', vitres=.32),
+    'soir': dict(soleil=(15, 66, 5.6, (1, .52, .25), .03), ciel=[(0, (1.0, .56, .28)), (.09, (.80, .47, .33)), (.26, (.44, .38, .44)), (.6, (.17, .22, .36)), (1, (.07, .11, .22))],
+                 fond=.86, appoint=1.75, brume=(.62, .42, .34), portee=19000, pres=3800, expo=1.12, saison='automne'),
     'nuit': dict(soleil=(34, 118, .85, (.55, .70, 1), .03), ciel=[(0, (.050, .078, .125)), (.15, (.026, .046, .085)), (.5, (.010, .020, .046)), (1, (.004, .009, .026))],
                  fond=1.35, appoint=2.3, brume=(.030, .050, .080), portee=19000, pres=4500, expo=1.38, saison='ete', etoiles=.9),
     'hiver': dict(soleil=(13, 108, 4.0, (1, .70, .48), .03), ciel=[(0, (.88, .72, .64)), (.10, (.66, .66, .72)), (.35, (.40, .50, .66)), (1, (.16, .26, .46))],
-                  fond=.95, appoint=.85, brume=(.66, .67, .72), portee=19000, pres=3800, expo=.20, saison='hiver'),
+                  fond=.95, appoint=.85, brume=(.66, .67, .72), portee=19000, pres=3800, expo=.20, saison='hiver', vitres=.55),
     # La neige sous la lune : elle renvoie la lumière, la nuit est plus claire et plus bleue qu'en été.
     'neige': dict(soleil=(38, 122, .62, (.58, .72, 1), .03), ciel=[(0, (.056, .082, .130)), (.15, (.030, .050, .090)), (.5, (.012, .022, .050)), (1, (.005, .010, .028))],
                   fond=1.15, appoint=1.7, brume=(.036, .056, .088), portee=19000, pres=4500, expo=1.12, saison='hiver', etoiles=.9),
@@ -124,6 +125,21 @@ def detailler(m):
     K.new(bu.outputs[0], b.inputs['Normal'])
 
 
+def laver_cascade(im):
+    """La cascade du relief a la couleur d'un lac ; une eau qui tombe est blanche, à peine bleue."""
+    a = np.empty(len(im.pixels), np.float32)
+    im.pixels.foreach_get(a)
+    a = a.reshape(im.size[1], im.size[0], 4)
+    r, v, b = a[..., 0], a[..., 1], a[..., 2]
+    g = r * .3 + v * .59 + b * .11
+    k = np.clip((np.minimum(v, b) / np.maximum(r, 1e-6) - 1.18) / .22, 0, 1) * (np.abs(v - b) < .24 * b) * np.clip(g / np.median(g) * 1.6 - .5, 0, 1)
+    k = gaussian_filter(k.astype(np.float32), .8)[..., None]
+    a[..., :3] = a[..., :3] * (1 - k) + g[..., None] * np.array([1.22, 1.30, 1.34], np.float32) * k
+    print('cascade :', round(float((k > .5).mean() * 100), 2), '% du lointain')
+    im.pixels.foreach_set(a.ravel())
+    im.update()
+
+
 def monde(A, amb):
     """Le ciel du village : dégradé pour la lumière diffuse, panorama pour l'œil et pour les reflets."""
     w = ciel_degrade(A['ciel'], A['appoint'], etoiles=0)
@@ -152,6 +168,7 @@ def monde(A, amb):
     im = N.new('ShaderNodeTexImage')
     im.image = bpy.data.images.load(travail(f'hameau-fond-{amb}.exr'))
     im.extension = 'EXTEND'
+    laver_cascade(im.image)
     K.new(cb.outputs[0], im.inputs[0])
     b1 = N.new('ShaderNodeBackground')
     K.new(im.outputs[0], b1.inputs[0])
@@ -276,7 +293,7 @@ def stries(m):
 
 def matieres(A):
     M = matieres_batiment()
-    M['fe'] = matiere_fenetre()
+    M['fe'], M['vitres'] = matiere_fenetre(A.get('vitres', 1.0)), A.get('vitres', 1.0)
     M['bo'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .8
     M['tete'] = voiler(mat('moellon', (.265, .240, .200), .94, bump=1, scale=12, var=.30), (.090, .100, .040), 2.2, .58)
     M['ruine'] = matiere_mur()
@@ -631,7 +648,7 @@ def fenetre(M, p, rot, w=.78, hh=.92, lum=True, volets=True, fleurs=None, force=
             lierre(P[:260], r.normal(0, 1, (260, 3)) / 1.7, .034, M['feuille'], 'jardiniere')
             lierre(P[260:], r.normal(0, 1, (n - 260, 3)) / 1.7, .034, M[fleurs], 'jardiniere-fleurs')
         if lum:
-            lampe((0, -.80, -.05), force, (1, .54, .22), .28, 'fenetre')
+            lampe((0, -.80, -.05), force * M['vitres'] ** 1.5, (1, .54, .22), .28, 'fenetre')
     return groupe(f, loc=p, rot=rot)
 
 
