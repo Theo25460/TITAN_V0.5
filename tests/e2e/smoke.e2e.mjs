@@ -1651,7 +1651,12 @@ async function deleteAccountPage(t, { holdSession = false, holdQueue = false, ro
   f.open = async () => { await page.locator('[data-reglage="supprimer"]').click(); await page.locator('dialog[open] [name="confirm"]').fill("SUPPRIMER"); };
   f.submit = async () => page.locator('dialog[open] [type="submit"]').click();
   f.waitDeletions = async n => { const end = Date.now() + 3000; while (f.deletions.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(f.deletions.length, n); };
-  f.reply = async (index = 0, response = {}) => { f.deletions[index].resolve(response); };
+  // La réponse est rendue quand la page l'a reçue en entier : sans cela, sur une machine lente, un essai lisait ses effets avant elle.
+  f.reply = async (index = 0, response = {}) => {
+    const recue = page.waitForResponse(r => r.url().includes("/rpc/delete_own_account"));
+    f.deletions[index].resolve(response);
+    await (await recue).finished();
+  };
   f.settle = async () => {
     try { await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); }
     catch (error) { if (!/Execution context was destroyed/.test(error.message)) throw error; await page.waitForLoadState("domcontentloaded"); }
