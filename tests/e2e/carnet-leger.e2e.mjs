@@ -19,7 +19,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-const nuage = (options = {}) => ({ comptes: { [OWNER]: generate({ n: N, randomIds: true }).logs, [AUTRE]: [] }, avecEmpreinte: true, panne: false, envoiMarche: false, ...options });
+const nuage = (options = {}) => ({ comptes: { [OWNER]: generate({ n: N, randomIds: true }).logs, [AUTRE]: [] }, avecEmpreinte: true, panne: false, envoiMarche: false, empreinteLente: 0, ...options });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 function session(id) {
   const now = Math.floor(Date.now() / 1000);
@@ -34,8 +34,8 @@ async function appareil(cloud, { compte = OWNER, viewport = { width: 390, height
     if (!localStorage.getItem("titan_supabase_auth_v1")) localStorage.setItem("titan_supabase_auth_v1", JSON.stringify(s));
     localStorage.setItem("titan_first_run_guide_v2", "seen-by-test");
   }, session(compte));
-  const a = { context, appels: [], erreurs: [], coupe: false };
-  await context.route("**/*", async (route) => {
+  const a = { context, appels: [], erreurs: [], coupe: false, enCours: 0 };
+  const repondre = async (route) => {
     try {
       if (a.coupe) return route.abort("internetdisconnected");
       const req = route.request(), url = new URL(req.url());
@@ -50,7 +50,7 @@ async function appareil(cloud, { compte = OWNER, viewport = { width: 390, height
       if (url.pathname === "/auth/v1/user") return reply(session(id).user);
       if (nom === "profiles") return reply({ id, username: "Carnet léger", friend_code: "TN-LEGER", xp: 900, credits: 50, level: 3, state_version: 1, game_state: { user: { id, onboardedAt: "2021-11-01", onboardingComplete: true }, history: [] } });
       if (nom === "training_logs") { const r = query(logs, url, req.headers()); return reply(r.body, { "content-range": r.contentRange }); }
-      if (nom === "titan_journal_stamp_v1" && cloud.avecEmpreinte) return reply(stamp(logs, id));
+      if (nom === "titan_journal_stamp_v1" && cloud.avecEmpreinte) { await new Promise((r) => setTimeout(r, cloud.empreinteLente)); return reply(stamp(logs, id)); }
       if (nom === "titan_submit_training_session") {
         const p = req.postDataJSON(), evenement = p.p_details.client_event_id;
         let l = logs.find((x) => x.client_event_id === evenement);
@@ -61,7 +61,8 @@ async function appareil(cloud, { compte = OWNER, viewport = { width: 390, height
       if (url.pathname.startsWith("/rest/v1/rpc/")) return reply({ code: "PGRST202", message: "Could not find the function" }, {}, 404);
       return reply([]);
     } catch {}
-  });
+  };
+  await context.route("**/*", async (route) => { a.enCours++; try { await repondre(route); } finally { a.enCours--; } });
   a.page = await context.newPage();
   a.page.on("pageerror", (e) => a.erreurs.push(e.message));
   a.carnet = () => a.appels.filter((x) => ["empreinte", "liste", "séances"].includes(x));
@@ -144,9 +145,16 @@ test("un serveur sans la fonction : le carnet se lit comme avant, et la question
   } finally { await a.context.close(); }
 });
 
+/** Une seconde à l'horloge de la page, puis tout ce qui est demandé reçoit sa réponse. Le serveur simulé répond en temps réel : une horloge qui
+    saute dix secondes pendant une réponse dépasse la limite du site (huit secondes pour l'empreinte), et le carnet passe par son chemin de secours. */
+const seconde = async (a) => {
+  await a.page.clock.runFor(1000);
+  const tour = () => a.page.evaluate(() => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }));
+  for (await tour(); a.enCours; await tour()) while (a.enCours) await new Promise((r) => setTimeout(r, 5));
+};
 /** Attend que plus rien ne parte pendant une seconde de l'horloge de la page. */
-const calme = async (a) => { for (let n = -1; n !== a.appels.length;) { n = a.appels.length; await a.page.clock.runFor(1000); await a.page.evaluate(() => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); })); } };
-const attendre = async (a, secondes) => { for (let i = 0; i < secondes; i += 10) { await a.page.clock.runFor(10_000); await calme(a); } };
+const calme = async (a) => { for (let n = -1; n !== a.appels.length;) { n = a.appels.length; await seconde(a); } };
+const attendre = async (a, secondes) => { for (let i = 0; i < secondes; i++) await seconde(a); await calme(a); };
 
 for (const chemin of ["/journal", "/profile"]) test(`panne du serveur sur ${chemin} : peu de demandes, un geste vaut un essai, et l'écran se remet seul`, { timeout: 120000 }, async () => {
   const cloud = nuage(), a = await appareil(cloud);
@@ -168,7 +176,8 @@ for (const chemin of ["/journal", "/profile"]) test(`panne du serveur sur ${chem
     await attendre(a, 10);
     assert.ok(a.appels.length <= 4, `page suivante : ${a.appels.length} demandes (${a.appels.join(", ")})`);
     // Le serveur revient, personne ne touche à rien : à la fin de l'attente, le compte est relu et l'empreinte vérifiée.
-    cloud.panne = false; a.appels.length = 0;
+    // Un serveur qui revient est lent, sans dépasser la limite du site : le carnet ne passe pas par la liste.
+    cloud.panne = false; cloud.empreinteLente = 400; a.appels.length = 0;
     await attendre(a, 280);
     await a.page.waitForFunction(() => window.titanLastAccountRefresh && window.titanHistoryRefreshStats?.mode === "stamp");
     assert.deepEqual(a.carnet(), ["empreinte"]);
