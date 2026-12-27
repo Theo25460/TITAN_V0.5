@@ -5,13 +5,12 @@ import os, sys, math
 import numpy as np, bpy
 from mathutils import Matrix
 from corps import *; from atelier import *; from tenues import *
-from cycliste import serre
 
 PIED = .165  # écart des pieds, du milieu à la cheville
 MAIN = .315  # les mains, juste à l'extérieur des genoux
 HAUT = .44  # le centre de la barre, sous le genou
 MILIEU = .062  # du centre de la cheville au milieu du pied
-BUSTE = 50.
+BUSTE = 54.5
 DISQUES, EPAIS = 3, .054  # trois disques de 20 kg par côté : 140 kg avec la barre
 RAIDE = 200e9 * math.pi / 64 * .028 ** 4  # l'acier d'une barre de 28 mm
 
@@ -23,17 +22,17 @@ def fleche(x):
 
 
 def corps():
-    m = [(f"legs/{k}-{n}-muscle-incr", v) for k in "lr" for n, v in (("lowerleg", .45), ("upperleg", .85))] + [(f"arms/{k}-{n}-muscle-incr", v) for k in "lr" for n, v in (("upperarm-shoulder", .7), ("upperarm", .6), ("lowerarm", .7))] + [("torso/torso-muscle-dorsi-incr", .8), ("arms/measure-upperarm-length-incr", .8)]
-    return charger(sexe="male", muscle=.98, poids=.42, taille=.46, origines={"african": .6, "caucasian": .4}, vieux=.15, plus=m)
+    m = [(f"legs/{k}-{n}-muscle-incr", v) for k in "lr" for n, v in (("lowerleg", .45), ("upperleg", .85))] + [(f"arms/{k}-{n}-muscle-incr", v) for k in "lr" for n, v in (("upperarm-shoulder", .7), ("upperarm", .6), ("lowerarm", .7))] + [("torso/torso-muscle-dorsi-incr", .8), ("arms/measure-upperarm-length-incr", .8), ("neck/neck-back-scale-depth-incr", .7), ("neck/measure-neck-circ-incr", .5), ("neck/neck-trans-backward", .4)]
+    return charger(sexe="male", muscle=.98, poids=.42, taille=.46, origines={"african": .6, "caucasian": .4}, vieux=.05, plus=m)
 
 
 def geste(c):
     """Le bassin se cherche tout seul : il se place pour que les bras soient tendus et les épaules à peine devant la barre."""
-    zc = c.tete["foot.L"][2] + .012; by = -MILIEU; p = {"bassin": rot(X, BUSTE - 1), "thorax": rot(X, BUSTE + 1), "tete": rot(X, BUSTE - 26), "origine": np.zeros(3)}
+    zc = c.tete["foot.L"][2] + .012; by = -MILIEU; p = {"bassin": rot(X, BUSTE), "thorax": rot(X, BUSTE - 6), "tete": rot(X, BUSTE - 10), "dos": [rot(X, BUSTE + a) for a in (0, 0, -3, -5, -6)], "origine": np.zeros(3)}
     for k, sg in (("L", 1), ("R", -1)):
         p[f"pied_vers.{k}"] = np.array([sg * PIED, 0, zc]); p[f"pied.{k}"] = (unit([sg * .16, -1, 0]), Z); p[f"orteils.{k}"] = 0; p[f"genou.{k}"] = (sg * .30, -1, .1)
         d = unit([sg * .10, .02, -1]); n = unit(np.array([0, 1, .02]) - d * d[1]); l = np.linalg.norm(c.tete[f"finger3-1.{k}"] - c.tete[f"wrist.{k}"]); p[f"paume.{k}"] = (d, n); p[f"main_vers.{k}"] = np.array([sg * MAIN, by, HAUT + fleche(MAIN)]) - d * (l + .006) - n * .023; p[f"coude.{k}"] = (sg * .5, .8, 0)
-        p[f"pouce.{k}"] = -14; p[f"doigts.{k}"] = ((30, 42, 38), (50, 90, 52), (54, 92, 52), (56, 92, 52), (58, 90, 50)); p[f"ecart.{k}"] = -2; p[f"omoplate.{k}"] = .8
+        p[f"pouce.{k}"] = -14; p[f"doigts.{k}"] = ((30, 42, 38), (50, 90, 52), (54, 92, 52), (56, 92, 52), (58, 90, 50)); p[f"ecart.{k}"] = -2; p[f"omoplate.{k}"] = -.8  # les épaules restent basses et en arrière
     L = sum(np.linalg.norm(c.tete[a + ".L"] - c.tete[b + ".L"]) for a, b in (("lowerarm01", "upperarm01"), ("wrist", "lowerarm01")))
     for _ in range(80):
         c.poser(p); e = c.T["upperarm01.L"]; m = p["main_vers.L"]; dy = (by - .035) - e[1]; dz = m[2] + math.sqrt((L * .9995) ** 2 - (e[1] - m[1]) ** 2 - (e[0] - m[0]) ** 2) - e[2]; p["origine"] = p["origine"] + np.array([0, dy, dz]) * .8
@@ -98,6 +97,18 @@ def ceinture(s, tissus, z, mat, haut=.050, epais=.010):
     for o in G: o.matrix_world = Matrix(np.r_[np.c_[R, t0 - R @ q], [[0, 0, 0, 1]]].tolist()) @ o.matrix_world
 
 
+def plis(o, a, b, dehors, large, haut, graine=1):
+    """Des plis tirés de a vers b, en éventail, sur le côté du tissu qui regarde « dehors ». Ils ne font que sortir : la peau ne perce jamais."""
+    me = o.data; n = len(me.vertices); V = np.empty(n * 3); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); N = np.empty(n * 3); me.vertices.foreach_get("normal", N); N = N.reshape(-1, 3); d = b - a; L = np.linalg.norm(d); d = d / L; cote = unit(np.cross(d, dehors)); q = V - a; x = q @ d / L; u = q @ cote; r = np.random.default_rng(graine); h = np.zeros(n)
+    for k in range(3): f = 1 / (large * r.uniform(.6, 1.5)); ph = r.uniform(0, 6.28); w = np.sin(u / (.5 + .6 * np.clip(x, 0, 1.3)) * f * 2 * np.pi + ph + 1.3 * np.sin(x * r.uniform(2, 5) + ph)); h += r.uniform(.4, 1) * (1 - np.abs(w)) ** 2.4 * np.clip(1.15 - np.abs(x - r.uniform(.2, .8)) * 1.5, 0, 1)
+    F = {}
+    for p in me.polygons:
+        for e in p.edge_keys: F[e] = F.get(e, 0) + 1
+    from scipy.spatial import cKDTree
+    bord = np.array(sorted({i for e, c in F.items() if c == 1 for i in e})); loin = np.clip((cKDTree(V[bord]).query(V)[0] - .012) / .045, 0, 1)  # un bord cousu reste droit
+    env = loin * np.clip(x * 5 + .4, 0, 1) * np.clip((1.25 - x) * 3, 0, 1) * np.exp(-(u / .11) ** 2) * np.clip((N @ dehors - .05) * 2.2, 0, 1); me.vertices.foreach_set("co", (V + N * (haut * h * env)[:, None]).ravel()); me.update()
+
+
 def droit(s, o, repli=.09):
     """L'ourlet du short fait le tour de la cuisse d'un trait : un seul plan incliné, sans marche."""
     c = s.c; me = o.data; V = np.array([v.co for v in me.vertices]); E = {}
@@ -121,13 +132,21 @@ def droit(s, o, repli=.09):
 
 def habiller(c, p):
     s = Personne(c, peau((.235, .122, .074), sueur=.75, sang=.03)); r = reperes(c); ha, ge, ch, ep = r["ha"], r["ge"], r["ch"], r["ep"]; zt = r["taille"] + .022
-    craie = tissu((.52, .50, .46), "tee", transl=.10, maille=1000, rough=.8); noir = tissu((.020, .022, .027), "short", transl=.03, maille=1500, rough=.75); chau = tissu((.030, .032, .038), "chaussette", transl=0, maille=700, bandes=(.50, .12, .05))
-    sh = bas(s, noir, .40, .022, .025, "short"); t = tee(s, craie, .50, .055, .010, raideur=10, pli=.12); so = chaussettes(s, chau, ge[2] - ch[2] - .085, .0012)
-    cuir = matiere((.060, .030, .016), "cuir", .48, grain=(420, .5, .0006), coat=.15)
-    s.simule(); s.dessus(t, sh); s.repasse(t, 8); s.repasse(sh, 30); droit(s, sh); s.repasse(sh, 6); ceinture(s, [t, sh], zt, cuir); s.ourlet(t, .0014); s.ourlet(sh, .0016); s.ourlet(so, .0010)
+    craie = tissu((.52, .50, .46), "tee", transl=.10, maille=1000, rough=.92, brillant=-.15); noir = tissu((.020, .022, .027), "short", transl=.03, maille=1500, rough=.95, brillant=-.18); chau = tissu((.030, .032, .038), "chaussette", transl=0, maille=700, bandes=(.50, .12, .05))
+    sh = bas(s, noir, .42, .030, .025, "short", raideur=8, pli=.10); t = tee(s, craie, .50, .055, .017, raideur=7, pli=.05); so = chaussettes(s, chau, ge[2] - ch[2] - .085, .0012)
+    cuir = matiere((.33, .185, .085), "cuir", .72, grain=(420, .5, .0006))
+    s.simule(); s.dessus(t, sh); s.repasse(t, 8)
+    for g in (1, -1):  # le tissu tire de l'aisselle vers les reins et vers l'épaule, et de l'aine vers le dehors de la cuisse
+        k = "L" if g > 0 else "R"; B, D = c.L["root"], c.L["spine02"]; ais = c.T[f"upperarm01.{k}"] + D @ np.array([-.02 * g, 0, -.11]); h, q = c.T[f"upperleg01.{k}"], c.T[f"lowerleg01.{k}"]; ax = unit(q - h)
+        plis(t, ais, c.T["spine05"] + c.L["spine05"] @ np.array([-.05 * g, 0, 0]), D @ unit([.45 * g, 1, 0]), .120, .005, graine=2 + g); plis(t, ais, c.T[f"upperarm01.{k}"] + unit(c.T[f"lowerarm01.{k}"] - c.T[f"upperarm01.{k}"]) * .06 + D @ np.array([.06 * g, 0, .03]), D @ unit([g, -.5, 0]), .080, .008, graine=5 + g); plis(t, ais, c.T[f"upperarm01.{k}"] + D @ np.array([.06 * g, 0, 0]), D @ unit([g, .7, 0]), .100, .004, graine=8 + g)
+        for n_, m_ in ((B @ unit([.35 * g, -1, 0]), 11), (B @ unit([.25 * g, 1, .1]), 14), (B @ unit([g, 0, 0]), 17)): plis(sh, h + B @ np.array([-.05 * g, 0, 0]) + n_ * .06, h + ax * .19 + B @ np.array([.10 * g, 0, 0]) + n_ * .06, n_, .085, .011, graine=m_ + g)
+        plis(t, c.T["spine04"] + c.L["spine04"] @ np.array([.01 * g, -.12, .03]), c.T["spine02"] + D @ np.array([.10 * g, -.14, -.04]), D @ unit([.3 * g, -1, 0]), .085, .010, graine=20 + g)
+    s.repasse(sh, 30); droit(s, sh); s.repasse(sh, 6); ceinture(s, [t, sh], zt, cuir); s.ourlet(t, .0014); s.ourlet(sh, .0016); s.ourlet(so, .0010)
     s.modele(); s.cache(lambda q: q[2] > ge[2] - .10 and not (ha[2] - .28 < q[2] < ep[2] - .10 and abs(q[0]) < (ha[0] + .13 if q[2] < zt else ep[0] - .04)) or ge[2] - .10 < q[2] < ge[2] + .1)
-    for k in "LR": s.chaussure(k, tissu((.52, .10, .035), "toile", transl=0, maille=620, rough=.8), matiere((.62, .60, .55), "gomme", .7), matiere((.66, .64, .60), "lacet", .8), h=(.011, .010), marge=.005, tige=.074)
-    s.yeux((.045, .025, .015)); poils = (.012, .009, .007); courts(s, poils, 130000, .0045, r0=.00007, couche=.3); s.sourcils(poil(poils, "sourcil")); barbe(s, poils, 14000, .0030); return s
+    toile = tissu((.30, .058, .028), "toile", transl=0, maille=620, rough=.9, brillant=-.1); creme = matiere((.60, .57, .51), "gomme", .75)
+    for k in "LR": s.chaussure(k, toile, creme, matiere((.70, .67, .61), "lacet", .85), h=(.013, .012), marge=.005, tige=.076, gomme=matiere((.075, .045, .028), "gomme-semelle", .8), renfort=matiere((.040, .034, .032), "renfort", .8, grain=(500, .5, .0006)), plate=True)
+    s.yeux((.045, .025, .015)); poils = (.012, .009, .007); racines, ze = s.implante, c.V[c.grp["helper-l-eye"]][:, 2].mean(); s.implante = lambda P, recul=0.: racines(P, recul) * np.clip((np.atleast_2d(P)[:, 2] - ze + .058) / .030, 0, 1)  # la nuque rasée en dégradé
+    courts(s, poils, 130000, .0045, r0=.00007, couche=.3); s.sourcils(poil(poils, "sourcil")); barbe(s, poils, 14000, .0030); return s
 
 
 def modele(nu=False):

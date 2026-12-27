@@ -101,7 +101,7 @@ class Corps:
     def dir(s, a, b=None): return unit((s.tete[b] if b else s.bout[a]) - s.tete[a])
 
     def poser(s, p):
-        """p : bassin, thorax, tete (rotations), puis par côté c = L ou R : bras.c, avant.c (directions) ou main_vers.c (point) et coude.c (vers où pointe le coude) ;
+        """p : bassin, thorax, tete (rotations), dos (les cinq rotations du bas en haut, sinon réparties), puis par côté c = L ou R : bras.c, avant.c (directions) ou main_vers.c (point) et coude.c (vers où pointe le coude) ;
         paume.c = (direction des doigts, normale de la paume) ; cuisse.c, jambe.c ou pied_vers.c et genou.c ; pied.c = (vers les orteils, dessus du pied) ;
         orteils.c (degrés vers le haut) ; bouche (degrés d'ouverture) ; doigts.c = ((mcp, ipp, ipd) pour chaque doigt, pouce d'abord) ; ecart.c ; pouce.c (degrés vers l'index). origine : place du bassin."""
         L = {}  # rotation globale de chaque os
@@ -113,7 +113,7 @@ class Corps:
         Rb, Rt = p.get("bassin", np.eye(3)), p.get("thorax", np.eye(3)); Rh = p.get("tete", Rt)
         met("root", Rb)
         dos = ["spine05", "spine04", "spine03", "spine02", "spine01"]
-        for i, k in enumerate(dos): met(k, Rb @ part(Rb.T @ Rt, [.12, .34, .60, .84, 1][i]))
+        for i, k in enumerate(dos): met(k, p["dos"][i] if "dos" in p else Rb @ part(Rb.T @ Rt, [.12, .34, .60, .84, 1][i]))
         for i, k in enumerate(["neck01", "neck02", "neck03", "head"]): met(k, Rt @ part(Rt.T @ Rh, [.25, .5, .78, 1][i]))
         for c in "LR":
             sg = 1 if c == "L" else -1

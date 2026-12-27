@@ -56,9 +56,10 @@ Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis
   battement sont réglés à l'œil : aucune mesure publiée n'a été trouvée. La respiration se prend pendant le retour du bras et la tête revient avant que le
   bras passe devant le visage (USA Swimming, conseils aux entraîneurs, 2014) : l'image montre la toute fin de ce moment.
 - **Soulevé de terre** : posture réglée à la main, barre juste sous le genou. Le buste tient dans la plage relevée par Hales, Johnson et Johnson, *Journal of
-  Strength and Conditioning Research*, 2009, sur 25 athlètes en compétition au point le plus dur du soulevé (58,3° ± 7,2 ; ici 54° avec la verticale).
+  Strength and Conditioning Research*, 2009, sur 25 athlètes en compétition au point le plus dur du soulevé (58,3° ± 7,2 ; ici 53° avec la verticale).
   Seul le résumé a été lu : le repère de l'angle est supposé vertical, ce que son squat plus redressé (40,6°) confirme. Le genou (41°) et la tête sont
-  réglés à l'œil. La barre est à l'aplomb du milieu du pied, les bras sont tendus, le bassin et le thorax ont la même inclinaison : le dos garde sa courbe de repos.
+  réglés à l'œil. La barre est à l'aplomb du milieu du pied, les bras sont tendus, le thorax se redresse de 6° sur le bassin,
+  épaules basses, tête dans l'axe : des reins à la nuque, la ligne du dos ne s'écarte que de trois centimètres d'une droite.
 - **Barre et disques** : cotes des règles de force athlétique (barre 2,20 m, fût 28 mm, 1,31 m entre les bagues, disques de 450 mm). 140 kg, une flèche de 1,5 cm
   au bout de la barre, calculée comme une poutre d'acier. Aucune marque, aucun poids écrit.
 - **Cadre du vélo** : cotes publiques d'un cadre de route du commerce en taille 56 (hauteur 563 mm, portée 391 mm, direction 73,5°, empattement 983 mm). Aucune marque, aucun logo.

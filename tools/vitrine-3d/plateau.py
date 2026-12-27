@@ -8,7 +8,7 @@ from tenues import boite
 from scene import fait_venir, chaine, ciel_aube, lisere, crete_bruit
 from route import nappe, herbe, terre
 
-CAP = 43.  # l'athlète de trois quarts : le visage, la barre et les deux piles de disques
+CAP = 54.  # l'athlète de trois quarts : le visage, la barre et les deux piles de disques
 COTE, BOIS, HAUT = 2.44, 1.22, .040
 
 
@@ -67,5 +67,5 @@ if __name__ == "__main__":
     if forme.startswith("vue="):
         v = [float(x) for x in forme[4:].split(",")]; c = np.array([0, 0, v[4] if len(v) > 4 else vise]); d = np.array(v[:3]); camera(c + d, c, 36 * np.linalg.norm(d) / v[3]); rendu(sortie, l, int(l * .6), spp); sys.exit()
     if haut: camera((0, -9.6, 1.05), (0, 0, .92), 36 * 9.6 / 2.25).data.sensor_fit = "HORIZONTAL"
-    else: camera((.25, -9.6, 1.05), (.25, 0, 1.29), 36 * 9.6 / 6.2)
+    else: camera((.10, -9.6, 1.05), (.10, 0, .96), 36 * 9.6 / 4.3)
     rendu(sortie, l, int(l * dict(large=.5, haut=1.1)[forme]), spp)
