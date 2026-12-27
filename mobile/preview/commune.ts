@@ -11,6 +11,9 @@ const lundi = new Date(); lundi.setHours(12, 0, 0, 0); lundi.setDate(lundi.getDa
 const mesJours = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); return logs.some((l) => localDay(new Date(l.date)) === localDay(d)); });
 const cas = previewState.params.cordee;
 export const COMMUNE = !!cas;
+const sansCordee = { crew: null, built: [], outings: [], drapeaux: { "screens.cordee_commune": false } };
+const NOMS = ["Adam Blanc", "Zoé Martin", "Camille Roy", "Élise Morel", "Inès Faure", "Hugo Perrin", "Jules Garnier", "Léa Fontaine", "Malo Girard", "Nina Caron", "Oscar Lemoine", "Paul Marchand", "Rose Dubois", "Sami Renard", "Tess Colin", "Théa Barbier", "Victor Aubry", "Yanis Leroux", "Jade Picard", "Lou Vasseur"];
+const semaine = (n: number) => NOMS.slice(0, n).map((name, i) => ({ id: `s${i}`, name, week_days: 1 + (i % 4), last_active: i % 5 === 4 ? null : cle(-(i % 3)) }));
 const jeux: Record<string, () => Partial<Modele>> = {
   quatre: () => ({}), dix: () => ({ crew: cordeeDe(10) }), neuve: () => ({ crew: cordee({ work: null }), built: [] }),
   deux: () => ({ crew: cordee({ count: 2, members: cordee().members.slice(0, 2), work: ouvrage({ work: "four", goal: 8, weeks: 2, stones: 5, inscription: null }), messages: [] }), built: [], amis: AMIS.slice(0, 1) }),
@@ -18,6 +21,8 @@ const jeux: Record<string, () => Partial<Modele>> = {
   bati: () => ({ crew: cordee({ work: null }), built: [bati()] }),
   seul: () => ({ crew: null, built: [], outings: [], moments: [], amis: [] }),
   defi: () => ({ defis: [defi({ members: [membre(moi, 4), membre(ami(0), 3)] }), defi({ id: "d2", members: [membre(moi, 4), membre(ami(1), 2), membre(ami(2), 0, { hidden: true, resting: true } as object)] })] }),
+  // F11, la semaine des amis, sans Cordée : amis0, amis2, amis20.
+  amis0: () => ({ ...sansCordee, amis: [], moments: [] }), amis2: () => ({ ...sansCordee, amis: semaine(2), moments: [] }), amis20: () => ({ ...sansCordee, amis: semaine(20), moments: [], semaine: { given: ["s1"], received: [{ id: "s2", name: "Camille Roy" }, { id: "s4", name: "Inès Faure" }] } }),
   aller: () => ({ outings: [sortie({ me: "going", left: 3 })] }),
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);

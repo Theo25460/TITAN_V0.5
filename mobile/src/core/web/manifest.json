@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "f81c7bffb4d1cc275428216cce3bd4bd8a9081dc",
+  "sha": "02d6950b62455db4ef132f2732e72611e00a0282",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -53,6 +53,7 @@
     "cordee-commune.js": "42cd77099d1b88155feb494fba72994db0131fe84ccd10a76d6551bece1ef654",
     "club-agenda.js": "d7c1a2b5f1e10e539eef2d8dc7c10868e9397dafe19688ddc0d55cf5289aa193",
     "social-digest.js": "c47b92ee52f376cd52f8190383ef02fe4d0d88b30d83e420a6cdd0b201bfac32",
+    "semaine-amis.js": "ddd48cb2c3b0f65668c381b02ab9b34da77d06ffa91cc0675badf05efe99b39f",
     "sync-state.js": "1ccec1cccd1a003d6e6f17f7e2215fb98823ac0264f0008407b2d75e826110a8",
     "accords.js": "566b2c942457012439300e52f608dada20d1d4aa939f6f1eb91f2e18b9a16a75",
     "session-match.js": "52476a8e99d55651c3e025d6a9377659583bfcd5fe80c3ec1234fdaf1414a13f",

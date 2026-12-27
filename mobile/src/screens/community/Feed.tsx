@@ -24,6 +24,7 @@ import { plain } from "./CordeeSheets";
 import type { Person } from "./PersonSheet";
 import { sharedLine, sharedOnes, useShareds, type Expedition } from "./TogetherSheet";
 import { useAct } from "./useAct";
+import { useMoved, WeekOfFriends } from "./WeekOfFriends";
 import { capital } from "./words";
 
 const FIRST = 3, MORE = 6;
@@ -44,7 +45,9 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const myFace = useMyFace(owner);
   const [shown, setShown] = useState(FIRST);
   const [mine, setMine] = useState<string | null>(null);
-  const list = social.moments;
+  const list = social.moments, moved = useMoved(owner, social.friends);
+  // The week of my friends takes the place of one share.
+  const visible = shown - (moved.length ? 1 : 0);
 
   async function cheer(m: api.Moment) {
     const r = await act(m.id, () => api.momentCheer(m.id), { social: false });
@@ -82,16 +85,18 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   return (
     <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed">
       <View style={styles.body}>
+        <WeekOfFriends owner={owner} friends={social.friends} moved={moved} refreshing={refreshing} onPerson={onPerson} onInvite={onInvite} />
         <CircleDigestCard owner={owner} navigation={navigation} />
         {list.length ? (
           <>
-            {list.slice(0, shown).map(share)}
-            {list.length > shown ? <Button kind="secondary" label={t("community.shares.earlier")} onPress={() => setShown((n) => n + MORE)} style={styles.start} testID="moments-more" /> : null}
+            {list.slice(0, visible).map(share)}
+            {list.length > visible ? <Button kind="secondary" label={t("community.shares.earlier")} onPress={() => setShown((n) => n + MORE)} style={styles.start} testID="moments-more" /> : null}
           </>
         ) : social.friends.length ? (
           <>
-            <Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
-            <FilAVenir moi={owner} />
+            <Empty sentence={t(moved.length ? "community.week.noShare" : "community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
+            <ShowMyWeek owner={owner} navigation={navigation} />
+            {moved.length ? null : <FilAVenir moi={owner} />}
           </>
         ) : (
           <>
@@ -107,6 +112,12 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
       <MySheet owner={owner} moment={list.find((m) => m.id === mine) ?? null} onClose={() => setMine(null)} />
     </Screen>
   );
+}
+
+/** An empty feed, and my friends do not see my week: where to change that. Said only when this phone knows my choice. */
+export function ShowMyWeek({ owner, navigation }: { owner: string; navigation: Props["navigation"] }) {
+  const privacy = useQueryClient().getQueryData<{ privacy?: Record<string, boolean> } | null>(keys.profile(owner))?.privacy;
+  return privacy?.showStats === false ? <Button kind="text" label={t("community.week.showMine")} onPress={() => navigation.navigate("Privacy")} style={styles.showMine} testID="week-show-mine" /> : null;
 }
 
 /** Without a friend: a challenge that can be joined at once, else one to send by link. */
@@ -154,6 +165,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 2 },
   said: { gap: 4 },
   cheer: { flexDirection: "row" },
+  showMine: { alignSelf: "flex-start", paddingHorizontal: 0 },
   start: { alignSelf: "flex-start" },
   sheet: { gap: 16, paddingTop: 8 },
 });

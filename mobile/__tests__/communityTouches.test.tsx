@@ -107,7 +107,9 @@ test("opening Communauté reads the community once, and nothing of the views tha
   community();
   await screen.findByTestId("community-feed", undefined, slow);
   await act(async () => { await new Promise((go) => setTimeout(go, 60)); });
-  expect([...new Set(names())].sort()).toEqual(["titan_feature_flags_v1", "titan_social_overview"]);
+  // F11 : le Fil, la vue ouverte, lit aussi qui j'encourage cette semaine, une fois. Rien de plus.
+  expect([...new Set(names())].sort()).toEqual(["titan_feature_flags_v1", "titan_social_overview", "titan_week_cheers_v1"]);
+  expect(names().filter((n) => n === "titan_week_cheers_v1")).toHaveLength(1);
   expect(names().filter((n) => n === "titan_social_overview")).toHaveLength(1);
 });
 

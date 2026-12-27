@@ -21,10 +21,11 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { CircleDigestCard } from "../community/CircleDigestCard";
 import { plain } from "../community/CordeeSheets";
-import { MySheet, when } from "../community/Feed";
+import { MySheet, ShowMyWeek, when } from "../community/Feed";
 import { Failed, Mark, useLast } from "../community/parts";
 import type { Person } from "../community/PersonSheet";
 import { useBlocked } from "../community/reads";
+import { useMoved, WeekOfFriends } from "../community/WeekOfFriends";
 import { LigneOuvrage } from "./Cordee";
 import { nomDe } from "./mots";
 import { ADeux, Visage } from "./pieces";
@@ -39,7 +40,8 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
   const liste = (fil.data?.moments ?? []).filter((m) => m.mine || !m.author.id || !bloques.has(m.author.id));
   const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
   // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil reste court.
-  const visibles = Math.max(montres, dessus ? 2 : 3), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
+  const bouge = useMoved(owner, social.friends).filter((a) => !bloques.has(a.id));
+  const visibles = Math.max(montres, dessus || bouge.length ? 2 : 3), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
   const changer = (id: string, x: Partial<Partage>) => qc.setQueryData<Fil | null>(cle, (f) => (f ? { ...f, moments: f.moments.map((m) => (m.id === id ? { ...m, ...x } : m)) } : f));
 
   const precedents = async () => {
@@ -96,6 +98,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
           </>
         ) : (
           <>
+            <WeekOfFriends owner={owner} friends={social.friends} moved={bouge} refreshing={refreshing} onPerson={onPerson} onInvite={onInvite} />
             <View style={styles.haut}>
               <LigneOuvrage lue={lue} navigation={navigation} onClubs={onClubs} onInviter={onInvite} />
               {lue.lue ? null : lue.panne ? <Failed text={t("commune.erreur")} onRetry={() => { void lue.relire(); }} /> : null}
@@ -105,7 +108,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
             </View>
             {!fil.lue ? (fil.panne ? <Failed text={t("community.error")} onRetry={() => { void fil.relire(); }} /> : <Skeleton rows={3} />)
               : liste.length ? liste.slice(0, visibles).map(partage)
-              : <><Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><FilAVenir moi={owner} /></>}
+              : <><Empty sentence={t(bouge.length ? "community.week.noShare" : "community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><ShowMyWeek owner={owner} navigation={navigation} />{bouge.length ? null : <FilAVenir moi={owner} />}</>}
             {fil.data?.next || liste.length > visibles ? <Button kind="secondary" label={t("community.shares.earlier")} loading={busy === "fil"} onPress={precedents} style={styles.suite} testID="moments-more" /> : null}
           </>
         )}
