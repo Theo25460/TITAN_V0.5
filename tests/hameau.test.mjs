@@ -1,0 +1,143 @@
+// Le hameau vivant (F24) : ses dix états, ses habitants, sa lumière, et ce qui bouge après une séance. Les règles seules, sans page.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+const require = createRequire(import.meta.url);
+globalThis.window = undefined;
+for (const f of ["core/format", "training-store", "core/effort", "sport-insights", "core/sports-catalog", "core/sports", "core/progress"]) vm.runInThisContext(readFileSync(new URL(`../js/${f}.js`, import.meta.url), "utf8"));
+const S = globalThis.TitanSports;
+const H = require("../js/core/hameau.js");
+
+const jour = (n) => { const d = new Date(2026, 0, 1 + n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+let suite = 0;
+const seance = (n, sport = "running", plus = {}) => ({ id: `s${suite++}`, sport, date: `${jour(n)}T10:00:00.000Z`, details: { duration: 45 }, syncStatus: "confirmed", ...plus });
+const jours = (n, sport) => Array.from({ length: n }, (_, i) => seance(i, sport));
+const now = new Date(2027, 11, 31, 12);
+const etat = (logs, o = {}) => H.etat(logs, { now, ...o });
+const atlas = (...faits) => ({ regions: { aube: { faits: Object.fromEntries(faits.map((f) => [f, 1])) } }, objets: [] });
+const OUVRAGES = ["puits", "salle", "forge", "pont", "refuge", "barque", "tour", "roue", "archive"].map((x) => `ouvrage.${x}`);
+
+test("dix états, de la ruine à la fête, et jamais deux seuils qui se confondent", () => {
+  assert.equal(H.STADES.length, 10);
+  assert.equal(etat([]).stade, 1);
+  for (let i = 1; i < 10; i++) assert.ok(H.STADES[i].points > H.STADES[i - 1].points);
+  for (const [i, s] of H.STADES.entries()) assert.equal(etat(jours(s.points)).stade, i + 1, `${s.points} jours`);
+});
+
+test("les ouvrages de l'Atlas avancent le village ; sans l'Atlas, il grandit aussi", () => {
+  const sans = etat(jours(20)), avec = etat(jours(20), { atlas: atlas(...OUVRAGES) });
+  assert.ok(avec.stade > sans.stade);
+  assert.equal(etat(jours(H.STADES[9].points), { atlas: null }).stade, 10);
+  // Une seconde lecture de la région ne compte pas deux fois le même ouvrage.
+  const deux = atlas(...OUVRAGES); deux.regions["aube#2"] = deux.regions.aube;
+  assert.equal(etat(jours(20), { atlas: deux }).points, avec.points);
+});
+
+test("deux séances le même jour ne valent pas deux jours, une séance refusée ou en attente ne compte pas", () => {
+  assert.equal(etat([seance(0), seance(0)]).points, 1);
+  assert.equal(etat([seance(0), seance(1, "running", { syncStatus: "pending" }), seance(2, "running", { syncStatus: "error" })]).points, 1);
+  assert.equal(etat([seance(0, "running", { syncStatus: "pending" })], { visiteur: true }).points, 1);
+});
+
+test("rien ne se dégrade : ni l'absence, ni une séance supprimée, ni un journal incomplet", () => {
+  const logs = jours(50), plein = etat(logs), memoire = H.retenir(null, plein);
+  assert.equal(etat(logs, { now: new Date(2030, 0, 1) }).stade, plein.stade);
+  const apres = etat(logs.slice(0, 5), { memoire });
+  assert.equal(apres.stade, plein.stade);
+  assert.deepEqual(apres.habitants, plein.habitants);
+  assert.equal(etat([], { memoire, entier: false }).stade, plein.stade);
+  assert.equal(etat(jours(3), { entier: false }).reste, null, "un journal incomplet n'annonce aucun nombre");
+});
+
+test("une mémoire abîmée ne casse rien et ne donne rien", () => {
+  for (const memoire of ["x", 3, [], { stade: 99, habitants: "tous" }, { stade: -1, habitants: ["inconnu", null] }, { stade: "10" }]) {
+    const e = etat([], { memoire });
+    assert.equal(e.stade, 1);
+    assert.deepEqual(e.habitants, []);
+  }
+});
+
+test("dix habitants, chacun avec un lien ; le lien fait venir plus tôt, personne n'est jamais hors d'atteinte", () => {
+  assert.equal(H.HABITANTS.length, 10);
+  assert.deepEqual(H.HABITANTS.filter((h) => h.famille).map((h) => h.famille).sort(), Object.keys(S.FAMILY_LABEL).sort());
+  for (const h of H.HABITANTS) assert.ok(Boolean(h.famille) !== Boolean(h.fait), h.id);
+  assert.deepEqual(etat([]).habitants, [], "la ruine est vide");
+  assert.equal(etat(jours(H.STADES[9].points + 40)).habitants.length, 10, "un seul sport, sans l'Atlas : tous finissent par venir");
+  const force = H.HABITANTS.find((h) => h.famille === "force"), sport = S.all().find((s) => s.family === "force").id;
+  assert.ok(etat(jours(H.STADES[force.stade - 1].points, sport)).habitants.includes(force.id));
+  assert.ok(!etat(jours(H.STADES[force.stade - 1].points)).habitants.includes(force.id));
+  const conte = H.HABITANTS.find((h) => h.fait), points = H.STADES[conte.stade - 1].points;
+  assert.ok(etat(jours(points), { atlas: atlas(conte.fait) }).habitants.includes(conte.id));
+});
+
+test("la lumière suit l'heure et la saison du téléphone, dans les deux hémisphères", () => {
+  const l = (m, h, sud = false) => H.lumiere(new Date(2026, m, 15, h), { sud });
+  assert.deepEqual(l(0, 12), { saison: "hiver", moment: "jour" });
+  assert.deepEqual(l(3, 8), { saison: "printemps", moment: "matin" });
+  assert.deepEqual(l(6, 13), { saison: "ete", moment: "jour" });
+  assert.deepEqual(l(9, 18), { saison: "automne", moment: "soir" });
+  assert.equal(l(0, 18).moment, "nuit", "en hiver il fait nuit à 18 h");
+  assert.equal(l(6, 20).moment, "soir", "en été il fait encore jour à 20 h");
+  assert.equal(l(6, 2).moment, "nuit");
+  assert.equal(l(0, 12, true).saison, "ete");
+  for (let m = 0; m < 12; m++) for (let h = 0; h < 24; h++) { const x = l(m, h); assert.ok(H.SAISONS.includes(x.saison) && H.MOMENTS.includes(x.moment)); }
+});
+
+test("après une séance, une chose bouge, et une seule", () => {
+  const logs = jours(30);
+  for (let n = 1; n <= 30; n++) {
+    const l = logs.slice(0, n), m = H.mouvement(l.at(-1), l, { now });
+    assert.ok(["stade", "habitant", "geste"].includes(m.genre), `séance ${n}`);
+    if (m.genre === "stade") assert.equal(m.a, m.de + 1);
+    if (m.genre === "geste") assert.ok(H.GESTES.some((g) => g.id === m.id && g.stade <= etat(l).stade));
+  }
+  const deux = [...logs, seance(29)];
+  assert.equal(H.mouvement(deux.at(-1), deux, { now }).genre, "geste", "une seconde séance le même jour se voit aussi");
+  // Le même appel redit la même chose : rien n'est tiré au hasard.
+  assert.deepEqual(H.mouvement(logs[20], logs, { now }), H.mouvement(logs[20], logs, { now }));
+  const attente = [...logs, seance(31, "running", { syncStatus: "pending" })];
+  assert.equal(H.mouvement(attente.at(-1), attente, { now }), null);
+  assert.equal(H.mouvement(logs.at(-1), logs, { now, entier: false }), null);
+});
+
+test("un état déjà montré n'est pas annoncé deux fois", () => {
+  const logs = jours(H.STADES[3].points), m = H.mouvement(logs.at(-1), logs, { now });
+  assert.equal(m.genre, "stade");
+  const memoire = H.retenir(null, etat(logs), { vu: true });
+  assert.equal(H.mouvement(logs.at(-1), logs, { now, memoire }).genre, "geste");
+});
+
+test("au retour après 60 jours, on est accueilli : rien n'a bougé, rien n'est compté", () => {
+  const logs = jours(40), retour = new Date(2026, 0, 40 + 60, 12);
+  assert.equal(H.accueil(logs, { now: retour }), "retour");
+  assert.equal(H.accueil(logs, { now: new Date(2026, 0, 41, 12) }), "seance");
+  assert.equal(H.accueil(logs, { now: new Date(2026, 0, 47, 12) }), "calme");
+  assert.equal(H.accueil([], { now }), "calme");
+  assert.equal(etat(logs, { now: retour }).stade, etat(logs).stade);
+});
+
+test("les décors : un par place, connus, déjà offerts ; le reste est écarté sans rien casser", () => {
+  const { village } = etat(jours(200), { village: { nom: "Le Val", decors: { source: "banc", tilleul: "banc", nulle: "banc", rive: "chateau" } } });
+  assert.deepEqual(village, { nom: "Le Val", decors: { source: "banc", tilleul: "banc" } });
+  assert.deepEqual(etat([], { village: { nom: 3, decors: [] } }).village, { nom: "", decors: {} });
+  const tard = H.DECORS.find((d) => d.stade > 1), place = H.PLACES[0].id;
+  assert.deepEqual(etat([], { village: { decors: { [place]: tard.id } } }).village.decors, { [place]: tard.id }, "ce qui a été posé reste, même si l'état baisse sur un autre appareil");
+  assert.ok(!etat([]).offerts.includes(tard.id));
+});
+
+test("poser et retirer rendent un nouvel objet et refusent ce qui n'est pas encore offert", () => {
+  const v = { nom: "", decors: {} }, un = H.poser(v, "source", "banc", 10);
+  assert.deepEqual(un.decors, { source: "banc" });
+  assert.deepEqual(v.decors, {});
+  assert.deepEqual(H.poser(un, "source", "", 10).decors, {});
+  assert.equal(H.poser(v, "source", H.DECORS.find((d) => d.stade > 1).id, 1), null);
+  assert.equal(H.poser(v, "ailleurs", "banc", 10), null);
+});
+
+test("le nom du village : court, lisible, sans code", () => {
+  assert.equal(H.nomPropre("  Val   d'Été-2 <b>"), "Val d'Été-2 b");
+  assert.equal(H.nomPropre("x".repeat(60)).length, 24);
+  assert.equal(H.nomPropre(null), "");
+});

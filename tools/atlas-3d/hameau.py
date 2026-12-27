@@ -28,8 +28,8 @@ AMB = {
                  fond=1.0, appoint=.85, brume=(.55, .64, .74), portee=30000, pres=6000, expo=.25, saison='ete'),
     'soir': dict(soleil=(11, 62, 4.6, (1, .52, .25), .03), ciel=[(0, (1.0, .56, .28)), (.09, (.80, .47, .33)), (.26, (.44, .38, .44)), (.6, (.17, .22, .36)), (1, (.07, .11, .22))],
                  fond=1.0, appoint=.95, brume=(.62, .42, .34), portee=19000, pres=3800, expo=.55, saison='automne'),
-    'nuit': dict(soleil=(34, 118, .30, (.55, .70, 1), .03), ciel=[(0, (.050, .078, .125)), (.15, (.026, .046, .085)), (.5, (.010, .020, .046)), (1, (.004, .009, .026))],
-                 fond=1.0, appoint=1.1, brume=(.030, .050, .080), portee=19000, pres=4500, expo=1.15, saison='ete', etoiles=.9),
+    'nuit': dict(soleil=(34, 118, .85, (.55, .70, 1), .03), ciel=[(0, (.050, .078, .125)), (.15, (.026, .046, .085)), (.5, (.010, .020, .046)), (1, (.004, .009, .026))],
+                 fond=1.35, appoint=2.3, brume=(.030, .050, .080), portee=19000, pres=4500, expo=1.38, saison='ete', etoiles=.9),
     'hiver': dict(soleil=(13, 108, 4.0, (1, .70, .48), .03), ciel=[(0, (.88, .72, .64)), (.10, (.66, .66, .72)), (.35, (.40, .50, .66)), (1, (.16, .26, .46))],
                   fond=.95, appoint=.85, brume=(.66, .67, .72), portee=19000, pres=3800, expo=.20, saison='hiver'),
 }
@@ -1336,7 +1336,7 @@ def village(n, amb):
     for cle, (q, z0, sens, dx, dy, zt) in dict(a=(A_, .27, 36, 7 * .27, .5, 6.95), b=(B_, .12, -40, -7.6 * .24, .6, 7.2), c=(C_, -.93, 20, -6.2 * .26, .5, 6.55), d=(D_, 1.02, -24, 6.6 * .25, .4, 8.55)).items():
         if E[cle]:
             a = math.radians(sens)
-            clair = (.20, .24, .34) if nuit else (1.0, .80, .66) if amb == 'soir' else (.86, .84, .82)
+            clair = (.075, .09, .13) if nuit else (1.0, .80, .66) if amb == 'soir' else (.86, .84, .82)
             fumee((q[0] + dx * math.cos(a) - dy * math.sin(a), q[1] + dx * math.sin(a) + dy * math.cos(a), z0 + zt), 4.6, .22, vent, .30 if not nuit else .5, ord(cle), clair)
     if n == 1:
         bivouac(M)
@@ -1366,13 +1366,16 @@ def village(n, amb):
 # Qui est dehors, et où : (nom, x, y, sens, à partir de l'état). Sens : 0 nous regarde, 180 regarde le lac, 90 regarde vers la droite.
 DEHORS = [('odile', .55, 19.4, 158, 2), ('joren', .4, 26.1, 60, 3), ('tomaz', 3.9, 26.9, -62, 4), ('marthe', 5.0, 19.9, 35, 5), ('gil', -12.4, 56.2, -20, 6),
           ('lison', -2.6, 32.0, 24, 7), ('perrine', -1.7, 22.7, 48, 8), ('ilde', -2.55, 21.55, 36, 9), ('anselme', -.6, 33.9, -30, 9)]
-FETE = [('danse_a', -.35, 27.6, 62, 10), ('danse_b', .75, 27.9, -118, 10), ('odile', 1.2, 19.8, 172, 10), ('sacha', -2.2, 24.4, 60, 10), ('lison', -2.3, 30.2, 30, 10), ('joren', 3.4, 29.6, -70, 10),
-        ('perrine', -1.0, 24.3, 160, 10), ('tomaz_libre', 3.2, 25.6, -110, 10), ('gil', 1.6, 30.4, -20, 10), ('marthe_libre', -.2, 24.1, -160, 10)]
+FETE = [('danse_a', -.35, 27.6, 62, 10), ('danse_b', .75, 27.9, -118, 10), ('odile', .9, 18.6, 170, 10), ('sacha', -2.6, 23.4, 60, 10), ('lison', -2.3, 30.2, 30, 10), ('joren', 3.4, 29.6, -70, 10),
+        ('perrine', -1.9, 26.0, 130, 10), ('tomaz_libre', 3.2, 25.6, -110, 10), ('gil', 1.6, 30.4, -20, 10), ('marthe_libre', 2.6, 24.6, 60, 10), ('ilde', 2.4, 31.0, 0, 10), ('anselme', -1.0, 30.7, 8, 10)]
 
 
 def peupler(E, amb):
     """Les habitants sont dehors selon l'état : la ruine est vide, puis le village se remplit."""
+    hiver = amb == 'hiver'
     for nom, x, y, sens, depuis in (FETE if E['fete'] else DEHORS):
+        if hiver and nom == 'marthe':                                      # le jardin dort : elle a rangé la bêche
+            nom, x, y, sens = 'marthe_libre', 1.4, 21.0, -20
         if E['n'] >= depuis and os.path.exists(travail(f'blend/h-{nom}.blend')):
             importer(f'h-{nom}', (x, y, h(x, y) + .01), sens, 1.04)
 
@@ -1469,6 +1472,9 @@ def fete(M, A):
     for i, (a, b, d) in enumerate(((0, 1, 'lanternes'), (1, 2, 'fanions'), (2, 3, 'lanternes'), (3, 0, 'fanions'), (0, 2, 'lanternes'), (1, 3, 'lanternes'))):
         guirlande(s(a), s(b), d, .55, .62, 1.0, i)
     guirlande(s(1), (4.6, 41.9, 3.6), 'lanternes', .6, .75, 1.0, 9)
+    # ce que toutes ces lanternes donnent ensemble : une nappe chaude sur la place et le bas des murs
+    for x, y, e in ((.2, 27.2, 260), (1.6, 31.0, 200), (-1.2, 23.6, 150)):
+        lampe((x, y, 3.3), e, (1, .56, .24), .9, 'nappe')
     table(M, (-1.0, 31.6), 8, 3.0, 'bougies', 1)
     table(M, (2.4, 31.9), -14, 2.6, 'bougies', 2)
     for i in range(5):
