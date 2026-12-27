@@ -59,6 +59,16 @@ test("audit: a server refusal of a correction asks to correct the values, not to
   expect(await screen.findByText(/Corrige-la, puis réessaie/)).toBeTruthy();
   expect(screen.queryByText(/Supprime-la/)).toBeNull();
 });
+test("F6: a measure the server does not know yet is named, nothing is lost and the screen stays open", async () => {
+  mockSave.mockRejectedValueOnce({ code: "P0001", message: "EXTRAS_INVALID" });
+  mockLog = { ...mockLog, sport: "football", val: 90, unit: "min", details: { duration: 90, extras: { match_result: "Victoire" } } };
+  render(<SessionEditScreen {...props} />);
+  fireEvent.press(screen.getByText("Nul"));
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  expect(await screen.findByText("Ne se corrige pas encore : résultat du match. Remets sa valeur d’avant.")).toBeTruthy();
+  expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { extras: { match_result: "Nul" } } });
+  expect(navigation.goBack).not.toHaveBeenCalled();
+});
 describe("N2: a session of several sports", () => {
   const serie = (weight: number) => ({ weight, reps: 6, rir: null });
   beforeEach(() => {

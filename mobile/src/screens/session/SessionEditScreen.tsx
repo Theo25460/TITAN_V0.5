@@ -12,6 +12,7 @@ import { Accords, Format, Progress, Sports, Structure, Training } from "../../co
 import { accords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
+import { nommerChamps } from "../../lib/repereNoms";
 import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import { t } from "../../i18n";
 import type { SessionPatch } from "../../data/api";
@@ -145,7 +146,9 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (currentOwner.current !== owner) return;
       const err = toAppError(e);
       // The shared message is written for a queued session (frozen payload); here the values are still open for correction.
-      setError(err.code === "TRAINING_REJECTED" ? t("session.edit.rejected") : err.message);
+      // F6: the values were checked above; a server refusal means that its catalogue does not hold this measure yet (migration not applied).
+      const measures = Object.keys(patch.extras ?? {});
+      setError(err.code === "TRAINING_REJECTED" ? t("session.edit.rejected") : err.code === "EXTRAS_INVALID" && measures.length ? t("session.edit.unknownMeasure", { champs: nommerChamps(measures, log.sport) }) : err.message);
     }
   }
 
