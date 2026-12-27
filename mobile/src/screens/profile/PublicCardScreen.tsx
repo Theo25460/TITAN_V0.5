@@ -108,7 +108,7 @@ export function PublicCardScreen() {
 
 /** Ce que les autres verraient, avec les mêmes règles que le serveur : six sports au plus, du plus pratiqué au moins pratiqué. */
 function Apercu({ c }: { c: CardSettings }) {
-  const profile = useProfile().data, adventure = useAdventure().data, { active } = useLogs();
+  const owner = useOwner(), profile = useProfile().data, adventure = useAdventure().data, { active } = useLogs();
   const porte = usePorte().data, vitrine = useVitrine().data;
   const montre = (k: (typeof BLOCS)[number]) => c.show[k] !== false;
   const sports = useMemo(() => Regles.mastery(active).slice().sort((x, y) => y.minutes - x.minutes), [active]);
@@ -124,7 +124,7 @@ function Apercu({ c }: { c: CardSettings }) {
   return (
     <View style={[styles.carte, !c.enabled && { opacity: 0.5 }]} accessibilityLabel={t("profil.publique.apercu")} testID="card-preview">
       <View style={styles.moi}>
-        <Avatar id={adventure?.avatar} frame={String((profile?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={72} />
+        <Avatar id={adventure?.avatar} person={c.slug ?? owner} frame={String((profile?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={72} />
         <View style={{ flex: 1 }}>
           <Txt as="section" testID="card-name">{(montre("name") && profile?.username) || t("profil.publique.anonyme")}</Txt>
           {titre ? <Txt as="secondary" testID="card-title">{titre}</Txt> : null}

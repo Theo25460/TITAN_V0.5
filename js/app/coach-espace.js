@@ -52,7 +52,7 @@
     const total = x.resume.minutes.reduce((a, b) => a + b, 0);
     return total ? `${UI.crete({ minutes: x.resume.minutes, seul: true })}<span class="hors-ecran">${esc(T("tableau.douze", { duree: F().duration(total) }))}</span>` : `<span class="t-secondaire">${ecrire(T("tableau.rien"))}</span>`;
   }
-  const tableauHtml = (rows) => `<table class="co-table" data-co-tableau><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${["sportif", "semaines", TB.passee() ? "semainePassee" : "semaine", "prevu", "derniere", "faire"].map((k, i) => `<th scope="col" class="t-legende${i === 2 || i === 3 ? " n" : ""}">${ecrire(T(`tableau.${k}`))}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><th scope="row"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span>${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="5" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${creteDe(x)}</td><td class="n t-texte">${ecrire(semaineDite(x))}</td><td class="n t-texte">${ecrire(prevuDit(x, true))}${refusDit(x) ? `<span class="t-secondaire" data-refus>${ecrire(refusDit(x))}</span>` : ""}</td><td class="t-secondaire">${ecrire(derniere(x))}</td><td>${agir(x, false)}</td>`}</tr>`).join("")}</tbody></table>`;
+  const tableauHtml = (rows) => `<table class="co-table" data-co-tableau><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${["sportif", "semaines", TB.passee() ? "semainePassee" : "semaine", "prevu", "derniere", "faire"].map((k, i) => `<th scope="col" class="t-legende${i === 2 || i === 3 ? " n" : ""}">${ecrire(T(`tableau.${k}`))}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><th scope="row"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span>${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="5" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${creteDe(x)}</td><td class="n t-texte">${ecrire(semaineDite(x))}</td><td class="n t-texte">${ecrire(prevuDit(x, true))}${refusDit(x) ? `<span class="t-secondaire" data-refus>${ecrire(refusDit(x))}</span>` : ""}</td><td class="t-secondaire">${ecrire(derniere(x))}</td><td>${agir(x, false)}</td>`}</tr>`).join("")}</tbody></table>`;
   /** Au téléphone : le nom, une phrase, un geste. */
   function phraseDe(x) {
     if (x.lien.paused) return T("pause");
@@ -65,7 +65,7 @@
     if (!derniereDate) return T("tableau.jamais");
     return !x.passee && x.semaine.seances ? T("tableau.cetteSemaine", { dit: semaineDite(x) }) : T("tableau.vu", { jour: P.passe(derniereDate) });
   }
-  const listeHtml = (rows) => `<ul class="cm-liste" data-co-tableau>${rows.map((x) => `<li><div class="lig co-sportif" data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span><span class="t-secondaire">${ecrire(phraseDe(x))}</span></span></a>${agir(x, true)}</div></li>`).join("")}</ul>`;
+  const listeHtml = (rows) => `<ul class="cm-liste" data-co-tableau>${rows.map((x) => `<li><div class="lig co-sportif" data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span><span class="t-secondaire">${ecrire(phraseDe(x))}</span></span></a>${agir(x, true)}</div></li>`).join("")}</ul>`;
 
   /* ---------- L'onglet Sportifs ---------- */
   function rechercheHtml(liens) {
@@ -259,7 +259,7 @@
     // L'ordre se fige pendant la visite : lire un message ne fait pas glisser sa ligne.
     if (L.ensemble().nonLus !== null) ordreMessages ||= rows.map((x) => x.l.id);
     if (ordreMessages) rows.sort((a, b) => ordreMessages.indexOf(a.l.id) - ordreMessages.indexOf(b.l.id));
-    return rows.length ? `<ul class="cm-liste" data-conversations>${rows.map(({ l, n }) => `<li><a class="lig${l.id === C.ici().sportif ? " ici" : ""}" href="${esc(C.adresse({ onglet: "messages", sportif: l.id }))}" data-conversation="${esc(l.id)}"${l.id === C.ici().sportif ? ' aria-current="page"' : ""}>${P.portrait(C.autre(l, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(l, "coach"))}</span>${n ? `<span class="t-secondaire alerte">${ecrire(T("messages.nouveaux", { n }))}</span>` : ""}</span>${UI.icone("chevron", "fin")}</a></li>`).join("")}</ul>` : P.phrase(T("messages.personne"));
+    return rows.length ? `<ul class="cm-liste" data-conversations>${rows.map(({ l, n }) => `<li><a class="lig${l.id === C.ici().sportif ? " ici" : ""}" href="${esc(C.adresse({ onglet: "messages", sportif: l.id }))}" data-conversation="${esc(l.id)}"${l.id === C.ici().sportif ? ' aria-current="page"' : ""}>${P.portrait(C.autre(l, "coach"), "", C.autreId(l, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(l, "coach"))}</span>${n ? `<span class="t-secondaire alerte">${ecrire(T("messages.nouveaux", { n }))}</span>` : ""}</span>${UI.icone("chevron", "fin")}</a></li>`).join("")}</ul>` : P.phrase(T("messages.personne"));
   }
   function messagesHtml() {
     if (!L.outils()) return P.phrase(T("messages.personne"));
@@ -275,7 +275,7 @@
     const l = C.lien();
     if (l) return `<div data-co-place="programme"></div>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles"></div>' : ""}`;
     const liens = C.mesLiens("coach").filter((x) => !x.paused);
-    return `${C.drapeau("screens.coach_groups") ? '<div data-co-place="groupes"></div>' : ""}${P.section(T("programmes.parSportif"), liens.length ? P.liste(liens.map((x) => UI.rangee({ visuel: P.portrait(C.autre(x, "coach")), titre: C.autre(x, "coach"), detail: portee(x), href: C.adresse({ onglet: "programmes", sportif: x.id }), attrs: { "data-programme-de": x.id } }))) : P.phrase(T("programmes.personne")))}`;
+    return `${C.drapeau("screens.coach_groups") ? '<div data-co-place="groupes"></div>' : ""}${P.section(T("programmes.parSportif"), liens.length ? P.liste(liens.map((x) => UI.rangee({ visuel: P.portrait(C.autre(x, "coach"), "", C.autreId(x, "coach")), titre: C.autre(x, "coach"), detail: portee(x), href: C.adresse({ onglet: "programmes", sportif: x.id }), attrs: { "data-programme-de": x.id } }))) : P.phrase(T("programmes.personne")))}`;
   }
   let programmeVu = null;
   /** Les programmes, les bilans de cycle et les groupes : chacun derrière son drapeau, revu par le serveur. */

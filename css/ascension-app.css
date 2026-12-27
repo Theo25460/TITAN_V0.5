@@ -718,49 +718,6 @@
 [data-card="card-ember"] { --c-bg: linear-gradient(135deg, #2a120a, #7a3418); --c-tx: #fff3e6; --c-ac: #f4bb54; --c-line: rgba(244, 187, 84, 0.45); }
 [data-card="card-obsidian"] { --c-bg: linear-gradient(135deg, #07060b, #1d1530); --c-tx: #efeaff; --c-ac: #b693ff; --c-line: rgba(182, 147, 255, 0.45); }
 
-/* ---------- Shareable image cards ---------- */
-.cd-preview {
-  border-radius: var(--r3);
-  overflow: hidden;
-  border: 0;
-  background: var(--bg-3);
-  max-width: 360px;
-  margin: 0 auto;
-  width: 100%;
-}
-.cd-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* « Partager » (before V2): the 9:16 story preview stays small enough for the choices and the actions to show under it. */
-.st-preview {
-  max-width: min(260px, 62vw);
-}
-.st-styles .asc-seg {
-  width: 100%;
-}
-.st-styles .asc-seg button {
-  flex: 1;
-}
-.st-options[hidden] {
-  display: none;
-}
-.st-options {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--s2);
-}
-.st-discover {
-  display: grid;
-  gap: var(--s2);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line-2);
-}
-
 /* Recours : des rangées communes ; ce qui a été écrit (la demande, la réponse, le formulaire) passe dessous, sur toute la largeur. */
 #recours { display: grid; gap: var(--m-section); min-width: 0; max-width: var(--lecture); }
 #recours :is(section, form) { display: grid; gap: var(--m-titre-contenu); min-width: 0; }

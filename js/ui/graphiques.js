@@ -54,14 +54,14 @@
     return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
-  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
-  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, ici = null, niveau = 2, tableau: lu = true }) {
+  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. dits : la lecture de chaque barre, quand un nombre ne suffit pas. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
+  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, ici = null, niveau = 2, tableau: lu = true, dits = null }) {
     const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length, pleine = ici ?? (enCours ? n - 1 : -1);
     const dire = format || ((x) => `${nombre(x)}${unite ? ` ${unite}` : ""}`);
     const haut = sommet(Math.max(0, ...v, nb(moyenne)), v.every(Number.isInteger));
     const part = (x) => r1((x / haut) * 100);
     const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${k === pleine ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
-    return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
+    return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: dits || v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
   /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte.
@@ -91,7 +91,7 @@
   /** Les parts : une barre couchée par sport, depuis zéro, la plus longue prend toute la place. Le nom et la valeur sont écrits. */
   function parts({ phrase, detail = "", lignes, niveau = 2, tableau: lu = true }) {
     const haut = Math.max(0, ...lignes.map((l) => nb(l.valeur)));
-    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}"><b style="width:${haut ? r1((nb(l.valeur) / haut) * 100) : 0}%"></b></i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
+    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}">${nb(l.valeur) > 0 ? `<b style="width:${r1((nb(l.valeur) / haut) * 100)}%"></b>` : ""}</i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
 
@@ -135,6 +135,8 @@
     document.addEventListener("pointerout", (e) => { if (e.target instanceof Element && e.target.matches(".gr-lecture") && e.pointerType === "mouse" && document.activeElement !== e.target) cacher(e.target.closest("[data-graphique]")); });
   }
 
-  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres };
+  /* Le laboratoire (N7) a ses propres formes, chargées avec lui (js/ui/graphiques-labo.js) : même cadre, même lecture, même tableau. */
+  const cadreGraphique = cadre;
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique };
 })(typeof window === "undefined" ? globalThis : window);

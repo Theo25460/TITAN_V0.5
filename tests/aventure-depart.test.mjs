@@ -13,8 +13,11 @@ function monde({ lance = false, xp = 0, comportement = "ok" } = {}) {
   const locks = { request: (nom, faire) => { const p = (verrous.get(nom) || Promise.resolve()).then(faire, faire); verrous.set(nom, p.catch(() => {})); return p; } };
   const releve = (id) => ({ owner: id, level: 1, xp: serveur.xp, campaigns: [{ id: "aube", chapter: serveur.lance ? 1 : 0 }] });
   const minuteurs = [];
-  const onglet = ({ id = MOI, history = [], pret = true } = {}) => {
-    const w = { state: { user: { id }, history }, navigator: { locks }, localStorage: { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v) } };
+  // tarde : cet onglet reçoit en retard, à « livrer », ce qu'un autre écrit dans le stockage. Le verrou, lui, passe tout de suite.
+  const onglet = ({ id = MOI, history = [], pret = true, tarde = false } = {}) => {
+    const vu = new Map(stock);
+    const w = { state: { user: { id }, history }, navigator: { locks }, localStorage: { getItem: (k) => (tarde ? vu : stock).get(k) ?? null, setItem: (k, v) => { stock.set(k, v); vu.set(k, v); } } };
+    w.livrer = () => stock.forEach((v, k) => vu.set(k, v));
     w.TitanAdventure = {
       snapshot: pret ? releve(id) : null, status: pret ? "ready" : "loading",
       async refresh() { serveur.appels.push("lecture"); await null; if (serveur.panne) { this.status = "error"; return; } this.snapshot = releve(w.state.user.id); this.status = "ready"; },
@@ -121,4 +124,36 @@ test("deux onglets : un seul « start » ; un autre appareil parti avant nous n'
   assert.equal(await w.TitanDepart.ouverture(MOI), "parti");
   assert.deepEqual(n.serveur.appels, ["start:aube:rhythm", "lecture"]);
   assert.equal(n.etat(), "fait");
+});
+
+test("deux onglets : le tour arrive avant la note de l'autre ; elle est attendue, un seul « start »", async () => {
+  const m = monde({ comportement: "attend" }), un = m.onglet(), deux = m.onglet({ tarde: true });
+  const a = un.TitanDepart.ouverture(MOI), b = deux.TitanDepart.ouverture(MOI);
+  await tours();
+  deux.livrer(); // la note « à refaire », écrite avant l'appel, a tout le temps de l'appel pour arriver
+  m.serveur.lacher();
+  assert.equal(await a, "parti");
+  await tours();
+  assert.equal(m.starts().length, 1, "le second a le tour, pas encore la note : il n'envoie rien");
+  assert.equal(m.minuteurs.length, 1);
+  deux.livrer();
+  m.minuteurs.shift()[0]();
+  assert.equal(await b, "deja");
+  assert.deepEqual(m.serveur.appels, ["start:aube:rhythm", "lecture"]);
+  assert.equal(m.etat(), "fait");
+  assert.equal(m.minuteurs.length, 0);
+});
+
+test("deux onglets : l'autre a échoué ; après un quart de seconde au plus, celui-ci part, puis n'attend plus sa propre note", async () => {
+  const m = monde({ comportement: "echec" }), un = m.onglet(), deux = m.onglet();
+  assert.equal(await un.TitanDepart.ouverture(MOI), "echec");
+  const b = deux.TitanDepart.ouverture(MOI);
+  let attente = 0;
+  for (await tours(); m.minuteurs.length; await tours()) { const [suite, n] = m.minuteurs.shift(); attente += n; suite(); }
+  assert.equal(await b, "echec");
+  assert.ok(attente > 0 && attente <= 250, `${attente} ms`);
+  assert.deepEqual(m.serveur.appels, ["start:aube:rhythm", "start:aube:rhythm"], "aucune lecture de plus pendant une panne");
+  m.serveur.comportement = "ok";
+  assert.equal(await deux.TitanDepart.ouverture(MOI), "parti");
+  assert.equal(m.minuteurs.length, 0);
 });

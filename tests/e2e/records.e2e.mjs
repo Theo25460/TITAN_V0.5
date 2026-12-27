@@ -92,6 +92,11 @@ test("PRO-27, PRO-28 : ni badge répété, ni illustration d'aventure ; rien à 
   } finally { await context.close(); }
   const vide = await ouvrir("regulier", "/records", { changer: (d) => { d.history = []; } });
   try {
+    // F5 : sous la phrase, le nom des marques à venir, cachés à la lecture et sans aucun chiffre de résultat.
+    const formes = vide.page.locator("#records .a-venir");
+    assert.equal(await formes.evaluateAll((l) => l.length === 1 && l[0].inert && l[0].getAttribute("aria-hidden") === "true"), true);
+    assert.equal(plat(await formes.innerText()), "5 km 10 km Plus longue distance Plus longue durée Plus grand dénivelé");
+    await formes.evaluate((e) => { e.style.display = "none"; });
     assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Noter une séance$/);
     assert.equal(await vide.page.locator("[data-partager]").count(), 0);
   } finally { await vide.context.close(); }
@@ -118,18 +123,20 @@ test("sur ordinateur, la marque s'ouvre à droite et la liste reste ; l'adresse 
 test("Partager : une image, une carte ou ses amis, toujours avec la marque affichée", async () => {
   const { page, context, erreurs } = await connu("/records?sport=running");
   try {
-    await page.evaluate(() => { window.envois = []; for (const nom of ["TitanStory", "TitanCard", "TitanShare"]) { const vrai = window[nom].open; window[nom].open = (...a) => { window.envois.push([nom, structuredClone({ ...a[0], isCurrent: undefined })]); return vrai(...a); }; } });
+    await page.evaluate(() => { window.envois = []; window.sommets = []; const dessin = CanvasRenderingContext2D.prototype.fill; CanvasRenderingContext2D.prototype.fill = function (...a) { if (a[0] instanceof Path2D && this.fillStyle === "#ffd98c") window.sommets.push(this.canvas.height); return dessin.apply(this, a); }; for (const nom of ["TitanStory", "TitanCard", "TitanShare"]) { const vrai = window[nom].open; window[nom].open = (...a) => { window.envois.push([nom, structuredClone({ ...a[0], isCurrent: undefined })]); return vrai(...a); }; } });
     const partir = async (choix) => { await page.locator("main [data-partager]").click(); await feuille(page).locator(`[data-partage="${choix}"]`).click(); };
     await partir("story");
     await page.waitForFunction(() => window.envois.length === 1);
     let [nom, o] = (await page.evaluate(() => window.envois))[0];
     assert.equal(nom, "TitanStory"); assert.equal(plat(o.input.value), "15,8 km"); assert.equal(plat(o.input.previous), "14,2 km");
-    await feuille(page).waitFor(); await page.keyboard.press("Escape");
+    // F7 : le sommet du record est peint sur l'image, puis sur la carte.
+    await feuille(page).waitFor(); await page.waitForFunction(() => window.sommets.includes(1920)); await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && document.activeElement?.hasAttribute("data-partager"));
     await partir("carte");
     await page.waitForFunction(() => document.querySelector("dialog[open] .cd-preview img")?.naturalWidth > 0);
     [nom, o] = (await page.evaluate(() => window.envois))[1];
     assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(plat(o.detail), "avant : 14,2 km");
+    assert.ok((await page.evaluate(() => window.sommets)).includes(1350), "le sommet est sur la carte");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     await partir("amis");

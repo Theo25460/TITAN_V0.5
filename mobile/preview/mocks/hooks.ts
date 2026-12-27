@@ -3,6 +3,8 @@ import * as actual from "../../src/data/hooks";
 import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
+import { seancesLabo } from "../labo";
+import { LABO } from "../laboServeur";
 import { planning } from "../planning";
 import { previewState } from "../state";
 
@@ -13,7 +15,7 @@ const noop = () => {};
 const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading, isFetchedAfterMount: !loading, isFetching: false });
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
-const list = empty || loading ? [] : logs;
+const list = empty || loading ? [] : LABO ? seancesLabo : logs;
 const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);
@@ -24,7 +26,7 @@ const prevu = { schedule: { [jourDans(0)]: { sport: "running", minutes: 45, note
 const PLANNING = ["Plan", "Programmes", "ProgrammeNouveau", "Programme", "Comparaison"];
 const suivi = !empty && PLANNING.includes(previewState.route) ? { schedule: planning() } : null;
 export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null), ...suivi });
-export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty ? [] : archived, pending: [], confirmed: list });
+export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty || list.length === 1 ? [] : archived, pending: [], confirmed: list, coverage: previewState.route === "SessionResult" ? { complete: true } : undefined });
 export const useGoals = () => q(empty ? [] : goals);
 export const useAdventure = () =>
   q(empty ? { ...adventure, level: 1, xp: 0, next_level_xp: 500, credits: 0, campaigns: adventure.campaigns.map((c) => ({ ...c, chapter: 0 })), rewards: [] } : etape(adventure));

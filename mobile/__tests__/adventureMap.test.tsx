@@ -197,8 +197,11 @@ describe("a start that keeps failing (F1)", () => {
   test("it is asked again by itself after 30 seconds, 2 minutes, then every 10 minutes, and stops once the adventure has begun", async () => {
     shorten(40);
     opened(<AdventureScreen />);
-    await waitFor(() => expect(asked()).toHaveLength(4));
-    expect([...new Set(real)]).toEqual([30_000, 120_000, 600_000]);
+    // The tries follow each other every 45 ms or so, and waitFor looks every 50 ms: it can see three, then five. So never « exactly four » here.
+    await waitFor(() => expect(asked().length).toBeGreaterThanOrEqual(4));
+    expect(real.slice(0, 3)).toEqual([30_000, 120_000, 600_000]);
+    expect(new Set(real.slice(2))).toEqual(new Set([600_000]));
+    expect(asked().every((a) => a.join() === "start,aube,rhythm")).toBe(true);
     mockServer.fail = {};
     await screen.findByTestId("mission-depart");
     const n = asked().length;

@@ -650,6 +650,28 @@ export async function routeGetV2(owner: string, id: string): Promise<LibraryRout
   if (v2.ok) return { ...asLibrary(v2.data, false), legacy: false };
   return { ...asLibrary(await ownerRpc<RouteFull>(owner, "titan_route_get_v1", { p_id: id }), true), legacy: true };
 }
+/* ---------- N4: the map of an outing ---------- */
+export type PrivateZone = { id: string; name: string; lat: number; lon: number; radiusM: number };
+export type Stretch = { id: string; name: string; sport: string; line: [number, number][] };
+export type NearRoute = { id: string; sport: string; startedAt: string };
+const orNull = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T | null> => { const r = await answer; return r.ok ? r.data : null; };
+const need = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T> => { const r = await answer; if (!r.ok) throw Object.assign(new Error("RPC_MISSING"), { missing: true }); return r.data; };
+/** The private zones of the account; null when this server has none of them yet. */
+export const privateZones = async (owner: string): Promise<PrivateZone[] | null> => { const r = await newerRpc<PrivateZone[] | null>(owner, "titan_private_zones_v1", {}); return r.ok ? r.data ?? [] : null; };
+export const privateZoneSave = (owner: string, z: { id: string | null; name: string; lat: number; lon: number; radiusM: number }) =>
+  need(newerRpc<{ id: string; created: boolean }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
+export const privateZoneDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_private_zone_delete_v1", { p_id: id }));
+/** The stretches the account follows; null when this server cannot keep any. */
+export const stretches = async (owner: string): Promise<Stretch[] | null> => { const r = await newerRpc<Stretch[] | null>(owner, "titan_stretches_v1", {}); return r.ok ? r.data ?? [] : null; };
+export const stretchSave = (owner: string, s: { clientId: string; name: string; sport: string; line: [number, number][] }) =>
+  need(newerRpc<{ id: string }>(owner, "titan_stretch_save_v1", { p_client_id: s.clientId, p_name: s.name, p_sport: s.sport, p_line: s.line }));
+export const stretchDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_stretch_delete_v1", { p_id: id }));
+/** The routes of the account that go near both points (degrees × 100 000). */
+export const routesNear = (owner: string, from: [number, number], to: [number, number]) =>
+  need(newerRpc<NearRoute[]>(owner, "titan_routes_near_v1", { p_from_lat: from[0], p_from_lon: from[1], p_to_lat: to[0], p_to_lon: to[1] }));
+/** A route as the server lets it out: without the private zones, then without 300 m at each end. null: this server does not cut yet. */
+export const routeShared = (owner: string, id: string) => orNull(newerRpc<{ segs: [number, number][][] | null }>(owner, "titan_route_shared_v1", { p_id: id }));
+
 /** "server": renamed on the account. "local": the server cannot rename yet, the caller keeps the name on the phone. */
 export async function routeRename(owner: string, id: string, name: string): Promise<"server" | "local"> {
   const r = await newerRpc<boolean>(owner, "titan_route_rename_v1", { p_id: id, p_name: name });

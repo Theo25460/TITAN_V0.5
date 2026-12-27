@@ -17,7 +17,7 @@
   /* ---------- Les messages ---------- */
   const messages = () => (equipe()?.messages || []).slice(-30);
   const demoi = (m) => (m.sender_id ? m.sender_id === C.compte() : m.sender_name && m.sender_name === (semaine()?.members || []).find((x) => x.id === C.compte())?.name);
-  const auteur = (m) => { if (demoi(m)) return C.moiMeme(); return C.connue(m.sender_id || (semaine()?.members || []).find((x) => x.name === m.sender_name)?.id) || { name: m.sender_name }; };
+  const auteur = (m) => { if (demoi(m)) return C.moiMeme(); const id = m.sender_id || (semaine()?.members || []).find((x) => x.name === m.sender_name)?.id; return C.connue(id) || { id, name: m.sender_name }; };
 
   const autres = () => membres().filter((m) => m.id !== C.compte()).map((m) => ({ type: "profile", id: m.id, nom: m.name }));
   C.signalables.equipe = () => [...(equipe() && !dirige() ? [{ type: "guild", id: equipe().id }] : []), ...autres()];

@@ -43,7 +43,7 @@ venaient de sessions d'agents).
 | Ancienne interface, à ne pas étendre | `js/main.js`, `js/ui.js`, `js/titan_features.js`, `css/ascension*.css` |
 | Paiements, itinéraires, assistance | `functions/` |
 | Application Android et iPhone | `mobile/`. Lire d'abord `mobile/AGENTS.md` |
-| Base | `supabase/migrations/` ; `supabase/proposed/` est vide depuis R4 et ne sert qu'à un essai. `supabase/release-v2-10`, `release-v2-11`, `release-v2-12`, `release-v2-13`, `release-v2-14`, `release-v2-15`, `release-v2-16`, `release-v2-17`, `release-v2-18`, `release-v2-19`, `release-v2-20` et `release-v2-24` ne sont pas appliquées. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
+| Base | `supabase/migrations/` ; `supabase/proposed/` est vide depuis R4 et ne sert qu'à un essai. `supabase/release-v2-10`, `release-v2-11`, `release-v2-12`, `release-v2-13`, `release-v2-14`, `release-v2-15`, `release-v2-16`, `release-v2-17`, `release-v2-18`, `release-v2-19`, `release-v2-20`, `release-v2-21`, `release-v2-22`, `release-v2-23` et `release-v2-24` ne sont pas appliquées. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
 | Pages publiques (racine, `en/`, `de/`) | Produites par `tools/build-public-site.mjs`, `tools/build-public-i18n.mjs` et `tools/build-public-docs.mjs` : modifier le gabarit, puis régénérer |
 
 `README.md`, `docs/ARCHITECTURE.md` et `TITAN_REPRISE_CONTEXTE.md` décrivent en partie une ancienne version. Les anciennes listes de tâches
@@ -62,7 +62,8 @@ Chercher avec `git grep -n`, puis lire la plage utile.
   parcours avec `node --test` seul.
   Si Chromium manque, ajouter devant `PW_CHROMIUM=/opt/pw-browsers/chromium`, sans rien installer.
 - Mobile, dans `mobile/` après `npm ci` : `npm run typecheck` et `npx jest --ci --forceExit __tests__/nom.test.tsx`.
-- SQL, avec un Postgres local : `pnpm run test:db` et `bash tools/db/test-proposed.sh`.
+- SQL, avec un Postgres local : `pnpm run test:db` et `bash tools/db/test-proposed.sh`. Une lecture ou un total qui touche plusieurs comptes :
+  `bash tools/db/ten-thousand/run.sh` (10 000 comptes fictifs, une minute).
 - `pnpm run test:e2e` : construit `dist/` puis rejoue tous les parcours navigateur (Chromium de Playwright, serveur simulé). Compter 45 minutes à
   1 heure ici. La laisser à GitHub, qui la partage en dix lots : moins de dix minutes. `--lot 3/10` rejoue ici un lot de
   GitHub. Ne pas reconstruire `dist/` pendant qu'elle tourne.

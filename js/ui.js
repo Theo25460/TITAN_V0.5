@@ -308,8 +308,8 @@ window.titanRenderStateBlock = function(target, type, title, message, action) {
 window.getAvatarUrl = function(avatar) {
     const safeAvatar = String(avatar || '').trim();
     if (!safeAvatar) return './image/logo.png';
-    const localAvatar = safeAvatar.match(/^avatar_(\d+)\.(?:png|webp)$/i);
-    if (localAvatar) return `./image/avatar/avatar_${localAvatar[1]}.webp`;
+    // Les dix portraits d'origine (avatar_N) ne sont plus publiés : le logo les remplace.
+    if (/^avatar_\d+\./i.test(safeAvatar)) return './image/logo.png';
     if (!/^[a-z0-9_-]+_\d+\.(png|jpe?g|webp|gif)$/i.test(safeAvatar)) return './image/logo.png';
     if (window.titanClient && window.titanClient.storage) {
         const { data } = window.titanClient.storage.from('avatars').getPublicUrl(safeAvatar);

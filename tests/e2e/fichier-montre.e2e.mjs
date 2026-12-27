@@ -2,8 +2,10 @@
 // remplissent, et rien de ce que la personne a écrit n'est remplacé. Compte découverte ; rien ne sort de 127.0.0.1.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { gunzipSync } from "node:zlib";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { FEUILLE, RESULTAT, plat } from "./_seance.mjs";
@@ -151,6 +153,32 @@ test("ce qui est tapé reste ; ce que le fichier a écrit part avec lui", async 
     assert.match(plat(await page.locator('[data-act="quand"]').innerText()), /^Maintenant/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
+});
+
+test("F13 : une vraie sortie vélo en TCX remplit la séance ; la distance tapée passe avant celle de la montre", async () => {
+  const fichier = gunzipSync(readFileSync(ROOT + "tests/fixtures/montres/edge1000-pause.tcx.gz"));
+  const { page, context, erreurs } = await ouvrir("/training");
+  try {
+    await donner(page, "activity.tcx", fichier);
+    await resume(page).waitFor();
+    assert.match(await page.locator("h1").first().innerText(), /Vélo/);
+    // La montre a compté 93,7 secondes de sport ; ce TCX en annonce 126, pause comprise.
+    assert.match(plat(await resume(page).innerText()), /^Fichier TCX 670 m, 2 min/);
+    assert.deepEqual([await valeur(page, "durM"), await valeur(page, "durS")], ["1", "34"]);
+    const log = await accord(page, true);
+    assert.equal(Number(log.val), 0.67);
+    assert.equal(Number(log.details.extras.avg_hr), 150);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  const tape = await ouvrir("/training?sport=cycling", false);
+  try {
+    await tape.page.locator('[data-k="distance"]').fill("0,7");
+    await donner(tape.page, "activity.tcx", fichier);
+    await resume(tape.page).waitFor();
+    const log = await accord(tape.page, true);
+    assert.equal(Number(log.val), 0.7, "la distance tapée est enregistrée");
+    assert.deepEqual(tape.erreurs, []);
+  } finally { await tape.context.close(); }
 });
 
 test("un parcours, un fichier compressé et un fichier d'un autre genre se refusent en disant pourquoi", async () => {

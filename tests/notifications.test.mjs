@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 globalThis.titanIcon = (n, c = "") => `<svg class="t-icon ${c}" data-i="${n}"></svg>`;
 require("../js/textes/fr.js");
+globalThis.TitanCime = require("../js/core/cime.js");
 globalThis.TitanSocialDigest = require("../js/core/social-digest.js");
 Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"));
 const { lignes, compte } = require("../js/app/notifications.js");
@@ -17,7 +18,7 @@ const coach = { liens: [{ id: "l1", coach_name: "Hélène", taches: [{ id: "t1",
 
 test("une demande d'ami : le nom, et « Accepter » à droite", () => {
   const [l] = lignes({ vue, now });
-  assert.deepEqual([l.id, l.avatar, l.titre, l.action.libelle, l.action.geste, l.action.cible], ["ami-u1", "artisan", "Nadia te demande en ami", "Accepter", "ami", "u1"]);
+  assert.deepEqual([l.id, l.portrait, l.titre, l.action.libelle, l.action.geste, l.action.cible], ["ami-u1", "/assets/renaissance/artisan-s.webp", "Nadia te demande en ami", "Accepter", "ami", "u1"]);
 });
 
 test("un défi reçu se relève depuis la liste ; un défi déjà rejoint ou terminé n'y est pas", () => {
@@ -54,7 +55,7 @@ test("le point de la cloche compte ce qui attend une réponse, pas les nouvelles
 test("les noms reçus sont du texte ; l'écran n'écrit aucun mot lui-même", () => {
   const piege = "<img src=x onerror=alert(1)>";
   const script = read("js/app/notifications.js"), page = read("notifications.html");
-  assert.ok(lignes({ vue: { requests_in: [{ id: "u", name: piege, avatar: "../../x" }], challenges: [] }, now })[0].avatar === "scout");
+  assert.equal(lignes({ vue: { requests_in: [{ id: "u", name: piege, avatar: "../../x" }], challenges: [] }, now })[0].portrait, TitanCime.image("u"));
   assert.match(script, /ecrire\(/);
   assert.match(page, /<h1[^>]*>Notifications<\/h1>/);
   assert.match(page, /<meta name="robots" content="noindex/);

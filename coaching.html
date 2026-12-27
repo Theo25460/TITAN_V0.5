@@ -26,10 +26,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main cm-main" id="contenu">
       <header class="asc-page-head fille"><a class="coq-retour" data-co-retour href="/profile" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Mon coach</h1><div class="co-vues" data-segments></div><div class="cm-outils" data-outils></div></header>
-      <div class="cm-page"><div id="coaching" aria-busy="true"></div><aside id="co-cote" hidden></aside></div>
+      <div class="cm-page"><div id="coaching" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><div class="sq-rangee ronde"><i></i><span><i class="tr" style="width:70%"></i><i class="tr" style="width:42%"></i></span></div><div class="av-titre"><i class="tr h" style="width:26%"></i><i class="tr" style="width:14%"></i></div><i class="sq-bulle" style="width:72%"></i><i class="sq-bulle moi" style="width:58%"></i><i class="sq-bt large"></i><div class="av-titre"><i class="tr h" style="width:34%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:62%"></i><i class="tr" style="width:36%"></i></span></div></div></div>
+      </div><aside id="co-cote" hidden></aside></div>
       <noscript><p>Active JavaScript pour ouvrir cet espace. Le <a href="/pour-les-coachs">fonctionnement du coaching</a> reste lisible.</p></noscript>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>

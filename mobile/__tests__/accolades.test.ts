@@ -81,6 +81,7 @@ function appels(fichier: string): Appel[] {
 const A_PART: Record<string, string> = {
   "core/atlas.ts atlas.": "dit() elle-même : ses appels sont lus dans chaque écran de l'Atlas, plus haut",
   "lib/progresPhrases.ts progres.": "toutes ces phrases sont écrites, accolades cherchées, par progres.test.ts et statistiques.test.tsx",
+  "lib/laboratoirePhrases.ts laboratoire.": "toutes ces phrases sont écrites, accolades cherchées, par laboratoirePhrases.test.ts",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",
   "screens/planning/ProgrammeScreen.tsx programme.semaineRepos": "intervalle() rend « du » et « au »",
   "components/GpsDashboard.tsx live.gps.step.": "une sorte d'étape (échauffement, travail…), jamais une étape numérotée",

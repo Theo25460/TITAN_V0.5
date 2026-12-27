@@ -98,11 +98,10 @@
     return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   function amiHtml(m) {
     if (!m) return "";
-    const nom = m.author?.name || "", photo = AVATARS.includes(m.author?.avatar) ? m.author.avatar : "scout", jour = majuscule(F().relativeDay(m.created_at));
-    return `<section class="ac-ami" aria-label="${esc(T("ami"))}"><div class="lig"><img class="av" src="/assets/renaissance/${photo}-s.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } })}</div></section>`;
+    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at));
+    return `<section class="ac-ami" aria-label="${esc(T("ami"))}"><div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } })}</div></section>`;
   }
   /** Les séances notées avant le compte : la question se pose une fois, en haut. */
   const reunirHtml = (n, enCours) => (n ? `<section class="bloc ac-reunir" aria-labelledby="ac-reunir"><h2 class="t-ligne" id="ac-reunir">${ecrire(T("reunir.titre", { n }))}</h2><p class="t-secondaire">${ecrire(T("reunir.phrase"))}</p>${UI.bouton({ libelle: T("reunir.oui"), genre: "second", petit: true, inactif: enCours, attrs: { "data-reunir": true, "aria-busy": enCours ? "true" : null } })}</section>` : "");
@@ -140,7 +139,7 @@
   function oublier() {
     sequence++; tri++; contexte = null; objectifs = []; aReunir = 0; reunion = null; ami = null; messages = null; pousse = true; panne = ""; posee = "";
     const d = cadence; cadence = null; if (d?.open) d.close();
-    zone.innerHTML = UI.squelette({ forme: "graphique" }) + UI.squelette({ nombre: 3 });
+    zone.innerHTML = UI.ouverture(zone, { nombre: 3 });
     zone.removeAttribute("data-pret");
     zone.setAttribute("aria-busy", "true");
   }

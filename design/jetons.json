@@ -17,6 +17,7 @@
     "sur-citron": { "valeur": "#161C00", "natif": "signalInk", "usage": "Encre sur le citron" },
     "ambre": { "valeur": "#F4BB54", "natif": "am", "usage": "Un record ou un moment rare" },
     "sur-ambre": { "valeur": "#1D1302", "natif": "amInk", "usage": "Encre sur l’ambre" },
+    "ambre-creux": { "valeur": "#D8A549", "natif": "amDeep", "usage": "Fond d’un bouton ou d’un signe posé sur l’ambre" },
     "ok": { "valeur": "#57D39B", "natif": "ok", "usage": "Confirmation" },
     "attention": { "valeur": "#F0A24A", "natif": "warn", "usage": "Envoi en attente, droit manquant" },
     "erreur": { "valeur": "#F2665F", "natif": "err", "usage": "Erreur, suppression" },

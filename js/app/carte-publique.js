@@ -16,7 +16,7 @@
     const { carte, porte, vitrine, titres } = S.etat(), montre = (k) => carte.show?.[k] !== false, u = root.titanShell.user();
     const liste = P().activeLogs(root.state?.history || []), sports = P().mastery(liste).sort((a, b) => b.minutes - a.minutes);
     return {
-      name: montre("name") ? root.state.user.name || T("anonyme") : T("anonyme"), avatar: u.avatar, appearance: { frame: u.frame },
+      name: montre("name") ? root.state.user.name || T("anonyme") : T("anonyme"), avatar: u.avatar, graine: carte.slug || u.id, appearance: { frame: u.frame },
       level: montre("level") ? root.TitanData.progression().level : null,
       totals: montre("totals") ? { sessions: liste.length, minutes: sports.reduce((n, s) => n + s.minutes, 0), weeks: new Set(liste.map((l) => F().dateKey(F().weekStart(root.TitanTraining.at(l))))).size } : null,
       sports: montre("sports") ? sports.slice(0, 6) : [], titles: montre("titles") ? titres || [] : [],

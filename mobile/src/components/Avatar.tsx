@@ -1,14 +1,17 @@
 import { Image, View } from "react-native";
 import { FRAMES } from "../core/cosmetics";
+import { Cime as Dessins } from "../core";
 import { avatarImages } from "../core/images";
 import { colors } from "../theme/tokens";
+import { Cime } from "./Cime";
 
-/** RPG portrait with its frame. `trait`: a large portrait takes thicker rings, so that the frame being tried is seen. */
-export function Avatar({ id, frame, size = 64, trait = 1 }: { id?: string | null; frame?: string | null; size?: number; trait?: number }) {
+/** The painted portrait somebody chose, else their mountain, drawn from `person` (their identifier); with its frame. `trait`: a large portrait takes thicker rings, so that the frame being tried is seen. */
+export function Avatar({ id, person, frame, size = 64, trait = 1 }: { id?: string | null; person?: string | null; frame?: string | null; size?: number; trait?: number }) {
   const style = FRAMES[frame ?? ""] ?? FRAMES["frame-standard"];
   const rings = style.rings.map((r) => ({ ...r, width: r.width * trait }));
   const total = rings.reduce((n, r) => n + r.width, 0);
-  let node = <Image source={avatarImages[id ?? "scout"] ?? avatarImages.scout} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg3 }} accessibilityIgnoresInvertColors />;
+  const painted = Dessins.choisi(id);
+  let node = !painted ? <Cime person={person} size={size} /> : <Image source={avatarImages[painted]} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg3 }} accessibilityIgnoresInvertColors />;
   let inner = size;
   for (const ring of rings) {
     inner += ring.width * 2;

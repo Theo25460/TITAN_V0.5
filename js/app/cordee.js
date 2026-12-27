@@ -52,7 +52,7 @@
     const faits = Number(c.camps) || 0;
     return `<ol class="cm-camps" aria-label="${esc(T("camps"))}">${mots.route.camps.map(([nom], i) => `<li data-reached="${i < faits}"${i === faits ? ' data-next="true"' : ""}><span class="cm-camp" aria-hidden="true">${i < faits ? UI.icone("check") : i === 3 ? UI.icone("flag") : i + 1}</span><span class="t-texte">${ecrire(nom)}${i < faits ? `<span class="hors-ecran">, ${esc(T("atteint"))}</span>` : ""}</span><span class="t-secondaire">${n(Math.ceil((Number(c.target) * (i + 1)) / 4))}</span></li>`).join("")}</ol>`;
   }
-  const visage = (m) => (m.me ? C.moiMeme() : C.connue(m.id) || { name: m.name });
+  const visage = (m) => (m.me ? C.moiMeme() : C.connue(m.id) || { id: m.id, name: m.name });
   C.signalables.cordee = (id) => (trouver(id)?.members || []).filter((m) => !m.me).map((m) => ({ type: "profile", id: m.id, nom: m.name }));
   function membresHtml(c) {
     return `<ul class="cm-liste" data-cordee-membres>${(c.members || []).map((m) => {

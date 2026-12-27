@@ -228,7 +228,7 @@
   /* ---------- La page ---------- */
   function tete(l) {
     const liens = C.mesLiens("athlete");
-    return `${liens.length > 1 ? `<div class="puces" role="group" aria-label="${esc(T("quelCoach"))}">${liens.map((x) => UI.filtre({ libelle: C.autre(x), actif: x === l, attrs: { "data-link": x.id } })).join("")}</div>` : ""}<div class="lig co-personne" data-co-card>${P.portrait(C.autre(l))}<span class="c"><span class="t-ligne">${ecrire(C.autre(l))}</span><span class="t-secondaire">${ecrire(l.paused ? T("pause") : T("depuis", { jour: P.jour(l.accepted_at) }))}</span></span></div>${l.paused ? P.phrase(T("refus.COACH_CAPACITY_PAUSED"), { "data-pause": true }) : ""}`;
+    return `${liens.length > 1 ? `<div class="puces" role="group" aria-label="${esc(T("quelCoach"))}">${liens.map((x) => UI.filtre({ libelle: C.autre(x), actif: x === l, attrs: { "data-link": x.id } })).join("")}</div>` : ""}<div class="lig co-personne" data-co-card>${P.portrait(C.autre(l), "", C.autreId(l))}<span class="c"><span class="t-ligne">${ecrire(C.autre(l))}</span><span class="t-secondaire">${ecrire(l.paused ? T("pause") : T("depuis", { jour: P.jour(l.accepted_at) }))}</span></span></div>${l.paused ? P.phrase(T("refus.COACH_CAPACITY_PAUSED"), { "data-pause": true }) : ""}`;
   }
   /** Ce qui suit la conversation : à droite sur un ordinateur, dessous sur un téléphone. */
   function suite(l) {

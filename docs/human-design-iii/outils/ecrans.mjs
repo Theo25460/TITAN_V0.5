@@ -29,6 +29,9 @@ export const PAGES = {
   pas: "/stats?mesure=pas",
   discipline: "/stats?mesure=discipline",
   moments: "/stats?mesure=moments",
+  laboratoire: "/stats?mesure=laboratoire&sport=running",
+  laboanalyse: "/stats?mesure=laboratoire&sport=muscu_gym&analyse=force",
+  labooffre: "/stats?mesure=laboratoire&sport=running&analyse=coeur",
   comparer: "/stats#analyses",
   bilans: "/stats#bilans",
   vues: "/stats#vues",
@@ -90,6 +93,7 @@ export async function ouvrir(copie, nom, { instant = "" } = {}) {
   }
   const chrome = process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
   const navigateur = await chromium.launch({ executablePath: chrome, args: HORS_LIGNE }), donnees = profil(nom, { flags: "production", ...(instant ? { now: new Date(instant) } : {}) });
+  donnees.flags["screens.laboratoire"] = true; // fermé en production : ses écrans se regardent ici avant de s'ouvrir
   return {
     donnees, adresse: `http://127.0.0.1:${port}`,
     async contexte(largeur, hauteur = 844, { visiteur = false } = {}) {

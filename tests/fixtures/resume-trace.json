@@ -1,0 +1,29 @@
+{"_": "Les résumés de trace que le site, l'application et le serveur jugent de la même façon (N7). sql/tests/300_performance_lab.sql en porte une copie.",
+"valides": [
+    {"nom": "complet", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {"1": 260, "5": 1010, "60": 10150}, "puissance": {"5": 310}, "pente": [[-4, 900, 260], [0, 6000, 2000], [4, 800, 330]], "coeur": {"fc": 148.2, "vit": 2.9, "sxx": 812.5, "sxy": 14.2, "n": 44, "part": 0.98}}},
+    {"nom": "sans capteur", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": null}},
+    {"nom": "cœur non gardé, faute d'accord", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {"1": 260}, "puissance": null, "pente": []}},
+    {"nom": "cœur entendu, trop court pour une minute", "r": {"v": 1, "secondes": 700, "metres": 2000, "efforts": {"1": 260}, "puissance": null, "pente": null, "coeur": {"fc": null, "vit": null, "sxx": 0, "sxy": 0, "n": 0, "part": 0.4}}},
+    {"nom": "les bornes", "r": {"v": 1, "secondes": 1, "metres": 0, "efforts": {"90": 0}, "puissance": {"90": 3000}, "pente": [[-40, 0, 0], [40, 0, 0]], "coeur": {"fc": 25, "vit": 60, "sxx": 0, "sxy": -5, "n": 1, "part": 1}}}
+],
+"refuses": [
+    {"nom": "version inconnue", "r": {"v": 2, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": null}},
+    {"nom": "clé de plus", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": null, "lieu": [4500000, 600000]}},
+    {"nom": "clé absente", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null}},
+    {"nom": "sans durée", "r": {"v": 1, "secondes": 0, "metres": 10200, "efforts": {}, "puissance": null, "pente": null}},
+    {"nom": "durée en texte", "r": {"v": 1, "secondes": "3600", "metres": 10200, "efforts": {}, "puissance": null, "pente": null}},
+    {"nom": "effort nul", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": null, "puissance": null, "pente": null}},
+    {"nom": "durée d'effort inconnue", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {"7": 900}, "puissance": null, "pente": null}},
+    {"nom": "effort négatif", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {"5": -1}, "puissance": null, "pente": null}},
+    {"nom": "puissance hors bornes", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": {"5": 3001}, "pente": null}},
+    {"nom": "pente hors bornes", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": [[42, 100, 50]]}},
+    {"nom": "pente à deux nombres", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": [[4, 100]]}},
+    {"nom": "pente en texte", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": [["4", 100, 50]]}},
+    {"nom": "pente qui n'est pas une liste", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": {"4": 100}}},
+    {"nom": "cœur hors bornes", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": {"fc": 251, "vit": 2.9, "sxx": 1, "sxy": 1, "n": 4, "part": 1}}},
+    {"nom": "cœur sans minute, avec une moyenne", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": {"fc": 140, "vit": 2.9, "sxx": 0, "sxy": 0, "n": 0, "part": 1}}},
+    {"nom": "cœur avec une clé de plus", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": {"fc": 140, "vit": 2.9, "sxx": 1, "sxy": 1, "n": 4, "part": 1, "max": 190}}},
+    {"nom": "cœur en liste", "r": {"v": 1, "secondes": 3600, "metres": 10200, "efforts": {}, "puissance": null, "pente": null, "coeur": [140]}},
+    {"nom": "une liste", "r": []},
+    {"nom": "rien", "r": null}
+]}

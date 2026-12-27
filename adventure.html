@@ -25,10 +25,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main cr-main" id="contenu" data-vue="carte">
       <header class="asc-page-head"><div class="cr-nom"><h1 tabindex="-1">Aventure</h1><p class="t-etiquette" data-compte></p></div><div class="cr-outils" data-outils></div></header>
-      <div id="aventure" aria-busy="true"></div>
+      <div id="aventure" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><svg class="sq-sentier" viewBox="0 0 300 420" preserveAspectRatio="xMidYMid meet"><path d="M60 400C70 330 110 330 160 322S224 300 214 262 160 214 176 180 262 176 262 132 210 96 226 40"/><circle cx="60" cy="400" r="14"/><circle cx="160" cy="322" r="14"/><circle cx="214" cy="262" r="24"/><circle cx="176" cy="180" r="14"/><circle cx="262" cy="132" r="14"/><circle cx="226" cy="40" r="14"/></svg><div class="cr-mission"><i class="tr h" style="width:52%"></i><i class="tr" style="width:70%"></i><i class="tr"></i><i class="sq-bt large"></i></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>

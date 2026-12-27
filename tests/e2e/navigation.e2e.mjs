@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.kill(); });
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
-const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/seance-live?vue=camp"];
+const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/stats?mesure=laboratoire", "/seance-live?vue=camp"];
 
 /** Un contexte où le serveur est le compte de démonstration `nom` (null : visiteur). `rpc` : réponses ajoutées ou remplacées. */
 async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, js = true } = {}) {

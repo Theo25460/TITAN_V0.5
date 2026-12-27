@@ -25,7 +25,7 @@
     attend = true; vu = null; montree = null; filtre = null;
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
     outils();
-    if (zone) { poser(UI.squelette()); zone.setAttribute("aria-busy", "true"); }
+    if (zone) { poser(UI.ouverture(zone)); zone.setAttribute("aria-busy", "true"); }
   }
 
   /* ---------- Le sport, partagé avec les Statistiques et les Séances ---------- */
@@ -60,6 +60,15 @@
   function dernier(r) {
     const { quand, phrase } = M.dernier(r, new Date()), ecrit = M.ecrire(r, r.valeur), [, nombre, unite] = couper(ecrit);
     return `<a class="bloc record pg-dernier" href="${esc(adresse(r))}" data-dernier data-record="${esc(r.id)}"${courant(r)}><span class="t-ligne">${ecrire(quand)}</span>${UI.chiffre({ valeur: nombre, unite, taille: ecrit.length > 8 ? "moyen" : "grand" })}<span class="t-texte">${ecrire(phrase)}</span></a>`;
+  }
+  /** Sans aucune marque : le socle du premier record, vide, avec ce qui le remplit, puis la place des suivantes. */
+  function socle(sport) {
+    const noms = ["5 km", "10 km", T("marque.distance"), T("marque.duree"), T("marque.denivele")];
+    const suite = `<div class="a-venir" inert aria-hidden="true">${noms.map((n, k) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(n)}</span></span><span class="d">${UI.trace([58, 66, 50, 62, 44][k], "n")}</span></div>`).join("")}</div>`;
+    const depart = `<div class="bloc pg-socle"><span class="pg-coupe" aria-hidden="true">${UI.icone("trophy")}</span>${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}</div>`;
+    if (!large.matches) return depart + suite;
+    // La courbe d'une marque ne fait que monter, par paliers.
+    return `<div class="pg-a-venir"><div>${depart}${suite}</div><div class="a-venir pg-fiche-a-venir" inert aria-hidden="true">${UI.trace(34, "h")}<div class="pg-valeur">${UI.trace(26, "n")}</div>${UI.trace(44)}<svg class="pg-paliers" viewBox="0 0 320 130" preserveAspectRatio="none"><path d="M4 112H62L88 84H146L172 58H226L252 24H316"/></svg></div></div>`;
   }
   const courant = (r) => (large.matches && montree?.id === r.id ? ' aria-current="true"' : "");
   function ligne(r) {
@@ -99,7 +108,7 @@
     V.entete(page, seule ? { vue: "marque", titre: T("marque.titre"), retour: "/records" } : null);
     outils();
     if (seule) poser(choisie ? marque(choisie) : `<p class="t-texte" data-disparu>${ecrire(T("marque.disparu"))}</p>`);
-    else if (!marques.length) poser(`${V.couverture()}${sport ? V.etiquettes({ sport }, { periode: false }) : ""}${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}`);
+    else if (!marques.length) poser(`${V.couverture()}${sport ? V.etiquettes({ sport }, { periode: false }) : ""}${socle(sport)}`);
     else {
       const autres = liste.filter((r) => r.id !== recent?.id).map(ligne).join("");
       const vue = `${V.couverture()}${V.etiquettes({ sport }, { periode: false })}${recent ? dernier(recent) : ""}<div data-marques>${autres}</div>`;
@@ -116,9 +125,11 @@
     const actuelle = () => encore(c) && cle(montree) === cle(r);
     const retour = () => { if (encore(c) && !document.querySelector("dialog[open]") && document.activeElement === document.body) /** @type {HTMLElement | null} */ (page.querySelector("[data-partager]"))?.focus({ preventScroll: true }); };
     const apres = (f) => { if (f?.open) f.addEventListener("close", () => setTimeout(retour, 0), { once: true }); else retour(); };
+    /** Le record qui en bat un autre : l'image en tire les sommets des séances d'avant (F7). */
+    const rec = r.avant ? { id: r.id, kind: r.kind, log: r.log, previous: { kind: r.kind, value: r.avant.valeur, log: r.avant.log } } : null;
     const FAIRE = {
-      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
-      carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r),
+      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, rec, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
+      carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r), rec,
         name: root.TitanCard.userName(), filename: "titan-record", isCurrent: actuelle }).then(apres),
       amis: () => root.TitanShare.open({ kind: "record", title: `${sport} : ${V.minuscule(nom)} ${ecrit}`, detail: avant ? T("marque.avantImage", { valeur: avant }) : "", sport: r.sport, logId: r.log.syncStatus === "confirmed" ? r.log.id : null }).then(retour),
     };

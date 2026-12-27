@@ -18,6 +18,7 @@ export const colors = {
   signalInk: "#161C00",
   am: "#F4BB54",
   amInk: "#1D1302",
+  amDeep: "#D8A549",
   ok: "#57D39B",
   warn: "#F0A24A",
   err: "#F2665F",
