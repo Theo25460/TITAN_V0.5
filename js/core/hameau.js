@@ -31,13 +31,15 @@
     { id: "anselme", stade: 7, tard: 136, fait: "ouvrage.archive" },
   ];
 
-  /** Ce qui bouge après une séance, quand ni l'état ni les habitants n'ont changé. « stade » : à partir de quel état la chose existe. */
-  const GESTES = [["oiseaux", 1], ["braise", 1], ["fenetre", 2], ["fumee", 2], ["seau", 3], ["copeaux", 4], ["panier", 5], ["barque", 6], ["pain", 7], ["linge", 8], ["feu", 9], ["lanternes", 10]]
-    .map(([id, stade]) => ({ id: String(id), stade: Number(stade) }));
+  /** Ce qui bouge après une séance, quand ni l'état ni les habitants n'ont changé. « stade » : à partir de quel état la chose existe ; x et y : où elle
+      se voit dans l'image, en pour cent. */
+  const GESTES = [["oiseaux", 1, 20, 83], ["braise", 1, 43, 69], ["fenetre", 2, 34, 63], ["fumee", 2, 29, 40], ["seau", 3, 54, 66], ["copeaux", 4, 71, 65],
+    ["panier", 5, 82, 77], ["barque", 6, 20, 46], ["pain", 7, 45, 53], ["linge", 8, 58, 47], ["feu", 9, 51, 33], ["lanternes", 10, 50, 55]]
+    .map(([id, stade, x, y]) => ({ id: String(id), stade: Number(stade), x: Number(x), y: Number(y) }));
 
   /** Les places où l'on pose un décor, et les décors que chaque état ajoute au choix. */
-  const PLACES = ["source", "seuil", "tilleul", "chemin", "rive"].map((id) => ({ id }));
-  const DECORS = [["banc", 1], ["cairn", 1], ["fleurs", 2], ["lanterne", 3], ["charrette", 4], ["ruche", 5], ["filets", 6], ["statue", 8]].map(([id, stade]) => ({ id: String(id), stade: Number(stade) }));
+  const PLACES = [["source", 65, 70], ["seuil", 31, 71], ["chemin", 58, 85], ["rive", 82, 86]].map(([id, x, y]) => ({ id: String(id), x: Number(x), y: Number(y) }));
+  const DECORS = [["banc", 1], ["cairn", 1], ["fleurs", 2], ["lanterne", 3], ["charrette", 4], ["ruche", 5]].map(([id, stade]) => ({ id: String(id), stade: Number(stade) }));
 
   const NOM_MAX = 24;
   const SAISONS = ["hiver", "printemps", "ete", "automne"], MOMENTS = ["matin", "jour", "soir", "nuit"];
@@ -122,6 +124,15 @@
     return ecart <= 1 ? "seance" : ecart >= RETOUR_JOURS ? "retour" : "calme";
   }
 
+  /** Ce qu'un habitant dit : « arrivee » la première fois (o.parles : ceux à qui l'on a déjà parlé), « sienne » quand la dernière séance est de son sport, sinon le ton du jour. */
+  function parole(id, logs, o = {}) {
+    if (!Array.isArray(o.parles) || !o.parles.includes(id)) return "arrivee";
+    const ton = accueil(logs, o), famille = HABITANTS.find((h) => h.id === id)?.famille;
+    if (ton !== "seance" || !famille) return ton;
+    const jour = dernier(logs, o);
+    return comptees(logs || [], o).some((l) => T().dayOf(l) === jour && root.TitanSports.familyOf(l.sport) === famille) ? "sienne" : ton;
+  }
+
   /** L'hémisphère, d'après l'heure d'été du téléphone : au sud, elle tombe en janvier. Sans heure d'été, on suppose le nord. */
   const auSud = (annee) => new Date(annee, 0, 1).getTimezoneOffset() < new Date(annee, 6, 1).getTimezoneOffset();
   /** { saison, moment } d'après l'horloge du téléphone. Une saison change le premier du mois : décembre, mars, juin, septembre. */
@@ -131,6 +142,16 @@
     return { saison, moment: MOMENTS[(passes + 3) % 4] };
   }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, lumiere, ranger, poser, nomPropre };
+  /** Les images à poser l'une sur l'autre, du fond au dessus : { ambiance, voile, images: [{ etat, fichier, place: [gauche, haut, largeur, hauteur] }] },
+      en pour cent. calques : js/core/hameau-calques.js. Une ambiance qui manque laisse la place à l'été ; « voile » dit la lumière qu'il faut poser. */
+  function couches(stade, l, calques = root.TitanHameauCalques || {}) {
+    const heure = l.moment === "nuit" ? "nuit" : "jour", ambiance = [`${l.saison}-${heure}`, `ete-${heure}`, "ete-jour"].find((x) => calques[x]);
+    if (!ambiance) return null;
+    const morceaux = Object.entries(calques[ambiance]).map(([n, place]) => ({ etat: Number(n), fichier: `${ambiance}-${n}`, place }))
+      .filter((x) => x.etat <= stade).sort((a, b) => a.etat - b.etat);
+    return { ambiance, voile: l.moment === "jour" || (heure === "nuit" && ambiance.endsWith("-nuit")) ? "" : l.moment, images: [{ etat: 1, fichier: `${ambiance}-1`, place: [0, 0, 100, 100] }, ...morceaux] };
+  }
+
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, ranger, poser, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);

@@ -1,0 +1,118 @@
+// F24 : le hameau qui prend vie, de l'Accueil à sa page. Un compte de démonstration répond à la place du serveur ; aucun hôte externe.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { demarrer, feuille, ouvrir, plat, rangee, releve } from "./_progres.mjs";
+demarrer();
+
+const CLE = "screens.hameau";
+/** jours : le nombre de jours actifs, un jour sur deux, le dernier « depuis » jours avant aujourd'hui. */
+async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, sports = ["running"], ...options }) {
+  const f = await ouvrir("regulier", chemin, {
+    ...options, changer: (d) => {
+      const modele = d.history[0], base = options.now ? new Date(options.now).getTime() : Date.now();
+      d.history = Array.from({ length: jours }, (_, i) => {
+        const quand = new Date(base - (depuis + i * 2) * 864e5 - 36e5).toISOString(), id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`;
+        return { ...structuredClone(modele), id, client_event_id: id, sport: sports[i % sports.length], unit: "min", val: 40, created_at: quand, date: quand, performed_at: quand, details: { duration: 40, client_event_id: id } };
+      });
+      for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) o[CLE] = drapeau;
+    },
+  });
+  t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  return f;
+}
+const page_ = (page) => page.locator('[data-page="hameau"] .ha-page');
+/** La première fois, un habitant se présente ; ensuite il parle du jour. */
+async function presenter(page, id) {
+  await page.locator(`[data-ha="parler"][data-id="${id}"]`).click();
+  assert.equal(await feuille(page).locator("[data-parole]").getAttribute("data-parole"), "arrivee");
+  await feuille(page).locator(".ha-gestes [data-fermer]").click();
+  await rangee(page);
+}
+const memoire = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(`titan_hameau_v1:${window.state.user.id}`)));
+
+test("drapeau fermé : aucun fichier du hameau, et l'adresse mène à la carte", async (t) => {
+  const { page } = await compte(t, { jours: 8, drapeau: false });
+  await page.waitForFunction(() => document.querySelector('.cr-main[data-vue="carte"] #aventure[aria-busy="false"]'));
+  assert.deepEqual(await page.evaluate(() => [Boolean(window.TitanHameau), performance.getEntriesByType("resource").filter((r) => /hameau/.test(r.name)).length, document.querySelectorAll("[data-vers=hameau]").length]), [false, 0, 0]);
+});
+
+for (const [jours, etat, phrase, reste] of [[1, 1, "Quatre murs, du lierre et un premier feu.", 1], [8, 3, "Le puits donne de l’eau, le sentier est dégagé.", 4], [25, 5, "Le jardin pousse derrière sa barrière.", 7], [72, 8, "La grande maison est debout, le linge sèche.", 28], [141, 10, "Le village est en fête.", null]]) test(`${jours} jours actifs : l'état ${etat}, sans l'Atlas`, async (t) => {
+  const { page } = await compte(t, { jours });
+  await page_(page).waitFor();
+  assert.equal(plat(await page.locator("[data-phrase]").innerText()), phrase);
+  assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), String(etat));
+  if (reste) assert.equal(await page.locator("[data-reste]").getAttribute("data-reste"), String(reste));
+  else await page.locator("[data-complet]").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual((await releve(page)).petites, []);
+});
+
+test("après 60 jours, le village est intact et on accueille sans compter", async (t) => {
+  const { page } = await compte(t, { jours: 25, depuis: 60 });
+  await page_(page).waitFor();
+  assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), "5");
+  await presenter(page, "odile");
+  await page.locator('[data-ha="parler"][data-id="odile"]').click();
+  assert.equal(plat(await feuille(page).locator(".t-titre").innerText()), "Te voilà. Le sentier est resté ouvert, et ta porte aussi.");
+  assert.doesNotMatch(await feuille(page).innerText(), /\d/);
+});
+
+test("parler : la petite scène se joue d'un geste, et le retour rend la place", async (t) => {
+  const { page } = await compte(t, { jours: 25 });
+  await page_(page).waitFor();
+  const odile = page.locator('[data-ha="parler"][data-id="odile"]');
+  await presenter(page, "odile");
+  await odile.click();
+  assert.equal(await feuille(page).locator("[data-parole]").getAttribute("data-parole"), "sienne");
+  await feuille(page).getByRole("button", { name: "Jusqu’au pont" }).click();
+  assert.match(plat(await feuille(page).innerText()), /elle te laisse sa plus belle pomme/);
+  await feuille(page).locator(".ha-gestes [data-fermer]").click();
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  assert.equal(await odile.evaluate((b) => b === document.activeElement), true);
+});
+
+test("nommer et arranger : gardé sur l'appareil, retrouvé après une relecture", async (t) => {
+  const { page } = await compte(t, { jours: 25 });
+  await page_(page).waitFor();
+  await page.locator('[data-ha="arranger"]').click();
+  await feuille(page).locator("#ha-nom").fill("Val <b>Clair</b>");
+  await feuille(page).locator('[data-poser="banc"]').click();
+  await feuille(page).getByRole("radio", { name: "Au bord du chemin" }).click();
+  await feuille(page).locator('[data-poser="lanterne"]').click();
+  await feuille(page).locator("[data-fermer]").first().click();
+  await page.reload();
+  await page_(page).waitFor();
+  assert.deepEqual((await memoire(page)).village, { nom: "Val bClairb", decors: { source: "banc", chemin: "lanterne" } });
+  assert.equal(plat(await page.locator("h1").innerText()), "Val bClairb");
+  assert.equal(await page.locator(".ha-decor").count(), 2);
+});
+
+test("l'Accueil dit ce qui est neuf une fois, puis ce qui vient", async (t) => {
+  const { page } = await compte(t, { jours: 12, chemin: "/training" });
+  await page.waitForFunction(() => window.state?.user?.id && window.TitanUI);
+  await page.evaluate(() => localStorage.setItem(`titan_hameau_v1:${window.state.user.id}`, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } })));
+  await page.goto(new URL("/aujourdhui", page.url()).href);
+  const ligne = page.locator("[data-hameau]");
+  await ligne.waitFor();
+  assert.match(plat(await ligne.innerText()), /Nouveau : l’atelier\./);
+  await ligne.click();
+  await page_(page).waitFor();
+  assert.equal(await page.locator('.ha-neuf[data-neuf="stade"]').count(), 1);
+  await page.goto(new URL("/aujourdhui", page.url()).href);
+  await ligne.waitFor();
+  assert.match(plat(await ligne.innerText()), /Encore 8 jours actifs avant : le jardin/);
+});
+
+test("un drapeau qui arrive en retard ouvre la page sans la recharger", async (t) => {
+  const { page } = await compte(t, { jours: 8, drapeauxTardifs: true });
+  await page.waitForFunction(() => document.querySelector(".cr-main")?.dataset.vue === "carte");
+  await page.evaluate(() => window.laisserPasser());
+  await page_(page).waitFor();
+});
+
+test("animations réduites : rien ne bouge, la nouveauté reste écrite", async (t) => {
+  const { page } = await compte(t, { jours: 8 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page_(page).waitFor();
+  assert.equal(await page.evaluate(() => document.querySelector(".ha-page").getAnimations({ subtree: true }).length), 0);
+});

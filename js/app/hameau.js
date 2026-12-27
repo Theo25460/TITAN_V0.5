@@ -1,0 +1,168 @@
+/* TITAN · Le hameau qui prend vie (F24), sur le site : sa page dans l'Aventure, ses habitants, ses décors, et sa ligne sur l'Accueil.
+   Chargé seulement quand le drapeau « screens.hameau » est ouvert (js/app/shell.js). Il marche sans l'Atlas, sans réseau et sans rien demander au
+   serveur : tout se calcule du journal. Aucune règle ici : js/core/hameau.js. Les images et leur place : js/core/hameau-calques.js. */
+(function (root) {
+  "use strict";
+  const UI = () => root.TitanUI, H = () => root.TitanHameau;
+  const T = (cle, v) => UI().texte(`hameau.${cle}`, v);
+  const DRAPEAU = "screens.hameau", CLE = "titan_hameau_v1", DOSSIER = "/assets/atlas/hameau/";
+  const visiteur = (compte) => String(compte || "").startsWith("guest_");
+  const ouvert = () => root.titanFlags?.enabled?.(DRAPEAU, false) === true;
+  const atlasOuvert = () => root.titanFlags?.enabled?.("screens.atlas", false) === true;
+
+  /* ---------- Ce que l'appareil garde ---------- */
+  const lire = (cle) => { try { return JSON.parse(root.localStorage.getItem(cle) || "null"); } catch { return null; } };
+  const garde = (compte) => lire(`${CLE}:${compte}`) || {};
+  /** Rend faux sans place sur l'appareil : l'écran marche quand même, et le dit seulement quand la personne arrange son village. */
+  function garder(compte, quoi) {
+    try { root.localStorage.setItem(`${CLE}:${compte}`, JSON.stringify({ ...garde(compte), ...quoi })); return true; } catch { return false; }
+  }
+  /** Tout ce qu'un écran demande aux règles, pour ce compte. Les ouvrages viennent de la copie que l'Atlas garde, s'il est ouvert. */
+  function options(compte, now = new Date()) {
+    const g = garde(compte);
+    return { visiteur: visiteur(compte), now, memoire: g.memoire || null, village: g.village, parles: g.parles || [], atlas: atlasOuvert() ? lire(`titan_atlas_v1:${compte}`)?.base?.etat : null,
+      entier: visiteur(compte) || Boolean(root.titanHistoryCoverageOf?.(compte)?.complete) };
+  }
+  /** L'état du village. La première lecture d'un journal entier donne tout d'un coup : rien n'est « nouveau » pour un compte qui a déjà des séances. */
+  function lireEtat(compte, logs) {
+    const o = options(compte), e = H().etat(logs, o);
+    if (o.entier) garder(compte, { memoire: H().retenir(o.memoire, e, { vu: !o.memoire }) });
+    return e;
+  }
+  /** Ce que la personne n'a pas encore vu ici : { genre: "stade", id } ou { genre: "habitant", id }, sinon null. */
+  function nouveau(compte, e) {
+    const m = garde(compte).memoire;
+    if (!m) return null;
+    if (e.stade > m.vu) return { genre: "stade", id: e.id };
+    const id = e.habitants.find((x) => !m.vus.includes(x) && ecrit(x));
+    return id ? { genre: "habitant", id } : null;
+  }
+
+  /* ---------- Ce qui se dit ---------- */
+  /** Un habitant sans texte n'est pas encore écrit : il attend, l'écran ne le montre pas. */
+  const ecrit = (id) => Boolean(root.TITAN_TEXTES?.hameau?.habitant?.[id]?.nom);
+  const nomVillage = (e) => e.village.nom || T("titre");
+  function dire(m) {
+    if (!m) return "";
+    if (m.genre === "stade") return T("bouge.stade", { suite: T(`suite.${m.id}`) });
+    return m.genre === "habitant" ? T("bouge.habitant", { nom: T(`habitant.${m.id}.nom`) }) : T(`geste.${m.id}`);
+  }
+  function resteHtml(e) {
+    const { ecrire } = UI();
+    if (!e.suivant) return `<p class="t-secondaire" data-complet>${ecrire(T("complet"))}</p>`;
+    if (e.reste === null) return `<p class="t-secondaire" data-incomplet>${ecrire(T("incomplet"))}</p>`;
+    return `<p class="t-ligne" data-reste="${e.reste}">${ecrire(T("reste", { n: e.reste, suite: T(`suite.${e.suivant}`) }))}</p>${atlasOuvert() ? `<p class="t-secondaire">${ecrire(T("ouvrage"))}</p>` : ""}`;
+  }
+
+  /* ---------- L'image ---------- */
+  const pourcent = ([g, h, l, t]) => `left:${g}%;top:${h}%;width:${l}%;height:${t}%`;
+  /** Le village : les couches de son état, ses décors, et le point où quelque chose vient de bouger. depuis : l'état déjà vu, dont la suite apparaît. */
+  function imageHtml(e, l, { depuis = e.stade, bouge = null } = {}) {
+    const { esc, icone } = UI(), c = H().couches(e.stade, l);
+    const lumiere = T(`moment.${l.moment}`, { saison: T(`saison.${l.saison}`) }), alt = T("image", { nom: nomVillage(e), etat: T(`etat.${e.id}`), lumiere });
+    if (!c) return `<div class="ha-image vide" role="img" aria-label="${esc(alt)}"></div>`;
+    const images = c.images.map((x) => `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.place)}" data-couche="${x.etat}"${x.etat > depuis ? " data-neuve" : ""} decoding="async">`).join("");
+    const decors = H().PLACES.filter((p) => e.village.decors[p.id]).map((p) => `<i class="ha-decor" data-decor="${e.village.decors[p.id]}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%">${icone("pin")}</i>`).join("");
+    const g = bouge?.genre === "geste" ? H().GESTES.find((x) => x.id === bouge.id) : null;
+    return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}<b aria-hidden="true"></b>${decors}${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
+  }
+
+  /* ---------- La page ---------- */
+  function pageHtml(e, l, { neuf = null, bouge = null, depuis = e.stade } = {}) {
+    const u = UI(), { ecrire, rangee, bouton } = u, gens = e.habitants.filter(ecrit), dit = dire(neuf || bouge);
+    const liste = gens.map((id) => rangee({ titre: T(`habitant.${id}.nom`), detail: T(`habitant.${id}.role`), action: true, attrs: { "data-ha": "parler", "data-id": id, "aria-haspopup": "dialog" } })).join("");
+    return `<div class="ha-page">${imageHtml(e, l, { depuis, bouge })}<div class="ha-cote"><div><p class="t-texte" data-phrase>${ecrire(T(`etat.${e.id}`))}</p>${dit ? `<p class="ha-neuf t-ligne" role="status" data-neuf="${(neuf || bouge).genre}">${ecrire(dit)}</p>` : ""}${resteHtml(e)}</div>
+      <section aria-labelledby="ha-gens"><h2 class="t-section" id="ha-gens">${ecrire(T("gens.titre"))}</h2>${liste ? `<div>${liste}</div>` : `<p class="t-secondaire">${ecrire(T("gens.vide"))}</p>`}</section>
+      ${bouton({ libelle: T("arranger.ouvrir"), genre: "second", attrs: { "data-ha": "arranger", "aria-haspopup": "dialog" } })}</div></div>`;
+  }
+  /** La ligne de l'Accueil : ce qui est neuf, sinon ce qui vient. */
+  function ligneHtml(e, neuf = null) {
+    const detail = neuf ? dire(neuf) : e.reste !== null && e.suivant ? T("reste", { n: e.reste, suite: T(`suite.${e.suivant}`) }) : T(`etat.${e.id}`);
+    return UI().rangee({ visuel: `<span class="sp">${UI().icone("home")}</span>`, titre: nomVillage(e), detail, href: "/adventure#hameau", attrs: { "data-hameau": neuf ? "neuf" : "ligne" } });
+  }
+
+  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, imageHtml, pageHtml, ligneHtml, nomVillage };
+  root.TitanHameauVue = api;
+  if (typeof module !== "undefined") module.exports = api;
+  if (typeof document === "undefined") return;
+
+  const compte = () => root.state?.user?.id, journal = () => root.TitanData?.logs?.() || [];
+  /** Ce que cette visite montre de neuf : décidé à l'arrivée, gardé tant que la page reste ouverte, même si elle se redessine. */
+  let visite = null, hote = null;
+  function arriver(id, e) {
+    const m = garde(id).memoire, logs = journal(), o = options(id), dernier = root.TitanProgress.activeLogs(logs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    const neuf = nouveau(id, e), geste = !neuf && dernier && garde(id).geste !== idDe(dernier) ? H().mouvement(dernier, logs, o) : null;
+    visite = { id, stade: e.stade, neuf, bouge: geste?.genre === "geste" ? geste : null, depuis: m ? Math.min(m.vu, e.stade) : e.stade };
+    if (o.entier) garder(id, { memoire: H().retenir(o.memoire, e, { vu: neuf?.genre !== "habitant" && e.stade >= visite.stade }), ...(dernier ? { geste: idDe(dernier) } : {}) });
+  }
+  const idDe = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
+  function dessiner(zone, titre) {
+    const id = compte();
+    if (!id) return;
+    const e = lireEtat(id, journal());
+    hote = { zone, titre };
+    if (!visite || visite.id !== id || visite.stade !== e.stade) arriver(id, e);
+    titre(nomVillage(e), "", "");
+    UI().poser(zone, pageHtml(e, H().lumiere(), visite));
+  }
+  const redessiner = () => { if (hote?.zone.isConnected && !hote.zone.hidden) dessiner(hote.zone, hote.titre); };
+  const quitter = () => { visite = null; hote = null; };
+
+  /* ---------- Parler ---------- */
+  function parler(id) {
+    const c = compte(), u = UI(), { ecrire, bouton } = u, mot = H().parole(id, journal(), options(c)), nom = T(`habitant.${id}.nom`), t = (x) => T(`habitant.${id}.${x}`);
+    const d = u.feuille({ titre: nom, espace: "aventure", contenu: `<div class="ha-parole" data-parole="${mot}"><p class="t-secondaire">${ecrire(t("role"))}</p><div aria-live="polite" data-dit><p class="t-titre">${ecrire(t(mot))}</p>${mot === "arrivee" ? "" : `<p class="t-texte">${ecrire(t("scene"))}</p>`}</div>
+      <div class="ha-gestes">${mot === "arrivee" ? "" : bouton({ libelle: t("choix"), attrs: { "data-scene": true } })}${bouton({ libelle: mot === "arrivee" ? u.texte("commun.fermer") : T("gens.autre"), genre: "texte", attrs: { "data-fermer": true } })}</div></div>` });
+    d.dataset.feuille = "hameau-parler";
+    const { memoire: m, parles = [] } = garde(c);
+    garder(c, { ...(m && !m.vus.includes(id) ? { memoire: { ...m, vus: [...m.vus, id] } } : {}), ...(parles.includes(id) ? {} : { parles: [...parles, id] }) });
+    d.addEventListener("click", (ev) => {
+      const b = ev.target instanceof Element ? ev.target.closest("[data-scene]") : null;
+      if (!b) return;
+      d.querySelector("[data-dit]").innerHTML = `<p class="t-titre">${ecrire(t("suite"))}</p>`;
+      b.remove();
+      d.querySelector(".ha-gestes [data-fermer] span").textContent = u.texte("commun.fermer");
+      d.querySelector(".ha-gestes [data-fermer]").focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- Arranger ---------- */
+  function arranger() {
+    const c = compte(), u = UI(), { ecrire } = u;
+    let place = H().PLACES[0].id;
+    const etat = () => H().etat(journal(), options(c));
+    const contenu = () => {
+      const e = etat(), mis = e.village.decors[place] || "";
+      return `<div class="ha-arranger"><form data-nom>${u.champ({ id: "ha-nom", libelle: `${T("arranger.nom")}. ${T("arranger.nomAide")}`, valeur: e.village.nom, taille: "texte", clavier: "text", attrs: { maxlength: H().NOM_MAX } })}</form>
+        <p class="t-secondaire">${ecrire(T("arranger.aide"))}</p>
+        ${u.choix({ nom: T("arranger.ouvrir"), options: H().PLACES.map((p) => ({ id: p.id, libelle: T(`place.${p.id}`) })), actif: place, attrs: { "data-places": true } })}
+        <div class="ha-decors" role="group" aria-label="${u.esc(T(`place.${place}`))}">${["", ...e.offerts].map((x) => u.filtre({ libelle: x ? T(`decor.${x}`) : T("arranger.rien"), actif: x === mis, attrs: { "data-poser": x || "rien" } })).join("")}</div>
+        <p class="t-legende">${ecrire(T("arranger.appareil"))}</p></div>`;
+    };
+    const d = u.feuille({ titre: T("arranger.ouvrir"), espace: "aventure", contenu: "<div data-arranger></div>", surFermeture: redessiner }), zone = d.querySelector("[data-arranger]");
+    d.dataset.feuille = "hameau-arranger";
+    const refaire = () => u.poser(zone, contenu());
+    const ranger = (village) => { if (!garder(c, { village })) u.message({ texte: T("arranger.plein") }); };
+    const nommer = () => { const champ = zone.querySelector("#ha-nom"), v = etat().village, nom = H().nomPropre(champ.value); champ.value = nom; if (nom !== v.nom) ranger({ ...v, nom }); };
+    d.addEventListener("titan:choix", (ev) => { const x = ev.detail?.choix; if (x && x !== place) { nommer(); place = x; refaire(); } });
+    d.addEventListener("click", (ev) => {
+      const b = ev.target instanceof Element ? ev.target.closest("[data-poser]") : null;
+      if (!b) return;
+      nommer();
+      const e = etat(), v = H().poser(e.village, place, b.dataset.poser === "rien" ? "" : b.dataset.poser, e.stade);
+      if (v) { ranger(v); refaire(); redessiner(); }
+    });
+    d.addEventListener("change", (ev) => { if (ev.target?.id === "ha-nom") nommer(); });
+    d.addEventListener("submit", (ev) => { ev.preventDefault(); nommer(); d.close(); });
+    refaire();
+  }
+
+  function toucher(b) {
+    if (b.dataset.ha === "parler") parler(b.dataset.id);
+    else if (b.dataset.ha === "arranger") arranger();
+    else return false;
+    return true;
+  }
+  root.addEventListener("titan:account-changing", quitter);
+  Object.assign(api, { dessiner, quitter, toucher });
+})(typeof window === "undefined" ? globalThis : window);

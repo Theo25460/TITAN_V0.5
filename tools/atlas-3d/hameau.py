@@ -1246,8 +1246,8 @@ def etat(n):
     return dict(a=k(2, 3, 5), puits=k(3), b=k(4, 6), jardin=k(5), ponton=k(6, 8), c=k(7, 9), four=k(7), d=k(8, 9), tour=k(9), fete=k(10), net=k(3, 6, 9), n=n)
 
 
-def village(n, amb, proche=None):
-    """proche : le nom d'un habitant de PROCHES, vu de près, chez lui."""
+def village(n, amb, proche=None, vide=False):
+    """proche : le nom d'un habitant de PROCHES, vu de près, chez lui. vide : le village sans ses habitants, pour les couches (calques.py)."""
     A = AMB[amb]
     S = A['saison']
     c = TEINTES[S]
@@ -1347,7 +1347,8 @@ def village(n, amb, proche=None):
         enneiger(None, {'pre': 1.0, 'mur': .8, 'peau': 0, 'eau': 0, 'terre': .9, 'corde': 0, 'aiguilles-40': .8, 'aiguilles-41': .8, 'aiguilles-42': .8})
     if E['fete']:
         fete(M, A)
-    peupler(E, amb, proche)
+    if not vide:
+        peupler(E, amb, proche)
     if not nuit:
         # de jour, une fenêtre habitée se voit sans éclairer la rue
         for o in bpy.data.objects:
@@ -1514,10 +1515,10 @@ def finir(png, bloom=.40, seuil=.74, contraste=.34, vif=1.14):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
 
 
-def produire(n, amb, echelle=1.0, spp=0, zone=None, proche=None):
+def produire(n, amb, echelle=1.0, spp=0, zone=None, proche=None, vide=False):
     t = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    k = village(n, amb, proche)
+    k = village(n, amb, proche, vide)
     sc = reglages_rendu(int(L * echelle), int(H * echelle), spp or (110 if echelle == 1 else 32), **k)
     sc.cycles.volume_bounces = 0
     if zone:
@@ -1525,7 +1526,7 @@ def produire(n, amb, echelle=1.0, spp=0, zone=None, proche=None):
         sc.render.border_min_x, sc.render.border_max_x = zone[0], zone[2]
         sc.render.border_min_y, sc.render.border_max_y = 1 - zone[3], 1 - zone[1]
     print('scène', round(time.time() - t, 1), 's', flush=True)
-    p = rendre(travail(f'hameau-{n}-{amb}{"-" + proche if proche else ""}{"" if echelle == 1 and not zone else "-essai"}.png'))
+    p = rendre(travail(f'hameau-{n}-{amb}{"-" + proche if proche else ""}{"-vide" if vide else ""}{"" if echelle == 1 and not zone else "-essai"}.png'))
     q = p[:-4] + '-fini.png'
     finir(p).save(q)
     return q
@@ -1539,6 +1540,7 @@ if __name__ == '__main__':
     a.add_argument('--echelle', type=float, default=1.0)
     a.add_argument('--spp', type=int, default=0)
     a.add_argument('--zone')
+    a.add_argument('--vide', action='store_true')
     o = a.parse_args()
     if o.quoi == 'fond':
         for x in o.noms or AMB:
@@ -1546,4 +1548,4 @@ if __name__ == '__main__':
     else:
         for x in o.noms:
             n, b, *p = x.split('-')
-            produire(int(n), b, o.echelle, o.spp, tuple(float(v) for v in o.zone.split(',')) if o.zone else None, p[0] if p else None)
+            produire(int(n), b, o.echelle, o.spp, tuple(float(v) for v in o.zone.split(',')) if o.zone else None, p[0] if p else None, o.vide)

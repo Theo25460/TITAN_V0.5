@@ -119,8 +119,8 @@ test("au retour après 60 jours, on est accueilli : rien n'a bougé, rien n'est 
 });
 
 test("les décors : un par place, connus, déjà offerts ; le reste est écarté sans rien casser", () => {
-  const { village } = etat(jours(200), { village: { nom: "Le Val", decors: { source: "banc", tilleul: "banc", nulle: "banc", rive: "chateau" } } });
-  assert.deepEqual(village, { nom: "Le Val", decors: { source: "banc", tilleul: "banc" } });
+  const { village } = etat(jours(200), { village: { nom: "Le Val", decors: { source: "banc", chemin: "banc", nulle: "banc", rive: "chateau" } } });
+  assert.deepEqual(village, { nom: "Le Val", decors: { source: "banc", chemin: "banc" } });
   assert.deepEqual(etat([], { village: { nom: 3, decors: [] } }).village, { nom: "", decors: {} });
   const tard = H.DECORS.find((d) => d.stade > 1), place = H.PLACES[0].id;
   assert.deepEqual(etat([], { village: { decors: { [place]: tard.id } } }).village.decors, { [place]: tard.id }, "ce qui a été posé reste, même si l'état baisse sur un autre appareil");
@@ -140,4 +140,27 @@ test("le nom du village : court, lisible, sans code", () => {
   assert.equal(H.nomPropre("  Val   d'Été-2 <b>"), "Val d'Été-2 b");
   assert.equal(H.nomPropre("x".repeat(60)).length, 24);
   assert.equal(H.nomPropre(null), "");
+});
+
+test("un habitant se présente d'abord, puis reconnaît son sport, et accueille sans compter après 60 jours", () => {
+  const now = new Date(2026, 5, 20, 12);
+  const le = (jour, sport) => [seance(0, sport, { date: `${jour}T10:00:00.000Z` })];
+  const dit = (id, logs, parles = ["odile", "tomaz"]) => H.parole(id, logs, { now, parles, visiteur: true });
+  assert.equal(dit("odile", le("2026-06-20", "running"), null), "arrivee");
+  assert.equal(dit("odile", le("2026-06-20", "running")), "sienne");
+  assert.equal(dit("tomaz", le("2026-06-20", "running")), "seance");
+  assert.equal(dit("odile", le("2026-06-14", "running")), "calme");
+  assert.equal(dit("odile", le("2026-04-21", "running")), "retour");
+});
+
+test("les couches : le fond, puis les morceaux jusqu'à l'état, jamais au-delà ; une ambiance absente laisse la place à l'été", () => {
+  const c = { "ete-jour": { 10: [1, 1, 5, 5], 2: [10, 20, 30, 40], 7: [0, 0, 9, 9] }, "hiver-nuit": { 2: [1, 2, 3, 4] } };
+  const noms = (n, l) => H.couches(n, l, c).images.map((x) => x.fichier);
+  assert.deepEqual(noms(1, { saison: "ete", moment: "jour" }), ["ete-jour-1"]);
+  assert.deepEqual(noms(7, { saison: "ete", moment: "jour" }), ["ete-jour-1", "ete-jour-2", "ete-jour-7"]);
+  assert.deepEqual(noms(10, { saison: "ete", moment: "jour" }).at(-1), "ete-jour-10");
+  assert.deepEqual([H.couches(3, { saison: "hiver", moment: "nuit" }, c).ambiance, H.couches(3, { saison: "hiver", moment: "nuit" }, c).voile], ["hiver-nuit", ""]);
+  assert.deepEqual([H.couches(3, { saison: "ete", moment: "nuit" }, c).ambiance, H.couches(3, { saison: "ete", moment: "nuit" }, c).voile], ["ete-jour", "nuit"]);
+  assert.equal(H.couches(3, { saison: "hiver", moment: "soir" }, c).voile, "soir");
+  assert.equal(H.couches(3, { saison: "ete", moment: "jour" }, {}), null);
 });
