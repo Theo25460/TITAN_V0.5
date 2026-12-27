@@ -29,7 +29,8 @@ try {
   if (!telephone) throw new Error("aucun émulateur");
   // Aucune commande n'est attendue sans limite : un téléphone figé doit se dire, et non consommer les trente minutes du contrôle.
   for (const geste of ["shell", "screenshot"]) { const faire = telephone[geste].bind(telephone); telephone[geste] = (x) => borner(geste === "shell" ? `le téléphone exécute « ${x.slice(0, 60)} »` : "le téléphone rend une capture", () => faire(x), 60000); }
-  console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
+  const version = /versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1];
+  console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${version}`);
   // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
   // Sans fenêtre « … ne répond plus » en cours d'essai : le système arrête l'application bloquée. Si c'est Chrome, l'essai perd sa page et échoue.
@@ -38,7 +39,8 @@ try {
   // propre historique par-dessus la page, que l'appui suivant fermait à la place de TITAN.
   await telephone.shell("settings put secure long_press_timeout 5000");
   // Android arrête Chrome 113 en même temps que les services Google, qui redémarrent une fois après l'allumage : l'essai commence après.
-  console.log(await servicesRedemarres(() => telephone.shell(SERVICES)) ? "les services Google ont redémarré : le téléphone est prêt" : "les services Google n'ont pas redémarré en deux minutes : l'essai commence quand même");
+  // Chrome 133 (Android 16) leur survit, et ils n'y redémarrent pas : mesuré le 27/12, rien à attendre.
+  if (!(Number.parseInt(version, 10) >= 133)) console.log(await servicesRedemarres(() => telephone.shell(SERVICES)) ? "les services Google ont redémarré : le téléphone est prêt" : "les services Google n'ont pas redémarré en deux minutes : l'essai commence quand même");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
   const lancer = async () => {
