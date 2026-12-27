@@ -16,6 +16,7 @@ import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 import { Shade } from "./Shade";
 
+/* i18n-dynamic: "personnage.piece." i18n-dynamic: "personnage.objet." i18n-dynamic: "personnage.capes." i18n-dynamic: "personnage.aides." */
 export const pieceDite = (id: Piece) => t(`personnage.piece.${id}`);
 const objetDit = (f: PersonnageEtat["objets"][number]) => t(`personnage.objet.${f}`);
 export const portrait = (e: PersonnageEtat) => {

@@ -16,7 +16,7 @@ export async function shareAtlasImage(ref: RefObject<unknown>, title: string): P
 export async function sharePersonnage(ref: RefObject<unknown>, title: string): Promise<void> {
   if (!ref.current) throw new Error(t("session.export.notReadyShort"));
   if (!(await Sharing.isAvailableAsync())) throw new Error(t("session.export.shareUnavailableShort"));
-  await Sharing.shareAsync(await captureRef(ref, { format: "png", quality: 1, width: 1080, height: 1350, result: "tmpfile" }), { mimeType: "image/png", dialogTitle: title, UTI: "public.png" });
+  await Sharing.shareAsync(await captureRef(ref, { format: "png", quality: 1, width: 1080, height: 1350, result: "tmpfile", fileName: t("personnage.imageNom") }), { mimeType: "image/png", dialogTitle: title, UTI: "public.png" });
 }
 
 export async function shareCardImage(ref: RefObject<unknown>, title = t("session.share.dialogSession")): Promise<void> {
