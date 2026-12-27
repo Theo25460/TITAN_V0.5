@@ -7,7 +7,7 @@ for source, nom, l, ko in (("large", "aube-1600", 1600, 84), ("large", "aube-800
     p = f"{R}/{source}.png"
     if not os.path.exists(p): print("absent", source); continue
     im = Image.open(p).convert("RGB")
-    if nom == "cretes-780": im = im.crop((int(im.width * .27), int(im.height * .20), im.width, int(im.height * .92)))  # au téléphone, les deux crêtes seules
+    if nom == "cretes-780": im = im.crop((int(im.width * .16), int(im.height * .13), im.width, int(im.height * .96)))  # au téléphone, les deux crêtes seules
     im = im.resize((l, round(l * im.height / im.width)), Image.LANCZOS); f = os.path.join(D if source != "annee" else os.path.dirname(os.path.abspath(__file__)), nom + ".webp")
     for q in range(82, 40, -2):
         im.save(f, quality=q, method=6)

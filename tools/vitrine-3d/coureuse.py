@@ -31,18 +31,18 @@ def vitesse(s, prise, image, pas=2, hz=120.):
 
 def habiller(c):
     s = Personne(c, peau((.36, .20, .135), sueur=.55)); V = c.V; ep = c.tete["upperarm01.L"]; ha = c.tete["upperleg01.L"]; co = c.tete["neck01"]; taille = c.tete["spine04"][2]; ch = c.tete["foot.L"][2]
-    lime = tissu((.56, .68, .10), "debardeur", transl=.40, maille=900); nuit = tissu((.016, .022, .034), "short", transl=.14, rough=.5, brillant=.2)
+    lime = tissu((.56, .68, .10), "debardeur", transl=.40, maille=900); nuit = tissu((.026, .034, .052), "short", transl=.10, rough=.95, brillant=-.17)
     # débardeur ample et léger : dos nageur, encolure basse, ourlet aux hanches
-    xe = ep[0] - .022; hem = ha[2] - .035
+    xe = ep[0] - .022; hem = ha[2] - .072
     deb = s.coupe("debardeur", [((xe, 0, ep[2]), (1, 0, .42)), ((-xe, 0, ep[2]), (-1, 0, .42)), ((0, co[1] - .02, co[2] - .018), (0, -.36, 1)), ((0, 0, hem), (0, 0, -1))],
-                  lambda p, n: .004 + .026 * np.clip((ep[2] - .10 - p[2]) / .26, 0, 1), lime, sub=2)
-    s.tombe(deb, lambda p: .92 * np.clip((p[2] - (ep[2] - .022)) / .03, 0, 1), masse=.07, raideur=11, pli=.16, q=8, suivi=lambda p: .03 + .25 * np.clip((abs(p[0]) - xe + .05) / .03, 0, 1) * (p[2] > ep[2] - .10))
-    zb = ha[2] - .115  # short de course, flottant, par-dessus un cuissard
-    sho = s.coupe("short", [((0, 0, taille - .010), (0, .10, 1)), ((0, 0, zb), (0, 0, -1))], lambda p, n: .004 + .020 * np.clip((ha[2] + .04 - p[2]) / .14, 0, 1) * (1 if abs(p[0]) > .03 or n[0] * p[0] > 0 else .3), nuit, sub=2, garde=lambda p: abs(p[0]) < ha[0] + .13)
-    s.tombe(sho, lambda p: np.clip((p[2] - (taille - .055)) / .02, 0, 1), masse=.08, raideur=12, pli=.22, q=8, suivi=.10)
+                  lambda p, n: .004 + .021 * np.clip((ep[2] - .10 - p[2]) / .26, 0, 1), lime, sub=2)
+    s.tombe(deb, lambda p: .92 * np.clip((p[2] - (ep[2] - .022)) / .03, 0, 1), masse=.13, raideur=12, pli=.40, q=8, suivi=lambda p: .03 + .25 * np.clip((abs(p[0]) - xe + .05) / .03, 0, 1) * (p[2] > ep[2] - .10))
+    zb = ha[2] - .155  # short de course, flottant, par-dessus un cuissard
+    sho = s.coupe("short", [((0, 0, taille - .010), (0, .10, 1)), ((0, 0, zb), (0, 0, -1))], lambda p, n: .005 + .030 * np.clip((taille - .03 - p[2]) / .15, 0, 1) * (1 if abs(p[0]) > .03 or n[0] * p[0] > 0 else .3), nuit, sub=2, garde=lambda p: abs(p[0]) < ha[0] + .13)
+    s.tombe(sho, lambda p: np.clip((p[2] - (taille - .055)) / .02, 0, 1), masse=.10, raideur=9, pli=.30, q=8, suivi=.02)
     blanc = tissu((.70, .71, .70), "chaussette", transl=0); so = s.coupe("chaussettes", [((0, 0, ch + .026), (0, 0, 1))], lambda p, n: .0006, blanc, sub=2, garde=lambda p: ch - .012 < p[2] < ch + .05); s.moule(so, .0007, 1)
-    s.simule(vent=((.12, 1, .10), 6., .25))
-    s.dessus(deb, sho, .005, 4); s.repasse(deb); s.repasse(sho); s.ourlet(deb, .0013); s.ourlet(sho, .0013); s.ourlet(so, .0007)
+    s.simule(vent=((.12, 1, -.05), 1.6, .25))
+    s.repasse(sho, 40); s.dessus(deb, sho, .007, 6); s.repasse(deb, 24); s.dessus(deb, sho, .008, 3); s.ourlet(deb, .0013); s.ourlet(sho, .0013); s.glisse(sho, deb); s.ourlet(so, .0007)
     s.modele(); s.cache(lambda p: p[2] > ch + .010 and (p[2] > ep[2] - .05 or p[2] < zb + .05 or abs(p[0]) > xe - .045))
     for k in "LR":
         s.chaussure(k, tissu((.80, .22, .09), "tige", transl=0, maille=520, rough=.75), matiere((.82, .81, .76), "mousse", .6, grain=(90, .5, .0016), var=.10), matiere((.90, .90, .86), "lacet", .8, grain=(900, .5, .0006)), h=(.034, .025), gomme=matiere((.018, .02, .024), "gomme", .75, grain=(60, .9, .005)), renfort=matiere((.055, .070, .095), "renfort", .5, grain=(260, .4, .0008), coat=.15))

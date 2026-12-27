@@ -16336,9 +16336,9 @@
     {
       "path": "image/og-titan.jpg",
       "family": "public-auth-hero",
-      "bytes": 85036,
-      "sha256": "7a1fe32a44f012d1c9dc8e4cccc27a8ff788f82b74c86d2dfef21048549262a1",
-      "version": "sha256:7a1fe32a44f012d1c9dc8e4cccc27a8ff788f82b74c86d2dfef21048549262a1",
+      "bytes": 88658,
+      "sha256": "838ac5049aa9b32b44f7909754e93a590a9e3c9101ccae40e9feca44b7364845",
+      "version": "sha256:838ac5049aa9b32b44f7909754e93a590a9e3c9101ccae40e9feca44b7364845",
       "format": "jpg",
       "width": 1200,
       "height": 630,
@@ -16786,7 +16786,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 85036,
+      "expectedDeliveredBytes": 88658,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -16948,100 +16948,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "index.html"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/produit/accueilConnecte-petite.webp",
-      "family": "brand",
-      "bytes": 27396,
-      "sha256": "eb1588b356f11a1de6bdf152adc4c3bc33ae7fc6f86400cbd9ae62f434582c93",
-      "version": "sha256:eb1588b356f11a1de6bdf152adc4c3bc33ae7fc6f86400cbd9ae62f434582c93",
-      "format": "webp",
-      "width": 440,
-      "height": 722,
-      "ratio": 0.6094,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "motivation-sport.html",
-          "lines": [
-            26
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 27396,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "motivation-sport.html"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/produit/accueilConnecte.webp",
-      "family": "brand",
-      "bytes": 48730,
-      "sha256": "0fad5712ee17024c97ceda2a597cbcbef489ddff7b090101ac83810db4da8de8",
-      "version": "sha256:0fad5712ee17024c97ceda2a597cbcbef489ddff7b090101ac83810db4da8de8",
-      "format": "webp",
-      "width": 780,
-      "height": 1280,
-      "ratio": 0.6094,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "motivation-sport.html",
-          "lines": [
-            26
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 48730,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "motivation-sport.html"
         ]
       },
       "rpgUsage": false,
@@ -18146,6 +18052,13 @@
             29
           ],
           "evidence": "literal"
+        },
+        {
+          "source": "motivation-sport.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -18164,7 +18077,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html"
+          "fonctionnalites.html",
+          "motivation-sport.html"
         ]
       },
       "rpgUsage": false,
@@ -18193,6 +18107,13 @@
             29
           ],
           "evidence": "literal"
+        },
+        {
+          "source": "motivation-sport.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -18211,7 +18132,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html"
+          "fonctionnalites.html",
+          "motivation-sport.html"
         ]
       },
       "rpgUsage": false,
@@ -19679,9 +19601,9 @@
     {
       "path": "image/vitrine/aube-1600.webp",
       "family": "public-auth-hero",
-      "bytes": 77976,
-      "sha256": "933cfb646ea090712aad6166f29274430314767fcf18287412cbd4154cb60960",
-      "version": "sha256:933cfb646ea090712aad6166f29274430314767fcf18287412cbd4154cb60960",
+      "bytes": 79614,
+      "sha256": "87cc1c9d9257a564babaf0e8ed91b21659374458d9454bf831aba9451a3fdcef",
+      "version": "sha256:87cc1c9d9257a564babaf0e8ed91b21659374458d9454bf831aba9451a3fdcef",
       "format": "webp",
       "width": 1600,
       "height": 900,
@@ -19699,7 +19621,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 77976,
+      "expectedDeliveredBytes": 79614,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -19726,9 +19648,9 @@
     {
       "path": "image/vitrine/aube-800.webp",
       "family": "public-auth-hero",
-      "bytes": 35016,
-      "sha256": "26a57f057d71723483fbc5421d86e8db880aff68f76c7fd55939d9c3549fe029",
-      "version": "sha256:26a57f057d71723483fbc5421d86e8db880aff68f76c7fd55939d9c3549fe029",
+      "bytes": 36126,
+      "sha256": "5d5f5cbaabacdec1cdad6f47ce8cb6035dbcae21e2ae0f94a8c5811e30387970",
+      "version": "sha256:5d5f5cbaabacdec1cdad6f47ce8cb6035dbcae21e2ae0f94a8c5811e30387970",
       "format": "webp",
       "width": 800,
       "height": 450,
@@ -19746,7 +19668,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 35016,
+      "expectedDeliveredBytes": 36126,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -19773,9 +19695,9 @@
     {
       "path": "image/vitrine/aube-haut-780.webp",
       "family": "public-auth-hero",
-      "bytes": 40316,
-      "sha256": "60130836c9a5d3af1c0a272fc499aa5c528b0269e0dd1f978efc902044c2fa76",
-      "version": "sha256:60130836c9a5d3af1c0a272fc499aa5c528b0269e0dd1f978efc902044c2fa76",
+      "bytes": 40410,
+      "sha256": "0fac526557259ad1f0664d637e2b27f81c375581e639d28e43126ca1d79873e1",
+      "version": "sha256:0fac526557259ad1f0664d637e2b27f81c375581e639d28e43126ca1d79873e1",
       "format": "webp",
       "width": 780,
       "height": 1521,
@@ -19793,7 +19715,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 40316,
+      "expectedDeliveredBytes": 40410,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -19820,9 +19742,9 @@
     {
       "path": "image/vitrine/cretes-1200.webp",
       "family": "public-auth-hero",
-      "bytes": 23174,
-      "sha256": "297782816f8de9ae2c63e1c9d61eb739bd24f1efd3ca59cb7fbfe09b7079ed7a",
-      "version": "sha256:297782816f8de9ae2c63e1c9d61eb739bd24f1efd3ca59cb7fbfe09b7079ed7a",
+      "bytes": 29476,
+      "sha256": "fb3e2cb787bf7364ff0b1e5d503833c38725e28410bc3919088fd76a7737e858",
+      "version": "sha256:fb3e2cb787bf7364ff0b1e5d503833c38725e28410bc3919088fd76a7737e858",
       "format": "webp",
       "width": 1200,
       "height": 540,
@@ -19840,7 +19762,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 23174,
+      "expectedDeliveredBytes": 29476,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -19867,13 +19789,13 @@
     {
       "path": "image/vitrine/cretes-780.webp",
       "family": "public-auth-hero",
-      "bytes": 13348,
-      "sha256": "47dec7d583534ca7885c5e5562a11bb07191cc65c80293165a4251b7b7a0225f",
-      "version": "sha256:47dec7d583534ca7885c5e5562a11bb07191cc65c80293165a4251b7b7a0225f",
+      "bytes": 16786,
+      "sha256": "2ee9adf702bed379205d3266daecbbe50b24a61f87c9dbcae2bac6874f1ac222",
+      "version": "sha256:2ee9adf702bed379205d3266daecbbe50b24a61f87c9dbcae2bac6874f1ac222",
       "format": "webp",
       "width": 780,
-      "height": 346,
-      "ratio": 2.2543,
+      "height": 347,
+      "ratio": 2.2478,
       "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
       "visualOwner": "not established",
       "usage": [
@@ -19887,7 +19809,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 13348,
+      "expectedDeliveredBytes": 16786,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",

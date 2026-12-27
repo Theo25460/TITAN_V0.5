@@ -18,7 +18,6 @@ export const POIDS = { ecran: 48, montage: 58 };
 // montagne : le portrait calculé de qui n'en a pas choisi (js/core/cime.js), à la place d'un portrait peint.
 // exemple : des séances d'exemple à la place de celles du profil (EXEMPLES). ferme : la confidentialité d'un compte neuf (js/state.js), rien n'est partagé. masquer : ce qui passerait pour un vrai chiffre de TITAN (le nombre de personnes d'un défi commun). interne : l'écran ne sert qu'à un montage, il ne sort pas seul.
 export const ECRANS = {
-  accueilConnecte: { profil: "regulier", chemin: "/aujourdhui", alt: "L’accueil de TITAN : les jours de sport de la semaine, les douze dernières semaines et la mission en cours." },
   planning: { profil: "regulier", chemin: "/prevoir", alt: "Le planning dans TITAN : la semaine jour par jour, avec les séances faites et prévues." },
   aventure: { profil: "regulier", chemin: "/adventure", attente: 6000, alt: "L’aventure dans TITAN : la carte de l’archipel des Marées et la prochaine balise à allumer." },
   communaute: { profil: "regulier", chemin: "/social", alt: "Le fil des amis dans TITAN : des séances partagées et des bravos." },
@@ -64,7 +63,7 @@ export const PLACES = {
   "/sports": "saisie",
   "/pour-les-coachs": "coach",
   "/aventures-sportives": "aventure",
-  "/motivation-sport": "accueilConnecte",
+  "/motivation-sport": "planning",
   "/journal-course-a-pied": "course",
   "/suivi-velo": "velo",
   "/carnet-musculation": "muscu",

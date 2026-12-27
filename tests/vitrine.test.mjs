@@ -50,11 +50,18 @@ test("TITAN+ s'ouvre sur deux crêtes comparées, et la page dit ce qu'elles mon
     const f = `image/vitrine/${p}.webp`; assert.ok(css.includes(`/${f}`), f); assert.equal(taille(f)[0], l, f);
     assert.ok(statSync(new URL(f, racine)).size <= ancien, `${f} : pas plus lourd que l'ancien paysage`);
   }
+  const [avant, recent] = ["AVANT", "RECENT"].map((nom) => lire("tools/vitrine-3d/annee.py").match(new RegExp(`^${nom} = \\[([^\\]]+)\\]`, "m"))[1].split(",").map(Number)), somme = (l) => l.reduce((a, b) => a + b, 0);
+  assert.deepEqual([avant.length, recent.length], [26, 26]);
+  const hausse = somme(recent) / somme(avant); assert.ok(hausse > 1.05 && hausse < 1.25, `la période récente progresse un peu : ×${hausse.toFixed(2)}`);
 });
 
 test("l'image de partage montre les sportifs et ne promet plus « sans publicité » : l'application gratuite en affiche", () => {
   const outil = lire("tools/render-brand-v300.mjs"); assert.match(outil, /image\/vitrine\/aube-1600\.webp/); assert.doesNotMatch(outil, /renaissance|sans publicité/);
   assert.ok(statSync(new URL("image/og-titan.jpg", racine)).size <= 96943, "pas plus lourde que l'ancienne");
+});
+
+test("la page sur la motivation montre une vraie semaine, sans paysage peint", () => {
+  assert.match(principal(lire("motivation-sport.html")), /src="\/image\/produit\/planning/);
 });
 
 test("aucune page publique n'annonce la sortie GPS pour bientôt", () => {

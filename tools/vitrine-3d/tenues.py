@@ -50,6 +50,33 @@ def barbe(s, col, n=9000, long=.004, gris=0., graine=4):
     if k.any(): s.meches("barbe-grise", C[k], poil((.60, .58, .55), "barbe-g"), r0=.00006, r1=.00003)
 
 
+def casque(s, c, couleur, jonc, sangle_):
+    """Un casque d'escalade : coque lisse à fentes d'aération, jonc, serrage à la nuque, jugulaire. Moulé au repos sur la tête, porté par elle."""
+    from scipy.spatial import cKDTree
+    B = c.V[c.grp["body"]]; oe = c.V[c.grp["helper-l-eye"]]; ze = oe[:, 2].mean(); T = B[B[:, 2] > ze - .01]; ctr = np.array([0, (T[:, 1].min() + T[:, 1].max()) / 2 + .004, ze + .030]); q = T - ctr; rq = np.linalg.norm(q, axis=1); tr = cKDTree(q / rq[:, None]); n, m = 44, 168; az = np.linspace(0, 2 * np.pi, m, endpoint=False); P = np.zeros((n, m, 3)); D = np.zeros((n, m, 3)); noir = np.zeros((n, m))
+    for j, a in enumerate(az):  # azimut 0 : le front ; le bord remonte aux oreilles et descend à la nuque
+        z0 = .016 + .010 * math.cos(a) - .012 * math.exp(-((a - np.pi) / .7) ** 2) + .010 * math.exp(-((abs(math.sin(a)) - 1) / .25) ** 2)
+        for i, v in enumerate(np.linspace(0, 1, n)):
+            e0 = math.atan2(z0, .10); e = e0 + (np.pi / 2 - e0) * v; d = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]); _, k = tr.query(d, k=24); D[i, j] = d; P[i, j] = ctr + d * (np.percentile(rq[k], 70) + .021 + .005 * math.sin(v * np.pi))
+    for _ in range(14): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; P = (np.roll(P, 1, 1) + 2 * P + np.roll(P, -1, 1)) / 4
+    u = np.degrees(az)[None]; v = np.linspace(0, 1, n)[:, None]
+    for ca, cv, la, lv in [(180 + g * x, y, w, h) for g in (1, -1) for x, y, w, h in ((17, .40, 7, .17), (47, .36, 8, .15), (80, .34, 8, .13), (133, .38, 8, .15))]: r = np.hypot(((u - ca + 180) % 360 - 180) / la, (v - cv) / lv); noir = np.maximum(noir, np.clip((1.12 - r) / .22, 0, 1))
+    P = P - D * (.0105 * noir)[:, :, None] + D * (.0022 * np.exp(-((((u + 15) % 30 - 15) / 2.2) ** 2)) * np.sin(v * np.pi) * (1 - noir))[:, :, None]
+    coque = matiere(couleur, "coque", .34, coat=.25, var=.05); o = loft("casque", P, coque); o.data.materials.append(matiere((.012, .013, .015), "mousse-casque", .9)); f = (noir + np.roll(noir, -1, 1))[:-1] + (noir + np.roll(noir, -1, 1))[1:]; o.data.polygons.foreach_set("material_index", (f > 2.4).ravel().astype(np.int32)); e = o.modifiers.new("ep", "SOLIDIFY"); e.thickness = .006; e.offset = -1; subdiv(o, 1); R = [o, tube("casque-jonc", P[0][::3], .0030, jonc, cyc=True, res=3)]
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.008, location=P[-1].mean(0)); b = bpy.context.object; b.name = "casque-haut"; b.scale = (1, 1, .3); b.data.materials.append(coque); R.append(b)
+    # serrage à la nuque, puis les deux brins de la jugulaire de chaque côté de l'oreille
+    peau_ = lambda y, z, g: max((abs(p[0]) for p in B if abs(p[1] - y) < .010 and abs(p[2] - z) < .010 and p[0] * g > 0), default=.05) * g
+    nu = [P[0, m // 2 + k] * [1, 1, 0] + [0, -.012, P[0, m // 2][2] - .016 - .010 * math.cos(k / 16 * np.pi / 2)] for k in range(-16, 17, 4)]; R.append(tube("casque-serrage", nu, .0045, jonc, res=3)); mo = P[0, m // 2] + [0, -.004, -.026]; bpy.ops.mesh.primitive_cylinder_add(radius=.011, depth=.012, location=mo, rotation=(np.pi / 2, 0, 0)); b = bpy.context.object; b.name = "casque-molette"; b.data.materials.append(jonc); R.append(b)
+    me = B[(np.abs(B[:, 0]) < .012) & (B[:, 1] < oe[:, 1].min() + .05) & (B[:, 2] < ze - .085) & (B[:, 2] > ze - .15)]; bas_ = me[np.argmin(me[:, 2])] + [0, .012, -.004]
+    for g in (1, -1):
+        jo = np.array([0, ctr[1] - .012, ze - .062]); jo[0] = peau_(jo[1], jo[2], g) + .004 * g
+        for a in (62, 118): h = P[0, int((a if g > 0 else 360 - a) / 360 * m)]; mi = (h + jo) / 2; mi[0] = max(abs(peau_(mi[1], mi[2], g)) + .004, abs(mi[0])) * g; R.append(tube("casque-jugulaire", [h, mi, jo], .0028, sangle_, res=2))
+        mi = (jo + bas_) / 2; mi[0] = peau_(mi[1], mi[2], g) + .003 * g; R.append(tube("casque-jugulaire", [jo, mi, bas_], .0028, sangle_, res=2))
+    bpy.context.view_layer.update()
+    for o in R: s.rigide(o, "head")
+    return R
+
+
 def sangle(s, nom, plans, mat, ecart=.012, epais=.004, source="collants", garde=None):
     o = s.coupe(nom, plans, lambda p, n: ecart, mat, source=source, sub=1, garde=garde); s.moule(o, epais, 1); return o
 

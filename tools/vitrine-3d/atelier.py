@@ -38,11 +38,12 @@ def rampe(N, L, v, a, b, x=0., y=1.):
     r = N.new("ShaderNodeMapRange"); r.inputs[1].default_value = a; r.inputs[2].default_value = b; r.inputs[3].default_value = x; r.inputs[4].default_value = y; L.new(v, r.inputs[0]); return r.outputs[0]
 
 
-def peau(ton=(.42, .235, .16), nom="peau", sueur=.35):
+def peau(ton=(.42, .235, .16), nom="peau", sueur=.35, sang=.10):
+    """sang : la lumière qui traverse la peau. Trop forte, elle fait rougeoyer les doigts et les oreilles à contre-jour."""
     m, N, L, b = nodes(nom); tc = N.new("ShaderNodeTexCoord"); rouge = tuple(np.array(ton) * (1.06, .80, .74)); brun = tuple(np.array(ton) * (.80, .74, .70))
     c = melange(N, L, rampe(N, L, bruit(N, L, tc, 9), .42, .68, 0, .55), ton, rouge); c = melange(N, L, rampe(N, L, bruit(N, L, tc, 55, 3), .56, .74, 0, .45), c, brun)
     c = melange(N, L, rampe(N, L, bruit(N, L, tc, 240, 4, .7), .36, .70, 0, .40), c, tuple(np.array(ton) * (.70, .62, .58))); c = melange(N, L, rampe(N, L, bruit(N, L, tc, 3.2, 3), .40, .66, 0, .35), c, tuple(np.array(ton) * (1.16, 1.02, .92)))
-    L.new(c, b.inputs["Base Color"]); b.inputs["Subsurface Weight"].default_value = .16; b.inputs["Subsurface Radius"].default_value = (.011, .0042, .0022); b.inputs["Subsurface Scale"].default_value = 1
+    L.new(c, b.inputs["Base Color"]); b.inputs["Subsurface Weight"].default_value = sang; b.inputs["Subsurface Radius"].default_value = (.011, .0042, .0022); b.inputs["Subsurface Scale"].default_value = 1
     L.new(rampe(N, L, bruit(N, L, tc, 26, 4), .35, .7, .54 - .22 * sueur, .60), b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = .48; b.inputs["Coat Roughness"].default_value = .22
     # la sueur : un film par plaques, surtout là où l'effort la fait couler (attribut « effort », posé par Personne.modele)
     at = N.new("ShaderNodeAttribute"); at.attribute_name = "effort"; mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(at.outputs["Fac"], mu.inputs[0]); L.new(rampe(N, L, bruit(N, L, tc, 34, 6, .7), .40, .62, .15, 1.0 * sueur), mu.inputs[1]); ad = N.new("ShaderNodeMath"); ad.inputs[1].default_value = .10 * sueur; L.new(mu.outputs[0], ad.inputs[0]); L.new(ad.outputs[0], b.inputs["Coat Weight"])
@@ -211,6 +212,19 @@ class Personne:
             if tour < lisse - 1: bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.25, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         bm.to_mesh(haut.data); bm.free()
 
+    def glisse(s, bas, haut, marge=.022):
+        """Ce que le vêtement du haut couvre disparaît : ni la taille du short ni sa couture ne percent le maillot."""
+        n = len(haut.data.vertices); k = np.zeros(n); E = {}
+        for p in haut.data.polygons:
+            for e in p.edge_keys: E[e] = E.get(e, 0) + 1
+        bord = np.array(sorted({i for e, q in E.items() if q == 1 for i in e})); V = np.array([v.co for v in haut.data.vertices])[bord]; V = V[V[:, 2] < V[:, 2].min() + .14]; c = V[:, :2].mean(0); a = np.arctan2(V[:, 1] - c[1], V[:, 0] - c[0])
+        for o in [bas] + [o for o in bpy.data.objects if o.name.startswith(bas.name + "-ourlet") and o.type == "MESH"]:
+            bm = bmesh.new(); bm.from_mesh(o.data); D = []
+            for v in bm.verts:
+                da = np.abs((a - math.atan2(v.co.y - c[1], v.co.x - c[0]) + np.pi) % (2 * np.pi) - np.pi)
+                if v.co.z > V[da < max(.10, da.min() + .02), 2].max() + marge: D.append(v)
+            bmesh.ops.delete(bm, geom=D, context="VERTS"); bm.to_mesh(o.data); bm.free()
+
     def repasse(s, o, n=10):
         """Un bord cousu ne se déchiquette pas : il se lisse le long de lui-même."""
         bm = bmesh.new(); bm.from_mesh(o.data); B = [v for v in bm.verts if v.is_boundary]
@@ -253,11 +267,15 @@ class Personne:
         M = np.eye(4); M[:3, :3] = s.c.L[os_]; M[:3, 3] = s.c.T[os_] - s.c.L[os_] @ s.c.tete[os_]; o.matrix_world = Matrix(M.tolist()) @ o.matrix_world; return o
 
     # --- yeux
-    def yeux(s, iris=(.10, .055, .03)):
+    def yeux(s, iris=(.10, .055, .03), vers=None, blanc=(.50, .455, .42)):
+        """vers : le point que la personne regarde ; l'œil tourne de 24 degrés au plus, la tête fait le reste."""
         for c in "lr":
             i = s.c.grp[f"helper-{c}-eye"]; V = s.c.V[i]; ctr = (V.max(0) + V.min(0)) / 2; r = np.ptp(V, axis=0).max() / 2 * .985; m, N, L, b = nodes("oeil"); tc = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sp.inputs[0])
-            ir = rampe(N, L, sp.outputs[1], -.905, -.885); pu = rampe(N, L, sp.outputs[1], -.985, -.975); c2 = melange(N, L, ir, iris, (.62, .57, .53)); L.new(melange(N, L, pu, (.004, .004, .004), c2), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .08; b.inputs["Coat Weight"].default_value = 1
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=24, radius=1); o = bpy.context.object; o.scale = (r,) * 3; o.location = ctr; o.data.materials.append(m); o.data.shade_smooth(); bpy.context.view_layer.update(); s.rigide(o, "head")
+            ir = rampe(N, L, sp.outputs[1], -.905, -.885); pu = rampe(N, L, sp.outputs[1], -.985, -.975); c2 = melange(N, L, ir, iris, blanc); L.new(melange(N, L, pu, (.004, .004, .004), c2), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .08; b.inputs["Coat Weight"].default_value = 1
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=24, radius=1); o = bpy.context.object; o.scale = (r,) * 3; o.location = ctr
+            if vers is not None:
+                d = unit(s.c.L["head"].T @ (np.array(vers) - s.c.point("head", ctr))); a = math.acos(np.clip(-d[1], -1, 1)); f = min(1, math.radians(24) / max(a, 1e-6)); d = unit(np.array([0, -1, 0]) * math.sin((1 - f) * a) + d * math.sin(f * a)) if a > 1e-3 else d; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = Vector(d).to_track_quat("-Y", "Z")
+            o.data.materials.append(m); o.data.shade_smooth(); bpy.context.view_layer.update(); s.rigide(o, "head")
 
     # --- chaussures
     def chaussure(s, c, dessus, semelle, lacet=None, h=(.030, .022), marge=.005, tige=.078, langue=.018, bout=.012, bas=None, nom="chaussure", gomme=None, renfort=None):
