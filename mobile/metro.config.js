@@ -6,6 +6,8 @@ const { getDefaultConfig } = require("expo/metro-config");
 const config = getDefaultConfig(__dirname);
 
 if (process.env.TITAN_PREVIEW === "1") {
+  // The invented journals shared with the tests of the site (preview/fixtures.ts).
+  config.watchFolders = [...(config.watchFolders || []), path.resolve(__dirname, "../tests/fixtures")];
   const swaps = {
     "src/App": "preview/PreviewApp.tsx",
     "src/data/hooks": "preview/mocks/hooks.ts",

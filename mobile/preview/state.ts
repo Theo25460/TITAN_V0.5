@@ -20,3 +20,5 @@ export const previewState = {
 export const ANALYSE = previewState.route === "Analyse";
 export const REFUS = state === "refus";
 export const OWNER = ANALYSE ? "00000000-0000-4000-8000-000000000123" : "owner-a";
+/** #Progress?tab=stats&sport=golf&carnet=reperes : les huit sports de tests/fixtures/reperes.cjs, un par réponse du repère de sport (F6). */
+export const REPERES = previewState.params.carnet === "reperes";

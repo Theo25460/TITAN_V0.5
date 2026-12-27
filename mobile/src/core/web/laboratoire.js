@@ -775,8 +775,10 @@
     return lire(out);
   }
 
-  /** F6 : le repère de progrès propre à chaque sport arrivera dans son propre module, js/core/repere.js (TitanRepere.pour). Ici, sa place. */
-  const repere = (sport, logs) => root.TitanRepere?.pour?.(sport, logs) || { etat: "absent" };
+  /** F6 : le repère de progrès propre à chaque sport (js/core/repere.js). Rien quand Progrès répond déjà par une allure, une charge ou une
+      cotation : la même réponse ne s'écrit pas deux fois. */
+  const DIT_PAR_PROGRES = ["allure", "vitesse", "nage", "charge", "cotation"];
+  const repere = (sport, logs) => { const x = root.TitanRepere?.pour?.(sport, logs); return !x || DIT_PAR_PROGRES.includes(x.mesure) ? { etat: "absent" } : x; };
 
   /** Les trois nombres d'un bilan : les séances d'une période, leur temps connu et les jours où il y en a eu une. sansDuree : à dire. */
   function enBref(logs, { du, au, sport = null, now = new Date() }) {

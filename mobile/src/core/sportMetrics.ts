@@ -1,14 +1,32 @@
-import { SportContracts, Sports } from "./index";
+import { Reperes, SportContracts, Sports } from "./index";
 import { getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 
-export type MetricField = { id: string; label: string; type: "number" | "select" | "text" | "checkbox"; unit?: string; min?: number; max?: number; step?: number; priority?: number; eliteOnly?: boolean; options?: string[]; visibleWhen?: { field: string; equals?: unknown; in?: unknown[] } };
+export type MetricField = { id: string; label: string; /** The sport this label belongs to. */ own?: string; type: "number" | "select" | "text" | "checkbox"; unit?: string; min?: number; max?: number; step?: number; priority?: number; eliteOnly?: boolean; options?: string[]; visibleWhen?: { field: string; equals?: unknown; in?: unknown[] } };
 export type MetricValues = Record<string, unknown>;
 
 /** Metadata comes from the unchanged, hash-checked web catalog; never a second rule catalog. */
 export function metricFields(sport: string, plus = false): MetricField[] {
   const conf = Sports.conf(sport) as { extraFields?: MetricField[] } | null;
-  return (conf?.extraFields || []).filter((f) => !f.eliteOnly || plus).slice().sort((a, b) => (a.priority || 99) - (b.priority || 99));
+  return (conf?.extraFields || []).filter((f) => !f.eliteOnly || plus).sort((a, b) => (a.priority || 99) - (b.priority || 99));
+}
+
+const SCORES = ["score_for", "score_against", "sets_won", "sets_lost"];
+/** The measures after one of them was typed (F6): two scores choose the result, unless the person chose another one. */
+export function withMetric(sport: string, values: MetricValues, id: string, value: unknown): MetricValues {
+  if (id === "match_result" && !value && Reperes.confirme(sport, values, values.match_result)) return values;
+  const next = { ...values, [id]: value };
+  if (!SCORES.includes(id)) return next;
+  const result = Reperes.suivre(sport, values, next);
+  return result === (next.match_result || "") ? next : { ...next, match_result: result || null };
+}
+
+/** Without the F6 migration, the server refuses to correct a result it does not know. When the scores alone gave it, it says nothing more than
+    they do (js/core/repere.js reads them): the correction goes without it. `null`: the person chose it, or nothing else is left to send. */
+export function withoutFollowedResult(sport: string, before: MetricValues, after: MetricValues, patch: MetricValues): MetricValues | null {
+  const { match_result: result, ...rest } = patch;
+  if (!result || before.match_result || !Object.keys(rest).length) return null;
+  return Reperes.suivre(sport, {}, { ...after, match_result: "" }) === result ? rest : null;
 }
 
 export function metricVisible(field: MetricField, values: MetricValues): boolean {
@@ -84,10 +102,12 @@ function translated(prefix: string, id: string, fallback: string): string {
   return hasMessage(key) ? t(key as MessageKey) : fallback;
 }
 /** The label of a catalogue field in the app language (French: the catalogue's own label for this sport). */
-export const metricLabel = (field: Pick<MetricField, "id" | "label">) => translated("session.field.", field.id, field.label);
+export const metricLabel = (field: Pick<MetricField, "id" | "label"> & { own?: string }) => translated("session.field.", field.own ? `${field.id}_${field.own}` : field.id, field.label);
 /** An option of a select field, for display only: the stored value is the French option itself. */
 export const metricOptionLabel = (value: string) => translated("session.option.", catalogSlug(value), value);
 /** A unit of the catalogue (pas/min, points…), for display only. */
 export const metricUnitLabel = (unit: string | undefined) => (unit ? translated("session.unit.", catalogSlug(unit), unit) : "");
+/** The same, after its number: « 1 but », « 3 buts ». */
+export const metricUnitFor = (unit: string | undefined, n: number) => metricUnitLabel((unit === "buts" || unit === "points") && (getLocale() === "fr" ? Math.abs(n) < 2 : Math.abs(n) === 1) ? unit.slice(0, -1) : unit);
 /** The unit a session is stored with (km, m, min, reps, points…), for display only. */
 export const storedUnitLabel = (unit: string | undefined) => (unit === "reps" ? translated("session.unit.", "reps", unit) : metricUnitLabel(unit));

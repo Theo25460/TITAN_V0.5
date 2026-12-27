@@ -1651,7 +1651,9 @@ async function deleteAccountPage(t, { holdSession = false, holdQueue = false, ro
   f.open = async () => { await page.locator('[data-reglage="supprimer"]').click(); await page.locator('dialog[open] [name="confirm"]').fill("SUPPRIMER"); };
   f.submit = async () => page.locator('dialog[open] [type="submit"]').click();
   f.waitDeletions = async n => { const end = Date.now() + 3000; while (f.deletions.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(f.deletions.length, n); };
-  f.reply = async (index = 0, response = {}) => { f.deletions[index].resolve(response); };
+  // The page has the reply before anyone looks: on a busy machine it arrives well after two frames.
+  f.reply = async (index = 0, response = {}) => { const received = page.waitForResponse("**/rest/v1/rpc/delete_own_account"); f.deletions[index].resolve(response); await received; };
+  f.waitEffects = async n => { const end = Date.now() + 3000; while (f.effects.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); };
   f.settle = async () => {
     try { await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); }
     catch (error) { if (!/Execution context was destroyed/.test(error.message)) throw error; await page.waitForLoadState("domcontentloaded"); }
@@ -1723,7 +1725,7 @@ for (const change of ["owner", "roundtrip", "epoch", "client"]) {
     const f = await deleteAccountPage(t); await f.open(); await f.submit(); await f.waitDeletions(1);
     if (change === "roundtrip") { await f.switchAccount(); await f.switchAccount("owner", "a"); }
     else await f.switchAccount(change, change === "owner" ? "b" : "a");
-    await f.reply(); await f.settle();
+    await f.reply(); await f.waitEffects(1); await f.settle();
     assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
     assert.equal(new URL(f.page.url()).pathname, "/reglages");
     assert.equal(await f.page.locator('dialog[open] [data-close]').isEnabled(), true);
@@ -1743,7 +1745,7 @@ test("account deletion context: foreign initial session sends no RPC", async t =
 
 test("account deletion context: silent SDK rollover preserves the other account's session and cache", async t => {
   const f = await deleteAccountPage(t, { rollover: true }); await f.open(); await f.submit(); await f.waitDeletions(1);
-  assert.equal(f.deletions[0].bearer, "Bearer delete-a-token"); await f.reply(); await f.settle();
+  assert.equal(f.deletions[0].bearer, "Bearer delete-a-token"); await f.reply(); await f.waitEffects(1); await f.settle();
   assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
   assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
@@ -1766,7 +1768,7 @@ test("account deletion context: Auth sign-out still removes the deleted account'
       return getSession();
     };
   });
-  await f.reply(); await f.settle();
+  await f.reply(); await f.waitEffects(1); await f.settle();
   assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
   assert.equal(await f.page.evaluate(() => localStorage.getItem(window.STATE_KEY)), null);
   assert.equal(new URL(f.page.url()).pathname, "/reglages");

@@ -264,6 +264,12 @@ export const BUNDLES = [
       note: "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself." }],
   },
   {
+    name: "v2-26", title: "Le repère de chaque sport : résultat d'un match, distance du rameur, lieu d'un tour (mission F6)", by: "F6 (le repère de chaque sport, 27/12/2026)",
+    requires: "v2-25 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, les nouveaux champs ne sont pas demandés en ligne et la réponse se sert de ce qui est déjà noté. Seule la table `public.sports` change (101 sports) : aucune séance n'est lue ni modifiée, les empreintes des fonctions ne bougent pas",
+    migrations: [{ lot: "F6", old: null, version: "20270105200100", name: "sport_progress_fields", oldPackage: null,
+      note: "Written by F6: optional fields added to 93 sports of the catalogue (result of a match, distance on the rowing machine, race distance and kind of jump or throw in athletics, place of a lap time) and « Nul » in eight racket sports. A field already there is kept as it is. No session, function, right or flag changed." }],
+  },
+  {
     name: "v2-27", title: "La communauté et la Cordée de deux à dix (mission N8)", by: "N8 (la communauté et la Cordée, 27/12/2026)",
     requires: "v2-11 (le jour d'une séance), v2-17 (l'Atlas : atlas_works, atlas_marks, atlas_packs), v2-21 (les zones privées, pour couper un parcours partagé) et v2-23 (la liste des relations). Les applications marchent avec et sans ce paquet. Tout reste fermé tant que le drapeau screens.cordee_commune n'est pas ouvert, sauf le relais d'une Grande Cordée, corrigé pour une séance faite sans réseau",
     migrations: [{ lot: "N8", old: null, version: "20270105210100", name: "community_crew", oldPackage: null,

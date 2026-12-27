@@ -8,7 +8,7 @@ import type { AdventureSnapshot, TrainingLog } from "../core/types";
 import type { SubmitReceipt } from "../data/api";
 import { formatDate, formatNumber, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
-import { kmOf, markDistance } from "./recordBook";
+import { kmOf, markDistance, recordLabel } from "./recordBook";
 
 export type Measure = { id: MetricId | "record"; name: string; value: string; unit: string };
 /** « 8,2 km » gives the value and its unit, written in two sizes. « 1 h 30 » or « 6b » stay in one piece. */
@@ -36,7 +36,7 @@ export function ownMeasures(log: TrainingLog): (Omit<Measure, "id"> & { id: stri
     // i18n-dynamic: "entry.result.duel."
     if (x.kind === "duel") return { id: x.id, name: t(`entry.result.duel.${x.id}` as MessageKey), value: t("entry.result.duel", { a: formatNumber(Number(x.value)), b: formatNumber(Number(x.against)) }), unit: "" };
     if (x.kind === "choice") return { id: x.id, name: metricLabel(x.field!), value: metricOptionLabel(String(x.value)), unit: "" };
-    return { id: x.id, name: metricLabel(x.field!), value: formatNumber(Number(x.value), 2), unit: x.field!.unit && x.field!.unit !== "points" ? metricUnitLabel(x.field!.unit) : "" };
+    return { id: x.id, name: metricLabel(x.field!), value: formatNumber(Number(x.value), 2), unit: x.field!.unit && !["points", "buts"].includes(x.field!.unit) ? metricUnitLabel(x.field!.unit) : "" };
   });
 }
 
@@ -57,6 +57,7 @@ function ofRecord(r: RecordEntry): Sentence {
   if (r.kind === "elevation") return { strong: t("entry.result.elevation"), rest: `${colon()}${value}${against}` };
   if (r.kind === "duration") return { strong: t("entry.result.duration"), rest: `${colon()}${value}${against}` };
   if (r.kind === "climbing") return { strong: t("entry.result.best"), rest: `${colon()}${value}${against}` };
+  if (r.kind === "mesure") return { strong: recordLabel(r), rest: `${colon()}${value}${against}` };
   return { strong: t("entry.result.record"), rest: `${colon()}${r.unit === "kg" ? t("entry.result.load", { name: r.label, value }) : `${r.label}, ${value}`}${against}` };
 }
 /** The colon has a hard space before it in French only. */
@@ -119,7 +120,7 @@ export function recordFigure(r: RecordEntry): Measure {
   // A time is written as on a stopwatch: « 51:42 » holds in large, « 51 min 42 s » does not.
   if (r.kind === "time") return { id: "record", name: markDistance(kmOf(r.id), r.sport), value: Format.clock(Number(r.value)), unit: "" };
   const id = ({ distance: "distance", duration: "duration", elevation: "elevation", climbing: "best" } as const)[r.kind as "distance"];
-  return id ? measure([id, recordText(r)]) : { ...measure(["value", recordText(r)]), id: "record", name: r.label };
+  return id ? measure([id, recordText(r)]) : { ...measure(["value", recordText(r)]), id: "record", name: recordLabel(r) };
 }
 /** The measures of the screen. On a record its figure comes first; the measure that says the same thing is not repeated. */
 export function measuresFor(log: TrainingLog, success: Success | null): Measure[] {

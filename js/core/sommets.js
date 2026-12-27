@@ -29,10 +29,10 @@
   function marques(r, logs) {
     const I = root.TitanInsights, quand = (l) => root.TitanTraining.at(l).getTime(), borne = r?.log ? quand(r.log) : NaN;
     if (!r?.previous || !Number.isFinite(borne)) return [];
-    const poids = (x) => (r.kind === "time" ? -1 : 1) * I.points(x), out = [];
+    const poids = (x) => (I.descend(r) ? -1 : 1) * I.points(x), boucles = r.perso || r.kind === "time" ? I.distances(logs) : {}, out = [];
     const avant = root.TitanProgress.activeLogs(logs).filter((l) => quand(l) < borne && idDe(l) !== idDe(r.log)).sort((a, b) => quand(b) - quand(a));
     for (const l of avant.slice(0, 200)) {
-      const x = I.records([l]).find((y) => y.id === r.id);
+      const x = I.records([l], "all", Date.now(), { boucles }).find((y) => y.id === r.id);
       if (x) out.push({ id: idDe(l), poids: poids(x) });
       if (out.length === AVANT) break;
     }

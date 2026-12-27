@@ -12,4 +12,4 @@ select e.schema, a.fonctions, a.droits, a.corps,
   (a.fonctions = e.fonctions and a.droits = e.droits and a.corps = e.corps) as ok
 from expected e left join actual a on a.schema = e.schema order by 1;
 
--- This is the state production reaches at the end of the previous package (registry head 20270105190100).
+-- This is the state production reaches at the end of the previous package (registry head 20270105200100).

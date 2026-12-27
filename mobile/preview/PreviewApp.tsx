@@ -34,7 +34,8 @@ import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
 import { CARTE, id, traceApercu } from "./carte";
 import { traceInventee } from "./trace";
-import { ANALYSE, previewState } from "./state";
+import { ANALYSE, OWNER, previewState, REPERES } from "./state";
+import { choisirFiltre } from "../src/lib/progresFiltre";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
 import { TitanPlusIos } from "../src/screens/settings/TitanPlusIos";
@@ -120,6 +121,7 @@ const theme: Theme = {
 function open() {
   const { route } = previewState;
   // The share preview takes a whole request (not URL strings): #ShareStory?case=gps picks one of the story cases.
+  if (REPERES && previewState.params.sport) choisirFiltre(OWNER, { sport: previewState.params.sport });
   // #SessionDetail?sport=running : la dernière séance de ce sport.
   if (route === "SessionDetail" && previewState.params.sport) previewState.params.id = logs.find((l) => l.sport === previewState.params.sport)?.id ?? "";
   const params = route === "ShareStory" ? (STORY_CASES[previewState.params.case ?? "gps"] ?? STORY_CASES.gps).request : previewState.params;

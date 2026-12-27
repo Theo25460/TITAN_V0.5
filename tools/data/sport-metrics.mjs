@@ -122,6 +122,30 @@ refine('arm_wrestling', [...matches, s('arm', 'Bras', 'Droit|Gauche|Les deux'), 
 refine('grip_sport', [s('event', 'Épreuve', 'Gripper|Pincement|Barre épaisse|Maintien|Autre'), n('attempts', 'Essais', '', 100), n('top_load', 'Charge maximale', 'kg', 500, 0.5, 'max'), n('hold_seconds', 'Meilleur maintien', 's', 1200, 1, 'max')], 'préhension');
 refine('archery', [n('arrows', 'Flèches tirées', '', 1000), n('distance_m', 'Distance de tir', 'm', 200), n('avg_score', 'Score moyen par flèche', '/10', 10, 0.1, 'avg'), s('bow', 'Arc', 'Classique|Poulies|Arc nu|Traditionnel')], 'tir à l’arc');
 
+// F6 : ce qui manquait pour savoir si l'on progresse. Toujours à la fin des mesures du sport : aucune autre ne change de place.
+const t = (id, label) => ({ id, label, type: 'text' });
+const quand = (field, equals, f) => ({ ...f, visibleWhen: { field, equals } });
+const AJOUTS = new Map();
+const ajouter = (ids, ...fields) => { for (const id of ids.split(' ')) { if (!map.has(id)) throw new Error(`Cannot extend unknown discipline ${id}`); AJOUTS.set(id, [...(AJOUTS.get(id) || []), ...fields]); } };
+const resultat = (label) => s('match_result', label, 'Victoire|Nul|Defaite');
+ajouter('volleyball beach_volleyball sitting_volleyball futnet sepak_takraw football futsal beach_soccer blind_football basketball basketball_3x3 wheelchair_basketball netball korfball handball beach_handball tchoukball rugby rugby_sevens wheelchair_rugby american_football flag_football australian_rules_football gaelic_football hurling camogie ice_hockey field_hockey inline_hockey floorball bandy ringette underwater_hockey underwater_rugby water_polo canoe_polo lacrosse lacrosse_sixes baseball softball cricket ultimate dodgeball goalball kabaddi kho_kho cycle_ball cycle_polo polo roller_derby', resultat('Résultat du match'));
+ajouter('boxing thaiboxing kickboxing savate mma bjj grappling judo wrestling freestyle_wrestling greco_roman_wrestling sambo sumo hapkido kung_fu wushu karate taekwondo fencing kendo arnis_eskrima arm_wrestling tug_of_war', resultat('Résultat de la rencontre'));
+ajouter('petanque bocce boccia croquet curling', resultat('Résultat de la partie'));
+ajouter('rowing_machine', n('distance_m', 'Distance', 'm', 100000));
+ajouter('athletics para_athletics', quand('event', 'Course', n('race_distance_m', 'Distance de la course', 'm', 100000, 1, 'avg')), quand('event', 'Saut', s('jump_type', 'Saut', 'Longueur|Triple saut|Hauteur|Perche')), quand('event', 'Lancer', s('throw_type', 'Lancer', 'Poids|Disque|Javelot|Marteau|Massue')));
+ajouter('karting motocross', t('venue', 'Circuit'));
+ajouter('cycling_track bmx_racing bobsleigh luge skeleton', t('venue', 'Piste'));
+ajouter('speed_skating short_track_speed_skating ice_skating inline_speed_skating', t('venue', 'Patinoire ou piste'));
+ajouter('ski_jumping', t('venue', 'Tremplin'));
+/** Les raquettes ont déjà ce champ : il lui manquait parfois le match nul. Il s'ajoute en dernier, rien ne bouge à l'écran. */
+const avecNul = (f) => (f.id === 'match_result' && !f.options.includes('Nul') ? { ...f, options: [...f.options, 'Nul'] } : f);
+/** Les sports aux mêmes ajouts ensemble : la liste recopiée dans supabase/migrations/20270105200100_sport_progress_fields.sql. */
+export function champsAjoutes() {
+  const groupes = new Map();
+  for (const [id, fields] of AJOUTS) { const cle = JSON.stringify(fields); groupes.set(cle, [...(groupes.get(cle) || []), id]); }
+  return [...groupes].map(([cle, sports]) => ({ sports, fields: JSON.parse(cle) }));
+}
+
 const generic = new Set(['quality_score', 'execution_quality', 'technical_quality', 'successful_actions', 'decisive_actions', 'errors', 'technical_focus']);
 export function metricCatalog() {
   const active = new Set(baseline.map(s => s.id));
@@ -129,7 +153,7 @@ export function metricCatalog() {
   return Object.fromEntries(baseline.map(sport => {
     const spec = map.get(sport.id);
     if (!spec) throw new Error(`No reviewed metric group for ${sport.id}`);
-    const fresh = spec.fields.map((f, i) => {
+    const fresh = [...spec.fields, ...(AJOUTS.get(sport.id) || [])].map((f, i) => {
       const old = sport.extra_fields.find(o => o.id === f.id);
       // A vocabulary improvement must not invalidate a value in an old session.
       const bounds = f.type === 'number' && old?.type === 'number' ? {
@@ -140,7 +164,7 @@ export function metricCatalog() {
     const ids = new Set(fresh.map(f => f.id));
     // Keep historical fields, including generic ones, for old records and server compatibility.
     // They never displace the useful primary measures.
-    const old = sport.extra_fields.filter(f => !ids.has(f.id)).map((f, i) => ({ ...f, priority: 100 + i, optional: true, legacy: generic.has(f.id) }));
+    const old = sport.extra_fields.filter(f => !ids.has(f.id)).map((f, i) => ({ ...f, priority: 100 + i, optional: true, legacy: generic.has(f.id) })).map(avecNul);
     return [sport.id, { family: spec.family, fields: fresh.concat(old) }];
   }));
 }
