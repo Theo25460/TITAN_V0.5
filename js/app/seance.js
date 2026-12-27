@@ -74,6 +74,8 @@
     if (!window.TitanGpsNav) await charger("/js/core/gps-nav.js?v=1");
     if (!window.TitanRoutes?.garderTrace) await charger("/js/app/parcours.js?v=302.0");
   })().catch((e) => { parcours = null; throw e; }));
+  /** Un brouillon repris porte un tracé à garder : sa bibliothèque se charge d'avance. Redemandé quand les drapeaux du compte arrivent après lui. */
+  const preparerTraces = () => { if (S?.garderTrace && S.gpx?.trace && tracesOuvertes()) bibliotheque().catch(() => { /* redemandée à l'enregistrement */ }); };
   function lireFichier(contenu) {
     if (!window.Worker) return lireIci(contenu);
     let worker;
@@ -1462,7 +1464,7 @@
     if (S.gpx && S.garderTrace) {
       const cle = `${draftKey()}:trace`;
       try { S.gpx.trace = JSON.parse(localStorage.getItem(cle)); } catch { /* illisible : plus rien à garder */ }
-      if (S.gpx.trace) { rangee = { cle, doc: S.gpx.trace }; if (tracesOuvertes()) bibliotheque().catch(() => { /* redemandée à l'enregistrement */ }); }
+      if (S.gpx.trace) { rangee = { cle, doc: S.gpx.trace }; preparerTraces(); }
       else S.garderTrace = false;
     }
     resumed = { at: Number(draft.updatedAt) || Date.now() };
@@ -1958,6 +1960,7 @@
   }
   window.addEventListener("titan:flags-updated", () => {
     prechauffer();
+    preparerTraces();
     if (booted && ouvrirVueModeles()) return;
     if (booted && S?.step === "pick" && ["import", "hub"].includes(new URLSearchParams(location.search).get("mode")) && drapeau("screens.activityhub")) { S.step = "import"; render(); }
     else reponseTardive();
