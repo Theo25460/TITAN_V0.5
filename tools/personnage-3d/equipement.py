@@ -758,6 +758,7 @@ def fanal(s):
     H = haut + .42 - base[2]
     pts = [base + np.array([0, .006 * math.sin(u * 7), u * H]) for u in np.linspace(0, 1, 16)]
     fin = pts[-1]
+    droit = len(pts)
     pts += [fin + np.array([-.13 * (1 - math.cos(t)), -.02 * math.sin(t), .13 * math.sin(t)]) for t in np.linspace(.25, math.pi * 1.02, 14)]
     n = len(pts)
     def f():
@@ -766,9 +767,10 @@ def fanal(s):
             q = base + Z * z * H * .9
             tube('fanal-lien', [q + np.array([math.cos(t) * .021, math.sin(t) * .021, .004 * math.sin(t)]) for t in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .0040, m['corde'], cyc=True, res=2)
     s.fanal = nouveaux(f)
+    s.crosse = np.array(pts), droit
     b = np.array(pts[-1])
     k = 1.75
-    s.fanal += place(nouveaux(lambda: lanterne(s, k, 11., 2.6)), pose(b - Z * (.212 * k + .012), rot(Z, 15), k))
+    s.fanal += place(nouveaux(lambda: lanterne(s, k, 11., 2.6)), pose(b - Z * (.212 * k - .004), rot(Z, 15), k))
     return s.fanal
 
 
@@ -804,6 +806,189 @@ def col(s):
     o = maille('col', np.concatenate(V), F, m)
     s.col = [o]
     return o
+
+
+def fleurs(nom, chemin, graine=1, dens=1., gros=1.):
+    """Une guirlande d'alpage le long d'un chemin : feuilles vernies, edelweiss de laine, gentianes, rhododendrons. Rien n'est posé au hasard de l'écran :
+    la graine est fixe, les fleurs regardent dehors."""
+    rg = alea(graine)
+    P = np.asarray(chemin, float)
+    lg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    ici = lambda d: np.array([np.interp(d, lg, P[:, i]) for i in range(3)])
+    sens = lambda d: unit(ici(min(lg[-1], d + .01)) - ici(max(0, d - .01)))
+    tas = {k: ([], []) for k in ('feuille', 'jeune', 'edelweiss', 'coeur', 'gentiane', 'rose')}
+
+    def feuille(k, o, axe, haut, l, w, creux=.25, cour=.3, n=7):
+        """Une feuille ou un pétale : pliée sur sa nervure, courbée vers la pointe."""
+        V, F = tas[k]
+        axe, haut = unit(axe), unit(haut - axe * np.dot(haut, unit(axe)))
+        cote, i0 = np.cross(axe, haut), sum(len(v) for v in V)
+        q = []
+        for i in range(n):
+            u = i / (n - 1)
+            larg = w * math.sin(math.pi * min(1, u * .94 + .05)) ** .8 * (1 - .35 * u)
+            c = o + axe * l * u * (1 - .12 * cour * u) + haut * l * (.18 * u - cour * u * u)
+            q += [c - cote * larg + haut * larg * creux * 2, c, c + cote * larg + haut * larg * creux * 2]
+        V.append(np.array(q))
+        F += [[i0 + i * 3 + j, i0 + i * 3 + j + 1, i0 + (i + 1) * 3 + j + 1, i0 + (i + 1) * 3 + j] for i in range(n - 1) for j in (0, 1)]
+
+    def bouton(k, o, r):
+        V, F = tas[k]
+        i0, n = sum(len(v) for v in V), 8
+        q = [(math.cos(t) * math.sin(f) * r, math.sin(t) * math.sin(f) * r, math.cos(f) * r) for f in np.linspace(.12, math.pi - .12, 6) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+        V.append(np.array(q) + o)
+        F += [[i0 + a * n + b, i0 + a * n + (b + 1) % n, i0 + (a + 1) * n + (b + 1) % n, i0 + (a + 1) * n + b] for a in range(5) for b in range(n)]
+
+    def autour(d):
+        t, a = sens(d), rg.uniform(0, 2 * math.pi)
+        u = unit(np.cross(t, Z if abs(t[2]) < .9 else X))
+        return t, unit(u * math.cos(a) + np.cross(t, u) * math.sin(a))
+    for d in np.arange(0, lg[-1], .0042 / dens):
+        t, r = autour(d)
+        a = unit(r * rg.uniform(.6, 1.1) + t * rg.uniform(-.9, .9))
+        feuille('jeune' if rg.random() < .3 else 'feuille', ici(d) + r * .008 * gros, a, r + t * .3, rg.uniform(.026, .042) * gros, rg.uniform(.0075, .0115) * gros, .3, rg.uniform(.1, .5))
+    genres = ['edelweiss', 'rose', 'gentiane', 'edelweiss', 'rose']
+    for i, d in enumerate(np.arange(.012, lg[-1], .021 / dens)):
+        t, r = autour(d)
+        r = unit(r + s_vue * .9)                                       # la plupart se tournent vers celui qui regarde
+        o, g = ici(d) + r * .024 * gros, genres[i % 5]
+        u = unit(np.cross(r, t))
+        v = np.cross(r, u)
+        if g == 'edelweiss':
+            for couche, (m_, l_) in enumerate(((8, .021), (6, .013))):
+                for j in range(m_):
+                    a = 2 * math.pi * (j + .5 * couche) / m_ + rg.normal(0, .08)
+                    feuille(g, o + r * .002 * couche, u * math.cos(a) + v * math.sin(a) + r * (.12 + .25 * couche), r, l_ * gros * rg.uniform(.85, 1.15), .0042 * gros, .15, .15)
+            for j in range(6):
+                a = j * math.pi / 3
+                bouton('coeur', o + r * .005 + (u * math.cos(a) + v * math.sin(a)) * .0036 * gros * (j > 0), .0030 * gros)
+        elif g == 'gentiane':
+            for j in range(5):
+                a = 2 * math.pi * j / 5
+                feuille(g, o, u * math.cos(a) + v * math.sin(a) + r * .55, r, .018 * gros, .0075 * gros, .2, .2)
+        else:
+            for _ in range(6):
+                e = unit(r + rg.normal(0, .55, 3))
+                for j in range(5):
+                    a = 2 * math.pi * j / 5
+                    b1 = unit(np.cross(e, t + .01))
+                    feuille(g, o - r * .006 + e * .013 * gros, b1 * math.cos(a) + np.cross(e, b1) * math.sin(a) + e * .9, e, .0105 * gros, .0045 * gros, .25, .25, 5)
+    mats = dict(feuille=((.030, .075, .022), .42), jeune=((.085, .150, .035), .48), edelweiss=((.74, .72, .62), .95), coeur=((.55, .36, .06), .9), gentiane=((.022, .045, .34), .55), rose=((.52, .040, .075), .6))
+    objs = [tube(f'{nom}-lien', P, .0055 * gros, matiere((.12, .10, .05), 'lien-guirlande', .9), res=2)]
+    for k, (V, F) in tas.items():
+        if V:
+            m = bpy.data.materials.get(f'fleur-{k}') or matiere(mats[k][0], f'fleur-{k}', mats[k][1], var=.35)
+            o = maille(f'{nom}-{k}', np.concatenate(V), F, m)
+            if k not in ('coeur',):
+                e = o.modifiers.new('ep', 'SOLIDIFY')
+                e.thickness = .0007
+            objs.append(o)
+    return objs
+
+
+# D'où l'on regarde, dans le repère de la personne : de trois quarts dos, à sa droite (portrait.py, TOURNE).
+s_vue = np.array([-math.sin(math.radians(45)), math.cos(math.radians(45)), 0])
+
+
+def guirlande(s):
+    """Cinq cents jours : la montée à l'alpage se fête. Des fleurs s'enroulent à la crosse et pendent entre les montants de la hotte."""
+    q, droit = s.crosse
+    lg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    ici = lambda d: np.array([np.interp(d, lg, q[:, i]) for i in range(3)])
+    total, spire = lg[-1], []
+    for d in np.linspace(total * .40, total * .90, 90):
+        t = unit(ici(min(total, d + .01)) - ici(d - .01))
+        u = unit(np.cross(t, s_vue))
+        a = d / .19 * 2 * math.pi
+        spire.append(ici(d) + (u * math.cos(a) + np.cross(t, u) * math.sin(a)) * .021)
+    c0, R = s.boite[0], s.boite[2]
+    l, p, h = s.sac_t
+    g, dr = c0 + R @ np.array([.165, -.005, .655]), c0 + R @ np.array([-.165, .012, .640])
+    feston = lambda a, b, creux, avance, n=36: [a * (1 - t) + b * t - Z * creux * 4 * t * (1 - t) + R[:, 1] * avance * math.sin(math.pi * t) for t in np.linspace(0, 1, n)]
+    s.guirlande = fleurs('guirlande', spire, 3) + fleurs('guirlande-feston', feston(g, dr, .105, .105), 5, 1.1, 1.1)
+    for a, l_, gr in ((dr, .20, 7), (g, .15, 8)):                      # les deux bouts pendent
+        s.guirlande += fleurs('guirlande-bout', [a + s_vue * .018 + [0, .012 * math.sin(t * 5), -l_ * t] for t in np.linspace(0, 1, 14)], gr, 1., .9)
+    return s.guirlande
+
+
+def etoile(s, r=.086):
+    """Deux ans : une étoile à huit branches, brodée au fil d'or sur le pan de la cape. Elle va là où rien ne la cache, face à celui qui regarde."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    sc = bpy.context.scene
+    droite = np.array([-math.cos(math.radians(45)), -math.sin(math.radians(45)), 0])
+    oeil = s_vue * 4.3 + Z * 1.5
+
+    def touche(x, z):
+        p = droite * x + Z * z
+        d = unit(p - oeil)
+        ok, h_, n_, _, o, _ = sc.ray_cast(dg, Vector(oeil), Vector(d))
+        return (np.array(h_), np.array(n_), o.name == s.cape.name) if ok else (None, None, False)
+    mieux = None
+    for x in np.arange(-.34, .40, .02):
+        for z in np.arange(.35, 1.40, .025):
+            c = touche(x, z)
+            if not c[2]:
+                continue
+            bord = [touche(x + math.cos(a) * r * 1.12, z + math.sin(a) * r * 1.12) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)] + [touche(x + math.cos(a) * r * .6, z + math.sin(a) * r * .6) for a in np.linspace(0, 2 * math.pi, 7, endpoint=False)]
+            if not all(b[2] for b in bord):
+                continue
+            N_ = np.array([b[1] for b in bord])
+            prof = np.ptp([np.dot(b[0], s_vue) for b in bord])
+            note = (N_ @ s_vue).mean() - prof * 3.5 - .15 * abs(z - .62)
+            if mieux is None or note > mieux[0]:
+                mieux = note, x, z
+    if mieux is None:
+        raise RuntimeError(f"étoile : aucune place visible sur la cape ({s.aide})")
+    _, x0, z0 = mieux
+    print('étoile', s.aide, round(x0, 2), round(z0, 2), 'note', round(mieux[0], 2), flush=True)
+    fils = {}
+    for nom, col in (('or', (.72, .43, .075)), ('ombre', (.54, .29, .050)), ('creme', (.80, .70, .50))):
+        m, N, L, b = nodes(f'fil-{nom}')
+        tc = N.new('ShaderNodeTexCoord')
+        L.new(melange(N, L, rampe(N, L, bruit(N, L, tc, 190, 4, .7), .3, .7, 0, .5), (*col, 1)[:3], tuple(np.array(col) * .55)), b.inputs['Base Color'])
+        b.inputs['Roughness'].default_value = .42
+        b.inputs['Sheen Weight'].default_value = .4
+        relief(N, L, b, bruit(N, L, tc, 420, 2, .6), .6, .0012)
+        fils[nom] = m
+    drap = arbre([s.cape])
+
+    def sur(x, z):
+        """Le point du drap derrière ce point de l'étoile. Le drap seul : un fil ne se pose pas sur un autre fil."""
+        p = droite * x + Z * z
+        d = unit(p - oeil)
+        h_ = drap.ray_cast(Vector(oeil), Vector(d))
+        n_ = np.array(h_[1])
+        return np.array(h_[0]), unit(n_ if n_ @ s_vue > 0 else -n_)
+    tas = {k: ([], []) for k in fils}
+
+    def fil(k, a, b, ep=.0013, leve=.0016):
+        """Un fil d'un bord à l'autre : bombé, il rentre dans le drap à ses deux bouts."""
+        V, F = tas[k]
+        i0, n = len(V), 6
+        for i, u in enumerate(np.linspace(0, 1, n)):
+            h_, n_ = sur(x0 + a[0] * (1 - u) + b[0] * u, z0 + a[1] * (1 - u) + b[1] * u)
+            if i == 0:
+                t = unit(sur(x0 + b[0], z0 + b[1])[0] - h_)
+            c, l_ = np.cross(n_, t), .0034 + leve * math.sin(math.pi * u) ** .6
+            V += [h_ + n_ * (l_ - ep) - c * ep, h_ + n_ * l_ - c * ep * .6, h_ + n_ * (l_ + ep * .6), h_ + n_ * l_ + c * ep * .6, h_ + n_ * (l_ - ep) + c * ep]
+        F += [[i0 + i * 5 + j, i0 + i * 5 + j + 1, i0 + (i + 1) * 5 + j + 1, i0 + (i + 1) * 5 + j] for i in range(n - 1) for j in range(4)]
+    rg = alea(9)
+    for i in range(8):                                                 # point passé : chaque demi-branche est couverte de fils, de la nervure au bord
+        a, long_ = math.pi / 2 + i * math.pi / 4, i % 2 == 0
+        lon = r if long_ else r * .68
+        ici = lambda e_, t_: (math.cos(a) * e_ - math.sin(a) * t_, math.sin(a) * e_ + math.cos(a) * t_)
+        for g in (-1, 1):
+            k = ('or' if g > 0 else 'ombre') if long_ else ('creme' if g > 0 else 'or')
+            for e_ in np.arange(.0045, lon - .002, .0021):
+                u = e_ / lon
+                w = np.interp(u, [0, .27, 1], [0, .215 * r, .001]) * rg.uniform(.94, 1.06)
+                fil(k, ici(e_ + w * .22, 0), ici(e_ - w * .22, g * w))
+    for i in range(46):                                                # le cercle, au point arrière
+        t = [2 * math.pi * (i + q) / 46 for q in (.06, .90)]
+        fil('or', *[(math.cos(q) * r * 1.12, math.sin(q) * r * 1.12) for q in t], .0020, .0012)
+    s.etoile = [maille(f'etoile-{k}', np.array(V), F, fils[k]) for k, (V, F) in tas.items() if V]
+    return s.etoile
 
 
 def galon(s, haut=.055, motif='chevron'):
@@ -879,6 +1064,10 @@ def equiper(s, jours, epais=True):
         raquettes(s)
     if a(365):
         fanal(s)
+    if a(500):
+        guirlande(s)
+    if a(730):
+        etoile(s)
     return s
 
 

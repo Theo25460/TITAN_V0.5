@@ -15,8 +15,9 @@ SOLEIL = (25, -132, 5.6, (1, .66, .40))      # à gauche : il rase le sac et cre
 LOIN = (5.6, 22, -128)
 
 
-def decor(personne, l=720, h=960, tourne=TOURNE):
-    """Pose la vallée derrière les objets de la personne, qui sont déjà dans la scène. Rend le sol."""
+def decor(personne, l=720, h=960, tourne=TOURNE, places=()):
+    """Pose la vallée derrière les objets de la personne, qui sont déjà dans la scène. Rend le sol.
+    places : (x, y, rayon), là où l'herbe est couchée pour les objets des sports."""
     from scenes import Sol, cam, relief, sky, soleils
     avant = set(bpy.data.objects)
     loin = relief('vigie', 282, 190, (.60, .51, .46), 24000, 6)
@@ -25,7 +26,7 @@ def decor(personne, l=720, h=960, tourne=TOURNE):
         if o not in avant and o.type == 'MESH' and o.data.name.startswith('p') and 'sc' in o.data.attributes and o.name not in loin:
             b = bmesh.new()
             b.from_mesh(o.data)
-            bmesh.ops.delete(b, geom=[v for v in b.verts if math.hypot(v.co.x * .8, v.co.y + .12) < .42 or (abs(v.co.x) < .34 and -1.25 < v.co.y < 0 and v.index % 5)], context='VERTS')
+            bmesh.ops.delete(b, geom=[v for v in b.verts if math.hypot(v.co.x * .8, v.co.y + .12) < .42 or (abs(v.co.x) < .34 and -1.25 < v.co.y < 0 and v.index % 5) or any(math.hypot(v.co.x - x, (v.co.y - y) * .8 + r * .25) < r for x, y, r in places)], context='VERTS')
             b.to_mesh(o.data)
             b.free()
     z = max(s.h(x, y) for x in (-.12, 0, .12) for y in (-.12, 0, .12)) - .004
