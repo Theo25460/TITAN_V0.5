@@ -120,7 +120,7 @@ test("drapeau fermé : rien n'est demandé, rien ne se voit ; en retard : tout a
   await terminer(ferme.page);
   await ferme.page.waitForURL(/aujourdhui/);
   await ferme.page.locator("#qg[aria-busy=false]").waitFor();
-  assert.deepEqual(demandes.filter((u) => /personnage/.test(u)), []);
+  assert.deepEqual(demandes.filter((u) => /personnage|grande-scene/.test(u)), []);
   assert.equal(await ferme.page.locator("[data-personnage]").count(), 0);
   const tard = await compte(t, { jours: 9, drapeauxTardifs: true });
   await noter(tard.page);
@@ -162,4 +162,69 @@ test("le mouvement : deux secondes, un geste la pose, et le mouvement réduit la
   assert.ok(Math.max(...fins) <= 3000, `${fins}`);
   await scene(page).locator("h2").dispatchEvent("pointerdown");
   assert.equal(await scene(page).evaluate((d) => d.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), 0);
+});
+
+/** F24 se branche ici : une source facultative, qui dit ce que la séance a changé au hameau et le montre. Un faux hameau suffit à tenir le contrat. */
+const poserHameau = (page) => page.evaluate(() => {
+  window.__hameau = { lus: [], montres: 0 };
+  const vue = {
+    moment(log, logs, compte) { window.__hameau.lus.push([Boolean(log.id), logs.length, compte === window.state.user.id, log.syncStatus]); return { ligne: "Le moulin tourne", detail: "Encore 4 jours actifs", stade: 3 }; },
+    montrer({ moment, compte, suite }) {
+      window.__hameau.montres++;
+      const d = document.createElement("dialog");
+      d.dataset.test = "hameau"; d.innerHTML = `<p>${moment.stade}</p><button data-continuer>Continuer</button>`;
+      if (compte !== window.state.user.id) throw new Error("compte");
+      d.addEventListener("click", (e) => { if (e.target.closest("[data-continuer]")) { d.close(); suite(); } });
+      document.body.append(d); d.showModal();
+    },
+  };
+  window.titanHameau = () => Promise.resolve(vue);
+});
+const village = (page) => page.locator('[data-test="hameau"][open]'), ligneHameau = (page) => ecran(page).locator('[data-moment="hameau"]');
+
+test("le hameau seul, personnage fermé : sa ligne, puis sa scène ; rien du personnage n'est demandé", async (t) => {
+  const { page } = await compte(t, { jours: 9, drapeau: false }), demandes = [];
+  page.on("request", (r) => demandes.push(new URL(r.url()).pathname));
+  await poserHameau(page);
+  await noter(page);
+  await ligneHameau(page).waitFor();
+  assert.equal(plat(await ligneHameau(page).innerText()), "Le moulin tourne Encore 4 jours actifs");
+  await terminer(page);
+  await village(page).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__hameau.lus.at(-1)), [true, 10, true, "confirmed"], "lu une fois la séance confirmée");
+  await village(page).locator("[data-continuer]").click();
+  await page.waitForURL(/aujourdhui/);
+  assert.ok(demandes.includes("/js/core/grande-scene.js"));
+  assert.deepEqual(demandes.filter((u) => /personnage/.test(u)), []);
+});
+
+test("le personnage et le hameau ensemble : le personnage en grand, le hameau en une ligne", async (t) => {
+  const { page } = await compte(t, { jours: 9 });
+  await poserHameau(page);
+  await noter(page);
+  await bloc(page, "gagne").waitFor();
+  await ligneHameau(page).waitFor();
+  await terminer(page);
+  await scene(page).waitFor();
+  assert.equal(await page.evaluate(() => window.__hameau.montres), 0);
+  await scene(page).locator("[data-continuer]").click();
+  await page.waitForURL(/aujourdhui/);
+});
+
+test("les deux ouverts, un jour sans pièce : le hameau prend la grande scène ; en attente du serveur, il ne dit rien", async (t) => {
+  const jour = await compte(t, { jours: 10 });
+  await poserHameau(jour.page);
+  await noter(jour.page);
+  await bloc(jour.page, "rapproche").waitFor();
+  await ligneHameau(jour.page).waitFor();
+  await terminer(jour.page);
+  await village(jour.page).waitFor();
+  const attente = await compte(t, { jours: 9, reponse: null });
+  await attente.page.evaluate(() => { const rpc = window.titanClient.rpc.bind(window.titanClient); window.titanClient.rpc = (n, p) => (n === "titan_submit_training_session" ? Promise.resolve({ data: null, error: { message: "TypeError: Failed to fetch" } }) : rpc(n, p)); });
+  await poserHameau(attente.page);
+  await noter(attente.page);
+  await bloc(attente.page, "attente").waitFor();
+  assert.equal(await ligneHameau(attente.page).count(), 0);
+  await terminer(attente.page);
+  await attente.page.waitForURL(/aujourdhui/);
 });

@@ -33,6 +33,8 @@ jest.mock("../src/lib/community", () => ({ readAutoShare: async () => mockState.
 const mockNommer = jest.fn((): boolean | Promise<boolean> => true);
 jest.mock("../src/components/ChoisirNom", () => ({ useNomAvant: () => mockNommer }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online, isOnline: () => mockState.online }));
+let mockHameau: object | null = null;
+jest.mock("../src/data/hameauMoment", () => ({ useMomentHameau: (log: unknown) => (log ? mockHameau : null) }));
 jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }), useProfile: () => ({ data: { level: 1, xp: 0 } }),
   useAdventureAction: () => ({ mutateAsync: (x: Send) => mockState.claim(x) }),
@@ -279,6 +281,23 @@ describe("the beacon that lights up", () => {
     await press("result-done");
     expect(screen.queryByTestId("beacon-moment")).toBeNull();
     expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
+  });
+
+  test.each([["by « Terminer »", "result-done"], ["first by « Voir »", "result-beacon"]])("F23, F24: the beacon, seen %s, is the only big scene of the session; the hamlet keeps its line", async (_, first) => {
+    mockState.days = 2;
+    const vu = jest.fn();
+    mockHameau = { ligne: "Le moulin tourne", vu, Scene: () => null };
+    try {
+      show();
+      await waitFor(() => expect(screen.getByText("Voir")).toBeTruthy());
+      expect(screen.getByTestId("result-hameau")).toBeTruthy();
+      await press(first);
+      expect(screen.getByTestId("beacon-moment")).toBeTruthy();
+      await press("beacon-continue");
+      if (first === "result-beacon") await press("result-done");
+      expect(vu).not.toHaveBeenCalled();
+      expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
+    } finally { mockHameau = null; }
   });
 
   test("« Terminer » leaves the answer a moment, never more than 2.5 s", async () => {

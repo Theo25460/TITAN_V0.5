@@ -457,7 +457,7 @@
   /** Son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant. */
   let personnage = null;
   const poserTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
-  const PERSONNAGE = ["/js/core/personnage.js?v=1", "/js/core/grande-scene.js?v=1", "/js/textes/personnage.js?v=1", "/js/app/personnage.js?v=1"];
+  const PERSONNAGE = ["/js/core/personnage.js?v=1", "/js/textes/personnage.js?v=1", "/js/app/personnage.js?v=1"];
   window.titanPersonnage = () => {
     if (!window.titanFlags.enabled("screens.personnage", false)) return Promise.resolve(null);
     return (personnage ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/personnage.css?v=1" }), ...PERSONNAGE.map((src) => poserTete("script", { src, async: false }))])

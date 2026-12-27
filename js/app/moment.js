@@ -304,6 +304,7 @@
         <div data-zone="phrase">${htmlPhrase(m)}</div>
         <div data-zone="sommets">${m.sommets}</div></div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
+        <div data-zone="hameau" aria-live="polite"></div>
         <div data-zone="personnage" aria-live="polite"></div>
         <div data-zone="coach" aria-live="polite"></div>
       </div>
@@ -398,8 +399,22 @@
     }
     let confirmee = actuelle(log).syncStatus === "confirmed";
     /** F23 : le personnage, chargé après l'écran. Son bilan est pris une fois confirmé, puis gardé : la scène ne dépend plus d'une relecture. */
-    let perso = null, etape = null;
-    const personnage = () => { if (!perso && root.titanFlags?.enabled?.("screens.personnage", false) === true) void root.titanPersonnage?.().then((v) => { if (v && !perso && vivante()) { perso = v; redessinerPersonnage(actuelle(log)); } }); };
+    let perso = null, etape = null, jouee = false;
+    const personnage = () => { if (!perso && root.titanFlags?.enabled?.("screens.personnage", false) === true) void source(root.titanPersonnage).then((v) => { if (v && !perso && vivante()) { perso = v; redessinerPersonnage(actuelle(log)); } }); };
+    /** F24 : le hameau, source facultative (js/app/shell.js : root.titanHameau, null tant que son drapeau est fermé). Sa vue répond à
+        moment(séance, journal, compte), null ou { ligne, detail } plus ce qu'elle veut, et à montrer({ moment, compte, suite }). */
+    let village = null, vie = null;
+    const hameau = () => { if (!village) void source(root.titanHameau).then((v) => { if (v && !village && vivante()) { village = v; redessinerHameau(actuelle(log)); } }); };
+    /** Une source et le chef d'orchestre, qui choisit la seule grande scène : l'un sans l'autre ne sert à rien. */
+    const source = async (demander) => { const v = await demander?.(); return v && await module_("TitanGrandeScene", "/js/core/grande-scene.js?v=1").then(() => v, () => null); };
+    /** Rien ne se dit avant la réponse du serveur ; ce qui est dit reste, sauf si la séance est refusée ou supprimée. */
+    function redessinerHameau(l) {
+      if (!village) return;
+      const logs = root.state?.history || [], local = visiteur(compte), la = P().activeLogs(logs).some((x) => idOf(x) === idOf(l));
+      if (!la || (!local && l.syncStatus === "error")) vie = null;
+      else if (!vie && (local || l.syncStatus === "confirmed")) vie = village.moment(l, logs, compte) || null;
+      poser("hameau", vie ? `<div class="rangees">${u.rangee({ visuel: u.icone("home"), titre: vie.ligne, detail: vie.detail || "", attrs: { "data-moment": "hameau" } })}</div>` : "");
+    }
     function redessinerPersonnage(l) {
       if (!perso) return;
       if (l.syncStatus === "error" && !visiteur(compte)) { etape = null; return poser("personnage", ""); }
@@ -425,6 +440,7 @@
       poser("sommets", m.sommets);
       poser("suite", htmlSuite(m));
       personnage(); redessinerPersonnage(l);
+      hameau(); redessinerHameau(l);
       if (confirmee) void demanderCoach();
     }
     /** La séance est chez le serveur : celle du coach, prévue ce jour-là, a peut-être été faite. Une lecture, puis une question. */
@@ -486,11 +502,14 @@
       }
       finit = false;
       if (!vivante()) return;
-      // F23 : une seule grande scène. Une balise allumée passe devant ; la pièce gagnée est alors déjà dite, en une ligne, sur cet écran.
-      const allumee = gain && !fetee && !atlasOuvert() ? gain : null, etapeFetee = etape?.scene || null;
-      const { grande } = perso ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee }) : { grande: allumee && { quoi: "sommet" } };
+      // F23 : une seule grande scène par séance, celle que choisit js/core/grande-scene.js ; le reste est déjà dit, une ligne chacun, sur cet écran.
+      if (fetee || jouee) return partir();
+      const allumee = gain && !atlasOuvert() ? gain : null, etapeFetee = etape?.scene || null;
+      const { grande } = root.TitanGrandeScene ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee, hameau: vie }) : { grande: allumee && { quoi: "sommet" } };
       if (grande?.quoi === "sommet") return feter(partir);
+      jouee = Boolean(grande);
       if (grande?.quoi === "personnage") return void perso.montrer({ scene: etapeFetee, compte, suite: partir });
+      if (grande?.quoi === "hameau") return void village.montrer({ moment: vie, compte, suite: partir });
       partir();
     }
     /** Le serveur a déjà dit ce que cette séance change à la balise. */
@@ -554,7 +573,7 @@
     const battu = recordBattu(actuelle(log));
     if (battu) root.TitanAnalytics?.track("record_unlocked", { kind: battu.kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
-    personnage();
+    personnage(); hameau();
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
     if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);
     if (confirmee) void demanderCoach();

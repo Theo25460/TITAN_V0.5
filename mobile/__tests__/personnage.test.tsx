@@ -10,7 +10,7 @@ import { AIDES, CAPES } from "../src/data/personnage";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 
-const mock = { logs: [] as Record<string, unknown>[], complete: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
+const mock = { hameau: null as object | null, logs: [] as Record<string, unknown>[], complete: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
 const mockHaptic = jest.fn(), mockShare = jest.fn(async (..._: unknown[]) => undefined), mockAd = jest.fn(async (_: { celebrate: boolean }) => false), mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), usePreventRemove: jest.fn(), useNavigation: () => mockNav }));
@@ -26,6 +26,7 @@ jest.mock("../src/data/hooks", () => ({
   useAdventureAction: () => ({ mutateAsync: jest.fn(async () => ({})) }),
   syncNow: jest.fn(async () => undefined),
 }));
+jest.mock("../src/data/hameauMoment", () => ({ useMomentHameau: (log: { id: string } | null) => (log ? mock.hameau : null) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "owner-a", items: [], sending: false }), discard: jest.fn(), retryItem: jest.fn() }));
 jest.mock("../src/data/receipts", () => ({ useReceipt: () => (mock.recu ? { log_id: "now", xp: 0, credits: 0, requested_xp: 0, level_after: 1, xp_after: 0, leveled_up: 0, reward_held: false } : null) }));
 jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: () => mockAd }));
@@ -68,7 +69,7 @@ const cache = { includeHiddenElements: true };
 
 beforeEach(async () => {
   await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
-  Object.assign(mock, { logs: [], complete: true, visiteur: false, reduit: true, recu: true, atlas: false });
+  Object.assign(mock, { hameau: null, logs: [], complete: true, visiteur: false, reduit: true, recu: true, atlas: false });
 });
 
 test("drapeau fermé : rien ne paraît, rien n'est gardé, et « Terminer » s'en va", async () => {
@@ -243,4 +244,53 @@ test("zéro jour : une phrase simple, aucun reproche ; et dans les trois langues
     expect(screen.getByTestId(k > 730 ? "personnage-toutes" : "personnage-suivante")).toBeTruthy();
     vue.unmount();
   }
+});
+
+/** F24 se branche ici : une source facultative. Un faux hameau suffit à tenir le contrat (src/data/hameauMoment.ts). */
+const vu = jest.fn();
+const fauxHameau = () => {
+  const { Text } = require("react-native"); // eslint-disable-line @typescript-eslint/no-require-imports
+  return { ligne: "Le moulin tourne", detail: "Encore 4 jours actifs", vu, Scene: ({ onContinue }: { onContinue: () => void }) => <Text testID="hameau-scene" onPress={onContinue}>Le moulin</Text> };
+};
+
+test("le hameau seul, personnage fermé : sa ligne, puis sa scène, une fois ; aucune publicité derrière", async () => {
+  mock.logs = apres(10); mock.hameau = fauxHameau();
+  await resultat(false);
+  expect(screen.getByTestId("result-hameau")).toBeTruthy();
+  expect(texte()).toContain("Le moulin tourne");
+  await terminer();
+  expect(vu).toHaveBeenCalledTimes(1);
+  await act(async () => { fireEvent.press(screen.getByTestId("hameau-scene")); });
+  expect(screen.queryByTestId("hameau-scene")).toBeNull();
+  expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
+  expect(mockAd).toHaveBeenCalledWith({ celebrate: true });
+});
+
+test("les deux ouverts : le personnage en grand, le hameau en une ligne ; un jour sans pièce, le hameau prend la grande scène", async () => {
+  await savait(6);
+  mock.logs = apres(10); mock.hameau = fauxHameau();
+  const vue = await resultat();
+  expect(screen.getByTestId("result-hameau")).toBeTruthy();
+  await terminer();
+  expect(screen.getByTestId("personnage-scene", cache)).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByTestId("personnage-continuer", cache)); });
+  expect(vu).not.toHaveBeenCalled();
+  expect(mockNav.navigate).toHaveBeenCalledTimes(1);
+  vue.unmount();
+  mock.logs = apres(11);
+  await resultat();
+  expect(screen.getByTestId("personnage-rapproche")).toBeTruthy();
+  await terminer();
+  expect(screen.getByTestId("hameau-scene")).toBeTruthy();
+  expect(screen.queryByTestId("personnage-scene", cache)).toBeNull();
+});
+
+test("le hameau ne dit rien avant la réponse du serveur ; absent, il ne change rien", async () => {
+  mock.recu = false; mock.logs = apres(10).map((l) => (l.id === "now" ? { ...l, syncStatus: "pending" } : l)); mock.hameau = fauxHameau();
+  const vue = await resultat(false);
+  expect(screen.queryByTestId("result-hameau")).toBeNull();
+  await terminer();
+  expect(mockNav.navigate).toHaveBeenCalledTimes(1);
+  vue.unmount();
+  expect(jest.requireActual("../src/data/hameauMoment").useMomentHameau({ id: "now" }, [])).toBeNull();
 });
