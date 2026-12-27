@@ -6,7 +6,7 @@ demarrer();
 
 const CLE = "screens.hameau";
 /** jours : le nombre de jours actifs, un jour sur deux, le dernier « depuis » jours avant aujourd'hui. */
-async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, sports = ["running"], ...options }) {
+async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, atlas = false, sports = ["running"], ...options }) {
   const f = await ouvrir("regulier", chemin, {
     ...options, changer: (d) => {
       const modele = d.history[0], base = options.now ? new Date(options.now).getTime() : Date.now();
@@ -14,7 +14,7 @@ async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drap
         const quand = new Date(base - (depuis + i * 2) * 864e5 - 36e5).toISOString(), id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`;
         return { ...structuredClone(modele), id, client_event_id: id, sport: sports[i % sports.length], unit: "min", val: 40, created_at: quand, date: quand, performed_at: quand, details: { duration: 40, client_event_id: id } };
       });
-      for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) o[CLE] = drapeau;
+      for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) { o[CLE] = drapeau; if (atlas) o["screens.atlas"] = true; }
     },
   });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
@@ -115,4 +115,37 @@ test("animations réduites : rien ne bouge, la nouveauté reste écrite", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page_(page).waitFor();
   assert.equal(await page.evaluate(() => document.querySelector(".ha-page").getAnimations({ subtree: true }).length), 0);
+});
+
+for (const [now, saison, moment, mots] of [["2026-01-15T12:00:00+01:00", "hiver", "jour", /hiver/], ["2026-04-15T07:30:00+02:00", "printemps", "matin", /printemps/], ["2026-07-15T23:30:00+02:00", "ete", "nuit", /été/], ["2026-10-20T18:30:00+02:00", "automne", "soir", /automne/]]) test(`la lumière suit l'heure et la saison du téléphone : ${saison}, ${moment}`, async (t) => {
+  const { page } = await compte(t, { jours: 25, now: new Date(now) });
+  await page_(page).waitFor();
+  assert.deepEqual(await page.evaluate(() => { const l = window.TitanHameau.lumiere(); return [l.saison, l.moment]; }), [saison, moment]);
+  const image = page.locator(".ha-image"), ambiance = await image.getAttribute("data-ambiance"), voile = await image.getAttribute("data-voile");
+  assert.equal(voile || ambiance.split("-")[1], moment, "une ambiance calculée, ou un voile sur la plus proche");
+  assert.match(await image.getAttribute("aria-label"), mots);
+  assert.equal(await image.getAttribute("data-etat"), "5");
+});
+
+test("les ouvrages bâtis dans l'Atlas avancent le village, drapeau de l'Atlas ouvert ; fermé, seuls les jours comptent", async (t) => {
+  for (const [ouvert, etat] of [[true, "4"], [false, "2"]]) {
+    const { page } = await compte(t, { jours: 3, chemin: "/training", atlas: ouvert });
+    await page.waitForFunction(() => window.state?.user?.id && window.TitanUI);
+    await page.evaluate(() => localStorage.setItem(`titan_atlas_v1:${window.state.user.id}`, JSON.stringify({ base: { etat: { regions: { aube: { faits: { "ouvrage.puits": 1, "ouvrage.forge": "ancien" } } } } } })));
+    await page.goto(new URL("/adventure#hameau", page.url()).href);
+    await page_(page).waitFor();
+    assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), etat, `Atlas ${ouvert ? "ouvert" : "fermé"}`);
+  }
+});
+
+test("sans réseau, le village déjà ouvert reste entier et se laisse arranger", async (t) => {
+  const { page, context } = await compte(t, { jours: 25 });
+  await page_(page).waitFor();
+  await context.setOffline(true);
+  await presenter(page, "odile");
+  await page.locator('[data-ha="arranger"]').click();
+  await feuille(page).locator('[data-poser="banc"]').click();
+  assert.deepEqual((await memoire(page)).village.decors, { source: "banc" });
+  assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), "5");
+  await context.setOffline(false);
 });
