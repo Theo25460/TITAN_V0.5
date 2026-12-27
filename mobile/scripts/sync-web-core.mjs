@@ -25,6 +25,7 @@ export const MODULES = [
   "js/core/repere.js",
   "js/core/progress.js",
   "js/core/personnage.js",
+  "js/core/personnage-calques.js",
   "js/core/grande-scene.js",
   "js/core/sommets.js",
   "js/core/questions.js",

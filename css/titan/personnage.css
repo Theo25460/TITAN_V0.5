@@ -1,10 +1,12 @@
 /* TITAN · Le personnage qui grandit avec toi (F23) : le bloc et la grande scène de fin de séance, le Profil, la ligne de l'Accueil.
    Chargé avec js/app/personnage.js, seulement quand son drapeau est ouvert. */
 .pn-figure { position: relative; display: block; isolation: isolate; overflow: hidden; aspect-ratio: 3 / 4; border-radius: var(--r-grand); background: var(--creux); }
-.pn-figure > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pn-figure > i ~ img, .pn-figure > i { position: absolute; inset: 0; }
-.pn-figure > i { background: var(--cape); -webkit-mask: var(--forme) 50% 50% / cover no-repeat; mask: var(--forme) 50% 50% / cover no-repeat; }
-/* Les trois couches paraissent ensemble : la cape seule, sans son ombre, serait un aplat. La scène attend aussi pour bouger. */
+/* La toile des images, en 3 : 4 : elle couvre son cadre et garde ses calques à leur place, quelle que soit la forme du cadre. */
+.pn-figure { container-type: size; }
+.pn-toile { position: absolute; top: 50%; left: 50%; width: max(100cqw, 75cqh); aspect-ratio: 3 / 4; translate: -50% -50%; }
+.pn-toile > * { position: absolute; display: block; max-width: none; }
+.pn-toile > i { background: var(--cape); -webkit-mask: var(--forme) 0 0 / 100% 100% no-repeat; mask: var(--forme) 0 0 / 100% 100% no-repeat; }
+/* Les calques paraissent ensemble : la cape seule serait un aplat. La scène attend aussi pour bouger. */
 .pn-figure[data-attend] > * { opacity: 0; }
 .pn-scene:has([data-attend]) > * { animation-play-state: paused !important; }
 .pn-suivante { display: flex; align-items: center; gap: 12px; }
@@ -13,14 +15,20 @@
 
 /* ---------- La fin d'une séance ---------- */
 .pn-bloc { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 18px; }
+.pn-dit .pn-suivante { gap: 8px; }
+.pn-dit .pn-ombre { width: 44px; height: 44px; }
 .pn-dit { display: grid; gap: 10px; overflow-wrap: anywhere; }
 dialog.pn-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
 dialog.pn-dialogue[open] { display: grid; grid-template-rows: minmax(260px, 1fr) auto; overflow-y: auto; }
 dialog.pn-dialogue::backdrop { background: var(--voile); }
 .pn-scene { position: relative; min-height: 260px; overflow: hidden; }
 .pn-scene > .pn-figure { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+/* La grande scène montre la personne entière, des bottes au sommet du sac : si le cadre est trop large, les bords du paysage se fondent. */
+.pn-scene > .pn-figure { background: none; }
+.pn-scene .pn-toile { width: 75cqh; }
+@container (min-aspect-ratio: 76 / 100) { .pn-scene .pn-toile { -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); } }
 .pn-scene > .avant { opacity: 0; }
-.pn-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 62%, var(--fond)); }
+.pn-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 90%, var(--fond)); }
 .pn-lueur { position: absolute; top: 50%; left: 50%; width: 90%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, var(--ambre), transparent 62%); opacity: 0; }
 .pn-texte { display: grid; gap: 10px; padding: 0 var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
 .pn-texte > .bt { margin-top: 10px; }
@@ -34,15 +42,17 @@ dialog.pn-dialogue::backdrop { background: var(--voile); }
 @keyframes pn-venir { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes pn-luire { from { opacity: 0; } 35% { opacity: .42; } to { opacity: 0; } }
 @media (min-width: 700px) {
-  dialog.pn-dialogue { width: 480px; height: fit-content; max-height: min(94dvh, 860px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); }
-  dialog.pn-dialogue[open] { grid-template-rows: minmax(260px, 56dvh) auto; }
-  .pn-scene::after { background: linear-gradient(transparent 62%, var(--fond-feuille)); }
-  .pn-texte { padding: 0 var(--m-marge-large) 24px; }
+  /* Sur un grand écran, la personne à gauche dans son format d'origine, les mots à droite. */
+  dialog.pn-dialogue { --haut: min(84dvh, 760px, 62vw); width: calc(var(--haut) * .75 + min(400px, 48vw)); max-width: 96vw; height: fit-content; max-height: 94dvh; margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); }
+  dialog.pn-dialogue[open] { grid-template: auto / auto minmax(0, 1fr); }
+  .pn-scene { height: var(--haut); aspect-ratio: 3 / 4; }
+  .pn-scene::after { content: none; }
+  .pn-texte { align-content: center; padding: 24px var(--m-marge-large); }
 }
 
 /* ---------- Le Profil ---------- */
 .pn-profil { display: grid; gap: 16px; margin-bottom: 20px; scroll-margin-top: 24px; }
-.pn-grand { width: 100%; max-height: 62dvh; aspect-ratio: 4 / 5; }
+.pn-grand { width: 100%; max-height: 66dvh; aspect-ratio: 4 / 5; }
 .pn-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pn-deux > figure { margin: 0; }
 .pn-deux figcaption { display: grid; margin-top: 6px; }

@@ -293,6 +293,7 @@ def poser(v, d, corps_, zone):
     dedans = np.zeros((h, l), bool)
     dedans[y0 + 1:y1 - 1, x0 + 1:x1 - 1] = True
     lisse = lambda q: np.dstack([gaussian_filter(q[..., i], 1.0) for i in range(3)])
+    # sur la personne, rien à chercher : elle est pleine
     o = np.clip(1 - lisse(v) / np.maximum(lisse(d), .02), 0, 1).max(2) * dedans
     n, k = label(o > SEUIL)                                            # le grain du calcul reste au paysage
     t = np.bincount(n.ravel())
@@ -364,44 +365,35 @@ def eclairer():
 
 
 def calques(aides=AIDES, rgs=None):
-    import perso as F                                                  # le même calcul de la cape que le portrait de l'Atlas
+    """Deux calques par étape. La personne : sous la cape, elle porte déjà les plis, l'ombre froide et le reflet chaud. La cape : un masque qui dit
+    combien de sa couleur se voit en chaque point, bords et broderies compris."""
     from PIL import Image
     d = lu('decor.png')
     h, l = d.shape[:2]
-    y = np.array([.2126, .7152, .0722], np.float32)
     teintes = json.load(open(f_('teintes.json'))) if os.path.exists(f_('teintes.json')) else eclairer()
     L_ = np.array([teintes[k] for k in TEMOINS], np.float32) / 255
     places, poids = {}, dict(fond=webp(Image.fromarray((d * 255 + .5).astype(np.uint8)), 'fond', 80))
     for aide in aides:
         for r in rgs or range(len(JOURS)):
-            zone = json.load(open(f_(f'{aide}-{r}-fini')))
-            nu = r == 0
-            f = lu(f'{aide}-{r}-{"nue" if nu else "sarcelle"}.png')
-            f, a = poser(f, d, lu(f'{aide}-{r}-corps.png', 'L'), zone)
-            b = boite(a, l, h)
             nom = f'{aide}-{r}'
-            if not nu:
-                m = lu(f'{nom}-cape.png', 'L')
-                coeur = m > .985
-                _, o, q = plis(L_, np.stack([lu(f'{nom}-{k}.png')[coeur] for k in TEMOINS]))
-                x = np.zeros((h, l, 4), np.float32)
-                x[coeur] = np.c_[q, o]
-                x = F.prolonger(x, coeur)
-                q, o = x[..., :3], np.clip(x[..., 3], 0, 1)
-                f = F.sous_la_cape(f, m)
-                part = F.bord_juste(q, o, m, f @ y)
+            f = lu(f'{nom}-{"sarcelle" if r else "nue"}.png')
+            zone, cor = json.load(open(f_(f'{nom}-fini'))), lu(f'{nom}-corps.png', 'L')
+            if r:
+                k = lu(f'{nom}-cape.png', 'L') > .004
+                _, a, p = plis(L_, np.stack([lu(f'{nom}-{q}.png')[k] for q in TEMOINS]))
+                f[k] = p / np.maximum(a, 1e-3)[:, None]
+                w = np.zeros((h, l), np.float32)
+                w[k] = 1 - a
+                cor = np.maximum(cor, k * lu(f'{nom}-cape.png', 'L'))
+            v, a = poser(f, d, cor, zone)
+            b = boite(a, l, h)
+            if r:
                 x0, y0, x1, y1 = b
-                al = Image.fromarray((np.round(m * 16) / 16 * 255 + .5).astype(np.uint8)[y0:y1, x0:x1])
+                al = Image.fromarray((w * 255 + .5).astype(np.uint8)[y0:y1, x0:x1])
                 im = Image.new('RGBA', al.size, (255, 255, 255, 0))
                 im.putalpha(al)
-                poids[nom + '-cape'] = webp(im, nom + '-cape', 40, 100)
-                t = np.maximum(F.gaussian_filter(m, .6), 1e-3)
-                o = np.where(m > 0, F.gaussian_filter(o * m, .6) / t, 0)
-                g = np.maximum(F.gaussian_filter(o, 2.2), 1e-3)
-                teinte = np.clip(np.dstack([F.gaussian_filter(q[..., i], 2.2) for i in range(3)]) / g[..., None], 0, 1)
-                al = np.round(np.clip(o, 0, 1) * part * 48) / 48
-                poids[nom + '-ombre'] = webp(Image.fromarray((np.dstack([teinte * (al > 0)[..., None], al])[y0:y1, x0:x1] * 255 + .5).astype(np.uint8), 'RGBA'), nom + '-ombre', 60, 90)
-            poids[nom] = webp(coupe(f, a, b), nom, 80)
+                poids[nom + '-cape'] = webp(im, nom + '-cape', 40, 90)
+            poids[nom] = webp(coupe(v, a, b), nom, 76, 70)
             places[nom] = [int(b[0]), int(b[1]), int(b[2] - b[0]), int(b[3] - b[1])]
     for k in OBJETS:
         v = lu(f'objet-{k}-vu.png')

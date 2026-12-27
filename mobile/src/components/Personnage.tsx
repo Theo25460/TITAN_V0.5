@@ -1,9 +1,9 @@
 /* F23 — the character, drawn: the picture of what it wears, the next piece as an outline, the block after a session, and the one big scene. The rules
    are in core/web/personnage.js, what the phone keeps in data/personnage.ts. The same screens as js/app/personnage.js on the website. */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Personnage, type PersonnageEtat, type PersonnageScene, type Piece } from "../core";
+import { Personnage, PersonnageCalques, type PersonnageEtat, type PersonnageScene, type Piece } from "../core";
 import { ATLAS_IMAGES } from "../core/atlasImages.generated";
 import type { TrainingLog } from "../core/types";
 import type { Look, Vue } from "../data/personnage";
@@ -23,25 +23,34 @@ export const portrait = (e: PersonnageEtat) => {
   const porte = [...e.pieces.map(pieceDite), ...e.objets.map((f) => objetDit(f).split(",")[0])];
   return porte.length ? t("personnage.portrait", { pieces: porte.join(", ") }) : t("personnage.portraitNu");
 };
-/** Temporary pictures: until the drawings are accepted, every step shows today's bearer of the Atlas, and the next piece its name only. */
-const base = (_rang: number, aide: Look["aide"]) => `perso/${aide}`;
-const imagePiece = (_id: Piece) => null as string | null;
+const [TOILE_L, TOILE_H] = PersonnageCalques.TOILE;
+const pc = (n: number, sur: number) => `${(n / sur) * 100}%` as const;
 
-/** The character: a ground, the cape tinted, then the shade of the cloth. `muet`: the screen already says it elsewhere. */
-export function Figurine({ etat, look, width = "100%", height, muet = false, rounded = true, testID = "personnage-figure" }: { etat: PersonnageEtat; look: Look; width?: DimensionValue; height?: DimensionValue; muet?: boolean; rounded?: boolean; testID?: string }) {
-  const b = base(etat.rang, look.aide), couche = (quoi: string, tintColor?: string) => <Image source={ATLAS_IMAGES[`${b}-${quoi}`]} resizeMode="cover" fadeDuration={0} style={styles.couche} tintColor={tintColor} accessibilityIgnoresInvertColors />;
+/** The character: the shared landscape, the objects of its sports, itself, then the colour of its cape, each at its place on the same
+    3:4 canvas, which covers the frame whatever its shape. `muet`: the screen already says it elsewhere. */
+export function Figurine({ etat, look, width = "100%", height, muet = false, rounded = true, entier = false, testID = "personnage-figure" }: { etat: PersonnageEtat; look: Look; width?: DimensionValue; height?: DimensionValue; muet?: boolean; rounded?: boolean; /** The whole person, boots to pack, even in a wide frame (the big scene). */ entier?: boolean; testID?: string }) {
+  const [cadre, setCadre] = useState({ l: 0, h: 0 }), large = entier ? cadre.h * 0.75 : Math.max(cadre.l, cadre.h * 0.75), haut = large / 0.75;
   const dit = muet ? { importantForAccessibility: "no-hide-descendants" as const, accessibilityElementsHidden: true } : { accessible: true, accessibilityRole: "image" as const, accessibilityLabel: portrait(etat) };
-  return <View {...dit} style={[styles.figure, { width }, height === undefined ? { aspectRatio: 3 / 4 } : { height }, !rounded && { borderRadius: 0 }]} testID={testID}>{couche("fond")}{couche("cape", look.couleur)}{couche("ombre")}</View>;
+  return (
+    <View {...dit} style={[styles.figure, { width }, height === undefined ? { aspectRatio: 3 / 4 } : { height }, !rounded && { borderRadius: 0 }]} testID={testID}
+      onLayout={({ nativeEvent: { layout: { width: l, height: h } } }) => setCadre((c) => (c.l === l && c.h === h ? c : { l, h }))}>
+      <View style={large ? { position: "absolute", width: large, height: haut, left: (cadre.l - large) / 2, top: (cadre.h - haut) / 2 } : styles.attend}>
+        {PersonnageCalques.calques(etat.rang, look.aide, etat.objets).map(({ quoi, image, place: [x, y, l, h] }) => (
+          <Image key={image} source={ATLAS_IMAGES[image]} resizeMode="stretch" fadeDuration={0} tintColor={quoi === "cape" ? PersonnageCalques.teinte(look.cape) : undefined} accessibilityIgnoresInvertColors
+            style={{ position: "absolute", left: pc(x, TOILE_L), top: pc(y, TOILE_H), width: pc(l, TOILE_L), height: pc(h, TOILE_H) }} />
+        ))}
+      </View>
+    </View>
+  );
 }
 
 /** The next piece, in outline, and the exact number of active days that brings it. No date, no countdown. */
 export function Suivante({ etat, big = false }: { etat: PersonnageEtat; big?: boolean }) {
   if (!etat.entier) return <Txt as="secondary" testID="personnage-sans-nombre">{t("personnage.incomplet")}</Txt>;
   if (!etat.suivante) return <Txt as="secondary" testID="personnage-toutes">{t("personnage.toutes")}</Txt>;
-  const image = imagePiece(etat.suivante.id);
   return (
     <View style={styles.suivante} accessible testID="personnage-suivante">
-      {image ? <Image source={ATLAS_IMAGES[image]} style={styles.ombre} tintColor={colors.tx2} resizeMode="contain" /> : null}
+      <Image source={ATLAS_IMAGES[PersonnageCalques.piece(etat.suivante.id)]} style={styles.ombre} tintColor={colors.tx2} resizeMode="contain" accessibilityIgnoresInvertColors testID="personnage-silhouette" />
       <View style={{ flex: 1 }}>
         <Txt as={big ? "section" : "row"}>{t("personnage.reste", { count: etat.suivante.reste })}</Txt>
         <Txt as="secondary">{t("personnage.suivante", { piece: pieceDite(etat.suivante.id) })}</Txt>
@@ -95,10 +104,10 @@ export function ScenePersonnage({ scene, look, onContinue, onClose }: { scene: P
       <SpaceProvider space="aventure">
         <View style={styles.root} accessibilityViewIsModal testID="personnage-scene">
           <View style={{ height: tall }}>
-            <Figurine etat={scene.avant} look={look} height="100%" rounded={false} muet testID="personnage-avant" />
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: pose, transform: [{ translateY: pose.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) }] }]} testID="personnage-apres"><Figurine etat={scene.etat} look={look} height="100%" rounded={false} /></Animated.View>
+            <Figurine etat={scene.avant} look={look} height="100%" rounded={false} entier muet testID="personnage-avant" />
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: pose, transform: [{ translateY: pose.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) }] }]} testID="personnage-apres"><Figurine etat={scene.etat} look={look} height="100%" rounded={false} entier /></Animated.View>
             <Animated.View pointerEvents="none" style={[styles.lueur, { width: lueur, height: lueur, borderRadius: lueur / 2, marginLeft: -lueur / 2, marginTop: -lueur / 2, opacity: pose.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.22, 0] }) }]} />
-            <View style={StyleSheet.absoluteFill} pointerEvents="none"><Shade from={0} start={0.6} end={0.98} to={1} /></View>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none"><Shade from={0} start={0.88} end={1} to={1} /></View>
           </View>
           <Pressable style={StyleSheet.absoluteFill} onPress={shorten} accessible={false} importantForAccessibility="no" testID="personnage-abreger" />
           <ScrollView style={[StyleSheet.absoluteFill]} contentContainerStyle={[styles.body, { paddingTop: insets.top + Math.round(height * 0.4), paddingBottom: insets.bottom + 20 }]} pointerEvents="box-none">
@@ -117,7 +126,8 @@ export function ScenePersonnage({ scene, look, onContinue, onClose }: { scene: P
 
 const styles = StyleSheet.create({
   figure: { overflow: "hidden", borderRadius: radius.r3, backgroundColor: colors.bg2 },
-  couche: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  /** Before the frame is measured: nothing is drawn out of shape. */
+  attend: { ...StyleSheet.absoluteFill, opacity: 0 },
   suivante: { flexDirection: "row", alignItems: "center", gap: 12 },
   ombre: { width: 64, height: 64 },
   bloc: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 14 },

@@ -102,15 +102,15 @@ test("son apparence : la cape et chacune des cinq aides se choisissent, et reste
   await page.locator('[data-pn="pieces"]').click();
   for (const aide of ["baton", "bequilles", "fauteuil", "lame"]) {
     await feuille(page).locator(`[data-pn-aides] [data-choix="${aide}"]`).click();
-    await page.waitForFunction((a) => document.querySelector("#profil .pn-figure img")?.getAttribute("src").includes(a), aide);
+    await page.waitForFunction((a) => document.querySelector("#profil .pn-figure i[data-forme]")?.getAttribute("data-forme").includes(a), aide);
   }
   await feuille(page).locator('[data-pn-cape="garance"]').click();
   assert.equal(await feuille(page).locator('[data-pn-cape="garance"]').getAttribute("aria-checked"), "true");
   await aller("/profile");
   const figure = page.locator("#profil .pn-figure").first();
   await figure.waitFor();
-  assert.match(await figure.getAttribute("style"), /#7A2A2A/);
-  assert.match(await figure.locator("img").first().getAttribute("src"), /lame/);
+  assert.equal(await figure.evaluate((f) => f.style.getPropertyValue("--cape") === window.TitanPersonnageCalques.TEINTES.garance), true, "la cape garance, dans la lumière du soir");
+  assert.match(await figure.locator("i").first().getAttribute("data-forme"), /lame/);
 });
 
 test("drapeau fermé : rien n'est demandé, rien ne se voit ; en retard : tout arrive sans recharger", async (t) => {
@@ -139,12 +139,30 @@ test("sans compte : le personnage suit les séances de l'appareil", async (t) =>
   assert.match(plat(await bloc(f.page, "gagne").innerText()), /^Nouvelle pièce : un chaperon Encore 2 jours actifs Prochaine pièce : des bottes$/);
 });
 
-test("la figure paraît d'un coup, ses trois couches ensemble ; une image qui manque ne la cache pas pour toujours", async (t) => {
+test("les calques restent à leur place, quelle que soit la forme du cadre : la toile le couvre, au même endroit pour tous", async (t) => {
+  const { page, aller } = await compte(t, { jours: 12, chemin: "/profile" });
+  for (const [width, height, chemin] of [[390, 844, "/profile"], [1280, 800, "/profile"], [390, 844, "/aujourdhui"]]) {
+    await page.setViewportSize({ width, height });
+    await aller(chemin);
+    await page.locator(".pn-figure:not([data-attend])").first().waitFor();
+    const r = await page.locator(".pn-figure").first().evaluate((f) => {
+      const c = f.getBoundingClientRect(), t = f.querySelector(".pn-toile").getBoundingClientRect(), C = window.TitanPersonnageCalques, k = t.width / C.TOILE[0];
+      const attendus = C.calques(Number(f.dataset.rang), "aucune", ["endurance"]).map((q) => q.place);
+      return { couvre: t.left <= c.left + 1 && t.top <= c.top + 1 && t.right >= c.right - 1 && t.bottom >= c.bottom - 1, forme: t.width / t.height,
+        ecarts: [...f.querySelectorAll(".pn-toile > *")].map((e, i) => { const b = e.getBoundingClientRect(), [x, y, l, h] = attendus[i]; return Math.max(...[b.left - t.left - x * k, b.top - t.top - y * k, b.width - l * k, b.height - h * k].map(Math.abs)); }) };
+    });
+    assert.ok(r.couvre, `${chemin} ${width}`);
+    assert.ok(Math.abs(r.forme - .75) < .01, `${r.forme}`);
+    assert.ok(r.ecarts.length === 4 && Math.max(...r.ecarts) < 1.5, `${chemin} ${width} : ${r.ecarts}`);
+  }
+});
+
+test("la figure paraît d'un coup, tous ses calques ensemble ; une image qui manque ne la cache pas pour toujours", async (t) => {
   const { page } = await compte(t, { jours: 12, chemin: "/profile" });
   const figure = page.locator("#profil .pn-figure").first();
   await page.locator("#profil .pn-figure:not([data-attend])").first().waitFor();
   assert.ok(await figure.locator("img").evaluateAll((l) => l.every((i) => i.naturalWidth > 0)));
-  await page.route(/perso\/.*-ombre\.webp/, (r) => r.abort());
+  await page.route(/personnage\/aucune-\d+\.webp/, (r) => r.abort());
   await figure.evaluate((f) => { const c = f.cloneNode(true); c.setAttribute("data-attend", ""); c.id = "seconde"; c.querySelectorAll("img").forEach((i) => { i.src += "?bis"; }); f.after(c); });
   await page.locator("#seconde:not([data-attend])").waitFor();
 });

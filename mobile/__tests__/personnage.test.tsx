@@ -1,11 +1,12 @@
 /* F23 : le personnage qui grandit, dans l'application. Ce que la séance a fait gagner se voit une fois, en grand, puis reste ; le nombre de jours est
    exact ; rien ne paraît tant que le drapeau est fermé. Les règles seules sont vérifiées par tests/personnage.test.mjs. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Animated, StyleSheet } from "react-native";
+import { Animated, Image, StyleSheet } from "react-native";
 import { ScenePersonnage } from "../src/components/Personnage";
-import { Personnage } from "../src/core";
+import { Personnage, PersonnageCalques } from "../src/core";
+import { ATLAS_IMAGES } from "../src/core/atlasImages.generated";
 import { AIDES, CAPES } from "../src/data/personnage";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
@@ -232,7 +233,23 @@ test("Profil : la cape et l'aide se choisissent ici tant que l'Atlas est fermé,
   await monter(<PersonnageProfil />);
   await act(async () => { fireEvent.press(screen.getByTestId("personnage-pieces")); });
   expect(screen.queryByTestId("personnage-cape-garance", cache)).toBeNull();
-  expect(screen.UNSAFE_getAllByProps({ tintColor: "#8A3B1C" }).length).toBeGreaterThan(0);
+  expect(screen.UNSAFE_getAllByProps({ tintColor: PersonnageCalques.teinte("braise") }).length).toBeGreaterThan(0);
+});
+
+test("les calques : chacun à sa place sur une toile 3 : 4 qui couvre le cadre, haut ou large", async () => {
+  mock.logs = avant(12);
+  await monter(<PersonnageProfil />);
+  const figure = screen.getByTestId("personnage-figure");
+  for (const [l, h] of [[300, 400], [400, 300], [200, 600]] as const) {
+    fireEvent(figure, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: l, height: h } } });
+    const toile = figure.children[0] as unknown as { props: { style: { width: number; height: number; left: number; top: number } } }, s = toile.props.style;
+    expect(s.width / s.height).toBeCloseTo(0.75, 5);
+    expect(s.left).toBeLessThanOrEqual(0.01); expect(s.top).toBeLessThanOrEqual(0.01);
+    expect(s.left + s.width).toBeGreaterThanOrEqual(l - 0.01); expect(s.top + s.height).toBeGreaterThanOrEqual(h - 0.01);
+  }
+  const vus = within(figure).UNSAFE_getAllByType(Image).map((i) => i.props.source), attendus = PersonnageCalques.calques(4, "aucune", ["endurance"]).map((c) => ATLAS_IMAGES[c.image]);
+  expect(vus).toEqual(attendus);
+  expect(attendus.every(Boolean)).toBe(true);
 });
 
 test("zéro jour : une phrase simple, aucun reproche ; et dans les trois langues, aucun mot oublié", async () => {

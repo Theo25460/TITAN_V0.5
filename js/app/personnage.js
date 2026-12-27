@@ -43,18 +43,20 @@
   }
 
   /* ---------- Les images ---------- */
-  /** Images provisoires : tant que la planche n'est pas acceptée, chaque étape montre le porte-atlas d'aujourd'hui, et la pièce suivante son nom. */
-  const base = (rang, aide) => `${DOSSIER}perso/${aide}`;
-  const imagePiece = (id) => "";
+  const src = (image) => `${DOSSIER}${image}.webp`, C = () => root.TitanPersonnageCalques;
   const pieceDite = (id) => T(`piece.${id}`), liste = (e) => [...e.pieces.map(pieceDite), ...e.objets.map((f) => T(`objet.${f}`).split(",")[0])].join(", ");
   const alt = (e) => (e.pieces.length || e.objets.length ? T("portrait", { pieces: liste(e) }) : T("portraitNu"));
-  /** Le personnage : un fond, la cape teinte, l'ombre du tissu. muet : une copie que l'écran dit déjà ailleurs. */
+  /** Le personnage : le paysage, ses objets, lui et la couleur de sa cape, chacun à sa place sur la même toile. muet : une copie que l'écran dit déjà ailleurs. */
   function figure(e, look, { classe = "", muet = false } = {}) {
-    const { esc } = UI(), b = base(e.rang, look.aide), img = (quoi) => `<img src="${b}-${quoi}.webp" alt="" width="600" height="800" loading="lazy" decoding="async">`;
-    return `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-rang="${e.rang}" data-attend${muet ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt(e))}"`} style="--cape:${look.couleur};--forme:url('${b}-cape.webp')">${img("fond")}<i></i>${img("ombre")}</span>`;
+    const { esc } = UI(), [L, H] = C().TOILE, pc = (n, sur) => `${+(n / sur * 100).toFixed(3)}%`;
+    const couche = ({ quoi, image, place: [x, y, l, h] }) => {
+      const ou = `left:${pc(x, L)};top:${pc(y, H)};width:${pc(l, L)};height:${pc(h, H)}`;
+      return quoi === "cape" ? `<i data-forme="${src(image)}" style="${ou};--forme:url('${src(image)}')"></i>` : `<img src="${src(image)}" alt="" width="${l}" height="${h}" loading="lazy" decoding="async" style="${ou}">`;
+    };
+    return `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-rang="${e.rang}" data-attend${muet ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt(e))}"`} style="--cape:${C().teinte(look.cape)}"><span class="pn-toile">${C().calques(e.rang, look.aide, e.objets).map(couche).join("")}</span></span>`;
   }
   /** La prochaine pièce, en ombre. Son nom est écrit à côté : l'image se tait. */
-  const silhouette = (id) => { const src = imagePiece(id); return src ? `<img class="pn-ombre" src="${src}" alt="" width="160" height="160" loading="lazy" decoding="async">` : ""; };
+  const silhouette = (id) => `<img class="pn-ombre" src="${src(C().piece(id))}" alt="" width="160" height="160" loading="lazy" decoding="async">`;
   function suivanteHtml(e, { grand = false } = {}) {
     const { ecrire } = UI();
     if (!e.entier) return `<p class="t-secondaire" data-incomplet>${ecrire(T("incomplet"))}</p>`;
@@ -113,15 +115,15 @@
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
 
-  /** Une figure paraît quand ses trois couches sont là ; une image qui manque (hors ligne, jamais vue) ne la cache pas pour toujours. */
+  /** Une figure paraît quand ses calques sont là ; une image qui manque (hors ligne, jamais vue) ne la cache pas pour toujours. */
   function couches(ev) {
     const f = ev.target instanceof Element ? ev.target.closest(".pn-figure[data-attend]") : null;
     if (!f || f.dataset.attend) return;
     f.dataset.attend = "lit";
-    const images = [...f.querySelectorAll("img")], cape = new Image();
-    cape.src = images[0].src.replace("-fond.", "-cape.");
+    const images = [...f.querySelectorAll("img")], forme = f.querySelector("[data-forme]")?.getAttribute("data-forme");
+    if (forme) { const cape = new Image(); cape.src = forme; images.push(cape); }
     // Décodées, et pas seulement arrivées : une image différée se dit « complète » avant d'être peinte.
-    void Promise.allSettled([...images, cape].map((i) => i.decode())).then(() => f.removeAttribute("data-attend"));
+    void Promise.allSettled(images.map((i) => i.decode())).then(() => f.removeAttribute("data-attend"));
   }
   document.addEventListener("load", couches, true);
   document.addEventListener("error", couches, true);
@@ -160,13 +162,18 @@
     await document.fonts.ready;
     g.fillStyle = teinte("--fond"); g.fillRect(0, 0, L, H);
     async function poser(etat, x, l) {
-      const b = base(etat.rang, look.aide), [fond, forme, ombre] = await Promise.all(["fond", "cape", "ombre"].map((q) => charger(`${b}-${q}.webp`)));
-      const h = 1080, k = Math.max(l / fond.width, h / fond.height), w = fond.width * k, y = (h - fond.height * k) / 2, m = document.createElement("canvas");
-      m.width = fond.width; m.height = fond.height;
-      const t = m.getContext("2d");
-      t.drawImage(forme, 0, 0, m.width, m.height); t.globalCompositeOperation = "source-in"; t.fillStyle = look.couleur; t.fillRect(0, 0, m.width, m.height);
+      const [tl, th] = C().TOILE, h = 1080, k = Math.max(l / tl, h / th), x0 = x + (l - tl * k) / 2, y0 = (h - th * k) / 2;
+      const calques = await Promise.all(C().calques(etat.rang, look.aide, etat.objets).map(async (q) => ({ ...q, i: await charger(src(q.image)) })));
       g.save(); g.beginPath(); g.rect(x, 0, l, h); g.clip();
-      for (const i of [fond, m, ombre]) g.drawImage(i, x + (l - w) / 2, y, w, fond.height * k);
+      for (const { quoi, place: [cx, cy, cl, ch], i } of calques) {
+        let image = i;
+        if (quoi === "cape") {
+          image = document.createElement("canvas"); image.width = cl; image.height = ch;
+          const t = image.getContext("2d");
+          t.drawImage(i, 0, 0, cl, ch); t.globalCompositeOperation = "source-in"; t.fillStyle = C().teinte(look.cape); t.fillRect(0, 0, cl, ch);
+        }
+        g.drawImage(image, x0 + cx * k, y0 + cy * k, cl * k, ch * k);
+      }
       g.restore();
     }
     if (passe) { await poser(passe.etat, 0, L / 2 - 4); await poser(e, L / 2 + 4, L / 2 - 4); } else await poser(e, 0, L);

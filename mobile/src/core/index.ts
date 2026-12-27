@@ -19,6 +19,7 @@ require("./web/repere.js");
 require("./web/progress.js");
 require("./web/sommets.js");
 require("./web/personnage.js");
+require("./web/personnage-calques.js");
 require("./web/grande-scene.js");
 require("./web/progression.js");
 require("./web/questions.js");
@@ -373,6 +374,18 @@ export const Personnage = g.TitanPersonnage as {
   rapproche(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): boolean;
   scene(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): PersonnageScene | null;
   retenir(memoire: PersonnageMemoire | null | undefined, etat: PersonnageEtat, o?: { vue?: boolean }): PersonnageMemoire;
+};
+/** F23: the pictures of the character, layer by layer on a 600 × 800 canvas (js/core/personnage-calques.js, shared with the website). */
+export type PersonnageCalque = { quoi: "fond" | "objet" | "corps" | "cape"; image: string; place: [number, number, number, number] };
+export const PersonnageCalques = g.TitanPersonnageCalques as {
+  TOILE: [number, number];
+  PLACES: Record<string, [number, number, number, number]>;
+  OBJETS: Family[];
+  calques(rang: number, aide: string, objets?: Family[]): PersonnageCalque[];
+  piece(id: Piece): string;
+  /** What a cape becomes in the evening light: the tint to lay on its mask. */
+  TEINTES: Record<string, string>;
+  teinte(cape: string): string;
 };
 /** After a session, one big scene at most, three seconds at most; the rest is one line each (js/core/grande-scene.js). */
 export type GrandeSceneQuoi = "sommet" | "personnage" | "trouvaille" | "hameau";
