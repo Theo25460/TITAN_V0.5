@@ -42,7 +42,7 @@ export function AnalyseScreen({ route, navigation }: NativeStackScreenProps<Root
   const [filtre] = useFiltre(owner);
   // Le sport choisi dans Progrès est repris au départ ; ensuite cet écran garde ses propres réglages.
   const [choisie, setChoisie] = useState<Demande | null>(null);
-  const demande: Demande = choisie ?? (route.params?.kind === "report" ? { kind: "report", options: { period: "month", offset: 0 } } : { kind: "comparison", options: { weeks: 4, sport: filtre.sport } });
+  const demande: Demande = choisie ?? (route.params?.kind === "report" ? { kind: "report", options: { period: "month", offset: 0 } } : { kind: "comparison", options: { weeks: route.params?.weeks ?? 4, sport: route.params?.sport !== undefined ? route.params.sport : filtre.sport } });
   const titre = t(demande.kind === "report" ? "analyses.bilan" : "analyses.comparer");
   useLayoutEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
   const q = useAnalyse(demande), vues = useVues().data;

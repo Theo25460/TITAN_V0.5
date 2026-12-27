@@ -83,7 +83,8 @@ export type RootParams = {
   Measure: { id: MesureId };
   Compare: undefined;
   /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
-  Analyse: { kind: "comparison" | "report" };
+  /** weeks et sport : une comparaison déjà réglée (N10, l'exemple de l'offre). sport null : tous les sports. */
+  Analyse: { kind: "comparison" | "report"; weeks?: 4 | 12 | 26; sport?: string | null };
   Discipline: undefined;
   /** N7 : le laboratoire. `sport` : « tous », ou un sport ; `analyse` : une analyse, une composition gardée, ou « composer ». */
   Laboratoire: { sport?: string; analyse?: string } | undefined;

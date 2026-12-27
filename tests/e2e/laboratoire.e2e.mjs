@@ -100,6 +100,36 @@ test("sans TITAN+, les analyses libres répondent, les autres disent leur questi
   } finally { await context.close(); }
 });
 
+test("sans TITAN+, une seule analyse s'essaie un jour sur ses vraies séances ; ensuite l'offre revient (N10)", async () => {
+  const { page, context, erreurs, aller, owner } = await labo("regulier", `${LABO}&sport=running&analyse=pente`, { traces: 20, accord: true });
+  const garde = () => page.evaluate((id) => JSON.parse(localStorage.getItem(`titan_labo_essai_v1:${id}`)), owner), essayer = page.getByRole("button", { name: "Essayer sur mes séances" });
+  try {
+    await page.getByText("Un jour, pour une seule analyse. Sans paiement.").waitFor();
+    assert.equal(await garde(), null);
+    assert.equal(await appels(page, "titan_routes_v1"), 0, "rien n'est demandé avant le geste");
+    await essayer.click();
+    await page.getByText("L’essai commence avec le premier résultat.").waitFor();
+    assert.deepEqual(await garde(), { id: "pente", a: null });
+    await page.locator('[data-labo="lire"]').click();
+    await lues(page);
+    await page.getByText(/^Essai\souvert\sjusqu’au\s25\sdécembre,\s12:\d\d\.$/).waitFor();
+    assert.equal(await page.locator("[data-exemple]").count(), 0);
+    assert.equal(await page.locator('.lab-chiffre').count(), 1);
+    assert.match(await page.locator('[data-une="pente"]').innerText(), /Essai/);
+    for (const width of [320, 390, 1440]) { await page.setViewportSize({ width, height: 844 }); const r = await releve(page); assert.equal(r.large, 0, `${width} px`); assert.deepEqual(r.petites, [], `${width} px`); }
+    // Une seule : une autre analyse montre l'offre, sans bouton d'essai.
+    await aller(`${LABO}&sport=running&analyse=coeur`);
+    await page.locator("[data-offre]").waitFor();
+    assert.equal(await essayer.count(), 0);
+    // Le jour passé, la même analyse redevient l'offre.
+    await page.evaluate((id) => { const cle = `titan_labo_essai_v1:${id}`, v = JSON.parse(localStorage.getItem(cle)); localStorage.setItem(cle, JSON.stringify({ ...v, a: v.a - 86400000 })); }, owner);
+    await aller(`${LABO}&sport=running&analyse=pente`);
+    await page.locator("[data-offre]").waitFor();
+    assert.equal(await essayer.count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("un abonné lit ses sorties une fois ; la courbe arrive, et la visite suivante ne redemande rien", async () => {
   const { page, context, erreurs, aller, owner } = await labo("abonne", `${LABO}&sport=running&analyse=coeur`, { traces: 30, accord: true });
   try {

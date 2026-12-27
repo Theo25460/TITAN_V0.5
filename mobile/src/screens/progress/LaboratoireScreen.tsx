@@ -4,7 +4,7 @@
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { randomUUID } from "expo-crypto";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Alert } from "../../components/Dialog";
@@ -15,8 +15,9 @@ import { estAnalyse, Laboratoire, type AnalyseId, type Composition, type Disposi
 import { useAccords } from "../../data/accords";
 import { useLogs, useProfile } from "../../data/hooks";
 import { changerLabo, contexteLabo, useLabo, useSourceLabo, type Labo, type SourceLabo } from "../../data/laboratoire";
+import { useEssaiLabo, type EssaiLabo } from "../../data/essaiLabo";
 import { useLecture, type Lecture } from "../../data/lectureLabo";
-import { t, useLocale } from "../../i18n";
+import { formatDate, formatTime, t, useLocale } from "../../i18n";
 import { askHealth } from "../../lib/askHealth";
 import { Mots, T } from "../../lib/laboratoirePhrases";
 import { offreVisible } from "../../lib/offreVisible";
@@ -50,7 +51,7 @@ export function LaboratoireScreen({ navigation, route }: Props) {
   const composition = labo?.d.compositions.find((c) => c.id === analyse);
   const titre = !analyse ? T("titre") : estAnalyse(analyse) ? Mots.nomAnalyse(analyse) : composition?.nom ?? T("composer.titre");
   useLayoutEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
-  const plus = useProfile().data?.is_elite === true, commun = { source, labo: labo!, sport, plus, navigation };
+  const plus = useProfile().data?.is_elite === true, essai = useEssaiLabo(source.owner), commun = { source, labo: labo!, sport, plus, navigation, essai };
   const sports = useMemo(() => faits.map((s) => ({ sport: s, seances: source.logs.filter((l) => l.sport === s).length })), [faits, source.logs]);
   const etiquette = faits.length ? <EtiquetteSport sports={sports} sport={sport} onChange={setChoisi} /> : null;
   return (
@@ -70,8 +71,10 @@ export function LaboratoireScreen({ navigation, route }: Props) {
   );
 }
 
-type Commun = { source: SourceLabo; labo: Labo; sport: string | null; plus: boolean; navigation: Props["navigation"] };
+type Commun = { source: SourceLabo; labo: Labo; sport: string | null; plus: boolean; navigation: Props["navigation"]; essai: EssaiLabo };
 const ouverte = (id: AnalyseId, plus: boolean) => plus || Laboratoire.ANALYSES[id].acces === "libre";
+/** N10 : hors TITAN+, une seule analyse fermée s'essaie, un jour, sur ses propres séances. */
+const essaie = (id: AnalyseId, plus: boolean, essai: EssaiLabo) => !ouverte(id, plus) && essai.ouvre(id);
 /** Changer un réglage : il se voit tout de suite ; ce qui empêche de le garder se dit. */
 function useReglage(owner: string) {
   const dire = useMessage();
@@ -91,7 +94,7 @@ function Periode({ labo, sport }: { labo: Labo; sport: string | null }) {
 }
 
 /* ---------- L'accueil d'un sport ---------- */
-function Accueil({ source, labo, sport, plus, navigation, etiquette, couverture }: Commun & { etiquette: React.ReactNode; couverture: React.ReactNode }) {
+function Accueil({ source, labo, sport, plus, navigation, essai, etiquette, couverture }: Commun & { etiquette: React.ReactNode; couverture: React.ReactNode }) {
   const sante = useAccords().healthAgreed, devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
   // sante : un accord donné ou retiré change ce qui se calcule.
   const [r, ...autres] = useMemo(() => D.trois(labo.d, sport, { plus, calculer: (id) => Laboratoire.analyser(id, contexteLabo(source, { sport, semaines, pour: id })) }), [source, labo, sport, semaines, plus, sante]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,14 +113,14 @@ function Accueil({ source, labo, sport, plus, navigation, etiquette, couverture 
         </View>
         {autres.map((x) => <AutreReponse key={x.id} r={x} cycles={source.cycles} lecture={lit === x.id ? lecture : null} action={versPage(x.id)} />)}
         <RepereLabo sport={sport} logs={source.logs} />
-        <Liste source={source} labo={labo} sport={sport} plus={plus} onOuvrir={ouvrir} ids={plus ? [r!, ...autres].map((x) => x.id) : []} onPlus={() => navigation.navigate("TitanPlus")} />
+        <Liste source={source} labo={labo} sport={sport} plus={plus} essai={essai} onOuvrir={ouvrir} ids={plus ? [r!, ...autres].map((x) => x.id) : []} onPlus={() => navigation.navigate("TitanPlus")} />
       </View>
     </>
   );
 }
 
 /** Toutes les analyses du sport, les compositions gardées, l'éditeur et le bilan. */
-function Liste({ source, labo, sport, plus, ids, onOuvrir, onPlus }: Pick<Commun, "source" | "labo" | "sport" | "plus"> & { ids: string[]; onOuvrir: (id: string) => void; onPlus: () => void }) {
+function Liste({ source, labo, sport, plus, essai, ids, onOuvrir, onPlus }: Pick<Commun, "source" | "labo" | "sport" | "plus" | "essai"> & { ids: string[]; onOuvrir: (id: string) => void; onPlus: () => void }) {
   const [feuille, setFeuille] = useState<"" | "ranger" | "bilan" | "offre">(""), offre = offreVisible(plus), marque = (ferme: boolean) => (ferme ? T("plus") : undefined);
   const visibles = D.ordre(labo.d, sport, { plus }).filter((id) => offre || ouverte(id, plus));
   return (
@@ -127,7 +130,7 @@ function Liste({ source, labo, sport, plus, ids, onOuvrir, onPlus }: Pick<Commun
         <IconButton icon="edit" label={T("rangerTitre")} onPress={() => setFeuille("ranger")} testID="labo-ranger" />
       </View>
       <View>
-        {visibles.map((id) => <ListRow key={id} title={Mots.nomAnalyse(id)} note={marque(!ouverte(id, plus))} onPress={() => onOuvrir(id)} testID={`labo-analyse-${id}`} />)}
+        {visibles.map((id) => <ListRow key={id} title={Mots.nomAnalyse(id)} note={essaie(id, plus, essai) ? T("essai.marque") : marque(!ouverte(id, plus))} onPress={() => onOuvrir(id)} testID={`labo-analyse-${id}`} />)}
         {labo.d.compositions.map((c) => <ListRow key={c.id} title={c.nom} note={offre ? marque(!plus) : undefined} onPress={() => onOuvrir(c.id)} testID={`labo-composition-${c.id}`} />)}
         {offre ? <ListRow title={T("composer.titre")} note={marque(!plus)} onPress={() => onOuvrir(NEUVE)} testID="labo-composer" /> : null}
         {offre ? <ListRow title={T("bilan.titre")} detail={T("bilan.detail")} note={marque(!plus)} onPress={() => setFeuille(plus ? "bilan" : "offre")} last testID="labo-bilan-ouvrir" /> : null}
@@ -164,29 +167,44 @@ function Ranger({ labo, sport, plus, visible, onClose }: Pick<Commun, "labo" | "
 }
 
 /* ---------- La page d'une analyse ---------- */
-function Offre({ id, sport, question, detail, navigation }: { id: Resultat["id"]; sport: string | null; question: string; detail: string; navigation: Props["navigation"] }) {
+function Offre({ id, sport, question, detail, navigation, onEssai }: { id: Resultat["id"]; sport: string | null; question: string; detail: string; navigation: Props["navigation"]; /** L'essai n'a pas encore servi. */ onEssai?: () => void }) {
   return (
     <View style={styles.premiere} testID="labo-offre">
       <Heading sentence={question} detail={detail} />
       <ExempleLabo id={id} sport={sport} />
       <Txt as="row">{T("offre.titre")}</Txt>
       <Txt as="secondary">{T("offre.rassure")}</Txt>
+      {onEssai ? <Txt as="secondary">{T("essai.regle")}</Txt> : null}
+      {onEssai ? <Button label={T("essai.bouton")} onPress={onEssai} testID="labo-essayer" /> : null}
       {offreVisible(false) ? <Button kind="secondary" label={T("voirPlus")} onPress={() => navigation.navigate("TitanPlus")} testID="labo-plus" /> : null}
     </View>
   );
 }
 
-function UneAnalyse({ source, labo, sport, plus, navigation, id, etiquette }: Commun & { id: AnalyseId; etiquette: React.ReactNode }) {
+/** Où en est l'essai : sa fin, ou ce qui le fera commencer. */
+function DitEssai({ essai, navigation }: Pick<Commun, "essai" | "navigation">) {
+  return (
+    <View style={{ gap: 4 }} testID="labo-essai">
+      <Txt as="secondary">{essai.fin ? T("essai.encours", { jour: formatDate(essai.fin, { day: "numeric", month: "long" }), heure: formatTime(essai.fin) }) : T("essai.attente")}</Txt>
+      <Button kind="text" label={T("voirPlus")} onPress={() => navigation.navigate("TitanPlus")} testID="labo-plus" />
+    </View>
+  );
+}
+
+function UneAnalyse({ source, labo, sport, plus, navigation, essai, id, etiquette }: Commun & { id: AnalyseId; etiquette: React.ReactNode }) {
   const sante = useAccords().healthAgreed, devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
   const [options, setOptions] = useState<Options>({}), [compare, setCompare] = useState(false);
-  const ici = Laboratoire.pour(sport).includes(id), libre = ouverte(id, plus), regle = Laboratoire.ANALYSES[id], comparer = compare && plus && regle.comparer === true, cycle = typeof options.cycle === "string" ? options.cycle : undefined;
+  const ici = Laboratoire.pour(sport).includes(id), aLEssai = essaie(id, plus, essai) && offreVisible(false), libre = ouverte(id, plus) || aLEssai, regle = Laboratoire.ANALYSES[id], comparer = compare && plus && regle.comparer === true, cycle = typeof options.cycle === "string" ? options.cycle : undefined;
   const r = useMemo(() => (ici && libre ? Laboratoire.analyser(id, contexteLabo(source, { sport, semaines, pour: id, options, cycle, comparer })) : null), [source, labo, sport, semaines, id, options, cycle, comparer, ici, libre, sante]); // eslint-disable-line react-hooks/exhaustive-deps
   const lecture = useLecture(source.owner, r && regle.trace && devant && r.manque?.cle !== "accord_sante" ? contexteLabo(source, { sport, semaines, comparer }) : null);
+  const repond = aLEssai && !!r && r.etat !== "rien" && r.etat !== "refus", dire = useMessage();
+  useEffect(() => { if (repond) essai.constater(id); });
+  const essayer = async () => { if (!(await essai.commencer(id))) dire({ text: T("garde.rate") }); };
   if (!r) return (
     <>
       <RangeeFiltres>{etiquette}</RangeeFiltres>
       <View style={styles.corps}>
-        {ici ? <Offre id={id} sport={sport} question={T(`analyses.${id}.question`)} detail={T(`analyses.${id}.court`)} navigation={navigation} />
+        {ici ? <Offre id={id} sport={sport} question={T(`analyses.${id}.question`)} detail={T(`analyses.${id}.court`)} navigation={navigation} onEssai={essai.possible && offreVisible(false) ? () => void essayer() : undefined} />
           : <View style={styles.pasIci} testID="labo-pas-ici"><Txt>{T("pasIci")}</Txt><Button kind="secondary" label={T("titre")} onPress={() => navigation.popTo("Laboratoire", { sport: sport ?? "tous" })} testID="labo-retour" /></View>}
       </View>
     </>
@@ -203,16 +221,17 @@ function UneAnalyse({ source, labo, sport, plus, navigation, id, etiquette }: Co
         <View style={styles.premiere}>
           <FigureLabo r={r} cycles={source.cycles} />
           <ReponseLabo r={r} lecture={lecture} gestes={gestes} />
+          {aLEssai ? <DitEssai essai={essai} navigation={navigation} /> : null}
         </View>
-        <Base r={r} source={source} labo={labo} sport={sport} plus={plus} navigation={navigation} id={id} />
+        <Base r={r} source={source} labo={labo} sport={sport} plus={plus} navigation={navigation} essai={essai} id={id} />
       </View>
     </>
   );
 }
 
 /** Sur quoi la réponse repose : ses points, ce qui est laissé de côté, ses valeurs, ses séances. */
-function Base({ r, labo, sport, plus, navigation, id }: Commun & { r: Resultat; id: AnalyseId }) {
-  const garder = useReglage(labo.owner), dire = useMessage(), d = Mots.dire(r), points = Mots.points(r), premiere = D.ordre(labo.d, sport, { plus })[0] === id;
+function Base({ r, labo, sport, plus, navigation, essai, id }: Commun & { r: Resultat; id: AnalyseId }) {
+  const garder = useReglage(labo.owner), dire = useMessage(), d = Mots.dire(r), points = Mots.points(r), premiere = essaie(id, plus, essai) || D.ordre(labo.d, sport, { plus })[0] === id;
   const comparer = Laboratoire.ANALYSES[id].comparer && !plus && offreVisible(false), repose = points || d.ecartees.length || r.dessin || r.seances.length;
   const premier = async () => { if (await garder((x) => D.placer(x, sport, id, "epingler", { plus }))) dire({ text: T("epinglee", { nom: Mots.nomAnalyse(id) }) }); };
   // Les meilleurs efforts viennent de quelques sorties, parmi toutes celles qui sont lues.

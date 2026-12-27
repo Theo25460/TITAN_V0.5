@@ -46,6 +46,8 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Texte du téléphone au plus grand : les titres en haut des écrans se lisent. L'aperçu coupe « Mot de passe oublié » et « Musculation en salle ».
 - [ ] TalkBack et VoiceOver lisent l'Accueil, Progrès, Aventure, Communauté, la saisie et le résultat.
 - [ ] Un achat TITAN+ avec un compte testeur, puis son annulation.
+- [ ] Ouvrir l'offre sur un téléphone Android en France et comparer le prix de Google Play à celui du site, 4,99 € par mois. S'ils diffèrent, retirer le
+  montant du site : `PRIX_FRANCE = null` dans `js/app/titan-plus.js` (N10).
 - [ ] La Cordée, avec deux vrais comptes puis quatre et dix comptes d'essai : inviter, poser une pierre, partir, revenir ; créer une sortie et y répondre (N8).
 - [ ] Une inscription avec un vrai e-mail, puis « mot de passe oublié ».
 - [ ] Un coach et un sportif, avec deux vrais comptes : inviter, accepter, proposer une séance, se quitter.
@@ -364,6 +366,21 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
+- **Les offres** (N10) : rien à allumer, rien à régler dans Stripe, RevenueCat, Google Play ou l'App Store, aucune migration, aucun prix changé.
+  L'offre montre deux périodes des vraies séances de la personne, ou dit qu'il n'y en a pas encore assez. « Résilier » ouvre les abonnements du
+  magasin d'un seul geste. L'application montre ce qui change avant de passer d'une offre à l'autre.
+  - **Une seule liste des avantages** : `js/core/offres.js`. Le site, l'application, la page `titan-plus` et l'article 4.2 bis des conditions en
+    tirent leurs nombres. Changer un nombre, c'est changer ce fichier, régénérer les pages publiques et recopier le fichier dans l'application ;
+    un essai refuse un écart avec la base.
+  - **Trois avantages attendent un drapeau** : le laboratoire (`screens.laboratoire`), un geste pour plusieurs sportifs (`screens.coach_series`)
+    et les rapports PDF (`screens.coach_reports`). Drapeau fermé, aucune offre n'en parle. Drapeau ouvert, le Profil du site et l'application
+    ajoutent le laboratoire d'eux-mêmes, et l'aperçu d'un changement d'offre nomme les deux autres. **Les pages publiques et la feuille « Offres
+    coach » ne changent pas seules** : les corriger ce jour-là, avec les phrases de N9 ci-dessus.
+  - **L'essai d'une analyse** s'ouvre avec le laboratoire : une seule analyse, un jour à partir du premier résultat, sans paiement. Il est gardé
+    sur l'appareil : se déconnecter, ou changer d'appareil, permet un nouvel essai. Le tenir par compte demanderait une table : à faire
+    seulement si des personnes en abusent.
+  - **À essayer sur de vrais téléphones**, avec un compte de recette : « Résilier » ouvre la bonne page du magasin ; un changement d'offre se fait
+    au moment annoncé (Google Play : tout de suite dans les deux sens ; App Store : tout de suite pour monter, au renouvellement pour descendre).
 - **Trois phrases légales à relire par Théo.** La première (`v2-12`) : quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
   dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
   automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression

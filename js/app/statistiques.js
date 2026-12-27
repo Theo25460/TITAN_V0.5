@@ -147,7 +147,7 @@
 
   /* Le laboratoire (N7) : ses fichiers n'arrivent qu'avec lui. Son drapeau est fermé par défaut. */
   const laboOuvert = () => root.titanFlags?.enabled?.("screens.laboratoire", false) === true;
-  const LABO = { TitanTrace: "/js/core/trace.js?v=1", TitanGpsEngine: "/js/core/gps-engine.js?v=1", TitanExercices: "/js/core/exercices.js?v=1", TitanExercicesFr: "/js/core/exercices-fr.js?v=1", TitanModeles: "/js/core/modeles.js?v=1", TitanBibliotheque: "/js/app/bibliotheque.js?v=1",
+  const LABO = { TitanOffres: "/js/core/offres.js?v=1", TitanTrace: "/js/core/trace.js?v=1", TitanGpsEngine: "/js/core/gps-engine.js?v=1", TitanExercices: "/js/core/exercices.js?v=1", TitanExercicesFr: "/js/core/exercices-fr.js?v=1", TitanModeles: "/js/core/modeles.js?v=1", TitanBibliotheque: "/js/app/bibliotheque.js?v=1",
     TitanResumeTrace: "/js/core/resume-trace.js?v=1", TitanLaboratoire: "/js/core/laboratoire.js?v=1", TitanTextesLabo: "/js/textes/laboratoire.js?v=1", TitanGraphiquesLabo: "/js/ui/graphiques-labo.js?v=1", TitanLaboMotsCommuns: "/js/core/laboratoire-mots.js?v=1", TitanLaboMots: "/js/app/laboratoire-mots.js?v=1", TitanLaboDonnees: "/js/app/laboratoire-donnees.js?v=1", TitanLabo: "/js/app/laboratoire.js?v=1" };
   /** « » : rien demandé ; « attend » : drapeau ou fichiers en route ; « ferme » : le compte n'y a pas droit ; « rate » : un fichier manque. */
   let labo = "";
@@ -269,9 +269,17 @@
     }
   }
   /** Et leurs ancres : #da-title, #analyses, #bilans, #vues. */
+  /** ?comparer=12&avec=running#analyses : la comparaison que l'offre TITAN+ a montrée (js/app/titan-plus.js), la même, déjà réglée. */
+  function comparaisonDemandee() {
+    const weeks = Number(demande.get("comparer")), sport = demande.get("avec");
+    if (!demande.has("comparer")) return null;
+    demande.delete("comparer"); demande.delete("avec");
+    history.replaceState(history.state, "", `${location.pathname}${demande.size ? `?${demande}` : ""}${location.hash}`);
+    return [4, 12, 26].includes(weeks) && (!sport || root.TitanSports?.conf(sport)) ? { weeks, sport: sport || null } : null;
+  }
   function adresses() {
     if (["#da-title", "#analyse-discipline"].includes(location.hash)) location.replace(V.adresseMesure("discipline"));
-    if (location.hash === "#analyses") root.TitanComparer?.ouvrir();
+    if (location.hash === "#analyses") root.TitanComparer?.ouvrir(comparaisonDemandee());
     if (location.hash === "#bilans") root.TitanBilan?.ouvrir();
     if (location.hash === "#vues") root.TitanVues?.ouvrir();
   }

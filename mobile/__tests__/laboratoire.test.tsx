@@ -145,6 +145,36 @@ test("sans TITAN+ : l'analyse fermée dit ce qu'elle regarde, sans rien calculer
   expect(mockAppels.filter(([n]) => n === "titan_routes_v1")).toEqual([]);
 });
 
+test("N10 : sans TITAN+, une seule analyse s'essaie un jour sur ses vraies séances ; ensuite l'offre revient", async () => {
+  mockCompte.plus = false;
+  tracees(mockCompte.active.filter((l) => l.sport === "running").slice(0, 4).map((l) => l.client_event_id!));
+  const garde = async () => JSON.parse((await AsyncStorage.getItem("titan.lab-trial.v1:a")) ?? "null");
+  await montrer({ sport: "running", analyse: "cycle" });
+  expect(screen.getByTestId("labo-offre")).toHaveTextContent(/Un jour, pour une seule analyse\. Sans paiement\./);
+  expect(await garde()).toBeNull();
+  // Une analyse sans réponse ne prend pas l'essai : une autre peut encore être choisie.
+  await toucher("labo-essayer");
+  expect(screen.queryByTestId("labo-offre")).toBeNull();
+  expect(screen.getByTestId("labo-essai")).toHaveTextContent(/L’essai commence avec le premier résultat\./);
+  expect(await garde()).toEqual({ id: "cycle", a: null });
+  screen.unmount();
+  await montrer({ sport: "running", analyse: "efforts" });
+  expect(mockAppels.filter(([n]) => n === "titan_routes_v1")).toEqual([]);
+  await toucher("labo-essayer");
+  await waitFor(() => expect(screen.getByTestId("labo-essai")).toHaveTextContent(/^Essai ouvert jusqu’au \d/));
+  expect((await garde()).id).toBe("efforts");
+  expect(screen.queryByTestId("labo-comparer")).toBeNull();
+  screen.unmount();
+  await montrer({ sport: "running", analyse: "pente" });
+  expect(screen.getByTestId("labo-offre")).toBeTruthy();
+  expect(screen.queryByTestId("labo-essayer")).toBeNull();
+  screen.unmount();
+  await AsyncStorage.setItem("titan.lab-trial.v1:a", JSON.stringify({ id: "efforts", a: Date.now() - 25 * 3_600_000 }));
+  await montrer({ sport: "running", analyse: "efforts" });
+  expect(screen.getByTestId("labo-offre")).toBeTruthy();
+  expect(screen.queryByTestId("labo-essayer")).toBeNull();
+});
+
 test("chaque analyse fermée, et composer, a son exemple ; aucune ne lit une sortie", async () => {
   mockCompte.plus = false;
   for (const [sport, analyse] of [["running", "coeur"], ["running", "efforts"], ["running", "pente"], ["running", "cycle"], ["running", "jours"], ["tous", "sommeil"], ["muscu_gym", "muscles"], ["running", "composer"]] as const) {
@@ -166,6 +196,9 @@ test("un iPhone qui ne vend rien ne montre que ce qui s'ouvre", async () => {
   expect(screen.queryByTestId("labo-bilan-ouvrir")).toBeNull();
   await toucher("labo-ranger");
   expect(dit()).not.toMatch(/TITAN\+/);
+  screen.unmount();
+  await montrer({ sport: "running", analyse: "coeur" });
+  expect(screen.queryByTestId("labo-essayer")).toBeNull();
   screen.unmount();
   await montrer({ sport: "running", analyse: "charge" });
   expect(screen.queryByTestId("labo-comparer-plus")).toBeNull();

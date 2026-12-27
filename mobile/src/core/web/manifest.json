@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "f81c7bffb4d1cc275428216cce3bd4bd8a9081dc",
+  "sha": "2c44da22bfeff73f4a8b4c3ad61f8ef182eec44c",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -46,6 +46,7 @@
     "exercices.js": "354b4d71479556a4397de83184b7c0ee945b65440d67bcfc4ac2b43094c03c6d",
     "schemas.js": "ee41e252f762de7eb04e84d08fc2eaeac576ff2e40875226ed7ec999675b61ec",
     "reponses.js": "c3738e0aa00761218480e3735e294614b6e830b484d13aef985775b8088d3923",
+    "offres.js": "919d26f7895fc568432af24fd0fb6e858885693f4fa672ef56853cd7fa423f47",
     "reports.js": "014ec8acf267b543b3ebfdea32561abf23b5318f9507810327d06f05e2748e32",
     "analysis-views.js": "4b5c27e5366cc5aa765e62ecee2053b024c4ad84fa2824c40448ea72788c44fa",
     "periodic-quests.js": "fb9abcdcdc3f1fdd668f9f015cd54da5a25036098948cf9557a0826c63dd6c51",

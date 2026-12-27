@@ -31,8 +31,8 @@ const { CompareScreen } = require("../src/screens/progress/CompareScreen");
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 const nav = { navigate: mockAller, setOptions: jest.fn() };
 let qc: QueryClient;
-const montrer = (kind: "comparison" | "report" = "comparison") => render(
-  <QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><AnalyseScreen navigation={nav} route={{ key: "a", name: "Analyse", params: { kind } }} /></SafeAreaProvider></QueryClientProvider>);
+const montrer = (kind: "comparison" | "report" = "comparison", regle: { weeks?: number; sport?: string | null } = {}) => render(
+  <QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><AnalyseScreen navigation={nav} route={{ key: "a", name: "Analyse", params: { kind, ...regle } }} /></SafeAreaProvider></QueryClientProvider>);
 const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join(" ") : n && typeof n === "object" ? lire((n as { children?: unknown }).children) : "");
 const dit = () => lire(screen.toJSON()).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "").replace(/\s+/g, " ");
 const toucher = async (id: string) => { await act(async () => { fireEvent.press(screen.getByTestId(id)); }); };
@@ -56,6 +56,12 @@ test("quatre semaines contre les quatre d'avant : la phrase, les nombres, l'éca
   // Huit semaines, la plus récente en tête.
   expect(screen.getAllByTestId(/^analyse-semaine-\d+$/)).toHaveLength(8);
   expect(screen.getByTestId("analyse-semaine-4").props.accessibilityLabel).toMatch(/23 nov\., Séances 8/);
+});
+
+test("N10 : la comparaison montrée en exemple dans l'offre s'ouvre déjà réglée", async () => {
+  montrer("comparison", { weeks: 12, sport: "running" });
+  await screen.findByTestId("analyse-comparaison");
+  expect(demandes("titan_compare_periods")).toEqual([{ p_weeks: 12, p_sport: "running", p_timezone: expect.any(String) }]);
 });
 
 test("26 semaines se choisissent : une nouvelle demande, jamais l'ancien nombre sous le nouveau réglage", async () => {

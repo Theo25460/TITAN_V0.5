@@ -12,6 +12,7 @@
 .lab-rep { display: grid; justify-items: start; gap: 8px; margin-top: 16px; }
 .lab-rep > :is(.lab-contre, .lab-lecture) { justify-self: stretch; }
 .lab-rep > .bt { margin-top: 4px; }
+.lab-essai { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; justify-self: stretch; margin-top: 4px; border-top: 1px solid var(--trait); padding-top: 8px; }
 .lab-chiffre { color: var(--espace); }
 /* L'exemple d'une analyse fermée : un cadre en pointillés, comme tout ce qui n'est pas encore à soi. */
 .lab-exemple { margin-top: 16px; padding: 12px 12px 8px; border: 1.5px dashed var(--trait-ctl); border-radius: var(--r-moyen); }
