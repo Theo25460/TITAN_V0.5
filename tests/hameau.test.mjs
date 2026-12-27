@@ -190,3 +190,9 @@ test("les décors posés : l'objet calculé dans la même lumière que le villag
   assert.deepEqual(H.poses(v, jour, {}).map((x) => x.fichier), [null, null]);
   assert.deepEqual(H.couches(10, jour, c).images.map((x) => x.fichier), ["ete-jour-1", "ete-jour-2"], "un décor n'est pas une couche du village");
 });
+
+test("les habitants dans l'image : ceux qui vivent ici, du plus loin au plus près ; un habitant caché par un toit reste dans la liste seulement", () => {
+  const c = { "ete-jour": { "gens-odile": [48, 60, 3, 9], "gens-tomaz": [60, 50, 3, 7], "gens-perrine": [40, 58, 3, 8] } }, jour = { saison: "ete", moment: "jour" };
+  assert.deepEqual(H.presents(["odile", "tomaz", "gil"], jour, c), [{ id: "tomaz", fichier: "ete-jour-gens-tomaz", cadre: [60, 50, 3, 7] }, { id: "odile", fichier: "ete-jour-gens-odile", cadre: [48, 60, 3, 9] }]);
+  assert.deepEqual(H.presents(["odile"], jour, {}), []);
+});

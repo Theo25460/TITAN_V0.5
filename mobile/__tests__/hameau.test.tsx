@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cloneElement } from "react";
+import { StyleSheet } from "react-native";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 import { forgetAccountCache } from "../src/lib/storage";
@@ -161,4 +162,14 @@ test("un serveur sans la migration, ou un passage pas encore lu : rien ne part, 
     v.unmount();
   }
   expect(mockAgir).not.toHaveBeenCalled();
+});
+
+test("les couches se montrent ensemble : tant qu'une n'est pas lue, le village attend", async () => {
+  mock.logs = jours(8);
+  await monter(<HameauScreen />);
+  const opacite = () => StyleSheet.flatten(screen.getByTestId("hameau-couches", { includeHiddenElements: true }).props.style).opacity, couches = screen.queryAllByTestId(/^hameau-couche-/, { includeHiddenElements: true });
+  expect(couches.length).toBeGreaterThan(1);
+  expect(opacite()).toBe(0);
+  for (const c of couches) await act(async () => { fireEvent(c, "loadEnd"); });
+  expect(opacite()).toBeUndefined();
 });

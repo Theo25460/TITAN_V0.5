@@ -170,6 +170,12 @@
     });
   }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, poses, ranger, poser, accorder, nomPropre };
+  /** Les habitants que l'on voit dehors : { id, fichier, cadre }, du plus loin au plus près. Celui qui n'a pas d'image ici se trouve dans la liste de l'écran. */
+  function presents(habitants, l, calques = root.TitanHameauCalques || {}) {
+    const ambiance = ambianceDe(l, calques), la = calques[ambiance] || {}, pied = ([, haut, , taille]) => haut + taille;
+    return habitants.filter((id) => la[`gens-${id}`]).map((id) => ({ id, fichier: `${ambiance}-gens-${id}`, cadre: la[`gens-${id}`] })).sort((a, b) => pied(a.cadre) - pied(b.cadre));
+  }
+
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);

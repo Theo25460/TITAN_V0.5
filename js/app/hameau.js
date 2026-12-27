@@ -80,7 +80,7 @@
   /* ---------- L'image ---------- */
   const pourcent = ([g, h, l, t]) => `left:${g}%;top:${h}%;width:${l}%;height:${t}%`;
   /** Le village : les couches de son état, ses décors, et le point où quelque chose vient de bouger. depuis : l'état déjà vu, dont la suite apparaît. */
-  function imageHtml(e, l, { depuis = e.stade, bouge = null } = {}) {
+  function imageHtml(e, l, { depuis = e.stade, bouge = null, neuf = null } = {}) {
     const { esc, icone } = UI(), c = H().couches(e.stade, l);
     const lumiere = T(`moment.${l.moment}`, { saison: T(`saison.${l.saison}`) }), alt = T("image", { nom: nomVillage(e), etat: T(`etat.${e.id}`), lumiere });
     if (!c) return `<div class="ha-image vide" role="img" aria-label="${esc(alt)}"></div>`;
@@ -89,15 +89,16 @@
       const p = H().PLACES.find((y) => y.id === x.place), la = `data-decor="${x.decor}" data-place="${x.place}"`;
       return x.fichier ? `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" ${la} decoding="async">` : `<i class="ha-decor" ${la} style="left:${p.x}%;top:${p.y}%">${icone("pin")}</i>`;
     }).join("");
+    const gens = H().presents(e.habitants.filter(ecrit), l).map((x) => `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" data-gens="${x.id}"${neuf === x.id ? " data-neuve" : ""} decoding="async">`).join("");
     const g = bouge?.genre === "geste" ? H().GESTES.find((x) => x.id === bouge.id) : null;
-    return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}${decors}<b aria-hidden="true"></b>${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
+    return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}${gens}${decors}<b aria-hidden="true"></b>${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
   }
 
   /* ---------- La page ---------- */
   function pageHtml(e, l, { neuf = null, bouge = null, depuis = e.stade } = {}) {
     const u = UI(), { ecrire, rangee, bouton } = u, gens = e.habitants.filter(ecrit), dit = dire(neuf || bouge);
     const liste = gens.map((id) => rangee({ titre: T(`habitant.${id}.nom`), detail: T(`habitant.${id}.role`), action: true, attrs: { "data-ha": "parler", "data-id": id, "aria-haspopup": "dialog" } })).join("");
-    return `<div class="ha-page">${imageHtml(e, l, { depuis, bouge })}<div class="ha-cote"><div><p class="t-texte" data-phrase>${ecrire(T(`etat.${e.id}`))}</p>${dit ? `<p class="ha-neuf t-ligne" role="status" data-neuf="${(neuf || bouge).genre}">${ecrire(dit)}</p>` : ""}${resteHtml(e)}</div>
+    return `<div class="ha-page">${imageHtml(e, l, { depuis, bouge, neuf: neuf?.genre === "habitant" ? neuf.id : null })}<div class="ha-cote"><div><p class="t-texte" data-phrase>${ecrire(T(`etat.${e.id}`))}</p>${dit ? `<p class="ha-neuf t-ligne" role="status" data-neuf="${(neuf || bouge).genre}">${ecrire(dit)}</p>` : ""}${resteHtml(e)}</div>
       <section aria-labelledby="ha-gens"><h2 class="t-section" id="ha-gens">${ecrire(T("gens.titre"))}</h2>${liste ? `<div>${liste}</div>` : `<p class="t-secondaire">${ecrire(T("gens.vide"))}</p>`}</section>
       ${bouton({ libelle: T("arranger.ouvrir"), genre: "second", attrs: { "data-ha": "arranger", "aria-haspopup": "dialog" } })}</div></div>`;
   }
@@ -139,6 +140,19 @@
     noter(id, e);
     titre(nomVillage(e), "", "");
     UI().poser(zone, pageHtml(e, H().lumiere(), visite));
+    montrer(zone.querySelector(".ha-image"));
+  }
+  /** Le village se montre d'un seul coup, une fois ses couches décodées. S'il en manque une, il s'arrête à l'état d'avant : la suite serait posée sur rien. */
+  const suivies = new WeakSet();
+  function montrer(boite) {
+    if (!boite || suivies.has(boite)) return;
+    suivies.add(boite);
+    const images = [...boite.querySelectorAll("img")];
+    void Promise.all(images.map((i) => i.decode().then(() => true, () => false))).then((la) => {
+      const manque = Math.min(...images.map((i, k) => (!la[k] && i.dataset.couche ? Number(i.dataset.couche) : Infinity)));
+      images.forEach((i, k) => { if (!la[k] || Number(i.dataset.couche || 0) >= manque) i.style.visibility = "hidden"; });
+      boite.dataset.pret = "";
+    });
   }
   const redessiner = () => { if (hote?.zone.isConnected && !hote.zone.hidden) dessiner(hote.zone, hote.titre); };
   const quitter = () => { visite = null; hote = null; };

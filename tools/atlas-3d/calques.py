@@ -19,7 +19,7 @@ import subprocess
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_dilation, binary_opening, gaussian_filter
+from scipy.ndimage import binary_dilation, binary_opening, gaussian_filter, label
 
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SORTIE = os.path.join(RACINE, 'assets', 'atlas', 'hameau')
@@ -39,6 +39,50 @@ def lire(n, amb, larg):
     raise SystemExit(f'image absente : état {n}, {amb}. Lancer « python3 hameau.py village {n}-{amb} --vide »')
 
 
+def petits(nom, chemin, nu, zones, larg, q):
+    """Découpe de petits objets, avec leur ombre : zones donne, pour chaque clé, le pied (x, y) en pixels, puis ce que l'on garde de côté, au-dessus et
+    en dessous. Un point va à l'objet le plus proche. Les poteaux fins restent : seules les taches isolées, le bruit du rendu, sont écartées."""
+    im = Image.open(chemin).convert('RGB')
+    im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+    H, haut, k = nu.shape[0], nu.shape[0] - im.shape[0], larg / 810          # l'image peut ne montrer que le bas du cadre
+    net = gaussian_filter(np.abs(im - nu[haut:]).max(2), .7 * k) > 9
+    taches, n = label(net, structure=np.ones((3, 3)))
+    net &= np.isin(taches, 1 + np.where(np.bincount(taches.ravel(), minlength=n + 1)[1:] >= 24 * k * k)[0])
+    a = np.clip(gaussian_filter(binary_dilation(net, iterations=max(1, round(1.2 * k))).astype(np.float32), 1.0 * k) * 1.5 - .25, 0, 1)
+    Y, X = np.mgrid[0:im.shape[0], 0:larg]
+    Y = Y + haut
+    loin = np.stack([np.hypot(X - x, Y - np.clip(Y, y - dessus, y)) for x, y, _, dessus, _ in zones.values()]).argmin(0)
+    parts, poids = {}, 0
+    for i, (cle, (x, y, cote, dessus, dessous)) in enumerate(zones.items()):
+        la = a * (loin == i) * (np.abs(X - x) < cote) * (Y > y - dessus) * (Y < y + dessous)
+        ys, xs = np.where(la > .02)
+        if len(ys) < 40 * k * k:
+            print(f'  {nom} : « {cle} » ne se voit pas')
+            continue
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        coupe = np.dstack([im, la * 255])[y0:y1, x0:x1]
+        coupe[coupe[..., 3] < 2] = 0
+        poids += webp(Image.fromarray((coupe + .5).clip(0, 255).astype(np.uint8), 'RGBA'), f'{SORTIE}/{nom}-{cle}.webp', q)
+        parts[cle] = [round(float(v), 3) for v in (x0 / larg * 100, (y0 + haut) / H * 100, (x1 - x0) / larg * 100, (y1 - y0) / H * 100)]
+    return parts, poids
+
+
+def gens(nom, amb, larg, q):
+    """Les habitants, un par un : ce que « 9-<ambiance> » a de plus que le même village « --vide ». Celui qu'un toit cache n'a pas de calque."""
+    p, ou = os.path.join(TRAVAIL, f'hameau-9-{amb}-essai-fini.png'), os.path.join(TRAVAIL, f'hameau-gens-{amb}.json')
+    p = p if os.path.exists(p) else p.replace('-essai', '')
+    if not (os.path.exists(p) and os.path.exists(ou)):
+        print(f'  {nom} : pas d’habitants')
+        return {}, 0
+    nu, zones = lire(9, amb, larg), {}
+    for cle, (pied, tete) in json.load(open(ou)).items():
+        t = (pied[1] - tete[1]) / 100 * nu.shape[0]
+        zones[f'gens-{cle}'] = (pied[0] / 100 * larg, pied[1] / 100 * nu.shape[0], 1.5 * t, 1.35 * t, .5 * t)
+    parts, poids = petits(nom, p, nu, zones, larg, q)
+    print(f'{nom} : {len(parts)} habitants, {poids / 1024:.0f} Ko')
+    return parts, poids
+
+
 def decors(nom, amb, larg, q):
     """Les décors posés aux quatre endroits : ce que « --decor <nom> » change au village vide de l'état 5. Une image absente laisse le repère de l'écran."""
     nu, parts, poids = None, {}, 0
@@ -48,26 +92,10 @@ def decors(nom, amb, larg, q):
             print(f'  {nom} : pas de {d}')
             continue
         nu = lire(5, amb, larg) if nu is None else nu
-        im = Image.open(p).convert('RGB')
-        im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
-        haut, k = nu.shape[0] - im.shape[0], larg / 810                       # l'image peut ne montrer que le bas du cadre
-        ecart = gaussian_filter(np.abs(im - nu[haut:]).max(2), .8 * k)
-        net = binary_opening(ecart > 11, iterations=1)
-        a = np.clip(gaussian_filter(binary_dilation(net, iterations=max(1, round(1.5 * k))).astype(np.float32), 1.1 * k) * 1.5 - .25, 0, 1)
-        Y, X = np.mgrid[0:im.shape[0], 0:larg]
         H = nu.shape[0]
-        for pl in PLACES:
-            cx, cy = pl['x'] / 100 * larg, pl['y'] / 100 * H - haut
-            la = a * (np.abs(X - cx) < .13 * larg) * (Y > cy - .17 * H) * (Y < cy + .06 * H)
-            ys, xs = np.where(la > .02)
-            if len(ys) < 40:
-                raise SystemExit(f'{d} ne se voit pas à « {pl["id"]} »')
-            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-            coupe = np.dstack([im, la * 255])[y0:y1, x0:x1]
-            coupe[coupe[..., 3] < 2] = 0
-            cle = f'{d}-{pl["id"]}'
-            poids += webp(Image.fromarray((coupe + .5).clip(0, 255).astype(np.uint8), 'RGBA'), f'{SORTIE}/{nom}-{cle}.webp', q)
-            parts[cle] = [round(float(v), 3) for v in (x0 / larg * 100, (y0 + haut) / H * 100, (x1 - x0) / larg * 100, (y1 - y0) / H * 100)]
+        zones = {f'{d}-{pl["id"]}': (pl['x'] / 100 * larg, pl['y'] / 100 * H, .13 * larg, .17 * H, .06 * H) for pl in PLACES}
+        n, o = petits(nom, p, nu, zones, larg, q)
+        parts, poids = {**parts, **n}, poids + o
     if parts:
         print(f'{nom} : {len(parts)} décors, {poids / 1024:.0f} Ko')
     return parts, poids
@@ -139,8 +167,9 @@ if __name__ == '__main__':
     for x in o.ambiances:
         nom, amb = x.split('=')
         etats, p = decouper(nom, amb, o.largeur, o.qualite, o.seuil)
-        poses, q = decors(nom, amb, o.largeur, o.qualite)
-        tout[nom] = {**etats, **poses}
-        total += p + q
+        poses, poids = decors(nom, amb, o.largeur, o.qualite)
+        eux, r = gens(nom, amb, o.largeur, o.qualite)
+        tout[nom] = {**etats, **poses, **eux}
+        total += p + poids + r
     module(tout)
     print(f'total : {total / 1048576:.2f} Mo')

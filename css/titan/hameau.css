@@ -5,7 +5,8 @@
 .ha-cote > div:first-child { display: grid; gap: 8px; }
 .ha-image { position: relative; aspect-ratio: 4 / 5; margin-inline: calc(var(--pad) * -1); overflow: hidden; background: var(--creux); isolation: isolate; }
 .ha-image > img { position: absolute; max-width: none; -webkit-user-drag: none; }
-.ha-image > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }
+.ha-image:not([data-pret]) > img { visibility: hidden; }
+.ha-image[data-pret] > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }
 @keyframes ha-paraitre { from { opacity: 0; } }
 /* L'heure posée sur une image de jour, tant que l'ambiance exacte n'existe pas. */
 .ha-image > b { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
@@ -25,6 +26,6 @@
   .ha-page { grid-template-columns: minmax(0, 560px) minmax(280px, 1fr); align-items: start; gap: 40px; }
   .ha-image { margin-inline: 0; border-radius: var(--r-grand); }
 }
-@media (prefers-reduced-motion: reduce) { .ha-image > img[data-neuve] { animation: none; } .ha-bouge { animation: none; opacity: .45; } }
-:root[data-motion="reduced"] .ha-image > img[data-neuve] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ha-image[data-pret] > img[data-neuve] { animation: none; } .ha-bouge { animation: none; opacity: .45; } }
+:root[data-motion="reduced"] .ha-image[data-pret] > img[data-neuve] { animation: none; }
 :root[data-motion="reduced"] .ha-bouge { animation: none; opacity: .45; }

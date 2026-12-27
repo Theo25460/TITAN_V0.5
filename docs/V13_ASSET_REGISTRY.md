@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 830 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 395 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 916 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 408 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 340 | 8836529 | 8836529 |
+| brand | 426 | 9468869 | 9468869 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -126,6 +126,49 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
+| `assets/atlas/hameau/ete-jour-1.webp` | brand | 83840 | 810×1012 | retain |
+| `assets/atlas/hameau/ete-jour-10.webp` | brand | 18588 | 528×420 | retain |
+| `assets/atlas/hameau/ete-jour-2.webp` | brand | 22216 | 696×456 | retain |
+| `assets/atlas/hameau/ete-jour-3.webp` | brand | 49774 | 810×512 | retain |
+| `assets/atlas/hameau/ete-jour-4.webp` | brand | 14576 | 439×418 | retain |
+| `assets/atlas/hameau/ete-jour-5.webp` | brand | 18960 | 810×221 | retain |
+| `assets/atlas/hameau/ete-jour-6.webp` | brand | 26686 | 660×670 | retain |
+| `assets/atlas/hameau/ete-jour-7.webp` | brand | 8622 | 282×389 | retain |
+| `assets/atlas/hameau/ete-jour-8.webp` | brand | 9694 | 592×357 | retain |
+| `assets/atlas/hameau/ete-jour-9.webp` | brand | 19236 | 680×685 | retain |
+| `assets/atlas/hameau/ete-jour-banc-chemin.webp` | brand | 1730 | 121×180 | retain |
+| `assets/atlas/hameau/ete-jour-banc-rive.webp` | brand | 1318 | 115×48 | retain |
+| `assets/atlas/hameau/ete-jour-banc-seuil.webp` | brand | 922 | 92×31 | retain |
+| `assets/atlas/hameau/ete-jour-banc-source.webp` | brand | 630 | 52×31 | retain |
+| `assets/atlas/hameau/ete-jour-cairn-chemin.webp` | brand | 1368 | 78×181 | retain |
+| `assets/atlas/hameau/ete-jour-cairn-rive.webp` | brand | 1000 | 65×52 | retain |
+| `assets/atlas/hameau/ete-jour-cairn-seuil.webp` | brand | 698 | 45×41 | retain |
+| `assets/atlas/hameau/ete-jour-cairn-source.webp` | brand | 618 | 30×45 | retain |
+| `assets/atlas/hameau/ete-jour-charrette-chemin.webp` | brand | 3584 | 185×192 | retain |
+| `assets/atlas/hameau/ete-jour-charrette-rive.webp` | brand | 3314 | 203×89 | retain |
+| `assets/atlas/hameau/ete-jour-charrette-seuil.webp` | brand | 2080 | 141×63 | retain |
+| `assets/atlas/hameau/ete-jour-charrette-source.webp` | brand | 1288 | 89×61 | retain |
+| `assets/atlas/hameau/ete-jour-fleurs-chemin.webp` | brand | 1930 | 95×183 | retain |
+| `assets/atlas/hameau/ete-jour-fleurs-rive.webp` | brand | 1598 | 92×50 | retain |
+| `assets/atlas/hameau/ete-jour-fleurs-seuil.webp` | brand | 1048 | 64×40 | retain |
+| `assets/atlas/hameau/ete-jour-fleurs-source.webp` | brand | 674 | 34×39 | retain |
+| `assets/atlas/hameau/ete-jour-gens-anselme.webp` | brand | 690 | 33×48 | retain |
+| `assets/atlas/hameau/ete-jour-gens-gil.webp` | brand | 244 | 14×14 | retain |
+| `assets/atlas/hameau/ete-jour-gens-ilde.webp` | brand | 962 | 56×54 | retain |
+| `assets/atlas/hameau/ete-jour-gens-joren.webp` | brand | 1010 | 89×64 | retain |
+| `assets/atlas/hameau/ete-jour-gens-marthe.webp` | brand | 1392 | 85×75 | retain |
+| `assets/atlas/hameau/ete-jour-gens-odile.webp` | brand | 1458 | 72×96 | retain |
+| `assets/atlas/hameau/ete-jour-gens-perrine.webp` | brand | 1150 | 56×114 | retain |
+| `assets/atlas/hameau/ete-jour-gens-sacha.webp` | brand | 1032 | 38×97 | retain |
+| `assets/atlas/hameau/ete-jour-gens-tomaz.webp` | brand | 1598 | 88×66 | retain |
+| `assets/atlas/hameau/ete-jour-lanterne-chemin.webp` | brand | 2304 | 188×177 | retain |
+| `assets/atlas/hameau/ete-jour-lanterne-rive.webp` | brand | 2104 | 135×100 | retain |
+| `assets/atlas/hameau/ete-jour-lanterne-seuil.webp` | brand | 1424 | 138×138 | retain |
+| `assets/atlas/hameau/ete-jour-lanterne-source.webp` | brand | 870 | 32×76 | retain |
+| `assets/atlas/hameau/ete-jour-ruche-chemin.webp` | brand | 1386 | 75×180 | retain |
+| `assets/atlas/hameau/ete-jour-ruche-rive.webp` | brand | 1260 | 81×54 | retain |
+| `assets/atlas/hameau/ete-jour-ruche-seuil.webp` | brand | 766 | 51×44 | retain |
+| `assets/atlas/hameau/ete-jour-ruche-source.webp` | brand | 528 | 27×44 | retain |
 | `assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
 | `assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
 | `assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |
@@ -645,6 +688,49 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-1.webp` | brand | 83840 | 810×1012 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-10.webp` | brand | 18588 | 528×420 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-2.webp` | brand | 22216 | 696×456 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-3.webp` | brand | 49774 | 810×512 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-4.webp` | brand | 14576 | 439×418 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-5.webp` | brand | 18960 | 810×221 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-6.webp` | brand | 26686 | 660×670 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-7.webp` | brand | 8622 | 282×389 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-8.webp` | brand | 9694 | 592×357 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-9.webp` | brand | 19236 | 680×685 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-banc-chemin.webp` | brand | 1730 | 121×180 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-banc-rive.webp` | brand | 1318 | 115×48 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-banc-seuil.webp` | brand | 922 | 92×31 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-banc-source.webp` | brand | 630 | 52×31 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-cairn-chemin.webp` | brand | 1368 | 78×181 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-cairn-rive.webp` | brand | 1000 | 65×52 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-cairn-seuil.webp` | brand | 698 | 45×41 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-cairn-source.webp` | brand | 618 | 30×45 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-charrette-chemin.webp` | brand | 3584 | 185×192 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-charrette-rive.webp` | brand | 3314 | 203×89 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-charrette-seuil.webp` | brand | 2080 | 141×63 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-charrette-source.webp` | brand | 1288 | 89×61 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fleurs-chemin.webp` | brand | 1930 | 95×183 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fleurs-rive.webp` | brand | 1598 | 92×50 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fleurs-seuil.webp` | brand | 1048 | 64×40 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fleurs-source.webp` | brand | 674 | 34×39 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-anselme.webp` | brand | 690 | 33×48 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-gil.webp` | brand | 244 | 14×14 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-ilde.webp` | brand | 962 | 56×54 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-joren.webp` | brand | 1010 | 89×64 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-marthe.webp` | brand | 1392 | 85×75 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-odile.webp` | brand | 1458 | 72×96 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-perrine.webp` | brand | 1150 | 56×114 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-sacha.webp` | brand | 1032 | 38×97 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-gens-tomaz.webp` | brand | 1598 | 88×66 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-lanterne-chemin.webp` | brand | 2304 | 188×177 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-lanterne-rive.webp` | brand | 2104 | 135×100 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-lanterne-seuil.webp` | brand | 1424 | 138×138 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-lanterne-source.webp` | brand | 870 | 32×76 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-ruche-chemin.webp` | brand | 1386 | 75×180 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-ruche-rive.webp` | brand | 1260 | 81×54 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-ruche-seuil.webp` | brand | 766 | 51×44 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-ruche-source.webp` | brand | 528 | 27×44 | retain |
 | `mobile/assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
 | `mobile/assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
 | `mobile/assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |

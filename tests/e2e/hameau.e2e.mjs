@@ -8,8 +8,8 @@ demarrerAtlas();
 
 const CLE = "screens.hameau";
 /** jours : le nombre de jours actifs, un jour sur deux, le dernier « depuis » jours avant aujourd'hui. */
-async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, atlas = false, sports = ["running"], ...options }) {
-  const f = await ouvrir("regulier", chemin, {
+async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, atlas = false, sports = ["running"], avant = null, ...options }) {
+  const f = await ouvrir("regulier", avant ? "/training" : chemin, {
     ...options, changer: (d) => {
       const modele = d.history[0], base = options.now ? new Date(options.now).getTime() : Date.now();
       d.history = Array.from({ length: jours }, (_, i) => {
@@ -20,6 +20,7 @@ async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drap
     },
   });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  if (avant) { await avant(f.context); await f.aller(chemin); }
   return f;
 }
 const page_ = (page) => page.locator('[data-page="hameau"] .ha-page');
@@ -201,4 +202,26 @@ test("un serveur sans la migration : rien ne part, le village reste ici et l'éc
   await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_hameau_v1:${window.state.user.id}`)).village?.decors.source === "banc");
   assert.equal((await memoire(page)).attend, true);
   assert.equal(await page.evaluate(() => atlasSrv.tout.appels.includes("equiper")), false);
+});
+
+/** Les couches que l'on voit vraiment, une fois l'image prête. */
+const visibles = (page) => page.evaluate(() => [...document.querySelectorAll(".ha-image > img[data-couche]")].filter((i) => getComputedStyle(i).visibility === "visible").map((i) => Number(i.dataset.couche)));
+
+test("les couches se montrent ensemble : tant qu'une manque, le village attend", async (t) => {
+  let laisser;
+  const retenue = new Promise((ok) => { laisser = ok; });
+  const { page } = await compte(t, { jours: 25, avant: (context) => context.route(/ete-jour-3\.webp/, async (r) => { await retenue; await r.continue(); }), now: new Date("2027-07-10T14:00:00") });
+  await page_(page).waitFor();
+  await page.waitForFunction(() => document.querySelector(".ha-image img[data-couche='5']")?.complete);
+  assert.deepEqual(await visibles(page), []);
+  laisser();
+  await page.locator(".ha-image[data-pret]").waitFor();
+  assert.deepEqual(await visibles(page), [1, 2, 3, 4, 5]);
+});
+
+test("un morceau absent hors ligne : le village s'arrête à l'état d'avant, jamais un toit posé sur rien", async (t) => {
+  const { page } = await compte(t, { jours: 25, avant: (context) => context.route(/ete-jour-3\.webp/, (r) => r.fulfill({ status: 404, body: "" })), now: new Date("2027-07-10T14:00:00") });
+  await page_(page).waitFor();
+  await page.locator(".ha-image[data-pret]").waitFor();
+  assert.deepEqual(await visibles(page), [1, 2]);
 });

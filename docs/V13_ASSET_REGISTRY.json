@@ -318,7 +318,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            131
+            174
           ],
           "evidence": "literal"
         }
@@ -410,10 +410,17 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            132
+            175
           ],
           "evidence": "literal"
         }
@@ -434,6 +441,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -555,7 +563,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            134
+            177
           ],
           "evidence": "literal"
         }
@@ -650,7 +658,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            135
+            178
           ],
           "evidence": "literal"
         }
@@ -1027,7 +1035,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            137
+            180
           ],
           "evidence": "literal"
         }
@@ -1356,7 +1364,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -1600,7 +1609,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            139
+            182
           ],
           "evidence": "literal"
         }
@@ -1789,7 +1798,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            140
+            183
           ],
           "evidence": "literal"
         }
@@ -2072,7 +2081,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            141
+            184
           ],
           "evidence": "literal"
         }
@@ -2449,8 +2458,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -2576,6 +2585,2027 @@
       "capture": null
     },
     {
+      "path": "assets/atlas/hameau/ete-jour-1.webp",
+      "family": "brand",
+      "bytes": 83840,
+      "sha256": "16f19cc9d0a5582bac74b28fa99221400573b92d724ef000ee3ff8bd0fdfad69",
+      "version": "sha256:16f19cc9d0a5582bac74b28fa99221400573b92d724ef000ee3ff8bd0fdfad69",
+      "format": "webp",
+      "width": 810,
+      "height": 1012,
+      "ratio": 0.8004,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            58
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 83840,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-10.webp",
+      "family": "brand",
+      "bytes": 18588,
+      "sha256": "bdbe8d3fa25067cda13b491378e2b3e610fb364a64d43ddb5cdc41a81a74f807",
+      "version": "sha256:bdbe8d3fa25067cda13b491378e2b3e610fb364a64d43ddb5cdc41a81a74f807",
+      "format": "webp",
+      "width": 528,
+      "height": 420,
+      "ratio": 1.2571,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            59
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-2.webp",
+      "family": "brand",
+      "bytes": 22216,
+      "sha256": "8e3c2c01f25f6b56632f371299babd52359f413d3d1e5612eaccd6713c9e80ae",
+      "version": "sha256:8e3c2c01f25f6b56632f371299babd52359f413d3d1e5612eaccd6713c9e80ae",
+      "format": "webp",
+      "width": 696,
+      "height": 456,
+      "ratio": 1.5263,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            60
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22216,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-3.webp",
+      "family": "brand",
+      "bytes": 49774,
+      "sha256": "410d682163f1536420cd81e6b2d905438c9554326973b54f2b37b86a85c616e4",
+      "version": "sha256:410d682163f1536420cd81e6b2d905438c9554326973b54f2b37b86a85c616e4",
+      "format": "webp",
+      "width": 810,
+      "height": 512,
+      "ratio": 1.582,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            61
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 49774,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-4.webp",
+      "family": "brand",
+      "bytes": 14576,
+      "sha256": "513bee4c2b8a7f50db79a5ad9e963e15754f7df91b759dc4860d4a2e5ecb40a3",
+      "version": "sha256:513bee4c2b8a7f50db79a5ad9e963e15754f7df91b759dc4860d4a2e5ecb40a3",
+      "format": "webp",
+      "width": 439,
+      "height": 418,
+      "ratio": 1.0502,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            62
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 14576,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-5.webp",
+      "family": "brand",
+      "bytes": 18960,
+      "sha256": "188b86dd18f3dadd8a302c7fe42f2857c0dead68a34fecf658cc169fec11afb1",
+      "version": "sha256:188b86dd18f3dadd8a302c7fe42f2857c0dead68a34fecf658cc169fec11afb1",
+      "format": "webp",
+      "width": 810,
+      "height": 221,
+      "ratio": 3.6652,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            63
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18960,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-6.webp",
+      "family": "brand",
+      "bytes": 26686,
+      "sha256": "3318349099fbfcad97d462a30e56bf5dfc54b1be9456ec5d045bc6814e3b2518",
+      "version": "sha256:3318349099fbfcad97d462a30e56bf5dfc54b1be9456ec5d045bc6814e3b2518",
+      "format": "webp",
+      "width": 660,
+      "height": 670,
+      "ratio": 0.9851,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            64
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 26686,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-7.webp",
+      "family": "brand",
+      "bytes": 8622,
+      "sha256": "d3cd78ee4c1080cd0e4493423e42227d031bd55d71c708c6e2b8048ee66a70be",
+      "version": "sha256:d3cd78ee4c1080cd0e4493423e42227d031bd55d71c708c6e2b8048ee66a70be",
+      "format": "webp",
+      "width": 282,
+      "height": 389,
+      "ratio": 0.7249,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            65
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 8622,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-8.webp",
+      "family": "brand",
+      "bytes": 9694,
+      "sha256": "31fc902941675c3128528a23ada5a889cdf345dde1f973b9b7910635a2fcbfab",
+      "version": "sha256:31fc902941675c3128528a23ada5a889cdf345dde1f973b9b7910635a2fcbfab",
+      "format": "webp",
+      "width": 592,
+      "height": 357,
+      "ratio": 1.6583,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            66
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 9694,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-9.webp",
+      "family": "brand",
+      "bytes": 19236,
+      "sha256": "15e5f6bb35c7920710e74eee070572b9ae64532a047c070c15bab323e3aeaa32",
+      "version": "sha256:15e5f6bb35c7920710e74eee070572b9ae64532a047c070c15bab323e3aeaa32",
+      "format": "webp",
+      "width": 680,
+      "height": 685,
+      "ratio": 0.9927,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            67
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19236,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-banc-chemin.webp",
+      "family": "brand",
+      "bytes": 1730,
+      "sha256": "98fd06f7d1d78bb8780df66992012790841fee577da933dc02ee5e5147ce111e",
+      "version": "sha256:98fd06f7d1d78bb8780df66992012790841fee577da933dc02ee5e5147ce111e",
+      "format": "webp",
+      "width": 121,
+      "height": 180,
+      "ratio": 0.6722,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            68
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1730,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-banc-rive.webp",
+      "family": "brand",
+      "bytes": 1318,
+      "sha256": "50f6862cd70d9ebb61502229c1497e7bc510a2b0fe78089bb3a2a9cfdb732be1",
+      "version": "sha256:50f6862cd70d9ebb61502229c1497e7bc510a2b0fe78089bb3a2a9cfdb732be1",
+      "format": "webp",
+      "width": 115,
+      "height": 48,
+      "ratio": 2.3958,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            69
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1318,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-banc-seuil.webp",
+      "family": "brand",
+      "bytes": 922,
+      "sha256": "7729bf151d556986817b4bacc3e7c20c6c7358cf293a1996e6026af7252c1af9",
+      "version": "sha256:7729bf151d556986817b4bacc3e7c20c6c7358cf293a1996e6026af7252c1af9",
+      "format": "webp",
+      "width": 92,
+      "height": 31,
+      "ratio": 2.9677,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            70
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 922,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-banc-source.webp",
+      "family": "brand",
+      "bytes": 630,
+      "sha256": "aab5b80209336a90791e1fd3a82253fe1d6329022ae382f985553bcbd8ec0e0c",
+      "version": "sha256:aab5b80209336a90791e1fd3a82253fe1d6329022ae382f985553bcbd8ec0e0c",
+      "format": "webp",
+      "width": 52,
+      "height": 31,
+      "ratio": 1.6774,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            71
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 630,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-cairn-chemin.webp",
+      "family": "brand",
+      "bytes": 1368,
+      "sha256": "55f2e863a311838f664499ef34a0a79dcf4ab450bffb67323e1632147a2d1094",
+      "version": "sha256:55f2e863a311838f664499ef34a0a79dcf4ab450bffb67323e1632147a2d1094",
+      "format": "webp",
+      "width": 78,
+      "height": 181,
+      "ratio": 0.4309,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            72
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1368,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-cairn-rive.webp",
+      "family": "brand",
+      "bytes": 1000,
+      "sha256": "748eb157bf20ffc9b175fd36afa74bcf83784074d380f985a71e8809f92cc145",
+      "version": "sha256:748eb157bf20ffc9b175fd36afa74bcf83784074d380f985a71e8809f92cc145",
+      "format": "webp",
+      "width": 65,
+      "height": 52,
+      "ratio": 1.25,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            73
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1000,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-cairn-seuil.webp",
+      "family": "brand",
+      "bytes": 698,
+      "sha256": "6ef413dad6871a83632bce7a2ca1fb99e4f32335ab454f483a79d2cdfdf05730",
+      "version": "sha256:6ef413dad6871a83632bce7a2ca1fb99e4f32335ab454f483a79d2cdfdf05730",
+      "format": "webp",
+      "width": 45,
+      "height": 41,
+      "ratio": 1.0976,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            74
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 698,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-cairn-source.webp",
+      "family": "brand",
+      "bytes": 618,
+      "sha256": "135ba6cb086f59420603f777105d82ec0f392b2526f814e1bf5a9262dd457a50",
+      "version": "sha256:135ba6cb086f59420603f777105d82ec0f392b2526f814e1bf5a9262dd457a50",
+      "format": "webp",
+      "width": 30,
+      "height": 45,
+      "ratio": 0.6667,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            75
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 618,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-charrette-chemin.webp",
+      "family": "brand",
+      "bytes": 3584,
+      "sha256": "d20b6f3a47c93cd995f63882eec3a2ab02e3888e1821fe194839329819e168ef",
+      "version": "sha256:d20b6f3a47c93cd995f63882eec3a2ab02e3888e1821fe194839329819e168ef",
+      "format": "webp",
+      "width": 185,
+      "height": 192,
+      "ratio": 0.9635,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            76
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 3584,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-charrette-rive.webp",
+      "family": "brand",
+      "bytes": 3314,
+      "sha256": "07f8ce79f6159b66b38342bbc1171c468dbca3af4404002683f522a8900e174d",
+      "version": "sha256:07f8ce79f6159b66b38342bbc1171c468dbca3af4404002683f522a8900e174d",
+      "format": "webp",
+      "width": 203,
+      "height": 89,
+      "ratio": 2.2809,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 3314,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-charrette-seuil.webp",
+      "family": "brand",
+      "bytes": 2080,
+      "sha256": "9ee3947ac5d8bd6130a8e6f22f3a53e545d239c7b02fb2eee8a1647a2c29a090",
+      "version": "sha256:9ee3947ac5d8bd6130a8e6f22f3a53e545d239c7b02fb2eee8a1647a2c29a090",
+      "format": "webp",
+      "width": 141,
+      "height": 63,
+      "ratio": 2.2381,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            78
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 2080,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-charrette-source.webp",
+      "family": "brand",
+      "bytes": 1288,
+      "sha256": "7254a2380ace695e3f61110d7ceb3594224f99bcef2418aba2cd573ebb72776f",
+      "version": "sha256:7254a2380ace695e3f61110d7ceb3594224f99bcef2418aba2cd573ebb72776f",
+      "format": "webp",
+      "width": 89,
+      "height": 61,
+      "ratio": 1.459,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            79
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1288,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fleurs-chemin.webp",
+      "family": "brand",
+      "bytes": 1930,
+      "sha256": "af67a886eb9d2d6b1f6f9af5612cb3eb598d92f3d64d6f014d439e5584d7a49b",
+      "version": "sha256:af67a886eb9d2d6b1f6f9af5612cb3eb598d92f3d64d6f014d439e5584d7a49b",
+      "format": "webp",
+      "width": 95,
+      "height": 183,
+      "ratio": 0.5191,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1930,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fleurs-rive.webp",
+      "family": "brand",
+      "bytes": 1598,
+      "sha256": "ec0273af6071a02869e52ce9f6bfb40f66b38d136bce27cac9de4abd15371fba",
+      "version": "sha256:ec0273af6071a02869e52ce9f6bfb40f66b38d136bce27cac9de4abd15371fba",
+      "format": "webp",
+      "width": 92,
+      "height": 50,
+      "ratio": 1.84,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1598,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fleurs-seuil.webp",
+      "family": "brand",
+      "bytes": 1048,
+      "sha256": "2acb652f6ef48d34593985bb961e96a345541487a678b8cf13ec39385619aac4",
+      "version": "sha256:2acb652f6ef48d34593985bb961e96a345541487a678b8cf13ec39385619aac4",
+      "format": "webp",
+      "width": 64,
+      "height": 40,
+      "ratio": 1.6,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1048,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fleurs-source.webp",
+      "family": "brand",
+      "bytes": 674,
+      "sha256": "348882187ed2ba55ac7af0e68bb48203cf6852a7f5dd441522404e71b9a99d47",
+      "version": "sha256:348882187ed2ba55ac7af0e68bb48203cf6852a7f5dd441522404e71b9a99d47",
+      "format": "webp",
+      "width": 34,
+      "height": 39,
+      "ratio": 0.8718,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 674,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-anselme.webp",
+      "family": "brand",
+      "bytes": 690,
+      "sha256": "9c0f220d297c32896b711735411bb4d1e13e324c807e151eedc471183fcab342",
+      "version": "sha256:9c0f220d297c32896b711735411bb4d1e13e324c807e151eedc471183fcab342",
+      "format": "webp",
+      "width": 33,
+      "height": 48,
+      "ratio": 0.6875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 690,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-gil.webp",
+      "family": "brand",
+      "bytes": 244,
+      "sha256": "b39d229116cb96a3df40289749c54fd8f1fd744d0c3491f81fc2902c8490d3dd",
+      "version": "sha256:b39d229116cb96a3df40289749c54fd8f1fd744d0c3491f81fc2902c8490d3dd",
+      "format": "webp",
+      "width": 14,
+      "height": 14,
+      "ratio": 1,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 244,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-ilde.webp",
+      "family": "brand",
+      "bytes": 962,
+      "sha256": "0cd08ebaad190710f4904a2137760a0cbe345d5207696bf95bbe0a326de91ea3",
+      "version": "sha256:0cd08ebaad190710f4904a2137760a0cbe345d5207696bf95bbe0a326de91ea3",
+      "format": "webp",
+      "width": 56,
+      "height": 54,
+      "ratio": 1.037,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 962,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-joren.webp",
+      "family": "brand",
+      "bytes": 1010,
+      "sha256": "451f68538919d00a895ad37d18befb240821acf3171ae510621db05cd650dd57",
+      "version": "sha256:451f68538919d00a895ad37d18befb240821acf3171ae510621db05cd650dd57",
+      "format": "webp",
+      "width": 89,
+      "height": 64,
+      "ratio": 1.3906,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1010,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-marthe.webp",
+      "family": "brand",
+      "bytes": 1392,
+      "sha256": "2c195cab6358d53f8abc88d60f626dffb7af52c055d7d895380506ad20bc0d20",
+      "version": "sha256:2c195cab6358d53f8abc88d60f626dffb7af52c055d7d895380506ad20bc0d20",
+      "format": "webp",
+      "width": 85,
+      "height": 75,
+      "ratio": 1.1333,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1392,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-odile.webp",
+      "family": "brand",
+      "bytes": 1458,
+      "sha256": "d848ee3791d7aeb3f738a9617c2dfc438df5d3d9638165194b8195c879c56efb",
+      "version": "sha256:d848ee3791d7aeb3f738a9617c2dfc438df5d3d9638165194b8195c879c56efb",
+      "format": "webp",
+      "width": 72,
+      "height": 96,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1458,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-perrine.webp",
+      "family": "brand",
+      "bytes": 1150,
+      "sha256": "1616585c80e47836a97f92924b19f918dd7dfbef480142105c38acf2c00fd121",
+      "version": "sha256:1616585c80e47836a97f92924b19f918dd7dfbef480142105c38acf2c00fd121",
+      "format": "webp",
+      "width": 56,
+      "height": 114,
+      "ratio": 0.4912,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            90
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1150,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-sacha.webp",
+      "family": "brand",
+      "bytes": 1032,
+      "sha256": "693403c7d6d50e547db9db2a53fee29426b58cb36c2bea8361419c1d75cb86d7",
+      "version": "sha256:693403c7d6d50e547db9db2a53fee29426b58cb36c2bea8361419c1d75cb86d7",
+      "format": "webp",
+      "width": 38,
+      "height": 97,
+      "ratio": 0.3918,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            91
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1032,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-gens-tomaz.webp",
+      "family": "brand",
+      "bytes": 1598,
+      "sha256": "8689f27127b777a341f8396dbbc91c04fb44a5b0411edc3e9b2dd98956861c62",
+      "version": "sha256:8689f27127b777a341f8396dbbc91c04fb44a5b0411edc3e9b2dd98956861c62",
+      "format": "webp",
+      "width": 88,
+      "height": 66,
+      "ratio": 1.3333,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            92
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1598,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-lanterne-chemin.webp",
+      "family": "brand",
+      "bytes": 2304,
+      "sha256": "50fa193451aa71459a7176dbb40a8f6b1d4629069759941acb6251996379cf59",
+      "version": "sha256:50fa193451aa71459a7176dbb40a8f6b1d4629069759941acb6251996379cf59",
+      "format": "webp",
+      "width": 188,
+      "height": 177,
+      "ratio": 1.0621,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 2304,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-lanterne-rive.webp",
+      "family": "brand",
+      "bytes": 2104,
+      "sha256": "fb2e4abe25417bb8ab04fa1c57acb2f7b77039ba224a2316381f624aaad502c5",
+      "version": "sha256:fb2e4abe25417bb8ab04fa1c57acb2f7b77039ba224a2316381f624aaad502c5",
+      "format": "webp",
+      "width": 135,
+      "height": 100,
+      "ratio": 1.35,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            94
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 2104,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-lanterne-seuil.webp",
+      "family": "brand",
+      "bytes": 1424,
+      "sha256": "3449713ada63aafb26e48472ca87dbe65ab65b303c8e36e4f3b4d5d3b2dabc28",
+      "version": "sha256:3449713ada63aafb26e48472ca87dbe65ab65b303c8e36e4f3b4d5d3b2dabc28",
+      "format": "webp",
+      "width": 138,
+      "height": 138,
+      "ratio": 1,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            95
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1424,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-lanterne-source.webp",
+      "family": "brand",
+      "bytes": 870,
+      "sha256": "2970e148889d3ba5556a3775d3b24e3e8aa7dfdb6821aaae2e488f627f8ec215",
+      "version": "sha256:2970e148889d3ba5556a3775d3b24e3e8aa7dfdb6821aaae2e488f627f8ec215",
+      "format": "webp",
+      "width": 32,
+      "height": 76,
+      "ratio": 0.4211,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            96
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 870,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-ruche-chemin.webp",
+      "family": "brand",
+      "bytes": 1386,
+      "sha256": "b25bb2d30d6547a63d3a75f25eefbe0c10b83a58a4b6c10d65cdc90f9a2b5044",
+      "version": "sha256:b25bb2d30d6547a63d3a75f25eefbe0c10b83a58a4b6c10d65cdc90f9a2b5044",
+      "format": "webp",
+      "width": 75,
+      "height": 180,
+      "ratio": 0.4167,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1386,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-ruche-rive.webp",
+      "family": "brand",
+      "bytes": 1260,
+      "sha256": "a48b319d7bda8c7002a4e5b86f7ac1295866861f0938926ca9f270e09fb419ff",
+      "version": "sha256:a48b319d7bda8c7002a4e5b86f7ac1295866861f0938926ca9f270e09fb419ff",
+      "format": "webp",
+      "width": 81,
+      "height": 54,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            98
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1260,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-ruche-seuil.webp",
+      "family": "brand",
+      "bytes": 766,
+      "sha256": "ba06f9086cf8851aad3357c7fabb1c3805c31474a9d34cc6b4c67e70a4b37555",
+      "version": "sha256:ba06f9086cf8851aad3357c7fabb1c3805c31474a9d34cc6b4c67e70a4b37555",
+      "format": "webp",
+      "width": 51,
+      "height": 44,
+      "ratio": 1.1591,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            99
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 766,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-ruche-source.webp",
+      "family": "brand",
+      "bytes": 528,
+      "sha256": "8a5dc177cf724a37884b8f45462e6793b6a42020359a402a2c6008212bf7085e",
+      "version": "sha256:8a5dc177cf724a37884b8f45462e6793b6a42020359a402a2c6008212bf7085e",
+      "format": "webp",
+      "width": 27,
+      "height": 44,
+      "ratio": 0.6136,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            100
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 528,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/atlas/monde/aube.webp",
       "family": "brand",
       "bytes": 14876,
@@ -2589,9 +4619,16 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            58
+            101
           ],
           "evidence": "literal"
         }
@@ -2612,6 +4649,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -2638,7 +4676,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            59
+            102
           ],
           "evidence": "literal"
         }
@@ -2685,7 +4723,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            60
+            103
           ],
           "evidence": "literal"
         }
@@ -2732,7 +4770,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            61
+            104
           ],
           "evidence": "literal"
         }
@@ -2779,7 +4817,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            62
+            105
           ],
           "evidence": "literal"
         }
@@ -2826,7 +4864,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            63
+            106
           ],
           "evidence": "literal"
         }
@@ -2873,7 +4911,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            64
+            107
           ],
           "evidence": "literal"
         }
@@ -2920,7 +4958,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            65
+            108
           ],
           "evidence": "literal"
         }
@@ -2968,8 +5006,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            66,
-            134
+            109,
+            177
           ],
           "evidence": "literal"
         }
@@ -3016,7 +5054,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            67
+            110
           ],
           "evidence": "literal"
         }
@@ -3063,7 +5101,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            68
+            111
           ],
           "evidence": "literal"
         }
@@ -3110,7 +5148,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            69
+            112
           ],
           "evidence": "literal"
         }
@@ -3157,7 +5195,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            70
+            113
           ],
           "evidence": "literal"
         }
@@ -3204,7 +5242,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            71
+            114
           ],
           "evidence": "literal"
         }
@@ -3251,7 +5289,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            72
+            115
           ],
           "evidence": "literal"
         }
@@ -3298,7 +5336,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            73
+            116
           ],
           "evidence": "literal"
         }
@@ -3345,7 +5383,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            74
+            117
           ],
           "evidence": "literal"
         }
@@ -3392,7 +5430,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            75
+            118
           ],
           "evidence": "literal"
         }
@@ -3439,7 +5477,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            76
+            119
           ],
           "evidence": "literal"
         }
@@ -3487,8 +5525,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -3535,7 +5573,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78
+            121
           ],
           "evidence": "literal"
         }
@@ -3582,7 +5620,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79
+            122
           ],
           "evidence": "literal"
         }
@@ -3629,7 +5667,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80
+            123
           ],
           "evidence": "literal"
         }
@@ -3676,7 +5714,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81
+            124
           ],
           "evidence": "literal"
         }
@@ -3723,7 +5761,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82
+            125
           ],
           "evidence": "literal"
         }
@@ -3770,7 +5808,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83
+            126
           ],
           "evidence": "literal"
         }
@@ -3824,7 +5862,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84
+            127
           ],
           "evidence": "literal"
         }
@@ -3872,7 +5910,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85
+            128
           ],
           "evidence": "literal"
         }
@@ -3919,7 +5957,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86
+            129
           ],
           "evidence": "literal"
         }
@@ -3966,7 +6004,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87
+            130
           ],
           "evidence": "literal"
         }
@@ -4013,7 +6051,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88
+            131
           ],
           "evidence": "literal"
         }
@@ -4060,7 +6098,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89
+            132
           ],
           "evidence": "literal"
         }
@@ -4107,7 +6145,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90
+            133
           ],
           "evidence": "literal"
         }
@@ -4154,7 +6192,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91
+            134
           ],
           "evidence": "literal"
         }
@@ -4210,7 +6248,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92
+            135
           ],
           "evidence": "literal"
         }
@@ -4258,7 +6296,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            93
+            136
           ],
           "evidence": "literal"
         }
@@ -4305,7 +6343,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            94
+            137
           ],
           "evidence": "literal"
         }
@@ -4352,7 +6390,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            95
+            138
           ],
           "evidence": "literal"
         }
@@ -4399,7 +6437,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            96
+            139
           ],
           "evidence": "literal"
         }
@@ -4446,7 +6484,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            97
+            140
           ],
           "evidence": "literal"
         }
@@ -4501,7 +6539,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            98
+            141
           ],
           "evidence": "literal"
         }
@@ -4563,7 +6601,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            99
+            142
           ],
           "evidence": "literal"
         },
@@ -4620,8 +6658,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100,
-            116
+            143,
+            159
           ],
           "evidence": "literal"
         }
@@ -4668,8 +6706,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101,
-            117
+            144,
+            160
           ],
           "evidence": "literal"
         }
@@ -4716,8 +6754,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102,
-            118
+            145,
+            161
           ],
           "evidence": "literal"
         }
@@ -4764,8 +6802,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103,
-            119
+            146,
+            162
           ],
           "evidence": "literal"
         }
@@ -4812,8 +6850,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104,
-            120
+            147,
+            163
           ],
           "evidence": "literal"
         }
@@ -4860,8 +6898,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105,
-            121
+            148,
+            164
           ],
           "evidence": "literal"
         }
@@ -4908,8 +6946,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106,
-            122
+            149,
+            165
           ],
           "evidence": "literal"
         }
@@ -4956,8 +6994,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107,
-            123
+            150,
+            166
           ],
           "evidence": "literal"
         }
@@ -5004,8 +7042,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108,
-            124
+            151,
+            167
           ],
           "evidence": "literal"
         }
@@ -5052,8 +7090,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109,
-            125
+            152,
+            168
           ],
           "evidence": "literal"
         }
@@ -5100,8 +7138,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            110,
-            126
+            153,
+            169
           ],
           "evidence": "literal"
         }
@@ -5148,8 +7186,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111,
-            127
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -5196,8 +7234,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112,
-            128
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -5244,8 +7282,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113,
-            129
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -5292,8 +7330,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114,
-            130
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -5341,8 +7379,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -5389,8 +7427,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100,
-            116
+            143,
+            159
           ],
           "evidence": "literal"
         }
@@ -5437,8 +7475,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101,
-            117
+            144,
+            160
           ],
           "evidence": "literal"
         }
@@ -5485,8 +7523,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102,
-            118
+            145,
+            161
           ],
           "evidence": "literal"
         }
@@ -5533,8 +7571,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103,
-            119
+            146,
+            162
           ],
           "evidence": "literal"
         }
@@ -5581,8 +7619,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104,
-            120
+            147,
+            163
           ],
           "evidence": "literal"
         }
@@ -5629,8 +7667,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105,
-            121
+            148,
+            164
           ],
           "evidence": "literal"
         }
@@ -5677,8 +7715,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106,
-            122
+            149,
+            165
           ],
           "evidence": "literal"
         }
@@ -5725,8 +7763,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107,
-            123
+            150,
+            166
           ],
           "evidence": "literal"
         }
@@ -5773,8 +7811,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108,
-            124
+            151,
+            167
           ],
           "evidence": "literal"
         }
@@ -5821,8 +7859,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109,
-            125
+            152,
+            168
           ],
           "evidence": "literal"
         }
@@ -5869,8 +7907,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            110,
-            126
+            153,
+            169
           ],
           "evidence": "literal"
         }
@@ -5917,8 +7955,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111,
-            127
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -5965,8 +8003,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112,
-            128
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -6013,8 +8051,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113,
-            129
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -6061,8 +8099,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114,
-            130
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -6110,7 +8148,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            131
+            174
           ],
           "evidence": "literal"
         }
@@ -6155,10 +8193,17 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            132
+            175
           ],
           "evidence": "literal"
         }
@@ -6179,6 +8224,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -6205,7 +8251,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            133
+            176
           ],
           "evidence": "literal"
         }
@@ -6253,7 +8299,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            134
+            177
           ],
           "evidence": "literal"
         }
@@ -6301,7 +8347,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            135
+            178
           ],
           "evidence": "literal"
         }
@@ -6348,7 +8394,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            136
+            179
           ],
           "evidence": "literal"
         }
@@ -6396,7 +8442,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            137
+            180
           ],
           "evidence": "literal"
         }
@@ -6443,7 +8489,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            138
+            181
           ],
           "evidence": "literal"
         }
@@ -6491,7 +8537,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            139
+            182
           ],
           "evidence": "literal"
         }
@@ -6539,7 +8585,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            140
+            183
           ],
           "evidence": "literal"
         }
@@ -6587,7 +8633,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            141
+            184
           ],
           "evidence": "literal"
         }
@@ -15764,7 +17810,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -16269,7 +18315,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -16572,7 +18618,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -18644,7 +20690,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -28684,7 +30730,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            66
+            65
           ],
           "evidence": "literal"
         }
@@ -29014,7 +31060,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            131
+            174
           ],
           "evidence": "literal"
         }
@@ -29106,10 +31152,17 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            132
+            175
           ],
           "evidence": "literal"
         }
@@ -29130,6 +31183,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -29251,7 +31305,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            134
+            177
           ],
           "evidence": "literal"
         }
@@ -29346,7 +31400,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            135
+            178
           ],
           "evidence": "literal"
         }
@@ -29723,7 +31777,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            137
+            180
           ],
           "evidence": "literal"
         }
@@ -30052,7 +32106,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -30296,7 +32351,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            139
+            182
           ],
           "evidence": "literal"
         }
@@ -30485,7 +32540,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            140
+            183
           ],
           "evidence": "literal"
         }
@@ -30768,7 +32823,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            141
+            184
           ],
           "evidence": "literal"
         }
@@ -31145,8 +33200,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -31272,6 +33327,2027 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/atlas/hameau/ete-jour-1.webp",
+      "family": "brand",
+      "bytes": 83840,
+      "sha256": "16f19cc9d0a5582bac74b28fa99221400573b92d724ef000ee3ff8bd0fdfad69",
+      "version": "sha256:16f19cc9d0a5582bac74b28fa99221400573b92d724ef000ee3ff8bd0fdfad69",
+      "format": "webp",
+      "width": 810,
+      "height": 1012,
+      "ratio": 0.8004,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            58
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 83840,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-10.webp",
+      "family": "brand",
+      "bytes": 18588,
+      "sha256": "bdbe8d3fa25067cda13b491378e2b3e610fb364a64d43ddb5cdc41a81a74f807",
+      "version": "sha256:bdbe8d3fa25067cda13b491378e2b3e610fb364a64d43ddb5cdc41a81a74f807",
+      "format": "webp",
+      "width": 528,
+      "height": 420,
+      "ratio": 1.2571,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            59
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 18588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-2.webp",
+      "family": "brand",
+      "bytes": 22216,
+      "sha256": "8e3c2c01f25f6b56632f371299babd52359f413d3d1e5612eaccd6713c9e80ae",
+      "version": "sha256:8e3c2c01f25f6b56632f371299babd52359f413d3d1e5612eaccd6713c9e80ae",
+      "format": "webp",
+      "width": 696,
+      "height": 456,
+      "ratio": 1.5263,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            60
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 22216,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-3.webp",
+      "family": "brand",
+      "bytes": 49774,
+      "sha256": "410d682163f1536420cd81e6b2d905438c9554326973b54f2b37b86a85c616e4",
+      "version": "sha256:410d682163f1536420cd81e6b2d905438c9554326973b54f2b37b86a85c616e4",
+      "format": "webp",
+      "width": 810,
+      "height": 512,
+      "ratio": 1.582,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            61
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 49774,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-4.webp",
+      "family": "brand",
+      "bytes": 14576,
+      "sha256": "513bee4c2b8a7f50db79a5ad9e963e15754f7df91b759dc4860d4a2e5ecb40a3",
+      "version": "sha256:513bee4c2b8a7f50db79a5ad9e963e15754f7df91b759dc4860d4a2e5ecb40a3",
+      "format": "webp",
+      "width": 439,
+      "height": 418,
+      "ratio": 1.0502,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            62
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 14576,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-5.webp",
+      "family": "brand",
+      "bytes": 18960,
+      "sha256": "188b86dd18f3dadd8a302c7fe42f2857c0dead68a34fecf658cc169fec11afb1",
+      "version": "sha256:188b86dd18f3dadd8a302c7fe42f2857c0dead68a34fecf658cc169fec11afb1",
+      "format": "webp",
+      "width": 810,
+      "height": 221,
+      "ratio": 3.6652,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            63
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 18960,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-6.webp",
+      "family": "brand",
+      "bytes": 26686,
+      "sha256": "3318349099fbfcad97d462a30e56bf5dfc54b1be9456ec5d045bc6814e3b2518",
+      "version": "sha256:3318349099fbfcad97d462a30e56bf5dfc54b1be9456ec5d045bc6814e3b2518",
+      "format": "webp",
+      "width": 660,
+      "height": 670,
+      "ratio": 0.9851,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            64
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 26686,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-7.webp",
+      "family": "brand",
+      "bytes": 8622,
+      "sha256": "d3cd78ee4c1080cd0e4493423e42227d031bd55d71c708c6e2b8048ee66a70be",
+      "version": "sha256:d3cd78ee4c1080cd0e4493423e42227d031bd55d71c708c6e2b8048ee66a70be",
+      "format": "webp",
+      "width": 282,
+      "height": 389,
+      "ratio": 0.7249,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            65
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 8622,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-8.webp",
+      "family": "brand",
+      "bytes": 9694,
+      "sha256": "31fc902941675c3128528a23ada5a889cdf345dde1f973b9b7910635a2fcbfab",
+      "version": "sha256:31fc902941675c3128528a23ada5a889cdf345dde1f973b9b7910635a2fcbfab",
+      "format": "webp",
+      "width": 592,
+      "height": 357,
+      "ratio": 1.6583,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            66
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 9694,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-9.webp",
+      "family": "brand",
+      "bytes": 19236,
+      "sha256": "15e5f6bb35c7920710e74eee070572b9ae64532a047c070c15bab323e3aeaa32",
+      "version": "sha256:15e5f6bb35c7920710e74eee070572b9ae64532a047c070c15bab323e3aeaa32",
+      "format": "webp",
+      "width": 680,
+      "height": 685,
+      "ratio": 0.9927,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            67
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 19236,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-banc-chemin.webp",
+      "family": "brand",
+      "bytes": 1730,
+      "sha256": "98fd06f7d1d78bb8780df66992012790841fee577da933dc02ee5e5147ce111e",
+      "version": "sha256:98fd06f7d1d78bb8780df66992012790841fee577da933dc02ee5e5147ce111e",
+      "format": "webp",
+      "width": 121,
+      "height": 180,
+      "ratio": 0.6722,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            68
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1730,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-banc-rive.webp",
+      "family": "brand",
+      "bytes": 1318,
+      "sha256": "50f6862cd70d9ebb61502229c1497e7bc510a2b0fe78089bb3a2a9cfdb732be1",
+      "version": "sha256:50f6862cd70d9ebb61502229c1497e7bc510a2b0fe78089bb3a2a9cfdb732be1",
+      "format": "webp",
+      "width": 115,
+      "height": 48,
+      "ratio": 2.3958,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            69
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1318,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-banc-seuil.webp",
+      "family": "brand",
+      "bytes": 922,
+      "sha256": "7729bf151d556986817b4bacc3e7c20c6c7358cf293a1996e6026af7252c1af9",
+      "version": "sha256:7729bf151d556986817b4bacc3e7c20c6c7358cf293a1996e6026af7252c1af9",
+      "format": "webp",
+      "width": 92,
+      "height": 31,
+      "ratio": 2.9677,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            70
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 922,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-banc-source.webp",
+      "family": "brand",
+      "bytes": 630,
+      "sha256": "aab5b80209336a90791e1fd3a82253fe1d6329022ae382f985553bcbd8ec0e0c",
+      "version": "sha256:aab5b80209336a90791e1fd3a82253fe1d6329022ae382f985553bcbd8ec0e0c",
+      "format": "webp",
+      "width": 52,
+      "height": 31,
+      "ratio": 1.6774,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            71
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 630,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-cairn-chemin.webp",
+      "family": "brand",
+      "bytes": 1368,
+      "sha256": "55f2e863a311838f664499ef34a0a79dcf4ab450bffb67323e1632147a2d1094",
+      "version": "sha256:55f2e863a311838f664499ef34a0a79dcf4ab450bffb67323e1632147a2d1094",
+      "format": "webp",
+      "width": 78,
+      "height": 181,
+      "ratio": 0.4309,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            72
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1368,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-cairn-rive.webp",
+      "family": "brand",
+      "bytes": 1000,
+      "sha256": "748eb157bf20ffc9b175fd36afa74bcf83784074d380f985a71e8809f92cc145",
+      "version": "sha256:748eb157bf20ffc9b175fd36afa74bcf83784074d380f985a71e8809f92cc145",
+      "format": "webp",
+      "width": 65,
+      "height": 52,
+      "ratio": 1.25,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            73
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1000,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-cairn-seuil.webp",
+      "family": "brand",
+      "bytes": 698,
+      "sha256": "6ef413dad6871a83632bce7a2ca1fb99e4f32335ab454f483a79d2cdfdf05730",
+      "version": "sha256:6ef413dad6871a83632bce7a2ca1fb99e4f32335ab454f483a79d2cdfdf05730",
+      "format": "webp",
+      "width": 45,
+      "height": 41,
+      "ratio": 1.0976,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            74
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 698,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-cairn-source.webp",
+      "family": "brand",
+      "bytes": 618,
+      "sha256": "135ba6cb086f59420603f777105d82ec0f392b2526f814e1bf5a9262dd457a50",
+      "version": "sha256:135ba6cb086f59420603f777105d82ec0f392b2526f814e1bf5a9262dd457a50",
+      "format": "webp",
+      "width": 30,
+      "height": 45,
+      "ratio": 0.6667,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            75
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 618,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-charrette-chemin.webp",
+      "family": "brand",
+      "bytes": 3584,
+      "sha256": "d20b6f3a47c93cd995f63882eec3a2ab02e3888e1821fe194839329819e168ef",
+      "version": "sha256:d20b6f3a47c93cd995f63882eec3a2ab02e3888e1821fe194839329819e168ef",
+      "format": "webp",
+      "width": 185,
+      "height": 192,
+      "ratio": 0.9635,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            76
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 3584,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-charrette-rive.webp",
+      "family": "brand",
+      "bytes": 3314,
+      "sha256": "07f8ce79f6159b66b38342bbc1171c468dbca3af4404002683f522a8900e174d",
+      "version": "sha256:07f8ce79f6159b66b38342bbc1171c468dbca3af4404002683f522a8900e174d",
+      "format": "webp",
+      "width": 203,
+      "height": 89,
+      "ratio": 2.2809,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 3314,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-charrette-seuil.webp",
+      "family": "brand",
+      "bytes": 2080,
+      "sha256": "9ee3947ac5d8bd6130a8e6f22f3a53e545d239c7b02fb2eee8a1647a2c29a090",
+      "version": "sha256:9ee3947ac5d8bd6130a8e6f22f3a53e545d239c7b02fb2eee8a1647a2c29a090",
+      "format": "webp",
+      "width": 141,
+      "height": 63,
+      "ratio": 2.2381,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            78
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2080,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-charrette-source.webp",
+      "family": "brand",
+      "bytes": 1288,
+      "sha256": "7254a2380ace695e3f61110d7ceb3594224f99bcef2418aba2cd573ebb72776f",
+      "version": "sha256:7254a2380ace695e3f61110d7ceb3594224f99bcef2418aba2cd573ebb72776f",
+      "format": "webp",
+      "width": 89,
+      "height": 61,
+      "ratio": 1.459,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            79
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1288,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fleurs-chemin.webp",
+      "family": "brand",
+      "bytes": 1930,
+      "sha256": "af67a886eb9d2d6b1f6f9af5612cb3eb598d92f3d64d6f014d439e5584d7a49b",
+      "version": "sha256:af67a886eb9d2d6b1f6f9af5612cb3eb598d92f3d64d6f014d439e5584d7a49b",
+      "format": "webp",
+      "width": 95,
+      "height": 183,
+      "ratio": 0.5191,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1930,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fleurs-rive.webp",
+      "family": "brand",
+      "bytes": 1598,
+      "sha256": "ec0273af6071a02869e52ce9f6bfb40f66b38d136bce27cac9de4abd15371fba",
+      "version": "sha256:ec0273af6071a02869e52ce9f6bfb40f66b38d136bce27cac9de4abd15371fba",
+      "format": "webp",
+      "width": 92,
+      "height": 50,
+      "ratio": 1.84,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1598,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fleurs-seuil.webp",
+      "family": "brand",
+      "bytes": 1048,
+      "sha256": "2acb652f6ef48d34593985bb961e96a345541487a678b8cf13ec39385619aac4",
+      "version": "sha256:2acb652f6ef48d34593985bb961e96a345541487a678b8cf13ec39385619aac4",
+      "format": "webp",
+      "width": 64,
+      "height": 40,
+      "ratio": 1.6,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1048,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fleurs-source.webp",
+      "family": "brand",
+      "bytes": 674,
+      "sha256": "348882187ed2ba55ac7af0e68bb48203cf6852a7f5dd441522404e71b9a99d47",
+      "version": "sha256:348882187ed2ba55ac7af0e68bb48203cf6852a7f5dd441522404e71b9a99d47",
+      "format": "webp",
+      "width": 34,
+      "height": 39,
+      "ratio": 0.8718,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 674,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-anselme.webp",
+      "family": "brand",
+      "bytes": 690,
+      "sha256": "9c0f220d297c32896b711735411bb4d1e13e324c807e151eedc471183fcab342",
+      "version": "sha256:9c0f220d297c32896b711735411bb4d1e13e324c807e151eedc471183fcab342",
+      "format": "webp",
+      "width": 33,
+      "height": 48,
+      "ratio": 0.6875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 690,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-gil.webp",
+      "family": "brand",
+      "bytes": 244,
+      "sha256": "b39d229116cb96a3df40289749c54fd8f1fd744d0c3491f81fc2902c8490d3dd",
+      "version": "sha256:b39d229116cb96a3df40289749c54fd8f1fd744d0c3491f81fc2902c8490d3dd",
+      "format": "webp",
+      "width": 14,
+      "height": 14,
+      "ratio": 1,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 244,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-ilde.webp",
+      "family": "brand",
+      "bytes": 962,
+      "sha256": "0cd08ebaad190710f4904a2137760a0cbe345d5207696bf95bbe0a326de91ea3",
+      "version": "sha256:0cd08ebaad190710f4904a2137760a0cbe345d5207696bf95bbe0a326de91ea3",
+      "format": "webp",
+      "width": 56,
+      "height": 54,
+      "ratio": 1.037,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 962,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-joren.webp",
+      "family": "brand",
+      "bytes": 1010,
+      "sha256": "451f68538919d00a895ad37d18befb240821acf3171ae510621db05cd650dd57",
+      "version": "sha256:451f68538919d00a895ad37d18befb240821acf3171ae510621db05cd650dd57",
+      "format": "webp",
+      "width": 89,
+      "height": 64,
+      "ratio": 1.3906,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1010,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-marthe.webp",
+      "family": "brand",
+      "bytes": 1392,
+      "sha256": "2c195cab6358d53f8abc88d60f626dffb7af52c055d7d895380506ad20bc0d20",
+      "version": "sha256:2c195cab6358d53f8abc88d60f626dffb7af52c055d7d895380506ad20bc0d20",
+      "format": "webp",
+      "width": 85,
+      "height": 75,
+      "ratio": 1.1333,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1392,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-odile.webp",
+      "family": "brand",
+      "bytes": 1458,
+      "sha256": "d848ee3791d7aeb3f738a9617c2dfc438df5d3d9638165194b8195c879c56efb",
+      "version": "sha256:d848ee3791d7aeb3f738a9617c2dfc438df5d3d9638165194b8195c879c56efb",
+      "format": "webp",
+      "width": 72,
+      "height": 96,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1458,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-perrine.webp",
+      "family": "brand",
+      "bytes": 1150,
+      "sha256": "1616585c80e47836a97f92924b19f918dd7dfbef480142105c38acf2c00fd121",
+      "version": "sha256:1616585c80e47836a97f92924b19f918dd7dfbef480142105c38acf2c00fd121",
+      "format": "webp",
+      "width": 56,
+      "height": 114,
+      "ratio": 0.4912,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            90
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1150,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-sacha.webp",
+      "family": "brand",
+      "bytes": 1032,
+      "sha256": "693403c7d6d50e547db9db2a53fee29426b58cb36c2bea8361419c1d75cb86d7",
+      "version": "sha256:693403c7d6d50e547db9db2a53fee29426b58cb36c2bea8361419c1d75cb86d7",
+      "format": "webp",
+      "width": 38,
+      "height": 97,
+      "ratio": 0.3918,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            91
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1032,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-gens-tomaz.webp",
+      "family": "brand",
+      "bytes": 1598,
+      "sha256": "8689f27127b777a341f8396dbbc91c04fb44a5b0411edc3e9b2dd98956861c62",
+      "version": "sha256:8689f27127b777a341f8396dbbc91c04fb44a5b0411edc3e9b2dd98956861c62",
+      "format": "webp",
+      "width": 88,
+      "height": 66,
+      "ratio": 1.3333,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            92
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1598,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-lanterne-chemin.webp",
+      "family": "brand",
+      "bytes": 2304,
+      "sha256": "50fa193451aa71459a7176dbb40a8f6b1d4629069759941acb6251996379cf59",
+      "version": "sha256:50fa193451aa71459a7176dbb40a8f6b1d4629069759941acb6251996379cf59",
+      "format": "webp",
+      "width": 188,
+      "height": 177,
+      "ratio": 1.0621,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2304,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-lanterne-rive.webp",
+      "family": "brand",
+      "bytes": 2104,
+      "sha256": "fb2e4abe25417bb8ab04fa1c57acb2f7b77039ba224a2316381f624aaad502c5",
+      "version": "sha256:fb2e4abe25417bb8ab04fa1c57acb2f7b77039ba224a2316381f624aaad502c5",
+      "format": "webp",
+      "width": 135,
+      "height": 100,
+      "ratio": 1.35,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            94
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2104,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-lanterne-seuil.webp",
+      "family": "brand",
+      "bytes": 1424,
+      "sha256": "3449713ada63aafb26e48472ca87dbe65ab65b303c8e36e4f3b4d5d3b2dabc28",
+      "version": "sha256:3449713ada63aafb26e48472ca87dbe65ab65b303c8e36e4f3b4d5d3b2dabc28",
+      "format": "webp",
+      "width": 138,
+      "height": 138,
+      "ratio": 1,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            95
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1424,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-lanterne-source.webp",
+      "family": "brand",
+      "bytes": 870,
+      "sha256": "2970e148889d3ba5556a3775d3b24e3e8aa7dfdb6821aaae2e488f627f8ec215",
+      "version": "sha256:2970e148889d3ba5556a3775d3b24e3e8aa7dfdb6821aaae2e488f627f8ec215",
+      "format": "webp",
+      "width": 32,
+      "height": 76,
+      "ratio": 0.4211,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            96
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 870,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-ruche-chemin.webp",
+      "family": "brand",
+      "bytes": 1386,
+      "sha256": "b25bb2d30d6547a63d3a75f25eefbe0c10b83a58a4b6c10d65cdc90f9a2b5044",
+      "version": "sha256:b25bb2d30d6547a63d3a75f25eefbe0c10b83a58a4b6c10d65cdc90f9a2b5044",
+      "format": "webp",
+      "width": 75,
+      "height": 180,
+      "ratio": 0.4167,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1386,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-ruche-rive.webp",
+      "family": "brand",
+      "bytes": 1260,
+      "sha256": "a48b319d7bda8c7002a4e5b86f7ac1295866861f0938926ca9f270e09fb419ff",
+      "version": "sha256:a48b319d7bda8c7002a4e5b86f7ac1295866861f0938926ca9f270e09fb419ff",
+      "format": "webp",
+      "width": 81,
+      "height": 54,
+      "ratio": 1.5,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            98
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1260,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-ruche-seuil.webp",
+      "family": "brand",
+      "bytes": 766,
+      "sha256": "ba06f9086cf8851aad3357c7fabb1c3805c31474a9d34cc6b4c67e70a4b37555",
+      "version": "sha256:ba06f9086cf8851aad3357c7fabb1c3805c31474a9d34cc6b4c67e70a4b37555",
+      "format": "webp",
+      "width": 51,
+      "height": 44,
+      "ratio": 1.1591,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            99
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 766,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-ruche-source.webp",
+      "family": "brand",
+      "bytes": 528,
+      "sha256": "8a5dc177cf724a37884b8f45462e6793b6a42020359a402a2c6008212bf7085e",
+      "version": "sha256:8a5dc177cf724a37884b8f45462e6793b6a42020359a402a2c6008212bf7085e",
+      "format": "webp",
+      "width": 27,
+      "height": 44,
+      "ratio": 0.6136,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            100
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 528,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/atlas/monde/aube.webp",
       "family": "brand",
       "bytes": 14876,
@@ -31285,9 +35361,16 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            58
+            101
           ],
           "evidence": "literal"
         }
@@ -31308,6 +35391,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -31334,7 +35418,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            59
+            102
           ],
           "evidence": "literal"
         }
@@ -31381,7 +35465,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            60
+            103
           ],
           "evidence": "literal"
         }
@@ -31428,7 +35512,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            61
+            104
           ],
           "evidence": "literal"
         }
@@ -31475,7 +35559,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            62
+            105
           ],
           "evidence": "literal"
         }
@@ -31522,7 +35606,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            63
+            106
           ],
           "evidence": "literal"
         }
@@ -31569,7 +35653,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            64
+            107
           ],
           "evidence": "literal"
         }
@@ -31616,7 +35700,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            65
+            108
           ],
           "evidence": "literal"
         }
@@ -31664,8 +35748,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            66,
-            134
+            109,
+            177
           ],
           "evidence": "literal"
         }
@@ -31712,7 +35796,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            67
+            110
           ],
           "evidence": "literal"
         }
@@ -31759,7 +35843,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            68
+            111
           ],
           "evidence": "literal"
         }
@@ -31806,7 +35890,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            69
+            112
           ],
           "evidence": "literal"
         }
@@ -31853,7 +35937,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            70
+            113
           ],
           "evidence": "literal"
         }
@@ -31900,7 +35984,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            71
+            114
           ],
           "evidence": "literal"
         }
@@ -31947,7 +36031,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            72
+            115
           ],
           "evidence": "literal"
         }
@@ -31994,7 +36078,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            73
+            116
           ],
           "evidence": "literal"
         }
@@ -32041,7 +36125,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            74
+            117
           ],
           "evidence": "literal"
         }
@@ -32088,7 +36172,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            75
+            118
           ],
           "evidence": "literal"
         }
@@ -32135,7 +36219,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            76
+            119
           ],
           "evidence": "literal"
         }
@@ -32183,8 +36267,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -32231,7 +36315,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            78
+            121
           ],
           "evidence": "literal"
         }
@@ -32278,7 +36362,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            79
+            122
           ],
           "evidence": "literal"
         }
@@ -32325,7 +36409,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80
+            123
           ],
           "evidence": "literal"
         }
@@ -32372,7 +36456,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81
+            124
           ],
           "evidence": "literal"
         }
@@ -32419,7 +36503,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82
+            125
           ],
           "evidence": "literal"
         }
@@ -32466,7 +36550,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83
+            126
           ],
           "evidence": "literal"
         }
@@ -32520,7 +36604,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84
+            127
           ],
           "evidence": "literal"
         }
@@ -32568,7 +36652,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85
+            128
           ],
           "evidence": "literal"
         }
@@ -32615,7 +36699,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86
+            129
           ],
           "evidence": "literal"
         }
@@ -32662,7 +36746,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87
+            130
           ],
           "evidence": "literal"
         }
@@ -32709,7 +36793,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88
+            131
           ],
           "evidence": "literal"
         }
@@ -32756,7 +36840,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89
+            132
           ],
           "evidence": "literal"
         }
@@ -32803,7 +36887,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90
+            133
           ],
           "evidence": "literal"
         }
@@ -32850,7 +36934,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91
+            134
           ],
           "evidence": "literal"
         }
@@ -32906,7 +36990,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92
+            135
           ],
           "evidence": "literal"
         }
@@ -32954,7 +37038,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            93
+            136
           ],
           "evidence": "literal"
         }
@@ -33001,7 +37085,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            94
+            137
           ],
           "evidence": "literal"
         }
@@ -33048,7 +37132,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            95
+            138
           ],
           "evidence": "literal"
         }
@@ -33095,7 +37179,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            96
+            139
           ],
           "evidence": "literal"
         }
@@ -33142,7 +37226,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            97
+            140
           ],
           "evidence": "literal"
         }
@@ -33197,7 +37281,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            98
+            141
           ],
           "evidence": "literal"
         }
@@ -33259,7 +37343,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            99
+            142
           ],
           "evidence": "literal"
         },
@@ -33316,8 +37400,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100,
-            116
+            143,
+            159
           ],
           "evidence": "literal"
         }
@@ -33364,8 +37448,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101,
-            117
+            144,
+            160
           ],
           "evidence": "literal"
         }
@@ -33412,8 +37496,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102,
-            118
+            145,
+            161
           ],
           "evidence": "literal"
         }
@@ -33460,8 +37544,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103,
-            119
+            146,
+            162
           ],
           "evidence": "literal"
         }
@@ -33508,8 +37592,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104,
-            120
+            147,
+            163
           ],
           "evidence": "literal"
         }
@@ -33556,8 +37640,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105,
-            121
+            148,
+            164
           ],
           "evidence": "literal"
         }
@@ -33604,8 +37688,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106,
-            122
+            149,
+            165
           ],
           "evidence": "literal"
         }
@@ -33652,8 +37736,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107,
-            123
+            150,
+            166
           ],
           "evidence": "literal"
         }
@@ -33700,8 +37784,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108,
-            124
+            151,
+            167
           ],
           "evidence": "literal"
         }
@@ -33748,8 +37832,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109,
-            125
+            152,
+            168
           ],
           "evidence": "literal"
         }
@@ -33796,8 +37880,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            110,
-            126
+            153,
+            169
           ],
           "evidence": "literal"
         }
@@ -33844,8 +37928,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111,
-            127
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -33892,8 +37976,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112,
-            128
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -33940,8 +38024,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113,
-            129
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -33988,8 +38072,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114,
-            130
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -34037,8 +38121,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            77,
-            115
+            120,
+            158
           ],
           "evidence": "literal"
         }
@@ -34085,8 +38169,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100,
-            116
+            143,
+            159
           ],
           "evidence": "literal"
         }
@@ -34133,8 +38217,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101,
-            117
+            144,
+            160
           ],
           "evidence": "literal"
         }
@@ -34181,8 +38265,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102,
-            118
+            145,
+            161
           ],
           "evidence": "literal"
         }
@@ -34229,8 +38313,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103,
-            119
+            146,
+            162
           ],
           "evidence": "literal"
         }
@@ -34277,8 +38361,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104,
-            120
+            147,
+            163
           ],
           "evidence": "literal"
         }
@@ -34325,8 +38409,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105,
-            121
+            148,
+            164
           ],
           "evidence": "literal"
         }
@@ -34373,8 +38457,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106,
-            122
+            149,
+            165
           ],
           "evidence": "literal"
         }
@@ -34421,8 +38505,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107,
-            123
+            150,
+            166
           ],
           "evidence": "literal"
         }
@@ -34469,8 +38553,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108,
-            124
+            151,
+            167
           ],
           "evidence": "literal"
         }
@@ -34517,8 +38601,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109,
-            125
+            152,
+            168
           ],
           "evidence": "literal"
         }
@@ -34565,8 +38649,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            110,
-            126
+            153,
+            169
           ],
           "evidence": "literal"
         }
@@ -34613,8 +38697,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111,
-            127
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -34661,8 +38745,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112,
-            128
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -34709,8 +38793,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113,
-            129
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -34757,8 +38841,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114,
-            130
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -34806,7 +38890,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            131
+            174
           ],
           "evidence": "literal"
         }
@@ -34851,10 +38935,17 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            132
+            175
           ],
           "evidence": "literal"
         }
@@ -34875,6 +38966,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -34901,7 +38993,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            133
+            176
           ],
           "evidence": "literal"
         }
@@ -34949,7 +39041,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            134
+            177
           ],
           "evidence": "literal"
         }
@@ -34997,7 +39089,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            135
+            178
           ],
           "evidence": "literal"
         }
@@ -35044,7 +39136,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            136
+            179
           ],
           "evidence": "literal"
         }
@@ -35092,7 +39184,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            137
+            180
           ],
           "evidence": "literal"
         }
@@ -35139,7 +39231,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            138
+            181
           ],
           "evidence": "literal"
         }
@@ -35187,7 +39279,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            139
+            182
           ],
           "evidence": "literal"
         }
@@ -35235,7 +39327,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            140
+            183
           ],
           "evidence": "literal"
         }
@@ -35283,7 +39375,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            141
+            184
           ],
           "evidence": "literal"
         }
@@ -43826,8 +47918,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 54596,
-      "version": "sha256:4760db295f93740daa6c30e7f95d658e7a14c8f617eada91db5f43cfddae8813",
+      "bytes": 54310,
+      "version": "sha256:21fa07547aa13b20aa2adaf6eb6900dc5bcef5e125cfc26045154981eef17a22",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -43888,7 +47980,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:fa36987557f18321612c0e1aedc4036618cb557d7302ee3f602e5b458c7070b6",
+      "version": "sha256:cea126be9c814416f472fba4b04d2ad9c5af0ace10f779d4d46c842ef03634bd",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -43940,8 +48032,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 24581,
-      "version": "sha256:381e35fb6ddd335d057b94faa5784b96aa4d7a2e1599d36562971abdad79872e",
+      "bytes": 25481,
+      "version": "sha256:5bb94d973afc21ed00f46afaf8800300ca645119bd1864580cdbba7d13e7d2b7",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -43994,8 +48086,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 26039,
-      "version": "sha256:3af67d297a57ce67e6e76b150af51f9b33c5ce7102c2059110e652842254b03f",
+      "bytes": 25491,
+      "version": "sha256:3aeda7ff5c9747920cd0067cf8d9ba88a1d59ef39b300c00e62de5f620a3b147",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -44013,8 +48105,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 39062,
-      "version": "sha256:3a2e60a547db8072fb9f95f73ed30a57fa76f1b0c2381c314198662efa5b9461",
+      "bytes": 41153,
+      "version": "sha256:5f6bce8b7fc778be7d2888c63a8a5c6d1382b6d261f3a09ea72a376718e5c1d5",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -48975,6 +53067,11 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-inviter.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-lectures.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -48995,7 +53092,22 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-rapports.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-reponses.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-reprise.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-serie.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49011,6 +53123,11 @@
     },
     {
       "source": "js/app/coach-tools.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-traiter.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49126,6 +53243,11 @@
     },
     {
       "source": "js/app/fiche.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/hameau.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49555,6 +53677,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/atlas/Vallee.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/auth/AgeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -49660,6 +53787,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/CoachAdjust.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CoachAgain.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -49721,6 +53853,11 @@
     },
     {
       "source": "mobile/src/screens/community/CoachTasks.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachToDo.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49811,6 +53948,21 @@
     },
     {
       "source": "mobile/src/screens/community/parts.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/hameau/Hameau.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/hameau/Rappels.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/hameau/Village.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -50271,6 +54423,11 @@
     },
     {
       "source": "mobile/src/screens/settings/Arret.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/Changement.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
