@@ -8,7 +8,7 @@ import { timing } from "../src/ui/modalTurn";
 process.env.EXPO_PUBLIC_TITAN_IOS_BILLING = "1";
 const OWNER = "00000000-0000-4000-8000-0000000000a1";
 const mockProfile = { data: { is_elite: false, is_suspended: false } as { is_elite: boolean; is_suspended?: boolean } | undefined };
-const mockPlan = { own: true, viaCoach: false };
+const mockPlan: { own: boolean; viaCoach: boolean; coach?: boolean; offer?: string } = { own: true, viaCoach: false };
 let mockDiscovery = false;
 jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ isDiscovery: mockDiscovery }) }));
 const mockDrapeaux: Record<string, boolean> = {};
@@ -48,7 +48,7 @@ function fake(over: Record<string, unknown> = {}, available: Purchase[] = []) {
 }
 const allText = () => JSON.stringify(screen.toJSON());
 const realFetch = global.fetch;
-beforeEach(() => { Platform.OS = "ios"; mockProfile.data = { is_elite: false, is_suspended: false }; Object.assign(mockPlan, { own: true, viaCoach: false }); });
+beforeEach(() => { Platform.OS = "ios"; mockProfile.data = { is_elite: false, is_suspended: false }; Object.assign(mockPlan, { own: true, viaCoach: false, coach: undefined, offer: undefined }); });
 afterEach(() => { setLocaleForTests("fr"); global.fetch = realFetch; });
 afterAll(() => apple._setAppleIapForTests(null));
 
@@ -282,4 +282,20 @@ test("a confirmed purchase stays announced when the App Store cannot be read aga
   await waitFor(() => expect(reads).toBe(2));
   expect((await screen.findByTestId("plus-note")).props.children).toBe("Ton offre TITAN+ est active.");
   expect(screen.getByTestId("retry-store")).toBeTruthy();
+});
+
+test.each([["Gratuit", null], ["TITAN+", "titan01"], ["Coach", "titan02"], ["Coach Ultra", "titan03"]] as const)("N10: on iPhone with %s, the offer is named, TITAN+ is not pushed to a coach, and no other store is", async (offre, produit) => {
+  mockProfile.data = { is_elite: !!produit, is_suspended: false };
+  if (produit === "titan02" || produit === "titan03") Object.assign(mockPlan, { coach: true, offer: produit === "titan02" ? "coach" : "coach_pro" });
+  fake({ fetchProducts: three }, produit ? [{ productId: produit, purchaseToken: "jws", purchaseState: "purchased", appAccountToken: OWNER }] : []);
+  render(<SafeAreaProvider initialMetrics={metrics}><TitanPlusScreen navigation={{ navigate: jest.fn() } as never} /></SafeAreaProvider>);
+  await screen.findByTestId("plus-coachs"); await act(async () => {});
+  if (!produit) { expect(await screen.findByTestId("subscribe-titan_plus")).toBeTruthy(); expect(screen.queryByText(/est actif|Changer d’offre/)).toBeNull(); return; }
+  expect(await screen.findByText(`${offre} est actif`)).toBeTruthy();
+  expect(await screen.findByTestId("plus-stats")).toBeTruthy(); expect(screen.getByTestId("plus-resilier")).toBeTruthy();
+  expect(allText()).not.toMatch(/Passer à TITAN\+/);
+  expect(!!screen.queryByText("Changer d’offre")).toBe(offre !== "TITAN+");
+  fireEvent.press(screen.getByTestId("plus-coachs"));
+  expect(!!screen.queryByTestId("change-titan_plus")).toBe(offre !== "TITAN+");
+  expect(allText()).not.toMatch(/google|play store|android/i);
 });

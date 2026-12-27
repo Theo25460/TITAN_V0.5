@@ -565,12 +565,12 @@ export const routeDelete = (owner: string, id: string) => ownerRpc<boolean>(owne
 
 /** Where the account's TITAN+ comes from, as the server sees it: its own source (a store subscription, an offered access) or only a seat
     included by a coach. A seat must never stop the athlete from buying their own offer (Coach included): it ends with the coach's plan. */
-export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean; /** Whose offer includes it, when it is a seat. */ coachName?: string; /** This account has a Coach offer: its follows pause with it. */ coach?: boolean; /** The athletes it follows today, paused ones included. */ used?: number };
-const coachOf = (p?: { used?: unknown } | null) => (p ? { coach: true, ...(Number.isInteger(p.used) ? { used: p.used as number } : {}) } : {});
+export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean; /** Whose offer includes it, when it is a seat. */ coachName?: string; /** This account has a Coach offer: its follows pause with it. */ coach?: boolean; /** Which one. */ offer?: "coach" | "coach_pro"; /** The athletes it follows today, paused ones included. */ used?: number };
+const coachOf = (p?: { plan?: unknown; used?: unknown } | null) => (p ? { coach: true, ...(p.plan === "coach" || p.plan === "coach_pro" ? { offer: p.plan as "coach" | "coach_pro" } : {}), ...(Number.isInteger(p.used) ? { used: p.used as number } : {}) } : {});
 export async function fetchMyPlan(owner: string): Promise<MyPlan> {
   const data = await ownerRpc<Partial<MyPlan> | null>(owner, "titan_my_plan_v1", {});
   if (!data || typeof data.own !== "boolean" || typeof data.viaCoach !== "boolean") throw new Error("PLAN_UNREADABLE");
-  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach, ...(typeof data.coachName === "string" && data.coachName ? { coachName: data.coachName } : {}), ...coachOf((data as { coachPlan?: { used?: unknown } | null }).coachPlan) };
+  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach, ...(typeof data.coachName === "string" && data.coachName ? { coachName: data.coachName } : {}), ...coachOf((data as { coachPlan?: { plan?: unknown; used?: unknown } | null }).coachPlan) };
 }
 
 /** What a coach planned with several athletes since a day, in one read: only the columns of the list, never an instruction. The policy

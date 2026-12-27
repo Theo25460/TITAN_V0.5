@@ -45,9 +45,11 @@ const COACH: Record<string, MessageKey[]> = {
 };
 const HAUT = 72;
 
-export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
+export function Offre({ surCoachs = false, changer: coachActif = false, titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
   /** Venu de l'espace coach : la feuille des offres coach s'ouvre dès que l'une d'elles peut s'acheter. */
   surCoachs?: boolean;
+  /** Une offre Coach est active : TITAN+ n'est plus à vendre, il est une des offres de « Changer d'offre ». */
+  changer?: boolean;
   titre: string; phrase?: string; phraseId?: string;
   plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode;
   /** L'offre dont la note parle : celle de TITAN+ s'écrit sous son bouton. */
@@ -62,10 +64,14 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
   const [ferme, setFerme] = useState(!surCoachs), [ouvert, setOuvert] = useState(false), setCoachs = (oui: boolean) => { setFerme(true); setOuvert(oui); };
   // Le laboratoire ne se promet que s'il est ouvert.
   const labo = useServerFlag("screens.laboratoire"), exemple = useExemple();
-  const plus = plans.find((p) => p.plan === "titan_plus"), pourCoachs = plans.filter((p) => p.plan !== "titan_plus");
-  const coachs = ouvert || (!ferme && !attente && pourCoachs.some((p) => p.geste));
+  // Rien à changer d'ici (offre prise ailleurs) : la feuille montre les offres coach, comme avant.
+  const changer = coachActif && plans.some((p) => p.geste);
+  const nomFeuille = changer ? t("settings.plus.changeOffer") : t("profil.offre.coachs");
+  const plus = plans.find((p) => p.plan === "titan_plus"), feuille = plans.filter((p) => changer ? p.geste || p.relire || p.plan !== "titan_plus" : p.plan !== "titan_plus");
+  const autres = feuille.length && !attente ? <Button kind={changer ? "secondary" : "text"} label={nomFeuille} disabled={changer && bloque} onPress={() => setCoachs(true)} testID="plus-coachs" /> : null;
+  const coachs = ouvert || (!ferme && !attente && feuille.some((p) => p.geste));
   const dit = note ? <Txt as="secondary" accessibilityRole="alert" testID="plus-note">{note}</Txt> : null;
-  const prix = !attente && !onStats ? plus : undefined, sousLePrix = prix && noteSous === "titan_plus" ? dit : null;
+  const prix = !attente && !onStats && !coachActif ? plus : undefined, sousLePrix = prix && noteSous === "titan_plus" ? dit : null;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
@@ -88,17 +94,18 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
             </View>
           ) : null}
           {onStats ? <Button label={t("profil.offre.ouvrirStats")} onPress={() => onStats(exemple || null)} testID="plus-stats" /> : null}
+          {changer ? autres : null}
           {pied}
-          {pourCoachs.length && !attente ? <Button kind="text" label={t("profil.offre.coachs")} onPress={() => setCoachs(true)} testID="plus-coachs" /> : null}
+          {changer ? null : autres}
           {panne || sousLePrix ? null : dit}
         </View>
         <Txt as="secondary" testID="plus-fairplay">{t("profil.offre.equite")}</Txt>
         {legal}
       </Screen>
-      <LocalSheet visible={coachs} onClose={() => setCoachs(false)} title={t("profil.offre.coachs")}>
+      <LocalSheet visible={coachs} onClose={() => setCoachs(false)} title={nomFeuille}>
         <View style={{ gap: layout.section, paddingBottom: 8 }}>
-          {pourCoachs.map((p) => (
-            <View key={p.plan} style={{ gap: 6 }} testID={`plan-${p.plan}`}>
+          {feuille.map((p) => (
+            <View key={p.plan} style={{ gap: 6 }} testID={p.plan === "titan_plus" ? undefined : `plan-${p.plan}`}>
               <Txt as="section">{p.name}</Txt>
               {(COACH[p.plan] ?? []).map((k) => <Txt key={k} as="secondary">{t(k)}</Txt>)}
               {/* La feuille se ferme avant que le magasin ouvre la sienne. */}

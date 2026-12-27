@@ -46,6 +46,8 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Texte du téléphone au plus grand : les titres en haut des écrans se lisent. L'aperçu coupe « Mot de passe oublié » et « Musculation en salle ».
 - [ ] TalkBack et VoiceOver lisent l'Accueil, Progrès, Aventure, Communauté, la saisie et le résultat.
 - [ ] Un achat TITAN+ avec un compte testeur, puis son annulation.
+- [ ] Ouvrir l'offre sur un téléphone Android en France et comparer le prix de Google Play à celui du site, 4,99 € par mois. S'ils diffèrent, retirer le
+  montant du site : `PRIX_FRANCE = null` dans `js/app/titan-plus.js` (N10).
 - [ ] La Cordée, avec deux vrais comptes puis quatre et dix comptes d'essai : inviter, poser une pierre, partir, revenir ; créer une sortie et y répondre (N8).
 - [ ] Une inscription avec un vrai e-mail, puis « mot de passe oublié ».
 - [ ] Un coach et un sportif, avec deux vrais comptes : inviter, accepter, proposer une séance, se quitter.

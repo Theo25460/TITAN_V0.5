@@ -100,7 +100,7 @@
 .pf-arret-magasin { display: grid; gap: 10px; margin-top: 22px; }
 .pf-arret-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
 .pf-arret-liens > .bt { width: auto; }
-.titan .pf-prix { justify-self: center; text-align: center; }
+.titan .pf-prix { display: grid; gap: 2px; justify-self: center; margin-bottom: 4px; text-align: center; text-wrap: balance; }
 
 /* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */
 @media (min-width: 700px) {

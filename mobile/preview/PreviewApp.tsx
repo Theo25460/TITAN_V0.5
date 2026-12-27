@@ -86,7 +86,7 @@ if (IOS_PLUS) {
   });
 }
 const IosStack = createNativeStackNavigator();
-const IosPlus = () => <TitanPlusIos />;
+const IosPlus = () => <TitanPlusIos onStats={() => undefined} />;
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();

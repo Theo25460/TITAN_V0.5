@@ -130,6 +130,10 @@
   const sitePossible = () => root.TITAN_PAYMENTS?.webCheckout === true && !root.titanInAndroidApp?.();
   const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let prix = null;
+  /** Le seul montant écrit sur le site : TITAN+ en France, par mois. Google Play encaisse et a le dernier mot. S'il affiche autre chose,
+      mettre null ici : l'écran redit « Prix affiché par Google Play », sans montant. */
+  const PRIX_FRANCE = 4.99;
+  const prixHtml = () => (PRIX_FRANCE === null ? `<p class="t-secondaire pf-prix">${ecrire(T("prixPlay"))}</p>` : `<div class="pf-prix" data-prix><p class="t-section">${ecrire(T("prixFrance", { prix: PRIX_FRANCE.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }) }))}</p><p class="t-legende">${ecrire(T("prixAilleurs"))}</p></div>`);
   const details = async () => (await (await root.getDigitalGoodsService(CAISSE)).getDetails([root.TITAN_PLAY_BILLING.productId]))[0];
   /** Le prix de Google Play, dans sa monnaie, et sa période quand la boutique la dit. */
   async function lirePrix() {
@@ -148,7 +152,7 @@
     if (playPossible()) return bouton({ libelle: prix ? T("abonnerPrix", { prix }) : T("abonner"), attrs: { "data-play-checkout": true }, inactif: occupe }) + offres("texte");
     if (sitePossible()) return bouton({ libelle: T("abonner"), attrs: { "data-checkout": true }, inactif: occupe }) + offres("texte");
     if (iphone() || root.titanInAndroidApp?.()) return offres("principal");
-    return `<p class="t-secondaire pf-prix">${ecrire(T("prixPlay"))}</p>${bouton({ libelle: T("play"), href: `${BOUTIQUE}&referrer=${encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=profil")}`, attrs: { rel: "noopener", "data-play": true } })}${offres("texte")}`;
+    return `${prixHtml()}${bouton({ libelle: T("play"), href: `${BOUTIQUE}&referrer=${encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=profil")}`, attrs: { rel: "noopener", "data-play": true } })}${offres("texte")}`;
   }
   /** L'achat dans l'application Android, par la caisse de Google. Le serveur vérifie le jeton auprès de Google : seul, il ne donne rien. */
   let occupe = false;
@@ -234,8 +238,8 @@
   const valeurs = () => ({ comparer: { n: Math.max(...O().SEMAINES) }, routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
   /** Une ligne dont le drapeau est fermé, ou pas encore arrivé, n'est pas promise. */
   const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);
-  /** Un abonné les a déjà : leur nom suffit. */
-  const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: id === "pub" || id === "bilans" || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
+  /** Un abonné les a déjà : leur nom suffit. Les durées à comparer sont derrière « Comparer les offres » : le prix a pris leur place. */
+  const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: ["pub", "bilans", "comparer"].includes(id) || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
   const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   /** Résilier : le même nombre de gestes que s'abonner. Le bouton ouvre le magasin ; ce qui change et le remboursement sont à côté, pour qui
       veut les lire. TITAN ne sait pas dans quel magasin l'abonnement a été pris : l'autre reste à portée. */
@@ -257,7 +261,7 @@
     const e = exemple();
     if (actif()) {
       const p = lu() || {};
-      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("arret.coach", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
+      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif", { offre: { coach: "Coach", coach_pro: "Coach Ultra" }[source?.coachPlan?.plan] || "TITAN+" }))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("arret.coach", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
         ${dessin(e)}<div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: versComparaison(e) })}${resilierHtml(p)}</div>
         ${avantages(false)}<p class="t-secondaire">${ecrire(T("equite"))}</p></section>`;
     }

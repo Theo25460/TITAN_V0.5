@@ -71,7 +71,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
     let live = true;
     setPlan((known) => known ?? undefined);
     fetchMyPlan(owner)
-      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, used: p.used }))
+      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, offer: p.offer, used: p.used }))
       .catch(() => live && alive.current && setPlan(null));
     return () => { live = false; };
   }, [owner, profile?.is_elite, attempt]);
@@ -195,11 +195,13 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
       relire: !o && offers?.length && !unread && !discovery ? { id: `retry-${p.id}`, onPress: retryStore } : null,
     };
   });
-  const achetable = plans[0]?.geste;
+  /** L'offre de cette personne : le magasin de ce téléphone d'abord, puis le serveur. Une offre Coach comprend déjà TITAN+ : l'écran ne pousse pas à descendre. */
+  const sienne = actuelle ?? plan?.offer ?? "titan_plus", offreCoach = actif && !seatOnly && sienne !== "titan_plus";
+  const achetable = !offreCoach && plans[0]?.geste;
   return (
     <>
-    <Offre surCoachs={surCoachs}
-      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
+    <Offre changer={offreCoach} surCoachs={surCoachs}
+      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif", { offre: IOS_PLANS.find((p) => p.plan === sienne)?.name ?? "TITAN+" })) : t("profil.offre.titre")}
       phrase={!actif ? undefined : seatOnly ? offertPar(plan) : elsewhere ? t("settings.ios.elsewhere") : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
       plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}
       onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}

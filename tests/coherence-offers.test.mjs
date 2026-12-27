@@ -169,6 +169,13 @@ test("no price is written by hand: Google Play shows it (Android texts, web appl
     const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
+  // One exception, decided by the owner: TITAN+ in France, on the offer screen of the site, near the button that leads to Google Play. One constant; null
+  // removes the amount and brings back « Prix affiché par Google Play ». The sentence next to it says where this price applies.
+  const written = read("js/app/titan-plus.js").match(/const PRIX_FRANCE = ([^;]+);/g);
+  assert.equal(written.length, 1);
+  assert.match(written[0], /= (?:4\.99|null);$/, "4,99 € exactly, or no amount");
+  assert.equal(read("js/app/titan-plus.js").match(/4[.,]99/g)?.length ?? 0, written[0].includes("null") ? 0 : 1, "written once");
+  assert.ok(atelier.includes('prixFrance: "{prix} par mois, sans engagement"') && atelier.includes('prixAilleurs: "Prix français. Ailleurs, vois Google Play."'));
   assert.match(billing, /The PRICE is never written here: it comes from Google Play/);
   // The Android screen shows the price Google Play gave, or a sentence without a number, and says where the renewal is stopped.
   assert.match(plusScreen, /const prix = \(id: string\) => offerOf\(id\)\?\.price \?\? \(live \? "[^"\d€]+" : "[^"\d€]+"\);/);

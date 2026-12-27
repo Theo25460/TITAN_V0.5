@@ -46,7 +46,7 @@ const fake = (products: { id: string; price: string }[], overrides = {}) =>
     deepLinkToSubscriptions: async () => undefined,
     ...overrides,
   });
-beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined, coach: undefined, used: undefined }); Object.assign(mockLogs, { active: [], isLoading: false, coverage: undefined }); for (const k of Object.keys(mockDrapeaux)) delete mockDrapeaux[k]; mockAtelier.lu = undefined; });
+beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined, coach: undefined, offer: undefined, used: undefined }); Object.assign(mockLogs, { active: [], isLoading: false, coverage: undefined }); for (const k of Object.keys(mockDrapeaux)) delete mockDrapeaux[k]; mockAtelier.lu = undefined; });
 afterAll(() => billing._setIapForTests(null));
 
 test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's own price, one button, fairness last", async () => {
@@ -463,9 +463,39 @@ test("N10: before a change of plan, one sheet says what becomes of the athletes,
   screen.unmount();
   mockPlan.used = 3;
   show();
+  await coachs();
   await ouvrir("change-titan_plus");
   expect(screen.getByTestId("change-suivis")).toHaveTextContent(/^Tes suivis passent en pause\./);
   expect(requestPurchase).not.toHaveBeenCalled();
+});
+
+test.each([["Gratuit", null], ["TITAN+", "titan01"], ["Coach", "titan02"], ["Coach Ultra", "titan03"]] as const)("N10: with %s, the screen names the offer the person has and never pushes to pay for less", async (offre, produit) => {
+  mockProfile.data = { is_elite: !!produit };
+  if (produit === "titan02" || produit === "titan03") Object.assign(mockPlan, { coach: true, offer: produit === "titan02" ? "coach" : "coach_pro", used: 2 });
+  fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }, { id: "titan03", price: "39,99 € / mois" }],
+    { getAvailablePurchases: async () => (produit ? [{ productId: produit, purchaseToken: "old-play-token-1234", purchaseState: "purchased", obfuscatedAccountIdAndroid: "owner-a" }] : []) });
+  show();
+  await screen.findByTestId("plus-coachs"); await act(async () => {});
+  if (!produit) { expect(screen.getByText("Prends du recul sur ton entraînement")).toBeTruthy(); expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy(); expect(screen.queryByText(/est actif|Changer d’offre/)).toBeNull(); return; }
+  expect(screen.getByText(`${offre} est actif`)).toBeTruthy();
+  expect(screen.getByTestId("plus-stats")).toBeTruthy(); expect(screen.getByTestId("plus-resilier")).toBeTruthy();
+  // Neither the price of TITAN+ nor « Passer à TITAN+ » on the page itself.
+  expect(plat(texts())).not.toMatch(/4,99|Passer à TITAN\+/);
+  if (offre === "TITAN+") { expect(screen.queryByText("Changer d’offre")).toBeNull(); await coachs(); expect(screen.queryByTestId("change-titan_plus")).toBeNull(); expect(screen.getByTestId("change-coach")).toBeTruthy(); return; }
+  expect(screen.getByTestId("plus-coachs")).toHaveTextContent("Changer d’offre");
+  await coachs();
+  expect(screen.getByTestId("change-titan_plus")).toBeTruthy();
+  expect(screen.queryByTestId(produit === "titan02" ? "change-coach" : "change-coach_pro")).toBeNull();
+});
+
+test("N10: a Coach offer taken elsewhere is named too, and nothing is said to be changeable here", async () => {
+  mockProfile.data = { is_elite: true };
+  Object.assign(mockPlan, { coach: true, offer: "coach", used: 2 });
+  fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }]);
+  show();
+  expect(await screen.findByText("Coach est actif")).toBeTruthy();
+  expect(screen.queryByText("Changer d’offre")).toBeNull();
+  expect(screen.queryByTestId(/^(change|subscribe)-/)).toBeNull();
 });
 
 test("deux noms côte à côte : au plus grand texte du téléphone, à 320 points, « dernières » reste d'un seul morceau", () => {

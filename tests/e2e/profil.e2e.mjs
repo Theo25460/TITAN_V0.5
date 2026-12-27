@@ -313,7 +313,7 @@ for (const width of [320, 360, 834, 1440]) test(`Profil à ${width} px, texte à
 
 /* ---------- TITAN+ ---------- */
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play et le prix à la boutique", async (t) => {
+test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play et le prix en France", async (t) => {
   const { page } = await compte(t);
   await page.locator('[data-rangee="titan-plus"]').click();
   await page.locator('[data-plus="offre"]').waitFor();
@@ -325,7 +325,8 @@ test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play 
   assert.equal(url.origin + url.pathname + "?id=" + url.searchParams.get("id"), "https://play.google.com/store/apps/details?id=fr.titanapp.app");
   assert.equal(url.searchParams.get("referrer"), "utm_source=titan-site&utm_medium=web&utm_campaign=profil", "aucune donnée personnelle");
   const texte = plat(await page.locator("#profil").innerText());
-  assert.doesNotMatch(texte, /\d\s?€|\d,\d\d/, "aucun prix écrit en dur");
+  assert.match(texte, /4,99 € par mois, sans engagement Prix français\. Ailleurs, vois Google Play\. Continuer sur Google Play/);
+  assert.deepEqual(texte.match(/\d+(?:,\d+)?\s?€/g), ["4,99 €"], "un seul montant");
   assert.match(texte, /20 routines, 10 analyses enregistrées 5 routines en gratuit/); assert.doesNotMatch(texte, /emprunter/);
   assert.equal(texte.match(/Aucun avantage/g).length, 1); assert.match(texte, /Aucun avantage dans l’aventure ni dans les défis\.$/);
   // ABO-02 : les deux moitiés de l'année, côte à côte, au-dessus de la même crête.
@@ -439,6 +440,7 @@ test("offre Coach : la feuille « Arrêter » dit que les suivis passeront en pa
   await page.getByRole("button", { name: "Remboursement et fin d’abonnement" }).click();
   const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor();
   assert.match(plat(await f.innerText()), /Ce qui s’arrête.*Suivre des sportifs : tes suivis passent en pause.*Ce qui reste/);
+  assert.equal(await page.locator("#profil h2").first().innerText(), "Coach est actif", "l'écran nomme son offre");
 });
 test("TITAN+ : offert par un coach, il n'y a rien à résilier ni à rembourser ; déjà arrêté, la date de fin ; sur iPhone, l'App Store d'abord (F3, N10)", async (t) => {
   const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Remboursement et fin d’abonnement" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };

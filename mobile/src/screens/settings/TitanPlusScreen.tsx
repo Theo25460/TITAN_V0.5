@@ -85,7 +85,7 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
     if (!profile?.is_elite) { setPlan(null); return; }
     let current = true;
     fetchMyPlan(owner)
-      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, used: p.used }))
+      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, offer: p.offer, used: p.used }))
       .catch(() => current && alive.current && setPlan(null));
     return () => { current = false; };
   }, [owner, profile?.is_elite]);
@@ -181,11 +181,13 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
         onPress: () => { if (change && actuelle) setAChanger({ de: actuelle, vers: p.plan, nom: p.name, prix: o.price, suivis: plan ? plan.used ?? null : null, onPress: () => void subscribe(o) }); else void subscribe(o); } } : null,
     };
   });
-  const achetable = plans[0]?.geste;
+  /** L'offre de cette personne : le magasin de ce téléphone d'abord, puis le serveur. Une offre Coach comprend déjà TITAN+ : l'écran ne pousse pas à descendre. */
+  const sienne = actuelle ?? plan?.offer ?? "titan_plus", offreCoach = actif && !seatOnly && sienne !== "titan_plus";
+  const achetable = !offreCoach && plans[0]?.geste;
   return (
     <>
-    <Offre surCoachs={coachs}
-      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
+    <Offre changer={offreCoach} surCoachs={coachs}
+      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif", { offre: PLANS.find((p) => p.plan === sienne)?.name ?? "TITAN+" })) : t("profil.offre.titre")}
       phrase={actif ? (seatOnly ? offertPar(plan) : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")) : undefined}
       plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       pied={BILLING_BUILD ? (
