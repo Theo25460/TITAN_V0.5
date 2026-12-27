@@ -184,8 +184,11 @@ test("en pleine panne, une séance part dès que le serveur peut la prendre, et 
     await a.page.waitForFunction(() => window.state?.history?.length > 2000);
     await attendre(a, 10);
     await noter(a.page, NOTE);
-    await calme(a);
+    // L'envoi passe d'abord par la mémoire de l'appareil, en temps réel : l'horloge simulée peut être calme avant lui. Cinq secondes au plus,
+    // moins que la plus courte des pauses : il ne peut pas venir de la fin de l'attente.
+    for (let i = 0; i < 100 && !a.appels.includes("titan_submit_training_session"); i++) await new Promise((r) => setTimeout(r, 50));
     assert.ok(a.appels.includes("titan_submit_training_session"), "l'envoi est tenté, même quand les lectures attendent");
+    await calme(a);
     assert.deepEqual(await avecNote(a.page, NOTE), ["pending"]);
     // Les lectures échouent toujours, les écritures passent : la séance n'attend pas la fin de la pause.
     cloud.envoiMarche = true; a.appels.length = 0;
