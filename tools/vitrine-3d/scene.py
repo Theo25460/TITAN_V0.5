@@ -83,7 +83,7 @@ if __name__ == "__main__":
     if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
         chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), ((.95, .43, .17), .62, .98, .02), .09); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 3), (0, 120, 10.5), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
     crete(); e, R = fait_venir(D + "/coureuse.blend"); e.rotation_euler[2] = math.radians(90 - 9); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .45]), np.array([0.]))[0] - .004)
-    g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.52, 1.6, .42)).get(forme, (1.02, 1.5, .78))
+    g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.76, 4.4, .24)).get(forme, (1.02, 1.5, .78))
     [rudoie(o) for o in R2 if o.name.startswith("rocher")]
     chaine(MINUTES, 104 if not haut else 60, 34, 120, -8, 22 if not haut else 17, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08))
     ciel_aube(); soleil((.95, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .62, (.62, .74, 1), 20)

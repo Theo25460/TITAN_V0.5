@@ -193,7 +193,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-accueil .pub-header { position: absolute; inset: 0 0 auto; background: none; }
 .pub-hero { position: relative; overflow: hidden; isolation: isolate; }
 /* L'aube, une coureuse, un grimpeur (tools/vitrine-3d). Sur un téléphone, la scène est accrochée sous le texte, quelle que soit sa longueur. */
-.pub-hero picture { position: relative; z-index: -1; display: block; height: 144px; margin-inline: calc(var(--m-marge) * -1); }
+.pub-hero picture { position: relative; z-index: -1; display: block; height: 156px; margin-inline: calc(var(--m-marge) * -1); }
 .pub-hero-bg, .pub-hero picture::after { position: absolute; inset: auto 0 -94px; width: 100%; height: 760px; }
 .pub-hero-bg { object-fit: cover; object-position: 50% 100%; }
 @media (min-width: 600px) { .pub-hero picture { height: 340px; } }
