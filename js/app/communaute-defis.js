@@ -87,7 +87,9 @@
       plus: x.reward_title ? (m.personal_done ? T("titreAcquis", { titre: x.reward_title }) : T("titrePossible", { titre: x.reward_title, jours: C.T("jours", { n: Number(x.personal_days) || 0 }), effort: F().duration(x.personal_minutes) })) : "",
       sansSortie: true, participer: (j) => rpc("titan_expedition_join", { p_id: x.id }, j) };
   }
-  const communs = () => [root.TitanCommonQuest?.carte?.(), root.TitanWorldGoal?.carte?.(), expedition()].filter(Boolean);
+  const tousCommuns = () => [root.TitanCommonQuest?.carte?.(), root.TitanWorldGoal?.carte?.(), expedition()].filter(Boolean);
+  /** F11 : à moins de cinquante personnes, un seul objectif avance mieux que trois (js/core/semaine-amis.js). */
+  const communs = () => root.TitanSemaineAmis.communs(tousCommuns());
   const PARTS = [0.001, 0.15, 0.29, 0.42, 0.58, 0.71, 0.85, 1];
   const chemin = (v, but) => root.TITAN_TEXTES.communaute.part[PARTS.filter((x) => (but > 0 ? v / but : 0) >= x).length];
   const resume = (k) => T("chemin", { personnes: C.T("personnes", { n: k.membres }).replace(String(k.membres), F().number(k.membres)), part: chemin(k.valeur, k.but) });

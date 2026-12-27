@@ -40,6 +40,8 @@
   let arrivee = null;
   let partages = 3, place = 0;
   const vues = {}, gestes = {}, formes = {};
+  /** La semaine des amis (communaute-semaine.js) s'ajoute à ce que ce fichier partage. */
+  const C = () => root.TitanCommunaute;
   /* La Cordée commune (N8) : derrière le drapeau « screens.cordee_commune », ses écrans prennent la place de « Ton équipe », du Fil et des
      Défis. Ses fichiers ne se demandent qu'à ce moment-là. Tant que le serveur ne la connaît pas, les vues d'ici restent. */
   const commune = {
@@ -248,6 +250,8 @@
     if (!doux) { donnees = job = null; bientot = false; etat = "chargement"; dessiner(); }
     // La cordée et le duo ont leurs propres lectures. La vue Défis les attend un moment : son premier bloc ne change pas sous l'œil.
     const voisins = Promise.race([Promise.allSettled([root.TitanCordeeView?.ready?.(), root.TitanBuddy?.ready?.()]), new Promise((ok) => root.setTimeout(ok, !doux && ici.vue === "defis" ? 1200 : 0))]);
+    // Le Fil commence par la semaine des amis : « Encourager » arrive avec elle, pas après.
+    const encouragements = ici.vue ? null : Promise.race([C().semaine?.lire(doux), new Promise((ok) => root.setTimeout(ok, doux ? 0 : 800))]);
     const ecrans = Promise.race([commune.charger(), new Promise((ok) => root.setTimeout(ok, commune.enRoute() ? 1500 : 0))]);
     try {
       const vue = await rpc("titan_social_overview", {}, j);
@@ -258,7 +262,7 @@
         if (!dernier()) return;
         invitation = lue && typeof lue === "object" ? lue : { valid: false };
       }
-      await Promise.all([voisins, ecrans]);
+      await Promise.all([voisins, ecrans, encouragements]);
       if (!dernier()) return;
       donnees = vue; job = j; etat = "pret";
     } catch (e) {
@@ -434,7 +438,7 @@
       const suite = etat === "erreur" ? `<div class="cm-secours">${UI.bouton({ libelle: T("etats.aide"), genre: "texte", petit: true, href: "/service#help-communaute" })}${!bientot && courant(demande) && document.body.dataset.supportEnabled === "true" ? UI.bouton({ libelle: T("etats.rapport"), genre: "texte", petit: true, attrs: { "data-support-report": true } }) : ""}</div>` : "";
       return `<div role="status">${UI.vide({ phrase, bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-geste": "reessayer" } } })}</div>${suite}`;
     }
-    return vueDe(ici.vue)?.html?.(ici, { vide: filVide, sansAmi }) ?? "";
+    return vueDe(ici.vue)?.html?.(ici, { vide: filVide, sansAmi, semaine: C().semaine?.html() || "" }) ?? "";
   }
   function dessiner() {
     if (!zone) return;
@@ -483,13 +487,15 @@
   signalables.partage = (id) => (donnees?.moments || []).filter((m) => m.id === id && !m.mine).flatMap((m) => [{ type: "moment", id }, { type: "profile", id: m.author?.id, nom: m.author?.name }]);
   const bravoTexte = (n, titre) => `<span>${ecrire(n ? T("fil.bravos", { n: F().number(n) }) : T("fil.bravo"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`;
   function filHtml() {
-    const liste = donnees.moments || [];
-    const montres = grand.matches ? Math.max(5, partages) : partages;
+    const liste = donnees.moments || [], semaine = C().semaine?.html() || "";
+    // Au téléphone, la semaine des amis prend la place d'un partage.
+    const montres = grand.matches ? Math.max(5, partages) : partages - (semaine ? 1 : 0);
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
-    if (!liste.length) return filVide();
-    return `<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
+    if (!liste.length) return `${semaine}${filVide()}`;
+    return `${semaine}<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
   }
-  const filVide = () => UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir() });
+  /** Personne n'a rien partagé. Sous la semaine des amis, la phrase suffit : l'écran n'est pas vide. */
+  const filVide = () => UI.vide({ phrase: T(C().semaine?.la() ? "semaineAmis.vide" : C().semaine?.aVenir() ? "semaineAmis.aVenir" : "fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: `${C().semaine?.montrerHtml() || ""}${C().semaine?.la() ? "" : filAVenir()}` });
   /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. Des montagnes grises : personne n'est en train de charger. */
   function filAVenir() {
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
@@ -500,7 +506,7 @@
     const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
     return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite || filAVenir()}${ouvert}`;
   }
-  vues[""] = { html: filHtml };
+  vues[""] = { html: filHtml, lire: (force) => C().semaine?.lire(force), oublier: () => C().semaine?.oublier() };
 
   gestes.precedents = () => { partages += 6; dessiner(); };
   gestes.reessayer = () => charger();

@@ -13,7 +13,7 @@ function serveur(sur: Record<string, () => { data?: unknown; error?: { message: 
     lus, demandes,
     reponses: {
       titan_common_quest_v1: lire("titan_common_quest_v1", () => ({ id: "q1", title: "Le relais du dimanche", detail: "", weekStart: jour(-1).slice(0, 10), endsAt: jour(3), target: 1500, minutes: 420, members: 7, joined: rejointe.quete, mine: 0, state: "open" })),
-      titan_world_goal_v1: lire("titan_world_goal_v1", () => ({ id: "g1", title: "L’ascension de l’hiver", detail: null, startsOn: jour(-1).slice(0, 10), endsOn: jour(9).slice(0, 10), levels: [5000, 15000, 40000], minutes: 6200, members: 40, joined: rejointe.but, mine: 180, level: 1, state: "open" })),
+      titan_world_goal_v1: lire("titan_world_goal_v1", () => ({ id: "g1", title: "L’ascension de l’hiver", detail: null, startsOn: jour(-1).slice(0, 10), endsOn: jour(9).slice(0, 10), levels: [5000, 15000, 40000], minutes: 6200, members: 70, /* F11 : sous cinquante personnes, un seul objectif se montre */ joined: rejointe.but, mine: 180, level: 1, state: "open" })),
       titan_common_quest_join_v1: (a: Record<string, unknown>) => { demandes.push(["titan_common_quest_join_v1", a]); rejointe.quete = a.p_join === true; return { data: { ok: true } }; },
       titan_world_goal_join_v1: (a: Record<string, unknown>) => { demandes.push(["titan_world_goal_join_v1", a]); rejointe.but = a.p_join === true; return { data: { ok: true } }; },
     },

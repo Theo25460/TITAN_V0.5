@@ -55,7 +55,8 @@ test("sans la migration, le Fil d'avant reste et aucune phrase d'erreur ne se li
 });
 test("le Fil reste court : deux partages sous une sortie, puis « Voir les précédents », page par page", async () => {
   const beaucoup = Array.from({ length: 14 }, (_, i) => ({ ...partages()[2]!, id: `x${i}`, created_at: jour(-1 - i) }));
-  vue("fil", { moments: beaucoup, parPage: 10 });
+  // Des amis qui ne montrent pas leur semaine : seule la sortie est au-dessus (avec la semaine aussi : semaineAmis.test.tsx).
+  vue("fil", { moments: beaucoup, parPage: 10, amis: serveur().m.amis.map((x) => ({ ...x, week_days: null, last_active: null })) });
   await trouver("partage-x0");
   await trouver("prochaine-s1");
   expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(2);
