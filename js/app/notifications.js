@@ -81,8 +81,8 @@
   async function lireCoach(job) {
     const portail = (action, donnees = {}) => rpc(job, "titan_coach_portal", { p_action: action, p_data: donnees });
     const s = await portail("snapshot");
-    // Même règle que l'espace coach (coaching.js, coachAccess) : une offre, ou un suivi actif où j'accompagne.
-    if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner && !l.paused));
+    // Même règle que l'espace coach (coaching.js) : une offre, ou un suivi où j'accompagne, même en pause : l'espace dit pourquoi.
+    if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner));
     // Les messages de ses sportifs : un nombre par suivi, en une lecture, jamais leur texte.
     const accompagnes = liste(s?.links).filter((l) => l.coach_id === job.owner && !l.paused);
     const attendus = accompagnes.length && root.titanFlags?.enabled?.("screens.coachtools", false) === true ? rpc(job, "titan_coach_unread_v1").then((r) => ({ lu: r || {} }), () => ({ rate: true })) : Promise.resolve({ lu: {} });

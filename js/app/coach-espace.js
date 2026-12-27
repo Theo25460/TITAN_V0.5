@@ -7,7 +7,7 @@
   const { esc, ecrire } = UI;
   const W = () => root.TitanCoachWorkspace;
   const today = () => F().dateKey(new Date());
-  const RECENTES = 5, GRATUITES = 3;
+  const RECENTES = 5;
   /** Le tableau : ce qui est cherché, l'ordre gardé, combien de sportifs sont montrés, et si la personne y a déjà touché. */
   const neuf = () => ({ cherche: "", sport: "", ordre: [], montres: L.PREMIERS, touche: false, pret: false, entier: false });
   let tab = neuf(), toutesTaches = false;
@@ -94,25 +94,28 @@
     return `<div class="co-recherche" data-co-roster><div class="recherche">${UI.icone("search")}<input type="search" id="co-cherche" data-roster-query maxlength="80" autocomplete="off" aria-label="${esc(T("tableau.chercher"))}" placeholder="${esc(T("tableau.chercherCourt"))}" value="${esc(tab.cherche)}"></div>${sports.length ? UI.filtre({ libelle: tab.sport ? P.nomSport(tab.sport) : T("seance.sport"), actif: Boolean(tab.sport), choix: true, attrs: { "data-roster-sport": tab.sport } }) : ""}</div>`;
   }
   function pauseHtml(a) {
-    return a.pause ? `<div class="co-bloc" data-co-paused-offer role="status"><p class="t-ligne">${ecrire(T("places.pauses", { n: a.pause }))}</p>${P.phrase(T(a.offre ? "places.pauseOffre" : "places.pauseSans", { n: a.places }))}${P.phrase(T("places.garde"))}${P.boutons(UI.bouton({ libelle: T("places.offres"), genre: "second", petit: true, href: "/pour-les-coachs" }))}</div>` : "";
+    return a.pause ? `<div class="co-bloc" data-co-paused-offer role="status"><p class="t-ligne">${ecrire(T("places.pauses", { n: a.pause }))}</p>${P.phrase(a.offre ? T("places.pauseOffre", { n: a.places }) : T("places.pauseSans"))}${P.phrase(a.offre ? T("places.garde") : T("places.gardeSans", { n: a.pause }))}${P.boutons(UI.bouton({ libelle: T("places.offres"), genre: "second", petit: true, href: "/pour-les-coachs" }))}</div>` : "";
   }
-  /** Personne à suivre encore : ce que l'espace permet, et le premier geste. */
-  const premierHtml = (a) => `<section class="co-bloc" data-co-limited><h2 class="t-section">${ecrire(T("premier.titre"))}</h2><p class="t-texte">${ecrire(T("premier.phrase"))}</p>${P.phrase(a.offre ? T("premier.offre", { n: a.places }) : T("premier.gratuit"))}${UI.bouton({ libelle: T("inviterSportif"), icone: "userPlus", attrs: { "data-invite": true } })}${UI.bouton({ libelle: T("places.offres"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
+  /** Suivre des sportifs demande une offre Coach. Sans elle, l'espace dit laquelle et y mène ; il n'offre aucun geste que le serveur refuserait. */
+  const sansOffreHtml = () => `<section class="co-bloc" data-co-sans-offre><h2 class="t-section">${ecrire(T("sansOffre.titre"))}</h2><p class="t-texte">${ecrire(T("sansOffre.phrase"))}</p>${P.valeurs([[T("places.coach"), T("sansOffre.coach")], [T("places.ultra"), T("sansOffre.ultra")]])}${P.phrase(T("sansOffre.inclus"))}${UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" })}${P.phrase(T("sansOffre.gratuit"))}</section>`;
+  /** Personne à suivre encore : ce que l'offre permet, et le premier geste. */
+  const premierHtml = (a) => `<section class="co-bloc" data-co-limited><h2 class="t-section">${ecrire(T("premier.titre"))}</h2><p class="t-texte">${ecrire(T("premier.phrase"))}</p>${P.phrase(T("premier.offre", { n: a.places }))}${UI.bouton({ libelle: T("inviterSportif"), icone: "userPlus", attrs: { "data-invite": true } })}${UI.bouton({ libelle: T("places.offres"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
   function invitationsHtml() {
     const s = C.instantane().invites || [];
-    return s.length ? P.section(T("invitations.titre"), P.liste(s.map((v) => `<div class="lig" data-invitation="${esc(v.id)}"><span class="c"><span class="t-ligne">${ecrire(T("invitations.creee", { jour: P.jour(v.created_at) }))}</span><span class="t-secondaire">${ecrire(T("invitations.jusque", { jour: P.jour(v.expires_at) }))}</span></span>${P.petit(T("invitations.annuler"), { "data-cancel-invite": v.id }, "texte")}</div>`)), { attrs: { "data-invitations": true } }) : "";
+    return s.length ? P.section(T("invitations.titre"), (C.acces().offre ? "" : P.phrase(T("invitations.sansOffre"))) + P.liste(s.map((v) => `<div class="lig" data-invitation="${esc(v.id)}"><span class="c"><span class="t-ligne">${ecrire(T("invitations.creee", { jour: P.jour(v.created_at) }))}</span><span class="t-secondaire">${ecrire(T("invitations.jusque", { jour: P.jour(v.expires_at) }))}</span></span>${P.petit(T("invitations.annuler"), { "data-cancel-invite": v.id }, "texte")}</div>`)), { attrs: { "data-invitations": true } }) : "";
   }
   function offreHtml(a) {
     const s = C.instantane(), n = C.mesLiens("coach").length;
-    // Sans offre Coach : trois places gratuites. TITAN+ en donne davantage, et TITAN+ se paie.
-    if (!a.offre) return P.phrase(T(a.places > GRATUITES ? "places.simples" : "places.gratuites", { n, de: a.places }), { "data-places": true });
+    // Sans offre Coach, la note des suivis en pause dit déjà tout. Un serveur d'avant en laisse encore quelques-uns ouverts : la suite se dit ici.
+    if (!a.offre) return a.pause ? "" : `${P.phrase(T("places.sans"), { "data-places": true })}${UI.bouton({ libelle: T("places.offres"), genre: "texte", petit: true, href: "/pour-les-coachs" })}`;
     const trop = Number(s.seatsUsed) - a.places;
     return `<div data-co-plan>${P.phrase(T("places.plan", { offre: T(a.offre.plan === "coach_pro" ? "places.ultra" : "places.coach"), n, de: a.places }))}${P.phrase(T("places.inclus"))}${trop > 0 ? P.phrase(T("places.enTrop", { n: trop })) : ""}</div>`;
   }
   /** Texte agrandi : quand les colonnes ne tiennent plus, l'ordinateur montre la liste du téléphone. Les deux n'ont pas la même hauteur, donc
-      la barre de défilement peut paraître ou disparaître : la liste ne rend la place au tableau qu'avec 24 px de plus. */
+      la barre de défilement peut paraître ou disparaître : la liste ne rend la place au tableau qu'avec 24 px de plus.
+      Tous les suivis en pause : un tableau n'aurait que des cases vides, la liste suffit. */
   let enListe = false;
-  const enTableau = () => { enListe = (document.getElementById("coaching")?.clientWidth || Infinity) < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize) + (enListe ? 24 : 0); return C.grand.matches && !enListe; };
+  const enTableau = () => { enListe = (document.getElementById("coaching")?.clientWidth || Infinity) < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize) + (enListe ? 24 : 0); return C.grand.matches && !enListe && C.acces().actifs > 0; };
   function resultatsHtml(liens) {
     if (tour()) return tourHtml(liens);
     if (!tab.pret) return P.sablier(Math.min(5, liens.length));
@@ -131,7 +134,7 @@
   }
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
-    if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${premierHtml(a)}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}${C.traiter.exempleHtml()}`; }
+    if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${a.offre ? premierHtml(a) : sansOffreHtml()}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}${C.traiter.exempleHtml()}`; }
     return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${outilsHtml()}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {
@@ -324,7 +327,7 @@
     outils() {
       const l = C.lien(), grand = C.grand.matches;
       if (l && this.fille()) return grand && !l.paused && ongletVu() === "sportifs" ? P.boutons(C.reprise.boutonHtml(l, true), UI.bouton({ libelle: T("proposer.titre"), petit: true, attrs: { "data-propose": true } })) : ongletVu() === "messages" ? UI.boutonIcone({ icone: "chart", nom: T("sportif.voir"), href: pageDe(l) }) : "";
-      if (!C.mesLiens("coach").length) return "";
+      if (!C.mesLiens("coach").length || !C.acces().offre) return "";
       return grand ? UI.bouton({ libelle: T("inviterCourt"), icone: "userPlus", petit: true, attrs: { "data-invite": true } }) : UI.boutonIcone({ icone: "userPlus", nom: T("inviterSportif"), attrs: { "data-invite": true } });
     },
     html() {

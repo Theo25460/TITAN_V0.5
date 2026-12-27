@@ -73,6 +73,7 @@ do $$
 declare la uuid; lb uuid; ld uuid; r jsonb; s jsonb; t record; q uuid; u uuid; v uuid; w uuid; x uuid; op uuid := gen_random_uuid(); id uuid; n integer; m integer; base jsonb;
 begin
   /* ---------- 1. The board ---------- */
+  perform public.zz_n9_plan('c', 'coach'); perform public.zz_n9_plan('d', 'coach');
   la := public.zz_n9_follow('c', 'a'); lb := public.zz_n9_follow('c', 'b', '{"sport":"running"}'); ld := public.zz_n9_follow('d', 'a', '{"sport":"cycling"}');
   perform public.zz_n9_as('c');
   r := public.zz_n9_board();
@@ -122,9 +123,9 @@ begin
 
   /* ---------- 2. One gesture for several athletes ---------- */
   s := jsonb_build_object('kind', 'shift', 'links', jsonb_build_array(la, lb), 'from', current_date, 'to', current_date + 10, 'days', 1);
-  assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'preview', s)) = 'COACH_ULTRA_ONLY', 'without an offer';
-  perform public.zz_n9_plan('c', 'coach');
-  assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'preview', s)) = 'COACH_ULTRA_ONLY', 'nor with Coach';
+  assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'preview', s)) = 'COACH_ULTRA_ONLY', 'with Coach, no series';
+  perform public.zz_n9_plan('c', null);
+  assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'preview', s)) = 'COACH_ULTRA_ONLY', 'nor without an offer';
   perform public.zz_n9_plan('c', 'coach_pro');
   perform public.zz_n9_assign(la, 'Seuil', 2); q := public.zz_n9_assign(la, 'Footing doux', 5); id := public.zz_n9_assign(la, 'Refusée', 4); perform public.zz_n9_answer('a', id, 'declined');
   perform public.zz_n9_as('c');
@@ -217,8 +218,12 @@ begin
   r := public.titan_coach_series_v1('serie', jsonb_build_object('id', id));
   assert r #>> '{rows,0,athlete_name}' = 'n9_b' and r #>> '{rows,0,before,planned_date}' is not null, 'the journal says who and what: ' || r::text;
   perform public.titan_coach_replies_v1('save', '{"body":"Bien joué."}');
+  perform public.zz_n9_plan('c', 'coach');
+  assert jsonb_array_length(public.titan_coach_series_v1('list')->'rows') >= 5 and public.titan_coach_replies_v1('list') #>> '{rows,0,body}' = 'Bien joué.' and (public.zz_n9_board()->'rows') ? la::text, 'with Coach, read as before';
+  assert public.zz_n9_code('public.titan_coach_replies_v1(''save'', ''{"body":"x"}'')') = 'COACH_ULTRA_ONLY' and public.zz_n9_code('public.titan_coach_invites_v1(2)') = 'COACH_ULTRA_ONLY', 'nothing new with Coach';
   perform public.zz_n9_plan('c', null);
-  assert jsonb_array_length(public.titan_coach_series_v1('list')->'rows') >= 5 and public.titan_coach_replies_v1('list') #>> '{rows,0,body}' = 'Bien joué.' and (public.zz_n9_board()->'rows') ? la::text, 'read as before';
+  assert jsonb_array_length(public.titan_coach_series_v1('list')->'rows') >= 5 and public.titan_coach_replies_v1('list') #>> '{rows,0,body}' = 'Bien joué.', 'without an offer, the journal and the replies are still there';
+  assert public.zz_n9_board()->'rows' = '{}'::jsonb, 'every follow waits: the board is empty';
   assert public.titan_coach_series_v1('undo', jsonb_build_object('id', id)) ? 'counts', 'and undone';
   assert public.zz_n9_code('public.titan_coach_replies_v1(''save'', ''{"body":"x"}'')') = 'COACH_ULTRA_ONLY' and public.zz_n9_code('public.titan_coach_invites_v1(2)') = 'COACH_ULTRA_ONLY', 'nothing new';
   perform public.zz_n9_plan('c', 'coach_pro');
@@ -316,20 +321,20 @@ do $$
 declare k text; v uuid;
 begin
   perform set_config('request.jwt.claims', '', true);
-  foreach k in array array['p1', 'p2', 'p3'] loop
+  foreach k in array array['p1', 'p2', 'p3', 'p4', 'p5'] loop
     v := gen_random_uuid();
     insert into auth.users(id, raw_user_meta_data) values (v, '{}');
     update public.profiles set username = 'n9_' || k where id = v;
-    insert into public.coach_links(coach_id, athlete_id, since_date, accepted_at) values (current_setting('n9.c')::uuid, v, current_date - 20, now() + case k when 'p1' then interval '1 second' when 'p2' then interval '2 seconds' else interval '3 seconds' end);
+    insert into public.coach_links(coach_id, athlete_id, since_date, accepted_at) values (current_setting('n9.c')::uuid, v, current_date - 20, now() + make_interval(secs => right(k, 1)::integer));
   end loop;
 end $$;
 set local role authenticated;
 do $$
 declare p uuid; r jsonb;
 begin
-  perform public.zz_n9_as('c'); perform public.zz_n9_plan('c', null);
-  select (k->>'id')::uuid into strict p from jsonb_array_elements(public.titan_coach_portal('snapshot')->'links') k where k->>'athlete_name' = 'n9_p3';
-  assert (select count(*) from jsonb_object_keys(public.zz_n9_board()->'rows')) = 3 and not public.zz_n9_board()->'rows' ? p::text, 'three places without an offer';
+  perform public.zz_n9_as('c'); perform public.zz_n9_plan('c', 'coach');
+  select (k->>'id')::uuid into strict p from jsonb_array_elements(public.titan_coach_portal('snapshot')->'links') k where k->>'athlete_name' = 'n9_p5';
+  assert (select count(*) from jsonb_object_keys(public.zz_n9_board()->'rows')) = 5 and not public.zz_n9_board()->'rows' ? p::text, 'five places with Coach';
   assert public.zz_n9_code(format('public.titan_coach_board_seen_v1(%L, %L)', p, 'silence:jamais')) = 'SHARING_UNAVAILABLE', 'paused';
   perform public.zz_n9_plan('c', 'coach_pro');
   r := public.titan_coach_series_v1('preview', jsonb_build_object('kind', 'message', 'links', jsonb_build_array(p), 'messages', jsonb_build_object(p, 'Bonjour')));
@@ -351,24 +356,44 @@ begin
   assert (select array_agg(key) from private.titan_coach_board_seen where link_id = k) = array['silence:neuf'], 'only the old mark leaves';
   assert not has_function_privilege('authenticated', 'private.titan_coach_ultra_purge()', 'EXECUTE'), 'closed to players';
 end $$;
--- The number of athletes is the server's, and N9 leaves it alone: three without an offer, twenty with a TITAN+ the coach pays, five with Coach,
--- fifteen with Coach Ultra. Past the limit, neither the usual code nor the several codes of Coach Ultra opens a place.
+-- Following athletes comes with a Coach offer: none without an offer, none with TITAN+, five with Coach, fifteen with Coach Ultra. Past the limit, neither
+-- the usual code nor the several codes of Coach Ultra opens a place. Being followed stays free: no athlete here pays anything.
 do $$
-declare n integer; p text; seats integer;
+declare n integer; p text; seats integer; f uuid := gen_random_uuid(); inv jsonb; told integer; r jsonb;
 begin
-  perform set_config('n9.f', gen_random_uuid()::text, true); insert into auth.users(id, raw_user_meta_data) values (current_setting('n9.f')::uuid, '{}');
-  for n in 1..21 loop
+  perform set_config('n9.f', f::text, true); insert into auth.users(id, raw_user_meta_data) values (f, '{}');
+  for n in 1..16 loop
     perform set_config('n9.f' || n, gen_random_uuid()::text, true); insert into auth.users(id, raw_user_meta_data) values (current_setting('n9.f' || n)::uuid, '{}');
   end loop;
-  foreach p in array array['', 'coach', 'coach_pro', 'titan_plus'] loop
-    seats := case p when '' then 3 when 'coach' then 5 when 'coach_pro' then 15 else 20 end;
+  foreach p in array array['', 'titan_plus', 'coach', 'coach_pro'] loop
+    seats := case p when 'coach' then 5 when 'coach_pro' then 15 else 0 end;
     perform public.zz_n9_plan('f', nullif(p, ''));
-    assert private.titan_coach_capacity(current_setting('n9.f')::uuid) = seats, 'places with « ' || p || ' »: ' || private.titan_coach_capacity(current_setting('n9.f')::uuid);
-    for n in (select count(*) + 1 from public.coach_links where coach_id = current_setting('n9.f')::uuid and revoked_at is null)..seats loop perform public.zz_n9_follow('f', 'f' || n); end loop;
+    assert private.titan_coach_capacity(f) = seats, 'places with « ' || p || ' »: ' || private.titan_coach_capacity(f);
+    for n in (select count(*) + 1 from public.coach_links where coach_id = f and revoked_at is null)..seats loop perform public.zz_n9_follow('f', 'f' || n); end loop;
     perform public.zz_n9_as('f');
+    assert (public.titan_coach_portal('snapshot') ->> 'capacity')::integer = seats, 'the screen reads the same number';
     assert public.zz_n9_code('public.titan_coach_portal(''invite'')') = 'COACH_CAPACITY', 'one more than ' || seats || ' is refused';
     assert public.zz_n9_code('public.titan_coach_invites_v1(1)') = case when p = 'coach_pro' then 'COACH_CAPACITY' else 'COACH_ULTRA_ONLY' end, 'several codes do not go around it: ' || public.zz_n9_code('public.titan_coach_invites_v1(1)');
-    assert (select count(*) from public.coach_links where coach_id = current_setting('n9.f')::uuid and revoked_at is null) = seats, 'exactly ' || seats;
+    assert (select count(*) from public.coach_links where coach_id = f and revoked_at is null) = seats, 'exactly ' || seats;
   end loop;
+  -- The offer ends: every follow waits, whether the coach keeps a TITAN+ or nothing. No link, session, message or journal line leaves.
+  perform public.titan_coach_message_send_v1((select id from public.coach_links where coach_id = f order by accepted_at limit 1), 'Bonjour. Belle semaine.');
+  update public.coach_links set revoked_at = now() where coach_id = f and athlete_id = current_setting('n9.f15')::uuid; -- a place to invite once more
+  inv := public.titan_coach_portal('invite');
+  foreach p in array array['titan_plus', ''] loop
+    perform public.zz_n9_plan('f', nullif(p, '')); perform public.zz_n9_as('f'); r := public.titan_coach_portal('snapshot');
+    assert r -> 'plan' = 'null' and jsonb_array_length(r -> 'links') = 14 and not exists (select 1 from jsonb_array_elements(r -> 'links') l where not (l ->> 'paused')::boolean), 'every follow is paused, none is gone: ' || p;
+    assert (select count(*) from private.titan_coach_messages m join public.coach_links l on l.id = m.link_id where l.coach_id = f) = 1, 'the message stays';
+    -- The code given before the end opens nothing, and the athlete reads why; it is not used up.
+    perform public.zz_n9_as('f16');
+    assert public.zz_n9_code(format('public.titan_coach_portal(''accept'', %L::jsonb)', jsonb_build_object('token', inv ->> 'token', 'since_date', current_date, 'consent', true))) = 'COACH_CAPACITY', 'no place to accept';
+    -- An athlete still reads the follow, and may leave it.
+    perform public.zz_n9_as('f1'); r := public.titan_coach_portal('snapshot');
+    assert jsonb_array_length(r -> 'links') = 1 and r #>> '{links,0,paused}' = 'true', 'the athlete sees the pause';
+  end loop;
+  -- The offer comes back: so do the follows, by themselves, and the code works.
+  perform public.zz_n9_plan('f', 'coach_pro'); perform public.zz_n9_as('f'); r := public.titan_coach_portal('snapshot');
+  assert not exists (select 1 from jsonb_array_elements(r -> 'links') l where (l ->> 'paused')::boolean), 'every follow resumes';
+  perform public.zz_n9_as('f16'); perform public.titan_coach_portal('accept', jsonb_build_object('token', inv ->> 'token', 'since_date', current_date, 'consent', true));
 end $$;
 rollback;

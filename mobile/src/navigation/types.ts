@@ -149,7 +149,8 @@ export type RootParams = {
   Coach: undefined;
   /** L8 : la conversation d'un suivi, des deux côtés. */
   CoachTalk: { suivi: string; /** N9 : le message proposé à partir d'un signal ; le coach le relit et l'envoie. */ mot?: string; /** Le signal traité une fois ce message parti. */ signal?: string };
-  TitanPlus: undefined;
+  /** coachs: opened on the Coach offers (the coach space, without one). */
+  TitanPlus: { coachs?: boolean } | undefined;
   DeleteAccount: undefined;
   Pending: undefined;
 };

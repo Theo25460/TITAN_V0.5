@@ -6,6 +6,9 @@ declare c uuid := gen_random_uuid(); a uuid := gen_random_uuid(); s uuid := gen_
 begin
   insert into auth.users(id,raw_user_meta_data) values (c,'{}'),(a,'{}'),(s,'{}'),(adm,'{}');
   update public.profiles set role = 'admin' where id = adm;
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-' || c, c, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach';
   perform set_config('titan.ct_c',c::text,true); perform set_config('titan.ct_a',a::text,true); perform set_config('titan.ct_s',s::text,true); perform set_config('titan.ct_adm',adm::text,true);
   assert not has_table_privilege('authenticated','private.titan_coach_messages','select') and not has_table_privilege('authenticated','private.titan_coach_checkins','select')
      and not has_table_privilege('authenticated','private.titan_coach_templates','select'), 'no API grant on the tables';

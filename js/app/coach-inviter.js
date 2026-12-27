@@ -10,7 +10,7 @@
   const parLien = () => C.drapeau("screens.coach_invites"), ouvert = () => parLien() && C.acces().offre?.plan === "coach_pro";
   const lienDe = (token) => `${location.origin}/coaching#invitation=${token}`;
   const libres = () => Math.max(0, C.acces().places - C.mesLiens("coach").length - (C.instantane()?.invites || []).length);
-  const pleinHtml = () => `<p class="t-texte" data-places-pleines>${ecrire(T("invitation.pleinPhrase"))}</p>${P.boutons(UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" }))}`;
+  const pleinHtml = () => `<p class="t-texte" data-places-pleines>${ecrire(T(C.acces().offre ? "invitation.pleinPhrase" : "places.pauseSans"))}</p>${P.boutons(UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" }))}`;
   /** Copie, ou dit que la copie est faite ; sans presse-papiers, le champ se sélectionne. */
   async function copier(dit, fait, champ) {
     try { await navigator.clipboard.writeText(dit); UI.message({ texte: fait }); } catch { champ?.select?.(); }
@@ -20,8 +20,8 @@
   C.gestes["data-invite"] = async (b) => {
     const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { if (e?.message === "COACH_CAPACITY") return { plein: true }; throw e; }), { relit: false, social: true });
     if (!ok) return;
-    // Plus de place : les deux façons d'en retrouver une, au même endroit.
-    if (r?.plein) return void C.feuille({ titre: T("invitation.plein"), contenu: pleinHtml() });
+    // Plus de place : les deux façons d'en retrouver une, au même endroit. L'offre a pu finir depuis l'ouverture de la page : tout se relit d'abord.
+    if (r?.plein) { await C.charger(); return void (C.courant(j) && C.feuille({ titre: T(C.acces().offre ? "invitation.plein" : "invitation.sansOffre"), contenu: pleinHtml() })); }
     const lien = parLien(), champ = (id, valeur, nom, attrs) => `<div class="cm-lien"><input id="${id}" class="t-texte" readonly value="${esc(valeur)}" aria-label="${esc(nom)}">${UI.boutonIcone({ icone: "copy", nom: T(attrs === "data-copier-lien" ? "invitation.copierLien" : "invitation.copier"), attrs: { [attrs]: true } })}</div>`;
     const d = C.feuille({
       titre: T(lien ? "invitation.titreLien" : "invitation.titre"),

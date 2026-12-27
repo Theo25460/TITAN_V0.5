@@ -18,9 +18,9 @@ la file hors ligne et le parcours progression/aventure, que ce chantier ne touch
 
 | Offre | Produit Play | Clé serveur | Prix de référence | Ce que le serveur accorde | Contrôle serveur |
 |---|---|---|---|---|---|
-| Gratuit | — | — | 0 € | Journal, statistiques de base, progression, 4 campagnes, Communauté, Atelier ; 5 routines ; 3 sportifs suivis | `titan_coach_capacity` (3), plafond routines (v18) |
-| TITAN+ | `titan01` | `titan_plus` | 4,99 €/mois | `is_elite` : comparaisons 4/12/26 sem., bilans + CSV, 10 vues, 20 routines, 4 pièces de l'Atelier en accès temporaire, pas de publicité Android ; **20 sportifs suivis** (règle héritée publiée, voir § 5) | `titan_compare_periods`, `titan_practice_report`, `titan_mutate_analysis_view`, `titan_cosmetic_owned` (lisent `is_elite` + échéance) ; routines : v18 |
-| Coach | `titan02` | `coach` | 19,99 €/mois | TITAN+ pour le coach ; 5 places, chacune avec TITAN+ inclus pour le sportif rattaché | `titan_coach_plan` (5), places : v18 |
+| Gratuit | — | — | 0 € | Journal, statistiques de base, progression, 4 campagnes, Communauté, Atelier ; 5 routines ; être suivi par un coach. Aucun sportif suivi (décision du 27/12/2026, paquet `v2-28`) | `titan_coach_capacity` (0), plafond routines (v18) |
+| TITAN+ | `titan01` | `titan_plus` | 4,99 €/mois | `is_elite` : comparaisons 4/12/26 sem., bilans + CSV, 10 vues, 20 routines, 4 pièces de l'Atelier en accès temporaire, pas de publicité Android. Aucun sportif suivi (décision du 27/12/2026, voir § 5) | `titan_compare_periods`, `titan_practice_report`, `titan_mutate_analysis_view`, `titan_cosmetic_owned` (lisent `is_elite` + échéance) ; routines : v18 |
+| Coach | `titan02` | `coach` | 19,99 €/mois | L'espace coach ; TITAN+ pour le coach ; 5 places, chacune avec TITAN+ inclus pour le sportif rattaché | `titan_coach_plan` (5), places : v18 |
 | Coach Ultra | `titan03` | `coach_pro` | 39,99 €/mois | Même suite ; 15 places | `titan_coach_plan` (15), places : v18 |
 
 - **Ce qui sépare Coach de Coach Ultra** (N9, 27/12/2026, prix inchangés). Aujourd'hui, en production : cinq places ou quinze, rien d'autre.
@@ -91,10 +91,10 @@ expéditions / objectif de club (aucun crédit ni XP), aucune RPC économique su
 
 ## 5. Décisions qui reviennent au propriétaire
 
-1. **TITAN+ = 20 sportifs suivis, Coach = 5** (règle V1 publiée : accueil, `/titan-plus`, `/pour-les-coachs`, CGU § 4.2 bis). Impact : une
-   offre à 4,99 € suit quatre fois plus de sportifs que Coach à 19,99 € (sans TITAN+ pour eux) ; un abonné TITAN+ qui passe à Coach voit
-   15 de ses suivis mis en pause. Correction préparée **sans nouvelle politique** (TITAN+ suit autant que Classique : 3, seules les offres
-   Coach donnent des places) dans une PR brouillon séparée, fondée sur cette branche, à fusionner ou fermer.
+1. **Tranché le 27/12/2026 : suivre des sportifs demande une offre Coach** (5 places) ou Coach Ultra (15). Un compte gratuit et TITAN+ n'en
+   donnent plus aucune : TITAN+ en promettait 20, quatre fois plus que Coach à 19,99 €. Être suivi par un coach et la Communauté restent
+   gratuits. Aucun prix ne change. La règle est dans le paquet `v2-28`, non appliqué : la base sert encore 3 et 20 d'ici là, et les textes du
+   site partent en même temps que lui. À la fin d'une offre, tous les suivis sont en pause, sans rien effacer, et reprennent avec elle.
 2. **Prix France** (§ 2) : saisir les prix TTC dans la Play Console.
 3. **Remboursements contestés** : Google envoie désormais `pendingRefundReviewNotification` (rétrofacturation à instruire sous 24 h via
    `orders.reviewRefund`) ; TITAN l'acquitte sans réponse, Google décide seul. À traiter si le volume le justifie.

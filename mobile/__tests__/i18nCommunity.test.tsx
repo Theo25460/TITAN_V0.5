@@ -97,8 +97,8 @@ test("Communauté keeps its French", async () => {
 });
 
 test.each([
-  ["en", "2 athletes paused Without a Coach plan, you have 3 places. Nothing is deleted. They resume as soon as a place frees up.", "Coaching paused", "Open the coach space on the website"],
-  ["de", "2 Begleitungen pausiert Ohne Coach-Angebot hast du 3 Plätze. Nichts wird gelöscht. Sie laufen weiter, sobald ein Platz frei wird.", "Begleitung pausiert", "Coach-Bereich auf der Website öffnen"],
+  ["en", "2 athletes paused You need a Coach plan to follow athletes. Nothing is deleted. They resume with a plan.", "Coaching paused", "Open the coach space on the website"],
+  ["de", "2 Begleitungen pausiert Um Sportler zu begleiten, brauchst du ein Coach-Angebot. Nichts wird gelöscht. Sie laufen mit einem Angebot weiter.", "Begleitung pausiert", "Coach-Bereich auf der Website öffnen"],
 ] as const)("the coach space in %s, on iOS without the Coach offers button", async (locale, note, paused, site) => {
   setLocaleForTests(locale);
   show(<CoachScreen />);

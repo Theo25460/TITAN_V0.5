@@ -137,8 +137,8 @@
 .co-legende:has(+ .co-tour) .jauge { display: inline-flex; }
 .co-legende:has(+ .co-tour) .repere { display: none; }
 .co-sortes { margin-block: 4px 8px; }
-:is([data-co-limited], [data-co-exemple]) { max-width: 40rem; }
-@media (min-width: 48rem) { [data-co-limited] > .bt { justify-self: start; align-self: flex-start; width: auto; } }
+:is([data-co-limited], [data-co-sans-offre], [data-co-exemple]) { max-width: 40rem; }
+@media (min-width: 48rem) { :is([data-co-limited], [data-co-sans-offre]) > .bt { justify-self: start; align-self: flex-start; width: auto; } }
 .co-exemple { display: grid; padding: 12px 16px; border: 1px dashed var(--trait-ctl); border-radius: var(--r-moyen); }
 .co-exemple-mot { color: var(--encre-2); }
 .co-exemple > .t-ligne { margin-top: 12px; }

@@ -1,6 +1,7 @@
 -- Undoes the package release-v2-28 (mission N9; migration 20270105220100). NEVER without the written approval of the owner, like a migration.
 -- Before: close « screens.coach_series », « screens.coach_reports », « screens.coach_invites » and « screens.coach_board ».
--- Lost: nothing. Meanwhile a series already sent can no longer be undone in one gesture: each session is changed one by one.
+-- Lost: nothing. Meanwhile a series already sent can no longer be undone in one gesture: each session is changed one by one. An account without a Coach
+--   offer can follow 3 athletes again, 20 with TITAN+: more than the website and the applications say, never less.
 -- Kept: every session, message, programme, invitation and follow-up a series left; the journal of the series, « C'est vu » and the ready replies, found
 --   again when the package comes back. Meanwhile « Exporter toutes mes données » does not list them: add them by hand to the export of a person who
 --   asks. The deletion of the account still removes them. The daily cleaning stops with the package: the journal holds messages and is promised for
@@ -16,6 +17,7 @@ set local lock_timeout = '5s';
 do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105220100') then raise exception 'NOT_APPLIED: release-v2-28 is not in the registry'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
+    ('private.titan_coach_capacity(uuid)', '8018604274d8990aa3a806488653257d'),
     ('private.titan_coach_series_apply(uuid,coach_links,jsonb,text)', 'fa80b1a02679f4901c38fa09951cc441'),
     ('private.titan_coach_series_effects(coach_links,text,jsonb,jsonb,text)', 'c083d877833f16d1586403baa7c8cee2'),
     ('private.titan_coach_series_params(text,jsonb)', '5d987fb66216758d3d97e521acfeb6e0'),
@@ -51,6 +53,24 @@ end $titan_cron$;
 
 drop function private.titan_export_extras_v131_v1(uuid);
 alter function private.titan_export_extras_v131_before_coach_ultra_v1(uuid) rename to titan_export_extras_v131_v1;
+
+-- The places of before: 3 without an offer, 20 with a personal TITAN+.
+CREATE OR REPLACE FUNCTION private.titan_coach_capacity(p_uid uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_seats integer;
+begin
+  select p.seats into v_seats from private.titan_coach_plan(p_uid) p;
+  if v_seats is not null then return v_seats; end if;
+  -- Legacy capacity of the published V1: only a personal paid Titan+ counts, never a seat included by another coach.
+  return case when exists (select 1 from private.titan_entitlements e
+                            where e.user_id = p_uid and e.source <> 'coach' and e.is_active and e.refunded_at is null and (e.ends_at is null or e.ends_at > now()))
+              then 20 else 3 end;
+end;
+$function$;
 
 drop function public.titan_coach_board_v1(jsonb), public.titan_coach_board_seen_v1(uuid,text,boolean), public.titan_coach_series_v1(text,jsonb),
   public.titan_coach_replies_v1(text,jsonb), public.titan_coach_invites_v1(integer);

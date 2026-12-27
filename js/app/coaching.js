@@ -172,7 +172,7 @@
     instantane = suivant;
     chargement = false;
     erreur = "";
-    root.titanShellNav?.coach?.(compte(), acces().ouvert);
+    root.titanShellNav?.coach?.(compte(), acces().ouvert || acces().pause > 0);
     M()?.retenir(compte(), { liens: mesLiens("athlete") });
     // Un partage que le sportif vient de changer ne garde rien de l'ancienne étendue.
     const changes = [...avant].filter(([id, rev]) => (suivant.links || []).find((l) => l.id === id)?.revision !== rev).map(([id]) => id);

@@ -30,6 +30,8 @@ begin
     now() + interval '30 days', now() + interval '30 days', null, null);
   perform public.titan_apply_entitlement_v1(c, 'google_play', 'gr-coach-lou-pro', true, 'active', 'test', clock_timestamp(), null, 'titan03', null,
     now() + interval '30 days', now() + interval '30 days', null, null);
+  perform public.titan_apply_entitlement_v1(c2, 'google_play', 'gr-coach-sam', true, 'active', 'test', clock_timestamp(), null, 'titan02', null,
+    now() + interval '30 days', now() + interval '30 days', null, null);
   perform set_config('request.jwt.claims', '{}', true);
   perform set_config('titan.gr_c', c::text, true); perform set_config('titan.gr_c2', c2::text, true); perform set_config('titan.gr_o', o::text, true);
   perform set_config('titan.gr_a', array_to_string(a, ','), true);

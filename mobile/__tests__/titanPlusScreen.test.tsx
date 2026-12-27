@@ -9,7 +9,7 @@ const mockFetchProfile = jest.fn(async () => mockProfile.data ?? null);
 let mockSessionOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
 jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }), useAtelier: () => ({ data: mockAtelier.lu }) }));
-const mockPlan: { own: boolean; viaCoach: boolean; coachName?: string } = { own: true, viaCoach: false };
+const mockPlan: { own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } = { own: true, viaCoach: false };
 const mockAtelier: { lu?: { plus: object } } = {};
 const mockFetchMyPlan = jest.fn(async () => ({ titanPlus: true, ...mockPlan }));
 jest.mock("../src/data/api", () => ({ fetchProfile: () => mockFetchProfile(), fetchMyPlan: () => mockFetchMyPlan() }));
@@ -43,7 +43,7 @@ const fake = (products: { id: string; price: string }[], overrides = {}) =>
     deepLinkToSubscriptions: async () => undefined,
     ...overrides,
   });
-beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined }); mockAtelier.lu = undefined; });
+beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined, coach: undefined }); mockAtelier.lu = undefined; });
 afterAll(() => billing._setIapForTests(null));
 
 test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's own price, one button, fairness last", async () => {
@@ -83,6 +83,22 @@ test("coach offers state the shared suite and the capacity, Coach and Coach Ultr
   expect(screen.getByText(/tu paies la capacité, pas des fonctions/)).toBeTruthy();
 });
 
+test("from the coach space, the page opens on the coach offers, once; nothing opens while none can be bought", async () => {
+  const depuis = () => render(<SafeAreaProvider initialMetrics={metrics}><TitanPlusScreen navigation={{ navigate: go }} route={{ params: { coachs: true } }} /></SafeAreaProvider>);
+  fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }]);
+  depuis();
+  expect(await screen.findByTestId("subscribe-coach")).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("Fermer"));
+  await waitFor(() => expect(screen.queryByTestId("plan-coach")).toBeNull());
+  await coachs();
+  expect(screen.getByTestId("plan-coach")).toBeTruthy();
+  screen.unmount();
+  fake([{ id: "titan01", price: "4,99 € / mois" }]);
+  depuis();
+  expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
+  expect(screen.queryByTestId("plan-coach")).toBeNull();
+});
+
 test("an account that already has access sees no buy button, only one way out, which explains and then opens Google Play", async () => {
   mockProfile.data = { is_elite: true };
   const magasin = jest.fn(async () => undefined);
@@ -118,6 +134,14 @@ test("F3: leaving is explained on one sheet: until when, what stops, what stays,
   expect(open).toHaveBeenLastCalledWith("https://support.google.com/googleplay/answer/2479637?hl=fr");
   fireEvent.press(screen.getByTestId("plus-arret-conditions"));
   expect(open).toHaveBeenLastCalledWith(expect.stringContaining("/legal_cgu"));
+  screen.unmount();
+  // TITAN+ gives no place to follow athletes: only a Coach offer pauses follows by ending.
+  expect(un.tout).not.toMatch(/sportifs/);
+  mockPlan.coach = true;
+  show(); await act(async () => {});
+  fireEvent.press(await screen.findByTestId("plus-stop")); await screen.findByTestId("plus-arret");
+  expect(plat(texts())).toMatch(/Ce qui s’arrête.*Suivre des sportifs : tes suivis passent en pause.*Ce qui reste/);
+  mockPlan.coach = undefined;
   screen.unmount();
   // Already cancelled: the date it stops. Without a date, or with one that is over, no day is invented.
   mockAtelier.lu = { plus: { active: true, status: "canceled", renews_at: null, ends_at: dans(5) } };

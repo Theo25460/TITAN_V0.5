@@ -20,10 +20,12 @@ const { IOS_BILLING_BUILD } = require("../src/lib/appleBilling");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const link = (id: string) => ({ id, athlete_id: `ath-${id}`, athlete_name: `Sportif ${id}`, coach_id: "owner-a", coach_name: "Moi", paused: true, sport: "running" });
+let mockLinks: object[] = [];
 beforeEach(() => {
+  mockGo.mockClear(); mockLinks = [link("1")];
   Platform.OS = "ios";
   mockRpc.mockImplementation((name: string, p: { p_action?: string }) => {
-    const data = name === "titan_coach_portal" && p?.p_action === "snapshot" ? { owner: "owner-a", capacity: 3, seatsUsed: 0, plan: null, links: [link("1")] } : null;
+    const data = name === "titan_coach_portal" && p?.p_action === "snapshot" ? { owner: "owner-a", capacity: 0, seatsUsed: 0, plan: null, links: mockLinks } : null;
     const r = Promise.resolve({ data, error: null });
     return { setHeader: () => r, then: (f: (v: unknown) => unknown, g?: (e: unknown) => unknown) => r.then(f, g) };
   });
@@ -37,7 +39,17 @@ test("the paused coach is pointed to the App Store offers inside the app; no lin
   expect(await screen.findByTestId("coach-paused-note", undefined, { timeout: 5000 })).toBeTruthy();
   expect(screen.queryByTestId("coach-offers")).toBeNull();
   fireEvent.press(screen.getByTestId("coach-offers-ios"));
-  expect(mockGo).toHaveBeenCalledWith("TitanPlus");
+  expect(mockGo).toHaveBeenCalledWith("TitanPlus", { coachs: true });
+  expect(open).not.toHaveBeenCalled();
+});
+
+test("without an offer nor an athlete, the same door: the App Store offers, opened on those for coaches", async () => {
+  mockLinks = [];
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true), client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><CoachScreen /></SafeAreaProvider></QueryClientProvider>);
+  expect(await screen.findByTestId("coach-none", undefined, { timeout: 5000 })).toBeTruthy();
+  fireEvent.press(screen.getByTestId("coach-offers-ios"));
+  expect(mockGo).toHaveBeenLastCalledWith("TitanPlus", { coachs: true });
   expect(open).not.toHaveBeenCalled();
 });
 

@@ -1,7 +1,8 @@
 /* Espace coach on the phone (L8, COA-05; B2 P0-4): the athletes this account follows, those who wait for an answer first, and the
    conversation of each one behind a touch. The places and the paused follows keep their rules (C2-09); what is decided on a large screen,
    suggesting a session, a code, a programme, opens the website. N9, behind screens.coach_board: who waits, why and one gesture come first, read
-   once for everybody; a session already suggested can be adjusted from here. Offered only to an account with a Coach offer or that follows somebody. */
+   once for everybody; a session already suggested can be adjusted from here. Offered only to an account with a Coach offer or
+   that follows somebody; opened without either (titan://coach), it says which offer opens it. */
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
 import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { useOnline } from "../../lib/network";
+import { BILLING_BUILD } from "../../lib/playBilling";
 import { minuscule } from "../../lib/progresPhrases";
 import { webUrl } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
@@ -40,18 +42,18 @@ import { Face, Failed } from "./parts";
 type QueueRow = { id: string; link_id?: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
 type Queue = { owner: string; rows: QueueRow[]; paused?: number };
 const forCoach = (CoachFollowup as unknown as { forCoach: (row: QueueRow) => { label: string; text: string; next: string; nextLabel: string } }).forCoach;
-type Go = { navigate: (name: "CoachTalk" | "TitanPlus", params?: RootParams["CoachTalk"]) => void };
+type Go = { navigate: { (name: "CoachTalk", params?: RootParams["CoachTalk"]): void; (name: "TitanPlus", params?: RootParams["TitanPlus"]): void } };
 
 export const COACHING_URL = webUrl("/coaching");
 export const COACH_OFFERS_URL = webUrl("/pour-les-coachs");
 /** The past week is read for the first ones only: the others keep what one read says of everybody. */
-const SEARCH_FROM = 9, FREE = 3, FIRST = 5, NOBODY: CoachLink[] = [];
+const SEARCH_FROM = 9, FIRST = 5, NOBODY: CoachLink[] = [];
 
 /** The places of the offer, in the website's words (js/app/coach-espace.js); a place the server did not give is not invented. */
 export function placesLines(owner: string, s: CoachSnapshot): string[] {
   const n = linksOf(owner, s, "coach").length, places = Number(s.capacity), known = s.capacity != null && Number.isFinite(places) && places > 0;
-  // Without a Coach offer: three free places. TITAN+ gives more, and TITAN+ is paid for.
-  if (!s.plan) return known ? [t(places > FREE ? "coach.places.simples" : "coach.places.gratuites", { count: n, de: places })] : [];
+  // Following athletes comes with a Coach offer. A server from before still lets a few follows run without one: no number is promised.
+  if (!s.plan) return [t("coach.places.sans")];
   const over = Number(s.seatsUsed) - places;
   return [
     ...(known ? [t("coach.places.plan", { offre: t(s.plan.plan === "coach_pro" ? "coach.places.ultra" : "coach.places.coach"), count: n, de: places })] : []),
@@ -62,7 +64,36 @@ export function placesLines(owner: string, s: CoachSnapshot): string[] {
 export function pausedLines(owner: string, s: CoachSnapshot): string[] {
   const paused = pausedFollows(owner, s), places = Number(s.capacity);
   if (!paused) return [];
-  return [t("coach.places.pauses", { count: paused }), ...(s.capacity != null && Number.isFinite(places) && places >= 0 ? [t(s.plan ? "coach.places.pauseOffre" : "coach.places.pauseSans", { count: places })] : []), t("coach.places.garde")];
+  if (!s.plan) return [t("coach.places.pauses", { count: paused }), t("coach.places.pauseSans"), t("coach.places.gardeSans", { count: paused })];
+  return [t("coach.places.pauses", { count: paused }), ...(s.capacity != null && Number.isFinite(places) && places >= 0 ? [t("coach.places.pauseOffre", { count: places })] : []), t("coach.places.garde")];
+}
+/** The Coach offers, where this build sells them: its own store page, opened on them. Android without a store of its own keeps the website's page; an
+    iPhone build that sells nothing shows no way to buy (C2, iOS anomaly P1-2, App Store rule 3.1.1; E3, decision A1: never the website on iOS). */
+const sells = () => Platform.OS !== "ios" || IOS_BILLING_BUILD;
+function Offers({ go, main }: { go: Go; main?: boolean }) {
+  const ios = Platform.OS === "ios", shop = ios || BILLING_BUILD;
+  return <Button kind={main ? "primary" : "secondary"} icon={shop ? "crown" : "globe"} label={t("coach.places.offres")} testID={ios ? "coach-offers-ios" : "coach-offers"}
+    onPress={() => { if (shop) go.navigate("TitanPlus", { coachs: true }); else Linking.openURL(COACH_OFFERS_URL).catch(() => {}); }} />;
+}
+/** Without an offer and without anybody followed: what the space gives, which offers open it, and that being followed stays free. */
+function NoOffer({ go }: { go: Go }) {
+  return (
+    <View style={styles.block} testID="coach-none">
+      <Txt as="section">{t("coach.sansOffre.titre")}</Txt>
+      <Txt>{t("coach.sansOffre.phrase")}</Txt>
+      {sells() ? (
+        <>
+          <View>
+            <ListRow dense title={t("coach.places.coach")} detail={t("coach.sansOffre.coach")} />
+            <ListRow dense title={t("coach.places.ultra")} detail={t("coach.sansOffre.ultra")} last />
+          </View>
+          <Words>{t("coach.sansOffre.inclus")}</Words>
+          <Offers go={go} main />
+        </>
+      ) : <Words>{t("coach.places.pauseSans")}</Words>}
+      <Words>{t("coach.sansOffre.gratuit")}</Words>
+    </View>
+  );
 }
 /* ---------- Who to see first ---------- */
 type Known = { unread?: Record<string, number>; decisions?: ReadonlySet<string>; /** useLastSessions. */ last?: Record<string, string | null>; /** usePlannedAll. */ planned?: Record<string, PlannedTask[]> };
@@ -130,18 +161,14 @@ function CoachSpace({ owner }: { owner: string }) {
   };
   const talk = async (l: CoachLink) => { setAsked(null); await sheetsClosed(); open(l); };
   const page = !owner || owner.startsWith("guest_") ? <Txt testID="coach-guest">{t("coach.app.visiteur")}</Txt> : !s ? (follows.failed ? <><Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} />{site}</> : online ? <Skeleton rows={5} /> : <><Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>{site}</>)
-    : !isMine ? <><Txt testID="coach-none">{t("coach.app.aucun")}</Txt><Words>{t("coach.app.grand")}</Words>{site}{newBoard ? <Example /> : null}</>
+    : !isMine ? <><NoOffer go={navigation} />{newBoard ? <Example /> : null}</>
     : (
       <>
         {paused.length ? (
           <View style={styles.block} testID="coach-paused">
             <Txt as="row" testID="coach-paused-note">{paused[0]}</Txt>
             {paused.slice(1).map((x) => <Words key={x}>{x}</Words>)}
-            {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
-            {Platform.OS !== "ios" ? <Button kind="secondary" icon="globe" label={t("coach.places.offres")} onPress={() => { Linking.openURL(COACH_OFFERS_URL).catch(() => {}); }} testID="coach-offers" /> : null}
-            {/* E3 (decision A1, REPO-C2-05 / C3-16): an iPhone build that sells through the App Store points to its own in-app offers,
-                never to the website's. */}
-            {Platform.OS === "ios" && IOS_BILLING_BUILD ? <Button kind="secondary" icon="crown" label={t("coach.places.offres")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
+            {sells() ? <Offers go={navigation} /> : null}
           </View>
         ) : null}
         {tour && active ? (board.rows ? <ToDo owner={owner} known={known} onAct={act} gesture={gesture} />

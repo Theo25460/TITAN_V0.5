@@ -11,6 +11,9 @@ begin
     update public.profiles set username = 'f9_' || k, created_at = now() - interval '400 days' where id = v;
     perform set_config('f9.' || k, v::text, true);
   end loop;
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-f9-' || x, current_setting('f9.' || x)::uuid, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp, unnest(array['c', 'd']) x where pp.plan = 'coach';
   -- Six sessions already noted: two runs with an effort, one ride, one run before the start of the share, one value from an old import, one false.
   insert into public.training_logs(user_id, sport, val, unit, xp, date, details)
   select current_setting('f9.a')::uuid, x.sport, 8, 'km', 0, now() - make_interval(days => x.ago), x.details::jsonb

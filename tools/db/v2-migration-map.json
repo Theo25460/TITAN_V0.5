@@ -337,7 +337,7 @@
       "name": "v2-28",
       "applied": null,
       "title": "Coach et Coach Ultra : qui attend, un geste pour plusieurs, les réponses prêtes et les invitations (mission N9)",
-      "requires": "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts. Retour arrière : `tools/db/rollback/v2-28.sql`",
+      "requires": "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. **Il change une règle dès son application** : suivre des sportifs demande une offre Coach (5 places) ou Coach Ultra (15) ; ni un compte gratuit (3 avant) ni TITAN+ (20 avant) n'en donne. Il part avec les textes du site et des applications. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts. Retour arrière : `tools/db/rollback/v2-28.sql`",
       "out": "supabase/release-v2-28",
       "versions": [
         "20270105220100"
@@ -1833,11 +1833,11 @@
         "version": "20270105220100",
         "package": "supabase/release-v2-28",
         "present": true,
-        "sha256": "2d7d40443ee9ccd9d79657cc9110cb6f1959905827289c7cecea4efc3e609e40"
+        "sha256": "6d4a01bfdac5066cce36447d9eb76a5b6892fe4625d5fbaa5c3185911563bf08"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Written by N9: four private tables erased with the follow or the account and five functions. One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself.",
+      "note": "Written by N9: four private tables erased with the follow or the account and five functions. The places to follow athletes come from a Coach offer only (none before without one: 3, or 20 with TITAN+). One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself.",
       "edit": null
     }
   ]

@@ -56,10 +56,11 @@ declare
   u uuid[] := string_to_array(current_setting('titan.cs_u'), ',')::uuid[];
   l1 uuid; l2 uuid; l3 uuid; l3b uuid; snap jsonb; mine jsonb; ok boolean; n integer; i integer; links uuid[] := array[]::uuid[];
 begin
-  -- 0. Without any mapped product nobody has a plan: the legacy capacity of V1 stays (3), and no seat is ever granted.
-  l1 := public.zz_link(c, u[1]);
+  -- 0. Without any mapped product nobody has a plan: no place to follow anybody, and no seat is ever granted (a follow of before waits).
+  assert public.zz_refused(c, u[1], 'COACH_CAPACITY'), 'no plan, no place';
+  insert into public.coach_links(coach_id, athlete_id, since_date) values (c, u[1], current_date) returning id into l1;
   perform public.zz_as(c); snap := public.titan_coach_portal('snapshot');
-  assert (snap->>'capacity')::int=3 and snap->'plan'='null'::jsonb, 'legacy capacity, no plan: '||snap::text;
+  assert (snap->>'capacity')::int=0 and snap->'plan'='null'::jsonb and snap#>>'{links,0,paused}'='true', 'no place, no plan: '||snap::text;
   assert not public.zz_elite(u[1]), 'no Titan+ without a plan';
 
   -- 1. The team alone maps products to plans.
@@ -118,7 +119,7 @@ begin
   assert public.zz_elite(u[2]), 'own subscription stays';
   assert (select count(*) from public.coach_links where coach_id=c and revoked_at is null)=n, 'the links remain';
   perform public.zz_as(c); snap := public.titan_coach_portal('snapshot');
-  assert (snap->>'capacity')::int=3 and snap->'plan'='null'::jsonb, 'legacy capacity without a plan';
+  assert (snap->>'capacity')::int=0 and snap->'plan'='null'::jsonb, 'no place without a plan';
   perform public.zz_pay(c, 'tok-coach', 'play.coach', true);
   assert public.zz_elite(u[4]) and public.zz_elite(u[5]) and public.zz_elite(u[6]), 'renewal gives the seats back';
   perform public.zz_pay(c, 'tok-coach', 'play.coach', false, true);
@@ -145,11 +146,11 @@ begin
   end loop;
   assert public.zz_refused(c, u[18], 'SEAT_CHURN_LIMIT'), 'seats cannot be rented out in rotation';
 
-  -- 10. The sweep closes seats of a plan that ended without any event, and the capacity of a seat-holder as a coach is the legacy one.
+  -- 10. The sweep closes seats of a plan that ended without any event, and a seat gives no place to follow anybody.
   update private.titan_entitlements set ends_at = now() - interval '1 minute' where user_id = c and source = 'google_play';
   assert private.titan_coach_seats_sweep() >= 1, 'the sweep looked at the coach';
   assert (select count(*) from private.titan_entitlements where source='coach' and is_active and external_id like c::text||':%')=0, 'expired plan: no seat';
-  assert private.titan_coach_capacity(u[5])=3, 'a seat holder acting as coach has the legacy capacity (a seat is not a purchase)';
+  assert private.titan_coach_capacity(u[5])=0 and private.titan_coach_capacity(u[2])=0, 'neither a seat nor an own TITAN+ makes a coach';
 end $$;
 
 -- 11. Erasure: the athlete's ledger rows go with the account; the coach's plan is unaffected.

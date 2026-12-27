@@ -92,7 +92,7 @@ test.each([["no offer", { capacity: 3, plan: null }], ["Coach Ultra", { capacity
   expect(envois("titan_coach_board_v1")).toEqual([]);
 });
 
-test("a coach without an athlete, flag closed: the screen of before", async () => {
+test("without an offer nor an athlete, flag closed: no invented example", async () => {
   ouvrir({ links: [], plus: { capacity: 3, plan: null } }, []);
   expect(await screen.findByTestId("coach-none", undefined, slow)).toBeTruthy();
   expect(screen.queryByTestId("coach-example")).toBeNull();

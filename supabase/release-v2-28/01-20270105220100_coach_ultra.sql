@@ -19,6 +19,11 @@ end $titan_guard$;
 --                                       (« send »), written in a journal, undone for 24 hours while the session has not started (« undo »).
 -- 3. public.titan_coach_replies_v1      the coach's own ready replies.
 --    public.titan_coach_invites_v1      several invitations at once, never more than the places left.
+-- 4. private.titan_coach_capacity       following athletes comes with a Coach offer (decision of the owner, 27 December 2026): no place without one,
+--                                       none with TITAN+ either; still five with Coach and fifteen with Coach Ultra. Being followed stays free.
+--                                       Before: 3 without an offer, 20 with TITAN+. The follows of an offer that ends all wait, as those beyond the
+--                                       places already did (20261121100000): nothing is erased, and they resume by themselves when the offer is back.
+--                                       The texts of the website and of the applications say it too: they go out together with this file.
 -- Flags, all absent (closed): screens.coach_board, screens.coach_series, screens.coach_invites.
 --
 -- The contract:
@@ -661,6 +666,18 @@ begin
 exception when others then
   raise notice 'titan_coach_ultra_purge not scheduled: %', sqlerrm;
 end $$;
+
+-- ---- 4. The places come from the offer, and from nothing else.
+create or replace function private.titan_coach_capacity(p_uid uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce((select p.seats from private.titan_coach_plan(p_uid) p), 0);
+$function$;
+revoke all on function private.titan_coach_capacity(uuid) from public, anon, authenticated;
 
 -- Guard: nothing opened, nothing lost.
 do $titan_coach_ultra_guard$

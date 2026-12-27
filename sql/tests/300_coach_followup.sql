@@ -11,6 +11,9 @@ declare c uuid := gen_random_uuid(); a uuid := gen_random_uuid(); b uuid := gen_
 begin
   insert into auth.users(id, raw_user_meta_data) values (c, '{}'), (a, '{}'), (b, '{}'), (s, '{}');
   update public.profiles set username = case id when c then 'Coach Lou' when a then 'Inès' when b then 'Malo' else 'Inconnu' end where id in (c, a, b, s);
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-' || c, c, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach';
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_followup', false, 100, 'QA') on conflict (key) do update set enabled = false;
   set local session_replication_role = replica;
   -- Inès: her real outing two days ago (the moved day), a run four days ago is not hers to link twice, a swim (other sport).
@@ -170,7 +173,7 @@ reset role;
 do $$
 declare c uuid := current_setting('titan.cf_c')::uuid; i integer; u uuid;
 begin
-  for i in 1..3 loop
+  for i in 1..private.titan_coach_capacity(c) loop
     u := gen_random_uuid(); insert into auth.users(id, raw_user_meta_data) values (u, '{}');
     insert into public.coach_links(coach_id, athlete_id, since_date, accepted_at) values (c, u, current_date, now() - interval '400 days');
   end loop;
