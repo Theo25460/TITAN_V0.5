@@ -1,0 +1,107 @@
+/* F24 : le hameau qui prend vie, dans l'application. L'état suit les jours actifs, rien ne se perd après une absence, et rien ne paraît tant que le
+   drapeau est fermé. Les règles seules sont vérifiées par tests/hameau.test.mjs. */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { flagsKey } from "../src/data/flags";
+import { setLocaleForTests } from "../src/i18n";
+
+const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true }, mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: false }) }));
+jest.mock("../src/data/atlas", () => ({ ...jest.requireActual("../src/data/atlas"), useAtlasOuvert: () => mock.atlas, useAtlas: () => ({ vue: mock.atlas ? { etat: { regions: { aube: { faits: { "ouvrage.puits": 1, "ouvrage.forge": "ancien" } } } } } : null }) }));
+jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks"), useLogs: () => ({ logs: mock.logs, active: mock.logs, coverage: { complete: mock.complete } }) }));
+jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mock.reduit, reducedMotion: () => mock.reduit }));
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { SafeAreaProvider } = require("react-native-safe-area-context");
+const { HameauScreen } = require("../src/screens/hameau/Hameau");
+const { RangeeHameau, BoutonHameau } = require("../src/screens/hameau/Rappels");
+const { oublierHameauPourLesEssais } = require("../src/data/hameau");
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const CLE = "titan.hameau.v1:owner-a";
+const jours = (n: number, depuis = 0, sport = "running") => Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (depuis + i * 2) * 864e5 - 6e4).toISOString(); return { id: `d${i}`, client_event_id: `d${i}`, sport, date: d, created_at: d, val: 8, unit: "km", details: { duration: 45 } }; });
+const garde = async () => JSON.parse((await AsyncStorage.getItem(CLE)) ?? "{}");
+const pose = async () => { await act(async () => {}); await act(async () => {}); };
+const monter = async (node: React.ReactNode, ouvert = true) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(flagsKey("owner-a"), { flags: { "screens.hameau": ouvert } });
+  const vue = render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>{node}</SafeAreaProvider></QueryClientProvider>);
+  await pose();
+  return vue;
+};
+const dit = (id: string) => String([screen.getByTestId(id).props.children].flat().join("")).replace(/[\u00a0\u202f\u2060]/g, (c) => (c === "\u2060" ? "" : " "));
+const toucher = async (id: string) => { fireEvent.press(screen.getByTestId(id)); await pose(); };
+
+beforeEach(async () => { await AsyncStorage.clear(); oublierHameauPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, atlas: false, reduit: true }); });
+
+test("drapeau fermé : ni ligne, ni bouton, rien de gardé, et l'adresse mène à l'Aventure", async () => {
+  mock.logs = jours(25);
+  await monter(<><RangeeHameau /><BoutonHameau /><HameauScreen /></>, false);
+  expect(screen.queryByTestId(/^accueil-hameau|^carte-hameau|^hameau-etat/)).toBeNull();
+  expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Adventure" });
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
+});
+
+test.each([[1, 1, "Encore 1 jour actif"], [8, 3, "Encore 4 jours actifs"], [25, 5, "Encore 7 jours actifs"], [72, 8, "Encore 28 jours actifs"], [141, 10, null]])("%i jours actifs : l'état %i, sans l'Atlas", async (n, etat, reste) => {
+  mock.logs = jours(n);
+  await monter(<HameauScreen />);
+  expect(screen.getByTestId(`hameau-etat-${etat}`)).toBeTruthy();
+  if (reste) expect(dit("hameau-reste")).toContain(reste); else expect(screen.getByTestId("hameau-complet")).toBeTruthy();
+});
+
+test("les ouvrages de l'Atlas avancent le village quand il est ouvert", async () => {
+  mock.logs = jours(3); mock.atlas = true;
+  await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-etat-4")).toBeTruthy();
+});
+
+test("un journal incomplet n'annonce aucun nombre et ne perd pas l'état acquis", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 7, habitants: ["odile"], vu: 7, vus: ["odile"] } }));
+  mock.logs = jours(3); mock.complete = false;
+  await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-etat-7")).toBeTruthy();
+  expect(screen.getByTestId("hameau-incomplet")).toBeTruthy();
+});
+
+test("l'Accueil dit ce qui est neuf ; le hameau le montre une fois", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } }));
+  mock.logs = jours(12);
+  const v = await monter(<RangeeHameau />);
+  expect(screen.getByText(/Nouveau : l’atelier\./)).toBeTruthy();
+  await toucher("accueil-hameau");
+  expect(mockNav.navigate).toHaveBeenCalledWith("Hameau");
+  v.unmount();
+  const w = await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-neuf-stade")).toBeTruthy();
+  expect((await garde()).memoire).toMatchObject({ stade: 4, vu: 4 });
+  w.unmount();
+  await monter(<RangeeHameau />);
+  expect(screen.queryByText(/Nouveau/)).toBeNull();
+});
+
+test("après 60 jours, le village est intact ; un habitant se présente, puis accueille sans compter", async () => {
+  mock.logs = jours(25, 60);
+  await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-etat-5")).toBeTruthy();
+  await toucher("habitant-odile");
+  expect(screen.getByTestId("parole-arrivee")).toBeTruthy();
+  await toucher("hameau-parole-fermer");
+  await toucher("habitant-odile");
+  expect(screen.getByTestId("parole-retour")).toBeTruthy();
+  await toucher("hameau-scene");
+  expect(screen.getByText(/elle te laisse sa plus belle pomme/)).toBeTruthy();
+});
+
+test("nommer et poser un décor : gardé sur le téléphone, nettoyé, et montré", async () => {
+  mock.logs = jours(25);
+  await monter(<HameauScreen />);
+  await toucher("hameau-arranger");
+  fireEvent.changeText(screen.getByTestId("hameau-nom"), "Val <Clair>");
+  await toucher("place-chemin");
+  await toucher("poser-lanterne");
+  expect((await garde()).village).toEqual({ nom: "Val Clair", decors: { chemin: "lanterne" } });
+  expect(screen.getByTestId("hameau-decor-chemin")).toBeTruthy();
+});
