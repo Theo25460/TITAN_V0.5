@@ -217,7 +217,7 @@
   /** Le journal est-il lu ? Avant, « pas assez de séances » serait faux. */
   const journalLu = () => guest() || couvre(root.TitanFormat.addDays(root.TitanFormat.weekStart(new Date()), -56));
   function dessin(e) {
-    if (!e) return journalLu() ? `<p class="t-secondaire" data-exemple="rien">${ecrire(T("exemple.pasAssez"))}</p>` : "";
+    if (!e) return journalLu() ? `<p class="t-secondaire" data-exemple="rien">${ecrire(T("exemple.pasAssez", { n: O().minimum.semaines, min: O().minimum.actives }))}</p>` : "";
     const F = root.TitanFormat, SP = root.TitanSports, court = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/ /g, "\u00A0"), date = (cle) => new Date(`${cle}T12:00:00`);
     const cote = (p, titre) => `<div><span class="t-legende">${ecrire(T(titre, { n: e.semaines }))}</span><span class="t-chiffre-rangee">${ecrire(F.duration(p.minutes))}</span><span class="t-secondaire">${ecrire(T("exemple.seances", { n: p.seances }))}</span></div>`;
     return `<figure class="pf-deux" data-exemple="${e.semaines}"${e.sport ? ` data-sport="${esc(e.sport)}"` : ""} aria-label="${esc(T("exemple.nom"))}">
@@ -236,7 +236,6 @@
   const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);
   /** Un abonné les a déjà : leur nom suffit. */
   const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: id === "pub" || id === "bilans" || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
-  const aussi = () => T("aussi", { n: O().nombre("pieces", "titan_plus") });
   const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   /** Résilier : le même nombre de gestes que s'abonner. Le bouton ouvre le magasin ; ce qui change et le remboursement sont à côté, pour qui
       veut les lire. TITAN ne sait pas dans quel magasin l'abonnement a été pris : l'autre reste à portée. */
@@ -244,8 +243,9 @@
   const offerte = () => source?.own === false && source.viaCoach === true;
   const lien = (libelle, href, genre = "texte", attrs = {}) => bouton({ libelle, href, genre, attrs: { ...(href.startsWith("http") ? { rel: "noopener" } : {}), ...attrs } });
   function resilierHtml(p) {
+    // Offert par un coach : rien à résilier ni à rembourser. La phrase du haut dit quand il s'arrête.
+    if (offerte()) return lien(T("arret.voirCoach"), "/coaching", "second");
     const details = bouton({ libelle: T("partir"), genre: "texte", attrs: { "data-partir": true, "aria-haspopup": "dialog" } });
-    if (offerte()) return `${lien(T("arret.voirCoach"), "/coaching", "second")}${details}`;
     const [ici, ailleurs] = magasins();
     // Déjà résilié, ou accès offert jusqu'à une date : il n'y a rien à arrêter.
     if (futur(p.ends_at)) return details;
@@ -257,12 +257,12 @@
     const e = exemple();
     if (actif()) {
       const p = lu() || {};
-      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("offert", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
+      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("arret.coach", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
         ${dessin(e)}<div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: versComparaison(e) })}${resilierHtml(p)}</div>
-        ${avantages(false)}<p class="t-secondaire">${ecrire(aussi())} ${ecrire(T("equite"))}</p></section>`;
+        ${avantages(false)}<p class="t-secondaire">${ecrire(T("equite"))}</p></section>`;
     }
     return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin(e)}${avantages()}
-      <div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(aussi())} ${ecrire(T("equite"))}</p></section>`;
+      <div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
   }
 
   /* ---------- Ce qui change en partant : une feuille ----------
@@ -271,13 +271,12 @@
   function arretHtml(p) {
     const A = (cle, v) => T(`arret.${cle}`, v);
     const liste = (titre, cles, dessinIcone) => `<section class="pf-arret"><h3 class="t-ligne">${ecrire(A(titre))}</h3><ul>${cles.map((cle) => `<li>${icone(dessinIcone)}<span class="t-texte">${ecrire(A(cle))}</span></li>`).join("")}</ul></section>`;
-    const parCoach = offerte();
-    const quand = parCoach ? A("coach", { coach: source.coachName || A("tonCoach") }) : futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
+    const quand = futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
     const magasin = { play: A("play"), apple: A("apple") }, [ici, ailleurs] = magasins();
-    return `<p class="t-texte" data-arret="${parCoach ? "coach" : "date"}">${ecrire(quand)}</p>
+    return `<p class="t-texte" data-arret="date">${ecrire(quand)}</p>
       ${liste("finit", ["comparaisons", ...(source?.coachPlan ? ["places"] : []), "pieces", "pub"], "close")}${liste("reste", ["journal", "aventure", "acquises"], "check")}
-      ${parCoach ? lien(A("voirCoach"), "/coaching", "second") : `<div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${lien(magasin[ici[0]], ici[1], "second", { "data-magasin": ici[0] })}
-        <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${lien(A("demander"), REMBOURSER)}${lien(magasin[ailleurs[0]], ailleurs[1], "texte", { "data-magasin": ailleurs[0] })}${lien(A("conditions"), "/legal_cgu")}</div></div>`}`;
+      <div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${lien(magasin[ici[0]], ici[1], "second", { "data-magasin": ici[0] })}
+        <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${lien(A("demander"), REMBOURSER)}${lien(magasin[ailleurs[0]], ailleurs[1], "texte", { "data-magasin": ailleurs[0] })}${lien(A("conditions"), "/legal_cgu")}</div></div>`;
   }
   /** D'où vient l'accès : un abonnement à soi, ou la place offerte par un coach. Lu à l'ouverture, pour un abonné seulement. Sans réponse,
       l'écran parle de l'abonnement : il n'y a jamais à attendre pour résilier. */

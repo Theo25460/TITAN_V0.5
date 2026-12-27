@@ -70,8 +70,10 @@ test("l'application lit la même matrice, et ne propose que ce que la matrice do
   assert.equal(lire("mobile/src/core/web/offres.js"), lire("js/core/offres.js"));
   const offre = lire("mobile/src/screens/settings/Offre.tsx"), feuille = lire("mobile/src/screens/settings/Changement.tsx"), textes = lire("mobile/src/i18n/messages/profil.ts");
   // Aucun nombre d'une offre écrit à la main dans les trois langues : ils viennent de la matrice.
-  for (const [ligne, cle] of textes.matchAll(/"(profil\.offre\.(?:avantages\.[\w]+|aussi))": .*/g)) assert.doesNotMatch(ligne.replace("TITAN+", ""), /\d/, cle);
-  for (const id of ["routines", "vues", "pieces"]) assert.match(offre, new RegExp(`Offres\\.nombre\\("${id}", "titan_plus"\\)`), id);
+  for (const [ligne, cle] of textes.matchAll(/"(profil\.offre\.avantages\.[\w]+)": .*/g)) assert.doesNotMatch(ligne.replace("TITAN+", ""), /\d/, cle);
+  // Les pièces prêtées ne se comprennent pas hors du jeu : elles sont dans le tableau de /titan-plus et dans ce qui s'arrête, pas ici.
+  assert.doesNotMatch(offre, /pieces/);
+  for (const id of ["routines", "vues"]) assert.match(offre, new RegExp(`Offres\\.nombre\\("${id}", "titan_plus"\\)`), id);
   assert.match(offre, /useServerFlag\("screens\.laboratoire"\)/);
   assert.match(feuille, /Offres\.changement\(/);
   // Chaque ligne derrière un drapeau et propre à une offre Coach a sa phrase, dans les deux sens et les trois langues.
@@ -106,6 +108,10 @@ test("pas assez de séances : rien, jamais un dessin inventé", () => {
   assert.equal(O.exemple(hebdo(4), NOW), null, "rien avant");
   assert.equal(O.exemple(hebdo(5), NOW), null, "une seule semaine avant");
   assert.equal(O.exemple(hebdo(6, {}, 30), NOW), null, "rien depuis longtemps");
+  // L'écran annonce ce minimum : il suffit, et une semaine de moins d'un côté ne suffit pas.
+  const { semaines, actives } = O.minimum; assert.deepEqual([semaines, actives], [4, 2]);
+  const juste = (avant, recent) => O.exemple([...hebdo(recent), ...hebdo(avant, {}, semaines)], NOW);
+  assert.equal(juste(actives, actives)?.semaines, semaines); assert.equal(juste(actives - 1, actives), null); assert.equal(juste(actives, actives - 1), null);
   assert.equal(O.exemple([seance("2026-12-22")], NOW), null, "la semaine en cours seule");
 });
 test("un sport qui ne suffit pas seul : tous les sports, et l'exemple le dit", () => {

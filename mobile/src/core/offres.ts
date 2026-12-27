@@ -20,6 +20,8 @@ export const Offres = (globalThis as any).TitanOffres as {
   donne(id: string, offre: OffreId, ouvert?: (drapeau: string) => boolean): boolean;
   changement(de: OffreId, vers: OffreId, suivis?: number | null): Changement | null;
   exemple(logs: TrainingLog[], now?: Date, options?: { couvre?: (depuis: Date) => boolean }): Exemple | null;
+  /** Pour le plus court exemple : « actives » semaines avec une séance, au moins, sur chaque période de « semaines ». */
+  minimum: Readonly<{ semaines: number; actives: number }>;
   essai: {
     DUREE: number; lire(v: unknown): Essai | null; ouvre(v: unknown, id: string, now?: number): boolean; possible(v: unknown): boolean;
     commencer(v: unknown, id: string): Essai; constater(v: unknown, id: string, now?: number): Essai | null; fin(v: unknown): number | null;

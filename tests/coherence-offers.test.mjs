@@ -138,7 +138,7 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.ok(page("partenariats.html").includes(`${words[coach]} sportifs suivis avec Coach, ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.doesNotMatch(atelier.match(/aussi: "[^"]*"/)[0], /sportifs/, "TITAN+ in the Profil promises no athlete");
+  assert.doesNotMatch(atelier.match(/avantages: \{\s*comparer: "[\s\S]*?\}/)[0], /sportifs/, "TITAN+ in the Profil promises no athlete");
   assert.match(phrasesCoach, /sansOffre: \{[\s\S]*?gratuit: "Être suivi par un coach reste gratuit\."/, "coach workspace without an offer");
   assert.ok(phrasesCoach.includes(`coach: "${coach} sportifs suivis"`) && phrasesCoach.includes(`ultra: "${ultra} sportifs suivis"`), "coach workspace: what each offer gives");
   // The former rule (3 athletes for free, 20 with TITAN+) is written nowhere any more, in any language. The news keep the past.
@@ -198,7 +198,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
   // N10: the offer in the Profil reads its numbers in the matrix (js/core/offres.js); the texts only keep their place.
   assert.deepEqual([OFFRES.nombre("routines", "titan_plus"), OFFRES.nombre("routines", "gratuit"), OFFRES.nombre("vues", "titan_plus"), ...OFFRES.SEMAINES], [plus, free, views, ...comparisons], "the matrix");
-  assert.ok(atelier.includes('"{n} routines, {vues} vues enregistrées"') && atelier.includes('"{gratuit} en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
+  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
   assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));

@@ -13,7 +13,7 @@ import { supabase } from "../../lib/supabase";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
-import { Arret, Resilier, useEcheance } from "./Arret";
+import { Arret, offertPar, Resilier, useEcheance, VoirCoach } from "./Arret";
 import { Changement, type AChanger } from "./Changement";
 import { Offre, type AvantageOuvert, type ExempleMontre, type Plan } from "./Offre";
 import { TitanPlusIos } from "./TitanPlusIos";
@@ -186,12 +186,12 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
     <>
     <Offre surCoachs={coachs}
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
-      phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")) : undefined}
+      phrase={actif ? (seatOnly ? offertPar(plan) : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")) : undefined}
       plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       pied={BILLING_BUILD ? (
         <>
           {actif && !seatOnly && !fin ? <Resilier bloque={!!busy} onPress={manage} /> : null}
-          {actif ? <Arret plan={plan} bloque={!!busy} onCoach={onCoach} google magasin={{ libelle: t("settings.plus.openPlay"), onPress: manage }} />
+          {seatOnly && actif ? onCoach ? <VoirCoach bloque={!!busy} onPress={onCoach} /> : null : actif ? <Arret plan={plan} bloque={!!busy} google magasin={{ libelle: t("settings.plus.openPlay"), onPress: manage }} />
             : live && currentPlayProduct !== null ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
           <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
         </>

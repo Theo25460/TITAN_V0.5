@@ -79,7 +79,6 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
           {/* Une version sans publicité ne vend pas « aucune publicité ». */}
           {AVANTAGES.filter(([id]) => (id !== "pub" || SHOWS_ADS) && (id !== "laboratoire" || labo)).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
         </View>
-        <Txt as="secondary">{t("profil.offre.aussi", { n: Offres.nombre("pieces", "titan_plus") })}</Txt>
         <View style={{ gap: 4 }}>
           {attente ? <Skeleton rows={1} /> : prix ? <Prix p={prix} bloque={bloque} dit={sousLePrix} /> : null}
           {panne ? (
@@ -145,7 +144,7 @@ function useExemple() {
 function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
   const espace = useSpace(), { width } = useWindowDimensions(), [large, setLarge] = useState(0);
   if (e === undefined) return null;
-  if (!e) return <Txt as="secondary" testID="plus-exemple-rien">{t("profil.offre.exemple.pasAssez")}</Txt>;
+  if (!e) return <Txt as="secondary" testID="plus-exemple-rien">{t("profil.offre.exemple.pasAssez", { n: Offres.minimum.semaines, min: Offres.minimum.actives })}</Txt>;
   // Deux noms côte à côte : le texte grandit tant que le mot le plus long tient dans sa moitié.
   const moitie = (Math.min(width, 720) - 2 * layout.margin - 6) / 2, borne = (role: "legend" | "figureRow", texte: string) => Math.max(1, fits(role, texte, moitie));
   const jour = (cle: string, recul = 0) => formatDate(Format.addDays(new Date(`${cle}T12:00:00`), -recul), { day: "numeric", month: "long" });

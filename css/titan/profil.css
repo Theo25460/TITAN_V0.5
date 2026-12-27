@@ -80,6 +80,8 @@
 /* ---------- TITAN+ ---------- */
 .pf-offre { display: grid; gap: 12px; }
 .pf-offre > h2 { text-wrap: balance; }
+/* Texte à 200 % sur 320 px : un mot plus large que l'écran se coupe, il ne dépasse pas. */
+.pf-offre > h2, .pf-pied > .bt > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .pf-deux { display: grid; gap: 8px; }
 .pf-cotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pf-cotes > div { display: grid; gap: 6px; align-content: start; padding-top: 8px; border-top: 2px solid var(--massif); }
@@ -120,6 +122,9 @@
   .pf-offre[data-plus="offre"] > .pf-avantages { grid-row: 1 / span 4; }
   .pf-offre[data-plus="actif"] > .pf-pied { grid-row: 1 / span 4; }
   .pf-deux .gr-crete .gr-dessin { height: var(--m-graphique-large); }
+  /* Sans comparaison à montrer, une seule colonne : pas de grande place vide. */
+  .titan .pf-offre[data-plus]:has(> [data-exemple="rien"]) { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+  .titan .pf-offre[data-plus]:has(> [data-exemple="rien"]) > * { grid-area: auto / 1; }
 }
 
 /* ---------- Personnaliser : l'aperçu reste en haut, les objets défilent dessous ---------- */

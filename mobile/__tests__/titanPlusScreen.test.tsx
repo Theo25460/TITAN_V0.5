@@ -53,8 +53,10 @@ test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's ow
   fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }]);
   show();
   expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
-  // N10: with too few sessions nothing is drawn and nothing is made up; a sentence says why.
-  expect(screen.getByTestId("plus-exemple-rien")).toHaveTextContent("Pas encore assez de séances pour comparer deux périodes.");
+  // N10: with too few sessions nothing is drawn and nothing is made up; a sentence says what will come here, and when.
+  expect(screen.getByTestId("plus-exemple-rien")).toHaveTextContent("Ta comparaison apparaîtra ici : 4 semaines complètes face aux 4 d’avant. Il faut au moins 2 semaines avec une séance de chaque côté.");
+  expect(plat(texts())).toMatch(/20 routines, 10 analyses enregistrées.*5 routines en gratuit/);
+  expect(texts()).not.toMatch(/emprunter/);
   expect(screen.queryByTestId("plus-dessin")).toBeNull();
   // A build without ads never sells « no ads »: three advantages here, four in a build that shows ads.
   expect(screen.getAllByTestId(/^plus-avantage-/).map((x) => x.props.testID)).toEqual(["comparer", "bilans", "routines"].map((k) => `plus-avantage-${k}`));
@@ -162,19 +164,18 @@ test("F3: leaving is explained on one sheet: until when, what stops, what stays,
   open.mockRestore();
 });
 
-test("F3: TITAN+ given by a coach: nothing to cancel in a store; the sheet names the coach and leads to them", async () => {
+test("F3: TITAN+ given by a coach: nothing to cancel nor to refund; the screen names the coach and leads to them", async () => {
   mockProfile.data = { is_elite: true };
   Object.assign(mockPlan, { own: false, viaCoach: true, coachName: "Hélène Marchetti" });
   fake([{ id: "titan01", price: "x" }]);
   show();
-  await screen.findByTestId("plus-stop");
-  await act(async () => {});
-  fireEvent.press(screen.getByTestId("plus-stop"));
-  expect(plat((await screen.findByTestId("plus-arret-date")).props.children)).toMatch(/^Hélène Marchetti te l’offre\. Tu ne paies rien\./);
+  const coach = await screen.findByTestId("plus-coach");
+  expect(plat(texts())).toMatch(/Hélène Marchetti te l’offre\. Tu ne paies rien\. Il s’arrête avec son offre ou votre suivi\./);
+  expect(screen.queryByTestId("plus-stop")).toBeNull();
   expect(screen.queryByTestId("manage-subscription")).toBeNull();
   expect(screen.queryByTestId("plus-arret-remboursement")).toBeNull();
   expect(screen.queryByTestId("plus-resilier")).toBeNull();
-  await act(async () => { fireEvent.press(screen.getByTestId("plus-arret-coach")); });
+  await act(async () => { fireEvent.press(coach); });
   await waitFor(() => expect(go).toHaveBeenLastCalledWith("MyCoach"));
 });
 

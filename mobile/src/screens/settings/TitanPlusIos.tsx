@@ -14,7 +14,7 @@ import { localizedWebUrl } from "../../lib/webHub";
 import { Button } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Txt } from "../../ui/Txt";
-import { Arret, Resilier, useEcheance } from "./Arret";
+import { Arret, offertPar, Resilier, useEcheance, VoirCoach } from "./Arret";
 import { Changement, type AChanger } from "./Changement";
 import { Offre, type AvantageOuvert, type ExempleMontre, type Plan } from "./Offre";
 
@@ -200,7 +200,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
     <>
     <Offre surCoachs={surCoachs}
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
-      phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
+      phrase={!actif ? undefined : seatOnly ? offertPar(plan) : elsewhere ? t("settings.ios.elsewhere") : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
       plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}
       onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       haut={discovery ? (
@@ -212,7 +212,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
       pied={(
         <>
           {actif && !seatOnly && !fin && typeof current === "string" ? <Resilier bloque={!!busy} onPress={manage} /> : null}
-          {actif ? <Arret plan={plan ?? null} bloque={!!busy} onCoach={onCoach} magasin={typeof current === "string" ? { libelle: t("settings.ios.manage"), onPress: manage } : null} />
+          {seatOnly && actif ? onCoach ? <VoirCoach bloque={!!busy} onPress={onCoach} /> : null : actif ? <Arret plan={plan ?? null} bloque={!!busy} magasin={typeof current === "string" ? { libelle: t("settings.ios.manage"), onPress: manage } : null} />
             : typeof current === "string" ? <Button kind="text" label={t("settings.ios.manage")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
           <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
         </>

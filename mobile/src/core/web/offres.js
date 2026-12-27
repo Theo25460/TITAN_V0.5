@@ -57,6 +57,8 @@
   /** Une période se compare quand la personne a bougé au moins une semaine sur quatre dans chacune des deux moitiés, deux fois au moins, et
       avait commencé avant le milieu de la plus ancienne : sinon ses débuts passeraient pour un progrès. */
   const seuil = (n) => Math.max(2, Math.ceil(n / 4));
+  /** Ce qu'il faut pour le plus court exemple : sur chaque période de « semaines », au moins « actives » semaines avec une séance. */
+  const minimum = Object.freeze({ semaines: SEMAINES[0], actives: seuil(SEMAINES[0]) });
   const arrondi = (m) => Math.round(m * 10) / 10;
   /** Les deux dernières périodes de n semaines finies : celle en cours n'est pas comptée, comme sur le serveur. */
   function comparer(seances, n, lundi) {
@@ -110,7 +112,7 @@
     fin(v) { const e = essai.lire(v); return e?.a ? e.a + ESSAI : null; },
   });
 
-  const api = { IDS, NOMBRES, SEMAINES, LIGNES, lignes, nombre, donne, changement, exemple, essai };
+  const api = { IDS, NOMBRES, SEMAINES, LIGNES, lignes, nombre, donne, changement, exemple, minimum, essai };
   root.TitanOffres = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -326,6 +326,7 @@ test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play 
   assert.equal(url.searchParams.get("referrer"), "utm_source=titan-site&utm_medium=web&utm_campaign=profil", "aucune donnée personnelle");
   const texte = plat(await page.locator("#profil").innerText());
   assert.doesNotMatch(texte, /\d\s?€|\d,\d\d/, "aucun prix écrit en dur");
+  assert.match(texte, /20 routines, 10 analyses enregistrées 5 routines en gratuit/); assert.doesNotMatch(texte, /emprunter/);
   assert.equal(texte.match(/Aucun avantage/g).length, 1); assert.match(texte, /Aucun avantage dans l’aventure ni dans les défis\.$/);
   // ABO-02 : les deux moitiés de l'année, côte à côte, au-dessus de la même crête.
   // Ce compte a six mois d'historique : depuis F3, les périodes sont celles qu'il remplit. Avec un an, 26 et 26 (essai suivant).
@@ -355,9 +356,18 @@ test("TITAN+ : l'exemple vient des vraies séances, au compte près (N10)", asyn
 });
 test("TITAN+ : trop peu de séances, rien n'est dessiné ni inventé (N10)", async (t) => {
   const { page } = await compte(t, "regulier", "/profile#titan-plus", { changer: (d) => { d.history = d.history.filter((l) => Date.now() - Date.parse(l.date) < 20 * 864e5); } });
-  await page.getByText("Pas encore assez de séances pour comparer deux périodes.").waitFor();
+  await page.getByText("Ta comparaison apparaîtra ici : 4 semaines complètes face aux 4 d’avant. Il faut au moins 2 semaines avec une séance de chaque côté.").waitFor();
   assert.equal(await page.locator("#profil svg .m, .pf-deux").count(), 0);
   assert.doesNotMatch(await page.locator("#profil").innerText(), /Exemple/);
+});
+for (const [nom, plus] of [["regulier", "offre"], ["abonne", "actif"]]) test(`TITAN+ à 320 px, ${plus} : la dernière ligne se lit en entier au-dessus de la barre du bas`, async (t) => {
+  const { page } = await compte(t, nom, "/profile#titan-plus", { width: 320, height: 568 });
+  await page.locator(`[data-plus="${plus}"]`).waitFor();
+  for (const taille of ["", "200%"]) {
+    const [bas, barre] = await page.evaluate((taille) => { document.documentElement.style.fontSize = taille; window.scrollTo(0, document.documentElement.scrollHeight); return ["[data-plus] > :last-child", ".asc-tabbar"].map((s) => document.querySelector(s).getBoundingClientRect()).map((r, i) => (i ? r.top : r.bottom)); }, taille);
+    assert.ok(bas <= barre, `${taille || "100%"} : la ligne finit à ${bas}, la barre commence à ${barre}`);
+    assert.equal(await large(page), true, `${taille || "100%"} : rien ne dépasse`);
+  }
 });
 test("TITAN+ : le laboratoire n'est promis que si son drapeau est ouvert, même en retard (N10)", async (t) => {
   const { page } = await compte(t, "regulier", "/profile#titan-plus");
@@ -411,8 +421,8 @@ for (const [width, height] of [[390, 844], [1440, 900]]) test(`TITAN+ à ${width
   const { page } = await compte(t, "abonne", "/profile#titan-plus", { width, height });
   await page.getByText(/^Prochain renouvellement le \d/).waitFor();
   const date = /le (.*)\.$/.exec(plat(await page.getByText(/^Prochain renouvellement le \d/).innerText()))[1];
-  await page.getByRole("button", { name: "Résiliation et remboursement" }).click();
-  const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Résiliation et remboursement" }).waitFor();
+  await page.getByRole("button", { name: "Remboursement et fin d’abonnement" }).click();
+  const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Remboursement et fin d’abonnement" }).waitFor();
   const dit = plat(await f.innerText());
   assert.ok(dit.includes(`Il reste actif jusqu’au ${date}, même si tu l’arrêtes aujourd’hui.`), dit);
   assert.doesNotMatch(dit, /sportifs/, "TITAN+ ne donne aucun sportif à suivre");
@@ -426,18 +436,18 @@ for (const [width, height] of [[390, 844], [1440, 900]]) test(`TITAN+ à ${width
 });
 test("offre Coach : la feuille « Arrêter » dit que les suivis passeront en pause", async (t) => {
   const { page } = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: true, viaCoach: false, coachName: null, coachPlan: { plan: "coach", seats: 5, endsAt: null, used: 2 } }; } });
-  await page.getByRole("button", { name: "Résiliation et remboursement" }).click();
+  await page.getByRole("button", { name: "Remboursement et fin d’abonnement" }).click();
   const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor();
   assert.match(plat(await f.innerText()), /Ce qui s’arrête.*Suivre des sportifs : tes suivis passent en pause.*Ce qui reste/);
 });
-test("TITAN+ : offert par un coach, il n'y a rien à résilier ; déjà arrêté, la date de fin ; sur iPhone, l'App Store d'abord (F3, N10)", async (t) => {
-  const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Résiliation et remboursement" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };
+test("TITAN+ : offert par un coach, il n'y a rien à résilier ni à rembourser ; déjà arrêté, la date de fin ; sur iPhone, l'App Store d'abord (F3, N10)", async (t) => {
+  const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Remboursement et fin d’abonnement" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };
   const a = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: false, viaCoach: true, coachName: "Hélène" }; } });
-  let f = await ouvrirFeuille(a.page), dit = plat(await f.innerText());
-  assert.match(dit, /Hélène te l’offre\. Tu ne paies rien/); assert.equal(await a.page.locator("[data-resilier]").count(), 0, "rien à résilier"); assert.equal(await f.locator("[data-magasin], a[href^='http']").count(), 0); assert.equal(await f.getByRole("link", { name: "Voir mon coach" }).getAttribute("href"), "/coaching");
+  await a.page.getByText(/^Hélène te l’offre\. Tu ne paies rien\. Il s’arrête avec son offre ou votre suivi\.$/).waitFor();
+  assert.equal(await a.page.locator("#profil").locator("[data-resilier], [data-partir], a[href^='http']").count(), 0, "rien à résilier ni à rembourser"); assert.equal(await a.page.getByRole("link", { name: "Voir mon coach" }).getAttribute("href"), "/coaching");
   const fin = new Date(Date.now() + 20 * 864e5), b = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { Object.assign(d.rpc.titan_atelier.plus, { renews_at: null, ends_at: fin.toISOString() }); } });
   await b.page.getByText(/^Accès jusqu’au \d/).waitFor(); assert.equal(await b.page.locator("[data-resilier]").count(), 0, "déjà résilié");
-  f = await ouvrirFeuille(b.page); assert.match(plat(await f.innerText()), /Il s’arrête le \d.* Tu n’as rien à faire\./);
+  let f = await ouvrirFeuille(b.page), dit = ""; assert.match(plat(await f.innerText()), /Il s’arrête le \d.* Tu n’as rien à faire\./);
   const c = await compte(t, "abonne", "/profile#titan-plus");
   await c.page.evaluate((ua) => { Object.defineProperty(navigator, "userAgent", { get: () => ua }); }, IPHONE);
   f = await ouvrirFeuille(c.page); dit = plat(await f.innerText());

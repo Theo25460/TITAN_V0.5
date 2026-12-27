@@ -225,7 +225,7 @@ test("atelier access: server-confirmed access is neutral about payment and links
     assert.equal(await f.page.evaluate(()=>window.TitanPlus.actif()),true);
     const html=await offre(f.page);
     assert.match(html,/Ton accès vient d’un abonnement, d’une offre ou d’un coach\./);
-    // N10 : « Résilier » mène au magasin. « Résiliation et remboursement » ouvre la feuille de F3 ; les conditions et le magasin y sont, ensemble.
+    // N10 : « Résilier » mène au magasin. « Remboursement et fin d’abonnement » ouvre la feuille de F3 ; les conditions et le magasin y sont, ensemble.
     assert.match(html,/data-resilier/);
     await f.page.evaluate(html=>{const zone=document.createElement("div");zone.innerHTML=html;document.querySelector("main").append(zone);window.TitanPlus.toucher(zone.querySelector("[data-partir]"));},html);
     const feuille=f.page.locator("dialog[open]").filter({has:f.page.locator("[data-arret]")});await feuille.waitFor();
