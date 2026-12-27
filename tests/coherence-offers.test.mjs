@@ -428,9 +428,14 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     assert.ok(privacy.includes(policy), `privacy policy: ${table}`);
     assert.ok(deletion.includes(erased), `deletion page: ${table}`);
   }
+  // F11: a week's encouragement names two people, erased with either of them, and after the two weeks the policy says.
+  const week = sql("20270105280100_week_cheers.sql");
+  for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
+  assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
+  assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 
