@@ -126,7 +126,7 @@ test("PUB-04 : en français, aucun signe double ne peut passer seul à la ligne 
   assert.deepEqual(fautes.slice(0, 40), [], `${fautes.length} faute(s)`);
 });
 
-test("PUB-01, PUB-05, PUB-07 : l'Accueil devant, six usages et leurs six captures, et le tableau des sportifs pour les coachs", () => {
+test("PUB-01, PUB-05, PUB-07 : Progrès devant sur l'accueil, six usages et leurs six captures, et le tableau des sportifs pour les coachs", () => {
   for (const [nom, e] of Object.entries(ECRANS)) {
     assert.match(e.alt, /TITAN/, nom);
     if (e.montage) { for (const n of e.montage) assert.ok(ECRANS[n]?.chemin || ECRANS[n]?.application, `${nom} : ${n}`); continue; }
@@ -136,7 +136,12 @@ test("PUB-01, PUB-05, PUB-07 : l'Accueil devant, six usages et leurs six capture
     assert.ok(existsSync(`${ROOT}${e.chemin.split(/[?#]/)[0].slice(1)}.html`), `${nom} : ${e.chemin}`);
   }
   assert.equal(new Set(Object.values(ECRANS).map((e) => e.alt)).size, Object.keys(ECRANS).length, "une description par écran");
-  for (const [place, devant] of [["/", "accueilConnecte"], ["/en/", "homeEn"], ["/de/", "startDe"]]) assert.equal(ECRANS[PLACES[place]].montage[0], devant, `${place} : l'Accueil devant`);
+  for (const [place, devant] of [["/", "progresTous"], ["/en/", "progressEn"], ["/de/", "fortschrittDe"]]) {
+    // F12 : Progrès tous sports devant, sans paysage ni portrait peint.
+    const { montage } = ECRANS[PLACES[place]];
+    assert.equal(montage[0], devant, `${place} : Progrès devant`);
+    for (const n of montage) assert.ok(ECRANS[n].montagne, `${n} : un portrait de montagne`);
+  }
   // /fonctionnalites : noter, comprendre, prévoir, partir à l'aventure, partager, être coaché, puis la confidentialité. Plus un paysage à la place d'un écran.
   const chapitres = contenu(lire("fonctionnalites.html")).split('<section class="pub-section pub-chapitre"').slice(1), images = chapitres.map((c) => [...c.split("</section>")[0].matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]));
   assert.equal(USAGES.length, 6);

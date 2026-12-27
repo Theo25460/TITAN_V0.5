@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
 import { ecran } from "./lib/public-images.mjs";
+import { scene, annee } from "./lib/vitrine.mjs";
 
 /* Server figures quoted by the pages below. They are written once here and tests/coherence-offers.test.mjs compares them with the SQL
    that enforces them (supabase/migrations/20261102090000_coach_seats.sql and 20261117120000_cadence_week_reward.sql). */
@@ -79,15 +80,15 @@ const home = page({
   ],
   /* Quatre sections, trois écrans et demi au plus (PUB-03) : le produit, tes sports, l'aventure, les questions. Les textes utiles aux
      recherches sont dans la dernière, repliés ; le détail complet vit sur /fonctionnalites, /titan-plus et les guides. */
-  body: `<section class="pub-hero" id="produit"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
+  body: `<section class="pub-hero" id="produit">
   <div class="pub-wrap"><div class="pub-hero-copy"><h1>Ton sport.<br>Ton ascension.</h1>
     <p class="pub-lead">TITAN Ascent est un journal multisport gratuit. Note une course, une séance de bloc ou de musculation en quelques secondes. Vois ce qui progresse.</p>
     <div><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a>${playSecond}</div>
     <p class="pub-fine">Gratuit, sans compte pour essayer. <a href="/login">J’ai déjà un compte</a></p></div></div>
-    ${ecran("/", { tot: true })}</div></section>
+    ${scene()}${ecran("/", { tot: true })}</div></section>
   <div class="pub-wrap"><div class="pub-atouts"><span>260 sports</span><span>Fonctionne hors ligne</span><span>Privé par défaut</span><span>Rien à acheter pour progresser</span></div></div>
   ${previewSection()}
-  <section class="pub-section" id="aventure"><div class="pub-wrap pub-monde"><img src="/image/editorial/valley-hero-800.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="800" height="450" alt="" loading="lazy" decoding="async">
+  <section class="pub-section" id="aventure"><div class="pub-wrap pub-monde">${annee("fr")}
     <div><h2>Un chrono dans ton journal.<br>Une balise dans la vallée.</h2>
     <p>Ton 10 km en 47:12 rejoint le journal et bat ton record de 49:03. Tes jours de sport allument aussi les balises de quatre mondes.</p>
     <a class="pub-link" href="/aventures-sportives">Découvrir les campagnes ${icon("arrow")}</a></div></div></section>
@@ -309,7 +310,7 @@ writeFileSync(
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines, capacité coach et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/titan/offre.css?v=1"],
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p><p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
         <div class="pub-head"><h2>Classique ou TITAN+</h2></div>
         <div class="tp-plans">${planFree(true)}${planPlus(true)}</div>
