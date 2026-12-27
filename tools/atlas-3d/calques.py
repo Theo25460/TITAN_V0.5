@@ -39,22 +39,32 @@ def lire(n, amb, larg):
     raise SystemExit(f'image absente : état {n}, {amb}. Lancer « python3 hameau.py village {n}-{amb} --vide »')
 
 
-def petits(nom, chemin, nu, zones, larg, q):
+def petits(nom, chemin, nu, zones, larg, q, lueur=False):
     """Découpe de petits objets, avec leur ombre : zones donne, pour chaque clé, le pied (x, y) en pixels, puis ce que l'on garde de côté, au-dessus et
-    en dessous. Un point va à l'objet le plus proche. Les poteaux fins restent : seules les taches isolées, le bruit du rendu, sont écartées."""
+    en dessous. Un point va à l'objet le plus proche. Les poteaux fins restent : seules les taches isolées, le bruit du rendu, sont écartées.
+    Avec « lueur », l'objet éclaire autour de lui : sa lumière s'éteint peu à peu, au lieu de s'arrêter net sur le chemin."""
     im = Image.open(chemin).convert('RGB')
     im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
     H, haut, k = nu.shape[0], nu.shape[0] - im.shape[0], larg / 810          # l'image peut ne montrer que le bas du cadre
-    net = gaussian_filter(np.abs(im - nu[haut:]).max(2), .7 * k) > 9
+    ecart = np.abs(im - nu[haut:]).max(2)
+    net = gaussian_filter(ecart, .7 * k) > (24 if lueur else 9)
     taches, n = label(net, structure=np.ones((3, 3)))
     net &= np.isin(taches, 1 + np.where(np.bincount(taches.ravel(), minlength=n + 1)[1:] >= 24 * k * k)[0])
     a = np.clip(gaussian_filter(binary_dilation(net, iterations=max(1, round(1.2 * k))).astype(np.float32), 1.0 * k) * 1.5 - .25, 0, 1)
     Y, X = np.mgrid[0:im.shape[0], 0:larg]
     Y = Y + haut
-    loin = np.stack([np.hypot(X - x, Y - np.clip(Y, y - dessus, y)) for x, y, _, dessus, _ in zones.values()]).argmin(0)
+    loins = np.stack([np.hypot(X - x, Y - np.clip(Y, y - (.09 * H if lueur else dessus), y)) for x, y, _, dessus, _ in zones.values()])
+    loin = loins.argmin(0)
+    if lueur:
+        a = np.maximum(a, np.clip((gaussian_filter(ecart, 2.5 * k) - 4) / 16, 0, 1))
+        voisin = np.diff(np.sort(loins, axis=0)[:2], axis=0)[0]              # nul à mi-chemin de deux objets
     parts, poids = {}, 0
     for i, (cle, (x, y, cote, dessus, dessous)) in enumerate(zones.items()):
         la = a * (loin == i) * (np.abs(X - x) < cote) * (Y > y - dessus) * (Y < y + dessous)
+        if lueur:
+            bord = np.minimum.reduce([cote - np.abs(X - x), Y - y + dessus, y + dessous - Y, voisin])
+            t = np.clip(bord / (42 * k), 0, 1)
+            la = la * t * t * (3 - 2 * t)
         ys, xs = np.where(la > .02)
         if len(ys) < 40 * k * k:
             print(f'  {nom} : « {cle} » ne se voit pas')
@@ -94,8 +104,10 @@ def decors(nom, amb, larg, q):
             continue
         nu = lire(5, amb, larg) if nu is None else nu
         H = nu.shape[0]
-        zones = {f'{d}-{pl["id"]}': (pl['x'] / 100 * larg, pl['y'] / 100 * H, .13 * larg, .17 * H, .06 * H) for pl in PLACES}
-        n, o = petits(nom, p, nu, zones, larg, q)
+        lueur = d == 'lanterne'
+        cote, dessus, dessous = (.2, .2, .11) if lueur else (.13, .17, .06)
+        zones = {f'{d}-{pl["id"]}': (pl['x'] / 100 * larg, pl['y'] / 100 * H, cote * larg, dessus * H, dessous * H) for pl in PLACES}
+        n, o = petits(nom, p, nu, zones, larg, q, lueur)
         parts, poids = {**parts, **n}, poids + o
     if parts:
         print(f'{nom} : {len(parts)} décors, {poids / 1024:.0f} Ko')
