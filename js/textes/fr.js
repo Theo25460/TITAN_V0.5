@@ -2582,7 +2582,7 @@ direct: {
       le: "{jour} à {heure}",
       pied: "TITAN ne vérifie pas les diplômes d’un coach. Ses séances ne sont pas un avis médical.",
       accompagner: "Accompagner un sportif",
-      accompagnerDetail: "Tu es coach, ou tu aides quelqu’un",
+      accompagnerDetail: "Avec une offre Coach",
       inviterSportif: "Inviter un sportif",
       inviterCourt: "Inviter",
       visiteur: {

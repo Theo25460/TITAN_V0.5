@@ -497,11 +497,12 @@ const pose = (d, plus) => Object.assign(d.rpc.titan_coach_portal.cases.snapshot,
 
 // Décision du 27/12/2026 : suivre des sportifs demande une offre Coach. La base d'avant v2-28 compte encore 3 places, ou 20 avec TITAN+ : l'écran n'en promet aucune.
 for (const [base, capacity] of [["à jour", 0], ["d'avant v2-28", 3], ["d'avant v2-28, avec TITAN+", 20]]) test(`sans offre ni sportif, base ${base} : l'espace dit quelle offre l'ouvre et y mène ; aucun bouton que le serveur refuserait`, async () => {
-  const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => pose(d, { capacity, links: [lienAthlete(d)] }) });
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => pose(d, { capacity, links: [lienAthlete(d)] }) });
   try {
     await page.locator("[data-co-card]").waitFor();
     assert.equal(await titre(page), "Mon coach"); assert.equal(await page.locator("[data-co-sans-offre]").count(), 0, "rien de l'espace coach chez le sportif");
-    await aller("/coaching?vue=coach");
+    const porte = page.locator("#contenu [data-mode=coach]"); assert.match(await lu(porte), /Accompagner un sportif\s*Avec une offre Coach/, "la porte reste là sans offre, et dit ce qu'elle demande");
+    await porte.click();
     const vu = page.locator("[data-co-sans-offre]"); await vu.waitFor();
     assert.match(await lu(vu), /Accompagne tes sportifs[\s\S]*Coach\s+5 sportifs suivis\s+Coach Ultra\s+15 sportifs suivis[\s\S]*TITAN\+ est inclus[\s\S]*Être suivi par un coach reste gratuit/);
     assert.equal(await vu.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
