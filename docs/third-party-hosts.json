@@ -32,6 +32,11 @@
       "note": "Paddle checkout script, loaded only when the player opens the TITAN+ checkout (js/main.js)."
     },
     {
+      "host": "exp.host",
+      "kind": "server-side",
+      "note": "Expo push service (N8), functions/avis-envoi.mjs only, off unless PUSH_ENABLED=true (never contacted today). Receives the push address of a phone and one of fifteen fixed sentences, without any name, account id, place or message; Expo hands them to Google (Android) or Apple (iPhone). The mobile app itself asks this host for the address of the phone, only in a build made with TITAN_EXPO_PROJECT_ID and after the person turned the notices on. Never contacted by the browser."
+    },
+    {
       "host": "api.resend.com",
       "kind": "server-side",
       "note": "Assistance e-mail delivery from functions/assistance.mjs only."

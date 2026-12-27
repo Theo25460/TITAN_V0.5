@@ -23,7 +23,8 @@ import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
 import { FriendsScreen } from "../screens/community/FriendsScreen";
-import { TeamScreen } from "../screens/community/TeamScreen";
+import { CrewTalkScreen, TeamScreen } from "../screens/community/TeamScreen";
+import { SortieScreen } from "../screens/commune/Sorties";
 import { RetroScreen } from "../screens/progress/RetroScreen";
 import { SaveAccountScreen } from "../screens/settings/SaveAccountScreen";
 import { CapsuleScreen } from "../screens/profile/CapsuleScreen";
@@ -217,6 +218,8 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
       <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
+      <Stack.Screen name="CrewTalk" component={CrewTalkScreen} options={{ title: "" }} />
+      <Stack.Screen name="Outing" component={SortieScreen} options={{ title: "" }} />
       <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
       <Stack.Screen name="Cordee" component={CordeeScreen} options={{ title: "" }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />

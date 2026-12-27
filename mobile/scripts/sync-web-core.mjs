@@ -59,6 +59,7 @@ export const MODULES = [
   "js/core/analysis-views.js",
   "js/core/periodic-quests.js",
   "js/core/cordee.js",
+  "js/core/cordee-commune.js",
   "js/core/club-agenda.js",
   "js/core/social-digest.js",
   "js/core/sync-state.js",

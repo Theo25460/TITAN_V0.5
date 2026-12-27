@@ -168,12 +168,14 @@
     } });
   }
   gestes.defier = (b) => { C.fermer(b); if (autour()) root.TitanDefisCommuns?.nouveau("jours", b.dataset.id); else vues.defis?.nouveau?.("face", b.dataset.id); };
-  gestes.retirer = (b) => { const p = ami(b.dataset.id); return p && C.confirmer({ titre: T("personneFeuille.retirerTitre", { nom: p.name }), phrase: T("personneFeuille.retirerPhrase"), oui: T("personneFeuille.retirerOui") }, (j) => rpc("titan_social_remove", { p_user: p.id }, j), { dit: T("personneFeuille.retire", { nom: p.name }) }); };
+  gestes.retirer = async (b) => { const p = ami(b.dataset.id); if (p && (await C.confirmer({ titre: T("personneFeuille.retirerTitre", { nom: p.name }), phrase: T("personneFeuille.retirerPhrase"), oui: T("personneFeuille.retirerOui") }, (j) => rpc("titan_social_remove", { p_user: p.id }, j), { dit: T("personneFeuille.retire", { nom: p.name }) })).ok) root.TitanCommune?.gensChanges?.(); };
   gestes.bloquer = async (b) => {
     const p = ami(b.dataset.id) || (b.dataset.nom ? { id: b.dataset.id, name: b.dataset.nom } : null), k = C.job();
     if (!p) return;
     const { ok } = await C.confirmer({ titre: T("personneFeuille.bloquerTitre", { nom: p.name }), phrase: T("personneFeuille.bloquerPhrase"), oui: T("personneFeuille.bloquerOui") }, (j) => rpc("titan_block_user", { p_blocked_id: p.id, p_reason: "blocked_from_community" }, j));
-    if (ok) UI.message({ texte: T("personneFeuille.bloque", { nom: p.name }), action: { libelle: T("personneFeuille.debloquer"), faire: () => C.courant(k) && faire(null, (j) => rpc("titan_unblock_user", { p_blocked_id: p.id }, j), { dit: T("personneFeuille.debloque") }) } });
+    if (!ok) return;
+    root.TitanCommune?.gensChanges?.();
+    UI.message({ texte: T("personneFeuille.bloque", { nom: p.name }), action: { libelle: T("personneFeuille.debloquer"), faire: () => C.courant(k) && faire(null, (j) => rpc("titan_unblock_user", { p_blocked_id: p.id }, j), { dit: T("personneFeuille.debloque") }) } });
   };
   /** Les quatre motifs d'un signalement, partout les mêmes. */
   const motifs = () => ["spam", "harassment", "inappropriate", "other"].map((id) => ({ id, libelle: T(`motifs.${id}`) }));

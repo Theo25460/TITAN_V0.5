@@ -67,13 +67,15 @@
   const anciens = () => vues.defis.anciens;
   function html() {
     if (!lu.lue() && !lu.panne()) return UI.squelette({ nombre: 4 });
-    const attente = `${recusHtml()}${anciens().recus()}`, liste = enCours(), devant = !attente ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant), vieux = anciens().courants();
+    const attente = `${recusHtml()}${anciens().recus()}`, liste = enCours(), vieux = anciens().courants();
+    // Un duo commencé avant la Cordée garde sa place jusqu'à sa fin : un nouveau défi se lit alors avec les autres.
+    const devant = !attente && !vieux.bloc ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant);
     const rangs = [...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !liste.length && !vieux.bloc && !vieux.rangees.length && !attente;
     const amis = (C.donnees()?.friends || []).length;
     const passe = finis.length || anciens().finis().length || anciens().archives().length;
     return `${attente ? `<section class="cm-demandes" aria-label="${esc(C.T("defis.recus"))}">${attente}</section>` : ""}
       ${lu.panne() ? C.enPanne(T("erreur"), "defisCommuns") : ""}
-      ${rien ? `<p class="t-texte">${ecrire(T(amis ? "vide" : "videSeul"))}</p>` : `<section class="cm-encours" aria-label="${esc(C.T("defis.encours"))}" data-ancre="defis">${devant ? carte(devant) : ""}${!devant && !attente ? vieux.bloc : ""}${rangs.length ? `<div class="cm-liste">${rangs.slice(0, 4).join("")}</div>` : ""}${rangs.length > 4 ? bouton(C.T("defis.voirTous", { n: rangs.length }), "dc-tous", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</section>`}
+      ${rien ? `<p class="t-texte">${ecrire(T(amis ? "vide" : "videSeul"))}</p>` : `<section class="cm-encours" aria-label="${esc(C.T("defis.encours"))}" data-ancre="defis">${devant ? carte(devant) : ""}${vieux.bloc}${rangs.length ? `<div class="cm-liste">${rangs.slice(0, 4).join("")}</div>` : ""}${rangs.length > 4 ? bouton(C.T("defis.voirTous", { n: rangs.length }), "dc-tous", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</section>`}
       ${amis ? lancerHtml() : bouton(C.T("amiPage.inviterQuelquun"), "inviter", { attrs: DIALOGUE })}
       ${passe ? `<div class="cm-liste">${UI.rangee({ visuel: C.icone("trophy"), titre: C.T("defis.termines"), action: true, attrs: { "data-geste": "dc-termines", ...DIALOGUE } })}</div>` : ""}`;
   }

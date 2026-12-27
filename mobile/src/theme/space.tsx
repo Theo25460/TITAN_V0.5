@@ -12,7 +12,7 @@ const ROUTE_SPACE: Record<string, SpaceId> = {
   Profile: "profil", Atelier: "profil", PublicCard: "profil", Capsules: "profil", Settings: "profil", Account: "profil", Privacy: "profil", PrivateZones: "profil", Notifications: "profil", Sports: "profil",
   Help: "profil", HealthConnect: "profil", Sources: "profil", Garmin: "profil", Feedback: "profil", Legal: "profil", About: "profil", TitanPlus: "profil",
   DeleteAccount: "profil", SaveAccount: "profil", HistoryImport: "profil",
-  Community: "cercle", Friends: "cercle", Team: "cercle", Club: "cercle", Cordee: "cercle", Inbox: "qg", MyCoach: "cercle", Coach: "cercle", CoachTalk: "cercle", Password: "profil", DataExport: "profil", Language: "profil", WeekGoal: "profil",
+  Community: "cercle", Friends: "cercle", Team: "cercle", CrewTalk: "cercle", Outing: "cercle", Club: "cercle", Cordee: "cercle", Inbox: "qg", MyCoach: "cercle", Coach: "cercle", CoachTalk: "cercle", Password: "profil", DataExport: "profil", Language: "profil", WeekGoal: "profil",
 };
 
 export function spaceOfRoute(name: string | undefined): SpaceTheme {

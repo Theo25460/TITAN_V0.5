@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, envoye, fautes, fermee, fermerTout, feuille, lit, MECHANT, nombre, plat, releve } from "./_communaute.mjs";
-import { LINA, NOE, commune, cordee, ouvrage, partages } from "./_commune.mjs";
+import { LINA, NOE, SACHA, commune, cordee, ouvrage, partages } from "./_commune.mjs";
 demarrer();
 
 const finir = async (f) => { assert.deepEqual(f.erreurs, []); await f.context.close(); };
@@ -171,4 +171,21 @@ test("les anciennes routes vont à leur fin ; quand l'une se termine, on n'en pr
     await page.waitForFunction((n) => document.querySelectorAll('[data-geste="cordee-proposer"]').length === n, n);
     await finir(f);
   }
+});
+
+test("bloquer quelqu'un retire tout de suite ses partages, même ceux des pages déjà ouvertes", async () => {
+  const jour = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const deux = [["a", SACHA, "Sacha Roux"], ["b", LINA, "Lina Moreau"]], moments = Array.from({ length: 12 }, (_, i) => { const [, id, name] = deux[i % 2]; return { id: `s${i}`, kind: "session", sport: "running", title: `Course ${i + 1}`, detail: "", created_at: jour(i + 1), mine: false, author: { id, name }, cheers: 0, cheered: false, replies: [] }; });
+  const f = await ouvrir("/social", { modele: { moments, parPage: 5, outings: [] } }), page = f.page;
+  await page.evaluate((id) => { window.reponses.titan_block_user = () => { window.modele.moments = window.modele.moments.filter((m) => m.author.id !== id); return true; }; }, SACHA);
+  await page.locator('[data-geste="cv-precedents"]').click();
+  await page.locator('[data-geste="cv-precedents"]').click();
+  await page.locator('[data-partage="s8"]').waitFor();
+  await page.locator('[data-partage="s8"] .cm-qui').click();
+  await page.locator('dialog[open] [data-geste="bloquer"]').click();
+  await page.locator("dialog[open]").last().getByRole("button", { name: "Bloquer", exact: true }).last().click();
+  await page.locator('[data-partage="s0"]').waitFor({ state: "detached" });
+  assert.equal(await page.locator("#communaute").getByText("Sacha Roux").count(), 0);
+  assert.ok(await page.locator('[data-partage="s1"]').count());
+  await finir(f);
 });

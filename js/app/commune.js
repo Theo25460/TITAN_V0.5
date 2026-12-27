@@ -340,6 +340,8 @@
   C.relectures.commune = () => lireTout(true);
   C.relectures.fil = () => premiere.demander(true);
   const oublier = () => { fil = { liste: [], suite: null }; montres = 0; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };
+  /** Quelqu'un vient d'être bloqué ou retiré : ses partages, ses réponses et ses jours partent de l'écran tout de suite. */
+  const gensChanges = () => { if (!ouverte()) return; fil = { liste: [], suite: null }; montres = 0; void premiere.demander(true).then(() => C.dessiner()); void lireTout(true); };
   const vues = {
     "": { html: (_, f) => filHtml(f), lire: (force) => { premiere.demander(force); lireTout(force); }, veiller: (force) => lu.demander(force), oublier },
     equipe: {
@@ -351,6 +353,6 @@
   };
   /** Ce qui attend une réponse ici, pour la cloche. */
   const attend = () => (ouverte() ? invitations().length + (root.TitanSorties?.attend?.() || 0) + (root.TitanDefisCommuns?.attend?.() || 0) : 0);
-  root.TitanCommune = { T, lire, ouverte, lue: () => lu.lue(), relire: () => lu.demander(true), vues, blocHtml, cordee, ouvrage, bati, vue, attend, enumerer, noms, nomDe, visage, bouton, image, IMAGES, DIALOGUE, jourLong, parCode, nomOuvrage, lireTout, fil: () => fil.liste,
+  root.TitanCommune = { T, lire, ouverte, gensChanges, lue: () => lu.lue(), relire: () => lu.demander(true), vues, blocHtml, cordee, ouvrage, bati, vue, attend, enumerer, noms, nomDe, visage, bouton, image, IMAGES, DIALOGUE, jourLong, parCode, nomOuvrage, lireTout, fil: () => fil.liste,
     lireClubs: (force) => lireTout(force), page: (nom) => vues[nom] || null };
 })(window);

@@ -1,9 +1,12 @@
-/* Clubs: « Ton équipe » first, one, where each sees the others; then « Tes clubs », where a member never sees another. */
+/* Clubs: « Ton équipe » first, one, where each sees the others; then « Tes clubs », where a member never sees another.
+   When the Cordée is open (N8), it takes the place of the team, with the outings below it. */
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ChoisirNom } from "../../components/ChoisirNom";
 import { Screen } from "../../components/Screen";
 import * as api from "../../data/api";
+import { communeKey, useCordeeCommune } from "../../data/commune";
 import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
@@ -12,6 +15,8 @@ import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
+import { BlocCordee } from "../commune/Cordee";
+import { SectionSorties } from "../commune/Sorties";
 import { Failed, Mark } from "./parts";
 import { clubsKey, useClubs } from "./reads";
 import { NoTeam, TeamBlock, TeamFormSheet, TeamSettingsSheet } from "./Team";
@@ -23,20 +28,25 @@ type Props = {
 };
 
 export function Clubs({ owner, social, refreshing, onRefresh, navigation, code, onCode, notice }: Props) {
-  const clubs = useClubs(owner);
+  const clubs = useClubs(owner), lue = useCordeeCommune(owner), qc = useQueryClient();
   const [form, setForm] = useState<"create" | "join" | null>(null);
   const [settings, setSettings] = useState(false);
   const [join, setJoin] = useState(false);
   const week = social.guild;
   // The link of a team opens the form with its code; one tap is still theirs. Already in a team, nothing to join.
-  useEffect(() => { if (code && !week) setForm("join"); }, [code, week]);
+  useEffect(() => { if (code && !week && !lue.ouverte) setForm("join"); }, [code, week, lue.ouverte]);
   const close = () => { setForm(null); if (code) onCode(); };
   return (
-    <Screen tab padded={false} refreshing={refreshing} onRefresh={() => { void onRefresh(); void clubs.refetch(); }} testID="community-clubs">
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={() => { void onRefresh(); void clubs.refetch(); if (lue.ouverte) void qc.refetchQueries({ queryKey: communeKey(owner), type: "active" }); }} testID="community-clubs">
       <View style={styles.body}>
         {notice ? <Txt accessibilityRole="alert" testID="club-agenda-invite-notice">{notice}</Txt> : null}
-        {code && week ? <Txt accessibilityRole="alert" testID="team-already">{t("community.team.already")}</Txt> : null}
-        {week ? <TeamBlock owner={owner} week={week} onOpen={() => navigation.navigate("Team")} onSettings={() => setSettings(true)} /> : <NoTeam onCreate={() => setForm("create")} onJoin={() => setForm("join")} />}
+        {!lue.ouverte && code && week ? <Txt accessibilityRole="alert" testID="team-already">{t("community.team.already")}</Txt> : null}
+        {lue.ouverte ? (
+          <>
+            <BlocCordee owner={owner} lue={lue} navigation={navigation} code={code} onCode={onCode} />
+            <SectionSorties owner={owner} navigation={navigation} cordee={lue.cordee} amis={social.friends.length} />
+          </>
+        ) : week ? <TeamBlock owner={owner} week={week} onOpen={() => navigation.navigate("Team")} onSettings={() => setSettings(true)} /> : <NoTeam onCreate={() => setForm("create")} onJoin={() => setForm("join")} />}
         {clubs.open ? (
           <View style={styles.section} testID="clubs">
             <View style={styles.head}>
@@ -50,8 +60,7 @@ export function Clubs({ owner, social, refreshing, onRefresh, navigation, code, 
           </View>
         ) : null}
       </View>
-      <TeamFormSheet owner={owner} mode={form} code={code ?? ""} onClose={close} />
-      <TeamSettingsSheet owner={owner} week={week} visible={settings} onClose={() => setSettings(false)} />
+      {lue.ouverte ? null : <><TeamFormSheet owner={owner} mode={form} code={code ?? ""} onClose={close} /><TeamSettingsSheet owner={owner} week={week} visible={settings} onClose={() => setSettings(false)} /></>}
       <JoinClubSheet owner={owner} visible={join} onClose={() => setJoin(false)} />
     </Screen>
   );

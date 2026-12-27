@@ -1,7 +1,8 @@
 // V2.1 / C1 (docs/IOS_ARCHITECTURE_C1.md) — iOS-only clean-up of what libraries declare by default but TITAN does not use.
 // Android is never touched (only Info.plist and the entitlements file are modified). An App Store build must not request:
 //   - `aps-environment` (push notifications): TITAN only schedules LOCAL notifications (reminders, rest timer, live session),
-//     which need no push capability, no APNs key and no push entitlement in the provisioning profile;
+//     which need no push capability, no APNs key and no push entitlement in the provisioning profile. The one exception (N8): a build made
+//     with TITAN_EXPO_PROJECT_ID, which receives the notices of the Cordée, keeps it, in production mode;
 //   - the `fetch` background mode added by expo-task-manager: no background fetch task exists (the only task is the GPS one,
 //     which uses the `location` mode decided by the owner, arbitration A3).
 // Every other background mode (`location` included) is kept.
@@ -16,8 +17,10 @@ function cleanInfoPlist(plist) {
   return plist;
 }
 
+const receivesPush = () => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(process.env.TITAN_EXPO_PROJECT_ID ?? "");
 function cleanEntitlements(entitlements) {
-  delete entitlements["aps-environment"];
+  if (receivesPush()) entitlements["aps-environment"] = "production";
+  else delete entitlements["aps-environment"];
   return entitlements;
 }
 

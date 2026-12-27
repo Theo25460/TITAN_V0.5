@@ -11,9 +11,11 @@ import { ErrorState } from "../../components/States";
 import { Format, Progress, Training } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { COMMUNE_FLAG } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { useLogs, useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
+import { avisPossibles } from "../../lib/avis";
 import { readAutoShare, writeAutoShare } from "../../lib/community";
 import { parseInvite } from "../../lib/invite";
 import { COMMUNITY_RULES_URL } from "../../lib/webHub";
@@ -29,6 +31,8 @@ import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
+import { type ALancer, LancerSheet } from "../commune/Defis";
+import { AvisSheet, ProfilSheet, RegulariteCommune } from "../commune/Profil";
 import { BlockedSheet, InvitationCard } from "./FriendLinks";
 import { InviteSheet, SearchSheet } from "./InviteSheet";
 import { NewChallengeSheet } from "./NewChallengeSheet";
@@ -106,7 +110,7 @@ function AutoShare({ owner }: { owner: string }) {
     control={<Switch accessibilityLabel={t("community.autoShare.label")} value={on === true} disabled={saving || on === null} onValueChange={change} testID="auto-share-toggle" />} />;
 }
 
-type SheetName = "invite" | "search" | "options" | "all" | "blocked" | null;
+type SheetName = "invite" | "search" | "options" | "all" | "blocked" | "profil" | "avis" | null;
 /** The time a native sheet takes to leave on iPhone: a second one asked meanwhile does not appear. */
 const PREVIEW_OUT_MS = 600;
 
@@ -115,7 +119,8 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
   const owner = useOwner();
   const q = useSocial();
   const s = q.data;
-  const rankingOn = useServerFlag("screens.ranking");
+  // La régularité prend la place du classement quand la Cordée est ouverte (N8) : cinq jours par semaine au plus, entre volontaires.
+  const commune = useServerFlag(COMMUNE_FLAG), rankingOn = useServerFlag("screens.ranking") || commune;
   const { act, busy } = useAct(owner);
   const given = parseInvite(route.params);
   const [invitation, setInvitation] = useState<string | null>(given.invitation);
@@ -156,7 +161,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
   const close = () => setSheet(null);
   /** One window at a time on iPhone: the next one waits for this one to leave. */
   const then = (next: () => void) => async () => { close(); await sheetsClosed(); next(); };
-  const friends = s?.friends ?? [];
+  const friends = s?.friends ?? [], defi = useMemo<ALancer>(() => (against ? { format: "jours", ami: against } : null), [against]);
   return (
     <SpaceProvider space="cercle">
       <Screen padded={false} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
@@ -174,8 +179,8 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
               ))}
               {friends.length ? (
                 <>
-                  {rankingOn ? <Segmented testID="friends-board" label={t("community.friends.boards")} value={board} onChange={setBoard} options={[{ value: "week", label: t("community.friends.week") }, { value: "ranking", label: t("community.friends.ranking") }]} /> : null}
-                  {rankingOn && board === "ranking" ? <Ranking owner={owner} /> : <Week owner={owner} friends={friends} shown={waiting ? 3 : 4} onPerson={setPerson} onAll={() => setSheet("all")} />}
+                  {rankingOn ? <Segmented testID="friends-board" label={t("community.friends.boards")} value={board} onChange={setBoard} options={[{ value: "week", label: t("community.friends.week") }, { value: "ranking", label: t(commune ? "commune.regularite.titre" : "community.friends.ranking") }]} /> : null}
+                  {rankingOn && board === "ranking" ? commune ? <RegulariteCommune owner={owner} /> : <Ranking owner={owner} /> : <Week owner={owner} friends={friends} shown={waiting ? 3 : 4} onPerson={setPerson} onAll={() => setSheet("all")} />}
                 </>
               ) : (
                 <View style={styles.empty}>
@@ -199,6 +204,8 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       </LocalSheet>
       <LocalSheet visible={sheet === "options"} onClose={close} title={t("community.options")}>
         <View>
+          {commune ? <ListRow title={t("commune.profil.titre")} onPress={then(() => setSheet("profil"))} testID="profil-ouvrir" /> : null}
+          {commune && avisPossibles() ? <ListRow title={t("commune.avis.titre")} onPress={then(() => setSheet("avis"))} testID="avis-ouvrir" /> : null}
           <AutoShare key={owner} owner={owner} />
           <ChoisirNom />
           <Txt as="secondary" style={styles.said}>{t("community.shares.who")}</Txt>
@@ -209,7 +216,13 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       </LocalSheet>
       <BlockedSheet owner={owner} visible={sheet === "blocked"} onClose={close} />
       <PersonSheet person={person} onClose={() => setPerson(null)} onChallenge={setAgainst} />
-      <NewChallengeSheet kind={against ? "face" : null} friend={against ?? undefined} onClose={() => setAgainst(null)} />
+      {commune ? (
+        <>
+          <LancerSheet owner={owner} quoi={defi} onClose={() => setAgainst(null)} />
+          <ProfilSheet owner={owner} visible={sheet === "profil"} onClose={close} />
+          <AvisSheet owner={owner} visible={sheet === "avis"} onClose={close} />
+        </>
+      ) : <NewChallengeSheet kind={against ? "face" : null} friend={against ?? undefined} onClose={() => setAgainst(null)} />}
     </SpaceProvider>
   );
 }

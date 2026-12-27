@@ -1,4 +1,5 @@
 /* The sheet of a place: what it is, the one thing to do first, then the rest. Closed things say what they wait for. */
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { Atlas, AtlasPartie, decrire, dit, type AtlasChose, type AtlasEtatJeu, type AtlasPack } from "../../core/atlas";
@@ -12,7 +13,7 @@ import { nommer } from "./Carte";
 import { cout, elan } from "./jeu";
 
 export type Geste = AtlasChose | { k: "halte" } | { k: "voyager"; id: string; vers: string } | { k: "rejoindre"; vers: string };
-type Props = { vue: AtlasVue; choisi: string; /** The camp of a day without a session. */ halte: { dabord: boolean } | null; semaine: { prochain: number } | null; objectif: (id: string) => string; /** Every way out in a list, for a screen reader. */ liste: boolean; onGeste: (g: Geste) => void; onIci: () => void; onLieu: (lieu: string) => void };
+type Props = { vue: AtlasVue; choisi: string; /** The camp of a day without a session. */ halte: { dabord: boolean } | null; semaine: { prochain: number } | null; objectif: (id: string) => string; /** Every way out in a list, for a screen reader. */ liste: boolean; /** Ce que les relations et la Cordée ont laissé ici (N8). */ cordee?: ReactNode; onGeste: (g: Geste) => void; onIci: () => void; onLieu: (lieu: string) => void };
 
 /** The green button: what it does on the left, what it costs on the right. */
 function Grand({ label, prix = 0, disabled = false, onPress, testID }: { label: string; prix?: number; disabled?: boolean; onPress: () => void; testID?: string }) {
@@ -38,7 +39,7 @@ const nomDeLaChose = (x: AtlasChose, objectif: Props["objectif"]) => {
 
 export function Feuille(props: Props) { return props.choisi ? <Ailleurs {...props} /> : <Ici {...props} />; }
 
-function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, onLieu }: Props) {
+function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, cordee, onGeste, onLieu }: Props) {
   const lieu = Atlas.ici(pack, etat).lieu, choses = AtlasPartie.choses(pack, etat), first = choses[0];
   const suite = first && first.ok && ["scene", "epreuve", "ouvrage", "balise"].includes(first.k) && !first.refaire ? first : null, autres = choses.filter((x) => x !== suite);
   const neufs = Atlas.sorties(pack, etat).filter((s) => s.ok && !s.ouvert), moins = Math.min(...neufs.map((s) => s.cout));
@@ -58,11 +59,12 @@ function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, on
       {suite && !suite.riche ? <Manque n={suite.cout - etat.elan} prochain={semaine?.prochain ?? 0} /> : null}
       {suite || halte?.dabord ? null : !neufs.length ? <Txt as="secondary">{dit("feuilleBas.rien")}</Txt> : moins > etat.elan ? <Manque n={moins - etat.elan} prochain={semaine?.prochain ?? 0} /> : <Txt as="secondary">{dit("feuilleBas.sorties")}</Txt>}
       {rows.length ? <View>{rows.map(({ key, ...row }, i) => <ListRow key={key} {...row} dense last={i === rows.length - 1} testID={`ligne-${key}`} />)}</View> : null}
+      {cordee}
       {liste ? <View testID="feuille-sorties">{AtlasPartie.points(pack, etat).filter((q) => !q.ici && q.etat !== "loin" && (q.chemin || q.relais)).map((q, i, all) => { const { mots } = nommer(pack, q); return <ListRow key={q.lieu} title={mots} dense last={i === all.length - 1} onPress={() => onLieu(q.lieu)} testID={`sortie-${q.lieu}`} />; })}</View> : null}
     </View>
   );
 }
-function Ailleurs({ vue: { pack, etat }, choisi, semaine, onGeste, onIci }: Props) {
+function Ailleurs({ vue: { pack, etat }, choisi, semaine, cordee, onGeste, onIci }: Props) {
   const s = Atlas.sorties(pack, etat).find((x) => x.vers === choisi), vu = Atlas.vrai(pack, etat, `vu.${choisi}`), relais = Atlas.relais(pack, etat).includes(choisi);
   const ferme = s && !s.ok ? AtlasPartie.pourquoi(pack, etat, s.raisons[0], dit) : "", prix = s && !s.ouvert ? s.cout : 0;
   return (
@@ -73,6 +75,7 @@ function Ailleurs({ vue: { pack, etat }, choisi, semaine, onGeste, onIci }: Prop
       {s?.ok ? <Grand label={dit(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir")} prix={prix} disabled={prix > etat.elan} onPress={() => onGeste({ k: "voyager", id: s.id, vers: s.vers })} testID="geste-voyager" />
         : relais ? <Grand label={dit("feuilleBas.rejoindre")} onPress={() => onGeste({ k: "rejoindre", vers: choisi })} testID="geste-rejoindre" /> : null}
       {s?.ok && prix > etat.elan ? <Manque n={prix - etat.elan} prochain={semaine?.prochain ?? 0} /> : null}
+      {cordee}
     </View>
   );
 }

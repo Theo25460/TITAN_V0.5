@@ -41,7 +41,8 @@ export const blockGuildAuthor = (owner: string, userId: string) => ownerRpc<bool
    applied only with the owner's agreement); absent or false = closed: « Signaler » is then not offered. Blocking needs no flag: the
    server function (titan_block_user) has always accepted any member. */
 export const CONTENT_REPORT_FLAG = "content_report_v1";
-export type ContentReportKind = "profile" | "moment" | "challenge" | "guild";
+/** N8 : une réponse sous un partage, une sortie, les mots gravés sur un ouvrage. */
+export type ContentReportKind = "profile" | "moment" | "challenge" | "guild" | "reply" | "outing" | "work";
 
 /** Reports a player (their name) or one of their contents to the TITAN team. The server finds the author and copies the text itself,
     refuses a report on oneself, keeps one open report per target and limits the pace. */
