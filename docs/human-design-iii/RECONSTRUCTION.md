@@ -31,9 +31,10 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
 **`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8 et N9 (état du 27/12/2026). Ils changent des
-chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente et une migrations **non appliquées** (la dernière, `v2-30`, règle la durée et l'effacement des signalements). Le guide de publication en tient
+chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-deux migrations **non appliquées** (les deux dernières : `v2-30`, la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part). Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
 essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.
+Le même essai cherche aussi un compte effacé dans toutes les tables (`tools/db/rollback/identity.sql`) : une table nouvelle y entre seule.
 
 ## Décisions du propriétaire
 

@@ -74,6 +74,7 @@ de réglage ou d'état.
 | `titan_economy_journal` (journal d'économie immuable) | intégrité de l'économie du jeu ; la garde d'immuabilité n'est pas assouplie | une fois le joueur détaché, il ne reste que des montants et des types d'opération, sans texte libre ni identité |
 | Nom et présentation d'un club ou d'une guilde ; titre, lieu et repli d'un rendez-vous ; titre d'une saison ; titre et mot d'un trophée | le groupe continue sans la personne partie | le lien vers l'auteur est vidé (`on delete set null`), ou la guilde passe à quelqu'un d'autre ; les annonces du club sont effacées avec leur auteur |
 | `referrals`, `contest_draws` | traces d'un parrainage ou d'un tirage | identité détachée ; aucune donnée personnelle restante (code de parrainage, compteurs) |
+| Journal d'une guilde (`guilds.chat_history`) | dire que l'objectif de la semaine a changé | aucun nom : avec le paquet `v2-32` (**non appliqué**), la création et l'arrivée n'y écrivent plus rien, et leurs anciennes lignes sont retirées |
 | Messages reçus d'un autre joueur | ce sont les données de leur auteur | l'auteur est seul concerné ; l'identifiant du destinataire supprimé n'est plus rattaché à un compte |
 
 ## Compte, séances et social

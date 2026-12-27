@@ -142,6 +142,12 @@ begin
     perform rollback_test.be('3'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'spam', null);
     insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason) values (rollback_test.who('1'), 'rollback_1', 'Ecrit1', rollback_test.who('3'), 'other');
     insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason, status, handled_at) values (rollback_test.who('3'), 'rollback_3', 'Ecrit3', rollback_test.who('1'), 'other', 'dismissed', now());
+  elsif p = 'v2-32' then
+    -- The first person runs a club with somebody, and another one alone.
+    perform rollback_test.be('1');
+    r := jsonb_build_array(public.titan_club_create_v1('Club à deux', 'Deux mots', true), public.titan_club_create_v1('Club seul', null, false));
+    insert into private.titan_club_members(club_id, user_id, role) select c.id, rollback_test.who('2'), 'member' from private.titan_clubs c where c.name = 'Club à deux';
+    assert (select g.chat_history::text !~ 'rollback_1' from public.guilds g where g.name = 'Ecrit1'), 'v2-32: the guild names nobody any more';
   end if;
 end $f$;
 

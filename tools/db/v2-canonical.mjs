@@ -287,6 +287,12 @@ export const BUNDLES = [
     migrations: [{ lot: "RET", old: null, version: "20270105240100", name: "report_retention", oldPackage: null,
       note: "A decided report is deleted twelve months after the decision; an open one never expires. An erased account leaves no id, name, copied text, explanation or note in the three report queues, and a report still open can be decided as before. In existing rows, the same emptying, once, for accounts already erased. No session, XP, subscription or right changed." }],
   },
+  {
+    name: "v2-32", title: "Un groupe continue quand quelqu'un part", by: "RET (confidentialité, 27/12/2026)",
+    requires: "les clubs et les guildes, déjà en production, et v2-31 (N6), qui passe avant lui dans l'ordre. Les applications marchent avec et sans ce paquet. Aucun drapeau. Il retire une fois des lignes automatiques que personne ne voit : les compter d'abord avec la requête du guide de publication",
+    migrations: [{ lot: "RET", old: null, version: "20270105260100", name: "group_departure", oldPackage: null,
+      note: "When the last person who runs a club leaves, however they leave, the member who joined first runs it, or the club is archived when nobody is left: the rule of titan_club_leave_v1, held in one place. A guild does not write its two automatic lines any more, and those already written are taken out, once; every other line stays. The keys from a relay and its turns to their challenge are checked at the end of the transaction. No club changed by the file itself. No session, XP, credit, subscription or right changed." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
