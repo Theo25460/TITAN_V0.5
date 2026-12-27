@@ -19,10 +19,12 @@
   /** Les séances qui comptent : confirmées par le serveur, ou celles de l'appareil quand il n'y a pas de compte. */
   const comptees = (logs, { visiteur = false, now = new Date() } = {}) => P().activeLogs(logs, now).filter((l) => visiteur || !l.syncStatus || l.syncStatus === "confirmed");
   const rangDe = (jours) => PIECES.filter((p) => p.jours <= jours).length;
-  /** La mémoire de l'appareil, relue sans confiance : { acquis, vu, objets }. acquis et vu sont des seuils de PIECES. */
+  /** La mémoire de l'appareil, relue sans confiance : { acquis, vu, objets, vus }. acquis et vu sont des seuils de PIECES ; vus, les objets
+      déjà montrés parmi ceux qui sont acquis. */
   function lire(memoire) {
     const m = memoire && typeof memoire === "object" ? memoire : {}, seuil = (v) => (PIECES.some((p) => p.jours === v) ? v : 0);
-    return { acquis: seuil(m.acquis), vu: seuil(m.vu), objets: Array.isArray(m.objets) ? m.objets.filter((f) => Object.hasOwn(OBJETS, f)) : [] };
+    const familles = (v) => (Array.isArray(v) ? v.filter((f) => Object.hasOwn(OBJETS, f)) : []);
+    return { acquis: seuil(m.acquis), vu: seuil(m.vu), objets: familles(m.objets), vus: familles(m.vus) };
   }
 
   /** Ce que porte le personnage. entier : le journal du compte est là en entier ; sinon, aucun nombre n'est annoncé.
@@ -59,15 +61,19 @@
       { piece, objets, avant, etat } ; piece ou objets peut être vide, jamais les deux. */
   function scene(log, logs, o = {}) {
     if (o.entier === false) return null;
-    const m = lire(o.memoire), avant = etat(sans(log, logs), o), apres = etat(logs, o);
-    const gagnee = apres.rang > avant.rang && PIECES[apres.rang - 1].jours > m.vu ? apres.piece : null;
-    const objets = apres.objets.filter((f) => !avant.objets.includes(f));
+    // Ce que cette séance a changé se lit dans le journal seul ; la mémoire dit seulement ce qui a déjà été montré. Un autre écran a donc pu
+    // retenir la pièce entre-temps sans faire perdre la scène.
+    const m = lire(o.memoire), nu = { ...o, memoire: null }, sansElle = etat(sans(log, logs), nu), avecElle = etat(logs, nu);
+    const gagnee = avecElle.rang > sansElle.rang && PIECES[avecElle.rang - 1].jours > m.vu ? avecElle.piece : null;
+    const objets = avecElle.objets.filter((f) => !sansElle.objets.includes(f) && !m.vus.includes(f));
+    const avant = etat(sans(log, logs), { ...o, memoire: { acquis: m.vu, objets: m.vus } }), apres = etat(logs, o);
     return gagnee || objets.length ? { piece: gagnee, objets, avant, etat: apres } : null;
   }
   /** La mémoire à garder : ce qui est acquis le reste ; vue : la dernière pièce vient d'être montrée. */
   function retenir(memoire, e, { vue = false } = {}) {
     const m = lire(memoire), seuil = e.rang ? PIECES[e.rang - 1].jours : 0;
-    return { acquis: Math.max(m.acquis, seuil), vu: vue ? Math.max(m.vu, seuil) : m.vu, objets: Object.keys(OBJETS).filter((f) => m.objets.includes(f) || e.objets.includes(f)) };
+    const union = (a, b) => Object.keys(OBJETS).filter((f) => a.includes(f) || b.includes(f));
+    return { acquis: Math.max(m.acquis, seuil), vu: vue ? Math.max(m.vu, seuil) : m.vu, objets: union(m.objets, e.objets), vus: vue ? union(m.vus, e.objets) : m.vus };
   }
 
   root.TitanPersonnage = { PIECES, OBJETS, etat, etatAu, premierJour, comparaisons, rapproche, scene, retenir };

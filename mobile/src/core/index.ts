@@ -360,7 +360,7 @@ export const Summits = g.TitanSommets as {
 /** F23: what the character wears after so many active days (js/core/personnage.js, shared with the website). */
 export type Piece = "chaperon" | "bottes" | "sacoche" | "sac" | "couverture" | "corde" | "cape" | "lanterne" | "piolet" | "galon" | "hotte" | "fanion" | "col" | "raquettes" | "fanal" | "guirlande" | "etoile";
 export type PersonnageEtat = { /** null while the journal is not complete: no number is announced. */ jours: number | null; entier: boolean; rang: number; piece: Piece | null; pieces: Piece[]; objets: Family[]; suivante: { id: Piece; jours: number; reste: number } | null };
-export type PersonnageMemoire = { acquis: number; vu: number; objets: Family[] };
+export type PersonnageMemoire = { acquis: number; vu: number; objets: Family[]; vus: Family[] };
 export type PersonnageOptions = { visiteur?: boolean; now?: Date; memoire?: PersonnageMemoire | null; entier?: boolean };
 export type PersonnageScene = { piece: Piece | null; objets: Family[]; avant: PersonnageEtat; etat: PersonnageEtat };
 export type PersonnageDate = { id: string; mois: number; jour: string };

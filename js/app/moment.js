@@ -408,7 +408,7 @@
       if (!la) etape = null;
       else if (!etape?.scene) {
         etape = perso.bilan(l, logs, compte);
-        if (!["attente", "incomplet"].includes(etape.genre)) perso.lireEtat(compte, logs, { vue: !etape.scene && !perso.garde(compte).memoire });
+        if (!etape.scene && !["attente", "incomplet"].includes(etape.genre)) perso.lireEtat(compte, logs);
       }
       poser("personnage", etape ? perso.blocHtml(etape, perso.apparence(compte)) : "");
     }

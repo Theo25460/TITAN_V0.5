@@ -108,6 +108,21 @@ test("Jamais deux fois la même scène : corrigée, supprimée puis refaite, ou 
   assert.equal(P.scene(refaite.at(-1), refaite, { now: NOW, memoire }), null, "supprimée puis refaite");
 });
 
+test("Un écran qui retient la pièce avant que la scène soit jouée ne la fait pas perdre", () => {
+  // L'Accueil de l'application reste ouvert derrière le résultat : il lit le même journal, et retient ce qui est acquis, au même moment.
+  const avant = journal(9), derniere = seance(jourIl(20.2), {}), logs = [...avant, derniere], depart = P.retenir(null, etat(avant), { vue: true });
+  const memoire = P.retenir(depart, etat(logs, { memoire: depart }));
+  assert.equal(memoire.acquis, 10);
+  const s = P.scene(derniere, logs, { now: NOW, memoire });
+  assert.equal(s?.piece, "sac");
+  assert.equal(s.avant.rang, 3, "le personnage d'avant porte ce qui avait déjà été montré, rien de plus");
+  assert.equal(P.scene(derniere, logs, { now: NOW, memoire: P.retenir(memoire, s.etat, { vue: true }) }), null);
+  // La même chose pour l'objet d'un sport nouveau.
+  const bloc = seance(jourIl(0), { sport: "bouldering" }), tout = [...avant, bloc], m = P.retenir(depart, etat(tout, { memoire: depart }));
+  assert.equal(P.scene(bloc, tout, { now: NOW, memoire: m })?.objets.length, 1);
+  assert.equal(P.scene(bloc, tout, { now: NOW, memoire: P.retenir(m, etat(tout, { memoire: m }), { vue: true }) }), null);
+});
+
 test("Une pièce acquise ne se retire jamais, et le nombre annoncé reste vrai", () => {
   const logs = journal(10), memoire = P.retenir(null, etat(logs), { vue: true });
   const e = etat(logs.slice(0, 8), { memoire });
