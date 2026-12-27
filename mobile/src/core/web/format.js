@@ -140,6 +140,16 @@
     return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
   }
 
+  /** Un temps court garde ses centièmes : 12.6 → « 12,6 s », 62.35 → « 1:02,35 », 450 → « 7:30 ». @param {unknown} seconds */
+  function stopwatch(seconds) {
+    const cent = Math.round(Number(seconds) * 100), s = cent / 100;
+    if (!isNum(seconds)) return "—";
+    if (s < 60) return `${number(s, 2)} s`;
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), reste = Math.floor(s % 60), fin = cent % 100;
+    return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(reste).padStart(2, "0")}${fin ? `,${String(fin).padStart(2, "0").replace(/0$/, "")}` : ""}`;
+  }
+  const UNITES = new Set(["coups", "lancers", "points", "cibles", "sauts", "%", "W", "m/min"]);
+
   /** A record value in its own unit: km, minutes, kg, repetitions or a climbing grade. @param {unknown} unit @param {unknown} value */
   function recordValue(unit, value) {
     if (unit === "km") return distance(value);
@@ -154,6 +164,9 @@
     if (unit === "reps" || unit === "rép.") return `${number(value)} rép.`;
     if (unit === "s") return `${number(value)} s`;
     if (unit === "m") return `${number(value)} m`;
+    if (unit === "metres") return `${number(value, 2)} m`; // F6 : un saut, un lancer
+    if (unit === "chrono") return stopwatch(value);
+    if (UNITES.has(String(unit))) return `${number(value, 2)} ${Math.abs(Number(value)) < 2 ? String(unit).replace(/s$/, "") : unit}`;
     return String(value ?? "—") + (unit ? ` ${unit}` : "");
   }
 
@@ -163,10 +176,10 @@
     return `${number(value)} ${u === "saut" && n >= 2 ? "sauts" : u}`.trim();
   }
 
-  /** La distance d'un temps de référence : « 10 km », « 21,1 km », et « 1 500 m » pour une nage. @param {number} km @param {boolean} [swim] */
-  const markDistance = (km, swim = false) => (swim ? `${number(Math.round(km * 1000))} m` : `${number(km, 1)} km`);
+  /** La distance d'un temps de référence : « 10 km », « 21,1 km », « 8,42 km » pour une boucle refaite, et « 1 500 m » pour une nage. @param {number} km @param {boolean} [swim] */
+  const markDistance = (km, swim = false) => (swim ? `${number(Math.round(km * 1000))} m` : `${number(km, Math.abs(km * 10 - Math.round(km * 10)) < 1e-6 ? 1 : 2)} km`);
 
-  const api = { isNum, number, quantity, markDistance, duration, hours, distance, pace, speed, weight, relativeDay, longDate, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, clock, DAY };
+  const api = { isNum, number, quantity, markDistance, duration, hours, distance, pace, speed, weight, relativeDay, longDate, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, stopwatch, clock, DAY };
   /** @type {any} */ (root).TitanFormat = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

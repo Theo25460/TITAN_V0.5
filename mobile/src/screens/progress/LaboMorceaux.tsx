@@ -7,6 +7,7 @@ import { Laboratoire, type Choix, type Cycle, type Dit, type Resultat } from "..
 import type { Lecture } from "../../data/lectureLabo";
 import { t } from "../../i18n";
 import { Mots, T } from "../../lib/laboratoirePhrases";
+import { direRepere } from "../../lib/progresPhrases";
 import { useOnline } from "../../lib/network";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
@@ -136,10 +137,10 @@ export function Ecartees({ d }: { d: Dit }) {
   );
 }
 
-/** F6 : le repère de progrès propre à chaque sport prend sa place ici, sous les réponses, dès que js/core/repere.js existe. */
+/** F6 : le repère de progrès propre à chaque sport (js/core/repere.js), dans les mots de Progrès. Il dit aussi pourquoi un sport ne se compare pas. */
 export function RepereLabo({ sport, logs }: { sport: string | null; logs: Parameters<typeof Laboratoire.repere>[1] }) {
-  const x = sport ? Laboratoire.repere(sport, logs) : null;
-  return x && x.etat !== "absent" && x.phrase ? <View style={styles.repere} testID="labo-repere"><Txt as="section">{t("laboratoire.repere.titre")}</Txt><Txt>{x.phrase}</Txt></View> : null;
+  const x = sport ? direRepere(Laboratoire.repere(sport, logs), sport) : null;
+  return x ? <View style={styles.repere} testID="labo-repere"><Txt as="section">{t("laboratoire.repere.titre")}</Txt><Txt as="row">{x.titre}</Txt>{x.detail ? <Txt as="secondary">{x.detail}</Txt> : null}</View> : null;
 }
 
 const styles = StyleSheet.create({

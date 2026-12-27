@@ -14,7 +14,8 @@
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
 .puces + .pg-courbes > .reponse:first-child, .reponse + .bt { margin-top: 20px; }
 [data-analyse] > .puces + p { margin-top: 12px; }
-.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 12px; }
+.reponse > .gr > :is(.gr-cadre, .prog, .parts, .bilan) { margin-top: 12px; }
+.reponse[data-mot] > .gr > p { margin-top: 4px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
 .valeurs :is(th, td) { min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--trait); text-align: start; font-weight: 500; }
@@ -42,8 +43,10 @@
 
 @media (min-width: 1000px) {
   .pg-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  .pg-courbes > .reponse:first-child { grid-column: 1 / -1; }
-  .pg-courbes > .reponse:first-child .gr-dessin { height: var(--m-graphique-large); }
+  .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) { grid-column: 1 / -1; }
+  .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) .gr-dessin { height: var(--m-graphique-large); }
+  /* Quatre réponses : la dernière prend la ligne entière, aucune ne reste seule à gauche. */
+  .pg-courbes > .reponse:last-child:nth-child(even):not([data-mot] ~ .reponse) { grid-column: 1 / -1; }
   .pg-suite { display: flex; }
 }
 

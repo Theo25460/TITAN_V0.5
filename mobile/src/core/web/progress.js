@@ -260,14 +260,16 @@
     const at = now instanceof Date ? now.getTime() : now;
     const when = (l) => clock(l).getTime();
     const known = activeLogs(logs, at).filter((l) => when(l) < to);
-    const held = new Map(I().records(known.filter((l) => when(l) < from), "all", at).map((r) => [r.id, r]));
+    // F6 : une distance refaite trois fois se lit de la même façon avant et après, sinon la troisième ne battrait jamais les deux autres.
+    const boucles = I().distances?.(known);
+    const held = new Map(I().records(known.filter((l) => when(l) < from), "all", at, { boucles }).map((r) => [r.id, r]));
     const out = [];
-    for (const r of I().records(known, "all", at)) {
+    for (const r of I().records(known, "all", at, { boucles })) {
       const before = held.get(r.id) || null;
       if (when(r.log) < from || (before && !I().beats(r, before))) continue;
       out.push({ ...r, previous: before, first: !before });
     }
-    return out.filter((r) => !r.first || r.kind === "strength" || r.kind === "climbing" || r.kind === "time");
+    return out.filter((r) => !r.first || r.kind === "strength" || r.kind === "climbing" || (r.kind === "time" && !r.perso));
   }
 
   /** Weekly recap: last completed week by default. */
@@ -484,10 +486,10 @@
     // Recent records (last 7 days).
     const recent = newRecords(logs, f.addDays(nowT, -7).getTime(), Infinity, nowT).filter((r) => !r.first);
     const fmtRecord = (r) => f.recordValue(r.unit, r.value);
-    const RECORD_WEIGHT = { time: 78, strength: 77, climbing: 77, distance: 74, duration: 55 };
+    const RECORD_WEIGHT = { time: 78, mesure: 77, strength: 77, climbing: 77, distance: 74, duration: 55 };
     for (const r of recent.slice().sort((a, b) => (RECORD_WEIGHT[b.kind] || 60) - (RECORD_WEIGHT[a.kind] || 60)).slice(0, 2)) {
       const sport = sportMeta(r.sport).label;
-      const label = r.kind === "duration" ? "plus longue séance" : r.kind === "strength" ? `${r.label} · charge` : r.label.toLowerCase();
+      const label = r.kind === "duration" ? "plus longue séance" : r.kind === "strength" ? `${r.label} · ${r.unit === "s" ? "tenue" : "charge"}` : r.label.toLowerCase();
       out.push({
         id: `record-${r.id}`,
         priority: RECORD_WEIGHT[r.kind] || 60,

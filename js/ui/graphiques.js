@@ -34,8 +34,8 @@
   /** Trois repères au plus sous le dessin, centrés sur leur période sans sortir du cadre. */
   const axe = (reperes, position) => (reperes?.length ? `<div class="gr-x t-legende" aria-hidden="true">${reperes.slice(0, 3).map(({ index, texte: t }) => { const x = r1(position(index)); return `<span class="${x < 8 ? "debut" : x > 92 ? "fin" : ""}" style="left:${x}%">${ecrire(t)}</span>`; }).join("")}</div>` : "");
   const legendes = (libelles, n) => Array.from({ length: n }, (_, k) => String(libelles?.[k] ?? k + 1));
-  const cadre = ({ forme, phrase, nom, niveau, detail = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "" }) =>
-    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
+  const cadre = ({ forme, phrase, nom, niveau, detail = "", sens = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "" }) =>
+    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${sens ? `<p class="gr-sens t-legende">${ecrire(sens)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
 
   /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
       Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
@@ -64,10 +64,10 @@
     return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: dits || v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
-  /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte.
+  /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte, et sens le dit au-dessus du dessin.
       Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ».
       attendu : une avance régulière, en pointillé ; la ligne part alors de zéro et n'a de point qu'à la fin. */
-  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, attendu = null, tableau: lu = true }) {
+  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, sens = "", niveau = 2, attendu = null, tableau: lu = true }) {
     const v = (valeurs || []).map((m) => (m === null || m === undefined || m === "" || !Number.isFinite(Number(m)) ? null : Number(m))), n = v.length;
     const points = v.flatMap((m, k) => (m === null ? [] : [{ m, k }])), mesures = points.map((p) => p.m), premier = points[0], dernier = points[points.length - 1];
     const bas = attendu ? 0 : Math.min(...mesures), haut = Math.max(...mesures, ...(attendu || [])), marge = attendu ? haut * 0.04 : (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
@@ -76,7 +76,7 @@
     // La première valeur s'écrit du côté où la courbe ne va pas, sinon la courbe la barre.
     const autre = premier && points.find((p) => p.m !== premier.m), descend = !!autre && y(autre.m) > y(premier.m);
     const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>${attendu ? `<polyline class="attendu" points="${attendu.map((m, k) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>` : ""}</svg>${(attendu ? [dernier] : points).map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${attendu ? (Math.abs(y(attendu[n - 1]) - y(dernier.m)) > 10 ? `<span class="gr-fin attendu" style="top:${y(attendu[n - 1])}%" aria-hidden="true">${ecrire(court(attendu[n - 1]))}</span>` : "") : points.length > 1 ? `<span class="gr-debut${descend ? " haut" : ""}" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
-    return cadre({ lu, forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
+    return cadre({ lu, forme: "ligne", phrase, niveau, detail, sens, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
   /** Le programme : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques. */
@@ -94,6 +94,10 @@
     const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}">${nb(l.valeur) > 0 ? `<b style="width:${r1((nb(l.valeur) / haut) * 100)}%"></b>` : ""}</i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
+
+  /** Les derniers résultats, le plus récent à droite : une case et sa lettre par match. La couleur ne dit rien que la lettre ne dise.
+      sens : de quel côté est le dernier. */
+  const bilan = ({ phrase, detail = "", sens = "", resultats, famille = "", niveau = 2 }) => `<figure class="gr gr-bilan"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<ol class="bilan">${resultats.map((r) => `<li class="t-ligne" data-resultat="${esc(r.genre)}"><span aria-hidden="true">${ecrire(r.lettre)}</span><span class="hors-ecran">${ecrire(r.dit)}</span></li>`).join("")}</ol>${sens ? `<p class="gr-sens t-legende" aria-hidden="true">${ecrire(sens)}</p>` : ""}</figure>`;
 
   /** Kilomètre par kilomètre : un point par ligne, plus à droite quand il est plus rapide. Le plus rapide est blanc, et dit.
       lignes : [{ nom, dit, temps, vitesse, rapide }] */
@@ -137,6 +141,6 @@
 
   /* Le laboratoire (N7) a ses propres formes, chargées avec lui (js/ui/graphiques-labo.js) : même cadre, même lecture, même tableau. */
   const cadreGraphique = cadre;
-  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique };
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique };
 })(typeof window === "undefined" ? globalThis : window);

@@ -54,13 +54,13 @@
   function ecrireChamp(f, v) {
     if (typeof v === "boolean") return { valeur: D(v ? "oui" : "non"), unite: "" };
     if (f.id === "pool") return v === "open" ? { valeur: D("eauLibre"), unite: "" } : { valeur: String(v), unite: "m" };
-    return { valeur: rempli(v) && Number.isFinite(Number(v)) ? F().number(Number(v), 2) : accents(v), unite: f.unit || "" };
+    return { valeur: rempli(v) && Number.isFinite(Number(v)) ? F().number(Number(v), 2) : accents(v), unite: Math.abs(Number(v)) < 2 ? String(f.unit || "").replace(/^(but|point)s$/, "$1") : f.unit || "" };
   }
   const ANCIENNES = { pool: "Bassin", attempts: "Essais", grades: "Cotations", climbing_discipline: "Pratique", grade_system: "Échelle", location: "Lieu" };
   /** La mesure principale d'abord, puis cinq autres au plus ; le ressenti ferme la grille. Le reste va dans « Autres mesures ». */
   function mesures(log) {
     const d = log.details || {}, x = d.extras || {}, rpe = Number(d.bio?.rpe), effort = rpe >= 1 && rpe <= 10;
-    const grille = M().mesures(log), autres = [], connus = Object.fromEntries((root.SPORTS_CONFIG?.[log.sport]?.extraFields || []).map((f) => [f.id, f]));
+    const grille = M().mesures(log), autres = [], connus = Object.fromEntries((root.SPORTS_CONFIG?.[log.sport]?.extraFields || []).map((f) => [f.id, root.TitanSportContracts?.named(log.sport, f) || f]));
     const cles = Object.keys(x).filter((k) => rempli(x[k]) && !(DITES.includes(k) && rempli(x.max_done)) && !(k === "attempts" && rempli(x.successful_routes)) && typeof x[k] !== "object");
     // Le cardio est la mesure que tous les sports partagent : il passe avant les mesures propres au sport.
     for (const k of [...cles.filter((c) => c === "avg_hr"), ...cles.filter((c) => c !== "avg_hr").sort((a, b) => (connus[a]?.priority || 99) - (connus[b]?.priority || 99))]) {
