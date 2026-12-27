@@ -2012,6 +2012,18 @@ direct: {
         supprime: "Partage supprimé.",
         sien: "Ton partage",
       },
+      semaineAmis: {
+        titre: "Cette semaine",
+        encourager: "Encourager",
+        envoye: "Envoyé",
+        voir: "Voir les {n}",
+        recusUn: "{nom} t’encourage.",
+        recusDeux: "{a} et {b} t’encouragent.",
+        recusAutres: { un: "{noms} et une autre personne t’encouragent.", plusieurs: "{noms} et {n} autres t’encouragent." },
+        montrer: "Montrer ma semaine à mes amis",
+        vide: "Aucune séance partagée ce mois-ci.",
+        partie: "Cette semaine n’est plus partagée.",
+      },
       amiPage: {
         inviter: "Inviter",
         inviterQuelquun: "Inviter quelqu’un",

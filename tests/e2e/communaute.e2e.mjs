@@ -274,6 +274,7 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
     Object.assign(m[1], { sport: "running" });
     m[0].title = "Course à pied · 10 km"; // un titre d'avant la refonte, tel que la base le garde
     m.push(m.shift()); // Le premier partage est celui d'un ami.
+    for (const f of d.rpc.titan_social_overview.friends) f.week_days = null; // F11 : sans semaine partagée, rien ne passe avant le premier partage (sinon : semaine-amis.e2e.mjs).
     d.rpc.titan_moment_cheer = { cheered: true, count: 4 };
   } });
   try {
