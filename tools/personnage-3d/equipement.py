@@ -519,6 +519,14 @@ def besace(s):
         for y in (-.055, .055):
             ruban('besace-sangle', [(-.040, y, z) for z in np.linspace(.055, -.055, 8)], np.tile(-X, (8, 1)), .016, m['sombre'], .003)
             boucle(np.array([-.0425, y, -.012]), -X, Z, .022, .022, m['laiton'], .002)
+    if s.aide == 'fauteuil':                                           # elle pend à la poignée droite, à portée de main, loin de la roue
+        q = POIGNEES * [-1, 1, 1] + [0, -.004, 0]
+        o_ = q + np.array([-.062, 0, -.215])
+        s.besace = place(nouveaux(f), pose(o_, rot(X, 3)))
+        for y in (-.080, .080):
+            pts = [o_ + [.004, y, .060], q + [-.024, y * .22, -.030], q + [-.019, y * .16, .006], q + [0, y * .14, .0225], q + [.019, y * .14, .004], q + [.016, y * .14, -.020]]
+            ruban('besace-bandouliere', pts, [-X, -X, unit(Z * .5 - X), Z, unit(X + Z * .3), X], .020, m['sombre'], .0035)
+        return s.besace
     objs = place(nouveaux(f), pose((*ici[:2], ha[2] - .035), R @ rot(X, 4) @ rot(Y, 3)))
     # la sangle : de la hanche droite, en travers du dos, jusqu'à l'épaule gauche, puis devant
     ep = c.T['upperarm01.L']
