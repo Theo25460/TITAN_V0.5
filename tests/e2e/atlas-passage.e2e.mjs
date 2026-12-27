@@ -17,6 +17,11 @@ const tient = async (page, ou) => assert.deepEqual(await page.evaluate(() => {
   const d = [...document.querySelectorAll("dialog[open]")].pop(), b = d.querySelector("[data-fin]").getBoundingClientRect();
   return { large: d.scrollWidth - d.clientWidth, bouton: b.height >= 43.5 && b.bottom <= innerHeight + 0.5 && b.top >= 0 };
 }), { large: 0, bouton: true }, ou);
+/** Chaque feu se voit en entier, son halo compris. */
+const feuxEntiers = async (page, ou) => assert.deepEqual(await page.evaluate(() => {
+  const v = document.querySelector(".at-vallee").getBoundingClientRect();
+  return [...document.querySelectorAll(".at-vallee [data-feu]")].filter((f) => { const r = f.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return x - 18 < v.left || x + 18 > v.right || y - 18 < v.top || y + 18 > v.bottom; }).map((f) => f.dataset.feu);
+}), [], ou);
 /** Ferme le passage et l'accueil du personnage, puis écoute Isaure jusqu'à ses réponses. */
 async function entrer(page) {
   await ecran(page).locator("[data-fin]").click();
@@ -38,8 +43,15 @@ for (const ouverte of [false, true]) test(`plusieurs mondes ouverts, Cordée ${o
     assert.deepEqual((await ecran(page).locator("[data-garde]").allInnerTexts()).map(plat), ["4 L’archipel des Marées", "2 Les forges d’Obsidienne"]);
     await axe(page, "passage");
     await tient(page, "390");
+    await feuxEntiers(page, "390");
     await page.setViewportSize({ width: 320, height: 568 });
     await tient(page, "320");
+    await page.waitForFunction(() => document.querySelector(".at-vallee .at-plan").getBoundingClientRect().width < 360);
+    await feuxEntiers(page, "320");
+    const cache = () => page.evaluate(() => { const d = document.querySelector(".at-passage"); return d.scrollHeight - d.clientHeight; });
+    assert.equal(await cache(), 0, "320 : tout se lit sans défiler");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await tient(page, "couché");
     await page.setViewportSize({ width: 390, height: 844 });
     const scene = await entrer(page);
     await scene.locator('[data-reponse="commencer"]').click();
@@ -48,6 +60,7 @@ for (const ouverte of [false, true]) test(`plusieurs mondes ouverts, Cordée ${o
     await refermee(page);
     await carte(page);
     assert.deepEqual(await allumees(page), ["atelier", "cercle", "halte", "hameau", "ilot", "montee", "pont", "porte", "refuge"]);
+    assert.equal(await page.evaluate(() => { const r = document.createRange(), s = document.querySelector(".cr-main [data-compte]"); r.selectNodeContents(s); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), 1, "l'avancée tient sur une ligne, au-dessus des lieux");
     await page.reload();
     await carte(page);
     assert.equal(await ecran(page).count(), 0);

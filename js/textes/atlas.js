@@ -617,7 +617,7 @@
     },
     carte: {
       porteOuverte: "La porte peut s’ouvrir. Le Veilleur t’attend.",
-      finie: "La vallée de l’Aube est relevée.",
+      finie: "Entièrement relevée",
       elan: "{n} Élan",
       elanAide: "Un jour actif par semaine donne 6 Élan, le deuxième 4. Au-delà de cinq jours, rien de plus.",
       semaine: "Cette semaine",

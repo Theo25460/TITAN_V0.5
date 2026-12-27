@@ -196,7 +196,7 @@ test("the server does not know the Atlas yet: the screen says so and offers to t
 test("the whole region, finished: every place is a button of 48 points, and the gate is named", async () => {
   mockServer = serveurAtlas(partie(ACTIONS, 9));
   await carte();
-  expect(textIn("atlas-avancee")).toBe("La vallée de l’Aube est relevée.");
+  expect(textIn("atlas-avancee")).toBe("Entièrement relevée");
   for (const b of screen.getAllByTestId(/^lieu-/)) expect(Number((StyleSheet.flatten(b.props.style) as { minWidth?: number }).minWidth)).toBeGreaterThanOrEqual(TARGET);
   expect(screen.getAllByTestId(/^piece-/, { includeHiddenElements: true }).length).toBeGreaterThan(20);
   // Every paid choice left its light on the map, and one sentence more in its place.

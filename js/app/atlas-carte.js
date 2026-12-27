@@ -197,13 +197,14 @@
       <svg class="at-chemins" viewBox="0 0 ${L} ${H}">${traits}</svg>${feux.map((l, i) => `<i class="at-feu" data-feu="${l}" style="left:${L_[l][0]}px;top:${L_[l][1]}px;--i:${i}"></i>`).join("")}</div>`;
     const plan = hote.querySelector(".at-plan"), points = (feux.length ? feux : [centre]).map((l) => L_[l]);
     const de = (k) => { const v = points.map((q) => q[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = de(0), [y0, y1] = de(1);
-    const caler = (taille, vue, milieu) => (taille <= vue ? (vue - taille) / 2 : Math.min(0, Math.max(vue - taille, vue / 2 - milieu)));
+    // L'image remplit sa place, sauf pour laisser entier le halo du feu le plus au bord.
+    const HALO = 22, caler = (taille, vue, a, b) => Math.max(HALO - a, Math.min(vue - HALO - b, taille <= vue ? (vue - taille) / 2 : Math.min(0, Math.max(vue - taille, (vue - a - b) / 2))));
     new ResizeObserver(() => {
       const l = hote.clientWidth, h = hote.clientHeight;
       if (!l || !h) return;
-      const z = Math.max(l / L, Math.min(0.5, l / (x1 - x0 + 200), h / (y1 - y0 + 200)));
+      const z = Math.max(0.08, Math.min(0.5, (l - 2 * HALO) / (x1 - x0), (h - 2 * HALO) / (y1 - y0)));
       plan.style.setProperty("--z", String(z));
-      plan.style.transform = `translate(${caler(L * z, l, ((x0 + x1) / 2) * z)}px,${caler(H * z, h, ((y0 + y1) / 2) * z)}px) scale(${z})`;
+      plan.style.transform = `translate(${caler(L * z, l, x0 * z, x1 * z)}px,${caler(H * z, h, y0 * z, y1 * z)}px) scale(${z})`;
     }).observe(hote);
   }
 
