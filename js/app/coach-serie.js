@@ -312,5 +312,5 @@
     if (c instanceof HTMLInputElement) { const l = C.correspondants(), n = l.filter((x) => choisis.has(x.id)).length; c.indeterminate = n > 0 && n < l.length; }
   }
 
-  C.series = { lire, ouvert, choisit, enMode: () => mode && ouvert() && !C.grand.matches, caseHtml, toutHtml, boutonHtml, barreHtml, journalHtml, programmesHtml, offreHtml, monter };
+  C.series = { lire, choisis: () => siens().map((l) => l.id), ouvert, choisit, enMode: () => mode && ouvert() && !C.grand.matches, caseHtml, toutHtml, boutonHtml, barreHtml, journalHtml, programmesHtml, offreHtml, monter };
 }))(window);

@@ -221,6 +221,7 @@
     // L'adresse nommait un retour, ou le partage : il s'ouvre, de quelque côté que la page se lise.
     C.retours?.direct();
     C.mon?.direct();
+    C.inviter.presenter();
   }
   /** Un refus pendant une lecture : la révocation vide l'écran, le reste se dit sans rien effacer. */
   function panneDe(e, j) {
@@ -417,7 +418,7 @@
   }
   function corps() {
     const coach = ici.cote === "coach", retour = encodeURIComponent(coach ? adresse() : "/coaching");
-    if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T(coach ? "visiteur.titreCoach" : "visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(coach ? "visiteur.phraseCoach" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: `/login?mode=signup&next=${retour}` })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: `/login?next=${retour}` })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
+    if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T(coach ? "visiteur.titreCoach" : C.inviter.attend() ? "visiteur.titreInvite" : "visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(coach ? "visiteur.phraseCoach" : C.inviter.attend() ? "visiteur.phraseInvite" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: `/login?mode=signup&next=${retour}` })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: `/login?next=${retour}` })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
     if (chargement) return UI.ouverture(zone, { nombre: 5 });
     if (!instantane) return `<div role="status">${UI.vide({ phrase: erreur || T("refus.autre"), bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } } })}</div>`;
     return vues[ici.cote].html();

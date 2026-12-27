@@ -260,5 +260,5 @@
     },
     monter() { C.monterProgrammes?.(C.lien()); },
   };
-  C.mon = { ETATS, etatDe, quoi, direct: partageDirect };
+  C.mon = { ETATS, etatDe, quoi, direct: partageDirect, accepter };
 }))(window);

@@ -124,10 +124,15 @@
     const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
     return `${rows.length ? `${enTableau() ? C.traiter.tableauHtml(rows) : C.traiter.listeHtml(rows)}${C.traiter.legendeHtml()}` : P.phrase(T("tableau.introuvable"))}${reste > 0 ? P.petit(T("tableau.autres", { n: reste }), { "data-suite-sportifs": true }, "texte") : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}`;
   }
+  /** Ce qui sert de temps en temps, sous la liste : les rapports, les invitations en nombre, les modèles. */
+  function outilsHtml() {
+    const l = [C.rapports.rangee(), C.inviter.rangee(), L.outils() ? UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } }) : ""].filter(Boolean);
+    return l.length ? P.liste(l) : "";
+  }
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
-    if (!liens.length) return `${premierHtml(a)}${invitationsHtml()}`;
-    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${L.outils() ? P.liste([UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } })]) : ""}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
+    if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${premierHtml(a)}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}`; }
+    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${outilsHtml()}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {
     const c = e.target;
@@ -259,26 +264,6 @@
     b.closest("dialog")?.close();
     C.confirmer({ titre: T("proposer.annulerTitre"), phrase: T("proposer.annulerPhrase", { seance: t.title }), oui: T("proposer.annuler"), danger: true }, (j) => C.rpc("cancel_assignment", { id: t.id, revision: t.revision, status: "cancelled" }, j), { dit: T("proposer.annulee") });
   };
-
-  /* ---------- Inviter ---------- */
-  C.gestes["data-invite"] = async (b) => {
-    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { if (e?.message === "COACH_CAPACITY") return { plein: true }; throw e; }), { relit: false, social: true });
-    if (!ok) return;
-    // Plus de place : les deux façons d'en retrouver une, au même endroit.
-    if (r?.plein) return void C.feuille({ titre: T("invitation.plein"), contenu: `<p class="t-texte" data-places-pleines>${ecrire(T("invitation.pleinPhrase"))}</p>${P.boutons(UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" }))}` });
-    const d = C.feuille({ titre: T("invitation.titre"), contenu: `<p class="t-texte">${ecrire(T("invitation.phrase"))}</p><div class="cm-lien"><input id="co-token" class="t-texte" readonly value="${esc(r.token)}" aria-label="${esc(T("invitation.code"))}">${UI.boutonIcone({ icone: "copy", nom: T("invitation.copier"), attrs: { "data-copier-code": true } })}</div>${P.phrase(T("invitation.fin", { jour: P.jour(r.expires_at) }))}`, pied: UI.bouton({ libelle: T("invitation.envoyer"), icone: "share", attrs: { "data-envoyer-code": true } }) });
-    C.charger();
-    d?.addEventListener("click", async (e) => {
-      const x = e.target instanceof Element ? e.target.closest("[data-copier-code], [data-envoyer-code]") : null;
-      if (!x || !C.courant(j) || !d.open) return;
-      const envoyer = x.hasAttribute("data-envoyer-code") && navigator.share;
-      try {
-        if (envoyer) await navigator.share({ text: `${T("invitation.message")} ${r.token}` }); else await navigator.clipboard.writeText(r.token);
-        if (!envoyer && C.courant(j) && d.open) UI.message({ texte: T("invitation.copie") });
-      } catch (err) { if (err?.name !== "AbortError" && d.open) /** @type {HTMLInputElement} */ (d.querySelector("#co-token")).select(); }
-    });
-  };
-  C.gestes["data-cancel-invite"] = (b, id) => C.confirmer({ titre: T("invitations.annulerTitre"), phrase: T("invitations.annulerPhrase"), oui: T("invitations.annulerOui"), danger: true }, (j) => C.rpc("cancel_invite", { id }, j), { dit: T("invitations.annulee") });
 
   /* ---------- L'onglet Messages ---------- */
   function conversations() {

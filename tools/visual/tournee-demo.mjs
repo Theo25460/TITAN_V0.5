@@ -16,7 +16,7 @@ export function tournee(d, now, n, { drapeaux = {}, offre = "coach_pro", places 
   const semaine = (new Date(`${cle(now)}T12:00:00Z`).getUTCDay() + 6) % 7;
   const vie = (k) => (k < 20 ? vies[k] || "" : k % 6 === 1 ? ["manquees", "message", "silence", "fin", "refus", "charge"][Math.floor(k / 6) % 6] : "");
   const liens = Array.from({ length: n }, (_, k) => ({ id: uid(8100 + k), athlete_id: uid(8200 + k), coach_id: d.owner, coach_name: d.profile.username, athlete_name: nomDe(k), since_date: cle(il(vie(k) === "nouveau" ? 3 : 200 - k)), accepted_at: il(vie(k) === "nouveau" ? 3 : 200 - k).toISOString(), revision: 1, sport: k % 9 === 7 ? SPORTS[k % 6][0] : null, share_details: k % 2 === 0, share_notes: false, share_effort: false }));
-  cas.snapshot = { capacity: places, seatsUsed: n, plan: offre && { plan: offre, seats: places, endsAt: il(-24).toISOString() }, invites: [], links: liens };
+  cas.snapshot = { owner: d.owner, capacity: places, seatsUsed: n, plan: offre && { plan: offre, seats: places, endsAt: il(-24).toISOString() }, invites: [], links: liens };
   cas.sessions = { __by: "p_data.link_id", cases: {} }; cas.assignments = { __by: "p_data.link_id", cases: {} };
   d.rpc.titan_coach_messages_v1 = { __by: "p_link", cases: {}, default: { more: false, rows: [] } };
   d.rpc.titan_coach_checkins_v1 = { __by: "p_link", cases: {}, default: { rows: [] } };
@@ -76,6 +76,7 @@ export function serveurTournee() {
     titan_coach_message_send_v1: (a) => { const m = { id: neuf(), body: a.p_body, at: new Date().toISOString(), mine: true, read: false }; mots(a.p_link).push(m); return { id: m.id, at: m.at }; },
     titan_coach_messages_read_v1: (a) => { for (const m of mots(a.p_link)) if (!m.mine) m.read = true; return { ok: true }; },
     titan_coach_portal: (a) => {
+      if (a.p_action === "invite") { const l = invitations(1); return l ? { token: l[0].token, expires_at: l[0].expires_at } : refus("COACH_CAPACITY"); }
       if (a.p_action !== "assign") return undefined;
       const { link_id: id, ...s } = a.p_data, t = { id: neuf(), status: "proposed", revision: 1, created_at: new Date().toISOString(), ...s };
       const c = (cas().assignments.cases[id] ||= { revision: 1, total: 0, rows: [] }); c.rows.push(t); c.total++;
@@ -152,6 +153,9 @@ export function serveurTournee() {
   // La file des écarts à expliquer (F2) : personne n'en attend une dans ce scénario.
   reponses.titan_coach_followup_v1 = (a) => (a.p_action === "queue" ? { owner: fx().owner, rows: [], counts: {} } : refus("FEATURE_DISABLED"));
   reponses.titan_coach_series_v1 = serie;
+  // Un code de recette : 48 signes, jamais une vraie invitation.
+  const invitations = (n) => { const c = cas().snapshot, prises = liens().length + (c.invites ||= []).length; if (prises + n > c.capacity) return null; return Array.from({ length: n }, () => { const id = neuf(), v = { id, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 7 * 86400000).toISOString() }; c.invites.push(v); return { ...v, token: id.replace(/-/g, "").padEnd(48, "a") }; }); };
+  reponses.titan_coach_invites_v1 = (a) => { if (!ouvert("screens.coach_invites")) return refus("FEATURE_DISABLED"); if (!ultra()) return refus("COACH_ULTRA_ONLY"); const l = invitations(a.p_count); return l ? { owner: fx().owner, rows: l.map(({ id, token, expires_at }) => ({ id, token, expires_at })) } : refus("COACH_CAPACITY"); };
   reponses.titan_coach_replies_v1 = (a) => {
     if (a.p_action === "list") return { owner: fx().owner, rows: pretes };
     if (a.p_action === "delete") { pretes.splice(0, pretes.length, ...pretes.filter((r) => r.id !== a.p_data.id)); return { ok: true }; }
