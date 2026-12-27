@@ -60,7 +60,7 @@ def habiller(c, p):
     petrole = tissu((.018, .150, .190), "maillot", transl=.06, maille=900, rough=.62, bandes=(.62, .60, .54)); noir = tissu((.013, .014, .017), "cuissard", transl=0, maille=1300, rough=.55, bandes=(.030, .033, .038)); bord = tissu((.40, .085, .035), "chaussette", transl=0, maille=900, bandes=(.60, .58, .53))
     cu = serre(s, "cuissard", [((0, 0, r["taille"] + .03), (0, .10, 1)), ((0, 0, zs), (0, 0, -1))], noir, garde=lambda q: abs(q[0]) < ha[0] + .13, ecart=lambda q, n: .0012 + .013 * math.exp(-(q[0] / .030) ** 2) * np.clip((q[1] - .02) / .05, 0, 1) * np.clip((q[2] - ha[2] + .13) / .05, 0, 1) * np.clip((ha[2] + .12 - q[2]) / .05, 0, 1))  # la peau de chamois : le tissu passe droit d'une fesse à l'autre
     t = tee(s, petrole, .66, .018, .0075, raideur=11, pli=.16); so = chaussettes(s, bord, .135, .0010); repos = {o.name: np.array([v.co for v in o.data.vertices]) for o in (t, cu, so)}
-    s.simule(vent=((0, 1, .05), 1.4, .25)); s.dessus(t, cu, .003, 4); s.repasse(t, 14); s.repasse(cu, 14); s.repasse(so, 8); coutures(s, t, cu, so, repos, zs, zc); s.glisse(cu, t); s.ourlet(t, .0011); s.ourlet(cu, .0012); s.ourlet(so, .0009)
+    s.simule(vent=((0, 1, .05), 1.4, .25)); s.dessus(t, cu, .003, 4); s.repasse(t, 14); s.repasse(cu, 14); s.repasse(so, 8); coutures(s, t, cu, so, repos, zs, zc); s.glisse(cu, t); s.ourlet(t, .0011); s.ourlet(cu, .0012); s.ourlet(so, .0009); sans_pic(t)
     s.modele(); s.cache(lambda q: q[2] > zc + .010 and (q[2] > ep[2] - .03 or q[2] < zs + .03 or (abs(q[0]) > ep[0] - .02 and (np.array([abs(q[0]), q[1], q[2]]) - ep) @ unit(r["co"] - ep) > .57 * np.linalg.norm(r["co"] - ep))))
     blanc = matiere((.70, .71, .69), "chaussure-route", .38, coat=.25, grain=(700, .3, .0003), var=.05); carbone = matiere((.020, .021, .024), "carbone", .35, coat=.3); fil = matiere((.03, .032, .036), "serrage", .5)
     for k in "LR": s.chaussure(k, blanc, carbone, None, h=(.012, .009), marge=.0045, tige=.074, bout=.008); molette(s, k, fil, carbone)
@@ -80,6 +80,16 @@ def coutures(s, t, cu, so, repos, zs, zc):
     # la fermeture : du col à l'ourlet, sur le devant
     k = np.flatnonzero((x < .012) & (P[:, 1] < 0)); k = k[np.argsort(P[k, 2])]; zz = P[k, 2]; V = np.array([v.co for v in me.vertices]); g = np.linspace(zz.min() + .004, zz.max() - .004, 40); L = np.array([(V[k] * np.exp(-((zz - a) / .008) ** 2)[:, None]).sum(0) / np.exp(-((zz - a) / .008) ** 2).sum() for a in g]); L[:, 0] = np.convolve(np.pad(L[:, 0], 4, "edge"), np.ones(9) / 9, "valid"); T = np.gradient(L, axis=0); nn = np.cross(T, X); nn /= np.linalg.norm(nn, axis=1, keepdims=True); nn *= np.sign((nn * (s.c.L["spine01"] @ -Y)).sum(1))[:, None]
     V_.fuseau("fermeture", L + nn * .0016, [.0032], [.0012], matiere((.022, .024, .027), "fermeture", .5), carre=3)
+
+
+def sans_pic(o, seuil=.0022, tours=40):
+    """Un pli de tissu est arrondi : un point qui dépasse seul de ses voisins (sur le flanc, là où le patron se resserre) rentre dans le rang."""
+    me = o.data; V = np.array([v.co for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges]); n = np.bincount(E.ravel(), minlength=len(V)); F = np.array([k for q in me.polygons for k in q.edge_keys]); u, c = np.unique(F, axis=0, return_counts=True); libre = np.ones(len(V), bool); libre[u[c == 1].ravel()] = False
+    for _ in range(tours):
+        m = np.zeros_like(V); np.add.at(m, E[:, 0], V[E[:, 1]]); np.add.at(m, E[:, 1], V[E[:, 0]]); m /= n[:, None]; k = np.linalg.norm(V - m, axis=1) > seuil
+        for _ in range(2): j = k[E].any(1); k[E[j].ravel()] = True
+        k &= libre; V[k] += .6 * (m - V)[k]
+    me.vertices.foreach_set("co", V.astype(np.float32).ravel()); me.update()
 
 
 def molette(s, k, fil, corps_):
