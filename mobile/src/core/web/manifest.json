@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "f81c7bffb4d1cc275428216cce3bd4bd8a9081dc",
+  "sha": "153b2d43b1bf105aea7d7bf64ded3ab50598b7f4",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -13,6 +13,8 @@
     "sport-insights.js": "ae7b688e979391e206a9188c9b4175e3307ed6e6e184d9f7846cb04f5b06836f",
     "repere.js": "f755fcfb29b13be5ee81a93df0af70de441faf088f130bbebfec88599bc6e391",
     "progress.js": "91578d46dc0c4827da3a09a4a1906827c4a93d2ee075a8283a9deb86fdcfba12",
+    "personnage.js": "1c39520413c2d65c6823ba96515272be3f44f56a132f10a8b3cfa63389bb5994",
+    "grande-scene.js": "7d95b0a8c8b959ecf0d8120f5532e8dfa72c990998ebe04ca51fb77fbe9aa609",
     "sommets.js": "b89cae0f1533f9745836703d9b2bd87f2573f902e90927beac01195fa494b594",
     "questions.js": "81fc82636526af6eaf8e5b1471b56bbb6cbe8fd509bfdf211463666cfbb741a9",
     "renaissance-catalog.js": "268b2d4a290cd08ad8092349998632035f2289d3b9c9c78d690f61cd74a2ad83",

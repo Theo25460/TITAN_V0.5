@@ -304,6 +304,7 @@
         <div data-zone="phrase">${htmlPhrase(m)}</div>
         <div data-zone="sommets">${m.sommets}</div></div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
+        <div data-zone="personnage" aria-live="polite"></div>
         <div data-zone="coach" aria-live="polite"></div>
       </div>
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
@@ -396,6 +397,21 @@
       if (avait) (hote.querySelector(`[data-resultat="${avait}"]`) || d.querySelector('[data-resultat="terminer"]'))?.focus({ preventScroll: true });
     }
     let confirmee = actuelle(log).syncStatus === "confirmed";
+    /** F23 : le personnage, chargé après l'écran. Son bilan est pris une fois confirmé, puis gardé : la scène ne dépend plus d'une relecture. */
+    let perso = null, etape = null;
+    const personnage = () => { if (!perso && root.titanFlags?.enabled?.("screens.personnage", false) === true) void root.titanPersonnage?.().then((v) => { if (v && !perso && vivante()) { perso = v; redessinerPersonnage(actuelle(log)); } }); };
+    function redessinerPersonnage(l) {
+      if (!perso) return;
+      if (l.syncStatus === "error" && !visiteur(compte)) { etape = null; return poser("personnage", ""); }
+      const logs = root.state?.history || [], la = P().activeLogs(logs).some((x) => idOf(x) === idOf(l));
+      // Supprimée pendant que l'écran est ouvert : elle n'a plus rien fait gagner.
+      if (!la) etape = null;
+      else if (!etape?.scene) {
+        etape = perso.bilan(l, logs, compte);
+        if (!["attente", "incomplet"].includes(etape.genre)) perso.lireEtat(compte, logs, { vue: !etape.scene && !perso.garde(compte).memoire });
+      }
+      poser("personnage", etape ? perso.blocHtml(etape, perso.apparence(compte)) : "");
+    }
     function redessiner() {
       if (!vivante()) return void (d.open && d.close());
       const l = actuelle(log);
@@ -408,6 +424,7 @@
       poser("phrase", htmlPhrase(m));
       poser("sommets", m.sommets);
       poser("suite", htmlSuite(m));
+      personnage(); redessinerPersonnage(l);
       if (confirmee) void demanderCoach();
     }
     /** La séance est chez le serveur : celle du coach, prévue ce jour-là, a peut-être été faite. Une lecture, puis une question. */
@@ -469,7 +486,11 @@
       }
       finit = false;
       if (!vivante()) return;
-      if (gain && !fetee && !atlasOuvert()) return feter(partir);
+      // F23 : une seule grande scène. Une balise allumée passe devant ; la pièce gagnée est alors déjà dite, en une ligne, sur cet écran.
+      const allumee = gain && !fetee && !atlasOuvert() ? gain : null, etapeFetee = etape?.scene || null;
+      const { grande } = perso ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee }) : { grande: allumee && { quoi: "sommet" } };
+      if (grande?.quoi === "sommet") return feter(partir);
+      if (grande?.quoi === "personnage") return void perso.montrer({ scene: etapeFetee, compte, suite: partir });
       partir();
     }
     /** Le serveur a déjà dit ce que cette séance change à la balise. */
@@ -521,7 +542,7 @@
       else if (quoi === "coach-non" && !envoiCoach) poser("coach", "");
     });
     const fermer = () => { if (d.open) d.close(); };
-    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["titan:atlas-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
+    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["titan:atlas-updated", redessiner], ["titan:flags-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
     for (const [nom, f] of ecoutes) root.addEventListener(nom, f);
     d.addEventListener("close", () => {
       for (const [nom, f] of ecoutes) root.removeEventListener(nom, f);
@@ -533,6 +554,7 @@
     const battu = recordBattu(actuelle(log));
     if (battu) root.TitanAnalytics?.track("record_unlocked", { kind: battu.kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
+    personnage();
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
     if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);
     if (confirmee) void demanderCoach();

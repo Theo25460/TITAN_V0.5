@@ -121,7 +121,13 @@
     return `<nav class="pf-rangees" aria-label="${esc(T("titre"))}">${lignes.join("")}</nav>`;
   }
   const compteHtml = () => (guest() ? `<div class="duo pf-compte">${bouton({ libelle: T("creer"), href: "/login?mode=signup&next=%2Fprofile", attrs: { "data-rangee": "creer" } })}${bouton({ libelle: T("connexion"), genre: "second", href: "/login?next=%2Fprofile", attrs: { "data-rangee": "connexion" } })}</div>` : "");
-  const profilHtml = () => `${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}`;
+  /** F23 : le personnage, en haut. Son écran se charge après le Profil, drapeau ouvert seulement ; sans lui, la page reste comme avant. */
+  let perso = null;
+  function personnageHtml() {
+    if (!perso || root.titanFlags?.enabled?.("screens.personnage", false) !== true) { void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; plusTard(); } }); return ""; }
+    return logs().length || guest() || root.titanCloudHistoryLoadedAt ? perso.profil(root.state.user.id, logs()) : "";
+  }
+  const profilHtml = () => `${personnageHtml()}${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}`;
 
   /* ---------- Redessiner sans rien déplacer ----------
      Le Profil se redessine à chaque nouvelle du compte, une dizaine de fois pendant qu'il se charge. Seul ce qui diffère change : un
@@ -297,6 +303,7 @@
       }
       return;
     }
+    if (perso?.toucherProfil(e, root.state?.user?.id, logs(), rendre)) return;
     if ("titre" in d) void choisirTitre();
     else if ("niveau" in d) ouvrirNiveau();
     else if ("vitrineChoisir" in d) ouvrirVitrine();
@@ -323,6 +330,7 @@
       SP().ensure();
       page.addEventListener("click", toucher);
       zone.addEventListener("change", (e) => vue()?.changer?.(e));
+      zone.addEventListener("titan:choix", (e) => { perso?.choisirDate(e, rendre); });
       A()?.refresh?.();
       rendre();
       ouvrirAdresse();
@@ -342,7 +350,7 @@
     dessine = null;
   }
   root.addEventListener("titan:account-changing", effacer);
-  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "online", "offline"]) root.addEventListener(ev, plusTard);
+  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "titan:flags-updated", "online", "offline"]) root.addEventListener(ev, plusTard);
   root.addEventListener("titan:history-updated", () => { panne = false; plusTard(); });
   root.addEventListener("titan:history-error", () => { panne = true; plusTard(); });
   root.addEventListener("popstate", () => { if (parti) changeVue(false); });

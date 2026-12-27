@@ -40,6 +40,18 @@
   const etatAu = (logs, jour, o = {}) => etat((logs || []).filter((l) => T().dayOf(l) <= jour), { ...o, memoire: null });
   const premierJour = (logs, o = {}) => [...P().activeDays(comptees(logs, o))].sort()[0] ?? null;
 
+  /** Les jours passés que l'on peut mettre à côté d'aujourd'hui : le premier jour actif, puis un, six et douze mois en arrière s'il existait déjà.
+      Un jour où le personnage portait la même chose n'apprend rien : il n'est pas proposé. [{ id, mois, jour }] */
+  function comparaisons(logs, o = {}) {
+    const premier = premierJour(logs, o), now = o.now || new Date(), actuel = etat(logs, o), vus = new Set([actuel.rang]);
+    if (!premier) return [];
+    const recul = (n) => { const d = new Date(now.getFullYear(), now.getMonth() - n, 1), fin = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(now.getDate(), fin)); return root.TitanFormat.dateKey(d); };
+    return [{ id: "premier", mois: 0, jour: premier }, ...[12, 6, 1].map((n) => ({ id: `mois-${n}`, mois: n, jour: recul(n) })).filter((x) => x.jour > premier)].filter((x) => {
+      const { rang } = etatAu(logs, x.jour, o);
+      return !vus.has(rang) && vus.add(rang);
+    });
+  }
+
   const sans = (log, logs) => (logs || []).filter((l) => idDe(l) !== idDe(log));
   /** Cette séance a-t-elle compté un jour actif de plus ? */
   const rapproche = (log, logs, o = {}) => P().activeDays(comptees(logs, o)).size > P().activeDays(comptees(sans(log, logs), o)).size;
@@ -58,6 +70,6 @@
     return { acquis: Math.max(m.acquis, seuil), vu: vue ? Math.max(m.vu, seuil) : m.vu, objets: Object.keys(OBJETS).filter((f) => m.objets.includes(f) || e.objets.includes(f)) };
   }
 
-  root.TitanPersonnage = { PIECES, OBJETS, etat, etatAu, premierJour, rapproche, scene, retenir };
+  root.TitanPersonnage = { PIECES, OBJETS, etat, etatAu, premierJour, comparaisons, rapproche, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanPersonnage;
 })(typeof window === "undefined" ? globalThis : window);

@@ -157,6 +157,16 @@ test("« Avant / maintenant » : la même règle, arrêtée à la fin d'un jour 
   assert.equal(P.premierJour([], { now: NOW }), null);
 });
 
+test("Les dates proposées pour comparer existent, et montrent chacune un personnage différent", () => {
+  const logs = journal(120), c = P.comparaisons(logs, { now: NOW });
+  assert.equal(c[0].id, "premier");
+  assert.equal(c[0].jour, P.premierJour(logs, { now: NOW }));
+  const rangs = c.map((x) => P.etatAu(logs, x.jour, { now: NOW }).rang);
+  assert.equal(new Set([...rangs, etat(logs).rang]).size, c.length + 1);
+  assert.deepEqual(P.comparaisons([], { now: NOW }), []);
+  assert.deepEqual(P.comparaisons(journal(1), { now: NOW }), [], "un seul jour : rien à comparer");
+});
+
 test("Ce que dit un jour sans pièce : ce qui s'est rapproché, et rien si la séance n'a pas compté un jour de plus", () => {
   const quatre = journal(4), rien = seance(quatre.at(-1).date);
   assert.equal(P.rapproche(quatre.at(-1), quatre, { now: NOW }), true);
