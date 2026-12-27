@@ -11,7 +11,7 @@
 .pn-scene:has([data-attend]) > * { animation-play-state: paused !important; }
 .pn-suivante { display: flex; align-items: center; gap: 12px; }
 .pn-suivante > span > span { display: block; }
-.pn-ombre { flex: none; width: 64px; height: 64px; object-fit: contain; filter: brightness(0) drop-shadow(0 0 1px var(--espace)) drop-shadow(0 0 1px var(--espace)); }
+.pn-ombre { flex: none; width: 64px; height: 64px; object-fit: contain; filter: brightness(0) invert(.76); }
 
 /* ---------- La fin d'une séance ---------- */
 .pn-bloc { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 18px; }
