@@ -273,6 +273,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 @media (scripting: enabled) {
   main:not(.catalog-pret) #catalog-search { display: block !important; visibility: hidden; }
   main:not(.catalog-pret) [data-family-toggle] { display: inline-flex !important; visibility: hidden; }
+  main:not(.catalog-pret) [data-family-toggle]::before { content: attr(data-place); }
   main:not(.catalog-pret):has(.catalog-family) { animation: catalog-secours 0s 6s forwards; }
   main:not(.catalog-pret) .catalog-family .pub-prose a:nth-child(n+5) { display: var(--catalog-suite, none); }
 }
