@@ -41,7 +41,7 @@ def pose(p, R=None, k=1.):
 
 
 # ------------------------------------------------------------------ la cape et sa capuche
-def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.62, cols=168, rangs=None, vent=(.35, .45, 0), force=26):
+def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9):
     """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet."""
     c = s.c
     te, co, ep = c.T['head'], c.T['neck01'], (c.T['upperarm01.L'] + c.T['upperarm01.R']) / 2
@@ -56,7 +56,7 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.62, c
     pz = np.array([q[0] for q in prof])
     lg = np.r_[0, np.cumsum(np.hypot(np.diff(pz), np.diff([q[1] for q in prof])))]
     bas = lg[-1] + max(.02, longueur - .16)
-    rangs = rangs or int(bas / .0125)
+    rangs = rangs or int(bas / .0155)
     ls = np.linspace(0, bas, rangs)
     phase = np.cumsum(rg.normal(0, .55, cols))
     V = np.zeros((rangs, cols, 3))
@@ -69,15 +69,36 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.62, c
         t = np.clip((L - lg[6]) / max(.01, bas - lg[6]), 0, 1)
         q = 1 + .085 * t * np.sin(a * 9 + .5 * np.sin(phase * .12) + graine) + .035 * t * np.sin(a * 17 + graine * 2)
         V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[5] else 0), np.full(cols, z)]
-    # la pointe de la capuche tire un peu en arrière
+        arriere = np.exp(-(a / .55) ** 2)
+        if L < lg[5]:                                                  # la capuche : une couture en arc, une pointe qui tire un peu en arrière
+            y = V[i, :, 1] - ctr[1]
+            k = 1 - L / lg[5]
+            V[i, :, 2] -= .055 * k * (np.maximum(0, np.abs(y - .02) - .02) / .13) ** 2
+            V[i, :, 1] += .034 * arriere * math.sin(math.pi * min(1, .25 + L / lg[4])) ** 2
+    # rien ne commence à l'intérieur du corps : le tissu part de dehors, puis il se pose
+    ar = arbre([s.corps, s.che, s.pan, *obstacles])
+    R = np.hypot(V[..., 0] - ctr[0], V[..., 1] - ctr[1])
+    mini = np.zeros_like(R)
+    for i in range(3, rangs):
+        for j in range(0, cols):
+            d = np.array([-math.sin(a[j]), math.cos(a[j]), 0])
+            h_ = ar.ray_cast(Vector((ctr[0], ctr[1], V[i, j, 2])) + Vector(d) * .9, Vector(-d), .9)
+            if h_[0] is not None:
+                mini[i, j] = math.hypot(h_[0][0] - ctr[0], h_[0][1] - ctr[1]) + .016
+    for _ in range(3):
+        mini[:, 1:-1] = np.maximum(mini[:, 1:-1], (mini[:, :-2] + mini[:, 2:]) / 2)
+        mini[1:-1] = np.maximum(mini[1:-1], (mini[:-2] + mini[2:]) / 2)
+    k = np.maximum(R, mini) / np.maximum(R, 1e-6)
+    k[:3] = 1
+    V[..., 0], V[..., 1] = ctr[0] + (V[..., 0] - ctr[0]) * k, ctr[1] + (V[..., 1] - ctr[1]) * k
     F = [[i * cols + j, i * cols + j + 1, (i + 1) * cols + j + 1, (i + 1) * cols + j] for i in range(rangs - 1) for j in range(cols - 1)]
     m = laine('cape', (.12, .62, .5) if longueur > .6 else (.6, 1.1, .12))
     o = maille('cape', V.reshape(-1, 3), F, m)
     tete = [q for q in range(3 * cols)]
     bord = [i * cols + j for i in range(rangs) if ls[i] < lg[6] for j in (0, 1, cols - 2, cols - 1)]
     cou = [i * cols + j for i in range(rangs) if abs(ls[i] - lg[6]) < .012 for j in range(cols)]
-    drape(o, [(i, .75) for i in tete] + [(i, .55) for i in bord] + [(i, .82) for i in cou], images, masse=.34, raideur=22, pli=.9, q=7, ecart=.004)
-    ob = choc([s.corps, s.che, s.pan, *obstacles], .011, .006)
+    drape(o, [(i, .75) for i in tete] + [(i, .55) for i in bord] + [(i, .82) for i in cou], images, masse=.34, raideur=22, pli=.9, q=5, auto=False, ecart=.004)
+    ob = choc([s.corps, s.che, s.pan, *obstacles], .020, .007)
     v = None
     if force:
         bpy.ops.object.effector_add(type='WIND', location=(0, 0, 1))
@@ -89,15 +110,27 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.62, c
     bpy.data.objects.remove(ob)
     if v:
         bpy.data.objects.remove(v)
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    for _ in range(3):
-        bmesh.ops.smooth_vert(bm, verts=[q for q in bm.verts if not q.is_boundary], factor=.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    bm.to_mesh(o.data)
-    bm.free()
+    degager(o, ar)
     o['cols'], o['rangs'] = cols, rangs
     s.cape = o
     return o
+
+
+def degager(o, ar, jeu=.009, tours=4):
+    """Le drap ne traverse jamais ce qu'il couvre : un point trop près, ou dedans, ressort par la surface la plus proche."""
+    me = o.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    for k in range(tours):
+        bmesh.ops.smooth_vert(bm, verts=[q for q in bm.verts if not q.is_boundary], factor=.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for v in bm.verts:
+            p, n, _, d = ar.find_nearest(v.co, .07)
+            if p is not None:
+                e = (v.co - p).dot(n)
+                if e < jeu:
+                    v.co += n * (jeu - e)
+    bm.to_mesh(me)
+    bm.free()
 
 
 def finir_cape(s, epais=.0042):
@@ -276,6 +309,7 @@ def flamme(force=9.):
 
 # ------------------------------------------------------------------ les pièces
 def matieres(s):
+    s.cuir, s.sombre, s.laiton = getattr(s, 'cuir', None) or cuir(), getattr(s, 'sombre', None) or cuir((.034, .022, .015), 'cuir-sombre', .55, .35), getattr(s, 'laiton', None) or laiton()
     s.m = dict(toile=etoffe((.150, .122, .078), 'toile-sac', .88, 520, .34, (.9, 1.25, .30), .12, .010), cuir=s.cuir, sombre=s.sombre, laiton=s.laiton, bois=bois(),
                corde=matiere((.40, .31, .19), 'corde', .92, grain=(210, .8, .004), var=.35), fer=matiere((.115, .118, .125), 'fer', .42, metal=1, grain=(70, .5, .0015), var=.4),
                acier=matiere((.42, .42, .43), 'acier', .30, metal=1, grain=(90, .3, .001), var=.3))

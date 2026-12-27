@@ -7,6 +7,7 @@ import math
 import os
 import pickle
 import sys
+import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.environ.get('VITRINE', os.path.join(ICI, '..', 'vitrine-3d')), os.path.join(ICI, '..', 'atlas-3d')]
@@ -233,8 +234,11 @@ def drape(o, tenu, images, masse=.30, raideur=16, pli=.6, q=8, auto=True, vent=0
 def derouler(images):
     sc = bpy.context.scene
     sc.frame_start, sc.frame_end = 1, images
+    t = time.time()
     for f in range(1, images + 1):
         sc.frame_set(f)
+        if images > 40 and f % 10 == 0:
+            print('tissu', f, round(time.time() - t, 1), flush=True)
 
 
 def arbre(objs):
