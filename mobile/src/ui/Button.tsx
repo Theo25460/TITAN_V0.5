@@ -27,9 +27,9 @@ function useOnce(onPress?: () => void | Promise<unknown>) {
 }
 
 /** One primary button per screen: lime when it starts or saves a session, otherwise the colour of the space. Verb and object. */
-export function Button({ label, onPress, kind = "primary", session = false, icon, loading = false, disabled = false, style, accessibilityLabel, accessibilityHint, testID }: {
+export function Button({ label, onPress, kind = "primary", session = false, icon, loading = false, disabled = false, expanded, style, accessibilityLabel, accessibilityHint, testID }: {
   label: string; /** When the word alone does not say what it acts on, in a list: it starts with that word. */ accessibilityLabel?: string; onPress?: () => void | Promise<unknown>; kind?: "primary" | "secondary" | "text" | "danger"; session?: boolean; icon?: IconName;
-  loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; testID?: string;
+  loading?: boolean; disabled?: boolean; /** The button opens and closes a part of the screen. */ expanded?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; testID?: string;
 }) {
   const here = useSpace();
   const space = session ? spaces.seance : here;
@@ -43,7 +43,7 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
     danger: { bg: colors.errSoft, fg: colors.err },
   }[kind];
   return (
-    <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading }}
+    <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading, ...(expanded === undefined ? {} : { expanded }) }}
       style={[styles.button, kind === "text" && styles.text, { backgroundColor: bg }, style]}>
       {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={20} color={fg} strokeWidth={2} /> : null}
       <Txt as="button" beside={2 * (kind === "text" ? styles.text : styles.button).paddingHorizontal + (loading || icon ? 28 : 0)} color={fg} center style={styles.label}>{label}</Txt>

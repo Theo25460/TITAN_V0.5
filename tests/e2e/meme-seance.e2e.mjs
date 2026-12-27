@@ -51,7 +51,7 @@ async function enregistrer(page) {
   return page.evaluate(() => window.envois[0]);
 }
 
-test("MEM-01 : course, vélo et natation suivent la même forme jusqu'au bout : « 3 sur 3 l'ont faite »", async () => {
+test("MEM-01 : course, vélo et natation suivent la même forme jusqu'au bout : « Vous l'avez tous faite »", async () => {
   const faites = [];
   for (const [sport, nom] of [["running", "course"], ["cycling", "vélo"], ["swimming", "natation"]]) {
     const f = await ouvrir([meme({ done: 0, total: 3, people: [] })]), { page } = f;
@@ -76,7 +76,7 @@ test("MEM-01 : course, vélo et natation suivent la même forme jusqu'au bout : 
   const gens = [[MOI, "Camille", true], [NOE, "Noé Petit"], [SACHA, "Sacha Roux"]].map(([id, nom, moi], i) => ({ ...fait(id, nom, faites[i].sport), ...(moi ? { me: true } : {}) }));
   const f = await ouvrir([meme({ done: 3, total: 3, iDid: "running", people: gens })]), { page } = f;
   await carte(page).waitFor();
-  assert.match(plat(await carte(page).innerText()), /3 sur 3 l’ont faite/);
+  assert.match(plat(await carte(page).innerText()), /Vous l’avez tous faite/);
   assert.equal(await carte(page).locator('[data-geste="ms-sport"]').count(), 0, "déjà faite : plus rien à faire");
   await carte(page).locator('[data-geste="ms-ouvrir"]').click();
   const dit = plat(await feuille(page).innerText());
@@ -127,6 +127,13 @@ test("MEM-04 : l'envoyer : une forme, des proches, trois jours ; dix personnes a
   await feuille(page).getByRole("button", { name: "Envoyer la séance" }).click();
   await lit(page, "dialog[open] [data-erreur]", /\S/);
   assert.equal(await nombre(page, "titan_meme_seance_create_v1"), 0);
+  // La forme et sa phrase d'abord ; les réglages ne s'ouvrent qu'avec « Modifier », et personne n'est choisi d'avance.
+  assert.equal(await feuille(page).locator('#ms-min-30, #ms-times-5, #ms-seconds-240').count(), 0);
+  assert.equal(await feuille(page).locator('[data-geste="ms-ami"][aria-pressed="true"]').count(), 0);
+  const modifier = feuille(page).locator("#ms-modifier");
+  assert.equal(await modifier.getAttribute("aria-expanded"), "false");
+  await modifier.click();
+  await feuille(page).locator('#ms-modifier[aria-expanded="true"]').waitFor();
   await feuille(page).locator("#ms-min-30").click();
   await feuille(page).locator('#ms-min-30[aria-pressed="true"]').waitFor();
   await feuille(page).getByRole("button", { name: "Lina Moreau" }).click();
@@ -139,6 +146,32 @@ test("MEM-04 : l'envoyer : une forme, des proches, trois jours ; dix personnes a
   assert.match(plat(await carte(page).innerText()), /30 min.*Envoyée à 2 personnes/);
   assert.doesNotMatch(await texte(page), INTERDITS);
   await finir(f);
+});
+
+test("MEM-15 : l'envoi se voit sans défiler, à 320, 390 et 1440 px, même avec beaucoup de relations ou les réglages ouverts", async () => {
+  const amis = Array.from({ length: 24 }, (_, i) => ({ id: `${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`, name: `Prénom${i} Nom` }));
+  for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) {
+    const f = await ouvrir([], { width, height, amis }), { page } = f, envoi = feuille(page).getByRole("button", { name: "Envoyer la séance" });
+    await la(page);
+    await page.locator('[data-geste="ms-nouvelle"]').click();
+    await envoi.waitFor();
+    const visible = () => envoi.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    assert.ok(await visible(), `${width} px, à l'ouverture`);
+    await feuille(page).locator("#ms-modifier").click();
+    await feuille(page).locator("#ms-min-45").waitFor();
+    assert.ok(await visible(), `${width} px, réglages ouverts`);
+    await finir(f);
+  }
+});
+
+test("MEM-16 : une personne que je ne connais pas est comptée, et dite telle ; à deux, la phrase change", async () => {
+  const f = await ouvrir([meme()]), { page } = f;
+  await carte(page).locator('[data-geste="ms-ouvrir"]').click();
+  await lit(page, "dialog[open]", /Et une personne hors de tes relations/);
+  await finir(f);
+  const g = await ouvrir([meme({ done: 2, total: 2, iDid: "running", people: [fait(MOI, "Camille", "running"), fait(LINA, "Lina Moreau", "swimming")] })]);
+  assert.match(plat(await carte(g.page).innerText()), /Vous l’avez tous les deux faite/);
+  await finir(g);
 });
 
 test("MEM-05 : une invitation se lit sans rien dire des autres ; le refus est silencieux, et l'invitation part", async () => {
@@ -274,7 +307,10 @@ test("MEM-14 : 320, 390 et 1440 px : rien ne déborde, 44 px au doigt, accessibl
     assert.deepEqual(await mesure(), { trop: 0, petits: [] }, `la feuille à ${width} px`);
     await axe(page, `la feuille à ${width} px`);
     await page.keyboard.press("Escape"); await fermee(page);
-    await page.locator('[data-geste="ms-nouvelle"]').click(); await feuille(page).locator("#ms-min-45").waitFor();
+    await page.locator('[data-geste="ms-nouvelle"]').click(); await feuille(page).locator("#ms-modifier").waitFor();
+    assert.deepEqual(await mesure(), { trop: 0, petits: [] }, `l'envoi à ${width} px`);
+    await axe(page, `l'envoi à ${width} px`);
+    await feuille(page).locator("#ms-modifier").click(); await feuille(page).locator("#ms-min-45").waitFor();
     assert.deepEqual(await mesure(), { trop: 0, petits: [] }, `le formulaire à ${width} px`);
     await axe(page, `le formulaire à ${width} px`);
     await finir(f);

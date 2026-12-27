@@ -482,6 +482,14 @@
         un: "Et une autre personne",
         plusieurs: "Et {n} autres personnes"
       },
+      toutes: "Vous l’avez tous faite",
+      deux: "Vous l’avez tous les deux faite",
+      inconnus: {
+        un: "Et une personne hors de tes relations",
+        plusieurs: "Et {n} personnes hors de tes relations"
+      },
+      modifier: "Modifier",
+      fini: "Terminé",
       tienne: "Tu l’as faite",
       choisir: "Choisir mon sport",
       sport: "Ton sport",

@@ -130,15 +130,18 @@
 .ms-recue .ms-crete { height: 52px; margin-top: 4px; }
 .titan .ms-recue > .ms-ouvrir { gap: 6px; margin-bottom: 10px; }
 .ms-faites { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; }
-.ms-gens { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ms-qui { position: relative; display: block; }
-/* Le sport de chacun, posé au coin de son portrait. */
-.ms-qui > .sp { position: absolute; inset: auto -6px -4px auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--creux); }
-.ms-qui > .sp > .ic { width: 15px; height: 15px; }
+.ms-gens { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ms-plus { align-self: flex-start; line-height: 44px; }
+.ms-qui { display: grid; justify-items: center; gap: 6px; }
+/* Le sport de chacun, entier, sous son portrait. */
+.ms-qui > .sp { width: 20px; height: 20px; }
+.ms-qui > .sp > .ic { width: 20px; height: 20px; }
 .ms-sport { display: inline-flex; align-items: center; gap: 8px; }
 .ms-sport > .sp > .ic { width: 20px; height: 20px; }
 .ms-forme { display: grid; gap: 4px; }
 .ms-forme > .ms-crete { margin-bottom: 10px; }
+.ms-dite { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ms-dite > .bt { flex: none; }
 .feuille-corps > .ms-forme { margin-bottom: 20px; }
 .titan .ms-sports button { display: grid; justify-items: center; align-content: start; gap: 7px; width: 100%; color: var(--encre); text-align: center; overflow-wrap: anywhere; }
 .titan .ms-sports button:active .sp { background: var(--creux-2); }

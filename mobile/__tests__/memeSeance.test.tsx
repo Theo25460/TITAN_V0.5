@@ -52,7 +52,7 @@ test("la carte dit la forme, le temps qui reste, combien l'ont faite et dans que
   expect(texte).toMatch(/4 sur 6 l’ont faite/);
   expect(texte).not.toMatch(/km|\/|bpm|%|retard|manque/i);
   expect(screen.getAllByTestId("crete-haut", { includeHiddenElements: true })).toHaveLength(5);
-  expect(plain(screen.getByTestId("meme-gens").props.accessibilityLabel)).toBe("Lina Moreau, Natation. Noé Petit, Vélo. Sacha Roux, Course à pied. Et une autre personne");
+  expect(plain(screen.getByTestId("meme-gens").props.accessibilityLabel)).toBe("Lina Moreau, Natation. Noé Petit, Vélo. Sacha Roux, Course à pied. Et une personne hors de tes relations");
   expect(screen.queryByTestId("no-challenge")).toBeNull();
   await trouver("meme-choisir");
 });
@@ -60,7 +60,7 @@ test("sa feuille nomme chaque personne et son sport, par ordre de réponse, sans
   vue({ memes: [meme()] });
   await toucher(`meme-ouvrir-${MEME}`);
   for (const [id, mots] of [[LINA, /Lina Moreau Natation/], [NOE, /Noé Petit Vélo/], [SACHA, /Sacha Roux Course à pied/]] as const) expect(await dit(`meme-fait-${id}`)).toMatch(mots);
-  expect(await dit(`meme-feuille-${MEME}`)).toMatch(/Entre deux, 2 min faciles\. Le reste est facile aussi\..*Et une autre personne/);
+  expect(await dit(`meme-feuille-${MEME}`)).toMatch(/Entre deux, 2 min faciles\. Le reste est facile aussi\..*Et une personne hors de tes relations/);
 });
 test("personne n'a commencé : « Qui commence ? », et jamais un zéro", async () => {
   vue({ memes: [meme({ done: 0, people: [], total: 3 })] });
@@ -68,6 +68,14 @@ test("personne n'a commencé : « Qui commence ? », et jamais un zéro", async 
   expect(texte).toMatch(/Qui commence \?/);
   expect(texte).not.toMatch(/\b0\b/);
   expect(screen.queryByTestId("meme-gens")).toBeNull();
+});
+test("tout le monde l'a faite : la carte le dit simplement, à deux aussi ; seul dans la séance, elle dit « Tu l'as faite »", async () => {
+  const moi = { id: "owner-a", name: "Camille", me: true, sport: "running" }, [lina, noe] = meme().people;
+  for (const [people, mots] of [[[lina, noe, moi], "Vous l’avez tous faite"], [[lina, moi], "Vous l’avez tous les deux faite"], [[moi], "Tu l’as faite"]] as const) {
+    vue({ memes: [meme({ iDid: "running", done: people.length, total: people.length, people: [...people] as never })] });
+    expect(await dit("meme-compte")).toBe(mots);
+    screen.unmount();
+  }
 });
 test("faite : la carte reste jusqu'à la date, le bouton s'en va", async () => {
   vue({ memes: [meme({ iDid: "running", done: 5, people: [...meme().people, { id: "owner-a", name: "Camille", me: true, sport: "running" }] })] });
@@ -146,6 +154,12 @@ test("la porte d'entrée est la première ligne ; la forme se règle en trois ge
   await toucher("meme-envoyer");
   await screen.findByText(/Choisis au moins une personne|quelqu’un/i, undefined, lent);
   expect(s.vers("titan_meme_seance_create_v1")).toHaveLength(0);
+  // La forme et sa phrase d'abord ; les réglages attendent « Modifier », et personne n'est choisi d'avance.
+  expect(screen.queryByTestId("meme-min-60")).toBeNull();
+  expect(screen.getByTestId(`meme-qui-${LINA}`).props.accessibilityState).toMatchObject({ selected: false });
+  expect(screen.getByTestId("meme-modifier").props.accessibilityState).toMatchObject({ expanded: false });
+  await toucher("meme-modifier");
+  expect(screen.getByTestId("meme-modifier").props.accessibilityState).toMatchObject({ expanded: true });
   await toucher("meme-min-60"); await toucher("meme-times-6"); await toucher("meme-seconds-180");
   expect(await dit("meme-forme")).toBe("60 min, dont 6 fois 3 min difficiles");
   await toucher(`meme-qui-${LINA}`); await toucher(`meme-qui-${NOE}`);
@@ -157,6 +171,7 @@ test("la porte d'entrée est la première ligne ; la forme se règle en trois ge
 test("« Aucun » moment difficile donne une séance tranquille ; revenir en arrière retrouve la durée voulue", async () => {
   vue();
   await toucher("lancer-meme");
+  await toucher("meme-modifier");
   await toucher("meme-times-0");
   expect(await dit("meme-forme")).toBe("45 min tranquilles");
   expect(screen.queryByTestId("meme-seconds-240")).toBeNull();

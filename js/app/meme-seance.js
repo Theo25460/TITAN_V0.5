@@ -6,7 +6,7 @@
   "use strict";
   const C = root.TitanCommunaute, G = root.TitanCommune, UI = root.TitanUI, M = root.TitanMemeSeance;
   if (!C || !G || !UI || !M) return;
-  const { rpc, faire, gestes, formes, portrait } = C, { esc, ecrire } = UI, { bouton, DIALOGUE } = G;
+  const { rpc, faire, gestes, portrait } = C, { esc, ecrire } = UI, { bouton, DIALOGUE } = G;
   const T = (cle, v) => UI.texte(`commune.meme.${cle}`, v), D = (cle, v) => UI.texte(`commune.defis.${cle}`, v);
   const SP = () => root.TitanSports, N = () => root.TitanNouvelle, F = () => root.TitanFormat;
   const FLAG = "screens.meme_seance";
@@ -20,8 +20,8 @@
   const entre = (f) => (f.times ? T("entre", { n: f.rest / 60 }) : T("sansForcer"));
   const visuel = (sport, cadre = false) => UI.sport({ icone: SP().iconOf(sport), famille: SP().familyOf(sport), cadre });
   const temps = (d) => (etape(d) === "encore" ? T("toujours") : D("encore", { n: M.joursRestants(d, Date.now()) }));
-  /** « 4 sur 6 l'ont faite ». Personne encore : combien on est, sans zéro. */
-  const compte = (d) => (d.done ? T("faites", { n: d.done, total: d.total }) : d.total > 1 ? T("commence") : T("envoyeeA", { n: d.sent.length || 1 }));
+  /** « 4 sur 6 l'ont faite », puis « Vous l'avez tous faite ». Personne encore : combien on est, sans zéro. */
+  const compte = (d) => (d.done && d.done === d.total ? T(d.total === 1 ? "tienne" : d.total === 2 ? "deux" : "toutes") : d.done ? T("faites", { n: d.done, total: d.total }) : d.total > 1 ? T("commence") : T("envoyeeA", { n: d.sent.length || 1 }));
 
   /* ---------- Le dessin de la forme ---------- */
   const L = 1000, H = 260, y = (v) => Math.round((1 - v) * (H - 14) + 8), p = (x, v) => `${Math.round(x * L)},${y(v)}`;
@@ -35,10 +35,10 @@
   /* ---------- Qui l'a faite ---------- */
   const lieu = (q) => (q.sport ? visuel(q.sport) : "");
   /** Les visages, et le sport de chacun. Le nom et le sport sont dits à un lecteur d'écran. */
-  const visages = (d) => (d.people.length ? `<ul class="ms-gens">${d.people.slice(0, 6).map((q) => `<li><span class="ms-qui">${portrait(G.visage(q))}${lieu(q)}</span><span class="hors-ecran">${ecrire(G.nomDe(q))}${q.sport ? `, ${ecrire(SP().label(q.sport))}` : ""}</span></li>`).join("")}${d.done > Math.min(6, d.people.length) ? `<li class="t-ligne ms-plus" aria-label="${esc(T("autres", { n: d.done - Math.min(6, d.people.length) }))}">+${d.done - Math.min(6, d.people.length)}</li>` : ""}</ul>` : "");
+  const visages = (d) => (d.people.length ? `<ul class="ms-gens">${d.people.slice(0, 6).map((q) => `<li><span class="ms-qui">${portrait(G.visage(q))}${lieu(q)}</span><span class="hors-ecran">${ecrire(G.nomDe(q))}${q.sport ? `, ${ecrire(SP().label(q.sport))}` : ""}</span></li>`).join("")}${d.done > Math.min(6, d.people.length) ? `<li class="t-ligne ms-plus" aria-label="${esc(T(d.people.length > 6 ? "autres" : "inconnus", { n: d.done - Math.min(6, d.people.length) }))}">+${d.done - Math.min(6, d.people.length)}</li>` : ""}</ul>` : "");
   const gensHtml = (d) => {
     const autres = d.done - d.people.length;
-    return d.people.length ? `<ul class="cm-liste">${d.people.map((q) => `<li class="lig cm-part${q.me ? " moi" : ""}">${portrait(G.visage(q), "petit")}<span class="c"><span class="t-ligne">${ecrire(G.nomDe(q))}</span></span>${q.sport ? `<span class="t-secondaire ms-sport">${visuel(q.sport)}${ecrire(SP().label(q.sport))}</span>` : ""}</li>`).join("")}</ul>${autres > 0 ? `<p class="t-secondaire">${ecrire(T("autres", { n: autres }))}</p>` : ""}` : "";
+    return d.people.length ? `<ul class="cm-liste">${d.people.map((q) => `<li class="lig cm-part${q.me ? " moi" : ""}">${portrait(G.visage(q), "petit")}<span class="c"><span class="t-ligne">${ecrire(G.nomDe(q))}</span></span>${q.sport ? `<span class="t-secondaire ms-sport">${visuel(q.sport)}${ecrire(SP().label(q.sport))}</span>` : ""}</li>`).join("")}</ul>${autres > 0 ? `<p class="t-secondaire">${ecrire(T("inconnus", { n: autres }))}</p>` : ""}` : "";
   };
 
   /* ---------- Dans la vue Défis ---------- */
@@ -116,17 +116,19 @@
   function formulaire() {
     const amis = C.donnees()?.friends || [], f = n.forme;
     const puces = (nom, cle, valeurs, libelle) => `<div class="cm-groupe"><p class="t-secondaire">${ecrire(nom)}</p><div class="puces" role="group" aria-label="${esc(nom)}">${valeurs.map((v) => UI.filtre({ libelle: libelle(v), actif: f[cle] === v, attrs: { id: `ms-${cle}-${v}`, "data-geste": "ms-regler", "data-cle": cle, "data-v": v } })).join("")}</div></div>`;
-    return `<form class="cm-forme" data-forme="ms-envoyer" novalidate><div class="ms-forme">${crete(f)}<p class="t-section" aria-live="polite">${ecrire(dire(f))}</p><p class="t-secondaire">${ecrire(entre(f))}</p></div>
-      ${puces(T("enTout"), "min", M.MINUTES, (v) => T("minutes", { n: v }))}
+    // Le dessin, sa phrase, avec qui : le reste attend « Modifier ». L'envoi est dans le pied de la feuille, toujours visible.
+    return `<div class="cm-forme"><div class="ms-forme">${crete(f)}<div class="ms-dite"><div><p class="t-section" aria-live="polite">${ecrire(dire(f))}</p><p class="t-secondaire">${ecrire(entre(f))}</p></div>${bouton(T(n.regle ? "fini" : "modifier"), "ms-modifier", { genre: "second", petit: true, attrs: { id: "ms-modifier", "aria-expanded": String(n.regle), "aria-controls": "ms-reglages" } })}</div></div>
+      <div id="ms-reglages" class="cm-forme"${n.regle ? "" : " hidden"}>${n.regle ? `${puces(T("enTout"), "min", M.MINUTES, (v) => T("minutes", { n: v }))}
       ${puces(T("fois"), "times", M.FOIS.filter((x) => !x || M.CHACUN.some((s) => M.tient({ min: f.min, times: x, seconds: s }))), (v) => (v ? String(v) : T("aucun")))}
-      ${f.times ? puces(T("chacun"), "seconds", M.CHACUN.filter((s) => M.tient({ ...f, seconds: s })), (v) => T("minutes", { n: v / 60 })) : ""}
-      <div class="cm-groupe"><p class="t-secondaire">${ecrire(D("avecQui"))}</p><div class="puces" role="group" aria-label="${esc(D("avecQui"))}">${amis.map((a) => UI.filtre({ libelle: C.prenom(a.name), actif: n.amis.has(a.id), attrs: { id: `ms-ami-${a.id}`, "data-geste": "ms-ami", "data-id": a.id, "aria-label": a.name } })).join("")}</div></div>
-      <p class="t-secondaire">${ecrire(T("regle"))} ${ecrire(T("voient"))}</p>${C.REFUS}${UI.bouton({ libelle: T("envoyer"), envoi: true })}</form>`;
+      ${f.times ? puces(T("chacun"), "seconds", M.CHACUN.filter((s) => M.tient({ ...f, seconds: s })), (v) => T("minutes", { n: v / 60 })) : ""}` : ""}</div>
+      <div class="cm-groupe"><h3 class="t-ligne">${ecrire(D("avecQui"))}</h3><div class="puces" role="group" aria-label="${esc(D("avecQui"))}">${amis.map((a) => UI.filtre({ libelle: C.prenom(a.name), actif: n.amis.has(a.id), attrs: { id: `ms-ami-${a.id}`, "data-geste": "ms-ami", "data-id": a.id, "aria-label": a.name } })).join("")}</div></div>
+      <p class="t-secondaire">${ecrire(T("regle"))} ${ecrire(T("voient"))}</p></div>`;
   }
   gestes["ms-nouvelle"] = () => {
-    n = { forme: M.forme(M.DEPART), chacun: M.DEPART.seconds, amis: new Set() };
-    C.feuille({ titre: T("titre"), attrs: { "data-meme-nouvelle": "" }, html: () => (n ? formulaire() : null) });
+    n = { forme: M.forme(M.DEPART), chacun: M.DEPART.seconds, amis: new Set(), regle: false };
+    C.feuille({ titre: T("titre"), attrs: { "data-meme-nouvelle": "" }, html: () => (n ? formulaire() : null), pied: () => `${C.REFUS}${bouton(T("envoyer"), "ms-envoyer")}` });
   };
+  gestes["ms-modifier"] = () => { n.regle = !n.regle; C.redessinerFeuilles(); };
   gestes["ms-regler"] = (b) => {
     const { cle, v } = b.dataset, f = { ...n.forme, [cle]: Number(v) };
     // La durée de chacun voulue se retrouve dès qu'elle tient à nouveau : « Aucun », puis « 5 », puis moins de fois.
@@ -135,13 +137,13 @@
     C.redessinerFeuilles();
   };
   gestes["ms-ami"] = (b) => { if (n.amis.has(b.dataset.id)) n.amis.delete(b.dataset.id); else n.amis.add(b.dataset.id); C.redessinerFeuilles(); };
-  formes["ms-envoyer"] = async (f) => {
+  gestes["ms-envoyer"] = async (b) => {
     const refus = !n.amis.size ? D("autreAmi") : n.amis.size > M.REGLES.inviter ? T("dix") : "";
-    f.querySelector("[data-erreur]").textContent = refus;
+    b.closest("dialog").querySelector("[data-erreur]").textContent = refus;
     if (refus) return;
     const { min, times, seconds } = n.forme, p = { min, times, seconds, friends: [...n.amis] };
-    const { ok, valeur } = await faire(f.querySelector("[type=submit]"), (j) => rpc("titan_meme_seance_create_v1", { p }, j), { relire: false, social: true, dit: T("envoyee") });
-    if (ok) { lu.poser(valeur); C.fermer(f); C.dessiner(); }
+    const { ok, valeur } = await faire(b, (j) => rpc("titan_meme_seance_create_v1", { p }, j), { relire: false, social: true, dit: T("envoyee") });
+    if (ok) { lu.poser(valeur); C.fermer(b); C.dessiner(); }
   };
 
   C.relectures.memes = () => lu.demander(true);

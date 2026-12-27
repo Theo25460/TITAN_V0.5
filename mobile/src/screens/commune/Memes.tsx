@@ -38,8 +38,9 @@ export const direForme = (f: Forme) => (f.times ? t("commune.meme.forme", { min:
 const entre = (f: Forme) => (f.times ? t("commune.meme.entre", { count: f.rest / 60 }) : t("commune.meme.sansForcer"));
 const etape = (d: MemeSeance) => Meme.etape(d, Date.now());
 const temps = (d: MemeSeance) => (etape(d) === "encore" ? t("commune.meme.toujours") : t("commune.defis.encore", { count: Meme.joursRestants(d, Date.now()) }));
-/** « 4 sur 6 l'ont faite ». Personne encore : combien on est, sans zéro. */
-const compte = (d: MemeSeance) => (d.done ? t("commune.meme.faites", { count: d.done, total: d.total }) : d.total > 1 ? t("commune.meme.commence") : t("commune.meme.envoyeeA", { count: d.sent.length || 1 }));
+/** « 4 sur 6 l'ont faite », puis « Vous l'avez tous faite ». Personne encore : combien on est, sans zéro. */
+const tousFaite = (d: MemeSeance) => (d.total === 1 ? t("commune.meme.tienne") : d.total === 2 ? t("commune.meme.deux") : t("commune.meme.toutes"));
+const compte = (d: MemeSeance) => (d.done && d.done === d.total ? tousFaite(d) : d.done ? t("commune.meme.faites", { count: d.done, total: d.total }) : d.total > 1 ? t("commune.meme.commence") : t("commune.meme.envoyeeA", { count: d.sent.length || 1 }));
 const aFaire = (d: MemeSeance) => ["aFaire", "encore"].includes(etape(d));
 const faitEn = (q: FaitePar) => (q.sport ? `${nomDe(q)}, ${Sports.label(q.sport)}` : nomDe(q));
 const Icone = ({ sport }: { sport: string }) => <Sport icon={Sports.iconOf(sport)} family={Sports.familyOf(sport)} />;
@@ -65,14 +66,14 @@ function Visages({ d }: { d: MemeSeance }) {
   const vus = d.people.slice(0, VISAGES), autres = d.done - vus.length;
   if (!vus.length) return null;
   return (
-    <View style={styles.gens} accessible accessibilityLabel={[...vus.map(faitEn), autres > 0 ? t("commune.meme.autres", { count: autres }) : ""].filter(Boolean).join(". ")} testID="meme-gens">
+    <View style={styles.gens} accessible accessibilityLabel={[...vus.map(faitEn), autres > 0 ? (d.people.length > VISAGES ? t("commune.meme.autres", { count: autres }) : t("commune.meme.inconnus", { count: autres })) : ""].filter(Boolean).join(". ")} testID="meme-gens">
       {vus.map((q, i) => (
         <View key={q.id ?? i} style={styles.qui}>
           <Visage p={q} size={40} />
           {q.sport ? <View style={styles.sport}><View style={styles.petit}><Icone sport={q.sport} /></View></View> : null}
         </View>
       ))}
-      {autres > 0 ? <Txt as="label">{`+${autres}`}</Txt> : null}
+      {autres > 0 ? <View style={styles.plus}><Txt as="label">{`+${autres}`}</Txt></View> : null}
     </View>
   );
 }
@@ -101,7 +102,7 @@ export function useVueMemes(owner: string, navigation: Nav) {
           <View style={styles.crete}><Crete f={d} /></View>
         </Tap>
         <View style={styles.faites}><Txt as="section" testID="meme-compte">{compte(d)}</Txt><Visages d={d} /></View>
-        {aFaire(d) ? <Button label={t("commune.meme.choisir")} onPress={() => setSport(d.id)} style={styles.bouton} testID="meme-choisir" /> : null}
+        {aFaire(d) ? <Button session label={t("commune.meme.choisir")} onPress={() => setSport(d.id)} style={styles.bouton} testID="meme-choisir" /> : null}
       </Block>
     </View>
   ) : null;
@@ -155,10 +156,10 @@ function MemeSheet({ owner, seance, onClose, onSport }: { owner: string; seance:
             <View>
               <View style={styles.tete}><Txt as="row" style={styles.grandit}>{compte(d)}</Txt>{passee ? null : <Txt as="secondary">{temps(d)}</Txt>}</View>
               {d.people.map((q, i) => <PartRow key={q.id ?? i} face={<Visage p={q} />} name={nomDe(q)} detail={q.sport ? Sports.label(q.sport) : undefined} control={q.sport ? <Icone sport={q.sport} /> : undefined} mine={q.me} last={i === d.people.length - 1} testID={`meme-fait-${q.id ?? i}`} />)}
-              {autres > 0 && d.people.length ? <Txt as="secondary">{t("commune.meme.autres", { count: autres })}</Txt> : null}
+              {autres > 0 && d.people.length ? <Txt as="secondary">{t("commune.meme.inconnus", { count: autres })}</Txt> : null}
               {!d.done && d.total > 1 ? <Txt as="secondary">{t("commune.meme.vous", { count: d.total })}</Txt> : null}
             </View>
-            {aFaire(d) ? <Button label={t("commune.meme.choisir")} onPress={() => onSport(d.id)} testID="meme-feuille-choisir" /> : null}
+            {aFaire(d) ? <Button session label={t("commune.meme.choisir")} onPress={() => onSport(d.id)} testID="meme-feuille-choisir" /> : null}
             {siennes.length ? (
               <View style={styles.groupe} testID="meme-deja">
                 <Txt as="row">{t(d.linked ? "commune.meme.autre" : "commune.meme.deja")}</Txt>
@@ -210,8 +211,8 @@ function SportSheet({ seance, navigation, onClose }: { seance: MemeSeance | null
 type Cle = "min" | "times" | "seconds";
 function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boolean; onClose: () => void }) {
   const { geste, busy, notice, forget } = useGeste(owner), amis = useSocial().data?.friends ?? [];
-  const [f, setF] = useState<Forme>(() => Meme.forme(Meme.DEPART)), [chacun, setChacun] = useState(Meme.DEPART.seconds), [avec, setAvec] = useState<string[]>([]), [refus, setRefus] = useState("");
-  useEffect(() => { if (visible) { setF(Meme.forme(Meme.DEPART)); setChacun(Meme.DEPART.seconds); setAvec([]); setRefus(""); forget(); } }, [visible, forget]);
+  const [f, setF] = useState<Forme>(() => Meme.forme(Meme.DEPART)), [chacun, setChacun] = useState(Meme.DEPART.seconds), [avec, setAvec] = useState<string[]>([]), [refus, setRefus] = useState(""), [regle, setRegle] = useState(false);
+  useEffect(() => { if (visible) { setRegle(false); setF(Meme.forme(Meme.DEPART)); setChacun(Meme.DEPART.seconds); setAvec([]); setRefus(""); forget(); } }, [visible, forget]);
   const regler = (cle: Cle) => (v: string) => {
     const n = Number(v), voulu = { ...f, [cle]: n };
     // La durée de chacun voulue se retrouve dès qu'elle tient à nouveau : « Aucun », puis « 5 », puis moins de fois.
@@ -229,10 +230,18 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
     <LocalSheet visible={visible} tall onClose={onClose} title={t("commune.meme.titre")} footer={<View style={styles.pied}><Refus>{notice || refus}</Refus><Button label={t("commune.meme.envoyer")} loading={!!busy} onPress={envoyer} testID="meme-envoyer" /></View>}>
       <View style={styles.feuille} testID="meme-nouvelle">
         <Crete f={f} />
-        <View><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></View>
-        <Puces nom={t("commune.meme.enTout")} options={Meme.MINUTES.map((n) => ({ id: String(n), libelle: minutes(n) }))} actif={String(f.min)} onChange={regler("min")} testID="meme-min" />
-        <Puces nom={t("commune.meme.fois")} options={Meme.FOIS.filter((n) => !n || Meme.CHACUN.some((s) => Meme.tient({ min: f.min, times: n, seconds: s }))).map((n) => ({ id: String(n), libelle: n ? String(n) : t("commune.meme.aucun") }))} actif={String(f.times)} onChange={regler("times")} testID="meme-times" />
-        {f.times ? <Puces nom={t("commune.meme.chacun")} options={Meme.CHACUN.filter((s) => Meme.tient({ ...f, seconds: s })).map((s) => ({ id: String(s), libelle: minutes(s / 60) }))} actif={String(f.seconds)} onChange={regler("seconds")} testID="meme-seconds" /> : null}
+        <View style={styles.dite}>
+          <View style={styles.grandit}><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></View>
+          <Button kind="secondary" label={regle ? t("commune.meme.fini") : t("commune.meme.modifier")} expanded={regle} onPress={() => setRegle(!regle)} testID="meme-modifier" />
+        </View>
+        {/* Le dessin, sa phrase, avec qui : les réglages attendent « Modifier ». */}
+        {regle ? (
+          <>
+            <Puces nom={t("commune.meme.enTout")} options={Meme.MINUTES.map((n) => ({ id: String(n), libelle: minutes(n) }))} actif={String(f.min)} onChange={regler("min")} testID="meme-min" />
+            <Puces nom={t("commune.meme.fois")} options={Meme.FOIS.filter((n) => !n || Meme.CHACUN.some((s) => Meme.tient({ min: f.min, times: n, seconds: s }))).map((n) => ({ id: String(n), libelle: n ? String(n) : t("commune.meme.aucun") }))} actif={String(f.times)} onChange={regler("times")} testID="meme-times" />
+            {f.times ? <Puces nom={t("commune.meme.chacun")} options={Meme.CHACUN.filter((s) => Meme.tient({ ...f, seconds: s })).map((s) => ({ id: String(s), libelle: minutes(s / 60) }))} actif={String(f.seconds)} onChange={regler("seconds")} testID="meme-seconds" /> : null}
+          </>
+        ) : null}
         <Puces nom={t("commune.defis.avecQui")} options={amis.map((a) => ({ id: a.id, libelle: firstName(a.name), dit: a.name }))} actif={avec} onChange={(id) => { setRefus(""); setAvec((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); }} testID="meme-qui" />
         <Txt as="secondary">{`${t("commune.meme.regle")} ${t("commune.meme.voient")}`}</Txt>
       </View>
@@ -243,14 +252,17 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
 const styles = StyleSheet.create({
   tete: { flexDirection: "row", alignItems: "center", gap: 8 },
   grandit: { flex: 1 },
+  dite: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   ouvrir: { gap: 4, borderRadius: radius.r2 },
   crete: { marginTop: 12 },
   faites: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 16, rowGap: 10, marginTop: 12 },
   bouton: { marginTop: 16 },
-  gens: { flexDirection: "row", alignItems: "center", gap: 10 },
-  qui: { width: 44, height: 44 },
-  sport: { position: "absolute", right: -4, bottom: -2, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg4 },
-  petit: { transform: [{ scale: 0.6 }] },
+  gens: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  // Le sport de chacun, entier, sous son portrait.
+  qui: { alignItems: "center", gap: 6 },
+  sport: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
+  petit: { transform: [{ scale: 0.7 }] },
+  plus: { height: 40, justifyContent: "center" },
   feuille: { gap: 16, paddingTop: 8 },
   groupe: { gap: 6 },
   pied: { gap: 8 },
