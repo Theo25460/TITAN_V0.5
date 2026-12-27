@@ -269,5 +269,8 @@
     return true;
   }
 
+  // Les drapeaux du compte arrivent parfois juste après la fiche : un tracé cherché trop tôt se cherche de nouveau.
+  root.addEventListener("titan:flags-updated", () => { if (vue && !vue.trace && la(vue)) void lire(vue); });
+
   root.TitanDetail = { afficher, quitter, rafraichir, toucher };
 })(window);
