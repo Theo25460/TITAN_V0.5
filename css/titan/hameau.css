@@ -8,10 +8,10 @@
 .ha-image > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }
 @keyframes ha-paraitre { from { opacity: 0; } }
 /* L'heure posée sur une image de jour, tant que l'ambiance exacte n'existe pas. */
-.ha-image > b { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }
-.ha-image[data-voile="matin"] > b { background: linear-gradient(rgb(255 226 196), rgb(255 246 232)); }
-.ha-image[data-voile="soir"] > b { background: linear-gradient(rgb(214 150 128), rgb(196 132 104)); }
-.ha-image[data-voile="nuit"] > b { background: linear-gradient(rgb(44 62 104), rgb(62 78 116)); }
+.ha-image > b { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.ha-image[data-voile="matin"] > b { background: var(--ambre); opacity: .1; }
+.ha-image[data-voile="soir"] > b { background: var(--ambre-creux); mix-blend-mode: multiply; opacity: .5; }
+.ha-image[data-voile="nuit"] > b { background: var(--fond); opacity: .6; }
 .ha-decor { position: absolute; display: grid; place-items: center; width: 32px; height: 32px; translate: -50% -50%; border-radius: 50%; background: var(--voile); color: var(--ambre); }
 .ha-decor > .i { width: 18px; height: 18px; }
 .ha-bouge { position: absolute; width: 96px; height: 96px; margin: -48px; border-radius: 50%; background: radial-gradient(var(--ambre), transparent 68%); opacity: 0; pointer-events: none; animation: ha-bouge 1.6s ease-out .1s; }

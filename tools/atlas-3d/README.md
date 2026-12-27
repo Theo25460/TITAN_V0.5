@@ -59,6 +59,20 @@ change : même terrain, même lumière, même caméra. Une image prend 3 à 5 mi
 recopier dans `js/core/cordee-commune.js` (`GAUCHE`, `DROITE`). Les sapins semés au loin par le socle changent à chaque calcul : la passerelle n'en a pas.
 Après un calcul : copier les webp dans `assets/atlas/ouvrages/`, puis `node mobile/scripts/sync-atlas-images.mjs` et `node tools/v13-asset-registry.mjs`.
 
+## Le hameau vivant
+
+`hameau.py` modèle le village de la mission F24 : même lieu, même caméra, dix états et cinq lumières (`matin`, `jour`, `soir`, `nuit`, `hiver`).
+`habitants.py` modèle ceux qui y vivent.
+
+```
+python habitants.py              # travail/blend/h-*.blend, une à deux secondes chacun ; --voir : planche de contrôle
+python hameau.py fond matin …    # la montagne et le lac, vus du village : quatre à cinq minutes par lumière, un seul à la fois (mémoire)
+python hameau.py village 7-soir --echelle .75 --spp 36     # un état, une lumière ; --vide : sans habitants, --zone x0,y0,x1,y1 : un détail
+python calques.py ete-jour=jour  # le fond et les seuls morceaux qui changent (assets/atlas/hameau), leur place (js/core/hameau-calques.js), leur poids
+```
+
+Une image à trois quarts de la taille prend un peu moins de deux minutes avec 4 fils. Vus de près, les habitants ne tiennent pas : ils se montrent petits, dans le décor.
+
 ## Le pont
 
 `pont.py` refait la carte de `r-releve` (même caméra, même état), ne calcule que le rectangle du pont et ne remplace que ce qui a changé. Il recalcule d'abord le
