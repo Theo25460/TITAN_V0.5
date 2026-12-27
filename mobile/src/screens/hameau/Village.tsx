@@ -8,7 +8,7 @@ import { ditHameau as dit, existeHameau } from "../../i18n/hameau";
 import { useReducedMotion } from "../../lib/motion";
 import { colors, spaces } from "../../theme/tokens";
 
-const VOILES = { matin: "rgba(255,206,150,0.14)", soir: "rgba(150,70,40,0.34)", nuit: "rgba(14,24,54,0.62)" } as const;
+const VOILES = { matin: "rgba(255,206,150,0.14)", soir: "rgba(96,44,48,0.3)", nuit: "rgba(14,24,54,0.62)" } as const;
 export const nomVillage = (e: HameauEtat) => e.village.nom || dit("titre");
 export type Bouge = { genre: "stade" | "habitant" | "geste"; id: string };
 export const direBouge = (m: Bouge) => (m.genre === "stade" ? dit("bouge.stade", { suite: dit(`suite.${m.id}`) }) : m.genre === "habitant" ? dit("bouge.habitant", { nom: dit(`habitant.${m.id}.nom`) }) : dit(`geste.${m.id}`));
