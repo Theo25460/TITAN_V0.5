@@ -37,7 +37,7 @@ export const Hameau = (globalThis as unknown as { TitanHameau: unknown }).TitanH
   /** What to keep after the big scene of a session, which showed one thing only: the other news keep their own announcement. */
   apresScene(memoire: unknown, etat: HameauEtat, m: HameauMouvement): HameauMemoire;
   /** Who stands outside, the farthest first; someone hidden by a roof is only in the list. */
-  presents(habitants: string[], l: HameauLumiere): { id: string; fichier: string; cadre: [number, number, number, number] }[];
+  presents(habitants: string[], l: HameauLumiere, stade?: number): { id: string; fichier: string; cadre: [number, number, number, number] }[];
   /** What the person placed; `fichier` is null until the object exists in this light. */
   poses(village: HameauVillage, l: HameauLumiere): { place: string; decor: string; fichier: string | null; cadre: [number, number, number, number] | null }[];
   poser(village: HameauVillage, place: HameauPlace, decor: HameauDecor | "", stade: number): HameauVillage | null;

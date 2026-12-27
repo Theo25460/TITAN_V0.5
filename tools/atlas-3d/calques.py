@@ -67,19 +67,20 @@ def petits(nom, chemin, nu, zones, larg, q):
     return parts, poids
 
 
-def gens(nom, amb, larg, q):
-    """Les habitants, un par un : ce que « 9-<ambiance> » a de plus que le même village « --vide ». Celui qu'un toit cache n'a pas de calque."""
-    p, ou = os.path.join(TRAVAIL, f'hameau-9-{amb}-essai-fini.png'), os.path.join(TRAVAIL, f'hameau-gens-{amb}.json')
+def gens(nom, amb, larg, q, n=9, cle_de='gens'):
+    """Les habitants, un par un : ce que « 9-<ambiance> » a de plus que le même village « --vide ». Celui qu'un toit cache n'a pas de calque.
+    Le jour de la fête (état 10), chacun a une autre place, autour des danseurs : ce sont les calques « fete-<nom> »."""
+    p, ou = os.path.join(TRAVAIL, f'hameau-{n}-{amb}-essai-fini.png'), os.path.join(TRAVAIL, f'hameau-{cle_de}-{amb}.json')
     p = p if os.path.exists(p) else p.replace('-essai', '')
     if not (os.path.exists(p) and os.path.exists(ou)):
-        print(f'  {nom} : pas d’habitants')
+        print(f'  {nom} : pas d’habitants ({cle_de})')
         return {}, 0
-    nu, zones = lire(9, amb, larg), {}
+    nu, zones = lire(n, amb, larg), {}
     for cle, (pied, tete) in json.load(open(ou)).items():
         t = (pied[1] - tete[1]) / 100 * nu.shape[0]
-        zones[f'gens-{cle}'] = (pied[0] / 100 * larg, pied[1] / 100 * nu.shape[0], 1.5 * t, 1.35 * t, .5 * t)
+        zones[f'{cle_de}-{cle}'] = (pied[0] / 100 * larg, pied[1] / 100 * nu.shape[0], 1.5 * t, 1.35 * t, .5 * t)
     parts, poids = petits(nom, p, nu, zones, larg, q)
-    print(f'{nom} : {len(parts)} habitants, {poids / 1024:.0f} Ko')
+    print(f'{nom} : {len(parts)} habitants ({cle_de}), {poids / 1024:.0f} Ko')
     return parts, poids
 
 
@@ -169,7 +170,8 @@ if __name__ == '__main__':
         etats, p = decouper(nom, amb, o.largeur, o.qualite, o.seuil)
         poses, poids = decors(nom, amb, o.largeur, o.qualite)
         eux, r = gens(nom, amb, o.largeur, o.qualite)
-        tout[nom] = {**etats, **poses, **eux}
-        total += p + poids + r
+        ronde, f = gens(nom, amb, o.largeur, o.qualite, 10, 'fete')
+        tout[nom] = {**etats, **poses, **eux, **ronde}
+        total += p + poids + r + f
     module(tout)
     print(f'total : {total / 1048576:.2f} Mo')

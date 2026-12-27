@@ -26,6 +26,10 @@ test("les six décors existent aux quatre endroits, dans chaque lumière", () =>
   for (const [a, morceaux] of Object.entries(calques)) for (const d of H.DECORS) for (const p of H.PLACES) assert.ok(morceaux[`${d.id}-${p.id}`], `${a} ${d.id} ${p.id}`);
 });
 
+test("le jour de la fête, chaque habitant que l'on voit d'ordinaire a sa place autour des danseurs", () => {
+  for (const [a, morceaux] of Object.entries(calques)) for (const h of H.HABITANTS) if (morceaux[`gens-${h.id}`]) assert.ok(morceaux[`fete-${h.id}`], `${a} ${h.id}`);
+});
+
 test("à toute heure et en toute saison, l'écran a une image", () => {
   for (const saison of SAISONS) for (const moment of MOMENTS) assert.ok(H.couches(1, { saison, moment })?.images.length === 1, `${saison} ${moment}`);
 });

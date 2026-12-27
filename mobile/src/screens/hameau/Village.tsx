@@ -36,7 +36,7 @@ export function Village({ etat, lumiere, depuis = etat.stade, geste = null, arri
           <Image source={source} style={styles.image} resizeMode="stretch" fadeDuration={0} onLoadEnd={() => lire((x) => (x.includes(fichier) ? x : [...x, fichier]))} testID={`hameau-couche-${n}`} />
         </Animated.View>
       ))}
-      {Hameau.presents(etat.habitants.filter((id) => existeHameau(`habitant.${id}.nom`)), lumiere).map(({ id, fichier, cadre: [left, top, width, height] }) => {
+      {Hameau.presents(etat.habitants.filter((id) => existeHameau(`habitant.${id}.nom`)), lumiere, etat.stade).map(({ id, fichier, cadre: [left, top, width, height] }) => {
         const source = ATLAS_IMAGES[`hameau/${fichier}`];
         return source ? <Animated.View key={id} style={[styles.couche, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }, id === arrive && { opacity: paraitre }]} testID={`hameau-gens-${id}`}><Image source={source} style={styles.image} resizeMode="stretch" fadeDuration={0} /></Animated.View> : null;
       })}

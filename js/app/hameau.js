@@ -89,7 +89,7 @@
       const p = H().PLACES.find((y) => y.id === x.place), la = `data-decor="${x.decor}" data-place="${x.place}"`;
       return x.fichier ? `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" ${la} decoding="async">` : `<i class="ha-decor" ${la} style="left:${p.x}%;top:${p.y}%">${icone("pin")}</i>`;
     }).join("");
-    const gens = H().presents(e.habitants.filter(ecrit), l).map((x) => `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" data-gens="${x.id}"${neuf === x.id ? " data-neuve" : ""} decoding="async">`).join("");
+    const gens = H().presents(e.habitants.filter(ecrit), l, e.stade).map((x) => `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" data-gens="${x.id}"${neuf === x.id ? " data-neuve" : ""} decoding="async">`).join("");
     const g = bouge?.genre === "geste" ? H().GESTES.find((x) => x.id === bouge.id) : null;
     return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}${gens}${decors}<b aria-hidden="true"></b>${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
   }

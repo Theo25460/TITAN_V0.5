@@ -1435,8 +1435,8 @@ def village(n, amb, proche=None, vide=False, decor=None):
 # Qui est dehors, et où : (nom, x, y, sens, à partir de l'état). Sens : 0 nous regarde, 180 regarde le lac, 90 regarde vers la droite.
 DEHORS = [('odile', .55, 19.4, 158, 2), ('joren', .4, 26.1, 60, 3), ('tomaz', 3.9, 26.9, -62, 4), ('marthe', 5.0, 19.9, 35, 5), ('gil', -12.4, 56.2, -20, 6),
           ('sacha', -.2, 29.2, -35, 4), ('lison', 1.2, 31.4, 10, 7), ('perrine', -1.7, 22.7, 48, 8), ('ilde', -2.55, 21.55, 36, 9), ('anselme', -.6, 33.9, -30, 9)]
-FETE = [('danse_a', -.35, 27.6, 62, 10), ('danse_b', .75, 27.9, -118, 10), ('odile', .9, 18.6, 170, 10), ('sacha', -2.6, 23.4, 60, 10), ('lison', -2.3, 30.2, 30, 10), ('joren', 3.4, 29.6, -70, 10),
-        ('perrine', -1.9, 26.0, 130, 10), ('tomaz_libre', 3.2, 25.6, -110, 10), ('gil', 1.6, 30.4, -20, 10), ('marthe_libre', 2.6, 24.6, 60, 10), ('ilde', 2.4, 31.0, 0, 10), ('anselme', -1.0, 30.7, 8, 10)]
+FETE = [('danse_a', -.35, 27.6, 62, 10), ('danse_b', .75, 27.9, -118, 10), ('odile', 0.9, 18.6, -176, 10), ('sacha', -1.75, 22.3, 160, 10), ('lison', -1.35, 24.3, 155, 10), ('joren', 3.9, 24.2, -133, 10),
+        ('perrine', 3.5, 21.6, -152, 10), ('tomaz_libre', 3.2, 25.9, -121, 10), ('gil', -3.4, 20.6, 153, 10), ('marthe_libre', 2.45, 24.7, -143, 10), ('ilde', 0.2, 21.3, 180, 10), ('anselme', -1.0, 30.7, 22, 10)]
 
 
 # Vus de près : (x, y, sens), puis d'où l'on regarde, ce que l'on regarde, et la focale. La personne occupe la moitié du cadre, jamais plus.
@@ -1452,13 +1452,13 @@ def dehors(amb):
     return [('marthe_libre', 2.7, 24.3, -52, d) if q == 'marthe' and (AMB[amb]['saison'] == 'hiver' or amb in NUITS) else (q, x, y, s, d) for q, x, y, s, d in DEHORS]
 
 
-def ou_sont_ils(amb):
+def ou_sont_ils(amb, fete=False):
     """Les pieds et la tête de chacun, en pour cent de l'image : calques.py s'en sert pour découper les habitants un par un."""
     from bpy_extras.object_utils import world_to_camera_view
     sc = bpy.context.scene
     bpy.context.view_layer.update()
     vu = lambda x, y, z: (lambda v: [round(v.x * 100, 2), round((1 - v.y) * 100, 2)])(world_to_camera_view(sc, sc.camera, Vector((x, y, z))))
-    return {q.split('_')[0]: [vu(x, y, h(x, y)), vu(x, y, h(x, y) + 1.8)] for q, x, y, _, _ in dehors(amb)}
+    return {q.split('_')[0]: [vu(x, y, h(x, y)), vu(x, y, h(x, y) + 1.8)] for q, x, y, _, _ in (FETE if fete else dehors(amb)) if not q.startswith('danse')}
 
 
 def peupler(E, amb, proche=None, vide=False):
@@ -1611,9 +1611,9 @@ def produire(n, amb, echelle=1.0, spp=0, zone=None, proche=None, vide=False, dec
         sc.render.border_min_y, sc.render.border_max_y = 1 - zone[3], 1 - zone[1]
     print('scène', round(time.time() - t, 1), 's', flush=True)
     p = rendre(travail(f'hameau-{n}-{amb}{"-" + proche if proche else ""}{"-vide" if vide else ""}{"-" + decor if decor else ""}{"" if echelle == 1 and not zone else "-essai"}.png'))
-    if n == 9 and not (vide or proche or zone):
-        with open(travail(f'hameau-gens-{amb}.json'), 'w') as f:
-            json.dump(ou_sont_ils(amb), f)
+    if n in (9, 10) and not (vide or proche or zone):
+        with open(travail(f'hameau-{"gens" if n == 9 else "fete"}-{amb}.json'), 'w') as f:
+            json.dump(ou_sont_ils(amb, n == 10), f)
     q = p[:-4] + '-fini.png'
     finir(p).save(q)
     return q

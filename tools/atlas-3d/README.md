@@ -71,7 +71,7 @@ python hameau.py village 7-soir --echelle .75 --spp 36     # un état, une lumi�
 python calques.py ete-jour=jour  # le fond et les seuls morceaux qui changent (assets/atlas/hameau), leur place (js/core/hameau-calques.js), leur poids
 ```
 
-Pour une lumière, `calques.py` lit les dix états `--vide`, l'état 5 `--vide` avec chaque décor, et l'état 9 avec ses habitants. Il en tire dix couches, les décors place par
+Pour une lumière, `calques.py` lit les dix états `--vide`, l'état 5 `--vide` avec chaque décor, et l'état 9 avec ses habitants, et l'état 10 (la fête) avec les siens, qui ont une autre place. Il en tire dix couches, les décors place par
 place et les habitants un par un. Ensuite : `node mobile/scripts/sync-atlas-images.mjs`, `node tools/v13-asset-registry.mjs`, puis `node --test tests/hameau-images.test.mjs`.
 
 Une image à trois quarts de la taille prend un peu moins de deux minutes avec 4 fils. Vus de près, les habitants ne tiennent pas : ils se montrent petits, dans le décor.

@@ -193,8 +193,15 @@ test("les décors posés : l'objet calculé dans la même lumière que le villag
 
 test("les habitants dans l'image : ceux qui vivent ici, du plus loin au plus près ; un habitant caché par un toit reste dans la liste seulement", () => {
   const c = { "ete-jour": { "gens-odile": [48, 60, 3, 9], "gens-tomaz": [60, 50, 3, 7], "gens-perrine": [40, 58, 3, 8] } }, jour = { saison: "ete", moment: "jour" };
-  assert.deepEqual(H.presents(["odile", "tomaz", "gil"], jour, c), [{ id: "tomaz", fichier: "ete-jour-gens-tomaz", cadre: [60, 50, 3, 7] }, { id: "odile", fichier: "ete-jour-gens-odile", cadre: [48, 60, 3, 9] }]);
-  assert.deepEqual(H.presents(["odile"], jour, {}), []);
+  assert.deepEqual(H.presents(["odile", "tomaz", "gil"], jour, 9, c), [{ id: "tomaz", fichier: "ete-jour-gens-tomaz", cadre: [60, 50, 3, 7] }, { id: "odile", fichier: "ete-jour-gens-odile", cadre: [48, 60, 3, 9] }]);
+  assert.deepEqual(H.presents(["odile"], jour, 9, {}), []);
+});
+
+test("le jour de la fête, chacun prend sa place dans la ronde ; sans ces images, il reste à sa place de tous les jours", () => {
+  const c = { "ete-jour": { "gens-odile": [48, 60, 3, 9], "gens-sacha": [47, 55, 3, 8], "fete-odile": [49, 66, 3, 9] } }, jour = { saison: "ete", moment: "jour" };
+  assert.deepEqual(H.presents(["odile", "sacha"], jour, 10, c), [{ id: "odile", fichier: "ete-jour-fete-odile", cadre: [49, 66, 3, 9] }]);
+  assert.equal(H.presents(["odile", "sacha"], jour, 9, c).length, 2);
+  assert.equal(H.presents(["odile"], jour, 10, { "ete-jour": { "gens-odile": [48, 60, 3, 9] } })[0].fichier, "ete-jour-gens-odile");
 });
 
 test("après la grande scène, seule la chose montrée est vue : une arrivée du même jour garde son annonce", () => {
