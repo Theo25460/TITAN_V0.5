@@ -431,8 +431,12 @@ def besace(s):
     c, m = s.c, s.m
     ar = arbre([s.corps, s.che, s.pan] + ([s.cape] if getattr(s, 'cape', None) else []))
     ha = c.T['upperleg01.R']
-    h_ = ar.ray_cast(Vector((-1, .045, ha[2] - .015)), Vector((1, 0, 0)))
-    x = h_[0][0] - .045
+    # les béquilles prennent la place, sur le côté : la sacoche recule un peu sur la hanche
+    R = rot(Z, -13 if s.aide == 'bequilles' else 0)
+    dehors, long = -R[:, 0], R[:, 1]
+    vise = np.array([ha[0] * .5, .045, ha[2] - .015])
+    h_ = ar.ray_cast(Vector(vise + dehors), Vector(-dehors))
+    ici = np.array(h_[0]) + dehors * .045
     def f():
         coussin('besace', .062, .215, .185, m['cuir'], .30, .7, 14, 5, 16, .03)
         r = coussin('besace-rabat', .074, .222, .120, m['cuir'], .30, .5, 12, 7, 12, .02)
@@ -440,15 +444,16 @@ def besace(s):
         for y in (-.055, .055):
             ruban('besace-sangle', [(-.040, y, z) for z in np.linspace(.055, -.055, 8)], np.tile(-X, (8, 1)), .016, m['sombre'], .003)
             boucle(np.array([-.0425, y, -.012]), -X, Z, .022, .022, m['laiton'], .002)
-    objs = place(nouveaux(f), pose((x, .045, ha[2] - .035), rot(X, 4) @ rot(Y, 3)))
+    objs = place(nouveaux(f), pose((*ici[:2], ha[2] - .035), R @ rot(X, 4) @ rot(Y, 3)))
     # la sangle : de la hanche droite, en travers du dos, jusqu'à l'épaule gauche, puis devant
     ep = c.T['upperarm01.L']
-    A0, B0 = np.array([x + .01, .12, ha[2] + .055]), np.array([.075, .02, ep[2] + .03])
+    attache = lambda k: np.array([*(ici - dehors * .01 + long * k)[:2], ha[2] + .055])
+    A0, B0 = attache(.075), np.array([.075, .02, ep[2] + .03])
     axe = lambda v: np.array([v[0] * .55, -.02, v[2]])
     q, nn = suit(ar, [A0, (-.09, .3, ha[2] + .18), (0, .3, ha[2] + .33), B0], axe, 46, .007, 14, .4)
     q[0] = A0
     ruban('besace-bandouliere', q, nn, .026, m['sombre'], .004)
-    q, nn = suit(ar, [B0, (.05, -.3, ep[2] - .10), (-.10, -.3, ha[2] + .20), (x + .01, -.02, ha[2] + .055)], axe, 40, .007, 14, .4)
+    q, nn = suit(ar, [B0, (.05, -.3, ep[2] - .10), (-.10, -.3, ha[2] + .20), attache(-.065)], axe, 40, .007, 14, .4)
     ruban('besace-bandouliere', q, nn, .026, m['sombre'], .004)
     s.besace = objs
     return objs
@@ -795,7 +800,7 @@ def equiper(s, jours, epais=True):
 
 
 # La longue cape s'arrête plus haut quand elle cacherait l'aide : béquilles, roues et lame font partie de la silhouette.
-LONGUE = dict(aucune=1.36, baton=1.36, bequilles=1.04, lame=1.12, fauteuil=.80)
+LONGUE = dict(aucune=1.36, baton=1.22, bequilles=1.04, lame=1.12, fauteuil=.80)
 COURTE = .46
 
 
