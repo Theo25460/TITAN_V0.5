@@ -18,7 +18,6 @@ const EXCEPTIONS = [
   ["aventure", "DES-03", /^paysage archipelago/, "la carte de l'Aventure est le tableau du monde"],
   ["quetes", "DES-03", /^paysage archipelago/, "la même carte, la feuille des quêtes ouverte"],
   ["personnaliser", "DES-03", /^paysage archipelago, en haut, dans div\[data\-zone=scene\]/, "l'aperçu montre le décor que la personne choisit"],
-  ["titanplus", "DES-03", /^paysage aurora, en haut, dans header$/, "le haut d'une page publique, sans formulaire ni mesure : le site public est l'entrée"],
   ["titanplus", "DES-03", /dans section#concret$/, "les vignettes des quatre campagnes de l'Aventure, qui mènent à leur page"],
   ["programme", "DES-14", /^dans « Sport »/, "le rond d'un sport a déjà la couleur de sa famille : un contour d'encre et le nom en gras le disent choisi"],
   ["personnaliser", "DES-14", /^dans « Portrait »/, "l'objet est une image : un cadre et le mot « Choisi »"],
