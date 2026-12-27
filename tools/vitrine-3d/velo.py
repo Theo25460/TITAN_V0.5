@@ -16,6 +16,7 @@ AXE = np.array([0, math.cos(math.radians(DIRECTION)), math.sin(math.radians(DIRE
 HAUT = BB + [0, -REACH, STACK]; BAS = HAUT - AXE * DOUILLE
 TIGE = np.array([0, math.cos(math.radians(SELLE)), math.sin(math.radians(SELLE))])
 ENTRETOISES, POTENCE, PENTE_POTENCE = .030, .110, -6
+SELLE_AVANCE = -.007  # la selle un peu avancée sur ses rails : bec à 60 mm derrière l'axe du pédalier, une valeur courante pour une selle courte
 _c = HAUT + AXE * (ENTRETOISES + .020)
 CINTRE = _c + POTENCE * (rot(X, PENTE_POTENCE) @ np.array([0, -AXE[2], AXE[1]]))
 PEDALE_X, CHAINE_X = .126, -.0445
@@ -194,7 +195,7 @@ def velo(mats=None, selle_haut=.735, angle=150., recul=.0):
         R.append(tube("gaine", bezier([h(.085, -.020), h(.060, -.028, -.012), guidon((.186, .012, -.018), s), guidon((.12, .010, -.018), s), guidon((.045, .020, -.022), s), HAUT + AXE * .012 + [s * .008, -.022, 0], HAUT - AXE * .012 + [s * .010, -.020, 0]], 6)[14:], .0024, M["noir"], res=3))
     # --- tige de selle, selle
     ps = BB + TIGE * selle_haut + [0, recul, 0]; sb = BB + TIGE * (selle_haut - .062)
-    R.append(fuseau("collier", droite(sc - TIGE * .006, sc + TIGE * .008), [.0185], [.0205], M["noir"])); R.append(fuseau("tige", droite(sc - TIGE * .02, sb), [.0136], [.0136], M["noir"])); R.append(fuseau("chariot", droite(sb + [0, -.024, .010], sb + [0, .026, .010]), [.0275], [.0085], M["noir"], carre=3.4)); R += selle(ps, M["selle"], M)
+    R.append(fuseau("collier", droite(sc - TIGE * .006, sc + TIGE * .008), [.0185], [.0205], M["noir"])); R.append(fuseau("tige", droite(sc - TIGE * .02, sb), [.0136], [.0136], M["noir"])); R.append(fuseau("chariot", droite(sb + [0, -.024, .010], sb + [0, .026, .010]), [.0275], [.0085], M["noir"], carre=3.4)); R += selle(ps + [0, SELLE_AVANCE, 0], M["selle"], M)
     # --- roues
     R += roue(AV, M, False, .35); R += roue(ARR, M, True, .10)
     # --- freins : étriers posés à plat

@@ -7,11 +7,11 @@ from corps import *; from atelier import *; from tenues import *
 import velo as V_
 
 ANGLE = 192.  # la manivelle droite : 0 en haut, 90 devant. La jambe proche vient de finir sa poussée, l'autre genou est en haut : les deux jambes se lisent
-SELLE_HAUT = .745
+SELLE_HAUT = .755
 TAILLE, BRAS = .585, .8
 
 
-def geste(c, angle=ANGLE, selle=SELLE_HAUT, bassin=27, thorax=46.5, tete=5, descend=-.010, vers_ar=-.028, protrac=1.6):
+def geste(c, angle=ANGLE, selle=SELLE_HAUT, bassin=29.5, thorax=50, tete=5, descend=.012, vers_ar=.023, protrac=1.6):
     """bassin, thorax, tete : degrés vers l'avant depuis la station debout."""
     p = {"bassin": rot(X, bassin), "thorax": rot(Y, -1.0) @ rot(X, thorax), "tete": rot(Z, -3) @ rot(X, tete)}
     ps = V_.BB + V_.TIGE * selle; ped = V_.pedalier(angle); ref = c.tete["root"]
@@ -92,6 +92,19 @@ def sans_pic(o, seuil=.0022, tours=40):
     me.vertices.foreach_set("co", V.astype(np.float32).ravel()); me.update()
 
 
+def assise(cu, selle):
+    """Le poids du corps : la fesse, ronde debout, s'aplatit sur la partie large de la selle. Renvoie la surface d'appui, en cm²."""
+    from mathutils.bvhtree import BVHTree
+    t = BVHTree.FromObject(selle, bpy.context.evaluated_depsgraph_get()); me = cu.data; V = np.array([v.co for v in me.vertices]); N = np.array([v.normal for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges]); d = np.zeros(len(V)); pose = np.zeros(len(V), bool)
+    for i in np.flatnonzero((N[:, 2] < .25) & (np.abs(V[:, 0]) < .08)):
+        a = t.ray_cast(Vector((V[i, 0], V[i, 1], 1.2)), Vector((0, 0, -1)))[0]
+        if a is None: continue
+        g = V[i, 2] - a.z; w = np.clip((.017 - g) / .006, 0, 1) * np.clip((g + .034) / .008, 0, 1); d[i] = w * (.0004 - g); pose[i] = w > .9
+    n = np.bincount(E.ravel(), minlength=len(V)); q = d.copy()
+    for _ in range(14): m = np.zeros(len(V)); np.add.at(m, E[:, 0], q[E[:, 1]]); np.add.at(m, E[:, 1], q[E[:, 0]]); q = np.where(pose, d, m / n)
+    V[:, 2] += q; me.vertices.foreach_set("co", V.astype(np.float32).ravel()); me.update(); return round(1e4 * sum(f.area for f in me.polygons if all(pose[k] for k in f.vertices)), 1)
+
+
 def molette(s, k, fil, corps_):
     """Le serrage d'une chaussure de route : deux molettes sur le dessus, une bride en bas."""
     c = s.c; o = [q for q in bpy.data.objects if q.name.startswith("chaussure") and "semelle" not in q.name and q.type == "MESH"][-1]
@@ -109,7 +122,7 @@ def modele():
     bpy.ops.wm.read_factory_settings(use_empty=True); c = corps(); p = geste(c); print("angles", mesures(c, p)); s = habiller(c, p); gens = {o.name for o in bpy.data.objects}
     M = {"cale": matiere((.45, .05, .03), "cale", .6)}; R, K = V_.velo(M, SELLE_HAUT, ANGLE); M["noir"] = bpy.data.materials["noir"]
     for k, sg in (("L", 1), ("R", -1)): pedale(K["pedales"][k], *p[f"pied.{k}"], sg, M)
-    s.points(); return s, R
+    s.assoit = assise(bpy.data.objects["cuissard"], bpy.data.objects["selle"]); s.points(); return s, R
 
 
 if __name__ == "__main__" and len(sys.argv) > 1:
