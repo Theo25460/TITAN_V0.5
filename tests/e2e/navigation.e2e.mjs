@@ -111,7 +111,7 @@ test("la barre du haut : une cloche et un portrait, 44 px chacun, sans niveau ni
       const cibles = await page.locator(".asc-topbar a, .asc-topbar button").filter({ visible: true }).evaluateAll(l => l.map(a => { const r = a.getBoundingClientRect(); return [a.getAttribute("href"), Math.round(r.width), Math.round(r.height)]; }));
       assert.deepEqual(cibles.map(c => c[0]), ["/notifications", "/profile"]);
       for (const [href, l, h] of cibles) assert.ok(l >= 44 && h >= 44, `${href} ${l}×${h}`);
-      assert.equal(await page.locator('.asc-topbar :text("NIV"), .asc-topbar img[src*="/ranks/"], .asc-rail img[src*="/ranks/"]').count(), 0);
+      assert.equal(await page.locator('.asc-topbar :text("NIV"), .asc-topbar img[src*="/insignes/"], .asc-rail img[src*="/insignes/"]').count(), 0);
     }
   } finally { await context.close(); }
 });

@@ -66,7 +66,7 @@
     const pionnier = e.pionnier?.cohort ? `<p class="t-secondaire" data-pionnier>${ecrire(T("pionnier", { cohorte: e.pionnier.cohort }))}</p>` : "";
     return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88, guest() ? null : u.id)}
       <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>
-      <button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.svg(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
+      <button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.grade(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
   }
 
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
@@ -236,7 +236,7 @@
   /** Porter un titre gagné, ou n'en porter aucun. Le serveur vérifie qu'il est gagné. */
   async function choisirTitre() {
     const contexte = S.contexte(), actuel = S.etat().porte?.key || "";
-    const options = [{ id: "", libelle: T("sansTitre") }, ...gagnes().map((x) => { const i = insigne(x); return { id: x.key, libelle: i.nom || x.label, visuel: icone(i.icone), note: "" }; })];
+    const options = [{ id: "", libelle: T("sansTitre") }, ...gagnes().map((x) => { const i = insigne(x); return { id: x.key, libelle: i.nom || x.label, visuel: medaille(i), note: "" }; })];
     const choix = await UI.choisir({ titre: T("titres"), options, actif: actuel });
     if (choix === null || choix === actuel || !S.encore(contexte)) return;
     if (!navigator.onLine) return dire(T("reseau"));
@@ -250,7 +250,7 @@
   function enduranceHtml() {
     const h = root.TitanEndurance?.highlights(logs());
     if (!h || !h.earned.length) return "";
-    return `<section data-endurance><h3 class="t-section">${ecrire(T("endurance"))}</h3>${h.earned.map((e) => rangee({ visuel: icone(e.family === "elevation" ? "mountain" : e.family === "duration" ? "clock" : "route"), titre: e.label, attrs: { "data-exploit": e.key } })).join("")}${h.next.length ? `<p class="t-secondaire">${ecrire(T("enduranceSuite", { nom: h.next[0].label }))}</p>` : ""}${root.TitanCard ? bouton({ libelle: T("enduranceImage"), genre: "second", icone: "share", attrs: { "data-exploit-image": true } }) : ""}</section>`;
+    return `<section data-endurance><h3 class="t-section">${ecrire(T("endurance"))}</h3>${h.earned.map((e) => rangee({ visuel: medaille({ dessin: root.TitanInsignes.cle(e.key) }), titre: e.label, attrs: { "data-exploit": e.key } })).join("")}${h.next.length ? `<p class="t-secondaire">${ecrire(T("enduranceSuite", { nom: h.next[0].label }))}</p>` : ""}${root.TitanCard ? bouton({ libelle: T("enduranceImage"), genre: "second", icone: "share", attrs: { "data-exploit-image": true } }) : ""}</section>`;
   }
   function vitrineFeuilleHtml() {
     const e = S.etat(), pris = new Set((e.vitrine || []).map((x) => x.key)), liste = gagnes();
@@ -279,7 +279,7 @@
   function imageExploit() {
     const h = root.TitanEndurance?.highlights(logs()), beau = h?.earned?.[0];
     if (!beau) return;
-    image({ kind: "record", eyebrow: T("enduranceImageTitre"), title: T(`enduranceImageNoms.${beau.family}`), value: beau.label, detail: h.bests.distanceKm > 0 ? T("plusLongue", { distance: F().distance(h.bests.distanceKm) }) : "", filename: "titan-exploit" });
+    image({ kind: "record", eyebrow: T("enduranceImageTitre"), title: T(`enduranceImageNoms.${beau.family}`), value: beau.label, insigne: root.TitanInsignes.cle(beau.key), detail: h.bests.distanceKm > 0 ? T("plusLongue", { distance: F().distance(h.bests.distanceKm) }) : "", filename: "titan-exploit" });
   }
 
   /* ---------- Toucher ---------- */

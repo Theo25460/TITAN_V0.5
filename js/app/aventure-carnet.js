@@ -36,7 +36,7 @@
 
   /* ---------- La page ---------- */
   const visuel = (nom) => `<span class="sp">${icone(nom)}</span>`;
-  const ecusson = (rang, taille) => `<img src="/assets/ranks/${rang.id}-256.webp" alt="" width="${taille}" height="${taille}" decoding="async">`;
+  const D = () => root.TitanCrest, ecusson = (rang, taille) => D().grade(rang.id, taille);
   function gradeHtml() {
     const g = root.TitanData.progression(), suivant = g.nextRank;
     return `<button type="button" class="cr-grade" data-carnet="grades"><span class="hors-ecran">${esc(T("carnetVue.grades"))}. </span>${ecusson(g.rank, 92)}<span class="c"><span class="t-titre">${ecrire(g.rank.name)}</span>
@@ -46,7 +46,7 @@
   const partie = (id) => s?.campaigns?.find((c) => c.id === id) || { id, chapter: 0 };
   function mondeHtml(w) {
     const p = partie(w.id), n = K.allumees(p);
-    const ronds = Array.from({ length: 9 }, (_, i) => `<i${i < n ? ' class="fait"' : ""}>${i < n ? icone("ascent") : ""}</i>`).join("");
+    const ronds = Array.from({ length: 9 }, (_, i) => `<i${i < n ? ' class="fait"' : ""}>${D().signe(`${w.id}-${i + 1}`, { eteint: i >= n })}</i>`).join("");
     const dedans = `<span class="t-section">${ecrire(w.name)}</span><span class="t-secondaire">${ecrire(T("carnetVue.sur", { n, de: 9 }))}</span><span class="cr-ronds">${ronds}</span>`;
     return n ? `<button type="button" class="cr-recit" data-carnet="recit" data-recit="${w.id}" aria-label="${esc(T("carnetVue.histoires", { n, nom: w.name }))}">${dedans}</button>` : `<div class="cr-recit" data-recit="${w.id}">${dedans}</div>`;
   }
@@ -176,7 +176,7 @@
     const scenes = (root.TitanJourney?.worldStory?.(s, id, compte())?.scenes || []).filter((x) => x.earnedAt);
     const eclats = (Array.isArray(s?.quest_rewards) ? s.quest_rewards : []).filter((r) => r.world === id && root.TitanCampaignQuests?.rewardName(r.quest_id));
     return `<img src="/assets/renaissance/${w.image}-small.webp" alt="" width="800" height="450" decoding="async">
-      ${n === 9 ? `<div class="cr-sceau"><img src="/assets/objects/sceau-exploration-256.webp" alt="" width="256" height="256" decoding="async"><div><p class="t-ligne">${ecrire(T("recit.complet"))}</p><p class="t-texte">${ecrire(w.ending)}</p></div></div>` : ""}${balises}
+      ${n === 9 ? `<div class="cr-sceau">${D().insigne(`${id}-9`, 88)}<div><p class="t-ligne">${ecrire(T("recit.complet"))}</p><p class="t-texte">${ecrire(w.ending)}</p></div></div>` : ""}${balises}
       ${scenes.length ? `<h3 class="t-section">${ecrire(T("recit.change"))}</h3><div data-monde-change>${scenes.map((x) => rangee({ visuel: visuel(x.icon), titre: x.name, detail: x.description })).join("")}</div>` : ""}
       ${eclats.length ? `<h3 class="t-section">${ecrire(T("recit.eclats"))}</h3><div data-eclats-gardes>${eclats.map((r) => rangee({ visuel: visuel("sparkle"), titre: root.TitanCampaignQuests.rewardName(r.quest_id), detail: T("recit.balise", { n: r.chapter }) })).join("")}</div>` : ""}`;
   }
@@ -189,15 +189,16 @@
     return { seances: ETAPES.filter((m) => liste.length >= m), h: HEURES.filter((m) => heures >= m), tenues, records, prochaine: ETAPES.find((m) => liste.length < m) };
   }
   const nombreInsignes = () => { const e = etapes(); return (s?.rewards || []).length + titres.length + e.seances.length + e.h.length; };
-  const pastilles = (liste) => `<ul class="cr-pastilles">${liste.map(([nom, texte, attrs = {}]) => `<li${UI.attributs(attrs)}>${icone(nom)}<span>${ecrire(texte)}</span></li>`).join("")}</ul>`;
+  /** Chaque insigne : son dessin, son nom, ce qui le désigne. */
+  const pastilles = (liste) => `<ul class="cr-pastilles">${liste.map(([dessin, texte, attrs = {}]) => `<li${UI.attributs(attrs)}>${D().insigne(dessin, 88)}<span>${ecrire(texte)}</span></li>`).join("")}</ul>`;
   const bloc = (titre, liste, suite = "") => (liste.length ? `<h3 class="t-section">${ecrire(titre)}</h3>${pastilles(liste)}${suite}` : "");
   function insignes() {
     const e = etapes(), souvenirs = root.TitanPeriodicQuests?.get?.()?.souvenirs || {}, longues = root.TitanEndurance?.highlights(logs());
-    const gagnes = (s?.rewards || []).slice().sort((a, b) => new Date(b.earned_at).getTime() - new Date(a.earned_at).getTime()).map((r) => ["shield", C().worlds.find((w) => w.id === r.world)?.chapters?.[r.chapter - 1]?.title || "", { "data-insigne": `${r.world}-${r.chapter}` }]).filter(([, t]) => t);
-    const quetes = [[souvenirs.weeks, "semainesGagnees"], [souvenirs.months, "mois"]].filter(([n]) => n > 0).map(([n, cle]) => ["medal", T(`insignes.${cle}`, { n })]);
-    const html = bloc(T("insignes.aventure"), gagnes) + bloc(T("insignes.expedition"), titres.map((t) => ["mountain", `${t.title}, ${t.expedition}`])) + bloc(T("insignes.quetes"), quetes)
-      + bloc(T("insignes.endurance"), (longues?.earned || []).map((x) => [x.family === "elevation" ? "mountain" : x.family === "duration" ? "clock" : "route", x.label, { "data-endurance": x.key }]), longues?.earned?.length ? bouton({ libelle: T("insignes.partager"), genre: "second", icone: "share", attrs: { "data-carnet": "exploit" } }) : "")
-      + bloc(T("insignes.etapes"), [...e.seances.map((n) => ["flag", T("insignes.seances", { n })]), ...e.h.map((n) => ["clock", T("insignes.heures", { n })]), ...(e.tenues ? [["check", T("insignes.semaines", { n: e.tenues })]] : []), ...(e.records ? [["trophy", T("insignes.records", { n: e.records })]] : [])], e.prochaine ? `<p class="t-secondaire">${ecrire(T("insignes.prochain", { nom: T("insignes.seances", { n: e.prochaine }) }))}</p>` : "");
+    const gagnes = (s?.rewards || []).slice().sort((a, b) => new Date(b.earned_at).getTime() - new Date(a.earned_at).getTime()).map((r) => [`${r.world}-${r.chapter}`, C().worlds.find((w) => w.id === r.world)?.chapters?.[r.chapter - 1]?.title || "", { "data-insigne": `${r.world}-${r.chapter}` }]).filter(([, t]) => t);
+    const quetes = [[souvenirs.weeks, "semainesGagnees", "semaine"], [souvenirs.months, "mois", "mois"]].filter(([n]) => n > 0).map(([n, cle, dessin]) => [dessin, T(`insignes.${cle}`, { n })]);
+    const html = bloc(T("insignes.aventure"), gagnes) + bloc(T("insignes.expedition"), titres.map((t) => ["expedition", `${t.title}, ${t.expedition}`])) + bloc(T("insignes.quetes"), quetes)
+      + bloc(T("insignes.endurance"), (longues?.earned || []).map((x) => [root.TitanInsignes.cle(x.key), x.label, { "data-endurance": x.key }]), longues?.earned?.length ? bouton({ libelle: T("insignes.partager"), genre: "second", icone: "share", attrs: { "data-carnet": "exploit" } }) : "")
+      + bloc(T("insignes.etapes"), [...e.seances.map((n) => [`seances-${n}`, T("insignes.seances", { n })]), ...e.h.map((n) => [`heures-${n}`, T("insignes.heures", { n })]), ...(e.tenues ? [["tenue", T("insignes.semaines", { n: e.tenues })]] : []), ...(e.records ? [["record", T("insignes.records", { n: e.records })]] : [])], e.prochaine ? `<p class="t-secondaire">${ecrire(T("insignes.prochain", { nom: T("insignes.seances", { n: e.prochaine }) }))}</p>` : "");
     return html ? `${html}${visiteur() ? "" : bouton({ libelle: T("insignes.porter"), genre: "texte", href: "/profile" })}` : `<p class="t-texte">${ecrire(T("insignes.vide"))}</p>`;
   }
   const chargerCarte = () => (root.TitanCard ? Promise.resolve() : new Promise((ok, non) => { const x = document.createElement("script"); x.src = "/js/app/card.js?v=300.4-v12"; x.onload = ok; x.onerror = non; document.head.append(x); }));
@@ -209,7 +210,7 @@
       await chargerCarte();
       if (compte() !== id) return;
       await root.TitanCard.open({
-        kind: "record", eyebrow: T("insignes.exploit"), title: T(`insignes.exploitType.${mieux.family}`), value: mieux.label,
+        kind: "record", eyebrow: T("insignes.exploit"), title: T(`insignes.exploitType.${mieux.family}`), value: mieux.label, insigne: root.TitanInsignes.cle(mieux.key),
         detail: h.bests.distanceKm > 0 ? T("insignes.plusLongue", { n: F().distance(h.bests.distanceKm) }) : "", name: root.TitanCard.userName(), filename: "titan-exploit",
       });
     } catch { UI.message({ texte: T("insignes.image") }); }

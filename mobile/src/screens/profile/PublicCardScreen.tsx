@@ -141,7 +141,7 @@ function Apercu({ c }: { c: CardSettings }) {
           {sports.slice(0, 6).map((s) => <Sport key={s.sport} icon={Sports.iconOf(s.sport)} family={s.family} />)}
         </View>
       ) : null}
-      {montre("titles") && vitrine?.length ? <Trio insignes={vitrine} fond={colors.bg} /> : null}
+      {montre("titles") && vitrine?.length ? <Trio insignes={vitrine} /> : null}
     </View>
   );
 }

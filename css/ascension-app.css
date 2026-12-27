@@ -733,10 +733,6 @@
 
 [data-activity-hub] .asc-note { flex-wrap: wrap; }
 [data-activity-hub] select { width: 100%; min-width: 0; }
-/* ---------- Heraldry and the progression reveal (rank crests, XP ring, embers) ---------- */
-.crest { display: block; overflow: visible; }
-/* An approved rank badge (js/app/crest.js) is a square transparent image: it keeps its ratio wherever a crest was sized by width. */
-.crest-badge { display: block; height: auto; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 
 /* ---------- Thumb-size targets (EQ-016) ----------
    Every control a thumb has to hit is 44 px tall on a phone or any touch screen; on a mouse the compact sizes stay. */

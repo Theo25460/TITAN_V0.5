@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { Signe } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Cime } from "../../core";
@@ -31,8 +32,9 @@ export function Face({ id, who, name, size = 44 }: Somebody & { size?: number })
 }
 
 /** The hollow square of what is not a person: everybody, a finished challenge, a club. */
-export const Mark = ({ icon, framed = true }: { icon: IconName; framed?: boolean }) => (
-  <View style={[styles.mark, framed && styles.framed]}><Icon name={icon} size={24} color={colors.tx} /></View>
+/** `dessin` : l'insigne que la nouvelle annonce, à la place du signe. */
+export const Mark = ({ icon, dessin, framed = true }: { icon: IconName; dessin?: string; framed?: boolean }) => (
+  <View style={[styles.mark, framed && styles.framed]}>{dessin ? <Signe cle={dessin} /> : <Icon name={icon} size={24} color={colors.tx} />}</View>
 );
 
 function Faces({ people }: { people: Somebody[] }) {

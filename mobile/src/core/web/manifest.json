@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "3b33b0cac26f891da983c34ce9e48eb74eee1e73",
+  "sha": "9ee2682863a8c7c75d7661266be65e16f15c5fe5",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -32,6 +32,7 @@
     "adventure-quests.js": "cd9ba27ae9f0093b190609eacc73c599a3521ddf43464dcbd34207524d3b6076",
     "adventure-chronicles.js": "dc9758f2d0aad5d7cc07fbec554033128082976dce16db94d3141ce1f132ada5",
     "career.js": "5e7b2b4137326f27cf3ac14024c5329b0c6b0b6ff5fb188782082811016a5f27",
+    "insignes.js": "921e52b0e3cc4f1b932a41385c7f874dfd10b6b285d0bc03ca7d7f397a36fbd4",
     "journey.js": "fdf20f1ac09aa394cfd638c7a231cdce8cb77c12d98e272f543faecbaae657ed",
     "adventure-access.js": "250396d1c363dc078a592fffe0c62d841e202b0f03c0fe9413a6277629671265",
     "live-voies.js": "44ad19b5b44426745a9d386a7b8d280e8b03209a8507e03b818af4a75092bbc9",

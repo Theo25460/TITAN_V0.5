@@ -228,7 +228,7 @@ key;fr;de;status
 "adventure.unit.activeDaysTarget";"one: {count} jours actifs | other: {count} jours actifs";"one: {count} aktiver Tag | other: {count} aktive Tage";"généré, non relu"
 "adventure.unit.annotatedDaysTarget";"one: {count} jours avec une séance annotée | other: {count} jours avec une séance annotée";"one: {count} Tag mit kommentierter Einheit | other: {count} Tage mit kommentierter Einheit";"généré, non relu"
 "adventure.unit.effortMinutesTarget";"one: {count} min d’effort | other: {count} min d’effort";"one: {count} Min. Anstrengung | other: {count} Min. Anstrengung";"généré, non relu"
-"adventure.crest.label";"Blason {rank}";"Wappen {rank}";"généré, non relu"
+"adventure.crest.label";"Grade {rank}";"Rang {rank}";"généré, non relu"
 "adventure.crest.beaconLit";"Balise allumée";"Leuchtfeuer entzündet";"généré, non relu"
 "adventure.crest.beaconOff";"Balise éteinte";"Leuchtfeuer erloschen";"généré, non relu"
 "adventure.atelier.frames";"Cadres";"Rahmen";"généré, non relu"

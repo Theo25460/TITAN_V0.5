@@ -379,7 +379,7 @@
       const nom = l.recompense && l.genre === "return" ? T("quetes.reprise") : T(`quetes.genres.${l.genre}`, { sport: l.sport ? SP().label(l.sport) : "" });
       const unite = T(`quetes.unites.${l.unite}`, { n: l.max });
       const detail = [l.max ? T("quetes.avance", { n: F().number(l.valeur), de: F().number(l.max), unite }) : "", l.periode === "mois" ? T("quetes.ceMois") : ""].filter(Boolean).join(", ");
-      const gain = l.etat === "gagnee" ? `<span class="cr-gain gagnee">${icone("check")}<span class="t-etiquette">${ecrire(T("quetes.gagnee"))}</span></span>` : l.recompense ? `<span class="cr-gain">${icone("medal")}<span class="t-etiquette">${ecrire(T("quetes.insigne"))}</span></span>` : "";
+      const gain = l.etat === "gagnee" ? `<span class="cr-gain gagnee">${icone("check")}<span class="t-etiquette">${ecrire(T("quetes.gagnee"))}</span></span>` : l.recompense ? `<span class="cr-gain">${root.TitanCrest.signe(l.periode === "mois" ? "mois" : "semaine")}<span class="t-etiquette">${ecrire(T("quetes.insigne"))}</span></span>` : "";
       const visuel = `<span class="sp">${icone(l.sport ? SP().iconOf(l.sport) : ICONES[l.genre] || "flag")}</span>`, dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><span class="t-secondaire">${ecrire(detail)}</span></span>${gain}`;
       const attrs = UI.attributs({ "data-quete": l.recompense ? l.periode : "libre", "data-genre": l.genre, "data-etat": l.etat });
       return l.etat === "gagnee" ? `<div class="lig"${attrs}>${dedans}</div>` : `<a class="lig" href="${esc(l.href)}"${attrs}>${dedans}</a>`;

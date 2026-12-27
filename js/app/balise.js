@@ -13,13 +13,14 @@
     if (!b) return null;
     return {
       titre: t("titre", { n: index }), monde: b.boss ? t("mondeFini", { nom: w.name }) : w.name, image: `/assets/renaissance/${w.image}-small.webp`,
-      histoire: b.boss ? w.ending : b.story, suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }),
+      histoire: b.boss ? w.ending : b.story, suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }), dessin: `${id}-${index}`,
     };
   }
-  const SIGNE = `<svg class="balise-signe" viewBox="0 0 220 220" aria-hidden="true"><circle class="halo loin" cx="110" cy="110" r="106"/><circle class="halo" cx="110" cy="110" r="78"/><circle class="coeur" cx="110" cy="110" r="52"/><path d="m86 116 24-24 24 24M86 136l24-24 24 24"/></svg>`;
+  /** L'insigne gagné, dans la lumière de la balise. */
+  const signe = (dessin) => `<div class="balise-signe" aria-hidden="true"><svg viewBox="0 0 220 220"><circle class="halo loin" cx="110" cy="110" r="106"/><circle class="halo" cx="110" cy="110" r="78"/></svg>${root.TitanCrest?.insigne(dessin, 160) || ""}</div>`;
   function ecran(c) {
     const { esc, ecrire, bouton } = UI();
-    return `<div class="balise-paysage"><img src="${esc(c.image)}" alt="" width="800" height="450" decoding="async">${SIGNE}</div>
+    return `<div class="balise-paysage"><img src="${esc(c.image)}" alt="" width="800" height="450" decoding="async">${signe(c.dessin)}</div>
       <div class="balise-texte"><h2 class="t-ouverture" id="balise-titre" tabindex="-1" autofocus>${ecrire(c.titre)}</h2><p class="t-secondaire">${ecrire(c.monde)}</p>
         <p class="t-texte">${ecrire([c.histoire, c.suivante].filter(Boolean).join(" "))}</p><p class="t-ligne">${ecrire(c.insigne)}</p>
         ${bouton({ libelle: t("continuer"), attrs: { "data-continuer": true } })}</div>`;
@@ -29,12 +30,14 @@
   if (typeof module !== "undefined") module.exports = root.TitanBalise;
   if (typeof document === "undefined") return;
 
-  /** L'image arrive avant le moment : la balise ne s'allume pas sur un fond vide. */
+  /** Les images arrivent avant le moment : la balise ne s'allume pas sur un fond vide. */
   function preparer(id, index) {
     const c = contenu(id, index);
     if (!c) return;
-    const image = new Image();
-    image.src = c.image;
+    new Image().src = c.image;
+    const gagne = new Image(), boite = document.createElement("template");
+    boite.innerHTML = root.TitanCrest?.insigne(c.dessin, 160) || "";
+    for (const nom of ["sizes", "srcset", "src"]) gagne.setAttribute(nom, boite.content.firstElementChild?.getAttribute(nom) || "");
   }
   /** suite() n'est appelée que par « Continuer ». Le retour, Échap et un changement de compte ferment seulement. */
   function montrer({ monde: id, index, suite = null }) {
