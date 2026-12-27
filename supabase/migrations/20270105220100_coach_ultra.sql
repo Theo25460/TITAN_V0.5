@@ -30,7 +30,7 @@
 -- Rollback (reverse order): drop function private.titan_export_extras_v131_v1(uuid); alter function
 -- private.titan_export_extras_v131_before_coach_ultra_v1(uuid) rename to titan_export_extras_v131_v1; drop function public.titan_coach_invites_v1(integer),
 -- public.titan_coach_replies_v1(text, jsonb), public.titan_coach_series_v1(text, jsonb), private.titan_coach_series_undo(private.titan_coach_series),
--- private.titan_coach_series_apply(uuid, public.coach_links, jsonb, text), private.titan_coach_series_effects(public.coach_links, text, jsonb),
+-- private.titan_coach_series_apply(uuid, public.coach_links, jsonb, text), private.titan_coach_series_effects(public.coach_links, text, jsonb, jsonb, text),
 -- private.titan_coach_series_params(text, jsonb), public.titan_coach_board_seen_v1(uuid, text, boolean), public.titan_coach_board_v1(jsonb),
 -- private.titan_coach_shared_duration(jsonb), private.titan_coach_text(text, integer); drop table private.titan_coach_replies, private.titan_coach_series_items,
 -- private.titan_coach_series, private.titan_coach_board_seen.
@@ -479,8 +479,8 @@ begin
         'names', (select coalesce(jsonb_agg(f.username order by f.username), '[]'::jsonb) from jsonb_array_elements(s.results) x join public.coach_links k on k.id = (x->>'link_id')::uuid and k.revoked_at is null join public.profiles f on f.id = k.athlete_id where x->>'status' = 'sent')))
         order by s.created_at desc), '[]'::jsonb) from (select * from private.titan_coach_series x where x.coach_id = v_uid order by x.created_at desc limit 30) s),
       -- The programmes whose new version waits for athletes who follow an older one.
-      'programs', (select coalesce(jsonb_object_agg(q.program_id, q.n), '{}'::jsonb) from (select g.program_id, count(distinct g.link_id) n from private.titan_coach_plans g join private.titan_coach_programs m on m.id = g.program_id and m.archived_at is null join public.coach_links k on k.id = g.link_id and k.revoked_at is null
-        where g.coach_id = v_uid and g.state = 'sent' and g.program_version < m.version and g.start_date + g.weeks * 7 > (now() at time zone 'Europe/Paris')::date group by 1) q));
+      'programs', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'title', q.title, 'version', q.version, 'n', q.n) order by q.title, q.id), '[]'::jsonb) from (select m.id, m.title, m.version, count(distinct g.link_id) n from private.titan_coach_plans g join private.titan_coach_programs m on m.id = g.program_id and m.archived_at is null join public.coach_links k on k.id = g.link_id and k.revoked_at is null
+        where g.coach_id = v_uid and g.state = 'sent' and g.program_version < m.version and g.start_date + g.weeks * 7 > (now() at time zone 'Europe/Paris')::date group by 1, 2, 3) q));
   end if;
   if p_action in ('serie', 'undo') then
     begin v_id := (p_data->>'id')::uuid; exception when others then raise exception 'INVALID_INPUT' using errcode = '22023'; end;

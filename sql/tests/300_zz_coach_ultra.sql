@@ -282,11 +282,11 @@ begin
   r := public.titan_coach_program_v1('send', jsonb_build_object('id', plan, 'revision', (r #>> '{plan,revision}')::integer));
   select a.id into id from public.coach_assignments a where a.plan_id = plan and a.plan_key = 'b';
   perform public.zz_n9_answer('b', id, 'accepted'); perform public.zz_n9_as('c');
-  assert public.titan_coach_series_v1('list')->'programs' = '{}'::jsonb, 'nothing to follow yet';
+  assert public.titan_coach_series_v1('list')->'programs' = '[]'::jsonb, 'nothing to follow yet';
   -- The coach corrects the programme: a, b, c change, d leaves, f arrives.
   v := '[{"key":"a","week":1,"day":2,"title":"Seuil","sport":"running","instructions":"4 x 8 min"},{"key":"b","week":1,"day":4,"title":"Footing","sport":"running","instructions":"45 min"},{"key":"c","week":1,"day":7,"title":"Long","sport":"running","instructions":"1 h 30"},{"key":"e","week":2,"day":4,"title":"Souple","sport":"running","instructions":""},{"key":"f","week":3,"day":2,"title":"Test 5 km","sport":"running","instructions":""}]';
   perform public.titan_coach_program_v1('save_program', jsonb_build_object('id', prog, 'version', 1, 'title', 'Cycle', 'weeks', 3, 'goals', '[]'::jsonb, 'sessions', v));
-  assert public.titan_coach_series_v1('list')->'programs' = jsonb_build_object(prog, 1), 'one athlete follows the former version: ' || (public.titan_coach_series_v1('list')->'programs')::text;
+  assert public.titan_coach_series_v1('list')#>>'{programs,0,n}' = '1' and public.titan_coach_series_v1('list')#>>'{programs,0,id}' = prog::text, 'one athlete follows the former version: ' || (public.titan_coach_series_v1('list')->'programs')::text;
   s := jsonb_build_object('kind', 'program', 'links', jsonb_build_array(l), 'program_id', prog);
   r := public.titan_coach_series_v1('preview', s);
   assert public.zz_n9_effects(r, l) = '{"Seuil":"updated","Footing":"change_proposed","Long":"updated","Côtes":"cancelled","Test 5 km":"created","Yoga":"kept_adapted"}'::jsonb, 'every session said: ' || public.zz_n9_effects(r, l)::text;
@@ -295,12 +295,12 @@ begin
   assert r #>> '{rows,0,status}' = 'sent', 'sent: ' || r::text;
   assert (select jsonb_object_agg(a.plan_key, a.status || ':' || a.instructions) from public.coach_assignments a where a.plan_id = plan)
     = '{"a":"proposed:4 x 8 min","b":"accepted:40 min","c":"proposed:50 min","d":"cancelled:10 côtes","e":"proposed:","f":"proposed:","z":"proposed:"}'::jsonb, 'the accepted one waits: ' || (select jsonb_object_agg(a.plan_key, a.status || ':' || a.instructions) from public.coach_assignments a where a.plan_id = plan)::text;
-  assert public.titan_coach_series_v1('list')->'programs' = '{}'::jsonb, 'up to date';
+  assert public.titan_coach_series_v1('list')->'programs' = '[]'::jsonb, 'up to date';
   v := public.titan_coach_program_v1('plan', jsonb_build_object('id', plan));
   assert v #>> '{program,version}' = '2' and v #>> '{weeks}' = '3' and jsonb_array_length(v #> '{versions}') = 2, 'the programme of the athlete says which version it follows: ' || (v->'versions')::text;
   r := public.titan_coach_series_v1('undo', jsonb_build_object('id', r->>'id'));
   assert (select jsonb_object_agg(a.plan_key, a.status || ':' || a.instructions) from public.coach_assignments a where a.plan_id = plan and a.pending_change is null)
-    = '{"a":"proposed:3 x 8 min","b":"accepted:40 min","c":"proposed:50 min","d":"proposed:10 côtes","e":"proposed:","f":"cancelled:","z":"proposed:"}'::jsonb and public.titan_coach_series_v1('list')->'programs' = jsonb_build_object(prog, 1), 'all back: ' || r::text;
+    = '{"a":"proposed:3 x 8 min","b":"accepted:40 min","c":"proposed:50 min","d":"proposed:10 côtes","e":"proposed:","f":"cancelled:","z":"proposed:"}'::jsonb and public.titan_coach_series_v1('list')#>>'{programs,0,n}' = '1' and public.titan_coach_series_v1('list')#>>'{programs,0,id}' = prog::text, 'all back: ' || r::text;
   -- Sent again after an undo: a session of this version that was withdrawn does not block its key.
   r := public.zz_n9_send(s);
   assert r #>> '{rows,0,status}' = 'sent' and (select count(*) from public.coach_assignments a where a.plan_id = plan and a.plan_key = 'f' and a.status = 'proposed') = 1, 'and again: ' || r::text;

@@ -34,6 +34,7 @@
     ["screens.coach_groups", [S, B], "Coaching : groupes de sportifs et envois groupés."],
     ["screens.coach_programs", [S, A, B], "Coaching : programmes de plusieurs semaines."],
     ["screens.coach_review", [S, B], "Coaching : revue de la semaine, sportif par sportif."],
+    ["screens.coach_series", [S, B], "Coach Ultra : un geste pour plusieurs sportifs, avec vérification, journal et annulation 24 heures. Il faut aussi screens.coach_board et la version 2.28."],
     ["screens.coachanalysis", [S, A], "Coaching : analyses dans le bilan d'un sportif, et faits mis dans le message."],
     ["screens.coachcalendar", [S], "Coaching : calendrier d'un sportif."],
     ["screens.coachexport", [S], "Coaching : fichier CSV du bilan d'un sportif."],

@@ -82,6 +82,85 @@ export function serveurTournee() {
       return { id: t.id, revision: 1 };
     },
   };
+  /* ---------- Les envois en série : les règles principales de titan_coach_series_v1, assez pour voir et toucher chaque cas ---------- */
+  const envois = [], pretes = [], jourPlus = (jour, n) => { const d = new Date(`${jour}T12:00:00`); d.setDate(d.getDate() + n); return cle(d); }, version = (t) => ({ title: t.title, sport: t.sport, planned_date: t.planned_date, instructions: t.instructions || "" });
+  const ultra = () => cas().snapshot.plan?.plan === "coach_pro", AGIT = ["updated", "change_proposed", "created", "cancelled", "message", "program"];
+  function effets(l, kind, p, skip) {
+    const today = cle(new Date()), suivi = ouvert("screens.coach_followup"), rows = taches(l.id).filter((t) => t.status !== "cancelled"), out = [];
+    if (kind === "message") return [{ ref: "message", effect: "message", after: { body: p.messages[l.id] } }];
+    if (kind === "assign") p.sessions.forEach((x, i) => { const ref = `n${i + 1}`; out.push({ ref, effect: rows.some((t) => t.planned_date === x.planned_date && t.sport === x.sport && t.title === x.title) ? "kept_already" : skip.includes(ref) ? "skipped" : "created", after: x }); });
+    if (kind === "program") { const q = (fx().programmes || []).find((x) => x.id === p.program_id), k = liens().indexOf(l); return q && k < q.n && !q.transmis?.includes(l.id) ? [{ ref: `plan${k}`, effect: "program", before: { program_version: q.version - 1 }, after: { program_version: q.version } }, ...rows.filter((t) => t.planned_date > today && ["proposed", "accepted"].includes(t.status)).slice(0, 2).map((t, i) => ({ ref: t.id, id: t.id, day: t.planned_date, before: version(t), after: i ? undefined : { ...version(t), instructions: "Allure 10 km, 6 × 800 m." }, effect: i ? "kept_adapted" : skip.includes(t.id) ? "skipped" : t.status === "accepted" ? "change_proposed" : "updated", ...(i ? { adapted: ["planned_date"] } : {}) }))] : []; }
+    if (["shift", "lighten", "replace"].includes(kind)) {
+      const du = kind === "replace" ? p.day : p.from, au = kind === "replace" ? p.day : p.to; let pris = false;
+      for (const t of rows.filter((x) => x.planned_date >= du && x.planned_date <= au).sort((a, b) => a.planned_date.localeCompare(b.planned_date))) {
+        const before = version(t), after = kind === "shift" ? { ...before, planned_date: jourPlus(t.planned_date, p.days) } : kind === "lighten" ? { ...before, instructions: before.instructions.startsWith(p.line) ? before.instructions : `${p.line}\n${before.instructions}`.trim() } : { ...before, ...p.session };
+        const effect = t.status === "completed" ? "kept_done" : t.status === "declined" ? "kept_declined" : t.pending ? "kept_pending" : after.planned_date < today ? "kept_out_of_range" : JSON.stringify(after) === JSON.stringify(before) ? "kept_already" : kind === "replace" && pris ? "kept_other" : skip.includes(t.id) ? "skipped" : t.status === "proposed" ? "updated" : suivi ? "change_proposed" : "kept_accepted";
+        if (["updated", "change_proposed"].includes(effect)) pris = true;
+        out.push({ ref: t.id, id: t.id, day: t.planned_date, effect, before, ...(["updated", "change_proposed", "skipped", "kept_accepted"].includes(effect) ? { after } : {}) });
+      }
+    }
+    const partent = new Set(out.filter((e) => ["updated", "change_proposed"].includes(e.effect)).map((e) => e.ref)), pris = rows.filter((t) => ["proposed", "accepted"].includes(t.status) && t.planned_date >= today && !partent.has(t.id)).map((t) => t.planned_date);
+    return out.map((e) => (["updated", "change_proposed", "created"].includes(e.effect) && e.day !== e.after.planned_date && pris.includes(e.after.planned_date) ? { ...e, clash: true } : e));
+  }
+  function serie(a) {
+    const p = a.p_data, { p_action: action } = a, programmes = fx().programmes || [];
+    if (action === "list") return { owner: fx().owner, rows: envois.map(({ lignes, op, ...s }) => ({ ...s, until: s.kind !== "message" && !s.undone_at ? new Date(Date.parse(s.created_at) + 86400000).toISOString() : null })), programs: programmes.map(({ transmis = [], ...q }) => ({ ...q, n: q.n - transmis.length })).filter((q) => q.n > 0) };
+    if (action === "serie") { const s = envois.find((x) => x.id === p.id); return s ? { owner: fx().owner, ...s, rows: s.lignes } : refus("SERIES_UNAVAILABLE"); }
+    if (action === "undo") {
+      const s = envois.find((x) => x.id === p.id), n = {};
+      if (!s) return refus("SERIES_UNAVAILABLE");
+      if (s.undone_at) return refus("SERIES_UNDONE");
+      for (const e of s.lignes.filter((x) => x.effect !== "program")) {
+        const t = taches(e.link_id).find((x) => x.id === e.id);
+        e.outcome = !t ? "kept_gone" : t.revision !== e.revision ? "kept_answered" : "undone";
+        if (e.outcome === "undone") { if (e.effect === "created") t.status = "cancelled"; else if (e.effect === "change_proposed") delete t.pending; else Object.assign(t, e.before); t.revision++; }
+        n[e.outcome] = (n[e.outcome] || 0) + 1;
+      }
+      s.undone_at = new Date().toISOString();
+      return { ok: true, id: s.id, counts: n };
+    }
+    if (!ouvert("screens.coach_series")) return refus("FEATURE_DISABLED");
+    if (action === "send") { const s = envois.find((x) => x.op === p.op_id); if (s) return { ok: true, already: true, id: s.id, kind: s.kind, created_at: s.created_at, rows: s.results }; }
+    if (!ultra()) return refus("COACH_ULTRA_ONLY");
+    const id = neuf(), lignes = [], rows = p.links.map((lien) => {
+      const l = liens().find((x) => x.id === lien), r = { link_id: lien, athlete_name: l?.athlete_name };
+      if (!l || l.paused) return { ...r, error: l ? "COACH_CAPACITY_PAUSED" : "SHARING_UNAVAILABLE", ...(action === "send" ? { status: "error" } : {}) };
+      const e = effets(l, p.kind, p, p.skip?.[lien] || []), key = JSON.stringify(e).split("").reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(16);
+      if (action === "preview") return { ...r, key, effects: e };
+      const bouge = (fx().bouge || []).indexOf(lien);
+      if (bouge >= 0) fx().bouge.splice(bouge, 1);
+      if (p.keys[lien] !== key || bouge >= 0) return { ...r, status: "error", error: "COACH_CONFLICT" };
+      const counts = {};
+      for (const x of e.filter((y) => AGIT.includes(y.effect))) {
+        let t = taches(lien).find((y) => y.id === x.id);
+        if (x.effect === "message") mots(lien).push({ id: neuf(), body: x.after.body, at: new Date().toISOString(), mine: true, read: false });
+        else if (x.effect === "program") { const q = programmes.find((y) => y.id === p.program_id); (q.transmis ||= []).push(lien); }
+        else if (x.effect === "created") { t = { id: neuf(), status: "proposed", revision: 1, created_at: new Date().toISOString(), ...x.after }; const c = (cas().assignments.cases[lien] ||= { revision: 1, total: 0, rows: [] }); c.rows.push(t); c.total++; }
+        else if (x.effect === "change_proposed") { t.pending = x.after; t.revision++; } else { Object.assign(t, x.after); t.revision++; }
+        counts[x.effect] = (counts[x.effect] || 0) + 1;
+        lignes.push({ link_id: lien, athlete_name: r.athlete_name, effect: x.effect, before: x.before, after: x.effect === "message" ? null : x.after, id: t?.id, revision: t?.revision });
+      }
+      return { ...r, status: Object.keys(counts).length ? "sent" : "nothing", counts };
+    });
+    if (action === "preview") return { ok: true, owner: fx().owner, kind: p.kind, rows };
+    const { kind, links: _l, keys: _k, skip: _s, op_id, messages: _m, ...params } = p, partis = rows.filter((r) => r.status === "sent"), created_at = new Date().toISOString();
+    if (kind === "program") Object.assign(params, programmes.find((x) => x.id === p.program_id));
+    if (partis.length) envois.unshift({ id, op: op_id, kind, params, created_at, sent: partis.length, names: partis.map((r) => r.athlete_name), results: rows, lignes });
+    if (fx().perdre) { fx().perdre--; return refus("Failed to fetch"); }
+    return { ok: true, already: false, id: partis.length ? id : null, kind, created_at, rows };
+  }
+  // La file des écarts à expliquer (F2) : personne n'en attend une dans ce scénario.
+  reponses.titan_coach_followup_v1 = (a) => (a.p_action === "queue" ? { owner: fx().owner, rows: [], counts: {} } : refus("FEATURE_DISABLED"));
+  reponses.titan_coach_series_v1 = serie;
+  reponses.titan_coach_replies_v1 = (a) => {
+    if (a.p_action === "list") return { owner: fx().owner, rows: pretes };
+    if (a.p_action === "delete") { pretes.splice(0, pretes.length, ...pretes.filter((r) => r.id !== a.p_data.id)); return { ok: true }; }
+    if (!ouvert("screens.coach_series")) return refus("FEATURE_DISABLED");
+    if (!ultra()) return refus("COACH_ULTRA_ONLY");
+    let r = pretes.find((x) => x.id === a.p_data.id);
+    if (r) r.body = a.p_data.body; else pretes.push(r = { id: neuf(), body: a.p_data.body });
+    return { ok: true, reply: { ...r } };
+  };
   /** fx.sans : les fonctions que ce serveur n'a pas encore. fx.panne : celles qui ne répondent plus. */
   return Object.fromEntries(Object.entries(reponses).map(([nom, f]) => [nom, (a) => ((fx().sans || []).includes(nom) ? undefined : (fx().panne || []).includes(nom) ? refus("UNAVAILABLE") : f(a))]));
 }

@@ -159,3 +159,10 @@ test("an op_id is a v4 uuid, new for every preview", () => {
   assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.notEqual(a, b);
 });
+
+test("une nouvelle version du modèle transmise en série se dit pour ce qu'elle est, et son annulation aussi (N9)", () => {
+  const v = (summary) => P.version({ version: 3, kind: "revision", scope: null, created_at: "2027-01-14T10:00:00Z", summary }).text;
+  assert.equal(v({ program_version: 4, counts: { updated: 2, created: 1, change_proposed: 1, cancelled: 1, kept_adapted: 1 } }), "Version 4 du modèle transmise : 2 mises à jour, 1 ajoutée, 1 changement proposé, 1 retirée");
+  assert.equal(v({ program_version: 4, counts: {} }), "Version 4 du modèle transmise");
+  assert.equal(v({ program_version: 3, undone: true }), "Retour à la version 3 du modèle");
+});

@@ -153,6 +153,44 @@
   .cm-main[data-vue="sportifs"] > .cm-page:has(> aside:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
 }
 
+/* ---------- Un geste pour plusieurs sportifs (N9) ---------- */
+.co-case { display: inline-grid; flex: none; place-items: center; width: var(--m-cible); min-height: var(--m-cible); margin-inline: -11px 3px; }
+.titan .co-case > input { width: 22px; height: 22px; margin: 0; accent-color: var(--espace); }
+.titan .co-tour :is(td, th):has(> .co-case) { width: 40px; padding-inline-end: 0; }
+.titan .co-choisir { cursor: pointer; gap: 0; }
+.co-choisir > .av { margin-inline-end: 14px; }
+.co-barre { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 4; display: grid; gap: 4px; margin-inline: calc(var(--m-marge) * -1); padding: 8px var(--m-marge) 12px; background: var(--fond); border-top: 1px solid var(--trait-ctl); }
+.co-barre-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.co-barre-tete > div { display: flex; flex-wrap: wrap; margin-inline-end: -16px; }
+.co-barre-gestes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.co-barre { container: co-barre / inline-size; }
+@container co-barre (min-width: 21rem) { .co-barre-gestes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.titan .co-barre .bt { width: auto; padding-inline: 4px; }
+.titan .co-barre-tete .bt { padding-inline: 12px; }
+.co-verifie { outline: none; }
+.co-verifie > * + *, .co-verifie > .co-bloc + .co-bloc { margin-top: 24px; }
+.co-effet { display: flex; align-items: center; min-height: var(--m-cible); padding-block: 4px; }
+label.co-effet { cursor: pointer; }
+.co-effet > .c { display: grid; flex: 1 1 9rem; min-width: 0; overflow-wrap: break-word; }
+.co-effet { flex-wrap: wrap; }
+.co-effet > .c { flex-basis: calc(100% - 44px); }
+.co-effet-etat { flex: 0 1 auto; margin-inline-start: 36px; }
+.co-effets { padding-inline-start: 36px; }
+.co-effets .t-ligne { font-weight: 500; }
+.titan :is(.co-effet, .lig) .alerte { color: var(--attention); }
+.co-reponses:empty { display: none; }
+.co-reponses { display: grid; gap: 4px; }
+.co-reponses .puce { max-width: 100%; }
+@media (min-width: 700px) {
+  .co-effet { flex-wrap: nowrap; }
+  .co-effet > .c { flex-basis: 9rem; }
+  .co-effet-etat { max-width: 42%; margin-inline-start: 12px; text-align: end; }
+}
+@media (min-width: 1100px) {
+  .co-barre { bottom: 0; margin-inline: 0; padding-inline: 0; }
+  .co-barre .co-barre-gestes { grid-template-columns: repeat(4, minmax(0, 9rem)); }
+}
+
 /* ---------- Un sportif, une conversation ---------- */
 /* Les dates sous la crête : trois si elles tiennent, puis les deux bouts, puis cette semaine seule. */
 [data-semaine] { container-type: inline-size; }

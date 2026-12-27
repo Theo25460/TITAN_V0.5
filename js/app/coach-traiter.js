@@ -108,13 +108,14 @@
     const l = x.lien, nom = nomDe(l), repond = x.raison.quoi === "message";
     const d = C.formulaire({
       titre: T("mot.titre", { nom }), oui: T("mot.envoyer"), dit: T("mot.envoye"), relit: false,
-      corps: `<p class="t-ligne" data-signal-dit>${ecrire(dire(x))}</p><div data-fil>${P.sablier(1)}</div>${P.zone({ id: "co-mot", nom: "body", libelle: T("mot.libelle"), valeur: brouillon(x), max: 1000, requis: true, vide: T("mot.vide"), lignes: repond ? 3 : 5 })}${repond ? "" : P.phrase(T("mot.aide"))}`,
+      corps: `<p class="t-ligne" data-signal-dit>${ecrire(dire(x))}</p><div data-fil>${P.sablier(1)}</div>${P.zone({ id: "co-mot", nom: "body", libelle: T("mot.libelle"), valeur: brouillon(x), max: 1000, requis: true, vide: T("mot.vide"), lignes: repond ? 3 : 5 })}${C.reponses.html()}${repond ? "" : P.phrase(T("mot.aide"))}`,
       avant: (f) => (String(f.get("body") || "").trim() ? "" : T("mot.vide")),
       envoyer: (f, _d, j) => C.outils.envoyerMot(l, String(f.get("body")).replace(/\r\n/g, "\n").trim(), j),
       apres: async (j) => { if (repond) lu(l); else traite(x, j); await L.messages(l, { force: true }); C.dessiner(); },
     });
     if (!d) return null;
     d.querySelector("form").setAttribute("data-ecrire-a", l.id);
+    C.reponses.brancher(d.querySelector("form"), { nom: nomDe(l) });
     const fil = () => { const z = d.querySelector("[data-fil]"); if (z && d.open) C.poser(z, C.outils.filHtml(l)); };
     const j = C.job();
     L.messages(l, { force: true, j }).then(() => {
@@ -147,14 +148,19 @@
   const derniereDite = (x) => { const d = x.derniere; return !x.lu ? "…" : d ? `${[P.nomSport(d.sport), P.mesure(d).split(", ")[0]].filter(Boolean).join(" ")}, ${P.passe(d.date).replace(/ /g, "\u00A0")}` : T("tableau.aucune"); };
   const portee = (l) => (l.sport ? P.nomSport(l.sport) : "");
   const personne = (x) => `<a href="${esc(pageDe(x.lien))}">${P.portrait(nomDe(x.lien), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(nomDe(x.lien))}</span>`;
-  const coche = (x) => C.series?.caseHtml?.(x) || "";
+  const coche = (x) => C.series.caseHtml(x);
   function tableauHtml(rows) {
-    const choix = Boolean(C.series?.choisit?.()), titres = [T("tableau.sportif"), T(passee() ? "tableau.semainePassee" : "tableau.semaine"), t("temps"), T("tableau.derniere")];
-    return `<table class="co-table co-tour" data-co-tableau data-tour><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${choix ? `<td>${C.series.toutHtml(rows)}</td>` : ""}${titres.map((dit) => `<th scope="col" class="t-legende">${ecrire(dit)}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}">${choix ? `<td>${coche(x)}</td>` : ""}<th scope="row">${personne(x)}${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="3" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${joursHtml(x)}</td><td><span class="co-temps">${jaugeHtml(x)}<span><span class="t-texte">${ecrire(tempsDit(x))}</span>${habitudeDite(x) ? `<span class="t-secondaire">${ecrire(habitudeDite(x))}</span>` : ""}</span></span></td><td class="t-secondaire">${ecrire(derniereDite(x))}</td>`}</tr>`).join("")}</tbody></table>`;
+    const choix = C.series.choisit(), titres = [T("tableau.sportif"), T(passee() ? "tableau.semainePassee" : "tableau.semaine"), t("temps"), T("tableau.derniere")];
+    return `<table class="co-table co-tour" data-co-tableau data-tour><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${choix ? `<td>${C.series.toutHtml()}</td>` : ""}${titres.map((dit) => `<th scope="col" class="t-legende">${ecrire(dit)}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}">${choix ? `<td>${coche(x)}</td>` : ""}<th scope="row">${personne(x)}${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="3" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${joursHtml(x)}</td><td><span class="co-temps">${jaugeHtml(x)}<span><span class="t-texte">${ecrire(tempsDit(x))}</span>${habitudeDite(x) ? `<span class="t-secondaire">${ecrire(habitudeDite(x))}</span>` : ""}</span></span></td><td class="t-secondaire">${ecrire(derniereDite(x))}</td>`}</tr>`).join("")}</tbody></table>`;
   }
   /** Au téléphone : le nom, les sept jours, le temps et l'habitude. */
   const phraseDe = (x) => (x.lien.paused ? T("pause") : !x.lu ? "…" : [x.semaine.seances ? tempsDit(x) : t("rienEncore"), habitudeDite(x)].filter(Boolean).join(", "));
-  const listeHtml = (rows) => `<ul class="cm-liste" data-co-tableau data-tour>${rows.map((x) => `<li><div class="lig co-sportif" data-sportif="${esc(x.lien.id)}">${coche(x)}${personne(x)}<span class="t-secondaire">${ecrire(phraseDe(x))}</span></span>${x.lien.paused ? "" : `<span class="co-semaine">${joursHtml(x)}</span>`}</a></div></li>`).join("")}</ul>`;
+  function listeHtml(rows) {
+    // Le mode « choisir » : toute la ligne coche, au lieu d'ouvrir le sportif.
+    const mode = C.series.enMode(), dit = (x) => `<span class="t-secondaire">${ecrire(phraseDe(x))}</span></span>${x.lien.paused ? "" : `<span class="co-semaine">${joursHtml(x)}</span>`}`;
+    const ligne = (x) => (mode && !x.lien.paused ? `<label class="lig co-sportif co-choisir" data-sportif="${esc(x.lien.id)}">${coche(x).replace(/^<label/, "<span").replace(/label>$/, "span>")}${P.portrait(nomDe(x.lien), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(nomDe(x.lien))}</span>${dit(x)}</label>` : `<div class="lig co-sportif" data-sportif="${esc(x.lien.id)}">${coche(x)}${personne(x)}${dit(x)}</a></div>`);
+    return `<ul class="cm-liste" data-co-tableau data-tour>${rows.map((x) => `<li>${ligne(x)}</li>`).join("")}</ul>`;
+  }
   /** Ce que veulent dire les quatre formes, une fois, sous le tableau. */
   const legendeHtml = () => `<ul class="co-legende t-legende" aria-hidden="true">${["fait", "prevu", "manque"].map((e) => `<li><svg viewBox="0 0 20 20">${marque(e, 0)}</svg>${ecrire(t(`etats.${e}`))}</li>`).join("")}</ul>`;
 

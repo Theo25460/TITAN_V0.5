@@ -51,6 +51,13 @@
     const vus = new Set((W()?.roster({ links: C.instantane()?.links || [], owner: C.compte(), query: tab.cherche, sport: tab.sport }) || []).map((l) => l.id));
     return range.filter((x) => vus.has(x.lien.id));
   }
+  /** Tous ceux que la recherche et le sport laissent voir, montrés ou non : ce que « tout choisir » choisit. Un suivi en pause n'en est pas. */
+  C.correspondants = () => {
+    const liens = C.mesLiens("coach").filter((l) => !l.paused);
+    if (!tab.cherche && !tab.sport) return liens;
+    const vus = new Set((W()?.roster({ links: C.instantane()?.links || [], owner: C.compte(), query: tab.cherche, sport: tab.sport }) || []).map((l) => l.id));
+    return liens.filter((l) => vus.has(l.id));
+  };
   const portee = (l) => (l.paused ? T("pause") : l.sport ? P.nomSport(l.sport) : "");
   const pageDe = (l) => C.adresse({ sportif: l.id });
   /** « Course à pied 8 km, hier » : le sport et la mesure disent plus que la date seule. */
@@ -120,13 +127,14 @@
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
     if (!liens.length) return `${premierHtml(a)}${invitationsHtml()}`;
-    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div></div>${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${L.outils() ? P.liste([UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } })]) : ""}${offreHtml(a)}${P.phrase(T("pied"))}</div>`;
+    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${L.outils() ? P.liste([UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } })]) : ""}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {
     const c = e.target;
     if (!(c instanceof HTMLInputElement) || !c.matches("[data-roster-query]") || C.ici().cote !== "coach" || !C.vivante()) return;
     tab.cherche = c.value.slice(0, 80);
     C.poser(document.querySelector("[data-roster-results]"), resultatsHtml(C.mesLiens("coach")));
+    C.series.monter();
   });
   C.gestes["data-roster-sport"] = async () => {
     const sports = [...new Set(C.mesLiens("coach").map((l) => l.sport).filter(Boolean))].sort();
@@ -219,22 +227,26 @@
     const nom = C.autre(l, "coach");
     const d = C.formulaire({
       titre: T("proposer.pour", { nom }), oui: T("proposer.envoyer", { nom }), dit: T("proposer.envoyee", { nom }),
-      corps: `${L.outils() && !copie ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : ""}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: jour > today() ? jour : today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide", { nom }))}`,
+      corps: `${copie ? "" : C.modeleHtml()}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: jour > today() ? jour : today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide", { nom }))}`,
       envoyer: (f, _d, j) => C.rpc("assign", { link_id: l.id, title: f.get("title"), sport: f.get("sport"), planned_date: f.get("planned_date"), instructions: f.get("instructions") }, j), apres,
     });
     d?.querySelector("form").setAttribute("data-proposer", l.id);
-    d?.addEventListener("click", (e) => {
+    if (d) C.brancherModele(d.querySelector("form"), d);
+  }
+  /** Partir d'un modèle : le nom, le sport et les consignes se remplissent, le coach les change. */
+  C.modeleHtml = () => (L.outils() ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : "");
+  C.brancherModele = (f, d) => {
+    f.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-partir-modele]") : null;
       if (!(b instanceof HTMLButtonElement) || C.occupe()) return;
       C.outils.ouvrirModeles(b, (t) => {
-        const f = d.querySelector("form");
         if (!t || !d.open) return;
         f.querySelector('[name="title"]').value = t.title || "";
         f.querySelector('[name="instructions"]').value = t.instructions || "";
         if (t.sport) P.regler(f, "sport", t.sport, P.nomSport(t.sport));
       });
     });
-  }
+  };
   C.proposer = proposer;
   C.gestes["data-propose"] = () => { const l = C.lien(); if (l) proposer(l); };
   C.gestes["data-reuse"] = (b, id) => { const l = C.lien(), t = l && taches(l)?.rows.find((x) => x.id === id); b.closest("dialog")?.close(); if (t) proposer(l, t); };
@@ -296,7 +308,7 @@
     const l = C.lien();
     if (l) return `<div data-co-place="programme"></div>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles"></div>' : ""}`;
     const liens = C.mesLiens("coach").filter((x) => !x.paused);
-    return `${C.drapeau("screens.coach_groups") ? '<div data-co-place="groupes"></div>' : ""}${P.section(T("programmes.parSportif"), liens.length ? P.liste(liens.map((x) => UI.rangee({ visuel: P.portrait(C.autre(x, "coach"), "", C.autreId(x, "coach")), titre: C.autre(x, "coach"), detail: portee(x), href: C.adresse({ onglet: "programmes", sportif: x.id }), attrs: { "data-programme-de": x.id } }))) : P.phrase(T("programmes.personne")))}`;
+    return `${C.series.programmesHtml()}${C.drapeau("screens.coach_groups") ? '<div data-co-place="groupes"></div>' : ""}${P.section(T("programmes.parSportif"), liens.length ? P.liste(liens.map((x) => UI.rangee({ visuel: P.portrait(C.autre(x, "coach"), "", C.autreId(x, "coach")), titre: C.autre(x, "coach"), detail: portee(x), href: C.adresse({ onglet: "programmes", sportif: x.id }), attrs: { "data-programme-de": x.id } }))) : P.phrase(T("programmes.personne")))}`;
   }
   let programmeVu = null;
   /** Les programmes, les bilans de cycle et les groupes : chacun derrière son drapeau, revu par le serveur. */
@@ -352,11 +364,12 @@
         return;
       }
       if (o === "messages") return void await L.commun({ j, force });
+      if (o === "programmes") return void await C.series.lire({ j });
       if (o !== "sportifs" || C.ici().sportif) return;
       if (!actifs.length) { ordonner(); tab.pret = true; return; }
       const suites = [C.suivi.lireFile({ j }), C.revue.lire({ j })];
       if (C.traiter.ouvert()) {
-        await Promise.all([C.traiter.lire({ j }), ...suites]);
+        await Promise.all([C.traiter.lire({ j }), C.series.lire({ j }), ...suites]);
         if (!C.courant(j) || C.traiter.ouvert()) return;
       }
       await Promise.all([L.commun({ j, force }), ...suites]);
@@ -371,6 +384,7 @@
     },
     monter() {
       if (ongletVu() === "programmes") C.monterProgrammes(C.lien());
+      C.series.monter();
       if (taille || !root.ResizeObserver) return;
       taille = new ResizeObserver(() => { const vu = document.querySelector("[data-co-tableau]"); if (vu && C.vivante() && (vu.tagName === "TABLE") !== enTableau()) C.dessiner(); });
       taille.observe(document.getElementById("coaching"));
