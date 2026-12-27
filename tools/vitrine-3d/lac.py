@@ -1,5 +1,5 @@
 """La nageuse dans un lac de montagne, à l'aube : le même ciel, le même soleil et la même chaîne de montagnes que l'accueil.
-lac.py dossier_des_modeles sortie.png large|haut|silhouette|vue=x,y,z,largeur [largeur] [échantillons]
+lac.py dossier_des_modeles sortie.png large|haut|silhouette|entier|vue=x,y,z,largeur [largeur] [échantillons]
 Repère du lac : x devant la nageuse, y vers la rive, z = 0 à la surface au repos. L'eau est calculée : ondes de gravité et de capillarité, levées par le corps qui avance."""
 import sys, math
 import numpy as np, bpy
@@ -118,10 +118,10 @@ def pose(D):
 
 if __name__ == "__main__":
     D, sortie, forme = sys.argv[1:4]; l = int(sys.argv[4]) if len(sys.argv) > 4 else 960; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 32; bpy.ops.wm.read_factory_settings(use_empty=True); r = np.random.default_rng(4); e, R, T = pose(D); P = points(R); print("corps", P.min(0).round(3), P.max(0).round(3), "tete", T["head"].round(3), "mains", T["wrist.R"].round(3), T["wrist.L"].round(3), "pieds", T["foot.R"].round(3), T["foot.L"].round(3))
-    if forme == "silhouette":  # la forme seule, vue du même endroit que l'image ; la surface la coupe
+    if forme in ("silhouette", "entier"):  # la forme seule, vue du même endroit que l'image ; la surface la coupe, sauf « entier »
         def plat(c): m, N, L, _ = nodes("plat"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (*c, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); return m
         o1, o2 = plat((.0022, .0031, .0045)), plat((.9, .9, .88)); q = [T["toe2-1.R"]]; go = gouttes(r, T, q, o1); la = surface(*sillage(P, q, T["finger3-3.L"], r), P, q, o2)[0]; b0 = lie(bpy.data.objects.new("base", None)); b0.rotation_euler[2] = math.radians(-CAP)
-        for o in (e, go, la): o.parent = b0; o.matrix_parent_inverse.identity()
+        for o in (e, go, la): o.parent = b0; o.matrix_parent_inverse.identity(); o.hide_render = forme == "entier" and o is not e
         for o in R: [setattr(q, "material", o1) for q in o.material_slots]
         w = bpy.data.worlds.new("blanc"); w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.9, .9, .88, 1); bpy.context.scene.world = w; camera((.10, -4.3, .86), (-.02, 0, .10), 36 * 4.3 / 2.75); rendu(sortie, l, l // 2, spp, look="None"); sys.exit()
     if forme.startswith("sec="):  # le corps hors de l'eau, pour juger le geste
@@ -130,9 +130,9 @@ if __name__ == "__main__":
     for o in (e, la, go): o.parent = b0; o.matrix_parent_inverse.identity()
     bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 100, -4)); f = bpy.context.object; m, N, L, b = nodes("fond"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (.030, .105, .115, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); f.data.materials.append(m)
     # l'eau reflète le ciel que l'on voit, pas la photo qui éclaire
-    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 150 if not haut else 104, 58, 112, -1.5, 25 if not haut else 22, (.085, .098, .115), br, fond=3.4); miroir(ciel_aube(force=.42))
+    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 150 if not haut else 104, 58, 112, -1.5, 17.5 if not haut else 22, (.085, .098, .115), br, fond=3.4); miroir(ciel_aube(force=.42))
     soleil((.95, 1.35, .42), 6.5, (1, .66, .38), 1.0); lisere(soleil((1.25, .95, .34), 7, (1, .64, .36), 1.0), R); soleil((-1., .85, .50), 5, (1, .74, .52), 3); soleil((-.6, -1, .7), .42, (.62, .74, 1), 20)
     if forme.startswith("vue="): x, y, z, la = map(float, forme[4:].split(",")); d = math.hypot(x, y, z); camera((x, y, z), (0, 0, .05), 36 * d / la); a = .6
     elif haut: camera((-.04, -4.3, .86), (-.04, 0, .66), 36 * 4.3 / 2.75).data.sensor_fit = "HORIZONTAL"; a = 1.1
-    else: camera((.10, -4.3, .86), (.10, 0, .52), 36 * 4.3 / 3.9); a = .5
+    else: camera((.10, -4.3, .60), (.10, 0, .21), 36 * 4.3 / 4.1); a = .42
     rendu(sortie, l, int(l * a), spp)
