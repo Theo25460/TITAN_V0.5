@@ -7,10 +7,12 @@ const require = createRequire(import.meta.url);
 const { TEXTES } = require("../js/textes/fr.js");
 // N5 : les textes de l'Atlas sont dans leur propre fichier, demandé avec ses écrans.
 TEXTES.atlas = require("../js/textes/atlas.js");
+// Le laboratoire (N7) a son propre fichier, chargé avec lui : ses clés se vérifient comme les autres.
+TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);
 const FICHIERS = ["js/app", "js/ui"].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`));
 
-test("chaque clé de texte écrite dans le code existe dans js/textes/fr.js", () => {
+test("chaque clé de texte écrite dans le code existe dans js/textes", () => {
   const manque = [];
   let lues = 0;
   for (const f of FICHIERS) {

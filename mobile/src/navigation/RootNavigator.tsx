@@ -50,6 +50,7 @@ import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { AnalyseScreen } from "../screens/progress/AnalyseScreen";
 import { CompareScreen } from "../screens/progress/CompareScreen";
 import { DisciplineScreen } from "../screens/progress/DisciplineScreen";
+import { LaboratoireScreen } from "../screens/progress/LaboratoireScreen";
 import { MeasureScreen } from "../screens/progress/MeasureScreen";
 import { MomentsScreen } from "../screens/progress/MomentsScreen";
 import { StepsScreen } from "../screens/steps/StepsScreen";
@@ -197,6 +198,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
       <Stack.Screen name="Analyse" component={AnalyseScreen} options={{ title: t("analyses.comparer") }} />
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
+      <Stack.Screen name="Laboratoire" component={LaboratoireScreen} options={{ title: t("laboratoire.titre") }} />
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
       <Stack.Screen name="Plan" component={PlanningScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Goals" component={ObjectifsScreen} options={{ headerShown: false }} />

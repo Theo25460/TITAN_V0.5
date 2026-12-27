@@ -28,6 +28,7 @@ import { aventure } from "./aventure";
 import { memoryKey } from "../src/data/coachMemory";
 import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
+import { LABO } from "./laboServeur";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
 import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
@@ -63,7 +64,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, ...(atlas ? { "screens.atlas": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 

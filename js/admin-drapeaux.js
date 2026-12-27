@@ -52,6 +52,7 @@
     ["screens.garmin_dailies", [S, A], "Total des pas du jour reçu de Garmin. Demande aussi screens.garmin."],
     ["screens.gps", [S], "Site : suivi GPS, itinéraires et outils de parcours."],
     ["screens.gpxterrain", [S], "Relief et montée principale d'une trace GPX."],
+    ["screens.laboratoire", [S, A], "Laboratoire de performances : une question par analyse, compositions et bilan PDF."],
     ["screens.live", [S, A, B], "Séance en direct et Camp de base."],
     ["screens.pantheon", [S], "Panthéon des Titans."],
     ["screens.ranking", [S, A], "Classement entre amis."],

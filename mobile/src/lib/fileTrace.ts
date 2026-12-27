@@ -37,6 +37,9 @@ export async function heartRateHere(owner: string, erase: boolean): Promise<numb
   if (erase) {
     if (count) await stripPendingHeartRate(owner);
     if (draft?.hr) await holdTrace(owner, trace().sansSante(draft));
+    // N7: the lab keeps a summary of each outing it has read; its heart rate leaves too, whether the lab is open or not.
+    const lab = await readJSON<{ r?: Record<string, { coeur?: unknown }> } | null>(ownerKey("lab-traces", owner), null);
+    if (Object.values(lab?.r ?? {}).some((r) => r && "coeur" in r)) await writeJSON(ownerKey("lab-traces", owner), { ...lab, r: Object.fromEntries(Object.entries(lab!.r!).map(([id, { coeur: _, ...r }]) => [id, r])) });
   }
   return count;
 }

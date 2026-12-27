@@ -27,7 +27,9 @@ begin
     -- N5 the Atlas
     'atlas',
     -- N4 outing map
-    'privateZones','followedStretches'
+    'privateZones','followedStretches',
+    -- N7 performance laboratory
+    'labLayout','labSummaries'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

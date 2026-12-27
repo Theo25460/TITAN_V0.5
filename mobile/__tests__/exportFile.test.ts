@@ -1,9 +1,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { shareTextFile } from "../src/lib/exportFile";
+import { shareFile, shareTextFile, toBase64 } from "../src/lib/exportFile";
 
 jest.mock("expo-file-system/legacy", () => ({
-  cacheDirectory: "file:///cache/", EncodingType: { UTF8: "utf8" }, writeAsStringAsync: jest.fn(),
+  cacheDirectory: "file:///cache/", EncodingType: { UTF8: "utf8", Base64: "base64" }, writeAsStringAsync: jest.fn(),
   readDirectoryAsync: jest.fn(async () => []), makeDirectoryAsync: jest.fn(), deleteAsync: jest.fn(),
 }));
 jest.mock("expo-sharing", () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -27,6 +27,15 @@ test("GPX export writes the supplied XML and passes a local GPX to the share she
   expect(second).not.toBe(first);
   expect(second).toMatch(/\/sortie\.gpx$/);
   expect(FileSystem.deleteAsync).not.toHaveBeenCalled();
+});
+
+test("N7: a file made of bytes is written as it is, whatever its length", async () => {
+  jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
+  const long = Uint8Array.from({ length: 10_001 }, (_, i) => (i * 31) % 256);
+  for (const bytes of [new Uint8Array(0), Uint8Array.of(0), Uint8Array.of(255, 1), Uint8Array.of(37, 80, 68), long]) expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString("base64"));
+  await shareFile("bilan.pdf", long, "application/pdf");
+  expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(expect.stringMatching(/\/bilan\.pdf$/), Buffer.from(long).toString("base64"), { encoding: "base64" });
+  expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringMatching(/\/bilan\.pdf$/), { mimeType: "application/pdf", dialogTitle: "bilan.pdf" });
 });
 
 test("expired export copies are purged without deleting recent shares", async () => {

@@ -3,6 +3,8 @@ import * as actual from "../../src/data/hooks";
 import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
+import { seancesLabo } from "../labo";
+import { LABO } from "../laboServeur";
 import { planning } from "../planning";
 import { previewState } from "../state";
 
@@ -13,7 +15,7 @@ const noop = () => {};
 const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading, isFetchedAfterMount: !loading, isFetching: false });
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
-const list = empty || loading ? [] : logs;
+const list = empty || loading ? [] : LABO ? seancesLabo : logs;
 const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);

@@ -26,7 +26,7 @@ export const SCREENS = [
   "Welcome", "Login", "Signup", "Forgot", "Onboarding&state=new",
   "QG", "QG&state=empty", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record",
   "SessionResult?eventId=levelup", "SessionDetail?id=p0000000-0000-4000-8000-000000000001", "Pending",
-  "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Adventure", "World?id=aube", "Community", "Inbox", "Profile",
+  "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Laboratoire?sport=running&plus=1", "Laboratoire?sport=running&analyse=coeur&plus=1", "Adventure", "World?id=aube", "Community", "Inbox", "Profile",
   "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Privacy", "PrivateZones", "Route?id=00000000-0000-4000-8000-00000000c000", "Notifications", "Help", "DeleteAccount",
 ];
 const LANGS = ["fr", "en", "de"];

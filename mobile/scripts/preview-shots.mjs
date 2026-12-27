@@ -25,7 +25,7 @@ export const SCREENS = [
   "Welcome", "Login", "Signup", "Onboarding&state=new",
   "QG", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Progress&state=empty", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym",
   "SessionResult?eventId=record", "SessionResult?eventId=levelup", "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
-  "Journal", "Records", "Goals", "Plan", "Compare", "Analyse?kind=comparison", "Analyse?kind=report", "Analyse?kind=comparison&state=refus", "Routines",
+  "Journal", "Records", "Goals", "Plan", "Compare", "Analyse?kind=comparison", "Analyse?kind=report", "Analyse?kind=comparison&state=refus", "Laboratoire?sport=running&plus=1", "Laboratoire?sport=running&analyse=coeur&plus=1", "Laboratoire?analyse=composer&plus=1", "Routines",
   "Adventure", "Adventure&state=empty", "World?id=aube", "World?id=aube|click=Allumer la balise 3", "World?id=marees", "World?id=forge",
   "Community", "Inbox", "Profile", "MyCoach", "Atelier", "PublicCard", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Privacy", "PrivateZones", "Route?id=00000000-0000-4000-8000-00000000c000", "Notifications", "Sports", "Help", "TitanPlus", "DeleteAccount",
 ];
