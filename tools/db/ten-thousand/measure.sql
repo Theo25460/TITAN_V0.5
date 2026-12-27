@@ -23,7 +23,8 @@ grant usage on schema titan_load to authenticated;
 create temp table reads(sql text primary key);
 insert into reads values ('public.titan_world_goal_v1()'), ('public.titan_common_quest_v1()'), ('public.titan_faction_v1()'), ('public.titan_expedition_board(null)'), ('public.titan_season_v1()'),
   ('public.titan_social_overview()'), ('public.titan_social_digest_v1(null)'), ('public.titan_ranking_v1()'), ('public.titan_guild_week()'), ('public.titan_pantheon_v1()'), ('public.titan_list_my_friends()'),
-  ('public.titan_adventure_snapshot()'), ($q$public.titan_adventure_rpg_snapshot_v1('aube')$q$), ('public.titan_periodic_quests_v1()'), ('public.titan_cadence_week_status_v1()'), ('public.titan_daily_activity_v1()');
+  ('public.titan_adventure_snapshot()'), ($q$public.titan_adventure_rpg_snapshot_v1('aube')$q$), ('public.titan_periodic_quests_v1()'), ('public.titan_cadence_week_status_v1()'), ('public.titan_daily_activity_v1()'),
+  ('public.titan_journal_stamp_v1()');
 
 -- 1. The totals count everybody, as the count member by member does (private.titan_day_totals, never changed by F4).
 select private.titan_shared_totals_refresh_v1() \g /dev/null

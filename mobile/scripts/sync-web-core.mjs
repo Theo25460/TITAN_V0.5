@@ -67,6 +67,7 @@ export const MODULES = [
   "js/core/history-ledger.js",
   "js/core/history-migration.js",
   "js/core/history-window.js",
+  "js/core/serveur-calme.js",
   "js/core/week-plan.js",
   "js/core/week-review.js",
   "js/core/training-block.js",

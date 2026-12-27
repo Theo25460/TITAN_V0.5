@@ -43,10 +43,11 @@
   const absente = (e) => e?.code === "PGRST202" || /Could not find/.test(e?.message || "");
   const nommes = (liste) => (Array.isArray(liste) ? liste : []).filter((x) => x && typeof x.key === "string").map((x) => ({ key: x.key, label: x.label || null }));
 
-  /** encore une fois : seulement à la demande de la personne. Une panne ne redemande rien d'elle-même. */
+  /** encore une fois : seulement à la demande de la personne ou au retour du réseau. Une panne ne redemande rien d'elle-même : l'écran, qui se
+      redessine à chaque annonce, appelle cette fonction à chaque fois. */
   async function lire(encoreUneFois = false) {
     suivreCompte();
-    if (lecture || ((etat.carte || etat.carteAbsente) && !encoreUneFois) || guest() || !root.titanClient || !navigator.onLine || root.titanAccountTransition?.active) return;
+    if (lecture || ((etat.lu || etat.carte || etat.carteAbsente) && !encoreUneFois) || guest() || !root.titanClient || !navigator.onLine || root.titanAccountTransition?.active) return;
     const job = { contexte };
     lecture = job;
     try {
@@ -135,5 +136,6 @@
   }
 
   root.addEventListener("titan:account-changing", vider);
+  root.addEventListener("online", () => { if (etat.carteEnPanne || etat.vitrineEnPanne) void relire(); });
   root.TitanProfilServeur = { etat: () => etat, contexte: () => contexte, encore, occupe, lire, relire, carte, porter, vitrine, absente };
 })(window);

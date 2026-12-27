@@ -96,13 +96,13 @@
   }
   async function rpc(action, donnees = {}, j = vu, fonction = "titan_coach_portal", brut = false) {
     const headers = await demanderJeton(j);
-    const reponse = await fetch(`${root.TITAN_SUPABASE_URL}/rest/v1/rpc/${fonction}`, { method: "POST", headers, body: JSON.stringify(brut ? donnees : { p_action: action, p_data: donnees }), signal: AbortSignal.timeout(15000) });
+    const reponse = await (root.titanFetch || fetch)(`${root.TITAN_SUPABASE_URL}/rest/v1/rpc/${fonction}`, { method: "POST", headers, body: JSON.stringify(brut ? donnees : { p_action: action, p_data: donnees }), signal: AbortSignal.timeout(15000) });
     return recevoir(reponse, j);
   }
   /** Une lecture simple de table, bornée par les règles de la base. requete : une chaîne déjà encodée. */
   async function lireTable(table, requete, j = vu) {
     const headers = await demanderJeton(j);
-    return recevoir(await fetch(`${root.TITAN_SUPABASE_URL}/rest/v1/${table}?${requete}`, { headers, signal: AbortSignal.timeout(15000) }), j);
+    return recevoir(await (root.titanFetch || fetch)(`${root.TITAN_SUPABASE_URL}/rest/v1/${table}?${requete}`, { headers, signal: AbortSignal.timeout(15000) }), j);
   }
 
   /* ---------- Les suivis ---------- */

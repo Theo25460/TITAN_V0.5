@@ -271,7 +271,7 @@
     const session = (await root.titanClient?.auth.getSession())?.data?.session;
     if (session?.user?.id !== id || owner() !== id)
       throw new Error("AUTH_REQUIRED");
-    const response = await fetch(
+    const response = await (root.titanFetch || fetch)(
       `${root.TITAN_SUPABASE_URL}/rest/v1/rpc/${name}`,
       {
         method: "POST",
