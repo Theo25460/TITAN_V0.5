@@ -43,6 +43,7 @@ export const MODULES = [
   "js/core/adventure-quests.js",
   "js/core/adventure-chronicles.js",
   "js/core/career.js",
+  "js/core/insignes.js",
   "js/core/journey.js",
   "js/core/adventure-access.js",
   "js/core/live-voies.js",

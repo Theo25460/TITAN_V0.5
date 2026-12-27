@@ -40,7 +40,7 @@
       ...duCoach(coach).map(({ href, ...l }) => ({ ...l, icone: "shield", action: voir(href) })),
       // Les demandes d'ami sont déjà en tête ; une suggestion n'est pas une nouvelle.
       ...(nouvelles ? root.TitanSocialDigest.lines(nouvelles, now) : []).filter((l) => l.id !== "requests" && l.kind !== "suggest")
-        .map((l) => ({ id: l.id, icone: ICONES[l.kind] || "bell", titre: l.text, action: voir(ailleurs(l.href)) })),
+        .map((l) => ({ id: l.id, icone: ICONES[l.kind] || "bell", ...(l.id.startsWith("summit-") ? { dessin: "expedition" } : {}), titre: l.text, action: voir(ailleurs(l.href)) })),
     ];
   }
   /** Ce qui attend une réponse. Une lecture manquée (`manques`) n'est pas zéro : la cloche garde ce qu'elle savait. */
@@ -142,7 +142,7 @@
     // Un seul bouton plein par écran : la première réponse attendue.
     const premiere = l === toutes.find((x) => x.action.principal);
     const occupe = reponse?.cible === l.action.cible && l.action.cible !== undefined;
-    const visuel = l.portrait ? `<img class="av" src="${esc(l.portrait)}" alt="" width="44" height="44">` : `<span class="nt-icone">${icone(l.icone)}</span>`;
+    const visuel = l.portrait ? `<img class="av" src="${esc(l.portrait)}" alt="" width="44" height="44">` : `<span class="nt-icone">${l.dessin ? root.TitanCrest.signe(l.dessin) : icone(l.icone)}</span>`;
     const action = l.action.href
       ? bouton({ libelle: l.action.libelle, genre: "second", petit: true, href: l.action.href, attrs: { "aria-label": `${l.action.libelle} : ${l.titre}` } })
       : bouton({ libelle: l.action.libelle, genre: premiere ? "principal" : "second", petit: true, inactif: Boolean(reponse), attrs: { "data-geste": l.action.geste, "data-cible": l.action.cible, "data-nom": l.nom, "aria-label": `${l.action.libelle} : ${l.titre}`, "aria-busy": occupe ? "true" : null } });

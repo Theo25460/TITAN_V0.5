@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionInterstitial } from "../../ads/useSessionInterstitial";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { useNomAvant } from "../../components/ChoisirNom";
+import { Signe } from "../../components/Crest";
 import { Icon } from "../../components/Icon";
 import { RouteTrace } from "../../components/RouteTrace";
 import { SummitRange } from "../../components/SummitRange";
@@ -299,7 +300,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
               <View style={{ marginTop: 10 }} accessibilityLiveRegion="polite">
                 {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={atlas ? !elan : !beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
-                  : beacon ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
+                  : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
               </View>
             )}
             {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}

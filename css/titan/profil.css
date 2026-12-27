@@ -27,7 +27,6 @@
 .pf-porte > .i { width: 18px; height: 18px; }
 .pf-porte + .t-secondaire { margin-top: -8px; }
 .titan .pf-niveau { margin-top: 4px; padding-block: 8px; min-height: 0; }
-.pf-niveau svg, .pf-niveau img { width: 52px; height: 52px; }
 .pf-niveau .bar { margin-top: 6px; }
 .pf-compte { margin-top: 20px; }
 
@@ -43,11 +42,12 @@
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
 .pf-sec > .bt { margin-top: 12px; }
 .pf-sec > .vide { margin-top: 12px; }
-.pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 10px; margin-top: 8px; }
-.pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
+.pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 12px 10px; margin-top: 3px; }
+.pf-trio > li { display: grid; align-content: start; justify-items: start; gap: 2px; }
+.pf-trio > .bloc { min-height: 82px; border-radius: var(--r-moyen); }
 .pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-.pf-medaille { flex: none; color: var(--encre-2); }
-.pf-medaille > .i { width: 24px; height: 24px; }
+/* Le relief a une marge transparente : l'insigne s'aligne avec son nom. */
+.pf-trio .crest { margin: -5px 0 -4px -4px; }
 
 /* ---------- Les quatre rangées ---------- */
 .pf-rangees { margin-top: 12px; }
@@ -66,8 +66,6 @@
 /* ---------- La carte publique ---------- */
 .pf-carte { display: grid; gap: 14px; }
 .pf-carte .pf-sec { margin-top: 10px; }
-.pf-carte .pf-trio > .bloc { min-height: 0; background: var(--fond); }
-article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-apercu { margin-bottom: 12px; transition: opacity var(--d-fondu) ease-out; }
 .pf-apercu[data-eteinte] { opacity: .5; }
 .pf-carte.bloc { padding: 16px; }

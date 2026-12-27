@@ -110,7 +110,7 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     await page.locator('[data-recit="aube"]').click();
     const recit = page.locator('dialog[open][data-feuille="recit"]');
     await recit.locator(".cr-sceau").waitFor();
-    assert.match(await recit.locator(".cr-sceau img").getAttribute("src"), /sceau-exploration/);
+    assert.match(await recit.locator(".cr-sceau img").getAttribute("src"), /\/assets\/insignes\/[a-z]+-9-256\.webp$/);
     assert.match(await recit.locator(".cr-sceau").innerText(), /tu as construit un rythme qui t’appartient/);
     assert.equal(await recit.locator("[data-histoire]").count(), 9);
     await page.keyboard.press("Escape");

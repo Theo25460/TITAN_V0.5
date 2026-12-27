@@ -27,6 +27,7 @@ require("./web/campaign-encounters.js");
 require("./web/sport-navigation.js");
 require("./web/gpx.js");
 require("./web/career.js");
+require("./web/insignes.js");
 require("./web/periodic-quests.js");
 require("./web/sync-state.js");
 require("./web/accords.js");
@@ -452,6 +453,8 @@ export type QuestView = { scope: "week" | "month"; kind: string; scopeLabel: str
 export const PeriodicQuests = g.TitanPeriodicQuestText as { describe(q: unknown, options?: { sportLabel?: (sport: string) => string }): QuestView | null };
 /** Le portrait calculé d'une personne qui n'en a pas choisi : une montagne tirée de son identifiant, la même que sur le site (F5). */
 export type CimeDessin = { lumiere: string; ciel: [string, string]; formes: { couleur: string; d: string }[] };
+/** Le dessin de chaque grade et de chaque insigne (F8). `cle` : « » quand l'identifiant n'en a pas. */
+export const Insignes = g.TitanInsignes as { GRADES: string[]; MONDES: string[]; CLES: string[]; COULEURS: { commun: Record<"i" | "a" | "e", string>; mondes: Record<string, string> }; cle(id: unknown): string };
 export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null };
 export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; routes: RouteDef[]; version: number };
 

@@ -1,10 +1,12 @@
 /* Grands moments : ce que la page Carrière gardait et que Statistiques ne montre pas (PRO-30). Les distances et les pas cumulés, les étapes,
    les chapitres. Seulement ce que les séances prouvent (core/web/career.js). */
 import { StyleSheet, View } from "react-native";
+import { Insigne } from "../../components/Crest";
+import { Icon, type IconName } from "../../components/Icon";
 import { LifeChapters } from "../../components/LifeChapters";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
-import { Format, Sports, type Career } from "../../core";
+import { Format, Insignes, Sports, type Career } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { useCareer } from "../../data/career";
 import { useLogs } from "../../data/hooks";
@@ -12,7 +14,7 @@ import { formatDate, formatNumber, getLocale, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { yearProjection } from "../../lib/habits";
 import { ecrireValeur } from "../../lib/progresPhrases";
-import { layout } from "../../theme/tokens";
+import { colors, layout } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
@@ -32,6 +34,13 @@ export function nomEtape(m: { id: string; title: string; sport?: string }): stri
   if (genre === "single" && a === "foot" && b && PREMIERS[b]) return t(PREMIERS[b]);
   if (genre === "single" && a === "bike" && b) return t("progress.career.firstRide", { km: formatNumber(Number(b)) });
   return m.title;
+}
+
+const SIGNES: Record<string, IconName> = { sessions: "flag", hours: "clock", elevation: "mountain" };
+/** L'insigne de l'étape, s'il existe ; sinon le signe de ce qu'elle compte. */
+function Visuel({ id }: { id: string }) {
+  const cle = Insignes.cle(id);
+  return cle ? <Insigne cle={cle} /> : <View style={styles.signe}><Icon name={SIGNES[id.split(":")[0]!] ?? "route"} size={24} color={colors.tx2} /></View>;
 }
 
 /** Ce qui s'additionne sur toute une vie sportive, une rangée par mesure prouvée. */
@@ -66,7 +75,7 @@ export function MomentsScreen() {
         ) : null}
         {c.milestones.length ? (
           <Section title={t("progres.etapes")}>
-            <View testID="moments-etapes">{c.milestones.map((m, k) => <ListRow key={m.id} title={nomEtape(m)} detail={[jour(m.date), m.id.startsWith("sessions:1") && m.sport ? Sports.label(m.sport) : ""].filter(Boolean).join(", ")} last={k === c.milestones.length - 1} />)}</View>
+            <View testID="moments-etapes">{c.milestones.map((m, k) => <ListRow key={m.id} visual={<Visuel id={m.id} />} title={nomEtape(m)} detail={[jour(m.date), m.id.startsWith("sessions:1") && m.sport ? Sports.label(m.sport) : ""].filter(Boolean).join(", ")} last={k === c.milestones.length - 1} />)}</View>
           </Section>
         ) : null}
         <LifeChapters />
@@ -75,4 +84,4 @@ export function MomentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ corps: { paddingHorizontal: layout.margin, paddingTop: 8 } });
+const styles = StyleSheet.create({ corps: { paddingHorizontal: layout.margin, paddingTop: 8 }, signe: { width: 44, height: 44, alignItems: "center", justifyContent: "center" } });

@@ -4,8 +4,7 @@ import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
-import { rankIdOf, RankCrest } from "../../components/Crest";
-import { Icon } from "../../components/Icon";
+import { BeaconEmblem, rankIdOf, RankCrest } from "../../components/Crest";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Carte, Codex, EffortRules, Format } from "../../core";
@@ -21,7 +20,7 @@ import { t, useLocale } from "../../i18n";
 import { localAvatar, localWorlds, rankName } from "../../lib/adventureAccess";
 import { journalSteps } from "../../lib/badges";
 import type { RootParams } from "../../navigation/types";
-import { colors, layout, radius, spaces } from "../../theme/tokens";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
@@ -91,7 +90,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
               <>
                 <Txt as="section" accessibilityRole="text" style={{ flexShrink: 1 }}>{w.name}</Txt>
                 <Txt as="secondary">{t("adventure.notebook.of", { n, total: 9 })}</Txt>
-                <View style={styles.rounds}>{Array.from({ length: 9 }, (_, i) => <View key={i} style={[styles.round, i < n && styles.done]}>{i < n ? <Icon name="ascent" size={14} color={spaces.aventure.ink} strokeWidth={2.2} /> : null}</View>)}</View>
+                <View style={styles.rounds}>{Array.from({ length: 9 }, (_, i) => <View key={i} style={styles.round}><BeaconEmblem world={w.id} number={i + 1} size="100%" lit={i < n} /></View>)}</View>
               </>
             );
             return n ? <Tap key={w.id} onPress={() => setOpen({ name: "tale", world: w.id })} accessibilityLabel={t("adventure.notebook.stories", { world: w.name, count: n })} style={[styles.world, wide && styles.half]} testID={`carnet-world-${w.id}`}>{inside}</Tap>
@@ -136,8 +135,7 @@ const styles = StyleSheet.create({
   rankText: { flex: 1, gap: 2 },
   world: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12, rowGap: 12, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   rounds: { width: "100%", flexDirection: "row", justifyContent: "space-between", gap: 4 },
-  round: { flex: 1, maxWidth: 28, aspectRatio: 1, borderRadius: 28 / 2, borderWidth: 1.5, borderColor: colors.line3, alignItems: "center", justifyContent: "center" },
-  done: { backgroundColor: spaces.aventure.accent, borderColor: spaces.aventure.accent },
+  round: { flex: 1, maxWidth: 36, aspectRatio: 1 },
   faces: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   face: { width: "30.5%", gap: 6 },
   half: { width: "48.9%" },

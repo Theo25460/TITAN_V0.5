@@ -65,8 +65,14 @@
 .ib .pt { position: absolute; top: 8px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--espace); border: 2px solid var(--fond); }
 
 /* Rangée */
+/* Les grades et les insignes (js/app/crest.js). À plat : 24 px ; éteint : pas encore gagné. */
+.crest { display: block; flex: none; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.signe-plat { display: block; flex: none; width: 24px; height: 24px; overflow: visible; }
+.signe-plat.eteint { --i: var(--creux-2); --a: var(--creux-2); --e: var(--fond); }
 .titan .lig { display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--m-rangee); padding-block: 12px; }
 .lig + .lig { border-top: 1px solid var(--trait); }
+/* Texte agrandi sur un petit écran : l'insigne rend sa place au nom, qui ne se coupe pas. */
+.titan :is(.lig, .choix.liste > button) > .crest { width: clamp(24px, 100% - 14rem, 44px); height: auto; aspect-ratio: 1; }
 .lig .c { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 /* Texte agrandi : quand le libellé et la valeur ne tiennent pas côte à côte, la valeur passe dessous, en entier. */
 .titan .lig:has(> :is(.d, .bt, .cr-gain, .t-ligne:where(.c + *))) { flex-wrap: wrap; }
