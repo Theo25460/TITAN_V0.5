@@ -33,7 +33,11 @@ AMB = {
                  fond=1.35, appoint=2.3, brume=(.030, .050, .080), portee=19000, pres=4500, expo=1.38, saison='ete', etoiles=.9),
     'hiver': dict(soleil=(13, 108, 4.0, (1, .70, .48), .03), ciel=[(0, (.88, .72, .64)), (.10, (.66, .66, .72)), (.35, (.40, .50, .66)), (1, (.16, .26, .46))],
                   fond=.95, appoint=.85, brume=(.66, .67, .72), portee=19000, pres=3800, expo=.20, saison='hiver'),
+    # La neige sous la lune : elle renvoie la lumière, la nuit est plus claire et plus bleue qu'en été.
+    'neige': dict(soleil=(38, 122, .62, (.58, .72, 1), .03), ciel=[(0, (.056, .082, .130)), (.15, (.030, .050, .090)), (.5, (.012, .022, .050)), (1, (.005, .010, .028))],
+                  fond=1.15, appoint=1.7, brume=(.036, .056, .088), portee=19000, pres=4500, expo=1.12, saison='hiver', etoiles=.9),
 }
+NUITS = ('nuit', 'neige')
 
 
 # ------------------------------------------------------------------ le lointain
@@ -1139,6 +1143,23 @@ def barque(M, p, rot, couleur):
     return groupe(f, loc=(*p, LAC + .06), rot=rot)
 
 
+def voilier(M, p, rot, toile, couleur):
+    """Une barque de pêche sous voile, au large : le ponton se voit de loin, même derrière les toits. Une voile au tiers, reprisée, sur un mât court."""
+    barque(M, p, rot, couleur)
+
+    def f():
+        tube('mat', [(0, .75, .1), (.02, .74, 2.6), (.05, .70, 4.9)], .055, M['bo'])
+        tube('vergue', [(-.05, -.95, 3.55), (.05, .35, 4.45), (.10, 1.35, 5.05)], .038, M['bo'])
+        tube('ecoute', [(.10, -1.45, 1.0), (.05, -1.75, .55), (0, -1.9, .32)], .012, M['corde'])
+        n, P = 16, []
+        for i in range(n + 1):                                               # du bas de la voile jusqu'à la vergue
+            t = i / n
+            av, ar = np.array([.06, 1.10 + .25 * t, .95 + 4.05 * t]), np.array([.10, -1.45 + .50 * t, 1.0 + 2.52 * t])
+            P.append([tuple(av * (1 - s) + ar * s + [.42 * math.sin(math.pi * s) * (1 - .55 * t) + .012 * math.sin(i * 2.1 + s * 9), 0, 0]) for s in np.linspace(0, 1, 15)])
+        grid('voile', np.array(P), M[toile])
+    return groupe(f, loc=(*p, LAC + .06), rot=rot)
+
+
 def four_a_pain(M, A, allume=True):
     r = np.random.default_rng(12)
     B = .92
@@ -1253,7 +1274,7 @@ def village(n, amb, proche=None, vide=False, decor=None):
     S = A['saison']
     c = TEINTES[S]
     E = etat(n)
-    nuit = amb == 'nuit'
+    nuit = amb in NUITS
     M = matieres(A)
     M['corde'] = mat('corde', (.46, .38, .26), .9, var=.2)
     M['bg'] = mat('bois-gris', (.205, .170, .132), .88, bump=1, scale=10, var=.34)
@@ -1327,6 +1348,10 @@ def village(n, amb, proche=None, vide=False, decor=None):
     groupe(tour, M, E['tour'], A, loc=pose(T_, -1.48))
     groupe(puits, M, E['puits'], A, loc=(2.0, 27.0, .02), rot=24)
     groupe(ponton, M, E['ponton'], A, loc=(*PONTON, 0), rot=9)
+    if E['ponton'] >= 1:
+        voilier(M, (-6.6, 102), -108, 'toile-blanche', 'volet-bleu')
+    if E['ponton'] >= 2:
+        voilier(M, (-33, 152), -74, 'toile-ocre', 'volet-rouge')
     if E['jardin']:
         potager(M, A, E['jardin'])
     if E['four']:
@@ -1394,7 +1419,7 @@ PROCHES = {
 
 def peupler(E, amb, proche=None):
     """Les habitants sont dehors selon l'état : la ruine est vide, puis le village se remplit."""
-    hiver = amb == 'hiver'
+    hiver = AMB[amb]['saison'] == 'hiver'
     if proche:
         x, y, sens = PROCHES[proche][0]
         importer(f'h-{proche}', (x, y, h(x, y) + .01), sens, 1.04)

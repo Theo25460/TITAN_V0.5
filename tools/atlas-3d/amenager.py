@@ -101,9 +101,9 @@ def lanterne(M, nuit=False):
     for a in (-1, 1):
         for b in (-1, 1):
             boite((x + a * .085, b * .085, 1.57), (.016, .016, .24), M['no'], biseau=0)
-    verre = mat('verre-lanterne', (.9, .52, .20), .5, emit=((1, .50, .16), 7 if nuit else 2.6), var=.1)
+    verre = mat('verre-lanterne', (.9, .52, .20), .5, emit=((1, .46, .13), 6 if nuit else .85), var=.1)
     boite((x, 0, 1.56), (.115, .115, .19), verre, biseau=.03)
-    lampe((x, -.16, 1.52), 34 if nuit else 9, (1, .55, .22), .06, 'lanterne')
+    lampe((x, -.16, 1.52), 34 if nuit else 5, (1, .55, .22), .06, 'lanterne')
 
 
 def charrette(M):

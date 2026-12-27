@@ -38,7 +38,7 @@
     .map(([id, stade, x, y]) => ({ id: String(id), stade: Number(stade), x: Number(x), y: Number(y) }));
 
   /** Les places où l'on pose un décor, et les décors que chaque état ajoute au choix. */
-  const PLACES = [["source", 65, 70], ["seuil", 31, 71], ["chemin", 58, 85], ["rive", 82, 86]].map(([id, x, y]) => ({ id: String(id), x: Number(x), y: Number(y) }));
+  const PLACES = [["source", 60, 71], ["seuil", 38, 76], ["chemin", 58, 85], ["rive", 82, 86]].map(([id, x, y]) => ({ id: String(id), x: Number(x), y: Number(y) }));
   const DECORS = [["banc", 1], ["cairn", 1], ["fleurs", 2], ["lanterne", 3], ["charrette", 4], ["ruche", 5]].map(([id, stade]) => ({ id: String(id), stade: Number(stade) }));
 
   const NOM_MAX = 24;
