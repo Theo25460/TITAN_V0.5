@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente migrations, non appliquées**, en dix-neuf paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente et une migrations, non appliquées**, en vingt paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -25,9 +25,9 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
-| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
+| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
 | Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
-| Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
+| Page des nouveautés | `/changelog` annonce sept fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7), le partage de l'effort ressenti (F9), puis la Cordée avec ses sorties et ses avis (N8). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -89,12 +89,19 @@ libre : une ancienne application marche avec le nouveau site, et l'inverse aussi
 
 ## La base de données : un sujet à part
 
-Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. Chacun a son propre **ACCORD**.
+Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun a son propre **ACCORD**. Deux sont liés à la mise en ligne :
+
+- **`v2-11` passe après le nouveau site, jamais avant.** Le site d'aujourd'hui refuse d'afficher le bilan TITAN+ calculé par ce paquet dans deux cas : une
+  séance faite dans un autre fuseau, quand la date change d'un fuseau à l'autre ; un jour avec moins de dix minutes de sport. Comme les paquets se suivent,
+  tous ceux d'après attendent aussi.
+- `v2-28` applique la règle des places de coach écrite dans les conditions.
+
+L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui reste à décider par toi ».
 
 | Paquet | Ce qu'il apporte | Sans lui |
 |---|---|---|
 | `v2-10` (R1) | Moins de droits sur les tables de réception | Rien de visible |
-| `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter |
+| `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter. À appliquer **après** la mise en ligne du nouveau site, jamais avant |
 | `v2-12` (R6) | Un résumé chaque heure, une garde contre les suppressions massives, un compteur d'erreurs | La sonde dit « pas encore installé », le rapport d'erreur part par e-mail |
 | `v2-13` (R8) | Six chiffres sur les premières semaines, pour les administrateurs | La console dit que les chiffres attendent |
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
@@ -112,18 +119,47 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-26` (F6) | Dans 101 sports, les champs qui disent si l'on progresse : gagné, nul ou perdu pour un match, les mètres du rameur, la distance d'une course d'athlétisme, le circuit d'un meilleur tour | Ces champs ne sont pas demandés en ligne. TITAN se sert de ce qui est déjà noté, par exemple le score d'un match de foot. Rien à ouvrir ensuite : aucun drapeau |
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
 | `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
+| `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
+
+**Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
+signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
+
+```sql
+select 'joueurs et contenus' as file, count(*) as signalements,
+       count(*) filter (where (reporter_id is null or (target_user is null and (kind <> 'guild' or status <> 'open')))
+         and (details is not null or note is not null or (snapshot is not null and (status <> 'open' or (target_user is null and kind <> 'guild'))))) as a_vider,
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months') as a_effacer
+  from private.titan_content_reports
+union all
+select 'messages de guilde', count(*),
+       count(*) filter (where (reporter_id is null or sender_id is null)
+         and (details is not null or note is not null or (coalesce(content, sender_name) is not null and (status <> 'open' or sender_id is null)))),
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months')
+  from private.titan_guild_message_reports
+union all
+select 'clubs', count(*), count(*) filter (where reporter_id is null and (details is not null or note is not null)),
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months')
+  from private.titan_club_reports;
+```
+
+`a_vider` : les signalements vidés à l'application. `a_effacer` : ceux, décidés depuis plus de 12 mois, que la purge efface la nuit suivante.
 
 Avant le premier paquet, deux choses obligatoires :
 
 - [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
+  Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
+  toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
 
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure est dans `supabase/release-v2-…/README.md`. Pour en retirer un : « Retirer un paquet », juste après.
 - Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
   depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
-- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
+- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un. Voir « Quand appliquer les
+  paquets », dans « Ce qui reste à décider par toi ».
+- Une fois `v2-11` appliqué, remettre l'ancien site ramène son défaut : le bilan TITAN+ y est refusé dans les deux cas dits plus haut. Rien d'autre ne casse, et
+  aucune donnée n'est perdue.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 
 ### Retirer un paquet
@@ -157,6 +193,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
 | `v2-27` | rien | `screens.cordee_commune` | Les téléphones inscrits aux avis et les avis en attente, les défis communs et leurs résultats | « Ton équipe », le duo et la quête commune reviennent. Les ouvrages, les sorties, les réponses et les profils sportifs restent dans la base, illisibles, et reviennent avec le paquet |
 | `v2-28` | rien | `screens.coach_series`, `screens.coach_reports`, `screens.coach_invites`, `screens.coach_board` | rien | L'espace coach d'avant revient, et ses places aussi : 3 sportifs sans offre, 20 avec TITAN+. Le site dit alors moins que ce que la base accepte. Un envoi en série ne s'annule plus d'un geste. Le journal des séries porte des messages et doit s'effacer après 180 jours : si le paquet ne revient pas d'ici là, demander les lignes `--ERASE` |
+| `v2-30` | rien | `content_report_v1`, `guild_report_v1` | rien. Ce qui a été vidé ne revient pas | Rien. Les signalements suivent de nouveau l'ancienne règle, qui en fait moins que la page de confidentialité : le réappliquer vite |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
@@ -192,7 +229,7 @@ pas de réparer en ligne.
 - **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
   et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
 - **Signalements** (R7) : les pages promettent une lecture sous 48 heures. Il faut regarder la file au moins un jour sur deux avant d'ouvrir
-  `content_report_v1` et `guild_report_v1`.
+  `content_report_v1` et `guild_report_v1`, et appliquer d'abord le paquet `v2-30`.
 - **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
   faire relire.
 - **Créer un parcours, Mes points** : dans l'application, ces deux écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est
@@ -241,9 +278,20 @@ pas de réparer en ligne.
   et article 4.2 bis des conditions) : elles sont vraies aujourd'hui et ne le seraient plus.
   Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
-- **Le site et `v2-28` partent ensemble, le même jour** (N9, décision de Théo du 27/12/2026). Les textes disent qu'il faut une offre Coach pour suivre
-  des sportifs ; c'est `v2-28` qui l'applique. D'abord le site, puis le paquet aussitôt après. Si le site est en ligne seul, personne ne perd rien : la
-  base accepte plus que ce qui est écrit. Si le paquet passe seul, l'ancien site promet des places que la base refuse : à éviter.
+- **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
+  **À décider par Théo**, entre deux possibilités :
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`. Tant qu'aucun paquet
+     n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
+     que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
+     sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le
+     nouveau site n'affiche ni erreur ni promesse : sans offre Coach, il montre les deux offres et aucun bouton pour inviter (`tests/e2e/coach-l8.e2e.mjs`).
+  2. **Le même jour** : le site, puis aussitôt les dix-neuf paquets de `v2-10` à `v2-28`, car chacun refuse de passer sans celui d'avant. Les textes et la base
+     disent la même chose dès le premier jour. En échange, il y a beaucoup à faire ce jour-là, et un problème serait plus long à situer.
+
+  **Écarté après essai : les paquets `v2-10` à `v2-27` avant le site.** `v2-11` l'empêche. Le site d'aujourd'hui, face à une base d'essai où ces paquets sont
+  appliqués, répond « Le bilan n'a pas répondu correctement » à un abonné TITAN+ dans les deux cas dits plus haut. Ses textes de club diraient aussi « 12 minutes
+  d'effort » quand la base compte dix minutes de sport. Le nouveau site lit les deux réponses. Seul `v2-10` pourrait passer avant, sans rien apporter de visible.
+  Dans tous les cas, `v2-28` ne passe pas avant le nouveau site : l'ancien promettrait des places que la base refuse.
   La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
   se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.
 - **Avant la mise en ligne : prévenir les abonnés TITAN+ que le suivi de sportifs passe dans l'offre Coach** (N9). TITAN+ est vendu aujourd'hui avec
@@ -264,5 +312,9 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
+- **Une phrase légale à relire par Théo** (`v2-12`). Quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
+  dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
+  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
+  (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.

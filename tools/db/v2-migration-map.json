@@ -166,7 +166,7 @@
       "name": "v2-11",
       "applied": null,
       "title": "Calculs justes sur le serveur (mission R4)",
-      "requires": "v2-10. Les applications marchent avec et sans ce paquet",
+      "requires": "v2-10. **À appliquer après la mise en ligne du nouveau site, jamais avant** : le site d'avant refuse le bilan TITAN+ calculé par ce paquet pour une séance faite dans un autre fuseau, ou pour un jour de moins de dix minutes. Le nouveau site et les applications marchent avec et sans ce paquet",
       "out": "supabase/release-v2-11",
       "versions": [
         "20261226040100",
@@ -351,6 +351,16 @@
       "out": "supabase/release-v2-28",
       "versions": [
         "20270105220100"
+      ]
+    },
+    {
+      "name": "v2-30",
+      "applied": null,
+      "title": "Durée et effacement des signalements",
+      "requires": "v2-09b (les signalements), v2-27 (les signalements d'une réponse, d'une sortie et d'une inscription suivent la même règle). Les applications marchent avec et sans ce paquet. Aucun drapeau, mais à appliquer avant d'ouvrir `content_report_v1` ou `guild_report_v1`",
+      "out": "supabase/release-v2-30",
+      "versions": [
+        "20270105240100"
       ]
     }
   ],
@@ -1871,6 +1881,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N9: four private tables erased with the follow or the account and five functions. The places to follow athletes come from a Coach offer only (none before without one: 3, or 20 with TITAN+). One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "RET",
+      "bundle": "v2-30",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105240100_report_retention.sql",
+        "version": "20270105240100",
+        "package": "supabase/release-v2-30",
+        "present": true,
+        "sha256": "d0d1bd30e08a5122558d0282bd20506af24905a46bbd3322b588e0da5724405e"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "A decided report is deleted twelve months after the decision; an open one never expires. An erased account leaves no id, name, copied text, explanation or note in the three report queues, and a report still open can be decided as before. In existing rows, the same emptying, once, for accounts already erased. No session, XP, subscription or right changed.",
       "edit": null
     }
   ]

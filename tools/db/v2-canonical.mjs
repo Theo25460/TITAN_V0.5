@@ -153,7 +153,7 @@ export const BUNDLES = [
   },
   {
     name: "v2-11", title: "Calculs justes sur le serveur (mission R4)", by: "R4 (calculs, 25/12/2026)",
-    requires: "v2-10. Les applications marchent avec et sans ce paquet",
+    requires: "v2-10. **À appliquer après la mise en ligne du nouveau site, jamais avant** : le site d'avant refuse le bilan TITAN+ calculé par ce paquet pour une séance faite dans un autre fuseau, ou pour un jour de moins de dix minutes. Le nouveau site et les applications marchent avec et sans ce paquet",
     migrations: [
       { lot: "R4", version: "20261226040100", name: "session_day", note: "One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed." },
       { lot: "R4", version: "20261226040200", name: "reports_like_the_journal", note: "The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only." },
@@ -280,6 +280,12 @@ export const BUNDLES = [
     requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. **Il change une règle dès son application** : suivre des sportifs demande une offre Coach (5 places) ou Coach Ultra (15) ; ni un compte gratuit (3 avant) ni TITAN+ (20 avant) n'en donne. Il part avec les textes du site et des applications. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
     migrations: [{ lot: "N9", old: null, version: "20270105220100", name: "coach_ultra", oldPackage: null,
       note: "Written by N9: four private tables erased with the follow or the account and five functions. The places to follow athletes come from a Coach offer only (none before without one: 3, or 20 with TITAN+). One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself." }],
+  },
+  {
+    name: "v2-30", title: "Durée et effacement des signalements", by: "RET (confidentialité, 27/12/2026)",
+    requires: "v2-09b (les signalements), v2-27 (les signalements d'une réponse, d'une sortie et d'une inscription suivent la même règle). Les applications marchent avec et sans ce paquet. Aucun drapeau, mais à appliquer avant d'ouvrir `content_report_v1` ou `guild_report_v1`",
+    migrations: [{ lot: "RET", old: null, version: "20270105240100", name: "report_retention", oldPackage: null,
+      note: "A decided report is deleted twelve months after the decision; an open one never expires. An erased account leaves no id, name, copied text, explanation or note in the three report queues, and a report still open can be decided as before. In existing rows, the same emptying, once, for accounts already erased. No session, XP, subscription or right changed." }],
   },
 ];
 
