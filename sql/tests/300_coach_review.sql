@@ -28,6 +28,8 @@ begin
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   perform public.titan_apply_entitlement_v1(c, 'google_play', 'rv-coach-lou', true, 'active', 'test', clock_timestamp(), null, 'titan02', null,
     now() + interval '30 days', now() + interval '30 days', null, null);
+  perform public.titan_apply_entitlement_v1(c2, 'google_play', 'rv-coach-sam', true, 'active', 'test', clock_timestamp(), null, 'titan02', null,
+    now() + interval '30 days', now() + interval '30 days', null, null);
   perform set_config('request.jwt.claims', '{}', true);
   set local session_replication_role = replica;
   -- Zoé's and Lina's sessions of the past week; Zoé's note is private (her link does not share notes).
@@ -85,7 +87,7 @@ begin
   -- Zoé's session already has its feedback (V1.9.2); Lina's has none.
   r := public.zz_rv_fb(c, 'compose', jsonb_build_object('id', t_zoe->>'id'));
   perform public.zz_rv_fb(c, 'give', jsonb_build_object('id', t_zoe->>'id', 'session_key', r->>'session_key', 'observation', 'Allure régulière, bien.'));
-  -- Inès is also followed by Coach Sam (free offer), with his own proposal.
+  -- Inès is also followed by Coach Sam, with his own proposal.
   l := l || public.zz_rv_link(c2, a[1]);
   t_sam := public.zz_rv_portal(c2, 'assign', jsonb_build_object('link_id', l[6], 'title', 'Renfo gainage', 'sport', 'running', 'planned_date', nxt, 'instructions', ''));
   -- Coach Lou's template, reused for the next step.
@@ -219,7 +221,7 @@ begin
   r := public.zz_rv(c, 'week', jsonb_build_object('filter', 'all'));
   assert position(l[4]::text in r::text) = 0 and jsonb_array_length(r->'cards') = 6, 'Noé is no longer in the review';
 
-  -- A pause in the middle (the offer ends: 3 places): Zoé's link (third) stays, Lina's (fifth) pauses and her send is refused.
+  -- A pause in the middle (the offer ends: no place left): Lina's link pauses with the others and her send is refused.
   reset role;
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   perform public.titan_apply_entitlement_v1(c, 'google_play', 'rv-coach-lou', false, 'canceled', 'test', clock_timestamp(), null, 'titan02', null, now(), now(), null, null);

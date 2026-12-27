@@ -68,10 +68,10 @@ for (const width of [320, 390, 1440]) {
       assert.match(await page.locator(".tp-never").innerText(), /Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé/);
       // The table: what a subscription adds first, then what stays identical; three offers per line.
       const groups = await page.locator("#comparer tbody").evaluateAll(els => els.map(el => ({ title: el.querySelector(".tp-group").textContent.trim(), rows: el.querySelectorAll("tr:not(.tp-group)").length })));
-      assert.deepEqual(groups, [{ title: "Ce qu’un abonnement ajoute", rows: 8 }, { title: "Ce qui reste identique, avec ou sans abonnement", rows: 9 }]);
+      assert.deepEqual(groups, [{ title: "Ce qu’un abonnement ajoute", rows: 8 }, { title: "Ce qui reste identique, avec ou sans abonnement", rows: 10 }]);
       assert.equal(await page.locator("#comparer tbody.is-same tr:not(.tp-group)").evaluateAll(rows => rows.every(r => new Set([...r.querySelectorAll("td")].map(td => td.textContent)).size === 1)), true, "« identique » holds on every line of that group");
       const seats = page.locator("#comparer tr", { hasText: "Sportifs suivis dans l’espace coach" }).locator("td");
-      assert.deepEqual(await seats.allInnerTexts().then(list => list.map(t => t.trim())), ["3", "20", "5 avec Coach, 15 avec Coach Ultra"]);
+      assert.deepEqual(await seats.allInnerTexts().then(list => list.map(t => t.trim())), ["—", "—", "5 avec Coach, 15 avec Coach Ultra"]);
       assert.ok(await sideways(page) <= 1, `sideways scroll at ${width} px`);
       if (width < 760) {
         assert.equal(await page.locator("#comparer .pub-table").evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "the comparison needs no sideways scroll on a phone");

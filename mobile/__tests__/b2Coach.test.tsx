@@ -34,10 +34,10 @@ test("who is a coach, and what is said of the places", () => {
   expect(isCoach(MOI, s([suivi({ id: "x" })]))).toBe(false);
   expect(lignes(placesLines(MOI, s(serveur.links, serveur.plus)))).toEqual(["Offre Coach : 4 suivis sur 5 places.", "TITAN+ est inclus pour chaque sportif suivi."]);
   // One follow is singular; a number the server did not give is not invented.
-  expect(lignes(placesLines(MOI, s([sportif("1")], { capacity: 3 })))).toEqual(["1 suivi sur 3 places gratuites."]);
-  expect(placesLines(MOI, s([sportif("1")]))).toEqual([]);
-  // TITAN+ gives more than the three free places, and TITAN+ is paid for: they are not called free.
-  expect(lignes(placesLines(MOI, s([sportif("1"), sportif("2")], { capacity: 10 })))).toEqual(["2 suivis sur 10 places."]);
+  expect(lignes(placesLines(MOI, s([sportif("1")], { capacity: 5, plan: { plan: "coach" } })))[0]).toBe("Offre Coach : 1 suivi sur 5 places.");
+  expect(lignes(placesLines(MOI, s([sportif("1")], { plan: { plan: "coach" } })))).toEqual(["TITAN+ est inclus pour chaque sportif suivi."]);
+  // Following comes with a Coach offer (27/12/2026). The server of before still counts 3 places, or 20 with TITAN+: none of them is promised.
+  for (const capacity of [undefined, 0, 3, 20]) expect(lignes(placesLines(MOI, s([sportif("1"), sportif("2")], { capacity })))).toEqual(["Pour suivre d’autres sportifs, il faut une offre Coach."]);
   expect(lignes(placesLines(MOI, s([sportif("1"), sportif("2")], { capacity: 20, seatsUsed: 22, plan: { plan: "coach_pro" } })))).toEqual(["Offre Coach Ultra : 2 suivis sur 20 places.", "TITAN+ est inclus pour chaque sportif suivi.", "2 sportifs au-delà n’ont plus TITAN+ inclus."]);
 });
 
@@ -108,7 +108,7 @@ test("C2-09: a coach whose follows are all paused reads them, that nothing is de
   const os = Platform.OS;
   Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
   try {
-    serveur.links = [sportif("1", { paused: true }), sportif("2", { paused: true })]; serveur.plus = { capacity: 3, seatsUsed: 0, plan: null };
+    serveur.links = [sportif("1", { paused: true }), sportif("2", { paused: true })]; serveur.plus = { capacity: 0, seatsUsed: 0, plan: null };
     const s = { owner: MOI, ...serveur.plus, links: serveur.links };
     expect(isCoach(MOI, s)).toBe(false); // the access is not on…
     expect(hasCoachSpace(MOI, s)).toBe(true); // …but the space is offered, to read the state
@@ -116,7 +116,8 @@ test("C2-09: a coach whose follows are all paused reads them, that nothing is de
     expect(hasCoachSpace(MOI, { owner: MOI, plan: null, links: [suivi({ paused: true })] })).toBe(false);
     montrer(<CoachScreen />);
     await screen.findByTestId("coach-paused-note", undefined, slow);
-    expect(texte("coach-paused")).toBe("2 suivis en pause Sans offre Coach, tu as 3 places. Rien n’est supprimé. Ils reprennent dès qu’une place se libère. Voir les offres Coach");
+    expect(texte("coach-paused")).toBe("2 suivis en pause Suivre des sportifs demande une offre Coach. Rien n’est supprimé. Ils reprennent avec une offre. Voir les offres Coach");
+    for (const id of ["coach-site", "coach-queue"]) expect(screen.queryByTestId(id)).toBeNull(); // nothing to prepare or decide until the offer comes back
     expect(screen.queryByTestId("coach-none")).toBeNull();
     for (const id of ["1", "2"]) expect(screen.getByTestId(`coach-athlete-${id}`)).toBeTruthy();
     fireEvent.press(screen.getByTestId("coach-offers"));
@@ -124,14 +125,23 @@ test("C2-09: a coach whose follows are all paused reads them, that nothing is de
   } finally { Object.defineProperty(Platform, "OS", { configurable: true, value: os }); open.mockRestore(); }
   // With an offer, the note names the offer's places; with no capacity from the server, no number is invented.
   expect(lignes(pausedLines(MOI, { owner: MOI, capacity: 1, plan: { plan: "coach" }, links: [sportif("1"), sportif("2", { paused: true })] })).slice(0, 2)).toEqual(["1 suivi en pause", "Ton offre compte 1 place."]);
-  expect(lignes(pausedLines(MOI, { owner: MOI, plan: null, links: [sportif("1", { paused: true })] }))).toEqual(["1 suivi en pause", "Rien n’est supprimé. Ils reprennent dès qu’une place se libère."]);
+  expect(lignes(pausedLines(MOI, { owner: MOI, plan: null, links: [sportif("1", { paused: true })] }))).toEqual(["1 suivi en pause", "Suivre des sportifs demande une offre Coach.", "Rien n’est supprimé. Il reprend avec une offre."]);
+  expect(lignes(pausedLines(MOI, { owner: MOI, plan: { plan: "coach" }, links: [sportif("1", { paused: true })] }))).toEqual(["1 suivi en pause", "Rien n’est supprimé. Ils reprennent dès qu’une place se libère."]);
   expect(pausedLines(MOI, { owner: MOI, plan: null, links: [sportif("1")] })).toEqual([]);
 });
 
-test("C2-09: nobody followed at all and no offer still reads « Aucun sportif suivi »", async () => {
-  serveur.links = []; serveur.plus = { capacity: 3, plan: null };
-  montrer(<CoachScreen />);
-  expect(await screen.findByTestId("coach-none", undefined, slow)).toBeTruthy();
+test.each([0, 3, 20])("C2-09: nobody followed at all and no offer: the space says which offer opens it, whatever the server still counts (%i)", async (capacity) => {
+  const os = Platform.OS, open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  serveur.links = []; serveur.plus = { capacity, plan: null };
+  try {
+    montrer(<CoachScreen />);
+    await screen.findByTestId("coach-none", undefined, slow);
+    expect(texte("coach-none")).toBe("Accompagne tes sportifs Suis leurs séances, propose la suite et réponds-leur. Chacun choisit ce qu’il partage. Coach 5 sportifs suivis Coach Ultra 15 sportifs suivis TITAN+ est inclus, pour toi et pour chacun d’eux. Voir les offres Coach Être suivi par un coach reste gratuit.");
+    fireEvent.press(screen.getByTestId("coach-offers"));
+    expect(open).toHaveBeenCalledWith("https://titan-app.fr/pour-les-coachs");
+    expect(screen.queryByTestId("coach-site")).toBeNull(); // nothing to do there without an offer
+  } finally { Object.defineProperty(Platform, "OS", { configurable: true, value: os }); open.mockRestore(); }
   expect(screen.queryByTestId("coach-paused")).toBeNull();
   // Nobody is followed: the count of new messages is not asked for.
   expect(envois("titan_coach_unread_v1")).toEqual([]);

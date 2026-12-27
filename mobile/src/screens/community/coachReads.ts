@@ -7,6 +7,7 @@ import { Format, Sports, Training } from "../../core";
 import type { AthleteInbox } from "../../core/coachFollowup";
 import { type Attempt, CoachAgain } from "../../core/coachReprise";
 import { CoachBoard, type PlannedTask, type Week } from "../../core/coachTableau";
+import { type BoardRow, CoachToDo } from "../../core/coachTraiter";
 import type { TrainingLog } from "../../core/types";
 import { coachFollowup, coachPlanned, ownerRpc, rpcMissing } from "../../data/api";
 import { rememberCoach, type Unread, unreadOf, useCoachMemory } from "../../data/coachMemory";
@@ -139,6 +140,34 @@ export function usePlannedAll(owner: string, links: readonly CoachLink[]) {
   }, [q.data]);
   return { data, loading: q.isLoading };
 }
+/* ---------- « À traiter » (N9) ---------- */
+type Board = { owner: string; rows: Record<string, BoardRow> };
+const boardKey = (owner: string) => coachingKey(owner, "traiter", Format.dateKey(new Date()));
+/** Every athlete in one read, behind screens.coach_board. open: this screen is the one to show; a server without the function, or a flag it closed,
+    leaves the screen of before, without asking again. */
+export function useBoard(owner: string, enabled: boolean) {
+  const online = useOnline(), flag = useServerFlag("screens.coach_board");
+  const q = useQuery({
+    queryKey: boardKey(owner), ...HELD, enabled: enabled && flag && online && signedIn(owner), staleTime: (x) => (x.state.data === null ? Infinity : HELD.staleTime),
+    queryFn: async (): Promise<Board | null> => {
+      try {
+        const r = await ownerRpc<Board | null>(owner, "titan_coach_board_v1", { p_data: { days: CoachToDo.bornes() } });
+        if (r?.owner !== owner || !r.rows || typeof r.rows !== "object") throw new Error("AUTH_REQUIRED");
+        return r;
+      } catch (e) { if (rpcMissing(e) || (e as { message?: unknown } | null)?.message === "FEATURE_DISABLED") return null; throw e; }
+    },
+  });
+  return { open: enabled && flag && q.data !== null, rows: q.data?.rows, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
+}
+/** « C'est vu »: kept by the server for the other devices, and the line leaves here at once. It comes back if the facts change. */
+export async function seenSignal(qc: QueryClient, owner: string, link: string, key: string, seen = true) {
+  await ownerRpc(owner, "titan_coach_board_seen_v1", { p_link: link, p_key: key, p_seen: seen });
+  qc.setQueryData<Board | null>(boardKey(owner), (b) => {
+    const row = b?.rows[link], others = (row?.seen ?? []).filter((k) => k !== key);
+    return b && row ? { ...b, rows: { ...b.rows, [link]: { ...row, seen: seen ? [...others, key] : others } } } : b;
+  });
+}
+
 /** Never more than three reads at the same time. */
 const AT_ONCE = 3;
 let running = 0;
@@ -250,6 +279,7 @@ export function useMessages(owner: string, link: CoachLink | null, { whole = fal
     told.current = newest;
     ownerRpc(owner, "titan_coach_messages_read_v1", { p_link: id }).then(() => {
       qc.setQueryData<Record<string, number>>(unreadQuery(owner).queryKey, (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
+      void refresh(qc, owner, "traiter");
     }).catch(() => {});
   }, [newest, online, focused, hidden, owner, id, qc]);
   return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };

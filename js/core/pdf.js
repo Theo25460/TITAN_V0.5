@@ -49,7 +49,7 @@
   const chaineLarge = (t) => `<FEFF${[...String(t)].flatMap((c) => c.split("")).map((c) => c.charCodeAt(0).toString(16).padStart(4, "0").toUpperCase()).join("")}>`;
 
   function creer({ titre = "", langue = "fr" } = {}) {
-    const pages = [[]];
+    const pages = [[]], images = [];
     let y = MARGE;
     const page = () => pages[pages.length - 1];
     const suivante = () => { pages.push([]); y = MARGE; };
@@ -79,6 +79,21 @@
       /** Ce qui suit reste ensemble : sans la place demandée, il passe à la page suivante. */
       ensemble: (h) => { place(Math.min(h, PAGE.h - 2 * MARGE - PIED)); return api; },
       paragraphe: (t, { discret = false } = {}) => ecrire(t, discret ? { taille: 9.5, couleur: GRIS } : {}),
+      /** En haut d'un document : une image JPEG ({ octets, l, h } en points d'image), si on en donne une, et un nom à sa droite. */
+      entete: (nom, image = null) => {
+        const haut = 44;
+        place(haut + 14);
+        let x = MARGE;
+        if (image?.octets?.length && image.l > 0 && image.h > 0) {
+          const k = Math.min(haut / image.h, 170 / image.l), l = image.l * k, h = image.h * k, id = images.push(image);
+          page().push(`q ${n3(l)} 0 0 ${n3(h)} ${n3(x)} ${n3(PAGE.h - y - haut / 2 - h / 2)} cm /I${id} Do Q`);
+          x += l + 14;
+        }
+        const lignes = couper(nom, 13, PAGE.l - MARGE - x, true).slice(0, 2);
+        lignes.forEach((l, i) => poser(l, x, y + haut / 2 + 4.5 + (i - (lignes.length - 1) / 2) * 17, { taille: 13, gras: true }));
+        y += haut + 14;
+        return api;
+      },
       /** Un nom à gauche, sa valeur à droite. */
       lignes: (liste) => {
         for (const [nom, valeur] of liste) {
@@ -118,9 +133,11 @@
         pages.forEach((lignes, i) => {
           const numero = `${i + 1} / ${N}`, petit = (x, t) => `${teinte(GRIS)} rg BT /N 8.5 Tf ${n3(x)} ${MARGE - 12} Td ${chaine(t)} Tj ET`;
           const flux = [...lignes, petit(MARGE, "TITAN"), petit(PAGE.l - MARGE - largeur(numero, 8.5), numero)].join("\n");
-          ajouter(["<< /Type /Page /Parent 2 0 R", `/MediaBox [0 0 ${PAGE.l} ${PAGE.h}]`, "/Resources << /Font << /N 3 0 R /G 4 0 R >> >>", `/Contents ${7 + i * 2} 0 R >>`].join(" "));
+          ajouter(["<< /Type /Page /Parent 2 0 R", `/MediaBox [0 0 ${PAGE.l} ${PAGE.h}]`, `/Resources << /Font << /N 3 0 R /G 4 0 R >>${images.length ? ` /XObject << ${images.map((_, k) => `/I${k + 1} ${6 + 2 * N + k} 0 R`).join(" ")} >>` : ""} >>`, `/Contents ${7 + i * 2} 0 R >>`].join(" "));
           ajouter(`<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`);
         });
+        // Une image reste le JPEG reçu, octet pour octet : chaque lecteur de PDF sait le lire.
+        for (const { octets, l, h } of images) ajouter(`${["<< /Type /XObject /Subtype /Image", `/Width ${l} /Height ${h}`, "/ColorSpace /DeviceRGB /BitsPerComponent 8", `/Filter /DCTDecode /Length ${octets.length} >>`].join(" ")}\nstream\n${Array.from(octets, (c) => String.fromCharCode(c)).join("")}\nendstream`);
         let s = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
         const ou = objets.map((corps, i) => { const ici = s.length; s += `${i + 1} 0 obj\n${corps}\nendobj\n`; return ici; }), debut = s.length;
         s += `xref\n0 ${objets.length + 1}\n0000000000 65535 f \n${ou.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objets.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${debut}\n%%EOF\n`;

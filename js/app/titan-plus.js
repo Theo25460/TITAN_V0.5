@@ -234,7 +234,7 @@
     const quand = parCoach ? A("coach", { coach: source.coachName || A("tonCoach") }) : futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
     const surIphone = iphone();
     return `<p class="t-texte" data-arret="${parCoach ? "coach" : "date"}">${ecrire(quand)}</p>
-      ${liste("finit", ["comparaisons", "places", "pieces", "pub"], "close")}${liste("reste", ["journal", "aventure", "acquises"], "check")}
+      ${liste("finit", ["comparaisons", ...(source?.coachPlan ? ["places"] : []), "pieces", "pub"], "close")}${liste("reste", ["journal", "aventure", "acquises"], "check")}
       ${parCoach ? lien(A("voirCoach"), "/coaching", "second") : `<div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${surIphone ? lien(A("apple"), APPLE, "principal", { "data-magasin": "apple" }) : lien(A("play"), ABONNEMENTS, "principal", { "data-magasin": "play" })}
         <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${surIphone ? "" : lien(A("demander"), REMBOURSER) + lien(A("appleAussi"), APPLE)}${lien(A("conditions"), "/legal_cgu")}</div></div>`}`;
   }

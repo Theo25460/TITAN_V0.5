@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { analysesDemo } from "./analyses-demo.mjs";
+import { serveurTournee } from "./tournee-demo.mjs";
 
 export const OWNER = "7c1f2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -46,6 +47,9 @@ export function installConnected(fx) {
       C.rpcCalls.push([name, args || {}]);
       // Un abonné : ses analyses sont calculées sur son historique (analyses-demo.mjs).
       if (w.__analysesDemo && Object.prototype.hasOwnProperty.call(w.__analysesDemo, name)) return clone(w.__analysesDemo[name](args || {}));
+      // Un coach en tournée : le serveur retient ce qu'il fait (tournee-demo.mjs). Sans réponse de sa part, celle d'en dessous vaut.
+      const fait = w.__tournee?.[name]?.(args || {});
+      if (fait !== undefined) return fait?.__error ? { data: null, error: clone(fait.__error) } : { data: clone(fait), error: null };
       if (!Object.prototype.hasOwnProperty.call(fx.rpc, name)) { w.__unmockedRpc.add(name); return NOT_FOUND(name); }
       let value = fx.rpc[name];
       while (value && typeof value === "object" && value.__by) {
@@ -202,7 +206,7 @@ export function installConnected(fx) {
 }
 
 /** The text appended to the served js/config.js: the client exists by then and nothing has asked it anything yet. */
-export const connectedScript = data => `\n${data.analyses ? `;window.__analysesDemo = (${analysesDemo.toString()})(${JSON.stringify({ owner: data.owner, history: data.history })});\n` : ""};(${installConnected.toString()})(${JSON.stringify(data)});\n`;
+export const connectedScript = data => `\n${data.analyses ? `;window.__analysesDemo = (${analysesDemo.toString()})(${JSON.stringify({ owner: data.owner, history: data.history })});\n` : ""}${data.tournee ? `;window.__tournee = (${serveurTournee.toString()})();\n` : ""};(${installConnected.toString()})(${JSON.stringify(data)});\n`;
 
 /* ---------- The data (built in Node, dates relative to the day of the capture) ---------- */
 function prng(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }

@@ -174,7 +174,7 @@ test("ENT-02 : créer un compte demande deux champs, une tranche d'âge et une c
     // R7 : l'âge et la version des conditions partent avec l'heure de la réponse.
     for (const quand of ["age_declared_at", "terms_accepted_at"]) { assert.ok(Date.now() - Date.parse(dit[quand]) < 60000); delete dit[quand]; }
     assert.deepEqual(appels, [["signUp", { email: "fixture@example.test", password: "synthetic-password",
-      options: { emailRedirectTo: "https://titan-app.fr/onboarding", data: { full_name: "Athlète", username: "Athlète", age_band: "15+", terms_version: 13 } } }]]);
+      options: { emailRedirectTo: "https://titan-app.fr/onboarding", data: { full_name: "Athlète", username: "Athlète", age_band: "15+", terms_version: 14 } } }]]);
     assert.deepEqual(errors, []);
     await context.close();
   }

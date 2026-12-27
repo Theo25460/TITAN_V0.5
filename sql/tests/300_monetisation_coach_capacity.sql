@@ -102,11 +102,12 @@ begin
   -- A paused athlete can still change the scope or leave.
   assert public.zz_cc_try(u[7], 'scope', jsonb_build_object('link_id', l[7], 'revision', (select revision from public.coach_links where id = l[7]), 'since_date', current_date)) = 'ok', 'scope stays editable';
 
-  -- The offer ends: back to the Classique capacity (3). Only the three oldest remaining links are usable; nobody keeps TITAN+ from the coach.
+  -- The offer ends: no place without one (decision of 27 December 2026). Every link waits, none is lost; nobody keeps TITAN+ from the coach.
   perform public.zz_cc_pay(c, 'cc-coach-0123456789ab', 'titan02', false);
-  assert public.zz_cc_try(c, 'sessions', sessions || jsonb_build_object('link_id', l[1])) = 'ok'
-     and public.zz_cc_try(c, 'sessions', sessions || jsonb_build_object('link_id', l[4])) = 'ok', 'three oldest stay';
-  assert public.zz_cc_try(c, 'sessions', sessions || jsonb_build_object('link_id', l[5])) = 'COACH_CAPACITY_PAUSED', 'the fourth is paused after expiry';
+  for i in 1..7 loop
+    assert public.zz_cc_try(c, 'sessions', sessions || jsonb_build_object('link_id', l[i])) = case i when 2 then 'SHARING_UNAVAILABLE' else 'COACH_CAPACITY_PAUSED' end, 'after expiry, paused: link '||i;
+  end loop;
+  assert (select count(*) from public.coach_links where coach_id = c and revoked_at is null) = 6, 'the six links stay';
   assert (select count(*) from public.profiles where id = any(u) and is_elite) = 0, 'no seat without an offer';
   -- Renewal (restore): everything resumes without any action of the athletes.
   perform public.zz_cc_pay(c, 'cc-ultra2-0123456789a', 'titan03', true);

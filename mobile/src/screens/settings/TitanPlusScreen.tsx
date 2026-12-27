@@ -33,15 +33,16 @@ function IosPlanStatus({ active }: { active: boolean }) {
 /** TITAN+ and the Coach offers (L7: one screen, Offre.tsx). Without the billing build flag nothing is sold and the page says so (no price, no
     payment). With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase
     with Google. */
-export function TitanPlusScreen({ navigation }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate"> } = {}) {
+export function TitanPlusScreen({ navigation, route }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate">; route?: { params?: RootParams["TitanPlus"] } } = {}) {
+  const coachs = route?.params?.coachs === true;
   const onStats = navigation ? () => navigation.navigate("Analyse", { kind: "comparison" }) : undefined;
   const onCoach = navigation ? () => navigation.navigate("MyCoach") : undefined;
   // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
   const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
-  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} />;
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} />;
 }
 
-function TitanPlusPlay({ onStats, onAvantage, onCoach }: { onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
+function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: boolean; onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
   useLocale();
   // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
@@ -54,7 +55,7 @@ function TitanPlusPlay({ onStats, onAvantage, onCoach }: { onStats?: () => void;
   const [note, setNote] = useState<string | null>(null);
   /** Where the server says the TITAN+ flag comes from. Without a source of the account's own (only a seat included by a coach, or an
       ended subscription whose summary was not refreshed yet) the player may buy an offer of their own. */
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string } | null>(null);
+  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } | null>(null);
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -82,7 +83,7 @@ function TitanPlusPlay({ onStats, onAvantage, onCoach }: { onStats?: () => void;
     if (!profile?.is_elite) { setPlan(null); return; }
     let current = true;
     fetchMyPlan(owner)
-      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName }))
+      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach }))
       .catch(() => current && alive.current && setPlan(null));
     return () => { current = false; };
   }, [owner, profile?.is_elite]);
@@ -178,7 +179,7 @@ function TitanPlusPlay({ onStats, onAvantage, onCoach }: { onStats?: () => void;
   });
   const achetable = plans[0]?.geste;
   return (
-    <Offre
+    <Offre surCoachs={coachs}
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : t("profil.offre.origine")) : undefined}
       plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}

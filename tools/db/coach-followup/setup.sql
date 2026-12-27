@@ -5,6 +5,9 @@ declare c1 uuid := gen_random_uuid(); c2 uuid := gen_random_uuid(); a uuid := ge
   t1 uuid := gen_random_uuid(); t2 uuid := gen_random_uuid(); inv jsonb;
 begin
   insert into auth.users(id, raw_user_meta_data) values (c1, '{}'), (c2, '{}'), (a, '{}');
+  -- Following athletes comes with a Coach offer.
+  perform public.titan_apply_entitlement_v1(c1, 'google_play', 'qa-coach-followup-c1', true, 'active', 'test', clock_timestamp(), null, 'titan02', null, now() + interval '30 days', now() + interval '30 days', null, null);
+  perform public.titan_apply_entitlement_v1(c2, 'google_play', 'qa-coach-followup-c2', true, 'active', 'test', clock_timestamp(), null, 'titan02', null, now() + interval '30 days', now() + interval '30 days', null, null);
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_followup', true, 100, 'QA') on conflict (key) do update set enabled = true;
   set local session_replication_role = replica;
   insert into public.training_logs(id, user_id, sport, val, unit, xp, date, details, created_at) values

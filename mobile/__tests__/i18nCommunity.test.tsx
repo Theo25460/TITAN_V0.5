@@ -97,18 +97,22 @@ test("Communauté keeps its French", async () => {
 });
 
 test.each([
-  ["en", "2 athletes paused Without a Coach plan, you have 3 places. Nothing is deleted. They resume as soon as a place frees up.", "Coaching paused", "Open the coach space on the website"],
-  ["de", "2 Begleitungen pausiert Ohne Coach-Angebot hast du 3 Plätze. Nichts wird gelöscht. Sie laufen weiter, sobald ein Platz frei wird.", "Begleitung pausiert", "Coach-Bereich auf der Website öffnen"],
+  ["en", "2 athletes paused You need a Coach plan to follow athletes. Nothing is deleted. They resume with a plan.", "Coaching paused", "Open the coach space on the website"],
+  ["de", "2 Begleitungen pausiert Um Sportler zu begleiten, brauchst du ein Coach-Angebot. Nichts wird gelöscht. Sie laufen mit einem Angebot weiter.", "Begleitung pausiert", "Coach-Bereich auf der Website öffnen"],
 ] as const)("the coach space in %s, on iOS without the Coach offers button", async (locale, note, paused, site) => {
   setLocaleForTests(locale);
-  show(<CoachScreen />);
+  const view = show(<CoachScreen />);
   await screen.findByTestId("coach-paused-note", undefined, slow);
   const words = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : words(c as never))).join(" ");
   expect(words(screen.getByTestId("coach-paused") as never).replace(/[\u00a0\u202f]/g, " ")).toBe(note);
   expect(screen.getAllByText(paused)).toHaveLength(2);
-  expect(screen.getByText(site)).toBeTruthy();
+  expect(screen.queryByText(site)).toBeNull(); // nothing to prepare there without an offer
   expect(screen.queryByTestId("coach-offers")).toBeNull();
-  for (const fr of ["Voir les offres Coach", "Suivi en pause", "Ouvrir l’espace coach sur le site", "Séances à proposer, codes et programmes se préparent sur un grand écran."]) expect(screen.queryByText(fr)).toBeNull();
+  const french = () => { for (const fr of ["Voir les offres Coach", "Suivi en pause", "Ouvrir l’espace coach sur le site", "Séances à proposer, codes et programmes se préparent sur un grand écran.", "Nouvelles séances, codes et programmes se préparent sur un grand écran."]) expect(screen.queryByText(fr)).toBeNull(); };
+  french(); view.unmount();
+  // With an offer, the way to the website is there, in the same language.
+  const without = snapshot; snapshot = { ...without, plan: { plan: "coach", seats: 5 }, capacity: 5 } as never;
+  try { show(<CoachScreen />); expect(await screen.findByText(site, undefined, slow)).toBeTruthy(); french(); } finally { snapshot = without; }
 });
 
 test("the coach space on iOS has no Coach offers button; Android keeps it", async () => {

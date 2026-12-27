@@ -640,12 +640,15 @@ test("Titan+ prices: concrete capacities and worlds are readable on mobile and d
     const { page, context, errors } = await newPage(width);
     await page.goto(BASE + "/titan-plus#concret", { waitUntil: "load" });
     assert.equal(await page.locator("#concret").count(), 1);
-    for (const [kind, free] of [["routines", 5], ["coach", 3]]) {
+    for (const [kind, free] of [["routines", 5]]) {
       const meter = page.locator(`[data-benefit="${kind}"] .pub-benefit-meter`);
       assert.equal(await meter.locator("span").count(), 20);
       assert.equal(await meter.locator(".is-free").count(), free);
       assert.match(await meter.getAttribute("aria-label"), new RegExp(`${free}.*20`));
     }
+    // Decision of 27/12/2026: TITAN+ gives no athlete to follow; the coach offers say how many (tests/coherence-offers.test.mjs).
+    assert.equal(await page.locator('[data-benefit="coach"]').count(), 0);
+    assert.match(await page.locator('[data-plan="coach"]').allInnerTexts().then((t) => t.join(" ")), /Accompagne 5 sportifs[\s\S]*Accompagne 15 sportifs/);
     assert.equal(await page.locator('#concret a[href="/aventures-sportives#forge"]').count(), 1);
     assert.equal(await page.locator('#concret a[href="/aventures-sportives#aurores"]').count(), 1);
     assert.equal(await page.locator("#stats-free").isVisible(), true);

@@ -118,6 +118,24 @@ begin
     perform rollback_test.be('2'); perform public.titan_content_report_v1('reply', null, (r #>> '{0,id}')::uuid, 'other', null);
     assert (select count(*) from private.titan_notices) > 0, 'v2-27: a notice waits for the phone';
     update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  elsif p = 'v2-28' then
+    -- A coach on Coach Ultra: a series of sessions, a series of messages, a ready reply, a signal seen, two invitations.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) select 'screens.' || x, true, 100, 'essai'
+      from unnest(array['coach_board', 'coach_invites', 'coach_series', 'coach_followup', 'coachtools']) x on conflict (key) do update set enabled = true, rollout = 100;
+    insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+      select 'manual', 'retour-coach-ultra', rollback_test.who('3'), pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach_pro' limit 1;
+    select l.id into v from public.coach_links l where l.coach_id = rollback_test.who('3') and l.revoked_at is null;
+    perform rollback_test.be('3');
+    foreach r in array array[jsonb_build_object('kind', 'assign', 'sessions', jsonb_build_array(jsonb_build_object('title', 'Footing', 'sport', 'running', 'planned_date', current_date + 3))),
+                             jsonb_build_object('kind', 'message', 'messages', jsonb_build_object(v::text, 'Bonjour. Comment vas-tu ?'))] loop
+      r := r || jsonb_build_object('links', jsonb_build_array(v));
+      r := r || jsonb_build_object('op_id', gen_random_uuid(), 'keys', jsonb_build_object(v::text, public.titan_coach_series_v1('preview', r) #>> '{rows,0,key}'));
+      assert public.titan_coach_series_v1('send', r) #>> '{rows,0,status}' = 'sent', 'v2-28: the series is sent';
+    end loop;
+    perform public.titan_coach_replies_v1('save', '{"body": "Belle semaine, continue comme ça."}');
+    perform public.titan_coach_board_seen_v1(v, 'silence:' || current_date, true);
+    perform public.titan_coach_invites_v1(2);
+    update private.titan_feature_flags set enabled = false where key in ('screens.coach_board', 'screens.coach_invites', 'screens.coach_series');
   end if;
 end $f$;
 
@@ -126,7 +144,8 @@ create function rollback_test.undone(p text) returns void language plpgsql as $f
 declare l record; r jsonb; n integer; t text; u text;
   kept constant jsonb := '{"v2-12": ["titan_shield_erasures"], "v2-15": ["titan_session_templates", "titan_custom_exercises"], "v2-17": ["atlas_state", "atlas_events", "atlas_elan"],
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
-    "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"]}';
+    "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
+    "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
@@ -161,6 +180,12 @@ begin
       execute format('select count(*) from private.%I x where to_jsonb(x)::text ~ $1', t) into n using rollback_test.who('1') || '|Ecrit1';
       assert n = 0, p || ': the erased account leaves nothing in ' || t;
     end loop;
+    -- What a coach writes belongs to the follow-up or to the coach: it goes with the athlete, then with the coach.
+    if to_regclass('private.titan_coach_series') is not null then
+      assert not exists (select 1 from private.titan_coach_series_items) and not exists (select 1 from private.titan_coach_board_seen), p || ': the erased athlete leaves nothing with the coach';
+      perform rollback_test.be('3'); perform public.delete_own_account();
+      assert not exists (select 1 from private.titan_coach_series) and not exists (select 1 from private.titan_coach_replies), p || ': the erased coach leaves nothing';
+    end if;
     raise exception 'ROLLBACK_TEST_UNDO';
   exception when others then if sqlerrm <> 'ROLLBACK_TEST_UNDO' then raise; end if; end;
 end $f$;
