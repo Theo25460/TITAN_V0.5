@@ -19,10 +19,10 @@
 .pn-dit .pn-ombre { width: 44px; height: 44px; }
 .pn-dit { display: grid; gap: 10px; overflow-wrap: anywhere; }
 dialog.pn-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
-dialog.pn-dialogue[open] { display: grid; grid-template-rows: minmax(260px, 1fr) auto; overflow-y: auto; }
+dialog.pn-dialogue[open] { display: grid; grid-template-rows: minmax(var(--pn-bas, 260px), 1fr) auto; overflow-y: auto; }
+@media (max-height: 640px) { dialog.pn-dialogue { --pn-bas: 200px; } }
 dialog.pn-dialogue::backdrop { background: var(--voile); }
-.pn-scene { position: relative; min-height: 260px; overflow: hidden; }
-@media (max-height: 640px) { .pn-scene { min-height: 200px; } }
+.pn-scene { position: relative; min-height: var(--pn-bas, 260px); overflow: hidden; }
 .pn-scene > .pn-figure { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 /* La grande scène montre la personne entière, des bottes au sommet du sac : si le cadre est trop large, les bords du paysage se fondent. */
 .pn-scene > .pn-figure { background: none; }
