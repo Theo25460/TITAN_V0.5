@@ -84,6 +84,16 @@ try {
   await mettreEnPlace();
   await demonstration("la démonstration est à l'écran");
   await photo("1-page");
+  if (["tuer", "figer"].includes(process.env.MESURE)) {
+    const vu = async (quoi, c) => console.log(`-- ${quoi}\n${await telephone.shell(c).catch((e) => e.message)}`);
+    await vu("Chrome dépend de", "dumpsys activity p com.android.chrome | grep -iE -A8 'conProviders|Connected providers|app=ProcessRecord' | head -60");
+    await vu("processus avant", "ps -A -o PID,NAME | grep -E 'chrome|gms|gapps|gservices'");
+    if (process.env.MESURE === "tuer") await vu("services Google tués", "kill -9 $(pidof com.google.android.gms.persistent); echo fait");
+    else await vu("services Google figés", "kill -STOP $(pidof com.google.android.gms.persistent); am broadcast -a android.intent.action.SIM_STATE_CHANGED --receiver-foreground -n com.google.android.gms/.chimera.GmsIntentOperationService\\$PersistentTrustedReceiver & sleep 1; echo fait");
+    for (let i = 0; i < (process.env.MESURE === "tuer" ? 4 : 45); i++) { await pause(2000); const n = String(await telephone.shell("pidof com.android.chrome").catch((e) => e.message)).trim(); if (!n) { console.log(`Chrome a disparu après ${(i + 1) * 2} s, sans aucun appui`); break; } }
+    await vu("processus après", "ps -A -o PID,NAME | grep -E 'chrome|gms|gapps|gservices'");
+    await vu("journal", "logcat -d -b events -v time am_kill:I am_proc_died:I am_anr:I '*:S' | tail -40");
+  }
   /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
   const appuyer = async (max, fini) => { let n = 0; do { await retour(); n++; await pause(2500); } while (n < max && !fini(await etat())); return n; };
   await retour();
