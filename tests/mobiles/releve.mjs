@@ -39,3 +39,18 @@ export async function sansBlocage(lancer, journal) {
   if (erreur) throw erreur;
   return chrome;
 }
+
+/** Attend que les services Google du téléphone aient redémarré : `true`, ou `false` si la limite arrive avant.
+    Sur un téléphone neuf, ils se mettent à jour et redémarrent une fois, 47 à 69 secondes après leur départ (huit téléphones sur huit, le 27/12),
+    donc souvent après que le système s'est dit au repos. Android arrête avec eux les applications qui s'en servent : Chrome 113 y prend ses
+    polices, et disparaissait au milieu de l'essai (« depends on provider … in dying proc com.google.android.gms.persistent »). */
+export async function servicesRedemarres(journal, limite = 120000, pas = 2000) {
+  const fin = Date.now() + limite;
+  for (;;) {
+    const lignes = String(await journal()).split("\n").filter((ligne) => /[,[]com\.google\.android\.gms\.persistent,/.test(ligne));
+    const arret = lignes.findIndex((ligne) => ligne.includes("am_proc_died"));
+    if (arret >= 0 && lignes.slice(arret + 1).some((ligne) => ligne.includes("am_proc_start"))) return true;
+    if (Date.now() >= fin) return false;
+    await new Promise((suite) => setTimeout(suite, pas));
+  }
+}

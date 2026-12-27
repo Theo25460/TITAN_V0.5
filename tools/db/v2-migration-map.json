@@ -384,6 +384,16 @@
       ]
     },
     {
+      "name": "v2-34",
+      "applied": null,
+      "title": "La semaine des amis : encourager sans partage",
+      "requires": "v2-27 (N8), dont il lit la pause : une personne au refuge ne s'encourage pas. Les applications marchent avec et sans ce paquet : sans lui, le Fil montre qui a bougé, et un visage ouvre la fiche de la personne. Aucun drapeau : « Encourager » apparaît dès que la base connaît la fonction",
+      "out": "supabase/release-v2-34",
+      "versions": [
+        "20270105280100"
+      ]
+    },
+    {
       "name": "v2-35",
       "applied": null,
       "title": "Le village arrangé suit la personne (mission F24)",
@@ -1980,6 +1990,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "When the last person who runs a club leaves, however they leave, the member who joined first runs it, or the club is archived when nobody is left: the rule of titan_club_leave_v1, held in one place. A guild does not write its two automatic lines any more, and those already written are taken out, once; every other line stays. The keys from a relay and its turns to their challenge are checked at the end of the transaction. No club changed by the file itself. No session, XP, credit, subscription or right changed.",
+      "edit": null
+    },
+    {
+      "lot": "F11",
+      "bundle": "v2-34",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105280100_week_cheers.sql",
+        "version": "20270105280100",
+        "package": "supabase/release-v2-34",
+        "present": true,
+        "sha256": "22dbdec55d690433fe9d6980381c064de0717e6b8240ba37718e14ffa3d62607"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F11: one private table (two accounts and a Monday), deleted after two weeks and with either account, and two functions. A friend can be encouraged only for a week their own privacy choice already shows, with at least one active day; one refusal for every reason. No text, no number, no notice, no XP, no rank. The account export gets one more section, weekCheers. No existing row read or changed by the file itself.",
       "edit": null
     },
     {

@@ -300,6 +300,12 @@ export const BUNDLES = [
       note: "When the last person who runs a club leaves, however they leave, the member who joined first runs it, or the club is archived when nobody is left: the rule of titan_club_leave_v1, held in one place. A guild does not write its two automatic lines any more, and those already written are taken out, once; every other line stays. The keys from a relay and its turns to their challenge are checked at the end of the transaction. No club changed by the file itself. No session, XP, credit, subscription or right changed." }],
   },
   {
+    name: "v2-34", title: "La semaine des amis : encourager sans partage", by: "F11 (la semaine des amis, 27/12/2026)",
+    requires: "v2-27 (N8), dont il lit la pause : une personne au refuge ne s'encourage pas. Les applications marchent avec et sans ce paquet : sans lui, le Fil montre qui a bougé, et un visage ouvre la fiche de la personne. Aucun drapeau : « Encourager » apparaît dès que la base connaît la fonction",
+    migrations: [{ lot: "F11", old: null, version: "20270105280100", name: "week_cheers", oldPackage: null,
+      note: "Written by F11: one private table (two accounts and a Monday), deleted after two weeks and with either account, and two functions. A friend can be encouraged only for a week their own privacy choice already shows, with at least one active day; one refusal for every reason. No text, no number, no notice, no XP, no rank. The account export gets one more section, weekCheers. No existing row read or changed by the file itself." }],
+  },
+  {
     name: "v2-35", title: "Le village arrangé suit la personne (mission F24)", by: "F24 (le hameau prend vie, 27/12/2026)",
     requires: "v2-17 (l'Atlas) et v2-31 (le passage). Les applications marchent avec et sans ce paquet : sans lui, le nom du village et les décors restent sur l'appareil. Aucun drapeau créé ni ouvert ; il ne sert que lorsque `screens.hameau` et `screens.atlas` sont ouverts",
     migrations: [{ lot: "F24", old: null, version: "20270105290100", name: "atlas_hameau", oldPackage: null,
