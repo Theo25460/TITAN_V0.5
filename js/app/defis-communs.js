@@ -89,7 +89,7 @@
     const attente = `${recusHtml()}${M?.recuesHtml(!recus().length) || ""}${anciens().recus()}`, meme = M?.carteHtml() || "", liste = enCours(), vieux = anciens().courants();
     // Un duo commencé avant la Cordée garde sa place jusqu'à sa fin : un nouveau défi se lit alors avec les autres.
     const devant = !attente && !meme && !vieux.bloc ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant);
-    const rangs = [...(M?.rangs() || []), ...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !meme && !rangs.length && !vieux.bloc && !attente;
+    const rangs = [...(M?.rangs() || []), ...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !meme && !devant && !rangs.length && !vieux.bloc && !attente;
     const amis = (C.donnees()?.friends || []).length;
     const passe = finis.length || M?.finies().length || anciens().finis().length || anciens().archives().length;
     return `${attente ? `<section class="cm-demandes" aria-label="${esc(C.T("defis.recus"))}">${attente}</section>` : ""}

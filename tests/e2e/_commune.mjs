@@ -83,7 +83,8 @@ function serveur({ modele, absent, detail }) {
     titan_defis_v1: () => copie(m.defis),
     titan_defi_create_v1: ({ p }) => { m.defis.unshift({ ...copie(m.defiNeuf), format: p.format, weeks: p.weeks, target: p.format === "jours" ? p.days * p.weeks : null, trial: p.trial || null, members: [{ ...moi(), status: "joined", progress: 0 }, ...p.friends.map((id) => ({ id, name: m.amis.find((a) => a.id === id)?.name, me: false, status: "invited", progress: 0 }))] }); return copie(m.defis); },
     titan_defi_result_v1: ({ p_challenge, p }) => { const d = m.defis.find((x) => x.id === p_challenge), x = d.members.find((y) => y.me); x.day = new Date().toISOString().slice(0, 10); if (p.moves) x.moves = p.moves; x.minutes = p.showTime ? 61 : null; return copie(m.defis); },
-    titan_meme_seance_v1: () => copie(m.memes),
+    // Comme le vrai serveur : une personne invitée lit la forme et qui l'envoie, rien d'autre.
+    titan_meme_seance_v1: () => copie(m.memes).map((d) => { if (d.me === "invited") for (const k of ["total", "done", "people", "iDid", "linked", "sent"]) delete d[k]; return d; }),
     titan_meme_seance_create_v1: ({ p }) => { m.memes.unshift({ ...copie(m.memeNeuve), id: `99999999-9999-4999-8999-${String(m.memes.length).padStart(12, "0")}`, min: p.min, times: p.times, seconds: p.seconds, rest: !p.times ? 0 : p.seconds <= 120 ? 60 : p.seconds <= 240 ? 120 : 180, sent: p.friends.map((i) => m.amis.find((a) => a.id === i)) }); return copie(m.memes); },
     titan_meme_seance_done_v1: ({ p_challenge, p_log }) => { const d = m.memes.find((x) => x.id === p_challenge), l = window.state.history.find((x) => x.id === p_log); if (!d || !l) erreur("LOG_NOT_ELIGIBLE");
       if (!d.iDid) d.done++; d.iDid = l.sport; d.linked = true; d.people = [...d.people.filter((x) => !x.me), { ...moi(), sport: l.sport }]; return copie(m.memes); },

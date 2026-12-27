@@ -136,6 +136,7 @@ test("ce que la Cordée attend s'ajoute au duo ; fermée, en panne ou inconnue d
   assert.deepEqual(noms(b), ["titan_social_overview", "titan_waiting_v1"]);
   assert.equal((await b.cercle.lire()).attend, 5); assert.equal(b.appels.length, 2);
   for (const muet of [{ error: { code: "PGRST202", message: "x" } }, () => Promise.reject(new Error("réseau")), { data: "?" }]) assert.equal((await avec(boot({ reponses: { titan_waiting_v1: muet } }), () => true).cercle.lire()).attend, 2);
+  assert.equal((await avec(boot({ reponses: { titan_waiting_v1: { data: { ...attend.data, shapes: [{ id: "s" }] } } } }), () => true).cercle.lire()).attend, 6, "la même séance (F18) compte aussi");
   let ouvert = false;
   const tard = avec(boot({ reponses: { titan_waiting_v1: attend } }), () => ouvert);
   assert.equal((await tard.cercle.lire()).attend, 2); ouvert = true;
