@@ -24,26 +24,26 @@ export type Signal = Known<CoachLink> & { raison: Reason };
 const FIRST = 5;
 
 const daysSaid = (days: readonly string[]) => { const all = [...new Set(days)]; return all.length > 3 ? t("coach.traiter.depuis", { jour: jourLong(all[0]!) }) : enListe(all.map(jourNom)); };
-const spent = (r: Reason) => ({ duree: Format.duration(r.minutes ?? 0), habitude: Format.duration(r.habitude ?? 0) });
 /** The figure and what it counts, in one sentence. */
 export function reasonSaid({ lien, raison: r }: Signal, now = new Date()): string {
+  const duree = Format.duration(r.minutes ?? 0), habitude = Format.duration(r.habitude ?? 0);
   switch (r.quoi) {
     case "message": return t((r.n ?? 1) > 1 ? "coach.traiter.messages" : "coach.traiter.message", { n: r.n ?? 1, jour: r.at ? minuscule(Format.relativeDay(r.at)) : t("coach.traiter.recent") });
     case "decision": return t("coach.traiter.decision", { seance: r.seance || t("coach.seance.une") });
     case "refus": return (r.n ?? 1) > 1 ? t("coach.traiter.refusPlusieurs", { n: r.n ?? 1, jour: dayOf(r.jour) }) : t("coach.traiter.refus", { seance: r.seance || t("coach.seance.une"), jour: jourLong(r.jour!) });
     case "manquees": return t("coach.traiter.manquees", { n: r.n ?? 0, jours: daysSaid(r.jours ?? []) });
     case "silence": return r.derniere ? t("coach.tableau.silence", { n: r.n ?? 0 }) : t("coach.traiter.jamais", { jour: dayOf(lien.accepted_at) });
-    case "charge": return t(CoachBoard.passee(now) ? "coach.traiter.chargePassee" : "coach.traiter.charge", spent(r));
+    case "charge": return t(CoachBoard.passee(now) ? "coach.traiter.chargePassee" : "coach.traiter.charge", { duree, habitude });
     case "fin": return t(r.jour! < Format.dateKey(now) ? "coach.traiter.finPassee" : "coach.traiter.fin", { jour: jourLong(r.jour!) });
     case "nouveau": return t("coach.traiter.nouveau", { jour: dayOf(r.depuis) });
   }
 }
 /** The message suggested: the facts of the signal and a question, never an advice. Empty: the coach finds the words. */
 export function draftOf({ lien, raison: r }: Signal, now = new Date()): string {
-  const nom = nameOf(lien, "coach");
+  const nom = nameOf(lien, "coach"), duree = Format.duration(r.minutes ?? 0), habitude = Format.duration(r.habitude ?? 0);
   if (r.quoi === "manquees") return t("coach.traiter.mots.manquees", { nom, jours: daysSaid(r.jours ?? []) });
   if (r.quoi === "silence") return r.derniere ? t("coach.traiter.mots.silence", { nom, jour: jourLong(Format.dateKey(r.derniere)) }) : t("coach.traiter.mots.jamais", { nom });
-  if (r.quoi === "charge") return t(CoachBoard.passee(now) ? "coach.traiter.mots.chargePassee" : "coach.traiter.mots.charge", { nom, ...spent(r) });
+  if (r.quoi === "charge") return t(CoachBoard.passee(now) ? "coach.traiter.mots.chargePassee" : "coach.traiter.mots.charge", { nom, duree, habitude });
   return "";
 }
 /** « 5 h 36, 3 h 08 d'habitude »: the week and the habit of one athlete. */
