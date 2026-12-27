@@ -15,6 +15,11 @@
   .cm-main > header > .cm-outils { order: 2; }
 }
 @media (max-width: 999.98px) { .cm-main > header > .cm-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
+/* À 320 px, le titre baisse d'un cran : « Tes amis » reste sur sa ligne, à la hauteur de la cloche. Un texte agrandi reprend deux lignes. */
+@media (max-width: 359.98px) {
+  .cm-main > header:not(.fille):not(:has(> .co-vues)):has(> .cm-outils > *) > h1 { flex: 1 1 0; font-size: var(--t-20); }
+  .cm-main > header:not(.fille):not(:has(> .co-vues)):has(> .cm-outils > *) > .cm-outils { position: relative; top: clamp(0px, (20px - 1rem) * 999, 6px); }
+}
 /* Au téléphone, une page ouverte depuis une autre garde son retour et ses actions ; la cloche et le portrait restent sur les vues. */
 @media (max-width: 699.98px) {
   body[data-fille] .asc-topbar { display: none; }
@@ -65,6 +70,26 @@
 .cm-lien { display: flex; align-items: center; gap: 4px; margin-top: 4px; padding-inline-start: 12px; border-radius: var(--r-moyen); background: var(--creux); }
 .titan .cm-lien > input { flex: 1; min-width: 0; min-height: var(--m-bouton); padding: 0; border: 0; background: none; color: var(--encre); text-overflow: ellipsis; }
 .titan .cm-texte { width: 100%; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); resize: vertical; }
+
+/* ---------- La semaine des amis (F11) : une bande de visages, « Encourager » sous chacun ---------- */
+.cm-semaine-amis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.cm-semaine-amis > .cm-ligne-tete { min-height: 28px; }
+/* Rien ne glisse de côté : des visages entiers, « Voir les 20 » ouvre la suite. Un texte agrandi passe à la ligne.
+   relative : les mots pour lecteur d'écran, en position absolue, restent dans la bande. */
+.cm-bande { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 4px; margin-inline: -4px; }
+.cm-bande > li { display: grid; grid-template-rows: 1fr auto; }
+@media (min-width: 700px) { .cm-bande { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px; } }
+.cm-montrer { display: grid; justify-items: start; }
+.titan .cm-montrer > .bt { padding-inline: 0; }
+.titan .cm-bouge { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: var(--m-cible); padding-top: 4px; color: var(--encre); text-align: center; }
+.cm-bouge > .av { width: 56px; height: 56px; margin-bottom: 4px; }
+.cm-bouge > .t-etiquette { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-bouge > .av.libre { display: grid; place-items: center; color: var(--encre-2); }
+.titan .cm-encourager { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: var(--m-cible); min-height: var(--m-cible); padding-inline: 0; color: var(--espace); font-size: var(--t-14); font-weight: 650; white-space: nowrap; }
+.titan .cm-encourager[aria-pressed="true"] { color: var(--encre-2); }
+.cm-encourager > .i { width: 18px; height: 18px; }
+.cm-liste > li.lig > .cm-qui { min-width: 0; }
+.cm-liste > li.lig > .cm-encourager { flex: none; }
 
 /* ---------- Le Fil ---------- */
 .cm-fil { display: grid; gap: 28px; }

@@ -22,6 +22,7 @@ dialog.pn-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 1
 dialog.pn-dialogue[open] { display: grid; grid-template-rows: minmax(260px, 1fr) auto; overflow-y: auto; }
 dialog.pn-dialogue::backdrop { background: var(--voile); }
 .pn-scene { position: relative; min-height: 260px; overflow: hidden; }
+@media (max-height: 640px) { .pn-scene { min-height: 200px; } }
 .pn-scene > .pn-figure { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 /* La grande scène montre la personne entière, des bottes au sommet du sac : si le cadre est trop large, les bords du paysage se fondent. */
 .pn-scene > .pn-figure { background: none; }

@@ -182,6 +182,16 @@ test("le mouvement : deux secondes, un geste la pose, et le mouvement réduit la
   assert.equal(await scene(page).evaluate((d) => d.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), 0);
 });
 
+test("sur le plus petit téléphone, la grande scène tient d'un seul tenant : le bouton se voit en entier", async (t) => {
+  const { page } = await compte(t, { jours: 29, width: 320, height: 568 });
+  await noter(page);
+  await bloc(page, "gagne").waitFor();
+  await terminer(page);
+  await scene(page).waitFor();
+  const bas = await scene(page).locator("[data-continuer]").evaluate((b) => b.getBoundingClientRect().bottom);
+  assert.ok(bas <= 568 - 8, `bas du bouton : ${bas}`);
+});
+
 /** F24 se branche ici : une source facultative, qui dit ce que la séance a changé au hameau et le montre. Un faux hameau suffit à tenir le contrat. */
 const poserHameau = (page) => page.evaluate(() => {
   window.__hameau = { lus: [], montres: 0 };

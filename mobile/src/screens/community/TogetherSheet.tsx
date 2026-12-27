@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { Format } from "../../core";
+import { SemaineAmis } from "../../core/semaineAmis";
 import * as api from "../../data/api";
 import { t } from "../../i18n";
 import { colors } from "../../theme/tokens";
@@ -18,6 +19,11 @@ import { amount, longDay, part } from "./words";
 export type Expedition = { id: string; title: string; story: string; starts_at: string; ends_at: string; status: "upcoming" | "active" | "ended"; collective_goal: number; collective_minutes: number; participants: number; personal_days: number; personal_minutes: number; reward_title: string; me: { joined: boolean; minutes?: number; days?: number; personal_done?: boolean } } | null;
 export type Shared = { id: "common-quest" | "world-goal" | "expedition"; ref: string; title: string; value: number; goal: number; people: number; joined: boolean; mine: number; open: boolean; note: string; more?: string };
 
+/** F11: below fifty people, one goal moves better than three. What I joined always stays. */
+const forGroup = (all: Shared[]) => {
+  const kept = new Set(SemaineAmis.communs(all.map((k) => ({ id: k.id, membres: k.people, dedans: k.joined, ouvert: k.open }))).map((k) => k.id));
+  return all.filter((k) => kept.has(k.id));
+};
 /* i18n-dynamic: "community.level." */
 export function sharedOnes(quest: api.CommonQuest, goal: api.WorldGoal, expedition: Expedition): Shared[] {
   const out: Shared[] = [];
@@ -33,7 +39,7 @@ export function sharedOnes(quest: api.CommonQuest, goal: api.WorldGoal, expediti
       note: x.status === "upcoming" ? t("community.together.starts", { date: longDay(x.starts_at) }) : x.status === "ended" ? t("community.together.over") : t("community.together.until", { date: longDay(x.ends_at) }),
       more: !x.reward_title ? undefined : x.me.personal_done ? t("community.together.earned", { title: x.reward_title }) : t("community.together.title", { title: x.reward_title, days: t("common.days", { count: x.personal_days }), effort: Format.duration(x.personal_minutes) }) });
   }
-  return out;
+  return forGroup(out);
 }
 /** « 31 personnes, un tiers du chemin »: two figures at most, said without opening. */
 export const sharedLine = (k: Shared) => t("community.together.line", { people: t("community.common.people", { count: k.people, n: Format.number(k.people) }), part: part(k.value, k.goal) });

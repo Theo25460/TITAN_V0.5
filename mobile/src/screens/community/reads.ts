@@ -61,6 +61,16 @@ export function useHeldWeeks(owner: string) {
   return { weeks: heldWeeks(q.data), ...stateOf(q, useOnline()), refetch: q.refetch };
 }
 
+export type WeekCheers = { given: string[]; received: { id: string; name: string }[] };
+export const weekCheersKey = (owner: string) => ["week-cheers", owner] as const;
+/** F11: whom I encouraged this week, and who encourages me. null: this server does not know it yet. Never kept on the phone. */
+export function useWeekCheers(owner: string, enabled = true) {
+  const online = useOnline();
+  const q = useQuery({ queryKey: weekCheersKey(owner), queryFn: () => orNone<WeekCheers>(owner, "titan_week_cheers_v1"), enabled: enabled && online, retry: false, staleTime: 60_000 });
+  return { data: q.data ?? null, refetch: q.refetch };
+}
+export const weekCheer = (owner: string, to: string, on: boolean) => api.ownerRpc<WeekCheers>(owner, "titan_week_cheer_v1", { p_to: to, p_on: on });
+
 export const blocksKey = (owner: string) => ["blocks", owner] as const;
 /** The accounts I blocked: they are left out of the team and of its messages. */
 export function useBlocked(owner: string, enabled = true) {
@@ -94,7 +104,7 @@ export function useClubs(owner: string) {
 }
 
 /* i18n-dynamic: "community.refusal." (one sentence per server refusal code) */
-const CODES = ["LINK_INVALID", "LINK_OWN_CHALLENGE", "LINK_OWN", "LINK_LIMIT_5", "CHALLENGE_FULL", "CHALLENGE_LIMIT", "ACCOUNT_SUSPENDED", "SOCIAL_RATE_LIMIT", "FEATURE_DISABLED", "CORDEE_LIMIT_3", "CORDEE_INVITEES"] as const;
+const CODES = ["LINK_INVALID", "LINK_OWN_CHALLENGE", "LINK_OWN", "LINK_LIMIT_5", "CHALLENGE_FULL", "CHALLENGE_LIMIT", "ACCOUNT_SUSPENDED", "SOCIAL_RATE_LIMIT", "FEATURE_DISABLED", "CORDEE_LIMIT_3", "CORDEE_INVITEES", "WEEK_CHEER_GONE"] as const;
 /** The server's refusal in a sentence; anything else is the usual text. */
 export function refusal(e: unknown): string {
   const raw = String((e as { message?: string })?.message ?? e ?? "");

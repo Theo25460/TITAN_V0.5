@@ -37,7 +37,7 @@ export const PERSIST_BUSTER = "titan-android-1";
 const NEVER = [
   // Written in their own place on the phone (lib/premiereSemaine.ts, lib/rappelSeance.ts): one copy, never two that disagree.
   "premiere-semaine", "seance-notee", "rappel-seance",
-  "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
+  "logs", "export", "duo", "team-chat", "week-cheers", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
   // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
   "analyses",
   // La Cordée, les sorties et leurs lieux de rendez-vous, les réponses : une invitation peut être retirée à tout moment (data/commune.ts).

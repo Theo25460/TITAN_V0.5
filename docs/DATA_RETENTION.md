@@ -37,6 +37,7 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `custom_exercises_removed` | repère d'un exercice à soi supprimé : identifiant et date, sans le nom ni la note, au plus 200 par compte | 90 jours | idem | supprimé avec le compte |
 | `notices` | avis envoyé sur un téléphone : son motif et sa date, sans nom ni texte | 30 jours | n'en envoyer qu'un par jour, ou le nombre choisi ; migration `20270105210100` (non appliquée) | supprimé avec le compte |
 | `notices_waiting` | avis préparé et jamais parti | 48 heures | un avis trop ancien n'a plus de sens ; idem | supprimé avec le compte |
+| `week_cheers` | encouragement d'une semaine entre deux amis : les deux comptes et le lundi, sans texte | 14 jours | ne montrer que la semaine en cours ; migration `20270105280100` (non appliquée) | supprimé avec l'un ou l'autre compte ; dans l'export (`weekCheers`), sans nommer l'autre personne |
 
 Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a pas de règle : il ne contient qu'un motif, sans texte, et disparaît avec le message.
 

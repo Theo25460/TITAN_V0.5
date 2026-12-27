@@ -62590,7 +62590,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:df5b733921d1f07ec11dd412bcfa4c7eb1d71fad3e4ce65cc367aaa3dca9d968",
+      "version": "sha256:6f4070807b702113123035838532903a75307682d95359b9fc1f37e0c6031b66",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -67767,6 +67767,11 @@
       "capture": null
     },
     {
+      "source": "js/app/communaute-semaine.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/communaute.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68553,6 +68558,11 @@
     },
     {
       "source": "mobile/src/screens/community/TogetherSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/WeekOfFriends.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
