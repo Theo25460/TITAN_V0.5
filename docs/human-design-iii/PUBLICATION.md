@@ -21,6 +21,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
 | Textes légaux | Conditions version 13, politique de confidentialité version 29, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7) |
+| Page des nouveautés | `/changelog` annonce trois fonctions **encore fermées** : l'Atlas (N5), la carte des sorties (N4) et le laboratoire (N7), parce que les textes légaux les nomment déjà. Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
