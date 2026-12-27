@@ -11,6 +11,8 @@ const mockProfile = { data: { is_elite: false, is_suspended: false } as { is_eli
 const mockPlan = { own: true, viaCoach: false };
 let mockDiscovery = false;
 jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ isDiscovery: mockDiscovery }) }));
+const mockDrapeaux: Record<string, boolean> = {};
+jest.mock("../src/data/flags", () => ({ useServerFlag: (k: string) => mockDrapeaux[k] === true, useServerFlags: () => (k: string) => mockDrapeaux[k] === true }));
 jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }), useAtelier: () => ({ data: undefined }) }));
 jest.mock("../src/data/api", () => ({ fetchProfile: async () => mockProfile.data ?? null, fetchMyPlan: async () => ({ titanPlus: true, ...mockPlan }) }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: "00000000-0000-4000-8000-0000000000a1" } } } }) } } }));
@@ -113,6 +115,7 @@ test("a plan taken out elsewhere works on iPhone, is said to be managed where it
   expect(screen.queryByTestId("manage-subscription")).toBeNull();
   expect(allText()).not.toMatch(/google|play store|android|paddle/i);
   // F3: how to leave is said here too, without a store button that would open the wrong one, and without naming another store.
+  expect(screen.queryByTestId("plus-resilier")).toBeNull();
   fireEvent.press(screen.getByTestId("plus-stop"));
   expect(await screen.findByTestId("plus-arret")).toBeTruthy();
   expect(screen.queryByTestId("manage-subscription")).toBeNull();
@@ -124,12 +127,16 @@ test("the subscription of this Apple account can be managed and changed; one mad
   mockProfile.data = { is_elite: true, is_suspended: false };
   fake({}, [{ productId: "titan01", purchaseToken: "jws", purchaseState: "purchased", appAccountToken: OWNER }]);
   const first = show();
-  // F3: the way to the subscriptions of this iPhone is on the sheet that explains what stops and what stays.
+  // N10: « Résilier » opens the subscriptions of this iPhone; F3: the sheet that explains leads there too.
+  expect(await screen.findByTestId("plus-resilier")).toBeTruthy();
   fireEvent.press(await screen.findByTestId("plus-stop"));
   expect((await screen.findByTestId("manage-subscription")).props.accessibilityLabel).toBeTruthy();
   expect(allText()).not.toMatch(/google|play store|android|paddle/i);
   fireEvent.press(screen.getByTestId("plus-coachs"));
-  expect(screen.getByTestId("change-coach")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("change-coach"));
+  expect(await screen.findByTestId("plus-changement")).toBeTruthy();
+  expect(screen.getByTestId("change-quand")).toHaveTextContent(/App Store confirme le montant/);
+  expect(allText()).not.toMatch(/google|play store|android|paddle/i);
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByTestId("plus-ios-elsewhere")).toBeNull();
   first.unmount();

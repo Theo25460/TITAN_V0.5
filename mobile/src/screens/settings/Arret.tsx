@@ -1,5 +1,6 @@
 /* Partir de TITAN+ (F3), sur une feuille : la date, ce qui s'arrête, ce qui reste, et la porte du magasin. TITAN n'arrête pas l'abonnement
-   lui-même : le magasin l'encaisse. La même feuille que « Arrêter TITAN+ » sur le site (js/app/titan-plus.js) ; sur iPhone, aucun autre
+   lui-même : le magasin l'encaisse. « Résilier » (N10) ouvre le magasin sans passer par ici.
+   La même feuille que sur le site (js/app/titan-plus.js) ; sur iPhone, aucun autre
    magasin n'est nommé. */
 import { useState } from "react";
 import { Linking, View } from "react-native";
@@ -18,6 +19,11 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { dayOf } from "../community/coachReads";
 
+const futur = (v?: string | null) => (v && Date.parse(v) > Date.now() ? dayOf(v) : "");
+/** Ce que le compte sait de l'échéance : une date à venir, ou rien. */
+export function useEcheance() { const lu = useAtelier().data?.plus; return { fin: futur(lu?.ends_at), suite: futur(lu?.renews_at) }; }
+/** Résilier, d'un toucher, à la taille de « S'abonner » : les abonnements du magasin s'ouvrent. */
+export const Resilier = ({ bloque, onPress }: { bloque: boolean; onPress: () => void }) => <Button kind="secondary" label={t("profil.offre.resilier")} disabled={bloque} onPress={onPress} testID="plus-resilier" />;
 /** La page des conditions de vente (/legal_cgu, 4.4). */
 const REMBOURSER = "https://support.google.com/googleplay/answer/2479637";
 const FINIT: MessageKey[] = ["profil.offre.arret.comparaisons", "profil.offre.arret.pieces"], RESTE: MessageKey[] = ["profil.offre.arret.journal", "profil.offre.arret.aventure", "profil.offre.arret.acquises"];
@@ -27,14 +33,13 @@ export function Arret({ bloque = false, ...p }: Props & { bloque?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   return (
     <>
-      <Button kind="text" label={t("profil.offre.resilier")} disabled={bloque} onPress={() => setOuvert(true)} testID="plus-stop" />
+      <Button kind="text" label={t("profil.offre.partir")} disabled={bloque} onPress={() => setOuvert(true)} testID="plus-stop" />
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} title={t("profil.offre.arret.titre")}>{ouvert ? <Contenu {...p} fermer={() => setOuvert(false)} /> : null}</LocalSheet>
     </>
   );
 }
 function Contenu({ plan, magasin, onCoach, google = false, fermer }: Props & { fermer: () => void }) {
-  const lu = useAtelier().data?.plus, futur = (v?: string | null) => (v && Date.parse(v) > Date.now() ? dayOf(v) : "");
-  const parCoach = plan?.own === false && plan.viaCoach, fin = futur(lu?.ends_at), suite = futur(lu?.renews_at);
+  const { fin, suite } = useEcheance(), parCoach = plan?.own === false && plan.viaCoach;
   const quand = parCoach ? t("profil.offre.arret.coach", { coach: plan.coachName || t("common.inbox.yourCoach") }) : fin ? t("profil.offre.arret.fin", { jour: fin }) : suite ? t("profil.offre.arret.jusque", { jour: suite }) : t("profil.offre.arret.sansDate");
   const partir = async (faire?: () => void) => { fermer(); await sheetsClosed(); faire?.(); };
   const lien = (libelle: string, url: string, id: string) => <Button kind="text" label={libelle} onPress={() => { Linking.openURL(url).catch(() => {}); }} testID={id} />;

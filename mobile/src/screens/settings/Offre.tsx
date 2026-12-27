@@ -1,4 +1,4 @@
-/* TITAN+ (L7 : ABO-01, 02, 03), la même offre que js/app/titan-plus.js sur le site : deux périodes au-dessus de l'année, quatre avantages, le prix du
+/* TITAN+ (L7 : ABO-01, 02, 03), la même offre que js/app/titan-plus.js sur le site : deux périodes de la personne (N10), quatre avantages, le prix du
    magasin, un bouton, une phrase sur l'équité en bas. Cette vue ne vend rien elle-même : TitanPlusScreen (Google Play) et TitanPlusIos (App Store)
    lui donnent leurs prix et leurs gestes. Les offres pour les coachs tiennent dans une feuille. */
 import type { ReactNode } from "react";
@@ -8,10 +8,13 @@ import Svg, { Path } from "react-native-svg";
 import { SHOWS_ADS } from "../../ads/iosAdIds";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
+import { Format, HistoryWindow, Sports } from "../../core";
+import { Offres, type Cote } from "../../core/offres";
+import { useServerFlag } from "../../data/flags";
 import { useLogs } from "../../data/hooks";
-import { t, useLocale } from "../../i18n";
+import { formatDate, getLocale, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { annee, deuxPeriodes } from "../../lib/annee";
+import { minuscule } from "../../lib/progresPhrases";
 import type { PLANS } from "../../lib/playBilling";
 import { useSpace } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
@@ -32,17 +35,15 @@ export type Plan = {
   /** Le magasin a rendu les autres offres, pas celle-ci : on peut les relire. */
   relire?: { id: string; onPress: () => void } | null;
 };
-export type AvantageOuvert = "comparer" | "bilans" | "routines";
+export type AvantageOuvert = "comparer" | "bilans" | "routines" | "laboratoire";
 type Avantage = AvantageOuvert | "pub";
-const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
+const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
 /** Ce que chaque offre pour les coachs ajoute : sa capacité, puis la même suite. */
 const COACH: Record<string, MessageKey[]> = {
   coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.coachPerk4"],
   coach_pro: ["settings.plus.proPerk1", "settings.plus.forYou", "settings.plus.proPerk4"],
 };
-const HAUT = 104;
-/** Trop peu de séances : un dessin d'exemple, et il le dit. */
-const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
+const HAUT = 72;
 
 export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
   /** Venu de l'espace coach : la feuille des offres coach s'ouvre dès que l'une d'elles peut s'acheter. */
@@ -53,12 +54,14 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
   noteSous?: Plan["plan"];
   /** Une lecture a échoué : la note, ou cette phrase, puis « Réessayer ». */
   panne?: { phrase: string; onPress: () => void } | null;
-  pied?: ReactNode; legal?: ReactNode; onStats?: () => void;
+  pied?: ReactNode; legal?: ReactNode; onStats?: (exemple: ExempleMontre | null) => void;
   /** Avec TITAN+ : chaque avantage s'ouvre d'ici, dans l'application. Sans lui, la liste se lit. */
   onAvantage?: (id: AvantageOuvert) => void;
 }) {
   useLocale();
   const [ferme, setFerme] = useState(!surCoachs), [ouvert, setOuvert] = useState(false), setCoachs = (oui: boolean) => { setFerme(true); setOuvert(oui); };
+  // Le laboratoire ne se promet que s'il est ouvert.
+  const labo = useServerFlag("screens.laboratoire"), exemple = useExemple();
   const plus = plans.find((p) => p.plan === "titan_plus"), pourCoachs = plans.filter((p) => p.plan !== "titan_plus");
   const coachs = ouvert || (!ferme && !attente && pourCoachs.some((p) => p.geste));
   const dit = note ? <Txt as="secondary" accessibilityRole="alert" testID="plus-note">{note}</Txt> : null;
@@ -71,12 +74,12 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
           {phrase ? <Txt as="secondary" testID={phraseId}>{phrase}</Txt> : null}
         </View>
         {haut}
-        <DeuxPeriodes />
+        <DeuxPeriodes e={exemple} />
         <View>
           {/* Une version sans publicité ne vend pas « aucune publicité ». */}
-          {AVANTAGES.filter(([id]) => id !== "pub" || SHOWS_ADS).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
+          {AVANTAGES.filter(([id]) => (id !== "pub" || SHOWS_ADS) && (id !== "laboratoire" || labo)).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
         </View>
-        <Txt as="secondary">{t("profil.offre.aussi")}</Txt>
+        <Txt as="secondary">{t("profil.offre.aussi", { n: Offres.nombre("pieces", "titan_plus") })}</Txt>
         <View style={{ gap: 4 }}>
           {attente ? <Skeleton rows={1} /> : prix ? <Prix p={prix} bloque={bloque} dit={sousLePrix} /> : null}
           {panne ? (
@@ -85,7 +88,7 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
               <Button kind="secondary" label={t("common.retry")} disabled={bloque} onPress={panne.onPress} testID="retry-store" />
             </View>
           ) : null}
-          {onStats ? <Button label={t("profil.offre.ouvrirStats")} onPress={onStats} testID="plus-stats" /> : null}
+          {onStats ? <Button label={t("profil.offre.ouvrirStats")} onPress={() => onStats(exemple || null)} testID="plus-stats" /> : null}
           {pied}
           {pourCoachs.length && !attente ? <Button kind="text" label={t("profil.offre.coachs")} onPress={() => setCoachs(true)} testID="plus-coachs" /> : null}
           {panne || sousLePrix ? null : dit}
@@ -110,8 +113,9 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
 }
 
 // i18n-dynamic: "profil.offre.avantages."
-const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey);
-const detail = (id: Avantage) => (id === "pub" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey));
+const DITS = { n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus"), gratuit: Offres.nombre("routines", "gratuit") };
+const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey, DITS);
+const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, id === "comparer" ? { n: Math.max(...Offres.SEMAINES) } : DITS));
 
 function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode }) {
   return (
@@ -126,30 +130,51 @@ function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode })
   );
 }
 
-/** Une image : deux périodes de même longueur, que l'historique remplit, l'une à côté de l'autre. Les valeurs se lisent dans le Profil et les Statistiques. */
-function DeuxPeriodes() {
-  const { active } = useLogs(), espace = useSpace(), { width } = useWindowDimensions();
+export type ExempleMontre = { semaines: 4 | 12 | 26; sport: string | null };
+/** Les deux périodes de cette personne (N10), avec la règle de « Comparer ». null : trop peu de séances. undefined : le journal n'est pas encore lu, ou
+    pas assez loin pour le dire. */
+function useExemple() {
+  const { active, coverage, isLoading } = useLogs();
+  return useMemo(() => {
+    if (isLoading) return undefined;
+    const now = new Date(), couvre = (d: Date) => HistoryWindow.covers(coverage, d.getTime());
+    return Offres.exemple(active, now, { couvre }) ?? (couvre(Format.addDays(Format.weekStart(now), -14 * Math.min(...Offres.SEMAINES))) ? null : undefined);
+  }, [active, coverage, isLoading]);
+}
+/** Le temps et les séances de chaque période, puis leurs semaines. Rien n'est inventé : sans assez de séances, une phrase le dit. */
+function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
+  const espace = useSpace(), { width } = useWindowDimensions(), [large, setLarge] = useState(0);
+  if (e === undefined) return null;
+  if (!e) return <Txt as="secondary" testID="plus-exemple-rien">{t("profil.offre.exemple.pasAssez")}</Txt>;
   // Deux noms côte à côte : le texte grandit tant que le mot le plus long tient dans sa moitié.
-  const borne = (texte: string) => Math.max(1, fits("legend", texte, (Math.min(width, 720) - 2 * layout.margin - 6) / 2)), { minutes } = useMemo(() => annee(active), [active]);
-  const [large, setLarge] = useState(0);
-  const n = deuxPeriodes(minutes), vraie = n > 0, de = vraie ? n : EXEMPLE.length, avant = t("profil.offre.avant", { n: de }), recentes = t("profil.offre.recentes", { n: de });
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={vraie ? t("profil.offre.dessin") : t("profil.exemple")} testID="plus-dessin">
-      <View style={styles.periodes}>
-        <View style={styles.periode}><Txt as="legend" center maxFontSizeMultiplier={borne(avant)}>{avant}</Txt></View>
-        <View style={[styles.periode, { borderBottomColor: espace.accent }]}><Txt as="legend" center color={colors.tx} maxFontSizeMultiplier={borne(recentes)}>{recentes}</Txt></View>
+  const moitie = (Math.min(width, 720) - 2 * layout.margin - 6) / 2, borne = (role: "legend" | "figureRow", texte: string) => Math.max(1, fits(role, texte, moitie));
+  const jour = (cle: string, recul = 0) => formatDate(Format.addDays(new Date(`${cle}T12:00:00`), -recul), { day: "numeric", month: "long" });
+  const sport = e.sport ? Sports.label(e.sport) : "", estimees = e.avant.estimees + e.recent.estimees;
+  const cote = (p: Cote, cle: "avant" | "recentes") => {
+    const recent = cle === "recentes", nom = recent ? t("profil.offre.recentes", { n: e.semaines }) : t("profil.offre.avant", { n: e.semaines }), temps = Format.duration(p.minutes);
+    return (
+      <View style={[styles.periode, recent && { borderTopColor: espace.accent }]} testID={`plus-${cle}`}>
+        <Txt as="legend" color={recent ? colors.tx : undefined} maxFontSizeMultiplier={borne("legend", nom)}>{nom}</Txt>
+        <Txt as="figureRow" maxFontSizeMultiplier={borne("figureRow", temps)}>{temps}</Txt>
+        <Txt as="secondary">{t("common.sessions", { count: p.seances })}</Txt>
       </View>
-      <View style={{ height: HAUT }} onLayout={(e) => setLarge(e.nativeEvent.layout.width)}>
+    );
+  };
+  return (
+    <View style={{ gap: 8 }} testID="plus-dessin">
+      <Txt as="row">{sport ? t("profil.offre.exemple.sport", { sport: getLocale() === "de" ? sport : minuscule(sport) }) : t("profil.offre.exemple.tous")}</Txt>
+      <View style={styles.periodes}>{cote(e.avant, "avant")}{cote(e.recent, "recentes")}</View>
+      <View accessible accessibilityRole="image" accessibilityLabel={t("profil.offre.exemple.nom")} style={{ height: HAUT }} onLayout={(x) => setLarge(x.nativeEvent.layout.width)}>
         <Svg width={large} height={HAUT}>
-          {ridge(vraie ? minutes.slice(-2 * n) : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], large, HAUT).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+          {ridge([...e.avant.semaines, ...e.recent.semaines], large, HAUT, e.semaines).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
         </Svg>
       </View>
-      {vraie ? null : <Txt as="legend" center>{t("profil.exemple")}</Txt>}
+      <Txt as="legend">{`${t("profil.offre.exemple.bornes", { du: jour(e.avant.du), au: jour(e.recent.au, 1) })}${estimees ? `. ${t("profil.offre.exemple.estimees")}` : ""}`}</Txt>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  periodes: { flexDirection: "row", gap: 6, marginBottom: 10 },
-  periode: { flex: 1, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: colors.line4 },
+  periodes: { flexDirection: "row", gap: 6 },
+  periode: { flex: 1, gap: 2, paddingTop: 6, borderTopWidth: 2, borderTopColor: colors.line4 },
 });

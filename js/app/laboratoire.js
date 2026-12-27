@@ -169,7 +169,7 @@
   /* ---------- La page d'une analyse ---------- */
   /** Une analyse fermée montre à quoi elle ressemble, sur des séances inventées : rien du compte n'est lu, aucune sortie n'est demandée. */
   const offre = (id, question, detail) => `<section class="reponse lab-fig"><div class="gr"><h2 class="t-section">${ecrire(question)}</h2>${p(detail)}</div>${M.exemple(id, { sport: vue.sport })}</section>
-    <div class="lab-rep" data-offre>${p(T("offre.titre"), "t-ligne")}${id !== "composer" && DO.essai.possible() ? `${p(T("essai.regle"))}${bouton("essai.bouton", "essayer", "principal")}` : p(T("offre.rassure"))}${UI.bouton({ libelle: T("voirPlus"), genre: "second", href: PLUS })}</div>`;
+    <div class="lab-rep" data-offre>${p(T("offre.titre"), "t-ligne")}${p(T("offre.rassure"))}${id !== "composer" && DO.essai.possible() ? `${p(T("essai.regle"))}${bouton("essai.bouton", "essayer", "principal")}` : ""}${UI.bouton({ libelle: T("voirPlus"), genre: "second", href: PLUS })}</div>`;
   /** Où en est l'essai : sa fin, ou ce qui le fera commencer. */
   function ditEssai(id) {
     if (!essaie(id)) return "";

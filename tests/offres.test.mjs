@@ -66,6 +66,19 @@ test("changer d'offre dit combien de suivis passent en pause, ou qu'on ne le sai
   assert.equal(O.changement("coach", "inconnue"), null);
 });
 
+test("l'application lit la même matrice, et ne propose que ce que la matrice donne", () => {
+  assert.equal(lire("mobile/src/core/web/offres.js"), lire("js/core/offres.js"));
+  const offre = lire("mobile/src/screens/settings/Offre.tsx"), feuille = lire("mobile/src/screens/settings/Changement.tsx"), textes = lire("mobile/src/i18n/messages/profil.ts");
+  // Aucun nombre d'une offre écrit à la main dans les trois langues : ils viennent de la matrice.
+  for (const [ligne, cle] of textes.matchAll(/"(profil\.offre\.(?:avantages\.[\w]+|aussi))": .*/g)) assert.doesNotMatch(ligne.replace("TITAN+", ""), /\d/, cle);
+  for (const id of ["routines", "vues", "pieces"]) assert.match(offre, new RegExp(`Offres\\.nombre\\("${id}", "titan_plus"\\)`), id);
+  assert.match(offre, /useServerFlag\("screens\.laboratoire"\)/);
+  assert.match(feuille, /Offres\.changement\(/);
+  // Chaque ligne derrière un drapeau et propre à une offre Coach a sa phrase, dans les deux sens et les trois langues.
+  const reglages = lire("mobile/src/i18n/messages/settings.ts");
+  for (const l of O.LIGNES.filter((x) => x.drapeau && x.acces.coach !== x.acces.coach_pro)) for (const sens of ["plus", "moins"]) assert.equal(reglages.split(`"settings.plus.change.${sens}_${l.id}"`).length - 1, 3, `${sens}_${l.id}`);
+});
+
 /* ---------- L'exemple ---------- */
 // Jeudi 24 décembre 2026. La semaine en cours commence le lundi 21 ; la dernière semaine finie va du 14 au 20.
 const NOW = new Date("2026-12-24T12:00:00+01:00");

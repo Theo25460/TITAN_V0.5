@@ -8,8 +8,11 @@ const mockProfile = { data: { is_elite: false } as { is_elite: boolean } | undef
 const mockFetchProfile = jest.fn(async () => mockProfile.data ?? null);
 let mockSessionOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
-jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }), useAtelier: () => ({ data: mockAtelier.lu }) }));
-const mockPlan: { own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } = { own: true, viaCoach: false };
+const mockLogs: { active: unknown[]; isLoading?: boolean; coverage?: unknown } = { active: [] };
+const mockDrapeaux: Record<string, boolean> = {};
+jest.mock("../src/data/flags", () => ({ useServerFlag: (k: string) => mockDrapeaux[k] === true, useServerFlags: () => (k: string) => mockDrapeaux[k] === true }));
+jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => mockLogs, useAtelier: () => ({ data: mockAtelier.lu }) }));
+const mockPlan: { own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean; used?: number } = { own: true, viaCoach: false };
 const mockAtelier: { lu?: { plus: object } } = {};
 const mockFetchMyPlan = jest.fn(async () => ({ titanPlus: true, ...mockPlan }));
 jest.mock("../src/data/api", () => ({ fetchProfile: () => mockFetchProfile(), fetchMyPlan: () => mockFetchMyPlan() }));
@@ -43,15 +46,16 @@ const fake = (products: { id: string; price: string }[], overrides = {}) =>
     deepLinkToSubscriptions: async () => undefined,
     ...overrides,
   });
-beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined, coach: undefined }); mockAtelier.lu = undefined; });
+beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined, coach: undefined, used: undefined }); Object.assign(mockLogs, { active: [], isLoading: false, coverage: undefined }); for (const k of Object.keys(mockDrapeaux)) delete mockDrapeaux[k]; mockAtelier.lu = undefined; });
 afterAll(() => billing._setIapForTests(null));
 
 test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's own price, one button, fairness last", async () => {
   fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }]);
   show();
   expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
-  expect(screen.getByTestId("plus-dessin").props.accessibilityRole).toBe("image");
-  expect(screen.getByText("26 semaines d’avant")).toBeTruthy();
+  // N10: with too few sessions nothing is drawn and nothing is made up; a sentence says why.
+  expect(screen.getByTestId("plus-exemple-rien")).toHaveTextContent("Pas encore assez de séances pour comparer deux périodes.");
+  expect(screen.queryByTestId("plus-dessin")).toBeNull();
   // A build without ads never sells « no ads »: three advantages here, four in a build that shows ads.
   expect(screen.getAllByTestId(/^plus-avantage-/).map((x) => x.props.testID)).toEqual(["comparer", "bilans", "routines"].map((k) => `plus-avantage-${k}`));
   expect(texts()).not.toMatch(/publicit/i);
@@ -59,9 +63,7 @@ test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's ow
   expect(screen.getByTestId("plus-fairplay").props.children).toBe("Aucun avantage dans l’aventure ni dans les défis.");
   expect(screen.getByRole("button", { name: "S’abonner" }).props.testID).toBe("subscribe-titan_plus");
   expect(screen.getByTestId("restore-purchases")).toBeTruthy();
-  // F3: « Exemple » is written under the drawing, no longer only said by a screen reader: with fewer than eight sessions, the two periods are
-  // not the person's own.
-  expect(screen.getByText("Exemple")).toBeTruthy();
+  expect(screen.queryByText("Exemple")).toBeNull();
   // 80 with « Aucune publicité », which this build does not show.
   expect(`${words()} ${words() <= 78 ? "" : texts()}`).toMatch(/^\d+ $/);
   // The coach offers wait in a sheet: each price is what Google Play returned, a missing product says so, no price is invented.
@@ -104,14 +106,19 @@ test("an account that already has access sees no buy button, only one way out, w
   const magasin = jest.fn(async () => undefined);
   fake([{ id: "titan01", price: "4,99 € / mois" }], { deepLinkToSubscriptions: magasin });
   show();
-  expect(await screen.findByText("Résilier ou être remboursé")).toBeTruthy();
+  expect(await screen.findByText("Résilier")).toBeTruthy();
   expect(screen.getByText("TITAN+ est actif")).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByText("4,99 € / mois")).toBeNull();
   fireEvent.press(screen.getByTestId("plus-stats"));
   // « Comparer mes périodes » opens the comparison itself (R12), no longer the tab from which it had to be looked for.
   expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison" });
-  // F3: the store is one touch further, behind what stops and what stays.
+  // N10: « Résilier » opens the subscriptions of the store at once, with nothing in between, as big as the button that subscribes.
+  await act(async () => { fireEvent.press(screen.getByTestId("plus-resilier")); });
+  expect(magasin).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId("plus-arret")).toBeNull();
+  magasin.mockClear();
+  // F3: what stops, what stays and the refund are on their own sheet, which leads to the store too.
   fireEvent.press(screen.getByTestId("plus-stop"));
   const porte = await screen.findByTestId("manage-subscription");
   expect(porte.props.accessibilityLabel).toBe("Ouvrir mes abonnements Google Play");
@@ -166,6 +173,7 @@ test("F3: TITAN+ given by a coach: nothing to cancel in a store; the sheet names
   expect(plat((await screen.findByTestId("plus-arret-date")).props.children)).toMatch(/^Hélène Marchetti te l’offre\. Tu ne paies rien\./);
   expect(screen.queryByTestId("manage-subscription")).toBeNull();
   expect(screen.queryByTestId("plus-arret-remboursement")).toBeNull();
+  expect(screen.queryByTestId("plus-resilier")).toBeNull();
   await act(async () => { fireEvent.press(screen.getByTestId("plus-arret-coach")); });
   await waitFor(() => expect(go).toHaveBeenLastCalledWith("MyCoach"));
 });
@@ -248,6 +256,11 @@ test("a current Google Play subscriber can replace their plan instead of startin
     expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
     expect(screen.queryByTestId("subscribe-coach")).toBeNull();
     await act(async () => { fireEvent.press(change); });
+    // N10: what changes is said before the store opens; nothing has been asked of it yet.
+    expect(requestPurchase).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+    fireEvent.press(await screen.findByTestId("change-continuer"));
+    await waitFor(() => expect(requestPurchase).toHaveBeenCalled());
     expect(fetcher).toHaveBeenNthCalledWith(2, "https://titan-app.fr/functions/play-billing", expect.objectContaining({
       method: "POST", body: JSON.stringify({ purchase_token: "old-play-token-1234", product_id: "titan01" }),
     }));
@@ -359,9 +372,105 @@ test.each([
   } finally { result.mockRestore(); }
 });
 
+/** Une course par semaine sur un an, le mercredi ; un peu plus longue sur les six derniers mois. */
+const semaine = (n: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 2 - 7 * n); return d.toISOString(); };
+const course = (n: number, minutes: number) => ({ id: `c${n}`, client_event_id: `c${n}`, date: semaine(n), sport: "running", val: 10, unit: "km", details: { duration: minutes } });
+const unAn = () => Array.from({ length: 54 }, (_, k) => course(k + 1, k < 26 ? 60 : 30));
+
+test("N10: the example is the person's own sessions, exact, and its button opens the same comparison", async () => {
+  mockLogs.active = unAn();
+  mockProfile.data = { is_elite: true };
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("plus-stats");
+  const plus = plat(texts());
+  expect(plus).toMatch(/Tes séances : course à pied/);
+  expect(screen.getByTestId("plus-avant")).toHaveTextContent(/26 semaines d’avant.*13\s*h.*26\s*séances/);
+  expect(screen.getByTestId("plus-recentes")).toHaveTextContent(/26 dernières semaines.*26\s*h.*26\s*séances/);
+  fireEvent.press(screen.getByTestId("plus-stats"));
+  expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison", weeks: 26, sport: "running" });
+});
+
+test("N10: while the journal is loading or stops too early, « not enough sessions » would be false: nothing is said", async () => {
+  Object.assign(mockLogs, { active: [], isLoading: true });
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("subscribe-titan_plus");
+  expect(screen.queryByTestId("plus-exemple-rien")).toBeNull();
+  screen.unmount();
+  Object.assign(mockLogs, { active: unAn().slice(0, 3), isLoading: false, coverage: { complete: false, oldest: semaine(3) } });
+  show();
+  await screen.findByTestId("subscribe-titan_plus");
+  expect(screen.queryByTestId("plus-exemple-rien")).toBeNull();
+  expect(screen.queryByTestId("plus-dessin")).toBeNull();
+});
+
+test("N10: the lab is promised only while its flag is open", async () => {
+  mockProfile.data = { is_elite: true };
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("plus-stats");
+  expect(plat(texts())).not.toMatch(/laboratoire/i);
+  screen.unmount();
+  mockDrapeaux["screens.laboratoire"] = true;
+  show();
+  fireEvent.press(await screen.findByTestId("plus-avantage-laboratoire"));
+  expect(go).toHaveBeenLastCalledWith("Laboratoire");
+});
+
+test("N10: an account that has already cancelled is told until when, and is not asked to cancel again", async () => {
+  mockProfile.data = { is_elite: true };
+  mockAtelier.lu = { plus: { active: true, status: "canceled", renews_at: null, ends_at: new Date(Date.now() + 5 * 864e5).toISOString() } };
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("plus-stop");
+  expect(plat(texts())).toMatch(/Accès jusqu’au \d/);
+  expect(screen.queryByTestId("plus-resilier")).toBeNull();
+});
+
+test("N10: before a change of plan, one sheet says what becomes of the athletes, when, and at what price; closing it changes nothing", async () => {
+  mockProfile.data = { is_elite: true };
+  Object.assign(mockPlan, { coach: true, used: 12 });
+  const requestPurchase = jest.fn();
+  fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }, { id: "titan03", price: "39,99 € / mois" }],
+    { getAvailablePurchases: async () => [{ productId: "titan03", purchaseToken: "old-play-token-1234", purchaseState: "purchased", obfuscatedAccountIdAndroid: "owner-a" }], requestPurchase });
+  const ouvrir = async (id: string) => { fireEvent.press(await screen.findByTestId(id)); await screen.findByTestId("plus-changement"); return plat(texts()); };
+  show();
+  await coachs();
+  const vers5 = await ouvrir("change-coach");
+  expect(screen.getByTestId("change-avant")).toHaveTextContent("15");
+  expect(screen.getByTestId("change-apres")).toHaveTextContent("5");
+  expect(screen.getByTestId("change-suivis")).toHaveTextContent(/^7 suivis passent en pause, les plus récents\..*Rien n’est supprimé\.$/);
+  expect(screen.getByTestId("change-prix")).toHaveTextContent("19,99 € / mois");
+  expect(screen.getByTestId("change-quand")).toHaveTextContent(/sans prélèvement aujourd’hui/);
+  // The Coach Ultra tools of N9 are closed: the sheet does not say that they would be lost.
+  expect(vers5).not.toMatch(/En moins|En plus/);
+  screen.unmount();
+  mockDrapeaux["screens.coach_series"] = true;
+  show();
+  await coachs();
+  await ouvrir("change-coach");
+  expect(screen.getByTestId("change-series")).toHaveTextContent(/^En moins/);
+  expect(screen.queryByTestId("change-rapports")).toBeNull();
+  screen.unmount();
+  // An unknown number is not guessed; to TITAN+, every follow is paused.
+  mockPlan.used = undefined;
+  show();
+  await coachs();
+  await ouvrir("change-coach");
+  expect(screen.getByTestId("change-suivis")).toHaveTextContent(/^Au-delà de 5,/);
+  screen.unmount();
+  mockPlan.used = 3;
+  show();
+  await ouvrir("change-titan_plus");
+  expect(screen.getByTestId("change-suivis")).toHaveTextContent(/^Tes suivis passent en pause\./);
+  expect(requestPurchase).not.toHaveBeenCalled();
+});
+
 test("deux noms côte à côte : au plus grand texte du téléphone, à 320 points, « dernières » reste d'un seul morceau", () => {
   const taille = jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 3.1 });
   fake([]);
+  mockLogs.active = unAn();
   show();
   const borne = screen.getByText("26 dernières semaines").props.maxFontSizeMultiplier as number;
   expect(borne).toBeGreaterThan(1.3);

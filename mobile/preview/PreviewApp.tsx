@@ -79,7 +79,8 @@ if (IOS_PLUS) {
   _setAppleIapForTests({
     initConnection: async () => true,
     fetchProducts: async () => IOS_PLANS.map((p, i) => ({ id: p.id, displayPrice: IOS_PRICES[i]!, subscriptionPeriodUnitIOS: "month" as const, subscriptionPeriodNumberIOS: "1" })),
-    getAvailablePurchases: async () => [],
+    // plus=1 : cet identifiant Apple a déjà Coach Ultra (résilier, changer d'offre).
+    getAvailablePurchases: async () => (previewState.params.plus === "1" ? [{ productId: IOS_PLANS[2]!.id, purchaseToken: "apercu", purchaseState: "purchased", appAccountToken: "owner-a" }] : []),
     requestPurchase: none, finishTransaction: none, deepLinkToSubscriptions: none,
     purchaseUpdatedListener: () => ({ remove() {} }), purchaseErrorListener: () => ({ remove() {} }),
   });

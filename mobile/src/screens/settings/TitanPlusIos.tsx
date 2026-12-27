@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { Alert } from "../../components/Dialog";
-import { fetchMyPlan, fetchProfile } from "../../data/api";
+import { fetchMyPlan, fetchProfile, type MyPlan } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -14,15 +14,16 @@ import { localizedWebUrl } from "../../lib/webHub";
 import { Button } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Txt } from "../../ui/Txt";
-import { Arret } from "./Arret";
-import { Offre, type AvantageOuvert, type Plan } from "./Offre";
+import { Arret, Resilier, useEcheance } from "./Arret";
+import { Changement, type AChanger } from "./Changement";
+import { Offre, type AvantageOuvert, type ExempleMontre, type Plan } from "./Offre";
 
 /** E3 (owner decision A1; App Store rules 3.1.1, 3.1.2 and 3.1.3(b)) — TITAN+, Coach and Coach Ultra sold through the App Store.
     Prices and periods come from StoreKit; the access is granted by our server once it has verified the purchase with Apple.
     The page carries what Apple requires next to an auto-renewable subscription: name, price per period, renewal terms, "Restore
     purchases", and working links to the terms of use and the privacy policy. It names no other store and links to no other way to pay.
     An account whose plan was bought elsewhere keeps it here (multiplatform service) and is told to manage it where it was bought. */
-export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvantage, onCoach }: { coachs?: boolean; onSaveAccount?: () => void; onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void } = {}) {
+export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvantage, onCoach }: { coachs?: boolean; onSaveAccount?: () => void; onStats?: (e: ExempleMontre | null) => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void } = {}) {
   useLocale();
   const owner = useOwner();
   // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
@@ -38,7 +39,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
   /** The product or action the note answers; null = the note is about the store itself. */
   const [noteFor, setNoteFor] = useState<string | null>(null);
   /** undefined = being read; null = unreadable, or nothing to read for an account without TITAN+. */
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } | null>();
+  const [plan, setPlan] = useState<Omit<MyPlan, "titanPlus"> | null>(), [aChanger, setAChanger] = useState<AChanger | null>(null), { fin, suite } = useEcheance();
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -70,7 +71,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
     let live = true;
     setPlan((known) => known ?? undefined);
     fetchMyPlan(owner)
-      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach }))
+      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, used: p.used }))
       .catch(() => live && alive.current && setPlan(null));
     return () => { live = false; };
   }, [owner, profile?.is_elite, attempt]);
@@ -182,21 +183,24 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
   // The offers, the subscription of this Apple account or the TITAN account could not be read: nothing can be bought until they are read again.
   const unread = !discovery && offers !== null && (current === undefined || (!profile && !read.isLoading) || (profile?.is_elite === true && plan === null && current === null));
   const actif = profile?.is_elite === true;
+  const actuelle = IOS_PLANS.find((p) => p.id === current)?.plan;
   const plans = IOS_PLANS.map((p): Plan => {
     const o = offerOf(p.id), change = canChange && p.id !== current;
     return {
       // Name, price and billed period of each subscription, exactly as the App Store formats them for this storefront.
       plan: p.plan, name: p.name, prix: offers === null ? t("common.loading") : o ? o.price : unread ? undefined : t("settings.plus.notOffered"), detecte: p.id === current ? t("settings.ios.detected") : undefined,
-      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id, onPress: () => void subscribe(o) } : null,
+      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id,
+        onPress: () => { if (change && actuelle) setAChanger({ de: actuelle, vers: p.plan, nom: p.name, prix: o.price, suivis: plan ? plan.used ?? null : null, onPress: () => void subscribe(o) }); else void subscribe(o); } } : null,
       // Apple returned the other offers but not this one.
       relire: !o && offers?.length && !unread && !discovery ? { id: `retry-${p.id}`, onPress: retryStore } : null,
     };
   });
   const achetable = plans[0]?.geste;
   return (
+    <>
     <Offre surCoachs={surCoachs}
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
-      phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
+      phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
       plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}
       onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       haut={discovery ? (
@@ -207,6 +211,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
       ) : null}
       pied={(
         <>
+          {actif && !seatOnly && !fin && typeof current === "string" ? <Resilier bloque={!!busy} onPress={manage} /> : null}
           {actif ? <Arret plan={plan ?? null} bloque={!!busy} onCoach={onCoach} magasin={typeof current === "string" ? { libelle: t("settings.ios.manage"), onPress: manage } : null} />
             : typeof current === "string" ? <Button kind="text" label={t("settings.ios.manage")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
           <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
@@ -222,5 +227,7 @@ export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvan
         </View>
       )}
     />
+    <Changement a={aChanger} magasin="apple" onClose={() => setAChanger(null)} />
+    </>
   );
 }
