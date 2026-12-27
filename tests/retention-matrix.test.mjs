@@ -100,3 +100,22 @@ test("le repère d'un compte supprimé : la durée du code est celle que disent 
   }
   assert.match(read("docs/DATA_RETENTION.md"), new RegExp(`titan_shield_erasures\` garde ${durees[0]} jours`));
 });
+
+test("ce qui reste à un groupe, un parrainage ou un tirage après une suppression : détaché du compte dans le code, et dit dans les six pages", () => {
+  const clubs = ["20261030090000_clubs", "20261130104400_club_season", "20261130104600_club_agenda"].map((f) => read(`supabase/migrations/${f}.sql`));
+  for (const sql of clubs) assert.match(sql, /\bcreated_by uuid references auth\.users\(id\) on delete set null/, "le texte reste, le lien vers son auteur part");
+  assert.match(read("supabase/migrations/20261030110000_factions_pantheon_trophies.sql"), /\bawarded_by uuid references auth\.users\(id\) on delete set null/);
+  const contraintes = read("tools/db/baseline/02-constraints.sql");
+  for (const colonne of ["referrals_referrer_user_id", "referrals_referred_user_id", "contest_draws_winner_user_id"]) {
+    assert.match(contraintes, new RegExp(`${colonne}_fkey FOREIGN KEY \\([a-z_]+\\) REFERENCES [a-z_.]+\\(id\\) ON DELETE SET NULL`), colonne);
+  }
+  const pages = {
+    "legal_privacy.html": [/Textes écrits pour un club ou une guilde/, /Parrainages et tirages au sort/], "supprimer-mon-compte.html": [/Textes écrits pour un club ou une guilde/, /Parrainages et tirages au sort/],
+    "en/privacy.html": [/Texts written for a club or a guild/, /Referrals and prize draws/], "en/delete-account.html": [/Texts written for a club or a guild/, /Referrals and prize draws/],
+    "de/datenschutz.html": [/Texte für einen Club oder eine Gilde/, /Empfehlungen und Verlosungen/], "de/konto-loeschen.html": [/Texte für einen Club oder eine Gilde/, /Empfehlungen und Verlosungen/],
+  };
+  for (const [page, lignes] of Object.entries(pages)) for (const ligne of lignes) assert.match(read(page).replace(/&shy;|<wbr>/g, ""), ligne, page);
+  const matrice = read("docs/DATA_RETENTION.md");
+  assert.match(matrice, /\| Nom et présentation d'un club ou d'une guilde/);
+  assert.match(matrice, /\| `referrals`, `contest_draws` \|/);
+});
