@@ -20,7 +20,7 @@ def geste(c, roulis=ROULIS, hanches=HANCHES):
     p = {"bassin": rot(X, -2) @ rot(Z, -hanches), "thorax": rot(X, 3) @ rot(Z, -roulis), "tete": rot(X, -9) @ rot(Z, -9)}
     p["bras.R"] = m(.06, -.62, .78); p["avant.R"] = m(.40, -.58, -.71); p["paume.R"] = (m(.44, -.38, -.81), m(-.74, .30, -.60)); p["omoplate.R"] = 1.15
     p["bras.L"] = m(.985, .09, .055); p["avant.L"] = m(.99, -.03, .13); p["paume.L"] = (m(.995, -.02, .02), m(.02, -.16, -.98)); p["omoplate.L"] = 1.5
-    p["doigts.R"] = ((10, 10, 10), (16, 22, 12), (18, 24, 14), (20, 26, 14), (20, 26, 14)); p["doigts.L"] = ((4, 4, 4), (3, 7, 4), (2, 6, 4), (2, 6, 4), (3, 7, 4)); p["ecart.R"] = 6; p["ecart.L"] = 9
+    p["doigts.R"] = ((10, 10, 10), (16, 22, 12), (18, 24, 14), (20, 26, 14), (20, 26, 14)); p["doigts.L"] = ((4, 4, 4), (3, 7, 4), (2, 6, 4), (2, 6, 4), (3, 7, 4)); p["ecart.R"] = 6; p["ecart.L"] = 9; p["pouce.R"] = 14; p["pouce.L"] = 26
     # le battement : la jambe droite finit de monter, le talon à fleur d'eau ; la gauche descend, genou fléchi
     p["cuisse.R"] = m(-.998, -.035, .005); p["jambe.R"] = m(-.985, -.01, .17); p["genou.R"] = m(0, -.3, -1)
     p["cuisse.L"] = m(-.965, .04, -.26); p["jambe.L"] = m(-.985, .02, -.05); p["genou.L"] = m(0, -.3, -1)
