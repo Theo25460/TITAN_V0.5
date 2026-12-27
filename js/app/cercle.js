@@ -22,7 +22,7 @@
       lecture n'a donc pas été faite et se fera s'il s'ouvre. */
   const avec = ({ moments, attend }, { duo, cordee }) => ({ moments, attend: attend + (duo?.status === "pending" && duo.role === "invitee" ? 1 : 0) + compter(cordee),
     ...(duo === undefined ? { sansDuo: true } : {}), ...(cordee === undefined ? { sansCordee: true } : {}) });
-  const compter = (r) => ["invites", "outings", "proposals", "defis"].reduce((n, k) => n + (Array.isArray(r?.[k]) ? r[k].length : 0), 0);
+  const compter = (r) => ["invites", "outings", "proposals", "defis", "shapes"].reduce((n, k) => n + (Array.isArray(r?.[k]) ? r[k].length : 0), 0);
   /** La vue entière, telle que le serveur l'a donnée à une page. */
   function poser(vue, duo = undefined, cordee = undefined) {
     const c = contexte();

@@ -104,6 +104,10 @@ test("mes séances qui peuvent compter : faites depuis l'envoi, confirmées, la 
   const log = (id, jour, plus = {}) => ({ id: `00000000-0000-4000-8000-00000000000${id}`, sport: "running", date: new Date(jour * JOUR).toISOString(), ...plus });
   const l = [log(1, 0.5), log(2, 2), log(3, -1), log(4, 1, { syncStatus: "pending" }), log(5, 9), { ...log(6, 1), id: "local-6" }, log(7, 11)];
   assert.deepEqual(M.siennes(l, seance(), 10.5 * JOUR).map((x) => x.id.at(-1)), ["5", "2", "1"]);
+  // Le jour de l'envoi compte en entier : « aujourd'hui » sans heure s'écrit midi. La veille, non.
+  const envoi = new Date(2026, 11, 27, 15, 30), le = (j, h) => ({ id: `0000000${j}-0000-4000-8000-000000000000`, date: new Date(2026, 11, j === 6 ? 26 : 27, h).toISOString(), sport: "running" });
+  const aMidi = { ...seance(), startsAt: envoi.toISOString(), endsAt: new Date(envoi.getTime() + 3 * JOUR).toISOString() };
+  assert.deepEqual(M.siennes([le(6, 23), le(7, 0), le(8, 12)], aMidi, envoi.getTime() + JOUR).map((x) => x.id[7]), ["8", "7"]);
   assert.deepEqual(M.siennes(undefined, seance(), JOUR), []);
 });
 

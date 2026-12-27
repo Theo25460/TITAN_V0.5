@@ -305,6 +305,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F11", old: null, version: "20270105280100", name: "week_cheers", oldPackage: null,
       note: "Written by F11: one private table (two accounts and a Monday), deleted after two weeks and with either account, and two functions. A friend can be encouraged only for a week their own privacy choice already shows, with at least one active day; one refusal for every reason. No text, no number, no notice, no XP, no rank. The account export gets one more section, weekCheers. No existing row read or changed by the file itself." }],
   },
+  {
+    name: "v2-36", title: "La même séance, chacun son sport", by: "F18 (la même séance, 27/12/2026)",
+    requires: "v2-27 (N8), dont il reprend les amis, les avis, les signalements et la réponse aux défis. Les applications marchent avec et sans ce paquet. Rien ne se voit tant que les drapeaux « screens.meme_seance » et « screens.cordee_commune » ne sont pas ouverts tous les deux",
+    migrations: [{ lot: "F18", old: null, version: "20270105300100", name: "shared_session", oldPackage: null,
+      note: "Written by F18: one more kind of public.titan_challenges and one private table with the four numbers of a shape of effort (minutes, hard moments, their length, the easy time between). Sent to one to ten friends, three days to do it, seven more if late. The others read a count, the names of their own friends who did it and their sport; never the minutes, the effort, the hour or the place, and the sender never learns who declined. Three functions for players, one more list in titan_waiting_v1 once the flag is open, one more section in the account export (sharedSessions), one more retention rule (thirty days after the end). Two constraints of public.titan_challenges are written again, wider. No existing row changed. No XP, no credit, no rank." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

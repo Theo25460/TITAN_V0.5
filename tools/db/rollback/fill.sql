@@ -174,6 +174,19 @@ begin
     perform rollback_test.be('1');
     r := public.titan_week_cheer_v1(rollback_test.who('2'));
     assert jsonb_array_length(r -> 'given') = 1 and jsonb_array_length(r -> 'received') = 1, 'v2-34: one each way: ' || r;
+  elsif p = 'v2-36' then
+    -- One shape, two people, done by both: the one from the card, the other chosen by hand.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'essai'), ('screens.meme_seance', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_meme_seance_create_v1(jsonb_build_object('min', 45, 'times', 5, 'seconds', 240, 'friends', jsonb_build_array(rollback_test.who('2'))));
+    perform rollback_test.session('running', 'cardio', 6, 'km', jsonb_build_object('duration', 45, 'together', r #>> '{0,id}'), now());
+    perform rollback_test.be('2'); perform public.titan_challenge_respond((r #>> '{0,id}')::uuid, 'join');
+    perform rollback_test.session('cycling', 'cardio', 20, 'km', '{"duration": 45}', now());
+    -- These people have trained all day: their overlapping sessions wait for a day before they count. That day has gone by.
+    update private.titan_reward_holds set status = 'released', settled_at = now() where status = 'held' and user_id in (rollback_test.who('1'), rollback_test.who('2'));
+    r := public.titan_meme_seance_done_v1((r #>> '{0,id}')::uuid, (select l.id from public.training_logs l where l.user_id = rollback_test.who('2') and l.sport = 'cycling' order by l.date desc limit 1));
+    assert (r #>> '{0,done}')::int = 2, 'v2-36: two people, two sports: ' || r::text;
+    update private.titan_feature_flags set enabled = false where key in ('screens.cordee_commune', 'screens.meme_seance');
   end if;
 end $f$;
 

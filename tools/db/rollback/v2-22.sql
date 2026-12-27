@@ -5,7 +5,7 @@
 -- Kept: the order of the analyses, the compositions and the words written by the athletes, found again when the package comes back. Meanwhile
 --   « Exporter toutes mes données » does not list them: add them by hand to the export of a person who asks. The deletion of the account still
 --   removes them.
--- Undo first: v2-34, v2-27. Refused as long as one of them is applied.
+-- Undo first: v2-36, v2-34, v2-27. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-22/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

@@ -59,6 +59,7 @@
     ["screens.gpxterrain", [S], "Relief et montée principale d'une trace GPX."],
     ["screens.laboratoire", [S, A], "Laboratoire de performances : une question par analyse, compositions et bilan PDF."],
     ["screens.live", [S, A, B], "Séance en direct et Camp de base."],
+    ["screens.meme_seance", [S, A, B], "Communauté, Défis : la même séance, chacun son sport. À ouvrir après screens.cordee_commune."],
     ["screens.pantheon", [S], "Panthéon des Titans."],
     ["screens.ranking", [S, A], "Classement entre amis."],
     ["screens.routes", [S], "Mes parcours, et la carte dans le détail d'une séance."],

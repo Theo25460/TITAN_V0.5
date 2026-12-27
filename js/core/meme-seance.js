@@ -83,10 +83,10 @@
     return { carte, rangs: courantes.filter((d) => d !== carte), recues: l.filter((x) => x.e === "invitee").map((x) => x.d), passees: l.filter((x) => x.e === "passee" && x.d.me !== "invited").map((x) => x.d) };
   }
   const joursRestants = (d, now) => Math.max(1, Math.ceil((Date.parse(d.endsAt) - now) / JOUR));
-  /** Mes séances confirmées, faites depuis l'envoi : l'une d'elles peut être la bonne. */
+  /** Mes séances confirmées, faites depuis le jour de l'envoi (une séance écrite « aujourd'hui » peut porter midi) : l'une d'elles peut être la bonne. */
   const siennes = (logs, d, now, max = 6) => (Array.isArray(logs) ? logs : [])
     .filter((l) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(l?.id)) && (!l.syncStatus || l.syncStatus === "confirmed"))
-    .filter((l) => { const a = Date.parse(l.date); return a >= Date.parse(d.startsAt) && a <= Math.min(now, Date.parse(d.endsAt) + REGLES.apres * JOUR); })
+    .filter((l) => { const a = Date.parse(l.date); return a >= new Date(d.startsAt).setHours(0, 0, 0, 0) && a <= Math.min(now, Date.parse(d.endsAt) + REGLES.apres * JOUR); })
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, max);
 
   const api = Object.freeze({ REGLES, MINUTES, FOIS, CHACUN, DEPART, repos, forme, tient, regler, plusCourte, pourSport, profil, lire, etape, ranger, joursRestants, siennes });

@@ -410,6 +410,7 @@
       DEFI_NOT_FOUND: "Ce défi n’existe plus.",
       DEFI_CLOSED: "Ce défi est terminé.",
       DEFI_LIMIT: "Tu as déjà lancé cinq défis. Attends la fin de l’un d’eux.",
+      SHAPE_LOG_INVALID: "Choisis une séance confirmée, faite depuis le jour de l’envoi.",
       ROUTE_NOT_FOUND: "Ce parcours n’est plus disponible.",
       REPLY_NOT_FOUND: "Cette réponse n’existe plus.",
       PROPOSAL_INVALID: "Choisis un sport, un jour et une durée.",

@@ -38,6 +38,7 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `notices` | avis envoyé sur un téléphone : son motif et sa date, sans nom ni texte | 30 jours | n'en envoyer qu'un par jour, ou le nombre choisi ; migration `20270105210100` (non appliquée) | supprimé avec le compte |
 | `notices_waiting` | avis préparé et jamais parti | 48 heures | un avis trop ancien n'a plus de sens ; idem | supprimé avec le compte |
 | `week_cheers` | encouragement d'une semaine entre deux amis : les deux comptes et le lundi, sans texte | 14 jours | ne montrer que la semaine en cours ; migration `20270105280100` (non appliquée) | supprimé avec l'un ou l'autre compte ; dans l'export (`weekCheers`), sans nommer l'autre personne |
+| `shared_shapes` | la même séance envoyée à des amis (F18) : quatre nombres (durée, moments difficiles, leur longueur, le temps facile), les personnes invitées, leur réponse, et la séance choisie à la main ; ni texte, ni lieu, ni mesure | 30 jours après la fin | l'écran ne la montre plus après deux semaines ; migration `20270105300100` (non appliquée) | supprimé avec le compte qui l'a envoyée ; une personne invitée emporte sa réponse ; les séances restent au journal de chacun ; dans l'export (`sharedSessions`), sans nommer les autres |
 
 Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a pas de règle : il ne contient qu'un motif, sans texte, et disparaît avec le message.
 
