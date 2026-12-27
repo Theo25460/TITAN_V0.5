@@ -74,7 +74,8 @@ begin
   assert public.zz_f9_reads('d', ld)->'57' = 'null'::jsonb, 'follow by follow';
   perform public.zz_f9_as('c');
   r := public.titan_coach_portal('sessions', jsonb_build_object('link_id', lc, 'from_date', current_date - 100, 'to_date', current_date));
-  assert position('secret note' in r::text) = 0 and position('171' in r::text) = 0 and position('avg_hr' in r::text) = 0, 'the effort alone: neither the note nor the heart rate comes with it: ' || r::text;
+  -- 171 as a whole number: the random ids and the hours of the answer may hold these three digits.
+  assert position('secret note' in r::text) = 0 and r::text !~ '(^|[^0-9a-f.])171([^0-9a-f]|$)' and position('avg_hr' in r::text) = 0, 'the effort alone: neither the note nor the heart rate comes with it: ' || r::text;
   -- What the athlete checks in « La liste exacte » is what the coach reads.
   assert public.zz_f9_reads('a', lc) = public.zz_f9_reads('c', lc), 'the athlete sees exactly the same list';
   -- The sport of the share still decides.

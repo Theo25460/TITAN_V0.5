@@ -22,4 +22,6 @@ const jeux: Record<string, () => Partial<Modele>> = {
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);
 if (me) me.days = mesJours;
+// Une sortie part à 9 h, pas à l'heure où l'on ouvre l'aperçu.
+for (const o of s?.m.outings ?? []) { const d = new Date(o.startsAt); d.setHours(9, 0, 0, 0); o.startsAt = d.toISOString(); }
 export const reponseCommune = (nom: string, p: Record<string, unknown>) => s!.rpc(nom, p).setHeader();
