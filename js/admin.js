@@ -2747,7 +2747,7 @@
             const hide = queue === 'guild' ? 'hide_message' : 'hide';
             return `<tr data-member-report="${escapeHtml(r.id)}">
                 <td>${escapeHtml(formatDate(r.at))}${Number(r.sameTarget) > 1 ? `<br><small>${escapeHtml(r.sameTarget)} signalements sur ce contenu</small>` : ''}</td>
-                <td><strong>${what}</strong><br><small>« ${escapeHtml(String(text || '').slice(0, 300))} »</small></td>
+                <td><strong>${what}</strong><br><small>${text ? `« ${escapeHtml(String(text || '').slice(0, 300))} »` : 'Texte effacé avec le compte de son auteur.'}</small></td>
                 <td>${escapeHtml(REPORT_REASONS[r.reason] || r.reason)}${r.details ? `<br><small>${escapeHtml(r.details)}</small>` : ''}</td>
                 <td>${buttonMarkup('Ignorer', 'ri-close-line', 'secondary', `data-member-report-act="dismiss" data-queue="${queue}" data-report="${escapeHtml(r.id)}"`)}
                     ${buttonMarkup('Masquer pour tous', 'ri-eye-off-line', 'danger', `data-member-report-act="${hide}" data-queue="${queue}" data-report="${escapeHtml(r.id)}"`)}</td>

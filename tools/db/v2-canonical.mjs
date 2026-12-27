@@ -275,6 +275,12 @@ export const BUNDLES = [
     migrations: [{ lot: "N8", old: null, version: "20270105210100", name: "community_crew", oldPackage: null,
       note: "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Applied again after its rollback, it puts in order what moved in between (a block, a departure, an answered report). Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself." }],
   },
+  {
+    name: "v2-30", title: "Durée et effacement des signalements", by: "RET (confidentialité, 27/12/2026)",
+    requires: "v2-09b (les signalements), v2-27 (les signalements d'une réponse, d'une sortie et d'une inscription suivent la même règle). Les applications marchent avec et sans ce paquet. Aucun drapeau, mais à appliquer avant d'ouvrir `content_report_v1` ou `guild_report_v1`",
+    migrations: [{ lot: "RET", old: null, version: "20270105240100", name: "report_retention", oldPackage: null,
+      note: "A decided report is deleted twelve months after the decision; an open one never expires. An erased account leaves no id, name, copied text, explanation or note in the three report queues, and a report still open can be decided as before. In existing rows, the same emptying, once, for accounts already erased. No session, XP, subscription or right changed." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

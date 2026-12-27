@@ -2,7 +2,7 @@
 // the matrix, the privacy policy and the deletion page are compared with them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const migration = read('supabase/migrations/20261020030000_retention_purge.sql');
@@ -24,6 +24,20 @@ test('every rule appears in docs/DATA_RETENTION.md with the same duration', () =
     assert.ok(row, `rule ${rule.id} missing from the matrix`);
     const cells = row.split('|').map((c) => c.trim());
     assert.ok(cells[3] === french(rule) || cells[3].startsWith(`${french(rule)} après`) || cells[3].startsWith(`${french(rule)} (`), `duration cell of ${rule.id}: expected ${french(rule)}, found "${cells[3]}"`);
+  }
+});
+
+// The rules added since, by whichever migration: one that is not in the matrix would delete data nobody was told about.
+test('every rule added by a later migration is in the matrix too, with its duration', () => {
+  const doc = canon(read('docs/DATA_RETENTION.md')).split('\n'), added = new Map();
+  for (const file of readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter((f) => f > '20261020030000_z').sort()) {
+    for (const [block] of read(`supabase/migrations/${file}`).matchAll(/insert into private\.titan_retention_rules[\s\S]*?;/g))
+      for (const m of block.matchAll(/\('([a-z_]+)',\s*'([^']+)',\s*'([^']+)',\s*interval '(\d+) (months|days|hours)'/g)) added.set(m[1], `${m[4]} ${{ months: 'mois', days: 'jours', hours: 'heures' }[m[5]]}`);
+  }
+  assert.ok(added.size >= 9, `the later rules are read: ${[...added.keys()]}`);
+  for (const [id, keep] of added) {
+    const cell = doc.find((line) => line.startsWith(`| \`${id}\``))?.split('|')[3].trim();
+    assert.ok(cell === keep || cell?.startsWith(`${keep} `), `${id}: expected ${keep} in the matrix, found ${cell}`);
   }
 });
 

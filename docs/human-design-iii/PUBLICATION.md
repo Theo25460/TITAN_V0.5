@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-neuf migrations, non appliquées**, en dix-huit paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente migrations, non appliquées**, en dix-neuf paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -110,6 +110,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
 | `v2-26` (F6) | Dans 101 sports, les champs qui disent si l'on progresse : gagné, nul ou perdu pour un match, les mètres du rameur, la distance d'une course d'athlétisme, le circuit d'un meilleur tour | Ces champs ne sont pas demandés en ligne. TITAN se sert de ce qui est déjà noté, par exemple le score d'un match de foot. Rien à ouvrir ensuite : aucun drapeau |
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
+| `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -154,6 +155,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-25` | rien | aucun | rien | Rien |
 | `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
 | `v2-27` | rien | `screens.cordee_commune` | Les téléphones inscrits aux avis et les avis en attente, les défis communs et leurs résultats | « Ton équipe », le duo et la quête commune reviennent. Les ouvrages, les sorties, les réponses et les profils sportifs restent dans la base, illisibles, et reviennent avec le paquet |
+| `v2-30` | rien | `content_report_v1`, `guild_report_v1` | rien. Ce qui a été vidé ne revient pas | Rien. Les signalements suivent de nouveau l'ancienne règle, qui en fait moins que la page de confidentialité : le réappliquer vite |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
@@ -189,7 +191,7 @@ pas de réparer en ligne.
 - **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
   et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
 - **Signalements** (R7) : les pages promettent une lecture sous 48 heures. Il faut regarder la file au moins un jour sur deux avant d'ouvrir
-  `content_report_v1` et `guild_report_v1`.
+  `content_report_v1` et `guild_report_v1`, et appliquer d'abord le paquet `v2-30`.
 - **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
   faire relire.
 - **Créer un parcours, Mes points** : dans l'application, ces deux écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est

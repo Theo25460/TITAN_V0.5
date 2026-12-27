@@ -118,6 +118,12 @@ begin
     perform rollback_test.be('2'); perform public.titan_content_report_v1('reply', null, (r #>> '{0,id}')::uuid, 'other', null);
     assert (select count(*) from private.titan_notices) > 0, 'v2-27: a notice waits for the phone';
     update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  elsif p = 'v2-30' then
+    -- A name, a guild message and a club are reported; one report is decided.
+    perform rollback_test.be('2'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'other', 'Ecrit2');
+    perform rollback_test.be('3'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'spam', null);
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason) values (rollback_test.who('1'), 'rollback_1', 'Ecrit1', rollback_test.who('3'), 'other');
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason, status, handled_at) values (rollback_test.who('3'), 'rollback_3', 'Ecrit3', rollback_test.who('1'), 'other', 'dismissed', now());
   end if;
 end $f$;
 

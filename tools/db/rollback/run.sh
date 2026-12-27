@@ -58,6 +58,7 @@ announced() {
     v2-11) own+='|titan_expeditions' ;; v2-12) own+='|private.titan_health_hourly|private.titan_app_errors|cron.job' ;; v2-18) own+='|private.titan_health_hourly' ;;
     v2-22) own+='|private.titan_lab_summaries' ;; v2-24) own+='|coach_links' ;; v2-26) own+='|sports|private.titan_catalog_versions' ;;
     v2-27) own+='|private.titan_push_devices|private.titan_notices|private.titan_common_results|private.titan_common_challenges|titan_challenges|titan_challenge_members|private.titan_retention_rules|private.atlas_works|private.titan_crew_workers' ;;
+    v2-30) own+='|private.titan_retention_rules' ;;
     v2-23) own+='|private.titan_health_hourly|private.titan_shared_totals|private.titan_shared_state|private.titan_risk_state|private.titan_receipt_rule|private.titan_capacity|cron.job' ;;
   esac
   echo "$own"
