@@ -263,6 +263,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F14", old: null, version: "20270105190100", name: "journal_stamp", oldPackage: null,
       note: "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself." }],
   },
+  {
+    name: "v2-27", title: "La communauté et la Cordée de deux à dix (mission N8)", by: "N8 (la communauté et la Cordée, 27/12/2026)",
+    requires: "v2-11 (le jour d'une séance), v2-17 (l'Atlas : atlas_works, atlas_marks, atlas_packs), v2-21 (les zones privées, pour couper un parcours partagé) et v2-23 (la liste des relations). Les applications marchent avec et sans ce paquet. Tout reste fermé tant que le drapeau screens.cordee_commune n'est pas ouvert, sauf le relais d'une Grande Cordée, corrigé pour une séance faite sans réseau",
+    migrations: [{ lot: "N8", old: null, version: "20270105210100", name: "community_crew", oldPackage: null,
+      note: "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
