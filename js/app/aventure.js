@@ -21,15 +21,21 @@
 
   /* ---------- L'Atlas (N5) : derrière le drapeau « screens.atlas », il prend la place de la carte et ajoute quatre pages ---------- */
   const atlas = {
-    pret: false, vol: null, rate: false,
+    pret: false, vol: null, volCordee: null, rate: false,
     /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
     ouvert: () => !atlas.rate && root.titanFlags?.enabled?.("screens.atlas", false) === true && (!atlas.pret || root.TitanAtlasEtat.ouvert()),
+    script: (adresse) => new Promise((ok, non) => { const x = document.createElement("script"); x.src = adresse; x.onload = ok; x.onerror = non; document.head.append(x); }),
+    /** La Cordée sur la carte (N8), quand son drapeau est ouvert ; il peut arriver après la carte. Sans elle, rien ne manque à l'histoire. */
+    cordee() {
+      if (root.titanFlags?.enabled?.("screens.cordee_commune", false) !== true) return null;
+      return atlas.volCordee ||= atlas.script("/js/textes/commune.js?v=1").then(() => atlas.script("/js/app/atlas-commune.js?v=1")).catch(() => { atlas.volCordee = null; });
+    },
     charger() {
-      const script = (adresse) => new Promise((ok, non) => { const x = document.createElement("script"); x.src = adresse; x.onload = ok; x.onerror = non; document.head.append(x); });
+      const { script } = atlas;
       const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/atlas.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
       // Dans l'ordre : les règles, les textes, ce que l'appareil garde, la carte, les écrans.
-      atlas.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"]
-        .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
+      atlas.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/core/cordee-commune.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"]
+        .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => atlas.cordee()).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
     },
   };
   /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
@@ -215,6 +221,7 @@
     if (!la) { root.TitanAtlasPage?.quitter(); return false; }
     page.querySelector("#aventure").setAttribute("aria-busy", String(!atlas.pret));
     if (!atlas.pret) { titre(T("titre"), "", ""); atlas.charger(); return true; }
+    void atlas.cordee();
     root.TitanAtlasPage.dessiner(nom, zone, { page, titre });
     return true;
   }
@@ -379,7 +386,7 @@
       const nom = l.recompense && l.genre === "return" ? T("quetes.reprise") : T(`quetes.genres.${l.genre}`, { sport: l.sport ? SP().label(l.sport) : "" });
       const unite = T(`quetes.unites.${l.unite}`, { n: l.max });
       const detail = [l.max ? T("quetes.avance", { n: F().number(l.valeur), de: F().number(l.max), unite }) : "", l.periode === "mois" ? T("quetes.ceMois") : ""].filter(Boolean).join(", ");
-      const gain = l.etat === "gagnee" ? `<span class="cr-gain gagnee">${icone("check")}<span class="t-etiquette">${ecrire(T("quetes.gagnee"))}</span></span>` : l.recompense ? `<span class="cr-gain">${icone("medal")}<span class="t-etiquette">${ecrire(T("quetes.insigne"))}</span></span>` : "";
+      const gain = l.etat === "gagnee" ? `<span class="cr-gain gagnee">${icone("check")}<span class="t-etiquette">${ecrire(T("quetes.gagnee"))}</span></span>` : l.recompense ? `<span class="cr-gain">${root.TitanCrest.signe(l.periode === "mois" ? "mois" : "semaine")}<span class="t-etiquette">${ecrire(T("quetes.insigne"))}</span></span>` : "";
       const visuel = `<span class="sp">${icone(l.sport ? SP().iconOf(l.sport) : ICONES[l.genre] || "flag")}</span>`, dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><span class="t-secondaire">${ecrire(detail)}</span></span>${gain}`;
       const attrs = UI.attributs({ "data-quete": l.recompense ? l.periode : "libre", "data-genre": l.genre, "data-etat": l.etat });
       return l.etat === "gagnee" ? `<div class="lig"${attrs}>${dedans}</div>` : `<a class="lig" href="${esc(l.href)}"${attrs}>${dedans}</a>`;

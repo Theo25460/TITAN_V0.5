@@ -15,8 +15,7 @@
 --   jobs_failed            a scheduled task failed during the last 24 h
 --   summary_stale          (at reading time) no computation for three hours: the scheduled tasks themselves have stopped
 -- Reads the existing tables and changes none of them. The caller owns the transaction: never BEGIN/COMMIT here. Idempotent.
--- Rollback: select cron.unschedule('titan_health_refresh'); drop function public.titan_health_v1(), private.titan_health_refresh_v1();
--- drop table private.titan_health_hourly.
+-- Rollback: tools/db/rollback/v2-12.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_health_hourly (
   hour timestamptz primary key,

@@ -4,7 +4,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 import { worldImages } from "../core/images";
 import { Codex } from "../core";
 import { t } from "../i18n";
@@ -15,6 +14,7 @@ import { SpaceProvider } from "../theme/space";
 import { colors, layout, motion } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
+import { Insigne } from "./Crest";
 import { Shade } from "./Shade";
 
 export type Beacon = { world: string; number: number };
@@ -29,7 +29,7 @@ export function beaconWords({ world, number }: Beacon) {
   };
 }
 
-const SIGN = 104, STEP = motion.beacon / 3;
+const SIGN = 104, INSIGNE = 160, STEP = motion.beacon / 3;
 
 export function BeaconMoment({ beacon, onContinue, onClose }: { beacon: Beacon; onContinue: () => void; /** The back button: the moment closes, nothing else happens. */ onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -63,8 +63,8 @@ export function BeaconMoment({ beacon, onContinue, onClose }: { beacon: Beacon; 
             <View style={styles.stage} pointerEvents="none">
               {halo(far, SIGN * 2.1, 0.22, "beacon-far")}
               {halo(near, SIGN * 1.5, 0.34, "beacon-near")}
-              <Animated.View style={[styles.disc, styles.sign, { opacity: light.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }), transform: [{ scale: light.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
-                <Svg width={SIGN} height={SIGN} viewBox="0 0 104 104"><Path d="m30 57 22-22 22 22M30 77l22-22 22 22" fill="none" stroke={colors.amInk} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+              <Animated.View style={[styles.sign, { opacity: light.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }), transform: [{ scale: light.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
+                <Insigne cle={`${beacon.world}-${beacon.number}`} size={INSIGNE} />
               </Animated.View>
             </View>
             <View style={{ gap: 10 }} pointerEvents="none">
@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin },
   stage: { flexGrow: 1, minHeight: 236, alignItems: "center", justifyContent: "center" },
   disc: { position: "absolute", backgroundColor: colors.am },
-  sign: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
+  sign: { position: "absolute" },
 });

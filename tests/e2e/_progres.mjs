@@ -40,7 +40,7 @@ export const coachSu = async (page) => {
 };
 
 /** Cet appareil ne connaît pas encore les drapeaux du compte, et leur réponse attend window.laisserPasser(). */
-const TARDIFS = `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c), attend = new Promise((r) => { window.laisserPasser = r; });
+export const TARDIFS = `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c), attend = new Promise((r) => { window.laisserPasser = r; });
   Object.keys(localStorage).filter((k) => k.startsWith("titan_flags_v1:")).forEach((k) => localStorage.removeItem(k));
   c.rpc = (nom, a) => (nom === "titan_feature_flags_v1" ? attend.then(() => rpc(nom, a)) : rpc(nom, a)); })();`;
 /** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend.

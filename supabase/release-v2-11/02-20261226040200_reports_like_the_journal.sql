@@ -23,7 +23,7 @@ end $titan_guard$;
 -- website accepts the old answer and the new one, so it works with and without this migration. Requires 20261226040100. Idempotent, read only,
 -- no session is changed. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: put back the previous definitions of the three functions, from tools/db/baseline and the migrations that last defined them.
+-- Rollback: tools/db/rollback/v2-11.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function public.titan_practice_report(p_period text default 'month'::text, p_offset integer default 0, p_timezone text default 'UTC'::text)
 returns jsonb

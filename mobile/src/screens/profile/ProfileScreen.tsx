@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { CoverageNote } from "../../components/CoverageNote";
-import { RankCrest, rankIdOf } from "../../components/Crest";
+import { Insigne, RankCrest, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -95,7 +95,7 @@ export function ProfileScreen() {
           </View>
           {level !== undefined ? (
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
-              <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} glow={false} /></View>
+              <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} /></View>
               <View style={{ flex: 1, gap: 8 }}>
                 <Txt as="row" beside={100}>{nomNiveau(level)}</Txt>
                 {a ? <Progress value={a.xp} max={a.next_level_xp} label={t("profil.vers", { n: level + 1 })} /> : null}
@@ -236,7 +236,7 @@ function FeuilleTitre({ visible, onClose, liste, porte, attente }: { visible: bo
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("profil.titres")}>
       <ListRow title={t("profil.sansTitre")} selected={!porte} onPress={() => choisir(null)} testID="title-none" />
-      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
+      {liste.map((x, i) => { return <ListRow key={x.key} visual={<Insigne cle={dessiner(x).dessin} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
       {attente ? <Skeleton rows={1} /> : null}
     </LocalSheet>
   );
@@ -252,8 +252,8 @@ function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible
     <LocalSheet visible={visible} onClose={onClose} title={t("profil.vitrine")}>
       <Txt as="secondary">{t("profil.vitrineAide")}</Txt>
       {liste.map((x, i) => {
-        const d = dessiner(x), on = montres.includes(x.key);
-        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
+        const on = montres.includes(x.key);
+        return <ListRow key={x.key} visual={<Insigne cle={dessiner(x).dessin} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
           control={<TitanSwitch value={on} label={x.nom} disabled={montrer.isPending || (!on && montres.length >= VITRINE)} onValueChange={() => changer(x.key)} testID={`showcase-${x.key}`} />} />;
       })}
       {attente ? <Skeleton rows={1} /> : null}

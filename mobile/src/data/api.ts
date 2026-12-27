@@ -342,7 +342,7 @@ type DuoPair = { id: string; role: "inviter" | "invitee"; partner: DuoFriend };
 export type DuoLast = { id: string; endsOn: string; target: number; reached: boolean; myDays: number; together: number; partner: DuoFriend | null } | null;
 export type DuoState = { status: "none"; friends: DuoFriend[]; last?: DuoLast }
   | (DuoPair & { status: "pending" })
-  | (DuoPair & { status: "active"; daysLeft: number; target: number; myDays: number; partnerDays: number; together: number; nudgedToday: boolean; nudgesReceived: number });
+  | (DuoPair & { status: "active"; daysLeft: number; target: number; myDays: number; /** null : une personne en pause dans sa Cordée. */ partnerDays: number | null; together: number; nudgedToday: boolean; nudgesReceived: number });
 
 export async function fetchDuo(owner: string): Promise<DuoState | null> {
   try {

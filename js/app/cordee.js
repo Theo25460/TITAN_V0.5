@@ -17,7 +17,8 @@
   Object.assign(C.messages, CODES);
   const appeler = (nom, params, j) => rpc(nom, params, j).catch((e) => { const dit = K()?.relayMessage?.(e) || K()?.suiteMessage?.(e); throw dit ? Object.assign(new Error(e.message || "CORDEE"), { dit, code: e.code }) : e; });
   const lu = C.lecture({ nom: "titan_cordees_v1", flag: "screens.cordee", evenement: "titan:cordee-updated", recevoir: (r) => (r && Array.isArray(r.cordees) ? r : { cordees: [], titles: [] }) });
-  const suiteOuverte = () => C.drapeau("screens.cordee_suite");
+  // Quand la Cordée commune (N8) est ouverte, ces routes vont à leur fin et aucune nouvelle ne part : l'ouvrage prend leur suite.
+  const suiteOuverte = () => C.drapeau("screens.cordee_suite") && !root.TitanCommune?.ouverte?.();
   const cordees = () => lu.valeur()?.cordees || [];
   const trouver = (id) => cordees().find((c) => c.id === id) || null;
   const n = (v) => root.TitanFormat.number(Number(v) || 0);

@@ -6,6 +6,8 @@
 /* L'en-tête se replie à l'envers (coquille.css) : la première ligne écrite est en bas. */
 @media (min-width: 360px) and (max-width: 699.98px) { .cm-main > header > .co-vues { order: -1; } }
 .cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
+/* Sans action, la place de la cloche reste réservée (coquille.css) : en grandes lettres, le titre prend la ligne d'après au lieu de passer dessous. */
+@media (max-width: 699.98px) { .cm-main > header:not(.fille):has(> .cm-outils[hidden])::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; } }
 @media (min-width: 700px) {
   .cm-main > header > .co-vues { order: 1; flex: 1 1 200px; max-width: 348px; margin-inline: 18px 0; }
 }

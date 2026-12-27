@@ -25,6 +25,7 @@ import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
 import { LARGE, Txt } from "../../ui/Txt";
+import { useAttente } from "../../data/commune";
 import { useWaitingMessages } from "../community/coachReads";
 import { messageOf } from "../inbox/InboxScreen";
 import { RangeeSeance } from "../progress/RangeeSeance";
@@ -130,7 +131,9 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
 
 /** Une conversation du coaching attend (F3) : un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
 export function RangeesMessages({ lire }: { lire: boolean }) {
-  const navigation = useNavigation(), { coaches, athletes } = useWaitingMessages(useOwner(), lire);
+  const navigation = useNavigation(), owner = useOwner(), { coaches, athletes } = useWaitingMessages(owner, lire);
+  // Ce que la Cordée attend (N8) se lit au même moment : la cloche le montre, et sa liste y répond.
+  useAttente(owner, lire);
   if (!coaches.length && !athletes.length) return null;
   return (
     <View testID="accueil-messages">

@@ -70,3 +70,13 @@ test("F3 : un sportif a écrit à son coach ; seul, son nom et sa conversation ;
   assert.deepEqual(compte({ coach: trois }), { coach: 0, messages: 3 });
   assert.deepEqual(compte({ coach: { ...coach, sportifs: un.sportifs } }), { coach: 1, messages: 2 }, "la même personne peut être suivie et accompagner");
 });
+
+test("ce que la Cordée attend : une ligne par chose, après les demandes d'amis, et le même nombre dans la cloche", () => {
+  const who = { id: "u9", name: "Lina" }, cordee = { invites: [{ crew: "c", name: "Cordée du lac", from: who }], outings: [{ id: "o1", who }], proposals: [{ id: "p1", who: null }], defis: [{ id: "d1", who }] };
+  const l = lignes({ vue, cordee, now });
+  assert.deepEqual(l.map((x) => x.id), ["ami-u1", "cordee-c", "sortie-o1", "proposition-p1", "defiDe-d1", "defi-c1"]);
+  assert.deepEqual(l.slice(1, 5).map((x) => x.action.href), ["/social?vue=clubs", "/social?vue=sortie&id=o1", "/social", "/social?vue=defis"]);
+  assert.match(l[3].titre, /^Quelqu’un/);
+  assert.equal(compte({ vue, nouvelles: null, coach: null, cordee }).communaute, 6);
+  assert.deepEqual(compte({ vue, nouvelles: null, coach: null, cordee: null }, ["cordee"]), {}, "une invitation a pu manquer");
+});

@@ -16,10 +16,7 @@
 -- administration functions. The screen works without this migration and says the figures are not available yet.
 -- Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback:
---   drop function if exists public.titan_admin_first_weeks_v1();
---   drop function if exists private.titan_admin_first_weeks_v1();
---   notify pgrst, 'reload schema';
+-- Rollback: tools/db/rollback/v2-13.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function private.titan_admin_first_weeks_v1()
 returns jsonb

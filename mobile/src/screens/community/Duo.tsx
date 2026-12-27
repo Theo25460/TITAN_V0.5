@@ -67,7 +67,7 @@ export function DuoSheet({ owner, duo, visible, onClose, onPerson }: { owner: st
           <>
             <Txt as="section">{duoWords(d).title}</Txt>
             <Progress value={d.together} max={Math.max(1, d.target)} label={t("community.duo.bar")} tone="space" />
-            <Txt testID="duo-days">{t("community.duo.each", { mine: t("common.days", { count: d.myDays }), name, theirs: t("common.days", { count: d.partnerDays }) })}</Txt>
+            <Txt testID="duo-days">{d.partnerDays === null ? t("community.duo.mine", { mine: t("common.days", { count: d.myDays }) }) : t("community.duo.each", { mine: t("common.days", { count: d.myDays }), name, theirs: t("common.days", { count: d.partnerDays }) })}</Txt>
             {d.nudgesReceived > 0 ? <Txt testID="duo-received">{t("community.duo.received", { count: d.nudgesReceived, name })}</Txt> : null}
             <Button label={d.nudgedToday ? t("community.duo.nudged") : t("community.duo.nudge")} disabled={d.nudgedToday} loading={busy === "duo"} onPress={() => acts.nudge(d.id)} testID="duo-nudge" />
             <Notes lines={[t("community.duo.rule"), t("community.duo.privacy", { name })]} />

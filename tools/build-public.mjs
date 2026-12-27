@@ -29,7 +29,8 @@ const excludedHtml = new Set(['sys_core_override_99.html', ...retiredHtml]);
 // F5 : images de versions disparues, qu'aucune page, aucun script et aucun écran n'affiche plus. Elles restent dans le dépôt, pas dans le
 // paquet publié (6,9 Mo). Les tables « bosses » et « mobs » nomment encore boss_N et mob_N, mais rien ne lit ces adresses
 // (docs/CDC_WEB_CSP_IMG_HANDOFF_2026-10-19.md). image/shop reste : une offre de la base peut encore nommer son image.
-const retiredImages = /^(?:image\/(?:boss\/boss_\d+|mob\/mob_\d+|avatar\/avatar_\d+|editorial\/hero(?:-small)?|og-titan-os)|assets\/objects\/(?:relique-maitrise|coffre-tactique)-\d+)\.(?:webp|png|jpe?g)$/;
+// F8 : les sept anciens grades peints (assets/ranks), remplacés par assets/insignes. Gardés dans le dépôt pour pouvoir y revenir.
+const retiredImages = /^(?:assets\/ranks\/[a-z]+-\d+|image\/(?:boss\/boss_\d+|mob\/mob_\d+|avatar\/avatar_\d+|editorial\/hero(?:-small)?|og-titan-os)|assets\/objects\/(?:relique-maitrise|coffre-tactique)-\d+)\.(?:webp|png|jpe?g)$/;
 const blockedDistEntries = [
   'sql',
   'tools',
@@ -226,8 +227,9 @@ for (const page of [...APP_PAGES, 'network-error']) {
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
 for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s', 'guardian-aube-s', 'guardian-marees-s', 'guardian-forge-s', 'guardian-aurores-s', 'valley-small', 'valley-xs', 'archipelago-xs', 'forge-xs', 'aurora-xs']) precache.add(`/assets/renaissance/${img}.webp`);
-// The approved rank badges (js/app/crest.js): the small file is enough offline, whatever the rank the sportsman holds.
-for (const rank of ['eclaireur', 'explorateur', 'sentinelle', 'gardien', 'champion', 'titan', 'legende']) precache.add(`/assets/ranks/${rank}-256.webp`);
+// F8 : les sept grades et les dessins à plat (js/app/crest.js). Hors ligne, un insigne jamais vu laisse sa place à son dessin à plat.
+precache.add('/assets/insignes/plats.svg');
+for (const rank of ['eclaireur', 'explorateur', 'sentinelle', 'gardien', 'champion', 'titan', 'legende']) precache.add(`/assets/insignes/grade-${rank}-256.webp`);
 for (const url of precache) {
   const file = join(dist, url.split('?')[0].replace(/^\//, '') || 'index.html');
   const page = url.startsWith('/') && !url.includes('.') && url !== '/' ? join(dist, `${url.slice(1)}.html`) : file;

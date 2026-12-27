@@ -117,6 +117,7 @@ test("PRF-01, 02, 03, 05 : portrait, année, vitrine, puis une rangée par endro
   expect(plat(screen.getByTestId("year-seances").props.accessibilityLabel)).toBe(`${a.seances} séances`);
   expect(plat(screen.getByTestId("year-temps").props.accessibilityLabel)).toBe(`${plat(Format.hours(a.total))} de sport`);
   expect(screen.getByTestId("insigne-chapter:aube:1").props.accessibilityLabel).toBe(nomDe("chapter:aube:1"));
+  expect(within(screen.getByTestId("insigne-chapter:aube:1")).getByTestId("dessin-aube-1", { includeHiddenElements: true })).toBeTruthy();
   for (const [id, dit, route] of [["profile-coach", "Mon coach", "MyCoach"], ["profile-atelier", "Personnaliser, 1 260 crédits", "Atelier"], ["profile-card", "Carte publique", "PublicCard"]] as const) {
     expect(plat(screen.getByTestId(id).props.accessibilityLabel)).toBe(dit);
     fireEvent.press(screen.getByTestId(id));
@@ -323,7 +324,8 @@ test("un écran étroit et un texte à 200 % : le nom entier reste, les rangées
 
 /* ---------- Les insignes ---------- */
 test("un insigne se nomme dans la langue de l'app ; une clé inconnue ne s'affiche pas", () => {
-  expect(dessiner({ key: "chapter:aube:1" })).toEqual({ nom: expect.any(String), icon: "compass" });
+  expect(dessiner({ key: "chapter:aube:1" })).toEqual({ nom: expect.any(String), dessin: "aube-1" });
+  expect(dessiner({ key: "exp:x", label: "Passeur" }).dessin).toBe("expedition");
   expect(dessiner({ key: "exp:x", label: "Passeur" }).nom).toBe("Passeur");
   for (const key of ["chapter:lune:1", "chapter:aube:0", "exp:x", "autre"]) expect(dessiner({ key }).nom).toBe("");
   const cles = gagnes(RECOMPENSES as never, [{ id: "e1", title: "Passeur", expedition: "" }]).map((x) => x.key);

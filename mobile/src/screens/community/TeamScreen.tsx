@@ -9,6 +9,7 @@ import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
 import { Format } from "../../core";
 import { useOwner } from "../../data/auth";
+import { useCordeeCommune } from "../../data/commune";
 import { useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { blockGuildAuthor, GUILD_REPORT_REASONS, reportGuildMessage, type GuildReportReason } from "../../lib/community";
@@ -23,6 +24,7 @@ import { Empty, ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
+import { CordeePage } from "../commune/Cordee";
 import { Chips, Face, Failed, useLast } from "./parts";
 import { blocksKey, chatKey, refusal, useBlocked, useFlagsState, useTeam, useTeamChat } from "./reads";
 import { TeamSettingsSheet, useConversation } from "./Team";
@@ -41,8 +43,27 @@ function reportRefusal(e: unknown): string {
   return refusal(e);
 }
 
-export function TeamScreen({ navigation }: Props) {
+/** La page de la Cordée, quand elle est ouverte (N8) ; sinon la conversation de l'équipe, comme avant. */
+export function TeamScreen(props: Props) {
   useLocale();
+  const owner = useOwner(), lue = useCordeeCommune(owner);
+  return lue.ouverte ? <CordeePage key={owner} owner={owner} lue={lue} navigation={props.navigation} /> : <Equipe {...props} />;
+}
+
+/** La discussion de la Cordée, ouverte depuis sa page (N8) : les mêmes messages que ceux de l'équipe. */
+export function CrewTalkScreen({ navigation }: NativeStackScreenProps<RootParams, "CrewTalk">) {
+  useLocale();
+  const owner = useOwner(), lue = useCordeeCommune(owner), nom = lue.cordee?.name ?? "";
+  useLayoutEffect(() => { navigation.setOptions({ title: nom || t("commune.discussion") }); }, [navigation, nom]);
+  if (lue.cordee) return <Conversation key={`${owner}-${lue.cordee.id}`} owner={owner} team={lue.cordee.id} />;
+  return (
+    <Screen padded={false} space="cercle"><View style={styles.page}>
+      {lue.attend ? <Skeleton rows={4} /> : lue.panne ? <Failed text={t("commune.erreur")} onRetry={() => { void lue.relire(); }} /> : <Empty sentence={t("commune.sansPhrase")} action={t("community.views.clubs")} onAction={() => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } })} />}
+    </View></Screen>
+  );
+}
+
+function Equipe({ navigation }: Props) {
   const owner = useOwner();
   const social = useSocial();
   const week = social.data?.guild ?? null;

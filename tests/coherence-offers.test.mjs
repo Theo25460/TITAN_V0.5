@@ -380,7 +380,7 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_club_event_answers: ["rendez-vous du club (tes réponses, la place que tu attends quand c’est complet, tes rappels si tu les demandes, ta présence déclarée", "tes réponses aux rendez-vous de club, tes présences déclarées et les séances que tu y as associées"],
     // N2: a removed one leaves its identifier and its date for 90 days (private.titan_retention_rules), said in the policy.
     titan_session_templates: ["Modèles de séance que tu gardes : leur nom, leurs sports, leurs exercices et ce que tu prévois", "tes modèles de séance"],
-    // N5: the Atlas. A shared work (private.atlas_works) holds no person; the four others go with the account.
+    // N5: the Atlas. A shared work (private.atlas_works) keeps totals and no person once an account is gone; the four others go with the account.
     atlas_state: ["Ta partie : l’apparence de ton personnage", "Ta partie de l’Atlas : ton personnage, tes choix, tes objets"],
     atlas_events: ["le journal de tes gestes", "le journal de tes gestes"],
     atlas_elan: ["Ton Élan : les jours actifs comptés chaque semaine", "ton Élan"],
@@ -392,6 +392,15 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     // N7: a summary follows its trace, and loses its heart rate with it (trigger of the migration).
     titan_lab_layouts: ["Réglages du laboratoire : l’ordre de tes analyses, les analyses que tu composes et le mot que tu écris pour ton bilan (600 caractères au plus)", "tes réglages du laboratoire"],
     titan_lab_summaries: ["Résumés chiffrés de tes traces : distances, durées, pentes, puissance et, seulement avec ton accord pour les données de santé, fréquence cardiaque ; aucune position", "les résumés de tes traces"],
+    // N8: the Cordée, the outings, the common challenges, the sport profile and the notices. What a person laid stays on the work as three totals.
+    titan_crew_workers: ["tes jours actifs de la semaine, tes pierres posées sur l’ouvrage, tes semaines de pause", "Ta place dans une Cordée"],
+    titan_crew_invites: ["les invitations à une Cordée que tu envoies ou reçois", "tes invitations à une Cordée"],
+    titan_outing_guests: ["Ta réponse à une sortie et la séance que tu choisis d’y relier", "tes réponses aux sorties et les séances que tu y as reliées"],
+    titan_common_results: ["ton résultat et la séance qui le donne", "tes résultats de défis communs"],
+    titan_sport_profiles: ["Profil sportif : jusqu’à six sports, ton rythme, ce que tu cherches et une région que tu écris", "ton profil sportif"],
+    titan_push_devices: ["Un identifiant d’envoi propre à ton téléphone, son système et ta langue", "L’identifiant d’envoi de ton téléphone"],
+    titan_notice_prefs: ["les motifs choisis et le nombre d’avis par jour", "tes choix d’avis"],
+    titan_notices: ["pour chaque avis, son motif et sa date", "les avis préparés"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];
@@ -406,6 +415,19 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     }
   }
   assert.deepEqual(found.sort(), Object.keys(KNOWN).sort(), "the list of per-player tables of the 17 November migrations");
+  // N8: three tables name their person otherwise (host, sender and receiver, author). Same duties.
+  const crew = sql("20270105210100_community_crew.sql");
+  for (const [table, column, policy, erased] of [
+    ["titan_outings", "host_id", "Sorties que tu proposes : le sport, le secteur, le jour, l’heure, la durée, l’allure et le nombre de places", "tes sorties proposées"],
+    ["titan_session_proposals", "from_id", "séances que tu proposes à une relation et sa réponse", "tes séances proposées"],
+    ["titan_session_proposals", "to_id", "séances que tu proposes à une relation et sa réponse", "tes séances proposées"],
+    ["titan_moment_replies", "author_id", "Réponses que tu écris sous une séance partagée (280 caractères au plus)", "tes réponses sous les séances partagées"],
+  ]) {
+    const body = crew.match(new RegExp(`create table if not exists private\\.${table} \\(([\\s\\S]*?)\\n\\);`))[1];
+    assert.match(body, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `${table} must be erased with the account`);
+    assert.ok(privacy.includes(policy), `privacy policy: ${table}`);
+    assert.ok(deletion.includes(erased), `deletion page: ${table}`);
+  }
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
   for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);

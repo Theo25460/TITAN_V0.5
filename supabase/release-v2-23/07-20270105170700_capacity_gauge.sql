@@ -28,7 +28,7 @@ end $titan_guard$;
 --
 -- Changes no existing row. The administration screen works without this file and says that the figures are not there yet. Idempotent.
 -- Requires 20270105120100, 20270105170200, 20270105170500. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/ten-thousand/rollback.sql.
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_capacity (
   one boolean primary key default true check (one),

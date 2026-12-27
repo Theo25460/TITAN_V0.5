@@ -284,8 +284,14 @@
   }
   gestes["tous-defis"] = () => C.feuille({ titre: T("tes"), html: () => `<div class="cm-liste">${[Duo()?.rangee?.() || "", ...(Corde()?.rangees?.() || []), ...enCours().map(rangDefi)].join("")}</div>` });
   function lire(force = false) { root.TitanCommonQuest?.demander?.(force); root.TitanWorldGoal?.demander?.(force); }
+  /** Ce que la vue des trois défis (js/app/defis-communs.js) reprend : ce qui courait avant elle va jusqu'à sa fin, le reste devient une archive. */
+  const anciens = {
+    recus: recusHtml, finis,
+    courants: () => { const duo = Duo()?.carte?.(), x = expedition(); return { bloc: duo ? blocHtml({ ...duo, jours: T(duo.jours > 1 ? "reste" : "dernier", { n: duo.jours }), geste: "duo-ouvrir" }) : "", rangees: [Duo()?.rangee?.() || "", ...(Corde()?.rangees?.() || []), ...enCours().map(rangDefi), x?.dedans && x.ouvert ? communRangee() : ""].filter(Boolean) }; },
+    archives: () => communs().filter((k) => k.dedans && (k.id !== "expedition" || !k.ouvert)).map((k) => UI.rangee({ visuel: icone("globe"), titre: k.titre, detail: `${resume(k)}. ${K("tapart", { valeur: valeur("effort_minutes", k.part) })}`, attrs: { "data-archive": k.id } })),
+  };
   vues.defis = {
-    html, lire, nouveau, ouvertATous,
+    html, lire, nouveau, ouvertATous, anciens,
     veiller: (force) => { Duo()?.demander?.(force); Corde()?.demander?.(force); },
     cote: () => { const e = encoursHtml(), attente = recusHtml(); return e.vide && !attente ? "" : `<section class="cm-encours" aria-labelledby="cm-tes-defis"><h2 class="t-section" id="cm-tes-defis">${ecrire(T("tes"))}</h2>${e.bloc}${e.montrees.length ? `<div class="cm-liste">${e.montrees.join("")}</div>` : ""}${attente ? UI.bouton({ libelle: T("voirRecus"), genre: "second", href: "/social?vue=defis" }) : ""}</section>`; },
   };

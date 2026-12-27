@@ -24,7 +24,7 @@
     const fait = n(d.together), but = n(d.target);
     return { titre: T("titre", { objectif: but }), jours: n(d.daysLeft), fait, but, barre: T("barre"), qui: [C.moiMeme(), partenaire()], phrase: fait >= but ? T("atteint") : T("reste", { jours: jours(but - fait), nom: nom() }) };
   }
-  const chacun = (d) => T("chacun", { toi: jours(n(d.myDays)), nom: nom(), autre: jours(n(d.partnerDays)) });
+  const chacun = (d) => d.partnerDays == null ? T("moi", { toi: jours(n(d.myDays)) }) : T("chacun", { toi: jours(n(d.myDays)), nom: nom(), autre: jours(n(d.partnerDays)) });
   /** La feuille du duo : la part de chacun, dire bravo, arrêter. */
   function ouvrir() {
     C.feuille({ titre: T("nom"), attrs: { "data-duo": "" }, html: () => {

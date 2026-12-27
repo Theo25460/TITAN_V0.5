@@ -1,24 +1,28 @@
-// Les textes de l'Atlas ont une seule source : mobile/src/i18n/messages/atlas.ts (français, anglais, allemand). Le site connecté reste en
-// français : ce script en tire js/textes/atlas.js, chargé seulement par l'Aventure et la fin d'une séance quand l'Atlas est ouvert.
-//   node tools/build-atlas-textes.mjs           → écrit le fichier
+// Les textes de l'Atlas et ceux de la Cordée ont une seule source : mobile/src/i18n/messages/atlas.ts et commune.ts (français, anglais, allemand).
+// Le site connecté reste en français : ce script en tire js/textes/atlas.js et js/textes/commune.js, chargés seulement par les écrans qui les
+// montrent, quand leur drapeau est ouvert.
+//   node tools/build-atlas-textes.mjs           → écrit les fichiers
 //   node tools/build-atlas-textes.mjs --check   → refuse une différence (lancé par tests/atlas-textes.test.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
-export const SORTIE = "js/textes/atlas.js";
+export const sortie = (nom) => `js/textes/${nom}.js`;
+export const SORTIE = sortie("atlas");
+const NOMS = ["atlas", "commune"];
 
-/** Les trois langues du catalogue de l'application, lues sans la lancer. */
-export function catalogue() {
-  const source = readFileSync(`${RACINE}mobile/src/i18n/messages/atlas.ts`, "utf8");
+/** Les trois langues d'un catalogue de l'application, lues sans la lancer. */
+export function catalogue(nom = "atlas") {
+  const source = readFileSync(`${RACINE}mobile/src/i18n/messages/${nom}.ts`, "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const m = { exports: {} };
   new Function("require", "module", "exports", outputText)(() => ({ defineMessages: (d) => d }), m, m.exports);
   return m.exports.default;
 }
 
-export function contenu(fr = catalogue().fr) {
+export function contenu(fr = catalogue().fr, nom = "atlas") {
+  const NOM = nom.toUpperCase();
   const arbre = {};
   for (const [cle, v] of Object.entries(fr)) {
     const morceaux = cle.split(".").slice(1), feuille = morceaux.pop();
@@ -27,20 +31,20 @@ export function contenu(fr = catalogue().fr) {
     if (feuille in o) throw new Error(`${cle} est à la fois un texte et un groupe`);
     o[feuille] = typeof v === "string" ? v : { un: v.one.replaceAll("{count}", "{n}"), plusieurs: v.other.replaceAll("{count}", "{n}") };
   }
-  return `/* Fichier produit par tools/build-atlas-textes.mjs depuis mobile/src/i18n/messages/atlas.ts. Ne pas le modifier à la main. */
+  return `/* Fichier produit par tools/build-atlas-textes.mjs depuis mobile/src/i18n/messages/${nom}.ts. Ne pas le modifier à la main. */
 (function (root) {
   "use strict";
-  const ATLAS = ${JSON.stringify(arbre, null, 2).replace(/^/gm, "  ").trim().replace(/"([a-zA-Z_]\w*)":/g, "$1:")};
-  if (root.TITAN_TEXTES) root.TITAN_TEXTES.atlas = ATLAS;
-  if (typeof module !== "undefined") module.exports = ATLAS;
+  const ${NOM} = ${JSON.stringify(arbre, null, 2).replace(/^/gm, "  ").trim().replace(/"([a-zA-Z_]\w*)":/g, "$1:")};
+  if (root.TITAN_TEXTES) root.TITAN_TEXTES.${nom} = ${NOM};
+  if (typeof module !== "undefined") module.exports = ${NOM};
 })(typeof window === "undefined" ? globalThis : window);
 `;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const neuf = contenu();
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const nom of NOMS) {
+  const fichier = sortie(nom), neuf = contenu(catalogue(nom).fr, nom);
   if (process.argv.includes("--check")) {
-    if (readFileSync(RACINE + SORTIE, "utf8") !== neuf) { console.error(`${SORTIE} n'est plus à jour : node tools/build-atlas-textes.mjs`); process.exit(1); }
-    console.log(`${SORTIE} est à jour`);
-  } else { writeFileSync(RACINE + SORTIE, neuf); console.log(`${SORTIE} écrit`); }
+    if (readFileSync(RACINE + fichier, "utf8") !== neuf) { console.error(`${fichier} n'est plus à jour : node tools/build-atlas-textes.mjs`); process.exit(1); }
+    console.log(`${fichier} est à jour`);
+  } else { writeFileSync(RACINE + fichier, neuf); console.log(`${fichier} écrit`); }
 }

@@ -9,10 +9,13 @@ import { AppState } from "react-native";
 import { Prochaine } from "../core/planning";
 import type { Schedule } from "../core";
 import { quand, rappelQuery, retirerRappel } from "../lib/rappelSeance";
+import { suivreTelephone } from "../lib/avis";
 import { localDayOf, planLetters, planSession, readReminders } from "../lib/reminders";
 import { deviceZone } from "../lib/weekPlan";
 import { useOwner } from "./auth";
 import { capsulesQuery } from "./capsules";
+import { COMMUNE_FLAG } from "./commune";
+import { useServerFlag } from "./flags";
 import { prefsOf, useLogs, useProfile } from "./hooks";
 import { useReminderPlan } from "./reminderPlan";
 
@@ -45,6 +48,10 @@ export function ReminderSync() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan.key, account, known]);
+
+  // N8: a phone that receives the notices of the Cordée says when its address or its language changed, or when it no longer allows them.
+  const commune = useServerFlag(COMMUNE_FLAG);
+  useEffect(() => { if (commune) void suivreTelephone(owner).catch(() => {}); }, [owner, commune, today, allowed]);
 
   const letters = useQuery({ ...capsulesQuery(owner), staleTime: 12 * 3600_000, enabled: allowed }).data;
   useEffect(() => {

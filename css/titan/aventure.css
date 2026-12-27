@@ -163,16 +163,14 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-carnet { display: grid; gap: 28px; margin-top: 12px; }
 .cr-carnet > div:empty { display: none; }
 .titan .cr-grade { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; width: 100%; }
-.cr-grade > img { flex: none; width: 92px; height: 92px; }
 .cr-grade > .c { flex: 1 1 9rem; min-width: 0; display: grid; gap: 4px; }
 /* Texte agrandi : un mot long se coupe plutôt que d'élargir la page. */
 .cr-carnet :is(.t-titre, .t-section, .t-etiquette) { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .cr-grade .bar { margin-top: 8px; }
 .titan .cr-recit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px 12px; width: 100%; }
 .cr-ronds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
-.cr-ronds > i { display: grid; place-items: center; aspect-ratio: 1; max-width: 44px; border-radius: 50%; background: var(--creux); color: var(--sur-espace); }
-.cr-ronds > .fait { background: var(--espace); }
-.cr-ronds .i { width: 55%; height: 55%; stroke-width: 2.6; }
+.cr-ronds > i { aspect-ratio: 1; max-width: 44px; }
+.cr-ronds .signe-plat { width: 100%; height: 100%; }
 .cr-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.2rem, min(30%, 150px)), 1fr)); gap: 20px 12px; margin-top: -12px; }
 .titan .cr-visage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .cr-visage > img { width: 100%; height: auto; aspect-ratio: .82; object-fit: cover; border-radius: var(--r-moyen); }
@@ -188,19 +186,18 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
   .cr-carnet > [data-lignes] > .lig { break-inside: avoid; border-top: 1px solid var(--trait); }
 }
 
-.cr-ecusson > img { width: 56px; height: 56px; }
 .cr-grades > div + div { border-top: 1px solid var(--trait); }
 /* Un jalon se lit sous le nom de son grade : 56 px d'écusson et 14 px d'écart. */
 .cr-jalon { display: grid; gap: 2px; padding: 0 0 14px 70px; }
-.cr-ecusson.loin > img { filter: grayscale(1) brightness(.5); }
+.cr-ecusson.loin > .crest { filter: grayscale(1) brightness(.5); }
 .cr-histoire { display: grid; gap: 6px; padding-block: 16px; border-top: 1px solid var(--trait); }
 .cr-seances { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .titan .cr-seances > .bt { width: auto; padding-inline: 0; }
 .cr-sceau { display: flex; align-items: center; gap: 16px; }
-.cr-sceau > img { flex: none; width: 88px; height: 88px; }
-.cr-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
-.cr-pastilles > li { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-filtre); padding: 6px 12px; border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-14); font-weight: 650; }
-.cr-pastilles .i { flex: none; width: 18px; height: 18px; color: var(--espace); }
+/* Les insignes gagnés : le dessin, puis son nom dessous. */
+.cr-pastilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(98px, 6.2rem)), 1fr)); gap: 20px 8px; }
+.cr-pastilles > li { display: grid; align-content: start; justify-items: center; gap: 8px; font-size: var(--t-14); font-weight: 650; text-align: center; }
+.cr-pastilles > li > span { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 
 /* ---------- Le Camp de base ---------- */
 .cr-camp { display: grid; gap: var(--m-section); max-width: 720px; margin-top: 12px; }

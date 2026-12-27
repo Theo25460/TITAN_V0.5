@@ -34,7 +34,8 @@ const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab
 const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", { Action: FriendsButton });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 /** The map fills this tab, title included: it takes the bell and the portrait instead of the frame of the four others. */
-const AdventureTab = ({ navigation }: { navigation: { navigate: (...args: never[]) => void } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen tools={<TabTools navigation={navigation as never} />} /></View>;
+const SANS_DEFI = { defi: undefined, epreuve: undefined };
+const AdventureTab = ({ navigation, route }: { navigation: { navigate: (...args: never[]) => void; setParams: (p: object) => void }; route: { params?: TabParams["Adventure"] } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen params={route.params} onParams={() => navigation.setParams(SANS_DEFI)} tools={<TabTools navigation={navigation as never} />} /></View>;
 
 /** Android: a filled bar and a pill behind the active mark. iOS: the ground of the screen and a thin line. */
 const ANDROID = Platform.OS === "android";

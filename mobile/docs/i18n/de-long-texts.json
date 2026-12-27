@@ -1,5 +1,9 @@
 [
  {
+  "key": "commune.pause.finie",
+  "ratio": 2.73
+ },
+ {
   "key": "session.complete.name.avg_hr",
   "ratio": 2.5
  },
@@ -96,6 +100,10 @@
   "ratio": 1.73
  },
  {
+  "key": "commune.defis.laisser",
+  "ratio": 1.73
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
   "ratio": 1.72
  },
@@ -145,6 +153,10 @@
  },
  {
   "key": "community.proposals.unlinkTitle",
+  "ratio": 1.65
+ },
+ {
+  "key": "commune.defis.quitterTitre",
   "ratio": 1.65
  },
  {

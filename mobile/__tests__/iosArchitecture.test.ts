@@ -7,7 +7,7 @@ import path from "path";
 import { Platform } from "react-native";
 
 const root = path.join(__dirname, "..");
-const ENV_KEYS = ["TITAN_IOS_BUNDLE_ID", "TITAN_IOS_BUILD_NUMBER", "TITAN_APPLE_TEAM_ID"] as const;
+const ENV_KEYS = ["TITAN_IOS_BUNDLE_ID", "TITAN_IOS_BUILD_NUMBER", "TITAN_APPLE_TEAM_ID", "TITAN_EXPO_PROJECT_ID", "TITAN_GOOGLE_SERVICES_FILE"] as const;
 
 type Cfg = {
   platforms: string[];
@@ -126,6 +126,30 @@ describe("iOS clean-up plugin", () => {
   test("drops the push entitlement: TITAN only schedules local notifications", () => {
     expect(cleanEntitlements({ "aps-environment": "development" })).toEqual({});
     expect(cleanEntitlements({ "com.apple.developer.associated-domains": ["applinks:titan-app.fr"] })).toEqual({ "com.apple.developer.associated-domains": ["applinks:titan-app.fr"] });
+  });
+});
+
+/* N8: the notices of the Cordée. Nothing changes in a build made as today; the two pieces a build needs come together or not at all. */
+describe("notices on the phone", () => {
+  const PROJET = "00000000-0000-4000-8000-000000000000";
+  type Avis = Cfg & { extra: { push?: string }; android: { googleServicesFile?: string } };
+  afterEach(() => { delete process.env.TITAN_EXPO_PROJECT_ID; });
+
+  test("a build made as today receives none: no project, no Firebase file, no push right", () => {
+    for (const env of [{}, { TITAN_EXPO_PROJECT_ID: "oui" }, { TITAN_GOOGLE_SERVICES_FILE: "/tmp/google-services.json" }]) {
+      const cfg = loadConfig(env) as Avis;
+      expect(cfg.extra.push).toBeUndefined();
+      expect(cfg.android.googleServicesFile).toBeUndefined();
+    }
+  });
+  test("a build made with the project carries it, with the Firebase file of Android and the right of the iPhone", () => {
+    const cfg = loadConfig({ TITAN_EXPO_PROJECT_ID: PROJET, TITAN_GOOGLE_SERVICES_FILE: "/tmp/google-services.json" }) as Avis;
+    expect(cfg.extra.push).toBe(PROJET);
+    expect(cfg.android.googleServicesFile).toBe("/tmp/google-services.json");
+    const { cleanEntitlements } = require("../plugins/with-ios-hygiene");
+    process.env.TITAN_EXPO_PROJECT_ID = PROJET;
+    expect(cleanEntitlements({ "aps-environment": "development" })).toEqual({ "aps-environment": "production" });
+    expect(cleanEntitlements({})).toEqual({ "aps-environment": "production" });
   });
 });
 
