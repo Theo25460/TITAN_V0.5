@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
+import { forgetAccountCache } from "../src/lib/storage";
 
 const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true }, mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -104,4 +105,12 @@ test("nommer et poser un décor : gardé sur le téléphone, nettoyé, et montr�
   await toucher("poser-lanterne");
   expect((await garde()).village).toEqual({ nom: "Val Clair", decors: { chemin: "lanterne" } });
   expect(screen.getByTestId("hameau-decor-chemin")).toBeTruthy();
+});
+
+test("se déconnecter garde le nom du village, qui n'existe qu'ici ; effacer le compte l'emporte", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ village: { nom: "Val Clair", decors: {} } }));
+  await forgetAccountCache("owner-a");
+  expect((await garde()).village.nom).toBe("Val Clair");
+  await forgetAccountCache("owner-a", { keepQueue: false });
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
 });
