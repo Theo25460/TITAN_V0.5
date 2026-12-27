@@ -39,15 +39,20 @@ export const coachSu = async (page) => {
   await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
 };
 
-/** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend. */
-export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null, now = null } = {}) {
+/** Cet appareil ne connaît pas encore les drapeaux du compte, et leur réponse attend window.laisserPasser(). */
+const TARDIFS = `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c), attend = new Promise((r) => { window.laisserPasser = r; });
+  Object.keys(localStorage).filter((k) => k.startsWith("titan_flags_v1:")).forEach((k) => localStorage.removeItem(k));
+  c.rpc = (nom, a) => (nom === "titan_feature_flags_v1" ? attend.then(() => rpc(nom, a)) : rpc(nom, a)); })();`;
+/** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend.
+    drapeauxTardifs : la page s'ouvre avant les drapeaux du compte. */
+export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null, now = null, drapeauxTardifs = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700, acceptDownloads: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
   if (nom) {
     const data = profil(nom, { flags: "production", ...(now ? { now } : {}) });
     changer?.(data);
-    const script = connectedScript(data);
+    const script = connectedScript(data) + (drapeauxTardifs ? TARDIFS : "");
     await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   }
   const page = await context.newPage(), erreurs = [];

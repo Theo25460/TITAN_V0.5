@@ -1,5 +1,7 @@
 /* Every server call of the Android app. Same tables, RPCs and rules as the website (production schema v300):
    rewards, credits, possession and progression are only ever written by SECURITY DEFINER functions on the server. */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 import type { ClubAgendaAction, ClubAgendaSlot, ClubAgendaView } from "../core/clubAgenda";
 import type { ClubMatchView } from "../core/clubMatch";
@@ -133,10 +135,20 @@ export function savePreferences(profile: Profile, prefs: Preferences, opts: { us
 /** A server row as the app holds it. */
 export const toClientLog = (l: TrainingLog): TrainingLog => ({ ...l, cat: l.category ?? l.cat, client_event_id: l.client_event_id ?? l.details?.client_event_id, syncStatus: "confirmed" as const });
 
-/** V1.6.6 — the account history for this phone (src/core/web/history-window.js): with a complete copy, the manifest and the changed
-    rows only; otherwise every row, page by page by key, onPage publishing the first page. */
+/* F14: what the phone needs to compare its copy with the stamp of the journal. A server without the function is asked once a day at most. */
+const STAMP_ABSENT = "titan.journal-stamp-absent.v1";
+const journalStamp = {
+  digest: (text: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
+  memory: {
+    get: () => AsyncStorage.getItem(STAMP_ABSENT),
+    set: (at: number) => (at ? AsyncStorage.setItem(STAMP_ABSENT, String(at)) : AsyncStorage.removeItem(STAMP_ABSENT)),
+  },
+};
+
+/** V1.6.6 — the account history for this phone (src/core/web/history-window.js): with a complete copy, the stamp alone when nothing changed
+    (F14), otherwise the manifest and the changed rows; without one, every row, page by page by key, onPage publishing the first page. */
 export async function refreshLogs(owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown) {
-  const r = await HistoryWindow.refresh(supabase, owner, cached, { timeout: (p) => withTimeout(p, 30000), onPage: onPage ? (rows, cov) => onPage(rows.map(toClientLog), cov) : undefined });
+  const r = await HistoryWindow.refresh(supabase, owner, cached, { stamp: journalStamp, timeout: (p) => withTimeout(p, 30000), onPage: onPage ? (rows, cov) => onPage(rows.map(toClientLog), cov) : undefined });
   return { ...r, rows: r.rows.map(toClientLog) };
 }
 

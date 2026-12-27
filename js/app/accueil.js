@@ -133,7 +133,7 @@
   const zone = document.getElementById("qg"), titre = document.getElementById("qg-title"), image = /** @type {HTMLImageElement | null} */ (document.getElementById("qg-art"));
   if (!zone) return;
   const grand = matchMedia("(min-width: 1000px)");
-  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, messages = null, messagesLus = null, attendu = false, pousse = true, cadence = null, panne = "", posee = "";
+  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, messages = null, messagesLus = null, messagesFermes = null, attendu = false, pousse = true, cadence = null, panne = "", posee = "";
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D().owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
@@ -279,13 +279,23 @@
   async function lireMessages(encore = false) {
     const c = adopter(), M = root.TitanCoachMemoire;
     if (!c || !M || D().isGuest() || (messagesLus === c && !encore)) return;
-    messagesLus = c;
+    messagesLus = c; messagesFermes = null;
     await M.apprendre();
-    if (!courant(c)) return;
-    const lus = await M.nonLus();
+    if (courant(c)) await lireNonLus(c);
+  }
+  const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
+  /** Sans son drapeau, rien n'est demandé, et l'écran s'en souvient : les drapeaux du compte arrivent parfois juste après cette lecture. */
+  async function lireNonLus(c) {
+    messagesFermes = ouvert("screens.coachtools") ? null : c;
+    const lus = messagesFermes ? null : await root.TitanCoachMemoire.nonLus();
     if (!courant(c) || !lus) return;
     messages = lus;
     redessiner();
+  }
+  /** Les drapeaux arrivent : ce qui n'a pas pu être demandé l'est maintenant, une fois. Ce qui a déjà été lu ne se relit pas. */
+  function rattraper() {
+    if (messagesFermes && courant(messagesFermes) && ouvert("screens.coachtools")) void lireNonLus(messagesFermes);
+    if (ami?.sansDuo && ouvert("screens.buddy")) void lireAmis();
   }
 
   /* ---------- Les gestes ---------- */
@@ -409,6 +419,7 @@
 
   /* ---------- Ce qui réveille l'écran ---------- */
   for (const ev of ["titan:pending-changed", "titan:flags-updated", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
+  root.addEventListener("titan:flags-updated", rattraper);
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };
   root.addEventListener("storage", (e) => { if (e.key === null || cles().includes(e.key)) redessiner(); });

@@ -1,5 +1,6 @@
 /* The whole conversation of a follow (L8, COA-05), for the athlete and for the coach: the messages, the field at the bottom. The coach also
-   finds there what the athlete shares, asked for only when opened, and the end of the follow. */
+   finds there what the athlete shares, asked for only when opened, and the end of the follow. F9: above the empty field, « Reprendre sa
+   semaine »; the facts of a week or of the shared sessions land in the field, and only the coach sends them. */
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -11,10 +12,11 @@ import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
 import { layout } from "../../theme/tokens";
-import { IconButton } from "../../ui/Button";
+import { Button, IconButton } from "../../ui/Button";
 import { Empty } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
+import { useAgain, WeekSheet } from "./CoachAgain";
 import { AthleteSheet } from "./CoachAthlete";
 import { Words } from "./CoachParts";
 import { type CoachLink, nameOf, type Side, useFollows, useMessages } from "./coachReads";
@@ -22,6 +24,8 @@ import { Reply, Talk } from "./CoachTalk";
 import { Failed } from "./parts";
 
 type Props = NativeStackScreenProps<RootParams, "CoachTalk">;
+/** What the server takes in one message. */
+const MOST = 1000;
 
 export function CoachTalkScreen({ navigation, route }: Props) {
   useLocale();
@@ -46,25 +50,38 @@ export function CoachTalkScreen({ navigation, route }: Props) {
   }
   return (
     <SpaceProvider space="cercle">
-      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} />
-      {side === "coach" ? <AthleteSheet owner={owner} link={link} visible={open} onClose={() => setOpen(false)} onStopped={back} /> : null}
+      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} open={open} onClose={() => setOpen(false)} onStopped={back} />
     </SpaceProvider>
   );
 }
 
-function Conversation({ owner, link, side }: { owner: string; link: CoachLink; side: Side }) {
+/** open: the coach looks at what the athlete shares, above the conversation. */
+function Conversation({ owner, link, side, open, onClose, onStopped }: { owner: string; link: CoachLink; side: Side; open: boolean; onClose: () => void; onStopped: () => void }) {
   const talk = useMessages(owner, link, { whole: true, focused: useIsFocused() }), list = useRef<ScrollView>(null), [text, setText] = useState("");
+  const coach = side === "coach", again = useAgain(owner, link, coach && talk.open), [facts, setFacts] = useState("");
+  // The facts go after what is already typed, which stays; asked twice, they are written once.
+  const write = (words: string) => { setFacts(words); setText((x) => (x.includes(words) ? x : (x.trim() ? `${x.trimEnd()}\n${words}` : words).slice(0, MOST))); };
   // The last message is the one to answer; older ones asked for above do not move the page back down.
   const end = talk.rows?.at(-1)?.id, seen = useRef<string | undefined>(undefined);
   const down = () => { if (seen.current === end) return; seen.current = end; list.current?.scrollToEnd({ animated: false }); };
   return (
+    <>
     <Screen ref={list} padded={false} space="cercle" keyboard refreshing={false} onRefresh={() => { void talk.refetch(); }} onContentSizeChange={down}
-      footer={talk.open && !link.paused ? <Reply owner={owner} link={link} side={side} text={text} onChange={setText} /> : undefined}>
+      footer={talk.open && !link.paused ? (
+        <View style={styles.foot}>
+          {again.can && !text ? <Button kind="secondary" label={t("coach.reprise.titre")} loading={again.busy} onPress={again.start} style={styles.start} testID="coach-again" /> : null}
+          {facts && text.includes(facts) ? <Words testID="coach-facts">{t("coach.mot.aide")}</Words> : null}
+          <Reply owner={owner} link={link} side={side} text={text} onChange={setText} />
+        </View>
+      ) : undefined}>
       <View style={styles.page}>
         {link.paused ? <Words testID="coach-paused-follow">{t("coach.refus.COACH_CAPACITY_PAUSED")}</Words> : talk.open ? <Talk owner={owner} link={link} side={side} read={talk} all /> : <Words testID="coach-no-talk">{t("coach.app.parti")}</Words>}
       </View>
     </Screen>
+    {coach ? <AthleteSheet owner={owner} link={link} visible={open} onClose={onClose} onStopped={onStopped} onWrite={write} /> : null}
+    {coach ? <WeekSheet owner={owner} link={link} asked={again.asked} onClose={again.close} onSent={write} /> : null}
+    </>
   );
 }
 
-const styles = StyleSheet.create({ page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 } });
+const styles = StyleSheet.create({ page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 }, foot: { gap: 8 }, start: { alignSelf: "flex-start" } });

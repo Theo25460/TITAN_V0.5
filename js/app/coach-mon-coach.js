@@ -51,7 +51,7 @@
     const depuis = C.borne();
     const d = C.formulaire({
       titre: T("accepter.titre", { nom }), oui: T("accepter.oui", { nom }), dit: T("accepter.fait", { nom }), social: true,
-      corps: `<input type="hidden" name="choix" value="">${UI.choix({ nom: T("accepter.quoi"), liste: true, cercles: true, actif: "", options: [{ id: "seances", libelle: T("accepter.seances"), note: T("accepter.seancesDetail") }, { id: "ressenti", libelle: T("accepter.ressenti"), note: T("accepter.ressentiDetail") }] })}<div class="co-dits">${P.phrase(T("accepter.depuis", { jour: P.jour(depuis) }))}${P.phrase(T("accepter.effort"))}${P.phrase(T("accepter.accord", { nom }))}${P.phrase(T("accepter.verifie"))}</div>`,
+      corps: `<input type="hidden" name="choix" value="">${UI.choix({ nom: T("accepter.quoi"), liste: true, cercles: true, actif: "", options: [{ id: "seances", libelle: T("accepter.seances"), note: T("accepter.seancesDetail") }, { id: "ressenti", libelle: T("accepter.ressenti"), note: T("accepter.ressentiDetail") }] })}<div class="co-dits">${P.phrase(T("accepter.depuis", { jour: P.jour(depuis) }))}${P.phrase(T(effortServi() ? "accepter.effortFerme" : "accepter.effort"))}${P.phrase(T("accepter.accord", { nom }))}${P.phrase(T("accepter.verifie"))}</div>`,
       avant: (f) => (PARTAGES[String(f.get("choix"))] ? "" : T("accepter.choisis")),
       envoyer: async (f, _d, j) => { const r = await C.rpc("accept", { token, since_date: depuis, sport: null, ...PARTAGES[String(f.get("choix"))], consent: true }, j); if (C.courant(j)) C.changer({ choisi: r?.id || "" }); return r; },
     });
@@ -160,7 +160,11 @@
 
   /* ---------- Ce que mon coach voit ---------- */
   const resumePartage = (l) => [l.sport ? P.nomSport(l.sport) : T("tousSports"), T("partage.depuis", { jour: P.jour(l.since_date) })].join(", ");
-  const partageHtml = (l) => P.valeurs([[T("partage.seances"), resumePartage(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], [T("partage.effort"), T("partage.jamais")]], { "data-co-scope": true });
+  /** L'effort ressenti ne se partage que si le serveur connaît ce réglage (« effort » dans sa réponse). Sans lui, il n'est jamais envoyé, et
+      l'écran le dit. */
+  const effortServi = () => C.instantane()?.effort === true;
+  C.effortDit = (l) => (effortServi() ? [T("partage.ressenti"), T(l.share_effort ? "partage.oui" : "partage.non")] : [T("partage.effort"), T("partage.jamais")]);
+  const partageHtml = (l) => P.valeurs([[T("partage.seances"), resumePartage(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], C.effortDit(l)], { "data-co-scope": true });
   /** Ce suivi, dans la dernière lecture : le serveur refuse une demande qui part d'une version plus ancienne. */
   function aJour(l) {
     const n = C.mesLiens().find((x) => x.id === l.id);
@@ -171,8 +175,8 @@
     const aujourdhui = C.borne();
     const d = C.formulaire({
       titre: T("partage.modifier"), oui: T("enregistrer"), dit: T("partage.modifie"),
-      corps: `${P.date({ id: "co-depuis", nom: "since_date", libelle: T("partage.aPartir"), valeur: l.since_date, max: aujourdhui })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: l.sport || "", tous: T("tousSports") })}<div>${P.interrupteur({ nom: "share_details", libelle: T("partage.details"), detail: T("partage.detailsAide"), coche: l.share_details })}${P.interrupteur({ nom: "share_notes", libelle: T("partage.notes"), detail: T("partage.notesAide"), coche: l.share_notes })}</div>`,
-      envoyer: (f, _d, j) => C.rpc("scope", { link_id: l.id, revision: aJour(l).revision, since_date: f.get("since_date"), sport: f.get("sport") || null, share_details: f.has("share_details"), share_notes: f.has("share_notes") }, j),
+      corps: `${P.date({ id: "co-depuis", nom: "since_date", libelle: T("partage.aPartir"), valeur: l.since_date, max: aujourdhui })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: l.sport || "", tous: T("tousSports") })}<div>${P.interrupteur({ nom: "share_details", libelle: T("partage.details"), detail: T("partage.detailsAide"), coche: l.share_details })}${P.interrupteur({ nom: "share_notes", libelle: T("partage.notes"), detail: T("partage.notesAide"), coche: l.share_notes })}${effortServi() ? P.interrupteur({ nom: "share_effort", libelle: T("partage.ressenti"), detail: T("partage.ressentiAide"), coche: l.share_effort }) : ""}</div>`,
+      envoyer: (f, _d, j) => C.rpc("scope", { link_id: l.id, revision: aJour(l).revision, since_date: f.get("since_date"), sport: f.get("sport") || null, share_details: f.has("share_details"), share_notes: f.has("share_notes"), ...(effortServi() ? { share_effort: f.has("share_effort") } : {}) }, j),
     });
     // Le partage a changé ailleurs : ce que la personne n'a pas touché ici prend sa valeur du moment, ce qu'elle a réglé reste.
     let su = l;
@@ -180,7 +184,7 @@
       const n = C.mesLiens("athlete").find((x) => x.id === l.id), f = d.querySelector("form");
       if (!n || !f || n.revision === su.revision) return;
       const c = f.elements;
-      for (const k of ["share_details", "share_notes"]) if (c[k].checked === Boolean(su[k])) c[k].checked = Boolean(n[k]);
+      for (const k of ["share_details", "share_notes", "share_effort"]) if (c[k] && c[k].checked === Boolean(su[k])) c[k].checked = Boolean(n[k]);
       if (c.since_date.value === su.since_date) c.since_date.value = n.since_date;
       if (c.sport.value === (su.sport || "")) P.regler(f, "sport", n.sport || "", n.sport ? P.nomSport(n.sport) : T("tousSports"));
       su = n;
