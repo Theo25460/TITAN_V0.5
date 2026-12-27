@@ -56,7 +56,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Vier vollständige Kampagnen: 36 Kapitel, 4 Wächter",
     "Community: Freunde mit Einwilligung, Feed, Herausforderungen ohne Einsatz, gemeinsame Herausforderungen, Team",
     "Personalisierung: Rahmen, Kartenstile und Karten, verdient mit deinen Credits",
-    "5 Routinen, Coaching für bis zu 3 Sportler, öffentliches Profil (optional)",
+    "5 Routinen, Begleitung durch einen Coach, öffentliches Profil (optional)",
   ];
   const PLUS = [
     "Alles aus Klassisch, mit genau denselben Regeln für XP und Credits",
@@ -64,7 +64,6 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Ausführliche Monats- und Jahresrückblicke je Sportart, mit Kalender und zusammengefasster CSV",
     "10 private Analyseansichten, um deine Filter wiederzufinden",
     "20 benannte Routinen statt 5",
-    "Bis zu 20 Sportler im Coach-Bereich",
     "Vorübergehender Zugang zu Aegis, Givre, Aurores und Obsidienne, die man auch kostenlos mit Aktivitäts-Credits verdienen kann",
     "Keine Werbung in der Android-App",
   ];
@@ -75,7 +74,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
 </div><div class="pub-grid cols-2">
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach</p><h3>Begleite 5 Sportler.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(["Du + 5 Sportler mit TITAN+ inklusive, solange sie mit dir verbunden sind", "Die ganze Coach-Suite: begleitete Sportler, Kalender, vorgeschlagene Einheiten, Nachrichten, Check-ins, Rückblicke", "TITAN+ für dich"])}</article>
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Begleite 15 Sportler.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(["Du + 15 Sportler mit TITAN+ inklusive, solange sie mit dir verbunden sind", "Genau dieselbe Suite wie Coach: Du bezahlst die Kapazität, nicht die Funktionen", "TITAN+ für dich"])}</article>
-</div><p class="pub-fine">Ein TITAN+-Platz ist nur aktiv, solange der Sportler die Begleitung annimmt und das Angebot des Coachs aktiv ist; danach erhält der Sportler seine persönlichen Rechte zurück, ohne etwas von seinem Verlauf zu verlieren. Mit Coach oder Coach Ultra entspricht die Zahl der begleiteten Sportler dem Angebot (5 oder 15); mit TITAN+ allein kannst du 20 begleiten, ohne TITAN+ für sie. Ein Coach sieht keine privaten Daten ohne die Einwilligung des Sportlers, für jede geteilte Angabe. Der für dein Konto geltende Preis wird von Google Play vor jedem Kauf angezeigt.</p><div class="pub-grid cols-2">
+</div><p class="pub-fine">Ein TITAN+-Platz ist nur aktiv, solange der Sportler die Begleitung annimmt und das Angebot des Coachs aktiv ist; danach erhält der Sportler seine persönlichen Rechte zurück, ohne etwas von seinem Verlauf zu verlieren. Um Sportler zu begleiten, brauchst du ein Coach-Angebot: 5 mit Coach, 15 mit Coach Ultra; TITAN+ allein reicht nicht. Von einem Coach begleitet zu werden bleibt kostenlos. Ein Coach sieht keine privaten Daten ohne die Einwilligung des Sportlers, für jede geteilte Angabe. Der für dein Konto geltende Preis wird von Google Play vor jedem Kauf angezeigt.</p><div class="pub-grid cols-2">
   <article class="pub-card"><p class="pub-eyebrow">Klassisch</p><h3>Alles, was dich weiterbringt.</h3><p class="pub-price">0 € <small>ohne zeitliche Begrenzung</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Kostenlos loslegen</a></article>
   <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Mehr Überblick über dein Training.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(PLUS)}<p class="pub-fine">Das Abo wird nur in der Android-App über Google Play abgeschlossen, das den Preis vor jedem Kauf anzeigt.</p></article>
 </div>
@@ -100,7 +99,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       adventure: { h2: "Vier Welten.<br>Dein Sport bringt sie wieder zum Leuchten.", lead: "Starte eine Kampagne vor deiner nächsten Einheit: Deine aktiven Tage können dann ihre Leuchtfeuer voranbringen. Neue Kapitel folgen deinen letzten aktiven Tagen. Der Wächter verlangt mindestens zwei verschiedene Tage und die zu Beginn festgelegte Anstrengung, höchstens 90 Minuten pro Tag." },
       faq: homeFaq,
       details: [
-        { id: "angebote", summary: "Kostenlos und TITAN+: Angebote vergleichen", body: `<h3>Der Kern ist kostenlos. Für immer.</h3><p>TITAN+ unterstützt das Projekt mit mehr Routinen, mehr Kapazität für Coaches und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p>${offers}` },
+        { id: "angebote", summary: "Kostenlos und TITAN+: Angebote vergleichen", body: `<h3>Der Kern ist kostenlos. Für immer.</h3><p>TITAN+ unterstützt das Projekt mit mehr Routinen, ausführlichen Rückblicken und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p>${offers}` },
         { id: "kreislauf", summary: "Alles, was TITAN kann", body: `<h3>Planen. Bewegen. Verstehen. Und mit Lust wiederkommen.</h3><p>Jede Einheit dreht denselben Kreislauf, ohne überflüssigen Bildschirm zwischen dir und deinem Training.</p><ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Deine Woche, Sportart für Sportart. Der Start zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Ränge, Level je Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine gemeinsame Herausforderung kommt voran.</span></div></li></ol>
     <h3>Keine Diagramme. Antworten.</h3><p>Jede Woche beantwortet TITAN die Fragen, die du dir wirklich stellst, und sagt, worauf die Antwort beruht.</p><div class="pub-grid cols-2">${[
       ["Komme ich voran?", "„5 h 20 in den letzten 4 Wochen, 40 Min. mehr als in den 4 davor.“"],

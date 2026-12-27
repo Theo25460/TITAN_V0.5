@@ -24,7 +24,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9) |
+| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9, N9) |
 | Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -172,13 +172,29 @@ pas de réparer en ligne.
      `screens.coach_followup`, puis `screens.coach_programs` pour les programmes.
   4. `screens.coach_reports` : les rapports PDF et le tableau du mois, avec Coach Ultra.
   Tant qu'ils sont fermés, Coach Ultra n'offre que ses quinze places : **ne pas annoncer ces outils dans une page de vente avant leur ouverture**.
+  Le jour où ils ouvrent, corriger les phrases qui disent que les deux offres ont la même suite (`titan-plus`, `pour-les-coachs`, accueil, `en/`, `de/`
+  et article 4.2 bis des conditions) : elles sont vraies aujourd'hui et ne le seraient plus.
   Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut (**ACCORD**), `tools/db/rollback/v2-28.sql`, seul, en un appel ;
   ses premières lignes disent ce qu'on perd et ce qui reste. Ne jamais rejouer d'anciens fichiers à la place : ils abîment l'export des données.
 - **Le site et `v2-28` partent ensemble, le même jour** (N9, décision de Théo du 27/12/2026). Les textes disent qu'il faut une offre Coach pour suivre
   des sportifs ; c'est `v2-28` qui l'applique. D'abord le site, puis le paquet aussitôt après. Si le site est en ligne seul, personne ne perd rien : la
   base accepte plus que ce qui est écrit. Si le paquet passe seul, l'ancien site promet des places que la base refuse : à éviter.
-  Avant cette date, prévenir les abonnés TITAN+ : l'offre promettait 20 sportifs suivis. Aucun lien coach n'existait en production le 27/12/2026.
+  La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
+  se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.
+- **Avant la mise en ligne : prévenir les abonnés TITAN+ que le suivi de sportifs passe dans l'offre Coach** (N9). TITAN+ est vendu aujourd'hui avec
+  « 20 sportifs suivis ». Aucun lien coach n'existait en production le 27/12/2026, donc personne ne perd un suivi. Les conditions (article 13)
+  promettent qu'un changement important est signalé dans l'application et dans les nouveautés ; la nouveauté est écrite. **Rien n'est envoyé : Théo
+  décide de la date et de la manière.** Message prêt :
+  - Français : « Ton abonnement TITAN+ change sur un point. Suivre des sportifs passe dans les offres Coach : 5 sportifs avec Coach, 15 avec Coach
+    Ultra. Ton prix et tes autres avantages ne changent pas. Être suivi par un coach reste gratuit. Si ce changement te gêne, tu peux arrêter ton
+    abonnement sans frais, ou nous écrire. »
+  - English: “One thing changes in your TITAN+ subscription. Following athletes moves to the Coach offers: 5 athletes with Coach, 15 with Coach Ultra.
+    Your price and your other benefits stay the same. Being followed by a coach stays free. If this change does not suit you, you can stop your
+    subscription at no cost, or write to us.”
+  - Deutsch: „In deinem TITAN+-Abo ändert sich ein Punkt. Sportler zu begleiten gehört jetzt zu den Coach-Angeboten: 5 Sportler mit Coach, 15 mit
+    Coach Ultra. Dein Preis und deine anderen Vorteile bleiben gleich. Von einem Coach begleitet zu werden bleibt kostenlos. Wenn dir das nicht
+    passt, kannst du dein Abo kostenlos beenden oder uns schreiben.“
 - **Un texte légal à compléter avant d'ouvrir ces drapeaux** (N9). La page n'a pas été changée. Texte proposé pour la politique de
   confidentialité, à la suite du paragraphe sur le check-in : « Si tu es coach, TITAN garde tes réponses prêtes jusqu'à ce que tu les effaces, et
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes

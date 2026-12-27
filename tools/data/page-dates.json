@@ -69,19 +69,19 @@
  },
  "/": {
   "date": "2026-12-27",
-  "hash": "ef42fa8d967e1f73"
+  "hash": "5ca16aebfa46ed0a"
  },
  "/fonctionnalites": {
-  "date": "2026-12-26",
-  "hash": "4de4ca1e21ae6e2d"
+  "date": "2026-12-27",
+  "hash": "9c16ecda92f7f62f"
  },
  "/titan-plus": {
   "date": "2026-12-27",
-  "hash": "ad765bad66f437db"
+  "hash": "04e6bd6960cbb0d8"
  },
  "/niveaux-et-xp": {
-  "date": "2026-12-25",
-  "hash": "1b56be6c5b23545d"
+  "date": "2026-12-27",
+  "hash": "d444f3b1d545664c"
  },
  "/aventures-sportives": {
   "date": "2026-12-25",
@@ -96,8 +96,8 @@
   "hash": "26faac00e7ae1249"
  },
  "/pour-les-coachs": {
-  "date": "2026-12-26",
-  "hash": "2ef42080566ee317"
+  "date": "2026-12-27",
+  "hash": "8f6b4f19ac3e7f6a"
  },
  "/sports": {
   "date": "2026-12-25",
@@ -157,23 +157,23 @@
  },
  "/changelog": {
   "date": "2026-12-27",
-  "hash": "920cd0eaa09dc1e8"
+  "hash": "16c63d9f85a5ca7e"
  },
  "/service": {
   "date": "2026-12-26",
   "hash": "ba3c42ee488de5f3"
  },
  "/partenariats": {
-  "date": "2026-12-25",
-  "hash": "7f7dc21481172c91"
+  "date": "2026-12-27",
+  "hash": "f5bdaf9862504ee4"
  },
  "/legal_privacy": {
   "date": "2026-12-27",
   "hash": "1154d3e40b29e3b8"
  },
  "/legal_cgu": {
-  "date": "2026-12-26",
-  "hash": "a2642d03dfd6a970"
+  "date": "2026-12-27",
+  "hash": "5c53b4d496881f7b"
  },
  "/legal_mentions": {
   "date": "2026-12-26",
@@ -193,7 +193,7 @@
  },
  "/en/": {
   "date": "2026-12-27",
-  "hash": "8843c87b56159a53"
+  "hash": "e6886b3f0cb99be5"
  },
  "/en/getting-started": {
   "date": "2026-12-26",
@@ -213,7 +213,7 @@
  },
  "/de/": {
   "date": "2026-12-27",
-  "hash": "5ecf8261e025e2c1"
+  "hash": "436002e2630dd94f"
  },
  "/de/erste-schritte": {
   "date": "2026-12-26",

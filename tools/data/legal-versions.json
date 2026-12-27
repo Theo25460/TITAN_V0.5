@@ -20,6 +20,11 @@
       "ref": "Version 13",
       "updated": "26 décembre 2026",
       "sha256": "2d95448e346f3f114a7f07d004deb08e41e531e4cce6ad023040446885986477"
+    },
+    {
+      "ref": "Version 14",
+      "updated": "27 décembre 2026",
+      "sha256": "46077c0ed80a839c5714dd394dcfaa4f07c577564893ae6c48300628e101ac58"
     }
   ],
   "legal_mentions": [

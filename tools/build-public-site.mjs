@@ -21,7 +21,7 @@ const FREE = [
   "Quatre campagnes complètes : 36 chapitres, 4 gardiens",
   "Communauté : amis par consentement, fil, défis sans mise, défis communs, équipe",
   "Personnaliser : cadres, ambiances et cartes gagnés avec tes crédits",
-  "5 routines, coaching jusqu’à 3 sportifs, profil public (optionnel)",
+  "5 routines, suivi par un coach, profil public (optionnel)",
 ];
 const PLUS = [
   "Tout le Classique, avec exactement les mêmes règles d’XP et de crédits",
@@ -29,7 +29,6 @@ const PLUS = [
   "Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé",
   "10 vues d’analyse privées pour retrouver tes filtres",
   "20 routines nommées au lieu de 5",
-  "Jusqu’à 20 sportifs dans l’espace coach",
   "Accès temporaire à Aegis, Givre, Aurores et Obsidienne, aussi gagnables gratuitement avec les crédits d’activité",
   // The free Android app shows Google AdMob ads since 2.0; TITAN+ and the coach offers remove them (mobile/src/ads/policy.ts).
   "Aucune publicité avec TITAN+",
@@ -43,7 +42,7 @@ const playLink = listing ? `<a data-play-store hidden class="asc-btn asc-btn-pri
 const availAndroid = `<article class="pub-card" data-availability="android"><h3>Déjà abonné à TITAN+ ?</h3><p>Connecte-toi sur le Web avec le compte TITAN utilisé sur Android. Une fois ton achat confirmé, tu retrouves tes avantages sur ce compte.</p><a class="pub-link" href="/reglages#compte">Vérifier mon abonnement</a></article>`;
 const planCoach = `<article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach</p><h3>Accompagne 5 sportifs.</h3><p class="pub-price">Tarif affiché par Google Play</p><ul><li>${icon("check")}<span>Toi + 5 sportifs avec TITAN+ inclus tant qu’ils sont rattachés à toi</span></li><li>${icon("check")}<span>Toute la suite Coach : sportifs suivis, calendrier, séances proposées, messages, check-ins, bilans</span></li><li>${icon("check")}<span>TITAN+ pour toi</span></li></ul></article>`;
 const planUltra = `<article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Accompagne 15 sportifs.</h3><p class="pub-price">Tarif affiché par Google Play</p><ul><li>${icon("check")}<span>Toi + 15 sportifs avec TITAN+ inclus tant qu’ils sont rattachés à toi</span></li><li>${icon("check")}<span>Exactement la même suite que Coach : tu paies la capacité, pas des fonctions</span></li><li>${icon("check")}<span>TITAN+ pour toi</span></li></ul></article>`;
-const seatRule = "Une place TITAN+ est active seulement tant que le sportif accepte le suivi et que l’offre du coach est active ; ensuite le sportif retrouve ses droits personnels, sans rien perdre de son historique. Avec Coach ou Coach Ultra, le nombre de sportifs suivis est celui de l’offre (5 ou 15) ; TITAN+ seul permet d’en suivre 20, sans TITAN+ pour eux. Un coach ne voit aucune donnée privée sans le consentement du sportif, pour chaque donnée partagée. Le tarif applicable à ton compte est affiché par Google Play avant tout achat.";
+const seatRule = "Une place TITAN+ est active seulement tant que le sportif accepte le suivi et que l’offre du coach est active ; ensuite le sportif retrouve ses droits personnels, sans rien perdre de son historique. Suivre des sportifs demande une offre Coach : 5 avec Coach, 15 avec Coach Ultra ; TITAN+ seul ne le permet pas. Être suivi par un coach reste gratuit. Un coach ne voit aucune donnée privée sans le consentement du sportif, pour chaque donnée partagée. Le tarif applicable à ton compte est affiché par Google Play avant tout achat.";
 const planContents = (benefits, label, compact) => {
   const list = `<ul>${benefits.map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul>`;
   return compact ? `<details class="pub-expand"><summary>${label}</summary>${list}</details>` : list;
@@ -180,7 +179,7 @@ guide({
     ["Pourquoi mon ressenti change-t-il l’XP ?", "Parce qu’une heure facile et une heure très dure ne demandent pas le même effort. L’écart reste borné : de ×0,68 à ×1,4. Mentir sur son ressenti ne rapporte presque rien face aux plafonds."],
     ["Les objectifs ou les défis donnent-ils de l’XP ?", "Non. Seules les séances en donnent. Objectifs, défis, Moments et propositions de coach servent à s’organiser, pas à multiplier les récompenses."],
     ["Puis-je perdre un niveau ?", "Non. Un niveau, une maîtrise ou un insigne acquis le restent, même après une longue pause."],
-    ["TITAN+ fait-il progresser plus vite ?", "Non. Mêmes formules, mêmes plafonds. Les quatre campagnes sont gratuites. TITAN+ ajoute des comparaisons et des bilans, des routines, de la capacité coach et un accès temporaire à quatre pièces cosmétiques."],
+    ["TITAN+ fait-il progresser plus vite ?", "Non. Mêmes formules, mêmes plafonds. Les quatre campagnes sont gratuites. TITAN+ ajoute des comparaisons et des bilans, des routines et un accès temporaire à quatre pièces cosmétiques."],
   ],
 });
 
@@ -263,13 +262,13 @@ guide({
   title: "TITAN pour les coachs : suivi consenti et séances proposées",
   h1: "Un suivi à deux,<br>décidé par le sportif",
   eyebrow: "Coachs et sportifs",
-  description: "Invitation privée, accord explicite, périmètre choisi par le sportif, séances proposées. 3 sportifs sans abonnement, 20 avec TITAN+, 5 ou 15 avec une offre Coach.",
+  description: "Invitation privée, accord explicite, périmètre choisi par le sportif, séances proposées. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
   lead: "Le coach voit ce que le sportif accepte de partager, propose des séances, et ne touche jamais au journal. Le sportif peut tout arrêter à tout moment.",
   sections: [
     ["invitation", "1. Une invitation à usage unique", `<p>Le coach crée un code privé, valable une fois et pour une durée limitée, et le transmet à son sportif. TITAN ne vérifie pas les qualifications d’un coach : le sportif vérifie à qui il partage.</p><p>Tu accompagnes un club ou une association ? <a href="/partenariats">Découvrir les partenariats TITAN</a>.</p>`],
     ["perimetre", "2. Le sportif choisit le périmètre", `<ul><li>À partir de quelle date ses séances sont visibles.</li><li>Un sport ou tous les sports.</li><li>Les détails techniques (séries, charges, RIR, escalade) ou seulement l’essentiel.</li><li>Ses notes, ou pas.</li></ul><p>Le partage commence uniquement après son accord explicite. Il peut le modifier ou le révoquer à tout moment ; les séances partagées ne sont gardées qu’en mémoire chez le coach.</p>`],
     ["propositions", "3. Des propositions, pas des ordres", `<p>Le coach propose une séance (sport, date, consignes). Le sportif l’accepte ou la décline, puis la relie à la séance réellement faite. Une proposition ne crée jamais d’XP ni de séance à sa place.</p><p>Pour un sportif qui s’entraîne sans téléphone, prends un <a href="/modele-carnet-entrainement">modèle de carnet à imprimer</a>.</p>`],
-    ["capacite", "4. Formules et capacité", `<div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Formule</th><th>Prix</th><th>Sportifs suivis</th><th>TITAN+ pour les sportifs suivis</th></tr></thead><tbody><tr><td>Classique</td><td>Gratuit</td><td class="num">3</td><td>Non</td></tr><tr><td>TITAN+ (individuel)</td><td>Affiché par Google Play</td><td class="num">20</td><td>Non</td></tr><tr><td>Coach</td><td>Tarif affiché par Google Play</td><td class="num">5</td><td>Inclus tant que le sportif est rattaché</td></tr><tr><td>Coach Ultra</td><td>Tarif affiché par Google Play</td><td class="num">15</td><td>Inclus tant que le sportif est rattaché</td></tr></tbody></table></div><p>Coach et Coach Ultra ont exactement la même suite de fonctions : le tarif Ultra achète de la capacité, pas des fonctions en plus. Les offres payantes s’achètent uniquement dans l’application Android, avec Google Play. Les places sont celles de l’offre en cours : au-delà (passage de Coach Ultra à Coach, fin de l’offre), les suivis les plus récents sont mis en pause. Rien n’est supprimé ni révoqué ; un suivi en pause reprend de lui-même dès qu’une place se libère ou que l’offre revient. Le sportif ne paie jamais pour être suivi.</p>`],
+    ["capacite", "4. Formules et capacité", `<div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Formule</th><th>Prix</th><th>Sportifs suivis</th><th>TITAN+ pour les sportifs suivis</th></tr></thead><tbody><tr><td>Coach</td><td>Tarif affiché par Google Play</td><td class="num">5</td><td>Inclus tant que le sportif est rattaché</td></tr><tr><td>Coach Ultra</td><td>Tarif affiché par Google Play</td><td class="num">15</td><td>Inclus tant que le sportif est rattaché</td></tr></tbody></table></div><p>Suivre des sportifs demande une de ces deux offres : ni le Classique ni TITAN+ seul ne le permettent. Le sportif ne paie jamais pour être suivi.</p><p>Coach et Coach Ultra ont exactement la même suite de fonctions : le tarif Ultra achète de la capacité, pas des fonctions en plus. Les offres payantes s’achètent uniquement dans l’application Android, avec Google Play. Les places sont celles de l’offre en cours. En passant de Coach Ultra à Coach, les suivis les plus récents, au-delà de 5, sont mis en pause ; à la fin de l’offre, tous le sont. Rien n’est supprimé ni révoqué ; un suivi en pause reprend de lui-même dès qu’une place se libère ou que l’offre revient.</p>`],
   ],
   faqItems: [
     ["Le coach peut-il modifier mes séances ?", "Non. Il lit le périmètre que tu as choisi et propose des séances. Ton journal ne change que par toi."],
@@ -280,11 +279,12 @@ guide({
 
 /* ---------- Tarifs ---------- */
 const tarifsFaq = faq([
-  ["Que se passe-t-il à la fin de TITAN+ ?", "Ton journal, tes analyses de base, ta progression, tes insignes et tes crédits restent. L’accès aux comparaisons de périodes, aux bilans détaillés et à leur CSV agrégé prend fin. Les pièces acquises avec tes crédits restent à toi ; seul l’accès temporaire aux pièces non acquises prend fin, et la capacité coach revient à 3 : les suivis au-delà sont mis en pause, sans rien supprimer, jusqu’à ce qu’une place se libère. Dans l’application Android, les publicités de la version gratuite s’affichent de nouveau, selon ton choix de consentement."],
+  ["Que se passe-t-il à la fin de TITAN+ ?", "Ton journal, tes analyses de base, ta progression, tes insignes et tes crédits restent. L’accès aux comparaisons de périodes, aux bilans détaillés et à leur CSV agrégé prend fin. Les pièces acquises avec tes crédits restent à toi ; seul l’accès temporaire aux pièces non acquises prend fin. Dans l’application Android, les publicités de la version gratuite s’affichent de nouveau, selon ton choix de consentement."],
   ["TITAN+ ajoute-t-il des analyses sportives ?", "Oui : les comparaisons de 4, 12 ou 26 semaines complètes avec la période précédente, tous sports ou un sport, ajoutent une lecture de ta pratique. Séances, jours actifs et minutes sont calculés depuis ton historique synchronisé. Le récap, les records et les tendances de base restent gratuits."],
   ["Que contiennent les bilans TITAN+ ?", "Un bilan mensuel ou annuel réunit tes séances, tes jours actifs, tes minutes, leur répartition par sport et leur calendrier, avec un CSV agrégé. La période courante est provisoire, arrêtée à l’instant du calcul ; la précédente est complète. Les durées estimées sont signalées. Le journal et ses exports CSV et JSON restent gratuits, comme le bilan simple du mois et de l’année dans Progrès. Chaque téléchargement recalcule les données avec ton accès actuel."],
   ["Que sont les vues sauvegardées TITAN+ ?", "Retrouve 10 vues privées de comparaison ou de bilan par compte : seuls le nom et les paramètres sont sauvegardés, puis les données sont recalculées à l’ouverture avec ton accès actuel. À expiration, les vues sont conservées et peuvent être supprimées ; TITAN+ permet de les ouvrir et de les modifier. Tes favoris, ton historique et tes exports de base restent gratuits."],
   ["Les routines au-delà de 5 sont-elles supprimées ?", "Non. Elles restent utilisables. Au-delà de cinq, la création d’une nouvelle routine demande TITAN+ ; tu peux toujours remplacer une routine existante."],
+  ["TITAN+ permet-il de suivre des sportifs ?", "Non. Suivre des sportifs demande une offre Coach : 5 sportifs avec Coach, 15 avec Coach Ultra, avec TITAN+ inclus pour toi et pour eux. Être suivi par un coach est gratuit, avec ou sans abonnement."],
   ["Comment résilier ?", "L’abonnement se souscrit et se résilie dans Google Play, depuis l’application Android ; l’accès reste actif jusqu’à la fin de la période payée. Supprimer ton compte TITAN ne résilie pas l’abonnement."],
   ["Y a-t-il de la publicité ?", "Le site et l’application Web n’affichent aucune publicité. La version gratuite de l’application Android en affiche, après ton choix de consentement et jamais pendant une séance. TITAN+ et les offres Coach n’en affichent aucune."],
 ]);
@@ -294,9 +294,8 @@ const concreteBenefits = `<section class="pub-section" id="concret"><div class="
   <article class="pub-card" data-benefit="comparisons"><h3>Qu’est-ce qui change entre deux périodes ?</h3><p class="pub-price">4, 12 ou 26 <small>semaines complètes</small></p><p>Compare tes séances, tes jours actifs et ton temps de pratique à la période précédente. Choisis tous tes sports ou un seul, puis consulte les semaines et les séances sources.</p><p class="pub-fine">Historique synchronisé, durées estimées signalées. Plus de volume ne signifie pas meilleure performance.</p><a class="pub-link" href="/stats#analyses">Ouvrir les comparaisons</a></article>
   <article class="pub-card" data-benefit="reports"><h3>Garde une vue de ton mois ou de ton année.</h3><p>Consulte tes séances, tes jours actifs et ton temps de pratique, par sport et dans le calendrier. Télécharge le même bilan en CSV agrégé, recalculé au moment de l’export.</p><p class="pub-fine">Période courante provisoire ou période précédente complète, durées estimées signalées. Le journal, ses exports CSV/JSON et le bilan simple du mois et de l’année restent gratuits.</p><a class="pub-link" href="/stats#bilans">Ouvrir mon bilan</a></article>
   <article class="pub-card" data-benefit="views"><h3>Retrouve tes analyses habituelles.</h3><p>Nomme jusqu’à 10 vues de comparaison ou de bilan. Retrouve leurs filtres ; les données sont recalculées à chaque ouverture.</p><p class="pub-fine">Paramètres privés, conservés et supprimables à expiration. Favoris, historique et exports de base restent gratuits.</p><a class="pub-link" href="/stats#vues">Retrouver mes vues</a></article>
+  <article class="pub-card" data-benefit="routines"><h3>Garde plusieurs cycles de musculation.</h3><p class="pub-price">5 → 20 <small>routines nommées</small></p>${capacityMeter(5, "routines")}<p>Retrouve tes exercices, séries, charges et répétitions sans reconstruire la séance. Pratique si tu alternes plusieurs programmes.</p><p class="pub-fine">5 emplacements en Classique ; 15 de plus avec TITAN+.</p><a href="/carnet-musculation" class="pub-link">Voir le carnet musculation</a></article>
   <div class="tp-limits">
-    <article class="pub-card" data-benefit="routines"><h3>Garde plusieurs cycles de musculation.</h3><p class="pub-price">5 → 20 <small>routines nommées</small></p>${capacityMeter(5, "routines")}<p>Retrouve tes exercices, séries, charges et répétitions sans reconstruire la séance. Pratique si tu alternes plusieurs programmes.</p><p class="pub-fine">5 emplacements en Classique ; 15 de plus avec TITAN+.</p><a href="/carnet-musculation" class="pub-link">Voir le carnet musculation</a></article>
-    <article class="pub-card" data-benefit="coach"><h3>Accompagne un groupe plus large.</h3><p class="pub-price">3 → 20 <small>sportifs suivis</small></p>${capacityMeter(3, "sportifs suivis")}<p>Consulte le périmètre autorisé et propose des séances. Chaque sportif choisit ce qu’il partage et peut retirer son accord.</p><p class="pub-fine">L’abonnement concerne le coach. Le sportif suivi peut rester en Classique.</p><a href="/pour-les-coachs" class="pub-link">Voir le fonctionnement coach</a></article>
     <article class="pub-card" data-benefit="worlds"><h3>Les quatre campagnes restent gratuites.</h3><div class="pub-benefit-worlds">${C.worlds.map((w) => `<a href="/aventures-sportives#${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span>${w.name}</span></a>`).join("")}</div><p>36 chapitres et 4 gardiens accessibles sans abonnement. Même effort, mêmes règles de progression.</p></article>
   </div>
   <aside class="pub-card" id="stats-free"><h3>Tes statistiques restent gratuites.</h3><p>Récap hebdomadaire, historique, records et tendances de volume, d’allure, de force ou d’escalade : les analyses déjà disponibles restent gratuites, avec ou sans TITAN+.</p><a class="pub-link" href="/comprendre-mes-donnees">Comprendre les analyses</a></aside>
@@ -308,7 +307,7 @@ writeFileSync(
     gabarit: "offre",
     title: "TITAN+ : abonnement, avantages et comparatif des offres",
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
-    schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines, capacité coach et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
+    schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/titan/offre.css?v=1"],
     body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p><p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
@@ -328,8 +327,8 @@ writeFileSync(
           ["Bilans mensuels et annuels détaillés (tous les sports, calendrier) et CSV agrégé", "—", "Inclus", "Inclus"],
           ["Vues d’analyse sauvegardées et privées", "Conservation et suppression à expiration", "10", "10"],
           ["Routines nommées", "5", "20", "20"],
-          ["Sportifs suivis dans l’espace coach", "3", "20", "5 avec Coach, 15 avec Coach Ultra"],
-          ["TITAN+ pour les sportifs suivis", "Non", "Non", "Inclus tant qu’ils sont rattachés"],
+          ["Sportifs suivis dans l’espace coach", "—", "—", "5 avec Coach, 15 avec Coach Ultra"],
+          ["TITAN+ pour les sportifs suivis", "—", "—", "Inclus tant qu’ils sont rattachés"],
           ["Personnaliser (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
           ["Publicité", "Aucune sur le site. Google AdMob dans l’application Android, après ton choix de consentement", "Jamais", "Jamais"],
         ]],
@@ -341,6 +340,7 @@ writeFileSync(
           ["Grades, niveau par sport, jours visés, collection", "Inclus", "Inclus", "Inclus"],
           ["Campagnes d’aventure", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres"],
           ["Communauté, défis entre amis et défis communs, équipe", "Inclus", "Inclus", "Inclus"],
+          ["Être suivi par un coach", "Inclus", "Inclus", "Inclus"],
           ["Profil public et images à partager", "Inclus", "Inclus", "Inclus"],
           ["XP, crédits, plafonds", "Identiques", "Identiques", "Identiques"],
         ]],
@@ -351,7 +351,7 @@ writeFileSync(
 
 /* ---------- Fonctionnalités ---------- */
 const featFaq = faq([
-  ["Qu’est-ce qui est gratuit ?", "Le journal, les analyses de base, le bilan simple du mois et de l’année, les records, les objectifs, la progression, quatre campagnes, la Communauté, l’Atelier, cinq routines et le suivi de trois sportifs."],
+  ["Qu’est-ce qui est gratuit ?", "Le journal, les analyses de base, le bilan simple du mois et de l’année, les records, les objectifs, la progression, quatre campagnes, la Communauté, l’Atelier et cinq routines. Être suivi par un coach est gratuit aussi."],
   ["TITAN est-il une application mobile ?", "Oui, de deux façons. Sur Android, installe l’application TITAN Ascent depuis Google Play. Sur iPhone et sur ordinateur, installe le site depuis ton navigateur : il s’ouvre alors comme une application. Dans les deux cas, tes séances s’enregistrent aussi hors ligne."],
   ["Mon coach voit-il mon journal automatiquement ?", "Non. Le partage commence après ton accord explicite, sur le périmètre que tu choisis, et se révoque à tout moment."],
 ]);
@@ -393,7 +393,7 @@ writeFileSync(
       ])}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#coach")}<div class="pub-head"><h2>Mon coach</h2></div>${cards([
         ["shield", "Suivi par un coach", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
-        ["group", "Coach à ton tour", "Trois sportifs suivis gratuitement ; ton espace montre qui attend une réponse.", "/pour-les-coachs#capacite"],
+        ["group", "Coach à ton tour", "Avec une offre Coach, suis 5 ou 15 sportifs ; ton espace montre qui attend une réponse.", "/pour-les-coachs#capacite"],
       ], 2)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#confiance")}<div class="pub-head"><h2>Tes données t’appartiennent</h2></div>${cards([
         ["lock", "Privé par défaut", "Profil privé, amis sur demande acceptée, profil public désactivé."],
