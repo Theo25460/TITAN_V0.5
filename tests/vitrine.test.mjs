@@ -42,6 +42,21 @@ test("les images de la vitrine ont la taille écrite dans la page et ne pèsent 
   for (const [p, max] of [["aube-haut-780", 56], ["aube-1600", 90], ["aube-800", 56]]) assert.ok(ko(`image/vitrine/${p}.webp`) <= max, `${p} : ${ko(`image/vitrine/${p}.webp`).toFixed(1)} Ko`);
 });
 
+test("TITAN+ s'ouvre sur deux crêtes comparées, et la page dit ce qu'elles montrent", () => {
+  const tete = principal(lire("titan-plus.html")).split("</header>")[0], css = lire("css/titan/offre.css");
+  assert.match(tete, /class="pub-fine tp-cretes">Exemple\s: 26 semaines devant, les 26 précédentes derrière\.</);
+  assert.doesNotMatch(css, /renaissance/, "plus de paysage peint");
+  for (const [p, l, ancien] of [["cretes-1200", 1200, 92238], ["cretes-780", 780, 39816]]) {
+    const f = `image/vitrine/${p}.webp`; assert.ok(css.includes(`/${f}`), f); assert.equal(taille(f)[0], l, f);
+    assert.ok(statSync(new URL(f, racine)).size <= ancien, `${f} : pas plus lourd que l'ancien paysage`);
+  }
+});
+
+test("l'image de partage montre les sportifs et ne promet plus « sans publicité » : l'application gratuite en affiche", () => {
+  const outil = lire("tools/render-brand-v300.mjs"); assert.match(outil, /image\/vitrine\/aube-1600\.webp/); assert.doesNotMatch(outil, /renaissance|sans publicité/);
+  assert.ok(statSync(new URL("image/og-titan.jpg", racine)).size <= 96943, "pas plus lourde que l'ancienne");
+});
+
 test("aucune page publique n'annonce la sortie GPS pour bientôt", () => {
   const plan = [...lire("sitemap.xml").matchAll(/<loc>https:\/\/titan-app\.fr([^<]+)<\/loc>/g)].map(([, r]) => (r.endsWith("/") ? `${r}index.html` : `${r}.html`).slice(1));
   for (const page of plan) assert.doesNotMatch(principal(lire(page)).replace(/<[^>]+>/g, " "), /sortie GPS[^.]{0,60}bientôt|bientôt[^.]{0,60}sortie GPS/i, page);

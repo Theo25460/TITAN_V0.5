@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 511 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 382 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 513 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 382 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -13,7 +13,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 8 | 504147 | 504147 |
+| public-auth-hero | 10 | 528762 | 528762 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
@@ -359,7 +359,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.png` | legacy-encounters | 1470173 | 1600×893 | retain |
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
-| `image/og-titan.jpg` | public-auth-hero | 96943 | 1200×630 | retain |
+| `image/og-titan.jpg` | public-auth-hero | 85036 | 1200×630 | retain |
 | `image/produit/accueil-petite.webp` | brand | 34842 | 760×834 | retain |
 | `image/produit/accueil.webp` | brand | 58656 | 1240×1360 | retain |
 | `image/produit/accueilConnecte-petite.webp` | brand | 27396 | 440×722 | retain |
@@ -414,6 +414,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/vitrine/aube-1600.webp` | public-auth-hero | 77976 | 1600×900 | retain |
 | `image/vitrine/aube-800.webp` | public-auth-hero | 35016 | 800×450 | retain |
 | `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40316 | 780×1521 | retain |
+| `image/vitrine/cretes-1200.webp` | public-auth-hero | 23174 | 1200×540 | retain |
+| `image/vitrine/cretes-780.webp` | public-auth-hero | 13348 | 780×346 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |

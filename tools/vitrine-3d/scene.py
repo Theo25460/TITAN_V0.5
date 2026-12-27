@@ -25,9 +25,9 @@ def crete_bruit(x, y, n=6, ech=1., g=0):
     return s / t
 
 
-def chaine(minutes, large, prof, y0, base, haut, couleur, brume, pas=.13):
+def chaine(minutes, large, prof, y0, base, haut, couleur, brume, pas=.13, graine=7):
     """Un sommet par semaine. La hauteur de chaque sommet au-dessus du pied est proportionnelle aux minutes."""
-    n = len(minutes); d = large / n; X_, Y_ = np.meshgrid(np.arange(-large / 2 - 6, large / 2 + 6, pas), np.arange(0, prof, pas * 1.3)); H = np.zeros_like(X_) - 99; r = np.random.default_rng(7); wx = (bruit2(X_ * .5, Y_ * .5, 1) - .5) * 1.5; wy = (bruit2(X_ * .5 + 9, Y_ * .5, 2) - .5) * 1.5
+    n = len(minutes); d = large / n; X_, Y_ = np.meshgrid(np.arange(-large / 2 - 6, large / 2 + 6, pas), np.arange(0, prof, pas * 1.3)); H = np.zeros_like(X_) - 99; r = np.random.default_rng(graine); wx = (bruit2(X_ * .5, Y_ * .5, 1) - .5) * 1.5; wy = (bruit2(X_ * .5 + 9, Y_ * .5, 2) - .5) * 1.5
     for i, m in enumerate(minutes):
         # chaque montagne a son caractère : aiguille, corne penchée, épaule, double cime, dôme. Seule sa hauteur dit les minutes.
         x, y = -large / 2 + (i + .5) * d, prof * .42 + r.uniform(-4.5, 4.5); h = haut * m / max(minutes); u, v = X_ + wx - x, Y_ + wy - y; a = np.arctan2(v, u); t0 = r.uniform(0, 6.28); c = r.integers(0, 5); sens = r.choice([-1, 1])
@@ -132,6 +132,8 @@ if __name__ == "__main__":
     D, sortie, forme = sys.argv[1:4]; l = int(sys.argv[4]) if len(sys.argv) > 4 else 960; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 32; bpy.ops.wm.read_factory_settings(use_empty=True); haut = forme == "haut"
     if forme == "tennis":
         court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); Rp = [o for o in R if o.type != "CURVES"]; b = ((.95, .43, .17), .62, .60, .04); chaine(MINUTES, 104, 34, 120, 0, 11, (.085, .098, .115), b); piemont(120, .4, 11, b, 3.2); ciel_aube(-.3, .46); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); lisere(soleil((-1.25, .95, .40), 8, (1, .64, .36), 1.0), Rp); lisere(soleil((1., .85, .50), 4, (1, .74, .52), 3), Rp); soleil((.6, -1, .7), .45, (.62, .74, 1), 20); camera((.35, -9.6, .95), (.12, 0, 1.40), 92, f=2.4, net=(0, 0, 1)); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
+    if forme == "cretes":  # deux périodes comparées : 26 semaines devant, au soleil ; les 26 précédentes derrière, dans le bleu
+        b = ((.95, .43, .17), .62, .42, .0); f = chaine(MINUTES[26:], 74, 34, 120, -9, 19, (.085, .098, .115), b, .09); d = chaine(MINUTES[:26], 74, 34, 178, -8, 27.5, (.070, .095, .130), ((.36, .36, .44), .46, .84, .46), .12, 11); f.location.x = 19; d.location.x = 26; piemont(120, -9, 19, b); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 7), (0, 120, 6.4), 43.5); rendu(sortie, l, int(l * .45), spp); sys.exit()
     if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
         b = ((.95, .43, .17), .62, .50, .0); chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), b, .09); piemont(120, -8, 22, b); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 7), (0, 120, 4.4), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
     e, R = fait_venir(D + "/coureuse.blend"); Rc = R; e.rotation_euler[2] = math.radians(90 + 34); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .1]), np.array([0.]))[0] + .034)  # en l'air : c'est la phase de suspension

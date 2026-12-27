@@ -1,6 +1,6 @@
 # Les sportifs et l'année d'exemple de la vitrine
 
-Des images calculées par Blender à partir de ce dossier. Aucune n'est faite par une IA. Elles sortent dans `image/vitrine/` ; l'année d'exemple (`annee-800.webp`) reste ici et part dans la page.
+Des images calculées par Blender à partir de ce dossier. Aucune n'est faite par une IA. Elles sortent dans `image/vitrine/` ; l'année d'exemple (`annee-800.webp`) reste ici et part dans la page. TITAN+ montre deux périodes de 26 semaines (`cretes`), et `node tools/render-brand-v300.mjs --partage` refait l'image de partage à partir de l'accueil.
 
 | Fichier | Rôle |
 |---|---|

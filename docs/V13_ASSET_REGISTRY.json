@@ -7177,13 +7177,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/titan/offre.css",
-          "lines": [
-            65
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7259,7 +7252,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/titan/offre.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -7297,13 +7289,6 @@
           "source": "aventures-sportives.html",
           "lines": [
             29
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/titan/offre.css",
-          "lines": [
-            5
           ],
           "evidence": "literal"
         },
@@ -7377,7 +7362,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/titan/offre.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -16352,9 +16336,9 @@
     {
       "path": "image/og-titan.jpg",
       "family": "public-auth-hero",
-      "bytes": 96943,
-      "sha256": "fffe1e440b890e1fa1672f118159665ff2951ef1851a6856772f1cdc30d343c9",
-      "version": "sha256:fffe1e440b890e1fa1672f118159665ff2951ef1851a6856772f1cdc30d343c9",
+      "bytes": 85036,
+      "sha256": "7a1fe32a44f012d1c9dc8e4cccc27a8ff788f82b74c86d2dfef21048549262a1",
+      "version": "sha256:7a1fe32a44f012d1c9dc8e4cccc27a8ff788f82b74c86d2dfef21048549262a1",
       "format": "jpg",
       "width": 1200,
       "height": 630,
@@ -16802,7 +16786,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 96943,
+      "expectedDeliveredBytes": 85036,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -19824,6 +19808,100 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/cretes-1200.webp",
+      "family": "public-auth-hero",
+      "bytes": 23174,
+      "sha256": "297782816f8de9ae2c63e1c9d61eb739bd24f1efd3ca59cb7fbfe09b7079ed7a",
+      "version": "sha256:297782816f8de9ae2c63e1c9d61eb739bd24f1efd3ca59cb7fbfe09b7079ed7a",
+      "format": "webp",
+      "width": 1200,
+      "height": 540,
+      "ratio": 2.2222,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/offre.css",
+          "lines": [
+            66
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 23174,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/offre.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/cretes-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 13348,
+      "sha256": "47dec7d583534ca7885c5e5562a11bb07191cc65c80293165a4251b7b7a0225f",
+      "version": "sha256:47dec7d583534ca7885c5e5562a11bb07191cc65c80293165a4251b7b7a0225f",
+      "format": "webp",
+      "width": 780,
+      "height": 346,
+      "ratio": 2.2543,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/offre.css",
+          "lines": [
+            5
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 13348,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/offre.css"
         ]
       },
       "rpgUsage": false,
@@ -27288,13 +27366,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/titan/offre.css",
-          "lines": [
-            65
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/camp.js",
           "lines": [
             110
@@ -27325,7 +27396,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/titan/offre.css",
           "js/app/camp.js",
           "mobile/src/core/images.ts"
         ]
