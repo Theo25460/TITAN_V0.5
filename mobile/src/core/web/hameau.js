@@ -106,6 +106,12 @@
     return { stade: Math.max(m.stade, e.stade), habitants: union(m.habitants, e.habitants), vu: vu ? Math.max(m.vu, e.stade) : m.vu, vus: vu ? union(m.vus, e.habitants) : m.vus };
   }
 
+  /** La mémoire après la grande scène de fin de séance, qui n'a montré que m : un état, ou une seule personne. Les autres nouveautés gardent leur annonce. */
+  function apresScene(memoire, e, m) {
+    const avant = lire(memoire), arrive = m.genre === "habitant";
+    return { ...retenir(memoire, e), vu: arrive ? avant.vu : Math.max(avant.vu, e.stade), vus: arrive && !avant.vus.includes(m.id) ? [...avant.vus, m.id] : avant.vus };
+  }
+
   /** Ce que cette séance a fait bouger, ou null si elle ne compte pas encore. Une seule chose : un état, sinon quelqu'un qui arrive, sinon un geste.
       { genre: "stade", de, a, id } | { genre: "habitant", id } | { genre: "geste", id } */
   function mouvement(log, logs, o = {}) {
@@ -176,6 +182,6 @@
     return habitants.filter((id) => la[`gens-${id}`]).map((id) => ({ id, fichier: `${ambiance}-gens-${id}`, cadre: la[`gens-${id}`] })).sort((a, b) => pied(a.cadre) - pied(b.cadre));
   }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, apresScene, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);
