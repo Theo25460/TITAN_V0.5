@@ -32,7 +32,8 @@ sur de vrais téléphones, puis les accords écrits, action par action. Le guide
 
 **`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14 et F6 (état du 27/12/2026). Ils changent des
 chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent vingt-huit migrations **non appliquées**. Le guide de publication en tient
-compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ».
+compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
+essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.
 
 ## Décisions du propriétaire
 

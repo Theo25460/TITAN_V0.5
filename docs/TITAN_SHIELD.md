@@ -399,7 +399,7 @@ lendemain la signale comme inexpliquée.
 3. vérifier : `select tgname from pg_trigger where tgname like 'titan_shield%'` et
    `select evtname from pg_event_trigger`.
 
-Retour arrière : voir l'en-tête du fichier.
+Retour arrière (accord écrit aussi) : `tools/db/rollback/v2-12.sql`, après avoir retiré `v2-23` et `v2-18` s'ils sont appliqués.
 
 ## 7. Quotas et coûts
 
