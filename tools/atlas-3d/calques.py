@@ -27,24 +27,29 @@ MODULE = os.path.join(RACINE, 'js', 'core', 'hameau-calques.js')
 TRAVAIL = os.environ.get('ATLAS_TRAVAIL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'travail')
 ETATS = 10
 DECORS = ('banc', 'cairn', 'fleurs', 'lanterne', 'charrette', 'ruche')
+CLARTE = {'nuit': 1.25}          # la nuit d'été, relevée dans les ombres : sur un téléphone à mi-luminosité, le verger et le potager se perdaient
 PLACES = json.loads(subprocess.check_output(['node', '-p', f"JSON.stringify(require('{RACINE}/js/core/hameau.js').PLACES)"], text=True))
+
+
+def ouvrir(chemin, amb, larg):
+    im = Image.open(chemin).convert('RGB')
+    im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+    return 255 * (im / 255) ** (1 / CLARTE.get(amb, 1))
 
 
 def lire(n, amb, larg):
     for fin in ('', '-essai'):
         p = os.path.join(TRAVAIL, f'hameau-{n}-{amb}-vide{fin}-fini.png')
         if os.path.exists(p):
-            im = Image.open(p).convert('RGB')
-            return np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+            return ouvrir(p, amb, larg)
     raise SystemExit(f'image absente : état {n}, {amb}. Lancer « python3 hameau.py village {n}-{amb} --vide »')
 
 
-def petits(nom, chemin, nu, zones, larg, q, lueur=False):
+def petits(nom, amb, chemin, nu, zones, larg, q, lueur=False):
     """Découpe de petits objets, avec leur ombre : zones donne, pour chaque clé, le pied (x, y) en pixels, puis ce que l'on garde de côté, au-dessus et
     en dessous. Un point va à l'objet le plus proche. Les poteaux fins restent : seules les taches isolées, le bruit du rendu, sont écartées.
     Avec « lueur », l'objet éclaire autour de lui : sa lumière s'éteint peu à peu, au lieu de s'arrêter net sur le chemin."""
-    im = Image.open(chemin).convert('RGB')
-    im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+    im = ouvrir(chemin, amb, larg)
     H, haut, k = nu.shape[0], nu.shape[0] - im.shape[0], larg / 810          # l'image peut ne montrer que le bas du cadre
     ecart = np.abs(im - nu[haut:]).max(2)
     net = gaussian_filter(ecart, .7 * k) > (24 if lueur else 9)
@@ -86,7 +91,7 @@ def gens(nom, amb, larg, q, n=9, cle_de='gens'):
     for cle, (pied, tete) in json.load(open(ou)).items():
         t = (pied[1] - tete[1]) / 100 * nu.shape[0]
         zones[f'{cle_de}-{cle}'] = (pied[0] / 100 * larg, pied[1] / 100 * nu.shape[0], 1.5 * t, 1.35 * t, .5 * t)
-    parts, poids = petits(nom, p, nu, zones, larg, q)
+    parts, poids = petits(nom, amb, p, nu, zones, larg, q)
     print(f'{nom} : {len(parts)} habitants ({cle_de}), {poids / 1024:.0f} Ko')
     return parts, poids
 
@@ -104,7 +109,7 @@ def decors(nom, amb, larg, q):
         lueur = d == 'lanterne'
         cote, dessus, dessous = (.055, .106, .012) if lueur else (.13, .17, .06)
         zones = {f'{d}-{pl["id"]}': (pl['x'] / 100 * larg, pl['y'] / 100 * H, cote * larg, dessus * H, dessous * H) for pl in PLACES}
-        n, o = petits(nom, p, nu, zones, larg, q, lueur)
+        n, o = petits(nom, amb, p, nu, zones, larg, q, lueur)
         parts, poids = {**parts, **n}, poids + o
     if parts:
         print(f'{nom} : {len(parts)} décors, {poids / 1024:.0f} Ko')
