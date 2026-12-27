@@ -15,7 +15,7 @@ SOLEIL = (25, -132, 5.6, (1, .66, .40))      # à gauche : il rase le sac et cre
 LOIN = (5.6, 22, -128)
 
 
-def decor(personne, l=720, h=960):
+def decor(personne, l=720, h=960, tourne=TOURNE):
     """Pose la vallée derrière les objets de la personne, qui sont déjà dans la scène. Rend le sol."""
     from scenes import Sol, cam, relief, sky, soleils
     avant = set(bpy.data.objects)
@@ -29,7 +29,7 @@ def decor(personne, l=720, h=960):
             b.to_mesh(o.data)
             b.free()
     z = max(s.h(x, y) for x in (-.12, 0, .12) for y in (-.12, 0, .12)) - .004
-    M = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(TOURNE), 4, 'Z')
+    M = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(tourne), 4, 'Z')
     for o in personne:
         if o.parent is None:
             o.matrix_world = M @ o.matrix_world

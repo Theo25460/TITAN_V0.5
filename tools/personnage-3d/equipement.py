@@ -55,8 +55,9 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     a = np.linspace(-math.pi + math.radians(ouvert), math.pi - math.radians(ouvert), cols)   # 0 = le dos (+Y), vers la droite puis la gauche
     zc = co[2] + .045
     # profil : (z, demi-largeur x, demi-profondeur y)
-    prof = [(haut + .030, .012, .100), (haut + .022, .062, .132), (haut - .020, .104, .158), (haut - .085, .121, .168), (haut - .160, .122, .158), (haut - .225, .112, .135),
-            (zc, .098, .112), (zc - .035, .125, .120), (zc - .080, .205, .160), (zc - .130, .275, .205)]
+    prof = [(haut + .034, .002, .112), (haut + .030, .030, .116), (haut + .015, .062, .124), (haut - .012, .090, .136), (haut - .055, .110, .146), (haut - .110, .117, .146), (haut - .170, .112, .136), (haut - .225, .100, .122),
+            (zc, .088, .108), (zc - .035, .120, .118), (zc - .080, .205, .160), (zc - .130, .275, .205)]
+    ico = 8                                                            # la ligne du cou dans ce profil
     pz = np.array([q[0] for q in prof])
     lg = np.r_[0, np.cumsum(np.hypot(np.diff(pz), np.diff([q[1] for q in prof])))]
     bas = lg[-1] + max(.02, longueur - .16)
@@ -70,15 +71,18 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
         else:
             d = L - lg[-1]
             z, rx, ry = pz[-1] - d * math.cos(evase), prof[-1][1] + d * math.sin(evase), prof[-1][2] + d * math.sin(evase)
-        t = np.clip((L - lg[6]) / max(.01, bas - lg[6]), 0, 1)
+        t = np.clip((L - lg[ico]) / max(.01, bas - lg[ico]), 0, 1)
         q = 1 + .085 * t * np.sin(a * 9 + .5 * np.sin(phase * .12) + graine) + .035 * t * np.sin(a * 17 + graine * 2)
-        V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[5] else 0), np.full(cols, z)]
+        V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[ico - 1] else 0), np.full(cols, z)]
         arriere = np.exp(-(a / .55) ** 2)
-        if L < lg[5]:                                                  # la capuche : une couture en arc, une pointe qui tire un peu en arrière
-            y = V[i, :, 1] - ctr[1]
-            k = 1 - L / lg[5]
-            V[i, :, 2] -= .055 * k * (np.maximum(0, np.abs(y - .02) - .02) / .13) ** 2
-            V[i, :, 1] += .034 * arriere * math.sin(math.pi * min(1, .25 + L / lg[4])) ** 2
+        if L < lg[ico]:                                                # la capuche : ronde sur le crâne, elle fuit vers l'arrière et finit en une pointe qui retombe
+            y = V[i, :, 1] - ctr[1] - .02
+            k = 1 - L / lg[ico]
+            V[i, :, 2] -= .115 * k ** .8 * (np.maximum(0, y) / .14) ** 2 + .030 * k * (np.maximum(0, -y) / .11) ** 2
+            pointe = np.exp(-(a / .38) ** 2) * math.exp(-((L / lg[ico] - .16) / .22) ** 2)
+            V[i, :, 1] += .062 * pointe
+            V[i, :, 2] -= .040 * pointe
+            V[i, :, 0] *= 1 - .35 * pointe
     # rien ne commence à l'intérieur du corps : le tissu part de dehors, puis il se pose
     ar = arbre([s.corps, s.che, s.pan, *obstacles])
     R = np.hypot(V[..., 0] - ctr[0], V[..., 1] - ctr[1])
@@ -99,9 +103,9 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     m = laine('cape', (.12, .62, .5) if longueur > .6 else (.6, 1.1, .12))
     o = maille('cape', V.reshape(-1, 3), F, m)
     tete = [q for q in range(3 * cols)]
-    bord = [i * cols + j for i in range(rangs) if ls[i] < lg[6] for j in (0, 1, cols - 2, cols - 1)]
-    cou = [i * cols + j for i in range(rangs) if abs(ls[i] - lg[6]) < .012 for j in range(cols)]
-    drape(o, [(i, .75) for i in tete] + [(i, .55) for i in bord] + [(i, .82) for i in cou], images, masse=.34, raideur=22, pli=.9, q=5, auto=False, ecart=.004)
+    bord = [i * cols + j for i in range(rangs) if ls[i] < lg[ico] for j in (0, 1, cols - 2, cols - 1)]
+    cou = [i * cols + j for i in range(rangs) if abs(ls[i] - lg[ico]) < .012 for j in range(cols)]
+    drape(o, [(i, .75 - .45 * math.exp(-(a[i % cols] / .7) ** 2)) for i in tete] + [(i, .55) for i in bord] + [(i, .82) for i in cou], images, masse=.34, raideur=22, pli=.9, q=5, auto=False, ecart=.004)
     ob = choc([s.corps, s.che, s.pan, *obstacles], .020, .007)
     v = None
     if force:
@@ -121,9 +125,28 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
         degager(o, arbre([s.corps, s.che, s.pan]), tours=2)
     for q in obstacles:
         bpy.data.objects.remove(q)                                     # des volumes d'essai : ils ne se voient jamais
-    o['cols'], o['rangs'] = cols, rangs
+    o['cols'], o['rangs'], o['cou'] = cols, rangs, int(np.searchsorted(ls, lg[ico]))
+    q = o.data.vertices                                                # la couture du dessus : les deux moitiés de la capuche se rejoignent
+    for j in range(cols // 2):
+        u, v = q[j], q[cols - 1 - j]
+        m_ = (u.co + v.co) / 2
+        u.co, v.co = m_, m_
+    o.data.update()
     s.cape = o
     return o
+
+
+def epaules(s):
+    """Le corps, la chemise et la cape sans sa capuche : ce qui se porte à l'épaule passe dessous."""
+    from corps_passeur import jonction
+    B, F = jonction([s.corps, s.che])
+    B = [tuple(q) for q in B]
+    if not getattr(s, 'cape', None):
+        return BVHTree.FromPolygons(B, F)
+    n = s.cape['cols']
+    V = B + [tuple(q.co) for q in s.cape.data.vertices]
+    lim = (s.cape['cou'] + 1) * n
+    return BVHTree.FromPolygons(V, F + [[i + len(B) for i in p.vertices] for p in s.cape.data.polygons if min(p.vertices) >= lim])
 
 
 def degager(o, ar, jeu=.009, tours=4):
@@ -155,10 +178,33 @@ def finir_cape(s, epais=.0042):
             q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
         t = tube('cape-ourlet', q[::2], .0046, fil, res=2)
         t['cape'] = True
+    q = P[0, :n // 2].copy()
+    for _ in range(4):
+        q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+    t = tube('cape-ourlet', q[::2] + [0, 0, .001], .0034, fil, res=2)
+    t['cape'] = True
     e = o.modifiers.new('ep', 'SOLIDIFY')
     e.thickness, e.offset = epais, 0
     subdiv(o, 1)
     return o
+
+
+def fermail(s):
+    """L'attache de la cape : deux lacets de cuir et un anneau de laiton, sous le menton. Elle ne se voit que de face."""
+    n, i = s.cape['cols'], s.cape['cou'] + 2
+    q = s.cape.data.vertices
+    a, b = np.array(q[i * n + 1].co), np.array(q[i * n + n - 2].co)
+    m_ = (a + b) / 2 + np.array([0, -.022, -.030])
+    ar = epaules(s)
+    h_ = ar.ray_cast(Vector(m_ + [0, -.3, 0]), Vector((0, 1, 0)))
+    if h_[0] is not None:
+        m_[1] = min(m_[1], h_[0][1] - .010)
+    for p in (a, b):
+        c = (p + m_) / 2 + np.array([0, -.010, -.010])
+        for e in (-.0045, .0045):
+            tube('fermail-lacet', [p + [0, .004, e], p + [0, -.006, e], c + [0, 0, e], m_ + [0, 0, e * .6]], .0026, s.m['sombre'], res=3)
+    tube('fermail', [m_ + np.array([math.cos(t) * .019, -.004, math.sin(t) * .019]) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)], .0036, s.m['laiton'], cyc=True, res=3)
+    tube('fermail', [m_ + [-.021, -.007, -.004], m_ + [0, -.009, 0], m_ + [.022, -.007, .005]], .0020, s.m['laiton'], res=2)
 
 
 def presser(s, boite, marge=.012, lisse=8):
@@ -406,20 +452,27 @@ def bretelles(s):
     """Deux bretelles de cuir : du haut du sac, par-dessus l'épaule, sous le bras, jusqu'au bas du sac."""
     c, m = s.c, s.m
     l, p, h = s.sac_t
-    ar = arbre([s.corps, s.che] + ([s.cape] if getattr(s, 'cape', None) else []))
+    ar, dessous = epaules(s), arbre([s.corps, s.che])                   # par-dessus la cape à l'épaule, puis dessous, le long des côtes
     for g in (-1, 1):
         ep = c.T['upperarm01.L' if g > 0 else 'upperarm01.R']
-        x = g * .095
+        x = g * .118
         depart, fin = s.vers_sac((g * .075, -p * .40, h * .40)), s.vers_sac((g * .125, -p * .40, -h * .36))
         ay = c.T['neck01'][1]
         axe = np.array([x * 1.05, ay - .02, ep[2] - .10])
         an = np.radians(np.linspace(62, 262, 40))                     # du dos (90) par le dessus (…) vers la poitrine
         pts = []
         for t in np.linspace(0, 1, 40):
-            f = math.radians(70 + 170 * t)
-            v = axe + np.array([g * .012 * math.sin(math.pi * t), math.sin(math.radians(90) - 0) * math.cos(f - math.radians(0)) * .30, math.sin(f) * .30])
+            f = math.radians(70 + 188 * t)
+            v = axe + np.array([g * (.012 * math.sin(math.pi * t) + .075 * max(0, (t - .62) / .38) ** 1.5), math.sin(math.radians(90) - 0) * math.cos(f - math.radians(0)) * .30, math.sin(f) * .30])
             pts.append(v)
-        q, nn = suit(ar, pts, lambda v: axe + np.array([v[0] - axe[0], 0, 0]), 40, .009, 8, .25)
+        vers_axe = lambda v: axe + np.array([v[0] - axe[0], 0, 0])
+        q, nn = suit(ar, pts, vers_axe, 40, .009, 0, .25)
+        q2, n2 = suit(dessous, pts, vers_axe, 40, .009, 0, .25)
+        k = np.clip((np.linspace(0, 1, 40) - .50) / .10, 0, 1)[:, None]
+        q, nn = q * (1 - k) + q2 * k, nn * (1 - k) + n2 * k
+        for _ in range(8):
+            q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+            nn[1:-1] = (nn[:-2] + 2 * nn[1:-1] + nn[2:]) / 4
         q = np.vstack([depart, q])
         nn = np.vstack([Z, nn])
         ruban('bretelle', q, nn, .038, m['cuir'], .006)
@@ -430,6 +483,7 @@ def besace(s):
     """La sacoche : une petite poche de cuir sur la hanche droite, sa sangle en travers du dos."""
     c, m = s.c, s.m
     ar = arbre([s.corps, s.che, s.pan] + ([s.cape] if getattr(s, 'cape', None) else []))
+    ep_ = epaules(s)
     ha = c.T['upperleg01.R']
     # les béquilles prennent la place, sur le côté : la sacoche recule un peu sur la hanche
     R = rot(Z, -13 if s.aide == 'bequilles' else 0)
@@ -450,10 +504,10 @@ def besace(s):
     attache = lambda k: np.array([*(ici - dehors * .01 + long * k)[:2], ha[2] + .055])
     A0, B0 = attache(.075), np.array([.075, .02, ep[2] + .03])
     axe = lambda v: np.array([v[0] * .55, -.02, v[2]])
-    q, nn = suit(ar, [A0, (-.09, .3, ha[2] + .18), (0, .3, ha[2] + .33), B0], axe, 46, .007, 14, .4)
+    q, nn = suit(ep_, [A0, (-.09, .3, ha[2] + .18), (0, .3, ha[2] + .33), B0], axe, 46, .007, 14, .4)
     q[0] = A0
     ruban('besace-bandouliere', q, nn, .026, m['sombre'], .004)
-    q, nn = suit(ar, [B0, (.05, -.3, ep[2] - .10), (-.10, -.3, ha[2] + .20), attache(-.065)], axe, 40, .007, 14, .4)
+    q, nn = suit(ep_, [B0, (.05, -.3, ep[2] - .10), (-.10, -.3, ha[2] + .20), attache(-.065)], axe, 40, .007, 14, .4)
     ruban('besace-bandouliere', q, nn, .026, m['sombre'], .004)
     s.besace = objs
     return objs
@@ -800,7 +854,7 @@ def equiper(s, jours, epais=True):
 
 
 # La longue cape s'arrête plus haut quand elle cacherait l'aide : béquilles, roues et lame font partie de la silhouette.
-LONGUE = dict(aucune=1.36, baton=1.22, bequilles=1.04, lame=1.12, fauteuil=.80)
+LONGUE = dict(aucune=1.17, baton=1.17, bequilles=1.04, lame=1.12, fauteuil=.80)
 COURTE = .46
 
 

@@ -269,6 +269,99 @@ def boucle(p, n, haut, l, h, mat, r=.0022):
 
 
 # ------------------------------------------------------------------ la tenue de base
+TIGE = .205       # la hauteur des bottes au-dessus de la cheville : à mi-mollet
+
+
+def pantalon(s, mat, bottes):
+    """Une coupe droite, dans une toile un peu plus longue que la jambe : c'est ce surplus qui fait les plis du genou et de la cheville."""
+    r = T.reperes(s.c)
+    ha, ge, ch = r['ha'], r['ge'], r['ch']
+    zt, zh = r['taille'] - .026, ch[2] + TIGE
+    zb = zh - .07 if bottes else ch[2] - .006
+
+    def ecart(p, n):
+        z = p[2]
+        e = .004 + .021 * np.clip((ha[2] + .06 - z) / .16, 0, 1) * (1 if abs(p[0]) > .035 or n[0] * p[0] > 0 else .35)
+        k = np.clip((ge[2] + .12 - z) / .14, 0, 1)                     # du genou au bas : un tube droit, il ne suit pas le mollet
+        if k:
+            t = np.clip((ge[2] - z) / (ge[2] - ch[2]), 0, 1)
+            a = np.array(ge) + (np.array(ch) - ge) * t
+            d = max(.007, .083 - .006 * t - math.hypot(abs(p[0]) - a[0], p[1] - a[1]))
+            if bottes:
+                d = .006 + (d - .006) * np.clip((z - zh - .004) / .05, 0, 1)
+            e = e * (1 - k) + d * k
+        return e
+    o = s.coupe('pantalon', [((0, 0, zt), (0, .10, 1)), ((0, 0, zb), (0, 0, -1))], ecart, mat, sub=1, garde=lambda p: abs(p[0]) < ha[0] + .13)
+    tenu = lambda p: max(np.clip((p[2] - (zt - .05)) / .02, 0, 1), .92 * (p[2] < zh + .004) if bottes else 0)
+    s.tombe(o, tenu, masse=.22, raideur=22, pli=.22, q=8, serre=-.05 if bottes else -.02, suivi=.035)
+    return o
+
+
+def froisser(s, o, plis, finesse=1):
+    """Les plis d'un tissu porté, là où le corps plie. plis : (de, vers, distance, pente, côté, profondeur, largeur, étendue).
+
+    de, vers : deux os ; distance : en mètres depuis le premier ; côté : 0 derrière, 90 vers l'extérieur, 180 devant."""
+    me = o.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    c = s.c
+    pres = [(np.array(c.T[a]), unit(np.array(c.T[b]) - c.T[a]), np.linalg.norm(np.array(c.T[b]) - c.T[a])) for a, b, *_ in plis]
+    zone = [e for e in bm.edges if any(-.12 < (np.array(e.verts[0].co) - a) @ d < l + .1 and np.linalg.norm(np.cross(np.array(e.verts[0].co) - a, d)) < .16 for a, d, l in pres)]
+    if finesse:
+        bmesh.ops.subdivide_edges(bm, edges=zone, cuts=finesse, use_grid_fill=True, smooth=.4)
+    bm.normal_update()
+    P, N = np.array([v.co for v in bm.verts]), np.array([v.normal for v in bm.verts])
+    D = np.zeros(len(P))
+    rg = np.random.default_rng(6)
+    for (de, vers, h, pente, ou, prof, large, etend), (a, d, l) in zip(plis, pres):
+        sg = 1 if de.endswith('L') else -1
+        q = P - a
+        t = q @ d
+        rad = q - t[:, None] * d
+        dist = np.linalg.norm(rad, axis=1)
+        y = unit(Y - (Y @ d) * d)
+        x = np.cross(d, y)
+        x = x if x[0] * sg > 0 else -x                                 # vers l'extérieur du corps
+        th = np.arctan2(rad @ x, rad @ y) - math.radians(ou)
+        w1, w2, f = rg.uniform(0, 6.28), rg.uniform(0, 6.28), rg.uniform(.8, 1.2)
+        ici = h + pente * np.sin(th) + .006 * np.sin(th * 3 * f + w1)
+        v = (t - ici) / (large * (1 + .35 * np.sin(th * 2 + w2)))
+        ecart = np.abs((th + np.pi) % (2 * np.pi) - np.pi) / math.radians(etend)
+        ouvre = np.exp(-ecart ** 2.6) * (dist < .16) * (P[:, 0] * sg > -.005)
+        D += prof * ouvre * (np.exp(-((v - 1.05) / .75) ** 2) - 1.05 * np.exp(-(v / .42) ** 2) + .55 * np.exp(-((v + 1.0) / .8) ** 2))
+    bord = np.array([v.co for v in bm.verts if v.is_boundary])
+    if len(bord):
+        from scipy.spatial import cKDTree
+        D *= np.clip(cKDTree(bord).query(P)[0] / .022, 0, 1)
+    D = np.maximum(D, -.009)
+    for v, p, n, k in zip(bm.verts, P, N, D):
+        v.co = tuple(p + n * k)
+    bm.to_mesh(me)
+    bm.free()
+    me.shade_smooth()
+    me.update()
+
+
+def plis_porte(s):
+    """Genoux, chevilles, coudes et poignets : les deux côtés du corps ne plissent pas pareil."""
+    jambe, bras = [], []
+    for k, z in (('L', 0), ('R', 1)):
+        cu, ge, ch = f'upperleg01.{k}', f'lowerleg01.{k}', f'foot.{k}'
+        lg = np.linalg.norm(np.array(s.c.T[ch]) - s.c.T[ge])
+        fin = lg - TIGE if s.bottes else lg
+        jambe += [(ge, ch, -.050 + .010 * z, .020, -10 + 25 * z, .0075, .017, 95), (ge, ch, -.008, -.022, 15 - 30 * z, .0085, .015, 88), (ge, ch, .034 + .008 * z, .018, -20 + 30 * z, .0070, .018, 85),
+                  (ge, ch, -.10, -.030, 40 - 20 * z, .0050, .024, 90), (ge, ch, .085, -.026, 30 - 50 * z, .0045, .022, 95)]
+        jambe += [(ge, ch, fin - .024, .012, 20 + 60 * z, .0080, .015, 120), (ge, ch, fin - .060, -.018, -40 + 40 * z, .0080, .017, 110), (ge, ch, fin - .102, .022, 60 - 80 * z, .0060, .020, 105)]
+        if not s.bottes:
+            jambe += [(ge, ch, fin - .150, -.026, 170, .0050, .024, 90)]
+        jambe += [(cu, ge, .085, .055, 20 + 20 * z, .0055, .022, 80), (cu, ge, .150, .070, -5 + 30 * z, .0045, .026, 80), (cu, ge, .06, -.060, 175, .0050, .024, 70)]
+        co, po = f'lowerarm01.{k}', f'wrist.{k}'
+        bras += [(co, po, -.040, .018, 170, .0065, .015, 105), (co, po, -.004, -.018, 200 - 30 * z, .0075, .014, 100), (co, po, .034, .016, 160, .0060, .016, 100), (co, po, .085, -.020, 60 * z, .0040, .020, 100),
+                 (co, po, .150, .016, 90, .0050, .017, 130), (co, po, .185, -.014, -30, .0055, .015, 130)]
+    froisser(s, s.pan, jambe)
+    froisser(s, s.che, bras)
+
+
 def vetir(aide='aucune', bottes=True):
     """Chemise et pantalon, le tissu tombé sur la posture. C'est la partie lente : garder() la met de côté."""
     c = corps_neutre()
@@ -279,15 +372,16 @@ def vetir(aide='aucune', bottes=True):
     assis = aide == 'fauteuil'
     s.toile = etoffe((.105, .088, .068), 'pantalon', .92, 560, .28, (0., .55, .35))
     s.lin = etoffe((.36, .30, .22), 'chemise', .88, 820, .16, None, .18, .006)
-    haut = .80 if bottes else .955
-    pan = T.bas(s, s.toile, haut, .026, .012, 'pantalon', 12, .55, serre_bas=True, suivi=.10)
+    pan = pantalon(s, s.toile, bottes)
     che = T.tee(s, s.lin, 1.86, -.055, .026, .012, 11, .30)
+    che.modifiers['tissu'].settings.shrink_min = -.02
     s.simule(vent=((1, .2, .1), .8, .3))
     s.dessus(che, pan)
     s.ourlet(che, .0016)
     s.ourlet(pan, .0018)
     s.pan, s.che, s.aide, s.p, s.assis, s.bottes = pan, che, aide, p, assis, bottes
     s.r, s.fini, s.tissus = r, [], []
+    plis_porte(s)
     return s
 
 
@@ -373,9 +467,11 @@ def couper_jambe(s, ge, ch):
 
 
 def soulier(s, k):
-    """Le premier jour : des souliers bas, en toile et en cuir souple."""
-    d = cuir((.155, .098, .058), 'soulier', .72, .25)
-    s.chaussure(k, d, s.gomme, tube_lacet(), h=(.016, .012), marge=.006, tige=.082)
+    """Le premier jour : des chaussures de marche basses, en toile et en cuir, déjà portées."""
+    toile = etoffe((.17, .125, .075), 'soulier-toile', .9, 420, .22, (-.02, .10, .5), .10)
+    peau_ = cuir((.150, .078, .040), 'soulier', .62, .7)
+    creme = matiere((.27, .22, .155), 'semelle', .8, grain=(120, .5, .002), var=.25)
+    s.chaussure(k, toile, creme, tube_lacet(), h=(.030, .021), marge=.0055, tige=.074, gomme=s.gomme, renfort=peau_)
 
 
 def tube_lacet():
@@ -383,18 +479,23 @@ def tube_lacet():
 
 
 def botte(s, k):
-    """Une botte de marche : pied, tige plissée à la cheville, revers, deux sangles à boucle."""
+    """Une botte de marche à mi-mollet : un pied cousu, une tige qui casse à la cheville, une seule sangle, une tirette derrière."""
     c = s.c
     sg = 1 if k == 'L' else -1
-    s.chaussure(k, s.cuir, s.gomme, tube_lacet(), h=(.030, .022), marge=.0075, tige=.085)
-    V, F = c.V, np.array([f for f in c.F if len(f) == 4 and max(f) < 13380 and all(c.V[i][0] * sg > 0 and c.V[i][2] < c.tete['lowerleg01.L'][2] for i in f)])
-    a0, a1 = V[F.ravel()], V[np.roll(F, -1, 1).ravel()]                # les arêtes de la jambe, coupées à chaque hauteur
-    ch, ge = c.tete[f'foot.{k}'], c.tete[f'lowerleg01.{k}']
-    z0, z1 = ch[2] - .012, ge[2] - .085
-    th = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    g = 11 if sg > 0 else 5
+    rg = np.random.default_rng(g)
+    s.chaussure(k, s.cuir, s.gomme, tube_lacet(), h=(.034, .023), marge=.0070, tige=.088, renfort=s.sombre)
+    F = np.array([f for f in c.F if len(f) == 4 and max(f) < 13380 and all(c.V[i][0] * sg > 0 and c.V[i][2] < c.tete['lowerleg01.L'][2] for i in f)])
+    a0, a1 = c.V[F.ravel()], c.V[np.roll(F, -1, 1).ravel()]            # les arêtes de la jambe, coupées à chaque hauteur
+    ch = c.tete[f'foot.{k}']
+    z0, z1 = ch[2] - .016, ch[2] + TIGE
+    m, n = 72, 64
+    th = np.linspace(0, 2 * np.pi, m, endpoint=False)
+    # les cassures du cuir : peu nombreuses, penchées, marquées devant ou derrière, jamais des anneaux
+    plis = [(.10, .9, -np.pi / 2, .0062, .050), (.19, -.8, np.pi / 2 + .5, .0058, .045), (.29, .7, -np.pi / 2 - .6, .0050, .050), (.40, -.5, np.pi / 2 - .5, .0034, .060), (.62, .5, .3, .0020, .07)]
+    plis = [(h + rg.normal(0, .012), p, a + rg.normal(0, .25), d, l) for h, p, a, d, l in plis]
     R = []
-    n = 34
-    for i, t in enumerate(np.linspace(0, 1, n)):
+    for t in np.linspace(0, 1, n):
         z = z0 + (z1 - z0) * t
         cp = (a0[:, 2] - z) * (a1[:, 2] - z) < 0
         u = ((z - a0[cp, 2]) / (a1[cp, 2] - a0[cp, 2]))[:, None]
@@ -402,35 +503,52 @@ def botte(s, k):
         cx, cy = q[:, 0].mean(), (q[:, 1].max() + q[:, 1].min()) / 2
         a = np.arctan2(q[:, 1] - cy, q[:, 0] - cx)
         d = np.hypot(q[:, 0] - cx, q[:, 1] - cy)
-        rr = np.array([d[np.abs((a - u + np.pi) % (2 * np.pi) - np.pi) < .5].max(initial=np.median(d)) for u in th])
-        for _ in range(5):
+        rr = np.array([d[np.abs((a - v + np.pi) % (2 * np.pi) - np.pi) < .5].max(initial=np.median(d)) for v in th])
+        for _ in range(8):
             rr = (np.roll(rr, 1) + 2 * rr + np.roll(rr, -1)) / 4
-        rr = rr + .0105 + .012 * t ** 2 + .010 * np.clip((t - .90) / .06, 0, 1)
-        pli = .0052 * np.exp(-((t - .20) / .20) ** 2) * np.sin(t * 62 + 1.1 * np.sin(th * 2 + sg)) + .0024 * np.sin(t * 31 + 2 * np.sin(th + .5)) * (t > .4)
-        R.append(np.c_[cx + np.cos(th) * (rr + pli), cy + np.sin(th) * (rr + pli), np.full(48, z)])
+        rr = rr + .0110 + .014 * t ** 1.6
+        for h, pente, ou, prof, large in plis:
+            ici = h + pente * .055 * np.sin(th - ou)
+            v = (t - ici) / large
+            cote = np.clip(.35 + .65 * np.cos(th - ou), .08, 1)
+            rr = rr + prof * cote * (.9 * np.exp(-((v - .8) / .8) ** 2) - 1.5 * np.exp(-(v / .32) ** 2) + .5 * np.exp(-((v + .9) / .6) ** 2))
+        R.append(np.c_[cx + np.cos(th) * rr, cy + np.sin(th) * rr, np.full(m, z)])
     R = np.array(R)
+    R[-6:, :, 2] += (.010 * np.cos(th + np.pi / 2) - .004 * np.cos(2 * th))[None] * np.linspace(0, 1, 6)[:, None]       # le haut : creusé derrière, relevé devant
     o = loft('tige', R, s.cuir)
     e = o.modifiers.new('ep', 'SOLIDIFY')
-    e.thickness, e.offset = .0045, -1
+    e.thickness, e.offset = .0040, -1
     subdiv(o, 1)
-    objs = [o]
-    ourlet = tube('tige-bord', R[-1][::2], .0036, s.sombre, cyc=True, res=2)
-    objs.append(ourlet)
-    for i in (13, 27):
-        ce = R[i].mean(0)
-        pts = np.vstack([R[i], R[i][:2]]) + unit([0, 0, 1]) * 0
-        nn = pts - ce
-        pts = pts + np.array([unit(v) for v in nn]) * .0035
-        pts[:, 2] += .004 * np.sin(np.linspace(0, 2 * np.pi, len(pts)))
-        objs.append(ruban('sangle', pts, nn, .021, s.sombre, .003))
-        j = int((.5 + .5 * (0 if sg > 0 else 1)) * 48) % 48
-        j = 0 if sg > 0 else 24
-        avant = set(bpy.data.objects)
-        boucle(pts[j], nn[j], Z, .022, .027, s.laiton)
-        objs += list(set(bpy.data.objects) - avant)
+    objs = [o, tube('tige-bord', R[-1][::2], .0030, s.sombre, cyc=True, res=2)]
+    dehors = lambda i, j, h: R[i, j] + unit([R[i, j, 0] - R[i, :, 0].mean(), R[i, j, 1] - R[i, :, 1].mean(), 0]) * h
+    # la couture et la tirette de derrière (le dos est vers +Y), puis une sangle sous le bord
+    jd = m // 4
+    objs.append(tube('couture', [dehors(i, jd, .0012) for i in range(6, n)], .0019, s.sombre, res=2))
+    q = np.array([dehors(n - 8, jd, .003), dehors(n - 4, jd, .003), dehors(n - 1, jd, .004) + Z * .014, dehors(n - 1, jd, -.004) + Z * .012, dehors(n - 3, jd, -.006)])
+    objs.append(ruban('tirette', q, np.array([Y, Y, Y + Z * .5, Z - Y * .5, -Y]), .017, s.sombre, .0025))
+    i = int(n * .83)
+    pts = np.array([dehors(i, j % m, .0032) for j in range(m + 3)])
+    ce = R[i].mean(0)
+    nn = np.array([unit((v - ce) * [1, 1, 0]) for v in pts])
+    pts[:, 2] += .006 * np.sin(np.linspace(0, 2 * np.pi, len(pts)) + 1)
+    objs.append(ruban('sangle', pts, nn, .019, s.sombre, .0028))
+    j = 0 if sg > 0 else m // 2
+    avant = set(bpy.data.objects)
+    boucle(pts[j], nn[j], Z, .021, .025, s.laiton)
+    objs += list(set(bpy.data.objects) - avant)
     bpy.context.view_layer.update()
     for q in objs:
         s.rigide(q, f'lowerleg01.{k}')
+
+
+def visage(s, vers=None):
+    """Pour une pose de face : des yeux, des sourcils et des cheveux sombres. Le visage reste celui du corps neutre."""
+    noir = (.020, .013, .009)
+    s.yeux((.060, .032, .016), vers=vers, blanc=(.42, .38, .34))
+    botte_ = s.__dict__.pop('cuir')                                    # ici « cuir » veut dire cuir chevelu, comme dans l'atelier de la vitrine
+    T.courts(s, noir, 60000, .030, recul=-.004, couche=.80)
+    s.cuir = botte_
+    s.sourcils(A.poil(noir, 'sourcil'))
 
 
 # ------------------------------------------------------------------ aides à la marche
