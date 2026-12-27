@@ -1,8 +1,9 @@
 /* The whole conversation of a follow (L8, COA-05), for the athlete and for the coach: the messages, the field at the bottom. The coach also
    finds there what the athlete shares, asked for only when opened, and the end of the follow. F9: above the empty field, « Reprendre sa
-   semaine »; the facts of a week or of the shared sessions land in the field, and only the coach sends them. */
+   semaine »; the facts of a week or of the shared sessions land in the field, and only the coach sends them. N9: so do the facts of a signal. */
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../components/Screen";
@@ -19,7 +20,7 @@ import { Txt } from "../../ui/Txt";
 import { useAgain, WeekSheet } from "./CoachAgain";
 import { AthleteSheet } from "./CoachAthlete";
 import { Words } from "./CoachParts";
-import { type CoachLink, nameOf, type Side, useFollows, useMessages } from "./coachReads";
+import { type CoachLink, nameOf, seenSignal, type Side, useFollows, useMessages } from "./coachReads";
 import { Reply, Talk } from "./CoachTalk";
 import { Failed } from "./parts";
 
@@ -50,15 +51,15 @@ export function CoachTalkScreen({ navigation, route }: Props) {
   }
   return (
     <SpaceProvider space="cercle">
-      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} open={open} onClose={() => setOpen(false)} onStopped={back} />
+      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} mot={side === "coach" ? route.params?.mot : undefined} signal={route.params?.signal} open={open} onClose={() => setOpen(false)} onStopped={back} />
     </SpaceProvider>
   );
 }
 
 /** open: the coach looks at what the athlete shares, above the conversation. */
-function Conversation({ owner, link, side, open, onClose, onStopped }: { owner: string; link: CoachLink; side: Side; open: boolean; onClose: () => void; onStopped: () => void }) {
-  const talk = useMessages(owner, link, { whole: true, focused: useIsFocused() }), list = useRef<ScrollView>(null), [text, setText] = useState("");
-  const coach = side === "coach", again = useAgain(owner, link, coach && talk.open), [facts, setFacts] = useState("");
+function Conversation({ owner, link, side, mot = "", signal, open, onClose, onStopped }: { owner: string; link: CoachLink; side: Side; /** N9: written from a signal, sent by the coach. */ mot?: string; signal?: string; open: boolean; onClose: () => void; onStopped: () => void }) {
+  const talk = useMessages(owner, link, { whole: true, focused: useIsFocused() }), list = useRef<ScrollView>(null), [text, setText] = useState(mot), qc = useQueryClient();
+  const coach = side === "coach", again = useAgain(owner, link, coach && talk.open), [facts, setFacts] = useState(mot);
   // The facts go after what is already typed, which stays; asked twice, they are written once.
   const write = (words: string) => { setFacts(words); setText((x) => (x.includes(words) ? x : (x.trim() ? `${x.trimEnd()}\n${words}` : words).slice(0, MOST))); };
   // The last message is the one to answer; older ones asked for above do not move the page back down.
@@ -71,7 +72,7 @@ function Conversation({ owner, link, side, open, onClose, onStopped }: { owner: 
         <View style={styles.foot}>
           {again.can && !text ? <Button kind="secondary" label={t("coach.reprise.titre")} loading={again.busy} onPress={again.start} style={styles.start} testID="coach-again" /> : null}
           {facts && text.includes(facts) ? <Words testID="coach-facts">{t("coach.mot.aide")}</Words> : null}
-          <Reply owner={owner} link={link} side={side} text={text} onChange={setText} />
+          <Reply owner={owner} link={link} side={side} text={text} onChange={setText} onSent={signal && coach ? () => { seenSignal(qc, owner, link.id, signal).catch(() => {}); } : undefined} />
         </View>
       ) : undefined}>
       <View style={styles.page}>

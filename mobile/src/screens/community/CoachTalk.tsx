@@ -71,7 +71,7 @@ export function Reply({ owner, link, side, text, onChange, inputRef, onSent }: {
     const body = text.trim();
     if (!body) return;
     setError("");
-    const refused = await run("send", () => sendWords(qc, owner, link.id, body), { read: [[link.id, "messages"]] });
+    const refused = await run("send", () => sendWords(qc, owner, link.id, body), { read: [[link.id, "messages"], ["traiter"]] });
     if (refused) return setError(refused);
     onChange("");
     onSent?.();

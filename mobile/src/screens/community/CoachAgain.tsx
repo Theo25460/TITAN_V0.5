@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Format, Sports } from "../../core";
-import { type Again, CoachAgain, type WeekName } from "../../core/coachReprise";
+import { type Again, CoachAgain, type Suggested, type WeekName } from "../../core/coachReprise";
 import { t } from "../../i18n";
 import { dateDe, jourLong, majuscule } from "../../lib/prevoir";
 import { colors } from "../../theme/tokens";
@@ -111,7 +111,7 @@ function Row({ s, busy, last, onPick, onEdit }: { s: Again; busy: boolean; last:
 
 /** The four fields of a suggestion. Nothing leaves from here: the week keeps the changes. */
 function EditSheet({ session, onClose, onKeep }: { session: Again | null; onClose: () => void; onKeep: (what: Partial<Again>) => void }) {
-  const [v, setV] = useState(session), [sports, setSports] = useState(false), [error, setError] = useState("");
+  const [v, setV] = useState(session), [error, setError] = useState("");
   useEffect(() => { if (session) { setV(session); setError(""); } }, [session]);
   const set = (what: Partial<Again>) => { setV((x) => (x ? { ...x, ...what } : x)); setError(""); };
   const keep = () => {
@@ -119,21 +119,26 @@ function EditSheet({ session, onClose, onKeep }: { session: Again | null; onClos
     if (!v.title.trim()) return setError(t("coach.erreurs.nom"));
     onKeep({ title: v.title, sport: v.sport, planned_date: v.planned_date, instructions: v.instructions, choisie: true });
   };
-  const today = new Date();
   return (
     <LocalSheet visible={!!session} onClose={onClose} title={t("coach.reprise.modifierTitre")} footer={<Button label={t("coach.reprise.garder")} onPress={keep} testID="coach-edit-keep" />}>
-      {v ? (
-        <View style={styles.body} testID="coach-edit">
-          <TextField label={t("coach.seance.nom")} placeholder={t("coach.seance.nomExemple")} value={v.title} onChangeText={(title) => set({ title })} maxLength={100} error={error || undefined} testID="coach-edit-title" />
-          <View>
-            <ListRow title={t("coach.seance.sport")} note={Sports.label(v.sport)} onPress={() => setSports(true)} testID="coach-edit-sport" />
-            <RangeeJour libelle={t("coach.seance.jour")} jour={v.planned_date} min={Format.dateKey(Format.addDays(today, -7))} max={Format.dateKey(Format.addDays(today, 366))} onChange={(planned_date) => set({ planned_date })} last testID="coach-edit-day" />
-          </View>
-          <TextField label={t("coach.seance.consignes")} placeholder={t("coach.seance.consignesExemple")} value={v.instructions} onChangeText={(instructions) => set({ instructions })} multiline maxLength={2000} testID="coach-edit-words" />
-        </View>
-      ) : null}
-      <TousSports visible={sports} onClose={() => setSports(false)} onChoisir={(sport) => set({ sport })} />
+      {v ? <SessionFields v={v} error={error} onChange={set} /> : null}
     </LocalSheet>
+  );
+}
+
+/** Its name, its sport, its day, its instructions: the same fields for a week sent again and for one session adjusted (N9). */
+export function SessionFields({ v, error, onChange }: { v: Suggested; error: string; onChange: (what: Partial<Suggested>) => void }) {
+  const today = new Date(), [sports, setSports] = useState(false);
+  return (
+    <View style={styles.body} testID="coach-edit">
+      <TextField label={t("coach.seance.nom")} placeholder={t("coach.seance.nomExemple")} value={v.title} onChangeText={(title) => onChange({ title })} maxLength={100} error={error || undefined} testID="coach-edit-title" />
+      <View>
+        <ListRow title={t("coach.seance.sport")} note={Sports.label(v.sport)} onPress={() => setSports(true)} testID="coach-edit-sport" />
+        <RangeeJour libelle={t("coach.seance.jour")} jour={v.planned_date} min={Format.dateKey(Format.addDays(today, -7))} max={Format.dateKey(Format.addDays(today, 366))} onChange={(planned_date) => onChange({ planned_date })} last testID="coach-edit-day" />
+      </View>
+      <TextField label={t("coach.seance.consignes")} placeholder={t("coach.seance.consignesExemple")} value={v.instructions} onChangeText={(instructions) => onChange({ instructions })} multiline maxLength={2000} testID="coach-edit-words" />
+      <TousSports visible={sports} onClose={() => setSports(false)} onChoisir={(sport) => onChange({ sport })} />
+    </View>
   );
 }
 
