@@ -29,7 +29,7 @@ import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { AthleteSheet } from "./CoachAthlete";
 import { Waiting, Words } from "./CoachParts";
-import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, pausedFollows, refresh, sportName, useFollows, useLastSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
+import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, otherOf, pausedFollows, refresh, sportName, useFollows, useLastSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
 import { Face, Failed } from "./parts";
 
 type QueueRow = { id: string; link_id?: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
@@ -130,7 +130,7 @@ function CoachSpace({ owner }: { owner: string }) {
             {found.length ? found.map((x, i) => { const l = x.lien; return (
               /* The menu (44 points, 4 of gap) shares the line of the name: the name keeps to what is left. */
               <View key={l.id} style={[styles.line, i < found.length - 1 && styles.under]} testID={`coach-athlete-${l.id}`}>
-                <View style={styles.main}><InsetContext.Provider value={48}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={waiting(l) ? undefined : lineSaid(x, weeks[l.id])} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></InsetContext.Provider></View>
+                <View style={styles.main}><InsetContext.Provider value={48}><ListRow visual={<Face who={otherOf(l, "coach")} name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={waiting(l) ? undefined : lineSaid(x, weeks[l.id])} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></InsetContext.Provider></View>
                 {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too. */}
                 <PlayerSafetyButton target={{ userId: l.athlete_id, name: nameOf(l, "coach"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
               </View>

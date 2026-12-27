@@ -109,7 +109,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
             const line = lineOf(item, navigation);
             const words = (
               <>
-                {item.kind === "friend" ? <Avatar id={item.avatar} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
+                {item.kind === "friend" ? <Avatar id={item.avatar} person={item.user} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
                 <View style={styles.words}>
                   <Txt as="row" beside={54}>{line.text}</Txt>
                   {line.detail ? <Txt as="secondary" beside={54}>{line.detail}</Txt> : null}

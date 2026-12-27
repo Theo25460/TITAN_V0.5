@@ -7,6 +7,7 @@ import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/format.js");
+require("./web/cime.js");
 require("./web/training-store.js");
 require("./web/effort.js");
 require("./web/sports-catalog.js");
@@ -15,6 +16,7 @@ require("./web/sport-contracts.js");
 require("./web/structure.js");
 require("./web/sport-insights.js");
 require("./web/progress.js");
+require("./web/sommets.js");
 require("./web/progression.js");
 require("./web/questions.js");
 require("./web/renaissance-catalog.js");
@@ -338,6 +340,16 @@ export type Comparables = {
   reference: { kind: "median" | "best"; value: number; unit: string; display: string; sessions: number } | null;
   signature: string;
 };
+export type Summit = { k: number; x: number; y: number; l: number; h: number; /** The one this session puts there. */ dernier: boolean };
+export type SummitKind = "record" | "semaine";
+/** The mountains of a success (js/core/sommets.js, shared with the website): a record puts one above the others, a week kept puts its own. */
+export const Summits = g.TitanSommets as {
+  /** What the sessions before a record were worth, the oldest first; empty for a first mark. */
+  marques(r: RecordEntry, logs: TrainingLog[]): number[];
+  semaines(logs: TrainingLog[], now?: Date): number[];
+  chaine(kind: SummitKind, before: number[], size: { largeur: number; hauteur: number; dernier?: number }): Summit[];
+  trace(s: Summit, kind: SummitKind): { transforme: string; faces: [string, string][] };
+};
 /** Personal progression from measured values only (js/core/progression.js, shared with the website). */
 export const Progression = g.TitanProgression as {
   RULES_VERSION: string;
@@ -424,6 +436,9 @@ export const Questions = g.TitanQuestions as {
 export type QuestView = { scope: "week" | "month"; kind: string; scopeLabel: string; title: string; text: string; value: number; target: number; percent: number; unit: string[]; state: "claimed" | "ready" | "open"; focus: string[] };
 /** Wording of the server's weekly and monthly quests (no rule lives here). */
 export const PeriodicQuests = g.TitanPeriodicQuestText as { describe(q: unknown, options?: { sportLabel?: (sport: string) => string }): QuestView | null };
+/** Le portrait calculé d'une personne qui n'en a pas choisi : une montagne tirée de son identifiant, la même que sur le site (F5). */
+export type CimeDessin = { lumiere: string; ciel: [string, string]; formes: { couleur: string; d: string }[] };
+export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null };
 export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; routes: RouteDef[]; version: number };
 
 type WeeklyQuest = { id: string; name: string; text: string; href: string; value?: number; target?: number; unit?: string; icon?: string };

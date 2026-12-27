@@ -9,11 +9,11 @@ import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } fr
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
-export function Sport({ icon, family, framed = false }: { icon: IconName; family: string; framed?: boolean }) {
+export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
   const fill = useContext(FillContext);
   return (
     <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
-      <Icon name={icon} size={24} color={familyColors[family] ?? colors.tx2} />
+      <Icon name={icon} size={24} color={ink ?? familyColors[family] ?? colors.tx2} />
     </View>
   );
 }

@@ -26,7 +26,7 @@ import { AcceptSheet, CodeForm, InviteCoach, type Invited } from "./CoachJoin";
 import { sharedLine, Words } from "./CoachParts";
 import { CoachPrograms } from "./CoachPrograms";
 import { CoachProposals } from "./CoachProposals";
-import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, proposalsQuery, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
+import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, otherOf, proposalsQuery, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
 import { ShareSheet } from "./CoachShare";
 import { Reply, shownOf, Talk } from "./CoachTalk";
 import { Tasks } from "./CoachTasks";
@@ -95,7 +95,7 @@ function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space
   return (
     <>
       <View style={styles.who} testID="coach-card">
-        <Face name={nameOf(link, "athlete")} />
+        <Face who={otherOf(link, "athlete")} name={nameOf(link, "athlete")} />
         <View style={styles.name}><Txt as="row">{nameOf(link, "athlete")}</Txt><Txt as="secondary">{link.paused ? t("coach.pause") : t("coach.depuis", { jour: dayOf(link.accepted_at) })}</Txt></View>
       </View>
       {link.paused ? <Words testID="coach-paused-follow">{t("coach.refus.COACH_CAPACITY_PAUSED")}</Words> : (

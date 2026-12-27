@@ -230,6 +230,21 @@
     });
   }
 
+  /** A record that beat another (F7): the sessions before it, and its summit above theirs, on the line of the footer. */
+  function range(ctx, marks, height) {
+    const S = window.TitanSommets;
+    if (!S || !marks.length) return;
+    for (const s of S.chaine("record", marks, { largeur: W, hauteur: height })) {
+      // Grey behind, amber in front: they read on every card style, light or dark.
+      const { faces } = S.trace(s, s.dernier ? "record" : "semaine");
+      ctx.save();
+      ctx.translate(s.x, 1149 - height + s.y);
+      ctx.scale(s.l / S.L, s.h / S.H);
+      for (const [d, color] of faces) { ctx.fillStyle = color; ctx.fill(new Path2D(d)); }
+      ctx.restore();
+    }
+  }
+
   /** The year (L7): one mountain per week, drawn with the geometry of the crest on the page (js/ui/graphiques.js crete). */
   function crest(ctx, st, minutes, y, h) {
     const n = minutes.length, base = 1.75, w = W - PAD * 2, step = w / Math.max(1, n - 1 + base), max = Math.max(1, ...minutes) * 1.04;
@@ -272,9 +287,14 @@
       ctx.fillStyle = st.tx2;
       ctx.font = font(600, 34);
       if (o.date) ctx.fillText(o.date, PAD, o.detail ? 800 : 740);
+      let lines = 0;
       if (o.context) {
         ctx.font = font(600, 30);
-        wrap(ctx, o.context, PAD, 900, maxW, 42, 3);
+        lines = wrap(ctx, o.context, PAD, 900, maxW, 42, 3);
+      }
+      if (o.rec && window.TitanStory) {
+        await window.TitanStory.sommets();
+        range(ctx, window.TitanStory.marques(o.rec), lines > 1 ? 130 : 210);
       }
     } else if (o.kind === "week") {
       ctx.fillStyle = st.tx;

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContext, previewHeaders } from './lib/build-context.mjs';
 
@@ -26,6 +26,10 @@ const publicFiles = [
 // Retired v200 pages were deleted in v300 (301 redirects in netlify.toml); the list guards against a stray copy.
 const retiredHtml = ['personnage.html', 'trophies.html', 'talents.html', 'bilan.html', 'health.html', 'disciplines.html', 'sport_details.html', 'chat.html', 'activities.html', 'guide.html', 'algorithme.html'];
 const excludedHtml = new Set(['sys_core_override_99.html', ...retiredHtml]);
+// F5 : images de versions disparues, qu'aucune page, aucun script et aucun écran n'affiche plus. Elles restent dans le dépôt, pas dans le
+// paquet publié (6,9 Mo). Les tables « bosses » et « mobs » nomment encore boss_N et mob_N, mais rien ne lit ces adresses
+// (docs/CDC_WEB_CSP_IMG_HANDOFF_2026-10-19.md). image/shop reste : une offre de la base peut encore nommer son image.
+const retiredImages = /^(?:image\/(?:boss\/boss_\d+|mob\/mob_\d+|avatar\/avatar_\d+|editorial\/hero(?:-small)?|og-titan-os)|assets\/objects\/(?:relique-maitrise|coffre-tactique)-\d+)\.(?:webp|png|jpe?g)$/;
 const blockedDistEntries = [
   'sql',
   'tools',
@@ -57,7 +61,7 @@ function copyFileOrDirectory(name) {
   const from = assertInsideRoot(join(root, name));
   const to = assertInsideRoot(join(dist, name));
   if (!existsSync(from)) return;
-  cpSync(from, to, { recursive: statSync(from).isDirectory() });
+  cpSync(from, to, { recursive: statSync(from).isDirectory(), filter: (fichier) => !retiredImages.test(relative(root, fichier).replaceAll('\\', '/')) });
 }
 
 function copyPublicImages(source = join(root, 'image'), destination = join(dist, 'image'), relativeDir = '') {
@@ -73,6 +77,7 @@ function copyPublicImages(source = join(root, 'image'), destination = join(dist,
       continue;
     }
 
+    if (retiredImages.test(`image/${nextRelative.replaceAll('\\', '/')}`)) continue;
     const isOptimizedCollection = /^(avatar|boss|mob)([\\/]|$)/i.test(nextRelative);
     const isLegacyRaster = /\.(png|jpe?g)$/i.test(entry.name);
     const webpSibling = join(source, entry.name.replace(/\.(png|jpe?g)$/i, '.webp'));
@@ -189,6 +194,17 @@ for (const entry of translatedHtml) {
   const target = join(dist, entry);
   writeFileSync(target, versionScripts(readFileSync(target, 'utf8')));
 }
+
+// Aucune adresse d'image cassée (F5) : chaque image du site écrite en entier dans une page, un script, une feuille de style ou le manifeste
+// doit être dans le paquet. Une adresse composée par le code (« ${…} ») n'est pas lisible ici : les parcours les voient.
+const brokenImages = new Set();
+for (const entry of readdirSync(dist, { recursive: true })) {
+  if (!/\.(?:html|m?js|css|json)$/.test(entry)) continue;
+  for (const [, url] of readFileSync(join(dist, entry), 'utf8').matchAll(/["'`(,\s=](?:https:\/\/titan-app\.fr|\.)?\/((?:image|assets)\/[\w./-]+\.(?:webp|png|jpe?g|svg|avif|gif))(?=["'`),\s?#])/g)) {
+    if (!existsSync(join(dist, url))) brokenImages.add(`${entry} → /${url}`);
+  }
+}
+if (brokenImages.size) throw new Error(`Image address missing from dist: ${[...brokenImages].join(', ')}`);
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.
 // Public help and its assets are available offline even before the first help visit.

@@ -16,7 +16,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { Confirmer, type DemandeConfirmer } from "../planning/Commun";
 import { Waiting, Words } from "./CoachParts";
-import { type CoachLink, type CoachMessage, momentOf, nameOf, type Side, useGesture, type useMessages } from "./coachReads";
+import { type CoachLink, type CoachMessage, momentOf, nameOf, otherOf, type Side, useGesture, type useMessages } from "./coachReads";
 import { Face, Failed, useLast } from "./parts";
 
 const LAST = 2, CLOSE = 5 * 60_000;
@@ -44,7 +44,7 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
         const before = rows[i - 1], follows = !!before && before.mine === m.mine && Date.parse(m.at) - Date.parse(before.at) < CLOSE, when = momentOf(m.at);
         return (
           <View key={m.id} style={[styles.line, m.mine && styles.mine, !follows && i > 0 && styles.start]} testID={`coach-message-${m.id}`}>
-            {m.mine ? null : <View style={styles.face}>{follows ? null : <Face name={name} size={28} />}</View>}
+            {m.mine ? null : <View style={styles.face}>{follows ? null : <Face who={otherOf(link, side)} name={name} size={28} />}</View>}
             <View style={[styles.words, m.mine && styles.right]}>
               {follows ? null : <Txt as="secondary" accessibilityLabel={`${m.mine ? t("coach.messages.toi") : name}, ${when}`}>{when}</Txt>}
               {m.feedback_id ? <Words>{t("coach.retours.surSeance")}</Words> : null}

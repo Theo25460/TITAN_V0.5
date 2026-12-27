@@ -81,7 +81,7 @@ export function ProfileScreen() {
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
         <View style={styles.corps}>
           <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
-            <Avatar id={a?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
+            <Avatar id={a?.avatar} person={owner} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
             <View style={large ? undefined : { flex: 1 }}>
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (

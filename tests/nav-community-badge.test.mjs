@@ -8,6 +8,7 @@ import vm from "node:vm";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
+const cime = readFileSync(ROOT + "js/core/cime.js", "utf8");
 const source = readFileSync(ROOT + "js/app/shell-nav.js", "utf8");
 
 function boot({ extra = {}, memoire = {}, compte = "u1" } = {}) {
@@ -18,7 +19,7 @@ function boot({ extra = {}, memoire = {}, compte = "u1" } = {}) {
   const { titanIcon, titanMark } = require("../js/app/icons.js");
   const window = { titanIcon, titanMark, location: { pathname: "/aujourdhui", search: "" }, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, ...extra };
   const document = { body, title: "Accueil — TITAN", documentElement: { setAttribute() {} }, createElement: el, querySelector: (s) => found[s] || null };
-  vm.runInNewContext(source, { window, document, URLSearchParams, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
+  vm.runInNewContext(`${cime}\n${source}`, { window, document, URLSearchParams, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
   [found[".asc-rail"], found[".asc-topbar"], found[".asc-tabbar"]] = made;
   return { nav: window.titanShellNav, window, store, cloche: () => made[1].innerHTML, barre: () => made[2].innerHTML, fire: (name) => (listeners[name] || []).forEach((fn) => fn()) };
 }

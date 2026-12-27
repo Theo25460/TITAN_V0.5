@@ -1,13 +1,14 @@
 /* Preview only: the result of a session in each of its states, opened by #SessionResult?eventId=<case>. Imported before the screens.
    record, levelup, held: the longest run, confirmed. route: today's run with its route. beacon: the same, and it lights a beacon.
    pending, refused: a session still on the phone (without network, the browser says so). visitor: without an account; guest: the same before the server
-   has the session. old: more than 30 days ago. gym, climb: other sports. */
+   has the session. old: more than 30 days ago. gym, climb: other sports. F7: ordinary, first (the only session), week (the goal of the week is
+   reached today), lifted (a heavier bench press), timed (a faster 10 km), traced (the longest run, with its route). */
 import { rememberReceipt } from "../src/data/receipts";
 import { loadQueue } from "../src/data/queue";
 import type { TrainingLog, TrainingPayload } from "../src/core/types";
 import { encodeTrack, type Track } from "../src/lib/gpsTrack";
 import { ownerKey } from "../src/lib/storage";
-import { adventure, logs } from "./fixtures";
+import { adventure, logs, profile } from "./fixtures";
 import { previewState } from "./state";
 
 const OWNER = "owner-a";
@@ -35,6 +36,22 @@ if (typeof window !== "undefined" && previewState.route === "SessionResult" && i
     const up = id === "levelup";
     receipt(run, id === "held" ? { reward_held: true, held_xp: run.xp, held_credits: Math.floor(run.xp / 10), release_at: new Date(Date.now() + 6 * 3600000).toISOString() } : up ? { xp_after: 240, level_after: 8, leveled_up: 1 } : {});
     open(run);
+  } else if (["ordinary", "first", "week", "lifted", "timed", "traced"].includes(id)) {
+    const past = (n: number, log: TrainingLog): TrainingLog => { const d = new Date(log.date); d.setDate(d.getDate() - n); const key = `f7-${n}`; return { ...log, id: key, client_event_id: key, date: d.toISOString(), details: { ...log.details, client_event_id: key } }; };
+    const run = (km: number, min: number) => today("running", km, "km", { duration: min, elevation: Math.round(km * 9), bio: { rpe: 6 } }, 312);
+    const lift = (kg: number) => today("weightlifting", 50, "min", { duration: 50, exercises: [{ name: "Développé couché", kind: "weighted", setRows: [8, 8, 6].map((reps) => ({ weight: kg, reps })), volume: kg * 22, totalReps: 22 }] }, 240);
+    const before = ([[60, 14.2, 86], [46, 10, 57], [39, 9.4, 56], [32, 8, 46], [25, 11.5, 68], [18, 6.2, 37]] as const).map(([d, km, min]) => past(d, run(km, min)));
+    const log = id === "first" ? run(5, 31) : id === "lifted" ? lift(82.5) : id === "timed" ? run(10, 51.7) : id === "week" ? run(7.4, 46) : id === "traced" ? run(15.8, 93) : run(8.2, 52);
+    const week = Array.from({ length: (new Date().getDay() + 6) % 7 }, (_, i) => past(i + 1, run(6 + i / 5, 38)));
+    logs.splice(0, logs.length, log, ...(id === "first" ? [] : id === "lifted" ? [70, 72.5, 80, 77.5].map((kg, i) => past(40 - i * 8, lift(kg))) : [...(id === "week" ? week : []), ...before]));
+    if (id === "traced") {
+      log.details = { ...log.details, gpxStats: { movingMinutes: 93, elapsedMinutes: 94, ascent: 142, descent: 140, points: 300 } };
+      store("routes-outbox", [{ clientRouteId: "r-preview", sport: "running", startedAt: log.date, distanceM: 15800, durationS: 5580, ascentM: 142, track: encodeTrack(loop()), attempts: 0 }]);
+      store("routes-links", [{ clientRouteId: "r-preview", eventId: log.client_event_id, attempts: 0 }]);
+    }
+    if (id === "week") Object.assign((profile.game_state as { user: object }).user, { weeklyGoalSessions: week.length + 1 });
+    receipt(log);
+    open(log);
   } else if (id === "gym" || id === "climb") {
     const log = logs.find((l) => l.sport === (id === "gym" ? "muscu_gym" : "bouldering"))!;
     receipt(log);

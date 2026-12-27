@@ -77,5 +77,10 @@ export function sessionRecords(logs: TrainingLog[], log: TrainingLog, now = Date
     .slice(0, 3);
 }
 
+/** The record this session beat, or null: neither a first mark, nor a value written like the one before it. The result screen, the image,
+    the friends' moment and the rating request all read this one. */
+export const beatenRecord = (logs: TrainingLog[], log: TrainingLog, now = Date.now()): RecordEntry | null =>
+  sessionRecords(logs, log, now).find((r) => !r.first && !!r.previous && recordText(r) !== recordText(r, r.previous.value)) ?? null;
+
 /** A climbing grade is a word (« 6b+ »): it is written as it is, never read as a number. */
 export const recordText = (r: RecordEntry, value: number | string = r.value) => (typeof value === "string" && !Number.isFinite(Number(value)) ? value : Format.recordValue(r.unit, Number(value)));

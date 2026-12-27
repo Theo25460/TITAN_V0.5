@@ -214,3 +214,86 @@ test("Le journal et l'image à partager gardent les mêmes mesures qu'avant", ()
   assert.deepEqual(Object.keys(M).filter((k) => ["metrics", "records"].includes(k)).sort(), ["metrics", "records"]);
   assert.deepEqual(M.metrics(seance("running", "2026-12-23", { val: 8.2 }, { duration: 45, bio: { rpe: 7 } })).map(([k]) => k), ["Distance", "Durée", "Allure", "Ressenti"]);
 });
+
+/* ---------- F7 : une réussite se voit ---------- */
+globalThis.TitanSommets = require("../js/core/sommets.js");
+const modele = (log, logs, o = {}) => M.modele(log, { logs, compte: "moi", maintenant: MAINTENANT, ...o });
+
+test("F7 : un record prend le grand chiffre et son sommet ; la mesure n'est pas dite deux fois", () => {
+  const avant = course("2026-12-01", 14.2, 80), autre = course("2026-12-08", 9, 52), log = course("2026-12-23", 15.8, 95), logs = [avant, autre, log];
+  const m = modele(log, logs), html = M.ecran(m);
+  assert.equal(m.reussite, "record");
+  assert.deepEqual([m.mesures[0].nom, m.mesures[0].valeur, m.mesures[0].unite], ["Distance", "15,8", "km"]);
+  assert.equal(m.mesures.filter((x) => x.valeur === "15,8").length, 1);
+  assert.match(html, /t-tres-grand-chiffre/);
+  assert.equal(m.sommets.match(/class="dernier"/g).length, 1);
+  assert.equal(m.sommets.match(/<g transform=/g).length, 3, "les deux courses d'avant, puis celle-ci");
+  assert.match(m.sommets, /aria-hidden="true"/, "la phrase le dit déjà à voix haute");
+});
+
+test("F7 : le grand chiffre est celui du record, avec son nom quand il ne se comprend pas seul", () => {
+  const a = muscu("2026-12-10", 80, 8), b = muscu("2026-12-23", 82.5, 8), m = modele(b, [a, b]);
+  assert.deepEqual([m.mesures[0].nom, m.mesures[0].valeur, m.mesures[0].unite], ["Développé couché", "82,5", "kg"]);
+  assert.ok(m.mesures.some((x) => x.nom === "Volume"), "les mesures de la séance restent");
+  const longue = course("2026-11-01", 20, 130), lente = course("2026-12-10", 10, 58), vite = course("2026-12-23", 10, 52), t = modele(vite, [longue, lente, vite]);
+  assert.equal(t.mesures[0].nom, "10 km");
+  assert.ok(!t.mesures.slice(1).some((x) => x.nom === "Durée"), "le temps n'est pas répété");
+});
+
+test("F7 : une séance ordinaire et une première séance ne fêtent rien", () => {
+  const longue = course("2026-11-01", 20, 130), avant = course("2026-12-12", 8, 46), log = course("2026-12-23", 8.2, 52);
+  for (const [l, logs] of [[log, [longue, avant, log]], [log, [log]], [muscu("2026-12-23", 80, 8), null], [course("2026-12-23", 10, 50), null]]) {
+    const m = modele(l, logs || [l]), html = M.ecran(m);
+    assert.deepEqual([m.reussite, m.sommets], ["", ""]);
+    assert.doesNotMatch(html, /tres-grand|<svg viewBox="0 0 390/);
+    assert.match(html, /data-zone="sommets"><\/div>/);
+  }
+});
+
+test("F7 : la toute première séance se dit, seulement quand on sait que le journal n'en a aucune autre", () => {
+  const log = course("2026-12-23", 5, 31), dit = (l, logs, plus) => { const m = modele(l, logs, { entier: true, ...plus }); return [m.reussite, m.sommets, m.phrase ? plat(`${m.phrase.fort}${m.phrase.suite}`) : ""]; };
+  const PREMIERE = ["", "", "Ta première séance est enregistrée."], RIEN = ["", "", ""];
+  assert.deepEqual(dit(log, [log]), PREMIERE);
+  assert.deepEqual(dit(log, [log], { entier: false }), RIEN, "journal pas encore chargé en entier");
+  const autre = seance("yoga", "2026-10-02", { unit: "min", val: 30 }, { duration: 30 });
+  assert.deepEqual(dit(log, [autre, log]), RIEN, "un autre sport compte");
+  assert.deepEqual(dit(log, [{ ...autre, archived_at: "2026-10-03T08:00:00Z" }, log]), RIEN, "une séance archivée aussi");
+  const attente = { ...log, syncStatus: "pending" };
+  assert.deepEqual(dit(attente, [attente]), RIEN, "pas encore enregistrée");
+});
+
+test("F7 : la semaine tenue pose son sommet, sans prendre les couleurs d'un record ; elle passe avant une comparaison", () => {
+  const vieux = course("2026-12-01", 20, 130), lundi = course("2026-12-21", 8, 50), mardi = seance("yoga", "2026-12-22", { unit: "min", val: 30 }, { duration: 30 }), log = course("2026-12-23", 8.1, 45), logs = [vieux, lundi, mardi, log];
+  const m = modele(log, logs, { semaine: { target: 3, pauses: [] } });
+  assert.equal(m.reussite, "semaine");
+  assert.equal(plat(`${m.phrase.fort}${m.phrase.suite}`), "Semaine tenue : 3 jours sur 3.");
+  assert.match(m.sommets, /#D7F25A/);
+  assert.doesNotMatch(M.ecran(m), /tres-grand/);
+  assert.equal(modele(log, logs, { semaine: { target: 4, pauses: [] } }).reussite, "", "pas encore atteinte");
+  const record = course("2026-12-23", 21, 125);
+  assert.equal(modele(record, [vieux, lundi, mardi, record], { semaine: { target: 3, pauses: [] } }).reussite, "record", "un record d'abord");
+});
+
+test("F7 : aucune fausse réussite, si la séance est refusée, supprimée, archivée, écartée ou corrigée", () => {
+  const avant = course("2026-12-01", 14.2, 80), lundi = course("2026-12-21", 5, 30), mardi = course("2026-12-22", 5, 30), log = course("2026-12-23", 15.8, 95), autres = [avant, lundi, mardi], semaine = { target: 3, pauses: [] };
+  assert.equal(modele(log, [...autres, log], { semaine }).reussite, "record");
+  const cas = {
+    refusée: [{ ...log, syncStatus: "error" }, true], supprimée: [log, false], archivée: [{ ...log, archived_at: "2026-12-23T19:00:00Z" }, true],
+    écartée: [{ ...log, is_suspicious: true }, true],
+  };
+  for (const [nom, [l, presente]] of Object.entries(cas)) {
+    const m = modele(l, presente ? [...autres, l] : autres, { semaine });
+    assert.deepEqual([m.reussite, m.sommets, m.phrase], ["", "", null], nom);
+  }
+  const corrigee = { ...log, val: 1.58, details: { duration: 9 } };
+  assert.notEqual(modele(corrigee, [...autres, corrigee], { semaine }).reussite, "record", "15,8 km corrigés en 1,58 km");
+  assert.equal(M.recordBattu({ ...log, val: 14.2004 }, [...autres, { ...log, val: 14.2004 }])?.kind === "distance", false, "une valeur qui s'écrit pareil n'est pas battue");
+});
+
+test("F7 : sans le dessin des sommets (hors ligne), le record reste un record", () => {
+  const garde = globalThis.TitanSommets; delete globalThis.TitanSommets;
+  try {
+    const avant = course("2026-12-01", 14.2, 80), log = course("2026-12-23", 15.8, 95), m = modele(log, [avant, log]);
+    assert.deepEqual([m.reussite, m.sommets], ["record", ""]);
+  } finally { globalThis.TitanSommets = garde; }
+});

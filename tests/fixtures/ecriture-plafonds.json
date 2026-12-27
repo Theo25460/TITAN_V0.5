@@ -43,9 +43,6 @@
   "volets": 2,
   "choix": 4
  },
- "js/app/story.js": {
-  "longues": 3
- },
  "js/core/adventure-branches.js": {
   "longues": 2
  },

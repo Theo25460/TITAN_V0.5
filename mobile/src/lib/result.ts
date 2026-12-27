@@ -1,8 +1,8 @@
 /* What the result of a session says (L2, SEA-21 to SEA-25), by the same rules and in the same words as the website (js/app/moment.js):
    the measure that tells the session, three others at most, one useful sentence or nothing, the XP, the beacon if it moved.
    Nothing here decides anything: records, comparisons, the week and the beacon come from the shared modules, the XP from the server. */
-import { AdventureRules, EffortRules, Format, Progress, Progression, SportContracts, Sports, Training, type ProgressionItem, type RecordEntry } from "../core";
-import { measuresOf, metricName, recordText, sessionRecords, type MetricId } from "../core/moment";
+import { AdventureRules, EffortRules, Format, Progress, Progression, SportContracts, Sports, Summits, Training, type ProgressionItem, type RecordEntry, type Summit, type SummitKind } from "../core";
+import { beatenRecord, measuresOf, metricName, recordText, type MetricId } from "../core/moment";
 import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel } from "../core/sportMetrics";
 import type { AdventureSnapshot, TrainingLog } from "../core/types";
 import type { SubmitReceipt } from "../data/api";
@@ -10,7 +10,7 @@ import { formatDate, formatNumber, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { kmOf, markDistance } from "./recordBook";
 
-export type Measure = { id: MetricId; name: string; value: string; unit: string };
+export type Measure = { id: MetricId | "record"; name: string; value: string; unit: string };
 /** « 8,2 km » gives the value and its unit, written in two sizes. « 1 h 30 » or « 6b » stay in one piece. */
 const UNIT = /^([\d.,:\s\u00a0\u202f]+?)[\s\u00a0\u202f](\/100[\s\u00a0\u202f]?m|\/km|km\/h|km|kg|min|Min\.|m|t|s)$/;
 const measure = ([id, text]: [MetricId, string]): Measure => {
@@ -49,9 +49,8 @@ function dayOf(date: string, now: Date): string {
   return getLocale() === "fr" && d.getDate() === 1 ? said.replace(/^1(?=\s)/, "1er") : said;
 }
 
-function ofRecord(r: RecordEntry): Sentence | null {
+function ofRecord(r: RecordEntry): Sentence {
   const value = recordText(r), before = recordText(r, r.previous!.value);
-  if (value === before) return null;
   const against = t(r.kind === "time" ? "entry.result.againstTime" : "entry.result.against", { before });
   if (r.kind === "distance") return { strong: t("entry.result.distance"), rest: `${colon()}${value}${against}` };
   if (r.kind === "time") return { strong: t("entry.result.time", { distance: markDistance(kmOf(r.id), r.sport) }), rest: `${colon()}${value}${against}` };
@@ -92,15 +91,48 @@ function ofWeek(log: TrainingLog, logs: TrainingLog[], week: Week | null | undef
   if (!week?.target) return null;
   const c = Progress.cadence(logs, { target: week.target, pauses: week.pauses, now });
   if (c.currentPaused || c.currentDays !== c.target || Format.weekStart(Training.at(log)).getTime() !== Format.weekStart(now).getTime()) return null;
-  const key = Training.dayOf(log);
-  if (Progress.activeLogs(logs, now).some((l) => idOf(l) !== idOf(log) && Training.dayOf(l) >= key)) return null;
+  const key = Training.dayOf(log), counted = Progress.activeLogs(logs, now);
+  // Deleted or refused since: the week owes nothing to this session.
+  if (!counted.some((l) => idOf(l) === idOf(log)) || counted.some((l) => idOf(l) !== idOf(log) && Training.dayOf(l) >= key)) return null;
   return { strong: t("entry.result.week"), rest: t("entry.result.weekRest", { n: c.currentDays, goal: c.target }) };
 }
 
-/** One sentence, or null: a record, else better than the last similar session, else the week reached. « Less good » is never said. */
+/** What this session achieved, or null: a record beaten, else the week kept (F7). It is seen before it is read. */
+export type Success = { kind: SummitKind; record: RecordEntry | null; sentence: Sentence };
+export function resultSuccess(log: TrainingLog, { logs, week = null, now = new Date() }: { logs: TrainingLog[]; week?: Week | null; now?: Date }): Success | null {
+  const record = beatenRecord(logs, log, now.getTime());
+  if (record) return { kind: "record", record, sentence: ofRecord(record) };
+  const kept = ofWeek(log, logs, week, now);
+  return kept ? { kind: "semaine", record: null, sentence: kept } : null;
+}
+/** One sentence, or null: the success, else better than the last similar session. « Less good » is never said. */
 export function resultSentence(log: TrainingLog, { logs, week = null, now = new Date() }: { logs: TrainingLog[]; week?: Week | null; now?: Date }): Sentence | null {
-  for (const r of sessionRecords(logs, log, now.getTime())) if (!r.first && r.previous) { const said = ofRecord(r); if (said) return said; }
-  return ofComparison(log, logs, now) ?? ofWeek(log, logs, week, now);
+  return resultSuccess(log, { logs, week, now })?.sentence ?? (Progress.activeLogs(logs, now).some((l) => idOf(l) === idOf(log)) ? ofComparison(log, logs, now) : null);
+}
+/** The very first session, with nothing else in the journal, archives included: it is said, not celebrated. `whole`: the journal of the
+    account is all here; without it nobody knows whether this one is the first. */
+export const firstSentence = (log: TrainingLog, everything: TrainingLog[], whole: boolean): Sentence | null =>
+  whole && everything.length > 0 && everything.every((l) => idOf(l) === idOf(log)) ? { strong: t("entry.result.first"), rest: t("entry.result.firstRest") } : null;
+
+/** The figure of a record, written very large: its value, and its name when it does not speak for itself. */
+export function recordFigure(r: RecordEntry): Measure {
+  // A time is written as on a stopwatch: « 51:42 » holds in large, « 51 min 42 s » does not.
+  if (r.kind === "time") return { id: "record", name: markDistance(kmOf(r.id), r.sport), value: Format.clock(Number(r.value)), unit: "" };
+  const id = ({ distance: "distance", duration: "duration", elevation: "elevation", climbing: "best" } as const)[r.kind as "distance"];
+  return id ? measure([id, recordText(r)]) : { ...measure(["value", recordText(r)]), id: "record", name: r.label };
+}
+/** The measures of the screen. On a record its figure comes first; the measure that says the same thing is not repeated. */
+export function measuresFor(log: TrainingLog, success: Success | null): Measure[] {
+  const all = [...resultMeasures(log), ...ownMeasures(log)] as Measure[];
+  if (!success?.record) return all;
+  const lead = recordFigure(success.record);
+  return [lead, ...all.filter((m) => m.id !== lead.id && !(m.value === lead.value && m.unit === lead.unit) && !(success.record!.kind === "time" && m.id === "duration"))];
+}
+/** The summits under a success, in a frame of this size: the marks of the sessions before the record, or the minutes of the last weeks. */
+export function successRange(success: Success, logs: TrainingLog[], size: { largeur: number; hauteur: number }, now = new Date()): Summit[] {
+  if (success.record) return Summits.chaine("record", Summits.marques(success.record, logs), size);
+  const weeks = Summits.semaines(logs, now);
+  return Summits.chaine("semaine", weeks.slice(0, -1), { ...size, dernier: weeks.at(-1) ?? 0 });
 }
 
 export type XpLine = { state: "confirmed" | "held" | "pending" | "offline" | "historical" | "device"; title: string; note: string };

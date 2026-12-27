@@ -1,6 +1,7 @@
 /* TITAN — la page demandée avant une inscription par e-mail (R8), et l'invitation qu'elle peut être (R10). Le lien de confirmation ouvre
    /onboarding sans elle : elle attend sur cet appareil, sept jours, jusqu'à ce qu'elle serve une fois. Toujours une adresse de ce site.
-   Lu par js/app/auth.js et js/app/onboarding.js. */
+   Lu par js/app/auth.js et js/app/onboarding.js. Chargé aussi par les deux pages qui reçoivent une invitation (defi.html, social.html) : ouvertes,
+   elles l'effacent. Avant, elle s'effaçait au départ ; une page lente, rechargée ou fermée en route, la perdait. */
 (function () {
   "use strict";
   const CLE = "titan_signup_next_v1", DUREE = 7 * 86400000;
@@ -43,5 +44,16 @@
     const nom = Object.keys(CODES).find((n) => CODES[n].test((q.get(n) || "").toUpperCase()));
     return nom ? `/social?${nom}=${q.get(nom).toUpperCase()}` : "";
   }
-  window.TitanSuite = { garder, lire, invitation, retirer };
+  /** On part vers la page gardée. Une invitation reste gardée, marquée « partie », jusqu'à l'ouverture de sa page ; une autre page a servi. */
+  function partir(vers = lire()) {
+    if (!invitation()) { retirer(); return vers; }
+    try { localStorage.setItem(CLE, JSON.stringify({ ...JSON.parse(localStorage.getItem(CLE)), next: vers, partie: true })); } catch { /* elle attendra encore */ }
+    return vers;
+  }
+  // Cette page est celle de l'invitation partie : elle a servi. Un lien ouvert avant d'avoir un compte n'est pas « parti », il attend toujours.
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE) || "null");
+    if (v?.partie && v.next === chemin(location)) retirer();
+  } catch { /* mémoire abîmée ou refusée : lire() répondra "" */ }
+  window.TitanSuite = { garder, lire, invitation, partir };
 })();

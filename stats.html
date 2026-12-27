@@ -25,10 +25,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main pg-main" id="contenu">
       <header class="asc-page-head"><h1>Progrès</h1><div class="pg-outils" data-outils></div><nav class="asc-subnav" aria-label="Vues de Progrès"><a href="/journal">Séances</a><a href="/stats" aria-current="page">Statistiques</a><a href="/records">Records</a></nav></header>
-      <div id="statistiques" aria-busy="true"></div>
+      <div id="statistiques" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><div class="sq-ligne"><i class="sq-bt" style="width:116px"></i><i class="sq-bt" style="width:72px"></i></div><div class="av-titre"><i class="tr h" style="width:58%"></i></div><i class="sq-mont"></i><div class="av-titre"><i class="tr h" style="width:64%"></i></div><div class="sq-mesure"><i class="tr" style="width:16%"></i><i class="tr h" style="width:62%"></i></div><div class="sq-mesure"><i class="tr" style="width:16%"></i><i class="tr h" style="width:40%"></i></div><div class="sq-mesure"><i class="tr" style="width:16%"></i><i class="tr h" style="width:26%"></i></div><div class="sq-mesure"><i class="tr" style="width:16%"></i><i class="tr h" style="width:24%"></i></div><div class="av-titre"><i class="tr h" style="width:50%"></i></div><div class="sq-cases" style="--n:12"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>

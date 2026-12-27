@@ -213,10 +213,11 @@ test("trois quêtes au plus, le gain à droite, une quête finie se prend toute 
     assert.deepEqual(await prises(), ["prise week"]);
     await page.keyboard.press("Escape");
     await refermee(page);
-    // Le message d'une quête gagnée ne couvre jamais le bouton de la mission.
+    // Le message d'une quête gagnée ne couvre jamais le bouton de la mission, ni la carte (F5) : il passe sur le titre de la mission.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("titan:periodic-quests-updated", { detail: { gagnee: "week" } })));
-    const [mot, m] = [await boite(page, ".messages .toast"), await boite(page, "[data-mission]")];
-    assert.ok(mot.bottom <= m.top, `message jusqu'à ${mot.bottom}, mission à ${m.top}`);
+    const [mot, m, bouton] = [await boite(page, ".messages .toast"), await boite(page, "[data-mission]"), await boite(page, "[data-mission] .bt")];
+    assert.ok(mot.top >= m.top - 1, `message depuis ${mot.top}, mission à ${m.top}`);
+    assert.ok(mot.bottom <= bouton.top + 1, `message jusqu'à ${mot.bottom}, bouton à ${bouton.top}`);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

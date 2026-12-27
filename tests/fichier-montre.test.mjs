@@ -172,3 +172,41 @@ test('chaque sport rendu par le lecteur existe dans TITAN', () => {
   for (let s = 0; s < 90; s++) for (let sous = 0; sous < 120; sous++) { const id = A.sportDuNumero(s, sous); assert.ok(!id || connus.has(id), `${s}:${sous} ${id}`); }
   for (const mot of ['Running', 'Ride', '9', 'trail_running', 'virtual_ride', 'Randonnée', 'open_water_swimming']) assert.ok(connus.has(A.sportDuMot(mot)), mot);
 });
+
+/* Mission F13, vu dans un vrai fichier (tests/fixtures/montres/edge1000-pause.tcx.gz) : Garmin Connect écrit pour un tour le temps de l'horloge,
+   pause comprise. Les relevés disent la pause : la montre se tait et sa distance n'avance pas. */
+const tour = (debut, chrono, metres, points) => `<Lap StartTime="${new Date(debut * 1000).toISOString()}"><TotalTimeSeconds>${chrono}</TotalTimeSeconds><DistanceMeters>${metres}</DistanceMeters><TriggerMethod>Manual</TriggerMethod><Track>${points.map(([s, d]) => `<Trackpoint><Time>${new Date((debut + s) * 1000).toISOString()}</Time><Position><LatitudeDegrees>${(-48.9 + d / 111195).toFixed(7)}</LatitudeDegrees><LongitudeDegrees>-123.4</LongitudeDegrees></Position><DistanceMeters>${d}</DistanceMeters></Trackpoint>`).join('')}</Track></Lap>`;
+const connect = (...tours) => `<TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>2020-01-01T12:00:00Z</Id>${tours.join('')}</Activity></Activities></TrainingCenterDatabase>`;
+const T = Date.UTC(2020, 0, 1, 12) / 1000, courir = (de, a, metres = 0) => Array.from({ length: a - de + 1 }, (_, i) => [de + i, metres + i * 3]);
+
+test('un TCX dont le tour compte la pause : la durée ne garde que le sport', () => {
+  // Dix minutes de course, trente minutes de café, dix minutes de course : le tour annonce cinquante minutes.
+  const p = une(connect(tour(T, 3000, 3600, [...courir(0, 600), ...courir(2400, 3000, 1800)])));
+  assert.equal(p.movingMinutes, 20);
+  assert.equal(p.elapsedMinutes, 50);
+  assert.equal(p.pauseMinutes, 30);
+  assert.equal(p.distanceKm, 3.6);
+  proche(p.splits.reduce((n, s) => n + s.durationSeconds, 0), 1200, 1, 'la pause n’entre dans aucun kilomètre');
+});
+
+test('un TCX dont le tour est déjà hors pause n’est pas raccourci une seconde fois', () => {
+  const p = une(connect(tour(T, 1200, 3600, [...courir(0, 600), ...courir(2400, 3000, 1800)])));
+  assert.equal(p.movingMinutes, 20);
+  assert.equal(p.pauseMinutes, 30);
+});
+
+test('une pause entre deux tours, et un silence où la distance avance : seule la pause se retire', () => {
+  // La pause tombe à la fin du premier tour, qui dure donc jusqu'au départ du second.
+  const entre = une(connect(tour(T, 660, 1800, courir(0, 600)), tour(T + 660, 600, 1800, courir(0, 600, 1800))));
+  assert.equal(entre.movingMinutes, 20);
+  assert.equal(entre.pauseMinutes, 1);
+  // Un tunnel : aucun relevé pendant une minute, mais la montre a compté 180 mètres. Ce n'est pas une pause.
+  const tunnel = une(connect(tour(T, 1260, 3780, [...courir(0, 600), ...courir(660, 1260, 1980)])));
+  assert.equal(tunnel.movingMinutes, 21);
+  assert.equal(tunnel.segmentCount, 1);
+});
+
+test('une séance sur place, relevée de loin en loin, garde sa durée : sans distance, un silence n’est pas une pause', () => {
+  const p = une(connect(tour(T, 1200, 0, [0, 5, 35, 70, 75, 600, 1195, 1200].map((s) => [s, 0]))));
+  assert.equal(p.movingMinutes, 20);
+});
