@@ -26,7 +26,7 @@ export const portrait = (e: PersonnageEtat) => {
 const [TOILE_L, TOILE_H] = PersonnageCalques.TOILE;
 const pc = (n: number, sur: number) => `${(n / sur) * 100}%` as const;
 
-/** The character: the shared landscape, the objects of its sports, itself, then the colour of its cape, each at its place on the same
+/** The character: the shared landscape, itself, the colour of its cape, then the objects of its sports, each at its place on the same
     3:4 canvas, which covers the frame whatever its shape. `muet`: the screen already says it elsewhere. */
 export function Figurine({ etat, look, width = "100%", height, muet = false, rounded = true, entier = false, testID = "personnage-figure" }: { etat: PersonnageEtat; look: Look; width?: DimensionValue; height?: DimensionValue; muet?: boolean; rounded?: boolean; /** The whole person, boots to pack, even in a wide frame (the big scene). */ entier?: boolean; testID?: string }) {
   const [cadre, setCadre] = useState({ l: 0, h: 0 }), large = entier ? cadre.h * 0.75 : Math.max(cadre.l, cadre.h * 0.75), haut = large / 0.75;

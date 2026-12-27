@@ -21,8 +21,8 @@ test("chaque étape, avec chaque aide, a ses images, à la taille de leur place,
   }
 });
 
-test("l'ordre des calques : le paysage, les objets, la personne, sa cape ; sans cape avant la première séance", () => {
-  assert.deepEqual(C.calques(10, "lame", ["jeu", "endurance"]).map((c) => c.quoi), ["fond", "objet", "objet", "corps", "cape"]);
+test("l'ordre des calques : le paysage, la personne, sa cape, les objets ; sans cape avant la première séance", () => {
+  assert.deepEqual(C.calques(10, "lame", ["jeu", "endurance"]).map((c) => c.quoi), ["fond", "corps", "cape", "objet", "objet"]);
   assert.deepEqual(C.calques(0, "aucune").map((c) => c.quoi), ["fond", "corps"]);
   assert.deepEqual([...C.OBJETS].sort(), [...FAMILLES].sort(), "chaque famille de sport a son objet");
 });

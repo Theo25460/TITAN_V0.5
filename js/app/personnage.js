@@ -46,7 +46,7 @@
   const src = (image) => `${DOSSIER}${image}.webp`, C = () => root.TitanPersonnageCalques;
   const pieceDite = (id) => T(`piece.${id}`), liste = (e) => [...e.pieces.map(pieceDite), ...e.objets.map((f) => T(`objet.${f}`).split(",")[0])].join(", ");
   const alt = (e) => (e.pieces.length || e.objets.length ? T("portrait", { pieces: liste(e) }) : T("portraitNu"));
-  /** Le personnage : le paysage, ses objets, lui et la couleur de sa cape, chacun à sa place sur la même toile. muet : une copie que l'écran dit déjà ailleurs. */
+  /** Le personnage : le paysage, lui, la couleur de sa cape et ses objets, chacun à sa place sur la même toile. muet : une copie que l'écran dit déjà ailleurs. */
   function figure(e, look, { classe = "", muet = false } = {}) {
     const { esc } = UI(), [L, H] = C().TOILE, pc = (n, sur) => `${+(n / sur * 100).toFixed(3)}%`;
     const couche = ({ quoi, image, place: [x, y, l, h] }) => {

@@ -284,10 +284,10 @@ def lu(nom, mode='RGB'):
     return np.asarray(Image.open(f_(nom)).convert(mode)).astype(np.float32) / 255
 
 
-def poser(v, d, corps_, zone):
+def poser(v, d, corps_, zone, portee=None):
     """Le calque qui, posé sur le paysage d, redonne l'image v. Plein sur la personne ; ailleurs, une teinte sombre et transparente : son ombre.
-    Posée après les objets des sports, l'ombre les assombrit donc comme elle assombrit l'herbe."""
-    from scipy.ndimage import gaussian_filter, label
+    portee : jusqu'où garder l'ombre, en points. Un objet se pose après la personne ; son ombre ne doit pas courir sur elle."""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, label
     h, l = d.shape[:2]
     x0, y0, x1, y1 = [round(k * n) for k, n in zip(zone, (l, h, l, h))]
     dedans = np.zeros((h, l), bool)
@@ -300,6 +300,8 @@ def poser(v, d, corps_, zone):
     t[0] = 0
     franc = np.isin(n, np.nonzero(t > 90)[0]).astype(np.float32)
     o = o * np.clip(gaussian_filter(franc, 1.2) * 1.6 - .1, 0, 1)
+    if portee:
+        o = o * np.clip(1 - distance_transform_edt(corps_ < .5) / portee, 0, 1) ** .7
     m = corps_ * dedans
     a = np.maximum(m, np.minimum(o, .92))
     a = np.where(a < .03, 0, a)
@@ -397,7 +399,7 @@ def calques(aides=AIDES, rgs=None):
             places[nom] = [int(b[0]), int(b[1]), int(b[2] - b[0]), int(b[3] - b[1])]
     for k in OBJETS:
         v = lu(f'objet-{k}-vu.png')
-        v, a = poser(v, d, lu(f'objet-{k}-corps.png', 'L'), json.load(open(f_(f'objet-{k}-fini'))))
+        v, a = poser(v, d, lu(f'objet-{k}-corps.png', 'L'), json.load(open(f_(f'objet-{k}-fini'))), 45)
         b = boite(a, l, h)
         poids[k] = webp(coupe(v, a, b), k, 82)
         places[k] = [int(b[0]), int(b[1]), int(b[2] - b[0]), int(b[3] - b[1])]
