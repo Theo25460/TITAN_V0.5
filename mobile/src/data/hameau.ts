@@ -7,8 +7,9 @@ import { existeHameau } from "../i18n/hameau";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { agirAtlas, useAtlas, useAtlasOuvert } from "./atlas";
 import { useAuth, useOwner } from "./auth";
-import { useServerFlag } from "./flags";
+import { useFlagConnu } from "./flags";
 import { useLogs } from "./hooks";
+// i18n-dynamic: "hameau."
 
 export const HAMEAU_FLAG = "screens.hameau";
 type Garde = { memoire?: HameauMemoire; village?: HameauVillage; /** Arranged here, not yet given to the account. */ attend?: boolean; parles?: string[]; /** The last session whose small change was seen. */ geste?: string };
@@ -43,7 +44,7 @@ export type VueHameau = {
 };
 /** null while the flag is closed, or before the phone has read what it keeps. */
 export function useHameau(): VueHameau | null {
-  const owner = useOwner(), { isDiscovery } = useAuth(), open = useServerFlag(HAMEAU_FLAG), { logs, coverage } = useLogs();
+  const owner = useOwner(), { isDiscovery } = useAuth(), open = useFlagConnu(HAMEAU_FLAG), { logs, coverage } = useLogs();
   const atlas = useAtlasOuvert(), { vue: partie } = useAtlas();
   if (open && owner) load(owner);
   const garde = useSyncExternalStore(subscribe, () => (store.owner === owner ? store.garde : null));

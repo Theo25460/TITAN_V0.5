@@ -2,6 +2,5 @@
 import { CATALOGS, type MessageKey } from "./messages";
 import { t } from "./index";
 
-// i18n-dynamic: "hameau."
 export const ditHameau = (key: string, params?: Record<string, string | number>) => t(`hameau.${key}` as MessageKey, params as { count: number });
 export const existeHameau = (key: string) => CATALOGS.fr[`hameau.${key}`] !== undefined;
