@@ -185,6 +185,8 @@ def enneiger(noms, part=None, force=1.0, seuil=(.42, .72)):
     """La neige se pose sur ce qui regarde le ciel : mélange selon la normale du monde, bord rongé par le bruit."""
     for m in list(bpy.data.materials):
         base = m.name.split('.')[0]
+        if base.startswith('dedans-'):
+            continue
         if not (noms is None or base in noms or any(k.endswith('*') and base.startswith(k[:-1]) for k in noms)) or not m.use_nodes:
             continue
         b = m.node_tree.nodes.get('Principled BSDF')
@@ -771,6 +773,15 @@ def maison_a(M, n, A):
             boite((1.6 + a, y - .62, .20), (.09, .32, .42), M['bo'], biseau=.01)
 
 
+def dedans(M, *noms):
+    """Les mêmes matières, à l'abri : enneiger() les laisse de côté."""
+    D = {}
+    for k in noms:
+        D[k] = M[k].copy()
+        D[k].name = 'dedans-' + k
+    return D
+
+
 def maison_b(M, n, A):
     """L'atelier : grand toit de chaume, porte charretière ouverte, établi dehors."""
     L_, l_, H_, R_ = 7.6, 5.4, 2.4, 3.3
@@ -785,16 +796,17 @@ def maison_b(M, n, A):
         boite((s * (L_ / 2 - e / 2), 0, H_ / 2 - .3), (e, l_ - .02, H_ + .6), M['st'], biseau=.02)
         mesh('pignon', [(x, -l_ / 2, H_), (x, l_ / 2, H_), (x, 0, H_ + R_)], [(0, 1, 2)], M['st'], smooth=False)
     boite((0, 0, H_ + .05), (L_ - .3, l_ - .3, .08), M['bo'], biseau=0)
-    boite((0, 0, -.02), (L_ - .3, l_ - .3, .06), M['terre'], biseau=0)
+    D = dedans(M, 'terre', 'bc', 'bo', 'argile', 'pi', 'bn')
+    boite((0, 0, -.02), (L_ - .3, l_ - .3, .06), D['terre'], biseau=0)
     chaine(M, L_, l_, H_, 2)
     rn = np.random.default_rng(6)
-    boite((1.0, 1.1, .86), (2.6, .7, .10), M['bc'], biseau=.01)
-    boite((1.0, 1.1, .42), (2.4, .5, .8), M['bo'], biseau=.01)
+    boite((1.0, 1.1, .86), (2.6, .7, .10), D['bc'], biseau=.01)
+    boite((1.0, 1.1, .42), (2.4, .5, .8), D['bo'], biseau=.01)
     for z in (1.45, 1.85):
-        boite((1.0, l_ / 2 - .62, z), (2.8, .26, .05), M['bc'], biseau=.005)
+        boite((1.0, l_ / 2 - .62, z), (2.8, .26, .05), D['bc'], biseau=.005)
         for i in range(9):
             q = rn.uniform(.10, .24)
-            boite((-.2 + i * .30, l_ / 2 - .62, z + q / 2 + .02), (rn.uniform(.08, .2), .16, q), M[('argile', 'bo', 'pi', 'bn')[i % 4]], (0, 0, rn.uniform(-20, 20)), .01)
+            boite((-.2 + i * .30, l_ / 2 - .62, z + q / 2 + .02), (rn.uniform(.08, .2), .16, q), D[('argile', 'bo', 'pi', 'bn')[i % 4]], (0, 0, rn.uniform(-20, 20)), .01)
     lampe((.7, .2, 1.95), 60, (1, .56, .24), .10, 'atelier')
     chaume(L_, l_, H_, R_, M, neuf=n == 1, graine=4)
     cheminee(M, -L_ * .24, .6, H_ + 1.0, H_ + R_ + 1.15)
@@ -1436,8 +1448,8 @@ PROCHES = {
 
 
 def dehors(amb):
-    """Où se tient chacun, un jour ordinaire. L'hiver, le jardin dort : Marthe a rangé la bêche."""
-    return [('marthe_libre', 1.4, 21.0, -20, d) if q == 'marthe' and AMB[amb]['saison'] == 'hiver' else (q, x, y, s, d) for q, x, y, s, d in DEHORS]
+    """Où se tient chacun, un jour ordinaire. L'hiver le jardin dort, et la nuit aussi : Marthe a rangé la bêche."""
+    return [('marthe_libre', 2.7, 24.3, -52, d) if q == 'marthe' and (AMB[amb]['saison'] == 'hiver' or amb in NUITS) else (q, x, y, s, d) for q, x, y, s, d in DEHORS]
 
 
 def ou_sont_ils(amb):

@@ -382,7 +382,7 @@ def tomaz_libre():
 def marthe_libre():
     """La jardinière un soir de fête : jupe, châle, sans outil."""
     p = Habitant('female', .4, 'maxmuscle', 'averageweight', (.5, .5, 0), (.20, .10, .058))
-    p.poser(debout(p, -12, 3), {'bras_l': ((.10, -.27, 1.10), (1, .4, -.5)), 'bras_r': ((-.10, -.25, 1.06), (-1, .4, -.5))}).habiller(chemise=(.42, .35, .26)).jupe((.10, .15, .11), .17, .31, graine=11).chale((.42, .27, .08))
+    p.poser(debout(p, -12, 3), {'bras_l': ((.10, -.27, 1.10), (1, .4, -.5)), 'bras_r': ((-.10, -.25, 1.06), (-1, .4, -.5))}).habiller(chemise=(.42, .35, .26)).jupe((.10, .15, .11), .17, .31, graine=11).chale((.34, .33, .31))
     chignon(p, (.03, .022, .018))
 
 
