@@ -146,7 +146,7 @@ export function draftDuration(d: Pick<SessionDraft, "durH" | "durM" | "durS">): 
   return total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
-function durationFields(minutes: number | null | undefined) {
+export function durationFields(minutes: number | null | undefined) {
   const seconds = Math.round((minutes ?? 0) * 60);
   if (seconds <= 0) return { durH: "", durM: "", durS: "" };
   return { durH: String(Math.floor(seconds / 3600) || ""), durM: String(Math.floor((seconds % 3600) / 60)), durS: String(seconds % 60 || "") };

@@ -8,6 +8,11 @@ import { FAMILY_LABELS, FORM_LABELS, SPORT_ALIASES, SPORT_NAMES } from "./sports
 const DAY = 86_400_000;
 const isNum = (v: unknown) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
 
+/** The units of the measures of each sport (F6), one and several. */
+const UNITS: Record<Exclude<Locale, "fr">, Record<string, [string, string]>> = {
+  en: { coups: ["stroke", "strokes"], lancers: ["throw", "throws"], points: ["point", "points"], cibles: ["hit", "hits"], sauts: ["jump", "jumps"] },
+  de: { coups: ["Schlag", "Schläge"], lancers: ["Wurf", "Würfe"], points: ["Punkt", "Punkte"], cibles: ["Treffer", "Treffer"], sauts: ["Sprung", "Sprünge"] },
+};
 type Words = { h: string; min: string; s: string; hours: string; today: string; yesterday: string; reps: string };
 const WORDS: Record<Exclude<Locale, "fr">, Words> = {
   en: { h: "h", min: "min", s: "s", hours: "h", today: "today", yesterday: "yesterday", reps: "reps" },
@@ -90,6 +95,8 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
       return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
     },
+    // English writes the hundredths of a time after a point, French and German after a comma.
+    stopwatch: (seconds: unknown) => (getLocale() === "en" ? core.stopwatch(seconds).replace(",", ".") : core.stopwatch(seconds)),
     recordValue: (unit: unknown, value: unknown) => {
       if (fr()) return core.recordValue(unit, value);
       const W = w();
@@ -104,6 +111,12 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       if (unit === "reps" || unit === "rép.") return `${number(value)} ${W.reps}`;
       if (unit === "s") return `${number(value)} s`;
       if (unit === "m") return `${number(value)} m`;
+      if (unit === "metres") return `${number(value, 2)} m`;
+      if (unit === "chrono") return wrapped.stopwatch(value);
+      const own = UNITS[getLocale() as Exclude<Locale, "fr">][String(unit)];
+      if (own) return `${number(value, 2)} ${own[Math.abs(Number(value)) === 1 ? 0 : 1]}`;
+      if (unit === "%") return `${number(value, 2)}${getLocale() === "en" ? "" : " "}%`;
+      if (unit === "W" || unit === "m/min") return `${number(value, 2)} ${unit}`;
       return String(value ?? "—") + (unit ? ` ${unit}` : "");
     },
   };

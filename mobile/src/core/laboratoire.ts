@@ -1,5 +1,6 @@
 /* Le laboratoire de performances (mission N7) : les mêmes calculs, les mêmes phrases et le même bilan que le site (js/core/laboratoire*.js,
    resume-trace.js, bilan-pdf.js). L'application apporte ses mots et ses formats : src/lib/laboratoirePhrases.ts. */
+import type { Repere as RepereDuSport, RepereMatchs } from "./reponses";
 import "./index";
 import "./program";
 import type { TrainingLog } from "./types";
@@ -50,7 +51,7 @@ export const Laboratoire = g.TitanLaboratoire as {
   /** Des séances inventées, les mêmes pour tout le monde : de quoi montrer une analyse fermée. */
   exemple(id: AnalyseId | "composer", o: { sport: string | null; now?: number }): Resultat;
   aLire(contexte: Contexte): ALire[];
-  repere(sport: string, logs: TrainingLog[]): { etat: string; phrase?: string };
+  repere(sport: string, logs: TrainingLog[]): RepereDuSport | RepereMatchs | { etat: "absent" };
   enBref(logs: TrainingLog[], p: { du: string; au: string; sport: string | null }): { seances: number; minutes: number; jours: number; sansDuree: number };
   disposition: {
     lire(v: unknown): Disposition;

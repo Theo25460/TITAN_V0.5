@@ -9,3 +9,11 @@ expect.extend({
     return { pass: recu === null, message: () => `${matcherHint("toBeNull", undefined, "", { isNot: this.isNot, promise: this.promise })}\n\nReceived: ${dire()}` };
   },
 });
+
+/* Avec une horloge arrêtée, une animation ne finit jamais. React attend, dans « await act » et pour ranger un écran, un instant sans mise à jour :
+   une machine lente ne le trouvait pas entre deux images de 0 ms, perdait une minute, puis deux essais échouaient. Une image dure donc 16 ms, comme
+   sur un téléphone, et un essai fini n'en demande plus : le rangement de @testing-library passe après celui-ci. Preuve : __tests__/attentes.test.tsx. */
+let fini = false;
+globalThis.requestAnimationFrame = (suite) => (fini ? 0 : setTimeout(() => suite(jest.now()), 16));
+beforeEach(() => { fini = false; });
+afterEach(() => { fini = true; });
