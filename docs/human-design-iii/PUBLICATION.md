@@ -6,14 +6,14 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 26/12/2026, avec les demandes 217, N5, F4, 219 et N7. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9 et F14. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F9, F13, F14). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-cinq migrations, non appliquées**, en quatorze paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-sept migrations, non appliquées**, en seize paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`. La liste complète est dans Administration › Drapeaux |
-| Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
+| Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
 | Partage d'un tracé | Même drapeau fermé, **hors connexion, un tracé ne se partage plus** : une phrase le dit. Le téléphone ne peut pas savoir seul s'il y a une zone privée à retirer. En ligne, rien ne change : 300 m retirés à chaque bout (N4) |
@@ -22,6 +22,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
 | Textes légaux | Conditions version 13, politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9) |
+| Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
