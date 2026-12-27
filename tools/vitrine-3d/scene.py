@@ -1,0 +1,95 @@
+"""La scène d'accueil : l'aube, une crête, une coureuse, un grimpeur, et derrière eux l'année d'exemple en montagnes.
+scene.py dossier_des_modeles sortie.png large|haut [largeur] [échantillons]"""
+import sys, math, os
+import numpy as np, bpy
+from atelier import *; from lumiere import *; from grimpeur import bruit2; from annee import MINUTES
+
+
+def fait_venir(blend, sans=()):
+    """Amène un modèle entier et l'accroche à un repère, pour le placer d'un geste."""
+    with bpy.data.libraries.load(blend) as (a, b): b.objects = list(a.objects)
+    e = lie(bpy.data.objects.new("repere", None)); R = []
+    for o in b.objects:
+        if o is None or o.name.split(".")[0] in sans or o.type == "ARMATURE" or o.hide_render: continue
+        lie(o); m = o.matrix_world.copy(); o.parent = e; o.matrix_parent_inverse.identity(); o.matrix_basis = o.matrix_basis; R.append(o)
+    return e, R
+
+
+def bas_de(R):
+    bpy.context.view_layer.update(); g = bpy.context.evaluated_depsgraph_get(); return min((o.matrix_world @ v.co).z for o in R if o.type == "MESH" for v in o.data.vertices)
+
+
+def crete_bruit(x, y, n=6, ech=1., g=0):
+    s = 0; a = 1; t = 0
+    for k in range(n): v = 1 - np.abs(2 * bruit2(x * ech * 2 ** k + 13.7 * k, y * ech * 2 ** k + 5.1 * k, g + k) - 1); s = s + a * v * v; t += a; a *= .5
+    return s / t
+
+
+def chaine(minutes, large, prof, y0, base, haut, couleur, brume, pas=.13):
+    """Un sommet par semaine. La hauteur de chaque sommet au-dessus du pied est proportionnelle aux minutes."""
+    n = len(minutes); d = large / n; X_, Y_ = np.meshgrid(np.arange(-large / 2 - 6, large / 2 + 6, pas), np.arange(0, prof, pas * 1.3)); H = np.zeros_like(X_) - 99; r = np.random.default_rng(7); wx = (bruit2(X_ * .5, Y_ * .5, 1) - .5) * 1.5; wy = (bruit2(X_ * .5 + 9, Y_ * .5, 2) - .5) * 1.5
+    for i, m in enumerate(minutes):
+        x, y = -large / 2 + (i + .5) * d, prof * .42 + r.uniform(-2.4, 2.4); h = haut * m / max(minutes); u, v = X_ + wx - x, Y_ + wy - y; a = np.arctan2(v, u); q = np.sqrt(u * u + (v * .62) ** 2); ar = .5 + .5 * np.cos(a * 3 + r.uniform(0, 6.28)); pente = 2.0 + .6 * (1 - ar); H = np.maximum(H, h - pente * q ** .94)
+    H = np.maximum(H, -2.2 + 1.6 * crete_bruit(X_ * .12, Y_ * .12, 3) - 45 * np.clip(1 - Y_ / 9, 0, 1) ** 2); g = crete_bruit(X_ * .42, Y_ * .30, 6, 1, 3); H += (g - .55) * 1.7 * np.clip((H + 3) / 4, .3, 1) - .5; N, M = X_.shape; V = np.stack([X_, Y_ + y0, H + base], -1).reshape(-1, 3); i = np.arange((N - 1) * M).reshape(N - 1, M)[:, :-1].ravel(); F = np.c_[i, i + 1, i + M + 1, i + M]
+    me = bpy.data.meshes.new("annee"); me.from_pydata(V.tolist(), [], F.tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("annee", me)); m, N_, L, b = nodes("massif"); ge = N_.new("ShaderNodeNewGeometry"); sp = N_.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Normal"], sp.inputs[0]); po = N_.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Position"], po.inputs[0]); tc = N_.new("ShaderNodeTexCoord")
+    nei = N_.new("ShaderNodeMath"); nei.operation = "MULTIPLY"; L.new(rampe(N_, L, sp.outputs[2], .42, .62), nei.inputs[0]); L.new(rampe(N_, L, po.outputs[2], base + haut * .30, base + haut * .62), nei.inputs[1]); c = melange(N_, L, nei.outputs[0], couleur, (.62, .67, .74)); L.new(c, b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; b.inputs["Specular IOR Level"].default_value = .1; relief(N_, L, b, bruit(N_, L, tc, 1.6, 9, .7), .8, .5)
+    voile(m, N_, L, po.outputs[2], base, haut, brume); me.materials.append(m); return o
+
+
+def voile(m, N, L, z, base, haut, brume):
+    """La brume du matin : plus épaisse au pied des montagnes."""
+    e = N.new("ShaderNodeEmission"); e.inputs[0].default_value = (*brume[0], 1); e.inputs[1].default_value = brume[1]; x = N.new("ShaderNodeMixShader"); o = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; s = o.inputs[0].links[0].from_socket; L.new(rampe(N, L, z, base - 1, base + haut * .95, brume[2], brume[3]), x.inputs[0]); L.new(s, x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0])
+
+
+def ciel_aube(sx=.35, force=.55):
+    """Ce que voit l'objectif : un dégradé d'aube. Ce qui éclaire : la photo de ciel libre de droits."""
+    w = ciel("sunrise", force, 200); N, L = w.node_tree.nodes, w.node_tree.links; tc = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Generated"], sp.inputs[0]); r = N.new("ShaderNodeValToRGB"); L.new(rampe(N, L, sp.outputs[2], -.015, .27), r.inputs[0]); q = r.color_ramp; q.elements[0].color = (.95, .43, .17, 1); q.elements[0].position = 0; q.elements[1].color = (.010, .018, .032, 1); q.elements[1].position = 1
+    for p, c in ((.14, (.70, .34, .19)), (.30, (.26, .20, .20)), (.52, (.070, .090, .125)), (.75, (.022, .036, .058))): e = q.elements.new(p); e.color = (*c, 1)
+    v = N.new("ShaderNodeVectorMath"); v.operation = "DOT_PRODUCT"; L.new(tc.outputs["Generated"], v.inputs[0]); d = np.array([sx, 1, .06]); v.inputs[1].default_value = tuple(d / np.linalg.norm(d)); ha = N.new("ShaderNodeMath"); ha.operation = "POWER"; ha.inputs[1].default_value = 30; L.new(v.outputs["Value"], ha.inputs[0]); ad = melange(N, L, rampe(N, L, ha.outputs[0], 0, 1, 0, .85), r.outputs[0], (1.7, .85, .36))
+    bg = N.new("ShaderNodeBackground"); L.new(ad, bg.inputs[0]); bg.inputs[1].default_value = .66; lp = N.new("ShaderNodeLightPath"); m = N.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Camera Ray"], m.inputs[0]); o = [n for n in N if n.type == "OUTPUT_WORLD"][0]; L.new(N["Background"].outputs[0], m.inputs[1]); L.new(bg.outputs[0], m.inputs[2]); L.new(m.outputs[0], o.inputs[0])
+
+
+PENTE = math.tan(math.radians(7))
+def sol_z(x, y):
+    """La crête : un sentier usé au milieu, le vide derrière."""
+    f = crete_bruit(x * .55, y * .55, 5, 1, 30); z = x * PENTE + (f - .5) * .34 * np.clip(np.abs(y + .02) / .55 - .35, 0, 1) + .012 * bruit2(x * 9, y * 9, 41); z = z - .55 * np.clip((y - .75) / 1., 0, 9) ** 1.5 - .22 * np.clip((-y - .9) / 1.2, 0, 9) ** 1.4; return z
+
+
+def crete():
+    X_, Y_ = np.meshgrid(np.arange(-9, 11, .022), np.arange(-4.2, 4.5, .03)); Z_ = sol_z(X_, Y_); n, m = X_.shape; V = np.stack([X_, Y_, Z_], -1).reshape(-1, 3); i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); me = bpy.data.meshes.new("sol"); me.from_pydata(V.tolist(), [], np.c_[i, i + 1, i + m + 1, i + m].tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("sol", me)); mt, N, L, b = nodes("terre"); tc = N.new("ShaderNodeTexCoord"); L.new(melange(N, L, rampe(N, L, bruit(N, L, tc, 3, 9, .65), .4, .62), (.060, .050, .040), (.20, .175, .145)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; relief(N, L, b, bruit(N, L, tc, 14, 10, .75), .8, .03); relief(N, L, b, bruit(N, L, tc, 90, 6, .7), .5, .004); me.materials.append(mt)
+    r = np.random.default_rng(3); k = 120000; x = r.uniform(-8, 9, k); y = r.uniform(-2.6, 2.2, k); d = bruit2(x * 1.7, y * 1.7, 50) * .7 + bruit2(x * 5, y * 5, 51) * .3; g = r.random(k) < np.clip((d - .40) * 4.5, 0, 1) * np.clip((np.abs(y + .02) - .26) / .35, 0, 1); x, y = x[g], y[g]; k = len(x); z = sol_z(x, y); h = r.uniform(.05, .19, k) * (.6 + .8 * d[g]); a = r.uniform(0, 6.28, k); C = np.zeros((k, 7, 3)); vent = np.array([-.55, .12])
+    for j, v in enumerate(np.linspace(0, 1, 7)): C[:, j] = np.c_[x + h * v ** 1.7 * (.45 * np.cos(a) + vent[0]), y + h * v ** 1.7 * (.45 * np.sin(a) + vent[1]), z - .004 + h * v * (1 - .25 * v)]
+    hc = bpy.data.hair_curves.new("herbe"); hc.add_curves([7] * k); hc.attributes["position"].data.foreach_set("vector", C.astype(np.float32).ravel()) if "position" in hc.attributes else hc.points.foreach_set("position", C.astype(np.float32).ravel()); at = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); at.data.foreach_set("value", np.tile(np.linspace(.0016, .0003, 7), k).astype(np.float32)); mh, N, L, b = nodes("herbe"); b.inputs["Base Color"].default_value = (.17, .15, .055, 1); b.inputs["Roughness"].default_value = .6; t = N.new("ShaderNodeBsdfTranslucent"); t.inputs[0].default_value = (.42, .32, .10, 1); s = N.new("ShaderNodeMixShader"); s.inputs[0].default_value = .5; o2 = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; L.new(b.outputs[0], s.inputs[1]); L.new(t.outputs[0], s.inputs[2]); L.new(s.outputs[0], o2.inputs[0]); hc.materials.append(mh); lie(bpy.data.objects.new("herbe", hc)); return o
+
+
+
+def rudoie(o):
+    """La roche vue de loin : cassures et grain, calculés dans l'espace pour ne pas s'étirer sur les côtés."""
+    m = o.data.materials[0]; N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, 1, 2.1); L.new(tc.outputs["Object"], mp.inputs[0])
+    for e, f, d in ((1.9, .9, .22), (5.5, .8, .07)):
+        v = N.new("ShaderNodeTexVoronoi"); v.feature = "F1"; v.distance = "CHEBYCHEV"; v.inputs["Scale"].default_value = e; n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = e * 1.3; n.inputs["Detail"].default_value = 7; L.new(mp.outputs[0], n.inputs["Vector"]); a = N.new("ShaderNodeVectorMath"); a.operation = "MULTIPLY_ADD"; a.inputs[1].default_value = (.35, .35, .35); L.new(n.outputs["Color"], a.inputs[0]); L.new(mp.outputs[0], a.inputs[2]); L.new(a.outputs[0], v.inputs["Vector"]); relief(N, L, b, v.outputs["Distance"], f, d)
+
+
+def court():
+    """Un court en dur, ses lignes, le filet au loin."""
+    bpy.ops.mesh.primitive_plane_add(size=160); s = bpy.context.object; m = matiere((.030, .062, .078), "resine", .62, grain=(260, .5, .0015), var=.10, ech=2); s.data.materials.append(m); bl = matiere((.70, .72, .72), "ligne", .6)
+    for x, y, a, c in ((.66, 0, .05, 9), (.71 + 11.8, 4.1, 11.8, .025), (.71 + 11.8, -1.5, 11.8, .025)): bpy.ops.mesh.primitive_plane_add(size=2, location=(x, y, .002)); o = bpy.context.object; o.scale = (a, c, 1); o.data.materials.append(bl)
+
+
+if __name__ == "__main__":
+    D, sortie, forme = sys.argv[1:4]; l = int(sys.argv[4]) if len(sys.argv) > 4 else 960; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 32; bpy.ops.wm.read_factory_settings(use_empty=True); haut = forme == "haut"
+    if forme == "tennis":
+        court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); chaine(MINUTES, 104, 34, 120, -1.6, 7, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08)); ciel_aube(-.3); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((.6, -1, .7), .5, (.55, .70, 1), 20); camera((.35, -9.6, .72), (.12, 0, 1.36), 85); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
+    if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
+        chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), ((.95, .43, .17), .62, .98, .02), .09); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 3), (0, 120, 10.5), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
+    crete(); e, R = fait_venir(D + "/coureuse.blend"); e.rotation_euler[2] = math.radians(90 - 9); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .45]), np.array([0.]))[0] - .004)
+    g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.52, 1.6, .42)).get(forme, (1.02, 1.5, .78))
+    [rudoie(o) for o in R2 if o.name.startswith("rocher")]
+    chaine(MINUTES, 104 if not haut else 60, 34, 120, -8, 22 if not haut else 17, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08))
+    ciel_aube(); soleil((.95, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .62, (.62, .74, 1), 20)
+    cam = camera((-.55, -9.6, 1.05), (-.55, 0, 1.36), 40)
+    if haut: bpy.data.objects.remove(cam); cam = camera((.72, -9.6, 1.05), (.72, 0, 1.05), 36 * 9.6 / 3.3); cam.data.sensor_fit = "HORIZONTAL"; cam.data.shift_y = .47  # objectif droit, décentré vers le ciel
+    if forme == "coureuse": bpy.data.objects.remove(cam); cam = camera((-1.0, -9.6, .75), (-.98, 0, .90), 100)
+    if forme == "grimpeur": bpy.data.objects.remove(cam); cam = camera((.55, -9.6, 1.0), (1.0, 0, 2.02), 95)
+    bpy.ops.wm.save_as_mainfile(filepath=sortie.replace(".png", ".blend")) if "garde" in sys.argv else None
+    rendu(sortie, l, int(l * dict(large=.5625, haut=1.95).get(forme, 1.5)), spp, expo=.0)

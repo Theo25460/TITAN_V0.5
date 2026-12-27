@@ -33,8 +33,8 @@
         {
           "source": "js/app/story.js",
           "lines": [
-            163,
-            165
+            173,
+            175
           ],
           "evidence": "literal"
         }
@@ -6715,11 +6715,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -6760,7 +6755,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -6829,11 +6823,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -6875,7 +6864,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js",
           "titan-plus.html"
@@ -6937,11 +6925,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -6975,7 +6958,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -7036,11 +7018,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7081,7 +7058,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -7143,11 +7119,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7181,7 +7152,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -7256,11 +7226,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7303,7 +7268,6 @@
           "js/app/aventure.js",
           "js/app/camp.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -7379,11 +7343,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7426,7 +7385,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js",
           "titan-plus.html"
@@ -7488,11 +7446,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7526,7 +7479,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -7587,11 +7539,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7632,7 +7579,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -7701,11 +7647,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7747,7 +7688,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js",
           "titan-plus.html"
@@ -7809,11 +7749,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7847,7 +7782,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -7908,11 +7842,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -7953,7 +7882,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -8015,11 +7943,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8053,7 +7976,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -8114,11 +8036,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8159,7 +8076,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -8221,11 +8137,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8259,7 +8170,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -8320,11 +8230,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8365,7 +8270,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -8427,11 +8331,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8465,7 +8364,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -8526,11 +8424,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8571,7 +8464,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -8633,11 +8525,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8671,7 +8558,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -8732,11 +8618,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8777,7 +8658,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -8839,11 +8719,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8877,7 +8752,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -8938,11 +8812,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -8983,7 +8852,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9045,11 +8913,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9083,7 +8946,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -9144,11 +9006,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9189,7 +9046,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9251,11 +9107,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9289,7 +9140,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -9350,11 +9200,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9395,7 +9240,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9457,11 +9301,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9502,7 +9341,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "js/ui.js",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9564,11 +9402,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9609,7 +9442,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9671,11 +9503,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9709,7 +9536,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -9737,7 +9563,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            32
+            33
           ],
           "evidence": "literal"
         },
@@ -9773,11 +9599,6 @@
         },
         {
           "source": "js/app/profil.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
-          "source": "js/app/shell-nav.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -9823,7 +9644,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
@@ -9899,11 +9719,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -9946,7 +9761,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js",
           "titan-plus.html"
@@ -9975,7 +9789,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            32
+            33
           ],
           "evidence": "literal"
         },
@@ -10023,11 +9837,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/shell-nav.js",
-          "lines": [],
-          "evidence": "dynamic-family"
-        },
-        {
           "source": "js/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -10063,7 +9872,6 @@
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
-          "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
@@ -10343,7 +10151,7 @@
         {
           "source": "js/core/share-story.js",
           "lines": [
-            266
+            281
           ],
           "evidence": "literal"
         },
@@ -10392,7 +10200,7 @@
         {
           "source": "mobile/src/core/web/share-story.js",
           "lines": [
-            266
+            281
           ],
           "evidence": "literal"
         },
@@ -14623,16 +14431,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "index.html",
-          "lines": [
-            27,
-            63
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 150000,
@@ -14648,13 +14447,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "index.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -14671,16 +14468,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "index.html",
-          "lines": [
-            27,
-            63
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 56972,
@@ -14696,13 +14484,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "index.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -15352,6 +15138,7 @@
           "source": "js/ui.js",
           "lines": [
             310,
+            312,
             313,
             318,
             505,
@@ -18581,7 +18368,7 @@
         {
           "source": "legal_mentions.html",
           "lines": [
-            34
+            38
           ],
           "evidence": "literal"
         },
@@ -18676,7 +18463,7 @@
         {
           "source": "legal_mentions.html",
           "lines": [
-            34
+            38
           ],
           "evidence": "literal"
         },
@@ -19901,6 +19688,147 @@
       "rpgUsage": false,
       "decision": "fix",
       "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/aube-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 85942,
+      "sha256": "a54f206467ed5c3387b22beaf93b2aab14562c08f7bb1b52257d24c068d9be75",
+      "version": "sha256:a54f206467ed5c3387b22beaf93b2aab14562c08f7bb1b52257d24c068d9be75",
+      "format": "webp",
+      "width": 1600,
+      "height": 900,
+      "ratio": 1.7778,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "index.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 85942,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/aube-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 31108,
+      "sha256": "a27fd1b0775861eecbda5660484f770d31e3250dfff63bb012920accd0274a6c",
+      "version": "sha256:a27fd1b0775861eecbda5660484f770d31e3250dfff63bb012920accd0274a6c",
+      "format": "webp",
+      "width": 800,
+      "height": 450,
+      "ratio": 1.7778,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "index.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 31108,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/aube-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 40592,
+      "sha256": "a5dfa31c139f4aa6d3a4fa6e6ba277378f335b99a30ae8bafc9211d72f0dfcea",
+      "version": "sha256:a5dfa31c139f4aa6d3a4fa6e6ba277378f335b99a30ae8bafc9211d72f0dfcea",
+      "format": "webp",
+      "width": 780,
+      "height": 1521,
+      "ratio": 0.5128,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "index.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 40592,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -27942,7 +27870,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            32
+            33
           ],
           "evidence": "literal"
         },
@@ -28252,8 +28180,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 46083,
-      "version": "sha256:2985061bf99ffbe3afd331818440a944bf46354d2c27f9c708fa2feb4ca4ab8f",
+      "bytes": 53206,
+      "version": "sha256:c5d12051e0b31401c27da60b6183f91743bfbf95181a6d0b0deded98028cc47c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28283,8 +28211,8 @@
       ],
       "source": "js/app/icons.js",
       "description": "Shared vector icon catalogue",
-      "bytes": 9924,
-      "version": "sha256:f82b89a362906611b2393103414a07142a3527f38374bbc5f7b7ad6ad78ccdae",
+      "bytes": 10057,
+      "version": "sha256:5481aedb8c6d5f3729fd37d4957eee8dec84a7d6e80543262423ca49534acfa0",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28313,8 +28241,8 @@
       ],
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
-      "bytes": 97465,
-      "version": "sha256:79568efcefeaba82f25696e58516d8769f8ecc04e57c371bf4f42f02de8c8047",
+      "bytes": 97600,
+      "version": "sha256:01f436dbe96d64bea6adfadcf733bd9e732095bce0a40c404bf9e24d001cc292",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28348,8 +28276,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 30381,
-      "version": "sha256:539812b8ded5bdecad4f5c2f550aef8fc9b9ecb58202415c4884576c815e8135",
+      "bytes": 30349,
+      "version": "sha256:e3764c93ee44db0e689940e258c8351d533f9cabb7dd1577990c1902f8232474",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28420,8 +28348,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 26009,
-      "version": "sha256:51742b7bc5a52c83370e4a4240593f7147d5a7c54a3e94310a4ae89850b394bb",
+      "bytes": 26036,
+      "version": "sha256:edebeb0528b876c8350f89c97b696c82878b5c0a2440947db4dd7df172485409",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28492,8 +28420,8 @@
       ],
       "source": "mobile/src/components/Avatar.tsx",
       "description": "Portrait map and masks",
-      "bytes": 1379,
-      "version": "sha256:b6493b3ca939df7c36a8876b74e9d890042b1918e4fc7227da4102a37aa8e4ec",
+      "bytes": 1630,
+      "version": "sha256:d1548c4931062b1c63b4aabf9392e434345f042fee29f55aeb02c7b7f32229ff",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28529,8 +28457,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 22343,
-      "version": "sha256:179eb51a22ffe3cf6bfdd3a5e320a9a2d6a1eabdf0210cd42d6dca9736dfa77b",
+      "bytes": 22499,
+      "version": "sha256:0c7f0a8c3bb73072f01101adae224243380cbbc5d0d9e4bd675617ab5dff2202",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28564,8 +28492,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 12528,
-      "version": "sha256:fe2fede7fbae8d1d3bb9e3b697efb1e6dfac143b17c5fabdcb32c3b5381e0844",
+      "bytes": 13896,
+      "version": "sha256:add81042893238f6b9f1117c10185f5748da0cb3b1f905cb573b13a083015912",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28576,6 +28504,14 @@
     }
   ],
   "icons": [
+    {
+      "name": "agrandir",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "8743e9ec5d2b39fd52092642968d9591e56c46ab25f795a96ee810e6fcfcd581",
+      "capture": null
+    },
     {
       "name": "alert",
       "viewBox": "0 0 24 24",
@@ -29094,6 +29030,14 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "67699edb963052fd3525838bd65325ef2d9b8244c10eecff25b83ff06f99f69a",
+      "capture": null
+    },
+    {
+      "name": "reduire",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "1045b165aa1304b110bffdafd72a7dcb58266633538704ce0be852b0e77a2654",
       "capture": null
     },
     {
@@ -33310,7 +33254,17 @@
       "capture": null
     },
     {
+      "source": "js/app/carte-plan.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/carte-publique.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/carte.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -33521,6 +33475,26 @@
     },
     {
       "source": "js/app/journey.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/laboratoire-bilan.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/laboratoire-donnees.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/laboratoire-mots.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/laboratoire.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -33761,6 +33735,11 @@
     },
     {
       "source": "js/app/vues.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/zones-privees.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -34365,6 +34344,21 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/progress/LaboBilan.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/LaboMorceaux.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/LaboratoireScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/progress/MeasureScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -34416,6 +34410,11 @@
     },
     {
       "source": "mobile/src/screens/session/AllSportsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/CarteSortie.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -34621,6 +34620,11 @@
     },
     {
       "source": "mobile/src/screens/settings/PrivacyScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/PrivateZonesScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

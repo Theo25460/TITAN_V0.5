@@ -1,0 +1,2 @@
+"""L'année d'exemple : 52 semaines d'une personne qui varie ses sports, en minutes. Une reprise, un printemps qui monte, deux semaines de repos en août, un bel automne."""
+MINUTES = [95, 120, 80, 140, 155, 60, 150, 175, 130, 185, 160, 210, 190, 90, 205, 230, 175, 240, 215, 265, 150, 250, 285, 230, 300, 195, 270, 320, 240, 180, 120, 0, 0, 70, 145, 190, 225, 170, 260, 295, 245, 340, 280, 210, 310, 255, 160, 275, 230, 190, 245, 205]

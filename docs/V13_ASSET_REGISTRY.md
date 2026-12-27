@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 508 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 368 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 511 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 380 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -13,7 +13,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 5 | 350839 | 350839 |
+| public-auth-hero | 8 | 508481 | 508481 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
@@ -321,8 +321,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/boss/boss_9.webp` | legacy-encounters | 225906 | 1280×714 | fix |
 | `image/editorial/hero-small.webp` | public-auth-hero | 32704 | 840×473 | retain |
 | `image/editorial/hero.webp` | public-auth-hero | 81724 | 1680×946 | fix |
-| `image/editorial/valley-hero-1600.webp` | worlds | 150000 | 1600×900 | retain |
-| `image/editorial/valley-hero-800.webp` | worlds | 56972 | 800×450 | retain |
+| `image/editorial/valley-hero-1600.webp` | worlds | 150000 | 1600×900 | fix |
+| `image/editorial/valley-hero-800.webp` | worlds | 56972 | 800×450 | fix |
 | `image/logo-192.png` | brand | 2816 | 192×192 | retain |
 | `image/logo-512.png` | brand | 6921 | 512×512 | retain |
 | `image/logo-maskable-192.png` | brand | 4395 | 192×192 | retain |
@@ -411,6 +411,9 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
 | `image/titan-mark.svg` | brand | 467 | 100×100 | retain |
 | `image/titan-plus-logo.svg` | subscription | 4702 | 1024×1024 | fix |
+| `image/vitrine/aube-1600.webp` | public-auth-hero | 85942 | 1600×900 | retain |
+| `image/vitrine/aube-800.webp` | public-auth-hero | 31108 | 800×450 | retain |
+| `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40592 | 780×1521 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |
