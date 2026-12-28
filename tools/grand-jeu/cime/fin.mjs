@@ -25,7 +25,7 @@ export const APAISES = {
 export const FOYERS = {
   marees: { fait: "marees:scene.foyer", allume: "allumer", oui: "Derrière le phare, son feu brûle.", non: "Derrière le phare, son bois attend, rangé par taille." },
   obsidienne: { fait: "obsidienne:scene.seul", allume: "nourrir", oui: "Dans l’île aux genêts, on dirait une fenêtre.", non: "Dans l’île aux genêts, un peu de rouge tient sous la cendre." },
-  aurores: { fait: "aurores:scene.cercleneige", allume: "allumer", oui: "Dans la neige, le septième feu brûle. Les six autres regardent.", non: "Dans la neige, sept tas de bois dorment sous une toile." },
+  aurores: { fait: "aurores:scene.cercleneige", allume: "allumer", oui: "Dans la neige, le septième feu brûle. Les six autres regardent.", non: "Dans la neige, une chaise vide regarde sept tas de bois." },
 };
 export const GARDIENS = {
   firmin: { fait: "aube:epreuve.porte", reste: "Firmin dort déjà. Il a pris le mur.", part: "Firmin pose la main sur sa pierre. « Osmin veille tard, ces temps-ci ? » Il descend." },

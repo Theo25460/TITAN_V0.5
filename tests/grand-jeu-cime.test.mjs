@@ -148,6 +148,8 @@ test("les textes : tout ce que le paquet nomme a son texte, et rien de plus", ()
 test("le ton : phrases courtes, aucun mot banni, aucun genre supposé, rien de repris ailleurs", () => {
   assert.deepEqual(fautes([...REGIONS.cime.textes.flatMap((x) => plat(x)), ...enigmes(INTERIEURS)]), []);
   assert.deepEqual(repetees(REGIONS.cime, "cime"), []);
+  const suites = Object.values(T.scene).flatMap((s) => Object.entries(s).filter(([k]) => k.endsWith("Suite")).map(([, t]) => t));
+  assert.ok(suites.filter((t) => t.startsWith("«")).length / suites.length < 0.2, "répondre par une citation devient un tic");
 });
 
 test("les fichiers dessinés sont à jour", () => {

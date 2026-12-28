@@ -69,7 +69,7 @@ cas, jusqu'à la Cime.
 
 ## Les gardiens
 
-Ce sont les passeurs partis vers la Cime. Ils sont tombés de fatigue l'un après l'autre, chacun dans une région. Là où leurs jambes ont lâché, ils sont devenus le
+Ce sont les passeurs partis vers la Cime. Ils étaient six : ces quatre-là, Aurel, et lui. Ils sont tombés de fatigue l'un après l'autre, chacun dans une région. Là où leurs jambes ont lâché, ils sont devenus le
 lieu lui-même. Le Veilleur l'a dit : « Je suis devenu la halte. »
 
 | Gardien | Où il s'est arrêté | Ce qu'il a compris | Son nom d'avant |
@@ -77,7 +77,7 @@ lieu lui-même. Le Veilleur l'a dit : « Je suis devenu la halte. »
 | Le Veilleur de pierre | À la première porte. Tout le monde a ri. | Ses jambes savaient avant lui. | Firmin, sous le cercle de pierre |
 | La Gardienne des courants | Au milieu de la passe, entre deux marées. | La mer aussi redescend. | Armande, dans le registre du Grand Merci |
 | L'Artisan de braise | Devant un four, juste pour une minute. | Un feu qu'on ne couvre pas meurt au matin. | Basile, sur un tablier de la grande forge |
-| La Sentinelle du ciel | À la dernière pente, en regardant derrière elle. | De là-haut, on voyait déjà que c'était trop loin. | À trouver dans la bibliothèque gelée |
+| La Sentinelle du ciel | À la dernière pente, en regardant derrière elle. | De là-haut, on voyait déjà que c'était trop loin. | Hermine, dans un carnet de la bibliothèque gelée |
 
 Un gardien ne se bat pas. Il vérifie une seule chose : est-ce que tu sais t'arrêter. On peut le franchir, ou être reconnu par lui. Les deux ouvrent la porte.
 
@@ -114,8 +114,8 @@ Il n'y a pas de combat. Il n'y a même pas d'ennemi.
 **On arrive.** La source de l'Effacement est un endroit vide, plat, où personne n'a jamais dormi. Aurel est là. Il a commencé un mur, il a trois pierres. Il a compris tout seul, mais une
 halte, ça se bâtit à plusieurs.
 
-**On bâtit.** Seul avec les habitants, ou avec sa Cordée. Quatre autres pierres viennent des régions. On appelle chaque gardien par son nom retrouvé, et il prend la sienne. Un nom manque ? Il
-vient quand même, il râle un peu. La dernière est au joueur.
+**On bâtit.** Seul avec les habitants, ou avec sa Cordée. Quatre autres pierres viennent des régions. Chaque gardien apporte la sienne quand on l'appelle par son nom retrouvé. Un nom manque ? Il
+vient quand même, et Aurel, qui a marché avec eux, le lui rend. La dernière est au joueur.
 
 **Il vient.** Le Premier Passeur arrive, voit le mur, et veut le contourner. D'ici, on aperçoit les foyers des quatre régions. Ceux qu'on a allumés brillent. Il les reconnaît : ce sont
 ses haltes. Elles étaient toutes au bon endroit.
@@ -124,14 +124,15 @@ ses haltes. Elles étaient toutes au bon endroit.
 > « Non. C'est ici. »
 
 Il s'assoit. Il s'endort avant d'avoir posé son sac. Les couleurs montent jusqu'en haut. Il dort trois jours. Au réveil, il demande s'il reste de la soupe.
+On lui demande son nom : « Devant. On m'a toujours appelé Devant. » Le vrai, Constant, lui revient à la saison suivante.
 
 **Ce que les choix changent.**
 
 | Choix | À la Cime |
 |---|---|
-| Les lettres du bac (Aube) | Données : Isaure est montée avant toi, elle tient déjà une pierre. Brûlées : c'est Aurel qui redescend, et on assiste à son retour au village. |
+| Les lettres du bac (Aube) | Données : Isaure est montée avant toi, avec la douzième chaise. Brûlées, ou pas toutes trouvées : c'est Aurel qui redescend, et on assiste à son retour au village. |
 | Le gardien franchi ou reconnu, dans chaque région | Franchi : il pose sa pierre et repart. Reconnu : il reste s'asseoir. |
-| Le foyer du Premier Passeur, dans chaque région | Allumé : il brille au loin. Laissé prêt : il l'allume lui-même en redescendant. |
+| Le foyer du Premier Passeur, dans les Marées, Obsidienne et les Aurores | Allumé : il brille au loin. Laissé prêt : il l'allume lui-même en redescendant. |
 | La lampe des Marées | Solenne ou Yuna : c'est elle qui éclaire la descente. |
 
 Aucune fin n'est la mauvaise. Aucune n'est marquée comme la meilleure.

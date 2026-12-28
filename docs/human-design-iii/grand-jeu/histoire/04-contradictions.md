@@ -44,10 +44,21 @@ Réponses données le 28/12/2026 par la session qui suit les missions, pas par T
 ## Trouvées en écrivant Obsidienne
 
 24. **« Combiner pour fabriquer un outil ».** Dans le moteur, un outil se porte un par un, et seuls la corde, la gourde et la cloche changent une épreuve. Les objets fabriqués sont donc des trouvailles : on les a tous sur soi. Le couvre-feu change l'épreuve de l'Artisan, le cor et le carillon servent de défense au village.
-25. **Combiner demande un verbe de plus**, dans le moteur et sur le serveur, comme la marée. Proposition, pas encore validée : faire comme pour elle, plus tard, avec sa copie serveur et ses essais. Le modèle est `alliage.mjs`.
+25. **Combiner demande un verbe de plus**, dans le moteur et sur le serveur, comme la marée. Le modèle est `alliage.mjs`.
+   **Réponse du 28/12/2026, par la session qui suit les missions : oui, plus tard**, comme la marée, avec sa copie serveur et ses essais.
 26. **L'ancienne Aventure réparait un soufflet** avec trois pièces, dans l'ordre. Ici, on choisit ce qui le pousse. L'enclume et le chant des artisans sont devenus un marteau qui attend qu'on lui réponde.
 27. **La chaîne des Puys est verte et endormie.** Son relief donne les cratères, le lac rond et les dômes. La coulée encore tiède et la montagne ouverte sont inventées : à dessiner par-dessus. N11.
 28. **Balt a trois scènes dans l'Aube et deux ici.** Le plan en demandait quatre sur deux régions. Edda n'apparaît pas dans Obsidienne : ses scènes restent à écrire dans les Aurores.
 29. **Deux aventuriers pour une auberge.** Fantin et Zélie proposent chacun cinq quêtes. Un seul des deux est là à la fois, et une seule quête est en cours. À régler quand on codera l'auberge.
 30. **Trois gardiens et trois noms.** Dans l'Aube et les Marées, on rapporte au gardien le nom qu'il a perdu. L'Artisan, lui, se souvient d'abord de celui de son apprentie. Pour la Sentinelle du ciel, il faudra encore une autre façon.
 31. **Deux Odile.** Le Hameau a déjà une messagère de ce nom. Celle du treuil s'appelle donc Sidonie, et la courrière Zélie. Un essai commun refuse maintenant un prénom, un titre ou une phrase déjà pris ailleurs : `tools/grand-jeu/commun/repetitions.mjs`.
+
+## Trouvées en écrivant la Cime
+
+32. **Douze rangs de savoir, et pas un de plus.** Trois chapitres dans quatre régions remplissent déjà les quatre savoirs. Un chapitre de plus laisserait un rang impossible à placer, avec une annonce qui ne partirait jamais. La Cime n'a donc pas de chapitre.
+33. **Les lettres jouées après la fin.** La scène de l'Aube reste ouverte tant qu'on ne l'a pas jouée. Après la Cime, « Aurel est monté vers la Cime » serait faux, et la fin changerait après coup. À corriger dans l'Aube : elle se ferme avec `!cime:scene.loin`, et une autre scène, déjà écrite, la remplace.
+34. **Le premier foyer jamais allumé.** La bible en met un dans l'Aube. Ni l'Atlas ni mes compléments n'en ont : la fin en montre donc trois. Rien à corriger, sauf si on ajoute la scène un jour.
+35. **« La source de l'Effacement ».** Le plan l'annonce comme une chose à trouver. C'est un endroit où personne ne s'est jamais assis. Le joueur le lit dans l'herbe, pas dans une explication.
+36. **La fin a besoin du village.** L'Atlas ne sait pas qui habite le Hameau. La nuit de la fin demande donc les deux : l'état de l'Atlas et la liste des habitants.
+37. **Les trois jours de sommeil** ne sont pas de vrais jours. Le moteur n'a pas d'horloge, et personne ne doit attendre la fin. Le texte le dit, le jeu continue.
+38. **Quinze habitants à terme**, dit le plan. Dix existent. Aurel est le premier des cinq autres. Les quatre qui manquent n'ont ni montée ni après : à écrire quand ils auront un nom.

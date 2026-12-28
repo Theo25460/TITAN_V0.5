@@ -96,7 +96,7 @@ Les volcans fument doucement. Vu d’ici, on dirait qu’ils cuisinent.
 > En haut, il a la taille d’un homme. Et de la suie jusqu’aux oreilles.  
 
 - Regarder ce qu’il porte → Une brique. « Elle était plus grande. Je l’ai laissée chauffer. »
-- Lui dire qu’il y aura de la soupe → « Depuis quand elle mijote ? » Il marche déjà plus vite.
+- Lui dire qu’il y aura de la soupe → Il demande depuis quand. Il marche déjà plus vite.
 
 **Quelqu’un couvre le feu** · L’Artisan, plein de suie · *balise « Le replat rouge » allumée, si on n’a pas trouvé son nom*
 
@@ -158,7 +158,7 @@ Une planche posée sur deux pierres.
 > Il y a des miettes. Beaucoup de miettes.  
 
 - T’asseoir → Tout ton chemin est en bas. Il tourne plus que tu ne croyais.
-- Regarder dessous → « Aurel », et une date. À côté, plus petit : « grasse matinée ».
+- Regarder dessous → Un nom, Aurel, et une date. À côté, plus petit : « grasse matinée ».
 
 ### La Cime
 
@@ -171,11 +171,11 @@ C’est plat. Personne ne l’avait dit.
 > « Tout seul, ça donne surtout un tas. »  
 
 - Ramasser la pierre → « Il faudrait du monde. Des gens qui savent s’arrêter. » Il te regarde.
-- Lui parler d’Isaure *(si Isaure n’a pas reçu les lettres)* → « Elle est fâchée ? » Tu réfléchis une seconde de trop. « Ah. »
+- Lui parler d’Isaure *(si Isaure n’a pas reçu les lettres)* → Il demande si elle est fâchée. Tu réfléchis une seconde de trop. « Ah. »
 - Lui rendre sa moufle *(avec Moufle rouge, la gauche, si l’autre moufle n’est pas dans le sac)* → Il l’enfile. « La droite, ma sœur doit l’avoir. Elle range tout. »
 - Lui rendre ses deux moufles *(avec Moufle rouge, la gauche, si l’autre moufle est restée dans le sac)* → Il les enfile. Il applaudit. Ça ne fait aucun bruit, et il est ravi.
 - Lui demander s’il a vu ta flèche *(si on a écrit sous son mot, dans le four)* → « Sous mon mot ? Je l’ai regardée tous les soirs. Elle montrait la soupe. »
-- Lui parler du bois sec *(si on a rentré du bois dans le four)* → « C’était toi ? J’ai dormi jusqu’à midi. Il ne me l’a jamais pardonné. »
+- Lui parler du bois sec *(si on a rentré du bois dans le four)* → Il te serre la main. « J’ai dormi jusqu’à midi. Il ne me l’a jamais pardonné. »
 
 **La douzième chaise** · Isaure, éclaireuse · *si Isaure a reçu les lettres, « Celui qui s’est arrêté » vue, avant : « Le vent tombe » vue*
 
@@ -184,7 +184,7 @@ C’est plat. Personne ne l’avait dit.
 > « Trois lettres. Et pas une adresse pour répondre. »  
 
 - Les laisser un moment → Ils ne disent rien. Puis ils parlent en même temps.
-- Lui donner le sel *(avec Fleur de sel)* → « Enfin quelqu’un d’utile. » La casserole est déjà sur trois cailloux.
+- Lui donner le sel *(avec Fleur de sel)* → La casserole est déjà sur trois cailloux. « Enfin quelqu’un d’utile. »
 
 **Aurel les voit arriver** · Aurel, frère d’Isaure · *« La montagne cesse de ronfler » vue, « Armande sort de l’eau » vue, « Basile couvre son feu » vue, « Hermine ferme la marche » vue*
 
@@ -229,7 +229,7 @@ C’est plat. Personne ne l’avait dit.
 
 - Le laisser regarder → Le phare s’éteint. Il attend que ça revienne. Il attend.
 - Lui dire que ça a bien pris *(si on a allumé son feu derrière le phare ou si on a nourri son feu dans l’île ou si on a allumé son septième feu)* → « Du premier coup ? » Il se tient un peu plus droit.
-- Lui dire que son bois l’attend *(si son bois attend derrière le phare ou si son feu dort sous la cendre ou si ses tas de bois attendent dans la neige)* → « Il est encore sec ? » Oui. Il l’avait très bien rangé.
+- Lui dire que son bois l’attend *(si son bois attend derrière le phare ou si son feu dort sous la cendre ou si ses tas de bois attendent dans la neige)* → Il demande s’il est encore sec. Oui. Il l’avait très bien rangé.
 
 **Le vent tombe** · Le Premier Passeur · *« Des lumières, partout » vue*
 
@@ -264,7 +264,7 @@ C’est plat. Personne ne l’avait dit.
 > « Ça ne va plus », dit Aurel. « Tu es assis. »  
 
 - Lui tendre un bol → C’est le sien. Il l’avait laissé en route. Il souffle dessus, longtemps.
-- Ne pas insister → « Attendez. Ça va me revenir. » Personne n’est pressé. Lui non plus.
+- Ne pas insister → Il cherche. « Ça va me revenir. » Personne n’est pressé. Lui non plus.
 
 **Un point sur l’Atlas** · Aurel, frère d’Isaure · *« Trois jours plus tard » vue*
 
@@ -308,7 +308,7 @@ D’ici, on voit tout ce qui est allumé.
 > Il est assis. « J’essaie celui-ci. »  
 
 - Essayer aussi → Il allume un petit feu. Il ne repart pas. Ça l’étonne encore.
-- Lui souhaiter bonne route → « Oh, plus tard », dit-il.
+- Lui souhaiter bonne route → Il lève la main. « Oh, plus tard. »
 
 ### Le village, par derrière
 
@@ -329,7 +329,7 @@ Le même village. Tu arrives du côté des bûches.
 > Aurel essuie ses pieds.  
 > Elle va chercher la douzième chaise. Elle était derrière la porte.  
 
-- Rester → « On m’a brûlé des lettres. Tu me les raconteras. » Elle te passe le sel.
+- Rester → Elle te passe le sel. « On m’a brûlé des lettres. Tu me les raconteras. »
 - Les laisser → Tu prends la hache. Le tas de bois baisse. À l’intérieur, ça parle.
 
 **La soupe est chaude** · Isaure, éclaireuse · *si les lettres n’ont pas été trouvées toutes les trois*
@@ -338,7 +338,7 @@ Le même village. Tu arrives du côté des bûches.
 > « Tu as reçu mes lettres ? » « Quelles lettres ? »  
 > Ils se tournent tous les deux vers toi.  
 
-- Dire que tu les chercheras → « Elles sont au sec, au moins ? » Tu bois une gorgée. Longue.
+- Dire que tu les chercheras → Elle demande si elles sont au sec. Tu bois une gorgée. Longue.
 - Demander du pain → L’affaire est remise au dessert. Il n’y a pas de dessert.
 
 **La dernière page** · Isaure, éclaireuse · *« La chaise redescend » vue ou « Essuie tes pieds » vue ou « La soupe est chaude » vue*
@@ -543,7 +543,7 @@ S’il en reste : Plus bas, une forme grise s’est arrêtée. Elle regarde le f
 
 - Les Marées. Allumé : Derrière le phare, son feu brûle. Laissé prêt : Derrière le phare, son bois attend, rangé par taille.
 - Obsidienne. Allumé : Dans l’île aux genêts, on dirait une fenêtre. Laissé prêt : Dans l’île aux genêts, un peu de rouge tient sous la cendre.
-- Les Aurores. Allumé : Dans la neige, le septième feu brûle. Les six autres regardent. Laissé prêt : Dans la neige, sept tas de bois dorment sous une toile.
+- Les Aurores. Allumé : Dans la neige, le septième feu brûle. Les six autres regardent. Laissé prêt : Dans la neige, une chaise vide regarde sept tas de bois.
 
 **Les gardiens**
 
