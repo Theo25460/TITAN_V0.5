@@ -30,8 +30,8 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 **Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
-**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24, F27 et F15 (état du 28/12/2026). Ils changent des
-chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-sept migrations **non appliquées** (`v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-35`, le village arrangé qui suit la personne ; `v2-37`, le jour des séances importées ; `v2-38`, la dernière, la mesure choisie et le cairn). Le guide de publication en tient
+**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24, F27, F15, F37 et F21 (état du 28/12/2026). Ils changent des
+chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-neuf migrations **non appliquées** (`v2-09c`, la première, le blocage dans une équipe ; `v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-35`, le village arrangé qui suit la personne ; `v2-37`, le jour des séances importées ; `v2-38`, la mesure choisie et le cairn ; `v2-39`, la dernière, les séances qu'un carnet rend). Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
 essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.
 Le même essai cherche aussi un compte effacé dans toutes les tables (`tools/db/rollback/identity.sql`) : une table nouvelle y entre seule.
@@ -349,6 +349,8 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Essais SQL : `300_community_crew.sql` cherchait le nom « Q4 » dans toute la réponse, où le code d'invitation tiré au sort peut le contenir (vu par F21 : G-KQ4KW6) | Cherché comme mot entier. Quatre codes piégés passent, trois fuites écrites exprès rougissent. Les 210 autres essais SQL relus : aucun autre cas. **Un nom court d'essai se cherche comme mot entier (`\m…\M`)** |
 | Essais : « aucune position ne reste » se cherchait aussi dans l'heure gardée à côté (`laboratoire-donnees.test.mjs`, vu : 1798445001698 contient 4500 ; `sortie-gps.e2e.mjs`, « 37.750 » passe pour une longitude) | L'heure est mise à part, tout le reste est cherché comme avant. **Une suite de chiffres ne se cherche jamais dans un texte qui contient une heure, un identifiant ou un code** |
 | `tools/db/v2-replica-rehearsal.sh`, qu'aucun contrôle ne lançait, ne connaissait pas ce qu'ajoutent v2-26, v2-27, v2-30 et v2-34 : rouge, sans aucune perte | À jour, et lancée par le contrôle « Retours arriere des paquets ». Les anciennes mesures des sports sont comparées une par une. **Un nouveau paquet qui ajoute une règle ou un réglage la fait rougir : le message dit quelle liste compléter** |
+| F21 : le site refusait son propre export « toutes mes données » (« Ce JSON ne contient pas de séances »). L'application, elle, le relisait | Corrigé, sans drapeau, avec un essai (`history-migration.test.mjs`) |
+| F21, trouvé en lisant les 98 fonctions de la base qui lisent les séances. Trois endroits comptent aussi une séance importée d'un ancien fichier : la carte publique, le total de séances montré aux amis, et le critère des pionniers. Déjà vrai pour tout import CSV | Laissés tels quels. Un carnet n'y donne rien de plus qu'un import ordinaire. À décider avec leurs écrans |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
@@ -610,6 +612,27 @@ Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, m
 Le Planning lit en plus les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un coach, pour montrer son portrait :
 c'est l'appel de plus du premier passage. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi. La demande
 de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soit un appel de moins sur les autres pages.
+
+## Mon carnet (F21)
+
+| Quoi | Où |
+|---|---|
+| Écrire, sceller, relire un carnet | `js/core/carnet-scelle.js`, copié dans l'application. Une liste blanche choisit ce qui entre : un champ nouveau de l'export n'entre pas seul |
+| La signature | `functions/carnet-sceau.mjs` (Ed25519). Elle lit elle-même le compte et ne signe jamais ce qu'un appareil envoie. Fermée sans `TITAN_CARNET_KEY` |
+| Les clés publiques | `js/core/carnet-cles.js`. Vide aujourd'hui : aucun carnet n'est scellé. `tools/carnet-cle.mjs` fabrique une paire |
+| La page qui lit | `lire-mon-carnet.html`, `js/carnet/`, et sa copie en un seul fichier (`tools/build-carnet.mjs`). Ses règles de sécurité lui interdisent toute requête |
+| Enregistrer | Site : Réglages, Mes données, Exporter (`js/app/carnet.js`). Application : `MonCarnetScreen.tsx` |
+| Reprendre | `js/app/migration.js`, `CarnetImport.tsx`, et la migration `20270105330100` (`v2-39`) |
+
+- **Le sceau dit deux choses** : ce fichier vient de TITAN, il n'a pas changé. Jamais qu'une séance a eu lieu. Le cachet est un dessin tiré de
+  l'empreinte ; la phrase à côté est la vérité, et un carnet non scellé n'a aucun cachet.
+- **La base ne vérifie pas le sceau** : PostgreSQL ne sait pas lire une signature Ed25519. Le site et l'application le font. La base garantit que rien
+  n'est gagné, quelle que soit la demande. Pas de second secret partagé avec Netlify.
+- **Le dernier mois** ne revient que dans le compte d'où vient le carnet. Le compte se reconnaît à un numéro tiré au hasard, écrit dans le sceau.
+- **Ce qui ne revient pas** : les corrections, l'aventure, le niveau et l'XP se lisent dans le fichier, et l'écran dit qu'ils n'en sortent pas.
+- **Ce qui n'y est pas** : aucun tracé GPS, ami, message, membre de cordée ni note de coach. Une note écrite par la personne y entre telle quelle.
+- **Limites connues** : les noms de sport sont en français dans le fichier, dans les trois langues. Dans l'application, lire un carnet ouvre la page du
+  site ; enregistrer passe par la feuille de partage du téléphone, qui ne dit pas si le fichier a été gardé : l'écran dit donc « prêt ».
 
 ## Reste à faire
 

@@ -38,7 +38,7 @@ export function activityProblem(read: Pick<ActivityRead, "error" | "message">, n
 }
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function bytesOf(base64: string): Uint8Array {
+export function bytesOf(base64: string): Uint8Array {
   const table = new Uint8Array(128);
   for (let i = 0; i < 64; i++) table[ALPHABET.charCodeAt(i)] = i;
   const text = base64.replace(/[^A-Za-z0-9+/]/g, "");
