@@ -57,8 +57,8 @@
   }
   /** Un appareil neuf ne connaît pas encore le personnage : la raison de l'attente, ou null. */
   const attente = (compte) => root.TitanData.attenteJournal(Number.isInteger(garde(compte).memoire?.acquis));
-  /** La place de la figure, à sa taille, sans rien suggérer. */
-  const placeHtml = (classe = "") => `<span class="pn-figure${classe ? ` ${classe}` : ""}" aria-hidden="true"></span>`;
+  /** La place de la figure, à sa taille, sans rien suggérer. « data-attend » : elle n'est pas dessinée. */
+  const placeHtml = (classe = "") => `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-attend="journal" aria-hidden="true"></span>`;
   const attenteHtml = (raison) => UI().attenteJournal({ raison, suite: T("telQuel") });
   /** La prochaine pièce, en ombre. Son nom est écrit à côté : l'image se tait. */
   const silhouette = (id) => `<img class="pn-ombre" src="${src(C().piece(id))}" alt="" width="160" height="160" loading="lazy" decoding="async">`;
@@ -253,5 +253,10 @@
     compare = /** @type {CustomEvent} */ (e).detail?.choix || ""; redessiner();
     return true;
   }
+  // La fin d'une séance reste ouverte : la raison de l'attente y change sur place. L'Accueil et le Profil se redessinent eux-mêmes.
+  root.addEventListener("titan:journal-attente", () => {
+    const raison = attente(root.state?.user?.id);
+    if (raison) for (const dit of document.querySelectorAll('.pn-bloc[data-personnage="journal"] .pn-dit')) if (!dit.querySelector(`[data-journal="${raison}"]`)) dit.innerHTML = attenteHtml(raison); // même raison : le bouton garde le focus
+  });
   Object.assign(api, { montrer, profil, toucherProfil, choisirDate, dessiner });
 })(typeof window === "undefined" ? globalThis : window);

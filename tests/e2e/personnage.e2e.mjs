@@ -351,3 +351,25 @@ test("appareil neuf, fin de séance : la place de la figure attend, puis la vrai
   assert.deepEqual(await taille(), avant);
   assert.deepEqual(await vus(page), ["9"]);
 });
+
+test("appareil neuf, fin de séance : une lecture en échec se dit sans fermer l'écran, et « Réessayer » montre la figure", async (t) => {
+  const { page } = await appareilNeuf(t, "attend", "/training?sport=running");
+  await noter(page);
+  await bloc(page, "journal").locator('[data-journal="encore"]').waitFor();
+  await page.evaluate(() => window.journal.mettre("panne"));
+  await bloc(page, "journal").locator('[data-journal="panne"]').waitFor();
+  assert.equal(plat(await bloc(page, "journal").innerText()), "Ton journal n’a pas pu être lu. Ton personnage t’attend tel quel. Réessayer");
+  // Le bouton répond à l'instant du clic, et un second échec se redit.
+  await page.evaluate(() => { window.journal.mettre("attend"); window.addEventListener("titan:history-error", () => { window.secondEchec = true; }); });
+  const surPlace = await page.evaluate(() => { const zone = document.querySelector('[data-zone="personnage"]'), bouton = zone.querySelector("button"); window.dispatchEvent(new CustomEvent("titan:journal-attente")); const garde = bouton.isConnected; bouton.click(); return [garde, zone.querySelector("[data-journal]").dataset.journal]; });
+  assert.deepEqual(surPlace, [true, "encore"], "même raison : le bouton reste le même ; au clic, la réponse est immédiate");
+  await page.waitForFunction(() => window.journal.suites.length);
+  await page.evaluate(() => window.journal.mettre("panne"));
+  await page.waitForFunction(() => window.secondEchec);
+  await bloc(page, "journal").locator('[data-journal="panne"]').waitFor({ timeout: 5000 });
+  // Le serveur simulé n'ajoute pas seul la séance notée à son journal : sans elle, la relecture la croirait supprimée.
+  await page.evaluate(() => { window.__connected.logs.unshift(structuredClone(window.state.history[0])); window.journal.mettre(""); });
+  await bloc(page, "journal").getByRole("button", { name: "Réessayer" }).click();
+  await ecran(page).locator('[data-personnage] .pn-figure[data-rang="9"]').waitFor();
+  assert.deepEqual(await vus(page), ["9"]);
+});
