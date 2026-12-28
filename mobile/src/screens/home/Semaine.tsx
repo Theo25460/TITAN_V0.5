@@ -13,7 +13,7 @@ import { dateDe } from "../../lib/prevoir";
 import { colors, layout } from "../../theme/tokens";
 import { RidgeDrawing } from "../../ui/Charts";
 import { WeekStrip, type WeekDay } from "../../ui/Controls";
-import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { Figure, LARGE, lineOf, Txt } from "../../ui/Txt";
 
 const LARGEUR = 720;
 const largeurUtile = (fenetre: number) => Math.min(fenetre, LARGEUR) - 2 * layout.margin;
@@ -21,10 +21,12 @@ const largeurUtile = (fenetre: number) => Math.min(fenetre, LARGEUR) - 2 * layou
 /** Le grand chiffre ouvre les jours visés ; à côté, le temps de la semaine. Avec une seule séance, il dit que c'est la première. */
 export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitude: { minutes: number } | null; premier: boolean }) {
   const navigation = useNavigation();
-  // Côte à côte quand la place existe ; sinon le temps passe dessous, sur une seule ligne.
-  const { fontScale, width } = useWindowDimensions(), etroit = fontScale > LARGE || width < 360;
   const jours = t("accueil.jours", { count: d.jours });
   const unite = d.cible && d.jours <= d.cible ? t("accueil.sur", { jours, de: d.cible }) : jours;
+  // Côte à côte quand les deux tiennent en entier ; sinon le temps passe dessous, sur une seule ligne. Le grand chiffre s'arrête à 130 %.
+  const { fontScale, width } = useWindowDimensions(), grand = Math.min(fontScale, LARGE);
+  const pris = d.etat === "jours" && !premier && d.minutes ? lineOf("figureHuge", String(d.jours), grand) + lineOf("screen", ` ${unite}`, grand) + 12 + Math.max(lineOf("section", Format.duration(d.minutes), fontScale), lineOf("secondary", t("accueil.cetteSemaine"), fontScale)) : 0;
+  const etroit = fontScale > LARGE || width < 360 || pris > largeurUtile(width);
   const dedans = d.etat === "jours" ? <Figure value={String(d.jours)} unit={unite} size="huge" />
     : d.etat === "cible" ? <Txt as="section">{t("accueil.objectif", { count: d.cible ?? 0 })}</Txt>
     : d.etat === "pause" ? <Txt as="section">{t("accueil.pause")}</Txt> : null;

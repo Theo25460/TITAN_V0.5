@@ -23,7 +23,7 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
-import { InsetContext, LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, lineOf, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
 import { useHameau } from "../../data/hameau";
 import { BoutonHameau } from "../hameau/Rappels";
@@ -123,8 +123,9 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= WIDE.from;
   const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0, hamlet = useHameau() ? TARGET + 4 : 0;
   /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
-  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside - hamlet;
-  const large = fontScale > LARGE || !room(textStyles.section.fontSize), title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
+  const longest = Math.max(...name.split(" ").map((w) => w.length)), left = width - insets.left - insets.right - 220 - beside - hamlet, room = (size: number) => longest * size * 0.5 * fontScale < left;
+  // F38: more than two lines there would push the count down onto the beacons.
+  const large = fontScale > LARGE || !room(textStyles.section.fontSize) || lineOf(room(textStyles.screen.fontSize) ? "screen" : "section", name, fontScale) > 2 * left, title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
   const size = (change: Partial<Frame>) => setFrame((f) => (Object.entries(change).every(([k, v]) => Math.abs(f[k as keyof Frame] - v) < 1) ? f : { ...f, ...change }));
   const session = () => navigation.navigate("NewSession");
   const tools = (

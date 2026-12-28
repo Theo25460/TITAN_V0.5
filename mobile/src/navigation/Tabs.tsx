@@ -67,8 +67,11 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
   }, []);
   const layout = tabLayout(width - insets.left - insets.right, fontScale, insets.bottom);
   if (keyboardVisible) return null;
+  // The rows are shared evenly (three and two): left to itself, the longest word went alone under the four others.
+  const across = Math.ceil(state.routes.length / Math.ceil(state.routes.length / layout.columns)), rows = state.routes.flatMap((_, i) => (i % across ? [] : [i]));
   return <View accessibilityRole="tablist" accessibilityLabel={t("common.tab.main")} testID="accessible-tab-bar" style={[styles.adaptiveBar, { paddingBottom: insets.bottom + 6, paddingLeft: insets.left, paddingRight: insets.right }]}>
-    {state.routes.map((route, index) => {
+    {rows.map((row) => <View key={row} style={styles.adaptiveRow} testID="tab-row">{state.routes.slice(row, row + across).map((route, at) => {
+      const index = row + at;
       const { options } = descriptors[route.key]!;
       const focused = state.index === index;
       const color = focused ? spaceOfRoute(route.name).accent : colors.tx3;
@@ -81,7 +84,7 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
         {options.tabBarIcon?.({ color, focused, size: 24 })}
         <View style={styles.adaptiveWord}><TabLabel color={color}>{label}</TabLabel>{badge != null ? <Text maxFontSizeMultiplier={2} style={styles.pendingBadge}>{badge}</Text> : null}</View>
       </Tap>;
-    })}
+    })}</View>)}
   </View>;
 }
 
@@ -137,7 +140,8 @@ export function Tabs() {
 }
 
 const styles = StyleSheet.create({
-  adaptiveBar: { flexDirection: "row", flexWrap: "wrap", paddingTop: 6, backgroundColor: BAR, borderTopWidth: 1, borderTopColor: colors.line2 },
+  adaptiveRow: { flexDirection: "row", flexWrap: "wrap" },
+  adaptiveBar: { paddingTop: 6, backgroundColor: BAR, borderTopWidth: 1, borderTopColor: colors.line2 },
   // Each place is as wide as its word, then shares what its row has left: no width is given to the word, so nothing can cut it.
   adaptiveTab: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: AROUND, paddingVertical: 6 },
   adaptiveWord: { flexDirection: "row", alignItems: "center", gap: 6 },
