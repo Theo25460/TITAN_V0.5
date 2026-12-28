@@ -10,6 +10,7 @@ import { ATLAS_IMAGES } from "../src/core/atlasImages.generated";
 import { AIDES, CAPES } from "../src/data/personnage";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
+import { forgetAccountCache } from "../src/lib/storage";
 
 const mock = { hameau: null as object | null, logs: [] as Record<string, unknown>[], complete: true, panne: false, enLigne: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
 const mockHaptic = jest.fn(), mockRelire = jest.fn(), mockShare = jest.fn(async (..._: unknown[]) => undefined), mockAd = jest.fn(async (_: { celebrate: boolean }) => false), mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
@@ -237,6 +238,16 @@ test("un ancien joueur reçoit tout d'un coup : l'Accueil ne lui annonce rien de
   expect(texte()).not.toContain("Nouvelle pièce");
   await act(async () => { fireEvent.press(screen.getByTestId("accueil-personnage")); });
   expect(mockNav.navigate).toHaveBeenCalledWith("Profile");
+});
+
+test("compte supprimé pendant que la ligne de l'Accueil est encore là : elle ne réécrit rien, et se tait", async () => {
+  mock.logs = avant(10);
+  await monter(<RangeePersonnage />);
+  expect((await garde()).memoire).toBeTruthy();
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  await act(async () => {});
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
+  expect(screen.queryByTestId("accueil-personnage")).toBeNull();
 });
 
 test("une pièce pas encore regardée s'annonce à l'Accueil jusqu'à ce que le Profil soit ouvert", async () => {

@@ -165,6 +165,16 @@ test("se déconnecter garde le nom du village, qui n'existe qu'ici ; effacer le 
   expect(await AsyncStorage.getItem(CLE)).toBeNull();
 });
 
+test("compte supprimé pendant que la ligne de l'Accueil est encore là : elle ne réécrit rien, et se tait", async () => {
+  mock.logs = jours(8);
+  await monter(<RangeeHameau />);
+  expect((await garde()).memoire).toBeTruthy();
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  await pose();
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
+  expect(screen.queryByTestId("accueil-hameau")).toBeNull();
+});
+
 test("ouvert avant que le journal soit complet : la nouveauté montrée est notée dès qu'il l'est, et ne se répète pas", async () => {
   await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } }));
   mock.logs = jours(12); mock.complete = false;
