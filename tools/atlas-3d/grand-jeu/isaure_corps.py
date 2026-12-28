@@ -56,7 +56,7 @@ def masque(N, L, nom):
     return t.outputs[0]
 
 
-def peau(ton=(.36, .185, .115)):
+def peau(ton=(.36, .185, .115), levres=.62, luisant=.14):
     """Peau hâlée : le sang aux joues, au nez, aux oreilles et aux doigts ; les pores ; des taches de soleil ; le gras sur le front et le nez."""
     m, N, L, b = nodes('peau')
     tc = N.new('ShaderNodeTexCoord')
@@ -83,7 +83,7 @@ def peau(ton=(.36, .185, .115)):
     a4.attribute_name = 'cuir'
     c = melange(N, L, rampe(N, L, a4.outputs['Fac'], .25, .95, 0, .92), c, BRUN)
     lev = masque(N, L, 'lips')
-    c = melange(N, L, rampe(N, L, lev, .1, .9, 0, .62), c, tuple(t * (.84, .46, .44)))
+    c = melange(N, L, rampe(N, L, lev, .1, .9, 0, levres), c, tuple(t * (.84, .46, .44)))
     c = melange(N, L, rampe(N, L, masque(N, L, 'ears'), .1, .9, 0, .35), c, tuple(t * (1.05, .58, .52)))
     c = melange(N, L, rampe(N, L, masque(N, L, 'fingernails'), .2, .8, 0, .55), c, tuple(np.minimum(1, t * (1.35, 1.25, 1.2))))
     L.new(c, b.inputs['Base Color'])
@@ -93,7 +93,7 @@ def peau(ton=(.36, .185, .115)):
     q = N.new('ShaderNodeMath')
     q.operation, q.use_clamp = 'SUBTRACT', True
     L.new(r, q.inputs[0])
-    L.new(rampe(N, L, lev, .1, .9, 0, .14), q.inputs[1])
+    L.new(rampe(N, L, lev, .1, .9, 0, luisant), q.inputs[1])
     L.new(q.outputs[0], b.inputs['Roughness'])
     b.inputs['Specular IOR Level'].default_value = .42
     p = N.new('ShaderNodeTexVoronoi')
