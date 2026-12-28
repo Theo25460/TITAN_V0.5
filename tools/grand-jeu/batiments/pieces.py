@@ -151,8 +151,8 @@ def gravats(c, C, n, etal, t=(.12, .34), m='moellon', graine=0):
     c.blocs(P, np.array(X), T, m)
 
 
-def bardeaux_tombes(c, nom, C, etal, n, r, garde=lambda x, y: True):
-    """Les bardeaux tombés d'un toit : au bord ils épousent le terrain, seuls ceux du milieu s'empilent. Aucun ne flotte."""
+def bardeaux_tombes(c, nom, C, etal, n, r, garde=lambda x, y: True, h=.014):
+    """Les bardeaux tombés d'un toit : au bord ils épousent le terrain, seuls ceux du milieu s'empilent. Aucun ne flotte. h : l'épaisseur de ce qui couvre le sol, pavés compris."""
     from monde import pente
     sol = pente(nom)
     for _ in range(n):
@@ -164,7 +164,7 @@ def bardeaux_tombes(c, nom, C, etal, n, r, garde=lambda x, y: True):
         e = V3(math.cos(a), math.sin(a), 0) * .19
         p, q = (V3(x, y, 0) + f * e for f in (-1, 1))
         for k in (p, q):
-            k[2] = sol(k[0], k[1]) + .014 + tas * r.uniform(0, .13)
+            k[2] = sol(k[0], k[1]) + h + tas * r.uniform(0, .17)
         c.bois(p, q, r.uniform(.10, .17), .02, 'bardeau', V3(r.normal(0, .25) * tas, r.normal(0, .25) * tas, 1))
 
 

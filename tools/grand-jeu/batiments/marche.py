@@ -172,7 +172,7 @@ def halle(c, n, etat):
     etal(c, (0, y + 1.2, 0), 0, 2.2, None, 'fromages', 4, auvent=False)
     if etat == 'abime':
         r = np.random.default_rng(6)
-        bardeaux_tombes(c, 'marche', (1.3, y - P / 2 - .2), (.7, .5), 60, r)
+        bardeaux_tombes(c, 'marche', (1.3, y - P / 2 - .2), (.7, .5), 60, r, h=.06)
 
 
 def grande(c):

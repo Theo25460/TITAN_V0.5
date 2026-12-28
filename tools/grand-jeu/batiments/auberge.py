@@ -266,7 +266,7 @@ def abimer(c, a, etat):
         c.bois((AX + 1.55, -1.35, 5.9), (AX + 2.75, -4.9, 2.2), .19, .21, 'bois', casse=1)
         c.bois((AX + 1.0, -1.9, 5.6), (AX + 3.35, -2.3, 4.55), .11, .12, 'bois', casse=1)
         r = np.random.default_rng(4)
-        bardeaux_tombes(c, 'auberge', (AX + AL / 2 + .7, -2.3), (.75, 1.25), 90, r, lambda x, y: x > AX + AL / 2 + .15)
+        bardeaux_tombes(c, 'auberge', (AX + AL / 2 + .7, -2.3), (.75, 1.25), 130, r, lambda x, y: x > AX + AL / 2 + .15)
         for i in range(5):
             q = rotation(r.uniform(0, 360), 0, r.uniform(-8, 8))
             p = V3(AX + AL / 2 + .6 + r.uniform(0, 1.2), -2.2 + r.normal(0, .9), .10)
