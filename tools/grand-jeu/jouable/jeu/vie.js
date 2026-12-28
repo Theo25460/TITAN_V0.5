@@ -77,7 +77,7 @@ const Vie = {
     if (!assis) p.stop();
     p.regarder(j.x, j.y); j.regarder(p.x, p.y);
     const jeton = (monde.jeton = {});
-    if (Math.hypot(p.x - j.x, p.y - j.y) > 2.3) { const s = Math.sign(j.x - p.x) || 1; const ok = await j.aller(p.x + s * 1.15, p.y - .35); if (!ok || jeton !== monde.jeton) { p.occupe = false; return; } }
+    if (Math.hypot(p.x - j.x, p.y - j.y) > 2.3 || Math.abs(p.x - j.x) < .85) { const s = Math.sign(j.x - p.x) || 1; const ok = await j.aller(p.x + s * 1.15, p.y - .35); if (!ok || jeton !== monde.jeton) { p.occupe = false; return; } }
     j.regarder(p.x, p.y); if (!assis) p.regarder(j.x, j.y);
     const vu = monde.etat.vu; const f = Histoire.parle && Histoire.parle(p);
     if (assis && p.at.cycles.lever) { p.geste('lever', p.cycle); }
