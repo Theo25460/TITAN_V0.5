@@ -14,6 +14,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..'), os.path.join(ICI, '..', '..', 'personnage-3d'), os.path.join(ICI, '..', '..', 'vitrine-3d')]
 import numpy as np
 import bpy
+from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree
 import isaure_corps as I
 from isaure_corps import A, C, P, T, U, X, Y, Z, rot, unit
@@ -34,8 +35,8 @@ GENS = dict(
                 ('nose/nose-hump-incr', .40), ('nose/nose-scale-vert-incr', .20), ('nose/nose-scale-horiz-incr', .12), ('forehead/forehead-temple-decr', .20), ('neck/neck-scale-horiz-incr', .40),
                 ('eyebrows/eyebrows-trans-forward', .55), ('eyebrows/eyebrows-trans-down', .55), ('mouth/mouth-laugh-lines-in', .50), (U + 'mouth-corner-puller', .42), ('mouth/mouth-upperlip-volume-decr', .30)]
         + deux('cheek/*-cheek-bones-incr', .50, .42) + deux('cheek/*-cheek-volume-decr', .20) + deux('eyes/*-eye-bag-incr', .60, .52) + deux('eyes/*-eye-scale-incr', .16) + deux('eyes/*-eye-eyefold-down', .15, .22)
-        + deux('eyes/*-eye-corner2-down', .15) + deux(U + 'eye-+-slit', .10, .16),
-        peau=(.345, .180, .108), cheveux=(.013, .0085, .0062), gris=.045, coupe=(1., 11., 130, 1.), long=.030, boucle=.22, sourcil=.0142, barbe=.62, regard=(.42, -1.0, .12), tete=(24, 7, -3),
+        + deux('eyes/*-eye-corner2-down', .15) + deux(U + 'eye-+-opened-up', .34, .27),
+        peau=(.345, .180, .108), cheveux=(.0105, .0080, .0068), gris=.05, coupe=(1., 9., 130, 1., .004), long=.030, boucle=.22, cils=(80, .0042), sourcil=(.0128, .0010, .0062), barbe=.62, regard=(.46, -1.0, .17), tete=(22, -6, -3),
         chemise=(.052, .044, .038), foulard=(.27, .078, .036), cuir=(.085, .046, .024), fond=('hameau-fond-jeu-soir.exr', (.44, .20, .34), 1.5)))
 
 
@@ -86,7 +87,7 @@ def rides(s, fort=1.):
     o = calc('MULTIPLY', calc('POWER', calc('SUBTRACT', 1., calc('ABSOLUTE', calc('SINE', calc('ADD', calc('MULTIPLY', at('angle'), 7.5), calc('MULTIPLY', br, 1.6))))), 5.), at('oie'))
     creux = calc('ADD', calc('ADD', calc('MULTIPLY', f, .8), o), calc('MULTIPLY', at('lion'), .55))
     A.relief(N, L, b, calc('MULTIPLY', creux, -1.), min(1, .75 * fort), .0016 * fort)
-    A.relief(N, L, b, A.bruit(N, L, tc, 430, 4, .7), .55, .0011)              # le grain de la peau, vu de près
+    A.relief(N, L, b, A.bruit(N, L, tc, 430, 4, .7), .42, .0011)              # le grain de la peau, vu de près
     A.relief(N, L, b, A.bruit(N, L, tc, 95, 4, .6), .30, .0016)
     c0 = b.inputs['Base Color'].links[0].from_socket
     t_ = np.array(GENS_TON[0])
@@ -175,6 +176,33 @@ def barbe(s, ton, gris, n=52000, long=1.0, graine=4):
     s.meches('barbe-grise', K[b_], A.poil((.50, .485, .46), 'barbe-grise', .40), r0=.00007, r1=.000025)
 
 
+def arcade(s, mat, haut=.0140, arc=.0020, large=.0048, n=1500, long=.0078):
+    """Le sourcil, poil par poil, posé par un rayon sur la vraie arcade : la tête presque droite, le corps couché vers la tempe, la queue fine."""
+    F = [f for f, g in zip(s.c.F, s.c.G) if g == 'body']
+    ar = BVHTree.FromPolygons([tuple(v) for v in s.c.V], [tuple(int(i) for i in f) for f in F])
+    r = np.random.default_rng(5)
+    C_ = []
+    for k, sg in (('l', 1), ('r', -1)):
+        E = s.c.V[s.c.grp[f'helper-{k}-eye']]
+        o = (E.max(0) + E.min(0)) / 2
+        pli = r.normal(0, .16, 40)
+        for _ in range(n):
+            u = r.beta(1.25, 1.25)
+            l_ = large * (.62 + .38 * min(1, u / .25)) * (1 - .78 * max(0, (u - .35) / .65) ** 1.3)
+            x = o[0] + sg * (-.0185 + .0455 * u)
+            z = o[2] + haut + arc * math.sin(min(1, u / .66) * math.pi / 2) - .0065 * max(0, (u - .60) / .40) ** 1.5 + np.clip(r.normal(0, .42), -1, 1) * l_
+            h = ar.ray_cast(G.Vector((x, o[1] - .06, z)), G.Vector((0, 1, 0)), .12)
+            if h[0] is None:
+                continue
+            p, nn = np.array(h[0]), np.array(h[1])
+            nn = nn if nn[1] < 0 else -nn
+            dr = np.array([sg * (.22 + 1.05 * u ** .7), 0, .95 - 1.35 * u ** .8 + r.normal(0, .20) + pli[int(u * 39)]])
+            dr = unit(dr - (dr @ nn) * nn)
+            lg = long * r.uniform(.5, 1.12) * (1 - .30 * u)
+            C_.append([p + dr * lg * v + nn * (.0003 + .0014 * math.sin(v * 2.4)) for v in np.linspace(0, 1, 6)])
+    return s.meches('sourcils', np.array(C_), mat, r0=.000075, r1=.00002)
+
+
 def duvet(s, n=26000, graine=8):
     """Le duvet de la peau : invisible de face, il allume le bord du visage à contre-jour."""
     V, N = s.c.V, s.c.N
@@ -210,10 +238,13 @@ def tete(s, q):
     ton = D['cheveux']
     te = s.c.T['head'] + [0, 0, .06]
     I.yeux(s, te + unit(D['regard']) * 4)
-    I.cils(s, G.poil(tuple(k * .7 for k in ton)), 130)
-    I.sourcils(s, A.poil(tuple(k * 1.6 for k in ton), 'sourcil', .45), 2600, 2.3, D.get('sourcil', .0170), .15)
+    I.cils(s, G.poil(tuple(k * .7 for k in ton)), *D.get('cils', (170, .0066)))
+    arcade(s, A.poil(tuple(k * 1.6 for k in ton), 'sourcil', .45), *D['sourcil'])
     cheveux_courts(s, ton, 120000, D['long'], D.get('boucle', .5), 3, D['gris'], *D.get('coupe', ()))
-    barbe(s, ton, D['barbe'])
+    if D.get('coupe'):                                                        # le bord du cuir chevelu : des cheveux fins et rares, jamais une ligne
+        cheveux_courts(s, tuple(k * 1.6 for k in ton), 5000, .015, .2, 13, .1, 1., 6., 60, 1., -.009)
+    if D.get('barbe') is not None:
+        barbe(s, ton, D['barbe'])
     duvet(s)
 
 
@@ -221,9 +252,9 @@ def eclairer(k, fort=1.):
     """Le soleil bas vient de là où il regarde ; un ciel froid dans le dos accroche les cheveux et l'épaule ; la forge chauffe à peine l'autre joue."""
     I.scene_neutre()
     I.aire(k + [1.25, -1.05, .62], k, 34 * fort, (1, .76, .52), .42)
-    I.aire(k + [-1.05, .85, .70], k, 15 * fort, (.46, .86, 1), .45)
+    I.aire(k + [-1.05, .85, .70], k, 15 * fort, (.62, .88, 1), .45)
     I.aire(k + [-1.3, -.9, -.35], k, 5.5 * fort, (1, .46, .18), .55)
-    I.aire(k + [-.2, -1.9, .5], k, 3.2 * fort, (.78, .88, 1), 1.4)
+    I.aire(k + [.25, -1.9, .55], k, 3.4 * fort, (.86, .92, 1), .42)
 
 
 def visage(q, spp=36):
@@ -260,6 +291,7 @@ def foulard(s, mat, long=.255, pointe=.13, sur=()):
     av = np.exp(-(a / .62) ** 2)
     r = np.random.default_rng(6)
     lg = long * (1 + .10 * np.sin(2 * a + 1)) + pointe * av
+    lg *= 1 - .34 * np.exp(-((np.abs(a) - 1.45) / .55) ** 2)                 # peu d'étoffe sur les épaules : elle tomberait en aile
     ph = G.gaussian_filter(r.normal(0, 1, n), 9, mode='wrap')
     ph *= 1.1 / ph.std()
     V = np.zeros((m, n, 3))
@@ -279,11 +311,11 @@ def foulard(s, mat, long=.255, pointe=.13, sur=()):
             if h[0] is not None and .6 - h[3] + .014 > np.linalg.norm(q - o_):
                 V[i, j] = o_ + d * (.6 - h[3] + .014)
     o = A.maille('foulard', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)], mat)
-    P.drape(o, [(j, .6) for j in range(n)], 70, masse=.22, raideur=18, pli=.12, q=5, auto=True, ecart=.004)
+    P.drape(o, [(j, .6) for j in range(n)], 50, masse=.22, raideur=18, pli=.35, q=5, auto=True, ecart=.004)
     o.modifiers['tissu'].collision_settings.collision_quality = 2
     o.modifiers['tissu'].collision_settings.self_distance_min = .003
     ob = P.choc([s.corps, s.che, *sur], .012, .006)
-    P.derouler(70)
+    P.derouler(50)
     P.fige(o)
     bpy.data.objects.remove(ob)
     G.epaissir(o, .0024, 2)
@@ -465,7 +497,9 @@ def rendre(q, spp=160, cote=1280):
     mm = 36 * d / .50                                                          # 50 cm de haut dans l'image : la tête et les épaules
     larg = .50 * (d + 2.2) / d
     o.scale = (larg / 2 * 1.02,) * 3
-    camera(tuple(vise + [0, -d, .02]), tuple(vise), mm)
+    z_ = float(os.environ.get('GROS', 1))                                      # pour regarder de près
+    vise = vise if z_ == 1 else k + np.array([.01, 0, -.012])
+    camera(tuple(vise + [0, -d, .02]), tuple(vise), mm * z_)
     reglages_rendu(int(cote), int(cote), int(spp))
     rend(travail(f'portrait-{q}{"-essai" if int(cote) < 1280 else ""}.png'))
 

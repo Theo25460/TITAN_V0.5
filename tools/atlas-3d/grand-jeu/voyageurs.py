@@ -148,7 +148,7 @@ def sans_capuche(s, garde=4):
 def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
     """Des cheveux couchés vers l'arrière et le bas, qui suivent le crâne. gris : la part de mèches blanches."""
     from scipy.spatial import cKDTree
-    Q_, M, r = I.racines(s, n, graine)
+    Q_, M, r = I.racines(s, n, graine, recul)
     n, m = len(Q_), 9
     d = np.c_[np.sign(Q_[:, 0]) * .18, np.full(n, .62), np.full(n, -.55)] + r.normal(0, .16, (n, 3))
     d -= (d * M).sum(1, keepdims=True) * M
@@ -214,10 +214,10 @@ def cheveux_tires(s, ton, n, but, graine=2):
     return s
 
 
-def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1., touffe=260, pres=0.):
+def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1., touffe=260, pres=0., recul=0.):
     """Une vraie coupe : courte sur les côtés et la nuque, plus longue dessus, des touffes qui partent chacune un peu de leur côté."""
     from scipy.spatial import cKDTree
-    Q_, M, r = I.racines(s, n, graine)
+    Q_, M, r = I.racines(s, n, graine, recul)
     n, m = len(Q_), 9
     te, haut = s.c.T['head'], s.pose[:, 2].max()
     h = np.clip((Q_[:, 2] - (haut - .155)) / .15, 0, 1)
@@ -234,10 +234,10 @@ def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., t
     L_ = (long * (.26 - .08 * pres + (.74 + .08 * pres) * dessus) * r.uniform(.75, 1.1, n) * r.uniform(.72, 1.22, n)[pr])[:, None]
     tour = np.cross(M, d)
     ph = r.uniform(0, 6.28, n)[pr][:, None]
-    C, x, v = [Q_], Q_, d * (.75 + .25 * h[:, None]) + M * (.35 - .27 * pres + (.75 + .10 * pres) * dessus[:, None])
+    C, x, v = [Q_], Q_, d * (.75 + .25 * h[:, None]) + M * (.35 - .27 * pres + (.75 - .42 * pres) * dessus[:, None])
     for i in range(1, m):
         t = i / (m - 1)
-        v = v * .82 + (np.array([0, .02, -.26]) + d * .10 + tour * boucle * np.sin(ph + t * 5) + M * (.02 + .30 * arriere * dessus[:, None])) * (.3 + t)
+        v = v * .82 + (np.array([0, .02, -.26]) + d * .10 + tour * boucle * np.sin(ph + t * 5) + M * (.02 + (.30 - .16 * pres) * arriere * dessus[:, None])) * (.3 + t)
         v /= np.linalg.norm(v, axis=1, keepdims=True)
         x = x + v * L_ / (m - 1)
         q = (x - ctr) / ray

@@ -218,7 +218,7 @@ def bord_paupiere(s, k):
     return L, o, sg
 
 
-def cils(s, mat, n=170):
+def cils(s, mat, n=170, long=.0066):
     C_ = []
     r = np.random.default_rng(9)
     for k in 'lr':
@@ -226,7 +226,7 @@ def cils(s, mat, n=170):
         for u in r.random(n):
             i = u * (len(L) - 1)
             p = L[int(i)] * (1 - i % 1) + L[min(len(L) - 1, int(i) + 1)] * (i % 1)
-            lg = .0066 * (.45 + .75 * u) * r.uniform(.75, 1.15)
+            lg = long * (.45 + .75 * u) * r.uniform(.75, 1.15)
             d = unit([sg * (-.25 + .95 * u), -1.0, .10]) + r.normal(0, .07, 3)
             C_.append([p + [0, -.0006, 0] + d * lg * v + Z * lg * (.75 * v * v - .15 * v) for v in np.linspace(0, 1, 6)])
     return s.meches('cils', np.array(C_), mat, r0=.00011, r1=.00003)
