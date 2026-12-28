@@ -277,7 +277,10 @@ writeFileSync(
 // An entry without a version number (null) records a change of the legal documents between two releases (privacy policy § 13).
 const releases = [
   [null, "Documents de confiance mis à jour", "28 décembre 2026", [
-    "Politique de confidentialité (version 32) et suppression du compte (version 12) : TITAN fait maintenant chaque nuit une copie de sauvegarde chiffrée. Les deux documents disent qui la fait, où elle est rangée et qu’elle est effacée après environ 31 jours.",
+    "Politique de confidentialité (version 32) et suppression du compte (version 12) : les phrases sur la sauvegarde chiffrée de chaque nuit sont plus complètes. Les durées ne changent pas.",
+  ]],
+  [null, "Politique de confidentialité mise à jour", "28 décembre 2026", [
+    "Politique de confidentialité (version 21) et suppression du compte (version 7) : TITAN fait maintenant une sauvegarde chiffrée de sa base chaque nuit. Les textes nomment GitHub et Cloudflare, qui y participent, et disent qu’une sauvegarde est effacée après 31 jours environ.",
   ]],
   [null, "Conditions d’utilisation mises à jour", "27 décembre 2026", [
     "Conditions d’utilisation (version 14) : suivre des sportifs demande une offre Coach, 5 avec Coach et 15 avec Coach Ultra. TITAN+ seul et la version gratuite ne le permettent plus. Les prix ne changent pas.",
@@ -314,7 +317,7 @@ const releases = [
     "Elle nomme aussi la question facultative « Comment as-tu connu TITAN ? » et l’invitation gardée 7 jours au plus sur ton appareil pendant une inscription.",
   ]],
   [null, "Documents de confiance mis à jour", "25 décembre 2026", [
-    "Politique de confidentialité (version 22) et suppression du compte (version 7) : elles nomment ce que TITAN enregistrerait pour une publicité facultative regardée dans l’application iPhone (l’identifiant de la vue, l’emplacement, la date, le résultat et les crédits reçus). Ces lignes sont effacées avec le compte.",
+    "Politique de confidentialité (version 22) et suppression du compte : elles nomment ce que TITAN enregistrerait pour une publicité facultative regardée dans l’application iPhone (l’identifiant de la vue, l’emplacement, la date, le résultat et les crédits reçus). Ces lignes sont effacées avec le compte.",
   ]],
   [null, "Documents de confiance mis à jour", "24 décembre 2026", [
     "Conditions d’utilisation (version 12), politique de confidentialité (version 20), suppression du compte (version 6), mentions légales et centre de confiance : la version gratuite de l’application Android affiche des publicités Google AdMob depuis la version 2.0. Les textes précédents disaient encore le contraire.",
