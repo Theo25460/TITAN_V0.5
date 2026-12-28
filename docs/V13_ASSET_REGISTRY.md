@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1881 fichiers physiques, 17 familles en code, 347 glyphes, 260 entrées sport du catalogue hors ligne et 415 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1971 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 421 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1385 | 23159489 | 23159489 |
+| brand | 1475 | 25714897 | 25714897 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -73,6 +73,51 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | Fichier | Famille | Octets | Dimensions | Décision |
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
+| `assets/atlas/cairn/hiver-0.webp` | brand | 12560 | 403×330 | retain |
+| `assets/atlas/cairn/hiver-1.webp` | brand | 16546 | 493×507 | retain |
+| `assets/atlas/cairn/hiver-10.webp` | brand | 33466 | 780×800 | retain |
+| `assets/atlas/cairn/hiver-11.webp` | brand | 31422 | 780×640 | retain |
+| `assets/atlas/cairn/hiver-12.webp` | brand | 31920 | 780×634 | retain |
+| `assets/atlas/cairn/hiver-13.webp` | brand | 30586 | 780×536 | retain |
+| `assets/atlas/cairn/hiver-2.webp` | brand | 16402 | 595×305 | retain |
+| `assets/atlas/cairn/hiver-3.webp` | brand | 24646 | 669×580 | retain |
+| `assets/atlas/cairn/hiver-4.webp` | brand | 25308 | 699×508 | retain |
+| `assets/atlas/cairn/hiver-5.webp` | brand | 25052 | 725×489 | retain |
+| `assets/atlas/cairn/hiver-6.webp` | brand | 27784 | 726×670 | retain |
+| `assets/atlas/cairn/hiver-7.webp` | brand | 28172 | 759×564 | retain |
+| `assets/atlas/cairn/hiver-8.webp` | brand | 29890 | 780×555 | retain |
+| `assets/atlas/cairn/hiver-9.webp` | brand | 27898 | 780×549 | retain |
+| `assets/atlas/cairn/hiver-fond.webp` | brand | 89270 | 780×980 | retain |
+| `assets/atlas/cairn/jour-0.webp` | brand | 8356 | 365×202 | retain |
+| `assets/atlas/cairn/jour-1.webp` | brand | 14802 | 327×433 | retain |
+| `assets/atlas/cairn/jour-10.webp` | brand | 26008 | 491×802 | retain |
+| `assets/atlas/cairn/jour-11.webp` | brand | 25082 | 508×1016 | retain |
+| `assets/atlas/cairn/jour-12.webp` | brand | 25652 | 509×1299 | retain |
+| `assets/atlas/cairn/jour-13.webp` | brand | 24424 | 527×727 | retain |
+| `assets/atlas/cairn/jour-2.webp` | brand | 14452 | 420×530 | retain |
+| `assets/atlas/cairn/jour-3.webp` | brand | 18406 | 411×619 | retain |
+| `assets/atlas/cairn/jour-4.webp` | brand | 22706 | 411×1003 | retain |
+| `assets/atlas/cairn/jour-5.webp` | brand | 18282 | 396×802 | retain |
+| `assets/atlas/cairn/jour-6.webp` | brand | 21676 | 433×673 | retain |
+| `assets/atlas/cairn/jour-7.webp` | brand | 22210 | 433×1036 | retain |
+| `assets/atlas/cairn/jour-8.webp` | brand | 22932 | 454×1031 | retain |
+| `assets/atlas/cairn/jour-9.webp` | brand | 20238 | 478×580 | retain |
+| `assets/atlas/cairn/jour-fond.webp` | brand | 89620 | 780×980 | retain |
+| `assets/atlas/cairn/soir-0.webp` | brand | 11524 | 411×328 | retain |
+| `assets/atlas/cairn/soir-1.webp` | brand | 17246 | 497×849 | retain |
+| `assets/atlas/cairn/soir-10.webp` | brand | 34256 | 745×914 | retain |
+| `assets/atlas/cairn/soir-11.webp` | brand | 31784 | 745×755 | retain |
+| `assets/atlas/cairn/soir-12.webp` | brand | 32088 | 760×737 | retain |
+| `assets/atlas/cairn/soir-13.webp` | brand | 30950 | 766×662 | retain |
+| `assets/atlas/cairn/soir-2.webp` | brand | 17918 | 582×643 | retain |
+| `assets/atlas/cairn/soir-3.webp` | brand | 26658 | 656×836 | retain |
+| `assets/atlas/cairn/soir-4.webp` | brand | 27650 | 697×749 | retain |
+| `assets/atlas/cairn/soir-5.webp` | brand | 26544 | 697×708 | retain |
+| `assets/atlas/cairn/soir-6.webp` | brand | 29452 | 744×850 | retain |
+| `assets/atlas/cairn/soir-7.webp` | brand | 29720 | 744×747 | retain |
+| `assets/atlas/cairn/soir-8.webp` | brand | 30336 | 745×756 | retain |
+| `assets/atlas/cairn/soir-9.webp` | brand | 28444 | 745×734 | retain |
+| `assets/atlas/cairn/soir-fond.webp` | brand | 77366 | 780×980 | retain |
 | `assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |
@@ -1123,6 +1168,51 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/vitrine/velo-1600.webp` | public-auth-hero | 41590 | 1600×800 | retain |
 | `image/vitrine/velo-800.webp` | public-auth-hero | 17110 | 800×400 | retain |
 | `image/vitrine/velo-haut-780.webp` | public-auth-hero | 25388 | 780×858 | retain |
+| `mobile/assets/atlas/cairn/hiver-0.webp` | brand | 12560 | 403×330 | retain |
+| `mobile/assets/atlas/cairn/hiver-1.webp` | brand | 16546 | 493×507 | retain |
+| `mobile/assets/atlas/cairn/hiver-10.webp` | brand | 33466 | 780×800 | retain |
+| `mobile/assets/atlas/cairn/hiver-11.webp` | brand | 31422 | 780×640 | retain |
+| `mobile/assets/atlas/cairn/hiver-12.webp` | brand | 31920 | 780×634 | retain |
+| `mobile/assets/atlas/cairn/hiver-13.webp` | brand | 30586 | 780×536 | retain |
+| `mobile/assets/atlas/cairn/hiver-2.webp` | brand | 16402 | 595×305 | retain |
+| `mobile/assets/atlas/cairn/hiver-3.webp` | brand | 24646 | 669×580 | retain |
+| `mobile/assets/atlas/cairn/hiver-4.webp` | brand | 25308 | 699×508 | retain |
+| `mobile/assets/atlas/cairn/hiver-5.webp` | brand | 25052 | 725×489 | retain |
+| `mobile/assets/atlas/cairn/hiver-6.webp` | brand | 27784 | 726×670 | retain |
+| `mobile/assets/atlas/cairn/hiver-7.webp` | brand | 28172 | 759×564 | retain |
+| `mobile/assets/atlas/cairn/hiver-8.webp` | brand | 29890 | 780×555 | retain |
+| `mobile/assets/atlas/cairn/hiver-9.webp` | brand | 27898 | 780×549 | retain |
+| `mobile/assets/atlas/cairn/hiver-fond.webp` | brand | 89270 | 780×980 | retain |
+| `mobile/assets/atlas/cairn/jour-0.webp` | brand | 8356 | 365×202 | retain |
+| `mobile/assets/atlas/cairn/jour-1.webp` | brand | 14802 | 327×433 | retain |
+| `mobile/assets/atlas/cairn/jour-10.webp` | brand | 26008 | 491×802 | retain |
+| `mobile/assets/atlas/cairn/jour-11.webp` | brand | 25082 | 508×1016 | retain |
+| `mobile/assets/atlas/cairn/jour-12.webp` | brand | 25652 | 509×1299 | retain |
+| `mobile/assets/atlas/cairn/jour-13.webp` | brand | 24424 | 527×727 | retain |
+| `mobile/assets/atlas/cairn/jour-2.webp` | brand | 14452 | 420×530 | retain |
+| `mobile/assets/atlas/cairn/jour-3.webp` | brand | 18406 | 411×619 | retain |
+| `mobile/assets/atlas/cairn/jour-4.webp` | brand | 22706 | 411×1003 | retain |
+| `mobile/assets/atlas/cairn/jour-5.webp` | brand | 18282 | 396×802 | retain |
+| `mobile/assets/atlas/cairn/jour-6.webp` | brand | 21676 | 433×673 | retain |
+| `mobile/assets/atlas/cairn/jour-7.webp` | brand | 22210 | 433×1036 | retain |
+| `mobile/assets/atlas/cairn/jour-8.webp` | brand | 22932 | 454×1031 | retain |
+| `mobile/assets/atlas/cairn/jour-9.webp` | brand | 20238 | 478×580 | retain |
+| `mobile/assets/atlas/cairn/jour-fond.webp` | brand | 89620 | 780×980 | retain |
+| `mobile/assets/atlas/cairn/soir-0.webp` | brand | 11524 | 411×328 | retain |
+| `mobile/assets/atlas/cairn/soir-1.webp` | brand | 17246 | 497×849 | retain |
+| `mobile/assets/atlas/cairn/soir-10.webp` | brand | 34256 | 745×914 | retain |
+| `mobile/assets/atlas/cairn/soir-11.webp` | brand | 31784 | 745×755 | retain |
+| `mobile/assets/atlas/cairn/soir-12.webp` | brand | 32088 | 760×737 | retain |
+| `mobile/assets/atlas/cairn/soir-13.webp` | brand | 30950 | 766×662 | retain |
+| `mobile/assets/atlas/cairn/soir-2.webp` | brand | 17918 | 582×643 | retain |
+| `mobile/assets/atlas/cairn/soir-3.webp` | brand | 26658 | 656×836 | retain |
+| `mobile/assets/atlas/cairn/soir-4.webp` | brand | 27650 | 697×749 | retain |
+| `mobile/assets/atlas/cairn/soir-5.webp` | brand | 26544 | 697×708 | retain |
+| `mobile/assets/atlas/cairn/soir-6.webp` | brand | 29452 | 744×850 | retain |
+| `mobile/assets/atlas/cairn/soir-7.webp` | brand | 29720 | 744×747 | retain |
+| `mobile/assets/atlas/cairn/soir-8.webp` | brand | 30336 | 745×756 | retain |
+| `mobile/assets/atlas/cairn/soir-9.webp` | brand | 28444 | 745×734 | retain |
+| `mobile/assets/atlas/cairn/soir-fond.webp` | brand | 77366 | 780×980 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |

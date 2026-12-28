@@ -188,6 +188,21 @@ begin
     assert (r -> 'counts' ->> 'added')::int = 1, 'v2-37: the history: ' || r;
     r := public.titan_import_activity_v2('health_connect', 'hc-retour', 'cycling', now() - interval '60 days', 50, 20, '{"timezone": "Indian/Reunion", "zoneSource": "file", "deviceZone": "Europe/Paris"}');
     assert r ->> 'status' = 'imported', 'v2-37: the watch: ' || r;
+  elsif p = 'v2-38' then
+    -- The two people of the group each note their measure; each shows a figure to the other.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cairn', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update private.titan_feature_flags set enabled = true where key = 'screens.cordee_commune';
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('choose', jsonb_build_object('sport', 'yoga', 'measure', 'seance') || case k when '1' then '{"exercise": "Ecrit1"}' else '{}'::jsonb end);
+    end loop;
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('show', jsonb_build_object('person', rollback_test.who(case k when '1' then '2' else '1' end)));
+      v := rollback_test.session('yoga', 'autre', 9, 'min', '{"duration": 9}', now() - interval '1 minute');
+      r := public.titan_cairn_note_v1(jsonb_build_object('cairn', public.titan_cairn_v1() #> '{cairn,id}', 'logs', jsonb_build_array(v), 'word', 'notee', 'figure', jsonb_build_object('log', v, 'v', 9)));
+    end loop;
+    assert (r #>> '{cairn,stones}')::int = 2 and (select count(*) from jsonb_array_elements(r #> '{cairn,people}') m where m ? 'figure') = 1, 'v2-38: two stones, one figure shown: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.cairn';
+    update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
   end if;
 end $f$;
 
@@ -198,7 +213,8 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;

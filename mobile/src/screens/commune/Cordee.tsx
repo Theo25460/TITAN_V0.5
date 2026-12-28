@@ -19,6 +19,7 @@ import { LARGE, Txt } from "../../ui/Txt";
 import { Answer, Failed, Mark } from "../community/parts";
 import { PersonSheet, type Person } from "../community/PersonSheet";
 import { useConversation } from "../community/Team";
+import { useRangCairn } from "./Cairn";
 import { AiderSheet, ChroniqueSheet, CommencerSheet, FormeCordee, type Forme, InviterCordee, MaPause, MembreSheet, ReglagesCordee, useAnciennesRoutes } from "./Feuilles";
 import { image, imageCordee, mois, nomDe, nomOuvrage, prenom, rythme, sur } from "./mots";
 import { Carte, Vignette, Visage, Vue } from "./pieces";
@@ -91,7 +92,7 @@ function Tuile({ m, onPress }: { m: Membre; onPress?: () => void }) {
 export function CordeePage({ owner, lue, navigation }: { owner: string; lue: Lue; navigation: NativeStackNavigationProp<RootParams, "Team"> }) {
   const { geste } = useGeste(owner), { cordee: c, ouvrage: o, bati } = lue, { open: lisible } = useConversation(), routes = useAnciennesRoutes(owner);
   const [feuille, setFeuille] = useState<"aider" | "inviter" | "reglages" | "chronique" | null>(null), [membre, setMembre] = useState<Membre | null>(null), [choisi, setChoisi] = useState<OuvrageId | null>(null);
-  const [proposer, setProposer] = useState<Proposer>(null), [personne, setPersonne] = useState<Person | null>(null);
+  const [proposer, setProposer] = useState<Proposer>(null), [personne, setPersonne] = useState<Person | null>(null), cairn = useRangCairn(owner, navigation as unknown as Nav);
   const fermer = () => setFeuille(null), clubs = () => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } });
   const nom = c?.name || t("commune.nom"), dedans = !!c;
   useLayoutEffect(() => {
@@ -122,6 +123,7 @@ export function CordeePage({ owner, lue, navigation }: { owner: string; lue: Lue
           ) : null}
           <ProchaineSortie owner={owner} navigation={navigation as unknown as Nav} proposer cordee={c} />
           <View>
+            {cairn?.el(false)}
             <ListRow visual={dernier ? <Visage p={dernier.who} /> : <Mark icon="send" />} title={dernier ? nomDe(dernier.who) : t("commune.discussion")} detail={dernier ? dernier.text.replace(/\s+/g, " ").slice(0, 90) : lisible ? t("community.team.noMessage") : undefined}
               onPress={() => navigation.navigate("CrewTalk")} last={!chronique} testID="cordee-discussion" />
             {chronique ? <ListRow visual={<Mark icon="trophy" />} title={t("commune.chronique.titre")} detail={bati.length ? t("commune.chronique.batis", { count: bati.length }) : undefined} onPress={() => setFeuille("chronique")} last testID="cordee-chronique" /> : null}

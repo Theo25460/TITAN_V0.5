@@ -209,6 +209,7 @@
     const dernier = (c.messages || []).at(-1), chronique = bati().length || (root.TitanCordeeView?.finies?.() || []).length;
     const gens = c.members || [];
     const rangs = [
+      root.TitanCairnVue?.rangHtml?.() || "",
       UI.rangee({ visuel: dernier ? portrait(visage(dernier.who)) : C.icone("send"), titre: dernier ? nomDe(dernier.who) : T("discussion"), detail: dernier ? C.debut(dernier.text) : C.T("equipe.aucun"), href: "/social?vue=equipe&id=discussion", attrs: { "data-dernier": true } }),
       chronique ? UI.rangee({ visuel: C.icone("trophy"), titre: T("chronique.titre"), detail: bati().length ? T("chronique.batis", { n: bati().length }) : "", action: true, attrs: { "data-geste": "cv-chronique", ...DIALOGUE } }) : "",
     ].join("");
@@ -344,10 +345,10 @@
   };
 
   /* ---------- Ce que la page demande ---------- */
-  const lireTout = (force) => Promise.all([lu.demander(force), root.TitanSorties?.demander?.(force), root.TitanDefisCommuns?.demander?.(force)]); // les défis reçus comptent dans la cloche
+  const lireTout = (force) => Promise.all([lu.demander(force), root.TitanSorties?.demander?.(force), root.TitanDefisCommuns?.demander?.(force), root.TitanCairnVue?.demander?.(force)]); // les défis reçus comptent dans la cloche
   C.relectures.commune = () => lireTout(true);
   C.relectures.fil = () => premiere.demander(true);
-  const oublier = () => { fil = { liste: [], suite: null }; montres = 0; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };
+  const oublier = () => { fil = { liste: [], suite: null }; montres = 0; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanCairnVue?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };
   /** Quelqu'un vient d'être bloqué ou retiré : ses partages, ses réponses et ses jours partent de l'écran tout de suite. */
   const gensChanges = () => { if (!ouverte()) return; fil = { liste: [], suite: null }; montres = 0; void premiere.demander(true).then(() => C.dessiner()); void lireTout(true); };
   const vues = {

@@ -21,6 +21,7 @@
     ["screens.activityhub", [S], "Importer des séances depuis un fichier."],
     ["screens.atlas", [S, A, B], "Aventure : la carte de l'Atlas des passeurs, à la place de l'ancienne. À ouvrir après la reprise des joueurs (mission N6)."],
     ["screens.buddy", [S, A], "Binômes : deux amis suivent leurs jours actifs."],
+    ["screens.cairn", [S, A, B], "Communauté : la mesure choisie et le cairn, seul ou avec sa Cordée. Rien ne s'affiche tant que le serveur n'a pas la version 2.38. À ouvrir après screens.cordee_commune."],
     ["screens.carte", [S, A], "Carte d'une sortie : couleurs, profil, portions et passages. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.club_agenda", [S, A, B], "Agenda et rendez-vous d'un club."],
     ["screens.club_match", [S, A, B], "Rencontres entre deux clubs, en coopération."],

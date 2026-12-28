@@ -43,6 +43,7 @@ function serveur({ modele, absent, detail }) {
   window.modele = modele;
   const m = modele, erreur = (code) => { throw Object.assign(new Error(code), { code: "P0001" }); }, copie = (x) => structuredClone(x), moi = (x) => ({ id: "me", name: "Camille", me: true, ...x });
   const equipe = () => ({ crew: m.crew, monday: "2026-12-21", built: m.built, invites: m.invites, duo: m.duo });
+  const leCairn = () => ({ crew: m.crew && { id: m.crew.id, name: m.crew.name }, cairn: copie(m.cairn) });
   const sorties = () => m.outings.map((s) => (s.mine || s.me === "going" ? { ...detail, ...s } : s));
   const actions = {
     answer: (p) => { const i = m.invites.find((x) => x.crew === p.crew); if (!i) erreur("CREW_INVITE_GONE"); m.invites = m.invites.filter((x) => x !== i); if (p.yes) m.crew = copie(m.crewInvitante); },
@@ -85,6 +86,32 @@ function serveur({ modele, absent, detail }) {
     titan_regularity_v1: () => copie(m.regularite),
     titan_notice_prefs_v1: ({ p }) => { if (p) Object.assign(m.avis, p); return copie(m.avis); },
     titan_club_refuge_v1: () => ({ seasons: m.saisons }),
+    // « Pierre après pierre » (F15) : les mêmes réponses et les mêmes refus que supabase/migrations/20270105320100_shared_cairn.sql.
+    titan_cairn_v1: () => leCairn(),
+    titan_cairn_act_v1: ({ p_action, p }) => {
+      const c = m.cairn, jourDit = new Date().toISOString().slice(0, 10);
+      if (p.cairn && p.cairn !== c?.id) erreur("CAIRN_GONE");
+      if (p_action === "choose") {
+        if (!p.cairn && (!c || c.over)) m.cairn = { ...copie(m.cairnNeuf), before: c ? [{ endsOn: c.endsOn, stones: c.stones }, ...c.before] : [], people: [] };
+        const n = m.cairn, vieux = n.mine;
+        n.mine = { sport: p.sport, measure: p.measure, exercise: p.exercise || null, since: jourDit, word: null, days: vieux?.days || [], shows: vieux?.shows || [], figure: null };
+        n.people = [{ ...moi(), sport: p.sport, measure: p.measure, word: null }, ...n.people.filter((x) => !x.me)];
+      } else if (!c) erreur("CAIRN_GONE");
+      else if (p_action === "leave") { c.mine = null; c.people = c.people.filter((x) => !x.me); }
+      else if (p_action === "show") { if (!c.people.some((x) => x.id === p.person && !x.me)) erreur("CAIRN_PERSON_GONE"); c.mine.shows = [...new Set([...c.mine.shows, p.person])]; }
+      else if (p_action === "hide") { c.mine.shows = p.person ? c.mine.shows.filter((x) => x !== p.person) : []; if (!c.mine.shows.length) c.mine.figure = null; }
+      else erreur("CAIRN_INVALID");
+      return leCairn();
+    },
+    titan_cairn_note_v1: ({ p }) => {
+      const c = m.cairn, mots = ["notee", "egalee", "amelioree"];
+      if (!c?.mine || c.id !== p.cairn) erreur("CAIRN_GONE");
+      for (const id of p.logs) { const l = window.state.history.find((x) => x.id === id), j = l && window.TitanTraining.dayOf(l); if (j && !c.mine.days.includes(j)) { c.mine.days.push(j); c.stones++; } }
+      if (c.mine.days.length && mots.indexOf(p.word) > mots.indexOf(c.mine.word)) c.mine.word = p.word;
+      if (p.figure && c.mine.shows.length) c.mine.figure = { log: p.figure.log, v: p.figure.v, text: p.figure.text || null };
+      const x = c.people.find((y) => y.me); if (x) x.word = c.mine.word;
+      return leCairn();
+    },
   };
   for (const nom of absent) R[nom] = () => { throw Object.assign(new Error(`Could not find the function public.${nom}`), { code: "PGRST202" }); };
   window.reponses = R;
@@ -94,7 +121,7 @@ function serveur({ modele, absent, detail }) {
 export async function commune(chemin = "/social", { modele = {}, amis = TROIS_AMIS, absent = [], drapeaux = {}, changer = null, ...reste } = {}) {
   const neuf = ouvrage({ stones: 0, inscription: null, startsOn: cle(0), mine: { stones: 0, role: null, pausedUntil: null, week: 0 } });
   const depart = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, amis,
-    regularite: { mine: { now: 13, before: 11 }, list: null }, avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, ouvrageNeuf: neuf, defiNeuf: defi(),
+    regularite: { mine: { now: 13, before: 11 }, list: null }, avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, ouvrageNeuf: neuf, defiNeuf: defi(), cairn: null, cairnNeuf: { id: "88888888-8888-4888-8888-888888888889", alone: false, startsOn: cle(0), endsOn: cle(27), over: false, stones: 0, before: [], mine: null, people: [] },
     crewNeuve: cordee({ id: "c-neuve", count: 1, members: [cordee().members[0]], work: null, messages: [] }), crewInvitante: cordee({ owner: false }), ...modele };
   const f = await servi(chemin, {
     drapeaux: { "screens.cordee_commune": true, ...drapeaux }, donnees: { modele: depart, absent, detail: DETAIL }, serveur,

@@ -10,6 +10,7 @@
     weight: '<path d="M7 5v14M3 8v8m14-11v14m4-11v8M7 12h10"/>',
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+    cairn: '<rect x="3" y="14.5" width="18" height="5.5" rx="2.6"/><rect x="5.8" y="9.4" width="11.6" height="5.1" rx="2.4"/><rect x="9" y="4.5" width="6.6" height="4.9" rx="2.3"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
     chart: '<path d="M4 4v16h16M7 15l4-5 4 3 5-7"/>',
