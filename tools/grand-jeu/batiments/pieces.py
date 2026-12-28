@@ -365,10 +365,6 @@ def cloture(c, P, h_=1.05, lisses=3, m='ecorce-b', pas=1.7, z=None):
                 c.rond([V3(*q, z(*q) + t + c.r.normal(0, .02)) - d, V3(*s, z(*s) + t + c.r.normal(0, .02)) + d], .040, .034, m, 7)
 
 
-def tonnelet_lampe(c, p, e):
-    lampe(p, e * c.M['nuit'], (1, .55, .24), .2, 'dedans')
-
-
 def toit_conique(c, p, r, h_, n=10, m='bardeau', part=.1, pureau=.16, lb=.13, epi=True, **k):
     """Un toit en pointe, à n facettes ; p : le centre, à la hauteur de l'égout ; r : le rayon de l'égout."""
     p = np.asarray(p, float)

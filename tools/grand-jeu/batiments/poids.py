@@ -59,7 +59,7 @@ def main():
         if not vide:
             continue
         R['village'][amb] = octets(vide, QV)
-        for k in (1, 3):
+        for k in (1, 2, 3):
             im, f = lire(f'village-{k}-{amb}'), travail(f'gj-boites-village-{k}.json')
             if not im or not os.path.exists(f):
                 continue
