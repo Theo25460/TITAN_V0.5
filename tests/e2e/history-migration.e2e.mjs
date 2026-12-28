@@ -44,6 +44,7 @@ function cloudState() {
   };
 }
 let cloud = cloudState();
+let reportZones = true; // false: a server without migration 20270105310100
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 const batchJson = (b) => {
   const rs = Object.values(cloud.rows[b.id] || {});
@@ -77,7 +78,7 @@ const RPC = {
       cloud.budget--;
       const id = uuid(100 + cloud.logs.length);
       const unit = it.sport === "swimming" ? "m" : it.km ? "km" : "min";
-      cloud.logs.push(row(id, { sport: it.sport, unit, val: unit === "m" ? it.km * 1000 : it.km || it.minutes, date: it.startedAt, created_at: new Date().toISOString(), details: { duration: it.minutes, historical: true, note: it.note } }));
+      cloud.logs.push(row(id, { sport: it.sport, unit, val: unit === "m" ? it.km * 1000 : it.km || it.minutes, date: it.startedAt, created_at: new Date().toISOString(), details: { duration: it.minutes, historical: true, note: it.note, timezone: it.timezone, zoneSource: it.zoneSource, deviceZone: it.deviceZone } }));
       rs[it.row] = { row: it.row, outcome: "added", external_id: it.id, log_id: id, log_revision: 1 };
       processed++;
     }
@@ -89,7 +90,7 @@ const RPC = {
     const b = cloud.batches.find((x) => x.id === p_batch);
     const rows = Object.values(cloud.rows[b.id]).filter((r) => !p_outcome || r.outcome === p_outcome).sort((x, y) => x.row - y.row).map((r) => {
       const l = cloud.logs.find((x) => x.id === r.log_id);
-      return { ...r, needs_review: false, session: l ? { date: l.date, sport: l.sport, val: l.val, unit: l.unit, archived: !!l.archived_at, corrected: l.revision > 1 } : null };
+      return { ...r, needs_review: false, session: l ? { date: l.date, sport: l.sport, val: l.val, unit: l.unit, archived: !!l.archived_at, corrected: l.revision > 1, ...(reportZones && l.details.timezone ? { timezone: l.details.timezone } : {}) } : null };
     });
     return { ...batchJson(b), rows };
   },
@@ -230,6 +231,61 @@ test("a file chosen while the list of past imports is still arriving is read, no
     await sheet(page).getByText("Aucun import pour le moment.").waitFor();
     await picker.setFiles({ name: "historique.csv", mimeType: "text/csv", buffer: Buffer.from(FILE, "utf8") });
     await sheet(page).locator("[data-mig-step=preview]").waitFor({ timeout: 5000 });
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// F27: « Strava » writes instants, never where the athlete was. 19 October 2026, 00:30 UTC is Sunday the 18th, 20:30, in Martinique.
+const STRAVA = 'Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance\n77,"Oct 19, 2025, 12:30:00 AM",Dimanche soir,Run,1800,5.0';
+const HERE = { trainingLogs: [{ client_event_id: "aaaaaaaa", sport: "running", unit: "km", val: 5, date: "2025-10-19T00:30:00Z", details: { duration: 30, timezone: "America/Martinique" } }, { client_event_id: "bbbbbbbb", sport: "running", unit: "km", val: 6, date: "2025-10-12T09:00:00Z", details: { duration: 40 } }] };
+async function openFile(page, name, text) {
+  await page.locator("dialog[open] [data-source-import]").click();
+  await sheet(page).locator("[data-mig-step=pick]").waitFor();
+  await sheet(page).locator("[data-mig-file]").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
+  await sheet(page).locator("[data-mig-step=preview]").waitFor();
+  await sheet(page).locator('[data-mig-plan="add"] summary').click();
+}
+const added = async (page, n = 0) => (await sheet(page).locator('[data-mig-plan="add"] li').nth(n).innerText()).replace(/\s+/g, " ");
+
+test("F27: the zone of a Strava archive is supposed, said, and chosen by the athlete; the session keeps its Sunday", async () => {
+  for (const zones of [true, false]) {
+    cloud = cloudState(); cloud.logs = []; reportZones = zones;
+    const { page, context, errors } = await device();
+    try {
+      page.setDefaultTimeout(8000);
+      await signIn(page);
+      await openFile(page, "activities.csv", STRAVA);
+      assert.match(await added(page), /19 oct\. 2025, 02:30/);
+      const said = (await sheet(page).locator("[data-mig-zone]").innerText()).replace(/\s+/g, " ");
+      assert.match(said, /Strava ne dit pas où tu étais\. Fuseau supposé : celui de cet appareil\./);
+      await sheet(page).locator('[data-mig-opt="tz"]').selectOption({ label: "Martinique" });
+      await page.waitForFunction(() => /18 oct\. 2025, 20:30/.test(document.querySelector('dialog.mig-sheet [data-mig-plan="add"] li')?.textContent));
+      assert.doesNotMatch(await sheet(page).locator("[data-mig-zone]").innerText(), /supposé/);
+      assert.ok(await page.evaluate(() => document.querySelector("dialog.mig-sheet").scrollWidth <= document.querySelector("dialog.mig-sheet").clientWidth), "nothing overflows at 390 px");
+      await sheet(page).locator("[data-mig-run]").click();
+      await sheet(page).locator("[data-mig-step=report]").waitFor();
+      const d = cloud.logs[0].details;
+      assert.deepEqual([cloud.logs[0].date, d.timezone, d.zoneSource, d.deviceZone], ["2025-10-19T00:30:00.000Z", "America/Martinique", "chosen", "Europe/Paris"]);
+      // The report reads the session's own clock when the server says it, and stays readable when it does not.
+      assert.match((await sheet(page).locator("[data-mig-report-row]").first().innerText()).replace(/\s+/g, " "), zones ? /18 oct\. 2025, 20:30/ : /19 oct\. 2025, 02:30/);
+      assert.deepEqual(errors, []);
+    } finally { reportZones = true; await context.close(); }
+  }
+});
+
+test("F27: a TITAN export keeps the zone of each session, only the others follow the screen", async () => {
+  cloud = cloudState(); cloud.logs = [];
+  const { page, context, errors } = await device();
+  try {
+    page.setDefaultTimeout(8000);
+    await signIn(page);
+    await openFile(page, "titan.json", JSON.stringify(HERE));
+    assert.match(await added(page, 0), /18 oct\. 2025, 20:30/);
+    assert.match(await added(page, 1), /12 oct\. 2025, 11:00/);
+    assert.match((await sheet(page).locator("[data-mig-zone]").innerText()).replace(/\s+/g, " "), /1 séance garde le fuseau écrit dans l’export\./);
+    await sheet(page).locator('[data-mig-opt="tz"]').selectOption({ label: "La Réunion" });
+    await page.waitForFunction(() => /12 oct\. 2025, 13:00/.test(document.querySelectorAll('dialog.mig-sheet [data-mig-plan="add"] li')[1]?.textContent));
+    assert.match(await added(page, 0), /18 oct\. 2025, 20:30/, "the zone of the export stays");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

@@ -112,3 +112,47 @@ test("un fuseau se nomme par son lieu et son décalage du jour", () => {
   assert.equal(Z.libelle("America/New_York", Date.parse("2026-12-01T10:00:00Z")), "New York (UTC−5)");
   for (const [zone] of Z.LIEUX) assert.equal(Z.valide(zone), true, zone);
 });
+
+/* ---------- l'historique : archive Strava, exports TITAN, CSV ---------- */
+const H = (() => {
+  for (const f of ["format.js", "../training-store.js", "effort.js", "sports-catalog.js", "sports.js", "sport-contracts.js", "../sport-insights.js", "progress.js", "sync-state.js", "session-match.js", "history-ledger.js"]) require(`../js/core/${f}`);
+  return require("../js/core/history-migration.js");
+})();
+const NOW = Date.parse("2027-03-01T12:00:00Z");
+const STRAVA = 'Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance\n77,"Oct 19, 2026, 12:30:00 AM",Dimanche soir,Run,1800,5.0';
+const historique = (texte, o) => H.parse(texte, { now: NOW, tz: "Europe/Paris", appareil: "Europe/Paris", ...o });
+const envoi = (p) => H.chunks(p).flat();
+const jourDe = (it) => globalThis.TitanTraining.dayOf({ date: it.startedAt, details: { timezone: it.timezone } });
+
+test("historique : l'archive Strava est en UTC et ne dit pas où ; le fuseau de l'appareil est supposé, un autre se choisit", () => {
+  const ici = envoi(historique(STRAVA))[0];
+  assert.deepEqual([ici.timezone, ici.zoneSource, ici.deviceZone], ["Europe/Paris", "device", undefined]);
+  const la = envoi(historique(STRAVA, { tz: "America/Martinique", tzSource: "chosen" }))[0];
+  assert.deepEqual([la.timezone, la.zoneSource, la.deviceZone, jourDe(la)], ["America/Martinique", "chosen", "Europe/Paris", "2026-10-18"]);
+  assert.equal(la.startedAt, ici.startedAt, "le même instant");
+  assert.equal(la.id, ici.id, "la même référence : réimporter avec un autre fuseau reste un doublon");
+  const martinique = envoi(historique(STRAVA, { tz: "America/Martinique", appareil: "America/Martinique" }))[0];
+  assert.deepEqual([martinique.timezone, martinique.zoneSource, martinique.deviceZone], ["America/Martinique", "device", undefined]);
+});
+
+test("historique : l'export JSON de TITAN garde le fuseau de chaque séance, et sa provenance", () => {
+  const seance = (id, details) => ({ client_event_id: id, sport: "running", unit: "km", val: 5, date: "2026-10-19T00:30:00Z", details: { duration: 30, ...details } });
+  const p = historique(JSON.stringify({ trainingLogs: [seance("aaaaaaaa", { timezone: "America/Martinique" }), seance("bbbbbbbb", {}), seance("cccccccc", { timezone: "Pacific/Tahiti", zoneSource: "device" }), seance("dddddddd", { timezone: "Mars/Phobos" })] }));
+  assert.deepEqual(envoi(p).map((x) => [x.timezone, x.zoneSource, x.deviceZone]), [
+    ["America/Martinique", "file", "Europe/Paris"], ["Europe/Paris", "device", undefined], ["Pacific/Tahiti", "device", "Europe/Paris"], ["Europe/Paris", "device", undefined]]);
+});
+
+test("historique : un décalage écrit dans une date est su ; une heure UTC ou une heure locale ne l'est pas", () => {
+  const csv = ["identifiant;date;heure;sport;durée", "a;2026-10-18T20:30:00-04:00;;Course à pied;30", "b;2026-10-19T00:30:00Z;;Course à pied;30", "c;18/10/2026;20:30;Course à pied;30", "d;2026-10-19T02:30:00+02:00;;Course à pied;30"].join("\n");
+  assert.deepEqual(envoi(historique(csv)).map((x) => [x.id, x.timezone, x.zoneSource, x.startedAt.slice(0, 16)]), [
+    ["csv-a", "Etc/GMT+4", "file", "2026-10-19T00:30"], ["csv-b", "Europe/Paris", "device", "2026-10-19T00:30"],
+    ["csv-c", "Europe/Paris", "device", "2026-10-18T18:30"], ["csv-d", "Europe/Paris", "file", "2026-10-19T00:30"]]);
+  // La personne a dit « Martinique » : le décalage du fichier lui donne raison, son nom sert.
+  assert.deepEqual(envoi(historique(csv, { tz: "America/Martinique", tzSource: "chosen" })).slice(0, 1).map((x) => [x.timezone, x.zoneSource]), [["America/Martinique", "file"]]);
+});
+
+test("historique : la séance lue ne change pas, seule la ligne envoyée porte le fuseau ; une ligne ignorée n'en a pas", () => {
+  const p = historique(`${STRAVA}\n78,"Oct 20, 2026, 12:30:00 AM",Rien,Run,0,0`);
+  assert.deepEqual(Object.keys(p.rows[0].item).sort(), ["id", "km", "minutes", "sport", "startedAt"]);
+  assert.deepEqual(envoi(p)[1], { row: 3, skip: "invalid_duration" });
+});

@@ -35,15 +35,16 @@
     if (error) throw error;
     return data;
   }
-  const TZS = ["Europe/Paris", "Europe/Brussels", "Europe/Zurich", "Europe/London", "UTC", "America/Montreal", "America/New_York", "America/Los_Angeles", "Africa/Casablanca", "Indian/Reunion", "Pacific/Noumea"];
-  const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"; } catch { return "Europe/Paris"; } };
+  const Z = () => window.TitanFuseau;
+  const deviceTz = () => Z().appareil();
 
   let st = null;
   let sheet = null;
-  const fresh = () => ({ step: "pick", owner: owner(), file: null, parsed: null, preview: null, opts: { tz: deviceTz(), order: null, allowDateOnly: false, sportMap: {}, mapping: null }, mapError: null,
+  const fresh = () => ({ step: "pick", owner: owner(), file: null, parsed: null, preview: null, opts: { tz: deviceTz(), tzSource: "device", order: null, allowDateOnly: false, sportMap: {}, mapping: null }, mapError: null,
     batch: null, report: null, filter: "", offset: 0, busy: false, error: "", paused: "", batches: null });
 
-  const dayTime = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
+  /** F27 : une séance se lit à l'heure de l'endroit où elle a eu lieu, quand il est connu ; tout le reste, à l'heure d'ici. */
+  const dayTime = (iso, zone) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString("fr-FR", { timeZone: Z().valide(zone) ? zone : undefined, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
   const label = (id) => SP()?.label?.(id) || id || "";
   function itemLine(r) {
     if (r.status !== "ready") return `Ligne ${r.row} : ${esc(M().REASONS[r.reason] || r.reason)}${r.sportRaw ? ` (« ${esc(r.sportRaw)} »)` : ""}`;
@@ -51,9 +52,9 @@
     const mesures = [`${String(it.minutes).replace(".", ",")} min`];
     if (it.km) mesures.push(`${String(it.km).replace(".", ",")} km`);
     if (it.value) mesures.push(`${nf(it.value)} ${it.unit}`);
-    const why = r.plan === "link" || r.plan === "review" ? (r.with?.inFile ? "Même effort qu’une ligne plus haut" : `Avec ta séance du ${dayTime(r.with?.date)}`) : "";
+    const why = r.plan === "link" || r.plan === "review" ? (r.with?.inFile ? "Même effort qu’une ligne plus haut" : `Avec ta séance du ${dayTime(r.with?.date, r.with?.zone)}`) : "";
     const dst = r.dst === "gap" ? "Heure d’été : heure sautée, avancée d’une heure" : r.dst === "repeated" ? "Heure d’hiver : première des deux" : "";
-    return [`Ligne ${r.row} : ${label(it.sport)}`, dayTime(it.startedAt), mesures.slice(0, 2).join(", "), mesures[2], why, dst].filter(Boolean).map(esc).join("<br>");
+    return [`Ligne ${r.row} : ${label(it.sport)}`, dayTime(it.startedAt, r.zone), mesures.slice(0, 2).join(", "), mesures[2], why, dst].filter(Boolean).map(esc).join("<br>");
   }
 
   /* ---------- steps ---------- */
@@ -98,6 +99,17 @@
     return `<option value="">— à classer —</option><option value="skip" ${selected === "skip" ? "selected" : ""}>Ignorer ces lignes</option>${all.map((s) => `<option value="${esc(s.id)}" ${selected === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("")}`;
   }
 
+  /** F27 : le fuseau des séances que le fichier ne situe pas. Il se choisit ; tant qu'il ne l'est pas, il est supposé, et c'est écrit. */
+  const fuseauHtml = (libelle) => `<label class="asc-small">${libelle}<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), st.opts.tz, ...Z().LIEUX.map(([z]) => z)])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(Z().lieu(z) || z)}</option>`).join("")}</select></label>`;
+  function origineHtml(parsed) {
+    const lues = parsed.rows.filter((r) => r.status === "ready"), ecrits = lues.filter((r) => r.zoneWritten).length;
+    const dit = [
+      ecrits ? `${pl(ecrits, "séance garde", "séances gardent")} le fuseau écrit dans l’export.` : "",
+      ecrits < lues.length && parsed.format === "strava_csv" ? "Strava ne dit pas où tu étais." : ecrits < lues.length && parsed.format === "titan_csv" ? "Cet export ne dit pas où tu étais." : "",
+      ecrits < lues.length && st.opts.tzSource === "device" ? "Fuseau supposé : celui de cet appareil." : "",
+    ].filter(Boolean).join(" ");
+    return dit ? `<p class="asc-small asc-muted" data-mig-zone>${dit}</p>` : "";
+  }
   function previewHtml() {
     const p = st.preview, parsed = st.parsed;
     const local = parsed.format === "csv_profile";
@@ -113,10 +125,11 @@
     const reasons = Object.entries(p.reasons).map(([k, n]) => `<li>${esc(M().REASONS[k] || k)} : ${nf(n)}</li>`).join("");
     return `<div class="asc-stack" data-mig-step="preview">
       <p class="asc-small"><strong>${esc(st.file.name)}</strong><br>${esc(M().FORMATS[parsed.format])}, ${nf(parsed.total)} lignes${parsed.format !== "titan_json" ? `<br><button type="button" class="asc-link" data-mig-edit-map>Modifier les colonnes</button>` : ""}</p>
-      ${local ? `<div class="mig-grid"><label class="asc-small">Les heures du fichier sont celles de<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), ...TZS])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></label>
+      ${local ? `<div class="mig-grid">${fuseauHtml("Les heures du fichier sont celles de")}
         <label class="asc-small">Dates écrites<select class="jr-select" data-mig-opt="order"><option value="dmy" ${parsed.order === "dmy" ? "selected" : ""}>jour/mois/année</option><option value="mdy" ${parsed.order === "mdy" ? "selected" : ""}>mois/jour/année</option></select></label>
         <label class="asc-small mig-check"><input type="checkbox" data-mig-opt="allowDateOnly" ${st.opts.allowDateOnly ? "checked" : ""}> Lignes sans heure : les placer à midi</label></div>`
-        : `<p class="asc-small asc-muted">${parsed.format === "strava_csv" ? "Heures lues en UTC, comme Strava les exporte." : "Heures lues avec le fuseau écrit dans l’export."} Les distances en m ou en miles sont converties.</p>`}
+        : `<p class="asc-small asc-muted">${parsed.format === "strava_csv" ? "Heures lues en UTC, comme Strava les exporte." : "Heures lues avec le fuseau écrit dans l’export."} Les distances en m ou en miles sont converties.</p>${parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? fuseauHtml(parsed.format === "titan_json" ? "Fuseau des séances qui n’en ont pas" : "Fuseau de ces séances") : ""}`}
+      ${origineHtml(parsed)}
       ${unknown.length ? `<section class="asc-stack-sm" data-mig-sports aria-label="Sports à classer"><h3 class="asc-h3">Sports à classer${pending ? ` : ${pending} restant${pending > 1 ? "s" : ""}` : ""}</h3>
         ${unknown.map(([raw, n]) => `<label class="asc-small mig-sport">« ${esc(raw)} », ${nf(n)} ligne${n > 1 ? "s" : ""}<select class="jr-select" data-mig-sport="${esc(raw)}">${sportOptions(st.opts.sportMap[raw])}</select></label>`).join("")}
         ${pending ? `<p class="asc-small asc-muted">Les lignes d’un sport non classé seront ignorées et listées dans le rapport.</p>` : ""}</section>` : ""}
@@ -150,7 +163,7 @@
     const outcomes = [["", "Toutes"], ["added", "Ajoutées"], ["linked", "Associées"], ["duplicate", "Déjà importées"], ["skipped", "Ignorées"]];
     const line = (x) => {
       const s = x.session;
-      const what = s ? [`${label(s.sport)}, ${String(s.val).replace(".", ",")} ${s.unit || ""}`.trim(), dayTime(s.date), s.archived && "Archivée", s.corrected && "Corrigée depuis"].filter(Boolean).map(esc).join("<br>") : "";
+      const what = s ? [`${label(s.sport)}, ${String(s.val).replace(".", ",")} ${s.unit || ""}`.trim(), dayTime(s.date, s.timezone), s.archived && "Archivée", s.corrected && "Corrigée depuis"].filter(Boolean).map(esc).join("<br>") : "";
       const why = x.reason ? esc(M().REASONS[x.reason] || x.reason) : "";
       const review = x.needs_review ? ", à vérifier" : "";
       const w = x.withdrawn && WITHDRAWN[x.withdrawn] ? `Retrait : ${WITHDRAWN[x.withdrawn]}` : "";
@@ -174,7 +187,10 @@
     const box = sheet.querySelector("[data-sheet-content]");
     const html = st.step === "map" ? mapHtml() : st.step === "preview" ? previewHtml() : st.step === "run" ? runHtml() : st.step === "report" ? reportHtml() : pickHtml();
     const focused = document.activeElement?.matches?.("[data-mig-sport],[data-mig-opt],[data-mig-map]") ? document.activeElement.getAttribute("data-mig-sport") || document.activeElement.getAttribute("data-mig-opt") || document.activeElement.getAttribute("data-mig-map") : null;
+    // Une liste ouverte le reste : c'est là que se voit l'effet du fuseau ou du sport choisi.
+    const ouvertes = [...box.querySelectorAll("details[data-mig-plan][open]")].map((d) => d.getAttribute("data-mig-plan"));
     box.innerHTML = html;
+    for (const plan of ouvertes) box.querySelector(`[data-mig-plan="${plan}"]`)?.setAttribute("open", "");
     if (focused) box.querySelector(`[data-mig-sport="${CSS.escape(focused)}"],[data-mig-opt="${CSS.escape(focused)}"],[data-mig-map="${CSS.escape(focused)}"]`)?.focus();
   }
   const current = () => st && st.owner === owner() && sheet?.isConnected;
@@ -189,7 +205,7 @@
   }
   function reparse() {
     try {
-      st.parsed = M().parse(st.file.text, { name: st.file.name, mapping: st.opts.mapping, tz: st.opts.tz, order: st.opts.order, allowDateOnly: st.opts.allowDateOnly, sportMap: st.opts.sportMap });
+      st.parsed = M().parse(st.file.text, { name: st.file.name, mapping: st.opts.mapping, tz: st.opts.tz, tzSource: st.opts.tzSource, order: st.opts.order, allowDateOnly: st.opts.allowDateOnly, sportMap: st.opts.sportMap });
       st.mapError = null;
       st.preview = M().preview(st.parsed, [...(window.state?.history || []), ...(window.state?.archivedHistory || [])].filter((l) => l.syncStatus !== "error"));
       st.step = "preview";
@@ -330,6 +346,7 @@
     } else if (t.matches("[data-mig-opt]")) {
       const k = t.getAttribute("data-mig-opt");
       st.opts[k] = t.type === "checkbox" ? t.checked : t.value;
+      if (k === "tz") st.opts.tzSource = "chosen";
     } else return;
     reparse();
     render();
