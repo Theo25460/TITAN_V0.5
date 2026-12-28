@@ -92,8 +92,8 @@
     },
     {
       "ref": "Version 21",
-      "updated": "25 décembre 2026",
-      "sha256": "35db1fb4faf94901ac32796e3a2d7673ae00d2d21067869dfb764d0e299cc94d"
+      "updated": "28 décembre 2026",
+      "sha256": "9c991897e003178b774766a2ebb44a511b323cca6c40bc0537ea2ab0414f87f4"
     },
     {
       "ref": "Version 22",
@@ -148,17 +148,17 @@
     {
       "ref": "Version 32",
       "updated": "28 décembre 2026",
-      "sha256": "fd1fbe81ae666972a135ee611a204fe00919c970654b5e9ed0f5c4634607bfc0"
+      "sha256": "f65479bff439c132a196332e9ca8b0ff66e9032c413dd86ae6e9a6b28c85a3f7"
     },
     {
       "ref": "Version 33",
       "updated": "28 décembre 2026",
-      "sha256": "c68bcebf9f93116b27fdc9266599742913e2faba825d9b1bb2ca52864348cb9e"
+      "sha256": "cc949ad1d87720b65bee9168f1dcedfc8ddd1ea952b7b9fccb1dcc241881bdfc"
     },
     {
       "ref": "Version 34",
       "updated": "28 décembre 2026",
-      "sha256": "dbe7e7d56f1ea2f629d469dafe9b444e0b6b44ff4248db5a4d3a7042aba9a106"
+      "sha256": "d907fba43e9a6604dc1ee7843834d4258586a97863a9222578033ec1719040a1"
     }
   ],
   "regles-communaute": [
@@ -196,8 +196,8 @@
     },
     {
       "ref": "Version 7",
-      "updated": "25 décembre 2026",
-      "sha256": "25e177c13e7382044a33f18f60e80f540b3c4a430e950e5a242190463f20e9a7"
+      "updated": "28 décembre 2026",
+      "sha256": "43aabbd209e7111b65b405ded49d75003215eaf76f7533be8a1569ef2ebb683c"
     },
     {
       "ref": "Version 8",
