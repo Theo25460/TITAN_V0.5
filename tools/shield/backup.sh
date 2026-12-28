@@ -38,7 +38,8 @@ r2del() { CLASS_A=$((CLASS_A + 1)); s3api delete-object --bucket "$R2_BUCKET" --
 
 WORK="$(mktemp -d "${RUNNER_TEMP:-/tmp}/titan-shield.XXXXXX")"
 OUT="${SHIELD_OUT:-$WORK/out}"
-VERIFY_BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
+# The scratch Postgres of the runner has no TLS: its own sslmode wins over the PGSSLMODE=require meant for production.
+VERIFY_BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres@127.0.0.1:5432/postgres?sslmode=disable}"
 VERIFY_DB="shield_verify_$$"
 VERIFY_URL="$(node -e 'const u=new URL(process.argv[1]);u.pathname="/"+process.argv[2];console.log(u.toString())' "$VERIFY_BASE" "$VERIFY_DB")"
 cleanup() {
