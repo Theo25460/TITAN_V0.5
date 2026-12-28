@@ -805,20 +805,20 @@ def dehors(J):
     return np.concatenate([d / np.maximum(np.linalg.norm(d, axis=2, keepdims=True), 1e-6), np.zeros(d.shape[:2] + (1,))], 2), c
 
 
-def sur_la_jupe(L, F, J, jeu=.007):
+def sur_la_jupe(L, F, J, jeu=.007, haut=.30):
     """Le tablier passe par-dessus chaque pli de la jupe, puis se relisse : le bas ne se déchire plus."""
     from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter1d
-    moy, (_, c) = voisins_de(F, L.shape[1]), dehors(J)
+    moy, (_, c) = voisins_de(F, L.shape[1]), dehors(J if J.shape[1] > 3000 else L)
     G = np.zeros(L.shape[:2] + (1,))
     U = np.zeros_like(L)
     for i in range(len(L)):
         pol = lambda X: (np.arctan2(X[:, 1] - c[i, 1], X[:, 0] - c[i, 0]), np.hypot(X[:, 0] - c[i, 0], X[:, 1] - c[i, 1]))
         (a, r), (b, q) = pol(L[i]), pol(J[i])
         carte = lambda t, z: np.stack([np.cos(t) * .30, np.sin(t) * .30, z], 1)
-        d, j = cKDTree(carte(b, J[i][:, 2])).query(carte(a, L[i][:, 2]), 12, distance_upper_bound=.022)
+        d, j = cKDTree(carte(b, J[i][:, 2])).query(carte(a, L[i][:, 2]), 24, distance_upper_bound=.045)
         h = np.where(np.isfinite(d), np.append(q, 0)[np.minimum(j, len(q))], 0).max(1)
-        G[i, :, 0] = np.where(h > 0, np.clip(h + jeu - r, 0, .15), 0)
+        G[i, :, 0] = np.where(h > 0, np.clip(h + jeu - r, 0, haut), 0)
         U[i, :, :2] = (L[i][:, :2] - c[i]) / np.maximum(r, 1e-6)[:, None]
     P = G.copy()
     for _ in range(3):
@@ -843,6 +843,36 @@ def sur_les_cuisses(v, V, W):
         W[:, o('upperleg01.' + c)] = W[:, o('upperleg01.' + c)] + (a * (1 - b) * q)[:, None]
         W[:, o('lowerleg01.' + c)] = W[:, o('lowerleg01.' + c)] + (a * b * q)[:, None]
     return W.tocsr()
+
+
+def cuisses(v, geste, N):
+    """Les cuisses et les genoux, habillés, à chaque instant de la boucle."""
+    from isaure_vive import ailleurs
+    R = []
+    for n in v.O:
+        if n.split('.')[0] in ('corps', 'pantalon'):
+            V, W = v.liens[n]
+            k = np.flatnonzero((np.asarray(W[:, [i for i, q in enumerate(v.c.os) if q.startswith(('upperleg', 'lowerleg01'))]].sum(1)).ravel() > .5))
+            R.append((V[k], W[k]))
+    return np.stack([np.concatenate([suivre(V, W, ailleurs(v.matrices(geste, i / N), v.M0)) for V, W in R]) for i in range(N)])
+
+
+def sur_les_genoux(L, F, J, jeu=.008):
+    """Assis ou penché, le tablier est posé sur la jupe : il passe au-dessus d'elle partout où les deux se touchent."""
+    from scipy.spatial import cKDTree
+    moy = voisins_de(F, L.shape[1])
+    R = L.copy()
+    for i in range(len(L)):
+        d, j = cKDTree(J[i][:, :2]).query(L[i][:, :2], 40, distance_upper_bound=.028)
+        z = np.append(J[i][:, 2], -9)[np.minimum(j, J.shape[1])]
+        e = z - L[i][:, 2:3]
+        g = np.where(np.isfinite(d) & (e < .06) & (e > -jeu), e + jeu, 0).max(1)[:, None]
+        genoux = np.percentile(J[i][J[i][:, 1] < np.percentile(J[i][:, 1], 25)][:, 2], 97)
+        p = g = g * np.clip((L[i][:, 2:3] - genoux + .10) / .07, 0, 1)         # sur le plat seulement : le pan qui retombe garde son ourlet droit
+        for _ in range(3):
+            p = np.maximum(g, moy(moy(p)))
+        R[i][:, 2] += p[:, 0]
+    return R
 
 
 def bouger(nom, *gestes):
@@ -911,8 +941,12 @@ def bouger(nom, *gestes):
             L = np.array([R[fin + i] * (1 - lisse(i / N)) + R[fin + i - N] * lisse(i / N) for i in range(N)], np.float32)
             if b == 'cape' and geste in ('courir', 'marcher'):
                 L = coude_dessous(v, Ms[fin:fin + N], L, F)
+            if b == 'jupe' and va:                                             # un genou qui monte ne traverse ni la jupe ni le tablier
+                L = sur_la_jupe(L, F, cuisses(v, geste, N), .012, .12)
             if b == 'tablier' and geste != 'assis':
                 L = sur_la_jupe(L, F, v.jeu[geste][j])
+            if b == 'tablier' and geste in ('assis', 'pencher'):
+                L = sur_les_genoux(L, F, v.jeu[geste][j])
             v.jeu.setdefault(geste, {})[f] = L
             print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)
         np.savez(dossier(f'{nom}-{geste}.npz'), **v.jeu[geste])
@@ -1233,6 +1267,10 @@ def lire(p):
     if any('coiffe' in n for n in C):
         h = next(x for n, x in C.items() if 'cheveu' in n)
         N = N * (1 - h[..., None]) + g('coiffe', 'RGB')
+        A = g('Combined', 'RGBA')
+        if 'isaure' in p:                                                      # le ciel blanc du rendu grisait ses cheveux : ils sont châtains
+            A[..., :3] *= 1 - h[..., None] * (1 - np.array([.62, .46, .36]))
+        return A, N
     return g('Combined', 'RGBA'), N
 
 
