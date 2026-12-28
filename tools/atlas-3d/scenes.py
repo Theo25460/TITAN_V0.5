@@ -299,7 +299,8 @@ def ouvert():
     mesh('mer', [(-39000, 0, zmer), (39000, 0, zmer), (39000, 39000, zmer), (-39000, 39000, zmer)], [(0, 1, 2, 3)], me, smooth=False)
     fog(me, FOG, 60000, -1e5, 1e5)
     s = Sol(graine=9)
-    st = mat('pierre-taille', (.27, .245, .21), .92, bump=1, scale=7, var=.30)
+    from roc import pierre_brute
+    st = pierre_brute(mat('pierre-taille', (.27, .245, .21), .92, bump=None, var=.12), .55, .6)
     bz = mat('bronze', (.42, .245, .085), .34, 1, bump=.35, scale=26, var=.22)
     groupe(anneau_de_pierre, 1.72, .56, .95, 26, st, bz, loc=(0, 1.55, 1.50))
     importer('porteur-aucune', s.p(-.36, .05), 176)

@@ -718,6 +718,8 @@ class Vivant:
                 Q = V + ((drap[m] - s.liens[m][0])[s.D['J:' + n]] * s.D['P:' + n][..., None]).sum(1)
             if Q is None:
                 Q = suivre(V, W, D)
+            if n.startswith('bretelle') and drap.get('cape') is not None and s.nom == 'joueur':
+                Q = s.sur_la_cape(Q, V, drap['cape'])
             o.data.vertices.foreach_set('co', Q.astype(np.float32).ravel())
             o.data.update()
         R = np.eye(4)
@@ -725,6 +727,28 @@ class Vivant:
         for o in s.tetes:
             o.matrix_local = Matrix(R.tolist())
         return M
+
+    def sur_la_cape(s, Q, V, C, jeu=.013):
+        """La bretelle passe sur la cape jusqu'à son ouverture : elle ne plonge plus dedans, en pointe, devant l'épaule."""
+        from scipy.spatial import cKDTree
+        if not hasattr(s, 'carreaux'):
+            s.carreaux = np.array([list(p.vertices)[:4] for p in s.O['cape'].data.polygons])
+        F = s.carreaux
+        N, q = np.zeros_like(C), np.cross(C[F[:, 3]] - C[F[:, 1]], C[F[:, 2]] - C[F[:, 0]])
+        for k in range(4):
+            np.add.at(N, F[:, k], q)
+        d, j = cKDTree(C).query(Q, 4)
+        nm = N[j].sum(1)
+        nm /= np.maximum(np.linalg.norm(nm, axis=1, keepdims=True), 1e-9)
+        e = ((Q - C[j].mean(1)) * nm).sum(1)
+        k = np.clip((V[:, 2] - 1.235) / .05, 0, 1) * (d[:, 0] < .06)
+        h = k * np.maximum(0, jeu - e)
+        L = np.linalg.norm(V[:, None] - V[None], axis=2)                       # le cuir est raide : la largeur monte d'un bloc, la longueur en douceur
+        h = np.where(L < .030, h[None], 0).max(1)
+        g = np.exp(-(L / .035) ** 2)
+        g /= g.sum(1, keepdims=True)
+        nm = g @ nm
+        return Q + (g @ h)[:, None] * nm / np.maximum(np.linalg.norm(nm, axis=1, keepdims=True), 1e-9)
 
     def tissu(s, geste, n, t):
         if geste not in s.jeu:
@@ -794,6 +818,8 @@ def coude_dessous(v, Ms, L, F, jeu=.022):
         V, W = v.liens[q]
         k = np.flatnonzero(np.asarray(W[:, [i for i, b in enumerate(v.c.os) if b.startswith(os_)]].sum(1)).ravel() > .6)[::pas]
         pris.append((V[k], W[k]))
+    haut = np.asarray(pris[0][1][:, [i for i, b in enumerate(v.c.os) if b.startswith('upperarm')]].sum(1)).ravel() > .75
+    haut = np.concatenate([haut, np.zeros(len(pris[1][0]), bool)])
     F = np.asarray(F)
     E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]), 1), axis=0)
     deg = np.maximum(np.bincount(E.ravel(), minlength=L.shape[1]), 1)[:, None]
@@ -802,7 +828,7 @@ def coude_dessous(v, Ms, L, F, jeu=.022):
     for i, M in enumerate(Ms):
         B = np.concatenate([suivre(V, W, ailleurs(M, v.M0)) for V, W in pris])
         axe = M[v.c.os.index('spine03')][:2, 3]
-        B = B[B[:, 1] > .02]                                                   # derrière le corps seulement : devant, la cape est ouverte
+        B = B[(B[:, 1] > .02) | haut]                                          # derrière le corps, tout le bras ; devant, la cape est ouverte, et ne couvre que le haut du bras
         if len(B) < 20:
             continue
         Q = L[i].astype(float)

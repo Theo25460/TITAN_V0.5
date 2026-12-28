@@ -973,8 +973,20 @@ def pierre_levee(p, h, w, graine=0, rot=0.0, inclin=0.0, m=None, veine=False):
             b = b + np.sin((P @ d) * f * 1.6 / w + r.uniform(0, 6.28)) / f
     st = np.sin(ZZ * 9 + 1.6 * np.sin(X * 6 + graine) + r.uniform(0, 6)) * .010
     # le relief s'efface au sommet, où la section se referme : sinon la surface se croise et fait une encoche
-    P = P + N * ((b * .034 * w + st) * np.clip(prof * 1.8, 0, 1))[..., None]
-    m = m or bpy.data.materials.get('menhir-pres') or mat('menhir-pres', (.225, .212, .190), .95, bump=1.0, scale=17, var=.16)
+    P = P + N * ((b * .022 * w + st * .7) * np.clip(prof * 1.8, 0, 1))[..., None]
+    # la masse a éclaté par pans : des faces presque planes, des arêtes vives, rien d'un galet
+    for _ in range(26):
+        t_, ph = r.uniform(0, 6.28), r.normal(0, .30)
+        d = np.array([math.cos(t_) * math.cos(ph), math.sin(t_) * math.cos(ph), math.sin(ph)])
+        k = P @ d
+        ici = np.exp(-((ZZ / h - r.uniform(.05, 1.0)) / r.uniform(.12, .34)) ** 2)
+        lim = np.percentile(k, r.uniform(80, 95)) + r.uniform(0, .02) * w
+        P = P - (np.maximum(0, k - lim) * np.clip(ici * 1.8, 0, 1) * .86)[..., None] * d
+    if not m:
+        m = bpy.data.materials.get('menhir-pres')
+        if not m:
+            from roc import pierre_brute
+            m = pierre_brute(mat('menhir-pres', (.225, .212, .190), .95, bump=None, var=.10))
     if veine:
         m = m.copy()
         m.name = 'menhir-chaud'
