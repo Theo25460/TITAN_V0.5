@@ -32,13 +32,20 @@ const enAttente = async () => {
 };
 /** Ce compte accompagne des sportifs : le téléphone l'a retenu en ouvrant « Mon coach ». */
 const estCoach = (client: QueryClient) => { client.setQueryData(["mon-coach", "owner-a"], { coaches: [], sessions: [], space: true }); };
+/** Un jour de repos, dans la semaine de l'Accueil : il ouvre le Planning. Un jour déjà fait ouvre sa séance, et ce n'est pas le même selon le jour où l'essai tourne. */
+const REPOS = { nom: /^\S+ \d+, (?:aujourd’hui, )?repos/ };
+/** Rien de prévu aujourd'hui : l'Accueil propose alors de refaire la dernière séance. Les données d'exemple prévoient une course le lundi. */
+const sansPrevu = () => {
+  const hooks = jest.requireMock("../src/data/hooks") as { usePrefs(): object };
+  jest.spyOn(hooks, "usePrefs").mockReturnValue({ ...hooks.usePrefs(), schedule: {} });
+};
 const REGLAGES = ["tab-profile-button", "profile-settings"], AIDE = [...REGLAGES, "set-help"];
 const PORTES: Porte[] = [
   // Mon sport
   ["Enregistrer une séance", ["tab-record"], "NewSession", "record-choose-sport"],
   ["Importer une séance (GPX, montre)", ["tab-record", "record-gpx"], "SessionForm"],
   ["Importer mon historique", [...REGLAGES, "set-import"], "HistoryImport"],
-  ["Prévoir ma semaine", [{ nom: /^lundi/i }], "Plan"],
+  ["Prévoir ma semaine", [REPOS], "Plan"],
   ["Mes parcours et points", ["tab-progress", "seances-menu", "journal-routes"], "Routes"],
   ["Mes sports", [...REGLAGES, "set-sports"], "Sports"],
   // Progrès
@@ -95,7 +102,7 @@ const lot = { id: "b1", source: "strava", fileName: "activities.csv", startedAt:
 /** [la ligne de la mission, ce que l'on touche dans l'ordre, l'écran où l'on arrive, ce qui s'y voit, ce qui n'est pas en production] */
 const FONCTIONS: [string, Cible[], string, Cible, Suite?][] = [
   ["Déjà faite, la saisie", COURSE, "SessionForm", "distance"],
-  ["Refaire, depuis l'Accueil", ["accueil-refaire"], "SessionForm", "session-save"],
+  ["Refaire, depuis l'Accueil", ["accueil-refaire"], "SessionForm", "session-save", { avant: sansPrevu }],
   ["Refaire, en tête de la feuille Séance", ["tab-record", "repeat-running"], "SessionForm", "session-save"],
   ["Refaire, depuis le détail d'une séance", [HIER, "detail-refaire"], "SessionForm", "session-save"],
   ["Résultat, un seul écran", ["tab-record", "repeat-running", "session-save"], "SessionResult", "result"],
@@ -104,7 +111,7 @@ const FONCTIONS: [string, Cible[], string, Cible, Suite?][] = [
   ["L'intention, dans les réglages de la séance", [...COURSE, "mode-live", "direct-settings"], "SessionForm", "direct-intent-atteindre"],
   ["Suivre un parcours, dans les réglages de la séance", [...COURSE, "mode-live", "direct-settings", "direct-follow-pick"], "Routes", "routes-plan"],
   ["Calendrier des séances", ["tab-progress", "seances-calendrier"], "Progress", "calendrier-avant"],
-  ["Calendrier du Planning, le mois", [{ nom: /^lundi/i }, "planning-vue"], "Plan", "planning-mois"],
+  ["Calendrier du Planning, le mois", [REPOS, "planning-vue"], "Plan", "planning-mois"],
   ["Archives", ["tab-progress", "seances-menu", "journal-archives"], "Journal", "seance-00000000-0000-4000-8000-000000000007"],
   ["Comparer deux périodes", [...STATS, "mesure-comparer"], "Compare", "progression-periods"],
   ["Analyse par discipline", [...STATS, "progres-autres", "mesure-discipline"], "Discipline", "discipline-analysis"],
@@ -115,8 +122,8 @@ const FONCTIONS: [string, Cible[], string, Cible, Suite?][] = [
   ["Choisir ses quatre chiffres", [...STATS, "choisir-totaux"], "Progress", "choix-total-seances"],
   ["Niveau par sport", ["tab-profile-button", "profile-level"], "Profile", { texte: "Niveau par sport" }],
   ["Jours visés par semaine", [...REGLAGES, "set-week-goal"], "WeekGoal", "week-goal-3"],
-  ["« Répéter chaque semaine »", [{ nom: /^lundi/i }, "planning-ajouter"], "Plan", "pv-chaque"],
-  ["Programme", [{ nom: /^lundi/i }, "planning-nouveau-programme"], "ProgrammeNouveau", "pr-proposition"],
+  ["« Répéter chaque semaine »", [REPOS, "planning-ajouter"], "Plan", "pv-chaque"],
+  ["Programme", [REPOS, "planning-nouveau-programme"], "ProgrammeNouveau", "pr-proposition"],
   ["Carnet", CARNET, "Carnet", "carnet-lines", AVENTURE],
   ["Échelle des grades", [...CARNET, "carnet-rank"], "Carnet", "ranks-sheet", AVENTURE],
   ["Rencontres", [...CARNET, "carnet-encounters"], "Rencontres", "encounters-page", AVENTURE],

@@ -42,6 +42,7 @@ test("who is a coach, and what is said of the places", () => {
 });
 
 test("the coach space: the athletes, the places, the offer, what is to decide, and the door to /coaching", async () => {
+  quand(MERCREDI); // on Monday and Tuesday the week that is over is read too: the F3 tests below
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   serveur.flags[SUIVI] = true; serveur.file = file();
   montrer(<CoachScreen />);

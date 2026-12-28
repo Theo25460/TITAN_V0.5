@@ -34,7 +34,10 @@ const { SessionResultScreen } = require("../src/screens/session/SessionResultScr
 const { SummitRange } = require("../src/components/SummitRange");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const run = (days: number, km: number, min: number) => { const d = new Date(Date.now() - days * 86400000).toISOString(), id = days ? `d${days}` : "now"; return { id, client_event_id: id, sport: "running", date: d, created_at: d, val: km, unit: "km", xp: 0, syncStatus: "confirmed", details: { duration: min } }; };
+// The application writes the zone of the phone on every session it records (toPayload). Without it a session is read on the clock of Paris, and on a
+// phone in UTC the week kept was the next one, on Sunday from 23:00 (22:00 in summer).
+const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const run = (days: number, km: number, min: number) => { const d = new Date(Date.now() - days * 86400000).toISOString(), id = days ? `d${days}` : "now"; return { id, client_event_id: id, sport: "running", date: d, created_at: d, val: km, unit: "km", xp: 0, syncStatus: "confirmed", details: { duration: min, timezone } }; };
 const nav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), dispatch: jest.fn() };
 const wrap = (node: React.ReactNode) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
