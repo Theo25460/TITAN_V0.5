@@ -7,9 +7,10 @@ import Svg, { G, Line, Path } from "react-native-svg";
 import { t } from "../i18n";
 import { dist, joint, profil, PROFIL_AXE, type Echelle, type Mesure, type Suite } from "../lib/carte";
 import { haptic } from "../lib/haptics";
+import { feuille } from "../theme/mode";
 import { colors, layout } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
-import { COULEURS, NEUTRE } from "./CartePlan";
+import { couleursEffort, neutre } from "./CartePlan";
 
 export type Curseur = "ici" | "de" | "a";
 const REGLETTE = 44, BORD = layout.margin;
@@ -76,7 +77,7 @@ const Courbe = memo(function Courbe({ suite, mesure, echelle, large, hauteur }: 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={large} height={hauteur}>
-        <G opacity={0.82}>{p.bandes.map((b) => { const c = b.niveau < 0 ? NEUTRE : COULEURS[b.niveau]; return <Path key={b.niveau} d={b.d} fill={c} stroke={c} strokeWidth={0.6} />; })}</G>
+        <G opacity={0.82}>{p.bandes.map((b) => { const c = b.niveau < 0 ? neutre() : couleursEffort()[b.niveau]; return <Path key={b.niveau} d={b.d} fill={c} stroke={c} strokeWidth={0.6} />; })}</G>
         {p.lignes.map((l) => <Line key={l.y} x1={0} x2={large} y1={l.y} y2={l.y} stroke={colors.bg} strokeOpacity={0.5} />)}
         <Path d={p.crete} fill="none" stroke={colors.tx} strokeWidth={1.5} strokeLinejoin="round" />
       </Svg>
@@ -88,7 +89,7 @@ const Courbe = memo(function Courbe({ suite, mesure, echelle, large, hauteur }: 
   );
 });
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   // La réglette déborde d'une demi-poignée de chaque côté : la zone qui sent le doigt prend les marges de la page.
   zone: { marginHorizontal: -BORD, paddingHorizontal: BORD },
   dedans: { flex: 1 },
@@ -101,4 +102,4 @@ const styles = StyleSheet.create({
   tige: { position: "absolute", left: 10, width: 2, backgroundColor: colors.tx },
   bouton: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.tx, borderWidth: 3, borderColor: colors.bg },
   mot: { position: "absolute" },
-});
+}));

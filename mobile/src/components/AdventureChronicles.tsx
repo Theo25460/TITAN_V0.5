@@ -3,13 +3,14 @@
    world, and the next step of the single active run. Same view model as the website (core/web/adventure-chronicles.js). The
    route or the answer selected before its confirmation stays on the phone; everything else is read from the server. */
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useChronicleAction, useChronicles, type ChronicleAction, type ChronicleParams } from "../data/adventureChronicles";
 import { formatDate, getLocale, t, useLocale } from "../i18n";
 import { boundModule, localRpg, rpgWorldName, WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
 import { onReconnect, useOnline } from "../lib/network";
 import { agree, remaining } from "../lib/encounters";
 import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { feuille } from "../theme/mode";
 import { colors, layout } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -214,8 +215,8 @@ export function AdventureChronicles({ owner, world }: { owner: string; world: st
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   run: { borderTopWidth: 1, borderTopColor: colors.line2, gap: 12, paddingBottom: 12 },
   head: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 8, overflow: "hidden" },
   tokens: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-});
+}));

@@ -14,7 +14,7 @@ import { ICONS } from "../core/icons.generated";
 const relief = require("../../assets/brand/relief.png");
 
 const FONT: Record<string, string> = {
-  display: fonts.display, figure: fonts.figure, figureBold: fonts.figureBold, text: fonts.text, semi: fonts.textSemi, bold: fonts.textBold,
+  display: fonts.textSemi, figure: fonts.number, figureBold: fonts.number, text: fonts.text, semi: fonts.textSemi, bold: fonts.textSemi,
 };
 
 function shape(op: StoryOp, key: number): ReactNode {

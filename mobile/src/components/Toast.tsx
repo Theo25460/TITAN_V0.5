@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Animated, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
+import { feuille } from "../theme/mode";
 import { colors, motion, radius, space, TOUCH } from "../theme/tokens";
 import { MessageView } from "../ui/Message";
 import { Icon } from "./Icon";
@@ -78,8 +79,8 @@ function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   wrap: { position: "absolute", left: space.s4, right: space.s4 },
   action: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: space.s3, alignItems: "center", justifyContent: "center", borderRadius: radius.r2 },
   toast: { flexDirection: "row", gap: space.s3, alignItems: "center", padding: space.s4, borderRadius: radius.r2, backgroundColor: colors.bg3, borderWidth: 1, elevation: 8, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-});
+}));

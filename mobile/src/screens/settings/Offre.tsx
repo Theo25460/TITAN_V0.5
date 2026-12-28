@@ -3,7 +3,7 @@
    lui donnent leurs prix et leurs gestes. Les offres pour les coachs tiennent dans une feuille. */
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SHOWS_ADS } from "../../ads/iosAdIds";
 import { Icon, type IconName } from "../../components/Icon";
@@ -17,9 +17,10 @@ import type { MessageKey } from "../../i18n/messages";
 import { minuscule } from "../../lib/progresPhrases";
 import type { PLANS } from "../../lib/playBilling";
 import { useSpace } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
-import { ridge } from "../../ui/Charts";
+import { RidgeBars as Bars } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -172,7 +173,7 @@ function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
       <View style={styles.periodes}>{cote(e.avant, "avant")}{cote(e.recent, "recentes")}</View>
       <View accessible accessibilityRole="image" accessibilityLabel={t("profil.offre.exemple.nom")} style={{ height: HAUT }} onLayout={(x) => setLarge(x.nativeEvent.layout.width)}>
         <Svg width={large} height={HAUT}>
-          {ridge([...e.avant.semaines, ...e.recent.semaines], large, HAUT, e.semaines).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+          <Bars minutes={[...e.avant.semaines, ...e.recent.semaines]} width={large} height={HAUT} recent={e.semaines} />
         </Svg>
       </View>
       <Txt as="legend">{`${t("profil.offre.exemple.bornes", { du: jour(e.avant.du), au: jour(e.recent.au, 1) })}${estimees ? `. ${t("profil.offre.exemple.estimees")}` : ""}`}</Txt>
@@ -180,7 +181,7 @@ function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   periodes: { flexDirection: "row", gap: 6 },
   periode: { flex: 1, gap: 2, paddingTop: 6, borderTopWidth: 2, borderTopColor: colors.line4 },
-});
+}));

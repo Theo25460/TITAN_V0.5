@@ -6,6 +6,10 @@ import { defineMessages } from "../define";
 export default defineMessages({
   fr: {
     "settings.main.haptics": "Retours haptiques",
+    "settings.appearance.auto": "Automatique",
+    "settings.appearance.clair": "Claire",
+    "settings.appearance.sombre": "Sombre",
+    "settings.appearance.autoHint": "Suit le réglage du téléphone.",
     "settings.main.animations": "Animations",
     "settings.main.animationsReducedAndroid": "Réduites, selon le réglage d’accessibilité d’Android.",
     "settings.main.animationsFollowAndroid": "Suivent le réglage « Supprimer les animations » d’Android.",
@@ -674,6 +678,10 @@ export default defineMessages({
   },
   en: {
     "settings.main.haptics": "Haptic feedback",
+    "settings.appearance.auto": "Automatic",
+    "settings.appearance.clair": "Light",
+    "settings.appearance.sombre": "Dark",
+    "settings.appearance.autoHint": "Follows your phone’s setting.",
     "settings.main.animations": "Animations",
     "settings.main.animationsReducedAndroid": "Reduced, following Android’s accessibility setting.",
     "settings.main.animationsFollowAndroid": "Follow Android’s “Remove animations” setting.",
@@ -1342,6 +1350,10 @@ export default defineMessages({
   },
   de: {
     "settings.main.haptics": "Haptisches Feedback",
+    "settings.appearance.auto": "Automatisch",
+    "settings.appearance.clair": "Hell",
+    "settings.appearance.sombre": "Dunkel",
+    "settings.appearance.autoHint": "Folgt der Einstellung deines Telefons.",
     "settings.main.animations": "Animationen",
     "settings.main.animationsReducedAndroid": "Reduziert, gemäß der Bedienungshilfe-Einstellung von Android.",
     "settings.main.animationsFollowAndroid": "Folgen der Android-Einstellung „Animationen entfernen“.",

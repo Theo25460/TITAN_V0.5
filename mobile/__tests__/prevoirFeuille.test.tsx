@@ -166,7 +166,8 @@ test("la feuille garde la couleur du Planning, pas celle de l'Accueil", async ()
   await toucher("repos-2026-12-25");
   const fond = (id: string) => JSON.stringify(StyleSheet.flatten(screen.getByTestId(id).props.style));
   expect(fond("pv-poser")).toContain(spaces.progres.accent);
-  expect(fond("pv-poser")).not.toContain(spaces.qg.accent);
+  // Depuis F39, l'Accueil et le Planning ont la même encre ; seule l'Aventure garde sa couleur, et la feuille ne la prend pas.
+  expect(fond("pv-poser")).not.toContain(spaces.aventure.accent);
 });
 
 test("les jours passés ne se choisissent pas", async () => {

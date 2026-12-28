@@ -2,7 +2,7 @@
    d'à côté montre le geste. Un nom qui n'existe nulle part se crée. Une seule feuille : la fiche et la création y prennent la place de la
    liste, et la croix y ramène. */
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Modeles, Structure } from "../../core";
 import type { ExerciseDraft } from "../../core/session";
 import type { Genre, MonExercice } from "../../core/structureTypes";
@@ -11,6 +11,7 @@ import { t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { chercherExercices, detailExercice, deMien, nomExercice, nomMateriel, nomMuscle, type Choix } from "../../lib/bibliotheque";
 import { remplacerExercice } from "../../lib/structure";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { Chip, SearchField, TextField } from "../../ui/Controls";
@@ -128,9 +129,9 @@ export function RemplacerExercice({ exercices, i, corporel, journal, origine, on
     : <ChoixExercice titre={t("modeles.remplacerTitre", { nom: nomExercice(e.name) })} corporel={corporel} journal={autres} onPick={(p) => (dedans ? setPris(p) : void poser(p, false))} onClose={onClose} />;
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   rangee: { flexDirection: "row", alignItems: "center" },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   filtres: { flexGrow: 0, marginHorizontal: -layout.margin, marginTop: 8 },
   puces: { gap: 8, paddingHorizontal: layout.margin },
-});
+}));

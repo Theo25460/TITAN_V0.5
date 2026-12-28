@@ -39,7 +39,7 @@
 .pg-totaux[data-avant] > h2 { text-wrap: balance; }
 .pg-totaux[data-avant] > .totaux { grid-column: 1 / -1; grid-row: 2; }
 .pg-totaux[data-avant] > .ib { margin: 0 -10px 0 0; }
-.repere-plus { font-size: var(--t-12); font-weight: 700; color: var(--encre-2); }
+.repere-plus { font-size: var(--t-12); font-weight: 600; color: var(--encre-2); }
 
 @media (min-width: 1000px) {
   .pg-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
@@ -63,7 +63,7 @@
 .pg-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding-block: 10px; border-top: 1px solid var(--trait); }
 
 /* ---------- Records ---------- */
-.pg-dernier { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; color: var(--sur-ambre); text-decoration: none; }
+.pg-dernier { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; color: var(--encre); text-decoration: none; }
 .pg-dernier + [data-marques] { margin-top: 12px; }
 .pg-marque > .n { display: block; margin-block: 4px; color: var(--ambre); }
 .pg-marque > .gr { margin-top: var(--m-section); }

@@ -3,7 +3,7 @@
    (core/web/block-scenario.js). */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { BlockScenario, Format, TrainingBlock, WeekPlan, type PlanDay, type Schedule, type ScenarioComparison } from "../../core";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -11,6 +11,7 @@ import { dateDe, jourMois, majuscule } from "../../lib/prevoir";
 import { apercuVersion, ouvert, refusVersion } from "../../lib/programmePhrases";
 import { shortSport } from "../../lib/repeat";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, Segmented, TextField } from "../../ui/Controls";
@@ -257,10 +258,10 @@ function UnNom({ visible, k, c, occupe, onClose, onGarder }: PropsNom & { visibl
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   trois: { flexDirection: "row", gap: 12 },
   tiers: { flex: 1 },
   haute: { gap: 2, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line2 },
   choix: { gap: 4, padding: 16, paddingTop: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
-});
+}));

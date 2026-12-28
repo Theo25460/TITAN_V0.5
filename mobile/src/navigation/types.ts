@@ -134,6 +134,7 @@ export type RootParams = {
   Account: undefined;
   Password: undefined;
   DataExport: undefined;
+  Appearance: undefined;
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;

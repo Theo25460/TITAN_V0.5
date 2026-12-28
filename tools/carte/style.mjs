@@ -17,10 +17,13 @@ export function contraste(a, b) { const [x, y] = [clarte(a), clarte(b)].sort((m,
 export const LANGUES = ['fr', 'en', 'de'];
 const parZoom = (...paires) => ['interpolate', ['exponential', 1.5], ['zoom'], ...paires];
 
-/** `fichiers` : les noms sous `base`. `polices` : un dossier de glyphes, obligatoire dans l'application, inutile sur le site. */
-export function style({ base, fichiers, langue = 'fr', polices = null, police = ['Archivo'], jetons = CHARTE }) {
+export const MODES = ['clair', 'sombre'];
+
+/** `mode` : la carte claire ou la carte de nuit, avec les mêmes couches. `fichiers` : les noms sous `base`. `polices` : un dossier de glyphes, obligatoire dans l'application, inutile sur le site. */
+export function style({ base, fichiers, langue = 'fr', polices = null, police = ['Archivo'], jetons = CHARTE, mode = 'sombre' }) {
   if (!LANGUES.includes(langue)) throw new Error(`langue inconnue : ${langue}`);
-  const c = Object.fromEntries(Object.entries(jetons.couleurs).map(([k, v]) => [k, v.valeur])), azur = jetons.espaces.progres.accent, mousse = jetons.espaces.aventure.accent;
+  if (!MODES.includes(mode)) throw new Error(`mode inconnu : ${mode}`);
+  const c = Object.fromEntries(Object.entries(jetons.couleurs).map(([k, v]) => [k, v[mode]])), azur = c.lac, mousse = jetons.espaces.aventure[mode].accent;
   const sol = mele(c.fond, c.massif, .16), eau = mele(c.fond, azur, .20), bois = mele(sol, mousse, .10), route = mele(sol, c['encre-2'], .30), voie = mele(sol, c['encre-2'], .48);
   const halo = c.fond, texte = c.encre, second = c['encre-2'], bleu = mele(azur, c.encre, .2), nom = ['coalesce', ['get', `name:${langue}`], ['get', 'name']], rang = ['-', 0, ['coalesce', ['get', 'population_rank'], 0]];
   const est = (...k) => ['in', ['get', 'kind'], ['literal', k]], detail = (...k) => ['in', ['get', 'kind_detail'], ['literal', k]], forme = (f) => ['==', ['geometry-type'], f];

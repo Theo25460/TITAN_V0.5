@@ -1,8 +1,8 @@
 /* Ce que partagent les écrans de la Cordée (N8) : une image et ce qu'elle dit, des réponses côte à côte, le sport, le parcours dessiné. */
 import { type ReactNode, useMemo, useState } from "react";
-import { Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
+import { Image, type ImageSourcePropType, View } from "react-native";
 import Svg, { Circle, Path, Polyline } from "react-native-svg";
-import { CartePlan, NEUTRE } from "../../components/CartePlan";
+import { CartePlan, neutre } from "../../components/CartePlan";
 import { Tap } from "../../components/Pressable";
 import { Sports } from "../../core";
 import { Commune, type Trace } from "../../core/commune";
@@ -13,6 +13,7 @@ import { useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
 import { carte, type Repere, type Suite, useFond } from "../../lib/carte";
 import { useSpace } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Chip } from "../../ui/Controls";
 import { Txt } from "../../ui/Txt";
@@ -112,7 +113,7 @@ function SurCarte({ suite, arrivee, nom }: { suite: Suite; arrivee: boolean; nom
   const { traits, reperes } = useMemo(() => {
     const C = carte(), a = suite.points[0]!, b = suite.points.at(-1)!;
     return {
-      traits: C.traits(suite, suite.tronc.map(([de, a]) => ({ de, a, niveau: C.NIVEAUX / 2 })), C.rampe({ fond: colors.bg, accent, encre: colors.tx }), NEUTRE),
+      traits: C.traits(suite, suite.tronc.map(([de, a]) => ({ de, a, niveau: C.NIVEAUX / 2 })), C.rampe({ fond: colors.bg, accent, encre: colors.tx }), neutre()),
       reperes: [...C.bornes(suite).map((x): Repere => ({ lat: x.lat, lon: x.lon, genre: "borne", texte: String(x.km) })), ...(arrivee ? [{ lat: b.lat, lon: b.lon, genre: "fin", texte: "" } as Repere] : []), { lat: a.lat, lon: a.lon, genre: "bout", texte: "" } as Repere],
     };
   }, [suite, arrivee, accent]);
@@ -123,7 +124,7 @@ const MARGE = { top: 32, right: 32, bottom: 32, left: 32 };
 /** Le refus du serveur, dans la feuille où il est arrivé. */
 export const Refus = ({ children }: { children: string }) => (children ? <Txt as="secondary" tone="error" accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="commune-refus">{children}</Txt> : null);
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   // Le cadre donne la hauteur : une image du paquet arrive avec la sienne, celle de son fichier.
   vue: { width: "100%", aspectRatio: 1.5, overflow: "hidden", backgroundColor: colors.bg2 },
   pleine: { width: "100%", height: "100%" },
@@ -144,4 +145,4 @@ const styles = StyleSheet.create({
   anneau: { width: 12, height: 12, borderRadius: radius.pill, borderWidth: 3, borderColor: colors.tx },
   plan: { height: 280, borderRadius: radius.r3, overflow: "hidden" },
   dessin: { width: "100%", borderRadius: radius.r3, backgroundColor: colors.bg2, overflow: "hidden" },
-});
+}));

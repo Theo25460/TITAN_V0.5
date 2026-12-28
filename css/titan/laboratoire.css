@@ -66,7 +66,7 @@
 .gr-croise .gr-p { width: 8px; height: 8px; margin: -4px; opacity: .75; }
 .gr-courbes .gr-p { width: 8px; height: 8px; margin: -4px; box-shadow: 0 0 0 2px var(--fond); }
 .gr-courbes .gr-p.avant { border: 1.5px solid var(--encre-2); background: var(--fond); }
-.gr-note { position: absolute; transform: translate(-50%, calc(-100% - 6px)); padding-inline: 3px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font-size: var(--t-12); line-height: 1.33; font-weight: 700; }
+.gr-note { position: absolute; transform: translate(-50%, calc(-100% - 6px)); padding-inline: 3px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font-size: var(--t-12); line-height: 1.33; font-weight: 600; }
 .gr-note.debut { transform: translate(0, calc(-100% - 6px)); }
 .gr-note.fin { transform: translate(-100%, calc(-100% - 6px)); }
 .gr-note.debut.dessous { transform: translate(0, 6px); }

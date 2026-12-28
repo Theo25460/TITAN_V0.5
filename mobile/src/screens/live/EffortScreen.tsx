@@ -2,7 +2,7 @@
    phone allow it. One figure that counts, four others at most, three buttons, no word of the game before the end. Leaving the screen
    never stops the session: it goes on, and is found again from « Nouvelle séance ». */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Linking, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GpsFollowBanner, GpsGoalBanner, GpsStepBanner, gpsStateLine, GpsText, signalShort } from "../../components/GpsDashboard";
 import { GpsLiveMap } from "../../components/GpsLiveMap";
@@ -20,6 +20,7 @@ import { typed } from "../../lib/entry";
 import { haptic } from "../../lib/haptics";
 import { knownCells, newCellCount } from "../../lib/liveCells";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout, textStyles } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Progress, Sport } from "../../ui/Rows";
@@ -273,7 +274,7 @@ function DeniedText({ denied }: { denied: Denied }) {
 }
 
 const inside = { width: "100%", maxWidth: MAX, alignSelf: "center" } as const;
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   root: { flex: 1, backgroundColor: colors.bg },
   alone: { ...inside, flex: 1, justifyContent: "center", padding: layout.margin, gap: 16 },
   head: { ...inside, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
@@ -283,4 +284,4 @@ const styles = StyleSheet.create({
   cell: { width: "50%", gap: 2, paddingRight: 8 },
   rest: { flexDirection: "row", alignItems: "center", gap: 8 },
   foot: { ...inside, paddingHorizontal: layout.margin, paddingTop: 12 },
-});
+}));

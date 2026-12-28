@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Animated, Image, StyleSheet, View, type DimensionValue } from "react-native";
+import { Animated, Image, View, type DimensionValue } from "react-native";
 import { errorMessage } from "../lib/errors";
 import { useReducedMotion } from "../lib/motion";
+import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
@@ -78,9 +79,9 @@ export function LoadingCards({ count = 3, label = t("common.loadingLabel") }: { 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   mark: { width: 56, height: 56, borderRadius: 10, marginBottom: 2 },
   box: { alignItems: "center", gap: space.s3, padding: space.s6, borderRadius: radius.r3, backgroundColor: colors.bg1 },
   badge: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.bg4, alignItems: "center", justifyContent: "center" },
   card: { gap: 10, padding: space.s4, borderRadius: radius.r3, backgroundColor: colors.bg2 },
-});
+}));

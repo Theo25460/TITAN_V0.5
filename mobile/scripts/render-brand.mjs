@@ -37,6 +37,8 @@ png("adaptive-foreground.png", svg(chevrons({ scale: 0.82 })), 1024);
 png("adaptive-monochrome.png", svg(chevrons({ color: "#ffffff", second: 0.55, scale: 0.82 })), 1024);
 // Splash: the mark alone, the background colour comes from the splash configuration.
 png("splash-mark.png", svg(chevrons({ scale: 1.1 })), 1024);
+// The same mark in ink, for the white ground of the light mode (design/jetons.json, « encre »).
+png("splash-mark-clair.png", svg(chevrons({ color: "#13242A", scale: 1.1 })), 1024);
 // Status bar notification icon: white silhouette only.
 png("notification.png", svg(chevrons({ color: "#ffffff", second: 0.6, scale: 1.25 })), 96);
 // In-app brand mark (rounded square, like the website favicon).

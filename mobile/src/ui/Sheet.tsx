@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../i18n";
 import { useReducedMotion } from "../lib/motion";
+import { feuille } from "../theme/mode";
 import { colors, layout, radius } from "../theme/tokens";
 import { IconButton } from "./Button";
 import { closed, closes, whenFree } from "./modalTurn";
@@ -85,7 +86,7 @@ export function LocalSheet({ visible, onClose, tall = false, ...body }: { visibl
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   local: { flex: 1, justifyContent: "flex-end" },
   panel: { width: "100%", maxWidth: 560, alignSelf: "center", borderTopLeftRadius: radius.r3, borderTopRightRadius: radius.r3, backgroundColor: colors.bg1, overflow: "hidden" },
   tall: { flex: 1, marginTop: 64 },
@@ -95,4 +96,4 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: layout.margin, paddingRight: 8 },
   body: { paddingHorizontal: layout.margin },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12 },
-});
+}));

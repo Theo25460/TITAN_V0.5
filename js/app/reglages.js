@@ -25,7 +25,7 @@
         ligne("cadence", "calendar", t("jours"), c.jours ? t("joursValeur", { n: c.jours }) : t("joursVide")),
         !c.invite && ligne("sources", "link", t("sources"), c.sources.valeur),
       ]) },
-      { id: "application", titre: t("application"), lignes: [ligne("animations", "sparkle", t("animations"), "", { coche: c.animations })] },
+      { id: "application", titre: t("application"), lignes: [ligne("apparence", "contrast", t("apparence"), t(`apparences.${c.apparence || "auto"}`)), ligne("animations", "sparkle", t("animations"), "", { coche: c.animations })] },
       { id: "donnees", titre: t("donnees"), lignes: vu([
         ligne("importer", "upload", t("importer")),
         ligne("exporter", "download", t("exporter")),
@@ -622,10 +622,12 @@
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}
       ${rangee({ titre: t("cache"), detail: t("cacheDetail"), action: true, attrs: { "data-clear-cache": true } })}</div>`;
   }
+  const apparence = () => root.titanTheme?.choix() || "auto";
   const FEUILLES = {
     sports: { titre: () => t("sports"), fixe: true, dessiner: () => `<p class="t-secondaire">${ecrire(t("sportsAide"))}</p>
       <label class="rg-cherche"><span class="t-etiquette">${ecrire(t("sportsCherche"))}</span><input type="search" class="asc-input" data-sport-recherche autocomplete="off" autocapitalize="off" spellcheck="false" value=""></label><div data-sports-liste>${sportsAffiches()}</div>`, ouvrir: () => { cherche = ""; SP().ensure(); } },
     cadence: { titre: () => t("jours"), fixe: true, dessiner: () => `${choix({ nom: t("jours"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: D().cadenceSettings().target, attrs: { "data-cadence-choix": true } })}<p class="t-secondaire rg-aide">${ecrire(t("joursAide"))}</p>` },
+    apparence: { titre: () => t("apparence"), fixe: true, dessiner: () => `${choix({ nom: t("apparence"), liste: true, options: ["auto", "light", "dark"].map((id) => ({ id, libelle: t(`apparences.${id}`) })), actif: apparence(), attrs: { "data-apparence-choix": true } })}<p class="t-secondaire rg-aide">${ecrire(t("apparenceAide"))}</p>` },
     sources: { titre: () => t("sources"), dessiner: sourcesHtml },
     importer: { titre: () => t("importer"), dessiner: () => `${rangee({ visuel: icone("route"), titre: t("importerSortie"), detail: t("importerSortieDetail"), href: "/training?mode=import", attrs: { "data-import-sortie": true } })}${guest() ? "" : rangee({ visuel: icone("journal"), titre: t("importerHistorique"), detail: t("importerHistoriqueDetail"), action: true, attrs: { "data-source-import": true } })}` },
     exporter: { titre: () => t("exporter"), dessiner: () => { const c = csvPortee(), n = c.all; return `${rangee({ visuel: icone("download"), titre: t("exporterTout"), detail: t(guest() ? "exporterToutLocal" : "exporterToutDetail"), action: true, attrs: { "data-export-json": true, disabled: Boolean(exportTask) } })}
@@ -677,6 +679,7 @@
     corps.addEventListener("input", onInput);
     corps.addEventListener("submit", onSubmit);
     corps.addEventListener("titan:choix", (e) => {
+      if (e.target.closest("[data-apparence-choix]")) { root.titanTheme?.choisir(e.detail.choix); return render(); }
       const n = Number(e.detail.choix);
       D().setCadenceTarget(n);
       render();
@@ -714,7 +717,7 @@
     const plan = groupes({
       invite, sports: mesSports(), jours: D().cadenceSettings().target,
       sources: { valeur: valeurSources({ lu, erreur: luErreur || !navigator.onLine, sources: sources || [], garmin: garminLinked }) },
-      animations: root.titanShell.motion.reduced(), envois: envois().length,
+      apparence: apparence(), animations: root.titanShell.motion.reduced(), envois: envois().length,
       prive: !PRIVACY.some(([k]) => privacy[k] === true), nom: root.state.user.name || "",
       plus: s && !s.local && s.owner === root.state.user.id && typeof s.plus === "boolean" ? s.plus : null,
     });
@@ -894,7 +897,7 @@
     const id = location.hash.slice(1);
     if (!id) return;
     if (id === "zones-privees") { zonesVoulues = true; return void satisfaire(); }
-    const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
+    const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", apparence: "application", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
     montrer(groupe);
     demande = FEUILLES[id] ? id : "";

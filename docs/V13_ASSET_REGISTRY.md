@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1883 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 415 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1881 fichiers physiques, 17 familles en code, 347 glyphes, 260 entrées sport du catalogue hors ligne et 415 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1384 | 23147861 | 23147861 |
+| brand | 1385 | 23159489 | 23159489 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -18,7 +18,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
-| typography | 12 | 604239 | 604239 |
+| typography | 9 | 482419 | 482419 |
 | world-map-decoration | 1 | 28400 | 28400 |
 | worlds | 18 | 2480758 | 2480758 |
 
@@ -1788,16 +1788,14 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/mark.png` | brand | 4363 | 256×256 | retain |
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
+| `mobile/assets/brand/splash-mark-clair.png` | brand | 11628 | 1024×1024 | retain |
 | `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
-| `mobile/assets/fonts/TitanDisplay-Bold.ttf` | typography | 40620 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40624 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanFigure-Bold.ttf` | typography | 40456 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanFigure-Light.ttf` | typography | 40448 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-Bold.ttf` | typography | 40696 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-ExtraBold.ttf` | typography | 40740 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40624 | sans dimension raster | fix |
+| `mobile/assets/fonts/TitanFigure-Bold.ttf` | typography | 40456 | sans dimension raster | fix |
+| `mobile/assets/fonts/TitanNumber-Medium.ttf` | typography | 40688 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Medium.ttf` | typography | 40808 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Regular.ttf` | typography | 40796 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40724 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40720 | sans dimension raster | retain |
 | `mobile/assets/fonts/archivo-OFL.txt` | typography | 4503 | sans dimension raster | fix |
 | `mobile/assets/insigne/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `mobile/assets/insigne/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |

@@ -6,7 +6,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { PixelRatio, Platform, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { PixelRatio, Platform, Share, useWindowDimensions, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
@@ -24,6 +24,7 @@ import { readJSON, remove, writeJSON } from "../../lib/storage";
 import { captureStory, saveStoryFile, shareStoryFile, StoryExportError } from "../../lib/storyExport";
 import { storyRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, space } from "../../theme/tokens";
 
 const store = {
@@ -166,10 +167,10 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   previewWrap: { alignItems: "center" },
   preview: { borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: colors.line2 },
   note: { flexDirection: "row", gap: space.s2, alignItems: "flex-start" },
   offscreen: { position: "absolute", left: -10000, top: 0 },
   actions: { flexDirection: "row", gap: space.s3 },
-});
+}));

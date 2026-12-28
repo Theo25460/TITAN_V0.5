@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { t } from "../i18n";
 import { bouts, carte, dist, joint, suiteDe, useFond, type Morceau } from "../lib/carte";
 import type { EncodedTrack, Track } from "../lib/gpsTrack";
-import { CartePlan, COULEURS, NEUTRE } from "./CartePlan";
+import { CartePlan, couleursEffort, neutre } from "./CartePlan";
 import { Tap } from "./Pressable";
 
 export type Trace = { doc: EncodedTrack; track: Track };
@@ -15,7 +15,7 @@ export function CarteApercu({ suite, height, top = 0, onOuvrir }: { suite: NonNu
   const fond = useFond(), marge = useMemo(() => ({ top: top + 28, right: 32, bottom: 32, left: 32 }), [top]);
   const { traits, reperes } = useMemo(() => {
     const C = carte(), mesure = C.disponibles(suite)[0], e = mesure ? C.echelle(suite, mesure) : null;
-    return { traits: C.traits(suite, e ? C.morceaux(suite, e) : suite.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), COULEURS, NEUTRE), reperes: bouts(suite) };
+    return { traits: C.traits(suite, e ? C.morceaux(suite, e) : suite.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), couleursEffort(), neutre()), reperes: bouts(suite) };
   }, [suite]);
   return (
     <View style={{ height, overflow: "hidden" }} testID="carte-apercu">

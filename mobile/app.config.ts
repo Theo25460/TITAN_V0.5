@@ -65,7 +65,7 @@ const IOS_ADS_COLLECTED: { NSPrivacyCollectedDataType: string; NSPrivacyCollecte
     ] as [string, string[], boolean][]).map(([type, purposes, linked]) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: linked, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes }))
   : [];
 
-const BG = "#05070A";
+const BG = "#FFFFFF", BG_NUIT = "#0F2A31"; // design/jetons.json, « fond » clair et sombre
 
 const config: ExpoConfig = {
   name: "TITAN",
@@ -73,7 +73,7 @@ const config: ExpoConfig = {
   scheme: "titan",
   version,
   orientation: "portrait",
-  userInterfaceStyle: "dark",
+  userInterfaceStyle: "automatic",
   backgroundColor: BG,
   icon: "./assets/brand/icon.png",
   // iOS is declared so that `expo prebuild --platform ios` and `expo export --platform ios` work; Android builds name their platform
@@ -135,7 +135,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: "./assets/brand/adaptive-foreground.png",
       monochromeImage: "./assets/brand/adaptive-monochrome.png",
-      backgroundColor: BG,
+      backgroundColor: "#05070A",
     },
     // PLT-03 — predictive back stays off with React Native 0.86.3, on purpose. ReactActivity registers its back callback on Android 16
     // only (AndroidVersion.isAtLeastTargetSdk36): with the gesture on, Android 13 to 15 would leave the app from any screen instead of
@@ -247,7 +247,8 @@ const config: ExpoConfig = {
       "expo-splash-screen",
       {
         backgroundColor: BG,
-        image: "./assets/brand/splash-mark.png",
+        image: "./assets/brand/splash-mark-clair.png",
+        dark: { backgroundColor: BG_NUIT, image: "./assets/brand/splash-mark.png" },
         imageWidth: 160,
         resizeMode: "contain",
       },
@@ -256,15 +257,10 @@ const config: ExpoConfig = {
       "expo-font",
       {
         fonts: [
-          "./assets/fonts/TitanDisplay-Heavy.ttf",
-          "./assets/fonts/TitanDisplay-Bold.ttf",
           "./assets/fonts/TitanText-Regular.ttf",
           "./assets/fonts/TitanText-Medium.ttf",
           "./assets/fonts/TitanText-SemiBold.ttf",
-          "./assets/fonts/TitanText-Bold.ttf",
-          "./assets/fonts/TitanText-ExtraBold.ttf",
-          "./assets/fonts/TitanFigure-Light.ttf",
-          "./assets/fonts/TitanFigure-Bold.ttf",
+          "./assets/fonts/TitanNumber-Medium.ttf",
         ],
       },
     ],
@@ -272,7 +268,7 @@ const config: ExpoConfig = {
       "expo-notifications",
       {
         icon: "./assets/brand/notification.png",
-        color: "#3DD9E8",
+        color: "#B8107A",
         defaultChannel: "reminders",
       },
     ],

@@ -2,7 +2,7 @@
    changement dit ce qu'il va faire avant d'être écrit ; les semaines passées ne changent jamais (core/web/training-block.js). */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { Format, Sports, TrainingBlock, WeekPlan, type BlockMilestoneState, type BlockPreview, type BlockView, type BlockWeek, type PlanDay, type Schedule } from "../../core";
 import { t, useLocale } from "../../i18n";
@@ -10,6 +10,7 @@ import type { MessageKey } from "../../i18n/messages";
 import { jourMois } from "../../lib/prevoir";
 import { apercu, but, cible, etatDit, intervalle, mesuresDe, ouvert, refusProgramme, type MesureBut } from "../../lib/programmePhrases";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Bars } from "../../ui/Charts";
@@ -257,4 +258,4 @@ function Refaire({ visible, v, plan, onClose, onRefait }: PropsRefaire & { visib
   );
 }
 
-const styles = StyleSheet.create({ texte: { alignSelf: "flex-start", marginLeft: -12 }, cocher: { flexDirection: "row", alignItems: "center", gap: 12 }, trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 } });
+const styles = feuille(() => ({ texte: { alignSelf: "flex-start", marginLeft: -12 }, cocher: { flexDirection: "row", alignItems: "center", gap: 12 }, trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 } }));

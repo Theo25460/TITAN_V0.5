@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CREDIT, CREDITS, style, contraste } from '../tools/carte/style.mjs';
+import { CREDIT, CREDITS, MODES, style, contraste } from '../tools/carte/style.mjs';
 import { dansZone, TEMOINS, ZONES } from '../tools/carte/zones.mjs';
 import { juger } from '../tools/carte/controles.mjs';
 import { dossierPolices, polices } from '../tools/carte/polices.mjs';
@@ -48,11 +48,20 @@ test('chaque couche a une source, un identifiant à elle, et des couleurs tirée
     if (l.type === 'hillshade') { assert.equal(l.source, 'relief'); continue; }
     assert.ok(connues[l.source].includes(l['source-layer']), `${l.id} : ${l.source}/${l['source-layer']}`);
   }
-  const autre = structuredClone(jetons); autre.couleurs.fond.valeur = '#FFFFFF';
+  const autre = structuredClone(jetons); autre.couleurs.fond.sombre = '#FFFFFF';
   assert.notDeepEqual(style({ base: 'https://carte.example', fichiers, jetons: autre }).layers[0].paint, s.layers[0].paint);
 });
 
-test('les noms se lisent : contraste d’au moins 4,5 sur le sol, l’eau et la forêt', () => {
+test('la carte claire et la carte de nuit ont les mêmes couches, chacune avec les couleurs de son mode', () => {
+  assert.deepEqual(MODES, ['clair', 'sombre']);
+  const jour = style({ base: 'https://carte.example', fichiers, mode: 'clair' });
+  assert.deepEqual(jour.layers.map((l) => l.id), s.layers.map((l) => l.id));
+  assert.notEqual(jour.layers[0].paint['background-color'], s.layers[0].paint['background-color']);
+  assert.throws(() => style({ base: 'https://carte.example', fichiers, mode: 'gris' }), /mode/);
+});
+
+for (const mode of MODES) test(`les noms se lisent, carte en mode ${mode} : contraste d’au moins 4,5 sur le sol, l’eau et la forêt`, () => {
+  const s = style({ base: 'https://carte.example', fichiers, mode });
   const fond = (id) => { const p = s.layers.find((l) => l.id === id).paint; return p['background-color'] ?? p['fill-color']; };
   for (const l of s.layers.filter((x) => x.type === 'symbol')) for (const sur of ['sol', 'bois', 'eau']) {
     const c = contraste(l.paint['text-color'], fond(sur));

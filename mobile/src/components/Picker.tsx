@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { formatDate, getLocale, t } from "../i18n";
 import { addMonths, allowed, monthGrid, monthName, monthReachable, MONTHS, sameDay, startOfDay, weekdayInitials, withDay, withTime } from "../lib/calendar";
 import { haptic } from "../lib/haptics";
+import { feuille } from "../theme/mode";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -208,7 +209,7 @@ export function TimeSheet({ req, onDone }: { req: PickerRequest; onDone: (d?: Da
 }
 
 const CELL = 44;
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   footer: { flexDirection: "row", gap: space.s3, alignItems: "center" },
   monthRow: { flexDirection: "row", alignItems: "center", gap: space.s2 },
   arrow: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center" },
@@ -220,4 +221,4 @@ const styles = StyleSheet.create({
   wheelBox: { width: 112, height: ITEM * VISIBLE, borderRadius: radius.r3, backgroundColor: colors.bg1, overflow: "hidden" },
   band: { position: "absolute", left: 6, right: 6, top: ITEM * Math.floor(VISIBLE / 2), height: ITEM, borderRadius: radius.r2, backgroundColor: colors.bg4, borderWidth: 1, borderColor: colors.line3 },
   wheelItem: { height: ITEM, alignItems: "center", justifyContent: "center" },
-});
+}));

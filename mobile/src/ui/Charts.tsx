@@ -8,6 +8,7 @@ import { Format } from "../core";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { useSpace } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, familyColors, layout, motion, radius } from "../theme/tokens";
 import { TARGET } from "./Button";
 import { Txt } from "./Txt";
@@ -26,17 +27,22 @@ export function niceTop(max: number, whole = false): number {
   return 10 * p;
 }
 
-const BASE = 1.75;
-/** One mountain per week in a box of `width` × `height`; a week of rest leaves a gap. */
-export function ridge(minutes: number[], width: number, height: number, recent = 1): { d: string; now: boolean }[] {
-  const step = width / Math.max(1, minutes.length - 1 + BASE), top = Math.max(0, ...minutes) * 1.04;
-  return minutes.flatMap((m, k) => {
-    if (!(m > 0)) return [];
-    const middle = step * (k + BASE / 2), half = (step * BASE) / 2;
-    return [{ d: `M${r1(middle - half)} ${height}L${r1(middle)} ${r1(height - (m / top) * height)}L${r1(middle + half)} ${height}Z`, now: k >= minutes.length - recent }];
+/** One thin bar per week in a box of `width` × `height`; a week of rest is a dot on the ground. The same paths as the website (js/ui/graphiques.js). */
+export function ridge(minutes: number[], width: number, height: number, recent = 1): { d: string; now: boolean; rest: boolean }[] {
+  const step = width / Math.max(1, minutes.length), top = Math.max(0, ...minutes);
+  return minutes.map((m, k) => {
+    const x = r1(step * (k + 0.5)), now = k >= minutes.length - recent;
+    return m > 0 ? { d: `M${x} ${height}V${r1(height - (m / top) * height * 0.94)}`, now, rest: false } : { d: `M${x} ${r1(height * 0.98)}v0`, now, rest: true };
   });
 }
-export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);
+export const ridgeAt = (k: number, n: number) => (k + 0.5) / Math.max(1, n);
+/** 48 % of the place of a week, 2 to 14 points. */
+const thick = (width: number, n: number) => Math.min(14, Math.max(2, (0.48 * width) / Math.max(1, n)));
+
+/** The bars, inside a drawing: `recent` periods in the accent, the others in the grey of the past, a week of rest as a dot. */
+export const RidgeBars = ({ minutes, width, height, recent = 1 }: { minutes: number[]; width: number; height: number; recent?: number }) => (
+  <>{ridge(minutes, width, height, recent).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.massif} strokeWidth={m.rest ? 3 : thick(width, minutes.length)} strokeLinecap="round" />)}</>
+);
 
 /** La phrase d'un graphique, la mesure dont elle parle, et à droite le bouton qui ouvre ses valeurs (ACS-02). */
 export type Title = { sentence: string; detail?: string; /** Which way to read the drawing: « Plus haut, c’est mieux ». */ sense?: string; action?: ReactNode };
@@ -121,13 +127,13 @@ export function RidgeDrawing({ minutes, width, height = 96, grow = false }: { mi
   return (
     <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
       <Svg width={width} height={height}>
-        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+        <RidgeBars minutes={minutes} width={width} height={height} />
       </Svg>
     </AnimatedView>
   );
 }
 
-/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
+/** « Do I train regularly? » One bar per week, its height is the time spent. The current week takes the accent. */
 export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean }) {
   return (
     <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
@@ -136,12 +142,12 @@ export function Ridge({ sentence, detail, action, minutes, labels, marks = [], f
   );
 }
 
-/** The image of a course to come, for a screen that has nothing yet: the same mountains, all in grey, read by nobody. */
+/** The image of a course to come, for a screen that has nothing yet: the same bars, all in grey, read by nobody. */
 export function GhostRidge({ minutes = [40, 70, 55, 90, 80, 120], height = 96 }: { minutes?: number[]; height?: number }) {
   const [width, setWidth] = useState(0);
   return (
     <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={width} height={height}>{ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={colors.bg4} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}</Svg>
+      <Svg width={width} height={height}>{ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={colors.bg4} strokeWidth={thick(width, minutes.length)} strokeLinecap="round" />)}</Svg>
     </View>
   );
 }
@@ -297,7 +303,7 @@ export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: st
 const POINT = 14, NOM = 100, ECART = 12;
 /** L'icône d'un bouton est centrée dans sa cible : ce bord la remet sur la marge, et la cible n'agrandit pas la ligne. */
 const BORD = (24 - TARGET) / 2;
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
   piste: { flex: 1, height: 2, marginRight: POINT, backgroundColor: colors.line2 },
   point: { position: "absolute", top: (2 - POINT) / 2, width: POINT, height: POINT, borderRadius: POINT / 2 },
@@ -318,4 +324,4 @@ const styles = StyleSheet.create({
   outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
   draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },
-});
+}));

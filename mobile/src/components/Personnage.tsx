@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { SpaceProvider } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, layout, radius } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -129,7 +130,7 @@ export function ScenePersonnage({ scene, look, onContinue, onClose }: { scene: P
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   figure: { overflow: "hidden", borderRadius: radius.r3, backgroundColor: colors.bg2 },
   /** Before the frame is measured: nothing is drawn out of shape. */
   attend: { ...StyleSheet.absoluteFill, opacity: 0 },
@@ -139,4 +140,4 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   lueur: { position: "absolute", top: "50%", left: "50%", backgroundColor: colors.am },
   body: { flexGrow: 1, justifyContent: "flex-end", width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin },
-});
+}));

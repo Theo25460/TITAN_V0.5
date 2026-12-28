@@ -1,8 +1,9 @@
 import { Children, isValidElement, useContext, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
@@ -10,7 +11,7 @@ import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } fr
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
 export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
-  const fill = useContext(FillContext);
+  const fill = useContext(FillContext) ?? colors.bg2;
   return (
     <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
       <Icon name={icon} size={24} color={ink ?? familyColors[family] ?? colors.tx2} />
@@ -91,10 +92,10 @@ export function Section({ title, first = false, children }: { title?: string; fi
 export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
   const record = tone === "record", inset = useContext(InsetContext);
   return (
-    <InkContext.Provider value={record ? colors.bg : null}>
+    <InkContext.Provider value={null}>
       <FillContext.Provider value={colors.bg}>
         <InsetContext.Provider value={inset + 2 * styles.block.padding}>
-          <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+          <View style={[styles.block, { backgroundColor: record ? colors.amBg : colors.bg2 }]}>{children}</View>
         </InsetContext.Provider>
       </FillContext.Provider>
     </InkContext.Provider>
@@ -149,7 +150,7 @@ export function Empty({ image, sentence, action, onAction }: { image?: ReactNode
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   sport: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   framed: { width: 44, height: 44, borderRadius: radius.r2 },
   head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
@@ -172,4 +173,4 @@ const styles = StyleSheet.create({
   fill: { height: "100%", borderRadius: layout.bar / 2 },
   banner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: TARGET, paddingLeft: layout.margin, paddingRight: 8, backgroundColor: colors.bg2 },
   pin: { width: 8, height: 8, borderRadius: 8 / 2, backgroundColor: colors.warn },
-});
+}));

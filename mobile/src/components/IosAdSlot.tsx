@@ -12,13 +12,14 @@
    Clicks, the AdChoices mark and impression counting belong to Google's SDK: TITAN draws no fake button and wraps nothing. */
 import { useIsFocused } from "@react-navigation/native";
 import { memo, useEffect, useId, useRef, useState } from "react";
-import { Image, LayoutAnimation, StyleSheet, View } from "react-native";
+import { Image, LayoutAnimation, View } from "react-native";
 import { IOS_ADS_BUILD, iosUnitId, type IosAdScreen, type IosAdUnit } from "../ads/iosAdIds";
 import { IOS_CADENCE, iosCadence } from "../ads/iosCadence";
 import { bannerAllowed } from "../ads/policy";
 import { iosBannerParts, loadIosNative, type IosNativeHandle } from "../ads/sdk";
 import { useAdContext, useAdsStart } from "../ads/useAds";
 import { t } from "../i18n";
+import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
 import { T } from "./Text";
 
@@ -203,11 +204,11 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
   );
 });
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   card: { borderRadius: radius.r3, backgroundColor: colors.bg2, padding: space.s3, gap: space.s2, overflow: "hidden" },
   label: { alignSelf: "flex-start" },
   row: { flexDirection: "row", alignItems: "center", gap: space.s3 },
   icon: { width: 44, height: 44, borderRadius: radius.r2 },
   media: { width: "100%", minHeight: 120, borderRadius: radius.r2 },
   cta: { alignSelf: "flex-start", minHeight: 44, textAlignVertical: "center", paddingVertical: 10 },
-});
+}));

@@ -3,10 +3,10 @@
    portion que la personne demande de suivre et les deux bouts d'une portion, pour que son propre compte retrouve ses sorties proches. */
 import { randomUUID } from "expo-crypto";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Modal, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
-import { CartePlan, COULEURS, NEUTRE, type PlanRef } from "../../components/CartePlan";
+import { CartePlan, couleursEffort, neutre, type PlanRef } from "../../components/CartePlan";
 import { CarteProfil, type Curseur } from "../../components/CarteProfil";
 import { ask } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
@@ -22,6 +22,7 @@ import type { EncodedTrack } from "../../lib/gpsTrack";
 import { isOnline } from "../../lib/network";
 import { offreVisible } from "../../lib/offreVisible";
 import { SpaceProvider, useSpace } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Segmented, TextField } from "../../ui/Controls";
@@ -59,7 +60,7 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
   }, [C, s]);
   const [mesure, setMesure] = useState<Mesure | "">(() => (derniere && lu.mesures.includes(derniere) ? derniere : lu.mesures[0] ?? ""));
   const echelle = useMemo(() => (mesure ? C.echelle(s, mesure) : null), [C, s, mesure]);
-  const traits = useMemo<Traits>(() => C.traits(s, echelle ? C.morceaux(s, echelle) : s.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), COULEURS, NEUTRE), [C, s, echelle]);
+  const traits = useMemo<Traits>(() => C.traits(s, echelle ? C.morceaux(s, echelle) : s.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), couleursEffort(), neutre()), [C, s, echelle]);
   const [ici, setIci] = useState(() => haut(s)), [[de, a], setBout] = useState<[number, number]>([0, s.total]), [nomme, setNomme] = useState("");
   // Ce que le doigt a lâché : les listes et la recherche des passages ne suivent pas chaque pixel.
   const [pose, setPose] = useState<[number, number]>([0, s.total]);
@@ -205,7 +206,7 @@ function Legende({ mesure, bas, haut: fin, r }: { mesure: Mesure; bas: number; h
   return (
     <View style={styles.legende} testID="carte-legende">
       {bout("bas", bas)}
-      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{COULEURS.map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>
+      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{couleursEffort().map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>
       {bout("haut", fin)}
     </View>
   );
@@ -428,7 +429,7 @@ function Suivre({ owner, s, de, a, sport, propose, onFin }: { owner: string; s: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   // La carte va d'un bord à l'autre de l'écran, comme sur le site.
   cadre: { marginHorizontal: -layout.margin, overflow: "hidden" },
   grand: { flex: 1, overflow: "hidden" },
@@ -449,4 +450,4 @@ const styles = StyleSheet.create({
   quoi: { width: 78 },
   gain: { minWidth: 56, textAlign: "right" },
   prive: { flexDirection: "row", gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line2 },
-});
+}));

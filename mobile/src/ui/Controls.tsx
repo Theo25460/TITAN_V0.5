@@ -1,18 +1,19 @@
 import { Children, useRef, useState, type ReactNode, type Ref } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
+import { Platform, Pressable, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { haptic } from "../lib/haptics";
 import { useSpace } from "../theme/space";
-import { colors, familyColors, layout, radius, textStyles } from "../theme/tokens";
+import { feuille } from "../theme/mode";
+import { colors, familyColors, fonts, layout, radius, textStyles } from "../theme/tokens";
 import { TARGET } from "./Button";
 import { LARGE, Txt } from "./Txt";
 
-/** Two or three views of one subject, never more. The active one has a lighter ground and a line in the colour of the space. */
-export function Segmented<V extends string>({ label, options, value, onChange, testID }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
-  const space = useSpace();
+/** Two or three views of one subject, never more. The active one is the ground of the screen, set in the hollow of the others. `tabs`: the
+    views of a whole screen, under its title: words on a line, the open one underlined, as on the website (.asc-subnav). */
+export function Segmented<V extends string>({ label, options, value, onChange, testID, tabs = false }: { label: string; tabs?: boolean; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
   // With a very large text three words no longer fit side by side: they go one under the other instead of being cut.
   const { fontScale, width } = useWindowDimensions();
   const stacked = fontScale > 1.6;
@@ -20,14 +21,14 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
   // each view is as wide as its word, on a second line if it must.
   const natural = !stacked && (fontScale > 1 || width < 360 || options.length > 3);
   return (
-    <View style={[styles.segments, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={[styles.segments, tabs && styles.tabs, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Tap key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { if (!on) { haptic("selection"); onChange(o.value); } }}
-            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, on && { backgroundColor: colors.bg4, borderBottomColor: space.accent }]}>
-            <Txt as="label" color={on ? colors.tx : colors.tx2} center>{o.label}</Txt>
+            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, tabs ? [styles.tab, on && styles.tabOn] : on && styles.segmentOn]}>
+            <Txt as="label" color={on ? colors.tx : colors.tx2} center style={on ? undefined : styles.quiet}>{o.label}</Txt>
           </Tap>
         );
       })}
@@ -300,10 +301,15 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
-  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderBottomWidth: 2, borderBottomColor: "transparent", overflow: "hidden" },
+  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderWidth: 1, borderColor: "transparent", overflow: "hidden" },
+  segmentOn: { backgroundColor: colors.bg, borderColor: colors.line4 },
+  tabs: { padding: 0, gap: 0, borderRadius: undefined, backgroundColor: "transparent", borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  tab: { borderRadius: undefined, borderWidth: 0, borderBottomWidth: 2, marginBottom: -1 },
+  tabOn: { borderBottomColor: colors.tx },
+  quiet: { fontFamily: fonts.textMedium },
   /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */
   chipWord: { flexShrink: 1 },
   chipTarget: { maxWidth: "100%", minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
@@ -333,4 +339,4 @@ const styles = StyleSheet.create({
   dayTarget: { flexGrow: 1, flexBasis: 0, minHeight: TARGET, alignItems: "center", gap: 8 },
   day: { width: "88%", maxWidth: layout.day, aspectRatio: 1, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
   planned: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4 },
-});
+}));

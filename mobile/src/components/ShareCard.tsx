@@ -1,7 +1,8 @@
 /* AUD-21: the picture a proud moment becomes — a 9:16 story card (rendered at 360×640, captured at 1080×1920). Dark, cyan and amber,
    one dominant number, the week in notches and the site address: every share is a small, honest advertisement for TITAN. */
 import { forwardRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
+import { feuille } from "../theme/mode";
 import { colors, space } from "../theme/tokens";
 import { Brand } from "./Brand";
 import { Icon, type IconName } from "./Icon";
@@ -65,11 +66,11 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
   );
 });
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   card: { width: SHARE_CARD_SIZE.width, height: SHARE_CARD_SIZE.height, backgroundColor: colors.bg, padding: space.s6, gap: space.s4, overflow: "hidden", borderRadius: 0 },
   glow: { position: "absolute", width: 420, height: 420, borderRadius: 210, top: -220, right: -200, opacity: 0.16 },
   row: { flexDirection: "row", alignItems: "center", gap: space.s2 },
   value: { fontSize: 72, lineHeight: 80, fontWeight: "800" },
   facts: { flexDirection: "row", gap: space.s3, paddingTop: space.s3, borderTopWidth: 1, borderTopColor: colors.line },
   notch: { flex: 1, height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg3 },
-});
+}));

@@ -10,6 +10,7 @@ import { fitView, fromWorldPx, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTIO
 import { GpsEngine } from "../core";
 import { t } from "../i18n";
 import { useSpace } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, layout } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
 import { groundGrid, MapButton, MapScale, scaleBar, visibleRuns, type MapPlace } from "./GpsLiveMap";
@@ -182,8 +183,8 @@ export function DrawMap({ view, onView, line = [], vertices = [], selected = nul
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   box: { flex: 1, overflow: "hidden", backgroundColor: colors.bg1 },
   zoom: { position: "absolute", right: 12, top: 12, gap: 8 },
   scale: { position: "absolute", left: layout.margin, bottom: 12, right: 120, gap: 4 },
-});
+}));

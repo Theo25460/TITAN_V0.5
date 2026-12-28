@@ -3,7 +3,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { completedNotes } from "../../lib/complete";
 import { ChangesCard, useChanges } from "../../components/ChangesCard";
@@ -35,6 +35,7 @@ import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Kilometres } from "../../ui/Charts";
@@ -280,7 +281,7 @@ function Xp({ log, confirmed, refusee, online, visiteur }: { log: TrainingLog; c
   return <Txt as="secondary" testID="detail-xp">{dit}</Txt>;
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   page: { flex: 1, backgroundColor: colors.bg },
   barre: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, zIndex: 1 },
   dessus: { position: "absolute", top: 0, left: 0, right: 0 },
@@ -291,4 +292,4 @@ const styles = StyleSheet.create({
   bloc: { marginTop: 20 },
   exercice: { flexDirection: "row", alignItems: "baseline", gap: 12 },
   serre: { alignSelf: "flex-start" },
-});
+}));

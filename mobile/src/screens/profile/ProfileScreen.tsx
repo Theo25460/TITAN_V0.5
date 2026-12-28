@@ -2,7 +2,7 @@
    endroit qui m'appartient. Le niveau, le titre porté et la vitrine s'ouvrent dans une feuille ; les réglages sont derrière la roue. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Insigne, RankCrest, rankIdOf } from "../../components/Crest";
@@ -23,6 +23,7 @@ import { offreVisible } from "../../lib/offreVisible";
 import { errorMessage } from "../../lib/errors";
 import { dessiner, gagnes, type Gagne } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge, Ridge } from "../../ui/Charts";
@@ -263,7 +264,7 @@ function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   outils: { flexDirection: "row" },
   corps: { paddingHorizontal: layout.margin, paddingTop: 12 },
   moi: { flexDirection: "row", alignItems: "center", gap: 18 },
@@ -278,4 +279,4 @@ const styles = StyleSheet.create({
   rangees: { marginTop: 12, borderTopWidth: 1, borderTopColor: colors.line2 },
   sport: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10 },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-});
+}));

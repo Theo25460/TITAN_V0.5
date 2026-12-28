@@ -100,7 +100,7 @@ a {
 }
 
 .dynamic-kicker {
-    color: var(--cyan);
+    color: var(--encre);
     font-size: 0.78rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -131,7 +131,7 @@ a {
 }
 
 .dynamic-content a {
-    color: var(--cyan);
+    color: var(--encre);
     text-decoration: underline;
 }
 

@@ -34,7 +34,7 @@
 .pf-sec { margin-top: 16px; }
 .pf-sec > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .pf-sec > h2 { margin-bottom: 8px; }
-.titan .pf-lien { position: relative; display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; }
+.titan .pf-lien { position: relative; display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 600; }
 .pf-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 6px; }
 .pf-chiffres > li { white-space: nowrap; }
 .pf-carte.bloc .pf-chiffres > li > span { display: block; }
@@ -143,8 +143,8 @@
 .titan .pf-scene > .pf-portrait > img { width: 80px; height: 80px; transform: scale(2); filter: none; }
 .pf-tirage > canvas { display: block; width: auto; height: 188px; border-radius: var(--r-petit); }
 .titan .pf-categories > .choix { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(max-content, 1fr); gap: 2px; padding: 4px; overflow-x: auto; border-radius: var(--r-moyen); background: var(--creux); }
-.titan .pf-categories button { min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); background: none; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
-.titan .pf-categories button[aria-checked="true"] { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
+.titan .pf-categories button { min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); background: none; color: var(--encre-2); font-size: var(--t-14); font-weight: 600; font-stretch: 100%; }
+.titan .pf-categories button[aria-checked="true"] { background: var(--fond); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait-ctl); }
 .titan .pf-grille { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(96px, 5.2rem)), 1fr)); gap: 8px 4px; }
 .titan .pf-grille > button { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 0; padding: 10px 0; border: 2px solid transparent; border-radius: var(--r-grand); background: none; color: var(--encre); font-size: var(--t-16); font-weight: 400; font-stretch: 100%; text-align: center; }
 .titan .pf-grille > button[aria-checked="true"] { border-color: var(--espace); background: var(--creux); color: var(--encre); }
@@ -154,7 +154,7 @@
 .pf-grille .t-secondaire > .i { width: 16px; height: 16px; color: var(--espace); }
 .titan .pf-vue { display: grid; place-items: center; width: 92px; height: 72px; padding: 0; overflow: hidden; border-radius: var(--r-moyen); }
 .titan .pf-vue > img { width: 100%; height: 100%; object-fit: cover; }
-.titan .pf-vue > b { color: var(--c-ac); font-size: var(--t-14); font-weight: 800; }
+.titan .pf-vue > b { color: var(--c-ac); font-size: var(--t-14); font-weight: 600; }
 .pf-invite { display: grid; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--trait); }
 .pf-gestes { position: sticky; z-index: 4; bottom: calc(var(--tabbar) + var(--safe-b) + 8px); margin-top: 12px; }
 .pf-geste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--trait-ctl); }

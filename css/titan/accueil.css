@@ -60,7 +60,7 @@
 .ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .ac-dernieres h2 { margin: 0; }
 .ac [data-partie="dernieres"]:has(> .seule) { margin-top: -12px; }
-.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 650 var(--t-14)/1.3 var(--police); }
+.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 600 var(--t-14)/1.3 var(--police); }
 .ac-ami .deux { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
 

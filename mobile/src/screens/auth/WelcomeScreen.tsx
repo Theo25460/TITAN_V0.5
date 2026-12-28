@@ -12,6 +12,7 @@ import { fetchPublicFlags } from "../../data/api";
 import { t } from "../../i18n";
 import { PLAY_URL, updateNeeded } from "../../lib/appVersion";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
@@ -70,11 +71,11 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   page: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1 },
   scene: { flexGrow: 1, minHeight: 240, overflow: "hidden" },
   // A bundled image carries its own pixel size in its style: without an explicit size the painting is not scaled to its box.
   art: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   entry: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 12, gap: layout.margin },
-});
+}));

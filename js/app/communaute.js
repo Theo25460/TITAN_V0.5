@@ -364,6 +364,7 @@
       if (!remplacer) garderPlace();
       history[remplacer ? "replaceState" : "pushState"](remplacer ? history.state : { titanVue: true }, "", adresse(vue, id));
       ici = lireAdresse();
+      root.titanShellNav?.situer?.();
       montrer(0);
       if (vue in PARENTE) page.querySelector("header h1")?.focus({ preventScroll: true });
     });
@@ -594,6 +595,7 @@
       const vers = lireAdresse();
       if (vers.vue === ici.vue && vers.id === ici.id) return;
       ici = vers;
+      root.titanShellNav?.situer?.();
       montrer(Number(history.state?.titanDefile) || 0);
       const y = Number(history.state?.titanDefile) || 0;
       root.requestAnimationFrame(() => { if (Math.abs(root.scrollY - y) > 1) root.scrollTo(0, y); });

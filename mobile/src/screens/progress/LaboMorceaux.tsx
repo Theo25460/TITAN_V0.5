@@ -1,7 +1,7 @@
 /* N7 : les morceaux d'une réponse du laboratoire : la question et son dessin, le chiffre, sur combien de séances il repose, ce qui manque et ce
    qui peut le fausser. Les phrases viennent du module commun (lib/laboratoirePhrases.ts), les mêmes que sur le site. */
 import { useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Sports } from "../../core";
 import { Laboratoire, type Choix, type Cycle, type Dit, type Resultat } from "../../core/laboratoire";
 import type { Lecture } from "../../data/lectureLabo";
@@ -9,6 +9,7 @@ import { t } from "../../i18n";
 import { Mots, T } from "../../lib/laboratoirePhrases";
 import { direRepere } from "../../lib/progresPhrases";
 import { useOnline } from "../../lib/network";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Heading } from "../../ui/Charts";
@@ -143,7 +144,7 @@ export function RepereLabo({ sport, logs }: { sport: string | null; logs: Parame
   return x ? <View style={styles.repere} testID="labo-repere"><Txt as="section">{t("laboratoire.repere.titre")}</Txt><Txt as="row">{x.titre}</Txt>{x.detail ? <Txt as="secondary">{x.detail}</Txt> : null}</View> : null;
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   reponse: { gap: 8 },
   exemple: { marginVertical: 8, padding: 12, borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4, borderRadius: radius.r2 },
   lecture: { gap: 8 },
@@ -152,4 +153,4 @@ const styles = StyleSheet.create({
   ligne: { gap: 2 },
   ecartees: { paddingTop: 8 },
   repere: { gap: 8, marginTop: layout.section },
-});
+}));

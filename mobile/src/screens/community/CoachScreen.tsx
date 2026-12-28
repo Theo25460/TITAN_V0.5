@@ -6,7 +6,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Linking, Platform, useWindowDimensions, View } from "react-native";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
@@ -23,6 +23,7 @@ import { minuscule } from "../../lib/progresPhrases";
 import { webUrl } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { SearchField } from "../../ui/Controls";
@@ -216,11 +217,11 @@ function CoachSpace({ owner }: { owner: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 20 },
   block: { gap: 8 },
   head: { gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 4 },
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flex: 1 },
-});
+}));

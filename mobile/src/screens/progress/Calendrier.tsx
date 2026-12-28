@@ -1,13 +1,14 @@
 /* Le calendrier de Séances : un mois, l'icône du sport dans la case, des zones de 48 px (PRO-36). Un jour d'une séance l'ouvre ; un jour
    qui en a plusieurs les montre sous le mois. */
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Format, Sports, Training } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { formatDate, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
+import { feuille } from "../../theme/mode";
 import { colors, familyColors, radius } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
@@ -72,7 +73,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   tete: { flexDirection: "row", alignItems: "center", marginHorizontal: -8 },
   mois: { flex: 1, textAlign: "center" },
   // La grille déborde de la marge : sept cases de 48 points tiennent sur le plus petit téléphone.
@@ -80,4 +81,4 @@ const styles = StyleSheet.create({
   nom: { width: `${100 / 7}%`, textAlign: "center" },
   jour: { width: `${100 / 7}%`, height: CASE, alignItems: "center", justifyContent: "center", borderRadius: radius.r1 },
   choisi: { backgroundColor: colors.bg3 },
-});
+}));

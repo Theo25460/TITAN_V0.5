@@ -1,9 +1,9 @@
-/* The top of the five tabs (NAV-13): one title, then the bell and the portrait, 44 points each (48 on Android), and nothing else on the
-   right, except the friends of Communauté. The bar takes the status bar, so the screens inside receive a top inset of zero and start right under it. The bell and the
+/* The top of the five tabs (NAV-13): the portrait, one title, then the bell, 44 points each (48 on Android), and nothing else,
+   except the friends of Communauté. The bar takes the status bar, so the screens inside receive a top inset of zero and start right under it. The bell and the
    portrait only read what this phone already holds: a tab never costs a call because of them. */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Animated, AppState, StyleSheet, View } from "react-native";
+import { Animated, AppState, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/Avatar";
 import { Tap } from "../components/Pressable";
@@ -11,6 +11,7 @@ import { useOwner } from "../data/auth";
 import { adventureQuery, profileQuery } from "../data/hooks";
 import { useInbox } from "../data/inbox";
 import { formatDate, t, useLocale } from "../i18n";
+import { feuille } from "../theme/mode";
 import { colors } from "../theme/tokens";
 import { IconButton, TARGET } from "../ui/Button";
 import { ScreenHead } from "../ui/Rows";
@@ -44,8 +45,8 @@ function Bell({ navigation }: { navigation: Nav }) {
   return <IconButton icon="bell" dot={waiting > 0} label={waiting ? t("common.inbox.waiting", { label: name, count: waiting }) : name} onPress={() => navigation.navigate("Inbox")} testID="tab-inbox-button" dotTestID="inbox-dot" />;
 }
 
-/** The bell and the portrait, for the one tab that draws its own title over a map (screens/adventure/AdventureMap.tsx). */
-export const TabTools = ({ navigation }: { navigation: Nav }) => <><Bell navigation={navigation} /><Portrait navigation={navigation} /></>;
+/** The portrait and the bell, for the one tab that draws its own title over a map (screens/adventure/AdventureMap.tsx). */
+export { Bell as TabBell, Portrait as TabPortrait };
 
 export function TabFrame({ title, navigation, action, under, behind, children, testID }: { title: string; navigation: Nav; /** One icon of the tab itself, before the bell. */ action?: ReactNode; /** A choice of views, fixed under the title. */ under?: ReactNode; /** A painting under the title and the top of the content. */ behind?: ReactNode; children: ReactNode; testID: string }) {
   const insets = useSafeAreaInsets();
@@ -54,10 +55,9 @@ export function TabFrame({ title, navigation, action, under, behind, children, t
       {behind}
       <View style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }} testID="tab-top-bar">
         <View style={styles.width}>
-          <ScreenHead title={title}>
+          <ScreenHead title={title} before={<Portrait navigation={navigation} />}>
             {action}
             <Bell navigation={navigation} />
-            <Portrait navigation={navigation} />
           </ScreenHead>
           {under}
         </View>
@@ -86,9 +86,9 @@ export function framed(Screen: ComponentType<TabProps>, title: () => string, tes
   return Framed;
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   frame: { flex: 1, backgroundColor: colors.bg },
   // On a tablet the title and the content share one column (components/Screen.tsx).
   width: { width: "100%", maxWidth: 720, alignSelf: "center" },
   portrait: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
-});
+}));

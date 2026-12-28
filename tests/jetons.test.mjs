@@ -13,52 +13,66 @@ const lum = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const c = (nom) => jetons.couleurs[nom].valeur;
+const MODES = ["clair", "sombre"];
+const c = (nom, mode) => jetons.couleurs[nom][mode];
+const espace = (id, mode) => { const e = jetons.espaces[id]; return e.comme ? espace(e.comme, mode) : e[mode]; };
 
 test("la feuille Web et le thème natif sont à jour de design/jetons.json", () => {
   assert.equal(lire("css/titan/jetons.css"), feuilleCss(jetons), "relancer : node tools/build-jetons.mjs");
   assert.equal(lire("mobile/src/theme/tokens.ts"), themeNatif(jetons), "relancer : node tools/build-jetons.mjs");
 });
 
-test("la charte graphique ne change pas (décision D1) : fonds, textes, espaces, familles", () => {
-  assert.deepEqual(
-    ["fond", "fond-feuille", "creux", "creux-2", "encre", "encre-2", "massif", "cyan", "citron", "ambre", "ok", "attention", "erreur"].map(c),
-    ["#090C10", "#0D1116", "#131920", "#232D39", "#F1F3EF", "#AEB7BD", "#5F6E7B", "#3DD9E8", "#D7F25A", "#F4BB54", "#57D39B", "#F0A24A", "#F2665F"],
-  );
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(jetons.espaces).map(([id, e]) => [id, [e.accent, e.encre]])),
-    { qg: ["#3DD9E8", "#02181B"], seance: ["#D7F25A", "#161C00"], progres: ["#9CC3FF", "#06142E"], aventure: ["#7FE0B0", "#032012"], cercle: ["#FF9B7A", "#2A0B02"], profil: ["#E9EDE8", "#0E1216"] },
-  );
-  assert.deepEqual(jetons.familles, { endurance: "#3DD9E8", force: "#7C93FF", technique: "#B693FF", jeu: "#57D39B", mobilite: "#8EA2B3" });
+test("la charte graphique ne change pas sans accord écrit (décision D1) : fonds, textes, espaces, familles, dans les deux modes", () => {
+  // Le mode clair « Grand air » et le mode sombre « Relief », choisis par le propriétaire le 28/12/2026 (F39).
+  const noms = ["fond", "fond-feuille", "creux", "creux-2", "encre", "encre-2", "massif", "cyan", "citron", "ambre", "ok", "attention", "erreur"];
+  assert.deepEqual(noms.map((n) => c(n, "clair")), ["#FFFFFF", "#FFFFFF", "#EEF2EF", "#DDE4E1", "#13242A", "#3E4E54", "#6B8B96", "#B8107A", "#13242A", "#835300", "#18724A", "#8F5000", "#B3261E"]);
+  assert.deepEqual(noms.map((n) => c(n, "sombre")), ["#0F2A31", "#14323A", "#173841", "#234A55", "#F0F5F1", "#C8D8D7", "#7AA7B3", "#D7F25A", "#D7F25A", "#F4C25E", "#6FDDA8", "#F4B06A", "#FF9F98"]);
+  const ids = ["qg", "seance", "progres", "aventure", "cercle", "profil"];
+  assert.deepEqual(Object.keys(jetons.espaces), ids);
+  const encre = { clair: ["#13242A", "#FFFFFF"], sombre: ["#F0F5F1", "#0F2A31"] }, foret = { clair: ["#1E7050", "#FFFFFF"], sombre: ["#8CE3BA", "#062417"] };
+  for (const mode of MODES) for (const id of ids) assert.deepEqual([espace(id, mode).accent, espace(id, mode).encre], (id === "aventure" ? foret : encre)[mode], `${id}, ${mode}`);
+  assert.deepEqual(Object.fromEntries(Object.entries(jetons.familles).map(([id, f]) => [id, [f.clair, f.sombre]])),
+    { endurance: ["#0E78A3", "#5FC4E3"], force: ["#6A4FC0", "#AC97FF"], technique: ["#A8600A", "#F0B45C"], jeu: ["#2B8250", "#6BD69A"], mobilite: ["#6E7C80", "#A5B8BC"] });
 });
 
-test("huit tailles de texte, trois rayons, et chaque style de texte prend une de ces tailles", () => {
-  assert.deepEqual(jetons.tailles, [12, 14, 16, 20, 28, 44, 72, 104]);
-  assert.deepEqual(jetons.rayons, { petit: 4, moyen: 8, grand: 12 });
+test("chaque couleur existe dans les deux modes", () => {
+  const paires = [...Object.entries(jetons.couleurs), ...Object.entries(jetons.familles), ...Object.entries(jetons.espaces).filter(([, e]) => !e.comme)];
+  for (const [nom, v] of paires) for (const mode of MODES) assert.ok(v[mode], `${nom} : ${mode}`);
+});
+
+test("neuf tailles de texte, trois rayons, et chaque style de texte prend une de ces tailles", () => {
+  assert.deepEqual(jetons.tailles, [12, 14, 16, 20, 24, 28, 44, 72, 104]);
+  assert.deepEqual(jetons.rayons, { petit: 6, moyen: 12, grand: 16 });
   for (const [nom, t] of Object.entries(jetons.textes)) {
     assert.ok(jetons.tailles.includes(t.taille), `${nom} : taille ${t.taille}`);
-    assert.ok([100, 84, 62].includes(t.largeur), `${nom} : largeur ${t.largeur}`);
+    assert.ok([100, 92].includes(t.largeur), `${nom} : largeur ${t.largeur}`);
   }
 });
 
 test("DES-02 : un texte secondaire garde un contraste d'au moins 6,5 sur chaque fond, et fait 14 px au moins", () => {
-  for (const fond of ["fond", "fond-feuille", "creux", "creux-2"]) assert.ok(contraste(c("encre-2"), c(fond)) >= 6.5, `encre-2 sur ${fond}`);
+  for (const mode of MODES) for (const fond of ["fond", "fond-feuille", "creux", "creux-2", "ambre-creux", "terrain"]) assert.ok(contraste(c("encre-2", mode), c(fond, mode)) >= 6.5, `encre-2 sur ${fond}, ${mode} : ${contraste(c("encre-2", mode), c(fond, mode)).toFixed(2)}`);
   assert.equal(jetons.textes.secondaire.taille, 14);
 });
 
 test("l'encre posée sur chaque couleur d'espace, sur le citron et sur l'ambre reste lisible (4,5 au moins)", () => {
-  for (const [id, e] of Object.entries(jetons.espaces)) {
-    assert.ok(contraste(e.encre, e.accent) >= 4.5, id);
-    assert.ok(contraste(e.accent, c("fond")) >= 4.5, `${id} en texte sur le fond`);
-    assert.ok(contraste(e.accent, c("creux")) >= 4.5, `${id} en texte sur le creux`);
+  for (const mode of MODES) {
+    for (const id of Object.keys(jetons.espaces)) {
+      const e = espace(id, mode);
+      assert.ok(contraste(e.encre, e.accent) >= 4.5, `${id}, ${mode}`);
+      assert.ok(contraste(e.accent, c("fond", mode)) >= 4.5, `${id} en texte sur le fond, ${mode}`);
+      assert.ok(contraste(e.accent, c("creux", mode)) >= 4.5, `${id} en texte sur le creux, ${mode}`);
+    }
+    for (const nom of ["cyan", "citron", "ambre"]) assert.ok(contraste(c(`sur-${nom}`, mode), c(nom, mode)) >= 4.5, `sur-${nom}, ${mode}`);
+    assert.ok(contraste(c("signe", mode), c("citron", mode)) >= 4.5, `signe, ${mode}`);
+    for (const nom of ["cyan", "ambre", "ok", "attention", "erreur"]) for (const fond of ["fond", "creux"]) assert.ok(contraste(c(nom, mode), c(fond, mode)) >= 4.5, `${nom} en texte sur ${fond}, ${mode}`);
+    assert.ok(contraste(c("ambre", mode), c("ambre-creux", mode)) >= 4.5, `ambre sur son voile, ${mode}`);
+    for (const [nom, f] of Object.entries(jetons.familles)) assert.ok(contraste(f[mode], c("fond", mode)) >= 3, `${nom}, une forme : 3 au moins, ${mode}`);
+    assert.ok(contraste(c("massif", mode), c("fond", mode)) >= 3, `les semaines passées sont une forme : 3 au moins, ${mode}`);
   }
-  assert.ok(contraste(c("sur-ambre"), c("ambre")) >= 4.5);
-  assert.ok(contraste(c("sur-citron"), c("citron")) >= 4.5);
-  assert.ok(contraste(c("massif"), c("fond")) >= 3, "la crête des semaines passées est une forme : 3 au moins");
 });
 
 test("les polices des applications sont bien les coupes déclarées : graisse, largeur, nom lu par iOS et Android", () => {
-  const classe = { 100: 5, 84: 4, 62: 2 };
+  const classe = { 100: 5, 92: 4 };
   const configuration = lire("mobile/app.config.ts"), apercu = lire("mobile/preview/PreviewApp.tsx");
   for (const [cle, p] of Object.entries(jetons.polices)) {
     const f = readFileSync(new URL(`../mobile/assets/fonts/${p.fichier}.ttf`, import.meta.url));

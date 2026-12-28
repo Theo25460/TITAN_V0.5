@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   base: { minHeight: TOUCH + 4, borderRadius: radius.r2, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 6, justifyContent: "center", overflow: "hidden" },
   small: { minHeight: TOUCH, paddingHorizontal: 14 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  label: { fontFamily: fonts.textBold, flexShrink: 1, textAlign: "center" },
+  label: { fontFamily: fonts.textSemi, flexShrink: 1, textAlign: "center" },
   tight: { fontSize: 14, lineHeight: 20 },
   tightSmall: { fontSize: 12, lineHeight: 16 },
 });

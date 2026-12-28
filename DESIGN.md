@@ -1,110 +1,61 @@
-# TITAN — « Programme », the visual system
+# TITAN — « Grand air », the visual system
 
 For current web app conventions see [§11](#11-web-app-conventions--18-december-2026).
 
-One TITAN on Android and on the web. This file describes the system as it is built on 16 November 2026: the Android app
-(`mobile/src/theme/tokens.ts`, commit `425047f`) and the website (`css/ascension.css`, `css/ascension-app.css`). When the two
-differ, the difference is named here. Product intent lives in `PRODUCT.md`.
+One TITAN on Android, iPhone and the web. Sections 1 to 4 describe the charter chosen by the owner on 28 December 2026 (mission F39):
+« Grand air » by day, « Relief » by night. Every value lives in `design/jetons.json`; `node tools/build-jetons.mjs` writes
+`css/titan/jetons.css` and `mobile/src/theme/tokens.ts`. Nobody edits those two files. Product intent lives in `PRODUCT.md`; the screens
+already redrawn are ticked in `docs/human-design-iii/ALLURE.md`.
 
-The idea in one sentence: **a night ground, one flat bright colour per space of the app, one type family in three widths, and
-the practice drawn as the programme of a sports meeting**. Cards are not the structure of a page.
+The idea in one sentence: **a clear ground where the outing of the person is the picture, ink for the words and the actions, and one accent
+for the trace**. Cards are not the structure of a page.
 
 ## 1. Colour
 
-### Ground and text
+Two modes, the same names. The phone or the browser decides; Réglages, Apparence forces one (`data-theme` on `<html>`, key `titan_theme_v1`;
+`mobile/src/theme/apparence.ts`). The game keeps its night: `data-theme-fixe` on a page, `.nuit` on a block.
 
-| Token (web / Android) | Value | Use |
-|---|---|---|
-| `--bg` / `bg` | `#090C10` | The ground of every page |
-| `--bg-1` / `bg1` | `#0D1116` | Fields one types in, the quietest tone |
-| `--bg-2` / `bg2` | `#131920` | The default panel: one tone above the ground, no outline |
-| `--bg-3` / `bg3` | `#1A222C` | A block inside a panel, chips |
-| `--bg-4` / `bg4` | `#232D39` | Tracks of bars, toasts, the floating save bar |
-| `--line`, `--line-2`, `--line-3` | chalk `rgb(226 234 236)` at 9 %, 17 %, 30 % | Hairlines. `--line-2` is the rule between rows |
-| `--line-4` (web) | the same at 42 % | The edge of an input (3.4:1 on the ground) |
-| `--tx` / `tx` | `#F1F3EF` | Text, and the 2 px rule that opens a section |
-| `--tx-2` / `tx2` | `#AEB7BD` | Secondary text (9.6:1 on the ground) |
-| `--tx-3` / `tx3` | `#838E97` | Faint text (5.9:1 on the ground, 4.8:1 on `bg-3`; not on `bg-4`) |
-| `--tx-4` / `tx4` | `#525C66` | Marks and disabled states only, never a sentence |
+| Token (web / native) | Light | Dark | Use |
+|---|---|---|---|
+| `--fond` / `bg` | `#FFFFFF` | `#0F2A31` | The ground of every page |
+| `--creux` / `bg2` | `#EEF2EF` | `#173841` | What is touched or filled |
+| `--creux-2` / `bg4` | `#DDE4E1` | `#234A55` | Pressed, the track of a bar |
+| `--encre` / `tx` | `#13242A` | `#F0F5F1` | Text, filled buttons, the active entry |
+| `--encre-2` / `tx2` | `#3E4E54` | `#C8D8D7` | Every secondary text: 6.5:1 at least on every ground |
+| `--cyan` / `cy` | magenta `#B8107A` | lime `#D7F25A` | The accent: the trace, the current week, what moves on, what waits |
+| `--citron` / `signal` | ink | lime | « I record », the plus of the navigation |
+| `--ambre`, `--ambre-creux` / `am`, `amBg` | `#835300` on `#F9F0DE` | `#F4C25E` on `#2B3A34` | A record: a veil, never a flat block |
 
-### One colour per space
+`cyan` and `citron` keep the names of the former charter: their value changed, not the files that read them.
 
-Each space has a flat colour and the ink that is written on it. The colour fills the header field of the space and is its
-action colour: primary button, selected chip or tab, link, focus ring, current navigation item.
-
-| Space | What it holds | Colour | Ink | Ink on colour |
-|---|---|---|---|---|
-| QG | home | cyan `#3DD9E8` | `#02181B` | 10.7:1 |
-| Séance | record, session form, TITAN LIVE, planned week | lime `#D7F25A` | `#161C00` | 14.0:1 |
-| Progrès | week, journal, records, career, goals | azure `#9CC3FF` | `#06142E` | 10.2:1 |
-| Aventure | worlds, sentiers | moss `#7FE0B0` | `#032012` | 10.8:1 |
-| Profil | profile, settings, Atelier, account, help | chalk `#E9EDE8` | `#0E1216` | 15.9:1 |
-| Communauté | community, coaching, challenges | coral `#FF9B7A` | `#2A0B02` | 8.9:1 |
-
-On the web a page takes its space from `<body data-territory="…">` (the attribute the shell already reads), which sets
-`--space`, `--space-hi` (hover), `--space-ink`, `--space-soft`, `--space-line` and `--space-field`. A block can be set in
-another space with `data-space="qg|seance|progres|aventure|profil|cercle"`. On Android a screen takes its space from its
-route (`mobile/src/theme/space.tsx`).
-
-Three colours mean the same thing everywhere, whatever the space:
-
-- **Cyan `--cy` is progression**: XP, level bars, held weeks. A bar of progression is cyan on the lime Séance pages too.
-- **Amber `--am` `#F4BB54` (ink `#1D1302`) is records** and rare moments.
-- **Lime is « I record »**: the record action of the navigation is lime in every space.
-
-Sport family colours (`--fam-endurance` `#3DD9E8`, `--fam-force` `#7C93FF`, `--fam-technique` `#B693FF`, `--fam-jeu`
-`#57D39B`, `--fam-mobilite` `#8EA2B3`) are for data only: the cells of the programme, the icon of a session, a share bar.
-States: `--ok` `#57D39B`, `--warn` `#F0A24A`, `--err` `#F2665F`.
-
-Text on a colour is that colour's ink at two strengths (100 % and about 84 %), never grey. Secondary text on the ground is
-`--tx-2`. Every pair above is at least 4.5:1.
+- **The accent is a line, never a surface.** One thing at a time wears it. No row of red peaks, no large red or coral area.
+- Four spaces share the ink; only Aventure keeps its moss (`--e-aventure`).
+- The colours of the sport families are for data only: an icon, a bar, a cell.
+- Text on a colour is that colour's ink. `tests/jetons.test.mjs` measures every pair in both modes.
 
 ## 2. Type
 
-Archivo only (OFL), a variable font on the web (`css/fonts/archivo-latin-variable.woff2`, weight 100–900, width 62–125) and
-static instances on Android (`tools/fonts/build-archivo-instances.py`). Three widths:
+Archivo only (OFL): a variable font on the web, four static cuts in the application (`design/jetons.json`, `polices`).
 
-| Voice | Width | Weight | Use | Web | Android |
-|---|---|---|---|---|---|
-| Text | 100 | 400, 600, 700, 800 | everything that is read | `--font`, `--w-text` | `TitanText-*` |
-| Title | 84 | 800, 750 | headings, the name of a block | `--font-display`, `--w-title` | `TitanDisplay-Heavy` |
-| Figure | 62 | 300 when large (48 px and more), 700 when small | times, distances, levels, counts | `--w-figure`, `.asc-num`, `.asc-figure` | `TitanFigure-Light` / `-Bold` |
+| Voice | Width | Weight | Use |
+|---|---|---|---|
+| Text | 100 | 400, 500, 600 | everything that is read, titles included |
+| Number | 92 | 560 | times, distances, levels, counts, in tabular figures |
 
-Figures always use tabular numerals. Scale on the web: page title `clamp(36px, 9.5vw, 64px)`; section heading 21 px; block
-heading 19 px; text 15.5 px / 1.5; small 13.5 px; large figure 48–104 px light; row figure 22 px bold. Android: display 38,
-h1 30, h2 24, h3 19, body 15.5, figure 64 and 104.
-
-There is no uppercase letter-spaced kicker above a heading. `.asc-eyebrow` (web) and the `eyebrow` variant (Android) are
-kept for their call sites as plain small labels; the label that only repeated the name of the space above a page title is
-removed.
+A screen title is 24 px, a section 20, a row 16, a detail 14, an axis 12. A figure is 24, 28, 44 or 72. No heavier weight, no narrow title,
+no uppercase label above a heading.
 
 ## 3. Shapes and surfaces
 
-Radii are 4, 8 and 12 px (`--r1`, `--r2`, `--r3`; `--r4` is 12 too). Only avatars, counters and progress bars are round.
+Radii are 6, 12 and 16 px. Portraits and the plus of the navigation are round. Content sits on the ground; a hairline separates two rows; a
+filled block says « this is the priority » or « this is a record », two at most on a screen. No shadow, no gradient, no block in a block.
+The past is a row of thin bars, the current week in the accent, an empty week as a dot (`crete` on the web, `Ridge` in the application).
 
-| Surface | What it is | Web | Android |
-|---|---|---|---|
-| Ground | most content sits directly on it | — | `Card tone="plain"` |
-| Ruled block | a block under a 1 px hairline, no box | `.asc-ruled`, `.asc-row`, most former cards | `Card tone="ruled"` |
-| Section | a 2 px chalk rule, then a real heading | `.asc-section-head` | `Section` |
-| Panel | one tone above the ground, no outline | `.asc-panel` | `Card` |
-| Slab | a solid block of the space colour with ink text | `.asc-slab`, `.qg-hero`, `.av-mission` | the QG slab |
+## 4. Navigation
 
-A slab is reserved for the one primary thing of a page (the action of the day on the QG, the mission in progress in
-Aventure). It turns amber for a record and stays on the ground for an alert. An input keeps its edge (it is a control, not a
-card). A row carries its icon as a mark in the family colour, not as a boxed tile. A chip is a small squared tag with a wash.
-
-## 4. Header field
-
-A main page opens with a full-width flat field of its space colour, the title set large in the field's ink
-(`.asc-page-head` on the web, `SpaceField` on Android). On a phone the top row (page name, menu, profile) sits on the field
-and scrolls away with it; the tab bar stays. On a wide screen the field spans the whole area at the right of the rail and
-its content aligns with the content column. A field can carry figures (`.asc-field-figures`: the last thirty days in
-Progrès) or the one action of the page (the search of Séance, a slab of ink).
-
-Two exceptions open on the world's painting, edge to edge, dissolving into the ground (`.asc-art-head`, `QgBanner`): the
-QG (the world in progress) and Aventure (the world being looked at). The profile's field holds the identity: on a wide
-screen it is the left column of the page from top to bottom. TITAN LIVE has no field: nothing bright while moving.
+- **Phone**: the portrait, the title, the bell; the five entries at the bottom. The views of a tab are words on a line, the open one underlined.
+- **Computer**: one column, as high as the window. The new session, then the pages in four groups (Accueil, Progrès, Communauté, Toi), and the
+  account at the bottom. The rows breathe with the height; from 1,040 px high, the last twelve weeks take the room that is left.
 
 ## 5. « Le programme »
 
@@ -240,12 +191,11 @@ These conventions replace earlier web guidance on large header fields, metallic 
 They apply from the QG onwards. Keep public layouts, including the index, independent.
 
 - **Hierarchy.** Give the page one short title and one primary action. Put the sport, date and result first.
-  Use Archivo, tabular figures, a quiet #090C10 background and thin rules between groups. Reserve 4/8/12 px radii
+  Use Archivo, tabular figures, the ground of the charter and thin rules between groups. Reserve the three radii
   for controls, bounded surfaces and dialogs. No decorative corner cuts, contours or entry animations.
-- **Colour and art.** Lime marks recording, cyan progression, amber records. Let landscapes frame identity and
+- **Colour and art.** Colours follow §1. Let landscapes frame identity and
   carry the story in Aventure. Keep avatars, crests and earned objects. Avoid illustrations behind small figures.
-- **Navigation.** Keep first paint and live account updates in `js/app/shell-nav.js`. At 960 px the rail takes over
-  planning and progress links. Hide local fallbacks only when it has mounted. Below that, keep the same five
+- **Navigation.** Keep first paint and live account updates in `js/app/shell-nav.js`. From 1,100 px the column shows every page (§4). Hide local fallbacks only when it has mounted. Below that, keep the same five
   primary tabs, one secondary panel and contextual shortcuts. Preserve focus return, flag checks and pending counts.
 - **QG.** Respect the existing action priority, especially resuming an activity. Show the current week, progression
   and recent sessions before the longer programme. Adapt empty states to the athlete's actual history.

@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setLocaleForTests } from "../src/i18n";
-import { colors, motion } from "../src/theme/tokens";
+import { colors, motion, textStyles } from "../src/theme/tokens";
 
 const mock = { logs: [] as Record<string, unknown>[], target: 7, archived: [] as Record<string, unknown>[], complete: true };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -49,13 +49,13 @@ const BEFORE = [run(60, 14.2, 86), run(39, 9.4, 58), run(32, 8, 46)];
 const hidden = { includeHiddenElements: true };
 beforeEach(() => { setLocaleForTests("fr"); mock.target = 7; mock.archived = []; mock.complete = true; });
 
-test("a record: amber, its figure and one summit more", async () => {
+test("a record: a veil of amber, its figure and one summit more", async () => {
   mock.logs = [...BEFORE, run(0, 15.8, 98)];
   render(result());
   await act(async () => {});
-  expect(StyleSheet.flatten(screen.getByTestId("result-success-record").props.style).backgroundColor).toBe(colors.am);
+  expect(StyleSheet.flatten(screen.getByTestId("result-success-record").props.style).backgroundColor).toBe(colors.amBg);
   expect(screen.getByTestId("result-measure").props.accessibilityLabel).toBe("Distance, 15,8 km");
-  expect(StyleSheet.flatten(screen.getByText(/^15,8/).props.style)).toMatchObject({ fontSize: 104, color: colors.amInk });
+  expect(StyleSheet.flatten(screen.getByText(/^15,8/).props.style)).toMatchObject({ fontSize: textStyles.figureHuge.fontSize, color: colors.tx });
   expect(screen.getByTestId("result-summit", hidden)).toBeTruthy();
 });
 
@@ -66,7 +66,7 @@ test("an ordinary session and a first one celebrate nothing", async () => {
     await act(async () => {});
     expect(screen.queryByTestId(/^result-success-/)).toBeNull();
     expect(screen.queryByTestId("result-summit", hidden)).toBeNull();
-    expect(StyleSheet.flatten(screen.getByText(/^(8,2|5)/).props.style).fontSize).toBeLessThan(104);
+    expect(StyleSheet.flatten(screen.getByText(/^(8,2|5)/).props.style).fontSize).toBeLessThan(textStyles.figureHuge.fontSize);
     view.unmount();
   }
 });

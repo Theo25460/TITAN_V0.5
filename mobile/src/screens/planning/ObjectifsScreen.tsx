@@ -2,7 +2,7 @@
    « Annuler ». Les nombres viennent de core/web/insights.js, ce qu'il reste de core/planning.ts ; les phrases sont celles du site. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
@@ -18,6 +18,7 @@ import { reste, resteConcret, valeur } from "../../lib/objectifPhrases";
 import { modeles, type Modele } from "../../lib/objectifsRegles";
 import { jourMois } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
@@ -160,8 +161,8 @@ function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   nombre: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 12 },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-});
+}));

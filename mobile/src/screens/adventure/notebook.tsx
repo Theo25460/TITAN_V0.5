@@ -1,6 +1,6 @@
 /* The sheets of the notebook (L5): the seven ranks, the stories of a world, a face, the badges, the season. Each reads what the notebook
    already holds. */
-import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, useWindowDimensions, View } from "react-native";
 import { Insigne, RankCrest, type RankId } from "../../components/Crest";
 import { Carte, Codex, EffortRules, Format, Sports, type World } from "../../core";
 import { worldImages } from "../../core/images";
@@ -11,6 +11,7 @@ import { formatDate, t } from "../../i18n";
 import { localWorld, rankName, storyText } from "../../lib/adventureAccess";
 import type { journalSteps } from "../../lib/badges";
 import { type JourneyModel, worldStory } from "../../lib/journey";
+import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Block, ListRow, Section } from "../../ui/Rows";
@@ -172,7 +173,7 @@ export function SeasonSheet({ season, busy, failed, onJoin, onClose }: Shut & { 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   crest: { width: 52, alignItems: "center" },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   // Under the name of its rank: the crest and the space beside it.
@@ -182,4 +183,4 @@ const styles = StyleSheet.create({
   face: { width: "100%", height: undefined, aspectRatio: 1, borderRadius: radius.r3 },
   pills: { flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
   pill: { alignItems: "center", gap: 8, paddingHorizontal: 4 },
-});
+}));

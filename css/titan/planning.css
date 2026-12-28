@@ -30,7 +30,7 @@
 .pl-jour + .pl-jour { border-top: 1px solid var(--trait); }
 .pl-date { display: flex; align-items: center; min-height: var(--m-rangee); margin: 0; color: var(--encre-2); font: 500 var(--t-14)/1.3 var(--police); }
 .pl-date > span:first-child { display: grid; gap: 1px; }
-.pl-date b { color: var(--encre); font: 650 var(--t-16)/1.2 var(--police); font-variant-numeric: tabular-nums; }
+.pl-date b { color: var(--encre); font: 600 var(--t-16)/1.2 var(--police); font-variant-numeric: tabular-nums; }
 .pl-jour.auj .pl-date b { color: var(--espace); }
 .pl-suite { min-width: 0; }
 /* Texte agrandi : la date passe au-dessus de ses séances, dont le nom garde ses mots entiers. */
@@ -50,7 +50,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-seance.faite > .fin { color: var(--espace); }
 .pl-seance.manquee { color: var(--encre-2); }
 /* Le portrait d'un coach sur la séance qu'il a proposée : son initiale, comme dans l'espace coach. */
-.pl-coach { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--encre); font: 700 var(--t-14)/1 var(--police); }
+.pl-coach { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--encre); font: 600 var(--t-14)/1 var(--police); }
 /* Texte agrandi : le portrait prend la place de la flèche, comme dans l'application ; le titre garde la sienne. */
 .pl-seance > .pl-coach ~ .fin { width: clamp(0px, (18px - 1rem) * 999, 20px); margin-inline-start: clamp(-14px, (18px - 1rem) * 999, 0px); }
 .pl-puce > .pl-coach { width: 22px; height: 22px; margin-inline-start: auto; }
@@ -96,7 +96,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-mois .pl-num { margin: 0; font: 500 var(--t-14)/1.4 var(--police); font-variant-numeric: tabular-nums; }
 .pl-mois .dehors .pl-num { color: var(--encre-2); }
 .pl-mois .dehors .pl-case > :not(.pl-num, .ib) { opacity: .6; }
-.pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: max(24px, 1.7em); height: max(24px, 1.7em); margin-block: -2px; border-radius: 50%; background: var(--espace); color: var(--sur-espace); font-weight: 650; }
+.pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: max(24px, 1.7em); height: max(24px, 1.7em); margin-block: -2px; border-radius: 50%; background: var(--espace); color: var(--sur-espace); font-weight: 600; }
 .pl-signes { display: flex; gap: 2px; }
 .pl-signes .carre { width: 22px; height: 22px; border-radius: var(--r-petit); }
 .pl-signes .carre .i { width: 16px; height: 16px; }
@@ -139,7 +139,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pv-radios { display: contents; }
 .titan .pv-sports button, .titan .pv-sports button[aria-checked] { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-moyen); background: none; color: var(--encre); font: inherit; text-align: center; }
 .titan .pv-sports [aria-checked="true"] .sp { outline: 2px solid var(--encre); outline-offset: 0; }
-.titan .pv-sports [aria-checked="true"] .t-etiquette { font-weight: 750; }
+.titan .pv-sports [aria-checked="true"] .t-etiquette { font-weight: 600; }
 .pv-autre { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
 .pv-erreur { margin: 0; color: var(--erreur); font: 500 var(--t-14)/1.4 var(--police); }
 .pv-erreur:empty { display: none; }
@@ -173,7 +173,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pr-tableau thead td { width: 32%; }
 .pr-tableau tbody th > * { display: inline-block; max-width: calc(100% - 32px); vertical-align: middle; }
 .pr-tableau .sp { width: 22px; height: 22px; margin-inline-end: 8px; }
-.pr-tableau .somme :is(th, td) { font-weight: 650; }
+.pr-tableau .somme :is(th, td) { font-weight: 600; }
 .pr-tableau :is(th, td):last-child { padding-inline-end: 0; }
 .cp-nombres, .cp-version { display: grid; gap: 12px; }
 .cp-nombres p { margin: 0; }

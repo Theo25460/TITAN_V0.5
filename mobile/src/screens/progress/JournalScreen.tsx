@@ -4,7 +4,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useLayoutEffect, useMemo, useState } from "react";
-import { RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { RefreshControl, SectionList, View } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { OfflineBanner } from "../../components/OfflineBanner";
@@ -23,6 +23,7 @@ import { deSport, premier } from "../../lib/progresPhrases";
 import { seancesRecord } from "../../lib/recordPhrases";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { SeancesAVenir } from "../../components/AVenir";
@@ -163,7 +164,7 @@ function compter(logs: TrainingLog[]) {
   return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([sport, seances]) => ({ sport, seances }));
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   ecran: { flex: 1, backgroundColor: colors.bg },
   marge: { paddingHorizontal: layout.margin },
   liste: { paddingHorizontal: layout.margin, paddingBottom: 48, width: "100%", maxWidth: 720, alignSelf: "center" },
@@ -175,4 +176,4 @@ const styles = StyleSheet.create({
   nomMois: { flexGrow: 1 },
   vide: { gap: 16, paddingTop: 8 },
   pied: { alignItems: "flex-start", paddingTop: 8 },
-});
+}));

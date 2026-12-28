@@ -4,6 +4,35 @@
    rejection is answered here instead of being reported as an error of the page. */
 (function () {
   "use strict";
+  /* Clair, sombre, ou comme l'appareil (F39). Ce script est lu dans l'en-tête, avant la première image : la page ne change jamais de fond
+     sous les yeux. Le choix reste sur cet appareil. Une page qui a son décor de nuit (data-theme-fixe, le jeu) le garde. */
+  var THEME = "titan_theme_v1", page = document.documentElement;
+  function themeChoisi() {
+    try { var v = localStorage.getItem(THEME); return v === "light" || v === "dark" ? v : "auto"; } catch (e) { return "auto"; }
+  }
+  function poserTheme() {
+    if (page.hasAttribute("data-theme-fixe")) return;
+    var v = themeChoisi(), metas = document.querySelectorAll('meta[name="theme-color"][media]');
+    if (v === "auto") page.removeAttribute("data-theme"); else page.setAttribute("data-theme", v);
+    metas.forEach(function (m) {
+      if (!m.dataset.mode) m.dataset.mode = /dark/.test(m.media) ? "dark" : "light";
+      m.media = v === "auto" ? "(prefers-color-scheme: " + m.dataset.mode + ")" : v === m.dataset.mode ? "all" : "not all";
+    });
+  }
+  poserTheme();
+  window.titanTheme = {
+    choix: themeChoisi,
+    /** Vrai quand la page est sombre, quelle qu'en soit la raison. */
+    sombre: function () { var v = page.getAttribute("data-theme"); return v ? v === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; },
+    choisir: function (v) {
+      try { if (v === "light" || v === "dark") localStorage.setItem(THEME, v); else localStorage.removeItem(THEME); } catch (e) { /* mémoire fermée : le choix vaut pour cette page */ }
+      poserTheme();
+      window.dispatchEvent(new CustomEvent("titan:theme"));
+    },
+  };
+  window.addEventListener("storage", function (event) { if (event.key === THEME) { poserTheme(); window.dispatchEvent(new CustomEvent("titan:theme")); } });
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { window.dispatchEvent(new CustomEvent("titan:theme")); }); } catch (e) { /* vieux navigateur */ }
+
   function quiet(transition) {
     if (!transition) return;
     ["ready", "finished", "updateCallbackDone"].forEach(function (name) {

@@ -73,13 +73,15 @@ test("the manifest maskable icons are the padded variants and share the backgrou
   assert.equal(icon("maskable"), "/image/logo-maskable-512.png");
 });
 
-test("the splash and system colours of the Android application match the icon background", () => {
+test("the icon keeps its own background; the splash and system colours of the Android application are the two grounds of the charter", () => {
   const [r, g, b] = pixel(decode(local(icon("any"))), 2, 2);
   const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`.toLowerCase();
   const config = readFileSync(`${root}mobile/app.config.ts`, "utf8");
-  assert.equal(/^const BG = "([^"]+)";$/m.exec(config)?.[1].toLowerCase(), hex, `BG equals the icon background ${hex}`);
+  const { clair, sombre } = JSON.parse(readFileSync(`${root}design/jetons.json`, "utf8")).couleurs.fond;
+  assert.deepEqual(/^const BG = "([^"]+)", BG_NUIT = "([^"]+)";/m.exec(config)?.slice(1), [clair, sombre], "BG and BG_NUIT are the grounds of design/jetons.json");
   const colours = [...config.matchAll(/^\s+backgroundColor: ([^,\n]+),/gm)].map((m) => m[1]);
   assert.ok(colours.length >= 3, "application, adaptive icon and splash");
-  assert.deepEqual(colours.filter((c) => c !== "BG"), [], "and every background uses it");
+  assert.deepEqual(colours.filter((c) => c !== "BG").map((c) => c.toLowerCase()), [`"${hex}"`], `every background uses BG, except the adaptive icon: ${hex}`);
+  assert.match(config, /dark: \{ backgroundColor: BG_NUIT,/, "the splash follows the dark mode of the phone");
   for (const { name, icons } of manifest.shortcuts) for (const { src } of icons) assert.ok(statSync(local(src)).size > 500, `${name}: icon exists`);
 });

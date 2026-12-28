@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Animated, Image, StyleSheet, View } from "react-native";
+import { Animated, Image, View } from "react-native";
 import { guardianImages } from "../core/images";
 import { t } from "../i18n";
 import { agree, remaining } from "../lib/encounters";
 import { useReducedMotion } from "../lib/motion";
 import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { feuille } from "../theme/mode";
 import { colors, radius, spaces } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -86,7 +87,7 @@ export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, w
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   box: { gap: 16 },
   stage: { height: 200, borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg2, alignItems: "center", justifyContent: "flex-end" },
   passage: { position: "absolute", left: "38%", right: "22%", bottom: 0, height: "60%", backgroundColor: spaces.aventure.soft, borderTopLeftRadius: 80, borderTopRightRadius: 80 },
@@ -95,4 +96,4 @@ const styles = StyleSheet.create({
   phases: { flexDirection: "row", gap: 6 },
   phase: { flex: 1, gap: 6 },
   mark: { height: 8, borderRadius: radius.r1, backgroundColor: colors.bg4 },
-});
+}));

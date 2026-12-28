@@ -1,12 +1,13 @@
 /* The sheets of a cordée: forming one, setting off again, handing the relay over, its story and its rules. The server counts; the words of
    a route, a pace or a step come from the shared module (src/core/cordee.ts). */
 import { useEffect, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, View } from "react-native";
 import { ChoisirNom } from "../../components/ChoisirNom";
 import { Cordee, type CordeePace, type CordeeRouteId, type CordeeState } from "../../core/cordee";
 import { worldImages } from "../../core/images";
 import * as api from "../../data/api";
 import { t } from "../../i18n";
+import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
@@ -158,7 +159,7 @@ export function RulesSheet({ c, visible, onClose }: { c: CordeeState; visible: b
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   small: { width: 44, height: 44, borderRadius: radius.r2, overflow: "hidden" },
   wide: { aspectRatio: 16 / 9, borderRadius: radius.r3, overflow: "hidden" },
   fill: { width: "100%", height: "100%" },
@@ -166,4 +167,4 @@ const styles = StyleSheet.create({
   foot: { gap: 8 },
   line: { gap: 4, paddingVertical: 14 },
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-});
+}));

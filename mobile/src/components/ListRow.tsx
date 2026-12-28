@@ -1,5 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useSpace } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, space, TOUCH } from "../theme/tokens";
 import { Icon, type IconName } from "./Icon";
 import { Tap } from "./Pressable";
@@ -49,9 +50,9 @@ export function Group({ children, title }: { children: React.ReactNode; title?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: TOUCH + 12, paddingHorizontal: space.s4, paddingVertical: space.s3 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
   icon: { width: 28, height: 36, alignItems: "flex-start", justifyContent: "center" },
   group: { backgroundColor: colors.bg2, borderRadius: 12, overflow: "hidden" },
-});
+}));

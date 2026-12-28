@@ -1,11 +1,12 @@
 /* The bearer of the Atlas: the cape, the walking aid, the knowledge, an optional name only this person sees. Everything can be changed later, free. */
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Atlas, dit, type AtlasAction, type AtlasEvent } from "../../core/atlas";
 import type { AtlasVue } from "../../data/atlas";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip, TextField } from "../../ui/Controls";
@@ -90,7 +91,7 @@ function Personnage({ vue }: { vue: AtlasVue }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   portrait: { overflow: "hidden", borderRadius: radius.r3, backgroundColor: colors.bg2 },
   capes: { flexDirection: "row", flexWrap: "wrap", rowGap: 12 },
   cape: { width: "25%", alignItems: "center", gap: 4, paddingVertical: 4 },
@@ -103,4 +104,4 @@ const styles = StyleSheet.create({
   rangs: { flexDirection: "row", gap: 5 },
   rang: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.tx2 },
   rangFait: { borderColor: spaces.aventure.accent, backgroundColor: spaces.aventure.accent },
-});
+}));

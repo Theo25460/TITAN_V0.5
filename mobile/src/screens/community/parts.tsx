@@ -1,13 +1,14 @@
 /* The pieces the views of Communauté share: faces, a progress made of steps, the one tinted block, an answer to give, lines to read. */
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { Signe } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Cime } from "../../core";
 import { useSpace } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { ButtonRow, TARGET } from "../../ui/Button";
 import { Banner, Block, Progress } from "../../ui/Rows";
@@ -116,7 +117,7 @@ export const Chips = ({ label, children }: { label?: string; children: ReactNode
 /** One reading failed: the rest of the screen lives. */
 export const Failed = ({ text, onRetry }: { text: string; onRetry: () => void }) => <View style={styles.failed}><Banner text={text} action={t("common.retry")} onAction={onRetry} /></View>;
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   initial: { alignItems: "center", justifyContent: "center", backgroundColor: colors.bg4 },
   mark: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   framed: { width: 44, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
@@ -138,4 +139,4 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
   failed: { marginHorizontal: -layout.margin },
-});
+}));

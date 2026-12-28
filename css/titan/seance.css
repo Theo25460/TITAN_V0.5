@@ -107,7 +107,7 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
 .ex + .ex { margin-top: 8px; }
 .ex.plie + .ex.plie { margin-top: 0; border-top: 1px solid var(--trait); }
 .ex > .bt { margin-top: 8px; }
-.titan .ex.plie .c .t-ligne { font-size: var(--t-20); font-weight: 750; font-stretch: 84%; line-height: 1.2; }
+.titan .ex.plie .c .t-ligne { font-size: var(--t-20); font-weight: 600; font-stretch: 100%; line-height: 1.2; }
 .titan .serie .v { height: 48px; }
 .titan .serie .der { width: 100%; min-height: var(--m-cible); text-align: start; }
 .titan .serie .v::placeholder { color: var(--encre-2); opacity: .55; }
@@ -218,12 +218,12 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
    Semaine tenue : son sommet se pose au bout de la chaîne. 400 ms au plus, en même temps que l'écran ; rien si les animations sont réduites. */
 .resultat [data-zone="sommets"] { margin-inline: calc(var(--m-marge) * -1); }
 .resultat [data-zone="sommets"] svg { display: block; width: 100%; height: 100%; }
-[data-reussite="record"] .resultat-haut { background: var(--ambre); color: var(--sur-ambre); }
+[data-reussite="record"] .resultat-haut { background: var(--ambre-creux); color: var(--encre); }
 [data-reussite="record"] .resultat-haut :is(.t-secondaire, .resultat-phrase, .resultat-phrase strong, small) { color: inherit; }
 [data-reussite="record"] .resultat-haut .t-secondaire { opacity: .84; }
 [data-reussite="record"] .resultat-tete .trace { background: none; }
-[data-reussite="record"] .resultat-tete .trace svg { stroke: var(--sur-ambre); }
-.titan[data-reussite="record"] .resultat-tete :is(.ib, .sp.cadre) { background: var(--ambre-creux); color: var(--sur-ambre); }
+[data-reussite="record"] .resultat-tete .trace svg { stroke: var(--ambre); }
+.titan[data-reussite="record"] .resultat-tete :is(.ib, .sp.cadre) { background: var(--fond); color: var(--encre); }
 [data-reussite="record"] .resultat-phrase { margin-top: 18px; }
 [data-reussite="record"] [data-zone="sommets"] { height: clamp(84px, 17dvh, 150px); margin-top: 14px; }
 [data-reussite="semaine"] [data-zone="sommets"] { height: clamp(68px, 13dvh, 110px); margin-top: 16px; }

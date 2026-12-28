@@ -12,7 +12,7 @@
 .tp-sub { margin-top: 40px; }
 .tp-plans, .tp-avail, .tp-limits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; }
 .tp-plans .pub-card { gap: 8px; }
-.tp-plans .pub-price { font-size: var(--t-16); font-weight: 650; font-stretch: 100%; }
+.tp-plans .pub-price { font-size: var(--t-16); font-weight: 600; font-stretch: 100%; }
 .tp-never { display: flex; gap: 12px; max-width: 70ch; padding-block: 16px; }
 .tp-never .t-icon { width: 24px; height: 24px; color: var(--encre); }
 .tp-never h3 { margin-bottom: 4px; }
@@ -34,8 +34,8 @@
 .tp-compare th[scope="row"] { color: var(--encre); }
 .tp-compare thead th { color: var(--encre-2); }
 .tp-compare thead th:nth-child(3), .tp-compare td[data-label="TITAN+"]::before { color: var(--encre); }
-.tp-compare .tp-group th { padding-top: 32px; border-bottom: 2px solid var(--encre); font-size: var(--t-20); line-height: 1.2; font-weight: 750; font-stretch: 84%; }
-.tp-compare .is-added td:nth-child(n + 3) { color: var(--encre); font-weight: 650; }
+.tp-compare .tp-group th { padding-top: 32px; border-bottom: 2px solid var(--encre); font-size: var(--t-20); line-height: 1.2; font-weight: 600; font-stretch: 100%; }
+.tp-compare .is-added td:nth-child(n + 3) { color: var(--encre); font-weight: 600; }
 @container (max-width: 44.99em) {
   .tp-compare :is(table, tbody) { display: block; }
   .tp-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -44,7 +44,7 @@
   .tp-compare :is(th[scope="row"], .tp-group th) { grid-column: 1 / -1; }
   .tp-compare .tp-group { padding: 28px 0 0; border: 0; }
   .pub .tp-compare .tp-group th { padding-bottom: 8px; border-bottom: 2px solid var(--encre); }
-  .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 650; }
+  .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 600; }
   /* La même réponse trois fois se dit une fois. */
   .tp-compare .tp-all { gap: 2px; padding-block: 10px; }
   .tp-compare .tp-all td:nth-child(n + 3) { display: none; }

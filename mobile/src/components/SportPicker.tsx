@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Sports, type SportEntry } from "../core";
+import { feuille } from "../theme/mode";
 import { familyColors, colors, radius, space, TOUCH } from "../theme/tokens";
 import { Field } from "./Field";
 import { Icon } from "./Icon";
@@ -51,8 +52,8 @@ export function SportGrid({ ids, selected = [], onPick }: { ids: string[]; selec
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.s2 },
   chip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: TOUCH, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, maxWidth: "100%" },
   chipLabel: { flexShrink: 1 },
-});
+}));

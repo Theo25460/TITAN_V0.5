@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { t } from "../i18n";
+import { feuille } from "../theme/mode";
 import { colors, layout, motion, radius } from "../theme/tokens";
 
 /** No two rows alike: a list of names, not a grid. */
@@ -30,9 +31,9 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row },
   mark: { width: 32, height: 32, borderRadius: radius.r2, backgroundColor: colors.bg3 },
   value: { width: 52, height: 16 },
   bar: { height: 12, borderRadius: radius.r1, backgroundColor: colors.bg3 },
-});
+}));

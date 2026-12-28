@@ -1,6 +1,6 @@
 import { BottomTabBar, createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useEffect, useState } from "react";
-import { Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Keyboard, Platform, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tap } from "../components/Pressable";
 import { Icon, type IconName } from "../components/Icon";
@@ -17,8 +17,9 @@ import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, fonts, spaces } from "../theme/tokens";
-import { dayTitle, framed, TabTools } from "./TabTop";
+import { dayTitle, framed, TabBell, TabPortrait } from "./TabTop";
 import type { TabParams } from "./types";
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -35,11 +36,11 @@ const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.commun
 /* eslint-enable @typescript-eslint/no-explicit-any */
 /** The map fills this tab, title included: it takes the bell and the portrait instead of the frame of the four others. */
 const SANS_DEFI = { defi: undefined, epreuve: undefined };
-const AdventureTab = ({ navigation, route }: { navigation: { navigate: (...args: never[]) => void; setParams: (p: object) => void }; route: { params?: TabParams["Adventure"] } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen params={route.params} onParams={() => navigation.setParams(SANS_DEFI)} tools={<TabTools navigation={navigation as never} />} /></View>;
+const AdventureTab = ({ navigation, route }: { navigation: { navigate: (...args: never[]) => void; setParams: (p: object) => void }; route: { params?: TabParams["Adventure"] } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen params={route.params} onParams={() => navigation.setParams(SANS_DEFI)} bell={<TabBell navigation={navigation as never} />} portrait={<TabPortrait navigation={navigation as never} />} /></View>;
 
 /** Android: a filled bar and a pill behind the active mark. iOS: the ground of the screen and a thin line. */
 const ANDROID = Platform.OS === "android";
-const BAR = ANDROID ? colors.bg1 : colors.bg;
+const bar = () => colors.bg;
 
 /** What a fifth of the bar must hold: « Communauté » in the label's own size (77 points at 12 sp, 71 at 11 pt) and a little air. */
 const LONGEST = ANDROID ? 81 : 75;
@@ -95,7 +96,7 @@ export function Tabs() {
   const pending = owner === queue.owner ? queue.items.length : 0;
   // The badge is drawn by the library or by AccessibleTabBar: what it counts is said once, here, for both.
   const progressLabel = pending ? t("common.tab.pending", { label: t("common.tab.progressA11y"), count: pending }) : t("common.tab.progressA11y");
-  const pendingBadge = { tabBarBadge: pending ? pending : undefined, tabBarBadgeStyle: { backgroundColor: colors.warn, color: "#1D1302", fontFamily: fonts.textBold } };
+  const pendingBadge = { tabBarBadge: pending ? pending : undefined, tabBarBadgeStyle: { backgroundColor: colors.warn, color: colors.bg, fontFamily: fonts.textSemi } };
   return (
     <Tab.Navigator
       backBehavior="history"
@@ -109,14 +110,14 @@ export function Tabs() {
         // From 600 dp the library puts the label beside the icon, and the raised "+" then covers "Séance" (unfolded phone, tablet, split window).
         tabBarLabelPosition: "below-icon",
         animation: reduced ? "none" : "shift",
-        tabBarStyle: { backgroundColor: BAR, borderTopColor: ANDROID ? BAR : colors.line2, height: layout.height, paddingTop: 6, paddingBottom: insets.bottom + 8 },
+        tabBarStyle: { backgroundColor: bar(), borderTopColor: colors.line2, height: layout.height, paddingTop: 6, paddingBottom: insets.bottom + 8 },
         tabBarItemStyle: layout.tight ? styles.byWord : undefined,
         // The library keeps 5 points on each side of the word: they are given back to it.
         tabBarLabel: ({ children, color }) => <View style={styles.word}><TabLabel color={color}>{children}</TabLabel></View>,
         tabBarIcon: ({ color, focused }) =>
           route.name === "Record" ? (
-            <View style={[styles.record, focused && styles.recordOn]}>
-              <Icon name="plus" size={26} color={spaces.seance.ink} strokeWidth={2.6} />
+            <View style={styles.record}>
+              <Icon name="plus" size={26} color={colors.mark} strokeWidth={2.4} />
             </View>
           ) : (
             <View style={[styles.mark, ANDROID && focused && { backgroundColor: spaceOfRoute(route.name).soft }]}>
@@ -136,18 +137,17 @@ export function Tabs() {
   );
 }
 
-const styles = StyleSheet.create({
-  adaptiveBar: { flexDirection: "row", flexWrap: "wrap", paddingTop: 6, backgroundColor: BAR, borderTopWidth: 1, borderTopColor: colors.line2 },
+const styles = feuille(() => ({
+  adaptiveBar: { flexDirection: "row", flexWrap: "wrap", paddingTop: 6, backgroundColor: bar(), borderTopWidth: 1, borderTopColor: colors.line2 },
   // Each place is as wide as its word, then shares what its row has left: no width is given to the word, so nothing can cut it.
   adaptiveTab: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: AROUND, paddingVertical: 6 },
   adaptiveWord: { flexDirection: "row", alignItems: "center", gap: 6 },
-  pendingBadge: { alignSelf: "center", fontFamily: fonts.textBold, fontSize: 11, color: colors.warn },
-  label: { fontFamily: fonts.textBold, fontSize: ANDROID ? 12 : 11, textAlign: "center" },
+  pendingBadge: { alignSelf: "center", fontFamily: fonts.textSemi, fontSize: 11, color: colors.warn },
+  label: { fontFamily: fonts.textSemi, fontSize: ANDROID ? 12 : 11, textAlign: "center" },
   byWord: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56 },
   word: { marginHorizontal: -5 },
   mark: { width: 56, height: 30, borderRadius: 30 / 2, alignItems: "center", justifyContent: "center" },
   // The library centres the icon in a 28 dp slot with the label right under it: the plate (30 dp) is lifted so that it ends
   // 2 dp above the slot's lower edge and never touches the « Séance » label or its accent.
-  record: { width: 52, height: 30, borderRadius: 8, backgroundColor: colors.signal, alignItems: "center", justifyContent: "center", transform: [{ translateY: -3 }] },
-  recordOn: { backgroundColor: "#E6FA8C" },
-});
+  record: { width: 52, height: 30, borderRadius: 30 / 2, backgroundColor: colors.signal, alignItems: "center", justifyContent: "center", transform: [{ translateY: -3 }] },
+}));

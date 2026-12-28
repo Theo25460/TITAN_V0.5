@@ -19,4 +19,3 @@ export function Tap({ style, onPress, haptics = true, rippleColor = "rgba(140,23
     />
   );
 }
-export const pressedOverlay = colors.bg3;

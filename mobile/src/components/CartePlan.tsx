@@ -8,12 +8,13 @@ import Svg, { Circle, G, Path } from "react-native-svg";
 import { t } from "../i18n";
 import { carte, projection, refuserFond, seuilAuZoom, type Fond, type Lieu, type Marge, type Repere, type Suite, type Traits } from "../lib/carte";
 import { reducedMotion } from "../lib/motion";
+import { feuille } from "../theme/mode";
 import { colors, radius, spaces } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { Txt } from "../ui/Txt";
 
-export const COULEURS = carte().rampe({ fond: colors.bg, accent: spaces.progres.accent, encre: colors.tx });
-export const NEUTRE = colors.tx2;
+export const couleursEffort = () => carte().rampe({ fond: colors.bg, accent: spaces.progres.accent, encre: colors.tx });
+export const neutre = () => colors.tx2;
 export const CREDIT_OSM = "© OpenStreetMap", OSM_URL = "https://www.openstreetmap.org/copyright";
 export type PlanRef = { /** Ce que la carte montre : des points, ou toute la sortie. Sans fond, le dessin montre toujours tout. */ cadrer(points: Lieu[] | null): void };
 type Module = typeof import("@maplibre/maplibre-react-native");
@@ -160,7 +161,7 @@ function Fonds({ ref, M, fond, cadre, marge, libre, relief, rendue, suite, trait
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   plan: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg1 },
   borne: { position: "absolute", width: 80, height: 24, alignItems: "center", justifyContent: "center" },
   mot: { minWidth: 24, height: 24, lineHeight: 20, paddingHorizontal: 5, borderWidth: 2, borderRadius: 12, borderColor: colors.tx, backgroundColor: colors.bg, textAlign: "center", overflow: "hidden" },
@@ -168,4 +169,4 @@ const styles = StyleSheet.create({
   ici: { position: "absolute", width: 28, height: 28, borderRadius: 14, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   coeur: { width: 22, height: 22, borderRadius: 11, borderWidth: 4, borderColor: colors.tx, backgroundColor: spaces.progres.accent },
   credit: { position: "absolute", right: 0, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.bg },
-});
+}));

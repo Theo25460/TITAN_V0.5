@@ -1,10 +1,11 @@
 /* The sheet of a place: what it is, the one thing to do first, then the rest. Closed things say what they wait for. */
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { Atlas, AtlasPartie, decrire, dit, type AtlasChose, type AtlasEtatJeu, type AtlasPack } from "../../core/atlas";
 import type { AtlasVue } from "../../data/atlas";
 import { t } from "../../i18n";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius, spaces } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
@@ -100,11 +101,11 @@ export const choixDe = (pack: AtlasPack, etat: AtlasEtatJeu, x: AtlasChose) => {
   return Object.keys(o.choix ?? {}).filter((c) => c !== fait && Atlas.si(pack, etat, o.choix![c]!.si));
 };
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   pile: { gap: 12 },
   dessous: { marginTop: -6 },
   tete: { flexDirection: "row", alignItems: "center", marginTop: -8, marginRight: -10 },
   grand: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: layout.button, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radius.r2, overflow: "hidden" },
   semaine: { flexDirection: "row", gap: 6 },
   jour: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.r2, backgroundColor: colors.bg2 },
-});
+}));

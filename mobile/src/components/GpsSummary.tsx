@@ -3,10 +3,11 @@
    the structured session and the goal when there were any, and how every figure is computed. All of it is the shared engine's
    reading (core/web/gps-engine.js): the same sentences and thresholds as the website. */
 import { useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 import { GpsEngine, GpsNav, GpsSession, type GpsAnalysis, type GpsGoal, type GpsTimeKind } from "../core";
 import { formatNumber, getLocale, t } from "../i18n";
 import type { Recording } from "../lib/gpsRecorder";
+import { feuille } from "../theme/mode";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Figure, Txt } from "../ui/Txt";
 import { GpsText } from "./GpsDashboard";
@@ -15,11 +16,11 @@ import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 
 /* Bar colours: cyan is movement, greys fade with how little happened, amber is the time nothing is known about. */
-const TINT: Record<GpsTimeKind, string> = { moving: colors.cy, stopped: colors.tx2, paused: colors.tx3, interrupted: colors.line3, missing: colors.am };
+const teintes = (): Record<GpsTimeKind, string> => ({ moving: colors.cy, stopped: colors.tx2, paused: colors.tx3, interrupted: colors.line3, missing: colors.am });
 // i18n-dynamic: "live.sum.kind."
 // i18n-dynamic: "live.sum.why."
 // i18n-dynamic: "live.sum.family."
-const KIND = (k: GpsTimeKind) => ({ label: t(`live.sum.kind.${k}`), tint: TINT[k] });
+const KIND = (k: GpsTimeKind) => ({ label: t(`live.sum.kind.${k}`), tint: teintes()[k] });
 const ORDER: GpsTimeKind[] = ["moving", "stopped", "paused", "interrupted", "missing"];
 const WHY_IDS = ["accuracy", "speed", "order", "invalid", "full"] as const;
 const WHY = (k: (typeof WHY_IDS)[number]) => t(`live.sum.why.${k}`);
@@ -72,12 +73,12 @@ export function GpsTimeBar({ analysis: a }: { analysis: GpsAnalysis }) {
   return (
     <View style={{ gap: space.s2 }} testID="gps-timebar">
       <View style={styles.bar} accessible accessibilityRole="image" accessibilityLabel={t("live.sum.timeA11y", { parts: parts.map((p) => `${KIND(p.kind).label} ${GpsText.clock(p.seconds)}`).join(", ") })}>
-        {slices.map((s, i) => <View key={i} style={{ flexGrow: Math.max(s.share, 0.002) * 1000, flexBasis: 0, backgroundColor: TINT[s.kind] }} />)}
+        {slices.map((s, i) => <View key={i} style={{ flexGrow: Math.max(s.share, 0.002) * 1000, flexBasis: 0, backgroundColor: teintes()[s.kind] }} />)}
       </View>
       <View style={styles.legend}>
         {parts.map((p) => (
           <View key={p.kind} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: TINT[p.kind] }]} />
+            <View style={[styles.swatch, { backgroundColor: teintes()[p.kind] }]} />
             <Txt as="secondary">{KIND(p.kind).label} {GpsText.clock(p.seconds)}</Txt>
           </View>
         ))}
@@ -207,7 +208,7 @@ export function GpsSummary({ rec, analysis: a, basemap, places }: { rec: Recordi
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   group: { gap: 4 },
   bar: { flexDirection: "row", height: 14, borderRadius: radius.r1, overflow: "hidden", backgroundColor: colors.bg3 },
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: space.s3, rowGap: 4 },
@@ -216,4 +217,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: 40, paddingVertical: 4 },
   split: { flexDirection: "row", alignItems: "center", gap: space.s2, minHeight: 32 },
   howHead: { flexDirection: "row", alignItems: "center", minHeight: TOUCH + 4 },
-});
+}));

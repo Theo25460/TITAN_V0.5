@@ -1,11 +1,12 @@
 /* What the bearer carries: one tool for the trials, one talisman for the map, one companion, and what was found on the way. */
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { dit } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import type { AtlasVue } from "../../data/atlas";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
@@ -37,7 +38,7 @@ function Sac({ vue: { pack, etat } }: { vue: AtlasVue }) {
     </Screen>
   );
 }
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   objet: { alignItems: "center", gap: 10 },
   image: { width: 220, height: 220 },
   prendre: { alignSelf: "stretch", marginTop: 6 },
@@ -45,4 +46,4 @@ const styles = StyleSheet.create({
   case: { width: 76, height: 76, alignItems: "center", justifyContent: "center", borderRadius: radius.r2, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.bg2, overflow: "hidden" },
   petite: { width: 62, height: 62 },
   enMain: { position: "absolute", top: 7, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: spaces.aventure.accent },
-});
+}));

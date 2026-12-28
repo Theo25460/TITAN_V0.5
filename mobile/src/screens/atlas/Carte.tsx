@@ -9,6 +9,7 @@ import { Tap } from "../../components/Pressable";
 import { Atlas, AtlasPartie, dit, type AtlasChemin, type AtlasEtatJeu, type AtlasPack, type AtlasPoint } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { useReducedMotion } from "../../lib/motion";
+import { feuille } from "../../theme/mode";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Txt } from "../../ui/Txt";
 import type { Signe } from "../commune/SurCarte";
@@ -23,7 +24,7 @@ export type CarteRef = {
 };
 const PRES = 2.2, OUVERTURE = 1.05, RONDE = 36, HALO = 200, MARGE = 48;
 const borne = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const accent = spaces.aventure.accent, AUCUN: readonly Signe[] = [];
+const AUCUN: readonly Signe[] = [];
 
 /** The name of a place, and what a touch does there, for the ear. */
 export function nommer(pack: AtlasPack, q: AtlasPoint) {
@@ -183,7 +184,7 @@ const Fil = memo(function Fil({ chemin: { id, etat, points, traits }, zoom }: { 
       {etat === "fait" ? <>
         {traits.filter((t) => !t.eau).map((t) => <Path key={`bord-${t.d}`} {...trait} d={t.d} stroke={colors.bg} strokeOpacity={0.55} strokeWidth={6.5 / zoom} />)}
         {traits.map((t) => <Path key={t.d} {...trait} d={t.d} stroke={colors.tx} strokeWidth={3 / zoom} strokeDasharray={t.eau ? barque : undefined} />)}
-      </> : traits.map((t) => <Path key={t.d} {...trait} d={t.d} stroke={etat === "suite" ? accent : colors.tx2} strokeOpacity={etat === "suite" ? 1 : 0.7} strokeWidth={(etat === "suite" ? 4 : 3) / zoom} strokeDasharray={pointille} />)}
+      </> : traits.map((t) => <Path key={t.d} {...trait} d={t.d} stroke={etat === "suite" ? spaces.aventure.accent : colors.tx2} strokeOpacity={etat === "suite" ? 1 : 0.7} strokeWidth={(etat === "suite" ? 4 : 3) / zoom} strokeDasharray={pointille} />)}
     </Svg>
   );
 });
@@ -242,8 +243,8 @@ const Lieu = memo(function Lieu({ pack, q, choisi, haut, x, y, z, onPress }: { p
     <>
       <View style={styles.place}>
         {q.ici ? null : grand ? (
-          <View style={[styles.rond, { borderColor: q.etat === "suite" ? accent : q.etat === "ferme" ? colors.tx2 : colors.am }, q.etat === "boussole" && styles.tirets, choisi && styles.choisi]}>
-            {q.etat === "suite" ? <Txt as="section" accessibilityRole="none" color={accent} maxFontSizeMultiplier={1.2}>{String(q.cout)}</Txt> : q.etat === "ferme" ? <Icon name="lock" size={16} color={colors.tx2} /> : null}
+          <View style={[styles.rond, { borderColor: q.etat === "suite" ? spaces.aventure.accent : q.etat === "ferme" ? colors.tx2 : colors.am }, q.etat === "boussole" && styles.tirets, choisi && styles.choisi]}>
+            {q.etat === "suite" ? <Txt as="section" accessibilityRole="none" color={spaces.aventure.accent} maxFontSizeMultiplier={1.2}>{String(q.cout)}</Txt> : q.etat === "ferme" ? <Icon name="lock" size={16} color={colors.tx2} /> : null}
           </View>
         ) : q.histoire ? <View style={[styles.histoire, choisi && styles.choisi]}><Txt as="button" color={colors.amInk} maxFontSizeMultiplier={1.2}>!</Txt></View>
           : <View style={[styles.point, q.balise && { backgroundColor: colors.am }, choisi && styles.choisi]} />}
@@ -260,7 +261,7 @@ const Lieu = memo(function Lieu({ pack, q, choisi, haut, x, y, z, onPress }: { p
 });
 
 const LARGE = 168;
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   carte: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg },
   plan: { position: "absolute", left: 0, top: 0, transformOrigin: "0px 0px" },
   pion: { position: "absolute", left: -30, top: -76, zIndex: 1 },
@@ -278,4 +279,4 @@ const styles = StyleSheet.create({
   // A name is read on any part of the valley: it carries its own ground.
   nom: { marginTop: -6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.r1, backgroundColor: colors.scrim },
   nomIci: { marginTop: 0, backgroundColor: colors.bg },
-});
+}));

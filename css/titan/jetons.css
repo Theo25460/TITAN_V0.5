@@ -1,43 +1,136 @@
 /* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier. */
+/* Le mode clair, puis le mode sombre : celui de l'appareil, celui que la personne a choisi, ou celui d'un décor de nuit (le jeu). */
 :root {
+  color-scheme: light;
+  --fond: #FFFFFF;
+  --fond-feuille: #FFFFFF;
+  --creux: #EEF2EF;
+  --creux-2: #DDE4E1;
+  --encre: #13242A;
+  --encre-2: #3E4E54;
+  --massif: #6B8B96;
+  --trait: rgba(19,36,42,0.13);
+  --trait-ctl: rgba(19,36,42,0.50);
+  --voile: rgba(12,27,32,0.48);
+  --cyan: #B8107A;
+  --sur-cyan: #FFFFFF;
+  --citron: #13242A;
+  --sur-citron: #FFFFFF;
+  --ambre: #835300;
+  --sur-ambre: #FFFFFF;
+  --ambre-creux: #F9F0DE;
+  --ok: #18724A;
+  --attention: #8F5000;
+  --erreur: #B3261E;
+  --erreur-douce: rgba(179,38,30,0.08);
+  --signe: #D7F25A;
+  --lac: #2A6F92;
+  --terrain: #E4EAE4;
+  --endurance: #0E78A3;
+  --force: #6A4FC0;
+  --technique: #A8600A;
+  --jeu: #2B8250;
+  --mobilite: #6E7C80;
+  --e-qg: #13242A;
+  --e-qg-sur: #FFFFFF;
+  --e-qg-doux: #EEF2EF;
+  --e-aventure: #1E7050;
+  --e-aventure-sur: #FFFFFF;
+  --e-aventure-doux: #E6F1EB;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --fond: #0F2A31;
+    --fond-feuille: #14323A;
+    --creux: #173841;
+    --creux-2: #234A55;
+    --encre: #F0F5F1;
+    --encre-2: #C8D8D7;
+    --massif: #7AA7B3;
+    --trait: rgba(240,245,241,0.14);
+    --trait-ctl: rgba(240,245,241,0.46);
+    --voile: rgba(4,16,20,0.70);
+    --cyan: #D7F25A;
+    --sur-cyan: #17230A;
+    --citron: #D7F25A;
+    --sur-citron: #17230A;
+    --ambre: #F4C25E;
+    --sur-ambre: #241703;
+    --ambre-creux: #2B3A34;
+    --ok: #6FDDA8;
+    --attention: #F4B06A;
+    --erreur: #FF9F98;
+    --erreur-douce: rgba(255,159,152,0.13);
+    --signe: #17230A;
+    --lac: #8FC3CF;
+    --terrain: #1B3F49;
+    --endurance: #5FC4E3;
+    --force: #AC97FF;
+    --technique: #F0B45C;
+    --jeu: #6BD69A;
+    --mobilite: #A5B8BC;
+    --e-qg: #F0F5F1;
+    --e-qg-sur: #0F2A31;
+    --e-qg-doux: #234A55;
+    --e-aventure: #8CE3BA;
+    --e-aventure-sur: #062417;
+    --e-aventure-doux: #1D4A44;
+  }
+}
+:root[data-theme="dark"],
+.nuit {
   color-scheme: dark;
-  --fond: #090C10;
-  --fond-feuille: #0D1116;
-  --creux: #131920;
-  --creux-2: #232D39;
-  --encre: #F1F3EF;
-  --encre-2: #AEB7BD;
-  --massif: #5F6E7B;
-  --trait: rgba(226,234,236,0.17);
-  --trait-ctl: rgba(226,234,236,0.42);
-  --voile: rgba(2,4,6,0.72);
-  --cyan: #3DD9E8;
-  --sur-cyan: #02181B;
+  --fond: #0F2A31;
+  --fond-feuille: #14323A;
+  --creux: #173841;
+  --creux-2: #234A55;
+  --encre: #F0F5F1;
+  --encre-2: #C8D8D7;
+  --massif: #7AA7B3;
+  --trait: rgba(240,245,241,0.14);
+  --trait-ctl: rgba(240,245,241,0.46);
+  --voile: rgba(4,16,20,0.70);
+  --cyan: #D7F25A;
+  --sur-cyan: #17230A;
   --citron: #D7F25A;
-  --sur-citron: #161C00;
-  --ambre: #F4BB54;
-  --sur-ambre: #1D1302;
-  --ambre-creux: #D8A549;
-  --ok: #57D39B;
-  --attention: #F0A24A;
-  --erreur: #F2665F;
-  --erreur-douce: rgba(242,102,95,0.12);
-  --endurance: #3DD9E8;
-  --force: #7C93FF;
-  --technique: #B693FF;
-  --jeu: #57D39B;
-  --mobilite: #8EA2B3;
+  --sur-citron: #17230A;
+  --ambre: #F4C25E;
+  --sur-ambre: #241703;
+  --ambre-creux: #2B3A34;
+  --ok: #6FDDA8;
+  --attention: #F4B06A;
+  --erreur: #FF9F98;
+  --erreur-douce: rgba(255,159,152,0.13);
+  --signe: #17230A;
+  --lac: #8FC3CF;
+  --terrain: #1B3F49;
+  --endurance: #5FC4E3;
+  --force: #AC97FF;
+  --technique: #F0B45C;
+  --jeu: #6BD69A;
+  --mobilite: #A5B8BC;
+  --e-qg: #F0F5F1;
+  --e-qg-sur: #0F2A31;
+  --e-qg-doux: #234A55;
+  --e-aventure: #8CE3BA;
+  --e-aventure-sur: #062417;
+  --e-aventure-doux: #1D4A44;
+}
+
+:root {
   --t-12: 0.75rem;
   --t-14: 0.875rem;
   --t-16: 1rem;
   --t-20: 1.25rem;
+  --t-24: 1.5rem;
   --t-28: 1.75rem;
-  --t-44: 2.75rem;
+  --t-44: min(2.75rem, 57.2px);
   --t-72: min(4.5rem, 93.6px);
-  --t-104: min(6.5rem, 135.2px);
-  --r-petit: 4px;
-  --r-moyen: 8px;
-  --r-grand: 12px;
+  --t-104: 6.5rem;
+  --r-petit: 6px;
+  --r-moyen: 12px;
+  --r-grand: 16px;
   --m-marge: 20px;
   --m-marge-large: 24px;
   --m-section: 32px;
@@ -61,82 +154,67 @@
   --police: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Une couleur par espace : elle dit où l'on est et ce qui est actif, rien d'autre. */
+/* L'encre dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */
 :root,
+.nuit,
 body[data-territory="qg"],
-[data-space="qg"] {
-  --espace: #3DD9E8;
-  --sur-espace: #02181B;
-  --espace-doux: rgba(61,217,232,0.12);
-}
+[data-space="qg"],
 body[data-territory="seance"],
-[data-space="seance"] {
-  --espace: #D7F25A;
-  --sur-espace: #161C00;
-  --espace-doux: rgba(215,242,90,0.12);
-}
+[data-space="seance"],
 body[data-territory="progres"],
-[data-space="progres"] {
-  --espace: #9CC3FF;
-  --sur-espace: #06142E;
-  --espace-doux: rgba(156,195,255,0.13);
-}
-body[data-territory="aventure"],
-[data-space="aventure"] {
-  --espace: #7FE0B0;
-  --sur-espace: #032012;
-  --espace-doux: rgba(127,224,176,0.12);
-}
+[data-space="progres"],
 body[data-territory="communaute"],
 body[data-territory="coaching"],
-[data-space="cercle"] {
-  --espace: #FF9B7A;
-  --sur-espace: #2A0B02;
-  --espace-doux: rgba(255,155,122,0.12);
-}
+[data-space="cercle"],
 body[data-territory="profil"],
 body[data-territory="atelier"],
 body[data-territory="aide"],
 [data-space="profil"] {
-  --espace: #E9EDE8;
-  --sur-espace: #0E1216;
-  --espace-doux: rgba(233,237,232,0.10);
+  --espace: var(--e-qg);
+  --sur-espace: var(--e-qg-sur);
+  --espace-doux: var(--e-qg-doux);
+}
+body[data-territory="aventure"],
+[data-space="aventure"] {
+  --espace: var(--e-aventure);
+  --sur-espace: var(--e-aventure-sur);
+  --espace-doux: var(--e-aventure-doux);
 }
 
-/* Les styles de texte : une famille, trois largeurs, huit tailles. */
+/* Les styles de texte : une famille, deux largeurs. */
 .t-titre {
   font-family: var(--police);
-  font-size: var(--t-28);
-  line-height: 1.107;
-  font-weight: 800;
-  font-stretch: 84%;
+  font-size: var(--t-24);
+  line-height: 1.208;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-ouverture {
   font-family: var(--police);
   font-size: var(--t-44);
-  line-height: 1.023;
-  font-weight: 800;
-  font-stretch: 84%;
+  line-height: 1.091;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-section {
   font-family: var(--police);
   font-size: var(--t-20);
-  line-height: 1.2;
-  font-weight: 750;
-  font-stretch: 84%;
+  line-height: 1.25;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-ligne {
   font-family: var(--police);
   font-size: var(--t-16);
   line-height: 1.375;
-  font-weight: 650;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-bouton {
   font-family: var(--police);
   font-size: var(--t-16);
   line-height: 1.375;
-  font-weight: 700;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-texte {
@@ -158,7 +236,7 @@ body[data-territory="aide"],
   font-family: var(--police);
   font-size: var(--t-14);
   line-height: 1.429;
-  font-weight: 650;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-legende {
@@ -171,33 +249,33 @@ body[data-territory="aide"],
 }
 .t-chiffre-rangee {
   font-family: var(--police);
-  font-size: var(--t-28);
-  line-height: 1;
-  font-weight: 700;
-  font-stretch: 62%;
+  font-size: var(--t-24);
+  line-height: 1.167;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-chiffre {
   font-family: var(--police);
-  font-size: var(--t-44);
-  line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-size: var(--t-28);
+  line-height: 1.143;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-grand-chiffre {
   font-family: var(--police);
-  font-size: var(--t-72);
-  line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-size: var(--t-44);
+  line-height: 1.045;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-tres-grand-chiffre {
   font-family: var(--police);
-  font-size: var(--t-104);
-  line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-size: var(--t-72);
+  line-height: 1.028;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }

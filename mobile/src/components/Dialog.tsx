@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../lib/motion";
 import { SpaceProvider } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, radius, space, type SpaceTheme } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -138,7 +139,7 @@ function DialogView({ entry }: { entry: Entry }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   wrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s5, paddingVertical: space.s6 },
   scrim: { flex: 1, backgroundColor: colors.scrim },
   card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
@@ -146,4 +147,4 @@ const styles = StyleSheet.create({
   badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
   body: { flexGrow: 0 },
   actions: { gap: space.s2, marginTop: space.s2 },
-});
+}));

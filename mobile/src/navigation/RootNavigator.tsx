@@ -74,7 +74,7 @@ import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
 import { DataExportScreen } from "../screens/settings/DataExportScreen";
-import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
+import { AppearanceSheet, LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
@@ -104,16 +104,16 @@ const Stack = createNativeStackNavigator<RootParams>();
 
 /** The options every pushed screen shares. The stack is the native one on both platforms; on iOS a swipe from the left edge goes back
     (PLT-02), except on the result of a session, which has its own way out. */
-export const stackOptions: NativeStackNavigationOptions = {
+export const stackOptions = (): NativeStackNavigationOptions => ({
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.tx,
-  headerTitleStyle: { fontFamily: fonts.display, fontSize: textStyles.section.fontSize },
+  headerTitleStyle: { fontFamily: fonts.textSemi, fontSize: textStyles.section.fontSize },
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: "default",
   gestureEnabled: true,
   headerBackButtonDisplayMode: "minimal",
-};
+});
 
 /** There is one set of tabs. Going to a tab from a deep screen comes back to it instead of piling a second one on top. Two exceptions say
     `pop: false`: a link (linking.ts) and the guided visit, which are laid above what the person was doing and give it back. */
@@ -128,7 +128,7 @@ const oneSetOfTabs = (original: StackRouter) => ({
 export function RootNavigator() {
   const { status, owner } = useAuth();
   const reduced = useReducedMotion();
-  const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
+  const options: NativeStackNavigationOptions = reduced ? { ...stackOptions(), animation: "none" } : stackOptions();
   const ready = status !== "loading";
   // R7: a new account says its age before anything else. Offline nothing is blocked: the question comes back with the network.
   const { ageRequired } = useAccords(), online = useOnline(), askAge = ageRequired && online;
@@ -233,6 +233,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
       <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
       <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
+      <Stack.Screen name="Appearance" component={AppearanceSheet} options={sheetOptions(true)} />
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />

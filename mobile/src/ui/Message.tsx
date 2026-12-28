@@ -1,6 +1,7 @@
 import { useCallback, useContext } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { ToastContext } from "../components/Toast";
+import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Txt } from "./Txt";
@@ -23,6 +24,6 @@ export function MessageView({ text, action, onDone }: Message & { onDone: () => 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   message: { flexDirection: "row", alignItems: "center", gap: space.s2, minHeight: 56, paddingLeft: 16, paddingRight: 8, borderRadius: radius.r2, backgroundColor: colors.bg4 },
-});
+}));

@@ -1,7 +1,8 @@
 import { type ReactNode } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
+import { feuille } from "../theme/mode";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { fits, LARGE, Txt } from "./Txt";
 
@@ -48,11 +49,11 @@ export function SportGrid({ sports, onPress, line = 4 }: { line?: 3 | 4; sports:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   bleed: { marginHorizontal: -layout.margin, flexGrow: 0 },
   tiles: { paddingHorizontal: layout.margin, gap: TILE_GAP },
   tile: { minHeight: 110, padding: 14, gap: 12, justifyContent: "space-between", borderRadius: radius.r3, backgroundColor: colors.bg2 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
   sport: { minHeight: layout.targetAndroid, alignItems: "center", gap: 6, paddingVertical: 4, borderRadius: radius.r2 },
   square: { width: 64, height: 56, borderRadius: radius.r2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
-});
+}));

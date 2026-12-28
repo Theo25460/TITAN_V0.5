@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
@@ -17,11 +17,13 @@ import { useQueue } from "../../data/queue";
 import { getLocale, t, useLocale } from "../../i18n";
 import { readGarmin } from "../../lib/nativeConnections";
 import { useReducedMotion } from "../../lib/motion";
+import { apparenceChoisie } from "../../theme/mode";
 import { useOnline } from "../../lib/network";
 import { loadDevicePrefs, saveDevicePrefs } from "../../lib/prefsLocal";
 import type { ReminderSettings } from "../../lib/reminders";
 import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, readJSON } from "../../lib/storage";
+import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
 import { InsetContext } from "../../ui/Txt";
@@ -108,6 +110,8 @@ export function SettingsScreen() {
         <ListRow visual={mark("bell")} title={t("common.nav.notifications")} note={known ? t(known.reminders ? "settings.row.on" : "settings.row.off") : undefined} onPress={() => navigation.navigate("Notifications")} testID="set-notifications" />
         {/* i18n-dynamic: "language." (the name of each supported language) */}
         <ListRow visual={mark("globe")} title={t("common.nav.language")} note={t(`language.${getLocale()}`)} onPress={() => navigation.navigate("Language")} testID="set-language" />
+        {/* i18n-dynamic: "settings.appearance." (auto, clair, sombre) */}
+        <ListRow visual={mark("contrast")} title={t("common.nav.appearance")} note={t(`settings.appearance.${apparenceChoisie()}`)} onPress={() => navigation.navigate("Appearance")} testID="set-appearance" />
         <ListRow visual={mark("play")} title={t("settings.main.animations")} note={t(reduced ? "settings.row.animationsReduced" : "settings.row.animationsOn")} testID="set-animations"
           detail={t(ios ? (reduced ? "settings.main.animationsReducedIos" : "settings.main.animationsFollowIos") : reduced ? "settings.main.animationsReducedAndroid" : "settings.main.animationsFollowAndroid")} />
         <ListRow visual={mark("bolt")} title={t("settings.main.haptics")} testID="set-haptics" last
@@ -134,6 +138,6 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   group: { backgroundColor: colors.bg2, borderRadius: radius.r3, paddingHorizontal: 16 },
-});
+}));

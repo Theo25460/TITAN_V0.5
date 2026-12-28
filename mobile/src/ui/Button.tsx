@@ -1,8 +1,9 @@
 import { createContext, useContext, useRef, type ComponentProps } from "react";
-import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
+import { feuille } from "../theme/mode";
 import { colors, layout, radius, spaces } from "../theme/tokens";
 import { LARGE, Txt } from "./Txt";
 
@@ -10,7 +11,7 @@ import { LARGE, Txt } from "./Txt";
 export const TARGET = Platform.OS === "android" ? layout.targetAndroid : layout.target;
 
 /** What a quiet button or a hollow square is filled with. On a tinted block, the page shows through it, as on the website (.bloc .bt.c). */
-export const FillContext = createContext<string>(colors.bg2);
+export const FillContext = createContext<string | null>(null);
 
 /** While an asynchronous action started here still runs, a second press is a double tap, not a second intention (V12-41). */
 function useOnce(onPress?: () => void | Promise<unknown>) {
@@ -34,7 +35,7 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
   const here = useSpace();
   const space = session ? spaces.seance : here;
   const press = useOnce(onPress);
-  const fill = useContext(FillContext);
+  const fill = useContext(FillContext) ?? colors.bg2;
   const off = loading || disabled;
   const { bg, fg } = {
     primary: { bg: space.accent, fg: space.ink },
@@ -72,10 +73,10 @@ export function IconButton({ icon, label, onPress, dot = false, disabled = false
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   button: { minHeight: layout.button, borderRadius: radius.r2, paddingHorizontal: 18, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
   text: { minHeight: TARGET, paddingHorizontal: 12, paddingVertical: 4 },
   label: { flexShrink: 1 },
   icon: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 8, right: 8, width: 12, height: 12, borderRadius: 12 / 2, borderWidth: 2, borderColor: colors.bg },
-});
+}));

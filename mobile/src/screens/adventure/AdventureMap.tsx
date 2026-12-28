@@ -4,7 +4,7 @@
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { OfflineBanner } from "../../components/OfflineBanner";
@@ -19,6 +19,7 @@ import { localWorlds, worldAccess } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -41,7 +42,7 @@ const refusalOf = (e: unknown) => {
   return errorMessage(e);
 };
 
-/** `opened`: the world a link asked for. `before`: the way back, on the screen of a link. `after`: the bell and the portrait, on the tab. */
+/** `opened`: the world a link asked for. `before`: the way back, on the screen of a link; the portrait, on the tab. `after`: the bell, on the tab. */
 export function AdventureMap({ opened, places = false, before, after }: { opened?: string; places?: boolean; before?: ReactNode; after?: ReactNode }) {
   useLocale();
   const owner = useOwner(), qc = useQueryClient(), navigation = useNavigation(), focused = useIsFocused(), online = useOnline();
@@ -119,9 +120,9 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);
   const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= WIDE.from;
-  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0;
+  const name = s ? world.name : t("common.tab.adventure");
   /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
-  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside;
+  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - (before ? 256 : 220);
   const large = fontScale > LARGE || !room(textStyles.section.fontSize), title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
   const size = (change: Partial<Frame>) => setFrame((f) => (Object.entries(change).every(([k, v]) => Math.abs(f[k as keyof Frame] - v) < 1) ? f : { ...f, ...change }));
   const session = () => navigation.navigate("NewSession");
@@ -183,7 +184,7 @@ const Title = ({ name, small, count }: { name: string; small: boolean; count: nu
   </View>
 );
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   root: { flex: 1, backgroundColor: colors.bg, overflow: "hidden" },
   head: { position: "absolute", left: 0, right: 0, top: 0 },
   // The first line of the title, the bell and the portrait stand where they stand on the other tabs (ui/Rows.tsx ScreenHead).
@@ -192,4 +193,4 @@ const styles = StyleSheet.create({
   mission: { position: "absolute", left: 12, right: 12, bottom: 12, borderRadius: radius.r3, backgroundColor: colors.bg, overflow: "hidden" },
   aside: { left: "auto", right: 24, bottom: 24 },
   panel: { padding: 20, paddingBottom: 12 },
-});
+}));

@@ -110,16 +110,16 @@ if (!previewState.empty) {
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], CARTE ? { id: id(0), track: decodeTrack(traceApercu()), doc: traceApercu() } : { id: "apercu", track: traceInventee(course) });
 }
 openCarte(CARTE);
-const theme: Theme = {
+const theme = (): Theme => ({
   ...DarkTheme,
   colors: { ...DarkTheme.colors, primary: colors.cy, background: colors.bg, card: colors.bg1, text: colors.tx, border: colors.line, notification: colors.am },
   fonts: {
     regular: { fontFamily: fonts.text, fontWeight: "400" },
     medium: { fontFamily: fonts.textSemi, fontWeight: "600" },
-    bold: { fontFamily: fonts.textBold, fontWeight: "700" },
-    heavy: { fontFamily: fonts.display, fontWeight: "800" },
+    bold: { fontFamily: fonts.textSemi, fontWeight: "700" },
+    heavy: { fontFamily: fonts.textSemi, fontWeight: "800" },
   },
-};
+});
 
 function open() {
   const { route } = previewState;
@@ -138,15 +138,10 @@ function open() {
 
 export default function PreviewApp() {
   const [loaded] = useFonts({
-    [fonts.display]: require("../assets/fonts/TitanDisplay-Heavy.ttf"),
-    [fonts.displayBold]: require("../assets/fonts/TitanDisplay-Bold.ttf"),
     [fonts.text]: require("../assets/fonts/TitanText-Regular.ttf"),
     [fonts.textMedium]: require("../assets/fonts/TitanText-Medium.ttf"),
     [fonts.textSemi]: require("../assets/fonts/TitanText-SemiBold.ttf"),
-    [fonts.textBold]: require("../assets/fonts/TitanText-Bold.ttf"),
-    [fonts.textHeavy]: require("../assets/fonts/TitanText-ExtraBold.ttf"),
-    [fonts.figure]: require("../assets/fonts/TitanFigure-Light.ttf"),
-    [fonts.figureBold]: require("../assets/fonts/TitanFigure-Bold.ttf"),
+    [fonts.number]: require("../assets/fonts/TitanNumber-Medium.ttf"),
   });
   if (!loaded) return null;
   if (previewState.route === "Crests") return <Gallery />;
@@ -159,9 +154,9 @@ export default function PreviewApp() {
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 32, bottom: 0, left: 0, right: 0 } }}>
         <QueryClientProvider client={client}>
           <ToastProvider>
-            <NavigationContainer ref={ref} theme={theme} onReady={open}>
+            <NavigationContainer ref={ref} theme={theme()} onReady={open}>
               {IOS_PLUS ? (
-                <IosStack.Navigator screenOptions={stackOptions}>
+                <IosStack.Navigator screenOptions={stackOptions()}>
                   <IosStack.Screen name="TitanPlusIos" component={IosPlus} options={{ title: "TITAN+" }} />
                 </IosStack.Navigator>
               ) : <RootNavigator />}

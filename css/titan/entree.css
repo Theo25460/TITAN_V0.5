@@ -3,10 +3,10 @@
 /* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
 [data-netlify-deploy-id] { display: none !important; }
 
-.titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 650; transform: translateY(-200%); }
+.titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 600; transform: translateY(-200%); }
 .titan .evite:focus { transform: none; }
 .entree [hidden] { display: none !important; }
-.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 800; font-stretch: 84%; }
+.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 600; font-stretch: 100%; }
 .marque svg { width: 32px; height: 32px; color: var(--cyan); }
 
 /* ---------- La page : une image, une colonne ---------- */
@@ -45,17 +45,17 @@
 .auth-age label { position: relative; flex: 1 1 8.5rem; display: grid; place-items: center; min-height: var(--m-cible); padding: 6px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: center; cursor: pointer; }
 /* L'accord d'un parent se dit à qui il concerne : le bouton principal reste visible sur un petit téléphone (ENT-04). */
 .auth-age:not(:has([value="13-14"]:checked)) + .auth-age-note { display: none; }
-.auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 650; }
+.auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 600; }
 .auth-age label:has(:focus-visible) { outline: 2px solid var(--espace); outline-offset: 2px; }
 .titan .auth-age input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .titan .auth-age:has([aria-invalid="true"]) label { border-color: var(--erreur); }
 
-.auth-msg { font-size: var(--t-14); line-height: 1.43; font-weight: 650; color: var(--erreur); }
+.auth-msg { font-size: var(--t-14); line-height: 1.43; font-weight: 600; color: var(--erreur); }
 .auth-msg[data-kind="ok"] { color: var(--ok); }
 .auth-msg:empty, .auth-msg[hidden] { display: none; }
 .auth-note { padding: 12px 14px; border-radius: var(--r-moyen); background: var(--creux); }
 div.auth-note { display: grid; gap: 12px; }
-.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .auth-liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .titan .auth-liens .bt { width: auto; padding-inline: 0; font-size: var(--t-14); }
 .auth-legal { display: flex; flex-wrap: wrap; gap: 0 20px; }

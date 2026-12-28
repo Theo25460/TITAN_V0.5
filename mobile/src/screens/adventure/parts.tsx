@@ -1,8 +1,9 @@
 /* The three shapes of an encounter: a step (a name, a few words), an answer to choose, and what the last answer changed. */
 import { type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { useSpace } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Txt } from "../../ui/Txt";
 
@@ -31,8 +32,8 @@ export function Reply({ text, right = false, testID }: { text: string; right?: b
   return <View style={[styles.reply, { borderLeftColor: right ? space.accent : colors.warn }]} testID={testID}><Txt accessibilityLiveRegion="polite">{text}</Txt></View>;
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   step: { gap: 12 },
   answer: { minHeight: 56, justifyContent: "center", gap: 4, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line3, overflow: "hidden" },
   reply: { borderLeftWidth: 4, paddingLeft: 12, paddingVertical: 4 },
-});
+}));

@@ -3,7 +3,7 @@
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, useWindowDimensions, View } from "react-native";
 import { BeaconEmblem, rankIdOf, RankCrest } from "../../components/Crest";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -20,6 +20,7 @@ import { t, useLocale } from "../../i18n";
 import { localAvatar, localWorlds, rankName } from "../../lib/adventureAccess";
 import { journalSteps } from "../../lib/badges";
 import type { RootParams } from "../../navigation/types";
+import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
@@ -129,7 +130,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   rank: { flexDirection: "row", alignItems: "center", gap: 16 },
   stacked: { flexDirection: "column", alignItems: "flex-start" },
   rankText: { flex: 1, gap: 2 },
@@ -142,4 +143,4 @@ const styles = StyleSheet.create({
   // Written in full: a bundled image carries its own pixel size.
   whole: { width: "100%", height: "100%" },
   portrait: { width: "100%", aspectRatio: 0.82, borderRadius: radius.r2, backgroundColor: colors.bg2, overflow: "hidden" },
-});
+}));

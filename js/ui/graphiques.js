@@ -37,19 +37,18 @@
   const cadre = ({ forme, phrase, nom, niveau, detail = "", sens = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "" }) =>
     `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${sens ? `<p class="gr-sens t-legende">${ecrire(sens)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
 
-  /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
-      Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
+  /** La crête : une barre fine par semaine, sa hauteur est le temps passé. La semaine en cours prend l'accent. Une semaine sans sport garde un
+      point au sol : on lit le rythme, trous compris. La barre est un trait de largeur fixe : il ne se déforme pas quand le dessin s'étire. */
   /** recentes : combien de semaines, depuis la fin, prennent cette couleur. seul : le dessin et ses repères, sans curseur ni valeurs. Un lien qui l'entoure le nomme (l'Accueil). */
   function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false, recentes = 1 }) {
-    const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, BASE = 1.75, L = 1000, H = 100;
-    const pas = L / Math.max(1, n - 1 + BASE), max = Math.max(0, ...v) * 1.04;
-    const montagne = (m, k) => {
-      if (!m) return "";
-      const milieu = pas * (k + BASE / 2), demi = (pas * BASE) / 2;
-      return `<path class="${k >= n - recentes ? "m ici" : "m"}" d="M${r1(milieu - demi)} ${H}L${r1(milieu)} ${r1(H - (m / max) * H)}L${r1(milieu + demi)} ${H}Z"/>`;
+    const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, L = 1000, H = 100;
+    const pas = L / Math.max(1, n), max = Math.max(0, ...v);
+    const barre = (m, k) => {
+      const x = r1(pas * (k + 0.5)), ici = k >= n - recentes ? " ici" : "";
+      return m ? `<path class="m${ici}" d="M${x} ${H}V${r1(H - (m / max) * 94)}"/>` : `<path class="v${ici}" d="M${x} 98v0"/>`;
     };
-    const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${v.map(montagne).join("")}</svg>`;
-    const lib = legendes(libelles, n), position = (k) => ((k + BASE / 2) * pas) / (L / 100);
+    const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false" style="--n:${n}">${v.map(barre).join("")}</svg>`;
+    const lib = legendes(libelles, n), position = (k) => ((k + 0.5) * pas) / (L / 100);
     if (seul) return `<span class="gr gr-crete${pousse ? " pousse" : ""}"><span class="gr-dessin">${dessin}</span>${axe(reperes, position).replace(/^<div|<\/div>$/g, (b) => b.replace("div", "span"))}</span>`;
     return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }

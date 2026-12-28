@@ -7,7 +7,7 @@ import { cap, InsetContext } from "../ui/Txt";
 type Variant = "display" | "h1" | "h2" | "h3" | "title" | "body" | "bodyStrong" | "small" | "label" | "caption" | "eyebrow";
 type Tone = "default" | "muted" | "faint" | "accent" | "amber" | "ok" | "warn" | "err" | "ink";
 
-const tones: Record<Tone, string> = {
+const tones = (): Record<Tone, string> => ({
   default: colors.tx,
   muted: colors.tx2,
   faint: colors.tx3,
@@ -17,7 +17,7 @@ const tones: Record<Tone, string> = {
   warn: colors.warn,
   err: colors.err,
   ink: colors.cyInk,
-};
+});
 
 /* The names the older screens still use, on the scale of the charter (theme/tokens.ts, textStyles): no size is written here. */
 const variants = StyleSheet.create<Record<Variant, TextStyle>>({
@@ -50,7 +50,7 @@ export function T({ variant = "body", tone, center, color, beside = 0, style, ..
       accessibilityRole={isHeading ? "header" : undefined}
       maxFontSizeMultiplier={limit}
       {...rest}
-      style={[variants[variant], { color: color ?? (resolved === "accent" ? space.accent : resolved === "ink" ? space.ink : tones[resolved]) }, center && { textAlign: "center" }, style]}
+      style={[variants[variant], { color: color ?? (resolved === "accent" ? space.accent : resolved === "ink" ? space.ink : tones()[resolved]) }, center && { textAlign: "center" }, style]}
     />
   );
 }

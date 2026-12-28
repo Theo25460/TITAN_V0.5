@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } 
 import { KEYBOARD_BEHAVIOR } from "./Screen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../lib/motion";
+import { feuille } from "../theme/mode";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
@@ -43,11 +44,11 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   wrap: { flex: 1, justifyContent: "flex-end" },
   scrim: { flex: 1, backgroundColor: colors.scrim },
   sheet: { maxHeight: "88%", backgroundColor: colors.bg2, borderTopLeftRadius: radius.r4, borderTopRightRadius: radius.r4, borderWidth: 1, borderColor: colors.line2, paddingHorizontal: space.s4 },
   grip: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line3, marginTop: 10 },
   head: { flexDirection: "row", alignItems: "center", paddingVertical: space.s2 },
   close: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center" },
-});
+}));

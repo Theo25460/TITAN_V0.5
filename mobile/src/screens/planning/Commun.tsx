@@ -2,7 +2,7 @@
    le jour, la phrase d'un refus. */
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/Icon";
 import { DateSheet } from "../../components/Picker";
@@ -14,6 +14,7 @@ import { getLocale, t, useLocale } from "../../i18n";
 import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { Chip, SearchField } from "../../ui/Controls";
@@ -157,7 +158,7 @@ export const nombre = (s: string): number | null => { const net = s.replace(/[\s
 /** Le même nombre, tel qu'on l'écrit dans un champ. */
 export const ecrit = (v: number | null | undefined): string => (v ? String(v).replace(".", getLocale() === "en" ? "." : ",") : "");
 
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   page: { flex: 1, backgroundColor: colors.bg },
   bascule: { marginHorizontal: -16 },
   colonne: { width: "100%", maxWidth: 720, alignSelf: "center" },
@@ -166,6 +167,6 @@ const styles = StyleSheet.create({
   tuile: { minHeight: layout.targetAndroid, alignItems: "center", gap: 6, paddingVertical: 4, borderRadius: radius.r2 },
   carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: colors.bg2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
   choisi: { borderColor: colors.tx },
-  plein: { fontFamily: fonts.textBold },
+  plein: { fontFamily: fonts.textSemi },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
-});
+}));

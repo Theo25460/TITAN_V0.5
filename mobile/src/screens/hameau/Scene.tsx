@@ -1,13 +1,14 @@
 /* F24 — the end of a session, seen from the hamlet: one new thing in the village, or someone who moves in. Asked for by the result screen
    (moment.tsx), which shows one big scene at most. Under a second; a touch sets it down; already set when the phone reduces motion. */
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Hameau, type HameauEtat, type HameauMouvement } from "../../core/hameau";
 import { t } from "../../i18n";
 import { ditHameau as dit } from "../../i18n/hameau";
 import { useReducedMotion } from "../../lib/motion";
 import { SpaceProvider } from "../../theme/space";
+import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
@@ -34,7 +35,7 @@ export function SceneHameau({ etat, mouvement: m, onContinue, onClose }: { etat:
     </Modal>
   );
 }
-const styles = StyleSheet.create({
+const styles = feuille(() => ({
   root: { flex: 1, backgroundColor: colors.bg },
   texte: { flexGrow: 1, gap: 8, width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 24 },
-});
+}));

@@ -25,7 +25,7 @@
   #reglages { display: grid; grid-template-columns: 240px minmax(0, var(--lecture)); gap: 48px; align-items: start; }
   .rg-rubriques { display: grid; gap: 4px; position: sticky; top: 24px; }
   .rg-rubriques a { display: flex; align-items: center; min-height: var(--m-cible); padding-inline: 12px; border-radius: var(--r-moyen); color: var(--encre-2); font-size: var(--t-16); font-weight: 600; }
-  .rg-rubriques a[aria-current] { background: var(--creux-2); color: var(--encre); font-weight: 700; box-shadow: inset 3px 0 0 var(--espace); }
+  .rg-rubriques a[aria-current] { background: var(--creux-2); color: var(--encre); font-weight: 600; box-shadow: inset 3px 0 0 var(--espace); }
   .rg-groupe:not([data-ouvert]) { display: none; }
   .rg-groupe + .rg-groupe { margin-top: 0; }
 }

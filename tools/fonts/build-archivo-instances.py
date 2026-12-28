@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Static instances of the Archivo variable font (OFL) for the Android and iOS apps, which cannot use variable axes reliably.
-One family, three widths: text (100), titles (84) and figures (62). The list comes from design/jetons.json (« polices »).
+One family, two widths: words (100) and figures (92). The list comes from design/jetons.json (« polices »).
 Usage: python3 tools/fonts/build-archivo-instances.py   (needs fonttools and brotli)"""
 import json
 from pathlib import Path

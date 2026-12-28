@@ -8,7 +8,7 @@ const fichiers = (d: string): string[] => readdirSync(d).flatMap((n) => { const 
 const lignes = fichiers(SRC).flatMap((f) => readFileSync(f, "utf8").split("\n").map((texte, k) => ({ ou: `${relative(SRC, f)}:${k + 1}`, fichier: relative(SRC, f), texte })));
 
 test("DES-04 : aucune taille de texte hors de l'échelle, sauf la barre d'onglets d'iOS", () => {
-  const ECHELLE = [12, 14, 16, 20, 28, 44, 72, 104];
+  const ECHELLE = [12, 14, 16, 20, 24, 28, 44, 72, 104];
   const tailles = lignes.flatMap((l) => [...l.texte.matchAll(/fontSize: *([^,}]+)/g)].flatMap((m) => [...m[1]!.matchAll(/\b\d+(?:\.\d+)?\b/g)].map((n) => ({ ou: l.ou, fichier: l.fichier, n: Number(n[0]), texte: l.texte.trim().slice(0, 90) }))));
   expect(tailles.length).toBeGreaterThan(12);
   // 11 points : la taille du système pour un onglet (charte, « Typographie »). « size * 0.62 » : le mot TITAN à côté de sa marque, un logo.
