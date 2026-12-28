@@ -104,11 +104,12 @@
     return (page(n) || e.carnet.pages.filter((p) => !p.complete && p.journees).sort((a, b) => b.journees - a.journees)[0] || page(x ? [x.id] : []) || e.carnet.pages[0]).id;
   }
 
-  /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. */
-  function ligneHtml(e, n = [], raison = null) {
-    const id = n.at(-1), [x] = C().aChercher(e.carnet), compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
-    const detail = raison ? UI().texte(`commun.journal.${raison}`) : id ? nom(id) : x?.dans ? T("bientot", { n: x.dans, nom: nom(x.id) }) : compte, montre = raison ? null : id || x?.id;
-    return UI().rangee({ visuel: montre ? vignette(montre, Boolean(id)) : `<span class="sp">${UI().icone("journal")}</span>`, titre: T(id && !raison ? "nouvelle" : "titre"), detail, href: "/adventure#trouvailles",
+  /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. vecu : dans le Carnet, qui garde ce qui est fait et
+      ne pose jamais de condition (L5), le compte et une trouvaille déjà eue. */
+  function ligneHtml(e, n = [], raison = null, vecu = false) {
+    const id = n.at(-1), [x] = vecu ? [] : C().aChercher(e.carnet), eue = vecu ? id || eues(e).at(-1) : id, compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
+    const detail = raison ? UI().texte(`commun.journal.${raison}`) : id ? nom(id) : x?.dans ? T("bientot", { n: x.dans, nom: nom(x.id) }) : compte, montre = raison ? null : eue || x?.id;
+    return UI().rangee({ visuel: montre ? vignette(montre, Boolean(eue)) : `<span class="sp">${UI().icone("journal")}</span>`, titre: T(id && !raison ? "nouvelle" : "titre"), detail, href: "/adventure#trouvailles",
       attrs: { "data-trouvailles": raison ? "attente" : id ? "neuve" : "ligne", ...(raison ? { "data-journal": raison } : {}) } });
   }
 

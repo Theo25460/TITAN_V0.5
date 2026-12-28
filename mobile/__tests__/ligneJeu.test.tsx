@@ -1,7 +1,7 @@
 /* F25 : l'Accueil n'a qu'une ligne de jeu parmi le personnage, les trouvailles et le hameau. La règle seule est vérifiée par tests/accueil.test.mjs ;
    ici, ce que la personne voit, ce que le téléphone retient, et le chemin vers les deux autres. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
@@ -97,10 +97,16 @@ test("supprimer le compte efface aussi ce que l'Accueil retenait, sans le rééc
 
 test("le Carnet mène au personnage et aux trouvailles ; l'Atlas ouvert a déjà le sien ; tout fermé, aucun vide", async () => {
   mock.logs = jours(7);
-  let v = await monter("2026-12-28", TOUS, <LignesJeu personnage />);
+  const aller = jest.fn();
+  let v = await monter("2026-12-28", TOUS, <LignesJeu personnage aller={aller} />);
   expect(montree()).toEqual(["accueil-personnage", "ligne-trouvailles"]);
-  v.unmount(); v = await monter("2026-12-28", TOUS, <LignesJeu personnage={false} />);
+  // Le Carnet garde ce qui est vécu, jamais une condition (L5).
+  const dit = JSON.stringify(v.toJSON()).replace(/\u00a0/g, " ");
+  expect(dit).toContain("7 jours actifs"); expect(dit).toContain("7 sur 80"); expect(dit).not.toMatch(/encore/i);
+  for (const id of ["accueil-personnage", "ligne-trouvailles"]) fireEvent.press(screen.getByTestId(id));
+  expect(aller.mock.calls).toEqual([["Profile"], ["Trouvailles"]]);
+  v.unmount(); v = await monter("2026-12-28", TOUS, <LignesJeu personnage={false} aller={aller} />);
   expect(montree()).toEqual(["ligne-trouvailles"]);
-  v.unmount(); await monter("2026-12-28", {}, <LignesJeu personnage />);
+  v.unmount(); await monter("2026-12-28", {}, <LignesJeu personnage aller={aller} />);
   expect(screen.queryByTestId("carnet-jeu")).toBeNull();
 });

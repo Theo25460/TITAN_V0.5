@@ -201,7 +201,11 @@ test("personnage, trouvailles et hameau ouverts : l'Accueil n'en montre qu'un, l
   assert.deepEqual(await page.evaluate(() => ["personnage", "trouvailles", "hameau"].filter((n) => !localStorage.getItem(`titan_${n}_v1:${window.state.user.id}`))), []);
   await aller("/adventure#carnet");
   await page.locator('.cr-carnet [data-trouvailles="ligne"]').waitFor();
-  assert.match(await texte(page.locator('.cr-carnet [data-personnage="ligne"]')), /^Ton personnage Encore 3 jours actifs/);
+  // Le Carnet garde ce qui est vécu, jamais une condition (L5) : les jours faits, les trouvailles eues.
+  assert.equal(await texte(page.locator('.cr-carnet [data-personnage="ligne"]')), "Ton personnage 7 jours actifs");
+  assert.equal(await texte(page.locator('.cr-carnet [data-trouvailles="ligne"]')), "Tes trouvailles 7 sur 80");
+  assert.equal(await page.locator(".cr-carnet .tr-vignette:not([data-ombre]) img").count(), 1, "l'image d'une trouvaille déjà eue");
+  assert.doesNotMatch(await texte(page.locator("main")), /encore \d|il faut|au moins/i);
   await aller("/adventure");
   await page.locator('[data-vers="hameau"]').waitFor();
 });

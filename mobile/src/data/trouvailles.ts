@@ -9,6 +9,7 @@ import { useFlagConnu } from "./flags";
 import { useLogs } from "./hooks";
 import { useJournalEntier, type AttenteJournal } from "./journal";
 
+// i18n-dynamic: "trouvailles." (i18n/trouvailles.ts ; tests/trouvailles-textes.test.mjs vérifie chaque texte)
 export const TROUVAILLES_FLAG = "screens.trouvailles";
 export type Decor = "aube" | Milieu;
 type Garde = { carnet?: CarnetMemoire; compagnon?: CompagnonMemoire; qui?: string; decor?: string };

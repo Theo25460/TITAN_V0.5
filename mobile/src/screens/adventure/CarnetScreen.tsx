@@ -82,7 +82,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
             <View style={{ marginTop: 6 }}><Progress value={s.xp} max={s.next_level_xp} label={t("adventure.notebook.xp", { n: Format.number(s.xp), total: Format.number(s.next_level_xp), next: s.level + 1 })} /></View>
           </View>
         </Tap>
-        <LignesJeu personnage={!atlas} />
+        <LignesJeu personnage={!atlas} aller={(ecran) => navigation.navigate(ecran)} />
         {ready ? encounters(true) : null}
         {atlas ? <LignesAtlas quetes={Carte.ouvertes(lines)} onQuetes={() => setOpen({ name: "quests" })} /> : null}
         <View style={wide ? styles.faces : { gap: 12 }}>

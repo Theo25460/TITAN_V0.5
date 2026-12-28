@@ -42,7 +42,7 @@
     ligne() {
       if (!trouvailles.ouvert() || !trouvailles.vue || !compte()) return { html: "", neuf: false };
       const id = compte(), e = trouvailles.vue.lireEtat(id, root.TitanData?.logs?.() || []), n = trouvailles.vue.neuves(id, e);
-      return { html: trouvailles.vue.ligneHtml(e, n, trouvailles.vue.attente(id)), neuf: n.length > 0 };
+      return { html: trouvailles.vue.ligneHtml(e, n, trouvailles.vue.attente(id), true), neuf: n.length > 0 };
     },
   };
   root.TitanTrouvaillesLigne = () => trouvailles.ligne();
@@ -54,7 +54,7 @@
     ligne() {
       if (!personnage.ouvert() || !personnage.vue || !compte()) return "";
       const id = compte(), v = personnage.vue, e = v.lireEtat(id, root.TitanData?.logs?.() || []);
-      return v.ligneHtml(e, v.apparence(id), v.nouvelle(id, e), v.attente(id));
+      return v.ligneHtml(e, v.apparence(id), v.nouvelle(id, e), v.attente(id), true);
     },
   };
   root.TitanPersonnageLigne = () => personnage.ligne();

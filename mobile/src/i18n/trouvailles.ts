@@ -2,5 +2,4 @@
 import type { MessageKey } from "./messages";
 import { t } from "./index";
 
-/* i18n-dynamic: "trouvailles." */
 export const ditTrouvaille = (key: string, params?: Record<string, string | number>) => t(`trouvailles.${key}` as MessageKey, params as { count: number });
