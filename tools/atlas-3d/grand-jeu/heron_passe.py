@@ -192,18 +192,18 @@ def compose(debut=0, fin_=FIN, pas=1):
         jb = i - APAISE + 6                                                   # la cloche
         onde = 0
         if jb > 0:
-            for q in (0, 9, 18):
+            for q in (0, 5, 10, 16, 23):
                 u = (jb - q) * .34
                 if u > 0:
-                    onde = onde + np.sin((rc - u) * 5.0) * np.exp(-((rc - u) / .55) ** 2) * math.exp(-u / 9)
-        onde = onde * eau
+                    onde = onde + np.exp(-((rc - u) / (.07 + .012 * u)) ** 2) * math.exp(-u / 10) * (1 - .10 * q ** .7)
+        onde = onde * eau * np.clip(.55 + .9 * g, .3, 1.3)
         dx = eau * (.6 + 5 * prof) * (np.sin(Y * .42 / (1 + 2 * prof) + math.tau * 5 * t) * .5 + np.sin(Y * .19 / (1 + 2 * prof) + X * .012 - math.tau * 3 * t) * .8)
-        dy = eau * (.4 + 3 * prof) * np.sin(X * .021 + Y * .16 + math.tau * 4 * t) + onde * 5
+        dy = eau * (.4 + 3 * prof) * np.sin(X * .021 + Y * .16 + math.tau * 4 * t) + onde * 6
         w = lambda A, k=1.0: np.stack([map_coordinates(A[..., c], [Y + dy * k, X + dx * k], order=1, mode='nearest') for c in range(A.shape[2])], -1)
         # la nuit devient le jour d'abord au loin et en haut
         J = lisse(np.clip(jour * 1.5 - .5 * np.clip(Y / H, 0, 1), 0, 1))[..., None]
         F = Fn * (1 - J) + Fm * J
-        A = w(F) + (onde * (.030 + .05 * jour))[..., None] * np.array([.7, .9, 1.0])
+        A = w(F) + (onde * (.050 + .05 * jour))[..., None] * np.array([.7, .9, 1.0])
         haut_, bas_ = ligne(y) - .40 * H, ligne(y)
         front = np.clip(np.abs(bas_ - Y) / (bas_ - haut_), 0, 1.2)                  # la couleur monte des pattes vers l'œil
         kc = lisse(np.clip((ck * 1.55 - front * .95 - g * .42 + .12) / .16, 0, 1)) if 0 < ck < 1 else np.full((H, L), float(ck >= 1), np.float32)
