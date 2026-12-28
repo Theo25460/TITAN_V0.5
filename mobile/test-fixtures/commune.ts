@@ -1,7 +1,7 @@
 /* Le serveur simulé de la Cordée (N8), pour les essais de l'application. Il a de la mémoire : une action change ce que la lecture suivante rend, comme
    les fonctions de supabase/migrations/20270105210100_community_crew.sql. Le même modèle que tests/e2e/_commune.mjs, côté site. */
 import type { Attente, CairnAmi, Cordee, DefiCommun, InvitationCordee, MembreDefi, MonParcours, Ouvrage, Partage, ProfilSportif, Proposition, Qui, Regularite, ReglagesAvis, Sortie, VueCordee } from "../src/data/commune";
-import type { LeCairn, MotCairn } from "../src/core/cairn";
+import type { LeCairn, MienneCairn, MotCairn, PersonneCairn } from "../src/core/cairn";
 import { social as SOCIAL } from "./data";
 
 export const jour = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
@@ -30,6 +30,11 @@ export const partages = (): Partage[] => [
 ] as unknown as Partage[];
 export const membre = (q: Qui, progress: number, x: Partial<MembreDefi> = {}): MembreDefi => ({ ...q, status: "joined", progress, day: null, minutes: null, outcome: null, moves: null, ...x });
 export const defi = (x: Partial<DefiCommun> = {}): DefiCommun => ({ id: "d1", format: "jours", weeks: 2, target: 6, sport: null, trial: null, distanceM: null, line: null, startsAt: jour(-6), endsAt: jour(8), ended: false, mine: true, me: "joined", from: moi, members: [membre(moi, 4), membre(ami(0), 3)], ...x });
+/** F15 : ma mesure, une autre personne, et un cairn de vingt jours. La nageuse, le grimpeur, une coureuse, et quelqu'un au refuge. */
+export const mienne = (x: Partial<MienneCairn> = {}): MienneCairn => ({ sport: "swimming", measure: "nage", exercise: null, since: cle(-20), word: null, days: [], shows: [], figure: null, ...x });
+export const autre = (id: string, name: string, sport: string, measure: string, word: PersonneCairn["word"], x: Partial<PersonneCairn> = {}): PersonneCairn => ({ id, name, me: id === MOI, sport, measure, word, ...x });
+export const cairn = (x: Partial<LeCairn> = {}): LeCairn => ({ id: "cairn-1", alone: false, startsOn: cle(-20), endsOn: cle(7), over: false, stones: 38, before: [], mine: mienne(),
+  people: [autre(MOI, "Camille", "swimming", "nage", null), autre(LINA, "Lina Moreau", "climbing", "cotation", "amelioree"), autre(NOE, "Noé Petit", "running", "allure", "notee"), { id: SACHA, name: "Sacha Roux", me: false, resting: true }], ...x });
 export { ami, LAC, moi };
 
 export type Modele = {

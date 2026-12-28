@@ -6,9 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
-import type { LeCairn, MienneCairn, PersonneCairn } from "../src/core/cairn";
 import type { TrainingLog } from "../src/core/types";
-import { cle, LINA, MOI, NOE, SACHA, serveur, type Modele, type Serveur } from "../test-fixtures/commune";
+import { autre, cairn, cle, LINA, mienne, MOI, SACHA, serveur, type Modele, type Serveur } from "../test-fixtures/commune";
 import { Alone, plain } from "../test-fixtures/stack";
 
 jest.setTimeout(30000);
@@ -32,10 +31,6 @@ const nage = (i: number, n: number, minutes: number, plus: Partial<TrainingLog> 
   return { id, client_event_id: id, sport: "swimming", val: 1, unit: "km", date: (d > new Date() ? new Date(Date.now() - 60_000) : d).toISOString(), xp: 200, credits: 20, details: { val1: 1, val2: minutes, duration: minutes, serverReward: true }, syncStatus: "confirmed", ...plus } as unknown as TrainingLog;
 };
 const AVANT = [nage(1, 30, 21), nage(2, 26, 20), nage(3, 22, 20.5)];
-const mienne = (x: Partial<MienneCairn> = {}): MienneCairn => ({ sport: "swimming", measure: "nage", exercise: null, since: cle(-20), word: null, days: [], shows: [], figure: null, ...x });
-const autre = (id: string, name: string, sport: string, measure: string, word: PersonneCairn["word"], x: Partial<PersonneCairn> = {}): PersonneCairn => ({ id, name, me: id === MOI, sport, measure, word, ...x });
-const cairn = (x: Partial<LeCairn> = {}): LeCairn => ({ id: "cairn-1", alone: false, startsOn: cle(-20), endsOn: cle(7), over: false, stones: 38, before: [], mine: mienne(),
-  people: [autre(MOI, "Camille", "swimming", "nage", null), autre(LINA, "Lina Moreau", "climbing", "cotation", "amelioree"), autre(NOE, "Noé Petit", "running", "allure", "notee"), { id: SACHA, name: "Sacha Roux", me: false, resting: true }], ...x });
 
 const cadre = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 let s: Serveur, client: QueryClient;
