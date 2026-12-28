@@ -33,7 +33,7 @@ Douze maisons sur pattes, un quai cassé, une balise éteinte.
 > Le premier demande s’il est en retard.  
 
 - Attraper sa corde → « Oui », dit Mahaut. « On t’a gardé de la soupe. »
-- Compter les marins → Neuf. Mahaut sort dix bols. Elle se laisse de la marge.
+- Sortir un bol de plus → Mahaut en a déjà sorti dix. Ils sont neuf. Elle se laisse de la marge.
 
 **Trente ans de caisses** · Mahaut, qui ramasse · *« Refaire le quai » fait, « Gérard s’est rassis » vue*
 
@@ -62,7 +62,7 @@ Quatre planches font semblant d’être un canot.
 **Une barque empruntée** · Kelig, batelier · *« La barque sans rameur » vue*
 
 > Une barque vide ? C’est la mienne.  
-> Un homme pressé me l’a demandée. « Je te la ramène. »  
+> Un homme pressé me l’a demandée. « Je vous la ramène. »  
 > Il a sauté à terre sans l’attacher.  
 
 - C’était quand ? → Un mardi.
@@ -109,7 +109,7 @@ Des dessins sèchent jusque sur le toit.
 
 > Ne marche pas là, c’est la marée de mardi.  
 > Je dessine la mer chaque fois qu’elle passe.  
-> Prends cette table. Elle dit quel chemin demande quelle marée.  
+> Prends cette table. Elle dit quel chemin s’ouvre, et à quelle marée.  
 
 - Contourner mardi → Bien. Mercredi est derrière la porte.
 - Montrer sa manche pleine d’encre → Ah. C’est jeudi.
@@ -181,7 +181,7 @@ De loin, c’est un nez. De près aussi.
 > Un trait la traverse, tout droit.  
 
 - Suivre le trait → Il coupe le banc, le phare couché et la passe.
-- Compter les phares → Quatre. Un allumé, deux éteints, un couché.
+- Chercher un phare allumé → Un seul. Deux sont éteints, un est couché.
 
 ### Le caillou d’attente
 
@@ -270,7 +270,7 @@ Un navire penché, le nom encore lisible sur la coque.
 - Corner la page → Il s’ouvrira toujours là.
 - Le refermer doucement → Il pèse son poids de sel.
 
-Une fois relevé : Le navire penche moins. Les poissons ont l’air contents.
+Une fois relevé : Le navire est droit. Les poissons ont l’air contents.
 
 ### Le phare couché
 
@@ -309,10 +309,10 @@ Sept secondes de nuit, deux de lumière. Toujours.
 **Solenne a fait son sac** · Solenne, gardienne des phares · *« Changer la lampe du phare » fait, balise « Le phare qui respire » allumée*
 
 > De ma tour, j’ai vu la lampe changer de couleur.  
-> Je croyais qu’elle tournait toute seule.  
+> Elle s’arrête si personne ne la remonte. Alors, qui ?  
 
 - Yuna l’a remontée chaque soir → Solenne pose sa main sur le coussin. « Elle a mis un coussin. »
-- Pourquoi être partie ? → Trois phares éteints. Je n’ai pas voulu voir le dernier.
+- Pourquoi être partie ? → Trois phares éteints. Je ne voulais pas voir le dernier s’éteindre.
 
 **Qui garde la lampe ?** · Solenne, gardienne des phares · *« Solenne a fait son sac » vue*
 
@@ -456,7 +456,7 @@ Deux mers se croisent. Quelqu’un est assis au milieu.
 **Le récit de la Gardienne** · La Gardienne des courants · *Parole, rang 3, « La passe s’ouvre » vue*
 
 > Il a dit : une demi-heure, et on est de l’autre côté.  
-> Au milieu, mes jambes ont dit non.  
+> Au milieu, l’eau a tourné. J’ai fait comme elle.  
 > Je l’ai attendu ici. C’est devenu mon métier.  
 
 - Rester avec elle → La mer monte, redescend. Personne ne le fait remarquer.
@@ -569,7 +569,7 @@ La barque de Kelig. Un homme pressé l’a empruntée et ne l’a pas attachée.
 - Tour de guet, niveaux 1 à 3 : Quelque chose de long, sans bruit. Ça vient de la mer. / Une barque. Elle glisse sur l’herbe. / Montre-lui une corde. Personne ne l’a jamais attachée.
 - Il arrive : Elle remonte la rue et s’arrête à chaque porte.
 - Bonne défense : Une corde est tendue dans la rue. Elle s’y range, comme à un quai.
-- Autre défense : Elle contourne, polie, et emporte la barrière. La prochaine fois, une corde.
+- Autre défense : Elle contourne, polie, et emporte la barrière.
 - Ce qui casse : En repartant, elle accroche une gouttière, puis la barrière.
 - Apaisé, quand la balise « Le mouillage vide » brûle : Elle a repris son bleu. Kelig reconnaît chaque éraflure. Elle se range toute seule quand Kelig siffle. Une grenouille voyage dedans. Elle ne descend jamais.
 - Son : De l’eau contre du bois, là où il n’y a pas d’eau.
@@ -583,7 +583,7 @@ Des sternes. Elles suivaient les bateaux. Plus de bateaux, alors elles ont tourn
 - Tour de guet, niveaux 1 à 3 : Du blanc, haut dans le ciel. Ce n’est pas de la neige. / Une nuée. Elle cherche un mât. / Allume une lumière qui ne bouge pas. Elles sauront où se poser.
 - Il arrive : Le blanc tombe sur le village et tourne autour d’une cheminée.
 - Bonne défense : La lanterne brûle sur la place. Le cercle ralentit et se pose. Pendant une minute, le village est tout blanc.
-- Autre défense : Elles tournent jusqu’au matin. Trois rangs de tuiles sont partis. La prochaine fois, une lanterne.
+- Autre défense : Elles tournent jusqu’au matin. Trois rangs de tuiles sont partis.
 - Ce qui casse : Les tuiles s’envolent par petits paquets.
 - Apaisé, quand la balise « La tourelle aux sternes » brûle : Cent douze sternes se disputent les meilleures places. Elles crient quand une voile approche. Le soir, elles changent toutes de place. C’est très long.
 - Son : Un souffle, puis cent cris à l’envers.
@@ -597,7 +597,7 @@ La statue de la jetée. On frappait trois coups sur sa pince avant de grimper. U
 - Tour de guet, niveaux 1 à 3 : C’est lourd. Le sol prévient avant lui. / Un homard en pierre. Il cherche une jetée où s’asseoir. / Frappe trois coups. Il s’arrêtait toujours pour ça.
 - Il arrive : Il traverse la place sans regarder personne, et choisit un toit.
 - Bonne défense : Trois coups de cloche. Il baisse une antenne et s’assoit au milieu de la place. Il gêne un peu.
-- Autre défense : Il s’assoit sur l’auvent, l’air satisfait. La prochaine fois, la cloche. Trois coups.
+- Autre défense : Il s’assoit sur l’auvent, l’air satisfait.
 - Ce qui casse : Il s’assoit. Le toit fait ce qu’il peut.
 - Apaisé, quand la balise « La jetée de Gérard » brûle : Il est remonté sur son socle. Il tient la balise entre ses pinces. Mahaut lui raconte sa journée. Il écoute bien. Quand ça souffle, les bateaux se mettent derrière lui.
 - Son : Un pas, un silence, un pas.
@@ -609,7 +609,7 @@ Il raconte de grandes aventures. Elles rétrécissent à la première question. 
 > J’ai traversé la mer à la nage.  
 > Bon. J’ai traversé une flaque. Mais avec un sac.  
 
-- Si tu dis non : Pas de souci. J’ai du pain, j’attends.
+- Si tu dis non : Pas de souci. J’ai du pain.
 - Si tu fais une pause : Je garde ta place. Je mange ta part de pain, par contre.
 
 ### Trois fois ensemble
@@ -627,7 +627,7 @@ Il raconte de grandes aventures. Elles rétrécissent à la première question. 
 > Le vrai voyage de Fantin : marcher, dormir, marcher.  
 > Au milieu, on ne fait rien. J’ai beaucoup d’expérience.  
 
-- Affiché : Un jour actif, un jour sans rien, un jour actif. La pause peut durer.
+- Affiché : Deux jours actifs. Entre les deux, au moins un jour de pause.
 - En route : Bien. Demain, on ne fait rien. J’ai prévu un programme.
 - À la fin : Voilà. Au milieu, j’ai regardé un mur. C’était un très beau mur. Je le mets dans le récit.
 - À la clé : quelques pièces. Un hamac sous l’auvent de l’auberge.
@@ -644,9 +644,9 @@ Il raconte de grandes aventures. Elles rétrécissent à la première question. 
 ### L’histoire en deux parties
 
 > Je raconte toujours mal les fins. Alors on coupe en deux.  
-> Une partie maintenant. L’autre une prochaine semaine.  
+> Une partie maintenant. L’autre, une autre semaine.  
 
-- Affiché : Un jour actif, puis un autre, une autre semaine.
+- Affiché : Deux jours actifs, dans deux semaines différentes.
 - En route : Bien. On s’arrête là. Tout le monde veut savoir la suite.
 - À la fin : Deuxième partie. Le héros revient. Où il était, ça le regarde. On mange.
 - À la clé : quelques pièces. Un succès : « À suivre ».

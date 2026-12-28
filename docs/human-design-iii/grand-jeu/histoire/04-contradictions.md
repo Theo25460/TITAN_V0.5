@@ -62,3 +62,12 @@ Réponses données le 28/12/2026 par la session qui suit les missions, pas par T
 36. **La fin a besoin du village.** L'Atlas ne sait pas qui habite le Hameau. La nuit de la fin demande donc les deux : l'état de l'Atlas et la liste des habitants.
 37. **Les trois jours de sommeil** ne sont pas de vrais jours. Le moteur n'a pas d'horloge, et personne ne doit attendre la fin. Le texte le dit, le jeu continue.
 38. **Quinze habitants à terme**, dit le plan. Dix existent. Aurel est le premier des cinq autres. Les quatre qui manquent n'ont ni montée ni après : à écrire quand ils auront un nom.
+
+## Trouvées par une relecture, comme sur un téléphone
+
+La session qui a écrit les Aurores a relu l'Aube, les Marées et Obsidienne : trente remarques. Vingt-sept sont corrigées dans les textes. Les trois dernières touchent `js/textes/atlas.js`, déjà en ligne :
+elles vont avec « Tu es passé », pour une autre mission.
+
+39. **Le premier texte de l'Aube fait 230 signes d'un coup.** Proposition : « Les passeurs dessinaient les chemins. Plus personne ne passe, et les pages s'effacent. » puis « Les jours où tu bouges te donnent de l'Élan. Dépense-le ici, la page revient. »
+40. **Le pont : « Les deux tiennent »**, alors qu'il y a parfois un troisième choix. Proposition : « Tout tient. La vallée se souviendra de ton choix. »
+41. **Deux phrases de l'Aube qui pèsent.** « Tu as mis le temps » ressemble à un reproche : « Parce que quelqu'un viendrait. Et te voilà. » « Repose-toi d'abord » donne un conseil : « Derrière, il y a la mer. Prends cette broche. Rien ne presse. »

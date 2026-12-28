@@ -107,7 +107,7 @@
     "cout": 3,
     "bouton": "Allumer la balise",
     "avant": [
-      "Rallume la balise du village. Il en faut six pour la porte."
+      "Rallume la balise. Avec six, la porte de la montagne s’ouvre."
     ],
     "apres": [
       "On la voit du pont. Osmin va encore grogner."

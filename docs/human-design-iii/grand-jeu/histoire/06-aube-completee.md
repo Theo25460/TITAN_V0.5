@@ -35,7 +35,7 @@ Les trois Effacés sont ceux de la planche dessinée sur `claude/grand-jeu-planc
 > Il perdait toujours la gauche.  
 
 - Attendre → Elle remue la soupe longtemps. De la main droite, sans enlever la moufle.
-- Elle te va bien → « Très mal. Il a des mains comme des pelles. » Elle la garde.
+- Elle te va bien → « Très mal, elle est trop petite. » Elle ne l’enlève pas.
 
 **Firmin** · La porte de l’Aube · le Veilleur de pierre · *une fois la porte ouverte, avec le caillou dans le sac*
 
@@ -48,7 +48,7 @@ Les trois Effacés sont ceux de la planche dessinée sur `claude/grand-jeu-planc
 ## Les trouvailles
 
 - **Casque à bougie.** Onze étaient rangés. Il en reste dix.
-- **Moufle rouge.** La droite. Aurel a la gauche.
+- **Moufle rouge.** La droite. Elle va avec une gauche.
 - **Caillou de Firmin.** Le vote de quelqu’un qui dormait.
 
 ## Les trois visites
@@ -76,7 +76,7 @@ Les trois Effacés sont ceux de la planche dessinée sur `claude/grand-jeu-planc
 
 - Indice 1 : Lis l’ardoise. Tout y est.
 - Indice 2 : En bas, il y a trop de bruit pour choisir une galerie.
-- Indice 3 : Descends d’abord. Ensuite, la pause.
+- Indice 3 : Trois coups, trois fois. Tout en bas, cinq coups.
 
 ### La cave du refuge, 4 minutes
 
@@ -136,9 +136,9 @@ Il pêchait au ponton, chaque matin. Le ponton s’est effacé. Dans la brume, i
 
 - Taille : Trois fois la taille d’une personne. Point faible : le bruit.
 - Deux jours avant : Ce matin, plus une grenouille ne chante. / Il y a une plume sur le puits. Longue comme une rame.
-- Tour de guet, niveaux 1 à 3 : Quelque chose marche dans le lac. Le lac lui arrive aux genoux. / Un héron. Il vient vers les fenêtres, pas vers les gens. / Sonne la cloche au ponton. Il a toujours détesté le vacarme.
+- Tour de guet, niveaux 1 à 3 : Quelque chose marche dans le lac. Le lac lui arrive aux genoux. / Un héron. Il vient vers les fenêtres, pas vers les gens. / Sonne la cloche du ponton. Chaque matin, elle annonçait le poisson.
 - Il arrive : Une patte sort de l’eau. Il faut lever la tête longtemps pour voir la suite.
-- Bonne défense : La cloche sonne. Il s’arrête, une patte en l’air, l’air vexé. Puis il recule jusqu’au lac.
+- Bonne défense : La cloche sonne. Il s’arrête, une patte en l’air. C’est l’heure. Il retourne au lac.
 - Autre défense : Il fait le tour des fenêtres, une par une. L’étable a un trou de la forme d’un pied.
 - Ce qui casse : Il pose un pied dans un potager, et l’autre sur l’étable.
 - Apaisé, quand la barque du ponton est réparée : La barque est réparée. Un héron de taille ordinaire se tient au bout du ponton. S’il s’envole sans raison, un autre Effacé approche. Il ne partage pas son poisson. Le renard a essayé.
@@ -150,9 +150,9 @@ Il tissait les capes des passeurs. Plus de passeurs, plus de capes. Personne ne 
 
 - Taille : Une maison sur quatre pieds. Point faible : l’eau.
 - Deux jours avant : Un fil gris traverse la place. Personne ne l’a tendu. / Trois personnes ont cherché leur porte, ce matin. Elle était là.
-- Tour de guet, niveaux 1 à 3 : Ça claque, ça s’arrête, ça claque. Du bois. / Un métier à tisser. Il a pris nos toits pour des piquets. / Mouille la laine. Il ne pourra plus la soulever.
+- Tour de guet, niveaux 1 à 3 : Ça claque, ça s’arrête, ça claque. Du bois. / Un métier à tisser. Il a pris nos toits pour des piquets. / Mouille la laine. Un métier attend toujours qu’elle sèche.
 - Il arrive : Il enjambe la barrière et commence par le toit d’Isaure.
-- Bonne défense : Les seaux volent. La laine boit, les bras retombent, l’étoffe glisse des toits. Tout le monde est trempé.
+- Bonne défense : Les seaux volent. La laine boit, l’étoffe glisse des toits. Il attend qu’elle sèche. Tout le monde est trempé.
 - Autre défense : Au matin, un drap gris couvre trois maisons. On met une heure à retrouver leurs noms.
 - Ce qui casse : Deux cheminées servaient de piquets. Elles ont suivi le fil.
 - Apaisé, quand la balise de l’atelier brûle : La balise de l’atelier brûle. Il s’est posé devant une maison. Il tisse en couleurs. Il fait des capes et des couvertures. Toujours trop longues. Balt lui a proposé de le réparer. Il a croisé les bras.

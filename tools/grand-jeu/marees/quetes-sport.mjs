@@ -11,7 +11,7 @@ export const FANTIN = {
   manie: "Il raconte de grandes aventures. Elles rétrécissent à la première question.",
   manque: "Il n’a jamais fini un récit. Il lui faut quelqu’un pour la fin.",
   bonjour: ["J’ai traversé la mer à la nage.", "Bon. J’ai traversé une flaque. Mais avec un sac."],
-  refus: "Pas de souci. J’ai du pain, j’attends.", pause: "Je garde ta place. Je mange ta part de pain, par contre.",
+  refus: "Pas de souci. J’ai du pain.", pause: "Je garde ta place. Je mange ta part de pain, par contre.",
 };
 
 /** habitude : jours actifs d'une semaine ordinaire (la médiane des semaines récentes, zéros exclus), entre 1 et 3 pour nous. */
@@ -31,7 +31,7 @@ export const QUETES = {
   repos: {
     nom: "Un jour sur deux", pour: (h) => h >= 2, pieces: "petit", signe: "Un hamac sous l’auvent de l’auberge",
     offre: ["Le vrai voyage de Fantin : marcher, dormir, marcher.", "Au milieu, on ne fait rien. J’ai beaucoup d’expérience."],
-    aide: "Un jour actif, un jour sans rien, un jour actif. La pause peut durer.",
+    aide: "Deux jours actifs. Entre les deux, au moins un jour de pause.",
     chaque: ["Bien. Demain, on ne fait rien. J’ai prévu un programme."],
     fin: ["Voilà. Au milieu, j’ai regardé un mur.", "C’était un très beau mur. Je le mets dans le récit."],
     // Un jour actif, au moins un jour sans séance, puis un autre jour actif.
@@ -47,8 +47,8 @@ export const QUETES = {
   },
   retour: {
     nom: "L’histoire en deux parties", pour: () => true, pieces: "petit", signe: "Un succès : « À suivre »",
-    offre: ["Je raconte toujours mal les fins. Alors on coupe en deux.", "Une partie maintenant. L’autre une prochaine semaine."],
-    aide: "Un jour actif, puis un autre, une autre semaine.",
+    offre: ["Je raconte toujours mal les fins. Alors on coupe en deux.", "Une partie maintenant. L’autre, une autre semaine."],
+    aide: "Deux jours actifs, dans deux semaines différentes.",
     chaque: ["Bien. On s’arrête là. Tout le monde veut savoir la suite."],
     fin: ["Deuxième partie. Le héros revient.", "Où il était, ça le regarde. On mange."],
     fait: (jours) => [Math.min(2, new Set(jours.map(lundi)).size), 2],

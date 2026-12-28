@@ -21,7 +21,7 @@ Vingt toits au fond d’un cratère endormi.
 > Le boulanger les regarde longtemps, puis coupe le premier.  
 
 - Prendre un morceau → Il brûle les doigts. Tu ne le lâches pas.
-- Demander la croûte → « Quelqu’un qui sait », dit le boulanger.
+- Demander la croûte → « Ah. Quelqu’un qui sait manger », dit le boulanger.
 
 **Pas un clou** · Brune, cloutière · *« Ce que dit l’Artisan » vue*
 
@@ -61,7 +61,7 @@ Une enclume, une chaise, des tonneaux de clous.
 
 > Parle pendant que je tape. J’écoute entre les coups.  
 > Prends des clous. J’en ai quarante mille.  
-> Deux choses qui vont ensemble en font une troisième. Essaie, tu ne perds rien.  
+> Ouvre ton sac et mets deux choses ensemble. Tu ne perds rien.  
 
 - Qui achète tes clous ? → Elle tape. « Personne. » Elle tape.
 - Ils vont avec quoi ? → « Avec du bois, ils tiennent. Avec du fil, ils chantent. »
@@ -81,8 +81,8 @@ Une enclume, une chaise, des tonneaux de clous.
 > Brune compte sur ses doigts, deux fois.  
 > « Alors, sans moi, le feu mourait la première nuit. »  
 
-- Monter avec elle à la grande forge (4 Élan) → Elle va droit à l’enclume du fond. Elle passe la main dessus.
-- Allumer un feu derrière la clouterie (4 Élan) → Un petit. Le soir, elle le couvre, et va se coucher.
+- Monter à la grande forge (4 Élan) → Elle va droit à l’enclume du fond. Elle passe la main dessus.
+- Allumer un petit feu ici (4 Élan) → Un petit. Le soir, elle le couvre, et va se coucher.
 
 Une fois relevé : La porte reste ouverte. On tape moins vite, à l’intérieur.
 
@@ -138,7 +138,7 @@ Des colonnes de pierre, serrées. Le vent joue dedans.
 > Garde ce diapason. Il vibre quand deux choses vont ensemble.  
 
 - Et ta roue, dans la vallée ? *(selon un choix fait dans l’Aube)* → « Elle tourne sans moi. Je l’ai écoutée une journée entière, pour être sûr. »
-- Montrer la septième → « Chut. Je sais. Il me reste du fromage. »
+- En montrer une au hasard → « Chut. Je sais. Il me reste du fromage. »
 - Écouter un moment → Le vent tombe. Balt retient sa main levée jusqu’à ce qu’il revienne.
 
 **La septième colonne** · Balt, réparateur · *« Redresser les colonnes » fait, « Balt, dans le vent » vue*
@@ -194,6 +194,7 @@ Une grande roue, un câble, un tuyau qui sort du sol.
 
 **Fil de cuivre**
 
+> Une étiquette pend à la bobine.  
 > « Pour lampes, tuyaux et lunettes noires. Verre non fourni. »  
 
 - En couper un morceau → Sidonie te tend la pince sans quitter le damier des yeux.
@@ -237,7 +238,7 @@ Une enclume au milieu de quatre chemins.
 
 **On forge à deux** · *épreuve passée*
 
-> Le marteau est redescendu dans une main. Il n’y a plus de main.  
+> Le marteau a repris une taille de marteau. Il attend toujours l’autre.  
 > L’un frappe, l’autre répond. C’était comme ça, avant.  
 > Qui va lui répondre ?  
 
@@ -321,7 +322,7 @@ Les murs sont rouges. C’est du fer, pas de la peinture.
 > Dans cette boîte, il en reste neuf.  
 
 - En prendre un → Il est taillé dans un bouchon, et peint en noir.
-- En prendre un, et ajouter un caillou → Un caillou rond, bien noir. Il servira.
+- En prendre un, laisser un caillou → Un caillou rond, bien noir. Il servira.
 
 Une fois relevé : Une lampe tous les dix pas. Le rouge est très beau.
 
@@ -335,7 +336,7 @@ La lave est passée par là. Elle a laissé la porte ouverte.
 > C’est un couvercle. Il tourne sur lui-même et se couche.  
 
 - Le retourner → Gravé dessous : « La cendre d’abord, moi ensuite. Bonne nuit. »
-- Attendre que quelqu’un arrive → Personne. Tu lis ce qui est gravé dessus, pour t’occuper.
+- Attendre que quelqu’un arrive → Personne. Tu finis par le retourner. « La cendre d’abord, moi ensuite. »
 
 ### L’île aux genêts
 
@@ -367,8 +368,8 @@ Un four grand comme une chapelle. Froid depuis longtemps.
 > Une couverture pliée, une moufle rouge. La gauche.  
 > Sur la brique, au charbon : « Je repars à l’aube. Il est devant. »  
 
-- Écrire dessous : « Isaure garde de la soupe » → Tu ajoutes une flèche. Elle montre la vallée.
-- Rentrer du bois sec → Tu le poses à portée de main, près de la couverture.
+- Écrire : « Soupe chez Isaure » → Tu ajoutes une flèche vers la vallée. Tu prends la moufle, pour la lui rendre.
+- Rentrer du bois sec → Tu le poses près du lit. Tu prends la moufle, pour la lui rendre.
 
 **Un seau de cendre** · *« Un lit dans le four » vue*
 
@@ -418,7 +419,7 @@ Un champ de verre noir. Le soleil tape dessus de partout.
 > Il n’y en aura pas pour tout le monde.  
 
 - Les poser à la Marmite (4 Élan) → Un enfant colle son nez dessus. Il y reste tout l’après-midi.
-- Faire une fenêtre au fond du puits (4 Élan) → Elle donne sur la roche. Marceau la nettoie tous les matins.
+- Une fenêtre au fond du puits (4 Élan) → Elle donne sur la roche. Marceau la nettoie tous les matins.
 
 Une fois relevé : Un four sur trois fonctionne. Il en sort des carreaux.
 
@@ -498,7 +499,7 @@ La montagne est ouverte. Quelqu’un est assis devant le feu.
 > J’avais une apprentie. Brune. Ce nom-là, je ne l’ai pas perdu.  
 > J’ai laissé le feu ouvert, et je ne lui ai rien dit.  
 
-- Lire le nom sur la poche : Basile (4 Élan) → « Basile. » Il goûte le mot, comme une soupe. « Il manque de sel, mais oui. »
+- Lire le nom sur la poche (4 Élan) → « Basile. » Il goûte le mot, comme une soupe. « Il manque de sel, mais oui. »
 - Le lui nouer (4 Élan) → Il tient autour d’un doigt. « Basile », lit-il. Il ne bouge plus ce doigt.
 
 **Le récit de l’Artisan** · L’Artisan de braise · *Parole, rang 3, « Le feu baisse » vue*
@@ -726,7 +727,7 @@ Elle pèse une lettre dans la main, et devine ce qu’elle dit. Une lettre n’a
 > Au moulin, ils attendent toujours sur le même banc.  
 > Reviens-y le même jour, une autre semaine. Ils aiment prévoir.  
 
-- Affiché : Deux jours actifs, le même jour de la semaine. Quand ça se trouve.
+- Affiché : Deux jours actifs, le même jour de la semaine. Deux mardis, par exemple.
 - En route : Vu. Ils ont noté le jour. Ils ont sorti une tasse de plus.
 - À la fin : La tasse était prête. Le café aussi. Depuis un moment, je pense.
 - À la clé : quelques pièces. Un petit drapeau, levé ce jour-là, à ta fenêtre.

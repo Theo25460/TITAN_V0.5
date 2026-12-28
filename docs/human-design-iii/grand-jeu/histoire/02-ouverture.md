@@ -63,7 +63,7 @@ Le personnage part. L'ouverture est finie, et personne n'a été arrêté en rou
 
 ## Ensuite, au retour près d'Isaure : la balise (3 Élan)
 
-> « Rallume la balise du village. Il en faut six pour la porte. »
+> « Rallume la balise. Avec six, la porte de la montagne s’ouvre. »
 
 Bouton : **Allumer la balise**.
 

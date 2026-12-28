@@ -44,7 +44,7 @@ export const INTERIEURS = {
       },
       gagne: (e) => e.niveau === 3 && e.pause,
       dire: (e) => (e.pause ? ["Le marteau se tait. Ici, on n’entend que toi.", "Silence. L’eau est encore loin dessous.", "Silence. Ça coule, un étage plus bas.", "Silence. À gauche, de l’eau tombe. À gauche, donc."][e.niveau] : ["La cage attend.", "Premier étage. Le marteau cogne.", "Deuxième étage. Il cogne plus fort.", "Tout en bas. Impossible d’entendre quoi que ce soit."][e.niveau]),
-      indices: ["Lis l’ardoise. Tout y est.", "En bas, il y a trop de bruit pour choisir une galerie.", "Descends d’abord. Ensuite, la pause."],
+      indices: ["Lis l’ardoise. Tout y est.", "En bas, il y a trop de bruit pour choisir une galerie.", "Trois coups, trois fois. Tout en bas, cinq coups."],
     },
   },
 
@@ -166,7 +166,7 @@ export const TEXTES = {
       l1: "Où tu as trouvé ça ? Non. Ne dis rien.",
       l2: "Il perdait toujours la gauche.",
       attendre: "Attendre", attendreSuite: "Elle remue la soupe longtemps. De la main droite, sans enlever la moufle.",
-      enfiler: "Elle te va bien", enfilerSuite: "« Très mal. Il a des mains comme des pelles. » Elle la garde.",
+      enfiler: "Elle te va bien", enfilerSuite: "« Très mal, elle est trop petite. » Elle ne l’enlève pas.",
     },
     firmin: {
       titre: "Firmin",
@@ -177,5 +177,5 @@ export const TEXTES = {
     },
   },
   objet: { casque: "Casque à bougie", moufle: "Moufle rouge", caillou: "Caillou de Firmin" },
-  objetAide: { casque: "Onze étaient rangés. Il en reste dix.", moufle: "La droite. Aurel a la gauche.", caillou: "Le vote de quelqu’un qui dormait." },
+  objetAide: { casque: "Onze étaient rangés. Il en reste dix.", moufle: "La droite. Elle va avec une gauche.", caillou: "Le vote de quelqu’un qui dormait." },
 };

@@ -40,7 +40,7 @@ export const QUETES = {
   memejour: {
     nom: "Le même jour", pour: () => true, pieces: "petit", signe: "Un petit drapeau, levé ce jour-là, à ta fenêtre",
     offre: ["Au moulin, ils attendent toujours sur le même banc.", "Reviens-y le même jour, une autre semaine. Ils aiment prévoir."],
-    aide: "Deux jours actifs, le même jour de la semaine. Quand ça se trouve.",
+    aide: "Deux jours actifs, le même jour de la semaine. Deux mardis, par exemple.",
     chaque: ["Vu. Ils ont noté le jour. Ils ont sorti une tasse de plus."],
     fin: ["La tasse était prête.", "Le café aussi. Depuis un moment, je pense."],
     fait: (jours) => [Math.min(2, compter(jours.map((j) => j % 7))), 2],
