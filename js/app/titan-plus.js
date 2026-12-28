@@ -228,7 +228,7 @@
       <p class="t-ligne">${ecrire(e.sport ? T("exemple.sport", { sport: minuscule(SP.label(e.sport)) }) : T("exemple.tous"))}</p>
       <div class="pf-cotes">${cote(e.avant, "avant")}${cote(e.recent, "recentes")}</div>
       <div aria-hidden="true" inert>${UI.crete({ nom: T("exemple.nom"), minutes: [...e.avant.semaines, ...e.recent.semaines], recentes: e.semaines, tableau: false })}</div>
-      <figcaption class="t-legende">${ecrire(T("exemple.bornes", { du: court(date(e.avant.du)), au: court(F.addDays(date(e.recent.au), -1)) }))}${e.avant.estimees + e.recent.estimees ? `. ${ecrire(T("exemple.estimees"))}` : ""}${e.semaines <= durees().libre && !actif() ? `${e.avant.estimees + e.recent.estimees ? "" : "."} ${ecrire(T("exemple.libre", { n: e.semaines }))}` : ""}</figcaption></figure>`;
+      <figcaption class="t-legende">${ecrire(T("exemple.bornes", { du: court(date(e.avant.du)), au: court(F.addDays(date(e.recent.au), -1)) }))}${e.avant.estimees + e.recent.estimees ? `. ${ecrire(T("exemple.estimees"))}` : ""}</figcaption></figure>`;
   }
   /** La comparaison montrée ici s'ouvre telle quelle dans les Statistiques. */
   const versComparaison = (e) => (e ? `/stats?comparer=${e.semaines}${e.sport ? `&avec=${encodeURIComponent(e.sport)}` : ""}#analyses` : "/stats#analyses");
@@ -236,7 +236,7 @@
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
   const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
   /** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
-  const durees = () => { const libre = O().nombre("semaines", "gratuit"), [court, long] = O().SEMAINES.filter((x) => x > libre); return { libre, court, long }; };
+  const durees = () => { const libre = O().nombre("semaines", "gratuit"), long = Math.max(...O().SEMAINES); return { libre, long }; };
   const valeurs = () => ({ comparer: durees(), routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
   /** Une ligne dont le drapeau est fermé, ou pas encore arrivé, n'est pas promise. */
   const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);

@@ -392,15 +392,14 @@ test("N10: the example is the person's own sessions, exact, and its button opens
   expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison", weeks: 26, sport: "running" });
 });
 
-test("F38: an example of four weeks says that comparing them is free", async () => {
+test("F38: the offer says that comparing four weeks is free", async () => {
   mockLogs.active = Array.from({ length: 8 }, (_, k) => course(k + 1, 60));
   mockProfile.data = { is_elite: false };
   fake([{ id: "titan01", price: "x" }]);
   show();
   await screen.findByTestId("plus-dessin");
   const dit = plat(texts());
-  expect(dit).toContain("Comparer 4 semaines est gratuit.");
-  expect(dit).toContain("Compare 12 ou 26 semaines");
+  expect(dit).toContain("Compare 26 semaines");
   expect(dit).toContain("4 semaines en gratuit");
 });
 

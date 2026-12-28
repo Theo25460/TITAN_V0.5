@@ -4087,7 +4087,6 @@ direct: {
         avant: "{n} semaines d’avant",
         recentes: "{n} dernières semaines",
         exemple: {
-          libre: "Comparer {n} semaines est gratuit.",
           nom: "Tes séances, deux périodes",
           sport: "Tes séances : {sport}",
           tous: "Tes séances, tous sports",
