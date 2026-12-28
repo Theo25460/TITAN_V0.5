@@ -340,7 +340,7 @@ def remige(a, d, n_, lon, lar, m, motif, colle=0, champ=None, courbe=.06, pointe
         for j, s in enumerate(np.linspace(-1, 1, 9)):
             X[i, j] = a + d * lon * v + c * s * w - n_ * (.35 * w * s * s + courbe * lon * v * v)
             K[i, j] = motif(v, s)
-    if colle:
+    if np.any(colle):                                                 # un nombre, ou un par point : la plume peut sortir peu à peu de dessous les autres
         Q = X.reshape(-1, 3)
         for _ in range(3):
             e = colle - champ.champ(Q)

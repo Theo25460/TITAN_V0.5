@@ -114,6 +114,39 @@ def sans_capuche(s, garde=4):
     return s
 
 
+def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
+    """Des cheveux couchés vers l'arrière et le bas, qui suivent le crâne. gris : la part de mèches blanches."""
+    Q_, M, r = I.racines(s, n, graine)
+    n, m = len(Q_), 9
+    d = np.c_[np.sign(Q_[:, 0]) * .18, np.full(n, .62), np.full(n, -.55)] + r.normal(0, .16, (n, 3))
+    d -= (d * M).sum(1, keepdims=True) * M
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    te, haut = s.c.T['head'], s.pose[:, 2].max()
+    ctr, ray = np.array([te[0], te[1] + .004, haut - .098]), np.array([.0790, .1000, .1060])
+    L_ = (long * r.uniform(.70, 1.1, n))[:, None]
+    C, x, v = [Q_], Q_, d + M * .5
+    for i in range(1, m):
+        v = v * .8 + np.array([0, .06, -.40]) * (.4 + i / m)
+        v /= np.linalg.norm(v, axis=1, keepdims=True)
+        x = x + v * L_ / (m - 1)
+        q = (x - ctr) / ray
+        k = np.linalg.norm(q, axis=1, keepdims=True)
+        x = np.where(k < 1, ctr + q / np.maximum(k, 1e-6) * ray, x)
+        C.append(x)
+    C = np.stack(C, 1)
+    from scipy.spatial import cKDTree
+    g = r.choice(n, max(60, n // 130), replace=False)                         # les mèches se rejoignent vers la pointe
+    pr = g[cKDTree(Q_[g]).query(Q_)[1]]
+    t = np.linspace(0, 1, m)[None, :, None] * serre
+    C = C * (1 - t) + (C[pr] + (C[:, :1] - C[pr][:, :1]) * .30) * t
+    k = r.random(n) < gris
+    if (~k).any():
+        s.meches('cheveux', C[~k], A.poil(ton, 'cheveux', .46), r0=.00008, r1=.00004)
+    if k.any():
+        s.meches('cheveux-gris', C[k], A.poil((.55, .53, .50), 'gris', .46), r0=.00008, r1=.00004)
+    return s
+
+
 def osmin():
     """Le vieux passeur : la même main sur le bâton, la cape ocre sans capuche, le chapeau de feutre et les cheveux gris."""
     from types import SimpleNamespace
@@ -126,7 +159,7 @@ def osmin():
     Q.finir_cape(s)
     c = s.c
     te, haut = c.T['head'], s.pose[:, 2].max()
-    T.courts(s, (.045, .036, .028), 34000, .055, gris=.72, couche=.86, nuque=.02)
+    cheveux_dos(s, (.045, .036, .028), 34000, .085, .72)
     W.Personne.chapeau(SimpleNamespace(tete=lambda: (te[0], te[1] - .006, haut + .012), noir=s.sombre))
     enregistrer(s, 'osmin', TEINTES['osmin'])
 
@@ -169,7 +202,7 @@ def solenne():
     Q.finir_cape(s)
     c = s.c
     ton = (.085, .060, .045)
-    T.courts(s, ton, 60000, .075, gris=.12, couche=.97)
+    cheveux_dos(s, ton, 60000, .085, .10, .8)
     # le chignon : des mèches enroulées autour d'une petite boule, à l'arrière du crâne
     r = np.random.default_rng(5)
     te, haut = c.T['head'], s.pose[:, 2].max()
@@ -217,7 +250,7 @@ def assis():
     tr = cyl('obs', (0, .04, .20), .215, 1.7, m, seg=40, bev=0)
     tr.rotation_euler = (0, math.radians(90), 0)
     bpy.context.view_layer.update()
-    Q.cape(s, .96, [sol, tr], graine=4, images=78, evase=.42)
+    Q.cape(s, .92, [sol, tr], graine=4, images=78, evase=.26, cotes=.56, vent=(.1, .2, 0), force=3)      # les côtés s'arrêtent au-dessus du tronc, le dos passe derrière
     P.chausser(s)
     Q.matieres(s)
     Q.finir_cape(s)

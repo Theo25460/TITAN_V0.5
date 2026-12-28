@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1716 | 31585209 | 31585209 |
+| brand | 1716 | 31595169 | 31595169 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -119,8 +119,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
 | `assets/atlas/compagnon/attend.webp` | brand | 65102 | 640×824 | retain |
-| `assets/atlas/compagnon/chouette-assis.webp` | brand | 62130 | 640×824 | retain |
-| `assets/atlas/compagnon/chouette-guette.webp` | brand | 56342 | 640×824 | retain |
+| `assets/atlas/compagnon/chouette-assis.webp` | brand | 65438 | 640×824 | retain |
+| `assets/atlas/compagnon/chouette-guette.webp` | brand | 58014 | 640×824 | retain |
 | `assets/atlas/compagnon/hermine-assis.webp` | brand | 59710 | 640×824 | retain |
 | `assets/atlas/compagnon/hermine-bondit.webp` | brand | 56272 | 640×824 | retain |
 | `assets/atlas/compagnon/hermine-guette.webp` | brand | 58564 | 640×824 | retain |
@@ -1375,8 +1375,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `mobile/assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
 | `mobile/assets/atlas/compagnon/attend.webp` | brand | 65102 | 640×824 | retain |
-| `mobile/assets/atlas/compagnon/chouette-assis.webp` | brand | 62130 | 640×824 | retain |
-| `mobile/assets/atlas/compagnon/chouette-guette.webp` | brand | 56342 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/chouette-assis.webp` | brand | 65438 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/chouette-guette.webp` | brand | 58014 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/hermine-assis.webp` | brand | 59710 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/hermine-bondit.webp` | brand | 56272 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/hermine-guette.webp` | brand | 58564 | 640×824 | retain |

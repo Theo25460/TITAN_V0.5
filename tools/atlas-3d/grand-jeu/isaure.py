@@ -42,7 +42,7 @@ def lieu(pres=False):
     hameau.semer = semer
     k = hameau.village(1, 'nuit', vide=True)
     hameau.semer = semer_
-    groupe(feu, .80, 11, loc=(*FEU, h(*FEU)))
+    groupe(feu, .80, 11, gaz=False, loc=(*FEU, h(*FEU)))
     r = math.radians(14)
     b = np.array([BRAISE[0] * math.cos(r) - BRAISE[1] * math.sin(r), BRAISE[0] * math.sin(r) + BRAISE[1] * math.cos(r)])
     x, y = FEU[0] - b[0], FEU[1] - b[1]

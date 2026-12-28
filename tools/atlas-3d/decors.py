@@ -678,8 +678,8 @@ def matiere_flamme(force=2.1):
     return m
 
 
-def feu(taille=1.0, puissance=60):
-    """Petit feu de camp : cercle de pierres, bûches, braises, flammes et leur lumière."""
+def feu(taille=1.0, puissance=60, gaz=True, vers=(0, -10)):
+    """Petit feu de camp : cercle de pierres, bûches, braises, flammes et leur lumière. gaz : les flammes calculées de grand-jeu/feu_vif.py, tournées vers « vers »."""
     r = np.random.default_rng(6)
     pi = mat('pierre-feu', (.115, .105, .095), .95, bump=1, scale=26, var=.35)
     bu = mat('buche', (.070, .046, .030), .9, bump=1, scale=22, var=.4)
@@ -700,9 +700,10 @@ def feu(taille=1.0, puissance=60):
         a, d = r.uniform(0, PI2), .19 * s * math.sqrt(r.random())
         t = r.uniform(.018, .042) * s
         roche((d * math.cos(a), d * math.sin(a), .035 * s), (t, t, t * .7), br, graine=60 + i, sub=2)
-    fm = matiere_flamme()
-    for i, (x, y, h, q) in enumerate(((0, 0, .58, .115), (.07, .03, .40, .080), (-.08, .01, .44, .085), (.02, -.07, .34, .075), (-.03, .08, .36, .07), (.12, -.03, .24, .05), (-.13, -.03, .22, .05))):
-        flamme(fm, h * s, q * s, i).location = (x * s, y * s, .05 * s)
+    if gaz:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grand-jeu'))
+        from feu_vif import Brasier
+        Brasier((0, 0, .04 * s), s, vers)
     # étincelles
     et = mat('etincelle', (1, .5, .1), 1, emit=((1, .36, .05), 14), var=0)
     for i in range(17):

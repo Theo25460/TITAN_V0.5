@@ -263,35 +263,41 @@ def coeur(x, z):
     return np.where(dans, -d, d).reshape(np.shape(x))
 
 
-AILE = [((.0340, .000, .0150), (.0400, .014, -.0350), .0170, .0180), ((.0400, .014, -.0350), (.0300, .036, -.0800), .0180, .0085)]      # l'aile repliée, de l'épaule à la main
+AILE = [((.0270, .004, .0190), (.0325, .010, -.0300), .0165, .0150), ((.0325, .010, -.0300), (.0185, .033, -.0980), .0150, .0060)]      # l'aile repliée, de l'épaule à la main
 
 
 def chouette(tourne=0, dense=1.0):
     from outils import boite, champ_objet, melanger, oeil_noir, plumage, remige, segment, teinter, toucher, volume
     r = np.random.default_rng(52)
-    T = dict(or_=(.360, .178, .048), blanc=(.560, .515, .435), face=(.590, .550, .480), aile=(.320, .155, .042), patte=(.540, .490, .405))
+    T = dict(or_=(.360, .178, .048), blanc=(.500, .460, .390), face=(.530, .495, .430), aile=(.320, .155, .042), patte=(.540, .490, .405))
     f = Champ()
-    f.oeuf((0, .012, -.022), (.0420, .0390, .0640), k=.024, poil=.0130, teinte='or_', sens=(0, .25, -1), rot=Matrix.Rotation(.16, 3, 'X'))
-    f.oeuf((0, .000, .054), (.0410, .0350, .0350), k=.022, poil=.0080, teinte='or_', sens=(0, .8, -.4))
-    f.paire('oeuf', (.0160, -.0265, .0570), (.0180, .0085, .0215), k=.010, poil=.0048, teinte='face', sens=(.75, .15, -.2))
-    f.cone((0, -.0310, .0740), (0, -.0365, .0480), .0034, .0052, k=.008, poil=.0040, teinte='face', sens=(0, -.3, -1))
+    f.oeuf((0, .008, -.022), (.0370, .0345, .0600), k=.024, poil=.0120, teinte='or_', sens=(0, .22, -1), rot=Matrix.Rotation(.16, 3, 'X'))
+    f.cone((0, .004, -.040), (0, .013, -.0900), .0300, .0125, k=.022, poil=.0120, teinte='or_', sens=(0, .16, -1))      # le corps s'effile : le ventre recouvre les cuisses
+    f.oeuf((0, .006, .0555), (.0385, .0335, .0345), k=.030, poil=.0080, teinte='or_', sens=(0, .8, -.4))
+    f.paire('oeuf', (.0140, -.0185, .0580), (.0190, .0130, .0265), k=.010, poil=.0040, teinte='face', sens=(.75, .15, -.2))
+    f.paire('oeuf', (.0150, -.0470, .0585), (.0175, .0185, .0230), k=.007, poil=.0040, teinte='face', sens=(.75, .15, -.2), creux=True)      # la face est une paire d'assiettes creuses
+    f.paire('oeuf', (.0148, -.0315, .0600), (.0078, .0070, .0070), k=.004, poil=.0040, teinte='face', sens=(.75, .15, -.2), creux=True)      # l'orbite : l'œil est dedans, pas dessus
+    f.cone((0, -.0245, .0760), (0, -.0330, .0480), .0030, .0050, k=.007, poil=.0040, teinte='face', sens=(0, -.3, -1))
     for A, B, ra, rb in AILE:
-        f.paire('cone', A, B, ra, rb, k=.009, poil=.0125, teinte='aile', sens=(-.10, .30, -.95))
-    f.paire('cone', (.0140, -.0040, -.0720), (.0155, -.0110, -.1060), .0125, .0062, k=.012, poil=.0070, teinte='patte', sens=(0, -.1, -1))
-    yeux = [toucher(f, (s * .0152, -.0290, .0590), (s * .24, -1, .02)) for s in (1, -1)]
+        f.paire('cone', A, B, ra, rb, k=.011, poil=.0115, teinte='aile', sens=(-.16, .30, -.95))
+    f.paire('cone', (.0115, .0010, -.0780), (.0130, -.0070, -.1075), .0085, .0040, k=.010, poil=.0050, teinte='patte', sens=(0, -.1, -1))
+    yeux = [toucher(f, (s * .0148, -.0120, .0600), (s * .20, -1, .02)) for s in (1, -1)]
 
     def robe(P, C):
         x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-        g = np.clip(bruit(P * [1, 1, .7], 150, 3) * 1.5 + .45, 0, 1)                          # le manteau : or et cendre mêlés
         w = np.minimum(*[segment(np.stack([x, y, z], 1), *k) for k in AILE])
         w = np.clip((.0075 - w) / .003, 0, 1) * (z < .034)                       # l'aile, jusqu'à son bord
         dos = np.maximum(y > -.012, w)
-        C = melanger(C, (.225, .200, .185), g * .60 * dos)
-        go = np.clip(bruit(P * [1, 1, .6], 230, 8) * 4.2 - 2.1, 0, 1) * np.maximum(y > -.010, w)
-        C = melanger(C, (.55, .51, .44), go * .8)
-        dev = np.clip((-y - .002) / .010, 0, 1) * (z < .026) * (1 - w)                     # le ventre blanc, semé de points
+        g = np.clip(bruit(P * [1, 1, .55], 420, 3) * 2.2 + .30, 0, 1) * np.clip(bruit(P, 60, 6) * 1.2 + .75, .25, 1)      # le manteau : un voile de cendre fin sur l'or, jamais des taches
+        C = melanger(C, (.215, .195, .185), g * .62 * dos)
+        k = np.stack([P[:, 0] + .5 * P[:, 1], P[:, 1] * .5, P[:, 2] * .62], 1)
+        go = np.clip(bruit(k, 560, 8) * 5.0 - 3.3, 0, 1) * dos                                    # des perles blanches, chacune au bout d'une goutte sombre
+        so = np.clip(bruit(k + [0, 0, .0011], 560, 8) * 5.0 - 3.1, 0, 1) * dos
+        C = melanger(C, (.060, .042, .034), so * .85)
+        C = melanger(C, (.66, .62, .55), go)
+        dev = np.clip((-y + .004) / .010, 0, 1) * (z < .026) * (1 - w)                     # le ventre blanc, semé de points
         C = melanger(C, T['blanc'], dev * .96)
-        pt = np.clip(bruit(P, 270, 5) * 4.6 - 2.95, 0, 1)
+        pt = np.clip(bruit(P, 430, 5) * 5.0 - 3.55, 0, 1)
         C = melanger(C, (.16, .10, .055), dev * pt * .9)
         q = coeur(P[:, 0], z)
         av = y < -.012
@@ -305,7 +311,7 @@ def chouette(tourne=0, dense=1.0):
         g = np.ones(len(P), bool)
         for e in yeux:
             d = np.linalg.norm(P - e, axis=1)
-            g &= d > .0062
+            g &= d > .0060
             L = L * np.clip((d - .003) / .012, .30, 1)
         bord = np.abs(coeur(P[:, 0], P[:, 2])) + np.clip(P[:, 1] + .010, 0, None)       # ras sur la collerette, pour que le cœur reste net
         return g, L * np.clip(bord / .010, .42, 1)
@@ -313,27 +319,34 @@ def chouette(tourne=0, dense=1.0):
     pm = teinter(mat('remige', (.1, .07, .04), .6, sheen=.4, var=0))
 
     def aile(v, s):
-        b = melanger(np.array([.470, .260, .080]), np.array([.230, .205, .190]), .35 + .45 * (abs(s) < .5)) * (1.15 - .3 * abs(s))
-        k = max(max(0, 1 - ((v - v0) / .045) ** 2) for v0 in (.24, .46, .68, .88))
-        return melanger(b, np.array([.130, .080, .042]), k * .75)
-    for s in (1, -1):                                               # les rémiges sortent de dessous les couvertures et se croisent sur la queue
-        for i in range(8):
-            t = i / 7
-            remige((s * (.0560 - .010 * t), .012 + .024 * t, -.026 - .012 * t), (-s * (.20 + .06 * t), .30 - .06 * t, -.93), (s * (1 - .5 * t), .15 + .8 * t, .1), .084 - .010 * t, .0072, pm, aile, .0018 + .0004 * (7 - i), f, pointe=1.5, larg=1.0, serre=.70)
+        b = melanger(np.array([.400, .205, .058]), np.array([.205, .180, .165]), np.clip(.30 + .55 * (s > -.1) + .35 * math.sin(v * 71 + s * 9) * math.sin(v * 43 - s * 17), 0, 1)) * (1.12 - .35 * abs(s))
+        b = b * (1 - .13 * (math.sin((v * 1.2 - abs(s) * .10) * 330) > .2))                          # les barbes
+        k = max(max(0, 1 - ((v - .04 * abs(s) - v0) / .036) ** 2) for v0 in (.22, .42, .61, .79, .94))
+        return melanger(b, np.array([.085, .052, .030]), k * .80)
+    for s in (1, -1):                                               # longues, plaquées contre le flanc, elles dépassent la queue et se croisent derrière
+        sort = lambda bas, n: np.repeat(np.interp(np.linspace(0, 1, n), [0, .16, .40, 1], [-.0060, -.0030, bas, bas]), 9)      # elle sort peu à peu de dessous les autres
+        for i in range(9):
+            t = i / 8
+            remige((s * (.0465 - .0135 * t), .004 + .031 * t, -.016 - .016 * t), (-s * (.26 + .02 * t), .25 - .10 * t, -.93), (s * (1 - .55 * t), .20 + .8 * t, .1), .104 - .010 * t, .0070, pm, aile, sort(.0014 + .00035 * (8 - i), 46), f, pointe=1.6, larg=1.0, serre=.86, nv=46)
     for i in range(7):
         k = i - 3
-        remige((k * .0044, .046, -.064), (k * .04, .20, -.98), (0, .9, .3), .052, .0082, pm, aile)
+        remige((k * .0034, .036, -.074), (k * .035, .16, -.98), (0, .9, .3), .046, .0070, pm, aile, nv=40)
     be = mat('bec', (.640, .480, .370), .34, var=.12)
     nz = toucher(f, (0, -.034, .0455), (0, -1, 0))
-    champ_objet('bec', Champ().cone(nz + [0, .004, .0030], nz + [0, -.0052, -.0014], .0040, .0030, k=.002).cone(nz + [0, -.0052, -.0014], nz + [0, -.0058, -.0094], .0028, .0006, k=.002), .0005, be)
+    champ_objet('bec', Champ().cone(nz + [0, .004, .0030], nz + [0, -.0030, -.0020], .0036, .0028, k=.002).cone(nz + [0, -.0030, -.0020], nz + [0, -.0026, -.0098], .0027, .0006, k=.003), .0005, be)
+    cil = mat('paupiere', (.115, .075, .055), .7, var=.2)
     noir = mat('oeil', (.006, .004, .003), .16, var=0)                      # un peu mat, comme chez le renard : poli, il reflète l'horizon et l'œil se coupe en deux
     for s, e in zip((1, -1), yeux):
-        oeil_noir(e + np.array([-s * .0004, .0032, 0]), .0068, noir)
+        oeil_noir(e + np.array([0, .0041, 0]), .0064, noir)
+        for haut, ouv in ((1, .62), (-1, .86)):                              # les paupières : deux coquilles de peau sombre, l'œil devient une amande penchée vers le bec
+            R = Matrix.Rotation(-s * .30, 3, 'Y')
+            P = np.array([[np.array(R @ Vector((.0068 * math.sin(a) * math.cos(b), -.0068 * math.cos(a) * math.cos(b), haut * .0068 * math.sin(b)))) + e + [0, .0041, 0] for b in np.linspace(ouv * .8 * math.cos(a * .95), 1.5, 9)] for a in np.linspace(-1.5, 1.5, 25)])
+            grid('paupiere', P, cil, sub=1).modifiers.new('t', 'SOLIDIFY').thickness = .0007
     vriller([o for o in bpy.data.objects if o.type != 'EMPTY'], .006, .040, tourne)
     pa = mat('doigt', (.400, .300, .220), .5, bump=.6, scale=350, var=.2)
     for s in (1, -1):
         for a, l in ((-.45, .017), (0, .020), (.45, .017)):
-            b0 = np.array([s * .0158, -.0130, -.1100])
+            b0 = np.array([s * .0132, -.0085, -.1095])
             e = b0 + np.array([math.sin(a) * l, -math.cos(a) * l, 0])
             tube('doigt', [tuple(b0), tuple((b0 + e) / 2 + [0, 0, .0030]), tuple(e)], .0026, pa)
             tube('griffe', [tuple(e), tuple(e + np.array([math.sin(a) * .003, -math.cos(a) * .004, .0004])), tuple(e + np.array([math.sin(a) * .005, -math.cos(a) * .006, -.0042]))], .0011, mat('gr', (.030, .024, .02), .3))
