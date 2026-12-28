@@ -153,6 +153,21 @@ test("declining asks first, says what the coach will see, and takes nothing out 
   expect(ecrits).toEqual([]);
 });
 
+test("F36: an accepted session whose day has passed is no longer « Prévue »: a neutral sentence, and the way to say it was done", async () => {
+  serveur.taches.l1 = [tache("hier", { status: "accepted", planned_date: jour(-1) }), tache("ici", { status: "accepted", planned_date: jour(0) }), tache("loin", { status: "accepted", planned_date: jour(2) })];
+  monCoach();
+  const rangee = await screen.findByTestId("coach-task-hier", undefined, slow);
+  expect(plain(rangee.props.accessibilityLabel)).toMatch(/Pas encore notée/);
+  expect(plain(screen.getByTestId("coach-task-loin").props.accessibilityLabel)).toMatch(/Prévue/);
+  fireEvent.press(screen.getByTestId("coach-task-loin"));
+  await screen.findByTestId("coach-sheet-done", undefined, slow);
+  expect(screen.queryByTestId("coach-task-gone")).toBeNull();
+  fireEvent.press(rangee);
+  await waitFor(() => expect(texte("coach-task-sheet")).toMatch(/^Pas encore notée Son jour est passé\. Si tu l’as faite, dis-le ici\./), slow);
+  expect(texte("coach-task-sheet")).not.toMatch(/Prévue/);
+  expect(screen.getByTestId("coach-sheet-done")).toBeTruthy();
+});
+
 test("point 7: the coach changed the session meanwhile; it is read again, said, and the second try goes through", async () => {
   serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
   serveur.refus.assignment_status = ["COACH_CONFLICT"];

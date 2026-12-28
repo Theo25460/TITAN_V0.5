@@ -1,6 +1,7 @@
 // F36 : les défauts trouvés en rejouant le produit le 28/12/2026, avec un compte. Comptes de démonstration, réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { chezLeCoach, feuilleAvec, trente } from "./_coaching.mjs";
 import { demarrer, ouvrir, plat } from "./_progres.mjs";
 demarrer();
 const tient = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -37,5 +38,43 @@ test("1. l'Accueil montre la séance acceptée d'un coach, le jour même et dans
       else { await bloc.click(); await page.waitForURL(/\/prevoir/); }
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
+  }
+});
+
+test("6. une séance du coach dont le jour est passé n'est plus « Prévue » : le coach et le sportif lisent la même chose, et le sportif peut dire qu'il l'a faite", async () => {
+  for (const width of [360, 1280]) {
+    let ines;
+    const { page, context, erreurs } = await ouvrir("coach", chezLeCoach(), { width, now: LUNDI, changer: (d) => { ines = trente(d, LUNDI).find((l) => l.athlete_name === "Inès"); } });
+    try {
+      page.setDefaultTimeout(8000);
+      await page.evaluate((u) => history.replaceState(null, "", u), chezLeCoach(ines.id));
+      await page.reload(); await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
+      const rangee = page.locator("[data-propositions] [data-tache]").filter({ hasText: "Sortie longue" });
+      await rangee.waitFor();
+      assert.match(plat(await rangee.innerText()), /Pas encore notée, samedi 26 décembre/);
+      assert.match(plat(await page.locator("[data-propositions] [data-tache]").filter({ hasText: "Fractionné" }).innerText()), /Prévue, /, "une séance à venir reste « Prévue »");
+      await rangee.click();
+      const feuille = feuilleAvec(page, "[data-feuille-tache]").or(page.locator("dialog[data-feuille-tache][open]")).first();
+      await feuille.waitFor();
+      const dit = plat(await feuille.innerText());
+      assert.match(dit, /Pas encore notée Son jour est passé\. Inès peut encore dire qu’elle a été faite\./);
+      assert.doesNotMatch(dit, /Prévue|manqu|retard|oubli/i);
+      assert.equal(await tient(page), true);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+    const s = await ouvrir("regulier", "/coaching", { width, now: LUNDI, changer: (d) => duCoach(d, ["accepted", "running", "Sortie longue", "2026-12-26"]) });
+    try {
+      s.page.setDefaultTimeout(8000);
+      const rangee = s.page.locator("[data-seances] [data-tache]").filter({ hasText: "Sortie longue" });
+      await rangee.waitFor();
+      assert.match(plat(await rangee.innerText()), /Pas encore notée, samedi 26 décembre/);
+      await rangee.click();
+      const feuille = s.page.locator("dialog[open]").last();
+      await feuille.locator("[data-passee]").waitFor();
+      assert.match(plat(await feuille.innerText()), /Son jour est passé\. Si tu l’as faite, dis-le ici\./);
+      await feuille.getByRole("button", { name: "Je l’ai faite" }).click();
+      await s.page.locator("dialog[open]").filter({ hasText: /C’est elle/ }).waitFor();
+      assert.deepEqual(s.erreurs, []);
+    } finally { await s.context.close(); }
   }
 });

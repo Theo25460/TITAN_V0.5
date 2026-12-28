@@ -2709,6 +2709,7 @@ direct: {
       etats: {
         proposee: "À accepter",
         prevue: "Prévue",
+        passee: "Pas encore notée",
         faite: "Faite",
         refusee: "Refusée",
         annulee: "Annulée",
@@ -2737,6 +2738,7 @@ direct: {
         avant: "Voir les précédentes",
         panne: "Les séances proposées n’ont pas pu être lues.",
         jaiFaite: "Je l’ai faite",
+        jourPasse: "Son jour est passé. Si tu l’as faite, dis-le ici.",
         noter: "Noter la séance",
         relier: "Ta séance faite",
         laquelle: "Laquelle de tes séances était-ce ?",
@@ -3267,6 +3269,7 @@ direct: {
         annulerPhrase: "« {seance} » disparaît de ses séances à faire.",
         annulee: "Séance annulée.",
         reprendre: "Proposer à nouveau",
+        jourPasse: "Son jour est passé. {nom} peut encore dire qu’elle a été faite.",
       },
       reprise: {
         titre: "Reprendre sa semaine",
