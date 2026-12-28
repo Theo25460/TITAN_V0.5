@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Mission F21 : cette page lit un fichier d'inconnu. Elle ne peut joindre aucun serveur, n'envoie aucun formulaire et n'exécute que ses propres
+         scripts. Pas de mesure d'audience (tools/build-public.mjs l'en retire), pas de compte, rien de gardé. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Lire un carnet TITAN | TITAN</title>
+    <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#090c10" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
+    <link rel="stylesheet" href="/css/carnet.css?v=1" />
+  </head>
+  <body>
+    <main id="carnet"><h1>Lire un carnet TITAN</h1><noscript><p>Cette page a besoin de JavaScript pour ouvrir ton fichier.</p></noscript></main>
+    <script src="/js/vendor/tweetnacl-1.0.3.js"></script>
+    <script src="/js/core/carnet-cles.js?v=1"></script>
+    <script src="/js/core/carnet-scelle.js?v=1"></script>
+    <script src="/js/core/carnet-cachet.js?v=1"></script>
+    <script src="/js/carnet/textes.js?v=1"></script>
+    <script src="/js/carnet/lecture.js?v=1"></script>
+  </body>
+</html>

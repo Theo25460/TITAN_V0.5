@@ -184,7 +184,8 @@ for (const entry of readdirSync(root)) {
   const target = join(dist, entry);
   let html = readFileSync(target, 'utf8');
   // The deferred manager only contacts Google after explicit consent. The offline page has no network to ask for: no banner there (AID-04).
-  if (entry !== 'network-error.html' && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
+  // The page that reads a sealed file promises that nothing leaves it (F21): it never holds the manager either.
+  if (!['network-error.html', 'lire-mon-carnet.html'].includes(entry) && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
   }
   writeFileSync(target, versionScripts(html));

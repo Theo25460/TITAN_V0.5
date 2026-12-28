@@ -56,7 +56,7 @@
     VERSION: "Ce carnet vient d’une version plus récente de TITAN. Mets TITAN à jour, puis réessaie.",
     TROP_GROS: "Ce carnet dépasse 30 Mo : TITAN ne peut pas le lire.",
     TROP_PROFOND: "Ce carnet est abîmé ou incomplet. Rien n’a été importé. Essaie avec une autre copie du fichier.",
-    TROP_DE_SEANCES: "Ce carnet a plus de 20 000 séances : TITAN ne peut pas le lire en une fois.",
+    TROP_DE_SEANCES: "Ce carnet a plus de 20 000 séances. TITAN ne peut pas le lire.",
     CARNET_MODIFIE: "Ce carnet a été modifié depuis que TITAN l’a scellé. Il ne peut pas être importé. Tu peux toujours le lire.",
     CARNET_NON_VERIFIE: "Le sceau de ce carnet n’a pas été vérifié. Choisis de nouveau le fichier.",
   });
