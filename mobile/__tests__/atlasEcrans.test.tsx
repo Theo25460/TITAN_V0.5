@@ -52,7 +52,8 @@ const faits = () => mockServer.etat.regions.aube!.faits;
 /** Opens a screen with the flag of the account; `flag: false` leaves the old map. */
 async function show(ui: ReactElement, flag = true, others: Record<string, boolean> = {}) {
   const qc = freshClient();
-  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag, ...others } });
+  // L'application n'a qu'une mémoire : le drapeau posé dans une seule des deux d'ici restait fermé pour les écrans qui lisent l'autre.
+  for (const c of [queryClient, qc]) c.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag, ...others } });
   const view = render(around(qc, <ToastProvider>{ui}</ToastProvider>));
   return { ...view, rerender: (next: ReactElement) => view.rerender(around(qc, <ToastProvider>{next}</ToastProvider>)) };
 }
