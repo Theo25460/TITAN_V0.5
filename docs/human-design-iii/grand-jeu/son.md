@@ -73,7 +73,7 @@ Le petit haut-parleur est un filtre, pas un vrai téléphone. La nappe et l'impa
 
 - `moteur.mjs` utilise Web Audio, et non une balise `<audio>` : une balise peut couper la musique de la personne et afficher des commandes de lecture.
 - Les MP3 iront dans `assets/`, sur le même domaine. La règle de sécurité actuelle (`default-src 'self'`) les accepte ; `data:` et `blob:` seraient refusés.
-- Charger les sons au premier appui, pas avant. Décodés, les douze prennent environ 28 Mo de mémoire : ne préparer que ceux de l'écran. Ne pas les mettre dans
+- Charger les sons au premier appui, pas avant. Décodés, les douze prennent environ 26 Mo de mémoire : ne préparer que ceux de l'écran. Ne pas les mettre dans
   la réserve hors ligne : sans réseau, le jeu reste muet et rien ne casse.
 - Une boucle tourne entre `debut` et `fin`. `souder()` rend le raccord exact, même quand le navigateur garde le retard ajouté par le MP3.
 - Une séance se reconnaît à l'enregistrement `titan.gps.rec.v2:<compte>` dont l'état n'est pas `ended`, à la séance en direct (`en-direct.js`) et au repos
