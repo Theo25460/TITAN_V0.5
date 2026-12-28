@@ -66,6 +66,24 @@ test("Expo ne répond pas, ou refuse : rien n'est marqué parti, le passage suiv
   }
 });
 
+// F37 : le service refuse un envoi entier pour un seul message qu'il ne lit pas. Les autres téléphones reçoivent le leur.
+test("un message refusé ne retient pas les autres : seul le sien attend", async () => {
+  reglage(); const dus = Array.from({ length: 40 }, (_, i) => avis(`a${i}`)), refuse = "ExponentPushToken[a13]";
+  const j = jouer({ dus: [dus], expo: (m) => (m.some((x) => x.to === refuse) ? json({ errors: [{ code: "VALIDATION_ERROR" }] }, 400) : json({ data: m.map(() => ({ status: "ok" })) })) });
+  assert.deepEqual(await lire(await envoyer()), { status: 503, sent: 39, gone: 0, failed: 1 });
+  assert.deepEqual(j.vers("titan_notices_sent_v1")[0].corps.p_sent.sort(), dus.map((x) => x.id).filter((id) => id !== "a13").sort());
+  assert.ok(j.vers("/push/send").length < 16, "par moitiés, pas un par un");
+  const recus = j.vers("/push/send").filter((e) => !e.corps.some((x) => x.to === refuse)).flatMap((e) => e.corps.map((x) => x.to));
+  assert.equal(new Set(recus).size, recus.length, "personne ne reçoit deux fois le même avis");
+});
+
+test("un service en panne n'est pas rappelé pour chaque moitié", async () => {
+  for (const status of [500, 429, 401]) {
+    reglage(); const j = jouer({ dus: [[avis("a"), avis("b")]], expo: () => json({}, status) });
+    assert.equal((await lire(await envoyer())).failed, 2); assert.equal(j.vers("/push/send").length, 1);
+  }
+});
+
 test("la marque « parti » s'essaie deux fois : sans elle, le même avis repartirait", async () => {
   reglage(); let n = 0;
   const j = jouer({ dus: [[avis("a")]], marque: () => (n++ ? json(1) : json({}, 500)) });
