@@ -35,7 +35,7 @@ async function decrire(page, pret, cdp, marque) {
   for (const x of avant) { const t = temps(x.p); dit.push(`  ${x.p} ${genre(x.c)} : ${t ? `${t.etat}, ${(t.u + t.s) - (x.t.u + x.t.s)} centièmes de processeur en 2 s, total ${t.u + t.s}` : "parti"}`); }
   if (cdp) dit.push(`pause demandée au moteur JavaScript : ${await bref(new Promise((ok) => { cdp.once("Debugger.paused", (e) => ok(e.callFrames.slice(0, 12).map((f) => `${f.functionName || "(anonyme)"} ${f.url.replace(base, "")}:${f.location.lineNumber + 1}`).join(" < "))); cdp.send("Debugger.pause").catch(() => {}); }), 4000, "aucun script en cours")}`);
   for (const x of avant.filter((y) => genre(y.c) === "renderer")) for (const f of fils(x.p)) dit.push(`    fil ${x.p}/${f} ${lire(`/proc/${x.p}/task/${f}/comm`)} : ${temps(`${x.p}/task/${f}`)?.etat}, attend ${lire(`/proc/${x.p}/task/${f}/wchan`)}, appel ${lire(`/proc/${x.p}/task/${f}/syscall`).slice(0, 60)}`);
-  if (process.env.GDB) for (const x of avant.filter((y) => genre(y.c) === "renderer")) dit.push(await bref(Promise.resolve().then(() => execFileSync("sudo", ["timeout", "60", "gdb", "-p", x.p, "-batch", "-ex", "set pagination off", "-ex", "thread apply all bt 30"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 5e7 }).slice(-24000)), 70000, "gdb trop long"));
+  if (process.env.GDB) for (const x of avant.filter((y) => genre(y.c) === "renderer")) { let pile; try { pile = execFileSync("sudo", ["timeout", "240", "gdb", "-p", x.p, "-batch", "-iex", "set auto-load off", "-iex", "set debuginfod enabled off", "-ex", "set pagination off", "-ex", "set print frame-arguments none", "-ex", "thread apply all bt 60"], { encoding: "utf8", maxBuffer: 5e7 }); } catch (e) { pile = `gdb en échec : ${e.message}\n${e.stdout ?? ""}\n${e.stderr ?? ""}`; } dit.push(pile.split("\n").filter((l) => /^(#|Thread|gdb)/.test(l)).map((l) => l.slice(0, 420)).join("\n")); }
   dit.push(`arrivée ensuite : ${await bref(pret.then((r) => (r === "ok" ? "la page a fini par s'ouvrir" : r)), 15000, "toujours pas")}`);
   const mots = messages.filter((l) => Number(l.split(" ")[0]) >= marque.t - 1);
   dit.push(`les ${mots.length} messages de l'ouverture jusqu'au constat, les 200 derniers :`, ...mots.slice(-200));
@@ -53,6 +53,7 @@ while (reel() < fin) {
   const va = page.goto(base + "/journal", { waitUntil: "load", timeout: 60000 }).then(() => "ok", (e) => `erreur : ${String(e.message).split("\n")[0]}`);
   const vu = await Promise.race([va, pause(DELAI, "figee")]), duree = reel() - t; n++; pire = Math.max(pire, vu === "ok" ? duree : 0);
   if (vu !== "ok") { figees++; if (figees < 4) console.log(`\n=== FIGÉE nº ${figees}, ouverture ${n}, variante ${variante}, ${vu}\n${await decrire(page, va, cdp, marque)}\n=== FIN`); }
+  if (figees && process.env.ARRET) break;
   if (await bref(contexte.close().then(() => "ok"), 10000, "bloqué") !== "ok") { console.log("fermeture bloquée : Chrome est relancé"); await bref(navigateur.close(), 5000); navigateur = await chromium.launch({ args }); }
   if (n % 500 === 0) console.log(`${variante} : ${n} ouvertures, ${figees} figées, la plus longue ${pire.toFixed(0)} ms`);
 }
