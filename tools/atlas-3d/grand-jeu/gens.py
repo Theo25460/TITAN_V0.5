@@ -375,15 +375,27 @@ def vetir_lison():
     return s
 
 
-def rentrer(s, o, z, tout=False):
-    """Le bas de la chemise est rentré dans la ceinture : il s'arrête là."""
+def rentrer(s, o, z):
+    """Le bas de la chemise est rentré dans la ceinture : il s'arrête là. Les manches, qui pendent à côté, restent entières."""
     import bmesh
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    V = np.array([v.co[:] for v in o.data.vertices])
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    sous = V[:, 2] < s.c.T['upperarm01.R'][2] - .15                            # sous l'aisselle, le tronc et les deux manches sont trois morceaux
+    E = E[sous[E].all(1)]
+    _, lot = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))), False)
+    k = np.flatnonzero(sous & (np.abs(V[:, 0] - s.c.T['spine04'][0]) < .04))
+    tronc = lot == np.bincount(lot[k]).argmax()
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    bras = np.array([.10 * (not tout and abs(v.co.x - s.c.T['spine04'][0]) > .24) for v in bm.verts])      # tout : les manches finissent plus haut, rien à épargner
-    bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, bras) if v.co.z < z and not q], context='VERTS')
+    bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, tronc) if q and v.co.z < z], context='VERTS')
     bm.to_mesh(o.data)
     bm.free()
+    for q in [q for q in bpy.data.objects if q.type == 'CURVE' and q.name.startswith(o.name.split('.')[0] + '-ourlet')]:      # l'ourlet du bas part avec lui
+        c = np.array([p.co[:3] for sp in q.data.splines for p in (sp.points if len(sp.points) else sp.bezier_points)])
+        if len(c) and abs(c[:, 0].mean()) < .08 and np.median(c[:, 2]) < z + .03:
+            bpy.data.objects.remove(q)
 
 
 def dans_le_pantalon(s, o):
@@ -397,7 +409,7 @@ def dans_le_pantalon(s, o):
     bord = np.array([np.hypot(P_[k, 0] - cx, P_[k, 1] - cy).min() if (k := (i == q) & (P_[:, 2] > z0[q] - .030)).any() else np.nan for q in range(n)])
     lisse = lambda u: gaussian_filter(np.interp(np.arange(n), np.flatnonzero(np.isfinite(u)), u[np.isfinite(u)], period=n), 1.5, mode='wrap')
     z0, bord = lisse(z0), lisse(bord)
-    rentrer(s, o, float(z0.min()) - .055, True)
+    rentrer(s, o, float(z0.min()) - .055)
     V = np.array([v.co[:] for v in o.data.vertices])
     u = (np.arctan2(V[:, 0] - cx, V[:, 1] - cy) + math.pi) / (2 * math.pi) * n - .5
     r, zt, b = np.hypot(V[:, 0] - cx, V[:, 1] - cy), np.interp(u, np.arange(n), z0, period=n), np.interp(u, np.arange(n), bord, period=n)

@@ -39,8 +39,8 @@ PLAN = {
 }
 # la façon de marcher de chacun : écart des pieds, balancement des bras, roulis du bassin, rebond, dos penché, pointes ouvertes, coude
 ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, ouvre=8, coude=16), isaure=dict(ecart=.060, bras=22, roulis=4.2, rebond=.020, dos=3, ouvre=6, coude=20),
-              tomaz=dict(ecart=.100, bras=19, roulis=3.0, rebond=.016, dos=5, ouvre=12, coude=24), odile=dict(ecart=.055, bras=15, roulis=3.4, rebond=.013, dos=6, ouvre=8, coude=26),
-              lison=dict(ecart=.085, bras=17, roulis=5.0, rebond=.016, dos=2, ouvre=11, coude=30), sacha=dict(ecart=.060, bras=27, roulis=3.0, rebond=.030, dos=4, ouvre=5, coude=16),
+              tomaz=dict(ecart=.100, bras=19, roulis=3.0, rebond=.016, dos=5, ouvre=12, coude=24), odile=dict(ecart=.055, bras=15, roulis=3.4, rebond=.013, dos=6, ouvre=8, coude=26, dehors=.13),
+              lison=dict(ecart=.085, bras=17, roulis=5.0, rebond=.016, dos=2, ouvre=11, coude=30, dehors=.11), sacha=dict(ecart=.060, bras=27, roulis=3.0, rebond=.030, dos=4, ouvre=5, coude=16),
               joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18))
 TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
@@ -177,7 +177,7 @@ def foulee(c, t, al, genre):
         b = al['bras'] * (1.7 if court else 1)
         th = math.radians((6 if court else 2) + b * math.cos(TAU * (q - .03)))  # positif : vers l'arrière
         cd = math.radians((82 if court else al['coude']) + (14 if court else 11) * -math.cos(TAU * (q - .10)))
-        e = .20 if court else .16 + .02 * (al['ecart'] > .09)
+        e = .20 if court else .16 + .02 * (al['ecart'] > .09) + al.get('dehors', 0)   # une jupe ample tient les bras un peu plus loin
         T = p['thorax']
         haut = np.array([sg * e, math.sin(th), -math.cos(th)])
         av = np.array([-sg * (.16 if court else -.05), math.sin(th - cd), -math.cos(th - cd)])
@@ -194,7 +194,7 @@ def debout(c, t, al, qui=''):
     p = {'bassin': rot(Y, 3.6 + .5 * math.cos(a)) @ rot(Z, 5), 'thorax': rot(Y, -3.2 - .5 * math.cos(a)) @ rot(X, 2.4 - .9 * r) @ rot(Z, -4), 'tete': rot(Z, 7 * math.sin(a - .6)) @ rot(Y, 1.5) @ rot(X, 2 + .8 * r),
          'origine': (-.022 - .004 * math.cos(a), 0, -.017 + .0015 * r)}
     for k, sg in (('L', 1), ('R', -1)):
-        p[f'bras.{k}'], p[f'avant.{k}'], p[f'doigts.{k}'] = (sg * (.17 + .008 * r), .05 - .03 * sg, -1), (sg * .05, -.28 + .05 * sg - .01 * r, -1), REPOS
+        p[f'bras.{k}'], p[f'avant.{k}'], p[f'doigts.{k}'] = (sg * (.17 + .008 * r + al.get('dehors', 0)), .05 - .03 * sg, -1), (sg * (.05 + al.get('dehors', 0) * .6), -.28 + .05 * sg - .01 * r, -1), REPOS
         p[f'genou.{k}'] = (sg * .14, -1, 0)
     p['pied_vers.R'], p['pied.R'] = (-b * .72, .025, ch), ((-.20, -1, 0), Z)
     p['pied_vers.L'], p['pied.L'] = (b * 1.05, -.075, ch), ((.32, -1, 0), Z)
@@ -350,6 +350,8 @@ def modeles():
         G.cousu = V.cousu
         G.finir = lambda s, n: pris.update(s=s)
         getattr(G, nom)()
+        if getattr(pris['s'], 'gil', None) not in (None, pris['s'].che):
+            I.sans_lambeaux(pris['s'].gil)
         if nom in ('tomaz', 'joren'):
             rentrer_chemise(pris['s'])
         return pris['s']
@@ -499,10 +501,14 @@ def coudre(nom):
                 base = refs[s.gil.name]
             elif b.startswith(('chemise', 'tee', 'revers')):
                 base = refs[s.che.name]
+                if b != 'tee' and zm < c.T['upperarm01.R'][2] - .10:           # un revers, un ourlet de poignet est à la manche, celui du bas est au tronc : jamais aux deux
+                    k = base[1][:, bras].sum(1) > .5
+                    k = k if abs(V[:, 0].mean()) > .11 else ~k
+                    base = (cKDTree(base[0].data[k]), base[1][k])
             elif b.startswith('pantalon'):
                 base = refs[s.pan.name]
             else:
-                base = A_['sans_bras' if flotte or zm < .75 else 'tout']
+                base = A_['sans_bras' if flotte or zm < .75 or b == 'lien' else 'tout']      # le lien du tablier reste à la taille
             large = flotte or b.startswith('chale')
             d, j = base[0].query(V, 90 if large else 6)
             w = np.exp(-(d - d[:, :1]) / (.05 if flotte else .03)) if large else 1 / (d + .002) ** 2
@@ -687,6 +693,8 @@ def obstacles(v, Ms, geste, avec=()):
             T = np.array([t for p in v.O[n].data.polygons for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])
             g = np.arange(len(V)) if len(V) < 3500 else np.sort(r.choice(len(V), 3500, False))
             L.append((V, W, T, g))
+    br = [i for i, q in enumerate(v.c.os) if q.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'))]
+    v.aux_bras = np.concatenate([np.asarray(W[g][:, br].sum(1)).ravel() > .4 for V, W, T, g in L] + [np.zeros(len(banc()[0]), bool)] * (geste == 'assis'))
     P_, N_ = [], []
     from etoffe import normales
     for M in Ms:
@@ -704,6 +712,50 @@ def obstacles(v, Ms, geste, avec=()):
         N_.append(np.concatenate(m))
     P_, N_ = np.array(P_), np.array(N_)
     return P_, N_
+
+
+def coude_dessous(v, Ms, L, F, jeu=.022):
+    """Le bras qui recule soulève la cape : là où il l'a traversée, le drap passe par-dessus, puis se relisse autour."""
+    from isaure_vive import ailleurs
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d
+    n = next(q for q in v.O if q.split('.')[0] == 'tee')
+    V, W = v.liens[n]
+    br = [i for i, q in enumerate(v.c.os) if q.startswith(('upperarm', 'lowerarm'))]
+    k = np.flatnonzero(np.asarray(W[:, br].sum(1)).ravel() > .6)[::3]
+    F = np.asarray(F)
+    E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]), 1), axis=0)
+    deg = np.maximum(np.bincount(E.ravel(), minlength=L.shape[1]), 1)[:, None]
+    moy = lambda X: np.stack([np.bincount(E[:, 0], X[E[:, 1], c], len(X)) + np.bincount(E[:, 1], X[E[:, 0], c], len(X)) for c in range(X.shape[1])], 1) / deg
+    P = np.zeros_like(L)
+    for i, M in enumerate(Ms):
+        B = suivre(V[k], W[k], ailleurs(M, v.M0))
+        axe = M[v.c.os.index('spine03')][:2, 3]
+        B = B[B[:, 1] > .02]                                                   # derrière le corps seulement : devant, la cape est ouverte
+        if len(B) < 20:
+            continue
+        Q = L[i].astype(float)
+        dep = np.zeros_like(Q)
+        for _ in range(5):
+            X = Q + dep
+            u = X[:, :2] - axe
+            r = np.linalg.norm(u, axis=1)
+            a, z = np.arctan2(u[:, 0], u[:, 1]), X[:, 2]
+            ub = B[:, :2] - axe
+            rb, ab = np.linalg.norm(ub, axis=1), np.arctan2(ub[:, 0], ub[:, 1])
+            ar = cKDTree(np.c_[ab * .25, B[:, 2]])                             # vu depuis l'axe du corps : même direction, même hauteur
+            q = ar.query_ball_point(np.c_[a * .25, z], .035)
+            m = np.array([rb[j].max() if len(j) else 0 for j in q])
+            ec = np.where((m > 0) & (m + jeu > r) & (m - r < .16), m + jeu - r, 0)
+            dep += (ec / np.maximum(r, 1e-6))[:, None] * np.c_[u, np.zeros(len(u))]
+            for _ in range(3):
+                dep = np.maximum(np.abs(dep), np.abs(moy(dep)) * .92) * np.sign(dep + moy(dep) * .5)
+        P[i] = dep
+    Q = gaussian_filter1d(P, 1.0, axis=0, mode='wrap')
+    g, h = np.linalg.norm(P, axis=2, keepdims=True), np.linalg.norm(Q, axis=2, keepdims=True)
+    P = np.where(g > h, P, Q)                                                  # l'adoucissement ne rend jamais le coude au grand jour
+    print('coude', round(float(np.linalg.norm(P, axis=2).max()), 3), 'm', flush=True)
+    return (L + P).astype(np.float32)
 
 
 def bouger(nom, *gestes):
@@ -744,10 +796,12 @@ def bouger(nom, *gestes):
                 W = W.tocsr()
             A = np.stack([suivre(V, W, ailleurs(M, v.M0)) for M in Ms])
             P_, N_ = OP, ON
+            if b in ('jupe', 'tablier'):                                       # les bras passent devant la jupe, jamais dessous
+                P_, N_ = OP[:, ~v.aux_bras], ON[:, ~v.aux_bras]
             if b == 'tablier':                                                 # il repose sur la jupe, déjà tombée
                 j = next(q for q in S if q.startswith('jupe'))
                 T = np.array([t for p in v.O[j].data.polygons for t in ((p.vertices[0], p.vertices[1], p.vertices[2]), (p.vertices[0], p.vertices[2], p.vertices[3]))])
-                P_, N_ = np.concatenate([OP, S[j]], 1), np.concatenate([ON, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
+                P_, N_ = np.concatenate([P_, S[j]], 1), np.concatenate([N_, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
             k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.009, pli=.16))[b]
             if b == 'cape':
                 if geste == 'courir':                                          # le coude part vite en arrière : le drap reste plus loin, il ne passe pas au travers
@@ -761,6 +815,8 @@ def bouger(nom, *gestes):
             S[f] = R
             fin = entree - 1 + (tours - 1) * N                                 # la dernière boucle, fondue avec la précédente : le raccord ne se voit pas
             L = np.array([R[fin + i] * (1 - lisse(i / N)) + R[fin + i - N] * lisse(i / N) for i in range(N)], np.float32)
+            if b == 'cape' and geste in ('courir', 'marcher'):
+                L = coude_dessous(v, Ms[fin:fin + N], L, F)
             v.jeu.setdefault(geste, {})[f] = L
             print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)
         np.savez(dossier(f'{nom}-{geste}.npz'), **v.jeu[geste])
