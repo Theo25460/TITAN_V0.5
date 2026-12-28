@@ -172,10 +172,7 @@ def halle(c, n, etat):
     etal(c, (0, y + 1.2, 0), 0, 2.2, None, 'fromages', 4, auvent=False)
     if etat == 'abime':
         r = np.random.default_rng(6)
-        for i in range(60):
-            q = rotation(r.uniform(0, 360), r.uniform(-16, 16), r.uniform(-16, 16))
-            p = V3(1.3 + r.normal(0, .7), y - P / 2 - .2 + r.normal(0, .5), .04 + r.uniform(0, .08))
-            c.bois(p - q[:, 0] * .19, p + q[:, 0] * .19, r.uniform(.10, .17), .02, 'bardeau', q[:, 2])
+        bardeaux_tombes(c, 'marche', (1.3, y - P / 2 - .2), (.7, .5), 60, r)
 
 
 def grande(c):

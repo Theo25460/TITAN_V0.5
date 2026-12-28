@@ -24,7 +24,7 @@ B = [
      ('Une seule salle. Les voyageurs dorment à côté, sous une toile tendue entre les murs d’une ruine.',
       'La ruine est devenue une aile, avec des chambres, une galerie et un escalier.',
       'Un porche où passe une charrette, un colombier sur le toit, une treille au-dessus des tables. La première salle n’a pas bougé.'),
-     (2, 'Le toit de l’aile est percé. Une poutre a glissé jusqu’en bas.', 'Un carré de bardeaux neufs, et l’échelle du couvreur encore appuyée au mur.')),
+     (2, 'Le toit de l’aile est percé. Bardeaux et chevrons sont tombés au pied du mur.', 'Un carré de bardeaux neufs, et l’échelle du couvreur encore appuyée au mur.')),
     ('tour', 'La tour de guet', 'Haute, étroite en bas, large en haut. On la voit de tout le village.',
      ('Quatre troncs, une plate-forme, un toit d’écorce. Une semaine de travail.',
       'Une vieille souche de pierre, trouvée dans l’herbe, porte une chambre de bois et une cloche.',

@@ -212,15 +212,15 @@ def casser(c, z):
     c.bois((.5, -3.2, z + .12), (1.5, -3.6, z - .55), .07, .06, 'bois-clair', casse=1)
     c.bois((2.38, -3.22, z - .1), (2.75, -3.5, z + .8), .09, .09, 'bois', casse=1)
     # la rambarde tombée au pied de la tour
-    c.bois((.2, -4.3, .07), (2.3, -5.0, .10), .10, .07, 'bois-clair', casse=1)
+    from monde import pente
+    sol = pente('tour')
+    pose = lambda x, y, d: (x, y, sol(x, y) + d)
+    c.bois(pose(.2, -4.3, .05), pose(2.3, -5.0, .06), .10, .07, 'bois-clair', casse=1)
     for i in range(13):
         x, y = r.uniform(-.2, 2.8), r.uniform(-5.3, -3.5)
         a = r.uniform(0, 3.1)
-        c.bois((x, y, .05), (x + .8 * math.cos(a), y + .8 * math.sin(a), .07 + .10 * r.random()), .045, .04, 'bois-clair', casse=int(r.random() < .5))
-    for i in range(55):
-        q = rotation(r.uniform(0, 360), r.uniform(-16, 16), r.uniform(-16, 16))
-        p = V3(1.3 + r.normal(0, 1.0), -4.2 + r.normal(0, .7), .04 + r.uniform(0, .07))
-        c.bois(p - q[:, 0] * .18, p + q[:, 0] * .18, r.uniform(.10, .16), .020, 'bardeau', q[:, 2])
+        c.bois(pose(x, y, .03), pose(x + .8 * math.cos(a), y + .8 * math.sin(a), .04 + .08 * r.random()), .045, .04, 'bois-clair', casse=int(r.random() < .5))
+    bardeaux_tombes(c, 'tour', (1.3, -4.2), (1.0, .7), 60, r)
     for i in range(4):
         q = rotation(r.uniform(0, 360), r.uniform(-20, 20), r.uniform(-20, 20))
         p = V3(1.0 + .35 * i, -2.8 - .1 * i, z + .06)

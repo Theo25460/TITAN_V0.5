@@ -151,6 +151,23 @@ def gravats(c, C, n, etal, t=(.12, .34), m='moellon', graine=0):
     c.blocs(P, np.array(X), T, m)
 
 
+def bardeaux_tombes(c, nom, C, etal, n, r, garde=lambda x, y: True):
+    """Les bardeaux tombés d'un toit : au bord ils épousent le terrain, seuls ceux du milieu s'empilent. Aucun ne flotte."""
+    from monde import pente
+    sol = pente(nom)
+    for _ in range(n):
+        x, y = C[0] + r.normal(0, etal[0]), C[1] + r.normal(0, etal[1])
+        if not garde(x, y):
+            continue
+        tas = math.exp(-(((x - C[0]) / etal[0]) ** 2 + ((y - C[1]) / etal[1]) ** 2))
+        a = r.uniform(0, PI2)
+        e = V3(math.cos(a), math.sin(a), 0) * .19
+        p, q = (V3(x, y, 0) + f * e for f in (-1, 1))
+        for k in (p, q):
+            k[2] = sol(k[0], k[1]) + .014 + tas * r.uniform(0, .13)
+        c.bois(p, q, r.uniform(.10, .17), .02, 'bardeau', V3(r.normal(0, .25) * tas, r.normal(0, .25) * tas, 1))
+
+
 def enclume(c, p, rot=0, ech=1.0):
     """L'enclume sur son billot de chêne, cerclé de fer."""
     p = np.asarray(p, float)

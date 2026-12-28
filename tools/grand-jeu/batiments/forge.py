@@ -344,11 +344,7 @@ def abimer(c, a, etat, ht):
         gravats(c, (1.9, -2.9, 0), 26, .85, (.14, .34), graine=9)
         c.bois((1.35, .9, 4.7), (2.35, -2.1, .12), .20, .22, 'bois', casse=1)
         c.bois((2.7, .3, 3.6), (1.2, -1.5, .30), .12, .13, 'bois', casse=1)
-        for i in range(60):
-            x, y = 1.7 + r.normal(0, 1.0), -2.4 + r.normal(0, 1.0)
-            q = rotation(r.uniform(0, 360), r.uniform(-16, 16), r.uniform(-16, 16))
-            p = V3(x, y, .04 + r.uniform(0, .08))
-            c.bois(p - q[:, 0] * .19, p + q[:, 0] * .19, r.uniform(.10, .17), .020, 'bardeau', q[:, 2])
+        bardeaux_tombes(c, 'forge', (1.7, -2.4), (1.0, 1.0), 60, r)
     else:
         # éclisses de bois neuf, colliers de fer, un tas de bardeaux qui reste
         x, H, R, l = 1.75, a['H'] + .10, a['R'] - .15, a['l'] - .3

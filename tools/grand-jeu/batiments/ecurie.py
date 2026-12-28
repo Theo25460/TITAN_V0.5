@@ -239,10 +239,7 @@ def abimer(c):
     c.bois((GX + 1.9, y0 - .3, GH + .3), (x1 + .4, y0 - 1.5, .25), .18, .19, 'bois', casse=1)
     c.bois((GX + 2.2, y0 + .3, GH + 1.2), (GX + 1.6, y0 - 1.1, .15), .10, .11, 'bois', casse=1)
     r = np.random.default_rng(9)
-    for i in range(80):
-        p = V3(GX + 2.5 + r.normal(0, .85), y0 - 1.1 + r.normal(0, .45), .04 + r.uniform(0, .10))
-        q = rotation(r.uniform(0, 360), r.uniform(-18, 18), r.uniform(-18, 18))
-        c.bois(p - q[:, 0] * .19, p + q[:, 0] * .19, r.uniform(.10, .17), .02, 'bardeau', q[:, 2])
+    bardeaux_tombes(c, 'ecurie', (GX + 2.5, y0 - 1.1), (.85, .45), 80, r)
     c.foin((GX + 2.6, y0 - .9, 0), (2.2, 1.2, .35), 14, 2600)
 
 

@@ -29,7 +29,7 @@ Un toit de chaume bas, une enseigne à la chope, des tables dehors.
 2. La ruine est devenue une aile, avec des chambres, une galerie et un escalier.
 3. Un porche où passe une charrette, un colombier sur le toit, une treille au-dessus des tables. La première salle n’a pas bougé.
 
-Abîmé (dessiné au niveau 2) : Le toit de l’aile est percé. Une poutre a glissé jusqu’en bas. Réparé : Un carré de bardeaux neufs, et l’échelle du couvreur encore appuyée au mur.
+Abîmé (dessiné au niveau 2) : Le toit de l’aile est percé. Bardeaux et chevrons sont tombés au pied du mur. Réparé : Un carré de bardeaux neufs, et l’échelle du couvreur encore appuyée au mur.
 
 ### La tour de guet
 
