@@ -1,6 +1,8 @@
 /* V1.6.4 — Migration de l’historique. Reading a history file into past sessions for the server batch import
    (titan_import_batch_rows_v1), shared by the website and the Android app (copied unchanged by mobile/scripts/sync-web-core.mjs). Pure.
-   Two pilot formats:
+   Formats:
+   - « carnet »: the sealed file of js/core/carnet-scelle.js (F21). Its seal is checked on the device before anything is read (carnet), then its
+     missing sessions come back whole through public.titan_carnet_rows_v1. A server that does not know it gets the import of any older export;
    - « titan »: the TITAN export itself — the journal CSV of the website and of Android (TitanLedger.CSV_HEAD, « ; », BOM) or the
      trainingLogs of « Exporter toutes mes données » (JSON);
    - « csv »: the documented CSV profile « TITAN historique v1 » (docs/V164_MIGRATION_HISTORIQUE.md), any column order, French or
@@ -14,15 +16,17 @@
   const Mt = () => root.TitanSessionMatch || (typeof require === "function" ? require("./session-match.js") : null);
   const Lg = () => root.TitanLedger || (typeof require === "function" ? require("./history-ledger.js") : null);
   const Fu = () => root.TitanFuseau || (typeof require === "function" ? require("./fuseau.js") : null);
+  const Cs = () => root.TitanCarnetScelle || (typeof require === "function" ? require("./carnet-scelle.js") : null);
 
   const DAY = 86400000;
-  const LIMITS = Object.freeze({ historyDays: 30, minMinutes: 1, maxMinutes: 1440, maxKm: 1000, minYear: 1990, noteMax: 500, batchSize: 100, maxRows: 20000, maxBytes: 20 * 1024 * 1024 });
+  const LIMITS = Object.freeze({ historyDays: 30, minMinutes: 1, maxMinutes: 1440, maxKm: 1000, minYear: 1990, noteMax: 500, batchSize: 100, carnetBatchSize: 50, carnetBatchChars: 400 * 1024, maxRows: 20000, maxBytes: 20 * 1024 * 1024 });
 
   const FORMATS = Object.freeze({
     titan_csv: "Export TITAN (CSV du journal)",
     titan_json: "Export TITAN (toutes mes données, JSON)",
     csv_profile: "CSV « TITAN historique v1 »",
     strava_csv: "Strava (activities.csv, profil CSV)",
+    titan_carnet: "Carnet TITAN",
   });
 
   /** Why a row is left out: the same codes on the server (titan_import_batch_rows_v1) and in the report. */
@@ -37,12 +41,26 @@
     future: "Date dans le futur.",
     too_old: "Date avant 1990.",
     archived_in_export: "Séance archivée dans l’export : elle reste hors du journal.",
+    server_archived: "Séance que tu as archivée ici : elle reste rangée.",
     duplicate_in_file: "Même identifiant qu’une ligne plus haut dans le fichier.",
     empty: "Ligne vide.",
     server_invalid: "Refusée par le serveur (valeurs hors des règles du journal).",
     server_busy: "Séance du journal en cours de modification : relance l’import pour cette ligne.",
   });
   const OUTCOMES = Object.freeze({ added: "Ajoutée", linked: "Associée à une séance du journal", duplicate: "Déjà importée", skipped: "Ignorée" });
+
+  /** Why a carnet cannot be read or brought back, in words. The codes of js/core/carnet-scelle.js, and two of this file. */
+  const CARNET = Object.freeze({
+    ABIME: "Ce carnet est abîmé ou incomplet. Rien n’a été importé. Essaie avec une autre copie du fichier.",
+    AUTRE_FICHIER: "Ce fichier n’est pas un carnet TITAN.",
+    VERSION: "Ce carnet vient d’une version plus récente de TITAN. Mets TITAN à jour, puis réessaie.",
+    TROP_GROS: "Ce carnet dépasse 30 Mo : TITAN ne peut pas le lire.",
+    TROP_PROFOND: "Ce carnet est abîmé ou incomplet. Rien n’a été importé. Essaie avec une autre copie du fichier.",
+    TROP_DE_SEANCES: "Ce carnet a plus de 20 000 séances : TITAN ne peut pas le lire en une fois.",
+    CARNET_MODIFIE: "Ce carnet a été modifié depuis que TITAN l’a scellé. Il ne peut pas être importé. Tu peux toujours le lire.",
+    CARNET_NON_VERIFIE: "Le sceau de ce carnet n’a pas été vérifié. Choisis de nouveau le fichier.",
+  });
+  const refus = (code) => Object.assign(new Error(CARNET[code] || CARNET.ABIME), { code });
 
   /** What the TITAN export carries, and what a reimport reproduces (the proof compares exactly these). */
   const FIELDS = Object.freeze([
@@ -288,6 +306,7 @@
   /** Which format a file is in, from its name and first bytes. */
   function detect(text, name = "") {
     const src = String(text ?? "").replace(/^﻿/, "").trimStart();
+    if (Cs()?.estCarnet(src)) return "titan_carnet";
     if (src.startsWith("{") || src.startsWith("[")) return "titan_json";
     const head = parseCsv(src.split(/\r?\n/, 1)[0]).rows[0]?.map(norm) || [];
     const titan = (Lg()?.CSV_HEAD || []).map(norm);
@@ -358,9 +377,11 @@
     let minutes = parseDuration(src.duration, src.durationUnit || "min");
     if ((minutes === null || minutes <= 0) && src.fallbackDuration !== undefined) minutes = parseDuration(src.fallbackDuration, src.durationUnit || "min");
     if ((minutes === null || minutes <= 0) && unit === "min" && value !== null) minutes = value;
-    if (minutes === null || minutes < LIMITS.minMinutes || minutes > LIMITS.maxMinutes) return { reason: "invalid_duration", sport: sp.id };
-    if (now - when.ms < LIMITS.historyDays * DAY) return { reason: "recent", sport: sp.id };
-    const item = { id: "", sport: sp.id, startedAt: new Date(when.ms).toISOString(), minutes: round(minutes, 1), km: null };
+    // A carnet gives a session back as it was: one that never had a duration still has none.
+    const whole = ctx.rendre && src.valeur !== null && Boolean(src.unit);
+    if (minutes === null ? !whole : minutes < LIMITS.minMinutes || minutes > LIMITS.maxMinutes) return { reason: "invalid_duration", sport: sp.id };
+    if (now - when.ms < LIMITS.historyDays * DAY && !ctx.recentes) return { reason: "recent", sport: sp.id };
+    const item = { id: "", sport: sp.id, startedAt: new Date(when.ms).toISOString(), minutes: minutes === null ? null : round(minutes, 1), km: null };
     if (km !== null && km > 0 && ["km", "m"].includes(sportUnit)) item.km = round(km, 3);
     // A sport measured in kg or repetitions keeps its value (TITAN export); minutes and distances are carried by minutes and km.
     if (value !== null && value > 0 && (unit === "kg" || unit === "reps") && unit === sportUnit) { item.value = round(value, 2); item.unit = unit; }
@@ -394,12 +415,40 @@
     });
   }
 
+  /* ---------- the carnet (F21) ---------- */
+  /** A carnet before its import: read, its seal checked on this device, and what this account can bring back from it.
+      outils.marque asks the server for the mark of the account (public.titan_carnet_mark_v1): null when it does not know the carnets, and the
+      import is then the one of any older export. A failure of the network is thrown as it is: « no answer » is not « does not know ».
+      { etat, le, refus, rendre, recentes, ailleurs, sansMarque, marque }. The seal is checked here and nowhere else: the server gives nothing for it. */
+  async function carnet(text, { marque, ...outils }) {
+    const C = Cs();
+    let f;
+    try { f = C.lire(text); } catch (e) { throw refus(e?.code); }
+    const v = await C.verifier(f, outils), dit = { etat: v.etat, le: v.le || null };
+    if (C.reprise(v, null).refus) return { ...dit, refus: "modifie", rendre: false, recentes: false, ailleurs: false, sansMarque: false, marque: null };
+    const mienne = await marque(), rendre = typeof mienne === "string", r = C.reprise(v, mienne);
+    return { ...dit, refus: null, rendre, recentes: rendre && r.recentes, ailleurs: rendre && r.ailleurs, sansMarque: rendre && r.sansMarque, marque: rendre && r.recentes ? mienne : null };
+  }
+  function rowsFromCarnet(text, verdict) {
+    if (!verdict) throw refus("CARNET_NON_VERIFIE");
+    if (verdict.refus) throw refus("CARNET_MODIFIE");
+    let f;
+    try { f = Cs().lire(text); } catch (e) { throw refus(e?.code); }
+    return Cs().seancesDe(f).map((s) => {
+      const d = s.details || {};
+      return {
+        ref: String(s.ref || "").slice(0, 8), ms: Date.parse(s.debut), sport: s.sport, value: s.valeur, unit: s.unite, duration: s.minutes ?? "", durationUnit: "min",
+        rpe: d.bio?.rpe, note: s.note, state: s.archivee ? "Archivée" : "", timezone: d.timezone, zoneSource: d.zoneSource, valeur: s.valeur ?? null, seance: s,
+      };
+    });
+  }
+
   /** Read a whole file. Returns the rows in file order (row = line number in the file, header = line 1) and the sports to classify. */
-  function parse(text, { format = null, name = "", mapping = null, tz = "Europe/Paris", order = null, allowDateOnly = false, sportMap = {}, distanceUnit = null, now = Date.now(), tzSource = "device", appareil = Fu().appareil() } = {}) {
+  function parse(text, { format = null, name = "", mapping = null, tz = "Europe/Paris", order = null, allowDateOnly = false, sportMap = {}, distanceUnit = null, now = Date.now(), tzSource = "device", appareil = Fu().appareil(), carnet: verdict = null, sante = true } = {}) {
     const fmt = format || detect(text, name);
     let sources = [], head = [], map = null, lineOf = (i) => i + 2;
-    if (fmt === "titan_json") {
-      sources = rowsFromJson(text);
+    if (fmt === "titan_json" || fmt === "titan_carnet") {
+      sources = fmt === "titan_carnet" ? rowsFromCarnet(text, verdict) : rowsFromJson(text);
       lineOf = (i) => i + 1;
     } else {
       const csv = parseCsv(text);
@@ -435,7 +484,7 @@
       }));
     }
     if (sources.length > LIMITS.maxRows) throw new Error(`Ce fichier a ${sources.length} lignes : TITAN en importe ${LIMITS.maxRows} au plus par lot. Découpe-le en plusieurs fichiers.`);
-    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit, strava: fmt === "strava_csv", tzSource };
+    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit, strava: fmt === "strava_csv", tzSource, rendre: Boolean(verdict?.rendre), recentes: Boolean(verdict?.recentes) };
     const seen = new Set();
     const unknownSports = {};
     const rows = sources.map((src, i) => {
@@ -449,14 +498,19 @@
       const it = r.item;
       const t = Math.floor(Date.parse(it.startedAt) / 1000);
       const ref = safeId(src.ref ?? "");
-      it.id = fmt === "titan_csv" || fmt === "titan_json" ? `titan-${ref || "x"}-${t}`
+      it.id = fmt === "titan_csv" || fmt === "titan_json" || fmt === "titan_carnet" ? `titan-${ref || "x"}-${t}`
         : fmt === "strava_csv" ? `strava-${ref || `${t}-${it.sport}`}`
         : `csv-${ref || `${t}-${it.sport}`}`;
       if (seen.has(it.id)) return { row, status: "skip", reason: "duplicate_in_file", sport: it.sport };
       seen.add(it.id);
-      return { row, status: "ready", item: it, dst: r.dst, zone: r.zone, zoneSource: r.zoneSource, zoneWritten: r.zoneWritten, deviceZone: r.zone === appareil ? null : appareil };
+      return { row, status: "ready", item: it, dst: r.dst, zone: r.zone, zoneSource: r.zoneSource, zoneWritten: r.zoneWritten, deviceZone: r.zone === appareil ? null : appareil,
+        ...(ctx.rendre && src.seance ? { rendu: rendu(src.seance, sante) } : {}) };
     });
-    return { format: fmt, head, mapping: map, order: ctx.order, tz, rows, unknownSports, total: rows.length };
+    const parsed = { format: fmt, head, mapping: map, order: ctx.order, tz, rows, unknownSports, total: rows.length };
+    if (fmt !== "titan_carnet") return parsed;
+    // The day the whole carnet can come back: thirty days after its last session.
+    const last = sources.reduce((m, s) => Math.max(m, Number.isFinite(s.ms) && s.ms <= now ? s.ms : 0), 0);
+    return { ...parsed, carnet: verdict, toutRevient: last ? last + LIMITS.historyDays * DAY : null };
   }
 
   /* ---------- preview against the journal ---------- */
@@ -475,9 +529,12 @@
       buckets.get(k).push(f);
     };
     for (const l of logs || []) if (l && !l.archived_at) put(M.facts(l, imports));
+    // A carnet names the session each line was written from: one that was put away here stays away.
+    const rangees = new Set(parsed.carnet?.rendre ? (logs || []).filter((l) => l?.archived_at && l.client_event_id).map((l) => String(l.client_event_id).toLowerCase()) : []);
     const counts = { add: 0, link: 0, review: 0, skip: 0, total: parsed.rows.length };
     const reasons = {};
-    const out = parsed.rows.map((r) => {
+    const out = parsed.rows.map((r0) => {
+      const r = r0.status === "ready" && r0.rendu && rangees.has(String(r0.rendu.ref).toLowerCase()) ? { ...r0, status: "skip", reason: "server_archived" } : r0;
       if (r.status !== "ready") {
         counts.skip++;
         reasons[r.reason] = (reasons[r.reason] || 0) + 1;
@@ -485,7 +542,7 @@
       }
       const it = r.item;
       const start = Date.parse(it.startedAt);
-      const cand = { kind: "import", id: `archive:${it.id}`, source: "archive", sport: it.sport, start, minutes: it.minutes, km: it.km, savedAt: null, note: "", user: false };
+      const cand = { kind: "import", id: `archive:${it.id}`, source: "archive", sport: it.sport, start, minutes: it.minutes ?? 30, km: it.km, savedAt: null, note: "", user: false };
       const day = Math.floor(start / DAY);
       const hits = [];
       for (const d of [day - 1, day, day + 1]) for (const f of buckets.get(`${C.dedupeGroup(it.sport)}|${d}`) || []) {
@@ -501,8 +558,8 @@
       counts[plan]++;
       if (plan === "add") {
         // The session the server will create: a later row of the file on the same effort is linked to it.
-        const pseudo = { id: `file:${r.row}`, client_event_id: `file:${r.row}`, sport: it.sport, date: it.startedAt, unit: "min", val: it.minutes,
-          details: { duration: it.minutes }, created_at: new Date(start + 2 * DAY).toISOString() };
+        const pseudo = { id: `file:${r.row}`, client_event_id: `file:${r.row}`, sport: it.sport, date: it.startedAt, unit: "min", val: it.minutes ?? 30,
+          details: { duration: it.minutes ?? 30 }, created_at: new Date(start + 2 * DAY).toISOString() };
         put(M.facts(pseudo));
       }
       return { ...r, plan, with: match?.b?.raw ? { id: match.b.logId, date: match.b.raw.date, zone: match.b.raw.details?.timezone || null, sport: match.b.sport, inFile: String(match.b.id).startsWith("file:") } : null, reasons: match?.reasons || [] };
@@ -524,8 +581,17 @@
     return h1.toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
 
+  /** What a carnet brings back of a session, besides what every import sends: where it comes from, its value, its note and its details. */
+  const rendu = (s, sante) => {
+    const { duration: _d, note, timezone: _z, zoneSource: _s, deviceZone: _h, performedAt: _p, ...details } = Cs().pourImport(s, { sante });
+    return { ref: s.ref, value: s.valeur, unit: s.unite, ...(note ? { note } : {}), ...(Object.keys(details).length ? { details } : {}) };
+  };
   /** What is sent for each row: the item, or the reason it is left out (so the server report explains every line). */
   function payload(r) {
+    if (r.status === "ready" && r.rendu) {
+      const { rpe: _r, minutes, km, ...it } = r.item;
+      return { row: r.row, ...it, ...(minutes === null ? {} : { minutes }), ...(km === null ? {} : { km }), ...r.rendu, timezone: r.zone, zoneSource: r.zoneSource, ...(r.deviceZone ? { deviceZone: r.deviceZone } : {}) };
+    }
     if (r.status === "ready") return { row: r.row, ...r.item, timezone: r.zone, zoneSource: r.zoneSource, ...(r.deviceZone ? { deviceZone: r.deviceZone } : {}) };
     return { row: r.row, skip: r.reason };
   }
@@ -533,6 +599,26 @@
   function chunks(parsed, nextRow = 0, size = LIMITS.batchSize) {
     const rest = parsed.rows.filter((r) => r.row >= nextRow).map(payload);
     return Array.from({ length: Math.ceil(rest.length / size) }, (_, i) => rest.slice(i * size, i * size + size));
+  }
+
+  /** The packets of a file. A carnet goes by fifty sessions and by weight, so that no call holds the journal for long. */
+  function lots(parsed, nextRow = 0) {
+    if (!parsed.carnet?.rendre) return chunks(parsed, nextRow);
+    const out = [];
+    let lot = [], poids = 0;
+    for (const item of parsed.rows.filter((r) => r.row >= nextRow).map(payload)) {
+      const n = JSON.stringify(item).length + 1;
+      if (lot.length && (lot.length >= LIMITS.carnetBatchSize || poids + n > LIMITS.carnetBatchChars)) { out.push(lot); lot = []; poids = 0; }
+      lot.push(item); poids += n;
+    }
+    if (lot.length) out.push(lot);
+    return out;
+  }
+  /** The two calls of a batch: those of a carnet when the server has them, those of every other file otherwise. */
+  function appels(parsed, { hash, name }) {
+    const args = { p_file_hash: hash, p_total: parsed.total, p_file_name: name };
+    if (parsed.carnet?.rendre) return { ouvrir: ["titan_carnet_open_v1", args], lignes: (id, items) => ["titan_carnet_rows_v1", { p_batch: id, p_items: items, p_mark: parsed.carnet.marque }] };
+    return { ouvrir: ["titan_import_batch_open_v1", { p_format: parsed.format === "titan_carnet" ? "titan_json" : parsed.format, ...args }], lignes: (id, items) => ["titan_import_batch_rows_v1", { p_batch: id, p_items: items }] };
   }
 
   /** The measure of a batch: share of lines imported or explained, duplicates, time to the final report. */
@@ -570,7 +656,7 @@
     return [PROFILE_HEAD, ...list.map((r) => [r.id, r.date, r.time, r.sport, r.duration, r.distance, r.unit, r.rpe, r.note])].map((r) => r.map(cell).join(";")).join("\r\n");
   }
 
-  const api = { version: 1, LIMITS, FORMATS, REASONS, OUTCOMES, FIELDS, STRAVA_TYPES, COLUMNS, PROFILE_HEAD, norm, parseCsv, parseNumber, parseDuration, parseTime, parseDate, zonedToUtc, resolveSport, detect, guessMapping, parse, preview, fileHash, payload, chunks, measure, withdrawText, profileCsv };
+  const api = { version: 1, LIMITS, FORMATS, REASONS, OUTCOMES, FIELDS, STRAVA_TYPES, COLUMNS, PROFILE_HEAD, norm, parseCsv, parseNumber, parseDuration, parseTime, parseDate, zonedToUtc, resolveSport, detect, guessMapping, parse, preview, fileHash, payload, chunks, carnet, CARNET, lots, appels, measure, withdrawText, profileCsv };
   root.TitanMigration = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
