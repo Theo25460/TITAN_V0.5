@@ -33,15 +33,15 @@
     return { genre: "bassin", fond: "eau", formes, compte: Math.round(total), unite };
   }
 
-  /** La distance : une règle, un trait par kilomètre fini, plus haut tous les cinq ; le point est l'arrivée, à sa place exacte. Une règle droite ne se
-      prend pas pour un parcours : sans tracé, on n'en montre aucun. */
-  function distance(km, L, H) {
-    const unite = pas(km, km < 3 ? [.1, .2] : [1, 2, 5, 10, 20, 50, 100], km < 3 ? 15 : 50), n = km / unite, a = 30, b = L - 38, y = H - 46, large = (b - a) / n, e = Math.min(12, large * .4), courts = [], longs = [];
-    for (let k = 1; k <= n + 1e-6; k++) { const x = a + k * large, plus = k % 5 === 0; if (n - k > .3 || n - k < .02) (plus ? longs : courts).push(`M${r1(x)} ${r1(y - e / 2 - 8)}V${r1(plus ? 24 + e / 2 : y - (y - 24) * .55)}`); }
-    const formes = [trace(`M${a} ${r1(y)}H${b}`, "encre", 4)];
-    if (courts.length) formes.push(trace(courts.join(""), "encre", r1(e), { opacite: .42 }));
-    if (longs.length) formes.push(trace(longs.join(""), "encre", r1(e)));
-    return { genre: "distance", fond: "terrain", compte: r1(n), unite, formes: [...formes, { d: rond(b, y, 8), plein: "trace", trait: "fond", large: 3 }] };
+  /** La distance : un ruban droit, un point par kilomètre fini, et leur nombre écrit dessous ; l'arrivée est à sa place exacte. Rien à expliquer.
+      Un ruban droit ne se prend pas pour un parcours : sans tracé, on n'en montre aucun. `reperes` : où écrire quoi, en parts de la boîte. */
+  function distance(km, L, boite) {
+    const H = Math.min(boite, Math.round(L > 500 ? 116 : 100)), a = 26, b = L - 26, y = Math.round(H * .4), large = (b - a) / km;
+    const unite = pas(km, km < 3 ? [.1, .5] : [1, 2, 5, 10, 20, 50, 100], 45), ecrit = (km < 3 ? [.5, 1] : [1, 5, 10, 20, 50, 100, 200, 500]).find((p) => p * large >= 58) || 500;
+    const marques = (p, fin) => Array.from({ length: Math.floor(km / p + 1e-6) }, (_, i) => (i + 1) * p).filter((k) => (km - k) * large > fin);
+    const points = marques(unite, 14).map((k) => ({ d: rond(a + k * large, y, Math.min(2.4, unite * large * .22)), plein: "fond" }));
+    return { genre: "distance", fond: "terrain", H, compte: r1(km), unite, reperes: marques(ecrit, 14).map((k) => ({ x: (a + k * large) / L, y: (y + 16) / H, km: r1(k) })),
+      formes: [trace(`M${a} ${y}H${b}`, "fond", 13), trace(`M${a} ${y}H${b}`, "trace", 8), ...points, ...bouts([a, y], [b, y])] };
   }
 
   /** La piste, pour ce qui se court et se roule sur une piste : un ruban qui s'enroule. Un tour vaut 1, 2, 5, 10 kilomètres ou plus ; un point marque chaque kilomètre, ou chaque tour. */
