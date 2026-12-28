@@ -73,9 +73,9 @@ export function Sentier({ f, haut = 148, fond = colors.bg2, bord = 0, fini = fal
   );
 }
 /** Un titre et ce qui l'accompagne à droite ; avec un grand texte, dessous : les mots restent entiers. */
-function Tete({ gauche, droite, testID }: { gauche: ReactNode; droite?: ReactNode; testID?: string }) {
+function Tete({ gauche, droite, enHaut = false, testID }: { gauche: ReactNode; droite?: ReactNode; /** Un bouton à droite de plusieurs lignes : il reste en face de la première. */ enHaut?: boolean; testID?: string }) {
   const grand = useWindowDimensions().fontScale > LARGE;
-  return <View style={grand ? styles.dessous : styles.tete} testID={testID}><View style={grand ? null : styles.grandit}>{gauche}</View>{droite}</View>;
+  return <View style={grand ? styles.dessous : [styles.tete, enHaut && styles.enHaut]} testID={testID}><View style={grand ? null : styles.grandit}>{gauche}</View>{droite}</View>;
 }
 /** Tout le monde l'a faite, à deux au moins. */
 const finie = (d: MemeSeance) => d.me !== "invited" && d.done > 1 && d.done === d.total;
@@ -249,7 +249,7 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
     <LocalSheet visible={visible} tall onClose={onClose} title={t("commune.meme.titre")} footer={<View style={styles.pied}><Refus>{notice || refus}</Refus><Button label={t("commune.meme.envoyer")} loading={!!busy} onPress={envoyer} testID="meme-envoyer" /></View>}>
       <View style={styles.feuille} testID="meme-nouvelle">
         <Sentier f={f} bord={layout.margin} fond={colors.bg1} />
-        <Tete testID="meme-dite" gauche={<><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></>}
+        <Tete enHaut testID="meme-dite" gauche={<><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></>}
           droite={<Button kind="secondary" label={regle ? t("commune.meme.fini") : t("commune.meme.modifier")} expanded={regle} onPress={() => setRegle(!regle)} testID="meme-modifier" />} />
         {/* Le dessin, sa phrase, avec qui : les réglages attendent « Modifier ». */}
         {regle ? (
@@ -267,7 +267,8 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
 }
 
 const styles = StyleSheet.create({
-  tete: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  tete: { flexDirection: "row", alignItems: "center", gap: 8 },
+  enHaut: { alignItems: "flex-start", gap: 12 },
   grandit: { flex: 1 },
   dessous: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
   ouvrir: { gap: 4, borderRadius: radius.r2 },
