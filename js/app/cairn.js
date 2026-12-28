@@ -19,7 +19,7 @@
   const cairn = () => lu.valeur()?.cairn || null;
   const mienne = () => cairn()?.mine || null;
   /** Le nombre de pierres vu avant la dernière réponse : la pierre qui arrive se pose, les autres sont déjà là. */
-  let avant = null;
+  let avant = null, pose = 0;
   const recevoir = (vue) => { avant = cairn()?.id === vue?.cairn?.id ? cairn()?.stones ?? null : null; lu.poser(vue); Suivi.retenir(vue); };
   /** Ce que le journal sait et que le serveur ignore encore. */
   async function mettreAJour() {
@@ -65,6 +65,7 @@
     const p = I.plan(n, I.lumiere());
     if (!p) return "";
     const neuves = avant === null || enTrop() || n <= avant ? 0 : n - avant, src = (f) => `${IMAGES}${f}.webp`;
+    if (neuves) { clearTimeout(pose); pose = root.setTimeout(() => { avant = null; }, 1200); } // redessinée ensuite, la même pierre est déjà là
     const morceau = (m) => `<g${neuves && m.pierre > n - neuves ? ' class="arrive"' : ""}><svg x="${m.x}" y="${m.y}" width="${m.l}" height="${m.h}" viewBox="${m.dx} ${m.dy} ${m.l} ${m.h}"><image href="${src(p.planche.fichier)}" width="${p.planche.l}" height="${p.planche.h}"/></svg></g>`;
     return `<div class="ca-vue"><svg viewBox="0 0 ${p.largeur} ${p.hauteur}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(n ? T("image", { n }) : T("imageVide"))}"><image href="${src(p.fond)}" width="${p.largeur}" height="${p.hauteur}"/>${p.morceaux.map(morceau).join("")}</svg></div>`;
   }
