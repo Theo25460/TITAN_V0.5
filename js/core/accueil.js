@@ -159,12 +159,19 @@
   }
 
   /* ---------- Le jeu ---------- */
-  /** Le personnage, les trouvailles et le hameau avancent ensemble : l'Accueil n'en montre qu'un, celui dont la prochaine étape est la plus proche.
-      candidats : [{ id, neuf, dans }] — neuf : gagné, pas encore regardé ; dans : jours actifs avant la suite, sinon null. vues : { id : le dernier jour où sa
-      ligne a paru }. À égalité, la ligne déjà montrée aujourd'hui reste, sinon la moins vue récemment prend la place. */
-  function jeu(candidats, vues, jour) {
-    const loin = (c) => (c.neuf ? 0 : Number.isFinite(c.dans) ? c.dans : Infinity), min = Math.min(...candidats.map(loin)), pres = candidats.filter((c) => loin(c) === min), quand = (c) => vues?.[c.id] || "";
-    return (pres.find((c) => quand(c) === jour) || pres.reduce((a, c) => (!a || quand(c) < quand(a) ? c : a), null))?.id || null;
+  /** Le personnage, les trouvailles et le hameau avancent ensemble : l'Accueil n'en montre qu'un. candidats : [{ id, neuf, part }] — neuf : gagné, pas
+      encore regardé ; part : la part du chemin déjà faite vers la prochaine étape, de 0 à 1, ou null. Le plus avancé passe ; à moins de dix points d'écart,
+      le moins vu récemment. Montrée trois jours actifs de suite, une ligne laisse la place. Le même jour, sans nouvelle séance, elle ne change pas.
+      memoire, gardée par l'appareil : { id, n, actifs, vues } — la dernière ligne, ses jours actifs de suite, le compte des jours actifs, et le dernier jour de
+      chacune. Rend { id, memoire }. */
+  const PROCHE = 0.1, DE_SUITE = 3;
+  function jeu(candidats, memoire, { jour, actifs }) {
+    const m = memoire && typeof memoire === "object" ? memoire : {}, vues = Object.fromEntries(Object.entries(m.vues && typeof m.vues === "object" ? m.vues : {}).filter(([, v]) => typeof v === "string"));
+    const quand = (c) => vues[c.id] || "", part = (c) => (c.neuf ? 1 : Number.isFinite(c.part) ? c.part : -1), n = Number.isInteger(m.n) ? m.n : 0, la = candidats.find((c) => c.id === m.id);
+    if (la && quand(la) === jour && m.actifs === actifs) return { id: la.id, memoire: m };
+    const autres = candidats.filter((c) => c !== la), liste = la && n >= DE_SUITE && autres.length ? autres : candidats, max = Math.max(...liste.map(part));
+    const id = liste.filter((c) => max - part(c) < PROCHE - 1e-9).reduce((a, c) => (!a || quand(c) < quand(a) ? c : a), null)?.id || null;
+    return { id, memoire: id ? { id, n: id !== m.id ? 1 : n + (actifs !== m.actifs ? 1 : 0), actifs, vues: { ...vues, [id]: jour } } : m };
   }
 
   const api = { jeu, aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };

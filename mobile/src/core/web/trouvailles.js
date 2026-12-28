@@ -177,6 +177,12 @@
     return [...[...parId.values()].sort((a, b) => a.dans - b.dans).slice(0, 3), ...variees.slice(0, 2).map((t) => ({ id: t.id, dans: null, milieu: null }))];
   }
 
+  /** La part déjà remplie de la page où va la prochaine, de 0 à 1 ; null quand rien n'est annoncé. */
+  function part(e) {
+    const [x] = aChercher(e), p = x && e.pages.find((q) => q.trouvailles.some((t) => t.id === x.id));
+    return p ? p.eues / p.sur : null;
+  }
+
   /** Trois sports de ce milieu à nommer dans une condition : d'abord ceux que la personne y pratique, du plus au moins fréquent, puis les plus courants. */
   function exemples(milieu, logs) {
     const n = new Map();
@@ -204,6 +210,6 @@
     return { eues, vues: vue ? connues([...m.vues, ...euesDe(e)]) : m.vues };
   }
 
-  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, chemins, aChercher, exemples, decors, decor, scene, retenir };
+  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, chemins, aChercher, part, exemples, decors, decor, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanTrouvailles;
 })(typeof window === "undefined" ? globalThis : window);

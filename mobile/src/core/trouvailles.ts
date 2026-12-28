@@ -32,6 +32,7 @@ export const Trouvailles = (globalThis as unknown as { TitanTrouvailles: unknown
   /** Every way to one find: `ici` is a number of active days with the sports of its page; null once it is found. */
   chemins(e: CarnetEtat, id: string): { page: Milieu; ici: number; ailleurs: { milieu: Milieu; dans: number } | null; condition: { genre: ConditionGenre; sur: number; fait?: number } | null } | null;
   /** What to look for now: the next find of each practised place, then a little variety (`dans` and `milieu` are null there). */
+  /** How much of the page of the next find is filled, 0 to 1. */ part(e: CarnetEtat): number | null;
   aChercher(e: CarnetEtat): { id: string; dans: number | null; milieu: Milieu | null }[];
   /** Three sports of a place, the person's own first. */
   exemples(milieu: Milieu, logs: TrainingLog[]): string[];
@@ -48,14 +49,14 @@ export type CompagnonAutre = "hermine" | "loutre" | "chouette";
 export type CompagnonMemoire = { age: number; gestes: string[]; venus: string[]; vuAge: number; vusGestes: string[]; vusVenus: string[] };
 export type CompagnonEtat = {
   jours: number | null; rang: number; /** null before the first active day. */ age: CompagnonAge | null; qui: "renard" | CompagnonAutre; geste: CompagnonGeste;
-  gestes: CompagnonGeste[]; venus: CompagnonAutre[]; suivant: { id: CompagnonAge; jours: number; reste: number } | null; prochain: { id: CompagnonAutre; jours: number; reste: number } | null;
+  /** What the fox knows. */ gestes: CompagnonGeste[]; /** What the animal that goes along can show; `geste` is one of them. */ poses: CompagnonGeste[]; venus: CompagnonAutre[]; suivant: { id: CompagnonAge; jours: number; reste: number } | null; prochain: { id: CompagnonAutre; jours: number; reste: number } | null;
 };
 export type CompagnonOptions = { visiteur?: boolean; now?: Date; entier?: boolean; memoire?: CompagnonMemoire | null; choix?: string };
 
 export const Compagnon = (globalThis as unknown as { TitanCompagnon: unknown }).TitanCompagnon as {
   AGES: { id: CompagnonAge; jours: number }[];
   GESTES: { id: CompagnonGeste; tard: number; famille?: Family }[];
-  AUTRES: { id: CompagnonAutre; jours: number }[];
+  AUTRES: { id: CompagnonAutre; jours: number; /** the poses that suit it, seated first */ gestes: CompagnonGeste[] }[];
   etat(logs: TrainingLog[], o?: CompagnonOptions): CompagnonEtat;
   /** The name of the picture of this companion, in this gesture. */
   image(e: { qui: CompagnonEtat["qui"]; age: CompagnonAge | null; geste?: CompagnonGeste }, geste?: CompagnonGeste): string;

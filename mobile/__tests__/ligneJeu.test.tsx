@@ -37,21 +37,28 @@ const montree = () => screen.queryAllByTestId(LIGNES).map((x) => String(x.props.
 
 beforeEach(async () => { await AsyncStorage.clear(); oublier(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true }); });
 
-test("les trois ouverts : une seule ligne, la plus proche ; ce que l'historique a gagné est gardé pour les trois", async () => {
-  mock.logs = jours(7); // personnage : encore 3 ; trouvailles : 1 ; hameau : 5
+test("les trois ouverts : une seule ligne, la plus avancée ; ce que l'historique a gagné est gardé pour les trois", async () => {
+  mock.logs = jours(7); // personnage : 1 sur 4 ; trouvailles : 7 sur 10 ; hameau : 1 sur 6
   await monter();
   expect(montree()).toEqual(["ligne-trouvailles"]);
-  expect(JSON.parse((await AsyncStorage.getItem(CLE))!)).toEqual({ trouvailles: "2026-12-28" });
+  expect(JSON.parse((await AsyncStorage.getItem(CLE))!)).toEqual({ id: "trouvailles", n: 1, actifs: 7, vues: { trouvailles: "2026-12-28" } });
   for (const cle of ["personnage", "trouvailles", "hameau"]) expect(await AsyncStorage.getItem(`titan.${cle}.v1:owner-a`)).not.toBeNull();
 });
 
-test("à égalité, la moins vue récemment prend son tour ; dans la journée, la ligne ne change pas", async () => {
-  mock.logs = jours(9); // personnage et trouvailles : encore 1 ; hameau : 3
+test("à moins de dix points d'écart, la moins vue récemment prend son tour ; dans la journée, la ligne ne change pas", async () => {
+  mock.logs = jours(9); // personnage : 3 sur 4 ; trouvailles : 8 sur 10 ; hameau : 3 sur 6
   for (const [jour, attendue] of [["2026-12-28", "accueil-personnage"], ["2026-12-28", "accueil-personnage"], ["2026-12-29", "ligne-trouvailles"], ["2026-12-30", "accueil-personnage"]] as const) {
     const v = await monter(jour);
     expect(montree()).toEqual([attendue]);
     v.unmount(); oublier();
   }
+});
+
+test("montrée trois jours actifs de suite, une ligne laisse la place", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ id: "trouvailles", n: 3, actifs: 6, vues: { trouvailles: "2026-12-27" } }));
+  mock.logs = jours(7);
+  await monter();
+  expect(montree()).toEqual(["accueil-personnage"]);
 });
 
 test("une nouveauté pas encore regardée passe devant une suite proche", async () => {
@@ -76,6 +83,7 @@ test("téléphone neuf : une seule ligne dit que le journal arrive", async () =>
   await monter();
   expect(montree()).toHaveLength(1);
   expect(screen.getByText("Ton journal arrive encore.")).toBeTruthy();
+  expect(await AsyncStorage.getItem(CLE)).toBeNull(); // le choix ne compte qu'une fois le journal là
 });
 
 test("supprimer le compte efface aussi ce que l'Accueil retenait, sans le réécrire", async () => {

@@ -29,6 +29,7 @@ export const Hameau = (globalThis as unknown as { TitanHameau: unknown }).TitanH
   DECORS: { id: HameauDecor; stade: number }[];
   NOM_MAX: number;
   etat(logs: TrainingLog[], o?: HameauOptions): HameauEtat;
+  /** How much of the way from this state to the next is done, 0 to 1. */ part(e: HameauEtat): number | null;
   retenir(memoire: HameauMemoire | null | undefined, e: HameauEtat, o?: { vu?: boolean }): HameauMemoire;
   mouvement(log: TrainingLog, logs: TrainingLog[], o?: HameauOptions): HameauMouvement | null;
   parole(id: string, logs: TrainingLog[], o?: HameauOptions): HameauParole;

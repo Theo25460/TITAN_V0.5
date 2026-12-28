@@ -242,9 +242,9 @@
   const JEUX = { personnage: () => root.titanPersonnage?.(), trouvailles: () => root.titanTrouvailles?.(), hameau: () => root.titanHameau?.() };
   const jeux = {}, enRoute = {}, rates = new Set();
   const LIGNES = {
-    personnage: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), neuve = v.nouvelle(id, e); return { neuf: Boolean(neuve), dans: e.suivante?.reste, html: () => v.ligneHtml(e, v.apparence(id), neuve, raison) }; },
-    trouvailles: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.neuves(id, e); return { neuf: n.length > 0, dans: v.dans(e), html: () => v.ligneHtml(e, n, raison) }; },
-    hameau: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.nouveau(id, e); return { neuf: Boolean(n), dans: e.suivant ? e.reste : null, html: () => v.ligneHtml(e, n, raison) }; },
+    personnage: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), neuve = v.nouvelle(id, e); return { neuf: Boolean(neuve), part: root.TitanPersonnage.part(e), html: () => v.ligneHtml(e, v.apparence(id), neuve, raison) }; },
+    trouvailles: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.neuves(id, e); return { neuf: n.length > 0, part: root.TitanTrouvailles.part(e.carnet), html: () => v.ligneHtml(e, n, raison) }; },
+    hameau: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.nouveau(id, e); return { neuf: Boolean(n), part: root.TitanHameau.part(e), html: () => v.ligneHtml(e, n, raison) }; },
   };
   function demander(nom) {
     if (jeux[nom] || enRoute[nom]) return;
@@ -260,13 +260,14 @@
     noms.forEach(demander);
     if (noms.some((nom) => !jeux[nom] && !rates.has(nom))) return ecrits.get(partie("jeu")) || "";
     const id = D().owner(), cle = `titan_accueil_v1:${id}`, jour = F().dateKey(new Date());
-    const lignes = Object.fromEntries(noms.filter((nom) => jeux[nom]).map((nom) => { const raison = jeux[nom].attente(id), l = LIGNES[nom](jeux[nom], id, logs, raison); return [nom, raison ? { html: l.html, dans: null } : l]; }));
-    let vues = {};
-    try { vues = JSON.parse(localStorage.getItem(cle) || "{}")?.jeu || {}; } catch { /* illisible : on repart de rien */ }
-    const choix = A().jeu(Object.entries(lignes).map(([nom, l]) => ({ id: nom, neuf: l.neuf, dans: l.dans })), vues, jour);
-    if (!choix) return "";
-    if (vues[choix] !== jour) try { localStorage.setItem(cle, JSON.stringify({ jeu: { ...vues, [choix]: jour } })); } catch { /* sans mémoire, la ligne reste juste */ }
-    return lignes[choix].html();
+    const lignes = Object.fromEntries(noms.filter((nom) => jeux[nom]).map((nom) => { const raison = jeux[nom].attente(id), l = LIGNES[nom](jeux[nom], id, logs, raison); return [nom, raison ? { html: l.html, attente: true } : l]; }));
+    let memoire = null;
+    try { memoire = JSON.parse(localStorage.getItem(cle) || "{}")?.jeu; } catch { /* illisible : on repart de rien */ }
+    const choix = A().jeu(Object.entries(lignes).map(([nom, l]) => ({ id: nom, neuf: l.neuf, part: l.part })), memoire, { jour, actifs: root.TitanProgress.activeDays(logs).size });
+    if (!choix.id) return "";
+    // Tant que le journal arrive, son compte de jours actifs ne veut rien dire : le choix n'est pas gardé.
+    if (choix.memoire !== memoire && !Object.values(lignes).some((l) => l.attente)) try { localStorage.setItem(cle, JSON.stringify({ jeu: choix.memoire })); } catch { /* sans mémoire, la ligne reste juste */ }
+    return lignes[choix.id].html();
   }
   /** Une séance vient d'être faite : la prochaine, quand elle est prévue, ou la question. Rien si une autre séance attend déjà ici. */
   function apresSeance({ propose, perdu, premier, logs, now }) {

@@ -202,26 +202,3 @@ test("un objectif en jours : une séance prévue un jour déjà compté n'ajoute
   const course = { ...but, sport: "running" };
   assert.deepEqual(A.avecPrevues(course, A.objectif(course, logs, { now: new Date(2026, 11, 24, 12) }), [p()], logs), { seances: 1, valeur: 1 });
 });
-
-test("une seule ligne de jeu : la prochaine étape la plus proche, puis la moins vue récemment", () => {
-  const c = (id, dans, neuf = false) => ({ id, dans, neuf }), J = "2026-12-28";
-  assert.equal(A.jeu([], {}, J), null);
-  assert.equal(A.jeu([c("personnage", 4), c("trouvailles", 1), c("hameau", 3)], {}, J), "trouvailles");
-  // Ce qui est déjà gagné et pas encore regardé est plus proche que tout le reste.
-  assert.equal(A.jeu([c("personnage", 30, true), c("trouvailles", 1), c("hameau", 3)], {}, J), "personnage");
-  // À égalité : jamais vue d'abord, puis celle qui n'a pas paru depuis le plus longtemps.
-  assert.equal(A.jeu([c("personnage", 1), c("trouvailles", 1)], { personnage: "2026-12-27" }, J), "trouvailles");
-  assert.equal(A.jeu([c("personnage", 1), c("trouvailles", 1), c("hameau", 1)], { personnage: "2026-12-26", trouvailles: "2026-12-27", hameau: "2026-12-20" }, J), "hameau");
-  // Le même jour, la ligne déjà montrée reste : elle ne change pas sous les yeux.
-  assert.equal(A.jeu([c("personnage", 1), c("trouvailles", 1)], { personnage: "2026-12-20", trouvailles: J }, J), "trouvailles");
-  assert.equal(A.jeu([c("personnage", 1), c("trouvailles", 2)], { trouvailles: J }, J), "personnage", "une étape plus proche passe devant, même le même jour");
-  // Tout est fini, ou le nombre n'est pas connu : après les autres, jamais une ligne vide.
-  assert.equal(A.jeu([c("personnage", null), c("hameau", 12)], {}, J), "hameau");
-  assert.equal(A.jeu([c("personnage", null), c("trouvailles", undefined)], null, J), "personnage");
-});
-
-test("une seule ligne de jeu : à égalité tous les jours, chacune a son tour", () => {
-  const vues = {}, vu = [];
-  for (let i = 1; i <= 6; i++) { const j = `2027-01-0${i}`, id = A.jeu(["personnage", "trouvailles", "hameau"].map((x) => ({ id: x, dans: 1 })), vues, j); vues[id] = j; vu.push(id); }
-  assert.deepEqual(vu, ["personnage", "trouvailles", "hameau", "personnage", "trouvailles", "hameau"]);
-});
