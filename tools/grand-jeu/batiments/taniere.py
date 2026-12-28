@@ -79,7 +79,7 @@ def facade(c, n, etat):
     u0 = C0[0] - L / 2
     zt = lambda s: np.maximum(.25, dome(u0 + np.asarray(s, float), np.full_like(np.asarray(s, float), vf + .5), n) + .10)
     rp = .60 if n == 2 else .66
-    trou = lambda s, z: (np.asarray(s, float) - L / 2) ** 2 + (z - rp - .06) ** 2 > (rp + .08) ** 2
+    trou = lambda s, z: (np.asarray(s, float) - L / 2) ** 2 + (z - rp - .06) ** 2 > (rp + .20) ** 2
     f = lambda s, z: (z < zt(s)) & trou(s, z)
     br = tache(L / 2 + 1.05, 1.35, .62, .75, 2)
     if etat == 'abime':
@@ -251,10 +251,12 @@ def tourelle(c):
 
 def pont(c):
     """Le perchoir, et le pont de rondins qui le relie à la butte."""
+    from monde import pente
+    sol_ = pente('taniere')
     px, py, pz = -3.75, -.25, 1.90
     for gx in (-.62, .62):
         for gy in (-.55, .55):
-            c.rond([(px + gx * 1.18, py + gy * 1.18, -.4), (px + gx, py + gy, pz + (.95 if gy > 0 else .10))], .085, .065, 'ecorce-b')
+            c.rond([(px + gx * 1.18, py + gy * 1.18, sol_(px + gx * 1.18, py + gy * 1.18) - .4), (px + gx, py + gy, pz + (.95 if gy > 0 else .10))], .085, .065, 'ecorce-b')
     for z in (.75,):
         for g in (-1, 1):
             c.rond([(px - .72, py + g * .60, z), (px + .72, py + g * .60, z + .7)], .040, .034, 'ecorce-b')
@@ -265,7 +267,7 @@ def pont(c):
         c.rond([(px - .74 + i * .135, py - .80, pz + .03), (px - .74 + i * .135, py + .80, pz + .03)], .062, .058, 'bois-clair', 9)
     c.rond([(px - .66, py + .56, pz + .86), (px + .70, py + .56, pz + .86)], .034, .03, 'ecorce-b')
     # la rampe : une planche à tasseaux
-    a, b = V3(px - 1.0, py - 3.05, 0), V3(px - .25, py - .80, pz + .02)
+    a, b = V3(px - 1.0, py - 3.05, sol_(px - 1.0, py - 3.05) - .03), V3(px - .25, py - .80, pz + .02)
     d = uni(b - a)
     w = uni(np.cross(d, V3(0, 0, 1)))
     c.bois(a, b, .42, .06, 'bois-clair', None)
@@ -273,7 +275,7 @@ def pont(c):
         q = a + (b - a) * (i + .6) / 9.5
         n_ = uni(np.cross(w, d))
         c.bois(q - w * .20 + n_ * .05, q + w * .20 + n_ * .05, .045, .035, 'bois')
-    c.rond([(px - .62, py - 1.95, -.2), (px - .60, py - 1.93, pz * .50)], .055, .05, 'ecorce-b')
+    c.rond([(px - .62, py - 1.95, sol_(px - .62, py - 1.95) - .3), (px - .62, py - 1.95, float(a[2] + (b[2] - a[2]) * .489) - .09)], .055, .05, 'ecorce-b')
     # le pont
     e = C0[0] - 1.35
     f = float(dome(e, C0[1] - .7, 3))
