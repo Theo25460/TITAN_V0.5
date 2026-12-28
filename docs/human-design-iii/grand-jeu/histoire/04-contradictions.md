@@ -44,7 +44,7 @@ Réponses données le 28/12/2026 par la session qui suit les missions, pas par T
 ## Trouvées en écrivant Obsidienne
 
 24. **« Combiner pour fabriquer un outil ».** Dans le moteur, un outil se porte un par un, et seuls la corde, la gourde et la cloche changent une épreuve. Les objets fabriqués sont donc des trouvailles : on les a tous sur soi. Le couvre-feu change l'épreuve de l'Artisan, le cor et le carillon servent de défense au village.
-25. **Combiner demande un verbe de plus**, dans le moteur et sur le serveur, comme la marée. Même réponse que pour elle : plus tard, avec sa copie serveur et ses essais. Le modèle est `alliage.mjs`.
+25. **Combiner demande un verbe de plus**, dans le moteur et sur le serveur, comme la marée. Proposition, pas encore validée : faire comme pour elle, plus tard, avec sa copie serveur et ses essais. Le modèle est `alliage.mjs`.
 26. **L'ancienne Aventure réparait un soufflet** avec trois pièces, dans l'ordre. Ici, on choisit ce qui le pousse. L'enclume et le chant des artisans sont devenus un marteau qui attend qu'on lui réponde.
 27. **La chaîne des Puys est verte et endormie.** Son relief donne les cratères, le lac rond et les dômes. La coulée encore tiède et la montagne ouverte sont inventées : à dessiner par-dessus. N11.
 28. **Balt a trois scènes dans l'Aube et deux ici.** Le plan en demandait quatre sur deux régions. Edda n'apparaît pas dans Obsidienne : ses scènes restent à écrire dans les Aurores.
