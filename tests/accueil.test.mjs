@@ -140,13 +140,25 @@ const objectif = (plus = {}) => ({ id: 1, title: "100 km en décembre", metric: 
 
 test("ce qu'il reste : la mesure, les jours, et combien de séances comme d'habitude", () => {
   const logs = [seance(2, "running", { val: 14 }), seance(5, "running", { val: 14 }), seance(9, "running", { val: 14 }), seance(12, "running", { val: 30 })];
-  assert.deepEqual(A.objectif(objectif(), logs, { now: MAINTENANT }), { etat: "encours", mesure: "distance", valeur: 72, cible: 100, part: 0.72, reste: 28, jours: 8, seances: 2 });
+  assert.deepEqual(A.objectif(objectif(), logs, { now: MAINTENANT }), { etat: "encours", mesure: "distance", valeur: 72, cible: 100, part: 0.72, reste: 28, jours: 8, seances: 2, tenable: true });
 });
 
 test("le nombre de séances se dit seulement s'il tient dans les jours qui restent", () => {
   const logs = [seance(2, "running", { val: 2 }), seance(5, "running", { val: 2 }), seance(9, "running", { val: 2 })];
   assert.equal(A.objectif(objectif(), logs, { now: MAINTENANT }).seances, null, "quarante-sept sorties en huit jours : ce n'est pas un conseil");
   assert.equal(A.objectif(objectif(), [seance(2)], { now: MAINTENANT }).seances, null, "une seule séance ne fait pas une habitude");
+});
+
+test("F20 : ce qu'il reste ne se dit plus le dernier jour, ni quand il faudrait en faire trop", () => {
+  const O = (plus, logs) => { const r = A.objectif(objectif(plus), logs, { now: MAINTENANT }); return [r.tenable, r.seances]; };
+  const deux = (km) => [seance(2, "running", { val: km }), seance(5, "running", { val: km })];
+  assert.deepEqual(O({ target: 50, end_date: AUJOURDHUI }, deux(20)), [false, null], "le dernier jour, même pour une seule séance d'habitude");
+  assert.deepEqual(O({ target: 50 }, deux(20)), [true, 1]);
+  assert.deepEqual(O({ target: 100 }, deux(2)), [false, null], "plus d'une séance d'habitude par jour");
+  assert.deepEqual(O({ target: 30, start_date: "2026-12-20" }, []), [true, null], "sans habitude, tout juste commencé");
+  assert.deepEqual(O({ target: 100 }, []), [false, null], "sans habitude, plus de trois fois le rythme prévu");
+  assert.deepEqual(O({ metric: "sessions", target: 10, sport: "all" }, deux(5)), [true, null], "huit séances en huit jours");
+  assert.deepEqual(O({ metric: "sessions", target: 11, sport: "all" }, deux(5)), [false, null], "neuf séances en huit jours");
 });
 
 test("un objectif en séances ou en jours se compte lui-même", () => {

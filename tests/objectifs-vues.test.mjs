@@ -132,13 +132,18 @@ test("la période choisie remplit les dates, et des dates connues retrouvent leu
 });
 
 test("PLA-09 : un objectif qui commence dit « 0 km » ou « 0 min », jamais un tiret", () => {
+  const DEBUT = new Date(2026, 11, 2, 12);
   for (const [metric, target, attendu] of [["distance", 100, /^0 km sur 100 Encore 100 km/], ["minutes", 600, /^0 min sur 10 h Encore 10 h/], ["days", 12, /^0 sur 12 jours Encore 12 jours/]]) {
-    const h = plat(V.pageHtml(goal({ metric, target }), [], { now: NOW }));
+    const h = plat(V.pageHtml(goal({ metric, target }), [], { now: DEBUT }));
     assert.match(h, attendu);
     assert.doesNotMatch(h.split("Encore")[0], /—/);
     assert.match(h, new RegExp(`Encore .*régulier serait à [^—]*? 0 `), "l'axe part de zéro");
   }
-  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: NOW })), /0 km, encore 100/);
+  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: DEBUT })), /0 km, encore 100/);
+  // F20 : la même page à huit jours de la fin. Cent kilomètres ne se réclament plus.
+  const tard = plat(V.pageHtml(goal({ metric: "distance", target: 100 }), [], { now: NOW }));
+  assert.match(tard, /^0 km sur 100 Encore 8 jours\. 0 km parcouru\./);
+  assert.doesNotMatch(tard, /Encore 100/);
 });
 
 test("les favoris ne changent que ce qui est proposé : un objectif enregistré se lit à l'identique", () => {

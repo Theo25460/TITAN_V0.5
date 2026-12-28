@@ -62,7 +62,7 @@ export type Aujourdhui =
   | null | { etat: "premiere" } | { etat: "reprendre"; quoi: "sortie" | "direct" | "brouillon"; statut: string; sport: string }
   | { etat: "prevue"; prevue: Prevue } | { etat: "refaire"; log: TrainingLog } | { etat: "retour"; sport: string; minutes: number };
 export type Tete = { etat: "vide" | "attente" | "cible" | "pause" | "jours"; jours: number; cible: number | null; minutes: number };
-export type EtatObjectif = { etat: "atteint" | "fini" | "avenir" | "encours"; mesure: Goal["metric"]; valeur: number; cible: number; part: number; reste: number; jours: number; /** séances comme d'habitude ; null quand on ne sait pas */ seances: number | null };
+export type EtatObjectif = { etat: "atteint" | "fini" | "avenir" | "encours"; mesure: Goal["metric"]; valeur: number; cible: number; part: number; reste: number; jours: number; /** séances comme d'habitude ; null quand on ne sait pas */ seances: number | null; /** Faux : ce qu'il reste ne se dit plus, seulement ce qui est fait. */ tenable: boolean };
 export type Cumul = { jours: string[]; valeurs: (number | null)[]; attendu: number[]; aujourdhui: number; rythme: "avance" | "dedans" | "apres" };
 type Partage = { created_at: string; mine: boolean; cheered: boolean };
 export const Accueil = g.TitanAccueil as {

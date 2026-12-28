@@ -19,7 +19,7 @@ export default defineMessages({
     "crete.allegeeComplete": "{faites}, semaine allégée complète",
     "crete.aucune": "Aucune séance",
     "crete.rien": "Rien de prévu",
-    "crete.legende": "Hauteur : nombre de séances. Relief : fait. Trait : prévu. Neige : semaine complète.",
+    "crete.legende": "Un sommet par semaine. Plus il y a de séances, plus il est haut. La neige marque une semaine complète.",
   },
   en: {
     "crete.semaine": "Week {n} of {total}",
@@ -35,7 +35,7 @@ export default defineMessages({
     "crete.allegeeComplete": "{faites}, full light week",
     "crete.aucune": "No session",
     "crete.rien": "Nothing planned",
-    "crete.legende": "Height: number of sessions. Relief: done. Line: planned. Snow: full week.",
+    "crete.legende": "One peak per week. The more sessions, the higher it is. Snow marks a full week.",
   },
   de: {
     "crete.semaine": "Woche {n} von {total}",
@@ -51,6 +51,6 @@ export default defineMessages({
     "crete.allegeeComplete": "{faites}, volle leichte Woche",
     "crete.aucune": "Keine Einheit",
     "crete.rien": "Nichts geplant",
-    "crete.legende": "Höhe: Anzahl der Einheiten. Relief: gemacht. Linie: geplant. Schnee: volle Woche.",
+    "crete.legende": "Ein Gipfel pro Woche. Je mehr Einheiten, desto höher. Schnee zeigt eine volle Woche.",
   },
 });

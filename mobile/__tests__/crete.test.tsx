@@ -56,7 +56,7 @@ test("la semaine en cours, ce qui est fait et ce qui reste avec Léa ; la courbe
   expect(dans("crete-detail")).toBe("1 séance faite, encore 1 avec Léa");
   expect(screen.queryByTestId("chart")).toBeNull();
   expect(dans("objectif-phrase")).toBe("Encore 64 km en 11 jours.");
-  expect(textes()).toMatch(/Hauteur : nombre de séances\. Relief : fait\. Trait : prévu\. Neige : semaine complète\./);
+  expect(textes()).toMatch(/Un sommet par semaine\. Plus il y a de séances, plus il est haut\. La neige marque une semaine complète\./);
 });
 
 test("les repères : la semaine en cours toujours, les dates quand elles ne la touchent pas, moins en texte agrandi", async () => {
@@ -172,9 +172,14 @@ test("les phrases de la crête existent dans les trois langues, sans blanc à re
   const semaines = [S({}), S({ legere: true }), S({ complete: false }), S({ fait: 0, complete: false }), S({ etat: "encours", fait: 1, reste: 1, complete: false }), S({ etat: "avenir", fait: 0, reste: 1, complete: false }), S({ etat: "avenir", fait: 0, reste: 1, complete: false, legere: true }), S({ etat: "avenir", prevu: 0, fait: 0, complete: false })];
   const c = { semaines, ici: 4, fait: 7, reste: 3, source: "coach" as const, arrete: false, liens: ["l1"] }, mots = CretePlan.dire(c, { l1: "Léa" });
   const dire = ([cle, v]: Phrase): string => t(`crete.${cle}` as "crete.faites", { ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? dire(x) : x])), count: Number(v.n ?? 0) });
+  // Aucune clé n'échappe à cet essai : celles que rend « dire », et les trois que l'écran écrit lui-même.
+  const phrases = [mots.titre, mots.detail, ...mots.semaines, CretePlan.dire({ ...c, ici: -1 }).titre], dites = new Set(["numero", "dates", "legende"]);
+  const noter = ([cle, v]: Phrase) => { dites.add(cle); Object.values(v).forEach((x) => { if (Array.isArray(x)) noter(x); }); };
+  phrases.forEach(noter);
+  expect([...dites].map((k) => `crete.${k}`).sort()).toEqual(Object.keys(crete.fr).sort());
   for (const langue of ["fr", "en", "de"] as const) {
     setLocaleForTests(langue);
-    for (const p of [mots.titre, mots.detail, ...mots.semaines, CretePlan.dire({ ...c, ici: -1 }).titre]) { const dit = dire(p); expect(dit).not.toMatch(/[{}]|crete\./); expect(dit.length).toBeGreaterThan(3); }
+    for (const p of phrases) { const dit = dire(p); expect(dit).not.toMatch(/[{}]|crete\./); expect(dit.length).toBeGreaterThan(3); }
     expect(Object.keys(crete[langue]).sort()).toEqual(Object.keys(crete.fr).sort());
   }
   setLocaleForTests("en");

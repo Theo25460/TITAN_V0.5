@@ -17,7 +17,7 @@
   function phraseHtml(g, e, crete) {
     if (e.etat === "atteint") return T("atteint");
     if (e.etat === "fini") return T("fini", { jour: jour(g.end_date) });
-    return e.etat === "avenir" ? T("avenir", { jour: jour(g.start_date) }) : crete ? `${O().reste(e, { seul: true })}.` : O().resteConcret(e);
+    return e.etat === "avenir" ? T("avenir", { jour: jour(g.start_date) }) : O().resteConcret(e, { habitude: !crete });
   }
   function courbeHtml(g, e, logs, now) {
     if (e.etat === "avenir") return "";
@@ -145,9 +145,10 @@
   /** Ce que le coach a prévu, lu une fois par compte et par visite, jamais gardé sur l'appareil. etat : "lit", "lu" ou "panne" ; tard : l'attente
       a assez duré, la courbe prend la place en attendant. */
   let suivi = null, largeur = 0;
+  const suiviOuvert = () => root.titanFlags?.enabled?.("screens.coach_followup", false) === true;
   const creteOuverte = () => root.titanFlags?.enabled?.("screens.crete_plan", false) === true;
   function lireSuivi(c) {
-    const s = suivi = { c, etat: "lit", tard: false, lu: null }, finir = (etat, lu = null) => { if (suivi !== s) return; Object.assign(s, { etat, lu }); if (courant(c)) dessiner(); };
+    const s = suivi = { c, ouvert: suiviOuvert(), etat: "lit", tard: false, lu: null }, finir = (etat, lu = null) => { if (suivi !== s) return; Object.assign(s, { etat, lu }); if (courant(c)) dessiner(); };
     setTimeout(() => { if (suivi === s && s.etat === "lit") { s.tard = true; if (courant(c)) dessiner(); } }, PATIENCE);
     Promise.all([N().charger(CRETE), N().style("/css/titan/crete.css?v=1")])
       .then(() => root.TitanCreteVue.lire({ moi: c.compte, visiteur: visiteur(), client: c.client })).then((lu) => finir("lu", lu), () => finir("panne"));
@@ -155,7 +156,8 @@
   /** La crête de cet objectif, sa place, ou "" : la page garde alors sa forme d'avant. Une lecture ratée ne montre jamais une crête à moitié. */
   function creteHtml(g, logs) {
     if (!creteOuverte()) { suivi = null; return ""; }
-    if (!suivi || suivi.c !== contexte) lireSuivi(contexte);
+    // Le suivi du coach s'ouvre ou se ferme : ce qui reste lisible change avec lui.
+    if (!suivi || suivi.c !== contexte || suivi.ouvert !== suiviOuvert()) lireSuivi(contexte);
     if (suivi.etat === "lit") return suivi.tard ? "" : `<div data-crete="attente">${UI.squelette({ forme: "graphique" })}</div>`;
     largeur = zone.clientWidth;
     return suivi.etat === "lu" ? root.TitanCreteVue.page(g, logs, { lu: suivi.lu, largeur }) : "";

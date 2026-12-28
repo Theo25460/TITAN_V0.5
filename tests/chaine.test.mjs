@@ -33,6 +33,16 @@ test("sur un grand écran, la chaîne s'aligne sur le texte", () => {
   }
 });
 
+test("chaque pente descend jusqu'au sol : aucune montagne coupée à sa base", () => {
+  const points = (d) => { const sortie = []; let x = 0, y = 0; for (const [, c, a, b] of d.matchAll(/([Ml ]?)(-?[\d.]+)[ ,]?(-?[\d.]+)/g)) { if (c === "M") [x, y] = [+a, +b]; else { x += +a; y += +b; } sortie.push([x, y]); } return sortie; };
+  for (const w of [280, 350, 680]) {
+    const d = dessin(DOUZE, w);
+    for (const f of d.formes.filter((f) => f.trait && !f.pale)) { const p = points(f.d); for (const bout of [p[0], p.at(-1)]) assert.ok(d.sol - bout[1] < 1.5, `${w} trait ${bout} sol ${d.sol}`); }
+    // Le bord d'un relief : son point le plus à droite est au sol, à deux pas de dessin près.
+    for (const f of d.formes.filter((f) => f.plein === ENCRES[0])) for (const cote of [Math.max, Math.min]) { const p = points(f.d.split("z")[0]), bord = cote(...p.map((q) => q[0])), haut = Math.min(...p.filter((q) => Math.abs(q[0] - bord) < 0.6).map((q) => q[1])); assert.ok(d.sol - haut < 5, `${w} relief ${d.sol - haut}`); }
+  }
+});
+
 test("la hauteur suit le nombre de séances, et rien d'autre", () => {
   const { cimes } = dessin(DOUZE, 350), h = (n) => cimes[n - 1].h;
   assert.equal(h(2), h(5), "quatre séances valent quatre séances");

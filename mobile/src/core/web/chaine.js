@@ -107,16 +107,22 @@
     return d;
   }
 
+  /** Ce qu'il faut ôter d'une pente pour qu'elle finisse au sol des deux côtés, sans toucher au sommet : rien au milieu, tout au bord.
+      @param {number} gauche @param {number} droite @returns {(x: number) => number} */
+  const descendre = (gauche, droite) => (x) => (x < 0 ? gauche : droite) * x * x;
+
   /** Le fait : un relief, sa lumière, sa neige quand la semaine est complète. */
   function massif(p, sol, neige) {
     const n = roche(), N = Math.ceil((2 * p.l) / PAS), M = Math.ceil(p.h / PAS) + 3, P = 46, V = new Float64Array(N * M).fill(-1), e = 0.03, F = (x, z) => forme(p, x, z);
+    const crete = new Float64Array(N + 1);
     let maxi = 0;
-    for (let j = 0; j < P; j++) for (let i = 0; i < N; i++) { const v = F((i / N) * 2 - 1, (j / P) * 2 - 1); if (v > maxi) maxi = v; }
+    for (let j = 0; j < P; j++) for (let i = 0; i <= N; i++) { const v = F((i / N) * 2 - 1, (j / P) * 2 - 1); if (v > crete[i]) crete[i] = v; if (v > maxi) maxi = v; }
+    const pied = descendre(crete[0] / maxi, crete[N] / maxi);
     for (let i = 0; i < N; i++) {
       const x = (i / N) * 2 - 1;
       // De l'avant vers le fond, chaque plan ne montre que ce qui dépasse du précédent.
       for (let j = 0, haut = -1; j < P * 2; j++) {
-        const z = -1 + j / P, v = F(x, z) / maxi, y = Math.round((v * p.h + (z + 1) * p.h * 0.03 - 2) / PAS);
+        const z = -1 + j / P, v = F(x, z) / maxi, y = Math.round(((v - pied(x)) * p.h + (z + 1) * p.h * 0.03 * (1 - x * x) - 2) / PAS);
         if (y <= haut) continue;
         const dx = (F(x + e, z) - F(x - e, z)) / (2 * e), dz = (F(x, z + e) - F(x, z - e)) / (2 * e), clair = (dx * 0.8 + 0.5 - dz * 0.28) / Math.sqrt(dx * dx + 1 + dz * dz);
         const s = (0.5 + 0.5 * clair) * 0.92 + (v - 0.45) * 0.2 + n(x * 6 + p.phase, z * 6) * 0.05;
@@ -135,7 +141,8 @@
     const n = roche(), N = Math.ceil((2 * p.l) / 3.2), P = 30, l = [];
     let maxi = 0;
     for (let i = 0; i <= N; i++) { let m = 0; for (let j = 0; j < P; j++) { const v = forme(p, (i / N) * 2 - 1, (j / P) * 2 - 1); if (v > m) m = v; } l.push(m); if (m > maxi) maxi = m; }
-    const pts = l.map((v, i) => [p.x - p.l + (i / N) * 2 * p.l, sol - (v / maxi) * p.h]).filter((a) => a[1] < sol - 0.8), s = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+    const pied = descendre(l[0] / maxi, l[N] / maxi);
+    const pts = l.map((v, i) => [p.x - p.l + (i / N) * 2 * p.l, sol - Math.max(0, v / maxi - pied((i / N) * 2 - 1)) * p.h]).filter((a, i) => i === 0 || i === N || a[1] < sol - 0.8), s = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
     const arete = (dir, longue, ph) => [[s[0], s[1] + 1], ...[1, 2, 3, 4, 5, 6].map((i) => { const t = (i / 6) * longue; return [s[0] + dir * p.l * t * 0.42 + n(i * 1.7 + ph, p.phase) * p.l * 0.1, s[1] + p.h * t * 0.86]; })];
     const fin = pts[pts.length - 1];
     return [

@@ -74,6 +74,22 @@ test("le coach s'en va, suivi ouvert : ce qui a été fait reste dessiné, plus 
   assert.equal(await crete(page).locator(".ch-prevu.ch-pale").count(), 0, "les semaines à venir sont un sol bas");
 });
 
+test("le suivi s'ouvre pendant que la page est là : elle relit ce qui reste lisible", async (t) => {
+  const { page } = await page0(t, { options: { lien: { revoked_at: "2027-01-05T10:00:00Z" } } });
+  await courbe(page).waitFor();
+  await page.evaluate(() => { const v = window.titanFlags, lire = v.enabled.bind(v); v.enabled = (cle, d) => cle === "screens.coach_followup" || lire(cle, d); dispatchEvent(new CustomEvent("titan:flags-updated")); });
+  await crete(page).waitFor();
+  assert.match(await dit(crete(page)), /^Semaine 7 sur 12 2 séances faites 23 nov\./);
+});
+
+test("le dernier jour : où on en est, sans réclamer les kilomètres qui manquent", async (t) => {
+  for (const ouvert of [true, false]) {
+    const { page } = await page0(t, { options: { crete: ouvert, faits: [3, 4, 3, 2, 4, 5, 4, 2, 5, 5, 3, 2], now: "2027-02-14T20:00:00.000Z" } });
+    await (ouvert ? crete(page) : courbe(page)).waitFor();
+    assert.match(await dit(page.locator(".oj-page > .t-texte")), /^Dernier jour\. \d+ km parcourus\.$/);
+  }
+});
+
 test("un plan sans coach et sans programme : la courbe, et le coach n'est demandé qu'une fois", async (t) => {
   const { page } = await page0(t, { options: { coach: false }, ajout: `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c); window.demandes = []; c.rpc = (nom, a) => { if (/coach/.test(nom)) window.demandes.push(a.p_action); return rpc(nom, a); }; })();` });
   await courbe(page).waitFor();

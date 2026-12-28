@@ -111,12 +111,13 @@ export function CretePlan({ crete: { vue } }: { crete: CreteLue }) {
         </View>
         <View style={{ height: 22 * echelle }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {d ? reperes.map(({ i, dit }) => {
-            const gauche = Math.min(largeur - boite, Math.max(0, x(i) - boite / 2));
-            return <Txt key={i} as="legend" maxFontSizeMultiplier={1.6} numberOfLines={1} testID="crete-repere" style={{ position: "absolute", top: 4, left: gauche, width: boite, textAlign: gauche <= 0 ? "left" : gauche >= largeur - boite ? "right" : "center" }}>{dit}</Txt>;
+            // Sous son sommet, comme sur le site. Au bord, le texte peut entrer dans la marge, jamais sortir de l'écran.
+            const centre = Math.min(largeur + bord - 28 * echelle, Math.max(28 * echelle - bord, x(i)));
+            return <Txt key={i} as="legend" maxFontSizeMultiplier={1.6} numberOfLines={1} testID="crete-repere" style={{ position: "absolute", top: 4, left: centre - boite / 2, width: boite, textAlign: "center" }}>{dit}</Txt>;
           }) : null}
         </View>
       </View>
-      <View style={styles.legende}>{t("crete.legende").match(/[^.]+\./g)?.map((x) => <Txt key={x} as="legend">{x.trim()}</Txt>)}</View>
+      <Txt as="legend">{t("crete.legende")}</Txt>
     </View>
   );
 }
@@ -124,5 +125,4 @@ export function CretePlan({ crete: { vue } }: { crete: CreteLue }) {
 const styles = StyleSheet.create({
   place: { minHeight: 240, justifyContent: "center" },
   lecture: { justifyContent: "flex-end", marginVertical: -8 },
-  legende: { flexDirection: "row", flexWrap: "wrap", columnGap: 4 },
 });

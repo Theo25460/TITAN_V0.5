@@ -84,7 +84,11 @@ test("ACC-04, ACC-09 : ce qu'il reste à faire ; avec une seule séance, son nom
   const e = (plus) => ({ mesure: "distance", valeur: 72, cible: 100, reste: 28, jours: 8, ...plus });
   const net = (t) => t.replace(/\s/g, " ");
   assert.equal(net(V.resteHtml(e())), "72 km, encore 28 en 8 jours");
-  assert.equal(net(V.resteHtml(e({ jours: 1 }))), "72 km, encore 28 aujourd’hui");
+  // Le dernier jour, ou quand le reste n'est plus raisonnable : ce qui est fait, sans calcul du reste.
+  assert.equal(net(V.resteHtml(e({ jours: 1 }))), "Dernier jour, 72 km parcourus");
+  assert.equal(net(V.resteHtml(e({ jours: 3, tenable: false }))), "Encore 3 jours, 72 km parcourus");
+  assert.equal(net(V.resteHtml(e({ jours: 1 }), { premier: true })), "Dernier jour");
+  assert.equal(net(V.resteHtml(e({ mesure: "days", valeur: 6, jours: 1 }))), "Dernier jour, 6 jours actifs");
   assert.equal(net(V.resteHtml(e({ mesure: "sessions", valeur: 1, reste: 3, jours: 2 }))), "1 séance, encore 3 en 2 jours");
   assert.equal(net(V.resteHtml(e({ mesure: "minutes", valeur: 90, reste: 45, jours: 2 }))), "1 h 30, encore 45 min en 2 jours");
   assert.equal(net(V.resteHtml(e(), { premier: true })), "Encore 28 km en 8 jours");

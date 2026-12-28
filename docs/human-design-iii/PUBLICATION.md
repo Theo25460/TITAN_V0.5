@@ -308,7 +308,7 @@ pas de réparer en ligne.
 
   Il n'a pas besoin de l'Atlas : tant que `screens.atlas` est fermé, la cape et l'aide à la marche se choisissent au Profil et restent sur l'appareil.
   Une fois l'Atlas ouvert, ce sont celles de l'Atlas. Le fermer retire les écrans, tout de suite ; les pièces reviennent telles quelles à la réouverture.
-- **La crête du plan** (F20) : `screens.crete_plan` s'ouvre sans rien appliquer à la base. Elle lit ce que la personne peut déjà lire.
+- **La crête du plan** (F20) : `screens.crete_plan` s'ouvre sans rien appliquer à la base. Elle lit ce que la personne peut déjà lire. Sans attendre ce drapeau, la phrase d'un objectif change sur l'Accueil, le Planning et sa page : le dernier jour, ou quand le reste demanderait trop, elle dit seulement ce qui est fait.
   1. mettre le site en ligne, drapeau fermé. Rien ne se voit, aucun fichier de plus n'est chargé et le coach n'est pas interrogé ;
   2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Avec un compte suivi par un coach et un objectif daté : la semaine en cours, les séances
      faites et celles qui restent sont les mêmes que dans « Mon coach ». Puis ouvrir pour tous (**ACCORD**) ;

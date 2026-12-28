@@ -1,7 +1,5 @@
 /* TITAN · La crête du plan (F20), chargée avec js/app/crete-vue.js. Le relief porte ses encres (js/core/chaine.js) ; ici, les traits. */
 .oj-crete { display: grid; gap: 12px; }
-/* Chaque mot de la légende garde son sens avec lui. */
-.oj-crete > .t-legende > span { display: inline-block; }
 .gr-chaine .gr-dessin > svg { display: block; width: 100%; height: auto; }
 .gr-chaine path { stroke-linejoin: round; stroke-linecap: round; }
 .ch-fond { fill: var(--fond); }
@@ -14,3 +12,5 @@
 .gr-chaine .gr-bulle { width: max-content; max-width: min(15rem, 62vw); white-space: normal; }
 .gr-chaine .gr-bulle > b { display: block; margin: 0; }
 @media (forced-colors: active) { .gr-chaine svg { forced-color-adjust: none; background: var(--fond); } }
+/* La première date sous son sommet. Un mot plus long s'arrête avant le bord de l'écran. */
+.oj-crete .gr-x > .debut { transform: translateX(max(-50%, -1.6em)); }
