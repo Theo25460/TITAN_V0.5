@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "5697697feb70ffb7edf4989fa9b227b539977be0",
+  "sha": "4584694b6c05e490a60ef6dbc0ba007f7700628b",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -14,8 +14,11 @@
     "repere.js": "dff807185f3dd7c57c39ee8f4f51013e2102e443a1b64e9f66506d533fd1798f",
     "cairn.js": "5a29f6481145c8cd2071536ee9fe66a69d5a4d5e14a2bb38cefaff2a0148c41b",
     "cairn-image.js": "66e2679de2a56ecceca03e334b7a8d3911052558af2ac70ec2cc943d65c04241",
-    "cairn-calques.js": "317258dcfe3c48a74e6b69281405bf6ea28f6c56c94546223c7c0bfc40bc9cee",
+    "cairn-calques.js": "e989fe5de984f6f867b809db3c2455a0eb346fde0741697ffc48f5f02d729b0f",
     "progress.js": "91578d46dc0c4827da3a09a4a1906827c4a93d2ee075a8283a9deb86fdcfba12",
+    "personnage.js": "00a53a8e05f741bedf4aad2ab0f71613c91f40b4a193a5144c4d9fc14592256a",
+    "personnage-calques.js": "5a940a38a687b0bb381609c1e9b4fbfee97a1c53faef853bfee3791d24d84af2",
+    "grande-scene.js": "7d95b0a8c8b959ecf0d8120f5532e8dfa72c990998ebe04ca51fb77fbe9aa609",
     "sommets.js": "b89cae0f1533f9745836703d9b2bd87f2573f902e90927beac01195fa494b594",
     "questions.js": "81fc82636526af6eaf8e5b1471b56bbb6cbe8fd509bfdf211463666cfbb741a9",
     "renaissance-catalog.js": "268b2d4a290cd08ad8092349998632035f2289d3b9c9c78d690f61cd74a2ad83",

@@ -214,14 +214,23 @@
   window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
+  /** Le personnage (F23) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
+      Ici et non dans shell.js, que la construction du site doit servir tel quel. */
+  let personnage = null;
+  const poserTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
+  const PERSONNAGE = ["/js/core/personnage.js?v=1", "/js/core/personnage-calques.js?v=1", "/js/textes/personnage.js?v=1", "/js/app/personnage.js?v=1"];
+  window.titanPersonnage = () => {
+    if (!window.titanFlags.enabled("screens.personnage", false)) return Promise.resolve(null);
+    return (personnage ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/personnage.css?v=1" }), ...PERSONNAGE.map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanPersonnageVue, () => { personnage = null; return null; }));
+  };
   /** Une séance confirmée pose sa pierre sur le cairn (F15), depuis n'importe quelle page : drapeau ouvert, et seulement pour un compte qui a choisi une
       mesure et dont les quatre semaines courent (js/app/cairn-suivi.js le retient). Ici et non dans shell.js, que la construction doit servir tel quel. */
   let cairn = null;
   window.addEventListener("titan:session-confirmed", (e) => {
     const jusqu = lire(`titan_cairn_v1:${e instanceof CustomEvent ? e.detail?.ownerId : ""}`);
     if (!jusqu || jusqu < new Date().toISOString().slice(0, 10) || !window.TitanRepere || window.titanFlags?.enabled("screens.cairn", false) !== true) return;
-    const poser = (src) => new Promise((ok, non) => { const el = Object.assign(document.createElement("script"), { src, async: false }); el.onload = ok; el.onerror = non; document.head.append(el); });
-    cairn ||= window.TitanCairnSuivi ? Promise.resolve() : Promise.all(["/js/core/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1"].map(poser));
+    cairn ||= window.TitanCairnSuivi ? Promise.resolve() : Promise.all(["/js/core/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1"].map((src) => poserTete("script", { src, async: false })));
     cairn.then(() => window.TitanCairnSuivi.apresSeance(), () => { cairn = null; });
   });
 
