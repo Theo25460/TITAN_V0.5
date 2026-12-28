@@ -26,8 +26,8 @@ def teinter(m, attribut='teinte'):
     return m
 
 
-def couleurs(o, C):
-    c = o.data.color_attributes.new('teinte', 'FLOAT_COLOR', 'POINT')
+def couleurs(o, C, nom='teinte'):
+    c = o.data.color_attributes.new(nom, 'FLOAT_COLOR', 'POINT')
     c.data.foreach_set('color', np.c_[np.clip(C, 0, 1), np.ones(len(C))].astype(np.float32).ravel())
 
 
@@ -73,6 +73,8 @@ def cellules(U, n, graine, tour=None):
 
 
 def tige(pts, r, m):
+    if len(pts) < 4:                                                     # la courbe lisse demande quatre points
+        pts = [pts[0], tuple((np.array(pts[0]) + np.array(pts[1])) / 2), *pts[1:]]
     return tube('tige', smooth(pts, 40).tolist(), r, m)
 
 
@@ -188,6 +190,29 @@ def rouille(V, g=5, poli=None):
     q = np.clip(.5 + .75 * bruit(V, 34, g) + .30 * bruit(V, 130, g + 4), 0, 1)
     C = melanger((.075, .050, .038), (.255, .098, .034), q)
     return C if poli is None else melanger(C, (.34, .30, .265), np.clip(poli, 0, 1) * .8)
+
+
+def panneau(loc, vers, l, h, c, f, diffus=False):
+    """un panneau de lumière ou d'ombre que l'on ne voit que dans les reflets et au travers du verre"""
+    m = bpy.data.materials.new('panneau')
+    m.use_nodes = True
+    N = m.node_tree.nodes
+    N.clear()
+    e, out = N.new('ShaderNodeEmission'), N.new('ShaderNodeOutputMaterial')
+    e.inputs[0].default_value, e.inputs[1].default_value = (*c, 1), f
+    m.node_tree.links.new(e.outputs[0], out.inputs['Surface'])
+    q = (Vector(vers) - Vector(loc)).to_track_quat('-Z', 'Y')
+    o = mesh('panneau', [tuple(Vector(loc) + q @ Vector((x * l / 2, y * h / 2, 0))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)], m, smooth=False)
+    o.visible_camera = o.visible_shadow = False
+    o.visible_diffuse = diffus
+    return o
+
+
+def studio(chaud=1.0):
+    """de quoi faire vivre un métal poli : une grande fenêtre à gauche, une lueur chaude à droite, un plafond clair, un sol et des côtés sombres"""
+    return [panneau((-.55, -.30, .45), (0, 0, 0), .42, .60, (.93, .97, 1), 3.2), panneau((.62, -.25, .10), (0, 0, 0), .16, .70, (1, .84, .62), 1.9 * chaud),
+            panneau((0, .10, .80), (0, 0, 0), .9, .30, (1, .98, .94), 1.6), panneau((0, -.5, -.55), (0, 0, 0), 1.4, .7, (.10, .085, .07), .5),
+            panneau((-.75, .10, -.10), (0, 0, 0), .22, .9, (.02, .022, .025), .4), panneau((.30, -.80, .52), (0, 0, 0), .26, .5, (.015, .017, .02), .4)]
 
 
 # ------------------------------------------------------------------ feuilles

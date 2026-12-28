@@ -208,6 +208,8 @@ def poser_poil(nom, P, N, G, L, C, m, r, couche=.75, rayon=.00032, k=6, meche=.5
     """Pose un poil par point. couche : 0 dressé, 1 plaqué ; meche : part de regroupement des pointes ; taille : écart entre les mèches ; nuance : écart de clarté d'une mèche à l'autre."""
     from scipy.spatial import cKDTree
     n = len(P)
+    if not n:
+        return
     G = norme(G - N * (G * N).sum(1, keepdims=True))
     co = np.asarray(couche).reshape(-1, 1) if np.ndim(couche) else couche
     d = norme(N * (1 - co) + G * co + r.normal(0, fouillis, (n, 3)))

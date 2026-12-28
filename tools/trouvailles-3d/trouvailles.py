@@ -9,6 +9,11 @@ from outils import *
 import chemin
 import clairiere
 import rive
+import pre
+import cretes
+import forge
+import place
+import ruines
 
 
 # ------------------------------------------------------------------ pierres
@@ -946,7 +951,7 @@ def machaon():
     return .152
 
 
-PAGES = (chemin, clairiere, rive)
+PAGES = (chemin, clairiere, rive, pre, cretes, forge, place, ruines)
 TOUT = {f.__name__.replace('_', '-'): f for f in (machaon, salamandre, rougegorge, edelweiss, cepe, nenuphar, ammonite, geode, ambre, fer, ballon, bouteille, *(f for p in PAGES for f in p.TOUT))}
 
 
