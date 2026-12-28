@@ -191,3 +191,95 @@ test("les données reçues ne changent pas", () => {
   const { lignes, journal } = preparation(), gele = (o) => { if (o && typeof o === "object") { Object.values(o).forEach(gele); Object.freeze(o); } return o; };
   assert.doesNotThrow(() => crete(gele(lignes), gele(journal), { objectif: gele({ ...OBJECTIF }) }));
 });
+
+/* ---------- La lecture des séances du coach, avec un serveur simulé ---------- */
+/** liens : ceux du serveur ; rangs : { lien: lignes }. Répond comme titan_coach_portal et titan_coach_followup_v1, cent lignes à la fois. */
+function serveur({ liens, rangs, suivi = true, page = 100 }) {
+  const appels = [], refus = (code) => Object.assign(new Error(code), { code: "42501" });
+  const appeler = async (fonction, action, data) => {
+    appels.push([fonction, action, data.offset ?? null]);
+    if (fonction === "titan_coach_followup_v1" && !suivi) throw refus("FEATURE_DISABLED");
+    if (action === "snapshot") return { links: liens.filter((l) => !l.revoked_at) };
+    if (action === "athlete") return { links: liens.map((l) => ({ id: l.id, coach_name: l.coach_name, revoked_at: l.revoked_at || null, state: l.revoked_at ? "revoked" : l.paused ? "paused" : "active" })), rows: [] };
+    const l = liens.find((x) => x.id === data.link_id), lignes = rangs[l.id] || [];
+    if (action === "assignments" && l.revoked_at) throw refus("SHARING_UNAVAILABLE");
+    if (action === "assignments" && l.paused) throw refus("COACH_CAPACITY_PAUSED");
+    return { total: lignes.length, offset: data.offset, rows: lignes.slice(data.offset, data.offset + page) };
+  };
+  return { appeler, appels };
+}
+const LEA = { id: "lea", athlete_id: "moi", coach_id: "c1", coach_name: "Léa" };
+
+test("toutes les pages du coach sont lues, et son nom est su", async () => {
+  const { lignes, journal } = preparation(), s = serveur({ liens: [LEA], rangs: { lea: lignes }, page: 20 });
+  const lu = await C.lireCoach(s.appeler, { moi: "moi" });
+  assert.equal(lu.rows.length, lignes.length);
+  assert.deepEqual(lu.noms, { lea: "Léa" });
+  assert.deepEqual(s.appels.map((a) => a[2]), [null, 0, 20, 40]);
+  assert.equal(C.crete(OBJECTIF, { coach: C.duCoach(lu.rows, journal, { today: AUJOURDHUI, liens: lu.liens }), today: AUJOURDHUI }).fait, 23);
+});
+
+test("sans coach : une seule lecture. Les sportifs que cette personne accompagne ne sont pas les siens", async () => {
+  const s = serveur({ liens: [{ id: "x", athlete_id: "autre", coach_id: "moi", coach_name: "Moi" }], rangs: {} });
+  assert.deepEqual(await C.lireCoach(s.appeler, { moi: "moi" }), { rows: [], liens: {}, noms: {} });
+  assert.equal(s.appels.length, 1);
+});
+
+test("le coach est parti, suivi fermé : le serveur ne le dit plus, la page garde sa forme d'avant", async () => {
+  const { lignes, journal } = preparation(), s = serveur({ liens: [{ ...LEA, revoked_at: "2027-01-05T10:00:00Z" }], rangs: { lea: lignes }, suivi: false });
+  const lu = await C.lireCoach(s.appeler, { moi: "moi", suivi: false });
+  assert.deepEqual(lu.rows, []);
+  assert.equal(C.crete(OBJECTIF, { coach: C.duCoach(lu.rows, journal, { today: AUJOURDHUI, liens: lu.liens }), today: AUJOURDHUI }), null);
+});
+
+test("le coach est parti, suivi ouvert : ce qui a été fait reste, rien n'est plus prévu", async () => {
+  const { lignes, journal } = preparation(), s = serveur({ liens: [{ ...LEA, revoked_at: "2027-01-05T10:00:00Z" }], rangs: { lea: lignes } });
+  const lu = await C.lireCoach(s.appeler, { moi: "moi", suivi: true }), c = C.crete(OBJECTIF, { coach: C.duCoach(lu.rows, journal, { today: AUJOURDHUI, liens: lu.liens }), today: AUJOURDHUI });
+  assert.deepEqual([c.fait, c.reste, c.arrete], [23, 0, true]);
+});
+
+test("un suivi ouvert ici mais fermé au serveur se lit par le portail", async () => {
+  const { lignes } = preparation(), s = serveur({ liens: [LEA], rangs: { lea: lignes }, suivi: false });
+  assert.equal((await C.lireCoach(s.appeler, { moi: "moi", suivi: true })).rows.length, lignes.length);
+});
+
+test("un suivi en pause ne se lit pas par le portail : il ne fait pas échouer les autres", async () => {
+  const { lignes } = preparation(), noe = lignes.slice(0, 5).map((l) => ({ ...l, id: `n-${l.id}`, link_id: "noe" }));
+  const s = serveur({ liens: [{ ...LEA, paused: true }, { ...LEA, id: "noe", coach_name: "Noé" }], rangs: { lea: lignes, noe } });
+  const lu = await C.lireCoach(s.appeler, { moi: "moi" });
+  assert.deepEqual([lu.rows.length, lu.noms], [5, { noe: "Noé" }]);
+});
+
+test("une lecture coupée n'est pas une crête à moitié : elle échoue", async () => {
+  const { lignes } = preparation();
+  const coupe = serveur({ liens: [LEA], rangs: { lea: lignes }, page: 20 }), panne = async (f, a, d) => { if (d.offset === 20) throw new TypeError("Failed to fetch"); return coupe.appeler(f, a, d); };
+  await assert.rejects(C.lireCoach(panne, { moi: "moi" }), /Failed to fetch/);
+  await assert.rejects(C.lireCoach(async (f, a, d) => (a === "snapshot" ? { links: [LEA] } : { total: 90, offset: d.offset, rows: d.offset ? [] : lignes.slice(0, 20) }), { moi: "moi" }), /INCOMPLETE/);
+  await assert.rejects(C.lireCoach(async () => null, { moi: "moi" }), /UNAVAILABLE/);
+});
+
+test("rien de fait et plus rien à venir : la page garde sa forme d'avant", () => {
+  const { lignes } = preparation(), sans = lignes.map((l) => ({ ...l, status: "accepted", session_id: null }));
+  assert.equal(crete(sans, [], { today: "2027-03-01" }), null);
+});
+
+test("la crête dit de quels suivis elle vient", () => {
+  const { lignes, journal } = preparation();
+  assert.deepEqual(crete(lignes, journal).liens, ["lea"]);
+  assert.deepEqual(C.crete(OBJECTIF, { coach: C.duCoach([...lignes, { ...lignes[40], id: "n1", link_id: "noe" }], journal, { today: AUJOURDHUI }), today: AUJOURDHUI }).liens, ["lea", "noe"]);
+});
+
+test("les phrases : cette semaine, le coach nommé s'il est seul et encore là", () => {
+  const { lignes, journal } = preparation(), noms = { lea: "Léa" }, d = C.dire(crete(lignes, journal), noms);
+  assert.deepEqual(d.titre, ["semaine", { n: 7, total: 12 }]);
+  assert.deepEqual(d.detail, ["avec", { quoi: ["encore", { faites: ["faites", { n: 2 }], reste: 3 }], coach: "Léa" }]);
+  assert.deepEqual(d.semaines.slice(1, 4), [["complete", { faites: ["faites", { n: 4 }] }], ["faites", { n: 3 }], ["allegeeComplete", { faites: ["faites", { n: 2 }] }]]);
+  assert.deepEqual(d.semaines[7], ["allegee", { quoi: ["prevues", { n: 2 }] }]);
+  assert.deepEqual(C.dire(crete(lignes, journal, { liens: { lea: "revoked" } }), noms).detail, ["faites", { n: 2 }], "ce qui restait de la semaine est parti avec le suivi : elle n'est dite ni complète, ni allégée");
+  assert.deepEqual(C.dire(crete(lignes, journal, { today: "2026-11-01" }), noms).titre, ["semaines", { n: 12 }]);
+});
+
+test("les phrases : une semaine sans séance ne réclame rien", () => {
+  const { lignes, journal } = preparation(), sans = lignes.map((l) => (l.id.startsWith("s5-") ? { ...l, status: "accepted", session_id: null } : l));
+  assert.deepEqual(C.dire(crete(sans, journal)).semaines[4], ["aucune", {}]);
+});
