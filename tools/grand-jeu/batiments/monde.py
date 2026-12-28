@@ -159,6 +159,23 @@ def semer_tout(M, A, c, X, Y, Z, foule, rive, eau, oeil, vise, niveau, nu):
 
 
 # ------------------------------------------------------------------ tout poser
+POSES = {}
+
+
+def boites(taille):
+    """Le cadre de chaque bâtiment dans l'image, en fractions : c'est de là que part l'étude du poids (poids.py)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = taille
+    bpy.context.view_layer.update()
+    R = {}
+    for nom, e in POSES.items():
+        P = [world_to_camera_view(sc, sc.camera, o.matrix_world @ __import__('mathutils').Vector(q)) for o in e.children_recursive if o.type == 'MESH' for q in o.bound_box]
+        P = np.array([(p.x, 1 - p.y) for p in P if p.z > 0])
+        R[nom] = [round(float(v), 4) for v in (*np.clip(P.min(0), 0, 1), *np.clip(P.max(0), 0, 1))]
+    return R
+
+
 def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, seul=None):
     """niveaux : {bâtiment: 0 à 3}. etats : {bâtiment: 'abime' ou 'repare'}. seul : ne poser que ce bâtiment (essais)."""
     A = AMB[amb]
@@ -237,7 +254,7 @@ def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitant
             x, y, s, r_, z = SITES[nom]
             z = z if r_ else h(x, y)
             t = time.time()
-            groupe(getattr(mod, nom), M, A, k, etats.get(nom), loc=(x, y, z), rot=s)
+            POSES[nom] = groupe(getattr(mod, nom), M, A, k, etats.get(nom), loc=(x, y, z), rot=s)
             for p in getattr(mod, 'FUMEES', {}).get(k, ()) if etats.get(nom) != 'abime' else ():
                 souffle((x, y, z), s, p, amb, 4.4, .24)
             print(nom, k, etats.get(nom) or '', round(time.time() - t, 1), 's', flush=True)
@@ -309,6 +326,9 @@ def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=Fa
         niveaux = {q: k for q in sites if q != 'remparts' or nom == q}    # vus de près, les autres bâtiments se regardent depuis l'intérieur des murs
     A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None)
     sc = reglages_rendu(round(taille[0] * echelle), round(taille[1] * echelle), spp or 64, exposition=A['expo'], rebonds=6)
+    if nom == 'village':
+        import json
+        json.dump(boites(taille), open(travail(f'gj-boites-{quoi}.json'), 'w'))
     sc.cycles.adaptive_threshold = .03 if not nu else .08
     if zone:
         sc.render.use_border = sc.render.use_crop_to_border = True
