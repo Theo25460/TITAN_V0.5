@@ -42,6 +42,8 @@ const NEVER = [
   "analyses",
   // La Cordée, les sorties et leurs lieux de rendez-vous, les réponses : une invitation peut être retirée à tout moment (data/commune.ts).
   "commune",
+  // Les versions des autres : un accord repris, un départ, et la version n’est plus là (data/versions.ts).
+  "versions",
   // Les zones privées disent où la personne habite : elles restent en mémoire (screens/settings/PrivateZonesScreen.tsx).
   "private-zones",
 ];

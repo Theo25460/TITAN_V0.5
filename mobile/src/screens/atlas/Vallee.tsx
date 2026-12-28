@@ -42,11 +42,11 @@ export function Vallee({ pack, etat, feux }: { pack: AtlasPack; etat: AtlasEtatJ
 
 const trait = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 /** The picture has no frame and no corner: it fades into the ground on its edges. */
-function Fondu({ cote }: { cote: "haut" | "bas" | "gauche" | "droite" }) {
+export function Fondu({ cote }: { cote: "haut" | "bas" | "gauche" | "droite" }) {
   const debout = cote === "haut" || cote === "bas", envers = cote === "bas" || cote === "droite", [a, b] = envers ? [1, 0] : [0, 1];
   return <LinearGradient id={`vallee-${cote}`} x1={debout ? 0 : a} x2={debout ? 0 : b} y1={debout ? a : 0} y2={debout ? b : 0}><Stop offset="0" stopColor={colors.bg} stopOpacity={1} /><Stop offset="1" stopColor={colors.bg} stopOpacity={0} /></LinearGradient>;
 }
-function Bords({ x, y, width, height, haut, cote = 0 }: { x: number; y: number; width: number; height: number; /** Share of the height, then of the width. */ haut: number; cote?: number }) {
+export function Bords({ x, y, width, height, haut, cote = 0 }: { x: number; y: number; width: number; height: number; /** Share of the height, then of the width. */ haut: number; cote?: number }) {
   const h = height * haut, l = width * cote;
   return (
     <>

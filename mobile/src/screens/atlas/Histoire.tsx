@@ -23,6 +23,7 @@ import { AdventureSheet, longDate } from "../adventure/sheets";
 import { avancee, useRefus } from "./jeu";
 import { Lecture } from "./Lecture";
 import { Plein } from "./Plein";
+import { AccordHistoire } from "./Versions";
 
 const COURT = 12, jourMois = (day: string) => formatDate(`${day}T12:00:00`, { day: "numeric", month: "long" });
 /** The year is said when it is not this one. */
@@ -55,6 +56,7 @@ function Histoire({ vue }: { vue: AtlasVue }) {
             </View>
           ) : <Txt as="secondary">{dit("histoire.vide")}</Txt>}
         </Section>
+        <AccordHistoire vue={vue} />
         <Avant vue={vue} />
       </View>
       {shown.length ? (

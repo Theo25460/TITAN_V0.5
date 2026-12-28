@@ -189,7 +189,7 @@ const Fil = memo(function Fil({ chemin: { id, etat, points, traits }, zoom }: { 
 });
 
 /** A small light a paid choice left on the map, drawn without a picture. */
-const Lueur = memo(function Lueur({ id, place: [x, y, r] }: { id: string; place: readonly [number, number, number] }) {
+export const Lueur = memo(function Lueur({ id, place: [x, y, r] }: { id: string; place: readonly [number, number, number] }) {
   return (
     <Svg width={2 * r} height={2 * r} style={{ position: "absolute", left: x - r, top: y - r }} testID={`marque-${id}`}>
       <Defs><RadialGradient id="lueur"><Stop offset="0" stopColor={colors.am} stopOpacity={1} /><Stop offset="0.7" stopColor={colors.am} stopOpacity={0} /></RadialGradient></Defs><Circle cx={r} cy={r} r={r} fill="url(#lueur)" />

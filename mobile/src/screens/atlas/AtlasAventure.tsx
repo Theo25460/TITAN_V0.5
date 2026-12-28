@@ -29,6 +29,7 @@ import { choixDe, Feuille, Semaine, type Geste } from "./Feuille";
 import { avancee, elan, useJeu, useRefus } from "./jeu";
 import { Attente } from "./Lecture";
 import { Plein, type Moment } from "./Plein";
+import { AutresVersions } from "./Versions";
 
 type Choix = { titre: string; aide?: string; options: { id: string; title: string; detail?: string }[]; faire: (id: string) => void };
 /** Every way out is listed for a person who hears the screen: a place outside the frame has no voice on a map. */
@@ -207,7 +208,7 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
         <InsetContext.Provider value={wide ? size.width - aside : 0}>
           <ScrollView bounces={false} contentContainerStyle={styles.panneau}>
             {vue.attend && !online ? <Txt as="legend" style={{ marginBottom: 8 }} testID="atlas-hors-ligne">{dit("fait.attente")}</Txt> : null}
-            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} cordee={cordee.dansLieu(choisi || ici, () => setChoix(cordee.mots(ici)))} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
+            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} cordee={<>{cordee.dansLieu(choisi || ici, () => setChoix(cordee.mots(ici)))}<AutresVersions vue={vue} lieu={choisi || ici} /></>} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
           </ScrollView>
         </InsetContext.Provider>
       </View>
