@@ -319,7 +319,7 @@ ${table("Table", ["Data", "You", "Your accepted friends", "Coach (if you allow i
 <p>Health Connect and Garmin are not TITAN providers: they are sources you choose to connect. TITAN reads there what you have allowed and sends them no data from your log. If the Android app offers you a base map under your routes (off by default), turning it on sends the area displayed and your IP address to the map provider named on screen.</p>
 <h2>8. Retention periods</h2>
 ${table("Table", ["Data", "Period"], [
-  ["Account, log, progression", "As long as the account exists. Immediate deletion at your request."],
+  ["Account, log, progression", "As long as the account exists. Immediate deletion at your request; encrypted backups already made expire after about 31 days."],
   ["Declared age, accepted terms, consent or refusal for health data", "As long as the account exists"],
   ["Sign-up never confirmed and empty", "30 days"],
   ["Account with no activity at all (sign-in, app session, training session)", "3 years, unless a TITAN+ subscription is running"],
