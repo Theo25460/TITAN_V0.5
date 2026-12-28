@@ -32,10 +32,10 @@ const jeux: Record<string, () => Partial<Modele>> = {
 /** F15 : la course du journal de l'aperçu, et les pierres demandées. */
 const course = { sport: "running", measure: "allure" }, n = Number(previewState.params.n ?? 38), gens = (figure?: { v: number; text: string }) => [autre(MOI, "Camille", "running", "allure", "egalee"), autre(LINA, "Lina Moreau", "climbing", "cotation", "amelioree", figure ? { figure } : {}), autre(NOE, "Noé Petit", "swimming", "nage", "notee"), cairn().people[3]!];
 const cairns: Record<string, () => Partial<Modele>> = {
-  rien: () => ({ cairn: null }), cours: () => ({ cairn: cairn({ stones: n, mine: mienne({ ...course, word: "egalee" }), people: gens() }) }),
-  montre: () => ({ cairn: cairn({ stones: n, mine: mienne({ ...course, word: "egalee", shows: [LINA] }), people: gens({ v: 13, text: "6b" }) }) }),
-  fini: () => ({ cairn: cairn({ stones: n, over: true, startsOn: cle(-40), endsOn: cle(-13), before: [{ endsOn: cle(-60), stones: 41 }], mine: mienne({ ...course, since: cle(-40), word: "egalee" }), people: gens() }) }),
-  seul: () => ({ crew: null, cairn: cairn({ alone: true, stones: n, mine: mienne({ ...course, word: "egalee" }), people: gens().slice(0, 1) }) }),
+  rien: () => ({ cairn: null }), cours: () => ({ cairn: cairn({ stones: n, mine: mienne({ ...course, days: [cle(-3)], word: "egalee" }), people: gens() }) }),
+  montre: () => ({ cairn: cairn({ stones: n, mine: mienne({ ...course, days: [cle(-3)], word: "egalee", shows: [LINA] }), people: gens({ v: 13, text: "6b" }) }) }),
+  fini: () => ({ cairn: cairn({ stones: n, over: true, startsOn: cle(-40), endsOn: cle(-13), before: [{ endsOn: cle(-60), stones: 41 }], mine: mienne({ ...course, days: [cle(-30)], since: cle(-40), word: "egalee" }), people: gens() }) }),
+  seul: () => ({ crew: null, cairn: cairn({ alone: true, stones: n, mine: mienne({ ...course, days: [cle(-3)], word: "egalee" }), people: gens().slice(0, 1) }) }),
 };
 export const CAIRN = !!cas && !!previewState.params.cairn;
 const s = cas ? serveur({ ...(jeux[cas] ?? jeux.quatre!)(), ...(CAIRN ? { ...cairns[previewState.params.cairn!]?.(), drapeaux: { "screens.cairn": true } } : {}) }) : null, me = s?.m.crew?.members.find((m) => m.me);

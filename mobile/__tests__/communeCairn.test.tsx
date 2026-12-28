@@ -4,8 +4,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { ToastProvider } from "../src/components/Toast";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
+import { CairnImage } from "../src/core/cairn";
 import type { TrainingLog } from "../src/core/types";
 import { autre, cairn, cle, LINA, mienne, MOI, SACHA, serveur, type Modele, type Serveur } from "../test-fixtures/commune";
 import { Alone, plain } from "../test-fixtures/stack";
@@ -107,6 +109,22 @@ test.each([2, 4, 10])("à %i, une séance de plus pose une pierre, lente ou rapi
     expect(screen.getAllByTestId(/^cairn-(moi|personne-)/)).toHaveLength(n);
     v.unmount();
   }
+});
+
+test("l'image : le lieu et les pierres gardent la même échelle, à la taille du téléphone", async () => {
+  // React Native donne à une image embarquée sa taille d'origine quand son style ne dit pas la sienne : le lieu paraissait deux fois trop grand, et le
+  // cairn flottait devant la maison.
+  await page({ cairn: cairn({ stones: 7, mine: mienne() }) });
+  const lieu = await screen.findByTestId("cairn-lieu", { includeHiddenElements: true }, lent), images = lieu.findAll((n: { type: unknown }) => n.type === "Image");
+  const taille = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as ViewStyle), fond = taille(images[0]), plan = CairnImage.plan(7)!;
+  let boite = images[0].parent;
+  while (boite && (boite.type as unknown) !== "View") boite = boite.parent;
+  const cadre = taille(boite!);
+  expect(images.length).toBeGreaterThan(7);
+  expect(cadre.width).toEqual(expect.any(Number));
+  expect([fond.width, fond.height]).toEqual([cadre.width, cadre.height]);
+  expect(Number(fond.width) / Number(fond.height)).toBeCloseTo(plan.largeur / plan.hauteur, 5);
+  for (const i of images) expect([typeof taille(i).width, typeof taille(i).height]).toEqual(["number", "number"]);
 });
 
 test("mon chiffre se montre à une personne et se retire ; il ne part que pendant l'accord", async () => {

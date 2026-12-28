@@ -63,7 +63,7 @@ function Lieu({ pierres, neuves }: { pierres: number; neuves: number }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={pierres ? t("cairn.image", { count: pierres }) : t("cairn.imageVide")} style={{ height: h, overflow: "hidden", backgroundColor: colors.bg }} testID="cairn-lieu">
       <View style={{ position: "absolute", left: gauche, top: haut, width: plan.largeur * e, height: plan.hauteur * e }} accessible={false} importantForAccessibility="no-hide-descendants">
-        <Image source={ATLAS_IMAGES[`cairn/${plan.fond}`]} style={StyleSheet.absoluteFill} resizeMode="stretch" fadeDuration={0} accessibilityIgnoresInvertColors />
+        <Image source={ATLAS_IMAGES[`cairn/${plan.fond}`]} style={{ position: "absolute", left: 0, top: 0, width: plan.largeur * e, height: plan.hauteur * e }} resizeMode="stretch" fadeDuration={0} accessibilityIgnoresInvertColors />
         {plan.morceaux.map((m) => <Pierre key={m.pierre} m={m} planche={plan.planche!} e={e} tombe={!m.socle && m.pierre > pierres - neuves} />)}
       </View>
       <Shade from={0} to={1} start={0.84} end={1} />
