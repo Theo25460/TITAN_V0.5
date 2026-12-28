@@ -129,7 +129,8 @@ const Rendu = (() => {
       c=mix(c,max(creux,0.),fond*.94);
       c+=uLune.rgb*uLune.w*exp(-pow((vE.x-uFond.x-uTaille.x*.16)/(uTaille.x*.15),2.))*smoothstep(.62,.80,n2+pr*.12)*.35;
       float bord=smoothstep(0.,1.,dl/(3.*uVue.z+1.)); c=mix(c*1.25+.004,c,bord);
-      if(uNappe.x>0.) c=mix(c,uNappe.yzw,uNappe.x*.55*smoothstep(.35,.8,fbm(vec2(X*.05-uT*.02,d*.03))));
+      /* au loin, la nappe de brume est plus fine qu'un point de l'écran : on la lisse au lieu de la laisser rayer l'eau */
+      if(uNappe.x>0.) c=mix(c,uNappe.yzw,uNappe.x*.55*mix(smoothstep(.35,.8,fbm(vec2(X*.05-uT*.02,d*.03))),.55*smoothstep(.25,.8,bruit(vec2(vE.x/(130.*uVue.z)-uT*.015,dl/(9.*uVue.z)))),smoothstep(.08,.35,fwidth(d*.03))));
     } else c=ciel(vE);
     o=vec4(pow(clamp(c*uExpo,0.,1.),vec3(1./2.2)),1.); }`, 'fond');
 
@@ -148,10 +149,14 @@ const Rendu = (() => {
     if(uSpectre>0.){ float g=dot(c,vec3(.33)); c=mix(c,vec3(g)*vec3(1.35,1.5,1.75)+vec3(.030,.036,.048),uSpectre); }
     float al=t.a*uAlpha; o=vec4(aff(c)*al,al); }`, 'gens');
   const PO = compiler(COMMUN + `
-  in vec2 aP; uniform vec3 uPied; uniform vec4 uCase; uniform vec4 uTex; uniform float uMiroir; uniform vec2 uPente; out vec2 vUV; out float vH;
+  in vec2 aP; uniform vec3 uPied; uniform vec4 uCase; uniform vec4 uTex; uniform float uMiroir,uSemelle; uniform vec2 uPente; out vec2 vUV; out float vH;
   void main(){ float x=mix(uCase.x,uCase.z,aP.x), z=max(mix(uCase.w,uCase.y,aP.y),0.); vH=z; vUV=vec2(mix(uTex.x,uTex.z,uMiroir>0.?1.-aP.x:aP.x),mix(uTex.y,uTex.w,aP.y));
+    if(uSemelle>0.){ z=mix(-.06,.20,1.-aP.y); vH=z; vUV.y=mix(uTex.w,uTex.y,(z+.026-uCase.y)/(uCase.w-uCase.y)); gl_Position=clip(ecran(uPied+vec3(x,0.,z))); return; }
     gl_Position=clip(ecran(uPied+vec3(x+uPente.x*z,uPente.y*z,.01))); }`,
-  `in vec2 vUV; in float vH; out vec4 o; uniform sampler2D uA; uniform float uAlpha; void main(){ float r=2.2+vH*1.5; vec2 e=vec2(exp2(r))/vec2(textureSize(uA,0))*.45;
+  `in vec2 vUV; in float vH; out vec4 o; uniform sampler2D uA; uniform float uAlpha,uSemelle; uniform vec4 uTex; void main(){
+    /* sous chaque semelle, une ombre courte et foncée : c'est elle qui pose le corps au sol */
+    if(uSemelle>0.){ vec2 p=1./vec2(textureSize(uA,0)); float s=0.; for(int i=-2;i<=2;i++) for(int k=0;k<3;k++){ vec2 v=vUV+vec2(float(i)*3.,-float(k)*2.5)*p; if(v.y<uTex.w&&v.y>uTex.y) s+=textureLod(uA,v,1.5).a*(1.-abs(float(i))*.22); } o=vec4(0.,0.,0.,min(1.,s/6.)*uAlpha*smoothstep(.15,.04,vH)*smoothstep(-.055,.0,vH)); return; }
+    float r=2.2+vH*1.5; vec2 e=vec2(exp2(r))/vec2(textureSize(uA,0))*.45;
     float a=(textureLod(uA,vUV,r).a*2.+textureLod(uA,vUV+e*vec2(1.,0.),r).a+textureLod(uA,vUV-e*vec2(1.,0.),r).a+textureLod(uA,vUV+e*vec2(0.,1.),r).a+textureLod(uA,vUV-e*vec2(0.,1.),r).a)/6.*uAlpha*exp(-vH*.8); o=vec4(0.,0.,0.,a); }`, 'ombre');
 
   /* ---------- le feu, les étincelles, la poussière ---------- */
@@ -361,6 +366,7 @@ const Rendu = (() => {
     tex(0, at.tex);
     const u = PO.u, un = (px, py, a) => { gl.uniform2f(u.uPente, px, py); gl.uniform1f(u.uAlpha, a * (o.alpha ?? 1)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     gl.uniform3fv(u.uPied, pied); gl.uniform4fv(u.uCase, q.c); gl.uniform4fv(u.uTex, q.t); gl.uniform1f(u.uMiroir, o.miroir ? 1 : 0);
+    gl.uniform1f(u.uSemelle, 1); un(0, 0, .58); gl.uniform1f(u.uSemelle, 0);
     un(.02, .10, .30);                                         // le contact avec le sol, toujours
     const h = Math.max(.22, L.dir[2]), kx = -L.dir[0] / h; let ky = -L.dir[1] / h; if (Math.abs(ky) < Math.abs(kx) * .95) ky = (ky < 0 ? -1 : 1) * Math.abs(kx) * .95; const n = Math.hypot(kx, ky), m = Math.min(n, .85) / (n || 1);
     un(kx * m, ky * m, L.ombre);

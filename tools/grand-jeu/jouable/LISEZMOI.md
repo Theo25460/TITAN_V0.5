@@ -25,7 +25,7 @@ Recommencer : pause, puis « Recommencer depuis le début ».
 | `jeu/histoire.js` | la nuit, le feu, le puits, le matin |
 | `jeu/suite.js` | bâtir, la vallée, le Grand Héron, le lendemain ; prix et gains en tête |
 | `jeu/jeu.js` | démarrage, doigt, clavier, boucle |
-| `rendu/` | les scènes Blender : `village.py`, `vallee.py`, `personnes.py`, `bete.py`, puis `etalonner.py` qui mélange les lumières et range les images |
+| `rendu/` | les scènes Blender : `village.py`, `vallee.py`, `personnes.py`, `bete.py`, puis `etalonner.py` qui mélange les lumières et range les images ; les habitants, le feu et les fonds viennent maintenant de `gens_cousus.py`, `feu.py` et `fonds.py`, sur la branche `claude/finition-visuelle` : ne pas les refaire avec `personnes.py` ni `etalonner.py fonds` |
 
 ## Remplacer une image
 
