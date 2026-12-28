@@ -28,6 +28,7 @@ import { useLiveSettlement } from "../../data/live";
 import { usePersonnage } from "../../data/personnage";
 import { useQueue } from "../../data/queue";
 import { useReceipt } from "../../data/receipts";
+import { partagerAvecTrace, usePartageTrace, type ChoixTrace } from "../../data/tracesAmis";
 import { t } from "../../i18n";
 import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
@@ -43,6 +44,8 @@ import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
+import { PartageTrace } from "./PartageTrace";
+import type { ApercuTrace } from "../../core/traceAmis";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, FillContext, IconButton } from "../../ui/Button";
@@ -74,6 +77,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const [shared, setShared] = useState(false);
   const nommer = useNomAvant(owner);
   const [choosing, setChoosing] = useState(false);
+  const [trace, setTrace] = useState<ApercuTrace | null>(null);
   const [finishing, setFinishing] = useState(false);
   /** `leaves`: asked by « Terminer », so « Continuer » goes home; from « Voir », it only closes. */
   const [celebrating, setCelebrating] = useState<{ beacon: Beacon; leaves: boolean } | null>(null);
@@ -131,6 +135,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   tenu.current = comptee ? tenu.current ?? vie : null;
   const hameau = tenu.current;
   const record = useMemo(() => (log && status === "confirmed" ? beatenRecord(logs, log) : null), [logs, log, status]);
+  const shareId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  // F41: a drawing is offered for an ordinary session only; a record keeps its figure, which would give the length of what is hidden.
+  const demanderTrace = usePartageTrace(owner, log && !record ? shareId : null, choosing);
   // F7: a success is seen before it is read. Refused, deleted or corrected, the session keeps none: everything follows the journal.
   const { success, sentence, measures } = useMemo(() => {
     const o = { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }, told = log && status !== "error";
@@ -187,22 +194,21 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       </View>
     );
 
-  async function shareWithFriends() {
-    const logId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  async function partager(avec: ChoixTrace | null) {
+    const logId = shareId;
     if (!log || !logId) return;
-    const rec = record;
-    try {
-      await momentShare({
-        kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${nomSeance(log)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
-        detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
-        sport: log.sport,
-        logId,
-        visibility: "friends",
-      });
-      setShared(true);
-      toast({ kind: "ok", title: t("session.result.shared") });
-    } catch (e) {
+    const rec = record, mots = {
+      title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${nomSeance(log)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
+      detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
+      sport: log.sport,
+      logId,
+    };
+    await (avec ? partagerAvecTrace(owner, avec, mots) : momentShare({ kind: rec ? "record" : "session", ...mots, visibility: "friends" }));
+    setShared(true);
+    toast({ kind: "ok", title: t("session.result.shared") });
+  }
+  async function shareWithFriends() {
+    try { await partager(null); } catch (e) {
       toast({ kind: "err", title: t("session.result.shareFailed"), message: errorMessage(e) });
     }
   }
@@ -341,8 +347,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
         </View>
         <LocalSheet visible={choosing} onClose={() => setChoosing(false)} title={t("entry.result.share")}>
           <ListRow visual={<Icon name="share" size={24} color={colors.tx} />} title={t("entry.result.image")} detail={t("entry.result.imageDetail")} onPress={openStory} testID="share-image" />
-          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
+          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (!(await nommer())) return; const d = await demanderTrace(); if (d) setTrace(d); else void shareWithFriends(); }} testID="share-friends" />
         </LocalSheet>
+        <PartageTrace apercu={trace} onShare={partager} onClose={() => setTrace(null)} />
         {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
         {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}

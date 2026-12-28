@@ -1,7 +1,7 @@
 -- Undoes the package release-v2-18 (mission F1; migration 20270105120100). NEVER without the written approval of the owner, like a migration.
 -- Lost: the count of waiting purchases in the hourly figures.
 -- Kept: every purchase and every other figure. No alert says any more that a purchase waits.
--- Undo first: v2-38, v2-34, v2-27, v2-23. Refused as long as one of them is applied.
+-- Undo first: v2-42, v2-38, v2-34, v2-27, v2-23. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-18/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

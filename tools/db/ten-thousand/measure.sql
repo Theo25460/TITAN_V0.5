@@ -188,4 +188,40 @@ begin
   raise info 'passage: % comptes, % balises reprises, % ms en moyenne, % ms au pire', people, beacons, round(total / people, 1), round(worst);
 end $$;
 \endif
+
+-- 8. F41: a drawing on every share, as heavy as the server allows (120 points). A page of twenty reads twenty shares, whatever the number of accounts, gives
+-- the ones of accepted friends only, and has a known greatest weight. Skipped on a database that does not have the migration.
+select to_regprocedure('public.titan_moment_traces_v1(uuid[])') is not null as traces \gset
+\if :traces
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+select set_config('request.jwt.claims', '', true) \g /dev/null
+set local session_replication_role = replica;
+insert into private.titan_moment_traces(moment_id, user_id, log_id, route_id, shape)
+  select m.id, m.user_id, l.id, gen_random_uuid(), d.shape from public.titan_moments m
+    join lateral (select id from public.training_logs where user_id = m.user_id and archived_at is null limit 1) l on true
+    cross join (select jsonb_build_object('v', 1, 'w', 1000, 'h', 1000, 'lines', jsonb_build_array(jsonb_agg(100 + (i * 37) % 900 order by i))) as shape from generate_series(1, 240) i) d;
+set local session_replication_role = origin;
+analyze private.titan_moment_traces;
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}';
+do $$
+declare a integer; me uuid; page uuid[]; expected bigint; r jsonb; before bigint; n bigint; ms numeric; worst numeric := 0; weight integer := 0; heaviest integer;
+begin
+  select max(octet_length(shape::text)) into heaviest from private.titan_moment_traces;
+  foreach a in array array[1, 11, 500, 7777] loop
+    me := titan_load.account(a);
+    -- The most recent of the friends' shares, private and put away ones included, then those of people who are not friends.
+    select array_agg(id) into page from (select m.id from public.titan_moments m left join private.titan_friend_ids(me) f(id) on f.id = m.user_id order by (f.id is null), m.created_at desc limit 20) x;
+    -- An author whose sessions are all put away has nothing to draw.
+    select count(*) into expected from public.titan_moments m join private.titan_moment_traces t on t.moment_id = m.id where m.id = any (page) and not m.hidden and (m.user_id = me or (m.visibility = 'friends' and m.user_id in (select id from private.titan_friend_ids(me))));
+    perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+    before := titan_load.rows_read('public.titan_moments'); r := public.titan_moment_traces_v1(page); n := titan_load.rows_read('public.titan_moments') - before;
+    assert (select count(*) from jsonb_object_keys(r)) = expected, 'account ' || a || ' reads ' || (select count(*) from jsonb_object_keys(r)) || ' drawings, ' || expected || ' expected';
+    assert n <= 40, 'account ' || a || ' reads ' || n || ' shares for a page of 20';
+    ms := titan_load.time_read(a, format('public.titan_moment_traces_v1(%L::uuid[])', page));
+    worst := greatest(worst, ms); weight := greatest(weight, octet_length(r::text));
+  end loop;
+  assert worst < current_setting('titan.limit_ms')::numeric and weight > 5 * heaviest and weight <= 20 * (2048 + 45), 'a page of drawings: ' || worst || ' ms, ' || weight || ' bytes';
+  raise info 'drawings: % dessins de % octets ; une page de vingt en % ms au pire, % octets', (select count(*) from private.titan_moment_traces), heaviest, worst, weight;
+end $$;
+\endif
 rollback;

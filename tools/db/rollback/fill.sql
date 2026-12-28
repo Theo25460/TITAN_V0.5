@@ -203,6 +203,17 @@ begin
     assert (r #>> '{cairn,stones}')::int = 2 and (select count(*) from jsonb_array_elements(r #> '{cairn,people}') m where m ? 'figure') = 1, 'v2-38: two stones, one figure shown: ' || r::text;
     delete from private.titan_feature_flags where key = 'screens.cairn';
     update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  elsif p = 'v2-42' then
+    -- The first outing gets a trace of six kilometres from the private zone of v2-21, then is shared with it, by somebody of 15 or over.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}' where id = rollback_test.who('1');
+    perform rollback_test.be('1'); select id into strict v from public.training_logs where user_id = rollback_test.who('1') and sport = 'running' and val = 8 order by date limit 1;
+    perform public.titan_route_save_v1('retour-trace-0001', 'running', now() - interval '26 hours', 6200, 1860, null,
+      jsonb_build_object('v', 1, 't0', 1793600000000, 'segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4590000 + g * 20, 612000 + g * 5, g * 6, 4500) order by g) from generate_series(0, 300) g))));
+    perform public.titan_route_link_v1('retour-trace-0001', (select client_event_id::text from public.training_logs where id = v));
+    r := public.titan_moment_share_trace_v1('Ecrit1', '8 km', 'running', v);
+    assert public.titan_moment_traces_v1(array[(r ->> 'id')::uuid]) <> '{}' and r ->> 'detail' ~ '^[4-5](,\d)? km$', 'v2-42: a trace is shown: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.traces_amis';
   end if;
 end $f$;
 
@@ -214,7 +225,8 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
     "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
-    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"]}';
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"],
+    "v2-42": ["titan_moment_traces"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;

@@ -33,7 +33,9 @@ begin
     -- F11 the week of friends
     'weekCheers',
     -- F15 the chosen measure and the cairn
-    'cairns'
+    'cairns',
+    -- F41 the traces shown to friends
+    'sharedTraces'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

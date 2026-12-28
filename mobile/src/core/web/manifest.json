@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "a1d1f10d1f390995c0f83b588be73a9847ef2642",
+  "sha": "e668a404ff99a5a8bbf49e755bcc9f37517b8d31",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -30,6 +30,7 @@
     "fuseau.js": "4f35bc02e98239328a7340d56e24fabfb660cfdc378b09f9d20a4850058c30ee",
     "tz-lookup-11.8.0.js": "a08388e1ee9286a80f5d00614f8bdd2024e8399e114559d3d2611e2eee6499a0",
     "fit.js": "3c02cfa4e13796de2fdbcf42e3cceb6c9139a8c2e13cde15e3664a0efe21e0a8",
+    "trace-amis.js": "651bd7cc582f00e7a278dff92742367eae5e5e85419fad7089ecbe89df007580",
     "trace.js": "41c75998abd97ecb6d24ad8d65a7d98d1e4c3f8228ab70eeee3d4779f185a360",
     "activity-file.js": "87d95a327369aa332a4051605d7b418081222f9bd337fe8d795f33c73a8c6ab6",
     "adventure-rpg.js": "e2cffa97cf518ff5deb3a2c1be5790d43cc72318b047ae26b63a225a156c23bc",
@@ -69,7 +70,7 @@
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
     "history-migration.js": "9945c9f64ed87a25535fd342d52adf9df71695892082a72d67c9972dd23b6e25",
     "history-window.js": "7b487150a0141a95ef8848c6358e88dd8bb77c43f5efdba3f88d3dc25d841ce6",
-    "serveur-calme.js": "f03a69c367ee8e4bd5325963ac00cc8e84acfdea7494d181aceefcbdeb01520e",
+    "serveur-calme.js": "e44db3954c32072436a6b0c3848d0f46fb205dad94da04a2b13804bb328b7fa5",
     "week-plan.js": "b7f2ca63ac6f0a4f74c77bb9052575560360ea88179c62a041e2985607f0c528",
     "week-review.js": "2cba9309fc8c7981afc05ef95ca09cacfe81c78c4d3318e2fb50f4238da84753",
     "training-block.js": "68cb2d4a91d633d0e57b0143f7aa3400a6ccbfb4989e72c4b303dd2b834ce908",

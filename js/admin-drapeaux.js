@@ -68,6 +68,7 @@
     ["screens.seasons", [S, A], "Saisons de 28 jours."],
     ["screens.structure", [S, A], "Séances structurées : modèles, exercices et plusieurs sports dans une séance."],
     ["screens.traces", [S, A], "Garder le tracé d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi screens.routes ou screens.gps."],
+    ["screens.traces_amis", [S, A, B], "Communauté : la case « Montrer le tracé » d'un partage, et le dessin que voient les amis. Rien ne s'affiche tant que le serveur n'a pas la version 2.42."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 

@@ -5,7 +5,7 @@
 --   both ends of a shared trace by itself, with the same rule, and « Exporter toutes mes données » does not list them: add them by hand to the export of a
 --   person who asks. The deletion of the account still removes them.
 -- Note: private.titan_zone_key stays, even after ERASE: a hidden circle does not move when the package comes back.
--- Undo first: v2-38, v2-34, v2-27, v2-22. Refused as long as one of them is applied.
+-- Undo first: v2-42, v2-38, v2-34, v2-27, v2-22. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-21/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

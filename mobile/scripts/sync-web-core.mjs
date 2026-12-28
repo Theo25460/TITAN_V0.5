@@ -41,6 +41,7 @@ export const MODULES = [
   "js/core/fuseau.js",
   "js/vendor/tz-lookup-11.8.0.js",
   "js/core/fit.js",
+  "js/core/trace-amis.js",
   "js/core/trace.js",
   "js/core/activity-file.js",
   "js/core/adventure-rpg.js",

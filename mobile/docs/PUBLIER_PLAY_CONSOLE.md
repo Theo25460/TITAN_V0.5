@@ -127,6 +127,19 @@ le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il 
 4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions avec un juriste : à partir du 1er mars 2027, le vendeur affiché
    change (onglet « Textes légaux », constat sur Google Play).
 
+## 4 quinquies. Le tracé montré aux amis (F41) : proposition, à valider par Théo
+
+À ne faire que le jour où `screens.traces_amis` doit s'ouvrir, avant de l'ouvrir. Tant que le drapeau est fermé, rien ne change.
+
+| Formulaire | Aujourd'hui | Proposition | Pourquoi |
+|---|---|---|---|
+| Sécurité des données › Localisation précise | collectée, « jamais partagée » dans la note | **Collectée : oui. Partagée : non.** Note : « à la demande de la personne, partage par partage, ses amis acceptés voient un dessin sans lieu, ni échelle, ni heure, avec la distance, la durée et l'allure de ce qui est dessiné ; la position elle-même n'est envoyée à personne » | [Google](https://support.google.com/googleplay/answer/11416267?hl=en) ne compte pas comme un partage un envoi que la personne déclenche elle-même et auquel elle s'attend. La finalité reste « fonctionnement de l'application » |
+| Classification (IARC) › position montrée à d'autres personnes | non | **Non** | [la question](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en) porte sur la position actuelle et précise. Le dessin est celui d'une sortie finie, sans lieu, et réservé aux comptes de 15 ans ou plus. Relire les mots exacts dans la console avant de répondre |
+| Politique de confidentialité | version 33 | **version 34**, déjà écrite en trois langues : article 3 (« Tracé montré à tes amis »), article 4 et article 8 | elle dit aussi ce qui reste : le départ est caché sur le dessin, pas introuvable, et une personne qui connaît la région peut reconnaître un chemin à sa forme |
+| App Store › Confidentialité › Position précise | recueillie, liée au compte, pas de suivi | **rien à changer** | même donnée, même finalité |
+
+Décidé par Théo le 28 décembre 2026 : à partir de 15 ans, selon la tranche déclarée ; et « Cacher le point de départ », coché d'avance, que chacun peut décocher.
+
 ## 5. Test interne (l'étape qui prouve que tout marche)
 
 1. Tests › **Test interne** › *Créer une release* › envoie le `.aab` signé `upload`.

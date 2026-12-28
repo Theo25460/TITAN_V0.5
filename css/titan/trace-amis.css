@@ -1,0 +1,3 @@
+/* F41 · Le tracé d'un ami : une ligne, sans carte. La même place avant et après la réponse. */
+.tr-amis { display: block; width: 100%; aspect-ratio: 1700 / 1060; max-height: 220px; border-radius: var(--r-grand); background: var(--creux); }
+.tr-amis path { fill: none; stroke: var(--cyan); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

@@ -5,7 +5,8 @@
 -- D. Positions only: no time, no altitude, no measure, no name.
 -- E. Who may do what: visitor, another account, no direct access; the shift is shown nowhere.
 -- F. Limits, corrections, repeats. G. Routes near a stretch. H. Export and deletion of the account.
--- I. Every function that reads a trace or a zone is known: a new one is reviewed here before it exists.
+-- I. Every function that reads a trace or a zone is known: a new one is reviewed here before it exists. titan_trace_zone_changed (F41) reads the traces of the owner of
+--    the zone just saved, to take drawings back, and answers nothing (300_friend_traces.sql).
 begin;
 create function public.zz_as(p_user uuid) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true) $$;
 create function public.zz_code(p_sql text) returns text language plpgsql as $$
@@ -188,7 +189,7 @@ begin
   assert (select array_agg(p.proname::text) from pg_proc p where p.prosrc like '%titan_zone_key%') = array['titan_place_key_v1'], 'one function reads the key';
   select array_agg(distinct p.oid::regprocedure::text) into found from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and p.prosrc like '%titan_routes%' and p.prosrc not like '%auth.uid()%'
-     and p.proname not in ('titan_export_extras_v1', 'titan_export_extras_before_gps_v1', 'titan_export_extras_before_rpg_v1') and p.proname not like 'titan\_export\_extras\_before\_%' and p.proname not like 'zz\_%';
+     and p.proname not in ('titan_trace_zone_changed', 'titan_export_extras_v1', 'titan_export_extras_before_gps_v1', 'titan_export_extras_before_rpg_v1') and p.proname not like 'titan\_export\_extras\_before\_%' and p.proname not like 'zz\_%';
   assert found is null, 'a function reads traces without asking whose they are: ' || found::text;
 end $$;
 rollback;
