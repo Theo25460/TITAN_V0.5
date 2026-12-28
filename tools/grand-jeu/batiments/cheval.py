@@ -10,15 +10,15 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas-3d'))
 import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter  # noqa: F401  (même version que le reste de la chaîne)
+from scipy.spatial import cKDTree
 
 from animaux import Forme, matiere_poil, objet
 from communs import travail
 from human import mat
 
 ROBES = {                                      # dos et flancs, ventre, extrémités, crins, chaussettes
-    'bai': dict(corps=(.150, .062, .026), clair=(.215, .105, .050), bout=(.018, .013, .011), crin=(.016, .012, .011), blanc=(1, 0, 0, 1)),
-    'gris': dict(corps=(.120, .118, .115), clair=(.215, .210, .200), bout=(.040, .038, .038), crin=(.200, .190, .172), blanc=(0, 0, 0, 0)),
+    'bai': dict(corps=(.088, .036, .016), clair=(.135, .068, .034), bout=(.018, .013, .011), crin=(.016, .012, .011), blanc=(1, 0, 0, 1)),
+    'gris': dict(corps=(.082, .080, .079), clair=(.200, .194, .184), bout=(.022, .021, .021), crin=(.050, .047, .044), blanc=(0, 0, 0, 0)),
 }
 
 
@@ -102,7 +102,7 @@ def cheval(robe='bai', broute=False):
     R, r = ROBES[robe], np.random.default_rng(3)
     f, C, P, d, g = corps(broute)
     V, F = f.maillage(.012)
-    m = mat('robe', (.3, .2, .1), .46, sheen=.25, var=0)
+    m = mat('robe', (.3, .2, .1), .58, sheen=0, bump=.25, scale=90, var=0)
     N, Lk = m.node_tree.nodes, m.node_tree.links
     a = N.new('ShaderNodeAttribute')
     a.attribute_name = 'teinte'
@@ -115,7 +115,9 @@ def cheval(robe='bai', broute=False):
     T = np.repeat(corps_[None], len(V), 0)
     T = lerp(T, clair, np.clip((1.02 - z) / .22, 0, 1) * (z > .72) * .8)
     if robe == 'gris':                                                        # les pommelures
-        T = lerp(T, clair * 1.1, np.clip(bruit3(V, 27, 5) * .6 + .12, 0, .32) * np.clip((z - .7) / .2, 0, 1))
+        g_ = V[r.choice(len(V), 1300, replace=False)]                           # des taches rondes, claires, serrées sur la croupe et les flancs
+        e = cKDTree(g_).query(V)[0]
+        T = lerp(T, clair, np.clip((.036 - e) / .030, 0, 1) * .55 * np.clip((z - .75) / .2, 0, 1) * np.clip((y + .75) / .4, .15, 1))
     T = lerp(T, bout, np.clip((.66 - z) / .22, 0, 1) * (y > -.80) * (np.abs(x) > .05))
     if broute:
         T = lerp(T, corps_, ((y < -.80)).astype(float))
