@@ -23,6 +23,7 @@ export const MODULES = [
   "js/core/progression.js",
   "js/sport-insights.js",
   "js/core/repere.js",
+  "js/core/cairn.js",
   "js/core/progress.js",
   "js/core/sommets.js",
   "js/core/questions.js",
