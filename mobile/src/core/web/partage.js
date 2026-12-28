@@ -39,6 +39,8 @@
       @returns {{ titre: string, mesures: any[], reste: string, log: any }} log : de quoi dessiner la séance (image-seance.js), ou null */
   function lire(m) {
     let titre = String(m?.title || "").replaceAll(" · ", ", ").trim();
+    // Un partage avec tracé garde ses mots tels quels : une distance exacte ou une allure à côté du dessin aiderait à retrouver un domicile (F41).
+    if (m?.trace) return { titre, mesures: [], reste: String(m.detail || "").replaceAll(" · ", ", ").trim(), log: m.kind === "session" && m.sport ? { sport: String(m.sport), trace: m.trace, unit: "", val: 0, details: {} } : null };
     const dits = morceaux(m?.detail), lus = dits.map(mesure), mesures = [], poser = (x) => { if (!mesures.some((y) => y.cle === x.cle)) mesures.push(x); };
     // Une phrase à moitié comprise reste une phrase : des chiffres d'un côté et des bouts de mots de l'autre ne se liraient pas.
     const compris = dits.length > 0 && lus.every(Boolean);
@@ -49,8 +51,8 @@
     const nommee = m?.kind === "session" && !mesures.some((x) => x.cle === "distance") && /^(\d[\d.,]*) ?km\b|\bde (\d[\d.,]*) ?km$/i.exec(titre.replace(ESPACE, " "));
     if (nommee) mesures.unshift({ cle: "distance", valeur: nommee[1] || nommee[2], unite: "km", n: nombre(nommee[1] || nommee[2], true) });
     const de = (cle) => mesures.find((x) => x.cle === cle), dist = de("distance"), duree = de("duree")?.minutes || 0;
-    const log = m?.kind === "session" && m?.sport && (dist || duree || m.trace)
-      ? { sport: String(m.sport), ...(m.trace ? { trace: m.trace } : {}), unit: dist ? dist.unite : "min", val: dist ? dist.n : duree, details: { duration: duree, ...(de("denivele") ? { elevation: de("denivele").n } : {}) } } : null;
+    const log = m?.kind === "session" && m?.sport && (dist || duree)
+      ? { sport: String(m.sport), unit: dist ? dist.unite : "min", val: dist ? dist.n : duree, details: { duration: duree, ...(de("denivele") ? { elevation: de("denivele").n } : {}) } } : null;
     return { titre, mesures: mesures.slice(0, 3), reste: compris ? "" : String(m?.detail || "").replaceAll(" · ", ", ").trim(), log };
   }
 
