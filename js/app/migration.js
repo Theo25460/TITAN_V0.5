@@ -438,13 +438,15 @@
   }
 
   function open() {
-    if (sheet?.isConnected) return sheet;
+    if (sheet?.open) return sheet;
+    // Fermée à l'instant, elle est encore dans la page : son travail s'arrête, et une nouvelle fenêtre s'ouvre.
+    if (st?.busy) st.owner = "";
     st = fresh();
     if (isGuest()) {
       sheet = window.titanShell.sheet({ title: "Importer un historique", body: `<p class="asc-small">Connecte-toi pour importer ton historique : il est rangé dans ton compte, pas seulement sur cet appareil.</p>` });
       return sheet;
     }
-    sheet = window.titanShell.sheet({ title: "Importer un historique", body: "", onClose: () => { if (st?.busy) st.owner = ""; st = null; sheet = null; } });
+    const celle = sheet = window.titanShell.sheet({ title: "Importer un historique", body: "", onClose: () => { if (sheet !== celle) return; if (st?.busy) st.owner = ""; st = null; sheet = null; } });
     sheet.classList.add("mig-sheet");
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("change", onChange);
