@@ -1,0 +1,6 @@
+# Images de travail : refabriquées par les scripts de atelier/
+atelier/**/*.png
+atelier/**/*.exr
+atelier/**/__pycache__/
+atelier/**/*.blend
+*.blend1

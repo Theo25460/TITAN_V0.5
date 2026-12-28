@@ -1,0 +1,292 @@
+// La lumière du chapitre. Tout le décor porte sa lumière cuite dans Blender, un canal par source : lune, ciel, feu, aube.
+// Ici on leur donne leur couleur, on fait vivre le feu, on ajoute la lanterne, l'ombre des personnages, la brume et la règle du monde : la couleur s'en va, la couleur revient.
+import * as T from "../lib/three.js";
+
+const V2 = (...a) => new T.Vector2(...a), V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a);
+export const MAXI = { lune: 1.2, ciel: 1.2, feu: 9, aube: 1.2 };
+
+// une seule copie de chaque réglage, partagée par toutes les matières
+export const U = {
+  uTemps: { value: 0 },
+  uFeu: { value: V3(0, 0.52, 0) }, uFeuC: { value: V3() },
+  uLuneC: { value: V3() }, uLuneD: { value: V3(-0.72, 0.62, 0.42).normalize() },
+  uCielC: { value: V3() }, uAubeC: { value: V3() }, uAubeD: { value: V3(0.62, 0.3, 0.62).normalize() },
+  uLant: { value: V3(0, -50, 0) }, uLantC: { value: V3() },
+  uVie: { value: [V4(), V4(), V4(), V4(), V4(), V4()] }, uVieG: { value: 0.1 }, uGris: { value: V4(0, 0, 1, 0) },
+  uAirC: { value: V3() }, uAir: { value: V4(0.012, 0.6, 1.6, -1.25) },
+  uExpo: { value: 1 },
+  uOmbre: { value: null }, uOmbreM: { value: new T.Matrix4() }, uOmbreF: { value: 0 },
+  uPied: { value: V3(0, -50, 0) },
+  uSol1: { value: null }, uSol2: { value: null },
+  uCouleur: { value: V3(1, 1, 1) },
+};
+
+const SOMMET = /* glsl */ `
+uniform float uTemps, uVieG; uniform vec4 uVie[6]; uniform vec4 uGris, uAir; uniform vec3 uAirC, uFeu, uFeuC, uLant, uLantC, uAubeC, uAubeD;
+varying vec3 vP; varying float vVie; varying vec4 vBrume;
+float vieEn(vec2 q){
+  float s = uVieG;
+  for (int i = 0; i < 6; i++) { vec4 v = uVie[i]; s = max(s, v.w * (1. - smoothstep(v.z * .55, v.z, distance(q, v.xy)))); }
+  return s * (1. - uGris.w * (1. - smoothstep(uGris.z * .6, uGris.z, distance(q, uGris.xy))));
+}
+// la lueur d'une lampe dans l'air, le long du regard : intégrale exacte, pas un halo collé
+float lueur(vec3 o, vec3 d, float L, vec3 c){
+  vec3 q = o - c; float b = dot(d, q); float k = 1. / sqrt(max(dot(q, q) - b * b, .02));
+  return (atan((L + b) * k) - atan(b * k)) * k;
+}
+vec4 brume(vec3 P){
+  vec3 d = P - cameraPosition; float L = length(d); d /= L;
+  float h = .5 * (P.y + min(cameraPosition.y, uAir.w + 6.)) - uAir.w;
+  float lac = smoothstep(9., 24., P.z) * uAir.y;
+  float t = exp(-L * uAir.x - (1. - exp(-L * .045)) * lac * exp(-max(P.y - uAir.w, 0.) / uAir.z));
+  vec3 c = uAirC + uAubeC * .22 * pow(max(dot(d, uAubeD), 0.), 6.);
+  return vec4(c * (1. - t) + uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + uLantC * .010 * lueur(cameraPosition, d, L, uLant), t);
+}
+void sortie(vec3 P){ vP = P; vVie = vieEn(P.xz); vBrume = brume(P); }
+`;
+
+const FRAGMENT = /* glsl */ `
+precision highp float;
+uniform float uTemps, uExpo, uOmbreF; uniform vec3 uFeu, uFeuC, uLuneC, uLuneD, uCielC, uAubeC, uAubeD, uLant, uLantC; uniform sampler2D uOmbre; uniform mat4 uOmbreM; uniform vec4 uGris;
+varying vec3 vP; varying float vVie; varying vec4 vBrume;
+const vec3 GRIS = vec3(.30, .56, .14);
+vec3 teinte(vec3 a){ return mix(vec3(dot(a, GRIS)) * vec3(.90, .97, 1.08), a * 1.06, vVie); }
+vec4 lire(vec4 a){ return a * a; }
+float ombreFeu(vec3 P, float biais){
+#ifdef OMBRES
+  if (uOmbreF < .01) return 1.;
+  vec4 q = uOmbreM * vec4(P, 1.); if (q.w <= 0.) return 1.;
+  vec3 p = q.xyz / q.w; if (abs(p.x - .5) > .49 || abs(p.y - .5) > .49) return 1.;
+  float z = p.z - biais / max(q.w * q.w, .05); float r = (1.6 + q.w * .5) / 512.; float s = 0.;
+  float a = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) * 6.283; vec2 e = vec2(cos(a), sin(a)) * r;
+  s += step(z, texture2D(uOmbre, p.xy + e).r) + step(z, texture2D(uOmbre, p.xy - e).r) + step(z, texture2D(uOmbre, p.xy + vec2(-e.y, e.x)).r) + step(z, texture2D(uOmbre, p.xy + vec2(e.y, -e.x)).r);
+  return mix(1., s * .25, uOmbreF);
+#else
+  return 1.;
+#endif
+}
+vec3 finir(vec3 c){
+  c = c * vBrume.a + vBrume.rgb;
+  c *= uExpo;
+  c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+  c += (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 200.;
+  return c;
+}
+vec3 lanterne(vec3 P, vec3 n, float enveloppe){
+  vec3 l = uLant - P; float d2 = dot(l, l); l *= inversesqrt(d2);
+  return uLantC * max((dot(n, l) + enveloppe) / (1. + enveloppe), 0.) / (.25 + d2);
+}
+`;
+
+const DECOR_F = /* glsl */ `
+uniform sampler2D uC, uR, uL1, uL2; uniform float uPas, uLuisant; uniform vec3 uCouleur;
+varying vec2 vU; varying vec2 vL; varying vec3 vN; varying vec4 vA, vB;
+void main(){
+  vec4 t = texture2D(uC, vU * uPas); vec3 alb = teinte(t.rgb * uCouleur);
+  vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
+#ifdef RELIEF
+  vec2 r = texture2D(uR, vU * uPas).ra * 2. - 1.;
+  vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 ux = dFdx(vU), uy = dFdy(vU);
+  vec3 a = cross(dy, ng), b = cross(ng, dx); vec3 tg = a * ux.x + b * uy.x, bt = a * ux.y + b * uy.y;
+  float k = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12);
+  n = normalize(ng + (tg * r.x + bt * r.y) * k * 1.15);
+#endif
+#ifdef SOMMETS
+  vec4 A = vec4(lire(vA).rgb * vec3(1.2, 1.2, 9.), lire(vB).r * 1.2);
+  float lune = A.r, ciel = A.g, feu = A.b, aube = A.a;
+#else
+  vec2 x = lire(texture2D(uL1, vL)).ra, y = lire(texture2D(uL2, vL)).ra;
+  float lune = x.x * 1.2, feu = x.y * 9., ciel = y.x * 1.2, aube = y.y * 1.2;
+#endif
+  vec3 lf = normalize(uFeu + vec3(sin(uTemps * 9.1) * .05, sin(uTemps * 7.3) * .06, cos(uTemps * 8.3) * .05) - vP), V = normalize(cameraPosition - vP);
+#ifdef RELIEF
+  #define DET(l, m) ((max(dot(n, l), 0.) + m) / (max(dot(ng, l), 0.) + m))
+  feu *= DET(lf, .22); lune *= DET(uLuneD, .22); aube *= DET(uAubeD, .25); ciel *= .72 + .28 * n.y + .25 * (n.y - ng.y);
+  float creux = .55 + .45 * smoothstep(.05, .55, t.a); ciel *= creux; feu *= mix(creux, 1., .5);
+#endif
+  feu *= ombreFeu(vP, .012);
+  vec3 L = uFeuC * feu + uLuneC * lune + uCielC * ciel + uAubeC * aube + lanterne(vP, n, .12);
+  vec3 c = alb * L;
+#ifdef RELIEF
+  float br = uLuisant * smoothstep(.75, .1, t.a) + uLuisant * .25;
+  c += br * (uFeuC * feu * pow(max(dot(n, normalize(lf + V)), 0.), 34.) + uLuneC * lune * pow(max(dot(n, normalize(uLuneD + V)), 0.), 40.) * 1.6 + uAubeC * aube * pow(max(dot(n, normalize(uAubeD + V)), 0.), 40.));
+#endif
+  gl_FragColor = vec4(finir(c), 1.);
+}`;
+
+const DECOR_V = /* glsl */ `
+#ifdef SOMMETS
+attribute vec4 _cuit_a, _cuit_b;
+#else
+attribute vec2 uv1;
+#endif
+varying vec2 vU; varying vec2 vL; varying vec3 vN; varying vec4 vA, vB;
+void main(){
+  vec4 P = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vU = uv;
+#ifdef SOMMETS
+  vA = _cuit_a; vB = _cuit_b;
+#else
+  vL = uv1;
+#endif
+  sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P;
+}`;
+
+const SOL_V = /* glsl */ `
+attribute vec4 _couches; varying vec4 vC; varying vec3 vN; varying vec2 vL;
+void main(){ vec4 P = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vC = _couches; vL = (P.xz - vec2(-32., -26.)) / 64.; sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`;
+
+const SOL_F = /* glsl */ `
+uniform sampler2D uHc, uBc, uGc, uHr, uBr, uGr, uSol1, uSol2;
+varying vec4 vC; varying vec3 vN; varying vec2 vL;
+void main(){
+  vec2 u = vP.xz / 2.4, u2 = vec2(u.y, -u.x) * .37 + .31;
+  vec4 h = texture2D(uHc, u), b = texture2D(uBc, u), g = texture2D(uGc, u);
+  float grand = texture2D(uBc, u2 * .5).a;
+  // chaque couche passe par-dessus l'autre selon sa hauteur : les graviers percent l'herbe
+  float wb = vC.g * 1.5 + b.a * .5 - .45, wg = vC.r * 1.4 + g.a * .7 - .50, wh = .62 + h.a * .35 - max(vC.r, vC.g) * .55;
+  float m = max(wh, max(wb, wg)) - .16; vec3 w = max(vec3(wh, wb, wg) - m, 0.); w /= w.x + w.y + w.z;
+  vec3 alb = h.rgb * w.x + b.rgb * w.y + g.rgb * w.z; alb *= .72 + .56 * grand;
+  float ht = h.a * w.x + b.a * w.y + g.a * w.z;
+  float cendre = 1. - smoothstep(.28, .75, length(vP.xz) + ht * .15); alb = mix(alb, vec3(.030, .028, .027) * (.6 + ht), cendre);
+  float mouille = clamp(smoothstep(-.75, -1.2, vP.y) + w.y * .45, 0., 1.);
+  alb *= 1. - .45 * mouille;
+  alb = teinte(alb);
+  vec3 ng = normalize(vN), n = ng;
+#ifdef RELIEF
+  vec2 r = (texture2D(uHr, u).ra * w.x + texture2D(uBr, u).ra * w.y + texture2D(uGr, u).ra * w.z) * 2. - 1.;
+  n = normalize(ng + vec3(r.x, 0., -r.y) * .95 * (1. - .4 * mouille));
+#endif
+  vec2 x = lire(texture2D(uSol1, vL)).ra, y = lire(texture2D(uSol2, vL)).ra;
+  float lune = x.x * 1.2, feu = x.y * 9., ciel = y.x * 1.2, aube = y.y * 1.2;
+  vec3 lf = normalize(uFeu + vec3(sin(uTemps * 9.1) * .05, .05 + sin(uTemps * 7.3) * .06, cos(uTemps * 8.3) * .05) - vP), V = normalize(cameraPosition - vP);
+#ifdef RELIEF
+  feu *= DET(lf, .20); lune *= DET(uLuneD, .22); aube *= DET(uAubeD, .22);
+#endif
+  ciel *= .6 + .4 * smoothstep(0., .6, ht); feu *= ombreFeu(vP, .02);
+  vec3 c = alb * (uFeuC * feu + uLuneC * lune + uCielC * ciel + uAubeC * aube + lanterne(vP, n, .15));
+#ifdef RELIEF
+  float br = .05 + .55 * mouille; vec3 nm = normalize(mix(n, vec3(0., 1., 0.), .55 * mouille));
+  vec3 ll = normalize(uLant - vP); float dl = dot(uLant - vP, uLant - vP);
+  c += br * (uFeuC * feu * pow(max(dot(nm, normalize(lf + V)), 0.), 60.) * 1.2 + uLuneC * lune * pow(max(dot(nm, normalize(uLuneD + V)), 0.), 70.) * 3. + uAubeC * aube * pow(max(dot(nm, normalize(uAubeD + V)), 0.), 60.) * 2. + uLantC * pow(max(dot(nm, normalize(ll + V)), 0.), 60.) / (.3 + dl)) + mouille * uCielC * pow(1. - max(dot(V, nm), 0.), 4.) * .5;
+#endif
+  gl_FragColor = vec4(finir(c), 1.);
+}`.replace("void main(){", "#define DET(l, m) ((max(dot(n, l), 0.) + m) / (max(dot(ng, l), 0.) + m))\nvoid main(){");
+
+// feuilles et rameaux des arbres, lierre : lumière par sommet, vent, alpha franc
+const FEUILLE_V = /* glsl */ `
+attribute vec4 _cuit_a, _cuit_b; varying vec2 vU; varying vec4 vA, vB; varying vec3 vN; uniform float uVent;
+void main(){
+  vec4 P = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal);
+  float k = smoothstep(2.2, 7., P.y) * uVent; float w = sin(uTemps * .9 + P.x * .35 + P.z * .22) * .6 + sin(uTemps * 2.3 + P.x * 1.7 + P.y) * .25;
+  P.xyz += vec3(w, w * .12, w * .5) * .16 * k + vec3(sin(uTemps * 5. + P.y * 6. + P.x * 3.), 0., cos(uTemps * 4.4 + P.x * 5.)) * .012 * uVent;
+  vU = uv; vA = _cuit_a; vB = _cuit_b; sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`;
+const FEUILLE_F = /* glsl */ `
+uniform sampler2D uC; varying vec2 vU; varying vec4 vA, vB; varying vec3 vN;
+void main(){
+  vec4 t = texture2D(uC, vU); if (t.a < .42) discard;
+  vec3 alb = teinte(t.rgb), n = normalize(vN); vec3 A = lire(vA).rgb * vec3(1.2, 1.2, 9.); float aube = lire(vB).r * 1.2;
+  vec3 V = normalize(cameraPosition - vP); float tr = pow(max(dot(-V, uLuneD), 0.), 3.), ta = pow(max(dot(-V, uAubeD), 0.), 3.);
+  vec3 c = alb * (uFeuC * A.b + uLuneC * A.r * (1. + tr * 2.5) + uCielC * A.g + uAubeC * aube * (1. + ta * 4.) + lanterne(vP, n, 1.));
+  gl_FragColor = vec4(finir(c), 1.);
+}`;
+
+// l'herbe : des touffes répétées, éclairées par la lumière cuite du sol sous leur pied
+const HERBE_V = /* glsl */ `
+attribute vec4 aLieu; attribute vec4 aForme; attribute vec4 aCase; uniform sampler2D uSol1, uSol2; uniform vec3 uPied; uniform float uVent;
+varying vec2 vU; varying vec4 vI; varying float vH; varying float vT;
+void main(){
+  float a = aLieu.w, c = cos(a), s = sin(a); vec3 q = position; float h = q.y;
+  q.xz *= aForme.x; q.y *= aForme.y; vec3 P = vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c);
+  vec2 x0 = aLieu.xz; float raf = sin(uTemps * .7 - x0.x * .16 + x0.y * .10); raf = raf * raf;
+  float w = (sin(uTemps * 1.6 + x0.x * .5 + x0.y * .3) * .5 + raf * 1.3 + sin(uTemps * 4.7 + x0.x * 3.1) * .13) * uVent;
+  P.xz += vec2(.80, .42) * w * h * h * aForme.y * .30;
+  vec2 e = x0 - uPied.xz; float d = length(e); P.xz += e / max(d, .1) * (1. - smoothstep(.15, .75, d)) * h * .35; P.y *= 1. - .45 * (1. - smoothstep(.1, .6, d));
+  P += aLieu.xyz; vec2 l = (x0 - vec2(-32., -26.)) / 64.;
+  vec2 A = texture2DLod(uSol1, l, 1.).ra, B = texture2DLod(uSol2, l, 1.).ra; A *= A; B *= B; vI = vec4(A.x * 1.2, B.x * 1.2, A.y * 9., B.y * 1.2);
+  vU = aCase.xy + vec2(uv.x, 1. - uv.y) * aCase.zw; vH = h; vT = aForme.z; sortie(P); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
+const HERBE_F = /* glsl */ `
+uniform sampler2D uC; varying vec2 vU; varying vec4 vI; varying float vH; varying float vT;
+void main(){
+  vec4 t = texture2D(uC, vU); if (t.a < .38) discard;
+  vec3 alb = teinte(t.rgb * vT) * mix(.42, 1.2, vH); vec3 V = normalize(cameraPosition - vP), n = vec3(0., 1., 0.);
+  float tr = pow(max(dot(-V, uLuneD), 0.), 4.), ta = pow(max(dot(-V, uAubeD), 0.), 4.), tf = pow(max(dot(-V, normalize(uFeu - vP)), 0.), 4.);
+  vec3 c = alb * (uFeuC * vI.z * (.9 + tf * 2.5) + uLuneC * vI.x * (.85 + tr * 5. * vH) + uCielC * vI.y + uAubeC * vI.w * (.85 + ta * 6. * vH) + lanterne(vP, n, 1.) * .9);
+  gl_FragColor = vec4(finir(c), 1.);
+}`;
+
+// les personnages : le feu avec son ombre, la lune de côté, la peau qui laisse passer un peu de rouge
+const GENS_V = /* glsl */ `
+#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+varying vec2 vU; varying vec3 vN;
+void main(){
+  vec3 objectNormal = normal, transformed = position;
+  #include <morphinstance_vertex>
+  #include <morphnormal_vertex>
+  #include <morphtarget_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 P = modelMatrix * vec4(transformed, 1.); vN = normalize(mat3(modelMatrix) * objectNormal); vU = uv;
+  sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`;
+const GENS_F = /* glsl */ `
+uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
+varying vec2 vU; varying vec3 vN;
+void main(){
+  vec4 t = texture2D(uC, vU);
+#ifdef DECOUPE
+  if (t.a < uSeuil) discard;
+#endif
+  vec3 a = t.rgb * uCouleur; vec3 alb = mix(teinte(a), a, uVraie); vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
+#ifdef CARTE_N
+  vec2 r = texture2D(uR, vU).xy * 2. - 1.; vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 ux = dFdx(vU), uy = dFdy(vU);
+  vec3 A = cross(dy, ng), B = cross(ng, dx); vec3 tg = A * ux.x + B * uy.x, bt = A * ux.y + B * uy.y; float k = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12);
+  n = normalize(ng + (tg * r.x - bt * r.y) * k * .9);
+#endif
+  vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
+  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC / (.10 + d2);
+  float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
+  dif = mix(dif, max((nl + vec3(.42, .16, .08)) / vec3(1.42, 1.16, 1.08), 0.), uPeau);
+  vec3 c = alb * Ef * dif * o;
+  float bord = pow(1. - max(dot(n, V), 0.), 3.);
+  // rebond du sol éclairé par le feu, ciel, lune, aube
+  c += alb * (Ef * .10 * (.6 - .4 * n.y) + uCielC * uIci.y * (.55 + .45 * n.y) + uLuneC * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, uPeau), 0.) + lanterne(vP, n, .25) * uIci.z);
+  float g = mix(18., 46., 1. - uRude), sp = mix(.34, .10, uRude);
+  c += sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + uLuneC * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
+  c += (uLuneC * .55 + uCielC * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, uPeau) * .7;
+  c += uAubeC * bord * uIci.w * .35 * max(dot(n, uAubeD) + .4, 0.);
+  gl_FragColor = vec4(finir(c), 1.);
+}`;
+const OEIL_F = GENS_F.replace("gl_FragColor = vec4(finir(c), 1.);", "c += (Ef * o * pow(max(dot(reflect(-lf, n), V), 0.), 90.) * 2.2 + uLuneC * pow(max(dot(reflect(-uLuneD, n), V), 0.), 120.) * 2.) * 1.; gl_FragColor = vec4(finir(c), 1.);");
+
+const PROF_V = GENS_V.replace("varying vec2 vU; varying vec3 vN;", "").replace(/vN = .*?; vU = uv;/, "").replace("sortie(P.xyz);", "");
+
+export const reglages = { relief: true, ombres: true };
+const toutes = [];
+function matiere(vertexShader, fragmentShader, uniforms, defines = {}, opt = {}) {
+  const m = new T.ShaderMaterial({ vertexShader: SOMMET + vertexShader, fragmentShader: FRAGMENT + fragmentShader, uniforms: { ...U, ...uniforms }, defines: { ...defines }, ...opt });
+  m.userData.relief = !!opt.userData?.relief; toutes.push(m); return m;
+}
+export function qualiteMatieres(q) {
+  for (const m of toutes) {
+    if (m.userData.relief) { if (q.relief) m.defines.RELIEF = 1; else delete m.defines.RELIEF; }
+    if (q.ombres) m.defines.OMBRES = 1; else delete m.defines.OMBRES;
+    m.needsUpdate = true;
+  }
+}
+const u = (value) => ({ value });
+export const decor = (c, r, pas, luisant, l1, l2) => matiere(DECOR_V, DECOR_F, { uC: u(c), uR: u(r), uPas: u(pas), uLuisant: u(luisant), uL1: u(l1), uL2: u(l2), uCouleur: u(V3(1, 1, 1)) }, {}, { userData: { relief: true } });
+export const parSommet = (c, r, pas, luisant, opt = {}) => matiere(DECOR_V, DECOR_F, { uC: u(c), uR: u(r), uPas: u(pas), uLuisant: u(luisant), uL1: u(null), uL2: u(null), uCouleur: u(V3(1, 1, 1)) }, { SOMMETS: 1 }, { userData: { relief: true }, ...opt });
+export const sol = (t) => matiere(SOL_V, SOL_F, { uHc: u(t.herbeC), uBc: u(t.boueC), uGc: u(t.cheminC), uHr: u(t.herbeR), uBr: u(t.boueR), uGr: u(t.cheminR) }, {}, { userData: { relief: true } });
+export const feuilles = (c) => matiere(FEUILLE_V, FEUILLE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
+export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
+U.uVent = u(1);
+// objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
+export function gens({ carte, normale = null, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false }) {
+  const d = {}; if (normale) d.CARTE_N = 1; if (decoupe) d.DECOUPE = 1;
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)) }, d, { side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+}
+export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
+export const morceaux = { SOMMET, FRAGMENT, matiere, u };

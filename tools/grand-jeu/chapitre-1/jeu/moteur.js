@@ -1,0 +1,78 @@
+// Le moteur : l'image, l'ombre du feu, la qualité qui suit le téléphone, le compteur.
+import * as T from "../lib/three.js";
+import { U, profondeur, qualiteMatieres } from "./lumiere.js";
+
+const Q = new URLSearchParams(location.search);
+export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("qualite") : null, pas: Q.has("pas"), aller: Q.get("aller"), vite: +(Q.get("vite") || 1) };
+
+// du plus léger au plus beau : on démarre en bas, on ne monte que si le téléphone suit
+export const NIVEAUX = [
+  { nom: "simple", points: 1.0, relief: false, ombres: true, ombre: 256, herbe: 0.45 },
+  { nom: "moyen", points: 1.25, relief: true, ombres: true, ombre: 384, herbe: 0.75 },
+  { nom: "beau", points: 1.5, relief: true, ombres: true, ombre: 512, herbe: 1.0 },
+];
+
+export class Moteur {
+  constructor(toile) {
+    this.toile = toile;
+    const r = (this.rendu = new T.WebGLRenderer({ canvas: toile, antialias: true, alpha: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: options.pas }));
+    r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; r.setClearColor(0x05080f, 1);
+    this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(50, 1, 0.08, 900);
+    this.scene.matrixWorldAutoUpdate = true;
+    // l'ombre du feu : une petite carte, vue depuis la flamme, où l'on ne dessine que les personnages
+    this.oeilFeu = new T.PerspectiveCamera(105, 1, 0.12, 14); this.oeilFeu.layers.set(1); this.viseOmbre = new T.Vector3(-1, 0.8, -0.7);
+    this.niveau = options.qualite ?? 0; this.plafond = NIVEAUX.length - 1; this.temps = []; this.surNiveau = [];
+    this.ips = 0; this.dernier = 0; this.mesures = { appels: 0, triangles: 0 };
+    this.boucles = []; this.temps0 = 0; this.pause = false;
+    addEventListener("resize", () => this.taille()); this.appliquer();
+  }
+  appliquer() {
+    const q = NIVEAUX[this.niveau]; qualiteMatieres(q);
+    if (!this.carteOmbre || this.carteOmbre.width !== q.ombre) {
+      this.carteOmbre?.dispose();
+      const p = new T.DepthTexture(q.ombre, q.ombre, T.UnsignedIntType); p.minFilter = p.magFilter = T.NearestFilter;
+      this.carteOmbre = new T.WebGLRenderTarget(q.ombre, q.ombre, { depthTexture: p, depthBuffer: true, generateMipmaps: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+      U.uOmbre.value = p;
+    }
+    for (const f of this.surNiveau) f(q); this.taille();
+  }
+  taille() {
+    const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight, q = NIVEAUX[this.niveau];
+    this.rendu.setPixelRatio(Math.min(q.points, devicePixelRatio || 1, 1.5)); this.rendu.setSize(l, h, false);
+    this.camera.aspect = l / h; this.camera.updateProjectionMatrix(); this.format = l / h;
+  }
+  dessiner() {
+    const { rendu: r, scene: s, camera: c } = this; r.info.reset();
+    s.updateMatrixWorld(); c.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
+    if (U.uOmbreF.value > 0.01 && NIVEAUX[this.niveau].ombres) {
+      const o = this.oeilFeu; o.position.copy(U.uFeu.value); o.lookAt(this.viseOmbre); o.updateMatrixWorld(); o.updateProjectionMatrix();
+      U.uOmbreM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);
+      s.overrideMaterial = profondeur; r.setRenderTarget(this.carteOmbre); r.clear(); r.render(s, o); r.setRenderTarget(null); s.overrideMaterial = null;
+    }
+    r.render(s, c); s.matrixWorldAutoUpdate = true;
+    this.mesures.appels = r.info.render.calls; this.mesures.triangles = r.info.render.triangles;
+  }
+  avance(dt) { this.t = (this.t || 0) + dt; U.uTemps.value = this.t; for (const f of this.boucles) f(dt, this.t); }
+  image(dt) { this.avance(dt); this.dessiner(); }
+  // la qualité monte après deux secondes fluides, descend après une demi-seconde lente, et ne remonte plus au-dessus d'un niveau qui a échoué
+  piloter(ms) {
+    if (options.qualite !== null) return;
+    this.temps.push(ms); if (this.temps.length < 45) return;
+    const t = [...this.temps].sort((a, b) => a - b), m = t[Math.floor(t.length * 0.6)]; this.temps.length = 0;
+    this.bons = m < 19 ? (this.bons || 0) + 1 : 0;
+    if (m > 27 && this.niveau > 0) { this.plafond = this.niveau - 1; this.niveau--; this.appliquer(); }
+    else if (m > 34 && this.niveau === 0 && !this.secours) { this.secours = true; NIVEAUX[0].points = 0.8; this.appliquer(); }
+    else if (this.bons >= 3 && this.niveau < this.plafond) { this.bons = 0; this.niveau++; this.appliquer(); }
+  }
+  demarrer() {
+    if (options.pas) return;
+    let av = performance.now(), n = 0, t1 = av;
+    const tour = (t) => {
+      requestAnimationFrame(tour); if (document.hidden || this.pause) { av = t; return; }
+      const ms = t - av; av = t; if (ms > 0) this.piloter(ms);
+      this.image(Math.min(ms / 1000, 0.05) * options.vite); n++;
+      if (t - t1 > 500) { this.ips = (n * 1000) / (t - t1); n = 0; t1 = t; this.surIps?.(this); }
+    };
+    requestAnimationFrame(tour);
+  }
+}
