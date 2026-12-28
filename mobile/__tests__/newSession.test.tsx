@@ -253,6 +253,32 @@ describe("every sport", () => {
     expect(screen.getByText("Aucun sport à ce nom exact. Voici les plus proches.")).toBeTruthy();
     expect(screen.getByTestId("sport-result-badminton")).toBeTruthy();
   });
+  test("F36: everyday words find a sport, in the three languages", () => {
+    for (const [locale, words] of [
+      ["fr", { "vélo de route": "cycling_road", "salle de sport": "muscu_gym", cardio: "hiit", "marche rapide": "walking" }],
+      ["en", { "road bike": "cycling_road", gym: "muscu_gym", cardio: "hiit", "brisk walk": "walking", "e-bike": "cycling", "strength training": "muscu_gym" }],
+      ["de", { Rennrad: "cycling_road", Fitnessstudio: "muscu_gym", Cardio: "hiit", Krafttraining: "muscu_gym", "E-Bike": "cycling", "schnelles Gehen": "walking" }],
+    ] as const) {
+      setLocaleForTests(locale);
+      for (const [word, id] of Object.entries(words)) {
+        const { items, near } = searchSports(word);
+        expect([locale, word, near, items.slice(0, 4).some((x: { id: string }) => x.id === id)]).toEqual([locale, word, false, true]);
+      }
+    }
+  });
+  test("F36: a sport the catalogue does not have is recorded as « Autre sport », with the word typed in the note", () => {
+    open();
+    fireEvent.changeText(screen.getByTestId("sport-search"), "trottinette");
+    expect(screen.getByText("Autre sport")).toBeTruthy();
+    fireEvent(screen.getByTestId("sport-search"), "submitEditing");
+    expect(nav.replace).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId(`sport-result-${Sports.OTHER}`));
+    expect(nav.replace).toHaveBeenCalledWith("SessionForm", { sport: "autre_sport", note: "trottinette" });
+    // A sport found as typed needs no way out.
+    fireEvent.changeText(screen.getByTestId("sport-search"), "yoga");
+    expect(screen.queryByTestId(`sport-result-${Sports.OTHER}`)).toBeNull();
+    for (const [locale, name] of [["en", "Other sport"], ["de", "Andere Sportart"]] as const) { setLocaleForTests(locale); expect(Sports.label(Sports.OTHER)).toBe(name); expect(searchSports(name).items.some((x: { id: string }) => x.id === Sports.OTHER)).toBe(false); }
+  });
   test("opened from the form, it changes the sport of the form instead of piling a second one", () => {
     open({ change: "running" });
     fireEvent.changeText(screen.getByTestId("sport-search"), "yoga");

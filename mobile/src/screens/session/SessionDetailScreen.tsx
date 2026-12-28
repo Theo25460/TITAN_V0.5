@@ -42,7 +42,7 @@ import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
-import { Button, IconButton } from "../../ui/Button";
+import { BackButton, Button, IconButton } from "../../ui/Button";
 import { Kilometres } from "../../ui/Charts";
 import { ListRow, Section, Sport, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -95,7 +95,7 @@ function Cadre({ navigation, actions, dessus = false, children }: { navigation: 
     <SpaceProvider space="progres">
       <View style={styles.page}>
         <View pointerEvents="box-none" style={[styles.barre, { paddingTop: insets.top + 4 }, dessus && styles.dessus]}>
-          {rond(<IconButton icon="chevronLeft" label={t("common.back")} onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs", { screen: "Progress" }))} testID="detail-retour" />)}
+          {rond(<BackButton onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs", { screen: "Progress" }))} testID="detail-retour" />)}
           <View style={styles.actions}>{actions}</View>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + layout.section }}>{children}</ScrollView>

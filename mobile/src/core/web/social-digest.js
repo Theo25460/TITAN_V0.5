@@ -37,8 +37,8 @@
       if (!from) continue;
       const list = (s.proposals || []).filter((p) => p && C.ROUTES[p.route]);
       const waiting = list.filter((p) => p.status === "open" && !p.mine && !p.myAnswer && (p.turn || []).includes("accept"));
-      if (waiting.length >= 2) out.push({ id: `suite-choice-${s.id}`, kind: "together", href: "#cordee", text: `Ta cordée de « ${from.name} » propose ${plural(waiting.length, "itinéraire", "itinéraires")} pour repartir : choisis celui qui te va, ou aucun.` });
-      else if (waiting.length === 1) out.push({ id: `suite-${waiting[0].id}`, kind: "together", href: "#cordee", text: `${waiting[0].by && waiting[0].by !== "Membre de la cordée" ? waiting[0].by : "Un membre"} propose à ta cordée de « ${from.name} » de repartir sur ${C.itinerary(waiting[0])}. Accepte ou décline quand tu veux.` });
+      if (waiting.length >= 2) out.push({ id: `suite-choice-${s.id}`, kind: "together", href: "#cordee", text: `Ta cordée de « ${from.name} » propose ${plural(waiting.length, "itinéraire", "itinéraires")} pour repartir. Choisis celui qui te va, ou aucun.` });
+      else if (waiting.length === 1) out.push({ id: `suite-${waiting[0].id}`, kind: "together", href: "#cordee", text: `${waiting[0].by && waiting[0].by !== "Membre de la cordée" ? waiting[0].by : "Un membre"} propose à ta cordée de « ${from.name} » de repartir sur ${C.itinerary(waiting[0]).replace(", allure", ". Allure")}. Accepte ou décline quand tu veux.` });
       for (const p of list.filter((x) => x.status === "open" && x.mine)) {
         out.push({ id: `suite-mine-${p.id}`, kind: "together", href: "#cordee", text: `Ta proposition pour repartir sur « ${C.ROUTES[p.route].name} » : ${int(p.yes)} sur ${int(p.eligible)} ${int(p.yes) > 1 ? "ont accepté" : "a accepté"}.` });
       }

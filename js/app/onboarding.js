@@ -469,7 +469,7 @@
       }
       if (b.hasAttribute("data-chercher")) {
         const asked = view;
-        recherche = N().tous({ choisir: (id) => { recherche = null; if (current(asked)) complete(b, intentHref(id)); else start(); } });
+        recherche = N().tous({ autre: true, choisir: (id, mot) => { recherche = null; if (current(asked)) complete(b, `${intentHref(id)}${mot ? `&note=${encodeURIComponent(mot)}` : ""}`); else start(); } });
       }
     });
   }

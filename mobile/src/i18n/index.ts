@@ -207,6 +207,8 @@ export function formatNumber(v: number, digits = 0, locale: string = currentTag)
 export function formatDate(date: Date | string | number, options: Intl.DateTimeFormatOptions, locale: string = currentTag): string {
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return "—";
+  // American English turns a weekday and its number around (« 25 Friday »): the weekday comes first, as in every other English.
+  if (locale.startsWith("en") && options.weekday && options.day && !options.month && !options.year) return `${d.toLocaleDateString(locale, { weekday: options.weekday, timeZone: options.timeZone })} ${d.toLocaleDateString(locale, { day: options.day, timeZone: options.timeZone })}`;
   return d.toLocaleDateString(locale, options);
 }
 

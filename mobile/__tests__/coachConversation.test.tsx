@@ -153,6 +153,21 @@ test("declining asks first, says what the coach will see, and takes nothing out 
   expect(ecrits).toEqual([]);
 });
 
+test("F36: an accepted session whose day has passed is no longer « Prévue »: a neutral sentence, and the way to say it was done", async () => {
+  serveur.taches.l1 = [tache("hier", { status: "accepted", planned_date: jour(-1) }), tache("ici", { status: "accepted", planned_date: jour(0) }), tache("loin", { status: "accepted", planned_date: jour(2) })];
+  monCoach();
+  const rangee = await screen.findByTestId("coach-task-hier", undefined, slow);
+  expect(plain(rangee.props.accessibilityLabel)).toMatch(/Pas encore notée/);
+  expect(plain(screen.getByTestId("coach-task-loin").props.accessibilityLabel)).toMatch(/Prévue/);
+  fireEvent.press(screen.getByTestId("coach-task-loin"));
+  await screen.findByTestId("coach-sheet-done", undefined, slow);
+  expect(screen.queryByTestId("coach-task-gone")).toBeNull();
+  fireEvent.press(rangee);
+  await waitFor(() => expect(texte("coach-task-sheet")).toMatch(/^Pas encore notée Son jour est passé\. Si tu l’as faite, dis-le ici\./), slow);
+  expect(texte("coach-task-sheet")).not.toMatch(/Prévue/);
+  expect(screen.getByTestId("coach-sheet-done")).toBeTruthy();
+});
+
 test("point 7: the coach changed the session meanwhile; it is read again, said, and the second try goes through", async () => {
   serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
   serveur.refus.assignment_status = ["COACH_CONFLICT"];
@@ -282,6 +297,20 @@ test("what an athlete shares is asked for only when the coach opens it", async (
   fireEvent.press(await screen.findByTestId("coach-athlete-open", undefined, slow));
   await waitFor(() => expect(envois("sessions").length + envois("titan_coach_checkins_v1").length).toBeGreaterThan(0), slow);
   expect(envois("sessions").every((x) => x.link_id === "s1")).toBe(true);
+});
+
+test("F38: the coach finds the sessions of the athlete by name, above the messages, even when there is none; the athlete sees no such row", async () => {
+  serveur.links = [sportif("s1")];
+  const v = parler("s1");
+  const row = await screen.findByTestId("coach-talk-sessions", undefined, slow);
+  expect(texte("coach-talk-sessions")).toMatch(/^Séances partagées Course à pied, depuis le 20 novembre$/);
+  expect(envois("sessions")).toEqual([]); // still asked for only when it is opened
+  fireEvent.press(row);
+  await waitFor(() => expect(screen.getByTestId("coach-athlete-sheet")).toBeTruthy(), slow);
+  v.unmount(); partir();
+  parler("l1");
+  await screen.findByTestId("coach-message", undefined, slow);
+  expect(screen.queryByTestId("coach-talk-sessions")).toBeNull();
 });
 
 /* ---------- Robustness ---------- */

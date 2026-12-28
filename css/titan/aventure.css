@@ -3,7 +3,9 @@
 
 /* ---------- La carte occupe l'écran : la page elle-même ne défile pas ---------- */
 .cr-main { position: relative; }
-/* Un message prend le haut de la feuille du bas, à la place de son titre : il ne couvre ni la carte, ni le personnage, ni le bouton. */
+/* Un message prend le haut de la feuille du bas, qui grandit d'autant tant qu'il est là : il ne couvre ni la carte, ni le personnage, ni la
+   mission. --message-h vient de js/ui/feuille.js. */
+body:has(> .messages > .toast) > .cr-main[data-vue="carte"] .cr-mission { padding-top: calc(var(--message-h, 4rem) + 20px); }
 body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 12px); align-items: start; height: var(--mission-h, 224px); padding: 8px 20px; }
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"]) > .messages { inset-inline: auto 24px; bottom: 24px; width: 380px; padding: 8px; } }
 @media (min-width: 1100px) { body:has(> .cr-main[data-vue="carte"]) > .messages { inset-inline: auto 32px; bottom: 32px; width: 400px; padding: 10px; } }

@@ -129,7 +129,17 @@ test("a zone the file gives needs no line; the date and the preview read the clo
   await importing("gpx", { ici: PLACES["America/Martinique"] });
   expect(screen.queryByText(/supposée/)).toBeNull();
   expect(screen.getByText(/18 oct.*20:30 \(Martinique\)/)).toBeTruthy();
-  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toBe("Date : dimanche 18 octobre, 20:30");
+  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toBe(`Date : dimanche 18 octobre${new Date().getFullYear() === 2026 ? "" : " 2026"}, 20:30`);
+});
+
+test("F36: a file that does not say its sport is described with the day and the hour of its place", async () => {
+  phoneIn("Europe/Paris");
+  const mute = ailleurs.tcx({ debut: SUNDAY, decalage: -240 }).replace('Sport="Running"', 'Sport="Other"').replace(/<DistanceMeters>[^<]*<\/DistanceMeters>/g, "");
+  const size = serve(mute);
+  spies.push(jest.spyOn(picker, "getDocumentAsync").mockResolvedValue({ canceled: false, assets: [{ uri: "file:///cache/DocumentPicker/s.tcx", name: "s.tcx", size }] }));
+  open({ sport: "running", importGpx: true });
+  const said = [(await screen.findByTestId("pv-phrase")).props.children].flat().join("");
+  expect(said.replace(/\s/g, " ")).toContain(`: 10 min, dimanche 18 octobre${new Date().getFullYear() === 2026 ? "" : " 2026"}, 20:30.`);
 });
 
 test("a zone that is only supposed is said and changed; the same instant, on the clock of the chosen place", async () => {

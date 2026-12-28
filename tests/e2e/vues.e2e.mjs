@@ -141,6 +141,11 @@ test("après TITAN+, les vues gardées se lisent et se suppriment encore", async
       window.srv.changer = (d, nom) => (nom === "titan_mutate_analysis_view" ? d : nom === "titan_compare_periods" ? { version: 1, owner: d.owner, available: false, reason: "premium_required" } : { ...d, available: false, reason: "premium_required" });
     });
     await page.locator("[data-comparer]").click();
+    // F38 : ses 4 semaines restent ; 12 semaines mènent à l'offre.
+    await feuille(page).locator("table.comparaison").waitFor();
+    assert.equal(await feuille(page).locator("[data-garder]").count(), 0);
+    await feuille(page).locator('[data-choisir="semaines"]').click();
+    await feuille(page).getByRole("radio", { name: "12 semaines" }).click();
     await feuille(page).getByRole("link", { name: "Voir TITAN+" }).waitFor();
     await feuille(page).locator("[data-mes-vues]").click();
     assert.equal(await feuille(page).getByRole("button", { name: /^Avant/ }).count(), 0, "elle ne s'ouvre plus");

@@ -232,8 +232,9 @@ begin
   assert (select (v -> 0) - array['training_total', 'training_7d', 'training_30d', 'last_training_at'] = s from seen where who = 'a' and f = 'titan_get_progression_snapshot' and moment = 'apres'), 'and in its numbers, only how many sessions it holds, and the last one';
   -- A friend: the number of sessions of a profile, which already counts any older import (written down in RECONSTRUCTION.md), and nothing of the week.
   t := pg_temp.changed('b', 'avant', 'apres'); assert t = array['titan_list_my_friends'], 'a friend sees no day, no week, no progress: ' || t::text;
-  -- The proof that these reads do move: the same day, a session typed by hand.
-  perform pg_temp.as_user(a); perform public.titan_submit_training_session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '20 minutes');
+  -- The proof that these reads do move: the same day, a session typed by hand. Dated now(), like the challenge above: twenty minutes earlier was
+  -- the day before in Paris from 00:00 to 00:20, and the challenge that starts today rightly left it out.
+  perform pg_temp.as_user(a); perform public.titan_submit_training_session('running', 'cardio', 5, 'km', '{"duration": 30}', now());
   perform pg_temp.look('tapee', 'a', a), pg_temp.look('tapee', 'b', b);
   assert pg_temp.changed('a', 'apres', 'tapee') @> array['titan_atlas_v1', 'titan_cadence_week_status_v1', 'titan_crew_v1', 'titan_defis_v1', 'titan_expedition_board', 'titan_get_my_guild', 'titan_social_overview'], 'a real one counts: ' || pg_temp.changed('a', 'apres', 'tapee')::text;
   assert pg_temp.changed('b', 'apres', 'tapee') @> array['titan_get_my_guild', 'titan_social_overview'], 'and a friend sees it: ' || pg_temp.changed('b', 'apres', 'tapee')::text;

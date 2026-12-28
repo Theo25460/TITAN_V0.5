@@ -13,7 +13,7 @@ const PAGES = ["aujourdhui", "training", "journal", "stats", "records", "objecti
 function construire(plus = {}) {
   const dir = mkdtempSync(join(tmpdir(), "titan-images-")), outil = lire("tools/build-public.mjs");
   const fichiers = {
-    "tools/build-public.mjs": outil, "tools/lib/build-context.mjs": lire("tools/lib/build-context.mjs"),
+    "tools/build-public.mjs": outil, "tools/lib/build-context.mjs": lire("tools/lib/build-context.mjs"), "tools/lib/alleger.mjs": lire("tools/lib/alleger.mjs"),
     "index.html": "<h1>TITAN</h1>", "sw.js": "const PRECACHE = [/* PRECACHE */];", "network-error.html": "hors ligne", "manifest.json": "{}", "favicon.ico": "x",
     "image/logo-192.png": "x", "css/fonts/archivo-latin-variable.woff2": "x", "js/vendor/qrcode-generator-1.4.4.js": "/* */", "js/vendor/tz-lookup-11.8.0.js": "/* */", "js/core/gpx-worker.js": "/* */", "js/app/carnet.js": "/* */",
     ...Object.fromEntries(PAGES.map((p) => [`${p}.html`, "<h1>Page</h1>"])),

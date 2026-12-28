@@ -52,6 +52,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
     "Simple monthly and yearly review, with an image to share",
+    "Your last 4 weeks compared with the 4 before, all sports or one sport",
     "Ranks, level by sport, active days to aim for, collection",
     "Four complete campaigns: 36 chapters, 4 guardians",
     "Community: friends by consent, feed, no-stakes challenges, shared challenges, team",
@@ -60,7 +61,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   ];
   const PLUS = [
     "All of Classic, with exactly the same XP and credit rules",
-    "Comparisons over 4, 12 or 26 weeks, all sports or one sport",
+    "Comparisons over 12 or 26 weeks, all sports or one sport",
     "Detailed monthly and yearly reviews by sport, with a calendar and an aggregated CSV",
     "10 private analysis views to find your filters again",
     "20 named routines instead of 5",

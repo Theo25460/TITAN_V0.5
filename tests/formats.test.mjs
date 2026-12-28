@@ -30,3 +30,10 @@ test("les textes des composants gardent ensemble un nombre et son unité, sans t
   assert.match(UI.rangee({ titre: "Sortie de 14,2 km", detail: "2 h 24" }), /14,2\u00a0km.*2\u00a0h\u00a024/);
   assert.match(UI.bouton({ libelle: "Démarrer 45 min", attrs: { "data-note": "45 min" } }), /data-note="45 min".*45\u00a0min</);
 });
+
+test("F36 : un jour d'une autre année dit son année, un jour de cette année non", () => {
+  const maintenant = new Date(2026, 11, 28);
+  assert.equal(F.fullDay("2020-01-01T12:00:00", maintenant), "mercredi 1 janvier 2020");
+  assert.equal(F.fullDay("2026-12-26T12:00:00", maintenant), "samedi 26 décembre");
+  assert.equal(F.fullDay("rien", maintenant), "—");
+});

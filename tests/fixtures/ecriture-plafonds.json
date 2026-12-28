@@ -71,7 +71,7 @@
   "bannies": 14
  },
  "js/core/club-agenda.js": {
-  "longues": 14
+  "longues": 13
  },
  "js/core/club-match.js": {
   "bannies": 2,
@@ -158,7 +158,7 @@
   "longues": 2
  },
  "js/core/social-digest.js": {
-  "longues": 3
+  "longues": 2
  },
  "js/core/source-center.js": {
   "bannies": 1,

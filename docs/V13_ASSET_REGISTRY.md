@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1972 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 426 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1976 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 426 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -20,7 +20,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | subscription | 6 | 218060 | 218060 |
 | typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
-| worlds | 18 | 2480758 | 2480758 |
+| worlds | 22 | 3180262 | 3180262 |
 
 Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP existe. Les valeurs de distribution indiquent le coût brut des fichiers candidats. Le poids du bundle natif et le trafic du premier écran requièrent leurs propres mesures.
 
@@ -957,14 +957,17 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/ranks/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `assets/ranks/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `assets/ranks/titan-512.webp` | ranks | 50986 | 512×512 | retain |
+| `assets/renaissance/archipelago-1200.webp` | worlds | 195266 | 1200×675 | retain |
 | `assets/renaissance/archipelago-small.webp` | worlds | 112454 | 800×450 | retain |
 | `assets/renaissance/archipelago-xs.webp` | worlds | 44338 | 480×270 | retain |
 | `assets/renaissance/archipelago.webp` | worlds | 386128 | 1600×900 | retain |
 | `assets/renaissance/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `assets/renaissance/artisan.webp` | avatars | 73826 | 640×640 | retain |
+| `assets/renaissance/aurora-1200.webp` | worlds | 166026 | 1200×675 | retain |
 | `assets/renaissance/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
 | `assets/renaissance/aurora-xs.webp` | worlds | 39816 | 480×270 | retain |
 | `assets/renaissance/aurora.webp` | worlds | 301100 | 1600×900 | retain |
+| `assets/renaissance/forge-1200.webp` | worlds | 198830 | 1200×675 | retain |
 | `assets/renaissance/forge-small.webp` | worlds | 106664 | 800×450 | retain |
 | `assets/renaissance/forge-xs.webp` | worlds | 44022 | 480×270 | retain |
 | `assets/renaissance/forge.webp` | worlds | 357338 | 1600×900 | retain |
@@ -986,6 +989,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/scout.webp` | avatars | 74752 | 640×640 | retain |
 | `assets/renaissance/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `assets/renaissance/sentinel.webp` | avatars | 57572 | 640×640 | retain |
+| `assets/renaissance/valley-1200.webp` | worlds | 139382 | 1200×675 | retain |
 | `assets/renaissance/valley-small.webp` | worlds | 83722 | 800×450 | retain |
 | `assets/renaissance/valley-xs.webp` | worlds | 32900 | 480×270 | retain |
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |

@@ -35,7 +35,7 @@ test("ACC-10, ACC-11 : la semaine en un chiffre, jamais un zéro présenté comm
   assert.match(plat(V.teteHtml({ etat: "cible", jours: 0, cible: 4, minutes: 0 }, null)), /^Objectif : 4 jours ,/);
   assert.match(plat(V.teteHtml({ etat: "pause", jours: 0, cible: 4, minutes: 0 }, null)), /^Semaine en pause ,/);
   for (const etat of ["vide", "attente"]) assert.equal(V.teteHtml({ etat, jours: 0, cible: null, minutes: 0 }, null), "");
-  assert.match(plat(V.teteHtml({ etat: "jours", jours: 2, cible: 4, minutes: 127 }, { minutes: 20, sur: "an" })), /20 min de plus que ta moyenne sur un an$/);
+  assert.match(plat(V.teteHtml({ etat: "jours", jours: 2, cible: 4, minutes: 127 }, { minutes: 20, sur: "an" })), /À ce stade de la semaine, 20 min de plus que ta moyenne$/);
 });
 
 test("ACC-01 : une séance prévue se démarre ou se note ; un seul bouton citron, deux boutons au plus", () => {
@@ -45,6 +45,25 @@ test("ACC-01 : une séance prévue se démarre ou se note ; un seul bouton citro
   assert.match(h, /href="\/seance-live\?sport=running"[^>]*data-demarrer="running" data-minutes="45"/);
   assert.match(h, /href="\/training\?sport=running"[^>]*data-deja="running" data-minutes="45"/);
   assert.equal(plat(V.aujourdhuiHtml({ etat: "prevue", prevue: { sport: "running", minutes: null, km: 8, note: "" } })), "Course à pied, 8 km Prévue aujourd’hui Démarrer Déjà fait");
+});
+
+test("F36, défaut 4 : l'écart dit qu'il compare le même moment de la semaine", () => {
+  const h = plat(V.teteHtml({ etat: "jours", jours: 1, cible: 4, minutes: 82 }, { minutes: 82, sur: "mois" }));
+  assert.match(h, /1 h 22 cette semaine À ce stade de la semaine, 1 h 22 de plus que ta moyenne$/);
+});
+
+test("F36, défaut 1 : la séance acceptée d'un coach se démarre ou se note, et son jour n'est plus en repos", () => {
+  const h = V.aujourdhuiHtml({ etat: "coach", seance: { titre: "Footing en côte", sport: "running", coach: "Hélène" } });
+  assert.equal(plat(h), "Footing en côte Prévue aujourd’hui par Hélène, course à pied Démarrer Déjà fait");
+  assert.match(h, /data-demarrer="running"/); assert.match(h, /data-deja="running"/);
+  assert.match(plat(V.aujourdhuiHtml({ etat: "coach", seance: { titre: "<b>Côte</b>", sport: "running", coach: "" } })), /^&lt;b&gt;Côte&lt;\/b&gt; Prévue aujourd’hui, course à pied/);
+  assert.equal(plat(V.coachHtml([{ titre: "Rameur doux", sport: "rowing", coach: "Hélène" }])), "Rameur doux Prévue aujourd’hui par Hélène", "le bloc en propose une autre : elle se dit quand même");
+  assert.equal(V.coachHtml([]), "");
+  const jours = Array.from({ length: 7 }, (_, i) => ({ jour: `2026-12-${21 + i}`, aujourdhui: i === 0, faites: [], prevues: [] }));
+  const coach = new Map([["2026-12-23", [{ sport: "running", etat: "accepted" }]], ["2026-12-24", [{ sport: "rowing", etat: "proposed" }]]]);
+  const semaine = V.joursHtml({ jours }, coach);
+  assert.equal((semaine.match(/prévu/g) || []).length, 1, "une séance proposée n'est pas encore prévue");
+  assert.match(plat(semaine.replace(/aria-label="([^"]*)"/g, ">$1<")), /mercredi 23[^0-9]*[Cc]ourse à pied/);
 });
 
 test("ACC-01 : rien de prévu, « Refaire » ; déjà faite, aucun bloc ; une séance commencée passe avant", () => {

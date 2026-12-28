@@ -16,7 +16,7 @@ type Ligne = { id: string; groupe: "ajoute" | "identique"; acces: Record<OffreId
 export const Offres = (globalThis as any).TitanOffres as {
   SEMAINES: readonly number[];
   lignes(groupe?: Ligne["groupe"] | null, ouvert?: (drapeau: string) => boolean): Ligne[];
-  nombre(id: "routines" | "vues" | "sportifs" | "pieces", offre: OffreId): number;
+  nombre(id: "semaines" | "routines" | "vues" | "sportifs" | "pieces", offre: OffreId): number;
   donne(id: string, offre: OffreId, ouvert?: (drapeau: string) => boolean): boolean;
   changement(de: OffreId, vers: OffreId, suivis?: number | null): Changement | null;
   exemple(logs: TrainingLog[], now?: Date, options?: { couvre?: (depuis: Date) => boolean }): Exemple | null;

@@ -1,6 +1,7 @@
 /* TITAN — validate the aggregates of a report or of a comparison, and export the same calendar snapshot. Shared with the application. */
 (function () {
   "use strict";
+  const FREE_WEEKS = 4;
   const stamp = v => typeof v === "string" && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(v) && Number.isFinite(Date.parse(v));
   const day = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + "T12:00:00Z")) && new Date(v + "T12:00:00Z").toISOString().slice(0, 10) === v;
   const number = v => typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -87,6 +88,23 @@
       return Boolean(right(j.recent) && right(j.previous) && j.previous.to === j.recent.from);
     } catch { return false; }
   }
+  /** Four weeks against the four before, for an account without TITAN+ (F38: free): the answer of titan_compare_periods, computed from the
+      journal of this device with the same rule. sql/tests/300_free_comparison.sql and tests/comparaison-gratuite.test.mjs hold one table of
+      cases for both. null for any other length: those are asked of the server, which decides. */
+  function comparison(logs, { p_weeks, p_sport = null, p_timezone }, owner, now = new Date()) {
+    if (p_weeks !== FREE_WEEKS) return null;
+    const P = window.TitanProgress, T = window.TitanTraining, tenth = v => Math.round(v * 10) / 10;
+    const today = localDay(now, p_timezone), monday = shift(today, -((new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7));
+    const mine = P.activeLogs(logs, now).filter(l => new Date(l.date) < now && (!p_sport || l.sport === p_sport)).map(l => ({ l, day: T.dayOf(l), m: P.minutesOf(l) }));
+    const total = (from, to) => {
+      const rows = mine.filter(s => s.day >= from && s.day < to);
+      return { from, to, sessions: rows.length, active_days: T.activeDays(rows.map(s => s.l), l => P.minutesOf(l).minutes).size, minutes: tenth(rows.reduce((a, s) => a + (Number(s.m.minutes) || 0), 0)),
+        estimated_sessions: rows.filter(s => s.m.estimated === true).length };
+    };
+    const period = from => ({ ...total(from, shift(from, 7 * p_weeks)),
+      series: Array.from({ length: p_weeks }, (_, k) => { const { estimated_sessions: _e, ...week } = total(shift(from, 7 * k), shift(from, 7 * k + 7)); return week; }) });
+    return { version: 1, owner, available: true, as_of: now.toISOString(), timezone: p_timezone, weeks: p_weeks, sport: p_sport, recent: period(shift(monday, -7 * p_weeks)), previous: period(shift(monday, -14 * p_weeks)) };
+  }
   function csv(j, labelOf = v => v) {
     const cell = v => {
       // E4.1 (E1-R-07): a « ; » CSV is the French spreadsheet format: its decimal separator is the comma (37,5 and not 37.5).
@@ -101,5 +119,5 @@
     for (const s of j.series) add(j.period === "month" ? "Jour" : "Mois", s.from, s, s.from, s.to);
     return "\uFEFF" + rows.map(r => r.map(cell).join(";")).join("\r\n") + "\r\n";
   }
-  window.TitanReports = { valid, validComparison, csv };
+  window.TitanReports = { valid, validComparison, comparison, FREE_WEEKS, csv };
 })();

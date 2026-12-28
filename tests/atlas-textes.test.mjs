@@ -72,3 +72,13 @@ test("le relief est crédité dans les mots demandés par ses producteurs, dans 
   for (const [langue, textes] of Object.entries(catalogue())) for (const mention of ["© offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich", "© Kartverket", "EU-DEM, Copernicus", "USGS", "NOAA", "Terrain Tiles"])
     assert.ok(textes["atlas.sources"].includes(mention), `${langue} : ${mention}`);
 });
+
+test("F38 : l'Atlas et « Ton hameau » ne se contredisent pas : le vieux puits et la balise sont à l'entrée du village, qui avance avec les séances", () => {
+  const mots = { fr: [/vieux puits/i, /entrée/, /maisons/], en: [/old well/i, /edge/, /houses/], de: [/alte[nr]? Brunnen/i, /Rand/, /Häuser/] };
+  for (const [langue, [puits, entree, maisons]] of Object.entries(mots)) {
+    const t = (c) => langues[langue][`atlas.${c}`];
+    for (const c of ["vue.hameau", "ouvrage.puits", "ouvrageFait.puits", "scene.debut.commencerSuite", "etape.signal-puits", "ancien.debut"]) assert.match(t(c), puits, `${langue} ${c}`);
+    for (const c of ["vue.hameau", "etape.signal-hameau"]) assert.match(t(c), entree, `${langue} ${c}`);
+    assert.doesNotMatch(t("vue.hameau"), maisons, `${langue} : combien de maisons sont debout, c'est le village qui le dit`);
+  }
+});

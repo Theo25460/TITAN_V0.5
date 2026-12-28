@@ -184,3 +184,15 @@ test("the website wires the shared module: session page, list row, pre-save ques
   assert.match(page, /js\/app\/matches\.js/);
   assert.match(training, /js\/core\/session-match\.js/);
 });
+
+test("F38: the question about a duplicate says the hour of the place, on both sides, whatever the device; without a place, the device's", () => {
+  const T = globalThis.TitanTraining, hm = (d) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const course = (date, timezone) => ({ id: `r-${date}`, sport: "running", unit: "km", val: 10, date, details: { duration: 60, ...(timezone ? { timezone } : {}) } });
+  const debut = (a, b) => { const d = M.classify(a, [b]).divergences.find((x) => x.field === "start"); return [d.a, d.b]; };
+  // 20:30 in Martinique is 00:30 UTC the day after, and 02:30 in Paris.
+  const antilles = "America/Martinique", iciA = "2026-10-19T00:40:00Z", laA = "2026-10-19T00:30:00Z";
+  assert.deepEqual(debut(course(iciA, antilles), course(laA, antilles)), ["dim. 18 oct. à 20:40", "dim. 18 oct. à 20:30"]);
+  assert.deepEqual(debut(course(iciA), course(laA, antilles)), ["dim. 18 oct. à 20:40", "dim. 18 oct. à 20:30"], "one side knows the place: the two hours stay comparable");
+  assert.deepEqual(debut(course(iciA), course(laA)).map((x) => x.slice(-5)), [hm(new Date(iciA)), hm(new Date(laA))]);
+  assert.ok(T);
+});

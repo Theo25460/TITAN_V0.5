@@ -33,10 +33,11 @@
     for (const { log } of liste) { const v = vus.get(log.sport); if (v) v.n++; else vus.set(log.sport, { log, n: 1 }); }
     return [...vus.values()].sort((a, b) => b.n - a.n)[0] || null;
   }
-  /** Un seul bloc, ou rien. semaine : TitanPrevision.semaine() de la semaine en cours.
+  /** Un seul bloc, ou rien. semaine : TitanPrevision.semaine() de la semaine en cours. coach : les séances d'un coach acceptées pour
+      aujourd'hui, et qui n'ont pas de ligne au planning.
       @returns {null | { etat: "premiere" } | { etat: "reprendre", quoi: string, statut: string, sport: string } | { etat: "prevue", prevue: any }
-        | { etat: "refaire", log: any } | { etat: "retour", sport: string, minutes: number }} */
-  function aujourdhui({ logs = [], semaine = null, sortie = null, direct = null, brouillon = null, now = new Date() } = {}) {
+        | { etat: "coach", seance: { titre: string, sport: string, coach: string } } | { etat: "refaire", log: any } | { etat: "retour", sport: string, minutes: number }} */
+  function aujourdhui({ logs = [], semaine = null, sortie = null, direct = null, brouillon = null, coach = [], now = new Date() } = {}) {
     if (sortie?.sport && EN_ROUTE.includes(sortie.status)) return { etat: "reprendre", quoi: "sortie", statut: sortie.status, sport: sortie.sport };
     if (direct?.sport) return { etat: "reprendre", quoi: "direct", statut: ["paused", "ended"].includes(direct.statut) ? direct.statut : "running", sport: direct.sport };
     if (brouillon?.sport) return { etat: "reprendre", quoi: "brouillon", statut: "", sport: brouillon.sport };
@@ -44,9 +45,10 @@
     // Une autre séance faite aujourd'hui est peut-être celle qui était prévue : le Planning le demande, l'Accueil n'insiste pas.
     const prevue = ici?.prevues.find((p) => p.etat === "aujourdhui" && !p.candidats?.length);
     if (prevue) return { etat: "prevue", prevue };
+    const cle = F().dateKey(now), bouge = siennes.length > 0 && root.TitanTraining.dayOf(siennes[0].log) === cle, seance = coach[0];
+    if (seance && !bouge) return { etat: "coach", seance: { titre: seance.titre, sport: seance.sport, coach: seance.coach } };
     if (!siennes.length) return { etat: "premiere" };
-    const cle = F().dateKey(now);
-    if (root.TitanTraining.dayOf(siennes[0].log) === cle) return null;
+    if (bouge) return null;
     const recentes = siennes.filter((s) => new Date(now).getTime() - s.t <= HABITUDE * JOUR);
     if (F().daysSince(siennes[0].t, now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
     const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((s) => new Date(s.t).getDay() === quantieme));

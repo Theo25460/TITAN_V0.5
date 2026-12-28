@@ -12,6 +12,7 @@ import { Screen } from "../../components/Screen";
 import { Progress, Sports } from "../../core";
 import { Accueil, Prevision } from "../../core/planning";
 import { useAuth } from "../../data/auth";
+import { placeCoach, useCoachMemory } from "../../data/coachMemory";
 import { useDrafts } from "../../data/drafts";
 import { useAdventure, useGoals, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
@@ -33,7 +34,7 @@ import { PremiereSemaine, useCompteLu, useSuite } from "./PremiereSemaine";
 import { RangeeMontre } from "./RangeeMontre";
 import { RangeePersonnage } from "./RangeePersonnage";
 import { SeptJours, Tete } from "./Semaine";
-import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeesMessages } from "./Suite";
+import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeesCoach, RangeesMessages } from "./Suite";
 import { VerificationBanner } from "./VerificationBanner";
 import { RangeeHameau } from "../hameau/Rappels";
 
@@ -68,7 +69,10 @@ export function HomeScreen() {
   const { reponses } = usePremieres(owner ?? ""), choisie = prefs.weeklyGoalSessions !== null && (prefs.weeklyGoalSessions !== 3 || reponses?.choisie === true);
   const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, choisie, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, choisie, prefs.cadencePauses, maintenant]);
   const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant]);
-  const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon });
+  // Les séances d'un coach qui n'ont pas de ligne au planning, comme sur le Planning (data/coachMemory.ts).
+  const memoire = useCoachMemory(owner ?? ""), duCoach = useMemo(() => placeCoach(memoire, semaine.jours, prefs.schedule, jour).alone, [memoire, semaine, prefs.schedule, jour]);
+  const ceJour = (duCoach.get(jour) ?? []).filter((s) => s.state === "accepted").map((s) => ({ titre: s.title, sport: s.sport, coach: s.coach }));
+  const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon, coach: ceJour });
   const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: maintenant }), [objectifs.data, active, maintenant]);
   const premier = siennes.length === 1;
   // Un ami se lit après le premier affichage : l'Accueil s'ouvre avec ce que le téléphone sait déjà.
@@ -107,13 +111,14 @@ export function HomeScreen() {
         {attend ? <View style={styles.attente}><Skeleton rows={4} /></View> : (
           <>
             {/* Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : aucun nombre, et rien de ce qu'on dit à un compte neuf. */}
-            {panne ? <Panne q={q} phrase={t("accueil.panne")} /> : siennes.length || semaine.prevues || ["cible", "pause"].includes(tete.etat) ? <View style={styles.semaine}>
+            {panne ? <Panne q={q} phrase={t("accueil.panne")} /> : siennes.length || semaine.prevues || duCoach.size || ["cible", "pause"].includes(tete.etat) ? <View style={styles.semaine}>
               <Tete tete={tete} habitude={habitude} premier={premier} />
-              {siennes.length || semaine.prevues ? <SeptJours semaine={semaine} /> : null}
+              {siennes.length || semaine.prevues || duCoach.size ? <SeptJours semaine={semaine} coach={duCoach} /> : null}
             </View> : null}
             {attendue ? bloc : null}
             {image && derniere ? <Partie>{image}</Partie> : image}
             {bloc && !attendue ? derniere ? <Partie>{bloc}</Partie> : bloc : null}
+            <RangeesCoach seances={propose?.etat === "coach" ? ceJour.slice(1) : ceJour} />
             {visiteur ? null : <RangeesMessages lire={apres} />}
             {panne ? null : <RangeeMontre logs={active} />}
             <View style={siennes.length ? styles.partie : undefined}><View ref={rangees} collapsable={false}>{suite}</View></View>

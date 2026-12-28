@@ -178,6 +178,22 @@ test("session save: offline, the session is kept on the device and survives a re
   } finally { await context.close(); }
 });
 
+// F38: the question says the day and the hour of the place of the session, as the journal does, not those of this device (Paris, here).
+test("session save: the question about a duplicate says the hour of its place", async () => {
+  const { page, context, errors } = await sessionPage("2026-10-17T12:00:00Z");
+  try {
+    await page.evaluate(() => {
+      window.state.history.push({ id: "watch-1", client_event_id: "watch-1", sport: "treadmill", unit: "km", val: 5, date: "2026-10-17T11:32:00.000Z",
+        created_at: "2026-10-17T11:59:00.000Z", syncStatus: "confirmed", details: { duration: 28, import_source: "garmin", timezone: "America/Martinique" } });
+    });
+    await page.locator('[data-act="save"]').click();
+    const dialog = page.locator(FEUILLE);
+    await dialog.waitFor();
+    assert.match(plat(await dialog.textContent()), /samedi 17 octobre( 2026)? à 0?7\s?[h:]\s?32/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Lot A (sport excellence): the same effort already in the journal under a neighbouring sport id (a watch import of a treadmill run)
 // is pointed out before a second session is created; the athlete decides, nothing is merged.
 test("session save: the same effort already in the journal asks once before creating a second session", async () => {

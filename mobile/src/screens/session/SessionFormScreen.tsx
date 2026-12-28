@@ -32,7 +32,8 @@ import type { SharedFile } from "../../lib/sharedFile";
 import { heldTrace, holdTrace, queueTrace } from "../../lib/fileTrace";
 import type { EncodedTrack } from "../../lib/gpsTrack";
 import { flushRoutes, queueRouteLink } from "../../lib/routeSync";
-import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, placeTable, readActivityFile, refusedActivity } from "../../lib/activityFile";
+import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, placeTable, readActivityFile, refusedActivity, zoneOfPart } from "../../lib/activityFile";
+import { onClock } from "../../lib/zones";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
 import { duplicateText, twinOf } from "../../lib/duplicate";
@@ -103,7 +104,7 @@ const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono, note: askedNote } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -176,8 +177,10 @@ function SessionForm({ navigation, route }: Props) {
     // « Changer » : what was typed for the first sport and still means something for this one.
     if (from && stored?.sport === from) {
       carried.current = !stored.gpsRouteId;
-      return changeSport(stored, sport, last);
+      const changed = changeSport(stored, sport, last);
+      return askedNote && !changed.note ? { ...changed, note: askedNote } : changed;
     }
+    if (askedNote) return { ...base, note: askedNote };
     if (routine) return { ...base, exercises: routineDraft(routine) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
     // N2 : ce qui est prévu reste une cible, les cases attendent.
@@ -355,7 +358,22 @@ function SessionForm({ navigation, route }: Props) {
   const answer = useRef<((part: FilePart | null) => void) | null>(null);
   const askPart = (list: FilePart[]) => new Promise<FilePart | null>((resolve) => { answer.current = resolve; setParts(list); });
   const answerPart = (part: FilePart | null) => { setParts(null); answer.current?.(part); answer.current = null; };
+  /** The file does not say its sport, and nothing lets TITAN guess: the athlete says it, told what was read (F36). */
+  const [sportless, setSportless] = useState<FilePart | null>(null);
+  const sportAnswer = useRef<((picked: { sport: string; note?: string } | null) => void) | null>(null);
+  const answerSport = (picked: { sport: string; note?: string } | null) => { sportAnswer.current?.(picked); sportAnswer.current = null; };
+  const askSport = (part: FilePart) => new Promise<{ sport: string; note?: string } | null>((resolve) => { sportAnswer.current = resolve; setSportless(part); });
   const partText = (p: FilePart) => [p.meters ? `${Format.number(p.meters)} m` : p.distanceKm > 0 ? Format.distance(p.distanceKm) : "", p.movingMinutes ? Format.duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
+  const sportlessText = (p: FilePart) => {
+    const start = p.start ? onClock(p.start, zoneOfPart(p)) : null, what = [partText(p), start && !Number.isNaN(start.getTime()) ? `${Format.fullDay(start)}, ${Format.time(start)}` : ""].filter(Boolean).join(", ");
+    return `${what ? t("session.file.readWhat", { what }) : t("session.file.read")} ${t("session.file.noSport")}`;
+  };
+  /** The end of the file is missing (F36): nothing enters the session before the athlete knows it and agrees. */
+  const keepCut = (read: { ensemble: FilePart | null; parties: FilePart[] }) => {
+    const list = read.ensemble ? [read.ensemble] : read.parties, sum = (k: "distanceKm" | "movingMinutes") => list.reduce((n, p) => n + (p[k] || 0), 0);
+    const what = partText({ ...list[0]!, meters: list.length === 1 ? list[0]!.meters : undefined, distanceKm: sum("distanceKm"), movingMinutes: sum("movingMinutes") });
+    return ask(t("session.file.cutTitle"), [what ? t("session.file.cutRead", { what }) : "", t("session.file.cutText")].filter(Boolean).join(" "), { confirmLabel: t("session.file.cutKeep"), cancelLabel: t("session.file.cutLeave") });
+  };
   /** The unfinished session of another sport would be replaced by the one of the file: the athlete says so first. */
   const mayReplace = (name: string) => ask(t("session.file.waitingTitle"), t("session.file.waitingText", { sport: name }), { confirmLabel: t("session.file.waitingReplace"), cancelLabel: t("session.file.waitingKeep") });
 
@@ -394,27 +412,30 @@ function SessionForm({ navigation, route }: Props) {
       if (!current()) return;
       if (!read.ok) return warn(activityProblem(read, file.name));
       const known = (p: FilePart) => (p.sport && Sports.conf(p.sport) ? p.sport : "");
-      const all = [...(read.ensemble ? [read.ensemble] : []), ...read.parties].map((p) => (read.damaged ? { ...p, damaged: true } : p));
+      const all = [...(read.ensemble ? [read.ensemble] : []), ...read.parties].map((p) => (read.damaged || read.truncated ? { ...p, ...(read.damaged ? { damaged: true } : {}), ...(read.truncated ? { truncated: true } : {}) } : p));
+      if (read.truncated) { setGpxBusy(false); if (!(await keepCut(read)) || !current()) return; }
       const same = all.filter((p) => known(p) === sport);
       const fitting = free.current ? all : same.length ? same : all.filter((p) => !known(p) || (form === "distance" && Sports.formOf(known(p)) === "distance"));
       if (!fitting.length) return warn(t("session.file.otherSport", { sport: Sports.label(known(all[0]!)) }), t("session.file.otherSportTitle"));
       setGpxBusy(false);
       const part = fitting.length > 1 ? await askPart(fitting) : fitting[0]!;
       if (!part || !current()) return;
-      const target = free.current ? known(part) || sport : sport;
+      const said = free.current && !known(part) && !(part.distanceKm > 0) ? await askSport(part) : { sport: free.current ? known(part) || sport : sport };
+      if (!said || !current()) return;
+      const target = said.sport, noted = (d: SessionDraft) => (said.note && !d.note ? { ...d, note: said.note } : d);
       const filename = file.name.replace(/[/\\%?#\x00-\x1f]/g, "-");
       const source: Original | null = read.format === "gpx" && read.text !== null ? { owner, sport: target, name: /\.gpx$/i.test(filename) ? filename : "titan-import.gpx", text: read.text } : null;
       const fields = activityFields(target, part), places = placeTable(part);
       if (target === sport) {
         setGpxOriginal(source);
         setFileTrace(part.trace ?? null);
-        setDraft((d) => applyGpxImport(d, part, new Date(), fields, places));
+        setDraft((d) => noted(applyGpxImport(d, part, new Date(), fields, places)));
       } else {
         const waitingDraft = drafts.stored?.draft;
         if (waitingDraft && !waitingDraft.gpsRouteId && waitingDraft.sport !== target && !(await mayReplace(Sports.label(waitingDraft.sport)))) return;
         if (!current()) return;
         const lastOfTarget = Structure.duSport(logs, target)[0] ?? null;
-        handed = { owner, original: source, trace: part.trace, draft: applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields, places) };
+        handed = { owner, original: source, trace: part.trace, draft: noted(applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields, places)) };
         navigation.replace("SessionForm", { sport: target });
       }
       toast({ kind: "ok", title: t("session.file.imported"), message: [Sports.label(target), partText(part)].filter(Boolean).join(", ") });
@@ -811,6 +832,7 @@ function SessionForm({ navigation, route }: Props) {
           {structureOpen || parties ? <TousSports visible={adding} onClose={() => setAdding(false)} onChoisir={(id) => openTo([id])} /> : null}
         </>
       )}
+      <TousSports autre visible={!!sportless} phrase={sportless ? sportlessText(sportless) : ""} onClose={() => { setSportless(null); queueMicrotask(() => answerSport(null)); }} onChoisir={(id, note) => answerSport({ sport: id, note })} />
       <LocalSheet visible={!!parts} onClose={() => answerPart(null)} title={t("session.file.several")}>
         {(parts ?? []).map((p, i, all) => <ListRow key={i} testID={`file-part-${i}`} title={p.sport ? Sports.label(p.sport) : Sports.label(sport)} detail={partText(p)} chevron={false} last={i === all.length - 1} onPress={() => answerPart(p)} />)}
       </LocalSheet>

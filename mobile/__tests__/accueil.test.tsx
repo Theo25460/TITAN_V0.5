@@ -355,6 +355,19 @@ test("texte à 200 % : « Bravo » passe sous le nom de l'ami, qui n'est jamais 
   }
 });
 
+test("F38 : à 130 % sur 360 points, le temps passe sous les jours, au lieu de couper « sur 4 » ; à 115 % et sur 412, il reste à côté", async () => {
+  const natif = jest.requireActual<typeof import("react-native")>("react-native");
+  mockState.logs = [ceSoir(), ...REGULIER()];
+  for (const [width, fontScale, sens] of [[360, 1.3, "column"], [360, 1.15, "row"], [412, 1.3, "row"], [360, 1, "row"]] as const) {
+    const taille = jest.spyOn(natif, "useWindowDimensions").mockReturnValue({ width, height: 800, scale: 2, fontScale });
+    await ouvrir();
+    let n = screen.getByTestId("accueil-jours").parent; while (n && !natif.StyleSheet.flatten(n.props.style)?.flexDirection) n = n.parent;
+    expect([width, fontScale, natif.StyleSheet.flatten(n!.props.style).flexDirection]).toEqual([width, fontScale, sens]);
+    screen.unmount();
+    taille.mockRestore();
+  }
+});
+
 test("l'essentiel tient en 120 mots et 22 commandes, dans les trois langues", async () => {
   mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 45 }, saturday: { sport: "trail", minutes: 120 } } };
   mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
@@ -411,4 +424,37 @@ test("F3 : sans suivi, l'Accueil demande une seule fois s'il y en a un, et jamai
   expect(mockCoach.mock.calls.filter(([, a]) => a === "snapshot")).toHaveLength(1);
   expect(mockCoach.mock.calls.filter(([n]) => n === "titan_coach_unread_v1")).toHaveLength(0);
   expect(screen.queryByTestId("accueil-messages")).toBeNull();
+});
+
+/* ---------- F36 : la séance acceptée d'un coach, et l'écart de la semaine ---------- */
+test("F36 : la séance acceptée d'un coach est celle du jour, et son jour n'est plus en repos ; une séance proposée attend", async () => {
+  const lien = { id: "l1", athlete_id: "owner-a", coach_id: "c", coach_name: "Hélène" }, tache = (id: string, status: string, sport: string, title: string, planned_date: string) => ({ id, status, sport, title, planned_date });
+  mockState.logs = REGULIER();
+  seul({ snapshot: { owner: "owner-a", plan: null, links: [lien] }, assignments: { rows: [tache("t1", "accepted", "running", "Footing en côte", "2026-12-24"), tache("t2", "accepted", "rowing", "Rameur doux", "2026-12-26"), tache("t3", "proposed", "yoga", "Yoga", "2026-12-25")] } });
+  await ouvrir();
+  await screen.findByText("Footing en côte");
+  expect(textes()).toContain("Prévue aujourd’hui par Hélène, course à pied");
+  const jours = within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel));
+  expect(jours[3]).toMatch(/[Cc]ourse à pied/);
+  expect(jours[4]).not.toMatch(/[Yy]oga/);
+  expect(jours[5]).toMatch(/[Rr]ameur|[Aa]viron/);
+  fireEvent.press(screen.getByTestId("accueil-deja"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionForm", expect.objectContaining({ sport: "running" }));
+  screen.unmount();
+  // Une autre séance est déjà faite aujourd'hui : rien à démarrer, mais celle du coach se dit encore.
+  mockState.logs = [muscu(0), ...REGULIER()];
+  await ouvrir();
+  fireEvent.press(await screen.findByTestId("accueil-du-coach-0"));
+  expect(screen.queryByTestId("accueil-aujourdhui")).toBeNull();
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", undefined);
+});
+test("F36 : l'écart de la semaine dit qu'il compare le même moment, dans les trois langues", async () => {
+  mockState.logs = [course(0, 8, 82), ...[1, 2, 3, 4, 5].map((k) => course(k * 7 + 1))];
+  for (const [langue, dit] of [["fr", /^À ce stade de la semaine, .+ de plus que ta moyenne$/], ["en", /^.+ more than your average at this point in the week$/], ["de", /^.+ mehr als dein Schnitt zu diesem Zeitpunkt der Woche$/]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir();
+    expect(plat(lire(screen.getByTestId("accueil-habitude").children).join(""))).toMatch(dit);
+    screen.unmount();
+  }
+  setLocaleForTests("fr");
 });
