@@ -53,10 +53,10 @@ export class Feu {
   avance(dt) {
     this.t += dt; const t = this.t; this.force += (this.vise - this.force) * Math.min(1, dt * 1.7);
     const i = Math.floor(t * 12) % CASES, j = (i + 1) % CASES, q = this.u; q.uA.value.set(i % COLS, (i / COLS) | 0); q.uB.value.set(j % COLS, (j / COLS) | 0); q.uM.value = (t * 12) % 1;
-    q.uForce.value = this.force; q.uSouffle.value = this.souffle; q.uBraise.value = 0.35 + this.force * 0.65;
+    q.uForce.value = this.force; q.uSouffle.value = this.souffle; q.uBraise.value = 0.35 + Math.max(this.force * 0.65, this.rouge * 1.1);
     // la lumière bat comme la flamme : lente, rapide, et un petit accroc de temps en temps
     const b = 1 + 0.10 * Math.sin(t * 8.7) * Math.sin(t * 3.1 + 1) + 0.07 * Math.sin(t * 17.3 + Math.sin(t * 5)) - 0.12 * Math.max(0, Math.sin(t * 1.9) * Math.sin(t * 6.1) - 0.55);
-    this.lueur = (0.045 + this.force * 0.955) * b + this.souffle * 0.16;
+    this.rougeV = this.rougeV || 0; this.rouge = (this.rouge || 0) + (this.rougeV - (this.rouge || 0)) * Math.min(1, dt * 2); this.lueur = (0.045 + this.force * 0.955 + this.rouge) * b + this.souffle * 0.16;
     U.uFeuC.value.set(1.0, 0.40, 0.115).multiplyScalar(this.lueur * this.puissance); U.uFeu.value.set(this.o.x + Math.sin(t * 5.3) * 0.025, this.o.y + 0.30 + this.force * 0.20, this.o.z + Math.cos(t * 4.7) * 0.025); U.uOmbreF.value = Math.min(1, this.lueur * 3);
   }
   puissance = 0.62;

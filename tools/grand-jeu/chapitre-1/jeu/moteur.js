@@ -7,6 +7,7 @@ export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("
 
 // du plus léger au plus beau : on démarre en bas, on ne monte que si le téléphone suit
 export const NIVEAUX = [
+  { nom: "léger", points: 0.75, relief: false, ombres: false, ombre: 256, herbe: 0.25 },
   { nom: "simple", points: 1.0, relief: false, ombres: true, ombre: 256, herbe: 0.45 },
   { nom: "moyen", points: 1.25, relief: true, ombres: true, ombre: 384, herbe: 0.75 },
   { nom: "beau", points: 1.5, relief: true, ombres: true, ombre: 512, herbe: 1.0 },
@@ -21,10 +22,13 @@ export class Moteur {
     this.scene.matrixWorldAutoUpdate = true;
     // l'ombre du feu : une petite carte, vue depuis la flamme, où l'on ne dessine que les personnages
     this.oeilFeu = new T.PerspectiveCamera(105, 1, 0.12, 14); this.oeilFeu.layers.set(1); this.viseOmbre = new T.Vector3(-1, 0.8, -0.7);
-    this.niveau = options.qualite ?? 0; this.plafond = NIVEAUX.length - 1; this.temps = []; this.surNiveau = [];
+    this.niveau = options.qualite ?? 1; this.plafond = NIVEAUX.length - 1; this.temps = []; this.surNiveau = [];
     this.ips = 0; this.dernier = 0; this.mesures = { appels: 0, triangles: 0 };
     this.boucles = []; this.temps0 = 0; this.pause = false;
-    addEventListener("resize", () => this.taille()); this.appliquer();
+    addEventListener("resize", () => this.taille());
+    // le téléphone reprend parfois l'image pour lui : on s'arrête proprement, et on repart quand il la rend
+    toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.perdu = true; }); toile.addEventListener("webglcontextrestored", () => { this.perdu = false; this.appliquer(); });
+    this.appliquer();
   }
   appliquer() {
     const q = NIVEAUX[this.niveau]; qualiteMatieres(q);
@@ -56,21 +60,24 @@ export class Moteur {
   image(dt) { this.avance(dt); this.dessiner(); }
   // la qualité monte après deux secondes fluides, descend après une demi-seconde lente, et ne remonte plus au-dessus d'un niveau qui a échoué
   piloter(ms) {
-    if (options.qualite !== null) return;
+    if (options.qualite !== null || ms > 250) return;
     this.temps.push(ms); if (this.temps.length < 45) return;
     const t = [...this.temps].sort((a, b) => a - b), m = t[Math.floor(t.length * 0.6)]; this.temps.length = 0;
     this.bons = m < 19 ? (this.bons || 0) + 1 : 0;
-    if (m > 27 && this.niveau > 0) { this.plafond = this.niveau - 1; this.niveau--; this.appliquer(); }
-    else if (m > 34 && this.niveau === 0 && !this.secours) { this.secours = true; NIVEAUX[0].points = 0.8; this.appliquer(); }
-    else if (this.bons >= 3 && this.niveau < this.plafond) { this.bons = 0; this.niveau++; this.appliquer(); }
+    // trente images pile, sans un écart : c'est l'économie d'énergie du téléphone, pas une faiblesse
+    const bride = m > 32 && m < 34.5 && t[Math.floor(t.length * 0.9)] < 36 && t[Math.floor(t.length * 0.1)] > 30;
+    if (m > 27 && !bride && this.niveau > 0) { this.plafond = this.niveau - 1; this.niveau--; this.appliquer(); }
+    else if (this.bons >= 3 && this.niveau < this.plafond) this.monte = true;   // on monte au prochain changement de plan : jamais d'à-coup en marchant
   }
+  coupe() { if (!this.monte || options.qualite !== null) return; this.monte = false; this.bons = 0; this.temps.length = 0; if (this.niveau < this.plafond) { this.niveau++; this.appliquer(); } }
   demarrer() {
     if (options.pas) return;
     let av = performance.now(), n = 0, t1 = av;
     const tour = (t) => {
-      requestAnimationFrame(tour); if (document.hidden || this.pause) { av = t; return; }
-      const ms = t - av; av = t; if (ms > 0) this.piloter(ms);
-      this.image(Math.min(ms / 1000, 0.05) * options.vite); n++;
+      requestAnimationFrame(tour); if (document.hidden || this.pause || this.perdu) { av = t; return; }
+      const ms = t - av; if (ms < 12) return;   // jamais plus de 60 images par seconde environ : la batterie d'abord
+      av = t; this.piloter(ms);
+      this.image(Math.min(ms / 1000, 0.1) * options.vite); n++;
       if (t - t1 > 500) { this.ips = (n * 1000) / (t - t1); n = 0; t1 = t; this.surIps?.(this); }
     };
     requestAnimationFrame(tour);

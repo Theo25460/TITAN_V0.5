@@ -1,6 +1,7 @@
 // Le lieu : on charge le décor cuit, on plante l'herbe, on pose l'eau, le ciel et les montagnes. Et on répond à deux questions : où est le sol, où ne peut-on pas passer.
 import * as T from "../lib/three.js";
 import * as L from "./lumiere.js";
+import { NIVEAUX } from "./moteur.js";
 import { image, modele, texte } from "./charge.js";
 
 const { U } = L;
@@ -41,7 +42,7 @@ export class Lieu {
 
   // le relief des matières arrive après la première image, et seulement si la qualité monte
   async relief(m) {
-    if (this.reliefPret) return; if (m.niveau === 0 && !this.attendu) { this.attendu = true; m.surNiveau.push((q) => { if (q.relief) this.relief(m); }); return; } this.reliefPret = true;
+    if (this.reliefPret) return; if (!NIVEAUX[m.niveau].relief && !this.attendu) { this.attendu = true; m.surNiveau.push((q) => { if (q.relief) this.relief(m); }); return; } this.reliefPret = true;
     const r = await Promise.all(NOMS.map((n) => image(n + "-r", { boucle: true, net: 2 }))); NOMS.forEach((n, i) => (this.t[n + "R"] = r[i])); for (const n of ["mur", "bois", "roche", "ecorce"]) for (const g of ["decor:", "pierres:"]) if (this.mats[g + n]) this.mats[g + n].uniforms.uR.value = this.t[n + "R"]; const s = this.mats.sol.uniforms; s.uHr.value = this.t.herbeR; s.uBr.value = this.t.boueR; s.uGr.value = this.t.cheminR;
   }
 
@@ -83,7 +84,7 @@ export class Lieu {
     const pos = [], uv = [], ix = [];
     for (let k = 0; k < 2; k++) { const a = (k * Math.PI) / 2 + 0.3, c = Math.cos(a) / 2, s = Math.sin(a) / 2, b = pos.length / 3; pos.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); uv.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const LOTS = []; const lot = (x, z) => { const i = Math.floor((x + 32) / 16), j = Math.floor((z + 26) / 11); return (LOTS[j * 4 + i] ||= []); };
-    const pose = (x, z, l, h, c, ton) => lot(x, z).push([x, this.sol(x, z) - 0.04, z, g() * 6.283, l, h, ton, 0, c.x, c.y, c.w, c.h]);
+    const pose = (x, z, l, h, c, ton, ro = 0) => lot(x, z).push([x, this.sol(x, z) - 0.04, z, g() * 6.283, l, h, ton, ro, c.x, c.y, c.w, c.h]);
     const pris = (x, z) => this.d.ronds.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * 0.8) || this.d.segments.some(([a, b, c, e, w]) => { const vx = c - a, vz = e - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - a - t * vx, z - b - t * vz) < w * 0.7; });
     let essais = 0, n = 0;
     while (n < 3300 && essais++ < 30000) {
@@ -99,7 +100,7 @@ export class Lieu {
       n++;
     }
     for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
-    for (let i = 0; i < 34 && ronce.length; i++) { const x = -20 - g() * 4, z = 3 + g() * 4; pose(x, z, 1.5, 1 + g() * 0.5, ronce[0], 0.8); }
+    for (let i = 0; i < 74 && ronce.length; i++) { const x = -10.5 - g() * 13.5, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() - 0.5) * 3.2; pose(x, z, 1.35 + g() * 0.5, 0.75 + g() * 0.55, ronce[0], 0.95, 1); }
     this.touffes = [];
     for (const l of LOTS) {
       if (!l?.length) continue; l.sort(() => g() - 0.5);
@@ -139,7 +140,7 @@ export class Lieu {
         // le feu, la lanterne et la lune s'étirent dans l'eau
         vec3 f = uFeu + vec3(0., .5, 0.) - vP; float d2 = dot(f, f); c += uFeuC * pow(max(dot(R, f * inversesqrt(d2)), 0.), 90.) * .10 / (1. + d2 * .012) * fr * 6.;
         vec3 l = uLant - vP; d2 = dot(l, l); c += uLantC * pow(max(dot(R, l * inversesqrt(d2)), 0.), 60.) * .9 / (1. + d2 * .3);
-        vec3 Nl = normalize(vec3(n.x * 2.6, 1., n.y * 2.6)); c += uLuneC * pow(max(dot(reflect(-V, Nl), uLuneD), 0.), 220.) * 5.5 * min(1., vF * 3.) + uAubeC * pow(max(dot(R, uAubeD), 0.), 200.) * 9.;
+        vec3 Nl = normalize(vec3(n.x * 2.6, 1., n.y * 2.6)); c += uLuneC * min(pow(max(dot(reflect(-V, Nl), uLuneD), 0.), 220.), .5) * 7. * min(1., vF * 3.) * smoothstep(1.5, 16., L) + uAubeC * (min(pow(max(dot(reflect(-V, Nl), uAubeD), 0.), 240.) * 2., .42) + .05 * pow(max(dot(R, uAubeD), 0.), 12.));
         c += vec3(.010, .017, .018) * (uCielC * 1.4 + uAubeC * .7 + uLuneC * .3);
         float g = uGris.w * (1. - smoothstep(uGris.z * .6, uGris.z, distance(p, uGris.xy))); c = mix(c, vec3(dot(c, GRIS)) * 1.25 + .004, g);
         float a = max(1. - exp(-max(vF, 0.) * 2.6), fr); gl_FragColor = vec4(finir(c), clamp(a, 0., 1.));

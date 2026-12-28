@@ -4,7 +4,7 @@ export const T = {
   isaure: ["Quatre murs, une braise et moi. C’est tout le village."],
   passeurs: ["Avant, il y avait les passeurs. Ils tenaient les chemins.", "Les meilleurs sont partis vers la Cime. Sans une halte."],
   efface: ["Personne n’est revenu. Alors plus personne n’a marché.", "Un chemin vide s’efface. Les couleurs partent en premier."],
-  bete: ["Ne bouge pas. Celle-là ne fait que passer.", "On l’a oubliée. Elle cherche qui s’en souvient."],
+  bete: ["Ne bouge pas. Celle‑là ne fait que passer.", "On l’a oubliée. Elle cherche qui s’en souvient."],
   atlas: ["Tu as l’Atlas. Alors il en reste un.", "Pose ton sac. On va commencer petit."],
   feu: ["Le feu, d’abord. On souffle, mais pas trop fort."],
   feuApres: ["Voilà. On nous verra de loin.", "J’espère que c’est une bonne nouvelle."],

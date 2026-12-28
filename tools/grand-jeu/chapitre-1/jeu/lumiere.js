@@ -7,6 +7,7 @@ export const MAXI = { lune: 1.2, ciel: 1.2, feu: 9, aube: 1.2 };
 
 // une seule copie de chaque réglage, partagée par toutes les matières
 export const U = {
+  uPres: { value: new T.Vector2(1, 1) }, uTeteP: { value: new T.Vector3(0, -50, 0) },            // plans rapprochés : part du feu et de la lune sur les visages ; centre de la tête d'Isaure pour ses cheveux
   uTemps: { value: 0 },
   uFeu: { value: V3(0, 0.52, 0) }, uFeuC: { value: V3() },
   uLuneC: { value: V3() }, uLuneD: { value: V3(-0.72, 0.62, 0.42).normalize() },
@@ -196,7 +197,7 @@ void main(){
 
 // l'herbe : des touffes répétées, éclairées par la lumière cuite du sol sous leur pied
 const HERBE_V = /* glsl */ `
-attribute vec4 aLieu; attribute vec4 aForme; attribute vec4 aCase; uniform sampler2D uSol1, uSol2; uniform vec3 uPied; uniform float uVent;
+attribute vec4 aLieu; attribute vec4 aForme; attribute vec4 aCase; uniform float uRonce; uniform sampler2D uSol1, uSol2; uniform vec3 uPied; uniform float uVent;
 varying vec2 vU; varying vec4 vI; varying float vH; varying float vT;
 void main(){
   float a = aLieu.w, c = cos(a), s = sin(a); vec3 q = position; float h = q.y;
@@ -204,6 +205,7 @@ void main(){
   vec2 x0 = aLieu.xz; float raf = sin(uTemps * .7 - x0.x * .16 + x0.y * .10); raf = raf * raf;
   float w = (sin(uTemps * 1.6 + x0.x * .5 + x0.y * .3) * .5 + raf * 1.3 + sin(uTemps * 4.7 + x0.x * 3.1) * .13) * uVent;
   P.xz += vec2(.80, .42) * w * h * h * aForme.y * .30;
+  if (aForme.w > .5) { float ou = smoothstep(uRonce - .8, uRonce + 2.6, x0.x), zc = 5.2 + 3. * smoothstep(-17., -6., x0.x); P.y *= mix(1., .16, ou); P.z += sign(x0.y - zc + .01) * ou * 1.25; }
   vec2 e = x0 - uPied.xz; float d = length(e); P.xz += e / max(d, .1) * (1. - smoothstep(.15, .75, d)) * h * .35; P.y *= 1. - .45 * (1. - smoothstep(.1, .6, d));
   P += aLieu.xyz; vec2 l = (x0 - vec2(-32., -26.)) / 64.;
   vec2 A = textureLod(uSol1, l, 1.).ra, B = textureLod(uSol2, l, 1.).ra; A *= A; B *= B; vI = vec4(A.x * 1.2, B.x * 1.2, A.y * 9., B.y * 1.2);
@@ -212,7 +214,7 @@ const HERBE_F = /* glsl */ `
 uniform sampler2D uC; varying vec2 vU; varying vec4 vI; varying float vH; varying float vT;
 void main(){
   vec4 t = texture2D(uC, vU); if (t.a < .38) discard;
-  vec3 alb = teinte(t.rgb * vT) * mix(.42, 1.2, vH); vec3 V = normalize(cameraPosition - vP), n = vec3(0., 1., 0.);
+  vec3 alb = teinte(t.rgb * vT * mix(vec3(1.), vec3(1.10, 1.32, .92), vVie)) * mix(.42, 1.25, vH); vec3 V = normalize(cameraPosition - vP), n = vec3(0., 1., 0.);
   float tr = pow(max(dot(-V, uLuneD), 0.), 4.), ta = pow(max(dot(-V, uAubeD), 0.), 4.), tf = pow(max(dot(-V, normalize(uFeu - vP)), 0.), 4.);
   vec3 c = alb * (uFeuC * vI.z * (.9 + tf * 2.5) + uLuneC * vI.x * (.85 + tr * 5. * vH) + uCielC * vI.y + uAubeC * vI.w * (.85 + ta * 6. * vH) + lanterne(vP, n, 1.) * .9);
   gl_FragColor = vec4(finir(c), 1.);
@@ -232,7 +234,7 @@ void main(){
 #ifdef COU
   { float t = position.y, s = 1. - t; vec3 c = uCou[0] * s * s * s + uCou[1] * 3. * s * s * t + uCou[2] * 3. * s * t * t + uCou[3] * t * t * t;
     vec3 d = normalize((uCou[1] - uCou[0]) * s * s + (uCou[2] - uCou[1]) * 2. * s * t + (uCou[3] - uCou[2]) * t * t + vec3(0., 1e-4, 0.)); vec3 a = normalize(cross(d, vec3(1., .01, .02))), b = cross(a, d);
-    float r = mix(.26, .085, smoothstep(0., .55, t)) + .03 * smoothstep(.85, 1., t); transformed = c + (a * position.x + b * position.z) * r; objectNormal = a * normal.x + b * normal.z; }
+    float r = 1.45 * mix(.26, .085, smoothstep(0., .55, t)) + .04 * smoothstep(.85, 1., t); transformed = c + (a * position.x + b * position.z) * r; objectNormal = a * normal.x + b * normal.z; }
 #endif
   #include <morphinstance_vertex>
   #include <morphnormal_vertex>
@@ -243,32 +245,58 @@ void main(){
   vec4 P = modelMatrix * vec4(transformed, 1.); vN = normalize(mat3(modelMatrix) * objectNormal); vU = uv;
   sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`;
 const GENS_F = /* glsl */ `
-uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
+#ifdef VOILE
+uniform vec3 uVoile;
+#endif
+uniform vec2 uPres; uniform vec3 uTeteP; uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
 varying vec2 vU; varying vec3 vN;
 void main(){
   vec4 t = texture2D(uC, vU);
 #ifdef DECOUPE
   if (t.a < uSeuil) discard;
 #endif
+  float peau = uPeau, rude = uRude, oeil = 0.;
+#ifdef TETE
+  // une seule image pour la tête : l'œil est en haut à droite, les cils en haut à gauche
+  oeil = step(.835, vU.x) * step(vU.y, .16); float cil = step(vU.x, .61) * step(vU.y, .085); peau *= 1. - max(oeil, cil); rude = mix(rude, .06, oeil);
+#endif
   vec3 a = t.rgb * uCouleur; vec3 alb = mix(teinte(a), a, uVraie); vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
 #ifdef CARTE_N
-  vec2 r = texture2D(uR, vU).xy * 2. - 1.; vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 ux = dFdx(vU), uy = dFdy(vU);
+#ifdef CARTE_NA
+  vec2 r = texture2D(uR, vU).ra * 2. - 1.;
+#else
+  vec2 r = texture2D(uR, vU).xy * 2. - 1.;
+#endif
+  vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 ux = dFdx(vU), uy = dFdy(vU);
   vec3 A = cross(dy, ng), B = cross(ng, dx); vec3 tg = A * ux.x + B * uy.x, bt = A * ux.y + B * uy.y; float k = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12);
   n = normalize(ng + (tg * r.x - bt * r.y) * k * .9);
 #endif
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
-  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC / (.10 + d2);
+  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1.;
+#ifdef TETE
+  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux);
+#endif
+#ifdef POIL
+  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .3;
+#endif
   float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
-  dif = mix(dif, max((nl + vec3(.42, .16, .08)) / vec3(1.42, 1.16, 1.08), 0.), uPeau);
+  dif = mix(dif, max((nl + vec3(.42, .16, .08)) / vec3(1.42, 1.16, 1.08), 0.), peau);
   vec3 c = alb * Ef * dif * o;
   float bord = pow(1. - max(dot(n, V), 0.), 3.);
   // rebond du sol éclairé par le feu, ciel, lune, aube
-  c += alb * (Ef * .10 * (.6 - .4 * n.y) + uCielC * uIci.y * (.55 + .45 * n.y) + uLuneC * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, uPeau), 0.) + lanterne(vP, n, .25) * uIci.z);
-  float g = mix(18., 46., 1. - uRude), sp = mix(.34, .10, uRude);
-  c += sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + uLuneC * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
-  c += (uLuneC * .55 + uCielC * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, uPeau) * .7;
+  c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
+  float g = mix(18., 46., 1. - rude), sp = mix(.34, .10, rude);
+  c += creux * sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + lune * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
+  c += creux * (lune * .55 + cie * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, peau) * .7 * (1. - oeil);
+#ifdef TETE
+  // l'œil est mouillé : la flamme et le ciel s'y voient
+  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 160.) * 3.2 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .22) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }
+#endif
   c += uAubeC * bord * uIci.w * .35 * max(dot(n, uAubeD) + .4, 0.);
   gl_FragColor = vec4(finir(c), 1.);
+#ifdef VOILE
+  gl_FragColor.a = 1. - uVoile.z * smoothstep(uVoile.x, uVoile.y, vP.y + .22 * sin(vP.x * 1.7 + uTemps * .35) + .15 * sin(vP.z * 2.3 - uTemps * .27));
+#endif
 }`;
 const OEIL_F = GENS_F.replace("gl_FragColor = vec4(finir(c), 1.);", "c += (Ef * o * pow(max(dot(reflect(-lf, n), V), 0.), 90.) * 2.2 + uLuneC * pow(max(dot(reflect(-uLuneD, n), V), 0.), 120.) * 2.) * 1.; gl_FragColor = vec4(finir(c), 1.);");
 
@@ -282,9 +310,9 @@ function matiere(vertexShader, fragmentShader, uniforms, defines = {}, opt = {})
 }
 export function qualiteMatieres(q) {
   for (const m of toutes) {
-    if (m.userData.relief) { if (q.relief) m.defines.RELIEF = 1; else delete m.defines.RELIEF; }
+    const avant = JSON.stringify(m.defines); if (m.userData.relief) { if (q.relief) m.defines.RELIEF = 1; else delete m.defines.RELIEF; }
     if (q.ombres) m.defines.OMBRES = 1; else delete m.defines.OMBRES;
-    m.needsUpdate = true;
+    if (JSON.stringify(m.defines) !== avant) m.needsUpdate = true;
   }
 }
 const u = (value) => ({ value });
@@ -292,12 +320,13 @@ export const decor = (c, r, pas, luisant, l1, l2) => matiere(DECOR_V, DECOR_F, {
 export const parSommet = (c, r, pas, luisant, opt = {}) => matiere(DECOR_V, DECOR_F, { uC: u(c), uR: u(r), uPas: u(pas), uLuisant: u(luisant), uL1: u(null), uL2: u(null), uCouleur: u(V3(1, 1, 1)) }, { SOMMETS: 1 }, { userData: { relief: true }, ...opt });
 export const sol = (t) => matiere(SOL_V, SOL_F, { uHc: u(t.herbeC), uBc: u(t.boueC), uGc: u(t.cheminC), uHr: u(t.herbeR), uBr: u(t.boueR), uGr: u(t.cheminR) }, {}, { userData: { relief: true } });
 export const feuilles = (c) => matiere(FEUILLE_V, FEUILLE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
-export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
+export const ronce = u(-1e3);
+export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce }, {}, { side: T.DoubleSide });
 U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
-export function gens({ carte, normale = null, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false, cou = null }) {
-  const d = {}; if (normale) d.CARTE_N = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1;
-  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}) }, d, { side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false, cou = null, voile = null }) {
+  const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1;
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(voile ? { uVoile: u(voile) } : {}) }, d, { transparent: !!voile, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
 }
 export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
 export const morceaux = { SOMMET, FRAGMENT, matiere, u };

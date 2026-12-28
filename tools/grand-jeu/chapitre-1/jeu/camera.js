@@ -9,7 +9,7 @@ export class Camera {
     this.plan = null; this.fondu = 0; this.avant = null; this.lacet = 2.6; this.pente = 0.16; this.dist = 3.3; this.reel = 3.3; this.main = 1; this.secousse = 0; this.suivi = null; this.repos = 9; this.biais = 0;
   }
   // un plan : de [position, regard, focale] vers [position, regard, focale] en `s` secondes. `fondu` : on glisse depuis l'image d'avant au lieu de couper.
-  poser(de, vers = null, s = 6, { fondu = 0, courbe = "doux", main = 1 } = {}) { this.plan = { de, vers: vers || de, s, courbe: aise[courbe], t: 0 }; this.main = main; if (fondu) this.glisser(fondu); else this.fondu = 0; }
+  poser(de, vers = null, s = 6, { fondu = 0, courbe = "doux", main = 1 } = {}) { this.plan = { de, vers: vers || de, s, courbe: aise[courbe], t: 0 }; this.main = main; if (fondu) this.glisser(fondu); else { this.fondu = 0; this.m.coupe(); } }
   glisser(s) { this.avant = { P: this.P.clone(), R: this.R.clone(), F: this.F }; this.fondu = s; this.fonduT = 0; }
   suivre(p, { fondu = 1.6, lacet = null } = {}) { this.suivi = p; if (lacet !== null) this.lacet = lacet; if (fondu) this.glisser(fondu); else this.fondu = 0; this.plan = null; this.reel = this.dist; }
   tourner(dx, dy) { this.lacet -= dx * 0.0062; this.pente = Math.max(-0.28, Math.min(0.75, this.pente + dy * 0.0045)); this.repos = 0; }
@@ -20,7 +20,7 @@ export class Camera {
     if (this.repos > 1.4 && j.allure > 0.1) { let d = j.cap + Math.PI - this.lacet; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) this.lacet += d * Math.min(1, dt * (0.35 + 1.15 * Math.abs(Math.sin(d)))) * Math.min(1, j.allure); this.pente += (0.15 - this.pente) * dt * 0.5; }
     const h = V(p.x, j.y + 1.38, p.z), cp = Math.cos(this.pente), d = V(Math.sin(this.lacet) * cp, Math.sin(this.pente), Math.cos(this.lacet) * cp); let D = this.dist * (et ? 1 : 1.1);
     // les murs : on s'approche au lieu de traverser
-    for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -0.05 && v < 1.05) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
+    for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const mg = 0.42 / Math.hypot(ex, ez); const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -mg && v < 1 + mg) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
     this.reel += (D - this.reel) * Math.min(1, dt * (D < this.reel ? 12 : 1.8));
     P.copy(h).addScaledVector(d, this.reel); const s = Math.max(this.l.sol(P.x, P.z), this.l.eau) + 0.32; if (P.y < s) P.y = s;
     R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12; return et ? 57 : 46;

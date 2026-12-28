@@ -5,9 +5,10 @@ import { U } from "./lumiere.js";
 const H = {
   nuit: { lune: [0.46, 0.72, 1.06], ciel: [0.052, 0.092, 0.142], aube: [0, 0, 0], zen: [0.006, 0.016, 0.040], hor: [0.036, 0.082, 0.125], air: [0.017, 0.040, 0.062], brume: [0.012, 0.62, 1.6], expo: 1.0, etoiles: 1, luneV: 1 },
   bleue: { lune: [0.10, 0.15, 0.24], ciel: [0.13, 0.19, 0.28], aube: [0.10, 0.055, 0.04], zen: [0.022, 0.048, 0.105], hor: [0.20, 0.19, 0.22], air: [0.075, 0.095, 0.13], brume: [0.014, 0.9, 1.8], expo: 1.0, etoiles: 0.25, luneV: 0.35 },
-  aube: { lune: [0.0, 0.0, 0.0], ciel: [0.20, 0.26, 0.35], aube: [1.65, 0.98, 0.55], zen: [0.07, 0.14, 0.27], hor: [0.62, 0.44, 0.33], air: [0.21, 0.19, 0.19], brume: [0.013, 0.8, 1.7], expo: 0.92, etoiles: 0, luneV: 0 },
+  aube: { lune: [0.0, 0.0, 0.0], ciel: [0.50, 0.50, 0.50], aube: [2.7, 1.62, 0.86], zen: [0.07, 0.14, 0.27], hor: [0.62, 0.44, 0.33], air: [0.21, 0.19, 0.19], brume: [0.010, 0.8, 1.7], expo: 1.12, etoiles: 0, luneV: 0 },
+  jour: { lune: [0.0, 0.0, 0.0], ciel: [0.66, 0.74, 0.84], aube: [3.0, 2.25, 1.45], zen: [0.10, 0.27, 0.56], hor: [0.60, 0.66, 0.70], air: [0.30, 0.36, 0.42], brume: [0.006, 0.25, 1.4], expo: 1.0, etoiles: 0, luneV: 0 },
 };
-export const ORDRE = ["nuit", "bleue", "aube"];
+export const ORDRE = ["nuit", "bleue", "aube", "jour"];
 export class Heure {
   constructor(moteur, lieu) { this.l = lieu; this.h = 0; this.vise = 0; this.vite = 0.1; this.poser(0); moteur.boucles.push((dt) => { if (this.h !== this.vise) { const d = this.vise - this.h; this.h = Math.abs(d) < this.vite * dt ? this.vise : this.h + Math.sign(d) * this.vite * dt; this.poser(this.h); } }); }
   poser(h) {

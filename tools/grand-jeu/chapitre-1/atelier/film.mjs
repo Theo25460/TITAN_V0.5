@@ -1,6 +1,6 @@
 // Joue le chapitre tout seul, image par image, et photographie. node atelier/film.mjs dossier acte secondes pas(s) [début(s)] [qualité]
 import fs from "node:fs"; import { ouvrir } from "./photo.mjs";
-const [, , dos, acte = "0", duree = "60", pas = "3", debut = "0", qual = "2"] = process.argv; fs.mkdirSync(dos, { recursive: true });
+const [, , dos, acte = "0", duree = "60", pas = "3", debut = "0", qual = "3"] = process.argv; fs.mkdirSync(dos, { recursive: true });
 const t0 = Date.now(), { p, fin } = await ouvrir(`index.html?pas&qualite=${qual}&acte=${acte}`, process.env.TAILLE ? { l: +process.env.TAILLE.split("x")[0], h: +process.env.TAILLE.split("x")[1], dpr: +(process.env.DPR || 1.5) } : { dpr: +(process.env.DPR || 1.5) });
 try {
   await p.waitForFunction(() => window.PRET || window.RATE, null, { timeout: 40000 });

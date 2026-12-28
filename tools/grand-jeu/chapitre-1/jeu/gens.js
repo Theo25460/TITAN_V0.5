@@ -33,7 +33,9 @@ export class Corps {
   mainVers(s, p, f = 1) { this.main[s] ||= { p: V(), f: 0, v: 0 }; if (p) this.main[s].p.copy(p); this.main[s].v = p ? f : 0; }
 
   avance(dt) {
-    this.t += dt; const t = this.t, k = 1 - Math.exp(-dt * this.vitesse), w = (this.poidsClip += ((this.poidsVise || 0) - this.poidsClip) * Math.min(1, dt * 4)); if (this.mixer) this.mixer.update(dt);
+    this.t += dt; const t = this.t, k = 1 - Math.exp(-dt * this.vitesse), w = (this.poidsClip += ((this.poidsVise || 0) - this.poidsClip) * Math.min(1, dt * 4)); 
+    // le regard et le souffle s'ajoutent par-dessus le geste : on repart chaque fois du geste nu, sinon ils s'accumulent
+    if (this.mixer) { for (const o of this.ordre) { const z = (this.nu ||= new Map()).get(o); if (z) { o.quaternion.copy(z.q); o.position.copy(z.p); } } for (const m of this.morphes) if (m.userData.nu) m.morphTargetInfluences.splice(0, m.userData.nu.length, ...m.userData.nu); this.mixer.update(dt); for (const o of this.ordre) { let z = this.nu.get(o); if (!z) this.nu.set(o, (z = { q: Q(), p: V() })); z.q.copy(o.quaternion); z.p.copy(o.position); } for (const m of this.morphes) m.userData.nu = [...m.morphTargetInfluences]; }
     const sw = w > 0.01, r = Math.sin(t * 1.55) * this.souffleF, l = (f, p) => Math.sin(t * f + p) * 0.6 + Math.sin(t * f * 1.73 + p * 2.1) * 0.4;
     this.hanche.lerp(this.hancheV, k);
     for (const o of this.ordre) {
@@ -76,9 +78,13 @@ export class Corps {
   // le visage : clignements, parole, humeur
   figure(dt) {
     this.clin -= dt; const cl = this.clin < 0.16 ? Math.sin((1 - Math.max(0, this.clin) / 0.16) * Math.PI) : 0; if (this.clin < 0) this.clin = Math.random() < 0.2 ? 0.28 : 1.8 + Math.random() * 3.6;
+    this.voix = (this.voix || 0) + (this.parle - (this.voix || 0)) * Math.min(1, dt * 7);
     const t = this.t, bouche = this.parle * Math.max(0, 0.30 + 0.45 * Math.sin(t * 11.3) * Math.sin(t * 4.1 + 1) + 0.25 * Math.sin(t * 17.1)); this.bouche = (this.bouche || 0) + (bouche - (this.bouche || 0)) * Math.min(1, dt * 18);
     for (const k in this.visageV) this.visage[k] = (this.visage[k] || 0) + (this.visageV[k] - (this.visage[k] || 0)) * Math.min(1, dt * 2.6);
-    const M = { cligne: Math.max(cl, this.visage.cligne || 0), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) { const v = M[n] ?? this.visage[n] ?? 0; m.morphTargetInfluences[m.morphTargetDictionary[n]] = v; }
+    const M = { cligne: Math.max(cl, this.visage.cligne || 0), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
+      const c = m.morphTargetDictionary[n], geste = this.poidsClip * (m.userData.nu?.[c] || 0), mien = M[n] ?? this.visage[n] ?? 0;
+      m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0) : Math.max(geste, mien);
+    }
     if (this.os.jaw && !this.morphes.length) this.plus.jaw = [this.bouche * 7, 0, 0];
   }
 }
@@ -99,9 +105,9 @@ export function poseMarche(ph, v, course = 0) {
 export function habiller(racine, ici, vraie = {}) {
   const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true;
   racine.traverse((o) => {
-    if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), peau = /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
+    if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;
-    o.material = L.gens({ carte, normale: m.normalMap, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.55 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: /laine|atlas/.test(n) ? 1 : 0 });
+    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.55 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: /laine|atlas/.test(n) ? 1 : 0 });
     o.frustumCulled = false; o.layers.enable(1);
   });
 }
