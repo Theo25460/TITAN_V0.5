@@ -233,7 +233,7 @@ test("le ton : douze mots par phrase, pas de tiret long, aucun genre supposé, p
 
 test("rien n'est recopié d'une région à l'autre : ni une phrase, ni un titre, ni un prénom", () => {
   for (const [id, r] of Object.entries(REGIONS)) assert.deepEqual(repetees(r, id), [], id);
-  assert.deepEqual(repetees({ textes: [["Tu l’as déjà fait. Il est dans ton sac."]], scenes: { a: { titre: "La troisième arche" } }, gens: { a: "Odile, au treuil" } }, "essai").length, 3, "le contrôle sait refuser");
+  assert.deepEqual(repetees({ textes: [["Il est dans ton sac."]], scenes: { a: { titre: "La troisième arche" } }, gens: { a: "Odile, au treuil" } }, "essai").length, 3, "le contrôle sait refuser");
 });
 
 test("les fichiers dessinés sont à jour, et la région a la forme de celle de l'Aube", () => {
