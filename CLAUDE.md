@@ -70,6 +70,8 @@ Chercher avec `git grep -n`, puis lire la plage utile.
 
 ## Règles qui évitent les régressions
 
+- Tout écran suit `docs/human-design-iii/HUMAN-EXPERIENCE.md` : riche en profondeur, simple en surface, une seule action forte. Compter boutons,
+  blocs et mots visibles, avant et après.
 - Ne retirer, sauter ni affaiblir aucun essai. Un essai rouge : vérifier d'abord s'il l'était déjà sur `design/hd3`.
 - Un module partagé modifié (`MODULES` dans `mobile/scripts/sync-web-core.mjs`) : le recopier avec
   `cd mobile && node scripts/sync-web-core.mjs .. $(git rev-parse HEAD)`, puis lancer les essais du site et de `mobile/`, dans la même demande.
