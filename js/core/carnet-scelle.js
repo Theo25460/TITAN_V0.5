@@ -140,13 +140,13 @@
   }
   const hexa = (/** @type {Uint8Array} */ u) => Array.from(u, (x) => x.toString(16).padStart(2, "0")).join("");
   const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-  /** base64url, sans dépendre d'atob : null si ce n'en est pas. */
+  /** base64url, sans dépendre d'atob : null si ce n'en est pas, ou si ses derniers bits, que rien ne lit, ne sont pas nuls. */
   function deBase64(/** @type {unknown} */ s, /** @type {number} */ taille) {
     if (typeof s !== "string" || !/^[A-Za-z0-9_-]+$/.test(s) || Math.floor((s.length * 6) / 8) !== taille) return null;
     const o = new Uint8Array(taille);
     let sac = 0, bits = 0, n = 0;
     for (const c of s) { sac = ((sac << 6) | B64.indexOf(c)) & 0xffff; bits += 6; if (bits >= 8) { bits -= 8; o[n++] = (sac >> bits) & 255; } }
-    return o;
+    return sac & ((1 << bits) - 1) ? null : o;
   }
   /** L'empreinte du contenu. hacher : le SHA-512 de l'appareil quand il en a un, qui reçoit un texte et rend de l'hexadécimal.
       @param {any} contenu @param {{ nacl?: any, hacher?: ((texte: string) => Promise<string>)|null }} [outils] */
@@ -171,7 +171,20 @@
   }
   const debutDe = (/** @type {string} */ t) => t.slice(0, 400);
   /** Ce texte est-il un carnet ? Une réponse rapide, sans le lire en entier. */
-  const estCarnet = (/** @type {unknown} */ t) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debutDe(String(t ?? "")));
+  const estCarnet = (/** @type {unknown} */ t) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debutDe(String(t ?? "")))
+    // Rangé par ordre alphabétique par un autre outil, le contenu passe devant.
+    || /\}\s*,\s*"titan"\s*:\s*"carnet"\s*,\s*"version"\s*:\s*\d+\s*\}\s*$/.test(String(t ?? "").slice(-400));
+  /** Combien de clés le texte écrit, et combien la lecture en garde : JSON.parse oublie sans le dire une clé écrite deux fois. */
+  function clesEcrites(/** @type {string} */ t) {
+    let n = 0;
+    for (let i = t.indexOf('"'); i >= 0; i = t.indexOf('"', i)) {
+      for (let barres = 1; barres % 2; ) { i = t.indexOf('"', i + 1); barres = 0; while (t[i - 1 - barres] === "\\") barres++; }
+      do i++; while (t[i] === " " || t[i] === "\n" || t[i] === "\r" || t[i] === "\t");
+      if (t[i] === ":") n++;
+    }
+    return n;
+  }
+  const clesLues = (/** @type {any} */ v) => { let n = 0; if (v && typeof v === "object") { const l = Object.values(v); if (!Array.isArray(v)) n = l.length; for (const x of l) n += clesLues(x); } return n; };
 
   /** Lit un fichier. Lève une erreur à code : TROP_GROS, ABIME, AUTRE_FICHIER, VERSION, TROP_PROFOND, TROP_DE_SEANCES.
       @param {unknown} brut */
@@ -186,23 +199,28 @@
     const c = objet(f.contenu), seances = c?.seances ?? [];
     if (!c || !Array.isArray(seances)) throw erreur("ABIME");
     if (seances.length > LIMITES.seances) throw erreur("TROP_DE_SEANCES");
-    if (seances.some((s) => !objet(s) || typeof s.sport !== "string" || !instant(s.debut) || (s.details !== undefined && !objet(s.details)) || (s.corrections !== undefined && !Array.isArray(s.corrections)))) throw erreur("ABIME");
-    canonique(c); // trop profond, ou un nombre qui n'en est pas un : refusé avant tout affichage
+    if (seances.some((s) => !objet(s) || typeof s.sport !== "string" || typeof s.debut !== "string" || !instant(s.debut) || (s.details !== undefined && !objet(s.details)) || (s.corrections !== undefined && !Array.isArray(s.corrections)))) throw erreur("ABIME");
+    for (const v of Object.values(f)) canonique(v); // trop profond, ou un nombre qui n'en est pas un : refusé avant tout affichage
+    // Une clé écrite deux fois : qui ouvre le fichier lirait la première, TITAN la dernière. Aucun carnet n'est écrit ainsi.
+    if (clesEcrites(texte) !== clesLues(f)) throw erreur("ABIME");
     return f;
   }
 
   /* ---------- Vérifier le sceau ---------- */
+  const SCEAU = ["algorithme", "cle", "compte", "empreinte", "le", "signature"], ORDRE = "1000000000000000000000000000000014def9dea2f79cd65812631a5cf5d3ed";
+  /** Une seule écriture par signature (RFC 8032, 5.1.7) : le nombre S est plus petit que l'ordre de la courbe. */
+  const courte = (/** @type {Uint8Array} */ signature) => hexa(signature.slice(32).reverse()) < ORDRE;
   /** États : scelle ; modifie ; libre (jamais scellé) ; cle_inconnue (le contenu correspond, mais cette version de TITAN ne connaît pas la clé :
       on ne peut rien affirmer) ; cle_retiree (TITAN ne fait plus confiance à cette clé pour cette date).
       cles : les clés publiques de TITAN (js/core/carnet-cles.js) : [{ id, publique, jusque?, perdue? }].
       @param {any} f @param {{ nacl?: any, cles?: any[], hacher?: ((texte: string) => Promise<string>)|null }} [outils]
       @returns {Promise<{ etat: string, le?: string|null, empreinte?: string, cle?: string, compte?: string }>} */
   async function verifier(f, { nacl = root.nacl, cles = root.TitanCarnetCles || [], hacher = null } = {}) {
-    // Le sceau couvre « contenu » et rien d'autre : un ajout à côté est une modification.
-    const enPlus = Object.keys(f).some((k) => !["titan", "version", "sceau", "contenu"].includes(k));
+    // Le sceau couvre « contenu » et rien d'autre : un ajout à côté, ou dans le sceau, est une modification.
+    const enPlus = Object.keys(f).some((k) => !["titan", "version", "sceau", "contenu"].includes(k)) || Object.keys(objet(f.sceau) || {}).some((k) => !SCEAU.includes(k));
     if (f.sceau === null || f.sceau === undefined) return { etat: "libre" };
     const s = objet(f.sceau), signature = deBase64(s?.signature, 64), le = instant(s?.le);
-    if (!s || enPlus || !signature || !le || le !== s.le || s.algorithme !== ALGORITHME || !/^[0-9a-f]{16}$/.test(s.cle) || !/^[0-9a-f]{32}$/.test(s.compte) || !/^[0-9a-f]{128}$/.test(s.empreinte)) return { etat: "modifie" };
+    if (!s || enPlus || !signature || !courte(signature) || !le || le !== s.le || s.algorithme !== ALGORITHME || !/^[0-9a-f]{16}$/.test(s.cle) || !/^[0-9a-f]{32}$/.test(s.compte) || !/^[0-9a-f]{128}$/.test(s.empreinte)) return { etat: "modifie" };
     if ((await empreinte(f.contenu, { nacl, hacher })) !== s.empreinte) return { etat: "modifie" };
     const dit = { le, empreinte: s.empreinte, cle: s.cle, compte: s.compte }, cle = cles.find((k) => k.id === s.cle), publique = cle && deBase64(cle.publique, 32);
     if (!cle || !publique) return { etat: "cle_inconnue", ...dit };

@@ -19,7 +19,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_limit_training_mutation()', 'e4263b841ed294f8e02d4ab1218b5ad7'),
     ('private.titan_restore_details(jsonb)', '7c3936cfe94ee8f717cc7efb517c1b37'),
-    ('private.titan_restore_session(uuid,text,text,timestamp with time zone,numeric,numeric,jsonb)', '63313012b1e11565ce12f9cd79fe295b'),
+    ('private.titan_restore_session(uuid,text,text,timestamp with time zone,numeric,numeric,jsonb)', '137d1df0b4f60d18a67c0c042f9d06d6'),
     ('private.titan_week_moved(uuid)', 'e8837e9d73da45543c491670b79165ac'),
     ('public.titan_carnet_mark_v1()', '9cb09452041111a2bc929db7f63c8a31'),
     ('public.titan_carnet_open_v1(text,integer,text)', '0ee4a85f183a8c62e969fcc6a3afb994'),

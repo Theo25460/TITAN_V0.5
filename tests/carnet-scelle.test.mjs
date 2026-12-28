@@ -110,6 +110,13 @@ test("un fichier modifié est reconnu : chaque retouche, une par une", async () 
     "une signature vide": (f) => { f.sceau.signature = ""; },
     "un sceau incomplet": (f) => { f.sceau = {}; },
     "un autre algorithme": (f) => { f.sceau.algorithme = "none"; },
+    "un champ ajouté dans le sceau": (f) => { f.sceau.mention = "certifié"; },
+    // Deux écritures qui rendent la même signature : la fin du base64 (deux bits que rien ne lit), et S plus l'ordre de la courbe.
+    "la dernière lettre de la signature": (f) => { const t = f.sceau.signature, a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; f.sceau.signature = t.slice(0, -1) + a[a.indexOf(t.at(-1)) + 1]; },
+    "la signature écrite autrement": (f) => {
+      const b = Buffer.from(f.sceau.signature, "base64url"), S = BigInt(`0x${Buffer.from(b.subarray(32)).reverse().toString("hex")}`) + 2n ** 252n + 27742317777372353535851937790883648493n;
+      f.sceau.signature = Buffer.concat([b.subarray(0, 32), Buffer.from(S.toString(16).padStart(64, "0"), "hex").reverse()]).toString("base64url");
+    },
   };
   for (const [quoi, faire] of Object.entries(retouches)) {
     const f = structuredClone(fichier);
@@ -164,6 +171,13 @@ test("un fichier abîmé, trop gros, trop profond ou étranger a son message ; r
   assert.equal(code('{"titan":"carnet","version":1,"sceau":null,"contenu":{"x":1e999}}'), "ABIME");
   assert.equal(code(JSON.stringify({ titan: "carnet", version: 1, sceau: null, contenu: { seances: Array.from({ length: C.LIMITES.seances + 1 }, () => ({ sport: "running", debut: "2025-01-01T00:00:00Z" })) } })), "TROP_DE_SEANCES");
   assert.equal(code(" ".repeat(C.LIMITES.octets + 1)), "TROP_GROS");
+  // Une date est un texte. Et une clé écrite deux fois montre à qui ouvre le fichier autre chose que ce qui est vérifié.
+  assert.equal(code(JSON.stringify({ ...fichier, contenu: { seances: [{ sport: "running", debut: 1700000000000 }] } })), "ABIME");
+  assert.equal(code(texte.replace('  "contenu": {', '  "contenu": {"seances": []},\n  "contenu": {')), "ABIME", "un faux contenu devant le vrai");
+  assert.equal(code(texte.replace('"valeur":10.2', '"valeur":99,"valeur":10.2')), "ABIME");
+  assert.equal(code(texte.replace('"valeur":10.2', '"vale\\u0075r":99,"valeur":10.2')), "ABIME", "écrite avec un échappement");
+  const pieges = structuredClone(fichier); pieges.contenu.seances[0].note = 'il a dit "titan": oui \\" : \\\\" fin\\'; pieges.contenu['cle "a" :'] = "x"; pieges.contenu.vide = {};
+  assert.equal(code(C.ecrire(pieges)), "lu", "des guillemets et des barres dans un texte ne comptent pas");
   code('{"titan":"carnet","version":1,"sceau":null,"contenu":{"__proto__":{"pollue":true},"seances":[]}}');
   assert.equal({}.pollue, undefined);
 });
@@ -171,7 +185,10 @@ test("un fichier abîmé, trop gros, trop profond ou étranger a son message ; r
 test("reconnaître un carnet au début du fichier, sans le confondre avec l'ancien export", async () => {
   const { fichier } = await carnetScelle();
   assert.ok(C.estCarnet(C.ecrire(fichier)) && C.estCarnet(JSON.stringify(fichier)));
-  for (const t of ["", "{}", "[]", '{"trainingLogs":[{"titan":"carnet"}]}', null]) assert.ok(!C.estCarnet(t), String(t));
+  // Rangé par ordre alphabétique par un autre outil, le contenu passe devant : c'est encore un carnet, et il est intact.
+  const trie = JSON.stringify(JSON.parse(C.canonique(fichier)), null, 2);
+  assert.ok(trie.indexOf('"titan"') > 400 && C.estCarnet(trie) && C.lire(trie));
+  for (const t of ["", "{}", "[]", '{"trainingLogs":[{"titan":"carnet"}]}', '{"trainingLogs":[],"x":{"titan":"carnet"}}', null]) assert.ok(!C.estCarnet(t), String(t));
 });
 
 test("ce qu'un carnet peut rendre : les trente derniers jours seulement s'il est intact et du même compte", async () => {

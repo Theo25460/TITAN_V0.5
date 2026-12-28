@@ -109,20 +109,26 @@ declare
 begin
   perform pg_advisory_xact_lock(hashtextextended(p_uid::text || ':archive:' || p_external_id, 0));
   select * into v_prev from private.titan_imported_activities i where i.user_id = p_uid and i.source = 'archive' and i.external_id = p_external_id;
-  if found then return jsonb_build_object('status', 'duplicate', 'log_id', v_prev.log_id); end if;
+  if found then
+    return jsonb_build_object('status', case when exists (select 1 from public.training_logs l where l.id = v_prev.log_id and l.user_id = p_uid and l.archived_at is not null) then 'archived' else 'duplicate' end,
+      'log_id', v_prev.log_id);
+  end if;
   -- The very session this one was written from.
   if (p_item ->> 'ref') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
     select l.id, l.archived_at into v_here from public.training_logs l where l.user_id = p_uid and l.client_event_id = (p_item ->> 'ref')::uuid;
     if found then return jsonb_build_object('status', case when v_here.archived_at is null then 'duplicate' else 'archived' end, 'log_id', v_here.id); end if;
   end if;
   -- The same effort, received another way (a watch, an older import): the rule and the trace of every import.
-  if exists (
-    select 1 from public.training_logs l
+  select l.id into v_here from public.training_logs l
      where l.user_id = p_uid and l.archived_at is null
        and private.titan_sport_dedupe_group(l.sport) = private.titan_sport_dedupe_group(p_sport)
        and l.date < p_started_at + v_long * interval '1 minute' + interval '24 hours' and l.date > p_started_at - interval '24 hours'
        and private.titan_session_shared_minutes(l, p_started_at, v_long)
-           >= 0.5 * least(v_long, coalesce(public.titan_numeric_from_json(l.details, 'duration'), case when l.unit = 'min' then l.val end, 30))) then
+           >= 0.5 * least(v_long, coalesce(public.titan_numeric_from_json(l.details, 'duration'), case when l.unit = 'min' then l.val end, 30))
+     order by l.date, l.id limit 1;
+  if found then
+    -- Of the last thirty days: it is here, and that is all. A link can be split by the person, and what is split of this month is a new session, that earns.
+    if p_started_at >= now() - interval '30 days' then return jsonb_build_object('status', 'duplicate', 'log_id', v_here.id); end if;
     v_res := private.titan_import_core(p_uid, 'archive', p_external_id, p_sport, p_started_at, v_long, p_km, '{}'::jsonb);
     -- That function creates a session when there is nothing to join, and a recent one would earn. Never from here: this row waits for the next call.
     if v_res ->> 'status' not in ('linked', 'duplicate') then raise exception 'SESSION_MOVED' using errcode = '55P03'; end if;

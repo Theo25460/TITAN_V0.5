@@ -131,6 +131,20 @@ test("une séance récente déjà au journal n'est pas annoncée en attente ; le
   assert.equal(M.preview(avant, [b.trainingLogs[0]]).counts.link, 1);
 });
 
+test("corrigée ici, ou revenue puis rangée : l'annonce dit ce que le serveur fera", async () => {
+  const b = brut(5, 0), { fichier, cle } = await carnetScelle({ brut: b }), texte = C.ecrire(fichier);
+  const p = M.parse(texte, options({ carnet: await M.carnet(texte, lireSur(cle, MARQUE)) })), [une, deux] = p.rows;
+  // La date et le sport ont été corrigés depuis : rien ne se recouvre, mais c'est la même séance, et le serveur la reconnaît à sa référence.
+  const corrigee = { ...b.trainingLogs.find((l) => l.client_event_id === une.rendu.ref), id: "ici", sport: "yoga", date: new Date(NOW - 200 * JOUR).toISOString() };
+  const rangee = { id: "la", client_event_id: "f2100000-0000-4000-8000-0000000000aa", sport: deux.item.sport, date: deux.item.startedAt, archived_at: new Date(NOW).toISOString(), details: { restored: true, historical: true }, val: 1, unit: "km" };
+  const a = M.preview(p, [corrigee, rangee]);
+  assert.deepEqual([a.counts.add, a.counts.link, a.counts.skip, a.reasons.server_archived], [3, 1, 1, 1]);
+  assert.deepEqual([a.rows[0].plan, a.rows[0].with.id, a.rows[1].plan], ["link", "ici", "skip"]);
+  // Un serveur sans la migration ne regarde pas la référence : il fait ce que fait tout import.
+  const sans = M.parse(texte, options({ carnet: await M.carnet(texte, lireSur(cle, null)) }));
+  assert.deepEqual([M.preview(sans, [corrigee, rangee]).counts.add, M.preview(sans, [corrigee, rangee]).counts.skip], [5, 0]);
+});
+
 test("ce que la personne lit d'un carnet, avant et après : revenues, déjà là, en attente, de côté", () => {
   assert.deepEqual(M.bilan({ counts: { add: 10, link: 28, review: 2, skip: 8 }, reasons: { recent: 6, archived_in_export: 2 } }), { reviennent: 10, la: 30, attendent: 6, reste: 2 });
   assert.deepEqual(M.bilan({ counts: { added: 12, linked: 4, duplicate: 30, skipped: 7, review: 1 }, reasons: { recent: 6, server_archived: 1 } }), { reviennent: 12, la: 34, attendent: 6, reste: 1 });

@@ -15,7 +15,7 @@
     },
     prouve: "Le sceau prouve que ce fichier vient de TITAN et n’a pas changé. Il ne prouve pas que chaque séance a eu lieu.",
     erreur: {
-      ABIME: ["Ce carnet est abîmé", "Il manque un morceau du fichier. Essaie avec une autre copie."],
+      ABIME: ["Ce carnet est abîmé", "Le fichier est incomplet ou mal écrit. Essaie avec une autre copie."],
       AUTRE_FICHIER: ["Ce n’est pas un carnet TITAN", "Choisis le fichier enregistré depuis « Mon carnet »."],
       VERSION: ["Ce carnet est plus récent que cette page", "Ouvre la page de lecture sur titan-app.fr, puis réessaie."],
       TROP_GROS: ["Ce fichier est trop gros", "Un carnet pèse 30 Mo au plus."],
@@ -45,7 +45,7 @@
     },
     prouve: "The seal proves that this file comes from TITAN and has not changed. It does not prove that each session took place.",
     erreur: {
-      ABIME: ["This logbook is damaged", "Part of the file is missing. Try another copy."],
+      ABIME: ["This logbook is damaged", "The file is incomplete or badly written. Try another copy."],
       AUTRE_FICHIER: ["This is not a TITAN logbook", "Choose the file saved from “My logbook”."],
       VERSION: ["This logbook is more recent than this page", "Open the reading page on titan-app.fr, then try again."],
       TROP_GROS: ["This file is too large", "A logbook is 30 MB at most."],
@@ -75,7 +75,7 @@
     },
     prouve: "Das Siegel beweist, dass diese Datei von TITAN stammt und nicht geändert wurde. Es beweist nicht, dass jede Einheit stattgefunden hat.",
     erreur: {
-      ABIME: ["Dieses Heft ist beschädigt", "Ein Teil der Datei fehlt. Versuch es mit einer anderen Kopie."],
+      ABIME: ["Dieses Heft ist beschädigt", "Die Datei ist unvollständig oder falsch geschrieben. Versuch es mit einer anderen Kopie."],
       AUTRE_FICHIER: ["Das ist kein TITAN-Heft", "Wähle die Datei, die du unter „Mein Heft“ gespeichert hast."],
       VERSION: ["Dieses Heft ist neuer als diese Seite", "Öffne die Leseseite auf titan-app.fr und versuch es noch einmal."],
       TROP_GROS: ["Diese Datei ist zu groß", "Ein Heft hat höchstens 30 MB."],

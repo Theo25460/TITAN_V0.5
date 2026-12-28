@@ -41,7 +41,7 @@
   /** F21 : le Carnet scellé. Son lecteur ne se charge que pour un carnet ; ses phrases viennent avec lui (js/textes/carnet.js). */
   let lecteur = null;
   window.titanChargerCarnet = () => (lecteur ||= window.TitanCarnet ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/carnet.js?v=1"; s.onload = () => ok(null); s.onerror = () => { s.remove(); lecteur = null; non(new Error("CARNET_CHARGEMENT")); }; document.head.append(s); }));
-  const estCarnet = (debut) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debut);
+  const estCarnet = (debut, fin) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debut) || /\}\s*,\s*"titan"\s*:\s*"carnet"\s*,\s*"version"\s*:\s*\d+\s*\}\s*$/.test(fin);
   const C = (cle, v) => esc(window.titanTexte(`carnetScelle.import.${cle}`, v));
   const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -55,7 +55,7 @@
   const label = (id) => SP()?.label?.(id) || id || "";
   function itemLine(r) {
     const rang = st.carnet ? "Séance" : "Ligne";
-    if (r.status !== "ready" && st.carnet && r.reason === "recent") return [`${rang} ${r.row} : ${label(r.sport)}`, dayTime(r.rendu?.startedAt, r.zone)].map(esc).join("<br>");
+    if (r.status !== "ready" && st.carnet && r.reason === "recent") return [`${rang} ${r.row} : ${label(r.sport)}`, dayTime(r.attente ? new Date(r.attente.ms).toISOString() : "", r.attente?.zone)].map(esc).join("<br>");
     if (r.status !== "ready") return `${rang} ${r.row} : ${esc(M().REASONS[r.reason] || r.reason)}${r.sportRaw ? ` (« ${esc(r.sportRaw)} »)` : ""}`;
     const it = r.item;
     const mesures = it.minutes === null ? [] : [`${String(it.minutes).replace(".", ",")} min`];
@@ -279,7 +279,7 @@
     st.error = ""; st.lire = false; st.carnet = null; st.mienne = false;
     if (!file || st.busy) return;
     // Un carnet garde les exercices et les corrections : il pèse plus qu'un tableau, et ne se découpe pas.
-    const carnet = estCarnet(await file.slice(0, 400).text());
+    const carnet = estCarnet(await file.slice(0, 400).text(), await file.slice(-400).text());
     if (!current()) return;
     if (file.size > (carnet ? 30 * 1024 * 1024 : M().LIMITS.maxBytes)) { st.error = carnet ? M().CARNET.TROP_GROS : "Ce fichier dépasse 20 Mo : découpe-le en plusieurs fichiers."; return render(); }
     const text = await file.text();

@@ -150,6 +150,8 @@ test("le carnet d'un autre compte : rien sans confirmation, et les séances réc
   assert.equal(plat(await lot(page).locator("[data-mig-attend]").innerText()), "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier à cette date.");
   assert.match(await lisible(page), /Ce carnet vient d’un autre compte\. Ces séances sont les miennes Changer de fichier Reprendre 2 séances$/, "la question est juste au-dessus du bouton");
   assert.ok(await lot(page).locator("[data-mig-run]").isDisabled());
+  await lot(page).getByText("Voir le détail").click(); await lot(page).getByText("En attente").first().click();
+  assert.match(await lisible(page), /Séance \d : [^:]+ \d+ \S+ \d{4}(,| à) \d\d:\d\d/, "celle qui attend dit son jour"); assert.doesNotMatch(await lisible(page), /—/);
   await lot(page).getByLabel("Ces séances sont les miennes").check();
   await lot(page).locator("[data-mig-run]:enabled").click(); await lot(page).locator("[data-mig-final]").waitFor();
   assert.equal(srv.logs.length, 2); assert.ok(srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").every(([, a]) => a.p_mark === null), "aucune marque n'est envoyée");
@@ -165,6 +167,8 @@ test("sans marque, non scellé, ou clé inconnue : chacun sa phrase, jamais « m
     const dit = plat(await lot(page).innerText()); assert.match(dit, phraseDite); assert.match(dit, /1 attend le /); assert.doesNotMatch(dit, /modifié/i);
     await lot(page).locator("[data-mig-back]").click();
   }
+  // Le même carnet, rangé par ordre alphabétique par un autre outil : le contenu passe devant, et le sceau tient.
+  await choisir(page, JSON.stringify(JSON.parse(C.canonique(JSON.parse(await faireCarnet(journal(), { marque: MIENNE })))), null, 2)); await lot(page).locator('[data-mig-carnet="scelle"]').waitFor();
 });
 
 test("un serveur sans la migration, ou le drapeau fermé : l'import d'un ancien export, et l'écran promet moins", async (t) => {

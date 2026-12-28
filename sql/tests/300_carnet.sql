@@ -173,6 +173,33 @@ begin
   assert pg_temp.err(format('select public.titan_import_batch_rows_v1(%L, %L)', b, items)) = 'IMPORT_BATCH_UNKNOWN', 'by the other door too';
 end $$;
 
+-- 6b. The same effort is in the journal under another form (a watch, a second line of the file). Recent, the carnet leaves no link: a link can be split, and
+--     a split session of this month is a new one, that would earn. Older, it links as every import, and what is split is historical.
+do $$
+declare a uuid := pg_temp.player('Séparer'); r jsonb; m text; t timestamptz := date_trunc('minute', now()) - interval '3 days'; g jsonb; k text; n integer;
+begin
+  perform pg_temp.as_user(a); m := public.titan_carnet_mark_v1();
+  perform public.titan_submit_training_session('running', 'cardio', 8, 'km', '{"duration": 45}', t);
+  perform public.titan_submit_training_session('running', 'cardio', 8, 'km', '{"duration": 45}', now() - interval '60 days');
+  select jsonb_build_object('xp', p.xp, 'level', p.level, 'credits', p.credits) into g from public.profiles p where p.id = a; assert (g ->> 'xp')::int > 0, 'the typed one earned';
+  r := public.titan_carnet_rows_v1(pg_temp.batch(5), jsonb_build_array(pg_temp.item(2, 'p-1', 'running', t + interval '3 minutes', 45, 8, 'km'), pg_temp.item(3, 'p-2', 'rowing', t - interval '1 day', 30, 6, 'km'), pg_temp.item(4, 'p-3', 'rowing', t - interval '1 day', 30, 6, 'km'),
+    pg_temp.item(5, 'p-4', 'running', now() - interval '60 days', 45, 8, 'km'), pg_temp.item(6, 'p-5', 'yoga', now() - interval '30 days' + interval '1 minute', 30, 30, 'min')), m);
+  assert r -> 'counts' @> '{"added": 2, "duplicate": 2, "linked": 1}', 'here already, without a link: ' || r::text;
+  foreach k in array array['p-1', 'p-3'] loop assert pg_temp.err(format('select public.titan_resolve_session_match_v1(''archive'', %L, ''distinct'')', k)) = 'MATCH_UNKNOWN', 'nothing to split: ' || k; end loop;
+  foreach k in array array['p-2', 'p-4', 'p-5'] loop perform public.titan_resolve_session_match_v1('archive', k, 'distinct'); end loop;
+  select count(*) into n from public.training_logs l where l.user_id = a; assert n = 5, 'the old one is split, the others stay: ' || n;
+  assert (select count(*) = 1 from public.training_logs l where l.user_id = a and l.xp > 0) and (select jsonb_build_object('xp', p.xp, 'level', p.level, 'credits', p.credits) = g from public.profiles p where p.id = a), 'and nothing is earned';
+end $$;
+
+-- 6c. Given back, then put away here: the same carnet says so, and leaves it away.
+do $$
+declare a uuid := pg_temp.player('Rangée'); r jsonb; items jsonb := jsonb_build_array(pg_temp.item(2, 'a-1', 'yoga', now() - interval '40 days', 30, 30, 'min'));
+begin
+  perform pg_temp.as_user(a); perform public.titan_carnet_rows_v1(pg_temp.batch(1), items);
+  update public.training_logs l set archived_at = now() where l.user_id = a;
+  r := public.titan_carnet_rows_v1(pg_temp.batch(1), items); assert r #>> '{reasons,server_archived}' = '1' and r -> 'counts' @> '{"added": 0, "duplicate": 0, "skipped": 1}', 'put away: ' || r::text;
+end $$;
+
 -- 7. Nothing earned, anywhere. Somebody who uses everything (a guild, a challenge, an expedition, the Atlas, friends) gets sixty sessions back, a good half
 --    from this month, one from this morning. No table moves but the journal and its imports; no read moves but the person's own journal.
 do $$

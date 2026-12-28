@@ -118,6 +118,13 @@ test("un fichier hostile : son texte reste du texte", async (t) => {
   assert.equal(await p.locator("main img, main script, main iframe, main a:not([download])").count(), 0);
   assert.ok((await p.locator("main").innerText()).includes("<img src=x"), "il se lit tel qu'il est écrit");
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "un texte sans espace ne casse pas la page");
+  // Des valeurs qui refusent de devenir un texte : la séance s'ouvre quand même, ou dit qu'elle est abîmée. Jamais un volet vide.
+  const g = await bon({ brut: compte() }), refuse = { toString: 1, valueOf: 1 };
+  Object.assign(g.contenu.seances[0], { note: refuse, unite: refuse, details: { ...g.contenu.seances[0].details, exercises: [{ name: refuse }] } });
+  g.contenu.seances[1].corrections = [{ le: refuse, avant: { valeur: refuse, debut: refuse } }];
+  await donner(p, fichier(C.ecrire(g)));
+  for (const d of await p.locator(".seance > summary").all()) await d.click();
+  await p.waitForFunction(() => [...document.querySelectorAll(".seance[open]")].length === 3 && [...document.querySelectorAll(".seance[open]")].every((d) => d.childElementCount > 1 && d.lastElementChild.textContent));
 });
 
 test("5 000 séances : lues en peu de temps, dessinées mois par mois", async (t) => {

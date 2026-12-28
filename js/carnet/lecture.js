@@ -14,7 +14,7 @@
   const N = (cle, n) => T(cle, { n: nb(n) })[n > 1 ? 1 : 0];
   const objet = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   const liste = (v) => (Array.isArray(v) ? v : []);
-  const texte = (v) => { const t = String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
+  const texte = (v) => { const t = v !== null && typeof v === "object" ? "" : String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
   const nb = (v) => Number(v || 0).toLocaleString(langue, { maximumFractionDigits: 2 });
   const zoneBonne = (z) => { try { new Intl.DateTimeFormat("fr", { timeZone: z }); return typeof z === "string" && z ? z : undefined; } catch { return undefined; } };
   const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options })) : ""; };
@@ -86,7 +86,7 @@
   }
   /** Un volet dont le contenu ne se dessine qu'à la première ouverture. */
   function volet(classe, tete, dessiner) {
-    const d = h("details", { class: classe, ontoggle: () => { if (d.open && d.childElementCount === 1) d.append(dessiner()); } }, h("summary", {}, tete));
+    const d = h("details", { class: classe, ontoggle: () => { if (d.open && d.childElementCount === 1) { let corps; try { corps = dessiner(); } catch { corps = p(T("erreur.ABIME")[0]); } d.append(corps); } } }, h("summary", {}, tete));
     return d;
   }
   const ligne = (s) => volet("seance", [h("span", { class: "quoi" }, h("strong", {}, nomSport(s.sport)), h("span", { class: "second" }, heure(s.debut, objet(s.details).timezone))), h("span", { class: "combien" }, mesuree(s))], () => detail(s));

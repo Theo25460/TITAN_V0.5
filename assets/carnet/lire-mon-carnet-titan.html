@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-cgYWsFZd99A+Otoq4igQZaSkBKVXkNGcDHgeu9pg/w8=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-WkEcy12eRxcxIKaPnAxa9qOInHz0p+gkyTowPzYv1tA=' 'sha256-Pra0fk8AEGVy5+U8xzwgHSVkNkCErA2XYlAFw1SKWno='; style-src 'sha256-wVG8h5SE2AkOlp5I9z2nz6yHMxIgAHa5lsQP2SpFw3A='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-NK5kmiIgvd3jJuKMaXZQXvDGkNgBRXbrmUNXDFqocF0=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-3qXXgc3Isdn9ZwkZ/uiYu6X3Em055qLEAz0dDhn1xsM=' 'sha256-0AON/Yeqj2DwTQua6mz/sVqb4Boa1H0tAW6oj8g+y0o='; style-src 'sha256-wVG8h5SE2AkOlp5I9z2nz6yHMxIgAHa5lsQP2SpFw3A='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -2802,13 +2802,13 @@ nacl.setPRNG = function(fn) {
   }
   const hexa = (/** @type {Uint8Array} */ u) => Array.from(u, (x) => x.toString(16).padStart(2, "0")).join("");
   const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-  /** base64url, sans dépendre d'atob : null si ce n'en est pas. */
+  /** base64url, sans dépendre d'atob : null si ce n'en est pas, ou si ses derniers bits, que rien ne lit, ne sont pas nuls. */
   function deBase64(/** @type {unknown} */ s, /** @type {number} */ taille) {
     if (typeof s !== "string" || !/^[A-Za-z0-9_-]+$/.test(s) || Math.floor((s.length * 6) / 8) !== taille) return null;
     const o = new Uint8Array(taille);
     let sac = 0, bits = 0, n = 0;
     for (const c of s) { sac = ((sac << 6) | B64.indexOf(c)) & 0xffff; bits += 6; if (bits >= 8) { bits -= 8; o[n++] = (sac >> bits) & 255; } }
-    return o;
+    return sac & ((1 << bits) - 1) ? null : o;
   }
   /** L'empreinte du contenu. hacher : le SHA-512 de l'appareil quand il en a un, qui reçoit un texte et rend de l'hexadécimal.
       @param {any} contenu @param {{ nacl?: any, hacher?: ((texte: string) => Promise<string>)|null }} [outils] */
@@ -2833,7 +2833,20 @@ nacl.setPRNG = function(fn) {
   }
   const debutDe = (/** @type {string} */ t) => t.slice(0, 400);
   /** Ce texte est-il un carnet ? Une réponse rapide, sans le lire en entier. */
-  const estCarnet = (/** @type {unknown} */ t) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debutDe(String(t ?? "")));
+  const estCarnet = (/** @type {unknown} */ t) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debutDe(String(t ?? "")))
+    // Rangé par ordre alphabétique par un autre outil, le contenu passe devant.
+    || /\}\s*,\s*"titan"\s*:\s*"carnet"\s*,\s*"version"\s*:\s*\d+\s*\}\s*$/.test(String(t ?? "").slice(-400));
+  /** Combien de clés le texte écrit, et combien la lecture en garde : JSON.parse oublie sans le dire une clé écrite deux fois. */
+  function clesEcrites(/** @type {string} */ t) {
+    let n = 0;
+    for (let i = t.indexOf('"'); i >= 0; i = t.indexOf('"', i)) {
+      for (let barres = 1; barres % 2; ) { i = t.indexOf('"', i + 1); barres = 0; while (t[i - 1 - barres] === "\\") barres++; }
+      do i++; while (t[i] === " " || t[i] === "\n" || t[i] === "\r" || t[i] === "\t");
+      if (t[i] === ":") n++;
+    }
+    return n;
+  }
+  const clesLues = (/** @type {any} */ v) => { let n = 0; if (v && typeof v === "object") { const l = Object.values(v); if (!Array.isArray(v)) n = l.length; for (const x of l) n += clesLues(x); } return n; };
 
   /** Lit un fichier. Lève une erreur à code : TROP_GROS, ABIME, AUTRE_FICHIER, VERSION, TROP_PROFOND, TROP_DE_SEANCES.
       @param {unknown} brut */
@@ -2848,23 +2861,28 @@ nacl.setPRNG = function(fn) {
     const c = objet(f.contenu), seances = c?.seances ?? [];
     if (!c || !Array.isArray(seances)) throw erreur("ABIME");
     if (seances.length > LIMITES.seances) throw erreur("TROP_DE_SEANCES");
-    if (seances.some((s) => !objet(s) || typeof s.sport !== "string" || !instant(s.debut) || (s.details !== undefined && !objet(s.details)) || (s.corrections !== undefined && !Array.isArray(s.corrections)))) throw erreur("ABIME");
-    canonique(c); // trop profond, ou un nombre qui n'en est pas un : refusé avant tout affichage
+    if (seances.some((s) => !objet(s) || typeof s.sport !== "string" || typeof s.debut !== "string" || !instant(s.debut) || (s.details !== undefined && !objet(s.details)) || (s.corrections !== undefined && !Array.isArray(s.corrections)))) throw erreur("ABIME");
+    for (const v of Object.values(f)) canonique(v); // trop profond, ou un nombre qui n'en est pas un : refusé avant tout affichage
+    // Une clé écrite deux fois : qui ouvre le fichier lirait la première, TITAN la dernière. Aucun carnet n'est écrit ainsi.
+    if (clesEcrites(texte) !== clesLues(f)) throw erreur("ABIME");
     return f;
   }
 
   /* ---------- Vérifier le sceau ---------- */
+  const SCEAU = ["algorithme", "cle", "compte", "empreinte", "le", "signature"], ORDRE = "1000000000000000000000000000000014def9dea2f79cd65812631a5cf5d3ed";
+  /** Une seule écriture par signature (RFC 8032, 5.1.7) : le nombre S est plus petit que l'ordre de la courbe. */
+  const courte = (/** @type {Uint8Array} */ signature) => hexa(signature.slice(32).reverse()) < ORDRE;
   /** États : scelle ; modifie ; libre (jamais scellé) ; cle_inconnue (le contenu correspond, mais cette version de TITAN ne connaît pas la clé :
       on ne peut rien affirmer) ; cle_retiree (TITAN ne fait plus confiance à cette clé pour cette date).
       cles : les clés publiques de TITAN (js/core/carnet-cles.js) : [{ id, publique, jusque?, perdue? }].
       @param {any} f @param {{ nacl?: any, cles?: any[], hacher?: ((texte: string) => Promise<string>)|null }} [outils]
       @returns {Promise<{ etat: string, le?: string|null, empreinte?: string, cle?: string, compte?: string }>} */
   async function verifier(f, { nacl = root.nacl, cles = root.TitanCarnetCles || [], hacher = null } = {}) {
-    // Le sceau couvre « contenu » et rien d'autre : un ajout à côté est une modification.
-    const enPlus = Object.keys(f).some((k) => !["titan", "version", "sceau", "contenu"].includes(k));
+    // Le sceau couvre « contenu » et rien d'autre : un ajout à côté, ou dans le sceau, est une modification.
+    const enPlus = Object.keys(f).some((k) => !["titan", "version", "sceau", "contenu"].includes(k)) || Object.keys(objet(f.sceau) || {}).some((k) => !SCEAU.includes(k));
     if (f.sceau === null || f.sceau === undefined) return { etat: "libre" };
     const s = objet(f.sceau), signature = deBase64(s?.signature, 64), le = instant(s?.le);
-    if (!s || enPlus || !signature || !le || le !== s.le || s.algorithme !== ALGORITHME || !/^[0-9a-f]{16}$/.test(s.cle) || !/^[0-9a-f]{32}$/.test(s.compte) || !/^[0-9a-f]{128}$/.test(s.empreinte)) return { etat: "modifie" };
+    if (!s || enPlus || !signature || !courte(signature) || !le || le !== s.le || s.algorithme !== ALGORITHME || !/^[0-9a-f]{16}$/.test(s.cle) || !/^[0-9a-f]{32}$/.test(s.compte) || !/^[0-9a-f]{128}$/.test(s.empreinte)) return { etat: "modifie" };
     if ((await empreinte(f.contenu, { nacl, hacher })) !== s.empreinte) return { etat: "modifie" };
     const dit = { le, empreinte: s.empreinte, cle: s.cle, compte: s.compte }, cle = cles.find((k) => k.id === s.cle), publique = cle && deBase64(cle.publique, 32);
     if (!cle || !publique) return { etat: "cle_inconnue", ...dit };
@@ -2990,7 +3008,7 @@ nacl.setPRNG = function(fn) {
     },
     prouve: "Le sceau prouve que ce fichier vient de TITAN et n’a pas changé. Il ne prouve pas que chaque séance a eu lieu.",
     erreur: {
-      ABIME: ["Ce carnet est abîmé", "Il manque un morceau du fichier. Essaie avec une autre copie."],
+      ABIME: ["Ce carnet est abîmé", "Le fichier est incomplet ou mal écrit. Essaie avec une autre copie."],
       AUTRE_FICHIER: ["Ce n’est pas un carnet TITAN", "Choisis le fichier enregistré depuis « Mon carnet »."],
       VERSION: ["Ce carnet est plus récent que cette page", "Ouvre la page de lecture sur titan-app.fr, puis réessaie."],
       TROP_GROS: ["Ce fichier est trop gros", "Un carnet pèse 30 Mo au plus."],
@@ -3020,7 +3038,7 @@ nacl.setPRNG = function(fn) {
     },
     prouve: "The seal proves that this file comes from TITAN and has not changed. It does not prove that each session took place.",
     erreur: {
-      ABIME: ["This logbook is damaged", "Part of the file is missing. Try another copy."],
+      ABIME: ["This logbook is damaged", "The file is incomplete or badly written. Try another copy."],
       AUTRE_FICHIER: ["This is not a TITAN logbook", "Choose the file saved from “My logbook”."],
       VERSION: ["This logbook is more recent than this page", "Open the reading page on titan-app.fr, then try again."],
       TROP_GROS: ["This file is too large", "A logbook is 30 MB at most."],
@@ -3050,7 +3068,7 @@ nacl.setPRNG = function(fn) {
     },
     prouve: "Das Siegel beweist, dass diese Datei von TITAN stammt und nicht geändert wurde. Es beweist nicht, dass jede Einheit stattgefunden hat.",
     erreur: {
-      ABIME: ["Dieses Heft ist beschädigt", "Ein Teil der Datei fehlt. Versuch es mit einer anderen Kopie."],
+      ABIME: ["Dieses Heft ist beschädigt", "Die Datei ist unvollständig oder falsch geschrieben. Versuch es mit einer anderen Kopie."],
       AUTRE_FICHIER: ["Das ist kein TITAN-Heft", "Wähle die Datei, die du unter „Mein Heft“ gespeichert hast."],
       VERSION: ["Dieses Heft ist neuer als diese Seite", "Öffne die Leseseite auf titan-app.fr und versuch es noch einmal."],
       TROP_GROS: ["Diese Datei ist zu groß", "Ein Heft hat höchstens 30 MB."],
@@ -3088,7 +3106,7 @@ nacl.setPRNG = function(fn) {
   const N = (cle, n) => T(cle, { n: nb(n) })[n > 1 ? 1 : 0];
   const objet = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   const liste = (v) => (Array.isArray(v) ? v : []);
-  const texte = (v) => { const t = String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
+  const texte = (v) => { const t = v !== null && typeof v === "object" ? "" : String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
   const nb = (v) => Number(v || 0).toLocaleString(langue, { maximumFractionDigits: 2 });
   const zoneBonne = (z) => { try { new Intl.DateTimeFormat("fr", { timeZone: z }); return typeof z === "string" && z ? z : undefined; } catch { return undefined; } };
   const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options })) : ""; };
@@ -3160,7 +3178,7 @@ nacl.setPRNG = function(fn) {
   }
   /** Un volet dont le contenu ne se dessine qu'à la première ouverture. */
   function volet(classe, tete, dessiner) {
-    const d = h("details", { class: classe, ontoggle: () => { if (d.open && d.childElementCount === 1) d.append(dessiner()); } }, h("summary", {}, tete));
+    const d = h("details", { class: classe, ontoggle: () => { if (d.open && d.childElementCount === 1) { let corps; try { corps = dessiner(); } catch { corps = p(T("erreur.ABIME")[0]); } d.append(corps); } } }, h("summary", {}, tete));
     return d;
   }
   const ligne = (s) => volet("seance", [h("span", { class: "quoi" }, h("strong", {}, nomSport(s.sport)), h("span", { class: "second" }, heure(s.debut, objet(s.details).timezone))), h("span", { class: "combien" }, mesuree(s))], () => detail(s));
