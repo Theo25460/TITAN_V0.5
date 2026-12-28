@@ -146,9 +146,9 @@ def chambre(c, z, w, H, m='bois-clair', baies=True):
         c.planches(T(-e, -e + .02, .12), T(-e, -e + .02, H * .48), q @ V3(1, 0, 0), w, m, .035, .17)
         for x in (-e * .667, e * .667):                                         # l'ouverture du milieu reste libre pour regarder
             c.planches(T(x - e / 3, -e + .02, H * .5), T(x - e / 3, -e + .02, H - .15), q @ V3(1, 0, 0), e * .667, m, .035, .17)
-        # le volet relevé
-        c.planches(T(-e / 3 + .05, -e - .10, H - .22), T(-e / 3 + .05, -e - .58, H - .42), q @ V3(1, 0, 0), e * .667 - .10, 'planche-verte', .03, .15)
-        c.rond([T(e / 3 - .1, -e - .05, H * .5), T(e / 3 - .1, -e - .54, H - .44)], .014, .014, 'bois-clair', 6)
+        # le volet relevé, sous la pente du toit
+        c.planches(T(-e / 3 + .05, -e - .10, H - .44), T(-e / 3 + .05, -e - .46, H - .82), q @ V3(1, 0, 0), e * .667 - .10, 'planche-verte', .03, .15)
+        c.rond([T(e / 3 - .1, -e - .05, H * .5), T(e / 3 - .1, -e - .44, H - .84)], .014, .014, 'bois-clair', 6)
 
 
 def deux(c, etat):
@@ -184,15 +184,17 @@ def deux(c, etat):
                 c.bride((x, y, h_ + .12), (0, 1, 0), .31, .23, 'fer-neuf')
         c.echelle((3.35, -3.3, 0), (2.62, -3.15, z + .4), .46, 'bois-neuf')
     # la cloche, sous l'avant-toit, et sa corde
-    potence(c, -1.5, -2.15, -2.98, z + 1.92, z + 1.15, .26)
-    c.corde((-1.5, -2.98, z + 1.28), (-1.45, -3.0, z + .5), 0)
-    c.lanterne((1.5, -2.70, z + 2.05), 26, 1.0)
+    potence(c, -1.5, -2.15, -2.98, z + 1.42, z + .72, .26)
+    c.corde((-1.5, -2.98, z + .80), (-1.45, -3.0, z + .2), 0)
+    c.tube([(1.5, -2.62, z + 1.66), (1.5, -2.62, z + 1.46)], .008)
+    c.lanterne((1.5, -2.62, z + 1.46), 26, 1.0)
     lampe((0, 0, z + 1.5), 70 * c.M['nuit'], (1, .55, .24), .2, 'guet')
     c.lanterne((-.85, -2.30, 2.15), 14, .9)
     c.tube([(-.85, -2.0, 2.22), (-.85, -2.30, 2.22), (-.85, -2.30, 2.15)], .012)
     # l'échelle meunière, sur le côté droit
     escalier(c, (3.0, 2.3, 0), (3.0, -2.75, z), .85, garde=(True, False)) if not etat else None
     c.bois((2.62, -3.0, -.1), (2.62, -3.0, h_), .15, .15)
+    c.bois((-2.45, -3.08, h_ - .08), (2.72, -3.08, h_ - .08), .17, .18)                 # la sablière : étais et poteau portent les solives par elle
     etais(c, 2)
     buche(c, (-2.85, .6, 0), 1.5, .9, 90)
 
@@ -213,9 +215,9 @@ def etais(c, n):
             c.bois((x * 2.95, y + .1, 3.55), (x * 1.80, -1.9, 3.55), .15, .13, 'bois')
         c.bois((-3.05, y - .02, 3.72), (3.05, y - .02, 3.72), .13, .17, 'bois')
         return
-    for x in (-1, 1):
-        c.rond([(x * 3.0, -3.0, -.3), (x * 2.2, -2.6, 4.1)], .125, .09, 'ecorce-b', 11)
-        c.pave((x * 3.0, -3.0, .02), (.6, .52, .30), 'moellon', 20)
+    c.rond([(-2.95, -3.2, -.3), (-2.2, -3.08, 4.16)], .125, .10, 'ecorce-b', 11)                 # à droite, le poteau de l'escalier fait le même travail
+    c.pave((-2.95, -3.2, .02), (.6, .52, .30), 'moellon', 20)
+    c.tour([(-.05, .115), (.05, .112)], (-2.26, -3.09, 3.80), 'fer', 14)
 
 
 def potence(c, x, y0, y1, z, zb, t, m='bois'):
