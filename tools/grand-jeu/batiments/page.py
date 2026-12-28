@@ -65,7 +65,7 @@ img{display:block;width:100%;height:auto}
 h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 h1,h2{font-stretch:88%;font-weight:750;letter-spacing:-.01em}
 h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(32px,4.2vw,46px)}h3{font-size:19px;font-weight:650}
-p{margin:0;max-width:64ch}figure{margin:0}
+p{margin:0;max-width:64ch;text-wrap:pretty}figure{margin:0}
 .b{padding:clamp(36px,5vw,72px) max(16px,calc((100vw - 1240px)/2))}
 @media(min-width:760px){.b{padding-inline:max(32px,calc((100vw - 1240px)/2))}}
 .e{border-top:1px solid var(--trait)}
@@ -87,7 +87,7 @@ nav a{flex:none;color:var(--encre);text-decoration-color:#4a6a7e;text-underline-
 .duo{margin-top:28px}
 .z{display:block;width:100%;padding:0;border:0;min-height:0;cursor:zoom-in}
 figcaption{padding-top:9px;font-size:15.5px;color:var(--doux)}figcaption b{display:block;color:var(--encre);font-size:17px;font-weight:650}
-.attente{aspect-ratio:5/4;display:grid;place-items:center;border:1px dashed #3a5568;color:var(--doux);font-size:15px}
+.duo:empty{display:none}
 dialog{border:0;padding:0;background:#08121a;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;margin:0}
 dialog img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}dialog::backdrop{background:#08121a}
 dialog button{position:absolute;right:12px;top:12px;background:#0f1e2bdd}
@@ -126,7 +126,7 @@ def figure(nom, dossier, titre, texte, alt):
     s = image(nom, dossier, 1200)
     t = f'<figcaption><b>{titre}</b>{texte}</figcaption>'
     if not s:
-        return f'<figure><div class="attente">Image en cours de calcul</div>{t}</figure>'
+        return ''
     return f'<figure><button class="z" aria-label="Agrandir : {html.escape(alt)}"><img src="{s}" width="1200" height="960" loading="lazy" alt="{html.escape(alt)}"></button>{t}</figure>'
 
 
@@ -150,6 +150,8 @@ def main(dossier):
                  + ''.join(figure(f'{nom}-{i + 1}-matin', dossier, f'Niveau {i + 1}', t, f'{titre}, niveau {i + 1}') for i, t in enumerate(niv))
                  + '</div><div class="duo">' + figure(f'{nom}-{k}-abime-matin', dossier, 'Abîmé', casse, f'{titre}, niveau {k}, abîmé') + figure(f'{nom}-{k}-repare-matin', dossier, 'Réparé', repare, f'{titre}, niveau {k}, réparé') + '</div></section>')
     p = poids()
+    reste = [b[1].lower() for b in B if b not in pret]
+    suite = f'<section class="b e"><h2>La suite se calcule</h2><p>Il manque encore : {", ".join(reste)}, les états abîmés et réparés, et le village entier de jour et de nuit.</p></section>' if reste else ''
     nav = '<nav class="b" style="padding-block:6px" aria-label="Bâtiments">' + ''.join(f'<a href="#{b[0]}">{b[1]}</a>' for b in pret) + ('<a href="#poids">Le poids</a>' if p else '') + '</nav>'
     page = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
@@ -161,6 +163,7 @@ def main(dossier):
 <header class="b"><h1>Le village grandit, bâtiment par bâtiment</h1><p>Huit bâtiments, trois niveaux chacun. Ce qui existait au début reste visible jusqu’à la fin.</p>{vues}</header>
 {nav}
 {''.join(S)}
+{suite}
 {p}
 <footer class="b"><p>Toutes les images sont calculées par des scripts (Blender), sans texture ni image extérieure. Aucune n’est générée par une IA. Rien n’est dans l’application : ce sont des propositions.</p></footer>
 <dialog aria-label="Image agrandie"><img alt=""><button>Fermer</button></dialog>

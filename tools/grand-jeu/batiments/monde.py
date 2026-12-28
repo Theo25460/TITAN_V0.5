@@ -176,6 +176,10 @@ def boites(taille):
     return R
 
 
+# le voisin qui passerait devant l'objectif, par bâtiment et par niveau
+GENENT = {('forge', 3): ('marche',)}
+
+
 def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, seul=None):
     """niveaux : {bâtiment: 0 à 3}. etats : {bâtiment: 'abime' ou 'repare'}. seul : ne poser que ce bâtiment (essais)."""
     A = AMB[amb]
@@ -323,7 +327,7 @@ def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=Fa
         v = dict(VUES[nom], **(VUES_ETAT.get(nom, {}) if e else {}), **(vue or {}))
         oeil, vers, mm, taille = dans_le_monde(nom, v['oeil']), dans_le_monde(nom, v['vers']), v['mm'], FORMAT[nom]
         mm = mm[k - 1] if isinstance(mm, tuple) else mm
-        niveaux = {q: k for q in sites if q != 'remparts' or nom == q}    # vus de près, les autres bâtiments se regardent depuis l'intérieur des murs
+        niveaux = {q: k for q in sites if nom == q or q not in ('remparts', *GENENT.get((nom, k), ()))}    # vus de près, on se tient à l'intérieur des murs
     A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None)
     sc = reglages_rendu(round(taille[0] * echelle), round(taille[1] * echelle), spp or 64, exposition=A['expo'], rebonds=6)
     if nom == 'village':
