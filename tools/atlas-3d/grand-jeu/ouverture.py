@@ -103,6 +103,16 @@ SCENES = {'1a': lambda: vue_du_pays(9), '1b': lambda: vue_du_pays(1), '2': ruine
           '5': heron_au_loin, '6': premiere_lumiere}
 
 
+def garance_sourde(p):
+    """En plein soleil, la garance resterait trop vive : on assourdit le seul rouge profond."""
+    from PIL import Image
+    I = np.asarray(Image.open(p).convert('RGB')).astype(np.float32) / 255
+    r, v, b = I[..., 0], I[..., 1], I[..., 2]
+    k = lisse((r - np.maximum(v, b)) / np.maximum(r, .02) / .15 - 2) * lisse(2.0 - np.abs(v - b) / np.maximum(r, .02) / .12)
+    I = I * (1 - k[..., None] * np.array([.40, .30, .22]))
+    Image.fromarray((I * 255 + .5).astype(np.uint8)).save(p)
+
+
 def effacer(essai=False):
     """Du pays vivant à la ruine : la couleur s'en va, puis la matière, par plaques, comme une encre qui pâlit."""
     from PIL import Image
@@ -141,6 +151,8 @@ if __name__ == '__main__':
         sc.cycles.volume_bounces = 0
         p = rendre(travail(f'gj-ouv-{n}{"-essai" if ess else ""}.png'))
         finir(p, **fin).save(p[:-4] + '-fini.png')
+        if n == '6':
+            garance_sourde(p[:-4] + '-fini.png')
         print('rendu', n, round(time.time() - t, 1), 's', flush=True)
     if 'effacer' in a:
         effacer(ess)
