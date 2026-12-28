@@ -158,7 +158,16 @@
     return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && !m.cheered && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a))[0] || null;
   }
 
-  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };
+  /* ---------- Le jeu ---------- */
+  /** Le personnage, les trouvailles et le hameau avancent ensemble : l'Accueil n'en montre qu'un, celui dont la prochaine étape est la plus proche.
+      candidats : [{ id, neuf, dans }] — neuf : gagné, pas encore regardé ; dans : jours actifs avant la suite, sinon null. vues : { id : le dernier jour où sa
+      ligne a paru }. À égalité, la ligne déjà montrée aujourd'hui reste, sinon la moins vue récemment prend la place. */
+  function jeu(candidats, vues, jour) {
+    const loin = (c) => (c.neuf ? 0 : Number.isFinite(c.dans) ? c.dans : Infinity), min = Math.min(...candidats.map(loin)), pres = candidats.filter((c) => loin(c) === min), quand = (c) => vues?.[c.id] || "";
+    return (pres.find((c) => quand(c) === jour) || pres.reduce((a, c) => (!a || quand(c) < quand(a) ? c : a), null))?.id || null;
+  }
+
+  const api = { jeu, aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };
   root.TitanAccueil = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
