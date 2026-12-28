@@ -28,7 +28,7 @@ self.addEventListener('install', (event) => {
             const kept = await previous.cache.match(url);
             if (kept) return cache.put(url, kept);
           }
-          return cache.add(new Request(url, { cache: 'reload' }));
+          return cache.add(new Request(url, { cache: 'reload', priority: 'low' })); // F28: after what the open page asks for
         })
       );
       await cache.put(MANIFEST_URL, new Response(JSON.stringify(ASSET_HASHES), { headers: { 'content-type': 'application/json' } }));

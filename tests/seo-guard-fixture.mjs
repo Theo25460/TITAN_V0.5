@@ -22,7 +22,7 @@ const temp = (prefix) => { const d = mkdtempSync(join(tmpdir(), prefix)); temps.
 function buildSandbox(env) {
   const dir = temp("titan-seo-build-");
   mkdirSync(join(dir, "tools/lib"), { recursive: true });
-  for (const f of ["tools/build-public.mjs", "tools/lib/build-context.mjs"]) copyFileSync(join(ROOT, f), join(dir, f));
+  for (const f of ["tools/build-public.mjs", "tools/lib/build-context.mjs", "tools/lib/alleger.mjs"]) copyFileSync(join(ROOT, f), join(dir, f));
   // en/ and de/: the translated public pages (C2), published by tools/build-public.mjs like the French ones.
   for (const d of ["css", "js", "assets", "licenses", "en", "de", "design/demonstration"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
   // Every image the pages name (the build refuses a broken address), without the heavy collections it leaves out.

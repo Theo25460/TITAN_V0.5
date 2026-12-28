@@ -2567,7 +2567,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            196
+            203
           ],
           "evidence": "literal"
         },
@@ -19983,7 +19983,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            97
+            104
           ],
           "evidence": "literal"
         },
@@ -32886,7 +32886,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            196
+            203
           ],
           "evidence": "literal"
         },
@@ -42398,6 +42398,99 @@
       "capture": null
     },
     {
+      "path": "assets/renaissance/archipelago-1200.webp",
+      "family": "worlds",
+      "bytes": 195266,
+      "sha256": "7b6f844bc1e56a72910523c0f26877256fb09d8c7e6ca4dfec814e8b18517459",
+      "version": "sha256:7b6f844bc1e56a72910523c0f26877256fb09d8c7e6ca4dfec814e8b18517459",
+      "format": "webp",
+      "width": 1200,
+      "height": 675,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carte.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-depart.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/profil.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "mobile/src/core/web/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 195266,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
+          "js/app/aventure-carte.js",
+          "js/app/aventure-depart.js",
+          "js/app/aventure-rpg.js",
+          "js/app/aventure.js",
+          "js/app/profil.js",
+          "js/renaissance-catalog.js",
+          "mobile/src/core/web/renaissance-catalog.js"
+        ]
+      },
+      "rpgUsage": true,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/renaissance/archipelago-small.webp",
       "family": "worlds",
       "bytes": 112454,
@@ -42895,6 +42988,99 @@
       "capture": null
     },
     {
+      "path": "assets/renaissance/aurora-1200.webp",
+      "family": "worlds",
+      "bytes": 166026,
+      "sha256": "4ed50793ae39ce9552ee6f21d12f01175985ca86c4bbf4a4276644a98bc073b5",
+      "version": "sha256:4ed50793ae39ce9552ee6f21d12f01175985ca86c4bbf4a4276644a98bc073b5",
+      "format": "webp",
+      "width": 1200,
+      "height": 675,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carte.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-depart.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/profil.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "mobile/src/core/web/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 166026,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
+          "js/app/aventure-carte.js",
+          "js/app/aventure-depart.js",
+          "js/app/aventure-rpg.js",
+          "js/app/aventure.js",
+          "js/app/profil.js",
+          "js/renaissance-catalog.js",
+          "mobile/src/core/web/renaissance-catalog.js"
+        ]
+      },
+      "rpgUsage": true,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/renaissance/aurora-small.webp",
       "family": "worlds",
       "bytes": 92238,
@@ -43174,6 +43360,99 @@
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 301100,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
+          "js/app/aventure-carte.js",
+          "js/app/aventure-depart.js",
+          "js/app/aventure-rpg.js",
+          "js/app/aventure.js",
+          "js/app/profil.js",
+          "js/renaissance-catalog.js",
+          "mobile/src/core/web/renaissance-catalog.js"
+        ]
+      },
+      "rpgUsage": true,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/renaissance/forge-1200.webp",
+      "family": "worlds",
+      "bytes": 198830,
+      "sha256": "442cb5657b4e7b6160c52fad004f6ad65d4b940787106fc37d4a2181bd5fc5e4",
+      "version": "sha256:442cb5657b4e7b6160c52fad004f6ad65d4b940787106fc37d4a2181bd5fc5e4",
+      "format": "webp",
+      "width": 1200,
+      "height": 675,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carte.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-depart.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/profil.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "mobile/src/core/web/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 198830,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -45244,6 +45523,107 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
+          "js/app/aventure-carte.js",
+          "js/app/aventure-depart.js",
+          "js/app/aventure-rpg.js",
+          "js/app/aventure.js",
+          "js/app/profil.js",
+          "js/renaissance-catalog.js",
+          "mobile/src/core/web/renaissance-catalog.js"
+        ]
+      },
+      "rpgUsage": true,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/renaissance/valley-1200.webp",
+      "family": "worlds",
+      "bytes": 139382,
+      "sha256": "fcb09ec928b38cc5b786c0cc70d6a7bab853fcb230420763a132f7d6d707cfa3",
+      "version": "sha256:fcb09ec928b38cc5b786c0cc70d6a7bab853fcb230420763a132f7d6d707cfa3",
+      "format": "webp",
+      "width": 1200,
+      "height": 675,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "aujourdhui.html",
+          "lines": [
+            33
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carte.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-depart.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/profil.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "mobile/src/core/web/renaissance-catalog.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 139382,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "aujourdhui.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -55506,7 +55886,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            65
+            67
           ],
           "evidence": "literal"
         }
@@ -55553,7 +55933,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            5
+            7
           ],
           "evidence": "literal"
         }
@@ -58510,7 +58890,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            196
+            203
           ],
           "evidence": "literal"
         },
@@ -75926,7 +76306,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            97
+            104
           ],
           "evidence": "literal"
         },
@@ -88829,7 +89209,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            196
+            203
           ],
           "evidence": "literal"
         },
@@ -97810,8 +98190,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 54310,
-      "version": "sha256:21fa07547aa13b20aa2adaf6eb6900dc5bcef5e125cfc26045154981eef17a22",
+      "bytes": 54622,
+      "version": "sha256:1ee7e743be9f282028c0291f340872e8c6c7c425cf6816f9831dd8fb9ea2f4b9",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97872,7 +98252,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97820,
-      "version": "sha256:30b226c28344f235e4b67196e295703c020f494f3e9694e025281a5a7605476d",
+      "version": "sha256:5f2b7b66315d022a3d0dd1a28ff17baa8ae719a93eb31c3a0dfa796d435c8fb1",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97888,8 +98268,8 @@
       ],
       "source": "js/core/sports.js",
       "description": "Sport icon and family mapping",
-      "bytes": 16854,
-      "version": "sha256:0e2fa42511aaf87d87659e5e3e2851ecb5b21bc89ef6ffa04a2d209c0cd27499",
+      "bytes": 20301,
+      "version": "sha256:44f21928ff15466efc6d7a23fa0a566cabd9b26b05a27ed886463716263ec402",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97906,8 +98286,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 30549,
-      "version": "sha256:ea2df91d4cd40c13029a21bc1bf8748eb9be947d2185954280162929ae5f10d3",
+      "bytes": 30620,
+      "version": "sha256:79621c6ebbcdef23b7bd3d1267be6225560c0bc9e467f00f2bdc878ae3c89973",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
