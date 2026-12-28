@@ -48,6 +48,8 @@
     if (!l || l.sport !== choix.sport || choix.mesure === SEANCE || entrees(choix, l).length) return [];
     return reglesDe(choix).map((r) => (parExercice(r) ? ["exercices"] : R().manquants(r, l))).filter((x) => x.length).sort((a, b) => a.length - b.length)[0] || [];
   }
+  /** Ce qu'une séance doit porter pour que la mesure s'y lise : le geste du premier jour. */
+  const besoins = (choix) => manque(choix, { sport: choix.sport, details: {} });
 
   /* ---------- Le point de départ ---------- */
   const semblables = (a, b) => a.regle === b.regle && R().comparables(a.regle, a, b);
@@ -131,7 +133,7 @@
     return { choix, bilan: b, envoi: e && { cairn: c.id, logs: e.logs, word: e.etat, ...(e.valeur ? { figure: { log: e.valeur.log, v: e.valeur.v, ...(e.valeur.texte ? { text: e.valeur.texte } : {}) } } : {}) } };
   }
 
-  const api = { REGLES, ETATS, SEANCE, mesures, manque, bilan, envoi, suivi, fenetre, ouvert };
+  const api = { REGLES, ETATS, SEANCE, mesures, manque, besoins, bilan, envoi, suivi, fenetre, ouvert };
   root.TitanCairn = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

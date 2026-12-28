@@ -48,7 +48,10 @@
   const mois = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const nomMesure = (m, nom = "") => (m === K.SEANCE ? T("seance") : nom ? UI.texte("progres.repere.avecNom", { nom, mesure: S.minuscule(UI.texte(`progres.repere.mesures.${m}`)) }) : S.minuscule(UI.texte(`progres.repere.mesures.${m}`)));
   /** « Escalade », sans la parenthèse du catalogue : la ligne dit déjà la mesure. */
-  const mesureDite = (p, nom = "") => T("mesure", { sport: S.sport(p.sport).replace(/ \([^)]*\)$/, ""), mesure: nomMesure(p.measure, nom) });
+  const nomSport = (id) => S.sport(id).replace(/ \([^)]*\)$/, "");
+  const mesureDite = (p, nom = "") => T("mesure", { sport: nomSport(p.sport), mesure: nomMesure(p.measure, nom) });
+  /** Avant sa première note : quoi faire, et quoi écrire dans la séance pour que la mesure s'y lise. */
+  const geste = (m) => { const b = K.besoins({ sport: m.sport, mesure: m.measure, exercice: m.exercise }); return [T("geste", { sport: nomSport(m.sport) }), b.length ? T("gesteNoter", { champs: champs(b, m.sport) }) : "", T("gesteTous")].filter(Boolean).join(" "); };
   const minSec = (min) => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   const ALLURES = { "min/km": "/km", "min/100 m": "/100 m", "min/500 m": "/500 m" };
   const uniteDe = (sport, mesure) => (root.TitanRepere.regles(sport).find((r) => r.id === mesure) || {}).unite || "";
@@ -95,7 +98,7 @@
     const suite = c.over ? bouton(T("recommencer"), "ca-choisir", { attrs: { "data-nouveau": true, ...DIALOGUE } }) : moi ? "" : bouton(T("choisir"), "ca-choisir", { attrs: DIALOGUE });
     return `<div class="ca-page" data-cairn="${esc(c.id)}">${imageHtml(c.stones)}<div class="ca-texte">
       <div class="ca-tete"><h2 class="t-titre" data-pierres="${c.stones}">${ecrire(c.stones || c.over ? T("pierres", { n: c.stones }) : T("debut"))}</h2><p class="t-secondaire">${ecrire(T(c.over ? "fini" : "jusquau", { jour: jour(c.endsOn) }))}</p>
-      <p class="t-texte">${ecrire(T(c.over ? "finiPhrase" : c.alone ? "regleSeul" : "regle"))}</p></div>
+      <p class="t-texte">${ecrire(c.over ? T("finiPhrase") : moi && !moi.days?.length ? geste(moi) : T("regle"))}</p>${c.over ? "" : `<p class="t-secondaire">${ecrire(T(c.alone ? "pourToi" : "autres"))}</p>`}</div>
       ${suite}
       ${gens.length ? `<section class="cm-groupe" aria-labelledby="ca-gens"><h2 class="t-section" id="ca-gens">${ecrire(T(c.alone ? "mienne.titre" : "gens"))}</h2><ul class="cm-liste ca-gens">${gens.map(personneHtml).join("")}</ul></section>` : ""}
       ${avantHtml(c)}</div></div>`;

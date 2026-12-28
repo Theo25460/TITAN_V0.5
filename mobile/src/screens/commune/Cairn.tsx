@@ -39,11 +39,17 @@ type Nav = { navigate: (name: string, params?: object) => void };
 /* ---------- Les mots ---------- */
 const nomMesure = (m: string, nom = "") => (m === Cairn.SEANCE ? t("cairn.seance") : nom ? R("avecNom", { nom, mesure: minuscule(R(`mesures.${m}`)) }) : minuscule(R(`mesures.${m}`)));
 /** « Escalade », sans la parenthèse du catalogue : la ligne dit déjà la mesure. */
-const mesureDite = (p: { sport?: string; measure?: string }, nom = "") => t("cairn.mesure", { sport: Sports.label(p.sport ?? "").replace(/ \([^)]*\)$/, ""), mesure: nomMesure(p.measure ?? Cairn.SEANCE, nom) });
+const nomSport = (id = "") => Sports.label(id).replace(/ \([^)]*\)$/, "");
+const mesureDite = (p: { sport?: string; measure?: string }, nom = "") => t("cairn.mesure", { sport: nomSport(p.sport), mesure: nomMesure(p.measure ?? Cairn.SEANCE, nom) });
 /** « 1:52 /100 m », « 6a », « 82 kg ». */
 const valeur = (p: { sport?: string; measure?: string }, v: number, texte?: string | null) => texte || ecrireValeur(uniteCairn(p.sport ?? "", p.measure ?? ""), v);
 /** L'exercice garde le nom que la personne lui a donné. */
 const nomExercice = (m: MienneCairn | null, logs: TrainingLog[]) => (m?.exercise ? Cairn.mesures(m.sport, logs).find((x) => x.mesure === m.measure && x.exercice === m.exercise)?.nom || m.exercise : "");
+/** Avant sa première note : quoi faire, et quoi écrire dans la séance pour que la mesure s'y lise. */
+const geste = (m: MienneCairn) => {
+  const b = Cairn.besoins({ sport: m.sport, mesure: m.measure, exercice: m.exercise });
+  return [t("cairn.geste", { sport: nomSport(m.sport) }), b.length ? t("cairn.gesteNoter", { champs: nommerChamps(b, m.sport) }) : "", t("cairn.gesteTous")].filter(Boolean).join(" ");
+};
 const etat = (p: PersonneCairn) => (p.resting ? "" : t(`cairn.etat.${p.word ?? "choisie"}`));
 const midi = (iso: string) => new Date(`${iso}T12:00:00`);
 
@@ -112,7 +118,8 @@ function PageCairn({ owner, navigation }: { owner: string; navigation: Nav }) {
               <View style={styles.tete}>
                 <Txt as="screen" accessibilityRole="header" testID="cairn-pierres">{c.stones || c.over ? t("cairn.pierres", { count: c.stones }) : t("cairn.debut")}</Txt>
                 <Txt as="secondary">{t(c.over ? "cairn.fini" : "cairn.jusquau", { jour: jourMois(c.endsOn) })}</Txt>
-                <Txt style={styles.regle}>{t(c.over ? "cairn.finiPhrase" : c.alone ? "cairn.regleSeul" : "cairn.regle")}</Txt>
+                <Txt style={styles.regle} testID="cairn-regle">{c.over ? t("cairn.finiPhrase") : moi && !moi.days.length ? geste(moi) : t("cairn.regle")}</Txt>
+                {c.over ? null : <Txt as="secondary">{t(c.alone ? "cairn.pourToi" : "cairn.autres")}</Txt>}
               </View>
               {c.over ? <Button label={t("cairn.recommencer")} onPress={choisir(true)} testID="cairn-recommencer" /> : moi ? null : <Button label={t("cairn.choisir")} onPress={choisir()} testID="cairn-choisir" />}
               {c.people.length ? <Groupe titre={t(c.alone ? "cairn.mienne.titre" : "cairn.gens")}>{c.people.map((p, i) => <Personne key={p.id} p={p} nom={p.me ? nomExercice(moi, logs) : ""} last={i === c.people.length - 1} onPress={p.me ? () => setFeuille("mienne") : undefined} />)}</Groupe> : null}

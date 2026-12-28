@@ -81,6 +81,7 @@ test("premier jour : une mesure choisie en deux gestes, et le cairn commence san
   await waitFor(() => expect(actes()).toEqual([{ p_action: "choose", p: { sport: "swimming", measure: "nage" } }]), lent);
   expect(await dit("cairn-pierres")).toBe("Le cairn commence ici");
   expect(await dit("cairn-moi")).toMatch(/Toi.*Choisie.*Natation, allure/);
+  expect(await dit("cairn-regle")).toMatch(/^Natation : ta prochaine séance pose ta première pierre\. À noter : [^.]*distance[^.]*\. Quel que soit le résultat, la pierre est la même\.$/);
   expect(screen.queryByTestId("cairn-choisir")).toBeNull();
 });
 
@@ -161,9 +162,9 @@ test("changer de mesure garde les pierres ; quitter les laisse aux autres", asyn
   expect(await trouver("cairn-choisir")).toBeTruthy();
 });
 
-test("fini : le cairn reste, un autre commence à côté, et rien ne dit que c'était raté", async () => {
+test("fini : le cairn reste, un autre peut commencer, et rien ne dit que c'était raté", async () => {
   page({ cairn: cairn({ over: true, startsOn: cle(-40), endsOn: cle(-13), stones: 9, mine: mienne({ since: cle(-40), days: [cle(-20)], word: "notee" }) }) });
-  expect(await dit("cairn-page")).toMatch(/9 pierres.*Terminé le.*Ce cairn reste là\. Un autre peut commencer à côté/);
+  expect(await dit("cairn-page")).toMatch(/9 pierres.*Terminé le.*Ce cairn reste plus bas dans la page quand un autre commence/);
   expect(await dit("cairn-page")).not.toMatch(/raté|manqu|échou|perdu|moins|dernier/i);
   await toucher("cairn-recommencer"); await toucher("cairn-garder");
   await waitFor(() => expect(actes().at(-1)).toEqual({ p_action: "choose", p: { sport: "swimming", measure: "nage" } }), lent);

@@ -30,6 +30,8 @@ const g = globalThis as any;
 export const Cairn = g.TitanCairn as {
   REGLES: { jours: number; seances: number; retardJours: number }; ETATS: readonly MotCairn[]; SEANCE: string;
   mesures(sport: string, logs: TrainingLog[], o?: { now?: Date | number }): MesureCairn[];
+  /** Les champs qu’une séance doit porter pour que cette mesure s’y lise. */
+  besoins(choix: { sport: string; mesure: string; exercice?: string | null }): string[];
   suivi(vue: VueCairn | null, logs: TrainingLog[], o?: { now?: Date | number; couvre?: (t: number) => boolean }): { choix: ChoixCairn; bilan: BilanCairn; envoi: EnvoiCairn | null } | null;
 };
 export const CairnImage = g.TitanCairnImage as { lumiere(d?: Date): "jour" | "soir" | "hiver"; plan(pierres: number, lumiere?: string): PlanCairn | null };

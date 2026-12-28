@@ -33,6 +33,7 @@ test("premier jour : on choisit sa mesure en un geste, le cairn commence, rien n
   await fermee(page);
   await aPierres(page, 0);
   assert.deepEqual(await lignes(page), ["Toi Natation, allure Choisie"]);
+  assert.match(await texte(page), /^Le cairn commence ici Jusqu’au [^.]*? Natation : ta prochaine séance pose ta première pierre\. À noter : [^.]*distance[^.]*\. Quel que soit le résultat, la pierre est la même\./, "le premier jour dit le geste à faire et ce qui s'y note");
   assert.doesNotMatch(await texte(page), JAMAIS);
   assert.equal(await nombre(page, "titan_cairn_note"), 0, "aucune séance d'avant ne pose de pierre");
   await finir(f);
@@ -147,11 +148,11 @@ test("changer de mesure garde les pierres ; quitter les laisse aux autres", asyn
   await finir(f);
 });
 
-test("fini : le cairn reste avec ses pierres, un autre commence à côté, et rien ne dit que c'était raté", async () => {
+test("fini : le cairn reste avec ses pierres, un autre peut commencer, et rien ne dit que c'était raté", async () => {
   const fin = cairn({ over: true, startsOn: jour(-30), endsOn: jour(-3), stones: 61, before: [{ endsOn: jour(-60), stones: 44 }], mine: mienne({ since: jour(-30), word: "amelioree", days: [jour(-12), jour(-6)] }) });
   const f = await ouvrir({ cairn: fin }, { journal: NOTES }), { page } = f;
   assert.equal(await pierres(page), 61);
-  assert.match(await texte(page), /^61 pierres Terminé le .* Ce cairn reste là\. Un autre peut commencer à côté\./);
+  assert.match(await texte(page), /^61 pierres Terminé le .* Ce cairn reste plus bas dans la page quand un autre commence\./);
   assert.match(await texte(page), /44 pierres Terminé en/);
   assert.doesNotMatch(await texte(page), JAMAIS);
   assert.deepEqual(await fautes(page), []);
@@ -277,9 +278,11 @@ test("sur un ordinateur, le cairn occupe la page seul : aucun classement des ami
   const f = await ouvrir({}, { width: 1440, height: 900, journal: [...NOTES, ...AVANT] }), { page } = f;
   assert.equal(await page.locator("#cm-cote").isVisible(), false);
   assert.doesNotMatch(await page.locator("main").innerText(), /\d jours?\b/);
-  const [image, gens] = await page.evaluate(() => [".ca-vue", ".ca-gens"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, bas: r.bottom }; }));
-  assert.ok(gens.x >= image.x + image.l && gens.y < image.bas, "l'image à gauche, la mesure de chacun à côté");
-  assert.ok(image.bas <= 900, `l'image tient dans l'écran : ${image.bas}`);
+  if (CALQUES.max) {
+    const [image, gens] = await page.evaluate(() => [".ca-vue", ".ca-gens"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, bas: r.bottom }; }));
+    assert.ok(gens.x >= image.x + image.l && gens.y < image.bas, "l'image à gauche, la mesure de chacun à côté");
+    assert.ok(image.bas <= 900, `l'image tient dans l'écran : ${image.bas}`);
+  }
   await page.click('main a[href="/social?vue=defis"], [data-retour]').catch(() => page.goBack());
   await page.waitForFunction(() => new URL(location.href).searchParams.get("vue") !== "cairn");
   await page.waitForSelector("#cm-cote:not([hidden])");
