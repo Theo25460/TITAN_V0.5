@@ -141,6 +141,13 @@ test("le caractère se reconnaît sans le nom, sans le lieu et sans l'objet : au
   for (const [q, x] of Object.entries(juste)) assert.ok(x >= 0.6, `${q} : ${x}`); // au hasard : 0,09
 });
 
+test("personne ne tourne en rond : pas d'attente de plus d'une heure et demie, même les soirs de pluie, et les longues restent rares", () => {
+  const longues = ANNEE.flatMap((J) => Object.entries(J.gens).flatMap(([q, g]) => g.segments.filter((s) => s.type === "attente" && s.a - s.de > 60).map((s) => [q, J.jour, s.de, s.a])));
+  // Le renard, lui, a le droit d'attendre : c'est son métier.
+  assert.deepEqual(longues.filter(([q, , de, a]) => a - de > (q === "renard" ? 150 : 90)), []);
+  assert.ok(longues.length <= 40, `${longues.length} attentes de plus d'une heure en un an`);
+});
+
 test("les habitants se croisent vraiment : même lieu, même heure, à deux pas l'un de l'autre", () => {
   let vues = 0, signes = 0;
   for (const J of ANNEE.filter((_, i) => i % 7 === 0)) {

@@ -14,7 +14,7 @@ export default {
     ["bordure", "travail", "banc", 35, "pencher mains", "graines", "plante trois soucis au pied du banc", { saison: ["printemps", "ete", "automne"] }],
     ["matin", "repas", "@chez", 20, "debout asseoir", "bol", "déjeune sur la barrière, avant le soleil", { repas: "matin", dit: "Il est en retard, aujourd’hui." }],
     ["carotte", "repas", "jardin", 25, "asseoir", "", "déjeune d’une carotte essuyée sur son genou", { repas: "midi" }],
-    ["midi-tilleul", "repas", "tilleul", 30, "asseoir", "miche", "mange à l’ombre et garde les miettes pour quelqu’un", { repas: "midi" }],
+    ["midi-tilleul", "repas", "tilleul", 30, "asseoir", "miche", "mange à l’ombre et garde les miettes pour quelqu’un", { meteo: ["soleil", "vent"], repas: "midi" }],
     ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne tôt et raconte la journée du persil", { repas: "soir" }],
     ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "demande qui a mis du sucre dans ses carottes", { tablee: true, dit: "C’est la terre. Pas la cuisinière." }],
     ["barriere", "pause", "tilleul", 25, "asseoir", "", "regarde pousser. Elle dit que ça se voit", { dit: "Là. Tu l’as vue ? Là." }],
@@ -31,6 +31,9 @@ export default {
     ["gel-paille", "meteo", "jardin", 35, "pencher porter", "couverture", "couvre les rangs de paille et borde les coins", { meteo: ["neige"] }],
     ["vent-tuteurs", "meteo", "jardin", 30, "tirer pencher", "corde", "attache tout ce qui dépasse, elle comprise", { meteo: ["vent"] }],
     ["soleil-rang", "meteo", "jardin", 30, "debout mains", "", "déplace son ombre pour ne pas gêner les salades", { meteo: ["soleil"], dit: "Pardon. Je passe." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-semis", "meteo", "@chez", 50, "pencher mains", "graines", "sème trois graines dans une tasse fendue", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Ici, vous êtes au sec. Pas un mot au jardin." }],
+    ["soir-arrosoirs", "meteo", "@chez", 40, "asseoir debout", "", "écoute dehors et compte en arrosoirs", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Quatre arrosoirs. Cinq." }],
     ["premier-rang", "saison", "jardin", 45, "pencher debout", "graines", "ouvre la terre et attend qu’elle réponde", { saison: "printemps", dit: "Elle est tiède. On peut y aller." }],
     ["tomates", "saison", "jardin", 45, "pencher mains", "panier", "goûte une tomate, puis une autre, pour être sûre", { saison: "ete" }],
     ["courges", "saison", ["jardin", "place"], 45, "pencher tirer", "", "roule une courge plus large que le chemin", { saison: "automne", dit: "Elle n’a pas été raisonnable." }],

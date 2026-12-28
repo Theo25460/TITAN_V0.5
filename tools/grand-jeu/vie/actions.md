@@ -4,46 +4,46 @@
 
 ## Le bilan
 
-493 actions, dont 31 pour le renard. 300 répliques. 14 cycles, et 3 pour le renard.
+520 actions, dont 33 pour le renard. 315 répliques. 14 cycles, et 3 pour le renard.
 
 | Village | Habitants | Actions différentes par jour et par personne | Actions communes d'un jour au suivant | Rencontres par personne et par jour | Jours sans rencontre | Temps d'attente |
 |---|---|---|---|---|---|---|
-| debut (état 1) | 1 | 20,6 | 68 % | 0 | 365 sur 365 | 8 % |
-| petit (état 4) | 4 | 20 | 57 % | 1,3 | 0 sur 1460 | 7 % |
-| moyen (état 7) | 8 | 20,1 | 50 % | 1,7 | 0 sur 2920 | 5 % |
-| complet (état 10) | 11 | 20 | 47 % | 1,9 | 0 sur 4015 | 5 % |
+| debut (état 1) | 1 | 21,5 | 65 % | 0 | 365 sur 365 | 1 % |
+| petit (état 4) | 4 | 20,4 | 55 % | 1,3 | 0 sur 1460 | 2 % |
+| moyen (état 7) | 8 | 20,4 | 49 % | 1,7 | 0 sur 2920 | 2 % |
+| complet (état 10) | 11 | 20,3 | 45 % | 1,9 | 0 sur 4015 | 1 % |
 
 Village complet, une année :
 
 | Qui | Actions écrites | Vues sans événement | Reconnu à ses gestes, ses lieux et ses objets | Reconnu à ses gestes seuls |
 |---|---|---|---|---|
-| Isaure | 45 | 40 | 100 % | 97 % |
-| Odile | 41 | 36 | 100 % | 89 % |
-| Tomaz | 42 | 37 | 100 % | 98 % |
-| Perrine | 41 | 36 | 100 % | 93 % |
-| Ilde | 42 | 37 | 100 % | 99 % |
-| Sacha | 45 | 40 | 100 % | 78 % |
-| Joren | 41 | 36 | 100 % | 98 % |
-| Marthe | 42 | 37 | 100 % | 99 % |
-| Gil | 41 | 36 | 100 % | 89 % |
-| Lison | 41 | 36 | 100 % | 99 % |
-| Anselme | 41 | 36 | 100 % | 99 % |
-| Le renard | 31 | 26 |  |  |
+| Isaure | 48 | 43 | 100 % | 98 % |
+| Odile | 43 | 38 | 100 % | 91 % |
+| Tomaz | 44 | 39 | 100 % | 98 % |
+| Perrine | 44 | 39 | 100 % | 96 % |
+| Ilde | 44 | 39 | 100 % | 100 % |
+| Sacha | 48 | 43 | 100 % | 93 % |
+| Joren | 43 | 38 | 100 % | 100 % |
+| Marthe | 44 | 39 | 100 % | 99 % |
+| Gil | 43 | 38 | 100 % | 95 % |
+| Lison | 43 | 38 | 100 % | 100 % |
+| Anselme | 43 | 38 | 100 % | 99 % |
+| Le renard | 33 | 28 |  |  |
 
 | Cycle | Temps à l'écran | Cumul | Actions jouables sans remplacement |
 |---|---|---|---|
-| 1. Marcher | 15 % | 15 % | 0 % |
-| 2. Assis | 19 % | 34 % | 14 % |
-| 3. Se pencher | 17,8 % | 52 % | 19 % |
-| 4. Debout | 13,8 % | 66 % | 35 % |
-| 5. Travailler des mains | 12,2 % | 78 % | 57 % |
-| 6. Parler | 5,2 % | 83 % | 72 % |
-| 7. Frapper | 4,1 % | 87 % | 78 % |
-| 8. Porter en marchant | 2,8 % | 90 % | 79 % |
-| 9. Courir | 0,3 % | 90 % | 81 % |
-| 10. Tenir un manche | 2,8 % | 93 % | 85 % |
-| 11. Tirer | 2,5 % | 96 % | 88 % |
-| 12. Lever le bras | 2,3 % | 98 % | 95 % |
+| 1. Marcher | 15,4 % | 15 % | 0 % |
+| 2. Assis | 19,1 % | 34 % | 14 % |
+| 3. Se pencher | 18,4 % | 53 % | 19 % |
+| 4. Debout | 12,2 % | 65 % | 35 % |
+| 5. Travailler des mains | 12,1 % | 77 % | 59 % |
+| 6. Parler | 5,3 % | 82 % | 73 % |
+| 7. Frapper | 4,3 % | 87 % | 79 % |
+| 8. Porter en marchant | 2,9 % | 90 % | 80 % |
+| 9. Courir | 0,4 % | 90 % | 82 % |
+| 10. Tenir un manche | 2,9 % | 93 % | 85 % |
+| 11. Tirer | 2,5 % | 95 % | 89 % |
+| 12. Lever le bras | 2,3 % | 98 % | 96 % |
 | 13. Allongé | 1,7 % | 100 % | 98 % |
 | 14. Danser | 0,4 % | 100 % | 100 % |
 
@@ -52,11 +52,11 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |
 |---|---|---|---|---|---|---|
 | 7 h | 7,1 | 30 | 16,4 | 0 | 2,1 | 1,5 |
-| 12 h | 10,4 | 40,7 | 20,6 | 0,8 | 3,5 | 2,9 |
-| 15 h | 10 | 39,8 | 21,5 | 1,5 | 4,9 | 3,1 |
-| 18 h | 9 | 34,3 | 18,4 | 0,7 | 3,2 | 2,3 |
-| 20 h | 7,9 | 23,7 | 12,7 | 0 | 2,7 | 2,1 |
-| 22 h | 2,6 | 6,9 | 4,3 | 0 | 0,1 | 0,5 |
+| 12 h | 10,1 | 40,5 | 20,7 | 0,8 | 3,7 | 2,9 |
+| 15 h | 10 | 39,7 | 21,3 | 1,5 | 4,9 | 3,1 |
+| 18 h | 8,3 | 31,6 | 18 | 0,7 | 2,9 | 2,4 |
+| 20 h | 6 | 21 | 12 | 0 | 2,5 | 2,7 |
+| 22 h | 2 | 6,2 | 3,8 | 0 | 0,1 | 0,5 |
 | 2 h | 0 | 0,4 | 0,1 | 0 | 0 | 0 |
 
 ## Isaure
@@ -66,7 +66,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | Genre | Ce qu'on voit | Où | Min | Gestes | Réplique |
 |---|---|---|---|---|---|
 | travail | remet une bûche et attend de voir si elle prend | le feu | 35 | pencher, debout · buche | « Celle-là boude. » |
-| travail | rapporte du bois mort, plus qu’elle ne peut en porter | le bois → le feu | 50 | pencher · buche |  |
+| travail | rapporte du petit bois, plus qu’elle ne peut en porter | le bois → le feu | 50 | pencher · buche |  |
 | travail | épluche, coupe et remue la soupe | le feu | 50 | mains, pencher · marmite | « Officiellement, je suis là pour la soupe. » |
 | travail | part devant, regarde, et revient dire ce qu’elle a vu | le chemin → le pré → le vieux mur | 45 | debout | « Rien. C’est bon signe, rien. » |
 | travail | coupe les ronces au bord du chemin | le chemin | 45 | manche, pencher · beche |  |
@@ -93,10 +93,13 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | abrite le feu avec son manteau, et se mouille | le feu | 30 | debout, pencher · manteau | « Lui d’abord. Moi, je sèche. » |
 | météo (neige) | lit les pas dans la neige comme un journal | le chemin | 30 | debout, pencher | « Sacha. Puis Sacha. Puis une chute de Sacha. » |
 | météo (brume) | lève une lanterne dans la brume, au cas où | le chemin | 30 | saluer, debout · lanterne |  |
+| météo (pluie, neige) | pose une marmite dehors et l’écoute se remplir | chez soi | 50 | pencher, asseoir · marmite | « Un peu faux. Mais régulier. » |
+| météo (pluie, neige) | reprend l’ourlet du manteau, de mémoire | chez soi | 45 | mains, asseoir · manteau |  |
 | saison (printemps) | sort la cendre de l’hiver et trouve une cuillère | le feu | 35 | manche, pencher · balai | « On l’a cherchée tout l’hiver. » |
-| saison (été) | suit l’ombre du mur en déplaçant sa chaise | le vieux mur | 30 | asseoir |  |
+| saison (été, soleil, vent) | suit l’ombre du mur en déplaçant sa chaise | le vieux mur | 30 | asseoir |  |
 | saison (automne) | commence le tas de bois. Il est déjà trop droit | le bois → le vieux mur | 50 | pencher, frapper · buche |  |
 | saison (hiver) | casse la glace de la marmite avec une louche | le feu | 30 | frapper, pencher · marmite | « Soupe croquante. » |
+| nuit | range les bols du plus ébréché au moins ébréché | chez soi | 40 | mains, debout · bol | « Celui-là a vécu. » |
 | nuit | veille le feu et parle tout bas à quelqu’un d’absent | le feu | 30 | asseoir, pencher · buche |  |
 | nuit | fait le tour des portes, lanterne basse | le feu → le chemin → le feu | 40 | debout · lanterne | « Fermée. Fermée. Sacha. Fermée. » |
 | nuit | se lève pour une bûche et reste regarder la braise | le feu | 20 | pencher, debout · buche |  |
@@ -143,10 +146,12 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | marche sous la pluie, les lettres sous sa tunique | le chemin → la place | 30 | debout · lettres | « Elles sont sèches. Pas moi. » |
 | météo (vent) | profite du vent dans le dos et s’inquiète du retour | la place → le chemin | 30 | debout · baton | « Demain, il faudra le payer. » |
 | météo (neige) | ouvre la trace dans la neige, pas après pas | le chemin → la place | 35 | debout, pencher · baton |  |
+| météo (pluie, neige) | cire ses chaussures et leur raconte demain | chez soi | 50 | mains, asseoir |  |
 | saison (printemps) | s’arrête à chaque bourgeon. La tournée dure | le chemin | 25 | pencher, debout | « Le courrier peut attendre une feuille. » |
 | saison (été) | trempe ses pieds dans le lac et compte les hameaux | la rive | 30 | asseoir |  |
 | saison (automne) | range les pommes d’hiver, une par une, sans les cogner | le bois → le feu | 45 | pencher · panier | « Celle qui touche sa voisine la gâte. » |
 | saison (hiver) | met des pommes à cuire dans la cendre | le feu | 30 | asseoir, pencher · pomme |  |
+| nuit | suit une route du doigt sur la table | chez soi | 40 | asseoir, mains | « Là, un pont. Non, une miette. » |
 | nuit | rentre à la lanterne, le panier vide | le chemin → la place | 30 | debout · lanterne | « Tout est livré. Sauf la tache. » |
 | nuit | prépare le sac du lendemain | chez soi | 30 | asseoir, mains · lettres |  |
 | nuit | épluche une pomme au feu, d’un seul ruban | le feu | 45 | asseoir, mains · pomme | « Ne parlez pas. J’y suis presque. » |
@@ -179,7 +184,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | repas (soir) | dîne à l’établi, un copeau dans la soupe | chez soi | 35 | asseoir · bol |  |
 | repas (table commune) | cale le banc avant de s’asseoir. Puis dit merci | le feu | 50 | asseoir · bol |  |
 | pause | taille un petit oiseau dans une chute de bois | le banc | 25 | asseoir, mains |  |
-| pause | regarde les nuages comme une charpente mal faite | le pré | 25 | asseoir | « Ça ne tient pas, ça. » |
+| pause (nuages, vent) | regarde les nuages comme une charpente mal faite | le pré | 25 | asseoir | « Ça ne tient pas, ça. » |
 | pause | dort vingt minutes, les bras croisés, bien droit | le vieux mur | 25 | dormir |  |
 | manie | toque sur le bois, colle l’oreille, hoche la tête | le vieux mur → le banc → le tilleul | 20 | frapper, debout | « Bon. » |
 | manie | ferme un œil pour voir si le village est droit | la place | 15 | debout, pencher · planche | « Presque. » |
@@ -191,8 +196,10 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | écoute la pluie sur le toit, à la recherche d’une fausse note | la première maison | 35 | debout · echelle | « Là. Non. Là. » |
 | météo (vent) | cloue tout ce qui claque au vent | le vieux mur | 30 | frapper · marteau | « Silence. » |
 | météo (neige) | surveille le poids de la neige sur chaque toit | la place | 30 | debout, manche · balai |  |
+| météo (pluie, neige) | taille une cale pour un pied de table. Puis pour l’autre | chez soi | 50 | mains, asseoir · planche |  |
+| météo (pluie, neige) | écoute le toit, cherche la fuite et hoche la tête | chez soi | 40 | debout, pencher · seau | « Elle est chez le voisin. » |
 | saison (printemps) | choisit l’arbre de l’année et s’excuse à voix basse | le bois | 35 | frapper, debout |  |
-| saison (été) | fend des bardeaux au soleil, en manches courtes | la place | 45 | asseoir, frapper · planche |  |
+| saison (été) | fend des bardeaux en manches courtes | la place | 45 | asseoir, frapper · planche |  |
 | saison (automne) | bouche chaque fente avant le froid | le vieux mur | 40 | pencher, frapper | « Le vent est petit. Il passe partout. » |
 | saison (hiver) | fabrique une luge. Personne ne sait pour qui | la place | 40 | frapper, mains · planche | « C’est une étagère. » |
 | nuit | dessine un toit au charbon, à la chandelle | chez soi | 40 | asseoir, mains · cahier |  |
@@ -222,8 +229,9 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | travail | écrit des étiquettes que personne d’autre ne comprend | chez soi | 40 | asseoir, mains · cahier | « « Pour les mardis ». C’est clair. » |
 | travail | dégage la menthe qui veut tout le puits | le puits | 35 | pencher · herbes |  |
 | repas (matin) | boit sa tisane en regardant la vapeur | chez soi | 35 | asseoir · tasse |  |
-| repas (midi) | mange au soleil et suit le soleil sur le banc | le banc | 40 | asseoir · miche |  |
+| repas (midi, soleil, vent) | mange au soleil et suit le soleil sur le banc | le banc | 40 | asseoir · miche |  |
 | repas (midi) | déjeune de ce qui pousse à portée de main | le pré | 35 | asseoir, pencher · herbes | « Ça, c’est du fromage. J’en avais. » |
+| repas (midi) | mange une soupe verte et ne dit pas ce que c’est | chez soi | 30 | asseoir, pencher · marmite | « C’est vert. Je n’en dirai pas plus. » |
 | repas (soir) | dîne lentement et parle au pot de sauge | chez soi | 40 | asseoir · bol |  |
 | repas (table commune) | ajoute une feuille dans chaque bol, sans prévenir | le feu | 50 | asseoir, mains · herbes | « Goûte d’abord. Demande après. » |
 | pause | écoute les abeilles comme d’autres écoutent aux portes | le tilleul | 35 | asseoir |  |
@@ -232,7 +240,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | manie | prend des nouvelles du tilleul | le tilleul | 20 | parler, debout | « Il a mal dormi. Le vent. » |
 | manie | glisse une feuille dans une poche qui n’est pas la sienne | la place | 15 | mains, debout · herbes | « Pour les jours de pluie. » |
 | manie | commence une phrase et s’endort avant le verbe | le banc | 15 | asseoir, dormir | « La sauge, vois-tu, c’est surtout… » |
-| manie | fait traverser un escargot. Ils ont la même allure | le vieux mur | 20 | pencher, debout |  |
+| manie | porte un escargot loin de la sauge. Ils ont la même allure | le vieux mur | 20 | pencher, debout |  |
 | rencontre | défend la menthe devant Marthe | le tilleul | 35 | parler, asseoir · herbes | « Elle est invitée. » « Elle a mangé mes fraises. » |
 | rencontre | échange une tisane contre un croûton | le four à pain | 35 | asseoir, parler · tasse | « C’est amer. » « C’est pour ça qu’il y a la confiture. » |
 | rencontre | se tait avec Anselme. Ils ont l’air d’accord | le banc | 40 | asseoir | « … » « Je le note ? » |
@@ -240,6 +248,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | sort tous ses pots sous la pluie | le vieux mur | 30 | pencher, debout · bol | « Une averse tiède. On ne jette pas ça. » |
 | météo (brume) | marche dans la brume les bras un peu ouverts | le pré | 30 | debout |  |
 | météo (neige) | remplit sa tasse de neige et y verse le chaud | le banc | 25 | asseoir, pencher · tasse | « Pile la bonne température. » |
+| météo (pluie, neige) | retourne ses feuilles qui sèchent, une par une | chez soi | 50 | pencher, mains · herbes |  |
+| météo (pluie, neige) | souffle sur sa tasse jusqu’à ce qu’elle soit froide | chez soi | 40 | asseoir · tasse | « Voilà. C’était trop chaud. » |
 | saison (printemps) | salue les premières pousses par leur nom | le pré | 40 | pencher · herbes | « Bonjour, toi. Bonjour, la petite. » |
 | saison (été) | récolte les fleurs du tilleul, l’odeur dure trois jours | le tilleul | 45 | saluer, mains · panier |  |
 | saison (automne) | déterre une racine et rebouche le trou comme un lit | le bois | 40 | manche, pencher · beche |  |
@@ -263,7 +273,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | Genre | Ce qu'on voit | Où | Min | Gestes | Réplique |
 |---|---|---|---|---|---|
 | travail | tisse, un pied qui bat, les lèvres qui comptent | la maison du fil | 75 | mains · fil |  |
-| travail | défait un rang presque bon | la maison du fil | 40 | mains, debout · fil | « Presque. » |
+| travail | défait un rang presque bon | la maison du fil | 40 | mains, debout · fil | « À un fil près. » |
 | travail | rince la laine jusqu’à ce que l’eau soit claire | la maison du fil → le puits | 45 | mains, pencher · fil |  |
 | travail | étend la laine par nuances. Deux gris se disputent | le vieux mur | 40 | saluer, mains · fil | « Celui-ci est plus gris. Regarde mieux. » |
 | travail | coud un ourlet que personne ne verra | la place | 40 | asseoir, mains · couverture |  |
@@ -280,7 +290,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | pause | boit son thé froid. Elle l’avait oublié | le tilleul | 20 | debout, asseoir · tasse |  |
 | manie | retire un fil de l’épaule de quelqu’un | la place | 15 | mains, debout · fil | « Il me gênait depuis hier. » |
 | manie | redresse un pot, recule, le redresse encore | le banc → le vieux mur | 20 | pencher, debout |  |
-| manie | compte les tuiles d’en face. Refait le compte | la place | 15 | debout | « Il en manque une. Ou j’ai cligné. » |
+| manie | compte les mailles de la veille. Refait le compte | la place | 15 | debout | « Il en manque une. Ou j’ai cligné. » |
 | manie | défait un nœud qui n’embêtait personne | le banc | 20 | asseoir, mains · corde |  |
 | rencontre | reprend le tablier de Lison, sur Lison | le four à pain | 30 | mains, parler · couverture | « Ne respire pas. » « Je sors le pain ou je respire ? » |
 | rencontre | teint la laine avec Perrine. La marmite est verte | le feu | 40 | mains, debout · marmite | « Vert comment ? » « Vert comme il voudra. » |
@@ -288,12 +298,14 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | tisse au rythme de la pluie et s’arrête quand elle triche | la maison du fil | 35 | debout, mains · fil |  |
 | météo (vent) | rattrape une couverture partie sans elle | le vieux mur | 30 | tirer, saluer · couverture | « Reviens. Tu n’es pas finie. » |
 | météo (soleil) | sort trois bleus pour les voir au vrai soleil | la place | 30 | debout, mains · fil | « Dedans, ils étaient d’accord. » |
+| météo (pluie, neige) | trie ses boutons par couleur, puis par caractère | chez soi | 50 | mains, asseoir | « Toi, tu ne vas avec personne. J’aime bien. » |
 | saison (printemps) | trie la laine neuve, encore pleine de pré | le pré | 45 | pencher, mains · fil |  |
-| saison (été) | file dehors, à l’ombre, la porte grande ouverte | le banc | 40 | asseoir, mains · fil |  |
+| saison (été, soleil, vent) | file dehors, à l’ombre, la porte grande ouverte | le banc | 40 | asseoir, mains · fil |  |
 | saison (automne) | ramasse des feuilles pour copier leur rouge | le bois → la maison du fil | 45 | pencher, mains · panier | « Elles y arrivent du premier coup. C’est vexant. » |
 | saison (hiver) | finit la dernière écharpe. Il en faudra une autre | le feu | 40 | asseoir, mains · fil |  |
+| nuit | finit une chaussette et refuse de parler de l’autre | chez soi | 40 | asseoir, mains · fil |  |
 | nuit | fait un dernier rang. Puis un vrai dernier | chez soi | 45 | mains, asseoir · fil | « Celui-là compte pour demain. » |
-| nuit | cherche l’étoile qui n’est pas alignée | la place | 25 | debout |  |
+| nuit (soleil, vent) | cherche l’étoile qui n’est pas alignée | la place | 25 | debout |  |
 | nuit | démêle un écheveau autour des mains de son voisin | le feu | 45 | asseoir, mains · fil | « Écarte. Pas comme ça. Comme avant. » |
 | nuit | change deux bobines de place et dort mieux | chez soi | 30 | saluer, mains · fil |  |
 | nuit (samedi soir) | danse juste, et reprend le pas des autres | la place | 60 | danser, debout | « Gauche. L’autre gauche. » |
@@ -316,7 +328,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | travail | trace un terrain. Les règles viendront après | le pré | 45 | pencher, manche · corde | « Là, c’est dehors. Là, c’est très dehors. » |
 | travail | choisit douze galets et en garde un pour soi | la rive → la place | 40 | pencher, debout · galet |  |
 | travail | va prévenir tout le monde du jeu de ce soir | la première maison → la place → le chemin | 30 | parler | « Ce soir ! Non, je ne sais pas encore quoi. » |
-| travail | attache une balançoire et la vérifie longtemps | le tilleul | 35 | tirer, saluer · corde | « Encore une vérification. » |
+| travail | attache une balançoire et la vérifie sept fois | le tilleul | 35 | tirer, saluer · corde | « Encore une vérification. » |
 | travail | porte du bois en équilibre sur la tête | la place → le bois → la place | 45 | pencher · buche |  |
 | repas (matin) | déjeune en marchant sur le bord du muret | la place | 15 | debout · miche |  |
 | repas (midi) | parie son dessert et le perd | le feu | 25 | asseoir, parler · bol | « Double ou rien. Rien, donc. » |
@@ -338,10 +350,13 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (vent) | fait voler un vieux drap. Le drap commande | le pré | 40 | courir, tirer · corde | « Je le promène. Ou l’inverse. » |
 | météo (neige) | commence une bataille de neige et la perd contre un mur | la place | 35 | pencher, saluer |  |
 | météo (brume) | joue à cache-cache dans la brume. Personne n’est au courant | la place | 30 | debout, courir | « Personne ne me trouve. J’ai un don. » |
+| météo (pluie, neige) | bâtit une cabane avec une couverture et deux chaises | chez soi | 50 | mains, asseoir · couverture | « Mot de passe ? Moi aussi, je l’ai oublié. » |
+| météo (pluie) | organise une course entre deux gouttes sur la vitre | chez soi | 40 | debout, parler | « La mienne ! Non. C’était l’autre, la mienne. » |
 | saison (printemps) | accroche des rubans aux branches les plus hautes | la place | 40 | saluer, tirer · corde |  |
 | saison (été) | ouvre une lanterne vide et attend les lucioles | le bois | 35 | debout, pencher · lanterne |  |
 | saison (automne) | fait un grand tas de feuilles, puis saute dedans | le tilleul | 35 | manche, courir · balai | « On recommence. C’est pour ranger. » |
 | saison (hiver) | ouvre une glissade et la teste onze fois | le chemin | 35 | courir, pencher | « Encore une. C’est technique. » |
+| nuit | jongle avec trois chaussettes. Deux tiennent | chez soi | 45 | debout, mains |  |
 | nuit | allume les lanternes en courant de l’une à l’autre | la place → le vieux mur → le chemin | 40 | saluer · lanterne |  |
 | nuit | fait des ombres de bêtes sur le mur. Une est ratée | le feu | 30 | mains, asseoir | « C’est un cheval. Un cheval assis. » |
 | nuit | regarde la nuit du haut du mur, enfin immobile | le vieux mur | 30 | asseoir |  |
@@ -383,18 +398,20 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | manie | annonce une nouvelle de la semaine dernière | le banc → la place | 20 | parler | « Tu ne sais pas ? Le toit est fini. » |
 | manie | marche sur une ligne qu’il est seul à voir | la place → le vieux mur → la place | 20 | debout · seau |  |
 | manie | retourne sur ses pas pour une goutte tombée | le banc | 15 | pencher, debout · seau | « Une. Je vieillis. » |
-| rencontre | échange des nouvelles avec Odile. Les siennes sont plus vieilles | le chemin | 30 | parler, debout · seau | « Il paraît que tu es partie. » « Je suis revenue, Joren. » |
+| rencontre | échange des nouvelles avec Odile. Les siennes sont plus vieilles | le chemin | 30 | parler, debout · seau | « Il paraît que tu pars au loin. » « J’en reviens, Joren. » |
 | rencontre | verse l’eau du pain jusqu’à ce que Lison dise stop | le four à pain | 25 | pencher, parler · seau | « Tu dis stop. » « Stop. Stop ! Bon, on fera deux pains. » |
 | rencontre | arrose avec Marthe, chacun son rang | le jardin | 35 | porter, pencher · seau | « Il va pleuvoir. » « Alors pourquoi tu arroses ? » « On m’a dit d’arroser. » |
 | météo (pluie) | aligne ses seaux sous la pluie, un peu vexé | la place | 30 | pencher, debout · seau | « Elle fait ça toute seule, maintenant. » |
 | météo (neige) | porte de l’eau chaude à qui a froid aux mains | le feu → le banc | 30 | pencher · seau |  |
 | météo (soleil) | passe donner à boire, sans demander qui a soif | le puits → la place → le chemin | 35 | pencher, parler · seau |  |
+| météo (pluie, neige) | change le seau sous la fuite avant qu’il soit plein | chez soi | 50 | pencher, debout · seau | « Celle du toit a un goût de tuile. » |
 | saison (printemps) | plante un bâton pour suivre la montée du lac | la rive | 30 | pencher, debout · baton | « Deux doigts. Un gros doigt. » |
 | saison (été) | met le beurre au frais dans un seau et le surveille | le feu | 30 | pencher, asseoir · seau |  |
-| saison (automne) | retire les feuilles de l’eau, puis garde la plus belle | la place | 30 | pencher, mains · seau |  |
+| saison (automne) | retire les feuilles de ses seaux, puis garde la plus belle | la place | 30 | pencher, mains · seau |  |
 | saison (hiver) | démoule un seau de glace et le contemple | la place | 30 | frapper, pencher · seau | « C’est un seau, mais dehors. » |
+| nuit | fait briller un seau et se recoiffe dedans | chez soi | 40 | mains, asseoir · seau |  |
 | nuit | laisse un seau plein près du feu pour la nuit | la place → le feu | 25 | pencher · seau |  |
-| nuit | regarde la lune dans son seau | la place | 25 | debout, pencher · seau | « Je l’ai. Personne ne bouge. » |
+| nuit (soleil, vent) | regarde la lune dans son seau | la place | 25 | debout, pencher · seau | « Je l’ai. Personne ne bouge. » |
 | nuit | s’assoit près du feu, un seau entre les pieds, au cas où | le feu | 45 | asseoir · seau | « On ne sait jamais. C’est du feu. » |
 | nuit (samedi soir) | danse sans bouger les épaules. Rien ne déborde | la place | 60 | debout, danser · bol |  |
 | neuf | apporte le premier seau et annonce que c’est ouvert | le bâtiment neuf | 25 | pencher, parler · seau | « Il paraît que c’est neuf. » |
@@ -421,7 +438,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | travail | plante trois soucis au pied du banc | le banc | 35 | pencher, mains · graines |  |
 | repas (matin) | déjeune sur la barrière, avant le soleil | chez soi | 20 | debout, asseoir · bol | « Il est en retard, aujourd’hui. » |
 | repas (midi) | déjeune d’une carotte essuyée sur son genou | le jardin | 25 | asseoir |  |
-| repas (midi) | mange à l’ombre et garde les miettes pour quelqu’un | le tilleul | 30 | asseoir · miche |  |
+| repas (midi, soleil, vent) | mange à l’ombre et garde les miettes pour quelqu’un | le tilleul | 30 | asseoir · miche |  |
 | repas (soir) | dîne tôt et raconte la journée du persil | chez soi | 35 | asseoir · bol |  |
 | repas (table commune) | demande qui a mis du sucre dans ses carottes | le feu | 50 | asseoir, parler · bol | « C’est la terre. Pas la cuisinière. » |
 | pause | regarde pousser. Elle dit que ça se voit | le tilleul | 25 | asseoir | « Là. Tu l’as vue ? Là. » |
@@ -438,6 +455,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (neige) | couvre les rangs de paille et borde les coins | le jardin | 35 | pencher, porter · couverture |  |
 | météo (vent) | attache tout ce qui dépasse, elle comprise | le jardin | 30 | tirer, pencher · corde |  |
 | météo (soleil) | déplace son ombre pour ne pas gêner les salades | le jardin | 30 | debout, mains | « Pardon. Je passe. » |
+| météo (pluie, neige) | sème trois graines dans une tasse fendue | chez soi | 50 | pencher, mains · graines | « Ici, vous êtes au sec. Pas un mot au jardin. » |
+| météo (pluie, neige) | écoute dehors et compte en arrosoirs | chez soi | 40 | asseoir, debout | « Quatre arrosoirs. Cinq. » |
 | saison (printemps) | ouvre la terre et attend qu’elle réponde | le jardin | 45 | pencher, debout · graines | « Elle est tiède. On peut y aller. » |
 | saison (été) | goûte une tomate, puis une autre, pour être sûre | le jardin | 45 | pencher, mains · panier |  |
 | saison (automne) | roule une courge plus large que le chemin | le jardin → la place | 45 | pencher, tirer | « Elle n’a pas été raisonnable. » |
@@ -466,7 +485,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | travail | calfate la coque à petits coups sourds | la rive | 45 | frapper, pencher · marteau |  |
 | travail | apporte deux poissons et parle de celui de trois livres | le ponton → le feu | 40 | pencher · poisson | « Il est resté. Il avait à faire. » |
 | travail | coupe des roseaux et en garde un pour siffler | la rive | 40 | frapper, pencher |  |
-| travail | ponce une rame au soleil, le chapeau sur le nez | la place | 40 | asseoir, mains · rame |  |
+| travail | ponce une rame, le chapeau sur le nez | la place | 40 | asseoir, mains · rame |  |
 | travail | refait le nœud de la barque, en mieux | le ponton | 30 | tirer, mains · corde |  |
 | repas (matin) | déjeune au bout du ponton, les pieds pendants | le ponton | 20 | asseoir · tasse |  |
 | repas (midi) | mange dans la barque amarrée | la rive | 35 | asseoir · miche | « C’est la meilleure table. Elle bouge un peu. » |
@@ -486,11 +505,13 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | pêche sous la pluie, parce que là, ils parlent | le ponton | 40 | asseoir | « Écoute-les. Tous en même temps. » |
 | météo (vent) | double les amarres et rassure la coque de la main | la rive | 30 | tirer, debout · corde | « Là. C’est du bruit, c’est tout. » |
 | météo (brume) | siffle dans son roseau pour les barques perdues | la rive | 30 | debout, asseoir | « Aucune réponse. Donc aucune perdue. » |
+| météo (pluie, neige) | fait un nœud, le défait, et le refait mieux | chez soi | 50 | asseoir, mains · filet |  |
+| météo (pluie, neige) | écoute le toit et dit de quelle rive vient le temps | chez soi | 40 | asseoir | « Rive nord. Il a pris son temps. » |
 | saison (printemps) | ne pêche pas. Il attend que les petits passent | la rive | 35 | asseoir |  |
 | saison (été) | entre dans le lac jusqu’aux genoux et réfléchit au reste | la rive | 30 | debout, asseoir | « Demain, le ventre. » |
 | saison (automne) | couvre la barque et lui raconte l’hiver | la rive | 45 | tirer, pencher · couverture |  |
 | saison (hiver) | perce un trou dans la glace et s’assoit à côté | la rive | 40 | frapper, asseoir · filet | « J’ouvre. Ils viendront s’ils veulent. » |
-| nuit | pêche à la nuit, une étoile au bout de la ligne | le ponton | 35 | asseoir |  |
+| nuit (soleil, vent) | pêche à la nuit, une étoile au bout de la ligne | le ponton | 35 | asseoir |  |
 | nuit | se lève parce que le lac a changé de voix | le ponton | 30 | debout, asseoir | « Un brochet qui se retourne. Bon. » |
 | nuit | écoute le feu. Il dit que c’est un petit lac sec | le feu | 40 | asseoir | « Il clapote un peu, à gauche. » |
 | nuit (samedi soir) | reste au bord, puis danse la dernière, très bien | la place | 60 | asseoir, danser |  |
@@ -534,6 +555,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | invite tout ce qui est mouillé à côté du four | le four à pain | 30 | debout, asseoir · miche | « Entrez, entrez. Pas toi, la flaque. » |
 | météo (neige) | fait des brioches et en pose une sur la neige pour rire | le four à pain | 35 | mains, saluer · pate |  |
 | météo (vent) | ouvre un sac dans le vent. Le village est blanc | la place | 25 | tirer, debout | « Voilà. C’est fait. Bonjour, tout le monde. » |
+| météo (pluie, neige) | soulève le torchon, salue le levain, le recouvre | chez soi | 50 | pencher, asseoir · pate | « Il dort. Chut. » |
+| météo (pluie, neige) | écrit une recette et oublie le sel exprès | chez soi | 40 | asseoir, mains · cahier |  |
 | saison (printemps) | fait des beignets de fleurs et se brûle les doigts | le feu | 35 | mains, pencher · marmite |  |
 | saison (été) | vient au frais, un torchon mouillé sur la nuque | le banc | 30 | asseoir |  |
 | saison (automne) | casse des noix. Une pour le pain, une pour elle | le tilleul | 35 | asseoir, frapper · panier | « Le compte y est. À peu près. » |
@@ -568,7 +591,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | repas (midi) | raconte un repas d’il y a trente ans, plat par plat | le feu | 35 | asseoir, parler · bol | « Et là, le fromage. » |
 | repas (soir) | dîne avec un dictionnaire ouvert à la lettre S | chez soi | 40 | asseoir · bol |  |
 | repas (table commune) | note qui était assis à côté de qui | le feu | 50 | asseoir, mains · cahier | « Plus lentement, le rire. J’écris. » |
-| pause | ferme les yeux au soleil et dit qu’il réfléchit | le vieux mur | 30 | asseoir |  |
+| pause (soleil, vent) | ferme les yeux au soleil et dit qu’il réfléchit | le vieux mur | 30 | asseoir |  |
 | pause | dort sous le tilleul, le cahier ouvert sur le ventre | le tilleul | 40 | dormir · cahier |  |
 | pause | fait son petit tour, les mains dans le dos | la place → le banc | 25 | debout · baton |  |
 | manie | cherche ses lunettes partout, sauf sur son front | le banc → la place | 20 | debout, pencher · lunettes | « Elles étaient là. Elles y sont encore ? » |
@@ -581,17 +604,19 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | écrit à la fenêtre et décrit chaque sorte de pluie | chez soi | 35 | asseoir, mains · cahier | « Celle-ci est oblique. C’est nouveau. » |
 | météo (neige) | mesure la neige avec sa canne et date le trait | la place | 25 | pencher, debout · baton |  |
 | météo (vent) | court à petits pas après la page de mardi | la place | 25 | pencher, saluer · cahier | « Mardi s’en va ! » |
+| météo (pluie, neige) | éloigne le cahier de la fuite, page après page | chez soi | 50 | pencher, mains · cahier |  |
 | saison (printemps) | note le retour de la première hirondelle, à la minute | le vieux mur | 30 | debout, mains · cahier | « Deux jours plus tôt que sa grand-mère. » |
 | saison (été) | s’évente avec le chapitre des hivers | le banc | 30 | asseoir · cahier |  |
 | saison (automne) | glisse une feuille dans le cahier, une par année | le tilleul | 30 | pencher, mains · cahier |  |
 | saison (hiver) | raconte l’hiver où le puits a gelé avec le seau | le feu | 40 | asseoir, parler | « Il a fallu attendre mars pour boire. » |
+| nuit | relit une vieille page et rit tout seul | chez soi | 40 | asseoir · cahier | « Ah oui. La chèvre. » |
 | nuit | écrit à la chandelle, ferme, rouvre, ajoute un mot | chez soi | 45 | asseoir, mains · cahier |  |
-| nuit | donne aux étoiles leurs anciens noms | le banc | 25 | asseoir, parler | « La Louche. Avant, c’était la Grande Louche. » |
+| nuit (soleil, vent) | donne aux étoiles leurs anciens noms | le banc | 25 | asseoir, parler | « La Louche. Avant, c’était la Grande Louche. » |
 | nuit | lit la page du jour à voix haute. On le corrige | le feu | 45 | asseoir, mains · cahier | « « Le renard a mangé onze fraises. » Douze ? » |
 | nuit | recoud un cahier et retrouve une année entière | chez soi | 30 | asseoir, mains · cahier |  |
 | nuit (samedi soir) | connaît le début de chaque chant. Invente la fin | la place | 60 | asseoir, parler · cahier | « Personne ne s’en souvient. J’en profite. » |
 | neuf | écrit la date du bâtiment et le nom de chacun | le bâtiment neuf | 30 | debout, mains · cahier | « Dans cent ans, quelqu’un cherchera. Voilà. » |
-| abîmé | tient la liste de ce qui casse et raye au fur et à mesure | ce qui est abîmé | 40 | asseoir, mains · cahier | « Une cheminée. Rayée. Au suivant. » |
+| abîmé | tient la liste des dégâts et raye ce qui est réparé | ce qui est abîmé | 40 | asseoir, mains · cahier | « Une cheminée. Rayée. Au suivant. » |
 | trouvaille | regarde la trouvaille à la loupe, puis sans | la place | 25 | mains, asseoir · lunettes | « J’ai connu quelqu’un qui avait le même. » |
 | renard | lit à voix haute. Le renard écoute les verbes | le tilleul | 30 | asseoir, parler · cahier |  |
 | renard | trace le contour de la patte du renard dans la marge | le banc | 20 | mains, debout · cahier | « Signature du témoin. » |
@@ -623,10 +648,12 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (pluie) | attend la fin de la pluie sous une pierre, vexé | le vieux mur | 40 | assis |  |
 | météo (neige) | plonge dans la neige la tête la première | le pré | 35 | fouiner, assis |  |
 | météo (brume) | disparaît un peu dans la brume. Il lui ressemble | le chemin | 35 | assis |  |
+| météo (pluie, neige) | s’ébroue à l’entrée et choisit le coin le plus sec | chez soi | 50 | assis |  |
 | saison (printemps) | renifle chaque fleur et éternue | le bois | 35 | fouiner |  |
 | saison (été) | trempe une patte dans le lac, puis réfléchit | la rive | 35 | assis |  |
 | saison (automne) | a la couleur des feuilles et croit qu’on ne le voit pas | le tilleul | 35 | fouiner, assis |  |
 | saison (hiver) | prend la meilleure place près du feu | le feu | 40 | assis |  |
+| nuit | pousse une pomme de pin d’un bout à l’autre | chez soi | 40 | trotter, assis |  |
 | nuit | fait sa ronde de nuit, sans lanterne | la place → le chemin | 35 | fouiner, assis |  |
 | nuit | s’endort près du feu, le nez sous la queue | le feu | 50 | assis |  |
 | nuit (samedi soir) | traverse la danse sans se faire marcher dessus | la place | 60 | assis, fouiner |  |

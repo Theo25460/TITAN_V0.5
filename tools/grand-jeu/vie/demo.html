@@ -5,6 +5,8 @@
 <title>La vie du village</title>
 <meta name="claude:search" content="Une petite simulation de village vue de haut, en français. Onze habitants et un renard, en pastilles nommées, vivent leur journée sur une carte. On accélère le temps, on change de jour ou de saison, on clique une personne pour lire sa journée, on sonne la cloche d’alerte.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Le village vu de haut : onze habitants et un renard vivent leur journée, minute par minute, et l’on regarde.">
+<meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light dark;--fond:light-dark(#f3ecd8,#16211d);--encre:light-dark(#22301f,#efe9d6);--doux:light-dark(#5a6650,#a9b5a0);--trait:light-dark(#cdc3a3,#35463d);--carte:light-dark(#fffaf0,#1f2d27);--vif:light-dark(#b3401f,#ff9a6b);--sur-vif:light-dark(#fff,#2a0f04)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,6 +17,7 @@ header{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px;padding-top:18px
 h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 #quand{margin:0 0 4px auto;font-size:18px;font-variant-numeric:tabular-nums}#quand b{font-size:26px}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:12px 28px}
+@media(max-width:560px){#quand{margin-left:0}}
 @media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 340px}}
 .plan{overflow-x:auto;border-radius:18px;background:#7fa35c;position:relative}
 svg{display:block;width:100%;min-width:640px;aspect-ratio:100/72;touch-action:pan-x pan-y}
@@ -25,12 +28,13 @@ svg text{font-family:inherit;paint-order:stroke;stroke-linejoin:round}
 .qui.choisi .anneau,.qui:focus-visible .anneau{opacity:1}.anneau{opacity:0;fill:none;stroke:#fff!important;stroke-width:.5!important}
 .bulle rect{fill:#fffdf6;stroke:#22301f;stroke-width:calc(var(--u)*1.2px)}.bulle text{fill:#22301f;font-size:calc(var(--u)*13.5px);font-weight:600}
 button,select,input{font:inherit;font-size:16px;color:inherit}
-button,select{min-height:44px;padding:8px 14px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
+button,select{min-height:44px;padding:8px 12px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
 button[aria-pressed=true],#jouer{background:var(--vif);color:var(--sur-vif);border-color:var(--vif);font-weight:700}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
 .barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.barre+.barre{margin-top:8px}
+#village{width:138px}
 #heure{flex:1 1 220px;height:44px;accent-color:var(--vif)}
-label{display:flex;gap:8px;align-items:center;color:var(--doux);font-size:15px}
+label{display:flex;gap:6px;align-items:center;color:var(--doux);font-size:15px}
 aside{display:flex;flex-direction:column;gap:12px}
 h2{font-size:19px;line-height:1.2;margin:0}
 #gens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
@@ -59,12 +63,12 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   </div>
   <div class="barre">
     <button id="hier" type="button">Jour d’avant</button><button id="demain" type="button">Jour d’après</button>
-    <label>Village <select id="village"><option value="debut">Ruine, Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
-    <label>Saison <select id="saison"><option value="">Du calendrier</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
-    <label>Ciel <select id="ciel"><option value="">Au hasard du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
+    <label>Village <select id="village"><option value="debut">Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
+    <label>Saison <select id="saison"><option value="">Du jour</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
+    <label>Ciel <select id="ciel"><option value="">Du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
   </div>
   <div class="barre">
-    <button id="cloche" type="button">Sonner la cloche</button><label>pour <select id="efface"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select></label>
+    <button id="cloche" type="button">Sonner la cloche</button><select id="efface" aria-label="Qui passe"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select>
     <button id="retour" type="button">Quelqu’un revient</button><button id="trouvaille" type="button">Une trouvaille</button><button id="neuf" type="button">Un bâtiment neuf</button>
   </div>
   <p id="alerte" role="status"></p>
@@ -174,7 +178,7 @@ const isaure = {
   fuite: { delai: 3, par: "foyer", allure: "marcher", fait: "couvre le feu avant de partir, en dernier", dit: "Rentrez. Je ferme derrière vous.", abri: "tient la porte, une main sur le loquet", abriDit: "On compte. Recomptez.", abris: ["maison", "toit", "mur"] },
   actions: [
     ["buche", "travail", "foyer", 35, "pencher debout", "buche", "remet une bûche et attend de voir si elle prend", { dit: "Celle-là boude." }],
-    ["bois-mort", "travail", ["bois", "foyer"], 50, "pencher", "buche", "rapporte du bois mort, plus qu’elle ne peut en porter"],
+    ["bois-mort", "travail", ["bois", "foyer"], 50, "pencher", "buche", "rapporte du petit bois, plus qu’elle ne peut en porter"],
     ["soupe", "travail", "foyer", 50, "mains pencher", "marmite", "épluche, coupe et remue la soupe", { a: 12, dit: "Officiellement, je suis là pour la soupe." }],
     ["reperage", "travail", ["chemin", "pre", "mur"], 45, "debout", "", "part devant, regarde, et revient dire ce qu’elle a vu", { dit: "Rien. C’est bon signe, rien." }],
     ["ronces", "travail", "chemin", 45, "manche pencher", "beche", "coupe les ronces au bord du chemin"],
@@ -201,8 +205,12 @@ const isaure = {
     ["capuche", "meteo", "foyer", 30, "debout pencher", "manteau", "abrite le feu avec son manteau, et se mouille", { meteo: ["pluie"], dit: "Lui d’abord. Moi, je sèche." }],
     ["neige-pas", "meteo", "chemin", 30, "debout pencher", "", "lit les pas dans la neige comme un journal", { meteo: ["neige"], dit: "Sacha. Puis Sacha. Puis une chute de Sacha." }],
     ["brume-voix", "meteo", "chemin", 30, "saluer debout", "lanterne", "lève une lanterne dans la brume, au cas où", { meteo: ["brume"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-marmite", "meteo", "@chez", 50, "pencher asseoir", "marmite", "pose une marmite dehors et l’écoute se remplir", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Un peu faux. Mais régulier." }],
+    ["soir-bols", "nuit", "@chez", 40, "mains debout", "bol", "range les bols du plus ébréché au moins ébréché", { de: 18.3, a: 22.6, dit: "Celui-là a vécu." }],
+    ["soir-ourlet", "meteo", "@chez", 45, "mains asseoir", "manteau", "reprend l’ourlet du manteau, de mémoire", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
     ["cendres", "saison", "foyer", 35, "manche pencher", "balai", "sort la cendre de l’hiver et trouve une cuillère", { saison: "printemps", dit: "On l’a cherchée tout l’hiver." }],
-    ["ombre", "saison", "mur", 30, "asseoir", "", "suit l’ombre du mur en déplaçant sa chaise", { saison: "ete" }],
+    ["ombre", "saison", "mur", 30, "asseoir", "", "suit l’ombre du mur en déplaçant sa chaise", { meteo: ["soleil", "vent"], saison: "ete" }],
     ["tas", "saison", ["bois", "mur"], 50, "pencher frapper", "buche", "commence le tas de bois. Il est déjà trop droit", { saison: "automne" }],
     ["glace", "saison", "foyer", 30, "frapper pencher", "marmite", "casse la glace de la marmite avec une louche", { saison: "hiver", dit: "Soupe croquante." }],
     ["braise", "nuit", "foyer", 30, "asseoir pencher", "buche", "veille le feu et parle tout bas à quelqu’un d’absent", { de: 20.8, a: 23.2 }],
@@ -254,6 +262,9 @@ const odile = {
     ["flaque", "meteo", ["chemin", "place"], 30, "debout", "lettres", "marche sous la pluie, les lettres sous sa tunique", { meteo: ["pluie"], dit: "Elles sont sèches. Pas moi." }],
     ["vent-dos", "meteo", ["place", "chemin"], 30, "debout", "baton", "profite du vent dans le dos et s’inquiète du retour", { meteo: ["vent"], dit: "Demain, il faudra le payer." }],
     ["raquettes", "meteo", ["chemin", "place"], 35, "debout pencher", "baton", "ouvre la trace dans la neige, pas après pas", { meteo: ["neige"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-bottes", "meteo", "@chez", 50, "mains asseoir", "", "cire ses chaussures et leur raconte demain", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-carte", "nuit", "@chez", 40, "asseoir mains", "", "suit une route du doigt sur la table", { de: 18.3, a: 22.6, dit: "Là, un pont. Non, une miette." }],
     ["bourgeon", "saison", "chemin", 25, "pencher debout", "", "s’arrête à chaque bourgeon. La tournée dure", { saison: "printemps", dit: "Le courrier peut attendre une feuille." }],
     ["nuit-claire", "saison", "rive", 30, "asseoir", "", "trempe ses pieds dans le lac et compte les hameaux", { saison: "ete" }],
     ["cageots", "saison", ["bois", "foyer"], 45, "pencher", "panier", "range les pommes d’hiver, une par une, sans les cogner", { saison: "automne", dit: "Celle qui touche sa voisine la gâte." }],
@@ -293,7 +304,7 @@ const tomaz = {
     ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne à l’établi, un copeau dans la soupe", { repas: "soir" }],
     ["tablee", "repas", "foyer", 50, "asseoir", "bol", "cale le banc avant de s’asseoir. Puis dit merci", { tablee: true }],
     ["copeau", "pause", "banc", 25, "asseoir mains", "", "taille un petit oiseau dans une chute de bois"],
-    ["ciel", "pause", "pre", 25, "asseoir", "", "regarde les nuages comme une charpente mal faite", { dit: "Ça ne tient pas, ça." }],
+    ["ciel", "pause", "pre", 25, "asseoir", "", "regarde les nuages comme une charpente mal faite", { meteo: ["nuages", "vent"], dit: "Ça ne tient pas, ça." }],
     ["sieste", "pause", "mur", 25, "dormir", "", "dort vingt minutes, les bras croisés, bien droit"],
     ["toc", "manie", ["mur", "banc", "tilleul"], 20, "frapper debout", "", "toque sur le bois, colle l’oreille, hoche la tête", { dit: "Bon." }],
     ["oeil", "manie", "place", 15, "debout pencher", "planche", "ferme un œil pour voir si le village est droit", { dit: "Presque." }],
@@ -305,8 +316,11 @@ const tomaz = {
     ["gouttiere", "meteo", "toit", 35, "debout", "echelle", "écoute la pluie sur le toit, à la recherche d’une fausse note", { meteo: ["pluie"], dit: "Là. Non. Là." }],
     ["volet", "meteo", "mur", 30, "frapper", "marteau", "cloue tout ce qui claque au vent", { meteo: ["vent"], dit: "Silence." }],
     ["poids-neige", "meteo", "place", 30, "debout manche", "balai", "surveille le poids de la neige sur chaque toit", { meteo: ["neige"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-cale", "meteo", "@chez", 50, "mains asseoir", "planche", "taille une cale pour un pied de table. Puis pour l’autre", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-fuite", "meteo", "@chez", 40, "debout pencher", "seau", "écoute le toit, cherche la fuite et hoche la tête", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Elle est chez le voisin." }],
     ["seve", "saison", "bois", 35, "frapper debout", "", "choisit l’arbre de l’année et s’excuse à voix basse", { saison: "printemps" }],
-    ["bardeaux", "saison", "place", 45, "asseoir frapper", "planche", "fend des bardeaux au soleil, en manches courtes", { saison: "ete" }],
+    ["bardeaux", "saison", "place", 45, "asseoir frapper", "planche", "fend des bardeaux en manches courtes", { saison: "ete" }],
     ["bouche-trou", "saison", "mur", 40, "pencher frapper", "", "bouche chaque fente avant le froid", { saison: "automne", dit: "Le vent est petit. Il passe partout." }],
     ["luge", "saison", "place", 40, "frapper mains", "planche", "fabrique une luge. Personne ne sait pour qui", { saison: "hiver", dit: "C’est une étagère." }],
     ["plan", "nuit", "@chez", 40, "asseoir mains", "cahier", "dessine un toit au charbon, à la chandelle", { de: 19.8, a: 21.9 }],
@@ -339,8 +353,9 @@ const perrine = {
     ["etiquettes", "travail", "@chez", 40, "asseoir mains", "cahier", "écrit des étiquettes que personne d’autre ne comprend", { dit: "« Pour les mardis ». C’est clair." }],
     ["menthe", "travail", "puits", 35, "pencher", "herbes", "dégage la menthe qui veut tout le puits"],
     ["matin", "repas", "@chez", 35, "asseoir", "tasse", "boit sa tisane en regardant la vapeur", { repas: "matin" }],
-    ["soleil-midi", "repas", "banc", 40, "asseoir", "miche", "mange au soleil et suit le soleil sur le banc", { repas: "midi" }],
+    ["soleil-midi", "repas", "banc", 40, "asseoir", "miche", "mange au soleil et suit le soleil sur le banc", { meteo: ["soleil", "vent"], repas: "midi" }],
     ["herbes-midi", "repas", "pre", 35, "asseoir pencher", "herbes", "déjeune de ce qui pousse à portée de main", { repas: "midi", saison: ["printemps", "ete", "automne"], dit: "Ça, c’est du fromage. J’en avais." }],
+    ["orties", "repas", "@chez", 30, "asseoir pencher", "marmite", "mange une soupe verte et ne dit pas ce que c’est", { repas: "midi", dit: "C’est vert. Je n’en dirai pas plus." }],
     ["soir", "repas", "@chez", 40, "asseoir", "bol", "dîne lentement et parle au pot de sauge", { repas: "soir" }],
     ["tablee", "repas", "foyer", 50, "asseoir mains", "herbes", "ajoute une feuille dans chaque bol, sans prévenir", { tablee: true, dit: "Goûte d’abord. Demande après." }],
     ["abeilles", "pause", "tilleul", 35, "asseoir", "", "écoute les abeilles comme d’autres écoutent aux portes", { saison: ["printemps", "ete", "automne"] }],
@@ -349,7 +364,7 @@ const perrine = {
     ["tilleul", "manie", "tilleul", 20, "parler debout", "", "prend des nouvelles du tilleul", { dit: "Il a mal dormi. Le vent." }],
     ["poche", "manie", "place", 15, "mains debout", "herbes", "glisse une feuille dans une poche qui n’est pas la sienne", { dit: "Pour les jours de pluie." }],
     ["phrase", "manie", "banc", 15, "asseoir dormir", "", "commence une phrase et s’endort avant le verbe", { dit: "La sauge, vois-tu, c’est surtout…" }],
-    ["escargot", "manie", "mur", 20, "pencher debout", "", "fait traverser un escargot. Ils ont la même allure", { saison: ["printemps", "ete", "automne"] }],
+    ["escargot", "manie", "mur", 20, "pencher debout", "", "porte un escargot loin de la sauge. Ils ont la même allure", { saison: ["printemps", "ete", "automne"] }],
     ["marthe-menthe", "rencontre", "tilleul", 35, "parler asseoir", "herbes", "défend la menthe devant Marthe", { avec: "marthe", dit: ["Elle est invitée.", "Elle a mangé mes fraises."] }],
     ["lison-tisane", "rencontre", "four", 35, "asseoir parler", "tasse", "échange une tisane contre un croûton", { avec: "lison", autre: "mains asseoir", dit: ["C’est amer.", "C’est pour ça qu’il y a la confiture."] }],
     ["anselme-memoire", "rencontre", "banc", 40, "asseoir", "", "se tait avec Anselme. Ils ont l’air d’accord", { avec: "anselme", dit: ["…", "Je le note ?"] }],
@@ -357,6 +372,9 @@ const perrine = {
     ["pluie-pots", "meteo", "mur", 30, "pencher debout", "bol", "sort tous ses pots sous la pluie", { meteo: ["pluie"], dit: "Une averse tiède. On ne jette pas ça." }],
     ["brume", "meteo", "pre", 30, "debout", "", "marche dans la brume les bras un peu ouverts", { meteo: ["brume"] }],
     ["neige-tasse", "meteo", "banc", 25, "asseoir pencher", "tasse", "remplit sa tasse de neige et y verse le chaud", { meteo: ["neige"], dit: "Pile la bonne température." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-feuilles", "meteo", "@chez", 50, "pencher mains", "herbes", "retourne ses feuilles qui sèchent, une par une", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-tasse", "meteo", "@chez", 40, "asseoir", "tasse", "souffle sur sa tasse jusqu’à ce qu’elle soit froide", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Voilà. C’était trop chaud." }],
     ["premieres", "saison", "pre", 40, "pencher", "herbes", "salue les premières pousses par leur nom", { saison: "printemps", dit: "Bonjour, toi. Bonjour, la petite." }],
     ["tilleul-fleur", "saison", "tilleul", 45, "saluer mains", "panier", "récolte les fleurs du tilleul, l’odeur dure trois jours", { saison: "ete" }],
     ["racines", "saison", "bois", 40, "manche pencher", "beche", "déterre une racine et rebouche le trou comme un lit", { saison: "automne" }],
@@ -383,7 +401,7 @@ const ilde = {
   fuite: { delai: 4, par: "@ici", allure: "courir", fait: "finit son rang, puis file tout droit", dit: "Deux mailles. Deux !", abri: "recoud un bouton sur quelqu’un qui attend", abriDit: "Ne tremble pas, je pique droit.", abris: ["atelier", "maison", "toit", "mur"] },
   actions: [
     ["metier", "travail", "fil", 75, "mains", "fil", "tisse, un pied qui bat, les lèvres qui comptent"],
-    ["defaire", "travail", "fil", 40, "mains debout", "fil", "défait un rang presque bon", { dit: "Presque." }],
+    ["defaire", "travail", "fil", 40, "mains debout", "fil", "défait un rang presque bon", { dit: "À un fil près." }],
     ["echeveaux", "travail", ["fil", "puits"], 45, "mains pencher", "fil", "rince la laine jusqu’à ce que l’eau soit claire"],
     ["sechage", "travail", "mur", 40, "saluer mains", "fil", "étend la laine par nuances. Deux gris se disputent", { dit: "Celui-ci est plus gris. Regarde mieux." }],
     ["ourlet", "travail", "place", 40, "asseoir mains", "couverture", "coud un ourlet que personne ne verra"],
@@ -400,7 +418,7 @@ const ilde = {
     ["the", "pause", "tilleul", 20, "debout asseoir", "tasse", "boit son thé froid. Elle l’avait oublié"],
     ["fil-manteau", "manie", "place", 15, "mains debout", "fil", "retire un fil de l’épaule de quelqu’un", { dit: "Il me gênait depuis hier." }],
     ["alignement", "manie", ["banc", "mur"], 20, "pencher debout", "", "redresse un pot, recule, le redresse encore"],
-    ["compte", "manie", "place", 15, "debout", "", "compte les tuiles d’en face. Refait le compte", { dit: "Il en manque une. Ou j’ai cligné." }],
+    ["compte", "manie", "place", 15, "debout", "", "compte les mailles de la veille. Refait le compte", { dit: "Il en manque une. Ou j’ai cligné." }],
     ["noeud", "manie", "banc", 20, "asseoir mains", "corde", "défait un nœud qui n’embêtait personne"],
     ["lison-tablier", "rencontre", "four", 30, "mains parler", "couverture", "reprend le tablier de Lison, sur Lison", { avec: "lison", autre: "debout parler", dit: ["Ne respire pas.", "Je sors le pain ou je respire ?"] }],
     ["perrine-teinture", "rencontre", "foyer", 40, "mains debout", "marmite", "teint la laine avec Perrine. La marmite est verte", { avec: "perrine", dit: ["Vert comment ?", "Vert comme il voudra."] }],
@@ -408,12 +426,15 @@ const ilde = {
     ["pluie-vitre", "meteo", "fil", 35, "debout mains", "fil", "tisse au rythme de la pluie et s’arrête quand elle triche", { meteo: ["pluie"] }],
     ["vent-linge", "meteo", "mur", 30, "tirer saluer", "couverture", "rattrape une couverture partie sans elle", { meteo: ["vent"], dit: "Reviens. Tu n’es pas finie." }],
     ["soleil-couleurs", "meteo", "place", 30, "debout mains", "fil", "sort trois bleus pour les voir au vrai soleil", { meteo: ["soleil"], dit: "Dedans, ils étaient d’accord." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-boutons", "meteo", "@chez", 50, "mains asseoir", "", "trie ses boutons par couleur, puis par caractère", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Toi, tu ne vas avec personne. J’aime bien." }],
+    ["soir-chaussette", "nuit", "@chez", 40, "asseoir mains", "fil", "finit une chaussette et refuse de parler de l’autre", { de: 18.3, a: 22.6 }],
     ["tonte", "saison", "pre", 45, "pencher mains", "fil", "trie la laine neuve, encore pleine de pré", { saison: "printemps" }],
-    ["porte-ouverte", "saison", "banc", 40, "asseoir mains", "fil", "file dehors, à l’ombre, la porte grande ouverte", { saison: "ete" }],
+    ["porte-ouverte", "saison", "banc", 40, "asseoir mains", "fil", "file dehors, à l’ombre, la porte grande ouverte", { meteo: ["soleil", "vent"], saison: "ete" }],
     ["rouille", "saison", ["bois", "fil"], 45, "pencher mains", "panier", "ramasse des feuilles pour copier leur rouge", { saison: "automne", dit: "Elles y arrivent du premier coup. C’est vexant." }],
     ["echarpes", "saison", "foyer", 40, "asseoir mains", "fil", "finit la dernière écharpe. Il en faudra une autre", { saison: "hiver" }],
     ["chandelle", "nuit", "@chez", 45, "mains asseoir", "fil", "fait un dernier rang. Puis un vrai dernier", { de: 20, a: 22.6, dit: "Celui-là compte pour demain." }],
-    ["etoiles", "nuit", "place", 25, "debout", "", "cherche l’étoile qui n’est pas alignée", { de: 20.5, a: 22.6 }],
+    ["etoiles", "nuit", "place", 25, "debout", "", "cherche l’étoile qui n’est pas alignée", { meteo: ["soleil", "vent"], de: 20.5, a: 22.6 }],
     ["feu", "nuit", "foyer", 45, "asseoir mains", "fil", "démêle un écheveau autour des mains de son voisin", { de: 20, a: 22.5, dit: "Écarte. Pas comme ça. Comme avant." }],
     ["etageres", "nuit", "@chez", 30, "saluer mains", "fil", "change deux bobines de place et dort mieux", { de: 20.5, a: 22.6 }],
     ["veillee", "nuit", "place", 60, "danser debout", "", "danse juste, et reprend le pas des autres", { veillee: true, dit: "Gauche. L’autre gauche." }],
@@ -439,7 +460,7 @@ const sacha = {
     ["terrain", "travail", "pre", 45, "pencher manche", "corde", "trace un terrain. Les règles viendront après", { dit: "Là, c’est dehors. Là, c’est très dehors." }],
     ["palets", "travail", ["rive", "place"], 40, "pencher debout", "galet", "choisit douze galets et en garde un pour soi"],
     ["message", "travail", ["toit", "place", "chemin"], 30, "parler", "", "va prévenir tout le monde du jeu de ce soir", { a: 17, dit: "Ce soir ! Non, je ne sais pas encore quoi." }],
-    ["corde", "travail", "tilleul", 35, "tirer saluer", "corde", "attache une balançoire et la vérifie longtemps", { dit: "Encore une vérification." }],
+    ["corde", "travail", "tilleul", 35, "tirer saluer", "corde", "attache une balançoire et la vérifie sept fois", { dit: "Encore une vérification." }],
     ["aide", "travail", ["place", "bois", "place"], 45, "pencher", "buche", "porte du bois en équilibre sur la tête"],
     ["matin", "repas", "place", 15, "debout", "miche", "déjeune en marchant sur le bord du muret", { repas: "matin" }],
     ["midi-pari", "repas", "foyer", 25, "asseoir parler", "bol", "parie son dessert et le perd", { repas: "midi", dit: "Double ou rien. Rien, donc." }],
@@ -461,6 +482,10 @@ const sacha = {
     ["cerf-volant", "meteo", "pre", 40, "courir tirer", "corde", "fait voler un vieux drap. Le drap commande", { meteo: ["vent"], dit: "Je le promène. Ou l’inverse." }],
     ["bataille", "meteo", "place", 35, "pencher saluer", "", "commence une bataille de neige et la perd contre un mur", { meteo: ["neige"] }],
     ["brume-cache", "meteo", "place", 30, "debout courir", "", "joue à cache-cache dans la brume. Personne n’est au courant", { meteo: ["brume"], dit: "Personne ne me trouve. J’ai un don." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-cabane", "meteo", "@chez", 50, "mains asseoir", "couverture", "bâtit une cabane avec une couverture et deux chaises", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Mot de passe ? Moi aussi, je l’ai oublié." }],
+    ["soir-gouttes", "meteo", "@chez", 40, "debout parler", "", "organise une course entre deux gouttes sur la vitre", { meteo: ["pluie"], de: 18.3, a: 22.6, dit: "La mienne ! Non. C’était l’autre, la mienne." }],
+    ["soir-chaussettes", "nuit", "@chez", 45, "debout mains", "", "jongle avec trois chaussettes. Deux tiennent", { de: 18.3, a: 22.6 }],
     ["mai", "saison", "place", 40, "saluer tirer", "corde", "accroche des rubans aux branches les plus hautes", { saison: "printemps" }],
     ["lucioles", "saison", "bois", 35, "debout pencher", "lanterne", "ouvre une lanterne vide et attend les lucioles", { saison: "ete", de: 18, a: 22 }],
     ["feuilles", "saison", "tilleul", 35, "manche courir", "balai", "fait un grand tas de feuilles, puis saute dedans", { saison: "automne", dit: "On recommence. C’est pour ranger." }],
@@ -509,18 +534,21 @@ const joren = {
     ["nouvelle", "manie", ["banc", "place"], 20, "parler", "", "annonce une nouvelle de la semaine dernière", { dit: "Tu ne sais pas ? Le toit est fini." }],
     ["ligne", "manie", ["place", "mur", "place"], 20, "debout", "seau", "marche sur une ligne qu’il est seul à voir"],
     ["goutte", "manie", "banc", 15, "pencher debout", "seau", "retourne sur ses pas pour une goutte tombée", { dit: "Une. Je vieillis." }],
-    ["odile-nouvelles", "rencontre", "chemin", 30, "parler debout", "seau", "échange des nouvelles avec Odile. Les siennes sont plus vieilles", { avec: "odile", dit: ["Il paraît que tu es partie.", "Je suis revenue, Joren."] }],
+    ["odile-nouvelles", "rencontre", "chemin", 30, "parler debout", "seau", "échange des nouvelles avec Odile. Les siennes sont plus vieilles", { avec: "odile", dit: ["Il paraît que tu pars au loin.", "J’en reviens, Joren."] }],
     ["lison-eau", "rencontre", "four", 25, "pencher parler", "seau", "verse l’eau du pain jusqu’à ce que Lison dise stop", { avec: "lison", autre: "mains parler", dit: ["Tu dis stop.", "Stop. Stop ! Bon, on fera deux pains."] }],
     ["marthe-arrosage", "rencontre", "jardin", 35, "porter pencher", "seau", "arrose avec Marthe, chacun son rang", { avec: "marthe", autre: "manche debout", dit: ["Il va pleuvoir.", "Alors pourquoi tu arroses ?", "On m’a dit d’arroser."] }],
     ["pluie-seaux", "meteo", "place", 30, "pencher debout", "seau", "aligne ses seaux sous la pluie, un peu vexé", { meteo: ["pluie"], dit: "Elle fait ça toute seule, maintenant." }],
     ["gel-chaud", "meteo", ["foyer", "banc"], 30, "pencher", "seau", "porte de l’eau chaude à qui a froid aux mains", { meteo: ["neige"] }],
     ["soleil-tournee", "meteo", ["puits", "place", "chemin"], 35, "pencher parler", "seau", "passe donner à boire, sans demander qui a soif", { meteo: ["soleil"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-seau", "meteo", "@chez", 50, "pencher debout", "seau", "change le seau sous la fuite avant qu’il soit plein", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Celle du toit a un goût de tuile." }],
+    ["soir-poli", "nuit", "@chez", 40, "mains asseoir", "seau", "fait briller un seau et se recoiffe dedans", { de: 18.3, a: 22.6 }],
     ["crue", "saison", "rive", 30, "pencher debout", "baton", "plante un bâton pour suivre la montée du lac", { saison: "printemps", dit: "Deux doigts. Un gros doigt." }],
     ["pasteque", "saison", "foyer", 30, "pencher asseoir", "seau", "met le beurre au frais dans un seau et le surveille", { saison: "ete" }],
-    ["feuilles-seau", "saison", "place", 30, "pencher mains", "seau", "retire les feuilles de l’eau, puis garde la plus belle", { saison: "automne" }],
+    ["feuilles-seau", "saison", "place", 30, "pencher mains", "seau", "retire les feuilles de ses seaux, puis garde la plus belle", { saison: "automne" }],
     ["glace-seau", "saison", "place", 30, "frapper pencher", "seau", "démoule un seau de glace et le contemple", { saison: "hiver", dit: "C’est un seau, mais dehors." }],
     ["dernier-seau", "nuit", ["place", "foyer"], 25, "pencher", "seau", "laisse un seau plein près du feu pour la nuit", { de: 20, a: 21.7 }],
-    ["lune-seau", "nuit", "place", 25, "debout pencher", "seau", "regarde la lune dans son seau", { de: 20, a: 21.7, dit: "Je l’ai. Personne ne bouge." }],
+    ["lune-seau", "nuit", "place", 25, "debout pencher", "seau", "regarde la lune dans son seau", { meteo: ["soleil", "vent"], de: 20, a: 21.7, dit: "Je l’ai. Personne ne bouge." }],
     ["feu", "nuit", "foyer", 45, "asseoir", "seau", "s’assoit près du feu, un seau entre les pieds, au cas où", { de: 19.6, a: 21.7, dit: "On ne sait jamais. C’est du feu." }],
     ["veillee", "nuit", "place", 60, "debout danser", "bol", "danse sans bouger les épaules. Rien ne déborde", { veillee: true }],
     ["neuf", "neuf", "@neuf", 25, "pencher parler", "seau", "apporte le premier seau et annonce que c’est ouvert", { dit: "Il paraît que c’est neuf." }],
@@ -550,7 +578,7 @@ const marthe = {
     ["bordure", "travail", "banc", 35, "pencher mains", "graines", "plante trois soucis au pied du banc", { saison: ["printemps", "ete", "automne"] }],
     ["matin", "repas", "@chez", 20, "debout asseoir", "bol", "déjeune sur la barrière, avant le soleil", { repas: "matin", dit: "Il est en retard, aujourd’hui." }],
     ["carotte", "repas", "jardin", 25, "asseoir", "", "déjeune d’une carotte essuyée sur son genou", { repas: "midi" }],
-    ["midi-tilleul", "repas", "tilleul", 30, "asseoir", "miche", "mange à l’ombre et garde les miettes pour quelqu’un", { repas: "midi" }],
+    ["midi-tilleul", "repas", "tilleul", 30, "asseoir", "miche", "mange à l’ombre et garde les miettes pour quelqu’un", { meteo: ["soleil", "vent"], repas: "midi" }],
     ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne tôt et raconte la journée du persil", { repas: "soir" }],
     ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "demande qui a mis du sucre dans ses carottes", { tablee: true, dit: "C’est la terre. Pas la cuisinière." }],
     ["barriere", "pause", "tilleul", 25, "asseoir", "", "regarde pousser. Elle dit que ça se voit", { dit: "Là. Tu l’as vue ? Là." }],
@@ -567,6 +595,9 @@ const marthe = {
     ["gel-paille", "meteo", "jardin", 35, "pencher porter", "couverture", "couvre les rangs de paille et borde les coins", { meteo: ["neige"] }],
     ["vent-tuteurs", "meteo", "jardin", 30, "tirer pencher", "corde", "attache tout ce qui dépasse, elle comprise", { meteo: ["vent"] }],
     ["soleil-rang", "meteo", "jardin", 30, "debout mains", "", "déplace son ombre pour ne pas gêner les salades", { meteo: ["soleil"], dit: "Pardon. Je passe." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-semis", "meteo", "@chez", 50, "pencher mains", "graines", "sème trois graines dans une tasse fendue", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Ici, vous êtes au sec. Pas un mot au jardin." }],
+    ["soir-arrosoirs", "meteo", "@chez", 40, "asseoir debout", "", "écoute dehors et compte en arrosoirs", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Quatre arrosoirs. Cinq." }],
     ["premier-rang", "saison", "jardin", 45, "pencher debout", "graines", "ouvre la terre et attend qu’elle réponde", { saison: "printemps", dit: "Elle est tiède. On peut y aller." }],
     ["tomates", "saison", "jardin", 45, "pencher mains", "panier", "goûte une tomate, puis une autre, pour être sûre", { saison: "ete" }],
     ["courges", "saison", ["jardin", "place"], 45, "pencher tirer", "", "roule une courge plus large que le chemin", { saison: "automne", dit: "Elle n’a pas été raisonnable." }],
@@ -598,7 +629,7 @@ const gil = {
     ["coque", "travail", "rive", 45, "frapper pencher", "marteau", "calfate la coque à petits coups sourds"],
     ["poisson", "travail", ["ponton", "foyer"], 40, "pencher", "poisson", "apporte deux poissons et parle de celui de trois livres", { dit: "Il est resté. Il avait à faire." }],
     ["roseaux", "travail", "rive", 40, "frapper pencher", "", "coupe des roseaux et en garde un pour siffler"],
-    ["rame", "travail", "place", 40, "asseoir mains", "rame", "ponce une rame au soleil, le chapeau sur le nez"],
+    ["rame", "travail", "place", 40, "asseoir mains", "rame", "ponce une rame, le chapeau sur le nez"],
     ["amarre", "travail", "ponton", 30, "tirer mains", "corde", "refait le nœud de la barque, en mieux"],
     ["matin", "repas", "ponton", 20, "asseoir", "tasse", "déjeune au bout du ponton, les pieds pendants", { repas: "matin" }],
     ["barque-midi", "repas", "rive", 35, "asseoir", "miche", "mange dans la barque amarrée", { repas: "midi", dit: "C’est la meilleure table. Elle bouge un peu." }],
@@ -618,11 +649,14 @@ const gil = {
     ["pluie-lac", "meteo", "ponton", 40, "asseoir", "", "pêche sous la pluie, parce que là, ils parlent", { meteo: ["pluie"], dit: "Écoute-les. Tous en même temps." }],
     ["vent-barque", "meteo", "rive", 30, "tirer debout", "corde", "double les amarres et rassure la coque de la main", { meteo: ["vent"], dit: "Là. C’est du bruit, c’est tout." }],
     ["brume-corne", "meteo", "rive", 30, "debout asseoir", "", "siffle dans son roseau pour les barques perdues", { meteo: ["brume"], dit: "Aucune réponse. Donc aucune perdue." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-noeud", "meteo", "@chez", 50, "asseoir mains", "filet", "fait un nœud, le défait, et le refait mieux", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-ciel", "meteo", "@chez", 40, "asseoir", "", "écoute le toit et dit de quelle rive vient le temps", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Rive nord. Il a pris son temps." }],
     ["frai", "saison", "rive", 35, "asseoir", "", "ne pêche pas. Il attend que les petits passent", { saison: "printemps" }],
     ["bain", "saison", "rive", 30, "debout asseoir", "", "entre dans le lac jusqu’aux genoux et réfléchit au reste", { saison: "ete", dit: "Demain, le ventre." }],
     ["hivernage", "saison", "rive", 45, "tirer pencher", "couverture", "couvre la barque et lui raconte l’hiver", { saison: "automne" }],
     ["trou-glace", "saison", "rive", 40, "frapper asseoir", "filet", "perce un trou dans la glace et s’assoit à côté", { saison: "hiver", dit: "J’ouvre. Ils viendront s’ils veulent." }],
-    ["reflets", "nuit", "ponton", 35, "asseoir", "", "pêche à la nuit, une étoile au bout de la ligne", { de: 19.5, a: 21.1 }],
+    ["reflets", "nuit", "ponton", 35, "asseoir", "", "pêche à la nuit, une étoile au bout de la ligne", { meteo: ["soleil", "vent"], de: 19.5, a: 21.1 }],
     ["trois-heures", "nuit", "ponton", 30, "debout asseoir", "", "se lève parce que le lac a changé de voix", { de: 2, a: 4.6, dit: "Un brochet qui se retourne. Bon." }],
     ["feu", "nuit", "foyer", 40, "asseoir", "", "écoute le feu. Il dit que c’est un petit lac sec", { de: 19.2, a: 21.1, dit: "Il clapote un peu, à gauche." }],
     ["veillee", "nuit", "place", 60, "asseoir danser", "", "reste au bord, puis danse la dernière, très bien", { veillee: true }],
@@ -669,6 +703,9 @@ const lison = {
     ["pluie-pain", "meteo", "four", 30, "debout asseoir", "miche", "invite tout ce qui est mouillé à côté du four", { meteo: ["pluie"], dit: "Entrez, entrez. Pas toi, la flaque." }],
     ["neige-brioche", "meteo", "four", 35, "mains saluer", "pate", "fait des brioches et en pose une sur la neige pour rire", { meteo: ["neige"] }],
     ["vent-farine", "meteo", "place", 25, "tirer debout", "", "ouvre un sac dans le vent. Le village est blanc", { meteo: ["vent"], dit: "Voilà. C’est fait. Bonjour, tout le monde." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-levain", "meteo", "@chez", 50, "pencher asseoir", "pate", "soulève le torchon, salue le levain, le recouvre", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Il dort. Chut." }],
+    ["soir-recette", "meteo", "@chez", 40, "asseoir mains", "cahier", "écrit une recette et oublie le sel exprès", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
     ["fleurs-beignets", "saison", "foyer", 35, "mains pencher", "marmite", "fait des beignets de fleurs et se brûle les doigts", { saison: "printemps" }],
     ["nuit-chaude", "saison", "banc", 30, "asseoir", "", "vient au frais, un torchon mouillé sur la nuque", { saison: "ete" }],
     ["pain-noix", "saison", "tilleul", 35, "asseoir frapper", "panier", "casse des noix. Une pour le pain, une pour elle", { saison: "automne", dit: "Le compte y est. À peu près." }],
@@ -706,7 +743,7 @@ const anselme = {
     ["midi-soupe", "repas", "foyer", 35, "asseoir parler", "bol", "raconte un repas d’il y a trente ans, plat par plat", { repas: "midi", dit: "Et là, le fromage." }],
     ["soir", "repas", "@chez", 40, "asseoir", "bol", "dîne avec un dictionnaire ouvert à la lettre S", { repas: "soir" }],
     ["tablee", "repas", "foyer", 50, "asseoir mains", "cahier", "note qui était assis à côté de qui", { tablee: true, dit: "Plus lentement, le rire. J’écris." }],
-    ["soleil", "pause", "mur", 30, "asseoir", "", "ferme les yeux au soleil et dit qu’il réfléchit"],
+    ["soleil", "pause", "mur", 30, "asseoir", "", "ferme les yeux au soleil et dit qu’il réfléchit", { meteo: ["soleil", "vent"] }],
     ["sieste", "pause", "tilleul", 40, "dormir", "cahier", "dort sous le tilleul, le cahier ouvert sur le ventre"],
     ["marche", "pause", ["place", "banc"], 25, "debout", "baton", "fait son petit tour, les mains dans le dos"],
     ["lunettes", "manie", ["banc", "place"], 20, "debout pencher", "lunettes", "cherche ses lunettes partout, sauf sur son front", { dit: "Elles étaient là. Elles y sont encore ?" }],
@@ -719,17 +756,20 @@ const anselme = {
     ["pluie-page", "meteo", "@chez", 35, "asseoir mains", "cahier", "écrit à la fenêtre et décrit chaque sorte de pluie", { meteo: ["pluie"], dit: "Celle-ci est oblique. C’est nouveau." }],
     ["neige-date", "meteo", "place", 25, "pencher debout", "baton", "mesure la neige avec sa canne et date le trait", { meteo: ["neige"] }],
     ["vent-feuilles", "meteo", "place", 25, "pencher saluer", "cahier", "court à petits pas après la page de mardi", { meteo: ["vent"], dit: "Mardi s’en va !" }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-goutte", "meteo", "@chez", 50, "pencher mains", "cahier", "éloigne le cahier de la fuite, page après page", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-relit", "nuit", "@chez", 40, "asseoir", "cahier", "relit une vieille page et rit tout seul", { de: 18.3, a: 22.6, dit: "Ah oui. La chèvre." }],
     ["hirondelle", "saison", "mur", 30, "debout mains", "cahier", "note le retour de la première hirondelle, à la minute", { saison: "printemps", dit: "Deux jours plus tôt que sa grand-mère." }],
     ["chaleur", "saison", "banc", 30, "asseoir", "cahier", "s’évente avec le chapitre des hivers", { saison: "ete" }],
     ["feuille-page", "saison", "tilleul", 30, "pencher mains", "cahier", "glisse une feuille dans le cahier, une par année", { saison: "automne" }],
     ["conte", "saison", "foyer", 40, "asseoir parler", "", "raconte l’hiver où le puits a gelé avec le seau", { saison: "hiver", dit: "Il a fallu attendre mars pour boire." }],
     ["chandelle", "nuit", "@chez", 45, "asseoir mains", "cahier", "écrit à la chandelle, ferme, rouvre, ajoute un mot", { de: 20, a: 22.7 }],
-    ["constellation", "nuit", "banc", 25, "asseoir parler", "", "donne aux étoiles leurs anciens noms", { de: 20.3, a: 22.7, dit: "La Louche. Avant, c’était la Grande Louche." }],
+    ["constellation", "nuit", "banc", 25, "asseoir parler", "", "donne aux étoiles leurs anciens noms", { meteo: ["soleil", "vent"], de: 20.3, a: 22.7, dit: "La Louche. Avant, c’était la Grande Louche." }],
     ["feu", "nuit", "foyer", 45, "asseoir mains", "cahier", "lit la page du jour à voix haute. On le corrige", { de: 20, a: 22.6, dit: "« Le renard a mangé onze fraises. » Douze ?" }],
     ["reliure", "nuit", "@chez", 30, "asseoir mains", "cahier", "recoud un cahier et retrouve une année entière", { de: 20.5, a: 22.7 }],
     ["veillee", "nuit", "place", 60, "asseoir parler", "cahier", "connaît le début de chaque chant. Invente la fin", { veillee: true, dit: "Personne ne s’en souvient. J’en profite." }],
     ["neuf", "neuf", "@neuf", 30, "debout mains", "cahier", "écrit la date du bâtiment et le nom de chacun", { dit: "Dans cent ans, quelqu’un cherchera. Voilà." }],
-    ["abime", "abime", "@abime", 40, "asseoir mains", "cahier", "tient la liste de ce qui casse et raye au fur et à mesure", { dit: "Une cheminée. Rayée. Au suivant." }],
+    ["abime", "abime", "@abime", 40, "asseoir mains", "cahier", "tient la liste des dégâts et raye ce qui est réparé", { dit: "Une cheminée. Rayée. Au suivant." }],
     ["trouvaille", "trouvaille", "@trouvaille", 25, "mains asseoir", "lunettes", "regarde la trouvaille à la loupe, puis sans", { dit: "J’ai connu quelqu’un qui avait le même." }],
     ["renard-lecture", "renard", "tilleul", 30, "asseoir parler", "cahier", "lit à voix haute. Le renard écoute les verbes"],
     ["renard-page", "renard", "banc", 20, "mains debout", "cahier", "trace le contour de la patte du renard dans la marge", { dit: "Signature du témoin." }],
@@ -764,6 +804,9 @@ const renard = {
     ["pluie", "meteo", "mur", 40, "assis", "", "attend la fin de la pluie sous une pierre, vexé", { meteo: ["pluie"] }],
     ["neige", "meteo", "pre", 35, "fouiner assis", "", "plonge dans la neige la tête la première", { meteo: ["neige"] }],
     ["brume", "meteo", "chemin", 35, "assis", "", "disparaît un peu dans la brume. Il lui ressemble", { meteo: ["brume"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-sec", "meteo", "@chez", 50, "assis", "", "s’ébroue à l’entrée et choisit le coin le plus sec", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-pigne", "nuit", "@chez", 40, "trotter assis", "", "pousse une pomme de pin d’un bout à l’autre", { de: 18.3, a: 22.6 }],
     ["printemps", "saison", "bois", 35, "fouiner", "", "renifle chaque fleur et éternue", { saison: "printemps" }],
     ["ete", "saison", "rive", 35, "assis", "", "trempe une patte dans le lac, puis réfléchit", { saison: "ete" }],
     ["automne", "saison", "tilleul", 35, "fouiner assis", "", "a la couleur des feuilles et croit qu’on ne le voit pas", { saison: "automne" }],
@@ -965,7 +1008,8 @@ function caser(c, etat, b, min, max, tot = false) {
 
 /* ---------------------------------------------------------------- la journée */
 const leverDe = (c, qui) => heures(HABITANTS[qui].lever) + Math.round((h(c, qui, "lever") - 0.5) * 24) + (qui === "lison" ? 0 : { hiver: 18, ete: -12 }[c.saison] || 0);
-const coucherDe = (c, qui) => Math.max(heures(HABITANTS[qui].coucher), c.veillee ? heures(21.75) : 0) + Math.round((h(c, qui, "coucher") - 0.5) * 24);
+// Quand il pleut ou qu'il neige, on se couche plus tôt : les couche-tard avant dix heures, les autres une demi-heure avant.
+const coucherDe = (c, qui) => (c.mouille && !c.veillee ? Math.min(heures(HABITANTS[qui].coucher) - 30, heures(21.8)) : Math.max(heures(HABITANTS[qui].coucher), c.veillee ? heures(21.75) : 0)) + Math.round((h(c, qui, "coucher") - 0.5) * 24);
 const SOMMEIL = { id: "sommeil", genre: "sommeil", cycles: ["dormir"], objet: "couverture", fait: "dort", dit: [], lieux: ["@chez"] };
 const dodo = (qui, lieu, de, a) => ({ action: SOMMEIL, qui, avec: [qui], lieux: [lieu], pas: [], debut: lieu, fin: lieu, de, a, duree: a - de });
 
@@ -1049,6 +1093,9 @@ function remplir(c, etat, q) {
     agenda.splice(i + 1, 0, Object.assign(b, { de, a: de + b.duree }));
     faits.add(b.action.id);
   }
+  // Plus rien à faire ce soir : on va se coucher au lieu de tourner en rond.
+  const avant = agenda.at(-2), lit = agenda.at(-1), tot = Math.max(heures(q === "renard" ? 19 : 20.2), (avant?.a ?? 1440) + marche(q, avant?.fin ?? lit.debut, lit.debut) + 20, etat.depuis + 20);
+  if (lit.action === SOMMEIL && tot < lit.de) { lit.de = tot; lit.duree = lit.a - tot; }
 }
 
 /* ---------------------------------------------------------------- du plan aux mouvements */
@@ -1247,7 +1294,7 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
   /* Le décor : un pré, un lac, un bois, des sentiers, des toits. */
   function decor() {
     const s = $("plan"), v = J.village, neige = J.meteo === "neige", sol = neige ? "#dfe7e6" : { printemps: "#8fb562", ete: "#9db257", automne: "#b29a4f", hiver: "#94a27c" }[J.saison];
-    s.replaceChildren(); groupes = {}; bulles = {};
+    const noms = el("g"); s.replaceChildren(); groupes = {}; bulles = {};
     el("rect", { width: 100, height: 72, fill: sol }, s);
     el("path", { d: "M0 0H27C25 6 17 7 14 13C10 21 20 24 15 32C11 39 4 37 0 43Z", fill: "#4f97ae" }, s);
     el("path", { d: "M0 0H21C20 5 12 6 9 12C6 20 13 24 9 30C7 34 3 34 0 37Z", fill: "#3c7f99" }, s);
@@ -1270,7 +1317,7 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
       else if (id === "mur") el("path", { d: `M${l.x - 3} ${l.y - 2}h5v4`, stroke: "#8c887d", "stroke-width": 1, fill: "none" }, g);
       else if (id === "banc") el("rect", { x: l.x - 1.6, y: l.y - .5, width: 3.2, height: 1, rx: .3, fill: "#7a5632" }, g);
       else if (id === "remparts") el("path", { d: `M${l.x - 7} ${l.y + 3}h16`, stroke: "#7d5b38", "stroke-width": 1.5, "stroke-dasharray": "1.1 .3" }, g);
-      if (la || l.stade) { const n = el("text", { class: "lieu", x: l.x, y: l.y + 6.1, "text-anchor": "middle" }, g); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
+      if (la || l.stade) { const n = el("text", { opacity: la ? 1 : .6, class: "lieu", x: l.x, y: l.y + (l.dedans || l.couvert || id === "jardin" ? 5.4 : id === "tilleul" ? 4.9 : id === "remparts" ? 1.6 : id === "chemin" ? 3.6 : 3.7), "text-anchor": "middle" }, noms); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
     }
     voile = el("rect", { width: 100, height: 72, fill: "#12204a", opacity: 0, "pointer-events": "none" }, s);
     efface = el("g", { visibility: "hidden" }, s);
@@ -1282,7 +1329,7 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
       g.addEventListener("click", () => choisir(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(id); } });
       groupes[id] = g;
     }
-    s.append(voile); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
+    s.append(voile, noms); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
     taille();
   }
   const taille = () => { const s = $("plan"); s.style.setProperty("--u", 100 / Math.max(320, s.clientWidth)); };
@@ -1291,11 +1338,34 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
     bulles[id]?.g.remove();
     const s = $("plan"), g = el("g", { class: "bulle", "pointer-events": "none" }, s), u = 100 / Math.max(320, s.clientWidth), mots = texte.split(" "), lignes = [""];
     for (const m of mots) { if ((lignes.at(-1) + " " + m).length > 27 && lignes.at(-1)) lignes.push(m); else lignes[lignes.length - 1] = `${lignes.at(-1)} ${m}`.trim(); }
-    const r = el("rect", { rx: 1 }, g), t = el("text", {}, g);
+    const r = el("rect", { rx: 1, style: `stroke:${COULEURS[id]};stroke-width:${2.4 * u}px` }, g), t = el("text", {}, g);
     lignes.forEach((l, i) => { const x = el("tspan", { x: 0, dy: i ? 17 * u : 0 }, t); x.textContent = l; });
     const b = t.getBBox(), w = b.width + 14 * u, h = b.height + 9 * u;
     for (const [k, v] of Object.entries({ x: b.x - 7 * u, y: b.y - 4.5 * u, width: w, height: h })) r.setAttribute(k, v);
-    bulles[id] = { g, texte, w, h, bas: b.y + b.height, fin: performance.now() + 2200 + texte.length * 45 };
+    bulles[id] = { g, texte, w, h, gauche: b.x - 7 * u, dessus: b.y - 4.5 * u, fin: performance.now() + 2200 + texte.length * 45 };
+  }
+
+  /* Un nom passe de l'autre côté de sa pastille quand il en recouvre un autre ; deux bulles ne se posent jamais l'une sur l'autre. */
+  function ranger(gens) {
+    const u = 100 / Math.max(320, $("plan").clientWidth), boites = [];
+    for (const g of gens) {
+      const n = groupes[g.id].querySelector("text"), w = n.textContent.length * 7.6 * u + 1, choc = (d) => { const x = d > 0 ? g.x + 1.6 : g.x - 1.6 - w; return boites.filter((b) => b.x < x + w && x < b.x + b.w && Math.abs(b.y - g.y) < 14 * u).length + gens.filter((o) => o.id !== g.id && Math.abs(o.y - g.y) < 1.7 && o.x > x - 1 && o.x < x + w + 1).length; };
+      let d = n.getAttribute("text-anchor") === "end" ? -1 : 1;
+      if (choc(d) > choc(-d)) { d = -d; n.setAttribute("text-anchor", d > 0 ? "start" : "end"); n.setAttribute("x", d * 1.9); }
+      boites.push({ x: d > 0 ? g.x + 1.6 : g.x - 1.6 - w, y: g.y, w });
+    }
+    const posees = [];
+    for (const g of gens) {
+      const b = bulles[g.id];
+      if (!b) continue;
+      if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; continue; }
+      const x = Math.max(1, Math.min(99 - b.w, g.x - b.w / 2)), pris = (y) => y < .8 || y + b.h > 71.2 || posees.some((o) => o.x < x + b.w + .4 && x < o.x + o.w + .4 && o.y < y + b.h + .4 && y < o.y + o.h + .4);
+      const haut = g.y - 2.4 - b.h, bas = g.y + 2.6;
+      let y = haut;
+      for (let i = 0; i < 40; i++) { if (!pris(haut - i)) { y = haut - i; break; } if (!pris(bas + i)) { y = bas + i; break; } }
+      posees.push({ x, y, w: b.w, h: b.h });
+      b.g.setAttribute("transform", `translate(${(x - b.gauche).toFixed(2)} ${(y - b.dessus).toFixed(2)})`);
+    }
   }
 
   function dessiner() {
@@ -1306,14 +1376,10 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
       const e = groupes[g.id];
       e.setAttribute("transform", `translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`);
       e.classList.toggle("dedans", g.dedans); e.classList.toggle("choisi", g.id === etat.choisi);
-      const dit = g.dit || (g.croise && !bulles[g.id] && g.id < g.croise ? "" : null);
+      const dit = g.dit;
       if (dit && bulles[g.id]?.texte !== dit && etat.joue) bulle(g.id, dit);
-      const b = bulles[g.id];
-      if (b) {
-        if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; }
-        else { const haut = g.y - 2.6 - b.h < 1; b.g.setAttribute("transform", `translate(${Math.max(1.5, Math.min(98.5 - b.w, g.x - b.w / 2)).toFixed(2)} ${(haut ? g.y + 3.4 + b.h - b.bas : g.y - 2.8 - b.bas).toFixed(2)})`); }
-      }
     }
+    ranger(s.gens);
     efface.setAttribute("visibility", s.efface ? "visible" : "hidden");
     if (s.efface) { efface.setAttribute("transform", `translate(${s.efface.x} ${s.efface.y})`); efface.lastChild.textContent = EFFACES[s.efface.id].nom; }
     const minute = Math.floor(etat.t);
@@ -1338,7 +1404,7 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
     $("suite").replaceChildren(...lignes.map((s) => {
       const li = document.createElement("li"), h = document.createElement("time"), d = document.createElement("div"), dit = J.paroles.filter((p) => p.action === s.action?.id && p.t >= s.de && p.t <= Math.max(s.a, s.de + 200));
       li.dataset.t = s.de; h.textContent = hm(s.de); d.textContent = `${s.fait}${s.second ? ` (idée ${/^[aeiou]/i.test(NOMS[s.avec]) ? "d’" : "de "}${NOMS[s.avec]})` : s.action?.avec === "renard" || !s.avec ? "" : ` (avec ${NOMS[s.avec]})`}`;
-      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `« ${p.texte} »`).join(" "); d.append(e); }
+      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `«\u00a0${p.texte}\u00a0»`).join(" "); d.append(e); }
       li.append(h, d); return li;
     }));
     for (const b of $("gens").querySelectorAll("button")) b.setAttribute("aria-pressed", b.id === `g-${id}`);
@@ -1381,7 +1447,7 @@ const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"grain
     if (etat.joue) { etat.t += dt / 60000 * etat.vitesse; if (etat.t >= 1440) { etat.t -= 1440; passerAu(1); rejouer(); } }
     dessiner(); requestAnimationFrame(image);
   }
-  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); requestAnimationFrame(image); };
+  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); const p = document.querySelector(".plan"); p.scrollLeft = (p.scrollWidth - p.clientWidth) / 2; requestAnimationFrame(image); };
   window.claude?.hot?.snapshot?.(() => ({ etat })); if (window.claude?.hot?.ready) window.claude.hot.ready(lancer); else lancer(window.claude?.hot?.data);
 }
 </script>

@@ -23,6 +23,9 @@ export default {
     ["pluie", "meteo", "mur", 40, "assis", "", "attend la fin de la pluie sous une pierre, vexé", { meteo: ["pluie"] }],
     ["neige", "meteo", "pre", 35, "fouiner assis", "", "plonge dans la neige la tête la première", { meteo: ["neige"] }],
     ["brume", "meteo", "chemin", 35, "assis", "", "disparaît un peu dans la brume. Il lui ressemble", { meteo: ["brume"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-sec", "meteo", "@chez", 50, "assis", "", "s’ébroue à l’entrée et choisit le coin le plus sec", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-pigne", "nuit", "@chez", 40, "trotter assis", "", "pousse une pomme de pin d’un bout à l’autre", { de: 18.3, a: 22.6 }],
     ["printemps", "saison", "bois", 35, "fouiner", "", "renifle chaque fleur et éternue", { saison: "printemps" }],
     ["ete", "saison", "rive", 35, "assis", "", "trempe une patte dans le lac, puis réfléchit", { saison: "ete" }],
     ["automne", "saison", "tilleul", 35, "fouiner assis", "", "a la couleur des feuilles et croit qu’on ne le voit pas", { saison: "automne" }],

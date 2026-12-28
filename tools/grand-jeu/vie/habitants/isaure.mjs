@@ -5,7 +5,7 @@ export default {
   fuite: { delai: 3, par: "foyer", allure: "marcher", fait: "couvre le feu avant de partir, en dernier", dit: "Rentrez. Je ferme derrière vous.", abri: "tient la porte, une main sur le loquet", abriDit: "On compte. Recomptez.", abris: ["maison", "toit", "mur"] },
   actions: [
     ["buche", "travail", "foyer", 35, "pencher debout", "buche", "remet une bûche et attend de voir si elle prend", { dit: "Celle-là boude." }],
-    ["bois-mort", "travail", ["bois", "foyer"], 50, "pencher", "buche", "rapporte du bois mort, plus qu’elle ne peut en porter"],
+    ["bois-mort", "travail", ["bois", "foyer"], 50, "pencher", "buche", "rapporte du petit bois, plus qu’elle ne peut en porter"],
     ["soupe", "travail", "foyer", 50, "mains pencher", "marmite", "épluche, coupe et remue la soupe", { a: 12, dit: "Officiellement, je suis là pour la soupe." }],
     ["reperage", "travail", ["chemin", "pre", "mur"], 45, "debout", "", "part devant, regarde, et revient dire ce qu’elle a vu", { dit: "Rien. C’est bon signe, rien." }],
     ["ronces", "travail", "chemin", 45, "manche pencher", "beche", "coupe les ronces au bord du chemin"],
@@ -32,8 +32,12 @@ export default {
     ["capuche", "meteo", "foyer", 30, "debout pencher", "manteau", "abrite le feu avec son manteau, et se mouille", { meteo: ["pluie"], dit: "Lui d’abord. Moi, je sèche." }],
     ["neige-pas", "meteo", "chemin", 30, "debout pencher", "", "lit les pas dans la neige comme un journal", { meteo: ["neige"], dit: "Sacha. Puis Sacha. Puis une chute de Sacha." }],
     ["brume-voix", "meteo", "chemin", 30, "saluer debout", "lanterne", "lève une lanterne dans la brume, au cas où", { meteo: ["brume"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-marmite", "meteo", "@chez", 50, "pencher asseoir", "marmite", "pose une marmite dehors et l’écoute se remplir", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Un peu faux. Mais régulier." }],
+    ["soir-bols", "nuit", "@chez", 40, "mains debout", "bol", "range les bols du plus ébréché au moins ébréché", { de: 18.3, a: 22.6, dit: "Celui-là a vécu." }],
+    ["soir-ourlet", "meteo", "@chez", 45, "mains asseoir", "manteau", "reprend l’ourlet du manteau, de mémoire", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
     ["cendres", "saison", "foyer", 35, "manche pencher", "balai", "sort la cendre de l’hiver et trouve une cuillère", { saison: "printemps", dit: "On l’a cherchée tout l’hiver." }],
-    ["ombre", "saison", "mur", 30, "asseoir", "", "suit l’ombre du mur en déplaçant sa chaise", { saison: "ete" }],
+    ["ombre", "saison", "mur", 30, "asseoir", "", "suit l’ombre du mur en déplaçant sa chaise", { meteo: ["soleil", "vent"], saison: "ete" }],
     ["tas", "saison", ["bois", "mur"], 50, "pencher frapper", "buche", "commence le tas de bois. Il est déjà trop droit", { saison: "automne" }],
     ["glace", "saison", "foyer", 30, "frapper pencher", "marmite", "casse la glace de la marmite avec une louche", { saison: "hiver", dit: "Soupe croquante." }],
     ["braise", "nuit", "foyer", 30, "asseoir pencher", "buche", "veille le feu et parle tout bas à quelqu’un d’absent", { de: 20.8, a: 23.2 }],

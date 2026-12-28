@@ -30,6 +30,9 @@ export default {
     ["pluie-pain", "meteo", "four", 30, "debout asseoir", "miche", "invite tout ce qui est mouillé à côté du four", { meteo: ["pluie"], dit: "Entrez, entrez. Pas toi, la flaque." }],
     ["neige-brioche", "meteo", "four", 35, "mains saluer", "pate", "fait des brioches et en pose une sur la neige pour rire", { meteo: ["neige"] }],
     ["vent-farine", "meteo", "place", 25, "tirer debout", "", "ouvre un sac dans le vent. Le village est blanc", { meteo: ["vent"], dit: "Voilà. C’est fait. Bonjour, tout le monde." }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-levain", "meteo", "@chez", 50, "pencher asseoir", "pate", "soulève le torchon, salue le levain, le recouvre", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6, dit: "Il dort. Chut." }],
+    ["soir-recette", "meteo", "@chez", 40, "asseoir mains", "cahier", "écrit une recette et oublie le sel exprès", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
     ["fleurs-beignets", "saison", "foyer", 35, "mains pencher", "marmite", "fait des beignets de fleurs et se brûle les doigts", { saison: "printemps" }],
     ["nuit-chaude", "saison", "banc", 30, "asseoir", "", "vient au frais, un torchon mouillé sur la nuque", { saison: "ete" }],
     ["pain-noix", "saison", "tilleul", 35, "asseoir frapper", "panier", "casse des noix. Une pour le pain, une pour elle", { saison: "automne", dit: "Le compte y est. À peu près." }],

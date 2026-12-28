@@ -118,7 +118,8 @@ function caser(c, etat, b, min, max, tot = false) {
 
 /* ---------------------------------------------------------------- la journée */
 const leverDe = (c, qui) => heures(HABITANTS[qui].lever) + Math.round((h(c, qui, "lever") - 0.5) * 24) + (qui === "lison" ? 0 : { hiver: 18, ete: -12 }[c.saison] || 0);
-const coucherDe = (c, qui) => Math.max(heures(HABITANTS[qui].coucher), c.veillee ? heures(21.75) : 0) + Math.round((h(c, qui, "coucher") - 0.5) * 24);
+// Quand il pleut ou qu'il neige, on se couche plus tôt : les couche-tard avant dix heures, les autres une demi-heure avant.
+const coucherDe = (c, qui) => (c.mouille && !c.veillee ? Math.min(heures(HABITANTS[qui].coucher) - 30, heures(21.8)) : Math.max(heures(HABITANTS[qui].coucher), c.veillee ? heures(21.75) : 0)) + Math.round((h(c, qui, "coucher") - 0.5) * 24);
 const SOMMEIL = { id: "sommeil", genre: "sommeil", cycles: ["dormir"], objet: "couverture", fait: "dort", dit: [], lieux: ["@chez"] };
 const dodo = (qui, lieu, de, a) => ({ action: SOMMEIL, qui, avec: [qui], lieux: [lieu], pas: [], debut: lieu, fin: lieu, de, a, duree: a - de });
 
@@ -202,6 +203,9 @@ function remplir(c, etat, q) {
     agenda.splice(i + 1, 0, Object.assign(b, { de, a: de + b.duree }));
     faits.add(b.action.id);
   }
+  // Plus rien à faire ce soir : on va se coucher au lieu de tourner en rond.
+  const avant = agenda.at(-2), lit = agenda.at(-1), tot = Math.max(heures(q === "renard" ? 19 : 20.2), (avant?.a ?? 1440) + marche(q, avant?.fin ?? lit.debut, lit.debut) + 20, etat.depuis + 20);
+  if (lit.action === SOMMEIL && tot < lit.de) { lit.de = tot; lit.duree = lit.a - tot; }
 }
 
 /* ---------------------------------------------------------------- du plan aux mouvements */

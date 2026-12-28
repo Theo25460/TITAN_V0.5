@@ -5,6 +5,8 @@
 <title>La vie du village</title>
 <meta name="claude:search" content="Une petite simulation de village vue de haut, en français. Onze habitants et un renard, en pastilles nommées, vivent leur journée sur une carte. On accélère le temps, on change de jour ou de saison, on clique une personne pour lire sa journée, on sonne la cloche d’alerte.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Le village vu de haut : onze habitants et un renard vivent leur journée, minute par minute, et l’on regarde.">
+<meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light dark;--fond:light-dark(#f3ecd8,#16211d);--encre:light-dark(#22301f,#efe9d6);--doux:light-dark(#5a6650,#a9b5a0);--trait:light-dark(#cdc3a3,#35463d);--carte:light-dark(#fffaf0,#1f2d27);--vif:light-dark(#b3401f,#ff9a6b);--sur-vif:light-dark(#fff,#2a0f04)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,6 +17,7 @@ header{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px;padding-top:18px
 h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 #quand{margin:0 0 4px auto;font-size:18px;font-variant-numeric:tabular-nums}#quand b{font-size:26px}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:12px 28px}
+@media(max-width:560px){#quand{margin-left:0}}
 @media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 340px}}
 .plan{overflow-x:auto;border-radius:18px;background:#7fa35c;position:relative}
 svg{display:block;width:100%;min-width:640px;aspect-ratio:100/72;touch-action:pan-x pan-y}
@@ -25,12 +28,13 @@ svg text{font-family:inherit;paint-order:stroke;stroke-linejoin:round}
 .qui.choisi .anneau,.qui:focus-visible .anneau{opacity:1}.anneau{opacity:0;fill:none;stroke:#fff!important;stroke-width:.5!important}
 .bulle rect{fill:#fffdf6;stroke:#22301f;stroke-width:calc(var(--u)*1.2px)}.bulle text{fill:#22301f;font-size:calc(var(--u)*13.5px);font-weight:600}
 button,select,input{font:inherit;font-size:16px;color:inherit}
-button,select{min-height:44px;padding:8px 14px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
+button,select{min-height:44px;padding:8px 12px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
 button[aria-pressed=true],#jouer{background:var(--vif);color:var(--sur-vif);border-color:var(--vif);font-weight:700}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
 .barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.barre+.barre{margin-top:8px}
+#village{width:138px}
 #heure{flex:1 1 220px;height:44px;accent-color:var(--vif)}
-label{display:flex;gap:8px;align-items:center;color:var(--doux);font-size:15px}
+label{display:flex;gap:6px;align-items:center;color:var(--doux);font-size:15px}
 aside{display:flex;flex-direction:column;gap:12px}
 h2{font-size:19px;line-height:1.2;margin:0}
 #gens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
@@ -59,12 +63,12 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   </div>
   <div class="barre">
     <button id="hier" type="button">Jour d’avant</button><button id="demain" type="button">Jour d’après</button>
-    <label>Village <select id="village"><option value="debut">Ruine, Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
-    <label>Saison <select id="saison"><option value="">Du calendrier</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
-    <label>Ciel <select id="ciel"><option value="">Au hasard du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
+    <label>Village <select id="village"><option value="debut">Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
+    <label>Saison <select id="saison"><option value="">Du jour</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
+    <label>Ciel <select id="ciel"><option value="">Du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
   </div>
   <div class="barre">
-    <button id="cloche" type="button">Sonner la cloche</button><label>pour <select id="efface"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select></label>
+    <button id="cloche" type="button">Sonner la cloche</button><select id="efface" aria-label="Qui passe"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select>
     <button id="retour" type="button">Quelqu’un revient</button><button id="trouvaille" type="button">Une trouvaille</button><button id="neuf" type="button">Un bâtiment neuf</button>
   </div>
   <p id="alerte" role="status"></p>
@@ -92,7 +96,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   /* Le décor : un pré, un lac, un bois, des sentiers, des toits. */
   function decor() {
     const s = $("plan"), v = J.village, neige = J.meteo === "neige", sol = neige ? "#dfe7e6" : { printemps: "#8fb562", ete: "#9db257", automne: "#b29a4f", hiver: "#94a27c" }[J.saison];
-    s.replaceChildren(); groupes = {}; bulles = {};
+    const noms = el("g"); s.replaceChildren(); groupes = {}; bulles = {};
     el("rect", { width: 100, height: 72, fill: sol }, s);
     el("path", { d: "M0 0H27C25 6 17 7 14 13C10 21 20 24 15 32C11 39 4 37 0 43Z", fill: "#4f97ae" }, s);
     el("path", { d: "M0 0H21C20 5 12 6 9 12C6 20 13 24 9 30C7 34 3 34 0 37Z", fill: "#3c7f99" }, s);
@@ -115,7 +119,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
       else if (id === "mur") el("path", { d: `M${l.x - 3} ${l.y - 2}h5v4`, stroke: "#8c887d", "stroke-width": 1, fill: "none" }, g);
       else if (id === "banc") el("rect", { x: l.x - 1.6, y: l.y - .5, width: 3.2, height: 1, rx: .3, fill: "#7a5632" }, g);
       else if (id === "remparts") el("path", { d: `M${l.x - 7} ${l.y + 3}h16`, stroke: "#7d5b38", "stroke-width": 1.5, "stroke-dasharray": "1.1 .3" }, g);
-      if (la || l.stade) { const n = el("text", { class: "lieu", x: l.x, y: l.y + 6.1, "text-anchor": "middle" }, g); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
+      if (la || l.stade) { const n = el("text", { opacity: la ? 1 : .6, class: "lieu", x: l.x, y: l.y + (l.dedans || l.couvert || id === "jardin" ? 5.4 : id === "tilleul" ? 4.9 : id === "remparts" ? 1.6 : id === "chemin" ? 3.6 : 3.7), "text-anchor": "middle" }, noms); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
     }
     voile = el("rect", { width: 100, height: 72, fill: "#12204a", opacity: 0, "pointer-events": "none" }, s);
     efface = el("g", { visibility: "hidden" }, s);
@@ -127,7 +131,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
       g.addEventListener("click", () => choisir(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(id); } });
       groupes[id] = g;
     }
-    s.append(voile); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
+    s.append(voile, noms); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
     taille();
   }
   const taille = () => { const s = $("plan"); s.style.setProperty("--u", 100 / Math.max(320, s.clientWidth)); };
@@ -136,11 +140,34 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     bulles[id]?.g.remove();
     const s = $("plan"), g = el("g", { class: "bulle", "pointer-events": "none" }, s), u = 100 / Math.max(320, s.clientWidth), mots = texte.split(" "), lignes = [""];
     for (const m of mots) { if ((lignes.at(-1) + " " + m).length > 27 && lignes.at(-1)) lignes.push(m); else lignes[lignes.length - 1] = `${lignes.at(-1)} ${m}`.trim(); }
-    const r = el("rect", { rx: 1 }, g), t = el("text", {}, g);
+    const r = el("rect", { rx: 1, style: `stroke:${COULEURS[id]};stroke-width:${2.4 * u}px` }, g), t = el("text", {}, g);
     lignes.forEach((l, i) => { const x = el("tspan", { x: 0, dy: i ? 17 * u : 0 }, t); x.textContent = l; });
     const b = t.getBBox(), w = b.width + 14 * u, h = b.height + 9 * u;
     for (const [k, v] of Object.entries({ x: b.x - 7 * u, y: b.y - 4.5 * u, width: w, height: h })) r.setAttribute(k, v);
-    bulles[id] = { g, texte, w, h, bas: b.y + b.height, fin: performance.now() + 2200 + texte.length * 45 };
+    bulles[id] = { g, texte, w, h, gauche: b.x - 7 * u, dessus: b.y - 4.5 * u, fin: performance.now() + 2200 + texte.length * 45 };
+  }
+
+  /* Un nom passe de l'autre côté de sa pastille quand il en recouvre un autre ; deux bulles ne se posent jamais l'une sur l'autre. */
+  function ranger(gens) {
+    const u = 100 / Math.max(320, $("plan").clientWidth), boites = [];
+    for (const g of gens) {
+      const n = groupes[g.id].querySelector("text"), w = n.textContent.length * 7.6 * u + 1, choc = (d) => { const x = d > 0 ? g.x + 1.6 : g.x - 1.6 - w; return boites.filter((b) => b.x < x + w && x < b.x + b.w && Math.abs(b.y - g.y) < 14 * u).length + gens.filter((o) => o.id !== g.id && Math.abs(o.y - g.y) < 1.7 && o.x > x - 1 && o.x < x + w + 1).length; };
+      let d = n.getAttribute("text-anchor") === "end" ? -1 : 1;
+      if (choc(d) > choc(-d)) { d = -d; n.setAttribute("text-anchor", d > 0 ? "start" : "end"); n.setAttribute("x", d * 1.9); }
+      boites.push({ x: d > 0 ? g.x + 1.6 : g.x - 1.6 - w, y: g.y, w });
+    }
+    const posees = [];
+    for (const g of gens) {
+      const b = bulles[g.id];
+      if (!b) continue;
+      if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; continue; }
+      const x = Math.max(1, Math.min(99 - b.w, g.x - b.w / 2)), pris = (y) => y < .8 || y + b.h > 71.2 || posees.some((o) => o.x < x + b.w + .4 && x < o.x + o.w + .4 && o.y < y + b.h + .4 && y < o.y + o.h + .4);
+      const haut = g.y - 2.4 - b.h, bas = g.y + 2.6;
+      let y = haut;
+      for (let i = 0; i < 40; i++) { if (!pris(haut - i)) { y = haut - i; break; } if (!pris(bas + i)) { y = bas + i; break; } }
+      posees.push({ x, y, w: b.w, h: b.h });
+      b.g.setAttribute("transform", `translate(${(x - b.gauche).toFixed(2)} ${(y - b.dessus).toFixed(2)})`);
+    }
   }
 
   function dessiner() {
@@ -151,14 +178,10 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
       const e = groupes[g.id];
       e.setAttribute("transform", `translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`);
       e.classList.toggle("dedans", g.dedans); e.classList.toggle("choisi", g.id === etat.choisi);
-      const dit = g.dit || (g.croise && !bulles[g.id] && g.id < g.croise ? "" : null);
+      const dit = g.dit;
       if (dit && bulles[g.id]?.texte !== dit && etat.joue) bulle(g.id, dit);
-      const b = bulles[g.id];
-      if (b) {
-        if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; }
-        else { const haut = g.y - 2.6 - b.h < 1; b.g.setAttribute("transform", `translate(${Math.max(1.5, Math.min(98.5 - b.w, g.x - b.w / 2)).toFixed(2)} ${(haut ? g.y + 3.4 + b.h - b.bas : g.y - 2.8 - b.bas).toFixed(2)})`); }
-      }
     }
+    ranger(s.gens);
     efface.setAttribute("visibility", s.efface ? "visible" : "hidden");
     if (s.efface) { efface.setAttribute("transform", `translate(${s.efface.x} ${s.efface.y})`); efface.lastChild.textContent = EFFACES[s.efface.id].nom; }
     const minute = Math.floor(etat.t);
@@ -183,7 +206,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     $("suite").replaceChildren(...lignes.map((s) => {
       const li = document.createElement("li"), h = document.createElement("time"), d = document.createElement("div"), dit = J.paroles.filter((p) => p.action === s.action?.id && p.t >= s.de && p.t <= Math.max(s.a, s.de + 200));
       li.dataset.t = s.de; h.textContent = hm(s.de); d.textContent = `${s.fait}${s.second ? ` (idée ${/^[aeiou]/i.test(NOMS[s.avec]) ? "d’" : "de "}${NOMS[s.avec]})` : s.action?.avec === "renard" || !s.avec ? "" : ` (avec ${NOMS[s.avec]})`}`;
-      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `« ${p.texte} »`).join(" "); d.append(e); }
+      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `«\u00a0${p.texte}\u00a0»`).join(" "); d.append(e); }
       li.append(h, d); return li;
     }));
     for (const b of $("gens").querySelectorAll("button")) b.setAttribute("aria-pressed", b.id === `g-${id}`);
@@ -226,7 +249,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     if (etat.joue) { etat.t += dt / 60000 * etat.vitesse; if (etat.t >= 1440) { etat.t -= 1440; passerAu(1); rejouer(); } }
     dessiner(); requestAnimationFrame(image);
   }
-  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); requestAnimationFrame(image); };
+  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); const p = document.querySelector(".plan"); p.scrollLeft = (p.scrollWidth - p.clientWidth) / 2; requestAnimationFrame(image); };
   window.claude?.hot?.snapshot?.(() => ({ etat })); if (window.claude?.hot?.ready) window.claude.hot.ready(lancer); else lancer(window.claude?.hot?.data);
 }
 </script>

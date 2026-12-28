@@ -30,6 +30,9 @@ export default {
     ["flaque", "meteo", ["chemin", "place"], 30, "debout", "lettres", "marche sous la pluie, les lettres sous sa tunique", { meteo: ["pluie"], dit: "Elles sont sèches. Pas moi." }],
     ["vent-dos", "meteo", ["place", "chemin"], 30, "debout", "baton", "profite du vent dans le dos et s’inquiète du retour", { meteo: ["vent"], dit: "Demain, il faudra le payer." }],
     ["raquettes", "meteo", ["chemin", "place"], 35, "debout pencher", "baton", "ouvre la trace dans la neige, pas après pas", { meteo: ["neige"] }],
+    // Les soirs où l'on ne reste pas dehors.
+    ["soir-bottes", "meteo", "@chez", 50, "mains asseoir", "", "cire ses chaussures et leur raconte demain", { meteo: ["pluie", "neige"], de: 18.3, a: 22.6 }],
+    ["soir-carte", "nuit", "@chez", 40, "asseoir mains", "", "suit une route du doigt sur la table", { de: 18.3, a: 22.6, dit: "Là, un pont. Non, une miette." }],
     ["bourgeon", "saison", "chemin", 25, "pencher debout", "", "s’arrête à chaque bourgeon. La tournée dure", { saison: "printemps", dit: "Le courrier peut attendre une feuille." }],
     ["nuit-claire", "saison", "rive", 30, "asseoir", "", "trempe ses pieds dans le lac et compte les hameaux", { saison: "ete" }],
     ["cageots", "saison", ["bois", "foyer"], 45, "pencher", "panier", "range les pommes d’hiver, une par une, sans les cogner", { saison: "automne", dit: "Celle qui touche sa voisine la gâte." }],
