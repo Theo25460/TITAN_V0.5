@@ -40,6 +40,11 @@ test("la lumière suit l'heure et la saison du téléphone, au nord comme au sud
   for (const h of [0, 9, 12, 17, 23]) for (const m of [12, 1, 2]) assert.equal(l(m, h), "hiver", "la neige reste à toute heure");
   assert.equal(l(1, 12, true), "jour", "janvier est en été dans le sud");
   assert.equal(l(7, 12, true), "hiver");
+  // Du 1er décembre au dernier jour de février, jamais un pré fleuri à côté d'un hameau sous la neige : chaque jour, chaque heure, même le 29 février.
+  const vues = new Set();
+  for (const d = new Date(2027, 11, 1, 0, 0); d < new Date(2028, 2, 1); d.setHours(d.getHours() + 1)) vues.add(I.lumiere(d, { sud: false }));
+  assert.deepEqual([...vues], ["hiver"]);
+  assert.deepEqual([new Date(2027, 10, 30, 23, 59), new Date(2028, 2, 1, 0, 0), new Date(2028, 2, 1, 12, 0)].map((d) => I.lumiere(d, { sud: false })), ["soir", "soir", "jour"], "la veille et le lendemain, l'heure compte de nouveau");
 });
 
 test("les images et leurs places vont ensemble : chaque pierre a son morceau, rien ne manque, rien ne traîne, et le tout reste léger", { skip: !C.max && "les images ne sont pas encore calculées" }, () => {
