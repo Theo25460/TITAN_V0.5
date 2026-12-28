@@ -69,6 +69,8 @@
     for (const debut of ["pointermove", "focusin"]) m.addEventListener(debut, () => clearTimeout(minuterie));
     for (const fin of ["pointerleave", "focusout"]) m.addEventListener(fin, lancer);
     zone.replaceChildren(m);
+    // La carte de l'Aventure lui fait sa place (css/titan/aventure.css).
+    document.body.style.setProperty("--message-h", `${m.offsetHeight}px`);
     lancer();
     return { fermer };
   }

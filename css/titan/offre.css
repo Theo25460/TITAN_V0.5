@@ -1,5 +1,7 @@
 /* TITAN · Les offres (/titan-plus, HUMAN DESIGN III, lot L9) : ce que public.css ne dit pas déjà. L'ambre veut dire « un record » : une offre
    se lit à l'encre et au trait ordinaires, son bouton est cyan comme ailleurs. */
+/* Le compte de cet appareil (js/passage.js) : ni « Se connecter » ni « Commencer » pour une personne déjà connectée. */
+:root[data-connecte] [data-sans-compte], :root:not([data-connecte]) [data-avec-compte] { display: none !important; }
 .pub-offre .tp-head { position: relative; isolation: isolate; overflow: hidden; padding-block: 24px 12px; }
 .tp-head::before, .tp-head::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .tp-head::before { background: url(/image/vitrine/cretes-780.webp) center bottom 44px / 100% auto no-repeat; }

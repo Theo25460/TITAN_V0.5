@@ -121,7 +121,7 @@
       kind: "log", id: String(x.client_event_id || d.client_event_id || x.id || ""), logId: x.id || null, source: x.source || sourceOf(x, imports),
       sport: x.sport, start: new Date(x.date).getTime(), minutes: knownMinutes(x) ?? num(x.minutes), km,
       savedAt: x.created_at ? new Date(x.created_at).getTime() : null, note: String(d.note || ""), user: true,
-      corrected: num(x.revision) > 0, fingerprint: d.gpxFingerprint || null, files, match: d.match || null, raw: x,
+      corrected: num(x.revision) > 0, fingerprint: d.gpxFingerprint || null, files, match: d.match || null, zone: d.timezone || null, raw: x,
     };
   }
 
@@ -168,15 +168,16 @@
     return out;
   }
 
-  const hm = (t) => {
-    if (!Number.isFinite(t)) return "—";
-    const d = new Date(t);
-    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  /** The start of an entry on the clock of its place, as the journal prints it (F38). When only the other entry knows the place, its clock:
+      the two hours are read side by side. No place at all: the device's. */
+  const clock = (f, other = null) => {
+    const zone = f.zone || other?.zone;
+    return zone && root.TitanTraining?.shown ? root.TitanTraining.shown({ date: f.start, details: { timezone: zone } }) : new Date(f.start);
   };
   const dayTime = (t) => {
-    if (!Number.isFinite(t)) return "—";
     const d = new Date(t);
-    return `${d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} à ${hm(t)}`;
+    if (!Number.isFinite(d.getTime())) return "—";
+    return `${d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
   };
   const km = (v) => (v === null || v === undefined ? "—" : `${(Math.round(v * 100) / 100).toLocaleString("fr-FR")} km`);
   const min = (v) => {
@@ -190,7 +191,7 @@
   function diverge(a, b) {
     const out = [];
     if (a.sport !== b.sport) out.push({ field: "sport", label: "Sport", a: sportLabel(a.sport), b: sportLabel(b.sport) });
-    if (Math.abs(a.start - b.start) >= THRESHOLDS.showStartMin * 60000) out.push({ field: "start", label: "Début", a: dayTime(a.start), b: dayTime(b.start) });
+    if (Math.abs(a.start - b.start) >= THRESHOLDS.showStartMin * 60000) out.push({ field: "start", label: "Début", a: dayTime(clock(a, b)), b: dayTime(clock(b, a)) });
     if (a.minutes && b.minutes && Math.abs(a.minutes - b.minutes) >= THRESHOLDS.showDurationMin) out.push({ field: "duration", label: "Durée", a: min(a.minutes), b: min(b.minutes) });
     if (a.km && b.km && Math.abs(a.km - b.km) / Math.max(a.km, b.km) >= THRESHOLDS.showDistanceGap) out.push({ field: "distance", label: "Distance", a: km(a.km), b: km(b.km) });
     if (!a.km !== !b.km) out.push({ field: "distance", label: "Distance", a: km(a.km), b: km(b.km), missing: true });
@@ -223,7 +224,7 @@
       const fill = (c === null || c === undefined || c === "") && o !== null && o !== undefined && o !== "";
       rows.push({ field, label, value: fmt(fill ? o : c), from: fill ? "other" : "counted", other: fmt(o), shownOnly: fill });
     };
-    put("start", "Début", counted.start, other.start, dayTime);
+    put("start", "Début", clock(counted, other), clock(other, counted), dayTime);
     put("duration", "Durée", counted.minutes, other.minutes, min);
     put("distance", "Distance", counted.km, other.km, km);
     if (counted.note) rows.push({ field: "note", label: "Note", value: counted.note, from: "counted", other: "—", shownOnly: false });
@@ -286,8 +287,8 @@
     const m = journal ? compare(imported, journal) : { divergences: [], reasons: [], overlap: 0 };
     const reasons = (imp.reasons && imp.reasons.length ? imp.reasons : m.reasons || []).map((r) => REASONS[r] || r);
     const sources = [
-      journal && { role: "journal", label: SOURCES[journal.source] || "Saisie manuelle", at: dayTime(journal.start), saved: journal.savedAt ? `Enregistrée ${dayTime(journal.savedAt)}` : "", duration: min(journal.minutes), distance: km(journal.km), note: journal.note },
-      { role: "import", label, at: dayTime(imported.start), saved: imported.savedAt ? `Importée ${dayTime(imported.savedAt)}` : "", duration: min(imported.minutes), distance: km(imported.km), note: "" },
+      journal && { role: "journal", label: SOURCES[journal.source] || "Saisie manuelle", at: dayTime(clock(journal, imported)), saved: journal.savedAt ? `Enregistrée ${dayTime(journal.savedAt)}` : "", duration: min(journal.minutes), distance: km(journal.km), note: journal.note },
+      { role: "import", label, at: dayTime(clock(imported, journal)), saved: imported.savedAt ? `Importée ${dayTime(imported.savedAt)}` : "", duration: min(imported.minutes), distance: km(imported.km), note: "" },
     ].filter(Boolean);
     const base = { sources, rows: journal ? fields(journal, imported) : [], divergences: m.divergences || [], rule: RULE, overlap: Math.round((m.overlap || 0) * 100), reasons, events, source: imp.source, ref: imp.external_id };
     if (imp.status === "linked") {
@@ -332,7 +333,7 @@
     return { sessions, minutes: Math.round(minutes * 10) / 10, km: Math.round(kmSum * 100) / 100 };
   }
 
-  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct, FILL, mayComplete, complement, complementOf, completed };
+  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, clock, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct, FILL, mayComplete, complement, complementOf, completed };
   root.TitanSessionMatch = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

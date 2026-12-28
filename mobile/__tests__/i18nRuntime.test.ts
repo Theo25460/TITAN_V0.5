@@ -84,6 +84,8 @@ describe("local formats (stored values unchanged)", () => {
     expect(Format.number(1234.5, 1)).toBe("1.234,5");
     expect(Format.relativeDay(new Date(Date.now() - 86_400_000), new Date())).toBe("gestern");
     expect(Format.longDate(d)).toBe("Samstag, 12. September");
+    expect(Format.fullDay(d, d)).toBe("Samstag, 12. September");
+    expect(Format.fullDay("2020-01-01T12:00:00", d)).toBe("Mittwoch, 1. Januar 2020");
     expect(Format.time(d)).toBe("07:05");
     expect(formatNumber(0.5, 1)).toBe("0,5");
   });

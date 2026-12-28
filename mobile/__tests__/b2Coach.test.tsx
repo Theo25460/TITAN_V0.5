@@ -45,7 +45,8 @@ test("who is a coach, and what is said of the places", () => {
 test.each([["a Wednesday", new Date(2026, 11, 30, 8), []], ["a Monday", new Date(2026, 11, 28, 8), ["1", "2", "3"]]] as [string, Date, string[]][])("the coach space, %s: the athletes, the places, the offer, what is to decide, and the door to /coaching", async (_, now, weeks) => {
   quand(now);
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-  serveur.flags[SUIVI] = true; serveur.file = file();
+  // This server has the read for everybody: nobody is read one by one (without it, see F38 below).
+  serveur.flags[SUIVI] = true; serveur.file = file(); serveur.dernieres = {};
   montrer(<CoachScreen />);
   expect(await screen.findByTestId("coach-queue-r1", undefined, slow)).toBeTruthy();
   expect(texte("coach-queue")).toMatch(/Sportif 1 : Footing 40 min.*1 suivi est en pause/);
@@ -209,6 +210,18 @@ test("F3: before the migration, the server does not have that read: the order of
   expect(premiers(3)).toEqual(["01", "02", "03"]);
   expect(envois("titan_coach_last_sessions_v1")).toHaveLength(1);
   expect(screen.queryByText(/n’a pas|erreur/i)).toBeNull();
+});
+
+test("F38: without that read, as in production today, the sessions of the first five say who has stopped; that athlete comes first", async () => {
+  quand(MERCREDI);
+  serveur.links = [sportif("1"), sportif("2"), sportif("3")]; serveur.dernieres = undefined;
+  for (const id of ["1", "2", "3"]) serveur.taches[id] = [tache(`a-${id}`, { planned_date: jour(2), status: "accepted" })];
+  serveur.seances = { 1: [{ id: "a", date: ilYA(1), sport: "running" }], 2: [{ id: "b", date: ilYA(22), sport: "cycling" }], 3: [] } as never;
+  montrer(<CoachScreen />);
+  await waitFor(() => expect(texte("coach-open-2")).toMatch(/Pas de séance depuis 22 jours/), slow);
+  expect(premiers(1)).toEqual(["2"]);
+  expect(texte("coach-open-1")).toMatch(/Dernière séance : hier/);
+  expect(envois("sessions").map((e) => (e as { link_id: string }).link_id).sort()).toEqual(["1", "2", "3"]);
 });
 
 test("F3: on Monday and Tuesday the week that is over is said, done and planned; from Wednesday on, the last session", async () => {

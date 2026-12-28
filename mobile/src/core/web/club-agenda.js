@@ -321,12 +321,12 @@
     const list = Array.isArray(items) ? items : [];
     const name = (it) => `« ${clean(it.title)} » (${clean(it.clubName) || "ton club"})`;
     const words = {
-      promoted: (it) => `Une place s’est libérée : tu es inscrit·e à ${name(it)}, ${when(it.startsAt)}.`,
+      promoted: (it) => `Une place s’est libérée : tu participes à ${name(it)}, ${when(it.startsAt)}.`,
       cancelled: (it) => `${name(it)}, prévu ${when(it.startsAt)}, est annulé.`,
       toConfirm: (it) => `${name(it)} a changé : c’est maintenant ${when(it.startsAt)}. Confirme ta réponse ou change d’avis.`,
       reminder: (it) => `Rappel : ${name(it)}, ${when(it.startsAt)}.`,
       answer: (it) => `Ton club propose ${name(it)}, ${when(it.startsAt)}. Tu viens ?`,
-      presence: (it) => `${name(it)} est terminé : dis si tu y étais et, si tu veux, associe ta séance au bilan du groupe.`,
+      presence: (it) => `${name(it)} est terminé. Dis si tu y étais. Si tu veux, associe ta séance au bilan du groupe.`,
     };
     return list.filter((it) => it && words[it.reason]).map((it) => ({ id: `agenda-${it.reason}-${it.slot}`, kind: "together", href: "#clubs", text: words[it.reason](it) }));
   }

@@ -72,6 +72,8 @@
     if (window.tzlookup || !parties.some((p) => p.start && Z().lieuUtile({ ms: Date.parse(p.start), decalage: p.decalage, depart: Z().depart(p), appareil: Z().appareil() }))) return;
     try { await charger("/js/vendor/tz-lookup-11.8.0.js"); } catch { /* hors ligne : le fuseau sera supposé */ }
   }
+  /** Le fuseau d'une séance lue dans un fichier, et ce qui le dit. */
+  const fuseauDe = (p) => Z().choisir({ ms: Date.parse(p.start), decalage: p.decalage, depart: Z().depart(p), chercher: window.tzlookup, appareil: Z().appareil() });
   /** Le fuseau de la séance, quand la saisie en connaît un autre que « ici et maintenant ». */
   const fuseau = () => (S.when === "other" && S.fuseau && Z()?.valide(S.fuseau.zone) ? S.fuseau : null);
   const ailleurs = () => { const f = fuseau(); return f && f.zone !== Z().appareil() ? f : null; };
@@ -466,13 +468,12 @@
     return out;
   }
   /* ---------- L'écran ---------- */
-  const nomCourt = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const heure = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   function direQuand() {
     if (S.when === "now") return t("maintenant");
     const at = performedAt(), f = fuseau(), loin = ailleurs();
     if (!at) return t("autreJour");
-    const d = f ? window.TitanTraining.at({ date: at, details: { timezone: f.zone } }) : at, dit = `${S.when === "yesterday" ? t("hier") : nomCourt(d)}, ${heure(d)}`;
+    const d = f ? window.TitanTraining.at({ date: at, details: { timezone: f.zone } }) : at, dit = `${S.when === "yesterday" ? t("hier") : F().fullDay(d)}, ${heure(d)}`;
     return loin ? `${dit} (${Z().lieu(loin.zone) || Z().libelle(loin.zone, at.getTime())})` : dit;
   }
   const ago = (ms) => {
@@ -551,7 +552,7 @@
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
     return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
-      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
+      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", g.coupe ? t("fichierCoupe.note") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
   function fichier() {
@@ -605,7 +606,7 @@
       UI.redessiner(root, dessine);
     }
     const page = root.querySelector(".nouvelle-page");
-    if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
+    if (page) N().brancher(page, { choisir: (sport, note) => ouvrirSport(sport, { note }), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
     root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
@@ -739,7 +740,7 @@
     const replaced = replacedItem()?.payload?.details?.client_event_id;
     const history = (window.state?.history || []).filter((l) => !replaced || X_id(l) !== replaced);
     if (M?.classify) {
-      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
+      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { timezone: b.data.timezone, duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
       const m = M.classify(draft, history);
       return m?.b?.raw ? { log: m.b.raw, match: m } : null;
     }
@@ -760,7 +761,7 @@
   /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée.
       plus : ce que « Compléter la séance » ajouterait ; la réponse est alors true (compléter), "autre" (garder les deux) ou false. */
   function demanderDouble(twin, m, plus) {
-    const quand = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const la = window.TitanTraining.shown(twin), quand = `${F().fullDay(la)} à ${heure(la)}`; // l'heure du lieu, comme le journal (F38)
     const lignes = [...ecarts(m), ...(plus ? [UI.texte("completer.ajout", { quoi: window.TitanCompleter.dire(plus.valeurs, twin.sport) })] : [])];
     return UI.demander({
       titre: t(m?.rule?.startsWith("Même fichier") ? "double.fichier" : "double.titre"), phrase: t("double.phrase", { sport: S_().label(twin.sport), quand }), espace: "seance",
@@ -945,13 +946,24 @@
     return ext ? t("fichierRefuse.illisible", { format: ext.toUpperCase() }) : t(r.error === "format" ? "fichierRefuse.format" : "gpxIllisible");
   }
   const logsDuJournal = () => window.state?.history || [];
+  const direPartie = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
   /** Plusieurs sports dans un fichier : l'épreuve entière d'abord, puis chacun. */
   async function choisirPartie(parties) {
-    const dire = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
-    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), dire(p)].filter(Boolean).join(" : ") })) });
+    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), direPartie(p)].filter(Boolean).join(" : ") })) });
     return id === null ? null : parties[Number(id)];
   }
-  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
+  /** F36 : la fin du fichier manque. Rien n'entre dans la séance sans que la personne l'ait su et accepté. */
+  function garderCoupe(r) {
+    const lues = r.ensemble ? [r.ensemble] : r.parties, somme = (cle) => lues.reduce((n, p) => n + (p[cle] || 0), 0);
+    const quoi = direPartie({ meters: lues.length === 1 ? lues[0].meters : 0, distanceKm: somme("distanceKm"), movingMinutes: somme("movingMinutes") });
+    return UI.demander({ titre: t("fichierCoupe.titre"), phrase: [quoi ? t("fichierCoupe.lu", { quoi }) : "", t("fichierCoupe.phrase")].filter(Boolean).join(" "), oui: t("fichierCoupe.garder"), non: t("fichierCoupe.laisser"), espace: "seance" });
+  }
+  /** La liste des sports s'ouvre parce que le fichier ne dit pas le sien : elle commence par dire ce qui a été lu (F36). Rend { sport, note }. */
+  const demanderSport = (partie) => new Promise((ok) => {
+    const depart = partie.start ? window.TitanTraining.at({ date: partie.start, details: { timezone: fuseauDe(partie).zone } }) : null;
+    const quoi = [direPartie(partie), depart && !Number.isNaN(depart.getTime()) ? `${F().fullDay(depart)} à ${heure(depart)}` : ""].filter(Boolean).join(", ");
+    N().tous({ autre: true, phrase: [quoi ? t("fichierSansSport.lu", { quoi }) : t("fichierSansSport.luSeul"), t("fichierSansSport.phrase")].join(" "), choisir: (sport, note) => ok({ sport, note }) }).addEventListener("close", () => setTimeout(() => ok(null), 0));
+  });
 
   /** Un GPX ou un TCX se lit comme un texte. Un caractère de commande au début dit autre chose (FIT, archive, UTF-16) : là, ce sont les octets. */
   async function contenuDe(file) {
@@ -985,7 +997,8 @@
     if (!r.ok) return dire(motif(r, file.name));
     dire("", "info");
     const original = { file, owner: requestOwner, epoch, client };
-    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged ? { ...p, abime: true } : p));
+    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged || r.truncated ? { ...p, ...(r.damaged ? { abime: true } : {}), ...(r.truncated ? { coupe: true } : {}) } : p));
+    if (r.truncated && (!(await garderCoupe(r)) || !current())) return;
     await tableDesLieux(toutes);
     if (!current()) return;
     if (S.step === "form") {
@@ -998,9 +1011,9 @@
     const partie = toutes.length > 1 ? await choisirPartie(toutes) : toutes[0];
     if (!partie || !current()) return;
     // Sans sport écrit ni distance, rien ne permet de deviner : la personne le dit.
-    const sport = partie.sport || partie.distanceKm > 0 ? N().sportDuFichier("", { logs: logsDuJournal(), partie }) : await demanderSport();
-    if (!sport || !current() || !(await placeLibre()) || !current()) return;
-    choose(sport);
+    const dit = partie.sport || partie.distanceKm > 0 ? { sport: N().sportDuFichier("", { logs: logsDuJournal(), partie }) } : await demanderSport(partie);
+    if (!dit?.sport || !current() || !(await placeLibre()) || !current()) return;
+    choose(dit.sport, dit.note ? { note: dit.note } : null);
     applyGpx(partie, original);
   }
 
@@ -1047,7 +1060,7 @@
     for (const [id, valeur] of Object.entries(champs)) poser(S.extras, id, valeur, `extras.${id}`);
     if (r.start && (S.when === "now" || (avant.quand && avant.quand === `${S.date} ${S.time}`))) {
       const ms = Date.parse(r.start);
-      dater(S, ms, Z().choisir({ ms, decalage: r.decalage, depart: Z().depart(r), chercher: window.tzlookup, appareil: Z().appareil() }));
+      dater(S, ms, fuseauDe(r));
       neuf.quand = `${S.date} ${S.time}`;
     }
     S.gpx = { ...r, exercises: undefined };
@@ -1537,7 +1550,7 @@
   async function ouvrirSport(sport, options = {}) {
     const draft = window.TitanData.sessionDraft();
     if (draft?.sport === sport) return reprendre(draft, options);
-    if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
+    if (await placeLibre(options)) choose(sport, options.note ? { note: options.note } : null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
   }
   /** « Refaire » reprend les mesures, à la date d'aujourd'hui. Ce qui se juge (l'effort, la réserve, la douleur et les autres
       auto-évaluations de js/core/sport-contracts.js) est du jour : cela se redit. « Corriger » garde tout. */
@@ -1568,7 +1581,7 @@
   /** « Changer » : la date, la durée, le ressenti et la note restent ; la distance et le fichier aussi, d'un sport de distance à l'autre. */
   function changer() {
     const meme = memeSeance();
-    N().tous({ choisir: (sport) => {
+    N().tous({ autre: true, choisir: (sport, mot) => {
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "fuseau", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
@@ -1581,6 +1594,7 @@
       const communes = new Set(V.duContrat(sport, avant.extras).map((f) => f.id));
       reste.extras = Object.fromEntries(Object.entries(avant.extras || {}).filter(([k]) => communes.has(k)));
       reste.ouverts = (avant.ouverts || []).filter((id) => id === "note" || communes.has(id));
+      if (mot && !reste.note) reste.note = mot;
       choose(sport, reste, { step: false, enDirect: direct });
       if (original?.draft === avant && S.gpx) localGpxOriginal = { ...original, draft: S };
       persist();
@@ -1954,7 +1968,8 @@
     }
     if (connu(sport)) {
       if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
-      return ouvrirSport(sport, { step: false });
+      // « Autre sport », choisi depuis une autre page, arrive avec le mot cherché.
+      return ouvrirSport(sport, { step: false, note: sport === S_().OTHER ? String(params.get("note") || "").trim().slice(0, 120) : "" });
     }
     if (ouvrirVueModeles()) return;
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».

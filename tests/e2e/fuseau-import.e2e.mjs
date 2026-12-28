@@ -13,6 +13,8 @@ const { ailleurs } = createRequire(import.meta.url)("../fixtures/fichiers-montre
 const MARTINIQUE = [14.6, -61.0], PARIS = [48.85, 2.35];
 // Le dimanche 18 octobre 2026 à 20 h 30 en Martinique : le lundi 19 à 2 h 30 à Paris.
 const debut = Date.parse("2026-10-19T00:30:00Z");
+// Une date dit son année dès que ce n'est plus la sienne (F36).
+const AN = new Date().getFullYear() === 2026 ? "" : " 2026";
 let server, browser, BASE;
 before(async () => {
   const port = await new Promise((resolve) => { const p = createServer(); p.listen(0, () => { const n = p.address().port; p.close(() => resolve(n)); }); });
@@ -60,7 +62,7 @@ test("importée à Paris, une course de Martinique garde son dimanche : le trac�
     const { page, context, erreurs } = await ouvrir();
     try {
       await donner(page, format, { ici: MARTINIQUE });
-      assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(Martinique\)/, format);
+      assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30 \\(Martinique\\)`), format);
       assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "sûre, l'heure ne se commente pas");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne dépasse à 360 px");
       assert.deepEqual(await enregistrer(page), { date: "2026-10-19T00:30:00.000Z", jour: "2026-10-18", timezone: "America/Martinique", zoneSource: "track", deviceZone: "Europe/Paris" });
@@ -69,11 +71,26 @@ test("importée à Paris, une course de Martinique garde son dimanche : le trac�
   }
 });
 
+test("un fichier sans sport : la question dit le jour et l'heure de là-bas, comme la saisie ensuite (F36)", async () => {
+  const { page, context, erreurs } = await ouvrir();
+  try {
+    const muet = ailleurs.tcx({ debut, decalage: -240 }).replace('Sport="Running"', 'Sport="Other"').replace(/<DistanceMeters>[^<]*<\/DistanceMeters>/g, "");
+    await page.locator('input[type="file"]').first().setInputFiles({ name: "sortie.tcx", mimeType: "application/octet-stream", buffer: Buffer.from(muet) });
+    await page.locator("#sport-phrase").waitFor();
+    assert.match(plat(await page.locator("#sport-phrase").innerText()), new RegExp(`^Ton fichier est lu : 10 min, dimanche 18 octobre${AN} à 20:30\\.`));
+    await page.locator("[data-recherche]").fill("yoga");
+    await page.locator('[data-resultats] a[data-sport="yoga"]').click();
+    await page.locator("[data-gpx-summary]").waitFor();
+    assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30 \\(UTC−4\\)`));
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("une course faite chez soi ne change rien et ne dit rien de plus", async () => {
   const { page, context, erreurs } = await ouvrir();
   try {
     await donner(page, "gpx", { ici: PARIS });
-    assert.match(await quand(page), /^lundi 19 octobre, 02:30(?! \()/);
+    assert.match(await quand(page), new RegExp(`^lundi 19 octobre${AN}, 02:30(?! \\()`));
     assert.equal(await page.locator("[data-gpx-coupure]").count(), 0);
     assert.deepEqual(await enregistrer(page), { date: "2026-10-19T00:30:00.000Z", jour: "2026-10-19", timezone: "Europe/Paris", zoneSource: "track", deviceZone: undefined });
     assert.deepEqual(erreurs, []);
@@ -84,7 +101,7 @@ test("le fuseau écrit par la montre est lu dans le fichier, sans tracé", async
   const { page, context, erreurs } = await ouvrir();
   try {
     await donner(page, "fit", { decalage: -240 });
-    assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(UTC−4\)/);
+    assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30 \\(UTC−4\\)`));
     assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "sûre, l'heure ne se commente pas");
     const log = await enregistrer(page);
     assert.deepEqual([log.jour, log.timezone, log.zoneSource], ["2026-10-18", "Etc/GMT+4", "file"]);
@@ -96,9 +113,9 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
   const { page, context, erreurs, demandes } = await ouvrir();
   try {
     await donner(page, "tcx", {});
-    assert.equal(await quand(page), "lundi 19 octobre, 02:30 Heure de Paris, supposée. Plus de 30 jours : sans XP.");
+    assert.equal(await quand(page), `lundi 19 octobre${AN}, 02:30 Heure de Paris, supposée. Plus de 30 jours : sans XP.`);
     assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "l'heure supposée se dit avec la date, plus sous le fichier");
-    assert.equal(plat(await page.locator('[data-act="quand"]').getAttribute("aria-label")), "Quand : lundi 19 octobre, 02:30. Heure de Paris, supposée. Plus de 30 jours : sans XP.");
+    assert.equal(plat(await page.locator('[data-act="quand"]').getAttribute("aria-label")), `Quand : lundi 19 octobre${AN}, 02:30. Heure de Paris, supposée. Plus de 30 jours : sans XP.`);
     assert.ok(!demandes.some((d) => /tz-lookup/.test(d)), "sans tracé, la table des lieux ne se charge pas");
     await page.locator('[data-act="quand"]').click();
     await page.locator(`${FEUILLE} [data-fuseau]`).click();
@@ -108,13 +125,13 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
     assert.equal(await feuille.locator('[name="time"]').inputValue(), "20:30");
     await feuille.locator("[data-valider]").click();
     await feuille.waitFor({ state: "detached" });
-    assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(Martinique\)/);
+    assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30 \\(Martinique\\)`));
     assert.doesNotMatch(await quand(page), /supposée/, "choisi, il n'est plus supposé");
     await page.reload({ waitUntil: "load" });
     await page.waitForFunction(() => window.state?.user && window.TitanData?.owner?.());
     const reprendre = page.locator("[data-reprendre], [data-sport]").first();
     if (!(await page.locator('[data-act="quand"]').count())) await reprendre.click();
-    assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(Martinique\)/, "le brouillon repris");
+    assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30 \\(Martinique\\)`), "le brouillon repris");
     const log = await enregistrer(page);
     assert.deepEqual([log.date, log.jour, log.timezone, log.zoneSource, log.deviceZone], ["2026-10-19T00:30:00.000Z", "2026-10-18", "America/Martinique", "chosen", "Europe/Paris"]);
     assert.deepEqual(erreurs, []);
@@ -147,7 +164,7 @@ test("la table des lieux ne se charge pas : le fuseau reste supposé, sans panne
   const { page, context, erreurs } = await ouvrir({ sansTable: true });
   try {
     await donner(page, "gpx", { ici: MARTINIQUE });
-    assert.match(await quand(page), /^lundi 19 octobre, 02:30 Heure de Paris, supposée\./);
+    assert.match(await quand(page), new RegExp(`^lundi 19 octobre${AN}, 02:30 Heure de Paris, supposée\\.`));
     await page.locator('[data-act="details-gpx"]').click();
     await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();
     await page.waitForFunction(() => /Maintenant/.test(document.querySelector('[data-act="quand"]').textContent));
@@ -163,7 +180,7 @@ test("en Martinique, une séance importée puis une séance écrite à la main t
   const { page, context, erreurs } = await ouvrir({ timezoneId: "America/Martinique" });
   try {
     await donner(page, "tcx", {});
-    assert.match(await quand(page), /^dimanche 18 octobre, 20:30/);
+    assert.match(await quand(page), new RegExp(`^dimanche 18 octobre${AN}, 20:30`));
     const log = await enregistrer(page);
     assert.deepEqual([log.jour, log.timezone, log.zoneSource], ["2026-10-18", "America/Martinique", "device"]);
     assert.deepEqual(erreurs, []);

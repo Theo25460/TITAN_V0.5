@@ -190,8 +190,8 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const comparisons = sql(MIGRATIONS.filter((f) => /p_weeks not in \(/.test(sql(f))).at(-1)).match(/p_weeks not in \((\d+),(\d+),(\d+)\)/).slice(1).map(Number);
   assert.deepEqual(comparisons, [4, 12, 26]);
   const [a, b, c] = comparisons;
-  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons de ${a}, ${b} ou ${c} semaines`), name);
+  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons sur ${b} ou ${c} semaines`) && page(name).includes(`Comparaison de tes ${a} dernières semaines aux ${a} d’avant`), name); // F38: four weeks are free
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
   assert.equal(views, 10);
@@ -205,7 +205,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
   // N10: the offer in the Profil reads its numbers in the matrix (js/core/offres.js); the texts only keep their place.
   assert.deepEqual([OFFRES.nombre("routines", "titan_plus"), OFFRES.nombre("routines", "gratuit"), OFFRES.nombre("vues", "titan_plus"), ...OFFRES.SEMAINES], [plus, free, views, ...comparisons], "the matrix");
-  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
+  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Compare {long} semaines"') && atelier.includes('"{libre} semaines en gratuit"'), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
   assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));

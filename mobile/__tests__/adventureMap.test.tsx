@@ -66,6 +66,7 @@ jest.mock("../src/data/hooks", () => {
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen");
+const { ToastProvider } = require("../src/components/Toast");
 const { WorldScreen, SentiersScreen } = require("../src/screens/adventure/WorldScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -425,6 +426,35 @@ test("the name of the world is never cut in the middle of a word: beside the ico
     view.unmount();
   }
   phone.mockRestore();
+});
+
+test("F38: a title of more than two lines beside the icons goes under them, on the whole width", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  for (const [width, fontScale, line] of [[360, 1.3, "under"], [412, 1, "beside"]] as const) {
+    phone.mockReturnValue({ width, height: 844, scale: 3, fontScale });
+    mockServer.snapshot = snap([part("aube", 0)], { selected_world: "aube" });
+    const view = await show();
+    let bar = screen.getByTestId("map-worlds").parent; while (bar && StyleSheet.flatten(bar.props.style)?.minHeight !== 56) bar = bar.parent;
+    expect([width, fontScale, bar!.findAllByProps({ testID: "map-title" }).length > 0 ? "beside" : "under"]).toEqual([width, fontScale, line]);
+    view.unmount();
+  }
+  phone.mockRestore();
+});
+
+test("F36: « Quête gagnée » takes its place inside the sheet of the mission: its title, its sentence and its button stay in view; elsewhere it stays above the bar", async () => {
+  mockServer.quests = { version: 1, week: week({ complete: true, progress: { days: 3, sessions: 3 } }), month: month(), souvenirs: { weeks: 0, months: 0 } };
+  const ui = () => <ToastProvider><AdventureScreen /></ToastProvider>, view = await show(ui());
+  const sheet = screen.getByTestId("adventure-main");
+  const message = await within(sheet).findByTestId("message-placed");
+  expect(within(message).getByText(/^Quête gagnée/)).toBeTruthy();
+  expect(screen.queryByTestId("message-over")).toBeNull();
+  // In the flow of the sheet, before the mission: nothing is laid over it.
+  expect(StyleSheet.flatten(message.props.style).position).toBeUndefined();
+  expect(textIn("adventure-main")).toMatch(/^Quête gagnée[^|]* \| .+ \| /);
+  mockFocused = false;
+  view.rerender(ui());
+  await screen.findByTestId("message-over");
+  expect(screen.queryByTestId("message-placed")).toBeNull();
 });
 
 test("the four worlds have one name in the three languages, everywhere the map says it", async () => {

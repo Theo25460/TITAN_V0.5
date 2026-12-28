@@ -29,6 +29,7 @@ export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
     gpx.filledAltitudes ? t("session.file.altitudes", { count: gpx.filledAltitudes }) : "",
     gpx.skippedSets ? t("session.file.skippedSets", { count: gpx.skippedSets }) : "",
     gpx.damaged ? t("session.file.damaged") : "",
+    gpx.truncated ? t("session.file.cutNote") : "",
     gpx.kept ? t("session.file.kept") : "",
   ].filter(Boolean);
 }
@@ -39,7 +40,7 @@ export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
     « Distance saisie », not « lu ». */
 export function GpxPreview({ sport, gpx, distance, zone = null }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string; /** F27: the clock its date is read on. */ zone?: DraftZone | null }) {
   const start = gpx.start ? onClock(gpx.start, zone?.name) : null;
-  const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
+  const date = start && !Number.isNaN(start.getTime()) ? `${Format.fullDay(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
   const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
   const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";
