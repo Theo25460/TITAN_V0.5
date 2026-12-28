@@ -99,8 +99,10 @@ trois autres régions sans changer la règle. Le passage lui-même est une ligne
 
 ## Pour la mission F23 : les jours actifs depuis le début
 
-- **Avec un compte** : `TitanCareer.build(journal, { range: "all" }).totals.activeDays` (`js/core/career.js`) ; tout le journal est déjà sur l'appareil.
-- **Sans compte (visiteur)** : le même appel, sur le journal de l'appareil. Dans l'application, `useCareer("all")` (`mobile/src/data/career.ts`).
+- **La règle** : `TitanProgress.activeDays(TitanProgress.activeLogs(journal))` (`js/core/progress.js`), la même que la semaine et les objectifs :
+  dix minutes au moins dans la journée, au jour de la séance, une fois par jour. `js/core/personnage.js` l'applique aux seules séances confirmées.
+  `TitanCareer…totals.activeDays` compte aussi les jours dont aucune séance n'a de durée : ne pas s'en servir ici, le nombre doit être le même partout.
+- **Avec un compte ou sans** : tout le journal est déjà sur l'appareil. Tant qu'il n'est pas lu en entier, aucun nombre ne s'affiche.
 - **Rien de prêt côté serveur**, ni sur le profil vu par une autre personne : il faudrait compter les jours de `private.titan_counted_sessions`.
 
 ## La requête de comptage
