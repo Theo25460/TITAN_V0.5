@@ -28,6 +28,9 @@ sont simulés sur la machine, sous leurs vrais noms.
 - **Affichage** : premier texte ou première image. **Grand** : le plus grand élément. **Prêt** : le contenu du compte est là et répond au doigt.
 - Médiane de trois passages, en alternant l'ancienne et la nouvelle version.
 
+**Pas faite : la mesure sur un aperçu Netlify**, que la fiche de la mission demandait. À faire avant la sortie, première et seconde visite : elle
+dira lequel des deux ordres d'envoi suit l'hébergeur.
+
 Ce sont des nombres de laboratoire. Ils comparent deux versions, ils ne disent pas ce que vivent les vrais visiteurs. Le catalogue de sports
 simulé est plus petit que le vrai : l'attente du premier jour est sans doute plus longue en production.
 
