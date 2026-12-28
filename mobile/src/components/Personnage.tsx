@@ -14,6 +14,7 @@ import { SpaceProvider } from "../theme/space";
 import { colors, layout, radius } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
+import { AttenteJournal } from "./AttenteJournal";
 import { Shade } from "./Shade";
 
 /* i18n-dynamic: "personnage.piece." i18n-dynamic: "personnage.objet." i18n-dynamic: "personnage.capes." i18n-dynamic: "personnage.aides." */
@@ -44,6 +45,9 @@ export function Figurine({ etat, look, width = "100%", height, muet = false, rou
   );
 }
 
+/** The room of the figure while the character is not known: the same size, nothing suggested. */
+export const PlaceFigurine = ({ width = "100%", height }: { width?: DimensionValue; height?: DimensionValue }) => <View style={[styles.figure, { width }, height === undefined ? { aspectRatio: 3 / 4 } : { height }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="personnage-place" />;
+
 /** The next piece, in outline, and the exact number of active days that brings it. No date, no countdown. */
 export function Suivante({ etat, big = false }: { etat: PersonnageEtat; big?: boolean }) {
   if (!etat.entier) return <Txt as="secondary" testID="personnage-sans-nombre">{t("personnage.incomplet")}</Txt>;
@@ -70,7 +74,8 @@ export function bilanDe(vue: Vue, log: TrainingLog, logs: TrainingLog[], confirm
 }
 const gain = (s: PersonnageScene) => (s.piece ? t("personnage.gagnee", { piece: pieceDite(s.piece) }) : t("personnage.nouvelObjet", { objet: objetDit(s.objets[0]!) }));
 
-export function BlocPersonnage({ bilan, look }: { bilan: Bilan; look: Look }) {
+export function BlocPersonnage({ bilan, look, attente = null }: { bilan: Bilan; look: Look; attente?: Vue["attente"] }) {
+  if (attente) return <View style={styles.bloc} testID="personnage-journal"><PlaceFigurine width="44%" /><View style={{ flex: 1 }}><AttenteJournal raison={attente} suite={t("personnage.telQuel")} /></View></View>;
   const { genre, etat, scene } = bilan;
   const dit = genre === "attente" ? t("personnage.attente") : scene ? gain(scene) : genre === "rapproche" ? t("personnage.rapproche") : genre === "compte" ? t("personnage.dejaCompte") : "";
   return (

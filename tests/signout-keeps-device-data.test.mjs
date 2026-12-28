@@ -81,6 +81,7 @@ const SEUL_ICI = (id) => ({
   [`titan.gps.follow.v1:${id}`]: "{}", [`titan.routes.meta.v1:${id}`]: "{}", [`titan.places.v1:${id}`]: "[{\"id\":\"p\",\"dirty\":true}]",
   [`titan_library_v1:${id}`]: "{\"v\":1}", [`titan.routes.offline.v1:${id}`]: "{\"items\":[{\"id\":\"r\",\"queued\":true}]}", [`titan.routes.offline.v1:${id}:r`]: "{}",
   [`titan_labo_v1:${id}`]: "{\"attend\":true}", // N7 : les réglages du laboratoire que le compte n'a pas encore
+  [`titan_hameau_v1:${id}`]: "{\"village\":{\"nom\":\"Val Clair\"}}", // F24 : le nom du village et ses décors, gardés sur l'appareil
 });
 const COPIES = (id) => ({ [`titan.gps.prefs.v1:${id}`]: "{}", [`titan_goals_v1:${id}`]: "[]", titan_data_cache_v2: "{}" });
 

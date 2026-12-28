@@ -7,7 +7,7 @@ import { COMMUNE } from "../commune";
 import { seancesLabo } from "../labo";
 import { LABO } from "../laboServeur";
 import { planning } from "../planning";
-import { previewState } from "../state";
+import { JOURNAL, previewState } from "../state";
 
 export * from "../../src/data/hooks";
 
@@ -27,7 +27,7 @@ const prevu = { schedule: { [jourDans(0)]: { sport: "running", minutes: 45, note
 const PLANNING = ["Plan", "Programmes", "ProgrammeNouveau", "Programme", "Comparaison"];
 const suivi = !empty && PLANNING.includes(previewState.route) ? { schedule: planning() } : null;
 export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null), ...suivi });
-export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty || list.length === 1 ? [] : archived, pending: [], confirmed: list, coverage: previewState.route === "SessionResult" ? { complete: true } : undefined });
+export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty || list.length === 1 ? [] : archived, pending: [], confirmed: list, coverage: JOURNAL ? { complete: JOURNAL === "entier" } : previewState.route === "SessionResult" ? { complete: true } : undefined, ...(JOURNAL === "panne" ? { isError: true } : null) });
 export const useGoals = () => q(empty ? [] : goals);
 export const useAdventure = () =>
   q(empty ? { ...adventure, level: 1, xp: 0, next_level_xp: 500, credits: 0, campaigns: adventure.campaigns.map((c) => ({ ...c, chapter: 0 })), rewards: [] } : etape(adventure));
