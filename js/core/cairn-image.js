@@ -5,15 +5,12 @@
 (function (root) {
   "use strict";
   const PAR_PLANCHE = 10;
-  /** L'heure où le jour commence et celle où le soir tombe, dans chaque saison : les mêmes que le hameau. */
-  const HEURES = Object.freeze({ hiver: [8, 16], printemps: [7, 18], ete: [6, 19], automne: [7, 17] }), SAISONS = ["hiver", "printemps", "ete", "automne"];
-  /** L'hémisphère, d'après l'heure d'été du téléphone : au sud, elle tombe en janvier. Sans heure d'été, on suppose le nord. */
-  const auSud = (annee) => new Date(annee, 0, 1).getTimezoneOffset() < new Date(annee, 6, 1).getTimezoneOffset();
-  /** « jour », « soir » ou « hiver ». L'hiver garde sa neige à toute heure.
+  /** « jour », « soir » ou « hiver », d'après la lumière du hameau (js/core/hameau.js) : le cairn est posé chez lui, il fait donc le même temps.
+      L'hiver garde sa neige à toute heure.
       @param {Date} [date] @param {{ sud?: boolean }} [o] */
-  function lumiere(date = new Date(), { sud = auSud(date.getFullYear()) } = {}) {
-    const saison = SAISONS[(Math.floor(((date.getMonth() + 1) % 12) / 3) + (sud ? 2 : 0)) % 4], h = date.getHours();
-    return saison === "hiver" ? "hiver" : h >= HEURES[saison][0] && h < HEURES[saison][1] ? "jour" : "soir";
+  function lumiere(date = new Date(), o) {
+    const { saison, moment } = root.TitanHameau.lumiere(date, o);
+    return saison === "hiver" ? "hiver" : moment === "matin" || moment === "jour" ? "jour" : "soir";
   }
   const entier = (n) => Math.max(0, Math.floor(Number(n) || 0));
 

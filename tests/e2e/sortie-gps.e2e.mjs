@@ -374,7 +374,8 @@ test("a gravel outing with a 20-minute stop: dashboard, stop line, three views, 
     near(log.details.duration, 15.5, 0.3, "saved effort minutes: the moving time"); assert.equal(log.details.gps.rules, "gps-engine-v1");
     near(log.details.gps.stoppedS, 1200, 15, "digest"); assert.equal(log.details.gps.pausedS, 120); assert.equal(log.details.gps.client, "web");
     assert.equal(log.date, new Date(T0 + 120050).toISOString().slice(0, 17) + log.date.slice(17), "performed at the start of the outing");
-    assert.doesNotMatch(JSON.stringify(log), /48\.5\d|7\.7\d\d|"lat"|"lon"/, "the session carries no position");
+    // Without the times: « 08:39:37.750 » would pass for a longitude.
+    assert.doesNotMatch(JSON.stringify(log).replace(/"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/g, '""'), /48\.5\d|7\.7\d\d|"lat"|"lon"/, "the session carries no position");
     const kept = (await stored(page))[0];
     assert.equal(kept.eventId, log.client_event_id); assert.equal(kept.saved.id, log.client_event_id);
 

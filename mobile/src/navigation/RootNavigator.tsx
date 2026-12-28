@@ -17,6 +17,7 @@ import { SentiersScreen, WorldScreen } from "../screens/adventure/WorldScreen";
 import { CarnetScreen } from "../screens/adventure/CarnetScreen";
 import { HistoireScreen } from "../screens/atlas/Histoire";
 import { MondeScreen } from "../screens/atlas/Monde";
+import { HameauScreen } from "../screens/hameau/Hameau";
 import { PersonnageScreen } from "../screens/atlas/Personnage";
 import { SacScreen } from "../screens/atlas/Sac";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
@@ -215,6 +216,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="AtlasSac" component={SacScreen} options={{ title: t("atlas.sac.titre") }} />
       <Stack.Screen name="AtlasHistoire" component={HistoireScreen} options={{ title: t("atlas.histoire.titre") }} />
       <Stack.Screen name="AtlasMonde" component={MondeScreen} options={{ title: t("atlas.monde.titre") }} />
+      <Stack.Screen name="Hameau" component={HameauScreen} options={{ title: t("hameau.titre") }} />
       <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />

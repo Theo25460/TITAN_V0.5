@@ -21,7 +21,7 @@ test("les parties comparées sont à jour, longues, et passent par toutes les r�
   assert.deepEqual([...codes].sort(), ["ATLAS_CHOIX", "ATLAS_DEJA", "ATLAS_ELAN", "ATLAS_EPREUVE", "ATLAS_FERME", "ATLAS_INCONNU", "ATLAS_OBJET", "ok"]);
   const reussis = coups.filter((c) => c[1] === "ok" && typeof c[0] === "object").map((c) => c[0]);
   for (const v of Atlas.VERBES) assert.ok(reussis.some((x) => x.v === v), `aucune partie ne réussit « ${v} »`);
-  for (const cle of ["raccourci", "libre", "serment", "vers", "chemin", "outil", "talisman", "compagnon", "cape", "aide", "nom", "savoir"]) assert.ok(reussis.some((x) => cle in x), `aucune partie n'utilise « ${cle} »`);
+  for (const cle of ["raccourci", "libre", "serment", "vers", "chemin", "outil", "talisman", "compagnon", "cape", "aide", "nom", "savoir", "hameau"]) assert.ok(reussis.some((x) => cle in x), `aucune partie n'utilise « ${cle} »`);
   assert.ok(p.some((x) => x.coups.some((c) => c[1] === "ok" && c[0].ouvrage === "pont" && c[0].choix) && "refait" in x.fin.regions.aube.faits), "un ouvrage est refait au moins une fois");
   const tentes = reussis.filter((x) => x.v === "tenter"), scenes = new Set(reussis.filter((x) => x.v === "parler").map((x) => x.scene));
   assert.ok(tentes.length >= 20);

@@ -224,6 +224,15 @@
     return (personnage ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/personnage.css?v=1" }), ...PERSONNAGE.map((src) => poserTete("script", { src, async: false }))])
       .then(() => window.TitanPersonnageVue, () => { personnage = null; return null; }));
   };
+  /** Le hameau (F24) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
+      Ici et non dans shell.js, que la construction du site doit servir tel quel. */
+  let hameau = null;
+  window.titanHameau = () => {
+    if (!window.titanFlags.enabled("screens.hameau", false)) return Promise.resolve(null);
+    return (hameau ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/hameau.css?v=1" }),
+      ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
+  };
   /** Une séance confirmée pose sa pierre sur le cairn (F15), depuis n'importe quelle page : drapeau ouvert, et seulement pour un compte qui a choisi une
       mesure et dont les quatre semaines courent (js/app/cairn-suivi.js le retient). Ici et non dans shell.js, que la construction doit servir tel quel. */
   let cairn = null;

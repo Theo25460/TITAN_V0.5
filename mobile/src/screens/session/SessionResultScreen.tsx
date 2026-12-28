@@ -246,7 +246,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     busy.current = false;
     // One big scene per session, chosen in a fixed order (core/web/grande-scene.js); what is not shown already has its line here.
     if (celebrated.current || jouee.current) return leave();
-    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, hameau: !!hameau });
+    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, hameau: !!hameau?.Scene });
     if (grande?.quoi === "sommet" && celebrate(true)) return;
     jouee.current = !!grande;
     if (grande?.quoi === "personnage" && personnage?.scene) { vuePersonnage?.retenir({ vue: true, etat: personnage.scene.etat }); setScene(personnage.scene); return; }
@@ -324,7 +324,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
                   : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
                 {hameau ? <ListRow visual={<Icon name="home" size={24} color={colors.tx} />} title={hameau.ligne} detail={hameau.detail} last testID="result-hameau" /> : null}
-                {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} /> : null}
+                {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} attente={vuePersonnage.attente} /> : null}
               </View>
             )}
             {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}
@@ -344,7 +344,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
         </LocalSheet>
         {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
-        {village ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
+        {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}
       </View>
     </SpaceProvider>

@@ -112,6 +112,8 @@ export const MODULES = [
   "js/core/atlas-aube.js",
   "js/core/atlas-passage.js",
   "js/core/atlas-partie.js",
+  "js/core/hameau.js",
+  "js/core/hameau-calques.js",
   "js/app/coach-tableau.js",
   "js/core/coach-traiter.js",
   "js/app/coach-apres.js",

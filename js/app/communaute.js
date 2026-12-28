@@ -52,7 +52,7 @@
     enRoute: () => commune.voulue() && !root.TitanProfilSportif,
     /** « Pierre après pierre » (F15), derrière son propre drapeau. Sans ses fichiers, la Cordée reste entière. */
     cairn: null,
-    chargerCairn: () => (commune.cairn ||= root.titanFlags?.enabled?.("screens.cairn", false) !== true ? null : ["/js/core/cairn.js?v=1", "/js/core/cairn-image.js?v=1", "/js/core/cairn-calques.js?v=1", "/js/textes/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1", "/js/app/cairn.js?v=1"]
+    chargerCairn: () => (commune.cairn ||= root.titanFlags?.enabled?.("screens.cairn", false) !== true ? null : ["/js/core/cairn.js?v=1", "/js/core/hameau.js?v=1", "/js/core/cairn-image.js?v=1", "/js/core/cairn-calques.js?v=1", "/js/textes/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1", "/js/app/cairn.js?v=1"]
       .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), poserFichier("link", { rel: "stylesheet", href: "/css/titan/cairn.css?v=1" })).then(() => { if (etat !== "pret") return; vueDe(ici.vue)?.lire?.(false); dessiner(); }, () => { commune.cairn = null; })),
     charger() {
       if (!commune.voulue()) return commune.vol;

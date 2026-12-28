@@ -11,8 +11,8 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente-cinq migrations, non appliquées**, en vingt-quatre paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **36 migrations, non appliquées**, en 25 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Progrès par sport | Un sport choisi dans Progrès répond d'abord à « est-ce que je progresse ? » : coups au golf, points à l'arc, plus longue tenue, cinq derniers matchs. Deux séances différentes ne se comparent jamais ; TITAN dit alors ce qui manque. De nouveaux records apparaissent sans fête, calculés sur les séances déjà notées. Rien pour le parachutisme, la plongée et l'apnée (F6) |
@@ -127,6 +127,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-31` (N6) | Le passage de l'ancienne Aventure à l'Atlas : les balises déjà allumées, un chapitre commencé, les autres mondes et les fins d'histoire arrivent à la première visite, une seule fois. L'ancienne progression n'est jamais modifiée | L'ancienne Aventure reste à l'écran, **même si `screens.atlas` est ouvert**. À appliquer après `v2-17` et `v2-23`, **avant** d'ouvrir `screens.atlas` |
 | `v2-32` (groupes) | Un club garde toujours quelqu'un pour le gérer : quand la dernière personne responsable part, le plus ancien membre prend la suite, et un club vide est archivé. Une guilde n'écrit plus ses deux lignes automatiques, que personne ne voit. Celles déjà écrites sont retirées une fois, à l'application. Un défaut est corrigé : l'effacement d'un compte par l'administration, ou par le nettoyage des comptes inactifs, pouvait être refusé à cause d'un relais de cordée. La suppression par la personne elle-même marchait | À appliquer avec les autres. Rien ne change à l'écran. Aucun drapeau à lui |
 | `v2-34` (F11) | En tête du Fil, « Encourager » pour la semaine d'un ami, même s'il n'a rien publié. Seulement un ami qui montre déjà ses jours actifs, et qui a bougé. Ni XP, ni avis, ni classement ; effacé après deux semaines | La semaine des amis s'affiche quand même. Un visage ouvre la fiche de la personne, et « Encourager » n'apparaît pas. À appliquer après `v2-27`. Aucun drapeau : le bouton apparaît le jour où le paquet passe |
+| `v2-35` (F24) | Le nom du village et les décors placés suivent la personne d'un appareil à l'autre. Elle seule les lit ; ils sont dans son export et s'effacent avec son compte | Ils restent sur l'appareil, et tout le reste du hameau marche pareil. Ne sert qu'avec `screens.hameau` et `screens.atlas` ouverts. À appliquer après `v2-31` |
 | `v2-38` (F15) | La mesure choisie et le cairn : pendant quatre semaines, chacun note une mesure de son sport, une pierre par jour noté, la même pour tous les résultats. Les autres lisent un mot, jamais le chiffre, sauf les personnes à qui on le montre. Ni but, ni compte par personne, ni XP, ni rang, ni avis ; effacé après quatre mois | Rien ne se voit, même si le drapeau `screens.cairn` s'ouvre. À appliquer après `v2-34`. Sans la Cordée (`v2-27` et `screens.cordee_commune`), chacun a son cairn, seul |
 
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
@@ -240,6 +241,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-31` | rien | `screens.atlas` | rien | L'ancienne Aventure revient, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas reste dans la base et revient avec le paquet, sans être compté deux fois |
 | `v2-32` | rien | aucun | rien. Les lignes retirées des guildes ne reviennent pas | Rien. Les personnes qui ont repris un club le gèrent encore. L'ancienne règle, qui en fait moins, revient pour les prochains départs : le réappliquer vite |
 | `v2-34` | rien | aucun | rien. Les encouragements des deux dernières semaines restent dans la base, illisibles, puis s'effacent comme prévu | « Encourager » quitte la tête du Fil. La semaine des amis reste affichée |
+| `v2-35` | rien | aucun | rien | Un village arrangé sur un appareil n'arrive plus sur un autre. Ce qui était écrit reste dans la base et revient avec le paquet |
 | `v2-38` | fermer `screens.cairn` | aucun | rien. Les cairns restent dans la base, illisibles ; quatre mois après chaque choix, la mesure, les jours et le mot s'effacent comme prévu, le nombre de pierres reste ; un départ ou un blocage survenu entre-temps est pris en compte si le paquet revient | Le cairn quitte la Communauté. Les séances ne changent pas |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
@@ -310,6 +312,22 @@ pas de réparer en ligne.
 
   Il n'a pas besoin de l'Atlas : tant que `screens.atlas` est fermé, la cape et l'aide à la marche se choisissent au Profil et restent sur l'appareil.
   Une fois l'Atlas ouvert, ce sont celles de l'Atlas. Le fermer retire les écrans, tout de suite ; les pièces reviennent telles quelles à la réouverture.
+- **Le hameau** (F24) : `screens.hameau` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà enregistrées.
+  Les images sont définitives : quatre saisons, plus la nuit d'été et la nuit d'hiver, 2,1 Mo en tout ; une première visite en charge au plus 450 Ko.
+  `node --test tests/hameau-images.test.mjs` les vérifie, avec leur poids.
+  1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune image du hameau n'est chargée ;
+  2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des séances, le village est là d'un coup, à son état, sans rien
+     annoncer de « nouveau » ; après une séance, une chose bouge ; l'Accueil dit ce qui vient. Puis ouvrir pour tous (**ACCORD**) ;
+  3. publier l'application. Une application plus ancienne ne montre rien.
+
+  Il n'a pas besoin de `screens.atlas` : fermé, seuls les jours actifs comptent ; ouvert, chaque ouvrage bâti avance aussi le village. Le nom du
+  village et les décors restent sur l'appareil, sauf si `v2-35` est appliqué et `screens.atlas` ouvert : ils suivent alors la personne. Le Camp n'est
+  ni converti ni supprimé. Fermer le drapeau retire l'écran, tout de suite ; le village revient tel quel à la réouverture.
+
+  **Appareil neuf, hameau et personnage** : tant que le journal n'est pas entier et que l'appareil n'a rien retenu, l'image garde sa place et une
+  phrase dit pourquoi ; après une lecture en échec, « Réessayer ». Jamais un village vide ni un personnage sans ses pièces, même un instant.
+  Écrans du site regardés à 390 et 1280 px. Écrans de l'application regardés une fois, dans l'aperçu Web du dépôt (412 px, données fictives) :
+  `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
@@ -348,7 +366,7 @@ pas de réparer en ligne.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
 - **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
   **À décider par Théo**, entre deux possibilités :
-  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34` et `v2-38`. Tant qu'aucun paquet
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35` et `v2-38`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
      que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
      sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le

@@ -10,19 +10,14 @@ DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"
 FROM="${1:-20261005150000}"
 DB="titan_test_$$"
 
-if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
-  rm -rf "$DIR"; mkdir -p "$DIR"
-  id postgres >/dev/null 2>&1 || useradd -m postgres
-  chown postgres:postgres "$DIR"
-  su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null && $PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR' -l $DIR/log.txt start >/dev/null"
-  sleep 2
-fi
+source "$ROOT/tools/db/throwaway-postgres.sh"
+throwaway_postgres "$DIR" "$PORT"
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 "${PSQL[@]}" -d postgres -c "create database $DB" >/dev/null
 # E3 (E3-09): production (Supabase) runs in UTC and several canonical date tests assume it; a developer machine may not
 # (E4.1 found the same failure independently: TZ=Europe/Paris broke 300_adventure_quests.sql « UTC daily grouping »).
 "${PSQL[@]}" -d postgres -c "alter database $DB set timezone to 'UTC'" >/dev/null
-trap '"${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1 || true' EXIT
+trap 'code=$?; [[ $code == 0 ]] || { echo "Postgres log, last lines:"; tail -n 20 "$DIR/log.txt" 2>/dev/null; }; "${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1 || true' EXIT
 
 TITAN_PG_VERSION_NUM="$("${PSQL[@]}" -d "$DB" -At -c "show server_version_num")"
 echo "Disposable PostgreSQL server_version_num=$TITAN_PG_VERSION_NUM"

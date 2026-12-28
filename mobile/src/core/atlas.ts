@@ -20,6 +20,7 @@ export type AtlasPerso = { nom: string; cape: string; aide: AtlasAide };
 export type AtlasEtatJeu = {
   region: string; elan: number; objets: string[]; outil: string | null; talisman: string | null; compagnon: string | null;
   savoirs: Record<string, number>; perso: AtlasPerso; regions: Record<string, { lieu: string; faits: Record<string, string | boolean | number> }>;
+  /** F24: the village the person arranged, once its server keeps it. */ hameau?: { nom: string; decors: Record<string, string> };
 };
 type Condition = unknown;
 export type AtlasEpreuve = { tours: number; pas: number; souffle: number; confiance: number; /** Steps needed before being recognised. */ appui: number };
@@ -45,7 +46,7 @@ export type AtlasRepris = {
   le: string; /** Given for the chapters already started. */ elan: number; mondes: Record<string, { n: number; dates?: string[]; commence?: boolean }>;
   gardiens?: { monde: string; issue: string; le: string }[]; quetes?: { issue: string; le: string }[]; /** Something was done since, on this phone or another device: its screen has been read. */ vu?: boolean;
 };
-export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the Atlas. */ ouvert: string; livre: Record<string, number>; journal: AtlasNote[]; /** Null when there was nothing to carry; missing when the server does not have the passage yet. */ passage?: AtlasRepris | null };
+export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the Atlas. */ ouvert: string; livre: Record<string, number>; journal: AtlasNote[]; /** Null when there was nothing to carry; missing when the server does not have the passage yet. */ passage?: AtlasRepris | null; /** F24: this server keeps the village. */ hameau?: true };
 export type AtlasAttente = { id: string; action: AtlasAction; le: string };
 export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[]; /** The screen of the passage was read on this phone. */ lu?: boolean };
 /** What the screen of the passage shows: a title, two sentences, and the numbers. */

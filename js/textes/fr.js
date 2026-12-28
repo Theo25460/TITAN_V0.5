@@ -15,6 +15,11 @@
       valeur: "Valeur",
       aucuneMesure: "Aucune mesure",
       sport: "Sport",
+      journal: {
+        encore: "Ton journal arrive encore.",
+        horsLigne: "Hors ligne. Ton journal n’est pas encore sur cet appareil.",
+        panne: "Ton journal n’a pas pu être lu.",
+      },
     },
     completer: {
       noms: { distance: "distance", elevation: "dénivelé", avg_hr: "cardio moyen" },

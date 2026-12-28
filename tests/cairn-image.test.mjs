@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-const require = createRequire(import.meta.url), I = require("../js/core/cairn-image.js"), C = require("../js/core/cairn-calques.js");
+const require = createRequire(import.meta.url), H = require("../js/core/hameau.js"), I = require("../js/core/cairn-image.js"), C = require("../js/core/cairn-calques.js");
 const DOSSIER = new URL("../assets/atlas/cairn/", import.meta.url);
 /** De petites places pour les essais : vingt-cinq pierres, deux lumières. */
 const PETIT = (() => {
@@ -41,7 +41,11 @@ test("la lumière suit l'heure et la saison du téléphone, au nord comme au sud
   assert.equal(l(1, 12, true), "jour", "janvier est en été dans le sud");
   assert.equal(l(7, 12, true), "hiver");
   // Du 1er décembre au dernier jour de février, jamais un pré fleuri à côté d'un hameau sous la neige : chaque jour, chaque heure, même le 29 février.
-  const vues = new Set();
+  const vues = new Set(), HEURES = { jour: ["matin", "jour"], soir: ["soir", "nuit"] };
+  for (const d = new Date(2027, 0, 1, 0, 0); d.getFullYear() < 2028; d.setHours(d.getHours() + 1)) for (const sud of [false, true]) {
+    const h = H.lumiere(d, { sud }), c = I.lumiere(d, { sud });
+    assert.ok(c === "hiver" ? h.saison === "hiver" : h.saison !== "hiver" && HEURES[c].includes(h.moment), `le cairn et le hameau montrent le même temps : ${d.toString()}`);
+  }
   for (const d = new Date(2027, 11, 1, 0, 0); d < new Date(2028, 2, 1); d.setHours(d.getHours() + 1)) vues.add(I.lumiere(d, { sud: false }));
   assert.deepEqual([...vues], ["hiver"]);
   assert.deepEqual([new Date(2027, 10, 30, 23, 59), new Date(2028, 2, 1, 0, 0), new Date(2028, 2, 1, 12, 0)].map((d) => I.lumiere(d, { sud: false })), ["soir", "soir", "jour"], "la veille et le lendemain, l'heure compte de nouveau");

@@ -1,6 +1,7 @@
 /* F15 — « Pierre après pierre » : les règles du site (src/core/web/cairn.js) et son image (cairn-image.js), typées. Une mesure notée pose une pierre,
    la même pour tous les résultats. Le serveur compte ; ce module dit quelle séance porte la mesure, et le mot que les autres liront. */
 import "./index";
+import "./hameau";
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/cairn.js");
 require("./web/cairn-calques.js");
