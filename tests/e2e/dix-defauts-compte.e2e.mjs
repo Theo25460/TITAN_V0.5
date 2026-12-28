@@ -138,9 +138,10 @@ test("9. /titan-plus : une personne connectée ouvre TITAN et son offre ; seule 
   // Le compte est parti de cet appareil : la page redevient celle de tous.
   const { page, context } = await ouvrir("regulier", "/aujourdhui", { width: 1280 });
   try {
-    await page.evaluate(() => localStorage.removeItem("titan_shell_nav_v1"));
-    await page.route("**/js/app/shell-nav.js*", (r) => r.abort());
+    // Effacé depuis /titan-plus : l'Accueil encore ouvert pourrait réécrire ce qu'il sait du compte.
     await page.goto(`${etat.base}/titan-plus`);
+    await page.evaluate(() => localStorage.removeItem("titan_shell_nav_v1"));
+    await page.reload();
     const liens = await visibles(page);
     for (const t of ["Se connecter", "Commencer", "Commencer gratuitement", "J’ai un compte"]) assert.ok(liens.some(([x]) => x === t), t);
     assert.equal(liens.some(([t]) => /Ouvrir TITAN|Voir mon offre/.test(t)), false);

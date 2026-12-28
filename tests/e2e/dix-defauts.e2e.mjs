@@ -88,7 +88,8 @@ test("3 et 7. un fichier FIT coupé : la personne le sait et choisit ; sa date p
     await fiche.waitFor();
     assert.equal(Number((await page.locator('[data-k="distance"]').inputValue()).replace(",", ".")), 6.2);
     assert.match(plat(await page.locator("#main, main").first().innerText()), /La fin du fichier manque : vérifie les valeurs\./);
-    assert.match(plat(await page.locator("#main, main").first().innerText()), /mercredi 1 janvier 2020, 13:00/);
+    // Le tracé de ce fichier public a été déplacé en plein océan, à UTC−8 : midi UTC y est 4 h (F27).
+    assert.match(plat(await page.locator("#main, main").first().innerText()), /mercredi 1 janvier 2020, 04:00 \(UTC−8\)/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
