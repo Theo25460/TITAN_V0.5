@@ -260,7 +260,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
      or (private.titan_crew_of(p_viewer) = private.titan_crew_of(p_user) and not private.titan_blocked_between(p_viewer, p_user)));
 $$;
 
--- Someone in pause. Nobody else reads a count of their days until that date: not in the group, not among relations, not in a challenge.
+-- Someone in pause. Nobody else reads a count of their days until that date: not in the group, not among relations, not in a challenge, nor in a
+-- total that would let it be worked out.
 create or replace function private.titan_crew_resting(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select private.titan_flag_on('screens.cordee_commune') and exists (
@@ -317,7 +318,9 @@ declare v_w private.atlas_works%rowtype; k record; n integer; v_total integer; v
 begin
   select * into v_w from private.atlas_works where id = p_work and finished_at is null and closed_at is null for update;
   if not found then return; end if;
-  for k in select * from private.titan_crew_workers where work_id = p_work and left_day is null loop
+  -- Somebody resting: what they do meanwhile is counted the day they come back, so the total says nothing of it until then.
+  for k in select * from private.titan_crew_workers where work_id = p_work and left_day is null
+    and (paused_until is null or paused_until <= private.titan_user_today(user_id)) loop
     n := private.titan_crew_stones(k.user_id, k.from_day, private.titan_user_today(k.user_id) + 1);
     if n <> k.stones then update private.titan_crew_workers set stones = n where id = k.id; end if;
   end loop;
@@ -353,6 +356,8 @@ declare v_w private.atlas_works%rowtype; v_day date;
 begin
   if tg_op in ('DELETE', 'UPDATE') then
     if tg_op = 'UPDATE' and new.guild_id = old.guild_id and new.user_id = old.user_id then return null; end if;
+    -- An invitation lasts as long as the person who wrote it is in the group.
+    delete from private.titan_crew_invites where crew_id = old.guild_id and invited_by = old.user_id;
     select * into v_w from private.atlas_works where crew_id = old.guild_id and finished_at is null and closed_at is null for update;
     if found then
       v_day := private.titan_user_today(old.user_id);
@@ -503,7 +508,7 @@ begin
             'week', private.titan_crew_stones(u, greatest(k.from_day, v_monday), v_monday + 7))
             from private.titan_crew_workers k where k.work_id = v_work and k.user_id = u and k.left_day is null),
         'week', (select coalesce(sum(private.titan_crew_stones(k.user_id, greatest(k.from_day, v_monday), v_monday + 7)), 0)
-            from private.titan_crew_workers k where k.work_id = v_work and k.left_day is null)) end,
+            from private.titan_crew_workers k where k.work_id = v_work and k.left_day is null and (k.user_id = u or not private.titan_crew_resting(k.user_id)))) end,
       'invited', (select coalesce(jsonb_agg(private.titan_crew_person(u, i.user_id)) filter (where private.titan_crew_person(u, i.user_id) is not null), '[]'::jsonb)
         from private.titan_crew_invites i where i.crew_id = g.id),
       'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'at', q.created_at, 'text', q.content, 'who', q.who) order by q.created_at), '[]'::jsonb) from (
@@ -541,7 +546,7 @@ begin
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'WORK_INVALID' using errcode = '22023'; end if;
   if p_action = 'answer' then
     begin v_other := (p ->> 'crew')::uuid; exception when others then raise exception 'CREW_UNAVAILABLE' using errcode = '22023'; end;
-    if not exists (select 1 from private.titan_crew_invites i where i.crew_id = v_other and i.user_id = u and private.titan_are_friends(u, i.invited_by)) then
+    if not exists (select 1 from private.titan_crew_invites i where i.crew_id = v_other and i.user_id = u and private.titan_are_friends(u, i.invited_by) and private.titan_crew_of(i.invited_by) = v_other) then
       raise exception 'CREW_UNAVAILABLE' using errcode = '22023';
     end if;
     if (p ->> 'yes')::boolean is not true then
@@ -1712,6 +1717,44 @@ begin
     'earned', v_c.summited_at is not null and exists (select 1 from private.titan_challenge_results x where x.challenge_id = v_c.id and x.user_id = p_viewer and x.reached));
 end;
 $function$;
+-- The week of a team, for the screens that read it. Somebody resting is listed without minutes nor days, and the total leaves them out for the others.
+create or replace function public.titan_guild_week()
+returns jsonb
+language plpgsql
+stable security definer
+set search_path = public, pg_temp
+set statement_timeout = '8s'
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_guild public.guilds%rowtype;
+  v_monday date := date_trunc('week', now() at time zone 'Europe/Paris')::date;
+  v_from timestamptz := v_monday::timestamp at time zone 'Europe/Paris';
+  v_members jsonb;
+  v_total numeric;
+begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  select g.* into v_guild from public.guild_members gm join public.guilds g on g.id = gm.guild_id where gm.user_id = v_uid limit 1;
+  if v_guild.id is null then return null; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', case when not x.hidden then round(x.minutes) end, 'days', case when not x.hidden then x.days end, 'resting', x.resting)
+           order by x.hidden, x.minutes desc, x.user_id) filter (where x.user_id <> all (private.titan_my_blocks())), '[]'::jsonb),
+         coalesce(sum(x.minutes) filter (where not x.hidden), 0)
+    into v_members, v_total
+    from (select w.*, w.resting and w.user_id <> v_uid as hidden from (
+      select gm.user_id, gm.role, coalesce(p.username, 'Athlète') as name,
+             coalesce(sum(d.minutes), 0) as minutes, count(*) filter (where d.active)::integer as days,
+             private.titan_crew_resting(gm.user_id) as resting
+      from public.guild_members gm
+      left join public.profiles p on p.id = gm.user_id
+      left join lateral private.titan_day_totals(gm.user_id, v_monday, v_monday + 7, v_from - interval '1 day') d on true
+      where gm.guild_id = v_guild.id
+      group by gm.user_id, gm.role, p.username
+    ) w) x;
+  return jsonb_build_object('guild_id', v_guild.id, 'week_start', v_from, 'target', v_guild.weekly_effort_target,
+    'minutes', round(v_total), 'members', v_members);
+end;
+$function$;
+
 create or replace function public.titan_buddy_v1()
 returns jsonb
 language plpgsql
@@ -1748,11 +1791,12 @@ begin
       'partner', jsonb_build_object('id', v_partner, 'name', coalesce((select p.username from public.profiles p where p.id = v_partner), 'Ami')));
   end if;
   v_mine := private.titan_buddy_days(v_uid, v_b.starts_on, v_b.ends_on, v_b.accepted_at);
-  v_theirs := private.titan_buddy_days(v_partner, v_b.starts_on, v_b.ends_on, v_b.accepted_at);
+  -- Resting: neither their days nor a total that would give them. Both are back with them.
+  v_theirs := case when not private.titan_crew_resting(v_partner) then private.titan_buddy_days(v_partner, v_b.starts_on, v_b.ends_on, v_b.accepted_at) end;
   return jsonb_build_object('status', 'active', 'id', v_b.id, 'role', case when v_b.inviter_id = v_uid then 'inviter' else 'invitee' end,
     'partner', jsonb_build_object('id', v_partner, 'name', coalesce((select p.username from public.profiles p where p.id = v_partner), 'Ami')),
     'startsOn', v_b.starts_on, 'endsOn', v_b.ends_on, 'daysLeft', greatest(0, v_b.ends_on - v_today + 1), 'target', v_b.target_days,
-    'myDays', v_mine, 'partnerDays', case when not private.titan_crew_resting(v_partner) then v_theirs end, 'together', v_mine + v_theirs,
+    'myDays', v_mine, 'partnerDays', v_theirs, 'together', v_mine + coalesce(v_theirs, 0),
     'nudgedToday', exists (select 1 from private.titan_buddy_nudges n where n.buddy_id = v_b.id and n.from_user = v_uid and n.day = v_today),
     'nudgesReceived', (select count(*) from private.titan_buddy_nudges n where n.buddy_id = v_b.id and n.from_user = v_partner));
 end;
@@ -1825,6 +1869,7 @@ begin
     union select p.from_id, p.to_id from private.titan_session_proposals p where p.status = 'pending') x
    where not private.titan_are_friends(x.a, x.b);
   delete from private.titan_crew_invites i using public.guild_members m where m.user_id = i.user_id;
+  delete from private.titan_crew_invites i where private.titan_crew_of(i.invited_by) is distinct from i.crew_id;
   -- Someone left the group, or joined it. The stones of someone who left stay as they were last counted.
   for w in select * from private.atlas_works where finished_at is null and closed_at is null for update loop
     if not exists (select 1 from public.guild_members m where m.guild_id = w.crew_id) then delete from private.atlas_works where id = w.id; continue; end if;

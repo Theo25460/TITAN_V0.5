@@ -153,6 +153,16 @@
       ]
     },
     {
+      "name": "v2-09c",
+      "applied": null,
+      "title": "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)",
+      "requires": "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+      "out": "supabase/release-v2-09c",
+      "versions": [
+        "20261226000100"
+      ]
+    },
+    {
       "name": "v2-10",
       "applied": null,
       "title": "Moindre privilège sur les tables de réception (mission R1)",
@@ -1254,6 +1264,29 @@
       "edit": null
     },
     {
+      "lot": "F37",
+      "bundle": "v2-09c",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226000100_block_and_suspension.sql",
+        "version": "20261226000100",
+        "package": "supabase/release-v2-09c",
+        "present": true,
+        "sha256": "503990d911e81fd65424c89ba0597fb7f7950beb3e7bbaf3db62e11312b7716d"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
       "lot": "R1",
       "bundle": "v2-10",
       "old": {
@@ -1292,7 +1325,7 @@
         "version": "20261226040100",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "e85c6910dac4df2ba8c21dc4e1fb521dd2d252354af7b9d7c96276b65d8e2245"
+        "sha256": "540f1fcd74455ce23e1dd49b43483232bc3ce98a2405e077b82780280d327a2e"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1913,7 +1946,7 @@
         "version": "20270105210100",
         "package": "supabase/release-v2-27",
         "present": true,
-        "sha256": "384963ba87b9f295852417db85a3dd54428cbfc0b537366581776f8b8ad9f5a8"
+        "sha256": "397883f620f89d0c5515e46d82f2decdaa478876b357d6b0e3d0e6566e2eff70"
       },
       "identical": null,
       "written_by_a2": true,
@@ -2005,7 +2038,7 @@
         "version": "20270105260100",
         "package": "supabase/release-v2-32",
         "present": true,
-        "sha256": "c2a7ab268abff814dca2309a49bdd298b3ced50169a580de05c58681c6f7fa13"
+        "sha256": "0f5fa671c45c518023aee8073dbb39758eb01d2cccdd492ae25e717ca594999b"
       },
       "identical": null,
       "written_by_a2": true,

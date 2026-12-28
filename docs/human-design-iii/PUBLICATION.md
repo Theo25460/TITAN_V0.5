@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **37 migrations, non appliquées**, en 26 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **38 migrations, non appliquées**, en 27 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -93,8 +93,10 @@ libre : une ancienne application marche avec le nouveau site, et l'inverse aussi
 
 ## La base de données : un sujet à part
 
-Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun a son propre **ACCORD**. Deux sont liés à la mise en ligne :
+Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun a son propre **ACCORD**. Trois ont une place à eux :
 
+- **`v2-09c` passe en premier, et peut passer seul, avant le nouveau site.** Le site et les applications d'aujourd'hui marchent avec lui, sans aucun
+  changement. Il ne modifie aucune ligne et se retire en un fichier. Le nouveau site décrit déjà ses règles au moment de bloquer : l'appliquer avant.
 - **`v2-11` passe après le nouveau site, jamais avant.** Le site d'aujourd'hui refuse d'afficher le bilan TITAN+ calculé par ce paquet dans deux cas : une
   séance faite dans un autre fuseau, quand la date change d'un fuseau à l'autre ; un jour avec moins de dix minutes de sport. Comme les paquets se suivent,
   tous ceux d'après attendent aussi.
@@ -105,6 +107,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 
 | Paquet | Ce qu'il apporte | Sans lui |
 |---|---|---|
+| `v2-09c` (F37) | Une personne bloquée et toi ne vous voyez plus dans votre équipe, et un suivi de coach entre vous s'arrête ; rien n'est effacé, le total de l'équipe ne change pas, et la personne n'est pas prévenue. Un compte suspendu ne gère plus un club : il peut seulement le quitter | Les règles d'avant restent. À appliquer en premier, dès que possible |
 | `v2-10` (R1) | Moins de droits sur les tables de réception | Rien de visible |
 | `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter. À appliquer **après** la mise en ligne du nouveau site, jamais avant |
 | `v2-12` (R6) | Un résumé chaque heure, une garde contre les suppressions massives, un compteur d'erreurs | La sonde dit « pas encore installé », le rapport d'erreur part par e-mail |
@@ -122,7 +125,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-24` (F9) | L'interrupteur « Effort ressenti » : fermé au départ, ouvert par le sportif pour un coach, retirable. Le coach lit alors « Effort 8 sur 10 » | L'interrupteur n'apparaît pas et l'effort ne sort jamais du serveur. « Reprendre sa semaine » et « Écrire à partir du bilan » marchent quand même |
 | `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
 | `v2-26` (F6) | Dans 101 sports, les champs qui disent si l'on progresse : gagné, nul ou perdu pour un match, les mètres du rameur, la distance d'une course d'athlétisme, le circuit d'un meilleur tour | Ces champs ne sont pas demandés en ligne. TITAN se sert de ce qui est déjà noté, par exemple le score d'un match de foot. Rien à ouvrir ensuite : aucun drapeau |
-| `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
+| `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Pendant une pause, ni les jours de la personne ni un total qui les donnerait ne se lisent ; tout compte à son retour. Une invitation part avec la personne qui l’a faite. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
 | `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 | `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
 | `v2-31` (N6) | Le passage de l'ancienne Aventure à l'Atlas : les balises déjà allumées, un chapitre commencé, les autres mondes et les fins d'histoire arrivent à la première visite, une seule fois. L'ancienne progression n'est jamais modifiée | L'ancienne Aventure reste à l'écran, **même si `screens.atlas` est ouvert**. À appliquer après `v2-17` et `v2-23`, **avant** d'ouvrir `screens.atlas` |
@@ -161,6 +164,22 @@ select 'clubs', count(*), count(*) filter (where reporter_id is null and (detail
 ```
 
 `a_vider` : les signalements vidés à l'application. `a_effacer` : ceux, décidés depuis plus de 12 mois, que la purge efface la nuit suivante.
+
+**Avant de donner ton accord pour `v2-09c`** (**accord de Théo**). Ce paquet ne touche pas aux suivis de coach commencés entre deux personnes déjà
+bloquées. Cette requête les compte, sans montrer personne (le 27/12/2026, il n'existait aucun suivi) :
+
+```sql
+select count(*) as suivis_entre_personnes_bloquees from public.coach_links l
+ where l.revoked_at is null and exists (select 1 from public.titan_user_blocks k
+   where (k.blocker_id = l.coach_id and k.blocked_id = l.athlete_id) or (k.blocker_id = l.athlete_id and k.blocked_id = l.coach_id));
+```
+
+Si le nombre n'est pas 0, cette ligne les arrête une fois le paquet appliqué, avec un second **accord de Théo**. Rien d'autre ne change :
+
+```sql
+update public.titan_user_blocks k set reason = k.reason where exists (select 1 from public.coach_links l where l.revoked_at is null
+   and ((k.blocker_id = l.coach_id and k.blocked_id = l.athlete_id) or (k.blocker_id = l.athlete_id and k.blocked_id = l.coach_id)));
+```
 
 **Avant de donner ton accord pour `v2-32`** (**accord de Théo**). À l'application, ce paquet retire une fois, et pour toujours, les deux lignes automatiques
 des guildes (« … a fonde … » et « … a rejoint la guilde. »). Tout le reste est gardé, à sa place. Demande d'abord ces nombres. Les trois requêtes lisent
@@ -232,6 +251,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 
 | Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
 |---|---|---|---|---|
+| `v2-09c` | 38, 37, 35, 34, 32, 31, 27, 23, 22, 21, 20, 17, 15, 14, 11 | aucun | rien. Un suivi arrêté par un blocage reste arrêté | Les règles d'avant reviennent : le réappliquer vite |
 | `v2-10` | rien | aucun | rien | Rien |
 | `v2-11` | 31, 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
 | `v2-12` | 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
@@ -380,6 +400,7 @@ pas de réparer en ligne.
   Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
 - **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
+  Dans les deux cas, `v2-09c` passe d'abord, seul, sans attendre le nouveau site.
   **À décider par Théo**, entre deux possibilités :
   1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35`, `v2-37` et `v2-38`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
@@ -391,7 +412,7 @@ pas de réparer en ligne.
 
   **Écarté après essai : les paquets `v2-10` à `v2-27` avant le site.** `v2-11` l'empêche. Le site d'aujourd'hui, face à une base d'essai où ces paquets sont
   appliqués, répond « Le bilan n'a pas répondu correctement » à un abonné TITAN+ dans les deux cas dits plus haut. Ses textes de club diraient aussi « 12 minutes
-  d'effort » quand la base compte dix minutes de sport. Le nouveau site lit les deux réponses. Seul `v2-10` pourrait passer avant, sans rien apporter de visible.
+  d'effort » quand la base compte dix minutes de sport. Le nouveau site lit les deux réponses. Seuls `v2-09c`, qui doit passer avant, et `v2-10`, qui n'apporte rien de visible, le peuvent.
   Dans tous les cas, `v2-28` ne passe pas avant le nouveau site : l'ancien promettrait des places que la base refuse.
   La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
   se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.

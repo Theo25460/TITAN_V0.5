@@ -1,5 +1,5 @@
 -- Read-only. After the bundle: every row must show ok = true.
-with expected(schema, fonctions, droits, corps) as (values ('private', 345, '65b61ae29050', 'c4dd49f5f2c0'), ('public', 413, '537a2589d7b5', 'ce8c7926adaf')), actual as (
+with expected(schema, fonctions, droits, corps) as (values ('private', 347, '89f3346497a2', '01f8710b8322'), ('public', 413, '537a2589d7b5', 'ac09b8726c83')), actual as (
 select n.nspname as schema, count(*) as fonctions,
   substr(md5(string_agg(p.oid::regprocedure::text || '|' || p.prosecdef || has_function_privilege('anon', p.oid, 'EXECUTE') || has_function_privilege('authenticated', p.oid, 'EXECUTE')
     || coalesce(array_to_string(p.proconfig, ','), ''), ';' order by p.oid::regprocedure::text collate "C")), 1, 12) as droits,
