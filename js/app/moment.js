@@ -429,6 +429,8 @@
     }
     function redessiner() {
       if (!vivante()) return void (d.open && d.close());
+      // Le journal se relit : actives et archivées sont vides jusqu'à la réponse. La séance n'est pas supprimée : l'écran reste tel quel, et la réponse le redessine.
+      if ((perso || village) && !root.state?.history?.length && !root.state?.archivedHistory?.length) return;
       const l = actuelle(log);
       if (!confirmee && l.syncStatus === "confirmed") { confirmee = true; root.TitanAdventure?.refresh?.({ force: true }); }
       allumer(l);

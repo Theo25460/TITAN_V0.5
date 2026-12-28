@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, feuille, ouvrir, plat, rangee, releve } from "./_progres.mjs";
-import { JOURNAL, vider } from "./_appareil-neuf.mjs";
+import { JOURNAL, pendantUneRelecture, vider } from "./_appareil-neuf.mjs";
 import { demarrer as demarrerAtlas, ouvrir as ouvrirAtlas } from "./_atlas.mjs";
 demarrer();
 demarrerAtlas();
@@ -406,4 +406,13 @@ test("une vraie séance, personnage et hameau ouverts : le personnage en grand, 
   await page.locator('[data-hameau]').waitFor();
   await page.locator('[data-personnage="ligne"]').waitFor();
   assert.equal((await memoire(page)).memoire.vu, 8);
+});
+
+test("fin de séance : pendant une relecture du journal, la ligne du village reste en place", async (t) => {
+  const { page } = await saisir(t, 71, { ajout: JOURNAL });
+  await noter(page);
+  const [avant, pendant, apres] = await pendantUneRelecture(page, () => { const b = document.querySelector('[data-moment="hameau"]'), r = b?.getBoundingClientRect(); return b && [b.innerText, r.top, r.height]; });
+  assert.ok(avant);
+  assert.deepEqual(pendant, avant);
+  assert.deepEqual(apres, avant);
 });

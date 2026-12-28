@@ -14,3 +14,15 @@ export async function vider(f, journal, chemin) {
   await f.page.goto(new URL(chemin, f.page.url()).href);
   return f;
 }
+/** La fin d'une séance est ouverte ; le journal se relit (page ouverte avec « ajout: JOURNAL », qui répond). Rend ce que « lire » voit dans la page avant,
+    pendant (le journal en mémoire est alors vide, et l'écran se redessine) et après. La séance notée rejoint le journal du serveur simulé. */
+export async function pendantUneRelecture(page, lire) {
+  const vu = [await page.evaluate(lire)];
+  await page.evaluate(() => { { const S = window.__connected.logs; S.unshift(...structuredClone(window.state.history.filter((l) => !S.some((x) => x.id === l.id)))); } window.journal.mettre("attend"); window.relu = window.syncWithSupabase().then(() => true); });
+  await page.waitForFunction(() => window.journal.suites.length && !window.state.history.length);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("titan:adventure-updated")));
+  vu.push(await page.evaluate(lire));
+  await page.evaluate(() => { window.journal.mettre(""); return window.relu; });
+  vu.push(await page.evaluate(lire));
+  return vu;
+}
