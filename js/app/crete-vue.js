@@ -28,7 +28,7 @@
     const d = root.TitanChaine.dessin(c.semaines, largeur), mots = C.dire(c, lu?.noms), position = (k) => (d.cimes[k].x / d.largeur) * 100;
     const figure = UI.cadreGraphique({ forme: "chaine", phrase: phrase(mots.titre), detail: phrase(mots.detail), niveau, dessin: dessiner(d), position, reperes: reperes({ ...c, ...bornes }, position),
       libelles: c.semaines.map((s) => T("dates", { n: s.n, debut: jourCourt(s.lundi), fin: jourCourt(s.dimanche) })), valeurs: mots.semaines.map(phrase), lu: true, depart: c.ici >= 0 ? c.ici : c.reste ? 0 : c.semaines.length - 1 });
-    return `<section class="oj-crete" data-crete="${c.source}">${figure}<p class="t-legende">${T("legende").split(/(?<=\.) /).map((x) => `<span>${ecrire(x)}</span>`).join(" ")}</p></section>`;
+    return `<section class="oj-crete" data-crete="${c.source}">${figure}<p class="t-legende">${T("legende").match(/[^.]+\./g).map((x) => `<span>${ecrire(x.trim())}</span>`).join(" ")}</p></section>`;
   }
 
   /** Les séances du coach, lues maintenant. Un visiteur n'a pas de coach. */
