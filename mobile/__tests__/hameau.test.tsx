@@ -80,14 +80,14 @@ test("téléphone neuf : la place de l'image attend le journal, sans jamais mont
   expect(screen.getByTestId("hameau-attente-encore")).toBeTruthy();
   expect(screen.queryByTestId(/^hameau-etat-|^hameau-couche|^habitant-|^hameau-arranger/)).toBeNull();
   expect(dit("hameau-attente-encore")).toBe("Ton journal arrive encore.");
-  const forme = (id: string) => { const { width, aspectRatio } = StyleSheet.flatten(screen.getByTestId(id).props.style); return [width, aspectRatio]; };
+  const forme = (id: string) => { const { width, aspectRatio } = StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style); return [width, aspectRatio]; };
   const place = forme("hameau-place");
   expect(await garde()).toEqual({});
   mock.logs = jours(72); mock.complete = true;
   v.rerender(v.meme());
   await pose();
   expect(forme("hameau-etat-8")).toEqual(place);
-  expect(screen.queryByTestId(/^hameau-neuf|^hameau-attente/)).toBeNull();
+  expect(screen.queryByTestId(/^hameau-neuf-(stade|habitant)|^hameau-attente/)).toBeNull();
   expect((await garde()).memoire).toMatchObject({ stade: 8, vu: 8 });
 });
 

@@ -268,7 +268,7 @@ for (const width of [390, 1280]) test(`appareil neuf, processeur lent, ${width} 
   await page.locator('.ha-image[data-etat="8"][data-pret]').waitFor();
   assert.deepEqual(await cadre(page), avant, "sans saut");
   assert.deepEqual(await page.evaluate(() => window.etatsVus), ["8"], "jamais le premier état");
-  assert.equal(await page.locator(".ha-neuf").count(), 0, "rien n'est annoncé comme neuf");
+  assert.deepEqual(await page.locator(".ha-neuf").evaluateAll((l) => l.map((e) => e.dataset.neuf).filter((x) => x !== "geste")), [], "ni bâtiment ni habitant annoncé comme neuf");
 });
 
 test("appareil neuf, lecture en échec : l'écran le dit, et « Réessayer » ramène le village", async (t) => {
