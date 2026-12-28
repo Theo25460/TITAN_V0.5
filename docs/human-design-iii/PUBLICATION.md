@@ -6,8 +6,8 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8 et N9. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9 et F22. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F22, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
@@ -24,6 +24,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
+| Pages vélo, musculation et Sports | Un cycliste, un athlète au soulevé de terre et une nageuse en 3D, dans la même lumière que l'accueil. Textes, adresses, titres et descriptions sont les mêmes. La liste des sports ne saute plus à l'ouverture (F22) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
 | Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |

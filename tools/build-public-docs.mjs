@@ -4,7 +4,8 @@
 // commercial launch (identity fields of the publisher cannot be invented and are kept as published).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toolsFor } from "./lib/sports-pages.mjs";
-import { docSide, ecran } from "./lib/public-images.mjs";
+import { docSide, ecran, precharge } from "./lib/public-images.mjs";
+import { sportif, sportifPrecharge } from "./lib/vitrine.mjs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import { grades, gradeLookup, routeGrades, routeGradeLookup, volumeTool } from "./lib/public-calculators.mjs";
@@ -402,7 +403,7 @@ writeFileSync(
   page({
     route: "/sports",
     gabarit: "vitrine catalogue",
-    scripts: ["/js/catalogue.js?v=2"],
+    scripts: ["/js/catalogue.js?v=3"],
     title: `Les ${rows.length} sports suivis par TITAN, famille par famille`,
     description: `Course, musculation, escalade, natation, raquette, combat, équipe, glisse : les ${rows.length} sports que TITAN journalise, avec leurs mesures.`,
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>${rows.length} sports</h1>
@@ -416,12 +417,12 @@ writeFileSync(
           const order = id => examples.includes(id) ? examples.indexOf(id) : examples.length;
           const name = esc(SP.FAMILY_LABEL[fam] || fam);
           return `<section class="pub-section catalog-family" id="fam-${fam}" aria-labelledby="name-${fam}"><div class="pub-wrap"><div class="pub-head"><h2 id="name-${fam}">${name}</h2>
-            <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
+            <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle data-place="Voir les ${list.length} sports" hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
             <div><p id="list-${fam}" class="pub-prose">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
             <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
+        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
   }),
 );
 
@@ -470,7 +471,7 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, eyebrow, description, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
-  const isVolume = tool === "volume";
+  const isVolume = tool === "volume", athlete = sportif(route);
   const demo = EXAMPLES.some((e) => e.id === sport) && !isVolume ? previewSection({ only: sport }) : "";
   const more = extra?.link || (sport ? ["#essayer", "Voir un exemple"] : ["/fonctionnalites", "Toutes les fonctionnalités"]);
   writeFileSync(
@@ -482,8 +483,9 @@ function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, e
       schema: [f.schema],
       styles: tool ? ["/css/public-calculators.css?v=3"] : extra?.styles || [],
       scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
+      precharge: athlete ? precharge(route) + sportifPrecharge(route) : "",
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${ecran(route, { tot: true })}</div></header>
+      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${athlete}${ecran(route, { tot: !athlete })}</div></header>
         ${extra?.html || ""}${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta({ sport })}`,
     }),
   );

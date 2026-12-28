@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1226 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 409 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1235 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 409 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -14,7 +14,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 10 | 544966 | 544966 |
+| public-auth-hero | 19 | 817140 | 817140 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
@@ -790,6 +790,15 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40410 | 780×1521 | retain |
 | `image/vitrine/cretes-1200.webp` | public-auth-hero | 29476 | 1200×540 | retain |
 | `image/vitrine/cretes-780.webp` | public-auth-hero | 16786 | 780×347 | retain |
+| `image/vitrine/force-1600.webp` | public-auth-hero | 46814 | 1600×800 | retain |
+| `image/vitrine/force-800.webp` | public-auth-hero | 20374 | 800×400 | retain |
+| `image/vitrine/force-haut-780.webp` | public-auth-hero | 25384 | 780×858 | retain |
+| `image/vitrine/nage-1600.webp` | public-auth-hero | 48348 | 1600×800 | retain |
+| `image/vitrine/nage-800.webp` | public-auth-hero | 22418 | 800×400 | retain |
+| `image/vitrine/nage-haut-780.webp` | public-auth-hero | 24748 | 780×858 | retain |
+| `image/vitrine/velo-1600.webp` | public-auth-hero | 41590 | 1600×800 | retain |
+| `image/vitrine/velo-800.webp` | public-auth-hero | 17110 | 800×400 | retain |
+| `image/vitrine/velo-haut-780.webp` | public-auth-hero | 25388 | 780×858 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |

@@ -149,7 +149,7 @@ export function breadcrumbTrail(route, label, parent) {
 // French layout on those pages. gabarit: the classes of the layout (« vitrine », « guide », « legal »); « perdu » has no footer (NAV-26).
 const footer = makeFooter("");
 
-function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
+function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], precharge = "", lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
   // R10: every page a search engine can show ends with the discreet Google Play link. The bar of Android phones stays on the two entry
   // points that had it; elsewhere « data-sans-barre » tells js/play-store.js to keep to the link.
   const showStore = PLAY && indexable, barre = route === "/" || route === "/titan-plus";
@@ -181,7 +181,7 @@ function page({ route, title, description, body, schema = [], indexable = true, 
 <meta property="og:image" content="${SITE}/image/og-titan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(ogImageAlt)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE}/image/og-titan.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
-<link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>${precharge}
 <link rel="stylesheet" href="/css/titan/jetons.css?v=1"><link rel="stylesheet" href="/css/titan/public.css?v=1">${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
 <script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"${barre ? "" : " data-sans-barre"}><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>

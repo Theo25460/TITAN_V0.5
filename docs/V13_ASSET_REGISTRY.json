@@ -36217,6 +36217,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -36280,6 +36281,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -37562,6 +37564,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -37641,6 +37644,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -38104,6 +38108,431 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/offre.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 46814,
+      "sha256": "b86c07a06b54a508b940a184fa77dc1d16aa39b7c43c5f911c7bbb4230a6a3c7",
+      "version": "sha256:b86c07a06b54a508b940a184fa77dc1d16aa39b7c43c5f911c7bbb4230a6a3c7",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 46814,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 20374,
+      "sha256": "a42678029da6766d411b86207c625e77c8a280be6d3033accfe1f2c019d3a7aa",
+      "version": "sha256:a42678029da6766d411b86207c625e77c8a280be6d3033accfe1f2c019d3a7aa",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 20374,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25384,
+      "sha256": "53284c5a7a21791a35da6a09cc9beb6de57014129dd2f4d1548638bb9332beb6",
+      "version": "sha256:53284c5a7a21791a35da6a09cc9beb6de57014129dd2f4d1548638bb9332beb6",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            15,
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25384,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 48348,
+      "sha256": "f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "version": "sha256:f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 48348,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 22418,
+      "sha256": "bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
+      "version": "sha256:bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22418,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 24748,
+      "sha256": "820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
+      "version": "sha256:820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 24748,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 41590,
+      "sha256": "0da9d54ea49691832d1630e76d44c809d2df561b61fae875dab909b7ded5456c",
+      "version": "sha256:0da9d54ea49691832d1630e76d44c809d2df561b61fae875dab909b7ded5456c",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 41590,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 17110,
+      "sha256": "ba490c92132a81f169ac6aa647450d1fe6d9c3ee47ddc7df483be9badc5eb282",
+      "version": "sha256:ba490c92132a81f169ac6aa647450d1fe6d9c3ee47ddc7df483be9badc5eb282",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 17110,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25388,
+      "sha256": "bdf1e71003fca80b369d1d7fca2322bda99003894c8934db81ee6c1c1b9285f1",
+      "version": "sha256:bdf1e71003fca80b369d1d7fca2322bda99003894c8934db81ee6c1c1b9285f1",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            15,
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25388,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
         ]
       },
       "rpgUsage": false,

@@ -69,6 +69,41 @@ test("aucune page publique n'annonce la sortie GPS pour bientôt", () => {
   for (const page of plan) assert.doesNotMatch(principal(lire(page)).replace(/<[^>]+>/g, " "), /sortie GPS[^.]{0,60}bientôt|bientôt[^.]{0,60}sortie GPS/i, page);
 });
 
+// F22 : chaque sport a son sportif. L'image s'ajoute à la page de son sport ; elle ne remplace ni un texte, ni l'écran du produit.
+const SPORTIFS = {
+  "suivi-velo.html": { nom: "velo", haut: 858, h1: "Un journal vélo pour la route,<br>le gravel et le VTT", titre: "Suivi vélo, gravel et VTT : journal, GPX et dénivelé | TITAN" },
+  "carnet-musculation.html": { nom: "force", haut: 858, h1: "Carnet de musculation<br>gratuit", titre: "Carnet de musculation gratuit : séries et charges | TITAN" } };
+
+const formats = (nom, haut, large = 800) => {
+  assert.deepEqual([taille(`/image/vitrine/${nom}-haut-780.webp`), taille(`/image/vitrine/${nom}-800.webp`), taille(`/image/vitrine/${nom}-1600.webp`)], [[780, haut], [800, large / 2], [1600, large]]);
+  for (const [p, max] of [[`${nom}-haut-780`, 26], [`${nom}-800`, 24], [`${nom}-1600`, 48]]) { const ko = statSync(new URL(`image/vitrine/${p}.webp`, racine)).size / 1024; assert.ok(ko <= max, `${p} : ${ko.toFixed(1)} Ko`); }
+};
+
+test("la page de chaque sport montre son sportif, sans toucher au titre ni à l'écran du produit", () => {
+  for (const [page, { nom, haut, h1, titre }] of Object.entries(SPORTIFS)) {
+    const html = lire(page), tete = principal(html).split("</header>")[0], bloc = tete.match(/<picture class="pub-sportif">[\s\S]*?<\/picture>/)?.[0];
+    assert.ok(bloc, `${page} : un sportif`); assert.ok(html.includes(`<title>${titre}</title>`), page); assert.ok(tete.includes(`<h1>${h1}</h1>`), page);
+    assert.match(bloc, /alt=""/, `${page} : un décor, le titre dit déjà tout`); assert.match(bloc, /fetchpriority="low"/, `${page} : sur ordinateur, la feuille de style et l'écran passent d'abord`);
+    assert.ok(html.split("</head>")[0].includes(`<link rel="preload" as="image" media="(max-width: 479px)" href="/image/vitrine/${nom}-haut-780.webp" fetchpriority="high">`), `${page} : au téléphone, c'est la première image`);
+    // Au téléphone le sportif arrive avant l'écran, qui attend ; l'ordinateur voit les deux et demande l'écran tout de suite.
+    assert.match(tete, /class="pub-ecran" src="\/image\/produit\//, `${page} : le vrai écran reste`); assert.match(tete.match(/<img class="pub-ecran"[^>]+>/)[0], /loading="lazy"/, page), assert.match(html.split("</head>")[0], /<link rel="preload" as="image" media="\(min-width: 980px\)" href="\/image\/produit\//, page);
+    assert.ok(bloc.includes(`srcset="/image/vitrine/${nom}-haut-780.webp" width="780" height="${haut}"`), `${page} : un cadrage pour le téléphone`);
+    formats(nom, haut);
+  }
+});
+
+test("dans le catalogue, la nageuse vient après toutes les familles : ni le premier écran, ni la recherche ne changent", () => {
+  const html = lire("sports.html"), corps = principal(html), bloc = corps.match(/<picture class="pub-sportif">[\s\S]*?<\/picture>/)?.[0], place = corps.indexOf("pub-sportif");
+  assert.ok(bloc, "une nageuse"); assert.equal(corps.match(/pub-sportif/g).length, 1); const familles = [...corps.matchAll(/<section class="pub-section catalog-family"[\s\S]*?<\/section>/g)]; assert.equal(familles.length, 5);
+  for (const f of familles) assert.ok(f.index + f[0].length <= place, "les listes et leurs liens d'abord"); assert.ok(place < corps.indexOf("TITAN adapte la saisie"), "avant la conclusion");
+  assert.ok(html.includes("<title>Les 260 sports suivis par TITAN, famille par famille</title>") && corps.includes("<h1>260 sports</h1>")); assert.match(bloc, /alt=""/); assert.match(bloc, /loading="lazy"/); assert.doesNotMatch(bloc, /fetchpriority/); assert.doesNotMatch(html, /<link[^>]+vitrine\/nage/, "aucun chargement anticipé");
+  assert.match(lire("css/titan/public.css"), /\.catalog-filtered \.pub-sportif \{ display: none; \}/, "elle s'efface pendant une recherche"); formats("nage", 858); assert.match(bloc, /width="1600" height="800"/);
+});
+
+test("un sportif n'apparaît que sur la page de son sport", () => {
+  for (const page of ["journal-course-a-pied.html", "suivi-sportif.html", "defis-sportifs.html", "suivi-escalade.html"]) assert.doesNotMatch(lire(page), /pub-sportif/, page);
+});
+
 test("les sources et les droits des images sont écrits à côté de l'outil", () => {
   const notice = lire("tools/vitrine-3d/README.md"); for (const mot of ["CC0", "MakeHuman", "Poly Haven", "mocap.cs.cmu.edu", "Aucune n'est faite par une IA"]) assert.ok(notice.includes(mot), mot);
 });

@@ -56,4 +56,6 @@
   }
   search.hidden = false;
   filter();
+  // From here the script decides what is folded; until now css/titan/public.css did, so that nothing moves.
+  document.getElementById("contenu").classList.add("catalog-pret");
 })();
