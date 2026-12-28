@@ -8,7 +8,7 @@
 //     entre toutes les réponses ouvertes. On ne sait pas lequel des deux ressemble à l'hébergeur : une correction doit gagner dans les deux ;
 //   - le processeur : quatre fois plus lent (Emulation.setCPUThrottlingRate) ;
 //   - première visite : rien en réserve, mais un compte déjà connecté. Seconde visite : la même page, service worker installé.
-// Usage : node tools/perf/premier-affichage.mjs [--passages 5] [--pages accueil,aventure] [--dist dist,/autre/dist] [--seconde] [--out f.json]
+// Usage : node tools/perf/premier-affichage.mjs [--passages 5] [--pages accueil,aventure] [--dist dist,/autre/dist] [--seconde] [--ordinateur] [--ensuite 2500] [--out f.json]
 // Avec deux dossiers, les passages alternent : c'est la seule façon honnête de comparer deux versions sur une machine qui travaille.
 // Ces nombres sont ceux d'un laboratoire. Ils comparent deux versions, ils ne disent pas ce que vivent les vrais visiteurs.
 import { execFileSync } from "node:child_process";
@@ -249,15 +249,17 @@ async function visite(contexte, page) {
   demandes.length = 0;
   await p.goto(`https://${SITE}${PAGES[page].url}`, { waitUntil: "load", timeout: 90000 });
   await p.waitForFunction(() => window.__f28?.pret > 0, null, { timeout: 30000 }).catch(() => {});
-  await p.waitForTimeout(PAGES[page].ensuite || 2500); // le plus grand élément peut encore changer
+  await p.waitForTimeout(Number(option("ensuite", PAGES[page].ensuite || 2500))); // le plus grand élément peut encore changer
   const r = await p.evaluate(relever);
   r.serveur = [...demandes];
-  if (option("capture", null)) await p.screenshot({ path: `${option("capture", null)}-${page}.png` });
+  if (option("capture", null)) await p.screenshot({ path: `${option("capture", null)}-${DOSSIERS.indexOf(dossier)}-${page}.png`, animations: "disabled" });
   return { p, r };
 }
+const ECRAN = process.argv.includes("--ordinateur") ? { viewport: { width: 1440, height: 900 } }
+  : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Mobile Safari/537.36" };
 async function passage(page) {
   const profil = mkdtempSync(join(tmpdir(), "titan-f28-"));
-  const contexte = await chromium.launchPersistentContext(profil, { ...LANCEMENT, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, locale: "fr-FR", timezoneId: "Europe/Paris", userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Mobile Safari/537.36" });
+  const contexte = await chromium.launchPersistentContext(profil, { ...LANCEMENT, ...ECRAN, locale: "fr-FR", timezoneId: "Europe/Paris" });
   chromiumVersion ||= contexte.browser()?.version() || "";
   const maintenant = Math.floor(Date.now() / 1000);
   await contexte.addInitScript(observer, { cleSession: "titan_supabase_auth_v1", proprietaire: compte.owner, drapeaux: compte.flags, avecCompte: !!PAGES[page].compte, pret: PAGES[page].pret, session: { access_token: compte.token, refresh_token: "banc", token_type: "bearer", expires_in: 3600, expires_at: maintenant + 3600, user: compte.authUser } });
