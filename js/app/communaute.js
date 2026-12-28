@@ -454,7 +454,7 @@
     zone.dataset.etat = etat;
     entete();
     poser(zone, corps());
-    const avecCote = grand.matches && etat === "pret";
+    const avecCote = grand.matches && etat === "pret" && !vueDe(ici.vue)?.seule;
     cote.hidden = !avecCote;
     poser(cote, avecCote ? Object.keys(vues).map((nom) => (nom === ici.vue ? "" : vueDe(nom).cote?.(ici) || "")).join("") : "");
     zone.setAttribute("aria-busy", String(etat === "chargement"));

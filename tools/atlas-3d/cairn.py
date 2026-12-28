@@ -189,16 +189,18 @@ def serie(amb):
         places[str(n)] = b
         if os.path.exists(p):
             return
-        montrer(P, n)
+        montrer(P, 0 if n == '0b' else n)
         sc.cycles.samples = spp
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (b[0] + .01) / L, (b[2] + .01) / L, 1 - (b[3] - .01) / H, 1 - (b[1] - .01) / H
         rendre(p)
         assert Image.open(p).size == (b[2] - b[0], b[3] - b[1]), (Image.open(p).size, b)
         json.dump(places, open(f, 'w'))
 
+    bande = [0, int(H * .36), L, int(H * .97)]
     image(0, [0, 0, L, H], 110)
+    image('0b', bande)                      # le même lieu vide, avec le grain des dizaines
     for n in range(PAS, MAX + 1, PAS):
-        image(n, [0, int(H * .36), L, int(H * .97)])
+        image(n, bande)
     for n in range(1, MAX + 1):
         if n % PAS:
             image(n, boite(n))

@@ -79,7 +79,7 @@ test("premier jour : une mesure choisie en deux gestes, et le cairn commence san
   expect((await trouver("cairn-mesure-nage")).props.accessibilityState).toMatchObject({ checked: true });
   await toucher("cairn-garder");
   await waitFor(() => expect(actes()).toEqual([{ p_action: "choose", p: { sport: "swimming", measure: "nage" } }]), lent);
-  expect(await dit("cairn-pierres")).toBe("0 pierre");
+  expect(await dit("cairn-pierres")).toBe("La première pierre reste à poser");
   expect(await dit("cairn-moi")).toMatch(/Toi.*Choisie.*Natation, allure/);
   expect(screen.queryByTestId("cairn-choisir")).toBeNull();
 });

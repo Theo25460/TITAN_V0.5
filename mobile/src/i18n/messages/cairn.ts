@@ -7,6 +7,7 @@ export default defineMessages({
   fr: {
     "cairn.titre": "Pierre après pierre",
     "cairn.pierres": { one: "{count} pierre", other: "{count} pierres" },
+    "cairn.premiere": "La première pierre reste à poser",
     "cairn.image": { one: "Un cairn de {count} pierre, au bord du sentier du hameau", other: "Un cairn de {count} pierres, au bord du sentier du hameau" },
     "cairn.imageVide": "Le bord du sentier, là où le cairn se posera",
     "cairn.jusquau": "Jusqu’au {jour}",
@@ -75,6 +76,7 @@ export default defineMessages({
   en: {
     "cairn.titre": "Stone by stone",
     "cairn.pierres": { one: "{count} stone", other: "{count} stones" },
+    "cairn.premiere": "The first stone is still to come",
     "cairn.image": { one: "A cairn of {count} stone, beside the path in the hamlet", other: "A cairn of {count} stones, beside the path in the hamlet" },
     "cairn.imageVide": "The side of the path, where the cairn will stand",
     "cairn.jusquau": "Until {jour}",
@@ -143,6 +145,7 @@ export default defineMessages({
   de: {
     "cairn.titre": "Stein für Stein",
     "cairn.pierres": { one: "{count} Stein", other: "{count} Steine" },
+    "cairn.premiere": "Der erste Stein kommt noch",
     "cairn.image": { one: "Ein Steinmann aus {count} Stein am Weg im Weiler", other: "Ein Steinmann aus {count} Steinen am Weg im Weiler" },
     "cairn.imageVide": "Der Wegrand, an dem der Steinmann stehen wird",
     "cairn.jusquau": "Bis {jour}",

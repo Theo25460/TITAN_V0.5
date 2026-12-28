@@ -1,7 +1,7 @@
 /* TITAN · « Pierre après pierre » (F15 ; HUMAN DESIGN III, lot L6) : le cairn au bord du sentier, puis la mesure de chacun. Demandée par
    js/app/communaute.js avec son écran, quand « screens.cairn » est ouvert. Les valeurs viennent de jetons.css. */
-.ca-page { display: grid; gap: var(--m-section); }
-.ca-page > .bt { margin-top: -8px; }
+.ca-page, .ca-texte { display: grid; gap: var(--m-section); }
+.ca-texte > .bt { margin-top: -8px; }
 .ca-tete { display: grid; gap: 4px; }
 .ca-tete > .t-texte { margin-top: 8px; }
 .ca-tete > .t-texte:first-child { margin-top: 0; }
@@ -12,6 +12,12 @@
 .ca-vue > svg { display: block; width: 100%; height: 100%; }
 @media (min-width: 700px) {
   .ca-vue { margin: 0; height: clamp(360px, 52vh, 480px); overflow: hidden; border-radius: var(--r-grand); -webkit-mask-image: none; mask-image: none; }
+}
+/* Sur un ordinateur, le lieu à gauche, presque entier, et la mesure de chacun à côté. */
+@media (min-width: 1100px) {
+  .cm-main > .cm-page > #communaute:has(> .ca-page) { max-width: 1040px; }
+  .ca-page { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 48px; align-items: start; }
+  .ca-vue { position: sticky; top: var(--haut); width: 100%; height: auto; max-height: clamp(420px, calc(100vh - 140px), 760px); aspect-ratio: 780 / 980; }
 }
 /* La pierre qui vient d'arriver se pose, une fois. */
 @keyframes ca-pose { from { opacity: 0; transform: translateY(-26px); } 60% { opacity: 1; } }

@@ -7,6 +7,7 @@
       un: "{n} pierre",
       plusieurs: "{n} pierres"
     },
+    premiere: "La première pierre reste à poser",
     image: {
       un: "Un cairn de {n} pierre, au bord du sentier du hameau",
       plusieurs: "Un cairn de {n} pierres, au bord du sentier du hameau"

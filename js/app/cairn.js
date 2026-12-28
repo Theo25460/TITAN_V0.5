@@ -20,7 +20,12 @@
   const mienne = () => cairn()?.mine || null;
   /** Le nombre de pierres vu avant la dernière réponse : la pierre qui arrive se pose, les autres sont déjà là. */
   let avant = null, pose = 0;
-  const recevoir = (vue) => { avant = cairn()?.id === vue?.cairn?.id ? cairn()?.stones ?? null : null; lu.poser(vue); Suivi.retenir(vue); };
+  const recevoir = (vue) => {
+    const deja = cairn(), c = vue?.cairn;
+    if (!c || deja?.id !== c.id) avant = null;
+    else if (c.stones > deja.stones) avant ??= deja.stones; // relue aussitôt après, une pierre en train de se poser finit son geste
+    lu.poser(vue); Suivi.retenir(vue);
+  };
   /** Ce que le journal sait et que le serveur ignore encore. */
   async function mettreAJour() {
     if (!lu.lue() || !ouverte()) return;
@@ -64,7 +69,8 @@
   function imageHtml(n) {
     const p = I.plan(n, I.lumiere());
     if (!p) return "";
-    const neuves = avant === null || enTrop() || n <= avant ? 0 : n - avant, src = (f) => `${IMAGES}${f}.webp`;
+    if (enTrop()) avant = null;
+    const neuves = avant === null || n <= avant ? 0 : n - avant, src = (f) => `${IMAGES}${f}.webp`;
     if (neuves) { clearTimeout(pose); pose = root.setTimeout(() => { avant = null; }, 1200); } // redessinée ensuite, la même pierre est déjà là
     const morceau = (m) => `<g${neuves && !m.socle && m.pierre > n - neuves ? ' class="arrive"' : ""}><svg x="${m.x}" y="${m.y}" width="${m.l}" height="${m.h}" viewBox="${m.dx} ${m.dy} ${m.l} ${m.h}"><image href="${src(p.planche.fichier)}" width="${p.planche.l}" height="${p.planche.h}"/></svg></g>`;
     return `<div class="ca-vue"><svg viewBox="0 0 ${p.largeur} ${p.hauteur}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(n ? T("image", { n }) : T("imageVide"))}"><image href="${src(p.fond)}" width="${p.largeur}" height="${p.hauteur}"/>${p.morceaux.map(morceau).join("")}</svg></div>`;
@@ -84,15 +90,15 @@
     if (!ouverte()) return UI.vide({ phrase: T("pasEncore"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
     if (!lu.lue()) return lu.panne() ? C.enPanne(T("erreur"), "cairn") : UI.squelette({ nombre: 4 });
     const c = cairn(), groupe = lu.valeur()?.crew;
-    if (!c) return `<div class="ca-page">${imageHtml(0)}<div class="ca-tete"><p class="t-texte">${ecrire(T("intro"))}</p><p class="t-secondaire">${ecrire(groupe ? T("introCordee", { cordee: groupe.name }) : T("introSeul"))}</p></div>${bouton(T("commencer"), "ca-choisir", { attrs: DIALOGUE })}</div>`;
+    if (!c) return `<div class="ca-page">${imageHtml(0)}<div class="ca-texte"><div class="ca-tete"><p class="t-texte">${ecrire(T("intro"))}</p><p class="t-secondaire">${ecrire(groupe ? T("introCordee", { cordee: groupe.name }) : T("introSeul"))}</p></div>${bouton(T("commencer"), "ca-choisir", { attrs: DIALOGUE })}</div></div>`;
     const moi = mienne(), gens = c.people || [];
     const suite = c.over ? bouton(T("recommencer"), "ca-choisir", { attrs: { "data-nouveau": true, ...DIALOGUE } }) : moi ? "" : bouton(T("choisir"), "ca-choisir", { attrs: DIALOGUE });
-    return `<div class="ca-page" data-cairn="${esc(c.id)}">${imageHtml(c.stones)}
-      <div class="ca-tete"><h2 class="t-titre" data-pierres="${c.stones}">${ecrire(T("pierres", { n: c.stones }))}</h2><p class="t-secondaire">${ecrire(T(c.over ? "fini" : "jusquau", { jour: jour(c.endsOn) }))}</p>
+    return `<div class="ca-page" data-cairn="${esc(c.id)}">${imageHtml(c.stones)}<div class="ca-texte">
+      <div class="ca-tete"><h2 class="t-titre" data-pierres="${c.stones}">${ecrire(c.stones || c.over ? T("pierres", { n: c.stones }) : T("premiere"))}</h2><p class="t-secondaire">${ecrire(T(c.over ? "fini" : "jusquau", { jour: jour(c.endsOn) }))}</p>
       <p class="t-texte">${ecrire(T(c.over ? "finiPhrase" : c.alone ? "regleSeul" : "regle"))}</p></div>
       ${suite}
       ${gens.length ? `<section class="cm-groupe" aria-labelledby="ca-gens"><h2 class="t-section" id="ca-gens">${ecrire(T(c.alone ? "mienne.titre" : "gens"))}</h2><ul class="cm-liste ca-gens">${gens.map(personneHtml).join("")}</ul></section>` : ""}
-      ${avantHtml(c)}</div>`;
+      ${avantHtml(c)}</div></div>`;
   }
 
   /* ---------- Ma mesure ---------- */
@@ -170,6 +176,7 @@
 
   C.relectures.cairn = () => demander(true);
   root.addEventListener("titan:history-updated", () => { if (C.etat() === "pret") void mettreAJour(); });
-  G.vues.cairn = { titre: () => T("titre"), html: pageHtml, lire: demander };
+  // Seule sur la page : le volet d’à côté range les amis par nombre de jours, et ce défi ne désigne personne.
+  G.vues.cairn = { titre: () => T("titre"), html: pageHtml, lire: demander, seule: true };
   root.TitanCairnVue = { rangHtml, enCours, demander, oublier: () => { lu.oublier(); Suivi.oublier(); avant = null; n = { sport: "", cle: "" }; } };
 })(window);

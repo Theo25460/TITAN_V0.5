@@ -1,4 +1,4 @@
-"""Des rendus de cairn.py aux images que l'on sert : pour chaque lumière, un lieu vide et treize planches, plus la place de chaque morceau.
+"""Des rendus de cairn.py aux images que l'on sert : pour chaque lumière, un lieu vide et quatorze planches, plus la place de chaque morceau.
 Une planche porte le cairn déjà monté (0, 10, 20… pierres) et les neuf pierres suivantes, chacune découpée par différence avec un bord doux.
 Écrit assets/atlas/cairn/*.webp et js/core/cairn-calques.js ; recopier ensuite dans l'application (mobile/scripts/sync-web-core.mjs et sync-atlas-images.mjs).
 Usage : cairn_planches.py [lumière,…]"""
@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter, binary_dilation, label
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 TRAVAIL = os.path.join(os.environ.get('ATLAS_TRAVAIL', 'travail'), 'cairn')
 L, H, MAX, PAS = 780, 980, 138, 10
-Q_FOND, Q_PLANCHE, Q_ALPHA, VIDE = 76, 72, 70, 4
+Q_FOND, Q_PLANCHE, Q_ALPHA, VIDE = 76, 62, 50, 4
 
 def finir(a, bloom=.40, seuil=.74, contraste=.34, vif=1.14):
     """La même finition que hameau.py, sur un tableau."""
@@ -34,10 +34,12 @@ def masque(a, b, seuil=7.0, petit=40):
         net &= np.isin(t, 1 + np.where(np.bincount(t.ravel(), minlength=n + 1)[1:] >= petit)[0])
     return np.clip(gaussian_filter(binary_dilation(net, iterations=2).astype(np.float32), 1.2) * 1.5 - .25, 0, 1)
 
-def bords(x0, y0, x1, y1, fondu=12):
-    """Une ombre plus longue que la zone calculée s'éteint au bord : jamais un trait droit sur le sol."""
-    rampe = lambda a, b, fin: np.minimum(np.where(a > 0, np.arange(b - a) + .5, fondu), np.where(b < fin, np.arange(b - a)[::-1] + .5, fondu)).clip(0, fondu) / fondu
-    return np.minimum.outer(rampe(y0, y1, H), rampe(x0, x1, L)).astype(np.float32)
+def bords(al, x0, y0, x1, y1, fondu=12, loin=64):
+    """Une ombre plus longue que la zone calculée s'éteint au bord : jamais un trait droit sur le sol. Elle part toujours vers la gauche."""
+    gauche = loin if al[:, :3].max() > .5 else fondu
+    rampe = lambda n, a, b: np.minimum((np.arange(n) + .5) / a if a else 1, (np.arange(n)[::-1] + .5) / b if b else 1).clip(0, 1)
+    doux = lambda t: t * t * (3 - 2 * t)
+    return doux(np.minimum.outer(rampe(y1 - y0, fondu * (y0 > 0), fondu * (y1 < H)), rampe(x1 - x0, gauche * (x0 > 0), fondu * (x1 < L)))).astype(np.float32)
 
 def decouper(image, al):
     ys, xs = np.where(al > .02)
@@ -72,7 +74,13 @@ def webp(im, p, q):
 def lumiere(amb, dossier):
     """Les fichiers d'une lumière, et la liste de ses planches."""
     boites = json.load(open(os.path.join(TRAVAIL, f'{amb}.json')))
-    vide = lire(amb, 0); fond = finir(vide)
+    vide = lire(amb, 0)
+    bande = lire(amb, '0b')                                       # le lieu vide calculé comme les dizaines : même grain, donc rien d'autre que le cairn ne change
+    if bande is not None:
+        y0, y1 = boites['0b'][1], boites['0b'][3]
+        t = np.clip(np.minimum(np.arange(y1 - y0), np.arange(y1 - y0)[::-1]) / 12, 0, 1)[:, None, None]
+        vide[y0:y1] += (bande - vide[y0:y1]) * t
+    fond = finir(vide)
     total = webp(Image.fromarray((fond + .5).astype(np.uint8)), os.path.join(dossier, f'{amb}-fond.webp'), Q_FOND)
     planches, faibles, ecarts, pire = [], [], [], 0
     for k in range(MAX // PAS + 1):
@@ -84,15 +92,16 @@ def lumiere(amb, dossier):
             etat[y0:y1, x0:x1] = z
         morceaux = []
         if k:
-            f = finir(etat)
-            morceaux.append((k * PAS, *decouper(f, masque(fond, f, 5.0, 120))))
+            f = finir(etat); al = masque(fond, f, 5.0, 120); y0, y1 = boites[str(k * PAS)][1::2]
+            al[:y0 + 14] = al[y1 - 14:] = 0
+            morceaux.append((k * PAS, *decouper(f, al)))
         for n in range(k * PAS + 1, min((k + 1) * PAS, MAX + 1)):
             z = lire(amb, n)
             if z is None: continue
             x0, y0, x1, y1 = boites[str(n)]
             avant = etat[y0:y1, x0:x1]; al = masque(avant, z)
             if al.max() < .5: al = masque(avant, z, 2.5, 12); faibles.append(n)
-            al *= bords(x0, y0, x1, y1)
+            al = al * bords(al, x0, y0, x1, y1)
             if al.max() < .5: al[...] = 0; al[al.shape[0] // 2 - 3:al.shape[0] // 2 + 3, al.shape[1] // 2 - 3:al.shape[1] // 2 + 3] = .1
             etat[y0:y1, x0:x1] = avant + (z - avant) * al[..., None]
             plein = np.zeros((H, L), np.float32); plein[y0:y1, x0:x1] = al

@@ -251,7 +251,15 @@ test("l'image montre le hameau et les pierres comptées, en deux fichiers ; la p
   assert.ok(vu.tailles.every((t) => t > 100), `images absentes : ${vu.tailles}`);
   assert.match(vu.dit, /37 pierres/);
   assert.equal(vu.morceaux, 8, "le cairn de trente pierres, puis sept pierres");
-  assert.equal(vu.arrivent, 3, "les trois séances posées à l'ouverture");
+  assert.equal(vu.arrivent, 0, "avec des animations réduites, les pierres sont là sans mouvement");
+  // Avec le mouvement : deux pierres qui se suivent de près finissent toutes les deux leur geste. L'horloge du geste est arrêtée pour l'essai.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => { const horloge = window.setTimeout; window.setTimeout = (f, d, ...x) => (d === 1200 ? 0 : horloge(f, d, ...x)); });
+  await ajouter(page, nage(21, 0, 20)); await aPierres(page, 38);
+  assert.equal((await image()).arrivent, 1, "la pierre du jour se pose seule");
+  await ajouter(page, nage(22, 2, 20)); await aPierres(page, 39);
+  const deux = await image();
+  assert.deepEqual([deux.morceaux, deux.arrivent], [10, 2]);
   await finir(f);
 });
 
@@ -263,6 +271,19 @@ test("la page tient en 320, 390 et 1440 px, avec des cibles de 44 px, et se lit 
     assert.ok(r.vus <= 90, `${r.vus} mots`);
     await finir(f);
   }
+});
+
+test("sur un ordinateur, le cairn occupe la page seul : aucun classement des amis par jours à côté", async () => {
+  const f = await ouvrir({}, { width: 1440, height: 900, journal: [...NOTES, ...AVANT] }), { page } = f;
+  assert.equal(await page.locator("#cm-cote").isVisible(), false);
+  assert.doesNotMatch(await page.locator("main").innerText(), /\d jours?\b/);
+  const [image, gens] = await page.evaluate(() => [".ca-vue", ".ca-gens"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, bas: r.bottom }; }));
+  assert.ok(gens.x >= image.x + image.l && gens.y < image.bas, "l'image à gauche, la mesure de chacun à côté");
+  assert.ok(image.bas <= 900, `l'image tient dans l'écran : ${image.bas}`);
+  await page.click('main a[href="/social?vue=defis"], [data-retour]').catch(() => page.goBack());
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("vue") !== "cairn");
+  await page.waitForSelector("#cm-cote:not([hidden])");
+  await finir(f);
 });
 
 test("un compte qui change oublie le cairn du précédent", async () => {
