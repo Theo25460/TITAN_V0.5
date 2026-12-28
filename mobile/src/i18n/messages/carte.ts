@@ -101,7 +101,7 @@ export default defineMessages({
     "carte.prevuPanne": "Cet itinéraire ne s’est pas ouvert.",
     "carte.prevuEcart": "{distance} hors de l’itinéraire prévu, en pointillé",
     "carte.prevuSuivi": "Tu as suivi l’itinéraire prévu",
-    "carte.prive": "Toi seul vois ce tracé entier. Un partage retire tes zones privées et 300 m au moins à chaque bout.",
+    "carte.prive": "Toi seul vois ce tracé entier. Un partage retire tes zones privées. Chaque bout perd au moins 300 m.",
     "carte.priveLien": "Mes zones privées",
     "carte.refus.STRETCH_LIMIT": "Tu suis déjà 30 portions. Retire-en une pour ajouter celle-ci.",
     "carte.refus.BAD_NAME": "Écris un nom de 60 lettres au plus.",

@@ -92,10 +92,12 @@ language sql stable security definer set search_path = '' as $$
   select e * f, n * f from (select e, n, 200 * sqrt(1 - exp(-(e * e + n * n) / 2)) / greatest(sqrt(e * e + n * n), 1e-9) as f from mix) m;
 $$;
 
--- The part of a trace that may be shown: [[[lat·1e5, lon·1e5]…]…], or null. It stays inside the server.
+-- The lines of a trace that may be shown: from which of its points to which, their positions [[lat·1e5, lon·1e5]…], their length, and whether anything
+-- is hidden. p_ends: hide the start, the end and the long stops; false only when the athlete asks for it, and the private zones stay hidden all the
+-- same. No line when too little remains. It stays inside the server.
 -- jit = off: compiling this request takes a second, running it on the 3,000 points of the longest trace takes thirty milliseconds.
-create or replace function private.titan_trace_cut_v1(p_uid uuid, p_track jsonb)
-returns jsonb language sql stable security definer set search_path = '' set jit = off as $$
+create or replace function private.titan_trace_lines_v1(p_uid uuid, p_track jsonb, p_ends boolean)
+returns table (first bigint, last bigint, points jsonb, metres double precision, cut boolean) language sql stable security definer set search_path = '' set jit = off as $$
   -- m: metres in 1e-5 degree of latitude; stop, far, hole, margin, still: metres; wait: seconds. js/core/coupe-trace.js holds the same numbers.
   with c as (select 1.1119508::double precision as m, 100::double precision as stop, 300::double precision as wait, 80::double precision as still, 300::double precision as far,
                     500::double precision as hole, 500::double precision as margin),
@@ -119,10 +121,10 @@ returns jsonb language sql stable security definer set search_path = '' set jit 
   rest as materialized (select avg(f.lat) as lat, min(f.lon1) + avg(f.dx) as lon from f join still on still.b = floor(f.t / 60) group by round(f.lat / 200), round(f.dx / 200)),
   -- A first or a last step of 300 m or more: that position may be wrong, the next one is a place too.
   place as (
-    select lat, lon from f, c where n in (1, total) or away or (n = 2 and step >= c.far) or (n = total - 1 and step1 >= c.far)
-    union select lat0, lon0 from f where away union select lat, lon from rest),
+    select lat, lon from f, c where p_ends and (n in (1, total) or away or (n = 2 and step >= c.far) or (n = total - 1 and step1 >= c.far))
+    union select lat0, lon0 from f where p_ends and away union select lat, lon from rest where p_ends),
   -- More than ten stops: a trace in pieces, put aside before anything is compared.
-  few as materialized (select (select count(*) from f where away) <= 10 and (select count(*) from rest) <= 20 as ok),
+  few as materialized (select not p_ends or (select count(*) from f where away) <= 10 and (select count(*) from rest) <= 20 as ok),
   -- What to hide: those places, and the private zones of the account.
   hide as (select lat, lon, c.hole as r from place, c union all select z.lat * 1e5, z.lon * 1e5, z.radius_m + c.margin from private.titan_private_zones z, c where z.user_id = p_uid),
   hole as materialized (
@@ -130,20 +132,28 @@ returns jsonb language sql stable security definer set search_path = '' set jit 
       from hide h cross join c cross join lateral private.titan_place_shift_v1(p_uid, h.lat / 1e5, h.lon / 1e5) s where (select ok from few)),
   -- For each point: is it in a hole, and does the line that comes to it go through one?
   g as (
-    select f.n, f.seg, f.lat, f.lon, f.step, f.away, bool_or(x * x + y * y < h.r * h.r) as gone,
-           bool_or(case when least(x, x0) < h.r and greatest(x, x0) > -h.r and least(y, y0) < h.r and greatest(y, y0) > -h.r then private.titan_edge_distance_v1(x0, y0, x, y) < h.r else false end) as over_
-      from f cross join hole h cross join c
+    select f.n, f.seg, f.lat, f.lon, f.step, f.away, coalesce(bool_or(x * x + y * y < h.r * h.r), false) as gone,
+           coalesce(bool_or(case when least(x, x0) < h.r and greatest(x, x0) > -h.r and least(y, y0) < h.r and greatest(y, y0) > -h.r then private.titan_edge_distance_v1(x0, y0, x, y) < h.r else false end), false) as over_
+      from f cross join c left join hole h on true
       cross join lateral (select (f.lon - h.lon - 36000000 * round((f.lon - h.lon) / 36000000)) * h.mx as x, (f.lat - h.lat) * c.m as y,
                                  (f.lon0 - h.lon - 36000000 * round((f.lon0 - h.lon) / 36000000)) * h.mx as x0, (f.lat0 - h.lat) * c.m as y0) d
+     where (select ok from few)
      group by f.n, f.seg, f.lat, f.lon, f.step, f.away),
   -- A line goes on from the point before when both are shown and nothing hidden lies between them.
   l as (select g.*, g.n > 1 and not g.gone and not lag(g.gone) over (order by g.n) and not g.over_ and not g.away as linked from g),
   r as (select l.*, sum(case when l.linked then 0 else 1 end) over (order by l.n) as run from l),
   line as (
-    select r.run, jsonb_agg(jsonb_build_array(r.lat, r.lon) order by r.n) as v, sum(r.step) filter (where r.linked) as long from r where not r.gone
-     group by r.run having sum(r.step) filter (where r.linked) >= 200)
-  -- Under a kilometre in all: nothing worth showing.
-  select case when sum(line.long) >= 1000 then jsonb_agg(line.v order by line.run) end from line;
+    select min(r.n) as n0, max(r.n) as n1, jsonb_agg(jsonb_build_array(r.lat, r.lon) order by r.n) as v, sum(r.step) filter (where r.linked) as long from r where not r.gone
+     group by r.run having sum(r.step) filter (where r.linked) >= 200),
+  hidden as (select bool_or(g.gone or g.over_) as any_ from g)
+  -- Something hidden and under a kilometre left: nothing worth showing.
+  select line.n0, line.n1, line.v, line.long, hidden.any_ from line, hidden where not hidden.any_ or (select sum(x.long) from line x) >= 1000 order by line.n0;
+$$;
+
+-- The part of a trace that may be shown: [[[lat·1e5, lon·1e5]…]…], or null.
+create or replace function private.titan_trace_cut_v1(p_uid uuid, p_track jsonb)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_agg(l.points order by l.first) from private.titan_trace_lines_v1(p_uid, p_track, true) l;
 $$;
 
 -- The distance told to others with a cut trace, in whole kilometres: what is shown, straight on between two lines, and 500 m for each end. It reads the cut
@@ -166,8 +176,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
                    window w as (partition by p.seg order by p.i)) q))
     from (select private.titan_trace_cut_v1(p_uid, p_track) as v) c where c.v is not null;
 $$;
-revoke all on function private.titan_place_key_v1(uuid), private.titan_place_shift_v1(uuid, double precision, double precision), private.titan_trace_cut_v1(uuid, jsonb), private.titan_trace_km_v1(jsonb),
-  private.titan_trace_shared_v1(uuid, jsonb) from public, anon, authenticated;
+revoke all on function private.titan_place_key_v1(uuid), private.titan_place_shift_v1(uuid, double precision, double precision), private.titan_trace_lines_v1(uuid, jsonb, boolean),
+  private.titan_trace_cut_v1(uuid, jsonb), private.titan_trace_km_v1(jsonb), private.titan_trace_shared_v1(uuid, jsonb) from public, anon, authenticated;
 
 create or replace function public.titan_route_shared_v1(p_id uuid)
 returns jsonb

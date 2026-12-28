@@ -21,8 +21,9 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_export_extras_v1(uuid)', 'b0c6f94832a66b32b4f396036da31d7e'),
     ('private.titan_place_key_v1(uuid)', 'e8e1a1c631401b6fed11367ec9dfc645'),
     ('private.titan_place_shift_v1(uuid,double precision,double precision)', 'e83e7a739c9d878164baecd47d240b4a'),
-    ('private.titan_trace_cut_v1(uuid,jsonb)', '4f133a74ab3a35f7268cf37ad86102c4'),
+    ('private.titan_trace_cut_v1(uuid,jsonb)', '0a8862804f2c0430545cb2608b5926a8'),
     ('private.titan_trace_km_v1(jsonb)', 'c16d5454ebc91ac8c6d73825e31b5228'),
+    ('private.titan_trace_lines_v1(uuid,jsonb,boolean)', '95d787db708ad0b0abbc5cb71e75fc93'),
     ('private.titan_trace_shared_v1(uuid,jsonb)', '0c94e4e3687e6e489f3104b41a3a8ad8'),
     ('public.titan_private_zone_delete_v1(uuid)', '08172ab2c24091133d759f44edb026cc'),
     ('public.titan_private_zone_save_v1(uuid,text,double precision,double precision,integer)', 'f74a707fc01c939ee53ec72062386813'),
@@ -40,7 +41,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     where n.nspname in ('public', 'private') and p.prosrc ~ ('\m(titan_edge_distance_v1|titan_export_extras_before_outing_map_v1|titan_followed_stretches|titan_place_key_v1|titan_place_shift_v1|'
       || 'titan_private_zone_delete_v1|titan_private_zone_save_v1|titan_private_zones|titan_private_zones_v1|titan_route_shared_v1|titan_routes_near_v1|'
       || 'titan_stretch_delete_v1|titan_stretch_save_v1|titan_stretches_v1|titan_trace_cut_v1|titan_trace_km_v1|'
-      || 'titan_trace_shared_v1|titan_zone_key)\M')
+      || 'titan_trace_lines_v1|titan_trace_shared_v1|titan_zone_key)\M')
       and p.oid <> all (mine)
     limit 1;
   if found then raise exception 'LATER_USE: % uses what release-v2-21 brought: undo its package first', r.f; end if;
@@ -50,7 +51,7 @@ drop function private.titan_export_extras_v1(uuid);
 alter function private.titan_export_extras_before_outing_map_v1(uuid) rename to titan_export_extras_v1;
 
 drop function private.titan_edge_distance_v1(double precision,double precision,double precision,double precision), private.titan_trace_shared_v1(uuid,jsonb),
-  private.titan_trace_cut_v1(uuid,jsonb), private.titan_trace_km_v1(jsonb), private.titan_place_shift_v1(uuid,double precision,double precision),
+  private.titan_trace_cut_v1(uuid,jsonb), private.titan_trace_lines_v1(uuid,jsonb,boolean), private.titan_trace_km_v1(jsonb), private.titan_place_shift_v1(uuid,double precision,double precision),
   private.titan_place_key_v1(uuid),
   public.titan_private_zone_delete_v1(uuid), public.titan_private_zone_save_v1(uuid,text,double precision,double precision,integer),
   public.titan_private_zones_v1(), public.titan_route_shared_v1(uuid), public.titan_routes_near_v1(integer,integer,integer,integer),

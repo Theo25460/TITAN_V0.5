@@ -54,18 +54,18 @@ begin
   assert private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 40, 0, 200)) = private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 40, 0, 200)), 'the same outing is always cut at the same place';
 
   -- Coming home, then a passage in the middle of an outing: cut in two, no line joins the two sides.
-  v := private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 75, -2400, 121));
+  v := private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 75, -3000, 151));
   assert jsonb_array_length(v -> 'segs') = 1 and public.zz_near(v -> 'segs', home_lat, home_lon) >= 500, 'the way back home stops before the zone';
   v := private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 75, -2400, 241));
   assert jsonb_array_length(v -> 'segs') = 2 and public.zz_near(v -> 'segs', home_lat, home_lon) >= 500, 'a passage near home is a hole, not a line';
   -- Points every 1,500 m: none in the zone, and still the line that crosses it is not drawn.
-  v := private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 75, -5250, 8, 1500));
+  v := private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 75, -8250, 12, 1500));
   assert jsonb_array_length(v -> 'segs') = 2 and public.zz_near(v -> 'segs', home_lat, home_lon) >= 500, 'a line over the zone is not drawn';
   -- An outing that never leaves the zone has nothing to share.
   assert private.titan_trace_shared_v1(a, public.zz_line(home_lat, home_lon, 10, -190, 20)) is null, 'nothing is left';
   -- Several zones, one of them on the antimeridian.
   perform public.titan_private_zone_save_v1(null, 'Travail', -17.0, 179.999, 500);
-  w := jsonb_build_object('v', 1, 't0', 0, 'segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(-1700000, case when i < 100 then 17998000 + i * 20 else -18000000 + (i - 100) * 20 end, 0, null) order by i) from generate_series(0, 199) i)));
+  w := jsonb_build_object('v', 1, 't0', 0, 'segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(-1700000, case when i < 160 then 17996800 + i * 20 else -18000000 + (i - 160) * 20 end, 0, null) order by i) from generate_series(0, 319) i)));
   v := private.titan_trace_shared_v1(a, w);
   assert public.zz_near(v -> 'segs', -17.0, 179.999) >= 500 and public.zz_near(v -> 'segs', -17.0, -180.001) >= 500, 'both sides of the antimeridian';
 
@@ -180,7 +180,7 @@ end $$;
 
 -- I. The export layer of N4 has been called titan_export_extras_before_lab_v1 since N7 (20270105160100) put its own around it.
 do $$
-declare known text[] := array['private.titan_export_extras_before_lab_v1', 'private.titan_trace_cut_v1', 'public.titan_private_zone_delete_v1', 'public.titan_private_zone_save_v1', 'public.titan_private_zones_v1']; found text[];
+declare known text[] := array['private.titan_export_extras_before_lab_v1', 'private.titan_trace_lines_v1', 'public.titan_private_zone_delete_v1', 'public.titan_private_zone_save_v1', 'public.titan_private_zones_v1']; found text[];
 begin
   select array_agg(distinct n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname) into found from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and p.prosrc like '%titan_private_zones%' and p.proname not like 'zz\_%';

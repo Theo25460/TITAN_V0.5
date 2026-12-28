@@ -2,7 +2,7 @@
 -- A. The hidden circle: 300 m at least in every direction, the same for every outing, at the start, at the end, at a long stop, at each passage, and around a
 --    private zone.
 -- B. Several outings from one place. The distance told comes from what is shown.
--- C. The secret of an account: its first sign-in identity, or the key of the server; read by no function that answers.
+-- C. The start shown because the athlete asked for it: private zones stay hidden. The secret of an account: its first sign-in identity, or the key of the server; read by no function that answers.
 -- D. The reference cases, shared with the devices: tests/coupe-trace.test.mjs and mobile/__tests__/coupeTrace.test.ts read them here.
 begin;
 do $$ begin assert current_database() like 'titan\_test\_%', 'disposable database required'; end $$;
@@ -189,7 +189,26 @@ begin
   assert big >= 35 and far < 2, format('close to the truth: %s of 60, %s km at most', big, far);
 end $$;
 
--- C. The secret of an account.
+-- C. The start shown because the athlete asked for it.
+do $$
+declare a uuid := pg_temp.player('Choix', '41000000-0000-4000-8000-00000000000e'); lat constant double precision := 45.9; lon constant double precision := 6.12; w jsonb; v record; n bigint;
+begin
+  w := pg_temp.track(pg_temp.way(lat, lon, array[0, 0, 6000, 0]));
+  select count(*) into n from jsonb_array_elements(w #> '{segs,0}');
+  select * into strict v from private.titan_trace_lines_v1(a, w, false);
+  assert v.first = 1 and v.last = n and not v.cut and v.points = (select jsonb_agg(jsonb_build_array(p.v -> 0, p.v -> 1) order by p.n) from jsonb_array_elements(w #> '{segs,0}') with ordinality p(v, n)), 'whole, from the first point to the last';
+  select * into strict v from private.titan_trace_lines_v1(a, w, true);
+  assert v.first > 1 and v.last < n and v.cut and jsonb_build_array(v.points) = private.titan_trace_cut_v1(a, w), 'otherwise, the common cut';
+  -- A short outing can be shown whole; the same one, cut, cannot.
+  assert exists (select 1 from private.titan_trace_lines_v1(a, pg_temp.track(pg_temp.way(lat, lon, array[0, 0, 600, 0])), false)) and not exists (select 1 from private.titan_trace_lines_v1(a, pg_temp.track(pg_temp.way(lat, lon, array[0, 0, 600, 0])), true)), 'short';
+  -- A private zone stays hidden, with its margin, at the start as in the middle.
+  insert into private.titan_private_zones(user_id, name, lat, lon, radius_m) values (a, 'Zone', lat, lon, 200);
+  select * into strict v from private.titan_trace_lines_v1(a, w, false);
+  assert v.first > 1 and v.last = n and v.cut and pg_temp.near(jsonb_build_array(v.points), lat, lon) >= 500, 'the zone at the start stays hidden, the end is shown';
+  assert (select count(*) = 2 and bool_and(l.cut) and min(pg_temp.near(jsonb_build_array(l.points), lat, lon)) >= 500 from private.titan_trace_lines_v1(a, pg_temp.track(pg_temp.way(lat, lon, array[-4000, 0, 4000, 0])), false) l), 'and in the middle';
+end $$;
+
+-- The secret of an account.
 do $$
 declare a uuid := pg_temp.player('Identite'); b uuid := pg_temp.player('Sans'); k uuid := gen_random_uuid(); r record; s record; t text;
 begin
@@ -200,7 +219,7 @@ begin
   update auth.identities set created_at = '2026-12-02 10:00:00.123001+00' where id = k; delete from auth.identities where created_at is null;
   assert private.titan_place_key_v1(a) = least(k::text, 'ffffffff-0000-4000-8000-000000000001'), 'two identities in one millisecond, which is all a device can tell: the order of their numbers';
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and p.proname in
-      ('titan_place_key_v1', 'titan_place_shift_v1', 'titan_trace_cut_v1', 'titan_trace_km_v1', 'titan_trace_shared_v1') loop
+      ('titan_place_key_v1', 'titan_place_shift_v1', 'titan_trace_lines_v1', 'titan_trace_cut_v1', 'titan_trace_km_v1', 'titan_trace_shared_v1') loop
     assert not has_function_privilege('authenticated', t, 'execute') and not has_function_privilege('anon', t, 'execute'), 'inside the server only: ' || t;
   end loop;
   assert (select array_agg(p.proname::text) from pg_proc p where p.prosrc like '%titan_zone_key%' or p.prosrc like '%auth.identities%') = array['titan_place_key_v1'], 'one function reads the secret';

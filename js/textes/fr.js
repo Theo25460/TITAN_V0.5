@@ -1119,7 +1119,7 @@ direct: {
       prevuPanne: "Cet itinéraire ne s’est pas ouvert.",
       prevuEcart: "{distance} hors de l’itinéraire prévu, en pointillé",
       prevuSuivi: "Tu as suivi l’itinéraire prévu",
-      prive: "Toi seul vois ce tracé entier. Un partage retire tes zones privées et 300 m au moins à chaque bout.",
+      prive: "Toi seul vois ce tracé entier. Un partage retire tes zones privées. Chaque bout perd au moins 300 m.",
       priveLien: "Mes zones privées",
       refus: {
         STRETCH_LIMIT: "Tu suis déjà 30 portions. Retire-en une pour ajouter celle-ci.",
