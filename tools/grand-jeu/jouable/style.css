@@ -4,7 +4,7 @@
 html, body { margin: 0; height: 100%; background: var(--nuit); overflow: hidden; overscroll-behavior: none; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
-#jeu { position: fixed; inset: 0; font: 500 calc(17px * var(--t))/1.35 Archivo, system-ui, sans-serif; color: var(--papier); user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; }
+#jeu { position: fixed; inset: 0; font: 500 calc(1.0625rem * var(--t))/1.35 Archivo, system-ui, sans-serif; color: var(--papier); user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; }
 #jeu.grand { --t: 1.3; }
 #ecran { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #monde2d { position: absolute; inset: 0; pointer-events: none; }
@@ -73,7 +73,8 @@ button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
 #charge { width: 132px; height: 3px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; }
 #charge i { display: block; height: 100%; width: 100%; background: var(--or); transform-origin: left; transform: scaleX(.03); transition: transform .3s; }
 
-#pause { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: rgb(8 11 16 / .74); padding: 24px; }
+#pause { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: rgb(8 11 16 / .74); padding: 24px; overflow: auto; }
+#jeu:has(#pause:not([hidden])) :is(#monde2d, #bouge, #choix, #haut, #cap) { visibility: hidden; }
 #pause > * { width: min(300px, 100%); min-height: 54px; }
 #pause .fort { background: var(--papier); color: var(--encre); font-weight: 700; border-radius: 1em; margin-bottom: 14px; }
 #pause label { display: flex; align-items: center; justify-content: space-between; cursor: pointer; flex-direction: row-reverse; }

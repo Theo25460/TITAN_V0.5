@@ -10,7 +10,7 @@ Un village où l'on entre, où l'on marche, que l'on relève, et que l'on défen
 
 ## Essayer
 
-`python3 -m http.server 8129 --bind 127.0.0.1` ici, puis `http://127.0.0.1:8129/`. La page n'appelle aucun serveur extérieur.
+`cd tools/grand-jeu/jouable && python3 -m http.server 8129 --bind 127.0.0.1`, puis ouvrir `http://127.0.0.1:8129/` au format téléphone (390 x 844). La page n'appelle aucun serveur extérieur.
 Le bouton « J'ai bougé aujourd'hui » (cadre en pointillé) est un outil d'essai : il remplace l'activité sportive du jour.
 Recommencer : pause, puis « Recommencer depuis le début ».
 

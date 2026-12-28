@@ -2,8 +2,9 @@
 
 Chaque couche a été calculée une lumière à la fois. Ici on choisit leur couleur et leur force pour quatre moments (matin, jour, soir, nuit), et le feu à part,
 que le jeu fait vaciller. Changer une heure de la journée = changer une ligne de ETATS, sans rien recalculer.
-Écrit ../images/… , ../images/<scene>.json et ../images/<scene>.bin (le relief : la distance de chaque couche à l'œil, en centimètres).
+Écrit ../images/… et ../images/<scene>.json, qui contient aussi le relief (la distance de chaque couche à l'œil, en centimètres).
 """
+import base64
 import glob
 import json
 import os
@@ -27,7 +28,8 @@ ETATS = {
     'nuit': dict(ciel=(.085, .135, .245), astre='lune', soleil=(.80, 1.12, 1.80), brume=(.036, .060, .104), loin=150, fond=1.0),
 }
 FEU = 1.0
-AIR = {'matin': (.36, .42, .52, .34), 'jour': (.34, .46, .60, .34), 'soir': (.42, .27, .26, .40)}
+TEINTE = {'matin': ((.66, .86, 1.22), (1.22, 1.0, .74), (.80, 1.0, 1.22)), 'jour': ((.70, .92, 1.16), (1.06, 1.03, .88), (.66, .98, 1.34)), 'soir': ((.80, .84, 1.12), (1.18, .96, .80), (1, 1, 1))}
+AIR = {'matin': (.34, .44, .60, .22), 'jour': (.32, .48, .66, .22), 'soir': (.42, .27, .26, .40)}
 FOND = {'nuit': 1.5, 'matin': .74, 'jour': .76, 'soir': .85}
 
 
@@ -133,7 +135,8 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
             if n.startswith('ombre-'):                                  # un morceau de sol recalculé : il se fond dans l'autre
                 u = np.minimum(np.linspace(0, 1, a.shape[1]), np.linspace(1, 0, a.shape[1]))
                 v = np.minimum(np.linspace(0, 1, a.shape[0]), 1)
-                flou = np.clip(u * 9, 0, 1)[None] * np.clip(v * 7, 0, 1)[:, None]
+                v = np.minimum(v * 7, np.linspace(1, 0, a.shape[0]) * (12 if j['cadre'][3] < 1430 else 1e6))
+                flou = np.clip(u * 9, 0, 1)[None] * np.clip(v, 0, 1)[:, None]
             d = ndimage.gaussian_filter(np.where(a > .5, P[..., 1] - OEIL[1], 40), 1)
             for etat, E in ETATS.items():
                 if moments and etat not in moments:
@@ -173,8 +176,8 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
     J['lumieres'] = {k: dict(ciel=E['ciel'], soleil=E['soleil'], brume=E['brume'], astre=E['astre']) for k, E in ETATS.items()}
     if seules is None or not os.path.exists(os.path.join(IMG, nom + '.json')):
         pass
+    J['relief'] = base64.b64encode(np.concatenate(B).tobytes()).decode()     # dans le même fichier : une page n'a pas à servir un type inconnu
     json.dump(J, open(os.path.join(IMG, nom + '.json'), 'w'), separators=(',', ':'))
-    np.concatenate(B).tofile(os.path.join(IMG, nom + '.bin'))
 
 
 def fonds():
@@ -194,7 +197,16 @@ def fonds():
             g = (A * [.3, .55, .15]).sum(2, keepdims=True)
             h = np.linspace(1, 0, A.shape[0])[:, None, None]
             m = .30
+            brut = ndimage.gaussian_filter(g[..., 0], (.6, 2.5))
             A = np.maximum(g + (A - g) * 1.28, 0) * np.clip((g / m) ** .42, .35, 1.6)
+            g = (A * [.3, .55, .15]).sum(2, keepdims=True)
+            large = ndimage.gaussian_filter(g[..., 0], 26)[..., None]
+            pente = np.abs(np.diff(np.log(np.maximum(brut, 1e-3)), axis=0, prepend=np.log(np.maximum(brut[:1], 1e-3)))) > .035
+            ciel_ = ndimage.gaussian_filter((np.cumsum(pente, 0) == 0).astype(float), .8)[..., None]          # le ciel, jusqu'à la crête : il reste lisse
+            A = A * (1 + (np.clip(g / np.maximum(large, 1e-3), .45, 1.9) ** .75 - 1) * (1 - ciel_))       # relief des parois
+            q = np.clip((large - .16) / .34, 0, 1)
+            T = TEINTE[etat]
+            A = A * (np.array(T[0]) * (1 - q) + np.array(T[1]) * q) * (1 - ciel_) + A * np.array(T[2]) * ciel_    # ombres froides, soleil chaud
             v = AIR[etat]
             k = np.clip(1 - np.abs(h - .28) / .34, 0, 1) ** 1.4 * v[3]
             A = A * (1 - k) + np.array(v[:3]) * k
@@ -227,7 +239,7 @@ def gens(noms):
             pad = lambda q: np.pad(q, [(0, max(0, y1 - q.shape[0])), (0, max(0, x1 - q.shape[1]))] + [(0, 0)] * (q.ndim - 2), mode='edge')[y0:y1, x0:x1]
             L.append((os.path.basename(f)[:-4], x0, y0, pad(c), pad(n), pad(a)))
         # rangement par étagères, du plus haut au plus bas
-        W = 2048
+        W = 4096 if len(L) * L[0][3].size > 3e7 else 2048                 # jamais plus de 4096 de haut : la limite des vieux téléphones
         ordre = sorted(range(len(L)), key=lambda i: -L[i][3].shape[0])
         X = Y = etage = 0
         R = {}
@@ -248,7 +260,7 @@ def gens(noms):
             C[Y:Y + h, X:X + w], N_[Y:Y + h, X:X + w], A_[Y:Y + h, X:X + w] = np.clip(c, 0, 1) ** (1 / 2.2), nn * .5 + .5, a
             cy, v, k = n.rsplit('-', 2)
             T.setdefault(cy, {}).setdefault(v, []).append([X, Y, w, h, int(x0), int(y0)])
-        ecrire(C, A_, os.path.join(IMG, 'gens', nom + '.webp'), 86)
+        ecrire(C, A_, os.path.join(IMG, 'gens', nom + '.webp'), 86 if W == 2048 else 76)
         n2 = np.asarray(Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4))
         Image.fromarray(n2).save(os.path.join(IMG, 'gens', nom + '-relief.webp'), quality=80, method=5)
         json.dump(dict(ppm=j['ppm'], cel=j['cel'], pied=j['pied'], taille=[W, H], cycles=T), open(os.path.join(IMG, 'gens', nom + '.json'), 'w'), separators=(',', ':'))

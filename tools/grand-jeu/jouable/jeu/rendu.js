@@ -52,7 +52,7 @@ const Rendu = (() => {
   vec3 effacer(vec3 c, vec3 w){
     float k = 0.;
     float n = (bruit(w.xy*.9)+bruit(w.xy*2.3+w.z))*.9-.9;
-    for(int i=0;i<8;i++){ vec4 q=uCouleurs[i]; if(q.w<=0.) continue; float r=q.z+n*min(q.z*.35,1.4); k=max(k, q.w*(1.-smoothstep(r-2.8,r+.6,length((w.xy-q.xy)*vec2(1.,1.15))))); }
+    for(int i=0;i<8;i++){ vec4 q=uCouleurs[i]; if(q.w<=0.) continue; float r=q.z+n*min(q.z*.35,1.4); k=max(k, min(q.w,1.)*(1.-smoothstep(r-2.8,r+.6,length((w.xy-q.xy)*vec2(1.,q.w>1.5?.16:1.15))))); }
     float g = dot(c, vec3(.30,.56,.14));
     vec3 pale = g*vec3(.95,.99,1.06)*1.06 + .006;
     return mix(c, mix(pale, c, k), uGris*uTenue);
@@ -64,7 +64,7 @@ const Rendu = (() => {
     c = effacer(c, w);
     c += lueur;
     if(uOnde.w>0.){ float o=length((w.xy-uOnde.xy)*vec2(1.,1.3)); float b=exp(-pow((o-uOnde.z)/(.5+uOnde.z*.05),2.)); c += (c*3.+.02)*vec3(1.,.86,.55)*b*uOnde.w; }
-    if(uNappe.x>0.){ float b=fbm(vec2(w.x*.16-uT*.045, w.y*.30+uT*.012)); float bas=exp(-max(w.z+.25,0.)*.95); float loin=smoothstep(-6.,17.,w.y);
+    if(uNappe.x>0.){ float yb=min(w.y,19.); float b=fbm(vec2(w.x*.16-uT*.045, yb*.16+uT*.012)); float bas=exp(-max(w.z+.25,0.)*.95); float loin=smoothstep(-6.,17.,w.y);
       float k=uNappe.x*bas*smoothstep(.36,.80,b+loin*.20)*(.25+.75*loin); c=mix(c,uNappe.yzw,clamp(k,0.,.9)); }
     return c*uExpo;
   }
@@ -383,7 +383,7 @@ const Rendu = (() => {
     cadrer();
     gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     fond([0, 0, W, V.hy + 1]);
-    if (s.lac !== undefined) fond([0, V.hy, W, Math.min(H, V.hy + 520 * V.s)], true);
+    if (s.lac !== undefined) fond([0, V.hy, W, Math.min(H, V.hy + 760 * V.s)], true);
   }
 
   return { gl, canvas, vue, etat, tailler, image, lire, maille, commencer, couche, personne, ombre, feu, poussieres, voile, versEcran, versSol, duFond, get V() { return V; }, get W() { return W; }, get H() { return H; }, get dpr() { return dpr; },

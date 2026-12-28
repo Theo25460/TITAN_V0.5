@@ -111,15 +111,16 @@ def cairn(M, debout):
     z = h(x, y)
     r = np.random.default_rng(4)
     T = [(.52, .42, .24), (.46, .38, .20), (.38, .33, .20), (.33, .27, .17), (.26, .22, .15), (.20, .17, .13), (.13, .12, .16)]
+    T = [tuple(1.75 * k for k in t) for t in T]
     zz = z - .04
     for i, t in enumerate(T):
         if debout or i < 2:
-            p = (x + r.normal(0, .02), y + r.normal(0, .02), zz + t[2] * .8)
-            zz += t[2] * 1.52
+            p = (x + r.normal(0, .02), y + r.normal(0, .02), zz + t[2] * .38)
+            zz += t[2] * .74
             a = r.uniform(-.06, .06)
         else:
             q = (i - 2) * 1.25 + .4
-            p = (x + .85 * math.cos(q) * (1 + .12 * i), y - .55 + .45 * math.sin(q), h(x, y) + t[2] * .5)
+            p = (x + 1.15 * math.cos(q) * (1 + .12 * i), y - .55 + .45 * math.sin(q), h(x, y) + t[2] * .3)
             a = r.uniform(-.5, .5)
         o = roche(p, t, ro, graine=240 + i, sub=5, ampl=.10)
         if o is not None:

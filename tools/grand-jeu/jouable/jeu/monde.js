@@ -109,7 +109,7 @@ function suivreMurmures(dt) { for (const p of monde.gens) if (p.mot) { const m =
 /* une cible : { id, nom, x, y, h (hauteur), l (largeur), acces:[x,y], actif(), toucher() } */
 function boiteCible(c) { const [x, y, k] = Rendu.versEcran(c.x, c.y, c.z || 0), w = Math.max((c.l || 1.2) * k, 52), h = Math.max((c.h || 1.6) * k, 52); return [x - w / 2, y - h, x + w / 2, y + 10]; }
 function guider(quoi, tenir) { const g = $('#guide'); g.hidden = !quoi; g.classList.toggle('tenir', !!tenir); monde.guide = quoi || null; }
-function suivreGuide() { const q = monde.guide; if (!q) return; const [x, y] = Rendu.versEcran(q.x, q.y, q.z ?? monde.scene.hauteur(q.x, q.y)); $('#guide').style.transform = `translate(${x}px,${y}px)`; }
+function suivreGuide() { const q = monde.guide; if (!q) return; const [x, y] = Rendu.versEcran(q.x, q.y, q.z ?? monde.scene.hauteur(q.x, q.y)); $('#guide').style.translate = `${x}px ${y}px`; }
 function etiquette(o) { const e = $('#etiquette'); monde.prix = o || null; e.hidden = !o; if (!o) return; e.lastElementChild.textContent = o.prix; e.setAttribute('aria-label', `${o.nom} : ${o.prix} pièces`); e.classList.toggle('cher', monde.etat.pieces < o.prix); suivreEtiquette(); }
 function suivreEtiquette() { const o = monde.prix; if (!o) return; const e = $('#etiquette'), [x, y] = Rendu.versEcran(o.x, o.y, o.z); placer(e, x, y, e.offsetWidth, e.offsetHeight); }
 $('#etiquette').addEventListener('click', () => { const o = monde.prix; if (!o) return; if (monde.etat.pieces < o.prix) { const e = $('#etiquette'); e.classList.remove('non'); void e.offsetWidth; e.classList.add('non'); Son.bois(); o.manque && o.manque(); return; } o.payer(); });

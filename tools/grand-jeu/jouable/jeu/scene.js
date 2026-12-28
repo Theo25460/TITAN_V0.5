@@ -8,8 +8,9 @@ class Scene {
     this.couches = {}; this.fonds = {}; this.lat = [-4, 40]; this.lac = undefined; this.montre = {}; this.alpha = {}; this.bati = {}; this.songe = {}; this.clair = {};
   }
   async preparer() {
-    const [j, b] = await Promise.all([Rendu.lire(`images/${this.nom}.json`, 'json'), Rendu.lire(`images/${this.nom}.bin`, 'arrayBuffer')]);
-    const D = new Uint16Array(b);
+    const j = await Rendu.lire(`images/${this.nom}.json`, 'json'), t = atob(j.relief), o8 = new Uint8Array(t.length);
+    for (let i = 0; i < t.length; i++) o8[i] = t.charCodeAt(i);
+    const D = new Uint16Array(o8.buffer); delete j.relief;
     this.base = j.base; this.lumieres = j.lumieres; this.infos = j;
     if (j.lac !== undefined) this.lac = j.lac;
     for (const [n, c] of Object.entries(j.couches)) {

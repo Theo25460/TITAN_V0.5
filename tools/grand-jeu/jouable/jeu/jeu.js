@@ -104,7 +104,7 @@ function touche(px, py) {
   if (!q) return;
   monde.jeton = {};
   const x = borne(q[0], -20.8, 20.8), y = borne(q[1], -7.4, 18.8);
-  const e = $('#trace'); e.hidden = false; e.style.transform = `translate(${px}px,${py}px)`; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); Son.toucher();
+  const e = $('#trace'); e.hidden = false; e.style.translate = `${px}px ${py}px`; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); Son.toucher();
   if (monde.guide && !$('#guide').classList.contains('tenir') && monde.premierPas === undefined) monde.premierPas = 1;
   monde.joueur.aller(x, y);
 }

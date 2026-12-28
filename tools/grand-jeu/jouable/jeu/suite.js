@@ -118,7 +118,7 @@ async function vallee() {
   await changerDeScene(val, 'jour'); monde.gens = [j, O, Jo]; Jo.visible = true; Jo.occupe = O.occupe = false;
   Son.ambiance('feu', 0); Son.ambiance('aube', .4);
   /* le monde est gris devant, et reprend ses couleurs derrière celui qui marche */
-  const voile_ = { x: -34, y: 1, r: 17, f: 1 }; let loin = -19; R.gris = 1; R.couleurs = [voile_]; R.grisCiel = .35;
+  const voile_ = { x: -34, y: 1, r: 17, f: 2 }; let loin = -19; R.gris = 1; R.couleurs = [voile_]; R.grisCiel = .35;
   const passage_ = (dt) => { loin = Math.max(loin, j.x); const but = loin + 34 + 2.6; voile_.r += (but - voile_.r) * Math.min(1, dt * 2.2); R.grisCiel = .35 * borne(1 - (loin + 19) / 30, 0, 1); if (Math.abs(voile_.r - but) > .3 && Math.random() < dt * 14) grain({ x: voile_.x + voile_.r + alea(-.6, .3), y: alea(-5, 6), z: alea(.1, 1.2), vz: alea(.1, .5), duree: 1.6, r: .02, a: .8, c: [1, .86, .5], plus: 1 }); };
   j.x = -19; j.y = 0; O.x = -20.4; O.y = -.5; Jo.x = 16.4; Jo.y = 3.6; Jo.cap = -45; Jo.geste('assis');
   if (!Jo.at.cycles.assis) Jo.geste('debout');
@@ -166,7 +166,7 @@ async function vallee() {
     Jo.regarder(14.4, 6.5); await dire(Jo, 'On la ramène ? Elle est lourde. Il fera nuit.');
   }, async () => { await heure('soir'); const H = monde.gens.find((p) => p.id === 'heron'); if (H) { H.stop(); H.visible = false; } j.stop(); O.stop(); j.x = 11.9; j.y = 2.4; O.x = 10.6; O.y = 2.6; monde.cam.suivre = null; monde.cam.x = 13; monde.cam.zoom = 1.08; monde.cam.y = .02; });
   /* le choix se touche là où il se fait */
-  const barque_ = await new Promise((ok) => { enseigne('Tirer la barque', 14.8, 6.2, 2.0, () => ok(true)); enseigne('Rentrer en courant', 10.4, -1.4, .5, () => ok(false)); });
+  const barque_ = await new Promise((ok) => { enseigne('Tirer la barque', 14.8, 6.2, 2.0, () => ok(true)); enseigne('Rentrer en courant', 10.9, -3.6, .1, () => ok(false)); });
   ranger(); Son.toucher(); E.choix.barque = barque_; if (!E.gens.includes('joren')) E.gens.push('joren');
   if (barque_) { j.aller(12.4, 4.2).then(() => { j.vise = 60; j.geste('pencher'); }); Jo.aller(12.6, 5.6).then(() => { Jo.geste('pencher'); }); await attendre(1.6); await dire(Jo, 'Hm. À trois.'); Son.bois(); Rendu.vue.secousse = .5; poussiere(14.4, 5.6, -.2, 20, 1.6); await attendre(.7); } else { for (const p of [j, O, Jo]) p.aller(p.x - 9, -.3 - Math.random(), { allure: p.at.cycles.courir ? 'courir' : 'marcher' }); camera({ suivre: j }, .6); await attendre(1.6); }
   E.etape = 'nuit'; garder(); await noir(1, .8);
