@@ -681,10 +681,10 @@
 .at-map i:nth-of-type(2) { left: 46%; top: 40%; }
 .at-map i:nth-of-type(3) { left: 76%; top: 24%; background: transparent; border: 1.5px solid rgba(255, 255, 255, 0.7); box-shadow: none; }
 .at-card {
-  --c-bg: #05070a;
+  --c-bg: #0f2a31;
   --c-tx: #eef3f7;
-  --c-ac: #3dd9e8;
-  --c-line: rgba(61, 217, 232, 0.4);
+  --c-ac: #d7f25a;
+  --c-line: rgba(240, 245, 241, 0.2);
   display: grid;
   gap: 2px;
   width: 104px;

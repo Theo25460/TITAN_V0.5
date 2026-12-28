@@ -143,7 +143,7 @@ const styles = feuille(() => ({
   wrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s5, paddingVertical: space.s6 },
   scrim: { flex: 1, backgroundColor: colors.scrim },
   card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
-  cardDanger: { borderColor: "rgba(242,102,95,0.4)" },
+  cardDanger: { borderColor: colors.err },
   badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
   body: { flexGrow: 0 },
   actions: { gap: space.s2, marginTop: space.s2 },

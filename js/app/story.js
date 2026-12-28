@@ -80,17 +80,21 @@
 
   /* ---------- Drawing the operations of TitanShareStory.layout ---------- */
   const CUTS = {
-    display: [800, "condensed"], figure: [300, "extra-condensed"], figureBold: [700, "extra-condensed"],
-    text: [400, "normal"], semi: [600, "normal"], bold: [700, "normal"],
+    display: [600, "normal"], figure: [560, "normal", "TITAN Chiffres"], figureBold: [560, "normal", "TITAN Chiffres"],
+    text: [400, "normal"], semi: [600, "normal"], bold: [600, "normal"],
   };
+  // Un canevas ne connaît que les largeurs nommées (87,5 ou 100 %) : celle des chiffres de la charte, 92 %, lui est donnée comme une police à part, dans le même fichier.
+  let chiffres = null;
   async function fonts() {
     try {
-      await Promise.all(['800 condensed 100px "Archivo"', '300 extra-condensed 100px "Archivo"', '700 extra-condensed 100px "Archivo"', '400 40px "Archivo"', '600 40px "Archivo"', '700 40px "Archivo"'].map((f) => document.fonts.load(f)));
+      if (!chiffres && window.FontFace) document.fonts.add(chiffres = new FontFace("TITAN Chiffres", 'url("/css/fonts/archivo-latin-variable.woff2")', { weight: "560", stretch: "92%" }));
+      await chiffres?.load();
+      await Promise.all(['600 100px "Archivo"', '400 40px "Archivo"'].map((f) => document.fonts.load(f)));
     } catch {}
   }
   function setFont(ctx, font, size, tracking = 0) {
-    const [weight, stretch] = CUTS[font] || CUTS.text;
-    ctx.font = `${weight} ${size}px "Archivo", system-ui, sans-serif`;
+    const [weight, stretch, family = "Archivo"] = CUTS[font] || CUTS.text;
+    ctx.font = `${weight} ${size}px "${family}", "Archivo", system-ui, sans-serif`;
     if ("fontStretch" in ctx) ctx.fontStretch = stretch;
     if ("letterSpacing" in ctx) ctx.letterSpacing = `${tracking}px`;
   }

@@ -218,9 +218,9 @@ const styles = feuille(() => ({
   box: { borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.line },
   empty: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: space.s5 },
   right: { position: "absolute", right: space.s2, top: space.s2, gap: space.s2 },
-  button: { width: TOUCH, height: TOUCH, borderRadius: radius.r2, backgroundColor: "rgba(19,25,32,0.92)", borderWidth: 1, borderColor: colors.line2, alignItems: "center", justifyContent: "center" },
+  button: { width: TOUCH, height: TOUCH, borderRadius: radius.r2, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line2, alignItems: "center", justifyContent: "center" },
   recenter: { position: "absolute", right: space.s2, bottom: space.s2, minHeight: TOUCH, paddingHorizontal: space.s4, borderRadius: radius.r2, backgroundColor: colors.cy, alignItems: "center", justifyContent: "center" },
   bottomLeft: { position: "absolute", left: space.s2, bottom: space.s2, right: 132, gap: 4 },
   scale: { height: 4, borderLeftWidth: 2, borderRightWidth: 2, borderBottomWidth: 2, borderColor: colors.tx, marginTop: 2 },
-  note: { backgroundColor: "rgba(9,12,16,0.72)", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.r1 },
+  note: { backgroundColor: colors.bg, alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.r1 },
 }));

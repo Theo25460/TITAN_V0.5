@@ -15,7 +15,7 @@ export function SportChip({ id, selected, onPress, testID }: { id: string; selec
   const fam = Sports.familyOf(id), space = useSpace();
   return (
     <Tap onPress={onPress} testID={testID} accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={Sports.label(id)} style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
-      <Icon name={Sports.iconOf(id)} size={18} color={selected ? space.accent : familyColors[fam]} />
+      <Icon name={Sports.iconOf(id)} size={18} color={colors.tx} />
       <T variant="label" color={selected ? space.accent : colors.tx} style={styles.chipLabel}>
         {Sports.label(id)}
       </T>

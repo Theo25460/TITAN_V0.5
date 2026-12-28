@@ -38,7 +38,7 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
   const fill = useContext(FillContext) ?? colors.bg2;
   const off = loading || disabled;
   const { bg, fg } = {
-    primary: { bg: space.accent, fg: space.ink },
+    primary: session ? { bg: colors.signal, fg: colors.signalInk } : { bg: space.accent, fg: space.ink },
     secondary: { bg: fill, fg: colors.tx },
     text: { bg: "transparent", fg: space.accent },
     danger: { bg: colors.errSoft, fg: colors.err },

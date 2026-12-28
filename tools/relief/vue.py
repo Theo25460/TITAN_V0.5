@@ -119,6 +119,7 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     fond = HEX(c["ciel"]) + (HEX(c["horizon"]) - HEX(c["ciel"])) * bas
     img = np.where(ciel[..., None], fond, img * (1 - brume) + HEX(c["voile"]) * brume)
     # Le trait, posé sur le sol, caché derrière les crêtes.
+    if trait is None: trait = np.empty((0, 2))
     vx, vy = trait[:, 0] - cx, trait[:, 1] - cy; av = (vx * math.cos(cap) + vy * math.sin(cap)) * pas; co = (-vx * math.sin(cap) + vy * math.cos(cap)) * pas
     z = nd.map_coordinates(fin, [trait[:, 1], trait[:, 0]], order=1) * c["relief"] + 14; ok = av > 500
     X, Y = w / 2 + co * foc / np.maximum(av, 1), hz - (z - av * av / 1.27e7 - alt_cam * c["relief"]) * foc / np.maximum(av, 1)
@@ -135,7 +136,7 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     for ep, cou in ((e * 2.1, c["bord"]), (e, c["accent"])):
         for b in bouts:
             if len(b) > 6: des.line(b, fill=cou, width=round(ep), joint="curve"); [des.ellipse((x - ep / 2, y - ep / 2, x + ep / 2, y + ep / 2), fill=cou) for x, y in (b[0], b[-1])]
-    if vu(len(X) - 1):
+    if len(X) and vu(len(X) - 1):
         for r, cou in ((e * 2.6, c["bord"]), (e * 1.75, c["accent"])): des.ellipse((X[-1] - r, Y[-1] - r, X[-1] + r, Y[-1] + r), fill=cou)
     pil.resize((W, HT), Image.LANCZOS).save(f"{SORTIE}/{nom}.webp", quality=qualite, method=6)
     print(nom, W, HT, os.path.getsize(f"{SORTIE}/{nom}.webp") // 1024, "Ko")
@@ -146,6 +147,7 @@ NUIT = dict(pre="#245461", foret="#17404A", alpage="#2F6470", roche="#4C7E8A", n
             force=1.0, bleu=0.25, brume=0.55, relief=1.6, accent="#D7F25A", bord="#0F2A31", trait=7)
 POINTS = [(45.8890, 6.1690), (45.8640, 6.1900), (45.8330, 6.2560), (45.8300, 6.2868)]   # le bord du lac, Talloires, la Tournette
 VUES = [("entree-large", 1440, 1800, 44, 0.40), ("entree", 780, 560, 50, 0.42), ("accueil-large", 2400, 1350, 62, 0.56), ("accueil", 780, 900, 50, 0.42)]
+SANS_TRAIT = [("lac", 1200, 640, 62, 0.52)]                        # une fiche publique, une image d'année : aucun parcours, il passerait pour celui de la personne
 CAMERA = ((45.8850, 6.1350), (45.8350, 6.2450), 1600)
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
@@ -156,3 +158,4 @@ if __name__ == "__main__":
             for k, cam in enumerate(eval(os.environ["ESSAIS"])): vue(f"essai{k}-{mode}", sol, trait, *cam, 50, 0.36, 700, 620, c, 80)
             break
         for nom, W, HT, ouv, hz in VUES: vue(f"{nom}-{mode}", sol, trait, *CAMERA, ouv, hz, W, HT, c, 82)
+        for nom, W, HT, ouv, hz in SANS_TRAIT: vue(f"{nom}-{mode}", sol, None, *CAMERA, ouv, hz, W, HT, c, 80)

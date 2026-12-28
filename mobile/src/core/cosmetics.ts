@@ -22,7 +22,7 @@ export const MAP_OVERLAYS: Record<string, { color: string; opacity: number }> = 
   "map-aurora": { color: "#57d39b", opacity: 0.22 },
 };
 export const CARD_STYLES: Record<string, { bg: string; tx: string; ac: string; line: string }> = {
-  "card-default": { bg: "#0e141a", tx: "#eef3f7", ac: "#3dd9e8", line: "rgba(150,180,205,0.2)" },
+  "card-default": { bg: "#0f2a31", tx: "#f0f5f1", ac: "#d7f25a", line: "rgba(240,245,241,0.2)" },
   "card-chalk": { bg: "#e8ebe6", tx: "#1b2228", ac: "#2a6f7a", line: "#c9cfc8" },
   "card-ember": { bg: "#4a2010", tx: "#fff3e6", ac: "#f4bb54", line: "rgba(244,187,84,0.45)" },
   "card-obsidian": { bg: "#120f1e", tx: "#efeaff", ac: "#b693ff", line: "rgba(182,147,255,0.45)" },

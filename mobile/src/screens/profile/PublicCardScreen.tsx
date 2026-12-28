@@ -26,6 +26,7 @@ import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -124,6 +125,7 @@ function Apercu({ c }: { c: CardSettings }) {
   ];
   return (
     <View style={[styles.carte, !c.enabled && { opacity: 0.5 }]} accessibilityLabel={t("profil.publique.apercu")} testID="card-preview">
+      <View style={styles.couverture}><Lac height={150} rounded={false} /></View>
       <View style={styles.moi}>
         <Avatar id={adventure?.avatar} person={c.slug ?? owner} frame={String((profile?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={72} />
         <View style={{ flex: 1 }}>
@@ -148,7 +150,8 @@ function Apercu({ c }: { c: CardSettings }) {
 }
 
 const styles = feuille(() => ({
-  carte: { gap: 16, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
+  carte: { gap: 16, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2, overflow: "hidden" },
+  couverture: { margin: -16, marginBottom: 0 },
   moi: { flexDirection: "row", alignItems: "center", gap: 16 },
   totaux: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   sports: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

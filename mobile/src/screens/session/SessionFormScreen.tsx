@@ -52,7 +52,7 @@ import { sheetsClosed } from "../../ui/modalTurn";
 import { LocalSheet } from "../../ui/Sheet";
 import { useMessage } from "../../ui/Message";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
-import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
+import { DirectButton, DirectPanel, FollowRow } from "../live/DirectStart";
 import { GarderModele } from "../modeles/GarderModele";
 import { TousSports } from "../planning/Commun";
 import { ClimbingEditor } from "./ClimbingEditor";
@@ -682,7 +682,7 @@ function SessionForm({ navigation, route }: Props) {
     <Screen
       ref={scroll}
       keyboard
-      contentContainerStyle={{ gap: 20, paddingTop: 8 }}
+      contentContainerStyle={{ gap: 20, paddingTop: 8, ...(live ? { flexGrow: 1 } : null) }}
       footer={live
         ? <DirectButton sport={sport} blocked={blocked} settings={settings} onSettings={setSettings} onStart={startLive} onOpenWaiting={openWaiting} onRoutes={() => navigation.navigate("Routes")} />
         : (
@@ -714,7 +714,7 @@ function SessionForm({ navigation, route }: Props) {
 
       {live ? (
         <>
-          <DirectMeasures sport={sport} />
+          <DirectPanel sport={sport} last={last} />
           {settings.follow ? <FollowRow id={settings.follow} onRemove={() => setSettings(({ follow: _, ...s }) => s)} onRoutes={() => navigation.navigate("Routes")} /> : null}
         </>
       ) : (

@@ -29,7 +29,7 @@ export function Card({ children, style, tone = "default", onPress, accessibility
 
 const styles = feuille(() => ({
   card: { backgroundColor: colors.bg2, borderRadius: radius.r3, padding: space.s4, overflow: "hidden" },
-  amber: { backgroundColor: "#1B160B" },
+  amber: { backgroundColor: colors.amBg },
   flat: { backgroundColor: colors.bg1 },
   plain: { backgroundColor: "transparent", borderRadius: 0, padding: 0, overflow: "visible" },
   ruled: { backgroundColor: "transparent", borderRadius: 0, padding: 0, paddingTop: space.s4, overflow: "visible", borderTopWidth: 1, borderTopColor: colors.line2 },

@@ -23,6 +23,7 @@ import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { Empty, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
@@ -49,7 +50,7 @@ export function CordeeScreen({ route, navigation }: Props) {
         {c ? <Page key={c.id} c={c} owner={owner} onLeft={back} />
           : cordees.failed || flags.failed ? <ErrorState title={t("community.cordee.error")} error={cordees.error} onRetry={() => { void (flags.failed ? flags : cordees).refetch(); }} />
           : cordees.loading || flags.loading ? <Skeleton rows={5} />
-          : <Empty sentence={t("community.cordee.gone")} action={t("community.views.defis")} onAction={back} />}
+          : <Empty image={<Lac />} sentence={t("community.cordee.gone")} action={t("community.views.defis")} onAction={back} />}
       </View>
     </Screen>
   );

@@ -10,8 +10,9 @@ import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
 
 /** The mark of a sport, in ink. `framed`: on the pale ground of its family. The colour never speaks alone: the name of the sport is always beside it. */
-export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
+export function Sport({ icon, family, framed = false, large = false, ink }: { icon: IconName; family: string; framed?: boolean; /** Alone at the head of a screen, on its own colour. */ large?: boolean; /** On a colour: its ink. */ ink?: string }) {
   const fill = useContext(FillContext) ?? colors.bg2;
+  if (large) return <Icon name={icon} size={96} color={ink ?? colors.tx} />;
   return (
     <View style={[styles.sport, framed && [styles.framed, { backgroundColor: teinte(family) ?? fill }]]}>
       <Icon name={icon} size={24} color={ink ?? colors.tx} />

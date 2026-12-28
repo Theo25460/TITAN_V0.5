@@ -45,6 +45,7 @@ import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
 import { feuille } from "../../theme/mode";
+import { teinte } from "../../theme/teintes";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, FillContext, IconButton } from "../../ui/Button";
 import { Banner, ListRow, Sport } from "../../ui/Rows";
@@ -277,22 +278,23 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   // The account to create and the refusal take the room of a part of the route: the screen still holds without scrolling.
   const top = drawn ? Math.max(insets.top + 80, Math.min(250, Math.round(height * (isDiscovery ? 0.16 : status === "error" ? 0.2 : 0.3)))) : 0;
   const ink = success?.record ? colors.tx : undefined;
-  const share = status === "error" ? null : <View style={[styles.share, drawn && { backgroundColor: colors.bg }, !!ink && { backgroundColor: colors.bg }]}><IconButton icon="share" color={ink ?? colors.tx} label={t("entry.result.share")} onPress={canShareWithFriends ? () => setChoosing(true) : openStory} testID="result-share" /></View>;
+  const ground = teinte(Sports.familyOf(log.sport)) ?? colors.bg2;
+  const share = status === "error" ? null : <View style={[styles.share, { backgroundColor: colors.bg }]}><IconButton icon="share" color={ink ?? colors.tx} label={t("entry.result.share")} onPress={canShareWithFriends ? () => setChoosing(true) : openStory} testID="result-share" /></View>;
 
   return (
     <SpaceProvider space="seance">
       <View style={styles.root} testID="result">
-        <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}>
           <InkContext.Provider value={ink ?? null}>
-            <FillContext.Provider value={ink ? colors.bg : colors.bg2}>
-              <View style={ink ? styles.amber : success ? styles.kept : undefined} testID={success ? `result-success-${success.kind}` : undefined}>
+            <FillContext.Provider value={colors.bg}>
+              <View style={[styles.top, { backgroundColor: ink ? colors.amBg : ground }]} testID={success ? `result-success-${success.kind}` : undefined}>
                 {drawn ? <View>{suite ? <CarteApercu suite={suite} height={top} top={insets.top} /> : <RouteTrace track={track?.track ?? null} height={top} top={insets.top} ink={ink} />}<View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
-                <View style={styles.column}>
-                  {drawn ? null : <View style={[styles.head, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed ink={ink} />{share}</View>}
+                <View style={[styles.column, styles.said]}>
+                  {drawn ? null : <View style={[styles.head, styles.said, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} large ink={ink ? colors.am : undefined} />{share}</View>}
                   <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>
                   {lead ? (
                     <View accessible accessibilityLabel={`${lead.name}, ${lead.value}${lead.unit ? ` ${lead.unit}` : ""}`} testID="result-measure">
-                      <Figure size={success?.record && lead.value.length + lead.unit.length <= 7 ? "huge" : "big"} value={lead.value} unit={lead.unit} />
+                      <Figure size={lead.value.length + lead.unit.length > 7 ? "big" : success?.record ? "giant" : "huge"} value={lead.value} unit={lead.unit} />
                       {named ? <Txt as="secondary">{lead.name}</Txt> : null}
                     </View>
                   ) : null}
@@ -354,13 +356,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
 const styles = feuille(() => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  amber: { backgroundColor: colors.amBg },
-  kept: { borderBottomWidth: 1, borderBottomColor: colors.line },
+  /** The colour of the sport takes the room nothing else asks for. */
+  top: { flexGrow: 1, paddingBottom: 20 },
+  said: { flexGrow: 1 },
   column: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 12 },
   width: { width: "100%", maxWidth: 560 - 2 * layout.margin, alignSelf: "center" },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 },
   over: { position: "absolute", right: 12 },
-  share: { borderRadius: radius.pill, backgroundColor: colors.bg2 },
+  share: { borderRadius: radius.pill },
   measures: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 14, marginTop: 14 },
   after: { gap: 12, marginTop: 14 },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },

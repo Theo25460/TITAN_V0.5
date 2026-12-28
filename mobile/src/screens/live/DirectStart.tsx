@@ -1,50 +1,38 @@
-/* « En direct », before the start (L2): what will be measured, in grey, and one button. The settings of the session are behind an icon,
+/* « En direct », before the start (L2, F39): the sport in full, the time at zero, and one button. The settings of the session are behind an icon,
    for the few who want a goal, laps, the voice or another intention; without them the session starts as it always did. */
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/GpsSheets";
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
+import { Icon } from "../../components/Icon";
 import { Sports, type NavRoute } from "../../core";
+import type { TrainingLog } from "../../core/types";
 import { LiveText, LiveVoies, type Intent } from "../../core/live";
 import { useOwner } from "../../data/auth";
-import { formatNumber, t } from "../../i18n";
+import { t } from "../../i18n";
 import { beatWord, canSpeak, capital, DEFAULT_DIRECT, usesGps, type DirectSettings } from "../../lib/direct";
+import { inTwoMeasures } from "../../lib/repeat";
 import { loadRouteForFollow } from "../../lib/routeLibrary";
 import { voiceEnabled } from "../../lib/voiceCoach";
-import { colors } from "../../theme/tokens";
+import { teinte } from "../../theme/teintes";
+import { colors, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, CountRow, MeasureField, Segmented } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, Txt } from "../../ui/Txt";
 
-/** Four measures at most, the same names as during the session. */
-export function measuresOf(sport: string): { key: string; label: string; value: string; unit?: string }[] {
-  const time = { key: "time", label: t("entry.live.time"), value: "0:00" };
-  const { panel, beat } = LiveVoies.resolve(sport);
-  if (usesGps(sport)) {
-    const pace = Sports.paceMode(sport) === "pace";
-    return [
-      { key: "distance", label: t("entry.live.distance"), value: zero(pace ? 2 : 1), unit: "km" }, time,
-      pace ? { key: "pace", label: t("entry.live.pace"), value: "0:00", unit: "/km" } : { key: "speed", label: t("entry.live.speed"), value: "0", unit: "km/h" },
-      ...(Sports.hasElevation(sport) ? [{ key: "climb", label: t("entry.live.climb"), value: "0", unit: "m" }] : []),
-    ];
-  }
-  if (panel === "sets") return [time, { key: "beats", label: capital(beatWord(beat, true)), value: "0" }, { key: "rest", label: t("entry.sets.rest"), value: "0:00" }];
-  if (panel === "log" || panel === "flow") return [time];
-  return [time, { key: "beats", label: capital(beatWord(beat, true)), value: "0" }];
-}
-
-export function DirectMeasures({ sport }: { sport: string }) {
+/** The sport fills the screen before the start, the time waits at zero; what the last session of this sport measured, in two figures. */
+export function DirectPanel({ sport, last }: { sport: string; last: TrainingLog | null }) {
+  const family = Sports.familyOf(sport), measures = last ? inTwoMeasures(last) : "";
   return (
-    <View style={styles.grid} testID="direct-measures">
-      {measuresOf(sport).map((m) => (
-        <View key={m.key} style={styles.cell} accessible accessibilityLabel={m.label}>
-          <Figure size="mid" value={m.value} unit={m.unit} color={colors.tx2} />
-          <Txt as="secondary">{m.label}</Txt>
-        </View>
-      ))}
+    <View style={[styles.panel, { backgroundColor: teinte(family) ?? colors.bg2 }]} testID="direct-measures">
+      <Icon name={Sports.iconOf(sport)} size={96} color={colors.tx} />
+      <View style={{ gap: 4 }}>
+        <View accessible accessibilityLabel={t("entry.live.time")}><Figure size="huge" value="0:00" /></View>
+        {measures ? <Txt testID="direct-last">{t("entry.live.lastTime", { measures })}</Txt> : null}
+      </View>
     </View>
   );
 }
@@ -132,9 +120,6 @@ function DirectSettingsSheet({ sport, settings, onChange, onClose, onRoutes }: {
   );
 }
 
-/** « 0,00 » or « 0.00 ». */
-const zero = (digits: number) => formatNumber(0.1, 1).replace("1", "0".repeat(digits));
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 24, paddingTop: 12 },
-  cell: { width: "50%", gap: 4 },
+  panel: { flexGrow: 1, minHeight: 280, justifyContent: "space-between", gap: 24, padding: 20, borderRadius: radius.r3 },
 });

@@ -7,7 +7,8 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { t } from "../i18n";
 
-export const ACCENT = "#3DD9E8";
+/** The accent of the charter, the same as in app.config.ts: Android tints the small icon with it. */
+export const ACCENT = "#B8107A";
 export const GROUP = "titan";
 
 export type ChannelDef = { id: string; name: string; description: string; importance: "DEFAULT" | "LOW"; sound: boolean; vibrate: boolean };

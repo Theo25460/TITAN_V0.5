@@ -10,12 +10,12 @@
   const H = 1350;
   const PAD = 88;
   const STYLES = {
-    default: { bg: ["#05070a", "#0b1117"], glow: "rgba(61,217,232,0.16)", tx: "#eef3f7", tx2: "#a8b6c3", ac: "#3dd9e8", line: "rgba(150,180,205,0.22)", track: "rgba(150,180,205,0.14)" },
+    default: { bg: ["#0f2a31", "#0f2a31"], glow: "rgba(0,0,0,0)", tx: "#f0f5f1", tx2: "#bdd0d2", ac: "#d7f25a", line: "rgba(240,245,241,0.20)", track: "rgba(240,245,241,0.12)" },
     "card-chalk": { bg: ["#eceee9", "#dfe3dd"], glow: "rgba(42,111,122,0.10)", tx: "#1b2228", tx2: "#4a5560", ac: "#2a6f7a", line: "rgba(27,34,40,0.18)", track: "rgba(27,34,40,0.10)" },
     "card-ember": { bg: ["#2a120a", "#7a3418"], glow: "rgba(244,187,84,0.18)", tx: "#fff3e6", tx2: "#f1cdb0", ac: "#f4bb54", line: "rgba(244,187,84,0.3)", track: "rgba(255,243,230,0.14)" },
     "card-obsidian": { bg: ["#07060b", "#1d1530"], glow: "rgba(182,147,255,0.18)", tx: "#efeaff", tx2: "#bdb2dc", ac: "#b693ff", line: "rgba(182,147,255,0.3)", track: "rgba(239,234,255,0.12)" },
   };
-  const FAMILY = { endurance: "#3dd9e8", force: "#7c93ff", technique: "#b693ff", jeu: "#57d39b", mobilite: "#8ea2b3" };
+  const FAMILY = { endurance: "#5fc4e3", force: "#ac97ff", technique: "#f0b45c", jeu: "#6bd69a", mobilite: "#a5b8bc" };
   const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
 
   /** The QR encoder (vendored, MIT) is only fetched when a QR is actually drawn. */
@@ -80,7 +80,7 @@
   }
 
   const font = (weight, size, family = "Archivo") => `${weight} ${size}px "${family}", system-ui, sans-serif`;
-  const display = (size) => `800 ${size}px "Archivo", "Arial Narrow", system-ui, sans-serif`;
+  const display = (size) => `600 ${size}px "Archivo", system-ui, sans-serif`;
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -131,10 +131,9 @@
     if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
     ctx.fillText("TITAN", PAD, 140);
     ctx.fillStyle = st.ac;
-    ctx.font = font(700, 28);
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-    ctx.fillText(String(eyebrow || "").toUpperCase(), PAD, 250);
+    ctx.font = font(600, 36);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    ctx.fillText(String(eyebrow || ""), PAD, 250);
   }
 
   function footer(ctx, st, name, qr) {
@@ -145,7 +144,7 @@
     ctx.lineTo(W - PAD, 1150);
     ctx.stroke();
     ctx.fillStyle = st.tx;
-    ctx.font = font(700, 36);
+    ctx.font = font(600, 36);
     if (name) ctx.fillText(name, PAD, 1232);
     ctx.fillStyle = st.tx2;
     ctx.font = font(600, 28);
@@ -223,7 +222,7 @@
         ctx.fill();
       }
       ctx.fillStyle = st.tx2;
-      ctx.font = font(700, 26);
+      ctx.font = font(600, 26);
       ctx.textAlign = "center";
       ctx.fillText(DAYS[i], x + bw / 2, y + 246);
       ctx.textAlign = "left";
@@ -283,12 +282,12 @@
     const maxW = W - PAD * 2;
     if (o.kind === "record") {
       ctx.fillStyle = st.tx2;
-      ctx.font = font(700, 50);
+      ctx.font = font(600, 50);
       wrap(ctx, o.title, PAD, 360, maxW, 60, 2);
       ctx.fillStyle = st.tx;
       fit(ctx, o.value, PAD, 640, maxW, 230, display);
       ctx.fillStyle = st.ac;
-      ctx.font = font(700, 40);
+      ctx.font = font(600, 40);
       if (o.detail) ctx.fillText(o.detail, PAD, 740);
       ctx.fillStyle = st.tx2;
       ctx.font = font(600, 34);

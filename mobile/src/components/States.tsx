@@ -14,18 +14,12 @@ import { t } from "../i18n";
 export function EmptyState({ icon = "compass", title, text, action, onAction, brand = false }: { icon?: IconName; title: string; text?: string; action?: string; onAction?: () => void; brand?: boolean }) {
   return (
     <View style={styles.box}>
-      {brand ? (
-        <Mark size={56} testID="empty-brand" />
-      ) : (
-        <View style={styles.badge}>
-          <Icon name={icon} size={26} color={colors.tx} />
-        </View>
-      )}
-      <T variant="h3" center>
+      {brand ? <Mark size={56} testID="empty-brand" /> : <Icon name={icon} size={44} color={colors.tx} />}
+      <T variant="h3">
         {title}
       </T>
       {text ? (
-        <T variant="small" center>
+        <T variant="small">
           {text}
         </T>
       ) : null}
@@ -37,13 +31,11 @@ export function EmptyState({ icon = "compass", title, text, action, onAction, br
 export function ErrorState({ error, onRetry, title = t("common.loadError") }: { error: unknown; onRetry?: () => void; title?: string }) {
   return (
     <View style={styles.box} accessibilityRole="alert">
-      <View style={[styles.badge, { backgroundColor: colors.errSoft }]}>
-        <Icon name="alert" size={26} color={colors.err} />
-      </View>
-      <T variant="h3" center>
+      <Icon name="alert" size={44} color={colors.err} />
+      <T variant="h3">
         {title}
       </T>
-      <T variant="small" center>
+      <T variant="small">
         {errorMessage(error)}
       </T>
       {onRetry ? <Button label={t("common.retry")} kind="secondary" icon="restore" onPress={onRetry} style={{ alignSelf: "stretch", marginTop: space.s2 }} /> : null}
@@ -78,7 +70,6 @@ export function LoadingCards({ count = 3, label = t("common.loadingLabel") }: { 
 }
 
 const styles = feuille(() => ({
-  box: { alignItems: "center", gap: space.s3, padding: space.s6, borderRadius: radius.r3, backgroundColor: colors.bg1 },
-  badge: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.bg4, alignItems: "center", justifyContent: "center" },
+  box: { alignItems: "flex-start", gap: space.s2, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   card: { gap: 10, padding: space.s4, borderRadius: radius.r3, backgroundColor: colors.bg2 },
 }));

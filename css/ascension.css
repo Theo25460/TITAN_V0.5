@@ -1024,7 +1024,7 @@ html[data-motion="reduced"] *::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--cy, #3dd9e8);
+  color: var(--cy);
   font-size: 1.25rem;
   font-style: normal;
 }
@@ -1044,7 +1044,7 @@ html[data-motion="reduced"] *::after {
   font-weight: 700;
   cursor: pointer;
 }
-.titan-guide-primary { width: 100%; border: 0; background: var(--cy, #3dd9e8); color: var(--cy-ink, #02181b); }
+.titan-guide-primary { width: 100%; border: 0; background: var(--cy); color: var(--cy-ink); }
 .titan-guide-secondary { border: 1px solid var(--line-3, rgba(150, 180, 205, 0.32)); background: transparent; color: var(--tx, #eef3f7); }
 .titan-guide-close:focus-visible,
 .titan-guide-primary:focus-visible,

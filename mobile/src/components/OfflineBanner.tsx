@@ -50,6 +50,6 @@ export function OfflineVoice() {
 }
 
 const styles = feuille(() => ({
-  bar: { flexDirection: "row", gap: 8, alignItems: "center", paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.warnSoft, borderBottomWidth: 1, borderBottomColor: "rgba(240,162,74,0.3)" },
+  bar: { flexDirection: "row", gap: 8, alignItems: "center", paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.warnSoft },
   chip: { flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.r1, backgroundColor: colors.warnSoft, flexShrink: 0 },
 }));

@@ -194,6 +194,7 @@ export const textStyles = {
   figureMid: { fontFamily: fonts.number, fontSize: 28, lineHeight: 32 },
   figureBig: { fontFamily: fonts.number, fontSize: 44, lineHeight: 46, maxScale: 1.3 },
   figureHuge: { fontFamily: fonts.number, fontSize: 72, lineHeight: 74, maxScale: 1.3 },
+  figureGiant: { fontFamily: fonts.number, fontSize: 104, lineHeight: 104, maxScale: 1 },
 } as const;
 
 /** Sizes of the layout, in points or dp. */

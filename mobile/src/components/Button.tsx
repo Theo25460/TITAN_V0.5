@@ -27,7 +27,7 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
     primary: { bg: theme.accent, fg: theme.ink, border: theme.accent },
     secondary: { bg: colors.bg3, fg: colors.tx, border: colors.bg3 },
     ghost: { bg: "transparent", fg: theme.accent, border: "transparent" },
-    danger: { bg: colors.errSoft, fg: colors.err, border: "rgba(242,102,95,0.4)" },
+    danger: { bg: colors.errSoft, fg: colors.err, border: "transparent" },
     amber: { bg: colors.am, fg: colors.amInk, border: colors.am },
     ink: { bg: theme.ink, fg: theme.accent, border: theme.ink },
   }[kind];
