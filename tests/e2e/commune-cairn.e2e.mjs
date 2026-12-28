@@ -39,6 +39,18 @@ test("premier jour : on choisit sa mesure en un geste, le cairn commence, rien n
   await finir(f);
 });
 
+test("avant sa première note, chacun lit quoi faire : l'exercice choisi, ou rien de plus quand la séance suffit", async () => {
+  for (const [sport, measure, exercise, attendu] of [
+    ["muscu_gym", "charge", "Squat", /Musculation en salle : ta prochaine séance pose ta première pierre\. À noter : Squat\. Quel que soit/],
+    ["yoga", "seance", null, /Yoga : ta prochaine séance pose ta première pierre\. Quel que soit/],
+  ]) {
+    const f = await ouvrir({ cairn: cairn({ mine: mienne({ sport, measure, exercise }) }) }, { journal: AVANT });
+    await aPierres(f.page, 38);
+    assert.match(await texte(f.page), attendu);
+    await finir(f);
+  }
+});
+
 test("un groupe en cours : les séances déjà notées posent leurs pierres une fois ; les autres lisent un mot, tous de la même couleur, dans l'ordre reçu", async () => {
   const f = await ouvrir({}, { journal: [...NOTES, ...AVANT] }), { page } = f;
   await aPierres(page, 41);

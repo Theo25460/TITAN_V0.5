@@ -51,7 +51,7 @@
   const nomSport = (id) => S.sport(id).replace(/ \([^)]*\)$/, "");
   const mesureDite = (p, nom = "") => T("mesure", { sport: nomSport(p.sport), mesure: nomMesure(p.measure, nom) });
   /** Avant sa première note : quoi faire, et quoi écrire dans la séance pour que la mesure s'y lise. */
-  const geste = (m) => { const b = K.besoins({ sport: m.sport, mesure: m.measure, exercice: m.exercise }); return [T("geste", { sport: nomSport(m.sport) }), b.length ? T("gesteNoter", { champs: champs(b, m.sport) }) : "", T("gesteTous")].filter(Boolean).join(" "); };
+  const geste = (m) => { const b = K.besoins({ sport: m.sport, mesure: m.measure, exercice: m.exercise }); return [T("geste", { sport: nomSport(m.sport) }), b.length ? T("gesteNoter", { champs: nomExercice(m) || champs(b, m.sport) }) : "", T("gesteTous")].filter(Boolean).join(" "); };
   const minSec = (min) => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   const ALLURES = { "min/km": "/km", "min/100 m": "/100 m", "min/500 m": "/500 m" };
   const uniteDe = (sport, mesure) => (root.TitanRepere.regles(sport).find((r) => r.id === mesure) || {}).unite || "";

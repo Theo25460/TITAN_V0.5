@@ -46,9 +46,9 @@ const valeur = (p: { sport?: string; measure?: string }, v: number, texte?: stri
 /** L'exercice garde le nom que la personne lui a donné. */
 const nomExercice = (m: MienneCairn | null, logs: TrainingLog[]) => (m?.exercise ? Cairn.mesures(m.sport, logs).find((x) => x.mesure === m.measure && x.exercice === m.exercise)?.nom || m.exercise : "");
 /** Avant sa première note : quoi faire, et quoi écrire dans la séance pour que la mesure s'y lise. */
-const geste = (m: MienneCairn) => {
+const geste = (m: MienneCairn, exercice: string) => {
   const b = Cairn.besoins({ sport: m.sport, mesure: m.measure, exercice: m.exercise });
-  return [t("cairn.geste", { sport: nomSport(m.sport) }), b.length ? t("cairn.gesteNoter", { champs: nommerChamps(b, m.sport) }) : "", t("cairn.gesteTous")].filter(Boolean).join(" ");
+  return [t("cairn.geste", { sport: nomSport(m.sport) }), b.length ? t("cairn.gesteNoter", { champs: exercice || nommerChamps(b, m.sport) }) : "", t("cairn.gesteTous")].filter(Boolean).join(" ");
 };
 const etat = (p: PersonneCairn) => (p.resting ? "" : t(`cairn.etat.${p.word ?? "choisie"}`));
 const midi = (iso: string) => new Date(`${iso}T12:00:00`);
@@ -118,7 +118,7 @@ function PageCairn({ owner, navigation }: { owner: string; navigation: Nav }) {
               <View style={styles.tete}>
                 <Txt as="screen" accessibilityRole="header" testID="cairn-pierres">{c.stones || c.over ? t("cairn.pierres", { count: c.stones }) : t("cairn.debut")}</Txt>
                 <Txt as="secondary">{t(c.over ? "cairn.fini" : "cairn.jusquau", { jour: jourMois(c.endsOn) })}</Txt>
-                <Txt style={styles.regle} testID="cairn-regle">{c.over ? t("cairn.finiPhrase") : moi && !moi.days.length ? geste(moi) : t("cairn.regle")}</Txt>
+                <Txt style={styles.regle} testID="cairn-regle">{c.over ? t("cairn.finiPhrase") : moi && !moi.days.length ? geste(moi, nomExercice(moi, logs)) : t("cairn.regle")}</Txt>
                 {c.over ? null : <Txt as="secondary">{t(c.alone ? "cairn.pourToi" : "cairn.autres")}</Txt>}
               </View>
               {c.over ? <Button label={t("cairn.recommencer")} onPress={choisir(true)} testID="cairn-recommencer" /> : moi ? null : <Button label={t("cairn.choisir")} onPress={choisir()} testID="cairn-choisir" />}
