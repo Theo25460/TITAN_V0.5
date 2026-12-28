@@ -170,6 +170,13 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
             hv = j['cadre'][1] + np.arange(ny) / (ny - 1) * h
             k = np.clip((1010 - hv) / 120, 0, 1)[:, None]
             G = G * (1 - k) + k / ndimage.gaussian_filter(1 / G, (3, 5), mode='nearest')
+        elif not n.startswith('ombre-') and n != 'avant':               # ce qui est debout le reste : une seule distance par colonne, celle du pied, sinon un poteau se tord devant un mur lointain
+            ry, rx = a.shape[0] / (ny - 1), a.shape[1] / (nx - 1)
+            vu = np.array([[a[max(0, int((q - .5) * ry)):int((q + .5) * ry) + 1, max(0, int((p - .5) * rx)):int((p + .5) * rx) + 1].max() > .5 for p in range(nx)] for q in range(ny)])
+            col = np.array([np.percentile(G[vu[:, p], p], 20) if vu[:, p].any() else np.nan for p in range(nx)])
+            bon = np.isfinite(col)
+            col = 1 / ndimage.gaussian_filter1d(1 / np.interp(np.arange(nx), np.flatnonzero(bon), col[bon]), 2.5, mode='nearest')
+            G = np.repeat(col[None], ny, 0)
         e['grille'], e['ou'] = [nx, ny], pos
         B.append(np.clip(G * 100, 1, 65000).astype('<u2').ravel())
         pos += nx * ny
@@ -190,6 +197,8 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
                 if not os.path.exists(p2):
                     continue
                 S = morceau(p2)[0]
+                if S.shape != A.shape:                                      # calculés dans deux groupes différents : un pixel d'arrondi
+                    S = np.pad(S, ((0, max(0, A.shape[0] - S.shape[0])), (0, max(0, A.shape[1] - S.shape[1])), (0, 0)), mode='edge')[:A.shape[0], :A.shape[1]]
                 x = A[..., :3] * E['ciel'] + S[..., :3] * E['soleil']
                 x = x / np.maximum(a, 1e-3)[..., None]
                 if BORD and (n == 'sol' or n.startswith('ombre-')):

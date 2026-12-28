@@ -100,7 +100,7 @@ function suivreParole(dt) {
 /* un mot dit en passant : il n'arrête pas le jeu */
 function murmurer(p, texte, duree = 3.4) {
   if (p.mot) p.mot.el.remove();
-  const el = document.createElement('p'); el.textContent = texte; $('#murmures').append(el);
+  const el = document.createElement('p'); el.textContent = texte; el.style.opacity = 0; $('#murmures').append(el);
   serrer(el); p.mot = { el, t: 0, duree, w: el.offsetWidth, h: el.offsetHeight };
 }
 function suivreMurmures(dt) { for (const p of monde.gens) if (p.mot) { const m = p.mot, b = p.boite(); m.t += dt; if (m.t > m.duree || !b || !p.visible) { m.el.remove(); p.mot = null; continue; } placer(m.el, (b[0] + b[2]) / 2, b[1] - 8, m.w, m.h, 8); m.el.style.opacity = m.t > m.duree - .4 || (parole && parole.p === p) || (b[2] < 0 || b[0] > innerWidth) ? 0 : 1; } }
