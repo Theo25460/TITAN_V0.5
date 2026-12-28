@@ -168,6 +168,24 @@ test("R10 : la question a six réponses, la réponse choisie part avec la fin du
   }
 });
 
+// Les réglages du serveur arrivent parfois après l'ouverture de la feuille : l'écran d'en dessous se redessine, et la réponse doit s'y lire.
+test("R10 : la réponse se lit sur l'écran même s'il s'est redessiné sous la feuille", async (t) => {
+  const { page, mesures, errors } = await ouvrir(t);
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.getByRole("button", { name: QUESTION }).click();
+  const feuille = page.getByRole("dialog", { name: QUESTION });
+  await feuille.waitFor();
+  const redessine = await page.evaluate(() => { const avant = document.querySelector("[data-connu]"); window.dispatchEvent(new CustomEvent("titan:flags-updated")); return !avant.isConnected; });
+  assert.equal(redessine, true, "l'écran s'est bien redessiné sous la feuille");
+  await feuille.getByRole("radio", { name: "Bouche-à-oreille", exact: true }).click();
+  await feuille.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Connu par : Bouche-à-oreille" }).waitFor();
+  await premierSport(page);
+  await page.waitForURL("**/training?sport=running");
+  assert.deepEqual(finis(mesures).map((m) => m[2].source), ["bouche-a-oreille"]);
+  assert.deepEqual(errors, []);
+});
+
 test("R10 : sans réponse, ou la feuille fermée, l'événement ne dit rien de plus qu'avant", async (t) => {
   const { page, mesures } = await ouvrir(t);
   await page.goto(BASE + "/onboarding", { waitUntil: "load" });

@@ -77,7 +77,8 @@ test("prévoir une séance : quatre touchers, et elle est écrite dans la semain
   const hooks = jest.requireMock("../src/data/hooks") as { useSavePrefs(): { mutateAsync(p: unknown): Promise<unknown> } }, ecrits: unknown[] = [], vrai = hooks.useSavePrefs();
   jest.spyOn(hooks, "useSavePrefs").mockReturnValue({ ...vrai, mutateAsync: async (p) => { ecrits.push(p); return {}; } });
   const a = await ouvrirAppli();
-  await suivre(a, [{ nom: /^lundi/i }, /^repos-/]);
+  // Un jour de repos ouvre le Planning ; un jour déjà fait ouvrirait sa séance.
+  await suivre(a, [{ nom: /^\S+ \d+, (?:aujourd’hui, )?repos/ }, /^repos-/]);
   await suivre(a, ["pv-poser"]);
   expect(screen.queryByTestId("pv-poser")).toBeNull();
   expect(ecrits).toHaveLength(1);
