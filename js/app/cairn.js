@@ -94,7 +94,7 @@
     const moi = mienne(), gens = c.people || [];
     const suite = c.over ? bouton(T("recommencer"), "ca-choisir", { attrs: { "data-nouveau": true, ...DIALOGUE } }) : moi ? "" : bouton(T("choisir"), "ca-choisir", { attrs: DIALOGUE });
     return `<div class="ca-page" data-cairn="${esc(c.id)}">${imageHtml(c.stones)}<div class="ca-texte">
-      <div class="ca-tete"><h2 class="t-titre" data-pierres="${c.stones}">${ecrire(c.stones || c.over ? T("pierres", { n: c.stones }) : T("premiere"))}</h2><p class="t-secondaire">${ecrire(T(c.over ? "fini" : "jusquau", { jour: jour(c.endsOn) }))}</p>
+      <div class="ca-tete"><h2 class="t-titre" data-pierres="${c.stones}">${ecrire(c.stones || c.over ? T("pierres", { n: c.stones }) : T("debut"))}</h2><p class="t-secondaire">${ecrire(T(c.over ? "fini" : "jusquau", { jour: jour(c.endsOn) }))}</p>
       <p class="t-texte">${ecrire(T(c.over ? "finiPhrase" : c.alone ? "regleSeul" : "regle"))}</p></div>
       ${suite}
       ${gens.length ? `<section class="cm-groupe" aria-labelledby="ca-gens"><h2 class="t-section" id="ca-gens">${ecrire(T(c.alone ? "mienne.titre" : "gens"))}</h2><ul class="cm-liste ca-gens">${gens.map(personneHtml).join("")}</ul></section>` : ""}

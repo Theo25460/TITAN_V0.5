@@ -110,7 +110,7 @@ function PageCairn({ owner, navigation }: { owner: string; navigation: Nav }) {
           {c ? (
             <>
               <View style={styles.tete}>
-                <Txt as="screen" accessibilityRole="header" testID="cairn-pierres">{c.stones || c.over ? t("cairn.pierres", { count: c.stones }) : t("cairn.premiere")}</Txt>
+                <Txt as="screen" accessibilityRole="header" testID="cairn-pierres">{c.stones || c.over ? t("cairn.pierres", { count: c.stones }) : t("cairn.debut")}</Txt>
                 <Txt as="secondary">{t(c.over ? "cairn.fini" : "cairn.jusquau", { jour: jourMois(c.endsOn) })}</Txt>
                 <Txt style={styles.regle}>{t(c.over ? "cairn.finiPhrase" : c.alone ? "cairn.regleSeul" : "cairn.regle")}</Txt>
               </View>
