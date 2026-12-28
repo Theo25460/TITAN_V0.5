@@ -502,7 +502,7 @@
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
       floor(accent, C.line);
-      brand(L, TOP, C.tx, "#0B1117", C.lime);
+      brand(L, TOP, C.tx, "#05070A", "#3DD9E8"); // le logo garde ses couleurs partout
       text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
       let y = TOP + 128;
