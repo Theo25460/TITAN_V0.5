@@ -13,7 +13,7 @@ if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
   rm -rf "$DIR"; mkdir -p "$DIR"
   id postgres >/dev/null 2>&1 || useradd -m postgres
   chown postgres:postgres "$DIR"
-  su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null && $PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR' -l $DIR/log.txt start >/dev/null"
+  su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null && $PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR -c fsync=off' -l $DIR/log.txt start >/dev/null"
   sleep 2
 fi
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
