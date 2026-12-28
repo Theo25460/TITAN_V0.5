@@ -154,13 +154,13 @@ def ambre():
     f.oeuf((0, 0, -.018), (.086, .052, .082), k=.05)
     f.cone((0, 0, .020), (.014, 0, .098), .052, .010, k=.05)
     f.oeuf((-.040, .010, -.040), (.040, .034, .036), k=.03)
-    m = teinter(mat('ambre', (.9, .4, .05), .16, var=0))
+    m = teinter(mat('ambre', (.9, .4, .05), .45, var=0))
     b = m.node_tree.nodes['Principled BSDF']
     a = [x for x in m.node_tree.nodes if x.type == 'ATTRIBUTE'][0]
     m.node_tree.links.new(a.outputs['Color'], b.inputs['Emission Color'])
     b.inputs['Emission Strength'].default_value = .42
     b.inputs['Coat Weight'].default_value = 1
-    b.inputs['Coat Roughness'].default_value = .04
+    b.inputs['Coat Roughness'].default_value = .13
 
     def trait(x, z, p, q, r, r2=None):
         """Trait doux de p à q, épaisseur r puis r2."""
