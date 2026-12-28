@@ -2,7 +2,7 @@
 //   node tools/grand-jeu/economie/simulation.mjs            → le bilan de tous les profils
 //   node tools/grand-jeu/economie/simulation.mjs --graines [profil…]  → vingt graines par profil : le pire et le meilleur
 //   node tools/grand-jeu/economie/simulation.mjs --isaure  → avec / sans les quatre Élan de la première ouverture
-//   node tools/grand-jeu/economie/simulation.mjs --caravane → la caravane, et la semaine à un seul jour
+//   node tools/grand-jeu/economie/simulation.mjs --caravane → la caravane, les malus, et la semaine à un seul jour
 //   node tools/grand-jeu/economie/simulation.mjs --ecrire   → resultats.md, le détail semaine par semaine
 // L'Atlas est joué par son vrai robot (tools/atlas/robot.mjs) ; les états du village et les habitants sont ceux de js/core/hameau.js.
 import { createRequire } from "node:module";
@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AUBE, Atlas, STYLES as ROBOT, hasard, jouer } from "../../atlas/robot.mjs";
 import * as R from "./regles.mjs";
-import { agir, approche, avancer, complet as fini, empeche, nouvelle, prixTravail } from "./partie.mjs";
+import { agir, approche, avancer, complet as fini, empeche, nouvelle } from "./partie.mjs";
 import * as C from "./caravane.mjs";
 import * as M from "./malus.mjs";
 const require = createRequire(import.meta.url);
@@ -95,7 +95,7 @@ function robot(chemin, atlas, elan) {
 }
 
 /** Une partie complète. Rend { profil, semaines: [une ligne par semaine], bilan, etat }. */
-export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "prix", isaure = true, choix = "varie", premier = R.BAREME[0], permis = M.RETENUS } = {}) {
+export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "prix", isaure = true, choix = "varie", premier = R.BAREME[0], permis = M.TOUS } = {}) {
   const alea = hasard(graine + profil.id.length * 7919), avant = profil.avant, seances = [], lignes = [];
   let pieces = R.BIENVENUE, joursTotal = 0, atlas = Atlas.nouveau(AUBE), chemin = "";
   if (avant) {
@@ -117,7 +117,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
   let porte = null;
 
   for (let s = 0; s < semaines; s++) {
-    const l = { malus: "", abri: 0, semaine: s + 1, jours: 0, gains: 0, village: 0, style: 0, reparations: 0, planches: 0, arrivees: 0, attaques: 0, defaites: 0, crans: 0, nouveautes: [], solde: 0, travaux: 0, abime: false };
+    const l = { malus: "", semaine: s + 1, jours: 0, gains: 0, village: 0, style: 0, reparations: 0, planches: 0, arrivees: 0, attaques: 0, defaites: 0, crans: 0, nouveautes: [], solde: 0, travaux: 0, abime: false };
     const nouveau = (quoi, cle = quoi) => { if (!vus.has(cle)) { vus.add(cle); l.nouveautes.push(quoi); } };
     const bouge = profil.irregulier ? POSITIONS[Math.floor(alea() * 5)] : profil.jours(s), lundi = R.plus(DEBUT, s * 7);
     if (profil.pause?.[0] === s) faire({ v: "pause" }, lundi);
@@ -126,8 +126,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
     // La caravane : à chaque arrivée, une chose sur trois. choix : "varie", ou toujours la même quand elle est proposée ; null, pas de caravane.
     const route = () => {
       const o = () => C.offre(etat.caravane, { devine: etat.batiments.tour >= 3 });
-      if (etat.malus?.quoi === "eboulement" && etat.caravane.planches) faire({ v: "lever" }, R.plus(lundi, 6));
-      for (let la = o(); la.length && etat.malus?.quoi !== "eboulement"; la = o()) {
+      for (let la = o(); la.length; la = o()) {
         const e = faire({ v: "choisir", quoi: la.includes(choix) ? choix : la[Math.floor(R.tirage(graine ^ 0x3b1, etat.caravane.choisies) * la.length)] }, R.plus(lundi, 6));
         l.arrivees++;
         if (e.quoi === "voyageur") nouveau(`voyageur ${etat.caravane.voyageurs}${e.habitant ? ", il reste" : ""}${e.rumeur ? ", une rumeur" : ""}`);
@@ -157,7 +156,6 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
         if (e.type === "page") nouveau(`page ${etat.trouvailles / R.TROUVAILLES_PAR_PAGE}`);
         if (e.type === "aventurier") nouveau("l'aventurier");
         if (e.type === "page rare") nouveau(`page rare ${etat.pages}`);
-        if (e.type === "gel") malus.gel = (malus.gel || 0) + 1;
       }
       // La personne joue : elle regarde l'attaque, répare, prend la quête, envoie quelqu'un, bâtit, puis s'habille.
       if (etat.attaque.arrive && etat.attaque.arrive <= jour) {
@@ -166,10 +164,9 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
         const defenses = profil.attentif < 0 ? R.FAIBLESSES.filter((f) => f !== qui.faible).slice(0, places) : alea() < profil.attentif ? au(pistes) : au(R.FAIBLESSES);
         rallumes = R.tirage(graine ^ 0x11, etat.attaque.faites) < 0.5 ? [qui.id] : [];
         const e = faire({ v: "regarder", defenses }, jour);
-        if (e.usee) malus.usure = (malus.usure || 0) + 1;
         if (e.colere) malus.colere = (malus.colere || 0) + 1;
         const m = etat.malus;
-        if (m && m.fin > jour && ["brume", "rancune"].includes(m.quoi) && m.vu !== jour && R.nombre(m.fin) - R.nombre(jour) === M.ESSAYES[m.quoi].jours) {
+        if (m && m.fin > jour && ["brume", "rancune"].includes(m.quoi) && m.vu !== jour && R.nombre(m.fin) - R.nombre(jour) === M.MALUS[m.quoi].jours) {
           malus[m.quoi] = (malus[m.quoi] || 0) + 1;
           if (m.quoi === "brume") brume -= faire({ v: "lever" }, jour).elan;
         }
@@ -186,8 +183,6 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
       // Le village bâti, on répare pour de bon ce que les habitants ont fait tenir.
       if (R.travaux(etat.batiments) >= R.TRAVAUX_TOTAL) for (const id of Object.keys(etat.rafistoles)) { try { l.reparations += faire({ v: "finir", id }, jour).prix; } catch (e) { if (e.code !== "PIECES") throw e; } }
       const voulu = profil.style < 1 ? choisir(etat, ordre) : null;
-      // L'abri : seulement si le prochain travail peut se payer la semaine de la tempête.
-      if (voulu && permis.includes("gel") && etat.pieces + 120 >= prixTravail(etat, voulu.id)) { try { l.abri += faire({ v: "abriter" }, jour).prix; malus.abri = (malus.abri || 0) + 1; } catch (e) { if (!["PAS_DE_TEMPETE", "PIECES"].includes(e.code)) throw e; } }
       if (voulu && !empeche(etat, voulu.id, jour)) {
         const e = faire({ v: "batir", id: voulu.id }, jour);
         l.village += e.prix; bourseVillage += e.prix;
@@ -211,7 +206,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
   const an = lignes.slice(0, 52), somme = (cle, t = an) => t.reduce((n, x) => n + x[cle], 0), actives = (n) => lignes.slice(0, n).filter((x) => x.jours);
   return { profil, semaines: lignes, etat, bilan: {
     depart, jours: somme("jours"), gains: somme("gains"), parSemaine: Math.round(somme("gains") / 52), travaux: an.at(-1).travaux, complet, porte, stade: an.at(-1).stade, habitants: an.at(-1).habitants,
-    attaques: somme("attaques"), defaites: somme("defaites"), reparations: somme("reparations"), reparationMax: noteMax,  planches: somme("planches"), arrivees: somme("arrivees"), malus, sousMalus: actives(52).filter((x) => x.malus).length, abri: somme("abri"), routes: C.couleurs(etat.caravane).length,
+    attaques: somme("attaques"), defaites: somme("defaites"), reparations: somme("reparations"), reparationMax: noteMax,  planches: somme("planches"), arrivees: somme("arrivees"), malus, sousMalus: actives(52).filter((x) => x.malus).length, routes: C.couleurs(etat.caravane).length,
     part: somme("gains") ? somme("reparations") / somme("gains") : 0, blocageMax, solde: an.at(-1).solde, soldeMax: Math.max(...an.map((x) => x.solde)), soldeFin: lignes.at(-1).solde, style: somme("style"),
     neuves12: actives(12).filter((x) => x.nouveautes.length).length, actives12: actives(12).length, neuves26: actives(26).filter((x) => x.nouveautes.length).length, actives26: actives(26).length,
     neuves52: actives(52).filter((x) => x.nouveautes.length).length, actives52: actives(52).length,
@@ -219,17 +214,31 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
     videMax: actives(26).reduce(([max, n], x) => (x.nouveautes.length ? [max, 0] : [Math.max(max, n + 1), n + 1]), [0, 0])[0],
   } };
 }
+/** Le bilan d'un profil avec d'autres réglages. Gardé en mémoire : la même demande ne se rejoue pas. */
+const BILANS = new Map();
+export function essai(id, o = {}) {
+  const cle = JSON.stringify([id, o.graine ?? GRAINE, o.choix === undefined ? "varie" : o.choix, o.permis ?? M.TOUS, o.premier ?? R.BAREME[0], o.ordre ?? "prix", o.semaines ?? SEMAINES]);
+  if (!BILANS.has(cle)) BILANS.set(cle, partie(PROFILS.find((p) => p.id === id), o).bilan);
+  return BILANS.get(cle);
+}
+/** La valeur du milieu sur n graines. */
+export const milieu = (id, cle, o = {}, n = 7) => Array.from({ length: n }, (_, i) => essai(id, { ...o, graine: GRAINE + i * 101 })[cle] ?? Infinity).sort((a, b) => a - b)[n >> 1];
 export const toutes = (o) => PROFILS.map((p) => partie(p, o));
 
 /* ---------------------------------------------------------------- les tableaux */
+const pourcent = (n) => `${(n * 100).toFixed(1).replace(".", ",")} %`;
+const NOMS_MALUS = { arret: "bâtiment à l'arrêt", brume: "brume", rancune: "rancune", pacte: "pacte, toujours accepté" };
+/** L'effet de chaque malus, seul puis ensemble, à trois séances. */
+export const mesures = () => [["aucun", []], ...M.TOUS.map((q) => [NOMS_MALUS[q], [q]]), ["les quatre", M.TOUS]]
+  .map(([nom, permis]) => [nom, `semaine ${milieu("trois", "complet", { permis })}`, pourcent(milieu("trois", "part", { permis })), milieu("trois", "sousMalus", { permis })]);
 const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 const tableau = (tetes, lignes) => [`| ${tetes.join(" | ")} |`, `|${tetes.map(() => "---").join("|")}|`, ...lignes.map((l) => `| ${l.join(" | ")} |`)].join("\n");
 export const bilan = (parties) => tableau(
   ["Profil", "Gains par semaine", "Travaux à un an, sur 24", "Village complet", "Attaques", "Qui abîment", "Réparations, part des gains", "La note la plus chère", "Semaines avec une nouveauté, sur les 12 premières", "Solde à un an"],
   parties.map(({ profil, bilan: b }) => [profil.nom, fr(b.parSemaine), b.travaux, b.complet ? `semaine ${b.complet}` : "pas en deux ans", b.attaques, b.defaites, `${(b.part * 100).toFixed(1).replace(".", ",")} %`, b.reparationMax, `${b.neuves12} sur ${b.actives12}`, fr(b.solde)]));
 export const detail = ({ profil, semaines, bilan: b }) => `## ${profil.nom}\n\nDépart : ${fr(b.depart)} pièces.\n\n${tableau(
-  ["Sem.", "Jours", "Gains", "Bâti", "Avatar", "Réparé", "Solde", "Travaux", "État du village", "Attaque", "Caravane", "Nouveautés"],
-  semaines.slice(0, 52).map((l) => [l.semaine, l.jours, l.gains, l.village || "", l.style || "", l.reparations || "", fr(l.solde), l.travaux, `${l.stade}${l.abime ? ", abîmé" : ""}`, l.defaites ? `${l.bonne ? "bien défendu" : "battu"}, ${l.crans} à réparer` : l.attaques ? "repoussée" : "", l.arrivees || "", l.nouveautes.join(", ")]))}`;
+  ["Sem.", "Jours", "Gains", "Bâti", "Avatar", "Réparé", "Solde", "Travaux", "État du village", "Attaque", "Malus en fin de semaine", "Caravane", "Nouveautés"],
+  semaines.slice(0, 52).map((l) => [l.semaine, l.jours, l.gains, l.village || "", l.style || "", l.reparations || "", fr(l.solde), l.travaux, `${l.stade}${l.abime ? ", abîmé" : ""}`, l.defaites ? `${l.bonne ? "bien défendu" : "battu"}, ${l.crans} à réparer` : l.attaques ? "repoussée" : "", NOMS_MALUS[l.malus]?.split(",")[0] || "", l.arrivees || "", l.nouveautes.join(", ")]))}`;
 export const rapport = (parties, C1 = caravanes()) => `# Le grand jeu, l'économie : une année, semaine par semaine
 
 Fichier produit par \`node tools/grand-jeu/economie/simulation.mjs --ecrire\`, graine ${GRAINE}. Ne pas le modifier à la main : un essai compare. Les règles et la lecture
@@ -248,9 +257,15 @@ ${bilan(parties)}
 
 ${tableau(["Qui marche comment", "Arrivées en un an", "Par semaine", "Routes en couleurs en deux ans", "Village complet"], C1.marches)}
 
-La même personne, huit graines, valeur du milieu :
+La même personne, sept graines, valeur du milieu :
 
 ${tableau(["Ce qu'elle choisit à l'arrivée", "Village complet", "Réparations, part des gains", "Semaines avec une nouveauté, sur 52"], C1.choix)}
+
+## Les malus
+
+Trois séances par semaine, sept graines, valeur du milieu.
+
+${tableau(["Malus", "Village complet", "Réparations, part des gains", "Semaines sous un malus, sur 52"], mesures())}
 
 ## La semaine à un seul jour
 
@@ -262,16 +277,15 @@ ${parties.map(detail).join("\n\n")}
 `;
 
 /** Ce que la caravane change, par façon de marcher, puis par façon de choisir. */
-export function caravanes(n = 8) {
-  const mediane = (l) => l.sort((a, b) => a - b)[l.length >> 1], profil = (id) => PROFILS.find((p) => p.id === id), sur = (choix) => Array.from({ length: n }, (_, i) => partie(profil("trois"), { graine: GRAINE + i * 101, choix }).bilan);
-  const marches = MARCHES.map(({ nom, ...m }) => { const b = partie({ ...profil(m.id), ...m }).bilan; return [nom, b.arrivees, (b.arrivees / 52).toFixed(1).replace(".", ","), b.routes, b.complet ? `semaine ${b.complet}` : "pas en deux ans"]; });
-  const choix = [[null, "pas de caravane"], ...CHOIX].map(([c, nom]) => { const b = sur(c); return [nom, `semaine ${mediane(b.map((x) => x.complet))}`, `${(mediane(b.map((x) => x.part)) * 100).toFixed(1).replace(".", ",")} %`, mediane(b.map((x) => x.neuves52))]; });
+export function caravanes() {
+  const marches = MARCHES.map(({ nom, ...m }) => { const b = partie({ ...PROFILS.find((p) => p.id === m.id), ...m }).bilan; return [nom, b.arrivees, (b.arrivees / 52).toFixed(1).replace(".", ","), b.routes, b.complet ? `semaine ${b.complet}` : "pas en deux ans"]; });
+  const choix = [[null, "pas de caravane"], ...CHOIX].map(([c, nom]) => [nom, `semaine ${milieu("trois", "complet", { choix: c })}`, pourcent(milieu("trois", "part", { choix: c })), milieu("trois", "neuves52", { choix: c })]);
   return { marches, choix };
 }
 /** La semaine à un seul jour payée 160 au lieu de 120 : qui en profite. */
 export const doux = () => ["une", "malchance-une", "irregulier", "deux", "trois", "cinq"].map((id) => {
-  const p = PROFILS.find((x) => x.id === id), [a, b] = [R.BAREME[0], R.PREMIER_DOUX].map((premier) => partie(p, { premier, semaines: 130 }).bilan);
-  return [p.nom, a.parSemaine, b.parSemaine, a.complet ? `semaine ${a.complet}` : "au-delà de 130", b.complet ? `semaine ${b.complet}` : "au-delà de 130"];
+  const [a, b] = [R.BAREME[0], R.PREMIER_DOUX].map((premier) => essai(id, { premier, semaines: 130 }));
+  return [PROFILS.find((x) => x.id === id).nom, a.parSemaine, b.parSemaine, a.complet ? `semaine ${a.complet}` : "au-delà de 130", b.complet ? `semaine ${b.complet}` : "au-delà de 130"];
 });
 
 /** Les mêmes profils avec d'autres graines, et deux façons de choisir : le pire et le meilleur de chaque nombre. */
@@ -289,7 +303,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.table(Object.fromEntries(avec.map(({ profil, bilan: a }, i) => { const b = sans[i].bilan; return [profil.id, { "village complet": `${a.complet} / ${b.complet}`, "porte de l'Aube": `${a.porte} / ${b.porte}`, "gains": `${a.gains} / ${b.gains}`, "nouveautés, 12 sem.": `${a.neuves12} / ${b.neuves12}` }]; })));
     process.exit();
   }
-  if (process.argv.includes("--caravane")) { const c = caravanes(); console.table(c.marches); console.table(c.choix); console.table(doux()); process.exit(); }
+  if (process.argv.includes("--caravane")) { const c = caravanes(); console.table(c.marches); console.table(c.choix); console.table(mesures()); console.table(doux()); process.exit(); }
   const parties = toutes();
   if (process.argv.includes("--ecrire")) writeFileSync(new URL("./resultats.md", import.meta.url), rapport(parties));
   console.table(Object.fromEntries(parties.map(({ profil, bilan: b }) => [profil.id, { sem: b.parSemaine, trav: b.travaux, complet: b.complet, stade: b.stade, att: b.attaques, def: b.defaites, rep: b.reparations, part: +(b.part * 100).toFixed(1), max: b.reparationMax, bloc: b.blocageMax, n12: `${b.neuves12}/${b.actives12}`, n26: `${b.neuves26}/${b.actives26}`, n52: `${b.neuves52}/${b.actives52}`, attente: b.attenteMax, vide: b.videMax, solde: b.solde, max1an: b.soldeMax, fin: b.soldeFin, style: b.style, depart: b.depart }])));
