@@ -10,6 +10,10 @@ export const PIECES_PAR_ELAN = 20;
 export const BAREME = Object.freeze(Atlas.SEMAINE.map((n) => n * PIECES_PAR_ELAN));
 export const JOURS_MAX = BAREME.length;
 export const semaineDe = (jours) => Atlas.elanDe(jours) * PIECES_PAR_ELAN;
+/** Les pièces d'une semaine, d'après son Élan. « premier » : ce que vaut le premier jour. Au-delà de 120, le surplus est repris au deuxième jour : une
+    semaine à deux jours ou plus rapporte exactement pareil. */
+export const PREMIER_DOUX = 160; // la variante proposée pour qui bouge un jour par semaine
+export const piecesDe = (elan, premier = BAREME[0]) => (elan === Atlas.SEMAINE[0] ? premier : elan * PIECES_PAR_ELAN);
 /** Ce qu'un compte neuf a déjà aujourd'hui (profiles.credits, 200 par défaut) : gardé. */
 export const BIENVENUE = 200;
 /** Les petits compléments. Aucun ne dépend de la durée, du sport, de l'intensité, ni d'un sixième jour. */
@@ -24,14 +28,14 @@ export const CADEAU_ISAURE = 4;
 /* ---------------------------------------------------------------- les bâtiments */
 /** prix : niveaux 1, 2 et 3. effets : ce que chaque niveau ouvre. Aucun bâtiment ne rapporte de pièces : rien ne s'emballe. */
 export const BATIMENTS = Object.freeze({
-  tour: { prix: [60, 480, 920], effets: ["dit quel Effacé approche et d'où il vient", "montre son point faible, sauf celui d'un géant", "le montre pour tous, quatre jours avant au lieu de deux"] },
-  remparts: { prix: [90, 540, 1060], effets: ["bois : 60 points de vie", "pierre : 90 points de vie", "pierre et fer : 120 points de vie"] },
-  auberge: { prix: [110, 520, 880], effets: ["l'aventurier passe, une semaine sur deux", "il laisse le choix entre deux quêtes", "ses quêtes mènent à un lieu caché"] },
-  forge: { prix: [130, 620, 1080], effets: ["deux défenses posées au lieu d'une", "la bonne défense arrête 60 % du coup au lieu de 50 %", "elle en arrête 70 %"] },
-  ecurie: { prix: [150, 580, 960], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
-  infirmerie: { prix: [170, 560, 900], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
-  renard: { prix: [190, 520, 860], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },
-  marche: { prix: [210, 600, 940], effets: ["quatre styles, qui changent chaque semaine", "six styles", "huit styles"] },
+  tour: { prix: [70, 580, 1100], effets: ["dit quel Effacé approche et d'où il vient", "montre son point faible, sauf celui d'un géant", "le montre pour tous, quatre jours avant au lieu de deux"] },
+  remparts: { prix: [110, 650, 1270], effets: ["bois : 60 points de vie", "pierre : 90 points de vie", "pierre et fer : 120 points de vie"] },
+  auberge: { prix: [130, 620, 1060], effets: ["l'aventurier passe, une semaine sur deux", "il laisse le choix entre deux quêtes", "ses quêtes mènent à un lieu caché"] },
+  forge: { prix: [160, 740, 1300], effets: ["la bonne défense arrête 60 % du coup au lieu de 50 %", "deux défenses posées au lieu d'une", "la bonne défense arrête 70 % du coup"] },
+  ecurie: { prix: [180, 700, 1150], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
+  infirmerie: { prix: [200, 670, 1080], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
+  renard: { prix: [230, 620, 1030], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },
+  marche: { prix: [250, 720, 1130], effets: ["quatre styles, qui changent chaque semaine", "six styles", "huit styles"] },
 });
 export const NIVEAU_MAX = 3;
 /** Le nombre de travaux déjà finis au village avant d'ouvrir un niveau 1, 2 ou 3. */
@@ -58,8 +62,9 @@ export const GEANT_TOUTES = 4; // une attaque sur quatre est un géant : une foi
 export const VIE = [30, 60, 90, 120]; // points de vie, selon les remparts
 export const VIE_PAR_HABITANT = 4; // devant un géant seulement : chacun aide
 export const COUP_DEBUT = 40, COUP_PAR_TRAVAIL = 5, COUP_GEANT = 1.5;
-export const ARRETE = [0.5, 0.5, 0.6, 0.7]; // la part du coup qu'arrête la bonne défense, selon la forge
-export const POSES = [1, 2, 2, 2]; // le nombre de défenses posées, selon la forge
+export const TRACE_GEANT = 1; // un géant abîme toujours une chose, même bien reçu
+export const ARRETE = [0.5, 0.6, 0.6, 0.7]; // la part du coup qu'arrête la bonne défense, selon la forge
+export const POSES = [1, 1, 2, 2]; // le nombre de défenses posées, selon la forge
 
 /** La force du coup. Elle suit le village, jamais le sport ni le calendrier : qui n'avance pas n'est jamais dépassé. */
 export const coup = (fait, geant = false) => Math.round((COUP_DEBUT + COUP_PAR_TRAVAIL * fait) * (geant ? COUP_GEANT : 1));
@@ -68,7 +73,7 @@ export function resoudre({ batiments = {}, faible, defenses = [], geant = false,
   const bonne = defenses.slice(0, POSES[batiments.forge || 0]).includes(faible);
   const force = coup(travaux(batiments), geant), recu = force * (bonne ? 1 - ARRETE[batiments.forge || 0] : 1);
   const vie = VIE[batiments.remparts || 0] + (geant ? VIE_PAR_HABITANT * habitants : 0), manque = Math.max(0, recu - vie) / force;
-  return { bonne, coup: Math.round(recu), vie, reste: Math.max(0, Math.round(vie - recu)), crans: manque <= 0 ? 0 : manque <= 0.2 ? 1 : manque <= 0.45 ? 2 : 3 };
+  return { bonne, coup: Math.round(recu), vie, reste: Math.max(0, Math.round(vie - recu)), crans: manque <= 0 ? (geant ? TRACE_GEANT : 0) : manque <= 0.2 ? 1 : manque <= 0.45 ? 2 : 3 };
 }
 /** Un tirage rejouable entre 0 et 1, d'après une graine et un rang. */
 export function tirage(graine, rang) {
@@ -85,19 +90,25 @@ export function quiVient(graine, n) {
   return { ...EFFACES[i], geant };
 }
 /** Les points faibles encore possibles pour la personne, d'après sa tour et son carnet (« connus » : les Effacés déjà rencontrés). */
-export function indices({ batiments = {}, connus = [] }, qui) {
+export function indices({ batiments = {}, connus = [], caravane = null }, qui) {
   const tour = batiments.tour || 0;
-  if (tour >= 3 || (!qui.geant && (tour === 2 || (tour === 1 && connus.includes(qui.id))))) return [qui.faible];
+  if (caravane?.renseigne || tour >= 3 || (!qui.geant && (tour === 2 || (tour === 1 && connus.includes(qui.id))))) return [qui.faible];
   if (tour >= 1) return FAIBLESSES.filter((f, i) => f === qui.faible || i === (FAIBLESSES.indexOf(qui.faible) + 2) % FAIBLESSES.length);
   return [...FAIBLESSES];
 }
 
 /* ---------------------------------------------------------------- la réparation */
 export const CRANS_MAX = 3;
-export const PRIX_CRAN = 30;
+/** Le prix pour réparer une chose, selon le niveau du bâtiment touché. Le premier nombre : la clôture, quand il y a moins de bâtiments que de dégâts. */
+export const REPARER = [40, 60, 100, 140];
+export const CLOTURE = "cloture";
 export const REMISE = [0, 0.2, 0.35, 0.5];
-/** Le prix pour tout réparer. Au plus 90 : moins que le premier jour actif d'une semaine (120), quel que soit le rythme. */
-export const prixReparation = (crans, infirmerie = 0) => Math.round(crans * PRIX_CRAN * (1 - REMISE[infirmerie]));
+export const prixReparation = (id, batiments) => Math.round(REPARER[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
+/** Ce que le n-ième Effacé abîme : des bâtiments déjà bâtis, décidés d'avance. Le niveau n'est jamais perdu. */
+export function touches(graine, n, crans, batiments) {
+  const la = Object.keys(BATIMENTS).filter((id) => batiments[id]).map((id, i) => [tirage(graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return Array.from({ length: crans }, (_, i) => la[i] || CLOTURE);
+}
 
 /* ---------------------------------------------------------------- l'aventurier et les expéditions */
 export const QUETE_ECART = 14; // jours entre deux passages
@@ -121,7 +132,7 @@ export const ATELIER = Object.freeze({
   cos_frame_tide: 900, cos_map_night: 1000, cos_map_aurora: 1000, cos_frame_summit: 1400, cos_frame_aegis: 1400, cos_frame_frost: 1400,
 });
 /** Les styles nouveaux, par genre : [prix, nombre]. Les couleurs sont toujours là ; le reste passe au marché. */
-export const GENRES = Object.freeze({ couleur: [80, 12], renard: [120, 8], sac: [180, 6], pose: [240, 8], cape: [360, 8], tenue: [600, 6] });
+export const GENRES = Object.freeze({ couleur: [100, 12], renard: [140, 8], sac: [220, 6], pose: [290, 8], cape: [430, 8], tenue: [720, 6] });
 export const STYLES = Object.freeze({
   ...ATELIER,
   ...Object.fromEntries(Object.entries(GENRES).flatMap(([g, [prix, n]]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, prix]))),

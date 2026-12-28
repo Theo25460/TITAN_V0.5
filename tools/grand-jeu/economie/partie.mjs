@@ -1,41 +1,44 @@
 /* LE GRAND JEU, l'économie : une partie. Deux fonctions pures, branchées nulle part.
-     avancer(etat, seances, jour)  relit le journal : paie les jours actifs, fait revenir l'expédition, annonce un Effacé.
+     avancer(etat, seances, jour, pas)  relit le journal : paie les jours actifs, fait revenir l'expédition, annonce un Effacé.
      agir(etat, action, o)         un geste du joueur ; lève une erreur avec un code si la règle le refuse.
    Toutes deux rendent { etat, evenements } sans toucher à l'état reçu. Le temps est toujours donné, jamais lu. */
 import {
-  Atlas, BATIMENTS, BIENVENUE, CADEAU_ISAURE, ECART_ATTAQUES, EXPEDITION_JOURS, JOURS_ENTRE, JOURS_MAX, PAGES_MAX, PARTIS, PIECES_PAR_ELAN, PREAVIS, PREMIERE_ATTAQUE, PRIME_DEFENSE,
-  PRIME_PAGE, PRIME_QUETE, QUETE_ECART, RENDRE_JOURS, STYLES, TROUVAILLES_MAX, TROUVAILLES_PAR_PAGE, demande, enVente, lundi, plus, prixReparation, prochain, quiVient, resoudre, travaux,
+  Atlas, BAREME, BATIMENTS, BIENVENUE, CADEAU_ISAURE, CLOTURE, ECART_ATTAQUES, EXPEDITION_JOURS, JOURS_ENTRE, JOURS_MAX, PAGES_MAX, PARTIS, PREAVIS, PREMIERE_ATTAQUE, PRIME_DEFENSE,
+  PRIME_PAGE, PRIME_QUETE, QUETE_ECART, RENDRE_JOURS, STYLES, TROUVAILLES_MAX, TROUVAILLES_PAR_PAGE, demande, enVente, lundi, piecesDe, plus, prixReparation, prochain, quiVient, resoudre, touches, travaux,
 } from "./regles.mjs";
+import { PLANCHES, choisir, marcher, neuve, venus } from "./caravane.mjs";
 
 export const VERSION = 1;
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE }) {
+export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = BAREME[0] }) {
   return {
-    v: VERSION, graine, ouvert, pieces,
+    v: VERSION, graine, ouvert, pieces, premier,
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
     livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
     acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
     comptes: {}, // { lundi: jours comptés }, cinq au plus, jamais en baisse
-    avance: 0, // jours comptés hors pause : ce qui fait marcher attaques, quêtes et expéditions
+    avance: 0, // jours comptés hors pause et hors dégâts : ce qui fait marcher attaques, quêtes et expéditions
     batiments: {}, chantier: null, dernier: null,
-    degats: null, // { crans, semaine }
+    degats: null, // { choses: [bâtiment touché], semaine }
     attaque: { faites: 0, depuis: 0, arrive: null, finie: null }, connus: [],
     quete: null, visite: null, // quete : { etat: "offerte" | "prise", but, depuis }
     expeditions: [], trouvailles: 0,
     styles: {}, rendus: [], pause: null,
+    rafistoles: {}, // { bâtiment: true } : réparé par les habitants, à finir avant le niveau suivant
+    caravane: neuve(),
   };
 }
 
-/** Relit le journal jusqu'à « jour » compris. Une séance : { jour, minutes, cree }, comme pour l'Élan. */
-export function avancer(etat, seances, jour) {
+/** Relit le journal jusqu'à « jour » compris. Une séance : { jour, minutes, cree }, comme pour l'Élan. « pas » : [{ jour, pas, minutes }], voir caravane.mjs. */
+export function avancer(etat, seances, jour, pas = []) {
   const s = copie(etat), evenements = [], dire = (type, o = {}) => evenements.push({ type, ...o });
   // Une séance enregistrée avant l'ouverture a déjà été payée en crédits : elle ne l'est pas deux fois.
   const neuves = seances.filter((x) => String(x.cree || x.jour).slice(0, 10) >= s.ouvert);
   const actifs = Atlas.semaines(neuves, { ouvert: s.ouvert, aujourdhui: jour });
-  const valeurs = Object.fromEntries(Object.entries(Atlas.cibles(actifs, s.ouvert)).map(([k, n]) => [k, n * PIECES_PAR_ELAN]));
+  const valeurs = Object.fromEntries(Object.entries(Atlas.cibles(actifs, s.ouvert)).map(([k, n]) => [k, piecesDe(n, s.premier)]));
   // Une séance retirée reprend ce qui n'est pas dépensé, une seule fois. Atlas.solder seul le redemanderait à la relecture suivante : « acquis » l'en empêche.
   const compte = Atlas.solder(s.livre, { ...s.acquis, ...Object.fromEntries(Object.entries(valeurs).map(([k, n]) => [k, Math.max(n, s.acquis[k] || 0)])) }, s.pieces, jour);
   s.livre = compte.livre;
@@ -43,19 +46,28 @@ export function avancer(etat, seances, jour) {
   s.pieces = compte.elan;
   for (const m of compte.mouvements) dire("gain", { semaine: m.semaine, n: m.n });
 
+  s.caravane = marcher(s.caravane, pas, { ouvert: s.ouvert, aujourdhui: jour });
+
+  // Les habitants réparent une chose, la plus chère, la première semaine où l'on bouge après l'attaque, puis tout le reste la suivante : jamais plus de deux semaines actives.
+  const semaine = lundi(jour), bouge = (actifs[semaine] || []).some((j) => j >= s.ouvert);
+  if (s.degats && !s.pause && bouge && semaine > s.degats.semaine) {
+    const la = parPrix(s), choses = s.degats.aide ? [] : la.slice(0, -1);
+    // Ce qu'ils réparent tient debout et marche. Il faudra seulement le réparer pour de bon avant de monter ce bâtiment d'un niveau.
+    for (const id of la.slice(choses.length)) if (id !== CLOTURE) s.rafistoles[id] = true;
+    s.degats = choses.length ? { choses, semaine, aide: true } : null;
+    dire("entraide", { reste: choses.length });
+  }
   for (const [semaine, jours] of Object.entries(actifs)) {
     const n = Math.min(JOURS_MAX, jours.filter((j) => j >= s.ouvert).length), avant = s.comptes[semaine] || 0;
     if (n <= avant) continue;
     s.comptes[semaine] = n;
-    if (!s.pause) s.avance += n - avant;
+    // Un village abîmé a tout le monde au travail : quêtes, expéditions et Effacés attendent. Les jours, eux, restent payés.
+    if (!s.pause && !s.degats) s.avance += n - avant;
   }
   if (s.pause) return { etat: s, evenements };
 
-  const semaine = lundi(jour), bouge = (s.comptes[semaine] || 0) > 0;
-  if (s.degats && bouge && semaine > s.degats.semaine) {
-    s.degats = s.degats.crans > 1 ? { crans: s.degats.crans - 1, semaine } : null;
-    dire("entraide", { reste: s.degats?.crans || 0 });
-  }
+  if (s.degats) return { etat: s, evenements };
+
   if (s.quete?.etat === "prise" && s.avance - s.quete.depuis >= s.quete.but) {
     s.pieces += PRIME_QUETE;
     s.quete = null;
@@ -75,7 +87,7 @@ export function avancer(etat, seances, jour) {
   }
   // Un Effacé approche : jamais dans un village abîmé, jamais plus d'un à la fois, jamais sans que la personne ait bougé depuis le dernier.
   const a = s.attaque;
-  if (!a.arrive && !s.degats && s.avance - a.depuis >= (a.faites ? JOURS_ENTRE : PREMIERE_ATTAQUE)) {
+  if (!a.arrive && s.avance - a.depuis >= (a.faites ? JOURS_ENTRE : PREMIERE_ATTAQUE)) {
     const tot = plus(jour, PREAVIS[s.batiments.tour || 0]), ecart = a.finie ? plus(a.finie, ECART_ATTAQUES) : tot;
     a.arrive = tot > ecart ? tot : ecart;
     dire("annonce", { arrive: a.arrive });
@@ -83,8 +95,16 @@ export function avancer(etat, seances, jour) {
   return { etat: s, evenements };
 }
 
+/** Les choses à réparer, de la moins chère à la plus chère. */
+const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments) - prixReparation(b, s.batiments));
+/** Tout ce que coûterait la réparation d'aujourd'hui. */
+export const note = (s) => (s.degats ? s.degats.choses.reduce((t, id) => t + prixReparation(id, s.batiments), 0) : 0);
+
 /** L'Effacé annoncé, ou null. */
 export const approche = (etat) => (etat.attaque.arrive ? quiVient(etat.graine, etat.attaque.faites + 1) : null);
+
+/** Le prix du prochain niveau, avec la réparation que les habitants ont laissée à finir. */
+export const prixTravail = (s, id) => prochain(s.batiments, id).prix + (s.rafistoles[id] ? prixReparation(id, s.batiments) : 0);
 
 /** Pourquoi un bâtiment ne peut pas monter aujourd'hui : un code, ou null. L'écran le dit avant l'appui. */
 export function empeche(s, id, jour) {
@@ -96,7 +116,7 @@ export function empeche(s, id, jour) {
   if (travaux(s.batiments) < p.avant) return "TROP_TOT";
   if (s.chantier === lundi(jour)) return "UN_PAR_SEMAINE";
   if (!s.comptes[lundi(jour)]) return "BOUGER";
-  return s.pieces < p.prix ? "PIECES" : null;
+  return s.pieces < prixTravail(s, id) ? "PIECES" : null;
 }
 
 /** Un geste. o : { jour, habitants }. */
@@ -114,10 +134,11 @@ export function agir(etat, action, { jour, habitants = 0 }) {
     case "batir": {
       const non = empeche(s, action.id, jour);
       if (non) throw refus(non);
-      const { prix, niveau } = prochain(s.batiments, action.id);
+      const prix = prixTravail(s, action.id), { niveau } = prochain(s.batiments, action.id), rafistole = Boolean(s.rafistoles[action.id]);
+      delete s.rafistoles[action.id];
       s.pieces -= prix;
       s.batiments[action.id] = niveau;
-      s.dernier = { id: action.id, prix, jour, chantier: s.chantier };
+      s.dernier = { id: action.id, prix, jour, chantier: s.chantier, rafistole };
       s.chantier = semaine;
       evenement = { ...evenement, id: action.id, niveau, prix };
       break;
@@ -127,30 +148,42 @@ export function agir(etat, action, { jour, habitants = 0 }) {
       s.pieces += dernier.prix;
       s.batiments[dernier.id] -= 1;
       s.chantier = dernier.chantier;
+      if (dernier.rafistole) s.rafistoles[dernier.id] = true;
       if (!s.batiments.auberge) s.quete = null;
       break;
     }
     case "regarder": {
       if (s.pause) throw refus("PAUSE");
       if (!s.attaque.arrive || s.attaque.arrive > jour) throw refus("PAS_ENCORE");
-      const qui = approche(s), r = resoudre({ batiments: s.batiments, faible: qui.faible, defenses: action.defenses || [], geant: qui.geant, habitants });
+      const qui = approche(s), r = resoudre({ batiments: s.batiments, faible: qui.faible, defenses: action.defenses || [], geant: qui.geant, habitants: habitants + venus(s.caravane) });
       s.attaque = { faites: s.attaque.faites + 1, depuis: s.avance, arrive: null, finie: jour };
       if (!s.connus.includes(qui.id)) s.connus.push(qui.id);
-      if (r.crans) s.degats = { crans: r.crans, semaine };
-      else s.pieces += PRIME_DEFENSE;
-      evenement = { ...evenement, ...r, id: qui.id, geant: qui.geant };
+      s.caravane.renseigne = false;
+      if (r.crans) s.degats = { choses: touches(s.graine, s.attaque.faites, r.crans, s.batiments), semaine };
+      if (r.bonne || !r.crans) s.pieces += PRIME_DEFENSE;
+      evenement = { ...evenement, ...r, id: qui.id, geant: qui.geant, note: note(s) };
       break;
     }
     case "reparer": {
       if (!s.degats) throw refus("RIEN_A_REPARER");
-      // Tout si possible, sinon ce que la bourse permet.
-      let n = s.degats.crans;
-      while (n && prixReparation(n, s.batiments.infirmerie || 0) > s.pieces) n--;
-      if (!n) throw refus("PIECES");
-      const prix = prixReparation(n, s.batiments.infirmerie || 0);
+      // Du moins cher au plus cher, aussi loin que va la bourse. Les planches de la caravane paient leur part d'abord.
+      if (action.planches && !s.caravane.planches) throw refus("PAS_DE_PLANCHES");
+      const choses = parPrix(s), aide = action.planches ? PLANCHES : 0;
+      let total = 0, faits = 0;
+      while (choses.length && total + prixReparation(choses[0], s.batiments) <= s.pieces + aide) { total += prixReparation(choses.shift(), s.batiments); faits++; }
+      if (!faits) throw refus("PIECES");
+      if (action.planches) s.caravane.planches = 0;
+      const prix = Math.max(0, total - aide);
       s.pieces -= prix;
-      s.degats = s.degats.crans > n ? { ...s.degats, crans: s.degats.crans - n } : null;
-      evenement = { ...evenement, crans: n, prix };
+      s.degats = choses.length ? { ...s.degats, choses } : null;
+      evenement = { ...evenement, crans: faits, prix };
+      break;
+    }
+    case "choisir": {
+      const r = choisir(s.caravane, action.quoi, { devine: s.batiments.tour >= 3 });
+      if (!r) throw refus("PAS_PROPOSE");
+      s.caravane = r.caravane;
+      evenement = r.evenement;
       break;
     }
     case "pause":
