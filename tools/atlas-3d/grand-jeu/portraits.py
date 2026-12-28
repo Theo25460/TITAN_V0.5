@@ -29,13 +29,14 @@ def deux(k, w, w2=None):
 
 GENS = dict(
     artisan=dict(
-        corps=dict(sexe='male', muscle=.66, poids=.58, vieux=.42, taille=.56, origines={'caucasian': .82, 'african': .18}),
-        traits=[('head/head-rectangular', .35), ('head/head-fat-decr', .30), ('chin/chin-width-incr', .25), ('chin/chin-prominent-incr', .15), ('nose/nose-hump-incr', .45), ('nose/nose-scale-vert-incr', .20),
-                ('nose/nose-point-down', .15), ('forehead/forehead-temple-decr', .25), ('neck/neck-scale-horiz-incr', .25), ('eyebrows/eyebrows-trans-forward', .35), ('eyebrows/eyebrows-trans-down', .25),
-                ('mouth/mouth-laugh-lines-in', .35), (U + 'mouth-corner-puller', .34), ('ears/l-ear-scale-incr', .15), ('ears/r-ear-scale-incr', .15)]
-        + deux('cheek/*-cheek-bones-incr', .45, .38) + deux('cheek/*-cheek-inner-decr', .25) + deux('eyes/*-eye-bag-incr', .55, .48) + deux('eyes/*-eye-scale-incr', .10) + deux('eyes/*-eye-eyefold-down', .10, .18)
-        + deux('eyes/*-eye-corner2-down', .15) + deux(U + 'eye-+-opened-up', .30, .22) + deux(U + 'eyebrows-+-extern-up', .10, .22),
-        peau=(.33, .180, .112), cheveux=(.022, .0135, .0085), gris=.20, barbe=.62, regard=(.40, -1.0, .02), tete=(24, 4, -3)))
+        corps=dict(sexe='male', muscle=.72, poids=.60, vieux=.45, taille=.56, origines={'caucasian': .85, 'african': .15}),
+        traits=[('head/head-square', .42), ('head/head-rectangular', .25), ('head/head-scale-horiz-incr', .22), ('chin/chin-width-incr', .35), ('chin/chin-prominent-incr', .20), ('chin/chin-bones-incr', .25),
+                ('nose/nose-hump-incr', .40), ('nose/nose-scale-vert-incr', .20), ('nose/nose-scale-horiz-incr', .12), ('forehead/forehead-temple-decr', .20), ('neck/neck-scale-horiz-incr', .40),
+                ('eyebrows/eyebrows-trans-forward', .55), ('eyebrows/eyebrows-trans-down', .55), ('mouth/mouth-laugh-lines-in', .50), (U + 'mouth-corner-puller', .42), ('mouth/mouth-upperlip-volume-decr', .30)]
+        + deux('cheek/*-cheek-bones-incr', .50, .42) + deux('cheek/*-cheek-volume-decr', .20) + deux('eyes/*-eye-bag-incr', .60, .52) + deux('eyes/*-eye-scale-incr', .16) + deux('eyes/*-eye-eyefold-down', .15, .22)
+        + deux('eyes/*-eye-corner2-down', .15) + deux(U + 'eye-+-opened-up', .26, .18),
+        peau=(.345, .180, .108), cheveux=(.013, .0085, .0062), gris=.045, coupe=(1., 11.), long=.036, barbe=.40, regard=(.42, -1.0, .12), tete=(24, 7, -3),
+        chemise=(.052, .044, .038), foulard=(.27, .078, .036), cuir=(.085, .046, .024), fond=('hameau-fond-jeu-soir.exr', (.44, .20, .34), 1.5)))
 
 
 # ------------------------------------------------------------------ peau
@@ -110,7 +111,7 @@ I.racines = racines
 
 
 # ------------------------------------------------------------------ poils
-def barbe(s, ton, gris, n=30000, long=1.0, graine=4):
+def barbe(s, ton, gris, n=52000, long=1.0, graine=4):
     """Une barbe taillée : dense au menton et sur la moustache, clairsemée vers la pommette, qui suit la mâchoire. Les poils blancs viennent d'abord au menton."""
     V, N = s.c.V, s.c.N
     E = V[s.c.grp['helper-l-eye']]
@@ -165,8 +166,8 @@ def barbe(s, ton, gris, n=30000, long=1.0, graine=4):
     t = np.linspace(0, 1, m)[None, :, None] ** 1.5 * .45
     K = K * (1 - t) + (K[pr] + (K[:, :1] - K[pr][:, :1]) * .45) * t
     b_ = r.random(n) < np.clip(gris * (.45 + .9 * np.maximum(bas, .35 * rond(-.07 - z, 0, .02)) - .25 * moust), 0, .95)
-    s.meches('barbe', K[~b_], A.poil(ton, 'barbe', .42), r0=.000055, r1=.00002)
-    s.meches('barbe-grise', K[b_], A.poil((.50, .485, .46), 'barbe-grise', .40), r0=.00006, r1=.00002)
+    s.meches('barbe', K[~b_], A.poil(ton, 'barbe', .42), r0=.00007, r1=.000025)
+    s.meches('barbe-grise', K[b_], A.poil((.50, .485, .46), 'barbe-grise', .40), r0=.00007, r1=.000025)
 
 
 def duvet(s, n=26000, graine=8):
@@ -205,18 +206,19 @@ def tete(s, q):
     te = s.c.T['head'] + [0, 0, .06]
     I.yeux(s, te + unit(D['regard']) * 4)
     I.cils(s, G.poil(tuple(k * .7 for k in ton)), 130)
-    I.sourcils(s, A.poil(tuple(k * 1.5 for k in ton), 'sourcil', .45), 1500, 2.1)
-    cheveux_courts(s, ton, 95000, .044, .50, 3, D['gris'])
+    I.sourcils(s, A.poil(tuple(k * 1.6 for k in ton), 'sourcil', .45), 2300, 2.6, .0128, .45)
+    cheveux_courts(s, ton, 120000, D['long'], .50, 3, D['gris'], *D.get('coupe', ()))
     barbe(s, ton, D['barbe'])
     duvet(s)
 
 
 def eclairer(k, fort=1.):
-    """Une grande source chaude de trois quarts, un contre-jour froid, un peu de ciel : la lumière d'un portrait, pas celle d'un studio."""
+    """Le soleil bas vient de là où il regarde ; un ciel froid dans le dos accroche les cheveux et l'épaule ; la forge chauffe à peine l'autre joue."""
     I.scene_neutre()
-    I.aire(k + [-.95, -1.25, .75], k, 17 * fort, (1, .80, .60), .75)
-    I.aire(k + [1.25, .75, .55], k, 26 * fort, (.60, .80, 1), .45)
-    I.aire(k + [.9, -1.6, -.1], k, 3.2 * fort, (.70, .84, 1), 1.2)
+    I.aire(k + [1.25, -1.05, .62], k, 30 * fort, (1, .76, .52), .42)
+    I.aire(k + [-1.05, .85, .70], k, 34 * fort, (.36, .84, 1), .40)
+    I.aire(k + [-1.3, -.9, -.35], k, 5.5 * fort, (1, .46, .18), .55)
+    I.aire(k + [-.2, -1.9, .5], k, 5.0 * fort, (.78, .88, 1), 1.4)
 
 
 def visage(q, spp=36):
@@ -243,8 +245,189 @@ def visage(q, spp=36):
         rendre(travail(f'portrait-visage-{q}.png'))
 
 
+# ------------------------------------------------------------------ habit
+def foulard(s, mat, long=.255, pointe=.13, sur=()):
+    """Un tour de cou de toile : trop de tissu pour la place qu'il a, il tombe et se tasse de lui-même autour du cou, la pointe devant."""
+    c = s.c
+    cou, te = c.T['neck01'], c.T['head']
+    n, m = 116, 36
+    a = np.linspace(-math.pi, math.pi, n, endpoint=False)                    # 0 : devant
+    av = np.exp(-(a / .62) ** 2)
+    r = np.random.default_rng(6)
+    lg = long * (1 + .10 * np.sin(2 * a + 1)) + pointe * av
+    ph = G.gaussian_filter(r.normal(0, 1, n), 9, mode='wrap')
+    ph *= 1.1 / ph.std()
+    V = np.zeros((m, n, 3))
+    for i in range(m):
+        t = i / (m - 1)
+        zig = np.sin(t * 6.4 * math.pi + ph)                                   # des plis couchés les uns sur les autres
+        rr = .072 + .058 * t ** .9 + .017 * zig * math.sin(math.pi * min(1, t * 1.4 + .1))
+        z = cou[2] + .040 - .030 * np.cos(a) - .022 * av - lg * t * (.36 + .22 * av)
+        V[i] = np.c_[cou[0] + np.sin(a) * rr * 1.12, cou[1] + .004 - np.cos(a) * (rr + .012 * av), z]
+    ar = P.arbre([s.corps, s.che, *sur])
+    for i in range(m):
+        for j in range(n):
+            q = V[i, j]
+            o_ = np.array([cou[0], cou[1], min(q[2], cou[2] - .01)])
+            d = unit(q - o_)
+            h = ar.ray_cast(G.Vector(o_ + d * .6), G.Vector(-d), .6)
+            if h[0] is not None and .6 - h[3] + .014 > np.linalg.norm(q - o_):
+                V[i, j] = o_ + d * (.6 - h[3] + .014)
+    o = A.maille('foulard', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)], mat)
+    P.drape(o, [(j, .6) for j in range(n)], 46, masse=.22, raideur=18, pli=.35, q=5, auto=True, ecart=.004)
+    o.modifiers['tissu'].collision_settings.collision_quality = 2
+    o.modifiers['tissu'].collision_settings.self_distance_min = .003
+    ob = P.choc([s.corps, s.che, *sur], .012, .006)
+    P.derouler(46)
+    P.fige(o)
+    bpy.data.objects.remove(ob)
+    G.epaissir(o, .0024, 2)
+    print('foulard', flush=True)
+    return o
+
+
+def col(s, mat):
+    """Le col de la chemise, relevé et un peu ouvert, sous le foulard."""
+    c = s.c
+    cou = c.T['neck01']
+    n, m = 90, 12
+    a = np.linspace(-2.72, 2.72, n) + math.pi                                 # ouvert devant ; 0 : devant
+    V = []
+    for i in range(m):
+        t = i / (m - 1)
+        e = .066 + .012 * t + .024 * np.maximum(0, t - .55) ** 1.2
+        z = cou[2] - .012 - .020 * np.cos(a) + .068 * np.sin(min(1., t * 1.35) * math.pi / 2) - .040 * max(0, t - .60) ** 1.1 + .004 * np.sin(3 * a + t)
+        V.append(np.c_[cou[0] + np.sin(a) * e * 1.10, cou[1] + .008 - np.cos(a) * e, z])
+    o = A.maille('col', np.array(V).reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1] for i in range(m - 1) for j in range(n - 1)], mat)
+    s.dessus(o, s.corps, .003, 4)
+    G.epaissir(o, .0022, 2)
+    return o
+
+
+def sangle(s, x0, mat, laiton, large=.044, sur=()):
+    """Une bretelle de cuir : du dos à la taille en passant par l'épaule, posée sur l'habit."""
+    c = s.c
+    ar = P.arbre([s.corps, s.che, *sur])
+    ep = c.T['spine01']
+    R = c.L['spine01']
+    Q_, N_ = [], []
+    for u in np.linspace(-1.05, 1.25, 60):                                     # -1 : dans le dos, 0 : sur l'épaule, 1 : à la taille
+        an = np.clip(u, -.5, .5) * math.pi
+        o_ = ep + R @ np.array([x0 * (1 + .10 * abs(u)), .0, -.10 - .26 * max(0, abs(u) - .5)])
+        d = R @ np.array([0, -math.sin(an), math.cos(an)])
+        h = ar.ray_cast(G.Vector(o_ + d * .5), G.Vector(-d), .5)
+        if h[0] is None:
+            continue
+        Q_.append(np.array(h[0]) + d * .006)
+        N_.append(d)
+    Q_ = np.array(Q_)
+    for _ in range(6):
+        Q_[1:-1] = (Q_[:-2] + 2 * Q_[1:-1] + Q_[2:]) / 4
+    P.ruban('sangle', Q_, np.array(N_), large, mat, .0042)
+    i = int(len(Q_) * .70)
+    P.boucle(Q_[i] + N_[i] * .004, N_[i], unit(Q_[i + 1] - Q_[i - 1]), large, .046, laiton, .0030)
+
+
+def habit(q):
+    D = GENS[q]
+    c = corps(q)
+    ch = c.tete['foot.L'][2]
+    a, b, d = D['tete']
+    p = {'thorax': rot(Z, a * .35) @ rot(X, 2) @ rot(Y, -1.5), 'tete': rot(Z, a) @ rot(X, b) @ rot(Y, d), 'origine': (0, 0, 0)}
+    for k, sg in (('L', 1), ('R', -1)):
+        p[f'bras.{k}'], p[f'avant.{k}'], p[f'doigts.{k}'] = (sg * .20, .05, -1), (sg * .02, -.30, -1), G.REPOS
+        p[f'pied_vers.{k}'], p[f'pied.{k}'], p[f'genou.{k}'] = (sg * .11, .0, ch), ((sg * .2, -1, 0), Z), (sg * .14, -1, 0)
+    c.poser(p)
+    s = G.base(c, p, D['peau'], (.07, .055, .042), D['chemise'], 1.80)
+    s.peau_ = None
+    G.tombe(s)
+    return s
+
+
+def coudre(q, neuf=''):
+    from voyageurs import cousu
+    D = GENS[q]
+    f = travail(f'voyageur-portrait-{q}')
+    for e in () if not neuf else ('.pkl', '.blend'):
+        if os.path.exists(f + e):
+            os.remove(f + e)
+    s = cousu(f'portrait-{q}', lambda: habit(q))
+    s.col = col(s, s.che.data.materials[0])
+    if D.get('foulard'):
+        foulard(s, P.etoffe(D['foulard'], 'foulard', .94, 2600, .22, None, .30, .006, .06))
+    G.cuirs_(s, D['cuir'])
+    for x in (.118, -.118):
+        sangle(s, x, s.cuir, s.laiton)
+    GENS_TON[0] = D['peau']
+    rides(s, D.get('rides', .42))
+    tete(s, q)
+    G.finir(s, f'portrait-{q}')
+    np.save(travail(f'portrait-{q}.npy'), np.array(s.c.T['head']))
+
+
+def decor(q, k):
+    """Derrière, très flou : l'atelier et sa braise à gauche, les montagnes du soir à droite."""
+    import OpenEXR
+    from scipy.ndimage import gaussian_filter
+    D = GENS[q]
+    c = OpenEXR.File(travail(D['fond'][0]), separate_channels=True).parts[0].channels
+    e = np.stack([np.asarray(next(x for n, x in c.items() if n.split('.')[-1] == k_).pixels, np.float32) for k_ in 'RGB'], -1)
+    h, w = e.shape[:2]
+    x0, y0, l_ = (int(v * u) for v, u in zip(D['fond'][1], (w, h, w)))
+    im = e[y0:y0 + l_, x0:x0 + l_]
+    n = 512
+    im = im[(np.linspace(0, len(im) - 1, n)).astype(int)][:, (np.linspace(0, im.shape[1] - 1, n)).astype(int)]
+    v, u = np.mgrid[0:1:n * 1j, 0:1:n * 1j]
+    r = np.random.default_rng(3)
+    mur = np.clip((.27 + .03 * np.sin(v * 13) - u) / .05, 0, 1)[..., None]
+    pierre = (.030 + .018 * gaussian_filter(r.normal(0, 1, (n, n)), 14) * 14)[..., None] * np.array([1.25, 1., .80])
+    im = im * (1 - mur) + pierre * mur
+    for x, y, t, f in ((.13, .80, .075, 3.2), (.05, .70, .035, 1.6), (.21, .90, .03, 2.2), (.27, .76, .012, 2.0), (.08, .57, .010, 1.4)):      # la forge, puis des lampes
+        im += (np.hypot(u - x, v - y) < t)[..., None] * np.array([1, .42, .10]) * f
+    im = gaussian_filter(im, (5, 5, 0))
+    im += .10 * gaussian_filter(im, (60, 60, 0)) * [1.6, 1, .6]
+    t = bpy.data.images.new('decor', n, n, float_buffer=True)
+    t.pixels.foreach_set(np.dstack([im, np.ones((n, n))])[::-1].astype(np.float32).ravel())
+    t.pack()
+    bpy.ops.mesh.primitive_plane_add(size=2, location=tuple(k + [0, 2.2, 0]), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object
+    m = bpy.data.materials.new('decor')
+    m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    a, b, z = (N.new('ShaderNode' + g) for g in ('TexImage', 'Emission', 'OutputMaterial'))
+    a.image = t
+    b.inputs[1].default_value = D['fond'][2]
+    L.new(a.outputs[0], b.inputs[0])
+    L.new(b.outputs[0], z.inputs[0])
+    o.data.materials.append(m)
+    for v_ in ('visible_diffuse', 'visible_glossy', 'visible_shadow', 'visible_transmission'):
+        setattr(o, v_, False)
+    return o
+
+
+def rendre(q, spp=160, cote=1280):
+    from communs import reglages_rendu, rendre as rend
+    from lumiere import camera
+    D = GENS[q]
+    bpy.ops.wm.open_mainfile(filepath=travail(f'blend/portrait-{q}.blend'))
+    for o in [o for o in bpy.data.objects if o.type in ('CAMERA', 'LIGHT')]:
+        bpy.data.objects.remove(o)
+    k = np.load(travail(f'portrait-{q}.npy')) + [0, -.03, .045]
+    vise = k + np.array([.012, 0, -.050])
+    eclairer(k, 1.)
+    o = decor(q, vise)
+    d = 2.6
+    mm = 36 * d / .50                                                          # 50 cm de haut dans l'image : la tête et les épaules
+    larg = .50 * (d + 2.2) / d
+    o.scale = (larg / 2 * 1.02,) * 3
+    camera(tuple(vise + [0, -d, .02]), tuple(vise), mm)
+    reglages_rendu(int(cote), int(cote), int(spp))
+    rend(travail(f'portrait-{q}{"-essai" if int(cote) < 1280 else ""}.png'))
+
+
 if __name__ == '__main__':
     t = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(visage=visage)[sys.argv[1]](*sys.argv[2:])
+    dict(visage=visage, coudre=coudre, rendre=rendre, essai=lambda q, spp=24: rendre(q, spp, 640))[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)

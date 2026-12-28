@@ -41,7 +41,9 @@ def fond(etat, essai=False):
     pente = np.abs(np.diff(np.log(np.maximum(ndimage.gaussian_filter(g, (.6, 2.5)), 1e-4)), axis=0, prepend=np.log(np.maximum(g[:1], 1e-4)))) > .035
     ciel_ = np.clip(flou((np.cumsum(pente, 0) == 0).astype(float), 1.2), 0, 1)[..., None] if etat != 'nuit' else np.zeros((*g.shape, 1))
     y, x = np.mgrid[0:1:A.shape[0] * 1j, 0:1:A.shape[1] * 1j]                      # la cascade du relief a la couleur d'un lac : une eau qui tombe est blanche
-    c = np.clip((np.minimum(A[..., 1], A[..., 2]) / np.maximum(A[..., 0], 1e-6) - 1.12) / .18, 0, 1) * (np.abs(x - .503) < .022) * (y > .70) * (y < .885) * (1 - ciel_[..., 0])
+    q = np.minimum(A[..., 1], A[..., 2]) / np.maximum(A[..., 0], 1e-6)
+    b_ = np.clip((.022 - np.abs(x - .503)) / .006, 0, 1) * np.clip((y - .70) / .02, 0, 1) * np.clip((.885 - y) / .02, 0, 1)
+    c = np.clip((q / max(1., np.median(q[b_ > .5])) - 1.12) / .18, 0, 1) * b_ * (1 - ciel_[..., 0])      # la nuit, toute la roche est bleue : on compare à elle
     c = flou(c, 1.2)[..., None]
     A = A * (1 - c) + g[..., None] * np.array([1.72, 1.82, 1.90]) * c
     r = np.clip(g / np.maximum(flou(g, 26), 1e-5), .5, 1.8)[..., None] ** RELIEF_[etat] - 1      # le relief des parois, sans toucher au ciel

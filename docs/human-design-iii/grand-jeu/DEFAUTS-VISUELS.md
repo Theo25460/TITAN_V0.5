@@ -29,7 +29,7 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | Bords de tous, à la taille du jeu | marches d'escalier sur les jambes quand le téléphone agrandit l'image | en cours | bord adouci d'un demi-point dans `ranger` | |
 | Herbe du premier plan, dans le jeu | bande coupée net, comme collée en bas | autre atelier | pose du jeu : signalé à F29 | |
 | Gens près du feu, la nuit, dans le jeu | trois ou quatre personnages se chevauchent | autre atelier | placement : signalé à F29 | |
-| Maison en chantier, dans le jeu | murs et volets flous derrière un échafaudage net | à faire | image plus petite que sa taille à l'écran : à mesurer | |
+| Maison en chantier, dans le jeu | murs et volets flous derrière un échafaudage net | autre atelier | mesuré : ses couches sont calculées à 0,8 point pour un point de décor, un téléphone les agrandit d'un tiers ; à refaire plus grandes par F29 | |
 
 ## 2. L'ouverture : `docs/human-design-iii/grand-jeu/ouverture`
 
@@ -64,7 +64,7 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | cercle | cape en plastique, pierres dressées en pâte lisse, roche en pâte | repris | vus par l'œil neuf : trou au sommet de la pierre qui luit, pieds posés sans terre, sol vide (corrigés dans l'outil, à recalculer) ; lueur sans creux dans la pierre ; montagne aux rides répétées | efb9943dd |
 | ouvert | cape en plastique ; le ciel passait entre les pierres de la porte ; pierres en pâte ; bas presque noir | repris | tiers bas sombre (voulu, pour le texte) ; versants lisses à contre-jour ; passe neuve à faire | |
 | clairiere, atelier | cape en plastique, roche en pâte, feu plat | en cours | calcul en attente | |
-| debut, pont, porte | id. | en cours | source reprise, première épreuve à voir | |
+| debut, pont, porte | cape en plastique, roche en pâte, socle de terre flou en bas ; yeux de la Montagne en pastilles collées ; bâton d'Osmin dans son chapeau, cheveux au carré (vus en épreuve) | en cours | épreuves bonnes, rendu final en attente | |
 | epreuves : cerf, pierres, renard, veilleur et leurs regards | roche molle, renard trop loin | en cours | | |
 
 ## 5. Les animaux
@@ -86,7 +86,7 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 |---|---|---|---|---|
 | pyrite, météorite | roche en pâte sans éclat | à faire | | |
 | trèfle, rose, ruban, perle | matière plastique, bords épais | à faire | | |
-| lanterne | flamme peinte, verre opaque | à faire | | |
+| lanterne | flamme peinte, verre opaque | en cours | la lanterne commune a maintenant une vraie flamme et un verre clair ; l'image reste à recalculer | |
 | les autres trouvailles | bonnes | à faire | passe à 200 % | |
 | `objets/`, `ouvrages/` | bons à la taille de l'écran | à faire | passe à 200 % | |
 | Tas de pierres de F15 (`assets/atlas/cairn`, design/hd3 2e821c6f) | tour régulière comme une ruche, pierres toutes semblables et taillées au couteau, herbe et neige découpées en dents sur les bords | à faire | pierres de tailles variées, vraie roche, bords fondus | |
@@ -117,6 +117,14 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | Pion de la carte | bon | à faire | passe à la taille réelle | |
 | Vitrine : aube, force, nage, vélo, crêtes | montagnes en rangée de pics rouge orangé, rocher en miche de pain | à faire | la capture de mouvement d'origine manque sur cette machine : seuls le décor et la lumière peuvent être repris ici | |
 
-## 9. À décider par Théo
+## 9. Les anciennes images peintes, à remplacer par des rendus (accord de Théo, relayé par la session de suivi le 28/12/2026)
 
-- `assets/renaissance/`, `assets/ranks/`, `mobile/assets/rpg`, `mobile/assets/rank` : ces anciennes images ressemblent à des images faites par une IA, et `assets/renaissance` sert encore dans l'application. Rien n'y a été touché.
+Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en place tant que la nouvelle n'est pas réussie. Un portrait est montré à Théo avant les cinq autres.
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Portraits : artisan | style d'image faite par une IA | en cours | visage bon en épreuve ; habit, foulard et décor à juger | |
+| Portraits : scout, ranger, keeper, navigator, sentinel | id. | à faire | après l'accord sur l'artisan | |
+| Mondes : valley, archipelago, forge, aurora | id. | à faire | le sentier et les balises se posent par-dessus : garder le sol au même endroit | |
+| Gardiens : aube, marees, forge, aurores | id. | à faire | même créature | |
+| `assets/ranks`, `image/avatar`, `image/boss`, `image/mob`, `image/editorial`, `valley-hero`, `og-titan-os`, `hero-small` de l'application | d'après F39, ces images ne sont plus affichées | à signaler | rien n'est supprimé | |
