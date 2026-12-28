@@ -5,80 +5,13 @@ Chaque fonction pose son modèle autour de l'origine et rend le rayon de cadrage
 """
 import argparse
 
-from formes import *
-from objets import biseau, cercle, disque, laiton, nouveaux, plaque, pose, verre_mince
-
-PI2 = 2 * math.pi
-
-
-def surface(nom, f, nu, nv, m, close=False, sub=0, ep=0):
-    """surface paramétrée f(u, v), u et v de 0 à 1"""
-    P = np.array([[f(u, v) for u in np.linspace(0, 1, nu, endpoint=not close)] for v in np.linspace(0, 1, nv)])
-    o = grid(nom, P, m, close=close, sub=sub)
-    if ep:
-        o.modifiers.new('t', 'SOLIDIFY').thickness = ep
-    return o
-
-
-def teinter(m, attribut='teinte'):
-    """la matière prend sa couleur dans un attribut de sommet"""
-    N, L = m.node_tree.nodes, m.node_tree.links
-    a = N.new('ShaderNodeAttribute')
-    a.attribute_name = attribut
-    b = N['Principled BSDF']
-    for l in list(b.inputs['Base Color'].links):
-        L.remove(l)
-    L.new(a.outputs['Color'], b.inputs['Base Color'])
-    return m
-
-
-def couleurs(o, C):
-    c = o.data.color_attributes.new('teinte', 'FLOAT_COLOR', 'POINT')
-    c.data.foreach_set('color', np.c_[np.clip(C, 0, 1), np.ones(len(C))].astype(np.float32).ravel())
-
-
-def sommets(o):
-    V = np.zeros(len(o.data.vertices) * 3, np.float32)
-    o.data.vertices.foreach_get('co', V)
-    return V.reshape(-1, 3)
-
-
-def champ_objet(nom, f, pas, m, couleur=None):
-    V, F = f.peau(pas)
-    return objet(nom, V, F, m, None if couleur is None else couleur(V, f.normale(V)))
+from outils import *
+import chemin
+import clairiere
+import rive
 
 
 # ------------------------------------------------------------------ pierres
-def volume(f, lo, hi, pas):
-    """peau d'un champ quelconque f(P), négatif dedans"""
-    from skimage.measure import marching_cubes
-    ax = [np.arange(l, h, pas, dtype=np.float32) for l, h in zip(lo, hi)]
-    D = np.empty([len(a) for a in ax], np.float32)
-    Y, Z = np.meshgrid(ax[1], ax[2], indexing='ij')
-    for i, x in enumerate(ax[0]):
-        D[i] = f(np.stack([np.full_like(Y, x), Y, Z], -1))
-    v, t, _, _ = marching_cubes(D, 0, spacing=(pas,) * 3)
-    return v + np.array(lo), t[:, ::-1]
-
-
-def cellules(U, n, graine, tour=None):
-    """réseau de cellules : distance à l'arête la plus proche (0 sur l'arête) pour des points U (…, 2) ; tour : période du premier axe"""
-    from scipy.spatial import cKDTree
-    r = np.random.default_rng(graine)
-    lo, hi = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0)
-    if tour:
-        lo[0], hi[0] = 0, tour
-    Q = lo + r.random((n, 2)) * (hi - lo)
-    for _ in range(3):                                              # des cellules plus régulières que le hasard
-        S = lo + r.random((n * 12, 2)) * (hi - lo)
-        _, i = cKDTree(Q).query(S)
-        Q = np.array([S[i == k].mean(0) if (i == k).any() else Q[k] for k in range(n)])
-    if tour:
-        Q = np.vstack([Q, Q - [tour, 0], Q + [tour, 0]])
-    d, _ = cKDTree(Q).query(U.reshape(-1, 2), k=2)
-    return ((d[:, 1] - d[:, 0]) / 2).reshape(U.shape[:-1])
-
-
 def ammonite():
     """Spirale à côtes fines qui se dédoublent vers le dehors, jusqu'au premier tour gros comme une tête d'épingle ; un reste de roche à l'ouverture."""
     m = teinter(mat('fossile', (.3, .2, .12), .50, bump=.45, scale=120, var=0))
@@ -433,10 +366,6 @@ def bouteille():
 
 
 # ------------------------------------------------------------------ plantes
-def tige(pts, r, m):
-    return tube('tige', smooth(pts, 40).tolist(), r, m)
-
-
 def edelweiss():
     """Étoile de feutre blanc, petits capitules jaunes au cœur, tige laineuse."""
     r = np.random.default_rng(6)
@@ -579,26 +508,6 @@ def cepe():
     mousse(r, (0, 0, -.108), .092)
     pose(list(bpy.data.objects), rot=(0, 5, 0), loc=(0, 0, .006), ech=1.12)
     return .150
-
-
-def mousse(r, c, rayon, n=9000, haut=.010):
-    """une galette de mousse où posent les plantes et les bêtes"""
-    f = Champ()
-    c = np.array(c, float)
-    f.oeuf(c, (rayon, rayon * .8, .017), k=.01)
-    for i in range(6):
-        a = i * 1.05
-        f.oeuf(c + [rayon * .66 * math.cos(a), rayon * .50 * math.sin(a), .001], (rayon * .36, rayon * .30, .015), k=.02)
-    t = mat('humus', (.045, .042, .018), .95, bump=1, scale=60, var=.4)
-    V, F = f.peau(.004)
-    objet('motte', V, F, t)
-    P, N = semis(V, F, n * 2, r)
-    N = f.normale(P)
-    k = N[:, 2] > -.25
-    P, N = P[k], N[k]
-    b = (.5 + .5 * bruit(P, 70, 8))[:, None]
-    C = np.array([.075, .105, .018]) * (1 - b) + np.array([.170, .200, .036]) * b
-    poser_poil('mousse', P, N, r.normal(0, 1, P.shape), np.full(len(P), haut), C * r.uniform(.7, 1.3, (len(P), 1)), matiere_poil('mousse', .6, .6, .4), r, couche=.35, rayon=.00055, k=4, meche=.5, taille=.006, fouillis=.35, tombe=.1)
 
 
 def nenuphar():
@@ -747,29 +656,6 @@ def salamandre():
         bpy.context.object.data.shade_smooth()
     pose(list(bpy.data.objects), rot=(38, 0, 16), loc=(.006, 0, -.006), ech=1.30)
     return .150
-
-
-def couverture(P, N, G, L, C, r):
-    """Plumes de contour : une petite palette bombée par point, le pied sombre et duveteux, la pointe arrondie, les barbes en biais."""
-    G = norme(G - N * (G * N).sum(1, keepdims=True) + r.normal(0, .07, P.shape))
-    B = np.cross(N, G)
-    n, nv, nu = len(P), 7, 7
-    v, u = np.linspace(0, 1, nv), np.linspace(-1, 1, nu)
-    larg = np.interp(v, [0, .2, .5, .78, .93, 1], [.10, .26, .36, .33, .19, .03])
-    X, K = np.zeros((n, nv, nu, 3), np.float32), np.zeros((n, nv, nu, 3), np.float32)
-    leve = r.uniform(.10, .24, n)[:, None]
-    for i in range(nv):
-        for j in range(nu):
-            w = larg[i] * u[j]
-            X[:, i, j] = P + L[:, None] * (G * (v[i] - .30 - .10 * u[j] ** 2) + B * w + N * (.05 + leve * v[i] - .16 * v[i] ** 2 - .55 * w * w))
-            barbe = 1 + (.13 if (i + j) % 2 else -.13) * (abs(u[j]) > .2)
-            K[:, i, j] = C * (.50 + .58 * v[i]) * barbe * (1.18 if j == nu // 2 else 1)
-    q = np.array([(i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, (i + 1) * nu + j) for i in range(nv - 1) for j in range(nu - 1)])
-    F = (q[None] + np.arange(n)[:, None, None] * nv * nu).reshape(-1, 4)
-    m = matiere_peau('plume de contour', .72)
-    m.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .35
-    m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .25
-    return objet('couverture', X.reshape(-1, 3), F, m, K.reshape(-1, 3).clip(.003, .95))
 
 
 def rougegorge():
@@ -1060,7 +946,8 @@ def machaon():
     return .152
 
 
-TOUT = {f.__name__: f for f in (machaon, salamandre, rougegorge, edelweiss, cepe, nenuphar, ammonite, geode, ambre, fer, ballon, bouteille)}
+PAGES = (chemin, clairiere, rive)
+TOUT = {f.__name__.replace('_', '-'): f for f in (machaon, salamandre, rougegorge, edelweiss, cepe, nenuphar, ammonite, geode, ambre, fer, ballon, bouteille, *(f for p in PAGES for f in p.TOUT))}
 
 
 

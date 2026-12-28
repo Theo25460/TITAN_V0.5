@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1929 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 421 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1998 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1430 | 24325241 | 24325241 |
+| brand | 1499 | 25578751 | 25578751 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -741,22 +741,68 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/trouvailles/ambre.webp` | brand | 13446 | 480×480 | retain |
 | `assets/atlas/trouvailles/ammonite-p.webp` | brand | 9698 | 240×240 | fix |
 | `assets/atlas/trouvailles/ammonite.webp` | brand | 22348 | 480×480 | retain |
+| `assets/atlas/trouvailles/ancre-p.webp` | brand | 8770 | 240×240 | fix |
+| `assets/atlas/trouvailles/ancre.webp` | brand | 19336 | 480×480 | retain |
 | `assets/atlas/trouvailles/ballon-p.webp` | brand | 7484 | 240×240 | fix |
 | `assets/atlas/trouvailles/ballon.webp` | brand | 14998 | 480×480 | retain |
+| `assets/atlas/trouvailles/borne-p.webp` | brand | 8894 | 240×240 | fix |
+| `assets/atlas/trouvailles/borne.webp` | brand | 25612 | 480×480 | retain |
+| `assets/atlas/trouvailles/boussole-p.webp` | brand | 9902 | 240×240 | fix |
+| `assets/atlas/trouvailles/boussole.webp` | brand | 23356 | 480×480 | retain |
 | `assets/atlas/trouvailles/bouteille-p.webp` | brand | 11402 | 240×240 | fix |
 | `assets/atlas/trouvailles/bouteille.webp` | brand | 33128 | 480×480 | retain |
 | `assets/atlas/trouvailles/cepe-p.webp` | brand | 8948 | 240×240 | fix |
 | `assets/atlas/trouvailles/cepe.webp` | brand | 24618 | 480×480 | retain |
+| `assets/atlas/trouvailles/cle-p.webp` | brand | 7386 | 240×240 | fix |
+| `assets/atlas/trouvailles/cle.webp` | brand | 16538 | 480×480 | retain |
+| `assets/atlas/trouvailles/clochette-p.webp` | brand | 8508 | 240×240 | fix |
+| `assets/atlas/trouvailles/clochette.webp` | brand | 20314 | 480×480 | retain |
+| `assets/atlas/trouvailles/coccinelle-p.webp` | brand | 5694 | 240×240 | fix |
+| `assets/atlas/trouvailles/coccinelle.webp` | brand | 12978 | 480×480 | retain |
+| `assets/atlas/trouvailles/coquelicot-p.webp` | brand | 10510 | 240×240 | fix |
+| `assets/atlas/trouvailles/coquelicot.webp` | brand | 26670 | 480×480 | retain |
+| `assets/atlas/trouvailles/coquillage-p.webp` | brand | 7092 | 240×240 | fix |
+| `assets/atlas/trouvailles/coquillage.webp` | brand | 16628 | 480×480 | retain |
+| `assets/atlas/trouvailles/ecureuil-p.webp` | brand | 12004 | 240×240 | fix |
+| `assets/atlas/trouvailles/ecureuil.webp` | brand | 37058 | 480×480 | retain |
 | `assets/atlas/trouvailles/edelweiss-p.webp` | brand | 11718 | 240×240 | fix |
 | `assets/atlas/trouvailles/edelweiss.webp` | brand | 32494 | 480×480 | retain |
+| `assets/atlas/trouvailles/escargot-p.webp` | brand | 7242 | 240×240 | fix |
+| `assets/atlas/trouvailles/escargot.webp` | brand | 19220 | 480×480 | retain |
+| `assets/atlas/trouvailles/etoile-de-mer-p.webp` | brand | 10880 | 240×240 | fix |
+| `assets/atlas/trouvailles/etoile-de-mer.webp` | brand | 27646 | 480×480 | retain |
 | `assets/atlas/trouvailles/fer-p.webp` | brand | 8404 | 240×240 | fix |
 | `assets/atlas/trouvailles/fer.webp` | brand | 19132 | 480×480 | retain |
+| `assets/atlas/trouvailles/flute-p.webp` | brand | 5722 | 240×240 | fix |
+| `assets/atlas/trouvailles/flute.webp` | brand | 13770 | 480×480 | retain |
+| `assets/atlas/trouvailles/fougere-p.webp` | brand | 11108 | 240×240 | fix |
+| `assets/atlas/trouvailles/fougere.webp` | brand | 30044 | 480×480 | retain |
+| `assets/atlas/trouvailles/galet-p.webp` | brand | 6144 | 240×240 | fix |
+| `assets/atlas/trouvailles/galet.webp` | brand | 13448 | 480×480 | retain |
+| `assets/atlas/trouvailles/geai-p.webp` | brand | 9424 | 240×240 | fix |
+| `assets/atlas/trouvailles/geai.webp` | brand | 27118 | 480×480 | retain |
 | `assets/atlas/trouvailles/geode-p.webp` | brand | 9318 | 240×240 | fix |
 | `assets/atlas/trouvailles/geode.webp` | brand | 20954 | 480×480 | retain |
+| `assets/atlas/trouvailles/gland-p.webp` | brand | 11454 | 240×240 | fix |
+| `assets/atlas/trouvailles/gland.webp` | brand | 24950 | 480×480 | retain |
+| `assets/atlas/trouvailles/grenouille-p.webp` | brand | 5802 | 240×240 | fix |
+| `assets/atlas/trouvailles/grenouille.webp` | brand | 13112 | 480×480 | retain |
+| `assets/atlas/trouvailles/herisson-p.webp` | brand | 11548 | 240×240 | fix |
+| `assets/atlas/trouvailles/herisson.webp` | brand | 39154 | 480×480 | retain |
+| `assets/atlas/trouvailles/libellule-p.webp` | brand | 11732 | 240×240 | fix |
+| `assets/atlas/trouvailles/libellule.webp` | brand | 42778 | 480×480 | retain |
 | `assets/atlas/trouvailles/machaon-p.webp` | brand | 12432 | 240×240 | fix |
 | `assets/atlas/trouvailles/machaon.webp` | brand | 32820 | 480×480 | retain |
+| `assets/atlas/trouvailles/martin-pecheur-p.webp` | brand | 7342 | 240×240 | fix |
+| `assets/atlas/trouvailles/martin-pecheur.webp` | brand | 18386 | 480×480 | retain |
+| `assets/atlas/trouvailles/muguet-p.webp` | brand | 9772 | 240×240 | fix |
+| `assets/atlas/trouvailles/muguet.webp` | brand | 22494 | 480×480 | retain |
 | `assets/atlas/trouvailles/nenuphar-p.webp` | brand | 6446 | 240×240 | fix |
 | `assets/atlas/trouvailles/nenuphar.webp` | brand | 14704 | 480×480 | retain |
+| `assets/atlas/trouvailles/perle-p.webp` | brand | 6242 | 240×240 | fix |
+| `assets/atlas/trouvailles/perle.webp` | brand | 13128 | 480×480 | retain |
+| `assets/atlas/trouvailles/pomme-de-pin-p.webp` | brand | 9326 | 240×240 | fix |
+| `assets/atlas/trouvailles/pomme-de-pin.webp` | brand | 21768 | 480×480 | retain |
 | `assets/atlas/trouvailles/rougegorge-p.webp` | brand | 9418 | 240×240 | fix |
 | `assets/atlas/trouvailles/rougegorge.webp` | brand | 22852 | 480×480 | retain |
 | `assets/atlas/trouvailles/salamandre-p.webp` | brand | 8690 | 240×240 | fix |
@@ -1818,14 +1864,37 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
 | `mobile/assets/atlas/trouvailles/ambre.webp` | brand | 13446 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/ammonite.webp` | brand | 22348 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/ancre.webp` | brand | 19336 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/ballon.webp` | brand | 14998 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/borne.webp` | brand | 25612 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/boussole.webp` | brand | 23356 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/bouteille.webp` | brand | 33128 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/cepe.webp` | brand | 24618 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/cle.webp` | brand | 16538 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/clochette.webp` | brand | 20314 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/coccinelle.webp` | brand | 12978 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/coquelicot.webp` | brand | 26670 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/coquillage.webp` | brand | 16628 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/ecureuil.webp` | brand | 37058 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/edelweiss.webp` | brand | 32494 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/escargot.webp` | brand | 19220 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/etoile-de-mer.webp` | brand | 27646 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/fer.webp` | brand | 19132 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/flute.webp` | brand | 13770 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/fougere.webp` | brand | 30044 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/galet.webp` | brand | 13448 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/geai.webp` | brand | 27118 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/geode.webp` | brand | 20954 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/gland.webp` | brand | 24950 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/grenouille.webp` | brand | 13112 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/herisson.webp` | brand | 39154 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/libellule.webp` | brand | 42778 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/machaon.webp` | brand | 32820 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/martin-pecheur.webp` | brand | 18386 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/muguet.webp` | brand | 22494 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/nenuphar.webp` | brand | 14704 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/perle.webp` | brand | 13128 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/pomme-de-pin.webp` | brand | 21768 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/rougegorge.webp` | brand | 22852 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/salamandre.webp` | brand | 19648 | 480×480 | retain |
 | `mobile/assets/brand/adaptive-foreground.png` | brand | 15561 | 1024×1024 | retain |

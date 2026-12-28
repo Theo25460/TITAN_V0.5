@@ -24,12 +24,18 @@ def cadrer(im, marge=.04):
     return im.crop((round(x - c / 2), round(y - c / 2), round(x + c / 2), round(y + c / 2)))
 
 
-def ecrire(im, nom, taille, qualite):
+def ecrire(im, nom, taille, qualite, plafond=90_000):
+    """plafond : les fines découpes (nervures d'une aile, poils) pèsent surtout par leur transparence ; on la simplifie d'abord, l'image ensuite"""
     os.makedirs(os.path.dirname(nom), exist_ok=True)
     # Ce qui ne se voit pas ne pèse rien : les bords presque transparents d'un poil ou d'une ombre sont vidés.
     if im.mode == 'RGBA':
         im.putalpha(im.getchannel('A').point(lambda v: 0 if v < 4 else v))
-    im.resize(taille, Image.LANCZOS).save(nom + '.webp', quality=qualite, alpha_quality=80, method=6)
+    im = im.resize(taille, Image.LANCZOS)
+    for bords, q in ((80, qualite), (50, qualite), (25, qualite - 6), (10, qualite - 14)):
+        im.save(nom + '.webp', quality=q, alpha_quality=bords, method=6)
+        if os.path.getsize(nom + '.webp') <= plafond:
+            return
+    raise SystemExit(f'{nom} dépasse encore {plafond} octets')
 
 
 def lire(nom, mode='RGBA'):
@@ -43,8 +49,8 @@ def main(genre, *a):
         nom, _, rendu = n.partition('=')
         if genre == 'objets':
             c = cadrer(lire(f't-{nom}'))
-            ecrire(c, f'{IMAGES}/trouvailles/{nom}', (480, 480), 80)
-            ecrire(c, f'{IMAGES}/trouvailles/{nom}-p', (240, 240), 78)
+            ecrire(c, f'{IMAGES}/trouvailles/{nom}', (480, 480), 80, 44_000)
+            ecrire(c, f'{IMAGES}/trouvailles/{nom}-p', (240, 240), 78, 14_000)
         elif genre == 'compagnon':
             ecrire(lire(rendu), f'{IMAGES}/compagnon/{nom}', SCENE, 78)
         elif genre == 'paysages':
