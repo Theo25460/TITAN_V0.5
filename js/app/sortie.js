@@ -379,6 +379,7 @@
   }
 
   const gateHtml = () => `<section class="gps-gate" data-gps-state="gate">
+      <div class="vue-lac" aria-hidden="true"></div>
       <p class="t-texte">L’application Android enregistre déjà tes sorties GPS. Le site, bientôt.</p>
       <p class="t-secondaire">En attendant, note ta séance ou importe la trace de ta montre.</p>
       ${window.TitanUI.bouton({ libelle: "Nouvelle séance", icone: "plus", href: "/training", attrs: { style: "width:auto" } })}

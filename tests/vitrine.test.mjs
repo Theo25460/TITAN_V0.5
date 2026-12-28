@@ -26,8 +26,11 @@ test("l'année d'exemple dit qu'elle est un exemple, dans la langue de la page, 
   for (const [langue, mot] of [["fr", "Une année d’exemple"], ["en", "A sample year"], ["de", "Ein Beispieljahr"]]) {
     const html = principal(lire(ACCUEILS[langue])), bloc = html.match(/<figure class="pub-annee">[\s\S]*?<\/figure>/)?.[0];
     assert.ok(bloc?.match(/<figcaption>([^<]+)</)[1].startsWith(mot), langue); assert.equal(bloc.match(/<span>/g).length, 12, `${langue} : douze mois`);
-    assert.ok(bloc.match(/alt="([^"]+)"/)[1].length > 40, `${langue} : l'image est décrite`);
-    assert.ok(bloc.match(/src="data:image\/webp;base64,([^"]+)"/)[1].length <= 8 * 1024, `${langue} : l'image reste légère dans la page`);
+    // F39 : la rangée de pics orange devient une crête d'un seul trait, dessinée dans la page, aux couleurs des deux modes. La règle ne change pas :
+    // décrite, légère, sans requête.
+    assert.ok(bloc.match(/role="img" aria-label="([^"]+)"/)[1].length > 40, `${langue} : l'image est décrite`);
+    assert.ok(bloc.match(/<svg[\s\S]*<\/svg>/)[0].length <= 8 * 1024, `${langue} : l'image reste légère dans la page`);
+    assert.doesNotMatch(bloc, /<img|url\(/, `${langue} : aucune requête`);
     assert.doesNotMatch(html, /image\/editorial/, `${langue} : aucun paysage peint`);
   }
   const minutes = lire("tools/vitrine-3d/annee.py").match(/MINUTES = \[([^\]]+)\]/)[1].split(",").map(Number);
@@ -46,10 +49,10 @@ test("TITAN+ s'ouvre sur deux crêtes comparées, et la page dit ce qu'elles mon
   const tete = principal(lire("titan-plus.html")).split("</header>")[0], css = lire("css/titan/offre.css");
   assert.match(tete, /class="pub-fine tp-cretes">Exemple\s: 26 semaines devant, les 26 précédentes derrière\.</);
   assert.doesNotMatch(css, /renaissance/, "plus de paysage peint");
-  for (const [p, l, ancien] of [["cretes-1200", 1200, 92238], ["cretes-780", 780, 39816]]) {
-    const f = `image/vitrine/${p}.webp`; assert.ok(css.includes(`/${f}`), f); assert.equal(taille(f)[0], l, f);
-    assert.ok(statSync(new URL(f, racine)).size <= ancien, `${f} : pas plus lourd que l'ancien paysage`);
-  }
+  // F39 : les deux crêtes sont dessinées dans la page, la période récente devant, la précédente d'un trait ; plus d'image à charger.
+  const image = tete.match(/<svg class="tp-crete"[\s\S]*?<\/svg>/)?.[0]; assert.ok(image, "le dessin est dans la tête de la page");
+  for (const trait of ["pub-crete-loin", "pub-crete-trait"]) assert.equal(image.match(new RegExp(`class="${trait}" d="([^"]+)"`))[1].match(/C/g).length, 25, `${trait} : 26 semaines`);
+  assert.ok(image.length <= 8 * 1024, "le dessin reste léger"); assert.doesNotMatch(css, /url\(/, "aucune image chargée par la feuille des offres");
   const [avant, recent] = ["AVANT", "RECENT"].map((nom) => lire("tools/vitrine-3d/annee.py").match(new RegExp(`^${nom} = \\[([^\\]]+)\\]`, "m"))[1].split(",").map(Number)), somme = (l) => l.reduce((a, b) => a + b, 0);
   assert.deepEqual([avant.length, recent.length], [26, 26]);
   const hausse = somme(recent) / somme(avant); assert.ok(hausse > 1.05 && hausse < 1.25, `la période récente progresse un peu : ×${hausse.toFixed(2)}`);

@@ -1,12 +1,13 @@
 /* TITAN · Les offres (/titan-plus, HUMAN DESIGN III, lot L9) : ce que public.css ne dit pas déjà. L'ambre veut dire « un record » : une offre
    se lit à l'encre et au trait ordinaires, son bouton est cyan comme ailleurs. */
-.pub-offre .tp-head { position: relative; isolation: isolate; overflow: hidden; padding-block: 24px 12px; }
-.tp-head::before, .tp-head::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.tp-head::before { background: url(/image/vitrine/cretes-780.webp) center bottom 44px / 100% auto no-repeat; }
-.tp-head::after { background: linear-gradient(to top, var(--fond) 48px, transparent calc(44px + 11vw), transparent calc(44px + 28vw), var(--fond) calc(44px + 44vw)); }
+.pub-offre .tp-head { padding-block: 16px 12px; }
+.pub-page-head.tp-head .pub-wrap { justify-items: stretch; gap: 24px; }
+.tp-copie { display: grid; justify-items: start; gap: 16px; }
+/* Deux périodes comparées, dessinées dans la page (tools/lib/vitrine.mjs) : la récente devant, d'un trait, la précédente derrière. */
+.tp-image { display: grid; gap: 8px; }
+.tp-crete { display: block; width: 100%; height: auto; }
 .tp-head .pub-lead { max-width: 44ch; color: var(--encre); }
 .tp-head .pub-fine { max-width: 57ch; }
-.tp-head .tp-cretes { margin-top: 38vw; color: var(--encre); }
 .tp-head-actions { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
 .tp-sub { margin-top: 40px; }
@@ -61,10 +62,9 @@
   .tp-plans, .tp-avail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 980px) {
-  .pub-offre .tp-head { padding-block: 72px 24px; }
-  .tp-head::before { background: url(/image/vitrine/cretes-1200.webp) right 74% / 74% auto no-repeat; }
-  .tp-head::after { background: linear-gradient(to top, var(--fond), transparent 88px), linear-gradient(to right, var(--fond) 26%, transparent 62%); }
-  .tp-head .tp-cretes { margin: 24px 0 0 auto; }
+  .pub-offre .tp-head { padding-block: 40px 24px; }
+  .pub-page-head.tp-head .pub-wrap { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: end; gap: 64px; }
+  .pub-page-head.tp-head .pub-wrap > .tp-image { grid-column: 2; }
   #concret .pub-wrap > .pub-card { grid-template-columns: 1fr 2fr; column-gap: 72px; padding-block: 20px; }
   #concret .pub-wrap > .pub-card > :is(p:not(.pub-price), a, .pub-benefit-meter) { grid-column: 2; }
   #concret .pub-wrap > .pub-card > h3 { grid-area: 1 / 1; }

@@ -130,12 +130,17 @@ test("PUB-04 : à 320 px et 200 %, chaque mot de chaque page publique passe à l
   assert.deepEqual(trop, []);
 });
 
-test("PUB-02 : « Noter ma première séance » est citron et mène au premier écran, Google Play vient en second", async (t) => {
+test("PUB-02 : « Noter ma première séance » a la couleur de la séance et mène au premier écran, Google Play vient en second", async (t) => {
   const { page, context } = await ouvrir("/");
   t.after(() => context.close());
   const boutons = page.locator("#produit .pub-cta a:visible");
   assert.deepEqual(await boutons.allInnerTexts(), ["Noter ma première séance", "Google Play"]);
-  assert.equal(await boutons.first().evaluate((b) => getComputedStyle(b).backgroundColor), "rgb(215, 242, 90)");
+  // F39 : la charte a deux modes. L'action de la séance est à l'encre le jour et citron la nuit (design/jetons.json, « citron ») ; rien d'autre
+  // dans la page n'a le droit à cette couleur en aplat, ce que l'essai « un seul bouton plein » garde.
+  for (const [mode, fond] of [["light", "rgb(19, 36, 42)"], ["dark", "rgb(215, 242, 90)"]]) {
+    await page.emulateMedia({ colorScheme: mode });
+    assert.equal(await boutons.first().evaluate((b) => getComputedStyle(b).backgroundColor), fond, mode);
+  }
   assert.match(await boutons.nth(1).getAttribute("href"), /^https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
   await boutons.first().click();
   await page.waitForURL("**/onboarding");

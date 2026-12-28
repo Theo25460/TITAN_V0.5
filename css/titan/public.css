@@ -8,8 +8,8 @@
 }
 /* Le temps que la police du site arrive, une police du téléphone à la même largeur : les lignes ne sautent pas (mesuré sur les textes de l'accueil). */
 @font-face { font-family: "Archivo attente"; font-weight: 100 499; size-adjust: 98.6%; src: local("Arial"), local("Liberation Sans"), local("Roboto"); }
-@font-face { font-family: "Archivo attente"; font-weight: 500 699; size-adjust: 96.8%; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); }
-@font-face { font-family: "Archivo attente"; font-weight: 600 900; size-adjust: 88.2%; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); }
+@font-face { font-family: "Archivo attente"; font-weight: 500 699; size-adjust: 95.8%; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); }
+@font-face { font-family: "Archivo attente"; font-weight: 700 900; size-adjust: 88.2%; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); }
 /* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
 [data-netlify-deploy-id] { display: none !important; }
 
@@ -21,6 +21,8 @@
 }
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* Une page à lire grandit jusqu'au bout : les deux grandes tailles n'ont pas ici la limite que l'application leur met. */
+.pub { --t-44: 2.75rem; --t-72: 4.5rem; }
 html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }
 .pub { --police: "Archivo", "Archivo attente", system-ui, sans-serif; box-sizing: border-box; margin: 0; min-height: 100dvh; overflow-wrap: break-word; background: var(--fond); color: var(--encre); font-family: var(--police); font-size: var(--t-16); line-height: 1.44; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 :where(.pub) *, :where(.pub) *::before, :where(.pub) *::after { box-sizing: border-box; }
@@ -40,7 +42,7 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 .pub-header { position: sticky; top: 0; z-index: 50; background: var(--fond); }
 .pub-header .pub-wrap { display: flex; align-items: center; gap: 8px; min-height: 64px; }
 .pub .pub-brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-cible); margin-inline-end: auto; color: var(--encre); font-size: min(var(--t-20), 6.4vw); font-weight: 600; font-stretch: 118%; }
-.pub-brand svg { width: 28px; height: 28px; color: var(--cyan); }
+.pub-brand svg { width: 28px; height: 28px; color: var(--marque); }
 .pub-nav { display: none; gap: 28px; }
 .pub-nav a, .pub .pub-header .pub-login { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); font-size: var(--t-16); font-weight: 600; }
 .pub-nav a[aria-current="page"] { box-shadow: inset 0 -3px var(--cyan); }
@@ -138,17 +140,19 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
   .pub-page-head .pub-wrap > .pub-ecran { grid-area: 1 / 2 / 9 / 3; align-self: center; aspect-ratio: 39 / 46; }
 }
 
-/* Le sportif de la page (tools/vitrine-3d) : accroché en bas de la tête, sous le texte, quelle que soit sa longueur. --h : la hauteur de l'image. */
-.pub-page-head:has(.pub-sportif) { --h: min(110vw, 440px); position: relative; isolation: isolate; overflow: hidden; }
-.pub-page-head .pub-wrap > .pub-sportif { position: relative; z-index: -1; display: block; width: 100vw; max-width: none; height: calc(var(--h) * .86); margin-inline: calc(var(--m-marge) * -1); }
-.pub-sportif img, .pub-sportif::after { position: absolute; inset: auto 0 0; width: 100%; height: var(--h); }
-.pub-sportif img { bottom: 1px; height: calc(var(--h) - 2px); object-fit: cover; object-position: 46% 100%; }
-.pub-sportif::after { content: ""; background: linear-gradient(to top, var(--fond) 2px, transparent 9%), linear-gradient(to bottom, var(--fond) 2px, var(--voile) 14%, transparent 34%); }
+/* Le sportif de la page (tools/vitrine-3d) : une photo nette sous le texte, jamais derrière lui. Sur ordinateur, l'écran du produit s'y pose à droite. */
+.pub-page-head .pub-wrap > .pub-sportif { display: block; justify-self: stretch; width: auto; max-width: none; height: min(96vw, 400px); margin-inline: calc(var(--m-marge) * -1); overflow: hidden; }
+.pub-sportif img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 46% 100%; }
+@media (min-width: 600px) { .pub-page-head .pub-wrap > .pub-sportif { height: 440px; margin-inline: 0; border-radius: var(--r-grand); } }
 @media (min-width: 980px) {
-  .pub-page-head:has(.pub-sportif) { --h: clamp(560px, 50vw, 1280px); padding-bottom: calc(var(--h) * .58); }
-  .pub-page-head .pub-wrap > .pub-sportif { position: absolute; inset: auto 0 0; width: auto; height: var(--h); margin: 0; }
-  .pub-sportif::after { background: linear-gradient(to top, var(--fond) 2px, transparent 9%), linear-gradient(to bottom, var(--fond) 2px, var(--voile) 24%, transparent 44%); }
+  .pub-page-head .pub-wrap > .pub-sportif { grid-area: 5 / 1 / 6 / -1; height: clamp(420px, calc(100svh - 390px), 600px); margin-top: 12px; }
+  .pub-page-head .pub-wrap:has(> .pub-sportif) > .pub-ecran { grid-area: 1 / 2 / 6 / 3; align-self: end; width: 290px; margin-right: 48px; justify-self: end; border-width: 5px 5px 0; border-color: var(--marque-fond); border-radius: var(--r-grand) var(--r-grand) 0 0; aspect-ratio: 39 / 64; }
 }
+
+/* Le lac calculé (tools/relief), pour la page introuvable : la même vue qu'à l'entrée, chargée seulement ici. */
+.pub-vue { height: clamp(0px, calc(100svh - 410px - var(--ga4-h, 0px)), 46svh); background: url(/image/relief/accueil-large-jour.webp) center 62% / cover no-repeat; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .pub-vue { background-image: url(/image/relief/accueil-large-nuit.webp); } }
+[data-theme="dark"] .pub-vue { background-image: url(/image/relief/accueil-large-nuit.webp); }
 
 /* Listes : des lignes et un filet, pas de cartes. */
 .pub-grid { display: grid; gap: 0 40px; }
@@ -202,33 +206,38 @@ a.pub-card:hover h3 { color: var(--encre); }
 
 /* ---------- Gabarit 1 · Vitrine ---------- */
 .pub-accueil .pub-footer { margin-top: 0; }
-.pub-accueil .pub-header { position: absolute; inset: 0 0 auto; background: none; }
-.pub-hero { position: relative; overflow: hidden; isolation: isolate; }
-/* L'aube, une coureuse, un grimpeur (tools/vitrine-3d). Sur un téléphone, la scène est accrochée sous le texte, quelle que soit sa longueur. */
-.pub-hero picture { position: relative; z-index: -1; display: block; height: 156px; margin-inline: calc(var(--m-marge) * -1); }
-.pub-hero-bg, .pub-hero picture::after { position: absolute; inset: auto 0 -94px; width: 100%; height: 760px; }
-.pub-hero-bg { object-fit: cover; object-position: 50% 100%; }
-.pub-hero picture::after { content: ""; background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 16% 65%, transparent 73%); }
-@media (min-width: 600px) { .pub-hero picture { height: 340px; } .pub-hero picture::after { background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 16% 42%, transparent 54%); } }
-.pub-hero .pub-wrap { display: grid; gap: 16px; padding-top: 72px; }
-.pub-hero-copy { display: grid; gap: 11px; }
+/* F39 : la page est blanche ou bleu nuit selon le mode, et l'image est une image, nette et entière, comme une photo. Plus aucun texte posé dessus ni
+   aucun fondu : l'aube (tools/vitrine-3d) garde ses couleurs dans les deux modes. */
+.pub-hero .pub-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px; }
+.pub-hero-copy { display: grid; gap: 12px; }
 .pub-hero .pub-lead { max-width: 34em; color: var(--encre); }
-.pub-hero .pub-fine { margin-top: 4px; color: var(--encre); }
-.pub-hero .pub-fine a { display: inline-flex; align-items: center; min-height: var(--m-cible); }
-/* Deux écrans du produit, le premier entier devant l'autre. Sur un téléphone on en voit le haut. */
-.pub-ecrans { width: 100%; max-width: 480px; height: clamp(184px, calc(100svh - 660px), 360px); margin-inline: auto; object-fit: cover; object-position: top; }
+.pub-hero .pub-fine { margin-top: 4px; }
+.pub-hero .pub-fine a { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); }
+.pub-hero :is(picture, .pub-ecrans) { grid-area: 2 / 1; }
+.pub-hero picture { display: block; height: 304px; margin-inline: calc(var(--m-marge) * -1); overflow: hidden; }
+.pub-hero-bg { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 74%; }
+@media (min-width: 600px) { .pub-hero picture { height: 420px; margin: 0; border-radius: var(--r-grand); } }
+/* L'écran du produit, devant, à droite des sportifs : la moitié droite du montage. */
+.pub-ecrans { align-self: end; justify-self: end; width: auto; height: 252px; margin-right: 4px; aspect-ratio: 366 / 680; object-fit: cover; object-position: right top; }
+@media (min-width: 600px) { .pub-ecrans { height: 380px; margin-right: 32px; } }
 .pub-accueil main > .pub-wrap { container-type: inline-size; }
 .pub-atouts { display: grid; gap: 4px 16px; padding-top: 12px; color: var(--encre-2); font-size: var(--t-14); }
 /* En grand texte (200 %), une colonne : la mesure en em suit la taille du texte. */
 @container (min-width: 17em) { .pub-atouts { grid-template-columns: fit-content(42%) minmax(0, 1fr); } }
-/* L'année d'exemple : 52 semaines, 52 sommets, les mois dessous. La chaîne occupe 87,4 % de l'image. */
+/* L'année d'exemple : 52 semaines, une crête d'un seul trait, dessinée par tools/lib/vitrine.mjs avec les couleurs de la page ; les mois dessous. */
 .pub-annee { margin: 0; color: var(--encre-2); font-size: var(--t-14); }
-.pub-annee img { display: block; width: 100%; height: auto; border-radius: var(--r-grand); }
-.pub-annee div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6.3% 0; }
+.pub-annee svg { display: block; width: 100%; height: auto; }
+.pub-crete-loin { fill: none; stroke: var(--lac); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pub-crete { fill: var(--creux-2); }
+.pub-crete-trait { fill: none; stroke: var(--encre); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pub-crete-fin { fill: var(--cyan); }
+.pub-annee div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 0 0; }
 .pub-annee span:not(:nth-child(3n + 1)) { display: none; }
 /* Les deux boutons tiennent à deux pixels près sur 390 : l'un sous l'autre d'emblée, sinon la page saute quand la police arrive. */
-@media (max-width: 400px) { .pub-page-head:has(.pub-sportif) .pub-cta { flex-direction: column; align-items: flex-start; } }
-@media (max-width: 599px) { .pub-annee div { display: none; } .pub-annee figcaption { padding-top: 6px; } .pub-hero .pub-cta { gap: 8px; } .pub-hero .pub-cta .asc-btn { padding-inline: 12px; font-size: var(--t-14); } }
+/* La ligne ne tombe pas juste au bord : elle se coupe au même mot avant et après l'arrivée de la police. */
+@media (max-width: 440px) { .pub-page-head:has(.pub-sportif) h1 { max-width: 22.5rem; } }
+@media (max-width: 440px) { .pub-page-head:has(.pub-sportif) .pub-cta { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 599px) { .pub-annee div { display: none; } .pub-annee figcaption { padding-top: 6px; } .pub-hero .pub-cta { gap: 8px; } .pub-hero .pub-cta .asc-btn { padding-inline: 12px; } }
 .pub-monde { display: grid; gap: 16px; }
 .pub-monde > div { display: grid; justify-items: start; gap: 8px; }
 .pub-monde p { max-width: 52ch; color: var(--encre-2); }
@@ -236,15 +245,14 @@ a.pub-card:hover h3 { color: var(--encre); }
 .pub-chapitre .pub-head { order: -1; }
 .pub-chapitre .pub-ecran { max-width: 440px; margin-bottom: 16px; aspect-ratio: 39 / 30; object-fit: cover; object-position: top; }
 @media (min-width: 980px) {
-  .pub-hero, .pub-hero > .pub-wrap { min-height: clamp(620px, 44vw, 860px); }
-  .pub-hero picture, .pub-hero-bg, .pub-hero picture::after { position: absolute; inset: 0; height: 100%; margin: 0; }
-  .pub-hero-bg { object-position: 50% 72%; }
-  .pub-hero picture::after { background: linear-gradient(to top, var(--fond), transparent 14%), linear-gradient(to right, var(--fond) 6%, var(--voile) 36%, transparent 52%), linear-gradient(to bottom, var(--voile), transparent 18%); }
-  .pub-hero .pub-wrap { grid-template-columns: minmax(0, 500px) minmax(0, 300px); justify-content: space-between; align-items: center; gap: 40px; padding-top: 88px; }
-  .pub-hero-copy { gap: 24px; max-width: max(400px, 34.7vw); }
-  .pub-hero .pub-lead { font-size: var(--t-20); line-height: 1.45; }
-  /* Un seul écran devant, à droite des sportifs : la moitié droite du montage. */
-  .pub-hero .pub-ecrans { max-width: none; height: min(560px, calc(100svh - 180px)); object-position: right top; align-self: end; margin-right: clamp(-130px, calc((1440px - 100vw) / 4), 0px); }
+  /* La promesse sur une ligne large, puis l'image entière : les deux sportifs à gauche, un seul écran devant, à droite (la moitié droite du montage). */
+  .pub-hero .pub-wrap { gap: 28px; padding-top: 28px; }
+  .pub-hero-copy { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: end; gap: 20px 56px; }
+  .pub-hero h1 { grid-row: 1 / 3; align-self: end; }
+  .pub-hero .pub-lead { align-self: end; }
+  .pub-hero picture { height: clamp(420px, calc(100svh - 336px), 620px); }
+  .pub-hero-bg { object-position: 50% 78%; }
+  .pub-hero .pub-ecrans { height: clamp(380px, calc(100svh - 380px), 560px); margin-right: 48px; }
   .pub-atouts { display: flex; gap: 32px; }
   .pub-monde { grid-template-columns: 1fr 1.2fr; align-items: center; gap: 56px; }
   .pub-questions .pub-wrap { display: grid; grid-template-columns: 1fr 2fr; gap: 56px; }
@@ -280,10 +288,9 @@ a.pub-card:hover h3 { color: var(--encre); }
   main:not(.catalog-pret):has(.catalog-family) .pub-final img { display: var(--catalog-image, none); }
 }
 @keyframes catalog-secours { to { --catalog-suite: flex; --catalog-image: block; } }
-/* La nageuse, sous toutes les listes, loin du premier écran : d'un bord à l'autre, fondue dans la page en haut et en bas. */
-.pub-catalogue main > .pub-sportif { --h: clamp(400px, 42vw, 806px); position: relative; display: block; height: var(--h); margin-top: 12px; overflow: hidden; }
+/* La nageuse, sous toutes les listes, loin du premier écran : d'un bord à l'autre, une photo nette. */
+.pub-catalogue main > .pub-sportif { --h: clamp(400px, 42vw, 806px); position: relative; display: block; height: var(--h); margin-block: 12px 24px; overflow: hidden; }
 .pub-catalogue main > .pub-sportif img { object-position: 60% 62%; }
-.pub-catalogue main > .pub-sportif::after { background: linear-gradient(to top, var(--fond) 2px, transparent 14%), linear-gradient(to bottom, var(--fond) 2px, transparent 20%); }
 .catalog-filtered .pub-sportif { display: none; }
 @media (min-width: 980px) {
   .pub-final:has(.pub-ecran) { grid-template-columns: minmax(0, 1fr) 440px; column-gap: 72px; }
@@ -307,7 +314,7 @@ a.pub-card:hover h3 { color: var(--encre); }
 .m1-in:focus-visible + label { outline: 3px solid var(--encre); outline-offset: 2px; }
 .m1-card { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-grand); background: var(--creux); }
 .m1-card-tag, .m1-card-head p { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
-.m1-figure { color: var(--cyan); font-size: var(--t-20); line-height: 1.2; font-weight: 600; font-stretch: 100%; }
+.m1-figure { color: var(--encre); font-size: var(--t-20); line-height: 1.2; font-weight: 600; font-stretch: 100%; }
 .pub .m1-info > summary { min-height: var(--m-cible); padding: 4px 0; font-size: var(--t-14); }
 .m1-info p { margin-bottom: 12px; }
 .m1-info p, .m1-gets, .m1-rpg-layer { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
@@ -383,5 +390,5 @@ a.pub-card:hover h3 { color: var(--encre); }
 
 /* ---------- Page introuvable : un écran, sans pied de page (NAV-26) ---------- */
 .pub-perdu { display: flex; flex-direction: column; }
-.pub-perdu main { flex: 1; display: grid; align-items: center; padding-bottom: min(64px, 8dvh); }
+.pub-perdu main { flex: 1; display: grid; align-content: start; padding-bottom: min(64px, 8dvh); }
 .pub-perdu .titan-ga4-settings { display: none; }

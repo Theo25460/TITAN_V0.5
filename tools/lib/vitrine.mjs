@@ -11,13 +11,27 @@ const TEXTES = {
 /** Le fond du héros : l'aube, une coureuse, un grimpeur. Sur un téléphone, un cadrage en hauteur. */
 export const scene = () => `<picture><source media="(max-width: 599px)" srcset="/image/vitrine/aube-haut-780.webp" width="780" height="1521"><img class="pub-hero-bg" src="/image/vitrine/aube-1600.webp" srcset="/image/vitrine/aube-800.webp 800w, /image/vitrine/aube-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async"></picture>`;
 
-// 5 Ko : l'image part dans la page plutôt que dans une requête de plus (l'accueil en a dix, tests/e2e/public-gabarits.e2e.mjs).
-const ANNEE = `data:image/webp;base64,${readFileSync(new URL("../vitrine-3d/annee-800.webp", import.meta.url)).toString("base64")}`;
+// Les minutes de l'exemple vivent dans tools/vitrine-3d/annee.py ; l'image est un dessin de la page, sans requête et aux couleurs des deux modes.
+const minutes = (nom) => readFileSync(new URL("../vitrine-3d/annee.py", import.meta.url), "utf8").match(new RegExp(`^${nom} = \\[([^\\]]+)\\]`, "m"))[1].split(",").map(Number);
+/** Une crête d'un seul trait : une semaine, un point ; la courbe passe par chacun, sans jamais descendre sous le sol. */
+function crete(valeurs, { l, bas, haut, max }) {
+  const n = (v) => Number(v.toFixed(1)), pas = l / (valeurs.length - 1), p = valeurs.map((v, i) => [n(i * pas), n(bas - (v / max) * haut)]);
+  const trait = p.reduce((d, [x, y], i) => (i ? `${d}C${n(x - pas / 2)} ${p[i - 1][1]} ${n(x - pas / 2)} ${y} ${x} ${y}` : `M${x} ${y}`), "");
+  return { trait, fin: p.at(-1) };
+}
+const dessin = (l, h, classe, alt, dedans) => `<svg class="${classe}" viewBox="0 0 ${l} ${h}" role="img" aria-label="${alt}">${dedans}</svg>`;
 
-/** L'année d'exemple : 52 semaines, 52 sommets. Les minutes sont dans tools/vitrine-3d/annee.py. */
+/** L'année d'exemple : 52 semaines, une crête. */
 export function annee(lang = "fr") {
-  const t = TEXTES[lang];
-  return `<figure class="pub-annee"><img src="${ANNEE}" width="800" height="250" alt="${t.alt}" decoding="async"><div aria-hidden="true">${t.mois.split(" ").map((m) => `<span>${m}</span>`).join("")}</div><figcaption>${t.legende}</figcaption></figure>`;
+  const t = TEXTES[lang], m = minutes("MINUTES"), c = crete(m, { l: 790, bas: 238, haut: 220, max: Math.max(...m) });
+  return `<figure class="pub-annee">${dessin(800, 250, "", t.alt, `<path class="pub-crete" d="${c.trait}L790 250L0 250Z"/><path class="pub-crete-trait" d="${c.trait}"/><circle class="pub-crete-fin" cx="${c.fin[0]}" cy="${c.fin[1]}" r="8"/>`)}<div aria-hidden="true">${t.mois.split(" ").map((x) => `<span>${x}</span>`).join("")}</div><figcaption>${t.legende}</figcaption></figure>`;
+}
+
+/** TITAN+ : 26 semaines devant, les 26 précédentes derrière. Décor : la phrase dessous dit ce qu'on voit. */
+export function deuxPeriodes() {
+  const [avant, recent] = [minutes("AVANT"), minutes("RECENT")], max = Math.max(...avant, ...recent), g = { l: 1188, bas: 350, haut: 330, max };
+  const loin = crete(avant, g), pres = crete(recent, g);
+  return `<svg class="tp-crete" viewBox="0 0 1200 360" aria-hidden="true" focusable="false"><path class="pub-crete" d="${pres.trait}L1188 360L0 360Z"/><path class="pub-crete-loin" d="${loin.trait}"/><path class="pub-crete-trait" d="${pres.trait}"/><circle class="pub-crete-fin" cx="${pres.fin[0]}" cy="${pres.fin[1]}" r="10"/></svg>`;
 }
 
 // F22 : le sportif de la page de son sport. Décor pur (alt vide) : le titre dit déjà tout.

@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1980 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1978 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,15 +9,15 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1484 | 26251185 | 26251185 |
+| brand | 1484 | 26298341 | 26298341 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 19 | 817140 | 817140 |
+| public-auth-hero | 17 | 770878 | 770878 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
-| subscription | 6 | 214604 | 214604 |
+| subscription | 6 | 219448 | 219448 |
 | typography | 9 | 482419 | 482419 |
 | world-map-decoration | 1 | 28400 | 28400 |
 | worlds | 18 | 2480758 | 2480758 |
@@ -1105,50 +1105,50 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
 | `image/og-titan.jpg` | public-auth-hero | 88658 | 1200×630 | retain |
-| `image/produit/accueil-petite.webp` | brand | 34842 | 760×834 | retain |
-| `image/produit/accueil.webp` | brand | 58656 | 1240×1360 | retain |
-| `image/produit/accueilDe-petite.webp` | brand | 37824 | 760×834 | fix |
-| `image/produit/accueilDe.webp` | brand | 58346 | 1240×1360 | fix |
-| `image/produit/accueilEn-petite.webp` | brand | 36888 | 760×834 | fix |
-| `image/produit/accueilEn.webp` | brand | 58282 | 1240×1360 | fix |
-| `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
-| `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
-| `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
-| `image/produit/coach.webp` | subscription | 39954 | 780×1280 | retain |
-| `image/produit/communaute-petite.webp` | brand | 19538 | 440×722 | retain |
-| `image/produit/communaute.webp` | brand | 39080 | 780×1280 | retain |
-| `image/produit/course-petite.webp` | brand | 15454 | 440×722 | retain |
-| `image/produit/course.webp` | brand | 29378 | 780×1280 | retain |
-| `image/produit/defis-petite.webp` | brand | 19530 | 440×722 | retain |
-| `image/produit/defis.webp` | brand | 39034 | 780×1280 | retain |
-| `image/produit/escalade-petite.webp` | brand | 15430 | 440×722 | retain |
-| `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
-| `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
-| `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
-| `image/produit/muscu-petite.webp` | brand | 15510 | 440×722 | retain |
-| `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
-| `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
-| `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
-| `image/produit/profil-petite.webp` | brand | 19594 | 440×722 | retain |
-| `image/produit/profil.webp` | brand | 42296 | 780×1280 | retain |
-| `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
-| `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
-| `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
-| `image/produit/reglagesDe.webp` | brand | 42022 | 780×1280 | fix |
-| `image/produit/reglagesEn-petite.webp` | brand | 18820 | 440×722 | fix |
-| `image/produit/reglagesEn.webp` | brand | 39014 | 780×1280 | fix |
-| `image/produit/saisie-petite.webp` | brand | 10086 | 440×722 | retain |
-| `image/produit/saisie.webp` | brand | 19296 | 780×1280 | retain |
-| `image/produit/saisieDe-petite.webp` | brand | 9960 | 440×722 | fix |
-| `image/produit/saisieDe.webp` | brand | 19656 | 780×1280 | fix |
-| `image/produit/saisieEn-petite.webp` | brand | 9798 | 440×722 | fix |
-| `image/produit/saisieEn.webp` | brand | 19168 | 780×1280 | fix |
-| `image/produit/seances-petite.webp` | brand | 19734 | 440×722 | retain |
-| `image/produit/seances.webp` | brand | 38928 | 780×1280 | retain |
-| `image/produit/statistiques-petite.webp` | brand | 18574 | 440×722 | retain |
-| `image/produit/statistiques.webp` | brand | 35142 | 780×1280 | retain |
-| `image/produit/velo-petite.webp` | brand | 14596 | 440×722 | retain |
-| `image/produit/velo.webp` | brand | 28332 | 780×1280 | retain |
+| `image/produit/accueil-petite.webp` | brand | 34088 | 760×834 | retain |
+| `image/produit/accueil.webp` | brand | 57818 | 1240×1360 | retain |
+| `image/produit/accueilDe-petite.webp` | brand | 35062 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 58726 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 32866 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 58014 | 1240×1360 | fix |
+| `image/produit/aventure-petite.webp` | brand | 40362 | 440×722 | retain |
+| `image/produit/aventure.webp` | brand | 54736 | 780×1280 | retain |
+| `image/produit/coach-petite.webp` | subscription | 21372 | 440×722 | retain |
+| `image/produit/coach.webp` | subscription | 43234 | 780×1280 | retain |
+| `image/produit/communaute-petite.webp` | brand | 27208 | 440×722 | retain |
+| `image/produit/communaute.webp` | brand | 47562 | 780×1280 | retain |
+| `image/produit/course-petite.webp` | brand | 16672 | 440×722 | retain |
+| `image/produit/course.webp` | brand | 33040 | 780×1280 | retain |
+| `image/produit/defis-petite.webp` | brand | 19996 | 440×722 | retain |
+| `image/produit/defis.webp` | brand | 40476 | 780×1280 | retain |
+| `image/produit/escalade-petite.webp` | brand | 16884 | 440×722 | retain |
+| `image/produit/escalade.webp` | brand | 33804 | 780×1280 | retain |
+| `image/produit/monCoach-petite.webp` | brand | 18908 | 440×722 | retain |
+| `image/produit/monCoach.webp` | brand | 38394 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 17724 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 36736 | 780×1280 | retain |
+| `image/produit/planning-petite.webp` | brand | 15398 | 440×722 | retain |
+| `image/produit/planning.webp` | brand | 30078 | 780×1280 | retain |
+| `image/produit/profil-petite.webp` | brand | 22656 | 440×722 | retain |
+| `image/produit/profil.webp` | brand | 47940 | 780×1280 | retain |
+| `image/produit/reglages-petite.webp` | brand | 19270 | 440×722 | retain |
+| `image/produit/reglages.webp` | brand | 39942 | 780×1280 | retain |
+| `image/produit/reglagesDe-petite.webp` | brand | 22384 | 440×722 | fix |
+| `image/produit/reglagesDe.webp` | brand | 45668 | 780×1280 | fix |
+| `image/produit/reglagesEn-petite.webp` | brand | 19498 | 440×722 | fix |
+| `image/produit/reglagesEn.webp` | brand | 40780 | 780×1280 | fix |
+| `image/produit/saisie-petite.webp` | brand | 9644 | 440×722 | retain |
+| `image/produit/saisie.webp` | brand | 18566 | 780×1280 | retain |
+| `image/produit/saisieDe-petite.webp` | brand | 10390 | 440×722 | fix |
+| `image/produit/saisieDe.webp` | brand | 21144 | 780×1280 | fix |
+| `image/produit/saisieEn-petite.webp` | brand | 10220 | 440×722 | fix |
+| `image/produit/saisieEn.webp` | brand | 20564 | 780×1280 | fix |
+| `image/produit/seances-petite.webp` | brand | 20146 | 440×722 | retain |
+| `image/produit/seances.webp` | brand | 41064 | 780×1280 | retain |
+| `image/produit/statistiques-petite.webp` | brand | 17306 | 440×722 | retain |
+| `image/produit/statistiques.webp` | brand | 33930 | 780×1280 | retain |
+| `image/produit/velo-petite.webp` | brand | 16410 | 440×722 | retain |
+| `image/produit/velo.webp` | brand | 32104 | 780×1280 | retain |
 | `image/relief/accueil-jour.webp` | brand | 33544 | 780×900 | fix |
 | `image/relief/accueil-large-jour.webp` | brand | 98154 | 2400×1350 | retain |
 | `image/relief/accueil-large-nuit.webp` | brand | 64828 | 2400×1350 | retain |
@@ -1165,8 +1165,6 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/vitrine/aube-1600.webp` | public-auth-hero | 79614 | 1600×900 | retain |
 | `image/vitrine/aube-800.webp` | public-auth-hero | 36126 | 800×450 | retain |
 | `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40410 | 780×1521 | retain |
-| `image/vitrine/cretes-1200.webp` | public-auth-hero | 29476 | 1200×540 | retain |
-| `image/vitrine/cretes-780.webp` | public-auth-hero | 16786 | 780×347 | retain |
 | `image/vitrine/force-1600.webp` | public-auth-hero | 46814 | 1600×800 | retain |
 | `image/vitrine/force-800.webp` | public-auth-hero | 20374 | 800×400 | retain |
 | `image/vitrine/force-haut-780.webp` | public-auth-hero | 25384 | 780×858 | retain |
