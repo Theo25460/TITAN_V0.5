@@ -122,6 +122,8 @@
 /* ---------- La même séance, chacun son sport (mission F18) : un sentier, une montée par moment difficile ---------- */
 .ms-carte { overflow: hidden; }
 .titan .ms-ouvrir { display: grid; gap: 4px; width: 100%; color: inherit; text-align: start; }
+/* Texte agrandi ou petit téléphone : la date et le bouton passent dessous, le titre garde ses mots entiers. */
+.ms-ouvrir > .cm-bloc-tete { flex-wrap: wrap; row-gap: 0; }
 /* Le paysage va d'un bord à l'autre de la carte ou de la feuille, et se fond dans leur couleur. */
 .ms-sentier { position: relative; display: block; margin: 12px -20px 0; height: clamp(120px, 38vw, 160px); --ms-fond: var(--creux); }
 .ms-sentier > svg:first-child { display: block; width: 100%; max-width: none; height: 100%; }
@@ -145,7 +147,8 @@
 .ms-sport > .sp > .ic { width: 20px; height: 20px; }
 .ms-forme { display: grid; gap: 4px; }
 .ms-forme > .ms-sentier { margin-top: -8px; margin-bottom: 10px; }
-.ms-dite { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ms-dite { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ms-dite > :first-child { flex: 1 1 10rem; min-width: 0; }
 .ms-dite > .bt { flex: none; }
 .feuille-corps > .ms-forme { margin-bottom: 20px; }
 .titan .ms-sports button { display: grid; justify-items: center; align-content: start; gap: 7px; width: 100%; color: var(--encre); text-align: center; overflow-wrap: anywhere; }

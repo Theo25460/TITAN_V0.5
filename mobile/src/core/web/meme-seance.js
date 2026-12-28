@@ -40,24 +40,47 @@
     ...(f.times ? { blocks: [{ name: "Effort", kind: "effort", rest: f.rest, sets: Array.from({ length: f.times }, () => ({ plan: { s: f.seconds } })) }] } : {}) }] });
 
   /* ---------- Le dessin ---------- */
-  const BAS = 0.16, HAUT = 0.94;
-  /** La forme vue comme une crête : le temps va de gauche à droite, un sommet par moment difficile, tous de la même hauteur.
-      ligne : ses angles, de 0 à 1 ; hauts : [début, fin, hauteur] de chaque moment difficile. */
-  function profil(f) {
-    const total = f.min * 60, libre = Math.max(0, total - coeur(f)), avant = libre * 0.58, hauts = [], ligne = [{ x: 0, y: BAS * 0.55 }];
-    if (!f.times) {
-      // Une ligne de collines : on avance, rien ne pique.
-      for (const [x, y] of [[0.14, 0.2], [0.31, 0.27], [0.5, 0.22], [0.68, 0.29], [0.86, 0.2], [1, BAS * 0.55]]) ligne.push({ x, y });
-      return { ligne, hauts };
+  /** Le paysage de la carte, au petit jour. Aucune couleur vive : le chemin se lit à son épaisseur. */
+  const TEINTES = Object.freeze({ ciel: ["#232F3D", "#5B5A60", "#8C7768"], loin: ["#50647A", "#6A6B70", "#7A6E67"], milieu: ["#34495B", "#3F4D57", "#4A5156"], colline: ["#1B2E33", "#16232A"] });
+  const LOIN = [[0, 0.44], [0.17, 0.29], [0.33, 0.385], [0.545, 0.18], [0.76, 0.345], [0.9, 0.285], [1, 0.33]], MILIEU = [[0, 0.5], [0.2, 0.62], [0.44, 0.45], [0.66, 0.58], [0.88, 0.47], [1, 0.52]];
+  const VALLEE = [[0, 0.74], [0.2, 0.67], [0.42, 0.715], [0.64, 0.635], [0.84, 0.68], [1, 0.655]];
+  const r1 = (v) => Math.round(v * 10) / 10;
+  /** Une courbe entre deux points, sans angle : x avance régulièrement, les pentes données aux deux bouts. t0 et t1 en gardent un morceau. */
+  function courbe([x0, y0], [x1, y1], p0, p1, t0 = 0, t1 = 1) {
+    const l = x1 - x0, y = [y0, y0 + (p0 * l) / 3, y1 - (p1 * l) / 3, y1];
+    const en = (t) => { const u = 1 - t; return u * u * u * y[0] + 3 * u * u * t * y[1] + 3 * u * t * t * y[2] + t * t * t * y[3]; };
+    const pente = (t) => { const u = 1 - t; return (3 * (u * u * (y[1] - y[0]) + 2 * u * t * (y[2] - y[1]) + t * t * (y[3] - y[2]))) / (l || 1); };
+    const X0 = x0 + l * t0, X1 = x0 + l * t1, d = (X1 - X0) / 3, Y0 = en(t0), Y1 = en(t1);
+    return { de: `M${r1(X0)} ${r1(Y0)}`, c: `C${r1(X0 + d)} ${r1(Y0 + pente(t0) * d)} ${r1(X1 - d)} ${r1(Y1 - pente(t1) * d)} ${r1(X1)} ${r1(Y1)}` };
+  }
+  const colline = (l, L, H) => { const q = l.map(([x, y]) => [x * L, y * H]); return `${courbe(q[0], q[1], 0, 0).de}${q.slice(1).map((p, i) => courbe(q[i], p, 0, 0).c).join("")}V${r1(H * 0.96)}H0Z`; };
+  /** La forme vue comme un sentier, dans un cadre de L sur H : le temps va de gauche à droite, un moment difficile monte, un moment facile est plat.
+      chemin : tout le sentier ; durs : ses parties difficiles, un peu plus courtes que leur temps (leurs bouts sont ronds) ; hauts : [début, fin] de
+      chacune, de 0 à 1 ; sommet : le plus haut, de 0 à 1 ; loin, milieu, pres : le relief, du fond vers le devant. */
+  function sentier(f, L, H) {
+    const total = f.min * 60, pts = [], hauts = [], pentes = [];
+    if (!f.times) for (const [x, y] of VALLEE) { pts.push([x * L, y * H]); pentes.push(0); }
+    else {
+      const libre = Math.max(0, total - coeur(f)), avant = libre * 0.58, l = (s) => (s / total) * L, dur = l(f.seconds);
+      // La montée tient dans la hauteur, et ne devient jamais un mur : une séance longue aux moments courts monte peu.
+      const monte = Math.min(H * 0.39, dur * f.times * 0.5), marche = monte / f.times, approche = H * 0.05 + Math.min(H * 0.39 - monte, l(avant) * 0.14);
+      let x = l(avant), y = H * 0.84 - approche;
+      pts.push([0, H * 0.84], [x, y]);
+      for (let i = 0; i < f.times; i++) {
+        hauts.push([x / L, (x + dur) / L]);
+        x += dur; y -= marche; pts.push([x, y]);
+        if (i < f.times - 1) { x += l(f.rest); pts.push([x, y]); }
+      }
+      pts.push([L, y + Math.min(H * 0.15, (L - x) * 0.34 + 2)]);
+      // Aux jonctions, la moitié de la pente voisine : ni marche d'escalier, ni angle.
+      const p = (i) => (pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0] || 1);
+      for (let i = 0; i < pts.length; i++) pentes.push(i === 0 ? p(0) * 0.4 : i === pts.length - 1 ? p(i - 1) * 0.7 : i === pts.length - 2 ? 0 : Math.max(p(i - 1), p(i)) === 0 ? Math.min(p(i - 1), p(i)) * 0.2 : p(i) * 0.6);
     }
-    ligne.push({ x: (avant * 0.55) / total, y: BAS * 0.95 });
-    for (let i = 0; i < f.times; i++) {
-      const de = (avant + i * (f.seconds + f.rest)) / total, a = de + f.seconds / total, l = a - de;
-      hauts.push([de, a, HAUT]);
-      ligne.push({ x: de, y: BAS }, { x: de + l * 0.3, y: 0.7 }, { x: de + l * 0.52, y: HAUT }, { x: de + l * 0.72, y: 0.62 }, { x: a, y: BAS });
-    }
-    ligne.push({ x: 1 - (libre * 0.42 * 0.4) / total, y: BAS * 0.8 }, { x: 1, y: BAS * 0.45 });
-    return { ligne, hauts };
+    const seg = (i, m = 0) => { const t = Math.min(0.45, m / (pts[i + 1][0] - pts[i][0] || 1)); return courbe(pts[i], pts[i + 1], pentes[i], pentes[i + 1], t, 1 - t); };
+    const morceaux = pts.slice(1).map((_, i) => seg(i)), chemin = morceaux[0].de + morceaux.map((m) => m.c).join("");
+    const durs = hauts.map((_, i) => { const m = seg(1 + i * 2, 2.5); return m.de + m.c; });
+    const haut = f.times ? pts[pts.length - 2] : pts[3];
+    return { chemin, durs, hauts, sommet: { x: haut[0] / L, y: haut[1] / H }, loin: colline(LOIN, L, H), milieu: colline(MILIEU, L, H), pres: `${chemin}V${r1(H * 1.04)}H0Z` };
   }
 
   /* ---------- Une séance reçue du serveur ---------- */
@@ -89,7 +112,7 @@
     .filter((l) => { const a = Date.parse(l.date); return a >= new Date(d.startsAt).setHours(0, 0, 0, 0) && a <= Math.min(now, Date.parse(d.endsAt) + REGLES.apres * JOUR); })
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, max);
 
-  const api = Object.freeze({ REGLES, MINUTES, FOIS, CHACUN, DEPART, repos, forme, tient, regler, plusCourte, pourSport, profil, lire, etape, ranger, joursRestants, siennes });
+  const api = Object.freeze({ REGLES, MINUTES, FOIS, CHACUN, DEPART, repos, forme, tient, regler, plusCourte, pourSport, TEINTES, sentier, lire, etape, ranger, joursRestants, siennes });
   root.TitanMemeSeance = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

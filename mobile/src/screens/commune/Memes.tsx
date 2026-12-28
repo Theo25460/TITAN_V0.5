@@ -113,7 +113,7 @@ export function useVueMemes(owner: string, navigation: Nav) {
         <Tap onPress={() => setOuverte(d.id)} accessibilityLabel={`${t("commune.meme.titre")}, ${direForme(d)}, ${temps(d)}`} style={styles.ouvrir} testID={`meme-ouvrir-${d.id}`}>
           <View style={styles.tete}><Txt as="section" style={styles.grandit}>{t("commune.meme.titre")}</Txt><Txt as="secondary">{temps(d)}</Txt></View>
           <Txt as="secondary">{direForme(d)}</Txt>
-          <View style={styles.crete}><Sentier f={d} bord={DANS_BLOC} fini={finie(d)} /></View>
+          <View style={styles.crete}><Sentier f={d} bord={layout.margin} fini={finie(d)} /></View>
         </Tap>
         <View style={styles.faites}><Txt as="section" testID="meme-compte">{compte(d)}</Txt><Visages d={d} /></View>
         {aFaire(d) ? <Button session label={t("commune.meme.choisir")} onPress={() => setSport(d.id)} style={styles.bouton} testID="meme-choisir" /> : null}

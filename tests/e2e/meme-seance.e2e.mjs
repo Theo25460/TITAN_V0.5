@@ -316,3 +316,23 @@ test("MEM-14 : 320, 390 et 1440 px : rien ne déborde, 44 px au doigt, accessibl
     await finir(f);
   }
 });
+test("MEM-17 : le sentier dit la séance ; un cairn quand tout le monde l'a faite ; rien ne bouge, et le texte peut doubler", async () => {
+  const trois = [fait(LINA, "Lina Moreau", "swimming"), fait(NOE, "Noé Petit", "cycling"), fait(MOI, "Camille", "running")];
+  for (const [quoi, m, durs, cairn] of [
+    ["cinq moments", meme(), 5, 0], ["sans moment difficile", meme({ min: 30, times: 0, seconds: 0, rest: 0 }), 0, 0], ["huit moments", meme({ min: 90, times: 8 }), 8, 0],
+    ["tout le monde", meme({ done: 3, total: 3, iDid: "running", people: trois }), 5, 1], ["seule dans la séance", meme({ done: 1, total: 1, iDid: "running", people: [trois[2]] }), 5, 0]]) {
+    const f = await ouvrir([m], { width: 320, height: 900 }), { page } = f;
+    await carte(page).waitFor();
+    const lu = () => page.evaluate(() => {
+      const s = document.querySelector("[data-meme] .ms-sentier"), r = s.getBoundingClientRect(), t = [...s.querySelectorAll(".ms-dur")], c = s.querySelector(".ms-cairn")?.getBoundingClientRect(), k = s.closest(".bloc").getBoundingClientRect();
+      return { durs: t.length, cairn: s.querySelectorAll(".ms-cairn").length, muet: s.getAttribute("aria-hidden"), dedans: !c || (c.left >= r.left && c.right <= r.right && c.top >= r.top), bords: Math.round(r.left - k.left) + Math.round(k.right - r.right),
+        bouge: s.getAnimations({ subtree: true }).length, trop: document.documentElement.scrollWidth - innerWidth, coupes: [...document.querySelectorAll("[data-meme] :is(h2, p, button, span)")].filter((e) => !e.closest(".ms-sentier, .hors-ecran") && !e.matches(".ms-ouvrir") && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map((e) => e.className) };
+    });
+    const attendu = { durs, cairn, muet: "true", dedans: true, bords: 0, bouge: 0, trop: 0, coupes: [] };
+    assert.deepEqual(await lu(), attendu, quoi);
+    await page.emulateMedia({ reducedMotion: "reduce" }); assert.deepEqual(await lu(), attendu, `${quoi}, animations réduites`);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    assert.deepEqual(await lu(), attendu, `${quoi}, texte à 200 %`);
+    await finir(f);
+  }
+});
