@@ -31,6 +31,7 @@ python grand-jeu/mesures.py "$ATLAS_TRAVAIL/anime-isaure" i
 | `isaure.py` | Isaure, son geste, sa cape, son feu et sa boucle |
 | `marees.py`, `port.py` | l'archipel aux deux marées, et son port |
 | `ouverture.py` | les six images clés |
+| `pieces.py` | Isaure en trois pièces (corps, tête, avant-bras), à faire tourner par le code |
 | `mesures.py` | le poids d'une animation selon le procédé |
 
 ## Comment les boucles restent légères à calculer

@@ -32,7 +32,7 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 @media(min-width:760px){.v{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
 .v video{max-height:86vh;width:auto;max-width:100%;margin-inline:auto;background:#0a1621}
 .v p+p{margin-top:14px}
-.nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding:14px max(16px,calc((100vw - 1240px)/2));border-bottom:1px solid var(--trait)}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding:14px max(clamp(16px,2.5vw,32px),calc((100vw - 1240px)/2));border-bottom:1px solid var(--trait)}
 .nav a{color:var(--vif);text-underline-offset:4px;padding-block:6px}
 :focus-visible{outline:2px solid var(--vif);outline-offset:3px}
 /*g*/.g{position:relative;overflow:hidden}.g .d{position:absolute;inset:0;height:100%;clip-path:inset(0 calc(100% - var(--p)) 0 0)}
@@ -53,7 +53,7 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <figure tabindex="0"><img src="effaces/silhouettes.webp" width="2860" height="960" alt="Les trois silhouettes et celle d’un porteur, à la même échelle : un héron plus de trois fois haut comme lui, un métier à tisser sur quatre longues pattes, un chemin de pierres dressé qui porte un poteau indicateur.">
 <div class="noms"><span>Le Grand Héron</span><span style="text-align:center">Le Métier</span><span style="text-align:center">Le Vieux Chemin</span></div></figure>
 </header>
-<nav class="nav e" aria-label="Planches"><!--n--><a href="#approche">Il approche</a><a href="#isaure">Isaure</a><a href="#marees">Les Marées</a><a href="#mesures">Ce que ça pèse</a></nav>
+<nav class="nav e" aria-label="Planches"><!--n--><a href="#approche">Il approche</a><a href="#isaure">Isaure</a><a href="#marees">Les Marées</a><a href="#ouverture">La première ouverture</a><a href="#mesures">Ce que ça pèse</a></nav>
 <!--EFFACES-->
 <section class="b e" id="heron"><h2>Le Grand Héron</h2><p>Il pêchait au ponton. Quand plus personne n’y est venu, il s’est effacé avec la rive. Il a grandi comme grandit une ombre.</p>
 <div class="duo"><figure><img src="effaces/heron-nuit.webp" width="1080" height="1350" alt="Le Grand Héron, la nuit, face à un porteur vu de dos."><figcaption>La nuit, il traverse le lac vers les fenêtres allumées.</figcaption></figure>
@@ -81,6 +81,8 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <div class="g" style="--p:50%"><img src="marees/basse.webp" width="1600" height="900" alt="Le même archipel à marée basse : le sable et les rochers relient les îles."><img class="d" src="marees/haute.webp" width="1600" height="900" alt="L’archipel vu du ciel à marée haute : une grande île de granit, des îles basses et vertes et un port sur pilotis."><span class="l1">Marée haute</span><span class="l2">Marée basse</span><input type="range" min="0" max="100" value="50" aria-label="Passer de la marée haute à la marée basse"></div>
 <h3 style="margin-top:clamp(36px,5vw,64px)">Son port sur pilotis</h3><p style="margin:10px 0 22px">À marée haute, on arrive en barque. À marée basse, les barques se posent et on descend par les échelles. La grande île ferme l’horizon.</p>
 <div class="g" style="--p:50%"><img src="marees/port-basse.webp" width="1600" height="1000" alt="Le même port à marée basse : les longs pieux noirs d’algues, le sable mouillé, les barques échouées."><img class="d" src="marees/port-haute.webp" width="1600" height="1000" alt="Le port à marée haute : des maisons de bois gris sur pilotis, reliées par une passerelle, les barques à flot."><span class="l1">Marée haute</span><span class="l2">Marée basse</span><input type="range" min="0" max="100" value="50" aria-label="Passer de la marée haute à la marée basse"></div></section>
+<section class="b e" id="ouverture"><h2>La première ouverture</h2><p>Six images, une phrase par image, au format du téléphone. Un bouton « Passer » reste toujours visible dans le jeu.</p>
+<ol class="o"><li><img src="ouverture/1.webp" width="780" height="1688" loading="lazy" alt="Le village vivant à gauche, qui pâlit et devient une ruine blanche à droite."><p>Avant, le pays était dessiné. Regarde-le partir.</p></li><li><img src="ouverture/2.webp" width="780" height="1688" loading="lazy" alt="Le porteur, de dos, arrive la nuit devant des ruines. Un petit feu brûle."><p>Plus personne n’est passé. Les maisons ont suivi.</p></li><li><img src="ouverture/3.webp" width="780" height="1688" loading="lazy" alt="Isaure assise près du feu, tête baissée, devant les ruines."><p>Il reste un feu. Et quelqu’un pour le garder.</p></li><li><img src="ouverture/4.webp" width="780" height="1688" loading="lazy" alt="Isaure de près lève la tête et salue en souriant."><p>« Tu as l’Atlas. Alors il en reste un. »</p></li><li><img src="ouverture/5.webp" width="780" height="1688" loading="lazy" alt="Isaure et le porteur, de dos au bord du lac. Le Grand Héron passe au loin dans la brume."><p>« Ne bouge pas. Lui aussi a été oublié. »</p></li><li><img src="ouverture/6.webp" width="780" height="1688" loading="lazy" alt="Au matin, une première maison et le puits sont relevés. Isaure et le porteur regardent le village."><p>« Le jour vient. On rallume la suite ? »</p></li></ol></section>
 <section class="b e" id="mesures"><h2>Ce que ça pèse</h2><p>Un village de 15 habitants, avec 20 gestes chacun, demande 300 animations. Tout filmer serait trop lourd.</p>
 <div class="t"><table><thead><tr><th>Animation montrée ici</th><th>Images</th><th>Durée</th><th>Vidéo</th><th>Calcul</th></tr></thead><tbody>
 <tr><td>Le Grand Héron approche</td><td>116</td><td>4,8 s</td><td>675 Ko</td><td>17 min environ</td></tr>
@@ -98,7 +100,7 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <p>Je garde la vidéo pour les grands moments, comme le Héron ou la rencontre avec Isaure. Une dizaine de vidéos comme celles-ci pèse 5 à 8 Mo, chargées une par une.</p>
 <p>Reste à vérifier : aucun essai n’a été fait sur un vrai téléphone.</p></div></div></section>
 <!--/SUITE-->
-<footer class="b"><p>Toutes les images sont calculées par des scripts (Blender). Aucune n’est générée par une IA. Les noms et les histoires sont des propositions.</p></footer>
+<footer class="b"><p>Toutes les images sont calculées par des scripts (Blender). Aucune n’est générée par une IA. Les noms et les histoires sont des propositions. Relief des Marées : Norway terrain data © Kartverket ; fonds marins inventés.</p></footer>
 <script>document.querySelectorAll('.g input').forEach(i=>i.addEventListener('input',()=>i.parentNode.style.setProperty('--p',i.value+'%')));
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.pause()})</script>
 </body></html>
