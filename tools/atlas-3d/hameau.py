@@ -41,7 +41,7 @@ AMB = {
                   fond=1.15, appoint=1.7, brume=(.036, .056, .088), portee=19000, pres=4500, expo=1.12, saison='hiver', etoiles=.9),
 }
 # Les fonds du jeu jouable : le soleil et la lune y sont exactement là où le jeu les place (jeu/monde.js, ASTRES), pour que gens et montagnes aient la même lumière.
-for _n, _s in (('matin', (18, 112, 9.0, (1, .72, .46), .02)), ('jour', (50, 212, 5.6, (1, .93, .82), .01)), ('soir', (13, 258, 7.4, (1, .55, .27), .02)), ('nuit', (36, 236, .85, (.55, .70, 1), .02))):
+for _n, _s in (('matin', (18, 112, 9.0, (1, .72, .46), .02)), ('jour', (50, 212, 5.6, (1, .93, .82), .01)), ('soir', (25, 252, 6.6, (1, .55, .27), .02)), ('nuit', (36, 236, .85, (.55, .70, 1), .02))):
     AMB['jeu-' + _n] = dict(AMB[_n], soleil=_s)
 NUITS = ('nuit', 'neige', 'jeu-nuit')
 

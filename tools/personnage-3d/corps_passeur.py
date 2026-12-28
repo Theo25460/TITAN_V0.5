@@ -562,7 +562,9 @@ def aider(s):
         bois = matiere((.125, .072, .036), 'bois', .62, grain=(26, .8, .006), var=.4)
         pts = [(h[0] + .010 + .008 * math.sin(u * 8), h[1] - .012 + .010 * math.cos(u * 6), .004 + u * 1.70) for u in np.linspace(0, 1, 22)]
         tube('baton', pts, .0150, bois, rayons=[1 + .10 * math.sin(i * 2.3) + .12 * (i > 19) for i in range(22)])
-        tube('lien', [(h[0] + .010 + .0185 * math.cos(a), h[1] - .012 + .0185 * math.sin(a), h[2] + .055 + a * .0019) for a in np.linspace(0, 44, 150)], .0023, s.sombre)
+        axe = lambda z: (h[0] + .010 + .008 * math.sin((z - .004) / 1.70 * 8), h[1] - .012 + .010 * math.cos((z - .004) / 1.70 * 6))      # le bâton est courbe : le lien en suit l'axe
+        tours = [(a, h[2] + .055 + a * .00082) for a in np.linspace(0, 44, 220)]
+        tube('lien', [(axe(z)[0] + .0178 * math.cos(a), axe(z)[1] + .0178 * math.sin(a), z) for a, z in tours], .0025, s.sombre)
     if s.aide == 'bequilles':
         P.bequilles(q)
     if s.aide == 'lame':

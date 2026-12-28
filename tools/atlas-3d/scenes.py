@@ -115,6 +115,7 @@ def halte():
     e.rotation_euler[0] = math.radians(17)
     cu = mat('cale', (.12, .07, .04), .8, bump=.6, scale=30)
     boite((.44, -.83, z + .045), (.36, .07, .07), cu, (0, 0, -5), .01)
+    pre_devant(s, ((.46, -1.05, .46), (-.06, -1.08, .24)))
     groupe(gamelle, loc=s.p(-.06, -1.02))
     sky(24, -112, .23)
     soleils(loin, 24, -112, 5.6, (1, .74, .50), .02, 5.0, 26, -120)
@@ -130,17 +131,18 @@ def gamelle():
     tube('anse', [(.1 * math.cos(a), .0, .13 + .11 * math.sin(a)) for a in np.linspace(0, math.pi, 14)], .003, fe)
 
 
-def pre_devant(s):
+def pre_devant(s, vides=((.36, .22, .75),)):
     """Devant la saillie, le pré descend jusqu'à nous : le bas de l'image vit au lieu de se boucher."""
+    libre = lambda X, Y: np.min([np.hypot(X - x, Y - y) > q for x, y, q in vides], 0)      # l'herbe laisse leur place aux objets posés
     te = mat('pre', (.050, .046, .026), .95, bump=1, scale=10, var=.38)
     k = (s.Y < -1.4) & (s.Y > -3.2) & (np.abs(s.X) < 2.2)
     z0 = float(np.percentile(s.Z[k & (s.Y > -2.2)], 92)) + .02
     f = lambda X, Y: z0 + .05 * bruit2(X, Y, .8, 4) + .015 * bruit2(X, Y, 4, 3) - .05 * np.clip(-1.9 - Y, 0, 9) - .5 * np.clip(Y + 1.2, 0, 9)
     _, X, Y, Z = terrain(f, -4, 4, -6, -.6, 300, te, 'pre')
     b = bruit2(X, Y, 1.3, 4)
-    semer(touffes('herbe-haute', (.100, .105, .040), .10, .34, 26, 4, 1), X, Y, Z, np.clip(b + 1.1, .45, 2) * (Y > -5.2) * (Y < -.95), 13000, .55, 1.35, 5)
+    semer(touffes('herbe-haute', (.100, .105, .040), .10, .34, 26, 4, 1), X, Y, Z, np.clip(b + 1.1, .45, 2) * (Y > -5.2) * (Y < -.95) * libre(X, Y), 13000, .55, 1.35, 5)
     b = bruit2(s.X, s.Y, 1.3, 4)
-    semer(touffes('herbe-pres', (.100, .105, .040), .10, .34, 26, 4, 2), s.X, s.Y, s.Z, np.clip(b + .75, .04, 2) * (s.Y < -.55) * (s.Y > -1.7) * (np.abs(s.X) < 3) * (np.hypot(s.X - .36, s.Y - .22) > .75), 1500, .55, 1.3, 6)
+    semer(touffes('herbe-pres', (.100, .105, .040), .10, .34, 26, 4, 2), s.X, s.Y, s.Z, np.clip(b + .75, .04, 2) * (s.Y < -.55) * (s.Y > -1.7) * (np.abs(s.X) < 3) * libre(s.X, s.Y), 1500, .55, 1.3, 6)
 
 
 def bivouac():
@@ -232,6 +234,7 @@ def belvedere():
     """Grand panorama : le lac, les versants, Solenne et sa lanterne."""
     loin = relief('vigie', 282, 190, (.60, .51, .46), 24000, 6)
     s = Sol(graine=11)
+    pre_devant(s)
     importer('solenne', s.p(.30, .10), 152)
     ga = mat('cairn', (.21, .195, .17), .95, bump=1, scale=14, var=.32)
     x, y, z = -1.12, .35, s.h(-1.12, .35)
@@ -265,21 +268,27 @@ def cercle():
     FOG = (.26, .20, .22)
     loin = relief('cercle', 225, 60, (.23, .19, .24), 15000)
     sol = mat('lande', (.060, .055, .038), .96, bump=1, scale=11, var=.4)
-    f = lambda X, Y: .06 * bruit2(X, Y, .55, 7) + .014 * bruit2(X, Y, 4, 8) - np.clip(-2.8 - Y, 0, 9) * .6 - np.clip(Y - 11, 0, 60) * .06 + .0 * X
+    P = cercle_de_pierres(0, (.30, 7.0), 2.85, .95)
+    pieds = [(o.location.x, o.location.y) for o in P]
+    pres = lambda X, Y, l: np.max([np.exp(-((X - x) ** 2 + (Y - y) ** 2) / l ** 2) for x, y in pieds], 0)
+    # la terre remonte un peu contre chaque pierre : elle est plantée là depuis longtemps
+    f = lambda X, Y: .06 * bruit2(X, Y, .55, 7) + .014 * bruit2(X, Y, 4, 8) + .16 * pres(X, Y, .62) - np.clip(-2.8 - Y, 0, 9) * .22 - np.clip(Y - 11, 0, 60) * .06 + .0 * X
     _, X, Y, Z = terrain(f, -11, 11, -6, 24, 400, sol, 'lande')
     h = lambda x, y: float(f(np.array([[x]]), np.array([[y]]))[0, 0])
-    P = cercle_de_pierres(0, (.30, 7.0), 2.85, .95)
     q = P[0]
     lampe((q.location.x - .15, q.location.y - .75, 1.2), 7, (1, .50, .16), .35, 'veine')
-    semer(touffes('herbe', (.105, .098, .045), .07, .21, 26, 4, 1), X, Y, Z, (Y > -3.6) * np.exp(-np.clip(Y - 2, 0, 99) / 7) * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)), 11500, .5, 1.2, 1)
+    semer(touffes('herbe', (.105, .098, .045), .07, .21, 26, 4, 1), X, Y, Z, (Y > -5.3) * np.exp(-np.clip(Y - 2, 0, 99) / 7) * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)), 11500, .5, 1.2, 1)
+    semer(touffes('herbe-pied', (.105, .098, .045), .12, .34, 26, 4, 3), X, Y, Z, np.clip(pres(X, Y, .60) - .30, 0, 1) * (pres(X, Y, .60) < .72), 900, .6, 1.3, 7)
+    semer(touffes('herbe-devant', (.105, .098, .045), .10, .30, 26, 4, 4), X, Y, Z, (Y < -1.2) * (Y > -5.3) * np.clip(bruit2(X, Y, 1.3, 4) + 1.0, .3, 2), 6500, .55, 1.3, 8)
     semer(cailloux('cailloux', (.19, .18, .165)), X, Y, Z, (Y > -3.5) * (Y < 12) * 1.0, 60, .05, .22, 3, .4)
     importer('porteur-aucune', (-.66, -.10, h(-.66, -.10)), 194)
     ciel_degrade([(0, (.80, .40, .22)), (.07, (.66, .36, .25)), (.22, (.30, .25, .30)), (.50, (.105, .135, .215)), (1, (.040, .065, .125))], .75, etoiles=.35, dens=120, soleil=(-24, 2, (.9, .36, .12), 22))
     soleils(loin, 10, -68, 4.2, (1, .50, .25), .04, 5.0, 17, -112, (1, .47, .28))
     panneau((3.6, -4.5, 3.6), (0, 2, 1), 150, (.50, .68, 1), 3)
+    panneau((-2.4, -5.8, 3.8), (0, -3.0, -.1), 46, (.62, .68, .95), 2.8)
     brume(['lande', 'menhir*', 'herbe'], FOG, 420)
     cam((.05, -6.0, 2.30), (0, 0, 1.12), 23, (L, H))
-    return dict(exposition=.50, bloom=.5, seuil=.62, force=.60)
+    return dict(exposition=.50, bloom=.5, seuil=.62, force=.42, bas=.70)
 
 
 def ouvert():
@@ -346,7 +355,77 @@ def refuge():
     return dict(exposition=.50, bloom=.6, seuil=.70, force=.58)
 
 
-SCENES = {f.__name__: f for f in (clairiere, halte, bivouac, atelier, belvedere, cercle, ouvert, refuge)}
+def vue(J, I, dh, cap, col, D):
+    """Le relief vu depuis une case de la carte (les trois premières scènes de l'histoire), regard au cap donné."""
+    from land import KM, LAKE, NY, U, wz
+    land.DENS = 5
+    avant = set(bpy.data.objects)
+    backdrop(((J + .5) * U - KM * 5, -((I + .5) * U - NY * U / 2), wz(LAKE + dh)), cap, col, D)
+    return {o.name for o in bpy.data.objects if o not in avant}
+
+
+def debut():
+    """Premier matin : Isaure et le porteur de dos au bord de la vallée."""
+    loin = vue(700, 930, 120, -24, (.52, .44, .40), 16000)
+    s = Sol()
+    pre_devant(s)
+    importer('porteur-aucune', s.p(-.52, .1), 160, 1.07)
+    importer('isaure-debout', s.p(.50, .05), 200)
+    sky(7, -60, .22)
+    soleils(loin, 16, -72, 5.2, (1, .60, .42), .02, 5.2, 24, -84)
+    panneau((2.4, -5.8, 3.4), (0, -3.0, -.1), 70, (.80, .80, .90), 2.8)
+    cam((.1, -6.0, 1.75), (0, 0, .98), 27, (L, H))
+    return dict(exposition=.10, bloom=.25, seuil=.85, force=.42, bas=.70)
+
+
+def pont():
+    """Le lac au petit jour : le porteur, Osmin et le renard."""
+    loin = vue(620, 1000, 150, 3, (.52, .44, .40), 16000)
+    s = Sol()
+    pre_devant(s)
+    importer('porteur-aucune', s.p(-.50, .15), 174, 1.07)
+    importer('osmin', s.p(.55, .0), 188, 1.05)
+    importer('renard-dos', s.p(-1.06, -.25), 158, 1.80)
+    sky(14, 72, .27)
+    soleils(loin, 21, 72, 6.0, (1, .66, .40), .02, 6.0, 24, 84)
+    panneau((-2.4, -5.8, 3.4), (0, -3.0, -.1), 60, (.80, .82, .92), 2.8)
+    cam((.15, -6.0, 1.75), (0, 0, .98), 27, (L, H))
+    return dict(exposition=.0, bloom=.25, seuil=.85, force=.42, bas=.70)
+
+
+def porte():
+    """La nuit : la Montagne ouvre les yeux au-dessus de la vallée, le porteur la regarde."""
+    loin = vue(690, 1040, 120, 23, (.018, .034, .046), 6500)
+    s = Sol()
+    pre_devant(s)
+    importer('porteur-tient', s.p(-.05, .25), 180, 1.07)
+    ciel_degrade([(0, (.030, .062, .085)), (.12, (.020, .044, .066)), (.45, (.0065, .015, .032)), (1, (.0030, .0065, .015))], 1.0, etoiles=5.0, dens=130)
+    sun(34, -38, .55, (.62, .80, 1), .01)
+    panneau((-2.6, 2.4, 2.9), (-.05, .25, 1.0), 120, (.50, .74, 1), .8)
+    panneau((2.4, 1.9, 2.2), (-.05, .25, 1.0), 40, (1, .62, .30), .6)
+    panneau((2.4, -5.6, 3.4), (0, -3.0, -.1), 46, (.52, .70, 1), 2.8)
+    o = cam((.0, -5.6, 1.45), (0, 0, 1.62), 25, (L, H)) or bpy.context.scene.camera
+    # les deux yeux : posés sur la paroi, une lueur dans la roche plutôt que deux lampes
+    bpy.context.view_layer.update()
+    dg, cd = bpy.context.evaluated_depsgraph_get(), bpy.context.scene.camera.location
+    eg = mat('oeil', (1, .66, .28), 1, emit=((1, .60, .22), 14), var=0)
+    for q in (-1, 1):
+        d = Vector((math.sin(math.radians(q * 3.4)), 1, math.tan(math.radians(12.5)))).normalized()
+        ok, loc, _, _, _, _ = bpy.context.scene.ray_cast(dg, cd + d * 40, d)
+        D0 = (loc - cd).length
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=cd + d * (D0 * .988), segments=48, ring_count=24)
+        o = bpy.context.object
+        o.scale, o.rotation_euler = (D0 * .0125, D0 * .004, D0 * .0036), (0, math.radians(q * 9), 0)
+        o.data.materials.append(eg)
+        l = bpy.data.lights.new('le', 'POINT')
+        l.color, l.energy, l.shadow_soft_size = (1, .60, .25), D0 * D0 * .42, D0 * .01
+        lo = bpy.data.objects.new('le', l)
+        lo.location = cd + d * (D0 * .93)
+        bpy.context.scene.collection.objects.link(lo)
+    return dict(exposition=.35, bloom=.60, seuil=.72, force=.38, bas=.72)
+
+
+SCENES = {f.__name__: f for f in (clairiere, halte, bivouac, atelier, belvedere, cercle, ouvert, refuge, debut, pont, porte)}
 
 
 def produire(nom, f, essai, spp, prefixe, ko, zone=None):

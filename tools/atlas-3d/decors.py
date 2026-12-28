@@ -962,8 +962,9 @@ def pierre_levee(p, h, w, graine=0, rot=0.0, inclin=0.0, m=None, veine=False):
     ta = np.clip(Z / top, 0, 1)
     prof = (1 - r.uniform(.12, .34) * ta ** 1.5) * np.clip(1 - np.clip((ta - .86) / .14, 0, 1) ** 3.5, 0, 1) ** .5
     X, Y = c * q * prof * w / 2, s * q * prof * w / 2
-    # au centre du sommet, toutes les génératrices se rejoignent à la même hauteur : pas de cratère
-    ZZ = np.minimum(Z, top.mean() + (top - top.mean()) * np.where(ta < .86, 1, np.clip(prof * 1.6, 0, 1))) * h
+    # vers le centre du sommet, toutes les génératrices montent à la même hauteur : une tête bombée, jamais un trou
+    tt = np.clip((ta - .86) / .14, 0, 1)
+    ZZ = np.where(ta < .86, Z, .86 * top + (top.max() * .985 - .86 * top) * tt ** .8) * h
     P = np.dstack([X, Y, ZZ])
     N = np.dstack([c, s, np.zeros_like(c)])
     b = 0
