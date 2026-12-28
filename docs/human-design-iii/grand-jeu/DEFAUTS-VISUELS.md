@@ -1,0 +1,101 @@
+# Défauts visuels : le registre
+
+Une ligne par image, personnage, animal, décor, objet ou mouvement, **y compris ceux qui paraissent bons**. Tenu par l'atelier de finition (branche `claude/finition-visuelle`).
+Règle : après chaque rendu, on cherche les défauts à la taille du téléphone, à 200 %, en silhouette noire, en niveaux de gris, puis image par image pour un mouvement.
+Un élément est « fini » après deux passes de suite sans défaut visible, la seconde par quelqu'un qui n'a vu ni le travail ni cette liste. Rien ici n'est dit parfait.
+
+État : **à faire** · **en cours** · **repris** (nettement mieux, il reste des défauts connus) · **fini** (deux passes sans défaut) · **autre atelier** (le défaut est noté, l'image appartient à une autre branche).
+
+## 1. Le jeu jouable (F29) : `tools/grand-jeu/jouable/images/gens`
+
+Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). Source nouvelle : `rendu/gens_cousus.py`, mêmes gestes, mêmes noms, même format.
+
+| Élément | Défauts de l'image d'avant | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat | en cours | | |
+| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | | |
+| Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau | en cours | encoche à l'ourlet du dos | |
+| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée | en cours | | |
+| Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse | en cours | | |
+| Lison | jupe en cloche rigide, tablier en tôle, assise : jupe déchirée en pointes | en cours | | |
+| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque | en cours | | |
+| Héron | images et relief très lourds, plumes en écailles sur le cou | à faire | à juger en mouvement | |
+| Feu du village | à juger à la taille du jeu | à faire | | |
+| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse | à faire | la garder sans les sapins couchés que F29 a effacés | |
+| Barque, cairns, bancs, charrette, camp | à juger de près | à faire | | |
+
+## 2. L'ouverture : `docs/human-design-iii/grand-jeu/ouverture`
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| 1, le village s'efface | bord de l'effacement dur, toit et sol en silhouette | repris | la ligne blanche ressemble à un éclair : la vouloir plus fine, faite de brume et de poussière ; chaume et sol à gauche trop noirs | 8c1c97044 |
+| 2, le feu au loin | roche en pâte, voyageur en bloc | repris | le feu cache Isaure et l'abri : sa silhouette doit se lire ; feuillage noir à droite sans lune ; bâton sans main visible (nouvelle pose prête) | bf8dc7bcf |
+| 3, Isaure au feu | visage plat, main dans la flamme, cape en morceaux | repris | bout de cape à droite raide comme un boudin, deux pointes rouges à gauche, un pied passe derrière la pierre | 8be7f0160 |
+| 4, elle lève la main | cape effondrée, visage pâle, main coupée | repris | avant-bras trop large pour la main, gilet raide comme une cuirasse, étoffe gonflée sous le genou | 9def2edba |
+| 5, le Héron passe | corps en sac, cape en triangle | repris | bas de l'image presque noir ; les deux capes doivent se lire en plein jour ; le Héron paraît collé sur la brume | bf8dc7bcf |
+| 6, on descend | deux silhouettes jumelles, vallée floue | repris | fleurs du bord bas qui flottent devant les bottes ; cape rouge en aplat, cloche trop régulière, aucun bras visible | 8c1c97044 |
+
+## 3. Les planches du grand jeu
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| `anim/isaure` (webp, mp4) | buste raide, main molle, cape figée | à faire | à refaire avec le modèle de l'ouverture 4 ; version calme | |
+| `anim/heron` | lent et triste, bon | autre atelier | raccord de boucle à vérifier image par image | |
+| `pieces/corps, tete, bras` | corps en sac, visage de poupée | à faire | suivre le nouveau modèle | |
+| `effaces/` chemin, héron, métier, matin et nuit | silhouettes bonnes | fini | une passe neuve après la refonte des gens | |
+| `effaces/` cloche, lanterne, seau, silhouettes | bons | fini | id. | |
+| `marees/` | roche en pâte, mer plate | à faire | même roche que les autres versants | |
+
+## 4. Les scènes de l'application : `assets/atlas/scenes`, `epreuves`
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| bivouac | corps illisible, feu en autocollant, renard trop petit | repris | bas de l'image vide et noir ; flamme haute pour trois bûches, base brûlée en blanc ; bras et genou se confondent ; renard trop lisse | 256b0c25b |
+| refuge | cape en cloche, neige sans poids | repris | sac très grand, ourlet trop régulier, pieds peu ancrés, fenêtres blanches, bas vide | 9def2edba |
+| halte, belvedere, cercle, ouvert, clairiere, atelier | cape en plastique, roche en pâte, feu plat | en cours | calcul prêt, en attente derrière le jeu | |
+| debut, pont, porte | id. | en cours | source reprise, première épreuve à voir | |
+| epreuves : cerf, pierres, renard, veilleur et leurs regards | roche molle, renard trop loin | en cours | | |
+
+## 5. Les animaux
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Renard, quatre âges, sept gestes | aimé de Théo | repris | ne pas changer la silhouette ; pelage lisse au bivouac ; pattes à regarder à 200 % | |
+| Renard de brume | tache blanche | repris | | 8c1c97044 |
+| Chouette du compagnon | boule sans cou, ailes collées | repris | une passe neuve | 46940b40e |
+| Hermine, loutre | à regarder à 200 % | à faire | | |
+| Chevêche du carnet | | autre atelier | ne pas y toucher | |
+| Cerf d'épreuve | bon en essai | en cours | rendu final | |
+| Animaux des trouvailles : hirondelle, corbeau | ailes en carton, plumage uni | à faire | | |
+| Autres animaux des trouvailles | bons à la taille de la vignette | à faire | passe à 200 % | |
+
+## 6. Les objets et trouvailles
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| pyrite, météorite | roche en pâte sans éclat | à faire | | |
+| trèfle, rose, ruban, perle | matière plastique, bords épais | à faire | | |
+| lanterne | flamme peinte, verre opaque | à faire | | |
+| les autres trouvailles | bonnes | à faire | passe à 200 % | |
+| `objets/`, `ouvrages/` | bons à la taille de l'écran | à faire | passe à 200 % | |
+| Tas de pierres de F15 (`assets/atlas/cairn`, design/hd3 2e821c6f) | tour régulière comme une ruche, pierres toutes semblables et taillées au couteau, herbe et neige découpées en dents sur les bords | à faire | pierres de tailles variées, vraie roche, bords fondus | |
+
+## 7. Le hameau et les bâtiments
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Hameau de l'application, saisons et heures | village aimé de Théo ; habitants en pantins | en cours | y poser les nouveaux corps : Joren, Lison, Balt faits ; Marthe, Perrine, Ilde, Anselme, Gil, Tomaz, Odile, Sacha à venir | 9def2edba |
+| Forge, auberge et les six autres (`claude/grand-jeu-batiments`) | à juger un par un, de près | à faire | échelle des portes face aux gens, chaume, joints des pierres | |
+| Cartes et monuments (`carte`, `monde`) | bons à la taille de la carte | à faire | passe à 200 % | |
+
+## 8. Le personnage et les sportifs
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Personnage de dos, cinq aides, dix-sept pièces | aimé de Théo | à faire | cape très lisse, passe à 200 % ; ne pas changer la silhouette | |
+| Pion de la carte | bon | à faire | passe à la taille réelle | |
+| Vitrine : aube, force, nage, vélo, crêtes | montagnes en rangée de pics rouge orangé, rocher en miche de pain | à faire | la capture de mouvement d'origine manque sur cette machine : seuls le décor et la lumière peuvent être repris ici | |
+
+## 9. À décider par Théo
+
+- `assets/renaissance/`, `assets/ranks/`, `mobile/assets/rpg`, `mobile/assets/rank` : ces anciennes images ressemblent à des images faites par une IA, et `assets/renaissance` sert encore dans l'application. Rien n'y a été touché.

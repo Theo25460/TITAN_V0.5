@@ -56,7 +56,7 @@ def vetir_porteur(aide):
         c.poser = p.update
         pose(c, a)
         c.poser = poser
-        p['main_vers.R'], p['coude.R'] = (-.465, -.150, 1.090), (-.75, .60, -.75)
+        p['main_vers.R'], p['coude.R'] = (-.475, -.190, 1.080), (-.30, .70, -1)
         c.poser(p)
         return p
     if aide == 'baton':

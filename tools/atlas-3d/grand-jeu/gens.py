@@ -1,7 +1,7 @@
-"""Ceux du village, cousus comme Isaure : un corps ordinaire, des étoffes simulées, un visage. Joren qui puise, Lison qui cuit le pain, Balt qui tient l'atelier.
+"""Ceux du village, cousus comme Isaure : un corps ordinaire, des étoffes simulées, un visage. Joren qui puise, Lison qui cuit le pain, Balt qui tient l'atelier, Tomaz qui bâtit, Odile, Sacha.
 
 Mêmes personnes, mêmes habits et mêmes couleurs que dans habitants.py ; seule la main-d'œuvre change.
-usage : gens.py joren | lison | balt                 enregistre travail/blend/<nom>.blend, debout, bras le long du corps, museau vers -Y
+usage : gens.py joren | lison | balt | tomaz | sacha | odile                 enregistre travail/blend/<nom>.blend, debout, bras le long du corps, museau vers -Y
         gens.py essai [spp] nom…              planche de contrôle : de face, de trois quarts, de dos, puis le visage
 """
 import math
@@ -130,6 +130,32 @@ def visage(s, ton, vers, fort=1):
     mater(ton)
 
 
+def egaliser(s, o, haut=.07):
+    """L'ourlet du bas court droit autour du corps : une encoche laissée par la simulation se referme."""
+    import bmesh
+    from scipy.ndimage import median_filter
+    from scipy.spatial import cKDTree
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    B = np.array([v.index for v in bm.verts if v.is_boundary])
+    bm.free()
+    V = np.array([v.co for v in o.data.vertices])
+    ctr = s.c.T['spine04']
+    bas = B[(np.abs(V[B, 0] - ctr[0]) < .30) & (V[B, 2] < ctr[2] + .12)]
+    bas = bas[V[bas, 2] < np.median(V[bas, 2]) + .06]
+    a = np.arctan2(V[bas, 0] - ctr[0], V[bas, 1] - ctr[1])
+    i = np.argsort(a)
+    z = V[bas[i], 2]
+    n = len(z)
+    y = gaussian_filter(median_filter(z, max(3, n // 5 | 1), mode='wrap'), n / 60, mode='wrap')
+    d, j = cKDTree(V[bas[i]]).query(V)
+    k = np.clip(1 - d / haut, 0, 1)
+    k = k * k * (3 - 2 * k)
+    V[:, 2] += (y - z)[j] * k
+    o.data.vertices.foreach_set('co', V.astype(np.float32).ravel())
+    o.data.update()
+
+
 # ------------------------------------------------------------------ Joren
 def corps_joren():
     t = [('head/head-square', .45), ('chin/chin-width-incr', .4), ('nose/nose-scale-horiz-incr', .35), ('nose/nose-hump-incr', .30), ('eyes/l-eye-bag-incr', .5), ('eyes/r-eye-bag-incr', .42),
@@ -160,6 +186,8 @@ def vetir_joren():
     s.dessus(s.che, s.pan, .004, 5)
     s.dessus(s.gil, s.che, .007, 10)
     s.repasse(s.gil, 40)
+    egaliser(s, s.gil)
+    egaliser(s, s.che)
     s.ourlet(s.gil, .0028, s.ganse)
     s.ourlet(s.che, .0017)
     return s
@@ -538,6 +566,245 @@ def balt():
     finir(s, 'balt')
 
 
+# ------------------------------------------------------------------ Tomaz
+def corps_tomaz():
+    t = [('head/head-oval', .4), ('chin/chin-width-incr', .3), ('nose/nose-hump-incr', .25), ('neck/neck-scale-horiz-incr', .2), (I.U + 'mouth-corner-puller', .15), (I.U + 'eye-left-slit', .12), (I.U + 'eye-right-slit', .16)]
+    return C.charger(sexe='male', muscle=.88, poids=.48, vieux=.16, taille=.60, origines={'caucasian': .8, 'african': .2}, plus=I.existe(t))
+
+
+def base(c, p, ton, pantalon, chemise, manche, long=-.040):
+    """Le pantalon et la chemise de tous : ce qui change d'une personne à l'autre vient après."""
+    s = A.Personne(c, I.peau(ton))
+    s.toile = P.etoffe(pantalon, 'pantalon', .93, 1200, .28, (0., .55, .40), .25, .008)
+    s.lin = P.etoffe(chemise, 'chemise', .90, 1300, .16, None, .20, .007, .08)
+    s.pan = P.pantalon(s, s.toile, True)
+    s.che = T.tee(s, s.lin, manche, long, .032, .012, 11, .27)
+    s.che.modifiers['tissu'].settings.shrink_min = -.035
+    return s
+
+
+def tombe(s, *dessus):
+    s.simule(vent=((1, .2, .1), .5, .3))
+    I.teinter(s)
+    s.r, s.bottes, s.aide, s.assis, s.fini, s.tissus = T.reperes(s.c), True, 'aucune', False, [], []
+    P.plis_porte(s)
+    s.dessus(s.che, s.pan, .004, 5)
+    egaliser(s, s.che)
+    s.ourlet(s.che, .0017)
+
+
+def cuirs_(s, c=(.090, .046, .024)):
+    s.cuir, s.sombre, s.laiton = P.cuir(c), P.cuir((.034, .022, .015), 'cuir-sombre', .55, .35), P.laiton()
+
+
+def vetir_tomaz():
+    c = corps_tomaz()
+    p = aplomb(c, .28, 6)
+    s = base(c, p, (.33, .175, .105), (.098, .078, .056), (.42, .355, .25), 1.14)
+    s.peausserie, s.ganse = P.etoffe((.082, .060, .038), 'gilet', .94, 1200, .28, None, .30, .011), P.cuir((.060, .032, .018), 'ganse', .55, .6)
+    s.gil = I.gilet(s, s.peausserie, s.ganse)
+    tombe(s)
+    s.dessus(s.gil, s.che, .007, 10)
+    s.repasse(s.gil, 40)
+    egaliser(s, s.gil)
+    s.ourlet(s.gil, .0028, s.ganse)
+    return s
+
+
+def tomaz():
+    s = cousu('tomaz', vetir_tomaz)
+    cuirs_(s)
+    I.lacer(s, s.gil, P.matiere((.16, .12, .075), 'fil', .9), s.laiton)
+    I.ceinture(s, s.cuir, s.laiton)
+    P.chausser(s)
+    revers(s, s.lin)
+    from voyageurs import cheveux_dos
+    ton = (.036, .020, .011)
+    cheveux_dos(s, ton, 60000, .034, 0, .45)
+    T.barbe(s, ton, 22000, .016, 0)
+    visage(s, ton, s.c.T['head'] + [.3, -4, 0], 2.0)
+    finir(s, 'tomaz')
+
+
+# ------------------------------------------------------------------ Sacha
+def corps_sacha():
+    t = [('head/head-oval', .3), ('cheek/l-cheek-volume-incr', .15), ('cheek/r-cheek-volume-incr', .15), (I.U + 'mouth-corner-puller', .30), (I.U + 'eyebrows-left-inner-up', .10)]
+    return C.charger(sexe='male', muscle=.42, poids=.28, vieux=0., taille=.44, origines={'caucasian': .2, 'african': .1, 'asian': .7}, plus=I.existe(t))
+
+
+def vetir_sacha():
+    c = corps_sacha()
+    p = aplomb(c, .28, 8)
+    s = base(c, p, (.37, .205, .125), (.112, .092, .068), (.115, .215, .178), 1.10, -.02)
+    tombe(s)
+    return s
+
+
+def sacha():
+    s = cousu('sacha', vetir_sacha)
+    cuirs_(s, (.105, .052, .026))
+    rentrer(s, s.che, s.c.T['spine04'][2] + .066)
+    s.gil = s.che
+    I.ceinture(s, s.cuir, s.laiton)
+    P.chausser(s)
+    revers(s, s.lin)
+    from voyageurs import cheveux_dos
+    ton = (.012, .009, .008)
+    cheveux_dos(s, ton, 70000, .046, 0, .60)
+    visage(s, ton, s.c.T['head'] + [-.3, -4, .1], 1.5)
+    finir(s, 'sacha')
+
+
+# ------------------------------------------------------------------ Odile
+def corps_odile():
+    t = [('head/head-oval', .4), ('chin/chin-prominent-incr', .15), ('nose/nose-scale-horiz-incr', .20), ('eyes/l-eye-bag-incr', .15), ('eyes/r-eye-bag-incr', .18), (I.U + 'mouth-corner-puller', .25), (I.U + 'eye-left-slit', .10)]
+    return C.charger(sexe='female', muscle=.55, poids=.46, vieux=.22, taille=.52, origines={'caucasian': .35, 'african': .65}, plus=I.existe(t))
+
+
+def corsage(s, mat):
+    """Le haut de la tunique, fermé devant : il rejoint la jupe sous la ceinture d'étoffe."""
+    r = T.reperes(s.c)
+    ep, cou = r['ep'], r['cou']
+    plans = [((0, cou[1], cou[2] - .030), (0, -.45, 1)), ((0, 0, s.c.tete['spine04'][2] + .055), (0, 0, -1), lambda p: abs(p[0]) < ep[0] + .06)]
+    for g in (1, -1):
+        plans.append((np.array([g * (ep[0] - .006), ep[1], ep[2]]), np.array([g * 1., 0, .10]), lambda p, g=g: p[0] * g > .05))
+    o = s.coupe('gilet', plans, lambda p, n: .015, mat, sub=2)
+    s.repasse(o, 14)
+    s.moule(o, .0045, 1)
+    return o
+
+
+def chale(s, mat, frange):
+    """Le châle : un triangle de laine jeté sur les épaules, la pointe dans le dos, les deux bouts croisés sur la poitrine et épinglés."""
+    c = s.c
+    ar = P.arbre([s.corps, s.che, s.gil])
+    cou = c.T['neck01']
+    n, m = 150, 30
+    a = np.linspace(-math.pi, math.pi, n, endpoint=False)                    # 0 : devant
+    V = np.zeros((m, n, 3))
+    lg = .235 + .150 * np.exp(-((np.abs(a) - math.pi) / .62) ** 2) + .060 * np.exp(-(a / .40) ** 2) - .030 * np.exp(-((np.abs(a) - 1.55) / .5) ** 2)
+    for i in range(m):
+        t = i / (m - 1)
+        L_ = lg * t
+        rr = .078 + np.minimum(L_, .13) * 1.05 + np.maximum(L_ - .13, 0) * .30
+        z = cou[2] + .030 - np.minimum(L_, .13) * .35 - np.maximum(L_ - .13, 0) * .97
+        V[i] = np.c_[cou[0] + np.sin(a) * rr * 1.10, cou[1] + .006 - np.cos(a) * rr, z]
+    for i in range(m):
+        for j in range(n):
+            q = V[i, j]
+            o_ = np.array([cou[0], cou[1], min(q[2], cou[2] - .02)])
+            d = unit(q - o_)
+            h = ar.ray_cast(Vector(o_ + d * .7), Vector(-d), .7)
+            if h[0] is not None and .7 - h[3] + .012 > np.linalg.norm(q - o_):
+                V[i, j] = o_ + d * (.7 - h[3] + .012)
+    for _ in range(3):
+        V[1:-1] = (V[:-2] + 2 * V[1:-1] + V[2:]) / 4
+        V = (np.roll(V, 1, 1) + 2 * V + np.roll(V, -1, 1)) / 4
+    r = np.random.default_rng(4)
+    pl = gaussian_filter(r.normal(0, 1, n), 2.2, mode='wrap')
+    V += (np.c_[np.sin(a), -np.cos(a), 0 * a] * (pl * .012)[:, None])[None] * np.linspace(0, 1, m)[:, None, None]
+    o = maille('chale', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)], mat)
+    P.drape(o, [(j, 1) for j in range(n)] + [(j + n, .7) for j in range(n)], 60, masse=.30, raideur=20, pli=1.0, q=6, auto=False, ecart=.004)
+    ob = P.choc([s.corps, s.che, s.gil], .013, .006)
+    P.derouler(60)
+    P.fige(o)
+    bpy.data.objects.remove(ob)
+    s.dessus(o, s.che, .005, 5)
+    s.dessus(o, s.gil, .005, 5)
+    Q_ = np.array([v.co for v in o.data.vertices]).reshape(m, n, 3)
+    # la frange, brin par brin, au bord
+    H = []
+    for j in range(0, n):
+        for k in range(3):
+            f = k / 3
+            b0, b1 = Q_[-1, j] * (1 - f) + Q_[-1, (j + 1) % n] * f, Q_[-3, j] * (1 - f) + Q_[-3, (j + 1) % n] * f
+            d = unit(unit(b0 - b1) + [0, 0, -1.2]) + r.normal(0, .06, 3)
+            H.append([b0 + d * .042 * t for t in np.linspace(0, 1, 6)])
+    H = np.array(H)                                                         # (brins, 6, 3) : de petits tubes à trois côtés
+    c3 = np.array([[math.cos(k * 2.0944), math.sin(k * 2.0944), 0] for k in range(3)])
+    R_ = np.linspace(.0016, .0009, 6)[None, :, None, None] * c3[None, None]
+    B = (H[:, :, None] + R_).reshape(-1, 3)
+    maille('chale-frange', B, [[h * 18 + i * 3 + k, h * 18 + i * 3 + (k + 1) % 3, h * 18 + (i + 1) * 3 + (k + 1) % 3, h * 18 + (i + 1) * 3 + k] for h in range(len(H)) for i in range(5) for k in range(3)], frange)
+    epaissir(o, .0032)
+    # les deux bouts croisés, retenus par une fibule
+    av = Q_[:, n // 2]
+    i = int(m * .52)
+    p, d = av[i], unit(np.cross(Q_[i, n // 2 + 2] - Q_[i, n // 2 - 2], Q_[i + 1, n // 2] - Q_[i - 1, n // 2]))
+    d = d if d[1] < 0 else -d
+    s.fibule = (p + d * .008, d)
+    return o
+
+
+def vetir_odile():
+    c = corps_odile()
+    p = aplomb(c, .30, -8)
+    s = base(c, p, (.215, .108, .062), (.080, .064, .048), (.44, .40, .32), 1.80, -.035)
+    bleu = (.062, .115, .142)
+    s.laine = P.etoffe(bleu, 'jupe', .95, 1000, .24, (.10, .60, .40), .30, .009)
+    s.haut_ = P.etoffe(bleu, 'gilet', .95, 1000, .24, None, .30, .009)
+    s.gil = corsage(s, s.haut_)
+    tombe(s)
+    rentrer(s, s.che, c.T['spine04'][2] + .045)
+    s.jupe, zt = jupe(s, s.laine, c.T['spine04'][2] + .075 - (c.T['lowerleg01.L'][2] - .06))
+    s.dessus(s.gil, s.che, .007, 10)
+    s.dessus(s.gil, s.jupe, .004, 3)
+    s.repasse(s.gil, 20)
+    s.ourlet(s.gil, .0022)
+    epaissir(s.jupe, .0022)
+    s.ourlet(s.jupe, .0022)
+    s.zt = zt
+    s.ocre = P.etoffe((.315, .160, .040), 'chale', .97, 700, .30, None, .45, .014)
+    chale(s, s.ocre, P.etoffe((.36, .19, .055), 'frange', .97, 700, .2))
+    return s
+
+
+def odile():
+    s = cousu('odile', vetir_odile)
+    cuirs_(s)
+    c = s.c
+    # la ceinture d'étoffe, sur la couture de la jupe
+    ar = P.arbre([s.jupe, s.gil])
+    ctr = c.T['spine04']
+    a, r = tour(ar, ctr, s.zt - .008, 90)
+    r = gaussian_filter(np.maximum(r, gaussian_filter(r, 3, mode='wrap')), 2, mode='wrap') + .006
+    D = np.c_[np.sin(a), -np.cos(a), 0 * a]
+    q = ctr * [1, 1, 0] + D * r[:, None] + [0, 0, s.zt - .008]
+    P.ruban('ceinture', np.r_[q, q[:2]], np.r_[D, D[:2]], .050, P.etoffe((.120, .058, .030), 'ceinture', .93, 1000, .2), .004)
+    p, d = s.fibule
+    bpy.ops.mesh.primitive_torus_add(major_radius=.017, minor_radius=.0028, major_segments=36, minor_segments=10, location=tuple(p), rotation=Vector(tuple(d)).to_track_quat('Z', 'Y').to_euler())
+    bpy.context.object.name = 'chale-fibule'
+    bpy.context.object.data.materials.append(s.laiton)
+    u = unit(np.cross(d, Z))
+    tube('chale-epingle', [tuple(p - u * .028 + d * .001), tuple(p + d * .004), tuple(p + u * .028 + d * .001)], .0016, s.laiton)
+    P.chausser(s)
+    from voyageurs import cheveux_dos
+    ton = (.014, .010, .008)
+    cheveux_dos(s, ton, 60000, .070, .06, .8)
+    chignon(s, ton)
+    visage(s, ton, c.T['head'] + [-.4, -4, 0], 1.3)
+    finir(s, 'odile')
+
+
+def chignon(s, ton, ray0=.037, n=5200):
+    """Des mèches enroulées autour d'une petite boule, à l'arrière du crâne."""
+    r = np.random.default_rng(5)
+    te, haut = s.c.T['head'], s.pose[:, 2].max()
+    arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
+    ctr = np.array([te[0], arriere + .018, haut - .098])
+    m = 22
+    u = np.linspace(0, 1, m)
+    ax = r.normal(0, .34, (n, 3)) + [0, 1, .15]
+    ax /= np.linalg.norm(ax, axis=1, keepdims=True)
+    e1 = np.cross(ax, [0, 0, 1.])
+    e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
+    e2 = np.cross(ax, e1)
+    f0, tr, ray = r.uniform(0, 6.28, n), r.uniform(1.6, 3.4, n), ray0 * (.80 + .22 * r.random(n) ** .5)
+    h_ = r.uniform(-.85, .85, n)
+    f = f0[:, None] + tr[:, None] * u
+    Q_ = ctr + (e1[:, None] * np.cos(f)[..., None] + e2[:, None] * np.sin(f)[..., None]) * (ray * np.sqrt(1 - .75 * h_ ** 2))[:, None, None] + (ax * (h_ * .024)[:, None])[:, None]
+    s.meches('chignon', Q_, A.poil(ton, 'chignon'), r0=.00009, r1=.00006)
+
+
 # ------------------------------------------------------------------ sortie
 def finir(s, nom):
     for o in list(bpy.data.objects):
@@ -577,5 +844,5 @@ if __name__ == '__main__':
     t = time.time()
     if sys.argv[1] != 'essai':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(joren=joren, lison=lison, balt=balt, essai=essai)[sys.argv[1]](*sys.argv[2:])
+    dict(joren=joren, lison=lison, balt=balt, tomaz=tomaz, sacha=sacha, odile=odile, essai=essai)[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)
