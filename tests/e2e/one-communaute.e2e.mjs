@@ -170,7 +170,7 @@ test("circle lists : le fil, les défis et les amis gardent tout ce qui existe, 
     const arriver = () => page.evaluate(async () => { window.tenir = false; window.lacher(); await new Promise((r) => setTimeout(r, 80)); });
     const auClavier = async (quoi) => { await page.locator(quoi).first().focus(); await tarder(); await arriver(); assert.equal(await page.evaluate((q) => document.activeElement.matches(q), quoi), true, quoi); await page.keyboard.press("Enter"); };
     assert.ok(await page.locator("[data-partage]").count() < 6);
-    await auClavier('[data-geste="precedents"]');
+    await auClavier('[data-geste="fil-suite"]');
     assert.equal(await page.locator("[data-partage]").count(), 6);
     await page.goto(`${etat.base}/social?vue=defis`); await page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
     assert.equal(await page.locator('#communaute [data-geste="defi-repondre"][data-id="recu"]').count(), 2, "relever et refuser sont visibles");

@@ -34,7 +34,7 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
     const nav = page.getByRole("navigation", { name: "Vues de la Communauté" });
     assert.deepEqual(await nav.getByRole("link").allTextContents(), ["Fil", "Défis", "Clubs"]);
     assert.equal(await vueActive(page), "Fil");
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     const place = await page.evaluate(() => { scrollTo(0, 300); return scrollY; });
     assert.ok(place > 100, String(place));
     await page.waitForTimeout(350);
@@ -70,7 +70,7 @@ test("COM-02 : aucune donnée supprimée : les douze structures d'avant se lisen
   const garde = (structure, texte, mots) => assert.deepEqual(mots.map(plat).filter((m) => !texte.includes(m)), [], `${structure} : ce qui manque dans « ${texte.slice(0, 300)} »`);
   const s = d.titan_social_overview, defi = (id) => s.challenges.find((c) => c.status === id || c.my_status === id);
   try {
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     garde("1. les moments", await lu(main), s.moments.map((m) => m.title));
 
     await va("/social?vue=amis", '[data-geste="tous-amis"]');
@@ -356,7 +356,7 @@ test("COM-13 : sur un ordinateur, le fil au large et les amis à droite ; rien n
     const [colonne, cote] = await page.evaluate(() => ["#communaute", "#cm-cote"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, l: r.width }; }));
     assert.ok(colonne.l >= 640 && colonne.l <= 760, `le fil : ${colonne.l} px`); assert.ok(cote.x >= colonne.x + colonne.l && cote.l < colonne.l);
     assert.ok(cote.x + cote.l >= 1440 - 48, "la page va jusqu'au bord : aucun grand vide à droite (F39)");
-    assert.match(await page.locator("#cm-cote").innerText(), /Tes amis[\s\S]*Tes défis/);
+    assert.match(await page.locator("#cm-cote").innerText(), /Chercher quelqu’un[\s\S]*Tes défis/);
     for (const width of [320, 360, 390, 412, 834, 1100, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       for (const [, ou] of [...VUES, ["", "/social?vue=amis"], ["", "/social?vue=equipe"]]) {
@@ -442,7 +442,7 @@ test("une lecture tardive ne prend ni le focus, ni le toucher, ni ce que la pers
     assert.equal(await vueActive(page), "Défis");
     // Ce que la personne a ouvert dans le fil reste ouvert.
     await page.getByRole("link", { name: "Fil", exact: true }).click();
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     await tarder(); await arriver();
     assert.equal(await page.locator("[data-partage]").count(), 7);
     assert.deepEqual(erreurs, []);

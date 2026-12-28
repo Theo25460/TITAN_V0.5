@@ -40,8 +40,10 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Statistiques, Records, Objectifs, Défis, Clubs, Amis, Atelier : deux gestes sur ordinateur | Un raccourci chacun dans la colonne |
 | Rangée de montagnes, « crête » | Barres fines, même lecture au doigt et au clavier, même tableau pour un lecteur d'écran |
 | Accueil : image peinte, puis rangée de montagnes au téléphone | La dernière séance, avec sa carte ou son dessin. Les semaines passées s'ouvrent en touchant le temps de la semaine, vers Statistiques |
+| Ordinateur : rangée d'onglets de Progrès et de Communauté, « Tout voir » de l'Accueil | La colonne, qui porte déjà ces liens ; au téléphone, rien ne change |
+| Communauté : « Voir les précédents » | La suite arrive en descendant ; « Voir la suite » reste au bout |
 | Accueil : deux rangées « Dernières séances » au téléphone | La plus récente est racontée en grand, la suivante garde sa rangée |
-| Communauté : « Voir les N » à côté du titre de la semaine | Le dernier rond, à la suite des visages |
+| Communauté : « Voir les N » à côté du titre de la semaine | Le dernier rond, « Tous », à la suite des visages |
 | Communauté : « Bravo », bouton sous le partage | Au bout de la ligne des mesures ; même geste, même compte |
 | Séance : la note, tout en bas | Sous le titre, avant les mesures |
 | Séance : kilomètres en points | Des barres ; le plus rapide porte l'accent, la montée est écrite à côté |
@@ -54,15 +56,40 @@ ne sait pas encore lever le terrain : l'application incline la carte plate et l�
 toucher, et le bouton n'existe pas sans carte ou sans altitudes. La vue de l'application a des essais de calcul et d'écran, mais n'a pas été vue sur
 un vrai téléphone : à faire avant toute mise en ligne.
 
+## Le Fil continue tout seul
+
+Décision du propriétaire, le 28/12/2026. Elle remplace l'ancienne règle « deux ou trois partages, puis un bouton ». Le Fil s'ouvre toujours court ;
+la suite arrive quand on descend, deux écrans avant le bas.
+
+- Une demande à la fois, par pages, et rien quand l'onglet ou l'application est derrière. À l'ouverture, le Fil fait les mêmes lectures qu'avant.
+- « Voir la suite » reste au bout, pour le clavier et le lecteur d'écran : avancer avec Tab ne charge rien, le bas de page reste atteignable.
+- Une fin (« Tu as tout vu »), un échec et une coupure de réseau, chacun avec une phrase ; « Réessayer » quand il le faut.
+- Ouvrir une séance puis revenir rend la même place.
+- Code : `js/app/fil-continu.js` et `mobile/src/components/FilContinu.tsx`. Essais : `tests/e2e/fil-continu.e2e.mjs` et `communeFil.test.tsx`.
+- Un partage peut porter un tracé simplifié : `trace`, au format de la mission F41 (`{ v, w, h, lines }`). Il est alors dessiné, sans carte ni lieu.
+  Personne n'en envoie encore ; sans lui, le dessin des mesures reste. F41 le demandera à part, juste avant que le partage arrive à l'écran, et
+  posera « Retirer le tracé » dans le menu de son auteur.
+
+Essais dont la règle a changé : ceux qui attendaient « Voir les précédents » et un nombre fixe de partages après un geste (`communaute`,
+`commune-gestes`, `semaine-amis` et `one-communaute` sur le site ; `communeFil` et `semaineAmis` dans l'application). Le nombre de partages à
+l'ouverture reste contrôlé.
+
 ## Avant et après, ce qui se voit sans défiler
 
 Boutons, blocs et mots, navigation comprise, sur le site, avec les mêmes comptes d'essai. La colonne de l'ordinateur compte sept raccourcis de plus.
 
 | Écran | Avant | Maintenant |
 |---|---|---|
-| Accueil, 390 px | 21, 0, 83 | 19, 1, 69 |
-| Fil, 390 px | 20, 1, 65 | 20, 1, 71 |
-| Une séance, 390 px | 9, 0, 39 | 11, 1, 49 |
-| Accueil, 1440 px | 27, 2, 121 | 36, 3, 179 |
-| Fil, 1440 px | 30, 4, 136 | 35, 3, 130 |
-| Une séance, 1440 px | 30, 5, 159 | 39, 3, 210 |
+| Accueil, 390 px | 21, 0, 83 | 21, 1, 88 |
+| Fil, 390 px | 20, 1, 65 | 20, 1, 70 |
+| Une séance, 390 px | 9, 0, 39 | 9, 1, 43 |
+| Statistiques, 390 px | 17, 1, 75 | 17, 0, 75 |
+| Profil, 390 px | 18, 0, 49 | 20, 10, 65 |
+| Accueil, 1440 px | 27, 2, 121 | 36, 3, 126 |
+| Fil, 1440 px | 30, 4, 136 | 31, 3, 130 |
+| Une séance, 1440 px | 30, 5, 159 | 34, 3, 172 |
+| Statistiques, 1440 px | 23, 3, 87 | 27, 1, 96 |
+| Profil, 1440 px | 21, 2, 57 | 39, 15, 98 |
+
+La colonne compte 23 mots, contre 13 avant : sans elle, l'Accueil de l'ordinateur passe de 108 à 103 mots. Au Profil, les blocs en plus sont la grille
+des dernières séances, une image chacune.

@@ -40,3 +40,10 @@ test("une distance dans le nom de la séance se voit en chiffres, et le nom rest
   assert.deepEqual(lu({ title: "10 km de Lyon", detail: "9,8 km · 50 min" }).mesures, ["distance|9,8|km", "duree|50|min"], "la mesure passe avant le nom");
   assert.equal(lu({ kind: "record", title: "Record sur 10 km", detail: "49 min" }).log, null);
 });
+
+test("la place d'un tracé simplifié (F41) : il passe au dessin quand il est là, rien ne change sans lui", () => {
+  const trace = { v: 1, w: 1000, h: 200, lines: [[0, 0, 500, 200, 1000, 0]] };
+  assert.deepEqual(lu({ title: "Trail", detail: "12 km", trace }).log.trace, trace);
+  assert.equal("trace" in lu({ title: "Trail", detail: "12 km" }).log, false);
+  assert.equal(P.lire({ kind: "record", title: "Record", trace }).log, null);
+});

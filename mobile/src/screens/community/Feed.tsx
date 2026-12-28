@@ -7,6 +7,7 @@ import { Alert } from "../../components/Dialog";
 import { ImageDepart } from "../../components/ImageSeance";
 import { Bande, Bravo, CorpsPartage, Recus, SignePartage } from "../../components/Partage";
 import { Tap } from "../../components/Pressable";
+import { useFilContinu } from "../../components/FilContinu";
 import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
@@ -29,7 +30,7 @@ import { useAct } from "./useAct";
 import { emptyFeed, useMoved, WeekOfFriends } from "./WeekOfFriends";
 import { capital } from "./words";
 
-const FIRST = 3, MORE = 6;
+const FIRST = 3;
 /** « Hier, 15:28 », then the day alone when it is older than a week. */
 export function when(iso: string): string {
   const days = Format.daysSince(iso), day = capital(Format.relativeDay(iso));
@@ -45,11 +46,11 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const qc = useQueryClient();
   const { act, busy } = useAct(owner);
   const myFace = useMyFace(owner);
-  const largeur = useLargeur(), [shown, setShown] = useState(FIRST);
+  const largeur = useLargeur();
   const [mine, setMine] = useState<string | null>(null);
   const list = social.moments, moved = useMoved(owner, social.friends);
   // The week of my friends takes the place of one share.
-  const visible = shown - (moved.length ? 1 : 0);
+  const suite = useFilContinu({ lus: list.length, premiers: FIRST - (moved.length ? 1 : 0) });
 
   async function cheer(m: api.Moment) {
     const r = await act(m.id, () => api.momentCheer(m.id), { social: false });
@@ -84,16 +85,12 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   };
 
   return (
-    <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed">
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed" {...suite.defiler}
+      longue={list.length ? { lignes: list.slice(0, suite.montres), cle: (m: api.Moment) => m.id, rendre: (m: api.Moment) => <View style={styles.un}>{share(m)}</View>, pied: suite.pied } : null}>
       <View style={styles.body}>
         <WeekOfFriends owner={owner} friends={social.friends} moved={moved} refreshing={refreshing} onPerson={onPerson} onInvite={onInvite} />
         <CircleDigestCard owner={owner} navigation={navigation} />
-        {list.length ? (
-          <>
-            <View>{list.slice(0, visible).map(share)}</View>
-            {list.length > visible ? <Button kind="secondary" label={t("community.shares.earlier")} onPress={() => setShown((n) => n + MORE)} style={styles.start} testID="moments-more" /> : null}
-          </>
-        ) : social.friends.length ? (
+        {list.length ? null : social.friends.length ? (
           <>
             <Empty sentence={emptyFeed(moved, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
             <ShowMyWeek owner={owner} navigation={navigation} />
@@ -166,6 +163,6 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 2 },
   said: { gap: 4 },
   showMine: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  start: { alignSelf: "flex-start" },
+  un: { paddingHorizontal: layout.margin },
   sheet: { gap: 16, paddingTop: 8 },
 });

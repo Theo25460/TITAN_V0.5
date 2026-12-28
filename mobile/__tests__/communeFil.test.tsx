@@ -42,6 +42,8 @@ const trouver = (id: string) => screen.findByTestId(id, undefined, lent);
 const toucher = async (id: string) => { const el = await trouver(id); await act(async () => { fireEvent.press(el); }); };
 const ecrire = async (id: string, mots: string) => { const el = await trouver(id); await act(async () => { fireEvent.changeText(el, mots); }); };
 const lire = (el: { children: unknown[] }): string => el.children.map((c) => (typeof c === "string" ? plain(c) : lire(c as never))).join(" ");
+/** Les partages ouverts. La liste ne dessine que ceux qui approchent de l'écran (F39) : son contenu se lit dans ses données. */
+const lignes = () => (screen.getByTestId("community-feed").props.data as unknown[]).length;
 const dit = async (id: string) => lire((await trouver(id)) as never);
 beforeEach(() => { jest.clearAllMocks(); resetDialogs(); mockNet.online = true; mockLogs.active = []; mockLogs.logs = []; mockEcrire.mockResolvedValue(""); });
 
@@ -53,7 +55,7 @@ test("sans la migration, le Fil d'avant reste et aucune phrase d'erreur ne se li
   await waitFor(() => expect(screen.queryByTestId("ouvrage-ligne")).toBeNull());
   expect(screen.queryByText(/réessaie|erreur/i)).toBeNull();
 });
-test("le Fil reste court : deux partages sous une sortie, puis « Voir les précédents », page par page", async () => {
+test("le Fil reste court : deux partages sous une sortie, puis « Voir la suite », page par page", async () => {
   const beaucoup = Array.from({ length: 14 }, (_, i) => ({ ...partages()[2]!, id: `x${i}`, created_at: jour(-1 - i) }));
   // Des amis qui ne montrent pas leur semaine : seule la sortie est au-dessus (avec la semaine aussi : semaineAmis.test.tsx).
   vue("fil", { moments: beaucoup, parPage: 10, amis: serveur().m.amis.map((x) => ({ ...x, week_days: null, last_active: null })) });
@@ -61,11 +63,44 @@ test("le Fil reste court : deux partages sous une sortie, puis « Voir les préc
   await trouver("prochaine-s1");
   expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(2);
   await toucher("moments-more");
-  await waitFor(() => expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(10));
+  await waitFor(() => expect(lignes()).toBe(10));
   await toucher("moments-more");
-  await waitFor(() => expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(14));
+  await waitFor(() => expect(lignes()).toBe(14));
   expect(screen.queryByTestId("moments-more")).toBeNull();
   expect(s.vers("titan_feed_v1")).toHaveLength(2);
+});
+test("le Fil continue tout seul : descendre suffit, une page à la fois, jusqu'à « Tu as tout vu »", async () => {
+  vue("fil", { moments: Array.from({ length: 24 }, (_, i) => ({ ...partages()[2]!, id: `x${i}`, created_at: new Date(Date.now() - (i + 1) * 3600000).toISOString() })) });
+  await trouver("partage-x0");
+  const combien = lignes, premiers = combien(), defiler = (y: number, h = 3000, fois = 1) => act(async () => { for (let i = 0; i < fois; i++) fireEvent.scroll(screen.getByTestId("community-feed"), { nativeEvent: { contentOffset: { y, x: 0 }, contentSize: { height: h, width: 390 }, layoutMeasurement: { height: 800, width: 390 } } }); });
+  expect(premiers).toBeLessThanOrEqual(3);
+  await defiler(-40); // tirer pour relire
+  expect(combien()).toBe(premiers);
+  await defiler(1200); // à plus d'un écran du bas : la page déjà lue se montre
+  await waitFor(() => expect(combien()).toBe(10));
+  expect(s.vers("titan_feed_v1")).toHaveLength(1);
+  await defiler(100, 9000); // loin du bas : rien
+  expect(s.vers("titan_feed_v1")).toHaveLength(1);
+  await defiler(2000, 3000, 3); // trois mouvements pendant la même demande
+  await waitFor(() => expect(s.vers("titan_feed_v1")).toHaveLength(2));
+  await waitFor(() => expect(combien()).toBe(20));
+  // La page suivante échoue : une phrase, « Réessayer », et rien ne se redemande tout seul.
+  s.m.refus.titan_feed_v1 = "PANNE";
+  await defiler(2100);
+  await waitFor(() => expect(screen.getByTestId("moments-stopped")).toBeTruthy());
+  expect(await dit("moments-stopped")).toMatch(/La suite n’est pas arrivée/);
+  await defiler(2150);
+  expect(s.vers("titan_feed_v1")).toHaveLength(3);
+  mockNet.online = false;
+  await toucher("moments-more");
+  await waitFor(() => expect(screen.getByTestId("moments-stopped")).toHaveTextContent(/La suite revient avec le réseau/));
+  expect(s.vers("titan_feed_v1")).toHaveLength(3);
+  mockNet.online = true;
+  await toucher("moments-more");
+  await waitFor(() => expect(screen.getByTestId("moments-end")).toBeTruthy());
+  expect(await dit("moments-end")).toMatch(/Tu as tout vu/);
+  expect(screen.queryByTestId("moments-more")).toBeNull();
+  expect(combien()).toBe(24);
 });
 test("sans ami ni Cordée : le Fil garde un accueil, l'Aventure et ce qui vient ; aucun écran ne dépend de quelqu'un", async () => {
   vue("fil", { crew: null, built: [], outings: [], moments: [], amis: [] });

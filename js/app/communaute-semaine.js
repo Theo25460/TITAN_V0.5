@@ -8,7 +8,7 @@
   const { rpc, faire, portrait, gestes } = C, { esc, ecrire } = UI, F = () => root.TitanFormat;
   const T = (cle, v) => C.T(`semaineAmis.${cle}`, v);
   C.messages.WEEK_CHEER_GONE = T("partie");
-  /** Des visages entiers, sur une ligne qui ne glisse jamais sous le doigt ; au-delà, « Voir les 20 » ouvre la liste. */
+  /** Des visages entiers, sur une ligne qui ne glisse jamais sous le doigt ; au-delà, « Tous » ouvre la liste. */
   const large = root.matchMedia("(min-width: 700px)"), moyen = root.matchMedia("(min-width: 380px)");
   const places = () => (large.matches ? 6 : moyen.matches ? 4 : 3);
   for (const m of [large, moyen]) m.addEventListener("change", () => { if (C.etat() === "pret") C.dessiner(); });
@@ -36,7 +36,7 @@
   function html() {
     const amis = la(), recus = recusHtml();
     if (!amis.length && !recus) return "";
-    const noms = S.courts(amis), tous = amis.length > places() ? `<li><button type="button" class="cm-bouge" data-geste="semaine-tous" aria-haspopup="dialog"><span class="av libre" aria-hidden="true">+${amis.length - places()}</span><span class="t-etiquette">${ecrire(T("voir", { n: amis.length }))}</span></button></li>` : "";
+    const noms = S.courts(amis), tous = amis.length > places() ? `<li><button type="button" class="cm-bouge" data-geste="semaine-tous" aria-haspopup="dialog"><span class="av libre" aria-hidden="true">+${amis.length - places()}</span><span class="t-etiquette">${ecrire(T("voir"))}<span class="hors-ecran">, ${amis.length}</span></span></button></li>` : "";
     // Un ou deux amis en tout : la place libre invite quelqu'un.
     const inviter = C.amis().length < 3 ? `<li><button type="button" class="cm-bouge" data-geste="inviter" aria-haspopup="dialog"><span class="av libre">${UI.icone("plus")}</span><span class="t-etiquette">${ecrire(C.T("amiPage.inviter"))}</span></button></li>` : "";
     return `<section class="cm-semaine-amis" aria-labelledby="cm-semaine-amis"><h2 class="hors-ecran" id="cm-semaine-amis">${ecrire(T("titre"))}</h2>${recus}${amis.length ? `<ul class="cm-bande">${amis.slice(0, places()).map((p) => place(p, noms.get(p.id))).join("")}${tous}${inviter}</ul>` : ""}</section>`;

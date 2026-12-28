@@ -25,6 +25,7 @@ export function legende(r: Dessin): string {
   if (r.genre === "sommet") return t("image.sommet", { m: Format.number(r.unite) });
   if (r.genre === "voies") return t(r.compte ? "image.voies" : "image.essais", { count: r.compte });
   if (r.genre === "cadran") return t("image.cadran", { count: r.compte });
+  if (r.genre === "trace") return t("image.trace");
   return t(r.genre === "colonnes" ? "image.colonnes" : r.genre === "profil" ? "image.profil" : "image.depart");
 }
 const poids = (e: LigneSerie) => (e.kg ? `${Format.number(e.kg, 2)} kg` : e.reps ? t("image.reps", { count: e.reps }) : `${e.secondes} s`);

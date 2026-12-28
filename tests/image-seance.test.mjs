@@ -70,3 +70,13 @@ test("l'Accueil montre un partage par ami, de la semaine, jamais le sien", () =>
   assert.deepEqual(l.map((x) => x.id), [2, 3]);
   assert.deepEqual(A.amis(null, { now }), []);
 });
+
+test("un tracé simplifié garde sa forme, au milieu de l'image ; abîmé, le dessin des mesures reste", () => {
+  const seance = { sport: "running", unit: "km", val: 12, details: {} }, trace = { v: 1, w: 1000, h: 500, lines: [[0, 0, 1000, 0], [1000, 0, 1000, 500]] };
+  const r = I.dessin({ ...seance, trace }, { L: 390, H: 160 });
+  assert.equal(r.genre, "trace");
+  const p = [...r.formes[1].d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.ok(p.every(([x, y]) => x >= 30 && x <= 360 && y >= 20 && y <= 140), JSON.stringify(p));
+  assert.ok(Math.abs((p[1][0] - p[0][0]) / (p[3][1] - p[2][1]) - 2) < .02, "deux fois plus large que haut, comme le parcours");
+  for (const faux of ["x", {}, { ...trace, v: 2 }, { ...trace, w: 0 }, { ...trace, lines: [] }, { ...trace, lines: [[1, 1]] }, { ...trace, lines: [[1, 2, "a", 3]] }, { ...trace, lines: [Array(802).fill(1)] }]) assert.equal(I.dessin({ ...seance, trace: faux }, { L: 390, H: 160 }).genre, "distance");
+});

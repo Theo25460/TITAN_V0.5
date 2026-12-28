@@ -41,7 +41,7 @@ export const emptyFeed = (moved: Friend[], friends: Friend[]) => t(moved.length 
 export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onInvite }: { owner: string; friends: Friend[]; moved: Friend[]; refreshing: boolean; onPerson: (p: Person) => void; onInvite: () => void }) {
   const qc = useQueryClient(), space = useSpace(), { data: cheers, refetch } = useWeekCheers(owner, friends.length > 0), { act, busy, notice, forget } = useAct(owner);
   const [all, setAll] = useState(false);
-  // Whole faces on a row that never slides under the finger; « Voir les 20 » opens the rest. A larger text takes more room.
+  // Whole faces on a row that never slides under the finger; « Tous » opens the rest. A larger text takes more room.
   const { width, fontScale } = useWindowDimensions(), fit = Math.min(6, Math.max(2, Math.floor((width - 2 * layout.margin + 8 + GAP) / (PLACE * Math.max(1, fontScale) + GAP))));
   // Le reste tient dans un dernier rond, à la suite des visages.
   const tient = moved.length > fit ? fit - 1 : fit, names = SemaineAmis.courts(moved), given = new Set(cheers?.given ?? []), { noms, autres } = SemaineAmis.recus(cheers?.received);
@@ -78,7 +78,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
               </View>
             );
           })}
-          {moved.length > fit ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={t("community.week.see", { n: moved.length })} onPress={() => { forget(); setAll(true); }} testID="week-all"><View style={styles.free}><Txt as="row">{`+${moved.length - tient}`}</Txt></View><Txt as="label" center>{t("community.week.see", { n: moved.length })}</Txt></Tap></View> : null}
+          {moved.length > fit ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={`${t("community.week.see")}, ${moved.length}`} onPress={() => { forget(); setAll(true); }} testID="week-all"><View style={styles.free}><Txt as="row">{`+${moved.length - tient}`}</Txt></View><Txt as="label" center>{t("community.week.see")}</Txt></Tap></View> : null}
           {/* One or two friends in all: the free place invites somebody. */}
           {friends.length < 3 ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={t("community.friends.inviteSomebody")} onPress={onInvite} testID="week-invite"><View style={styles.free}><Icon name="plus" size={22} color={colors.tx2} /></View><Txt as="label" center>{t("community.friends.invite")}</Txt></Tap></View> : null}
         </View>

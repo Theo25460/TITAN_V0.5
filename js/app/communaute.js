@@ -38,7 +38,8 @@
   let invitation = null;
   /** Ce que l'adresse demandait d'ouvrir une fois les données là : { quoi, code }. */
   let arrivee = null;
-  let partages = 3, place = 0;
+  let place = 0;
+  const Suite = () => root.TitanFilContinu;
   const vues = {}, gestes = {}, formes = {};
   /** La semaine des amis (communaute-semaine.js) s'ajoute à ce que ce fichier partage. */
   const C = () => root.TitanCommunaute;
@@ -232,7 +233,7 @@
     ++sequence;
     donnees = job = demande = null;
     envoi = null; aRedessiner = false;
-    erreur = ""; bientot = false; invitation = null; partages = 3;
+    erreur = ""; bientot = false; invitation = null; Suite()?.oublier();
     oublierVues();
     etat = prochain;
     fermerTout();
@@ -356,8 +357,10 @@
     if (quoi === "ancre") return document.querySelector(`[data-ancre="${code}"]`)?.scrollIntoView({ block: "center" });
     (vueDe(ici.vue)?.ouvrir || vues[ici.vue]?.ouvrir)?.(quoi, code);
   }
-  const garderPlace = () => { if (!document.querySelector("dialog[open]") && !history.state?.titanCouche) history.replaceState({ ...history.state, titanDefile: Math.round(root.scrollY) }, ""); };
+  const garderPlace = () => { if (!document.querySelector("dialog[open]") && !history.state?.titanCouche) history.replaceState({ ...history.state, titanDefile: Math.round(root.scrollY), titanFil: Suite()?.place() || null }, ""); };
   function montrer(y = 0) {
+    Suite()?.entrer();
+    if (y && !ici.vue) Suite()?.revenir(history.state?.titanFil);
     dessiner();
     root.scrollTo(0, y);
     if (etat === "pret") { vueDe(ici.vue)?.lire?.(false); ouvrirArrivee(); }
@@ -387,13 +390,24 @@
     const reperes = [...a.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     return reperes ? `${a.tagName.toLowerCase()}${reperes}` : "";
   };
+  /** Remplace le contenu. Un partage du Fil qui n'a pas changé garde son élément : son image reste, et la page ne bouge pas. */
+  function garderPartages(el, html) {
+    const avant = new Map([...el.querySelectorAll(".cm-fil > [data-partage]")].map((a) => [a.__dessin, a])), neuf = document.createElement("template");
+    neuf.innerHTML = html;
+    for (const a of neuf.content.querySelectorAll(".cm-fil > [data-partage]")) {
+      const dessin = a.outerHTML, garde = avant.get(dessin);
+      if (garde) a.replaceWith(garde); else a.__dessin = dessin;
+    }
+    el.replaceChildren(neuf.content);
+  }
   /** Pose un nouveau dessin sans perdre le clavier, ni ce qui est écrit dans un champ. Le même dessin ne touche à rien. */
   function poser(el, html) {
     if (!el || el.__html === html) return;
     const actif = document.activeElement, dedans = actif && actif !== el && el.contains(actif) ? actif : null;
     const repere = dedans ? reperer(dedans) : "", geste = dedans?.dataset?.geste || "";
     const ecrits = [...el.querySelectorAll("input[id]:not([type=checkbox]):not([type=radio]), textarea[id]")].filter((c) => c.value !== c.defaultValue).map((c) => [c.id, c.value]);
-    el.innerHTML = el.__html = html;
+    el.__html = html;
+    garderPartages(el, html);
     for (const [id, valeur] of ecrits) { const c = document.getElementById(id); if (c && el.contains(c)) c.value = valeur; }
     if (!dedans) return;
     const cible = (repere && el.querySelector(repere)) || (geste && el.querySelector(`[data-geste="${CSS.escape(geste)}"]`));
@@ -455,6 +469,7 @@
     zone.dataset.etat = etat;
     entete();
     poser(zone, corps());
+    Suite()?.dessine(zone);
     const avecCote = grand.matches && etat === "pret" && !vueDe(ici.vue)?.seule;
     cote.hidden = !avecCote;
     poser(cote, avecCote ? Object.keys(vues).map((nom) => (nom === ici.vue ? "" : vueDe(nom).cote?.(ici) || "")).join("") : "");
@@ -497,10 +512,10 @@
   function filHtml() {
     const liste = donnees.moments || [], semaine = C().semaine?.html() || "";
     // Au téléphone, la semaine des amis prend la place d'un partage.
-    const montres = grand.matches ? Math.max(5, partages) : partages - (semaine ? 1 : 0);
+    const montres = grand.matches ? 5 : 3 - (semaine ? 1 : 0);
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
     if (!liste.length) return `${semaine}${filVide()}`;
-    return `${semaine}<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
+    return `${semaine}${Suite().html({ liste, suite: null, premiers: montres, article: partageHtml, provisoire: commune.enRoute() })}`;
   }
   /** Personne n'a rien partagé. Sous la semaine des amis, la phrase suffit : l'écran n'est pas vide. */
   const filVide = () => UI.vide({ phrase: T(C().semaine?.la() ? "semaineAmis.vide" : C().semaine?.aVenir() ? "semaineAmis.aVenir" : "fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: `${C().semaine?.montrerHtml() || ""}${C().semaine?.la() ? "" : filAVenir()}` });
@@ -516,7 +531,7 @@
   }
   vues[""] = { html: filHtml, lire: (force) => C().semaine?.lire(force), oublier: () => C().semaine?.oublier() };
 
-  gestes.precedents = () => { partages += 6; dessiner(); };
+  gestes["fil-suite"] = () => Suite().toucher();
   gestes.reessayer = () => charger();
   gestes.relire = (b) => relectures[b.dataset.quoi]?.();
   gestes.revenir = () => revenir();
@@ -587,7 +602,7 @@
     cote = document.getElementById("cm-cote");
     ici = lireAdresse();
     const retour = root.performance?.getEntriesByType?.("navigation")[0]?.type;
-    if (retour === "back_forward" || retour === "reload") place = Number(history.state?.titanDefile) || 0;
+    if (retour === "back_forward" || retour === "reload") { place = Number(history.state?.titanDefile) || 0; Suite()?.revenir(history.state?.titanFil); }
     if (parti()) return;
     arriver();
     SP()?.ensure?.();

@@ -27,7 +27,7 @@
 }
 #communaute { outline: none; }
 #communaute > * + *, #cm-cote > * + * { margin-top: var(--m-section); }
-#communaute > .bt, #communaute > .cm-fil + .bt { width: auto; margin-top: 12px; }
+#communaute > .bt { width: auto; margin-top: 12px; }
 #communaute > .cm-semaine-amis + .cm-fil { margin-top: 14px; }
 @media (max-width: 999.98px) { #communaute:has(> .cm-fil) > * + * { margin-top: 16px; } #communaute:has(> .cm-fil) > .cm-fil { margin-top: 14px; } .cm-main:has(#communaute > .cm-fil) { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 12px); } }
 @media (max-width: 999.98px) { #communaute:has(> .cm-semaine-amis) { margin-top: -8px; } }
@@ -102,6 +102,15 @@
 .cm-fil { display: grid; }
 .cm-partage { display: grid; gap: 8px; padding-block: 16px 6px; min-width: 0; }
 .cm-partage > * { min-width: 0; }
+/* Un long fil : ce qui est loin de l'écran ne se met pas en page ni ne se peint, mais reste lisible par un lecteur d'écran. La boîte va d'un
+   bord à l'autre pour que rien ne soit coupé. */
+.cm-fil > .cm-partage { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); }
+.cm-fil > .cm-partage:nth-child(n+12) { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+/* Le bout du Fil : la suite, ou la fin. */
+.cm-pied, .cm-fin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; min-height: var(--m-cible); }
+#communaute > :is(.cm-pied, .cm-fin) { margin-top: 16px; }
+.cm-fin { color: var(--encre-2); font: 500 var(--t-14)/1.4 var(--police); }
+.cm-fin > .i { width: 18px; height: 18px; }
 .cm-fil > .cm-partage::before { content: ""; height: 8px; margin: -16px calc(-1 * var(--pad)) 8px; background: var(--creux); }
 .cm-tete { display: flex; align-items: center; gap: 4px; width: 100%; }
 .titan .cm-qui { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--m-cible); }
@@ -120,7 +129,7 @@
 .titan .cm-bravo { min-width: var(--m-cible); padding-inline: 8px; margin-inline-end: -8px; }
 :is(.cm-bravo, .cm-recus) > .i { width: 22px; height: 22px; }
 .titan .cm-bravo[aria-pressed="true"] { color: var(--cyan); }
-@media (min-width: 1000px) { .cm-fil > .cm-partage::before { height: 1px; margin-inline: 0; margin-bottom: 12px; background: var(--trait); } .cm-partage { padding-block: 16px 10px; } .cm-partage > .im:last-child { margin-bottom: 6px; } }
+@media (min-width: 1000px) { .cm-fil > .cm-partage { --pad: 12px; } .cm-fil > .cm-partage::before { height: 1px; margin-inline: 0; margin-bottom: 12px; background: var(--trait); } .cm-partage { padding-block: 16px 10px; } .cm-partage > .im:last-child { margin-bottom: 6px; } }
 
 /* ---------- Défis ---------- */
 .titan .cm-bloc { display: grid; gap: 14px; width: 100%; text-align: start; }
@@ -244,8 +253,3 @@
 .cm-a-venir { display: grid; gap: 16px; }
 .cm-a-venir .cm-partage { justify-items: stretch; }
 .cm-a-venir + * { margin-top: var(--m-section); }
-/* Les cercles des amis sont en haut du Fil et « Amis » est dans la colonne complète : le côté ne garde que la recherche (F39). */
-@media (min-width: 1100px) {
-  body:has(.coq-groupes) #cm-cote .cm-vues > a[href="/social?vue=amis"] { display: none; }
-  body:has(.coq-groupes) #cm-cote .cm-vues > h2:has(+ a[href="/social?vue=amis"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}

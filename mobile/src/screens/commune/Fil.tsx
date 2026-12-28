@@ -1,5 +1,5 @@
 /* Le Fil avec une Cordée (N8) : une ligne pour l'ouvrage, la prochaine sortie, ce qu'on me propose, puis les séances partagées, dans l'ordre du
-   temps et page par page. Sous chacune, trois gestes : répondre, encourager, proposer une séance. Rien ne défile sans fin. */
+   temps. Sous chacune, trois gestes : répondre, encourager, proposer une séance. La suite vient toute seule (components/FilContinu.tsx). */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -8,6 +8,7 @@ import { ImageDepart } from "../../components/ImageSeance";
 import { Bande, CorpsPartage, Recus, SignePartage } from "../../components/Partage";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
+import { useFilContinu } from "../../components/FilContinu";
 import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
@@ -39,23 +40,20 @@ type Props = { owner: string; social: api.SocialOverview; lue: ReturnType<typeof
 export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigation, onPerson, onInvite, onClubs }: Props) {
   const qc = useQueryClient(), cle = communeKey(owner, "fil"), fil = useFil(owner), bloques = useBlocked(owner);
   const { geste, act, busy } = useGeste(owner), sorties = useSorties(owner), propositions = usePropositions(owner);
-  const largeur = useLargeur(), [montres, setMontres] = useState(0), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
+  const largeur = useLargeur(), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
   const liste = (fil.data?.moments ?? []).filter((m) => m.mine || !m.author.id || !bloques.has(m.author.id));
   const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
-  // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil reste court.
+  // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil s'ouvre court.
   const bouge = useMoved(owner, social.friends).filter((a) => !bloques.has(a.id));
-  const visibles = Math.max(montres, 3 - (dessus ? 1 : 0) - (bouge.length ? 1 : 0)), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
+  const seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
   const changer = (id: string, x: Partial<Partage>) => qc.setQueryData<Fil | null>(cle, (f) => (f ? { ...f, moments: f.moments.map((m) => (m.id === id ? { ...m, ...x } : m)) } : f));
 
-  const precedents = async () => {
-    const suite = visibles + 10;
-    if (liste.length > visibles || !fil.data?.next) return setMontres(suite);
-    const r = await act("fil", () => filAvant(owner, fil.data!.next!), { social: false });
-    if (!r.ok || !r.value) return;
-    const page = r.value;
+  const suite = useFilContinu({ lus: liste.length, premiers: 3 - (dessus ? 1 : 0) - (bouge.length ? 1 : 0), suite: !!fil.data?.next, demander: async () => {
+    const page = await filAvant(owner, fil.data!.next!);
+    if (!page) return false;
     qc.setQueryData<Fil | null>(cle, (f) => { const deja = new Set((f?.moments ?? []).map((m) => m.id)); return { moments: [...(f?.moments ?? []), ...page.moments.filter((m) => !deja.has(m.id))], next: page.next }; });
-    setMontres(suite);
-  };
+    return true;
+  } });
   const encourager = async (m: Partage) => {
     const r = await geste<{ cheered?: boolean; count?: number }>(`encourager-${m.id}`, "titan_moment_cheer", { p_id: m.id }, null, { nomme: true });
     if (r.ok) changer(m.id, { cheered: r.value?.cheered === true, cheers: Number(r.value?.count) || 0 });
@@ -86,7 +84,8 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
   };
   const relire = () => { onRefresh(); void lue.relire(); void fil.relire(); void sorties.relire(); void propositions.relire(); };
   return (
-    <Screen tab padded={false} refreshing={refreshing} onRefresh={relire} testID="community-feed">
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={relire} testID="community-feed" {...suite.defiler}
+      longue={!seul && fil.lue && liste.length ? { lignes: liste.slice(0, suite.montres), cle: (m: Partage) => m.id, rendre: (m: Partage) => <View style={styles.un}>{partage(m)}</View>, pied: suite.pied } : null}>
       <View style={styles.body}>
         {seul ? (
           <>
@@ -110,9 +109,8 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
               <CircleDigestCard owner={owner} navigation={navigation} />
             </View>
             {!fil.lue ? (fil.panne ? <Failed text={t("community.error")} onRetry={() => { void fil.relire(); }} /> : <Skeleton rows={3} />)
-              : liste.length ? <View>{liste.slice(0, visibles).map(partage)}</View>
+              : liste.length ? null
               : <><Empty sentence={emptyFeed(bouge, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><ShowMyWeek owner={owner} navigation={navigation} />{bouge.length ? null : <FilAVenir moi={owner} />}</>}
-            {fil.data?.next || liste.length > visibles ? <Button kind="secondary" label={t("community.shares.earlier")} loading={busy === "fil"} onPress={precedents} style={styles.suite} testID="moments-more" /> : null}
           </>
         )}
       </View>
@@ -167,6 +165,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
   reponse: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   debut: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  suite: { alignSelf: "flex-start" },
+  un: { paddingHorizontal: layout.margin },
   feuille: { gap: 16, paddingTop: 8 },
 });
