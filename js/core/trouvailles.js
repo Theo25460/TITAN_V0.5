@@ -120,7 +120,7 @@
   }
 
   /** Le carnet d'aujourd'hui. o : { memoire, visiteur, entier, now }. entier : le journal du compte est là en entier ; sinon, aucun nombre n'est annoncé.
-      { entier, jours, total, sur, pages: [{ id, eues, sur, complete, trouvailles: [{ id, eue, condition, fait }] }], annonces: { milieu: { dans, page, id } | null } }
+      { entier, jours, total, sur, pages: [{ id, journees, eues, sur, complete, trouvailles: [{ id, eue, condition, fait }] }], annonces: { milieu: { dans, page, id } | null } }
       annonces : pour chaque milieu, la trouvaille que donneront ses prochaines journées, et dans combien. Une trouvaille de variété peut l'avancer, rien ne la retarde. */
   function etat(logs, o = {}) {
     const entier = o.entier !== false, m = lire(o.memoire), jours = journees(comptees(logs || [], o)), fait = mesures(jours), parMilieu = {};
@@ -130,7 +130,7 @@
     const pages = PAGES.map((p) => {
       const trouvailles = p.trouvailles.map((t) => ({ id: t.id, eue: eues.has(t.id), condition: t.condition, ...(t.condition && entier ? { fait: Math.min(fait[t.condition.genre], t.condition.sur) } : {}) }));
       const nombre = trouvailles.filter((t) => t.eue).length;
-      return { id: p.id, eues: nombre, sur: trouvailles.length, complete: nombre === trouvailles.length, trouvailles };
+      return { id: p.id, ...(entier ? { journees: parMilieu[p.id] || 0 } : {}), eues: nombre, sur: trouvailles.length, complete: nombre === trouvailles.length, trouvailles };
     });
     return {
       entier, jours: entier ? jours.length : null, total: eues.size, sur: PAR_ID.size, pages,
@@ -138,6 +138,14 @@
     };
   }
   const euesDe = (e) => e.pages.flatMap((p) => p.trouvailles.filter((t) => t.eue).map((t) => t.id));
+
+  /** Comment avancer sur cette page, ou null quand elle est finie : { ici, ailleurs }. ici : { dans, id }, avec les sports de son milieu. ailleurs :
+      { milieu, dans, id }, par un autre milieu dont la page est pleine : d'abord un que la personne pratique, puis le plus court ; null tant qu'il n'y en a pas. */
+  function versLaPage(e, id) {
+    if (!e.entier || e.pages.find((p) => p.id === id)?.complete !== false) return null;
+    const la = e.annonces[id], autres = e.pages.map((p) => ({ milieu: p.id, connu: p.journees > 0, ...e.annonces[p.id] })).filter((a) => a.milieu !== id && a.page === id).sort((a, b) => Number(b.connu) - Number(a.connu) || a.dans - b.dans);
+    return { ici: la?.page === id ? { dans: la.dans, id: la.id } : null, ailleurs: autres.length ? { milieu: autres[0].milieu, dans: Number(autres[0].dans), id: String(autres[0].id) } : null };
+  }
 
   /** Ce que cette séance a rapporté et que l'appareil n'a pas encore montré, ou null : { trouvailles, page, etat }. page : celle qu'elle vient de finir. */
   function scene(log, logs, o = {}) {
@@ -154,6 +162,6 @@
     return { eues, vues: vue ? connues([...m.vues, ...euesDe(e)]) : m.vues };
   }
 
-  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, scene, retenir };
+  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanTrouvailles;
 })(typeof window === "undefined" ? globalThis : window);

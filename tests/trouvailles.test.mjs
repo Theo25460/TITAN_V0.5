@@ -108,6 +108,25 @@ test("La condition annoncée est exacte : le nombre de journées dit pour chaque
   }
 });
 
+test("Avant la séance, chaque page dit comment avancer : avec son sport, ou par un autre chemin", () => {
+  const debut = etat([]);
+  for (const p of C.PAGES) assert.deepEqual(C.versLaPage(debut, p.id), { ici: { dans: 1, id: p.trouvailles[0].id }, ailleurs: null });
+  // La page du coureur est pleine : la suivante sur le sentier s'ouvre aussi en courant.
+  const e = etat(journal(fois(12))), suite = C.versLaPage(e, "clairiere");
+  assert.equal(C.versLaPage(e, "chemin"), null, "page finie");
+  assert.deepEqual(suite.ici.dans, 1);
+  assert.equal(suite.ailleurs.milieu, "chemin");
+  assert.equal(C.versLaPage(e, "ruines").ailleurs, null, "plus loin sur le sentier : aucun nombre n'est promis");
+  const apres = etat([...Array(suite.ailleurs.dans)].reduce((l) => demain(l, "running"), journal(fois(12))));
+  assert.ok(eues(apres).includes(suite.ailleurs.id));
+  // Personne ne reste sans rien à faire : il y a toujours une page qui avance avec le sport que l'on pratique.
+  for (const [m, sport] of Object.entries(SPORT)) for (const k of [1, 8, 12, 30, 90]) {
+    const x = etat(journal(fois(k, sport)));
+    assert.ok(C.PAGES.some((p) => { const v = C.versLaPage(x, p.id); return v?.ici && p.id === m || v?.ailleurs?.milieu === m; }), `${sport}, ${k} jours`);
+  }
+  assert.equal(C.versLaPage(etat(journal(fois(4)), { entier: false }), "rive"), null);
+});
+
 test("Une trouvaille de variété dit ce qui est fait et ce qui reste, et vient dès que c'est fait", () => {
   for (const p of C.PAGES) for (const t of p.trouvailles.filter((x) => x.condition)) {
     assert.ok(C.CONDITIONS.includes(t.condition.genre), t.id);
