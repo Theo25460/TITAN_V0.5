@@ -321,7 +321,7 @@ ${table("Tabelle", ["Daten", "Du", "Deine angenommenen Freunde", "Coach (wenn du
 <p>Health Connect und Garmin sind keine Dienstleister von TITAN: Es sind Quellen, die du verbinden willst. TITAN liest dort, was du erlaubt hast, und sendet ihnen keine Daten aus deinem Trainingstagebuch. Wenn die Android-App dir eine Hintergrundkarte unter deinen Strecken anbietet (standardmäßig aus), übermittelt ihr Einschalten den angezeigten Bereich und deine IP-Adresse an den auf dem Bildschirm genannten Kartenanbieter.</p>
 <h2>8. Aufbewahrungsfristen</h2>
 ${table("Tabelle", ["Daten", "Dauer"], [
-  ["Konto, Trainingstagebuch, Fortschritt", "Solange das Konto besteht. Sofortige Löschung auf deinen Wunsch."],
+  ["Konto, Trainingstagebuch, Fortschritt", "Solange das Konto besteht. Sofortige Löschung auf deinen Wunsch; bereits erstellte verschlüsselte Sicherungen laufen nach etwa 31 Tagen ab."],
   ["Angegebenes Alter, angenommene Bedingungen, Einwilligung oder Ablehnung für Gesundheitsdaten", "Solange das Konto besteht"],
   ["Nie bestätigte und leere Registrierung", "30 Tage"],
   ["Konto ohne jede Aktivität (Anmeldung, Nutzung der App, Einheit)", "3 Jahre, außer bei einem laufenden TITAN+-Abo"],

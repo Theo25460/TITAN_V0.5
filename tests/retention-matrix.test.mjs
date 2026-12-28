@@ -110,9 +110,9 @@ test("les copies de sauvegarde : qui les fait, où elles sont, sans la clé, et 
   assert.doesNotMatch(read(".github/workflows/shield-backup.yml") + read(".github/workflows/shield-restore-drill.yml"), /upload-artifact/, "GitHub ne garde pas la copie");
   const texte = (page) => read(page).replace(/&shy;|<wbr>/g, "").replace(/&nbsp;|[\u00a0\u202f]/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const dit = {
-    "legal_privacy.html": ["GitHub (États-Unis)", "Cloudflare (sauvegardes)", "dans l’Union européenne", "n’a pas la clé", `Environ ${jours} jours`],
-    "en/privacy.html": ["GitHub (United States)", "Cloudflare (backups)", "in the European Union", "does not have the key", `About ${jours} days`],
-    "de/datenschutz.html": ["GitHub (USA)", "Cloudflare (Sicherungen)", "in der Europäischen Union", "hat den Schlüssel nicht", `Etwa ${jours} Tage`],
+    "legal_privacy.html": ["GitHub (États-Unis)", "Cloudflare (sauvegardes)", "dans l’Union européenne", "n’a pas la clé", `Environ ${jours} jours`, `les sauvegardes chiffrées déjà faites expirent en ${jours} jours environ`],
+    "en/privacy.html": ["GitHub (United States)", "Cloudflare (backups)", "in the European Union", "does not have the key", `About ${jours} days`, `encrypted backups already made expire after about ${jours} days`],
+    "de/datenschutz.html": ["GitHub (USA)", "Cloudflare (Sicherungen)", "in der Europäischen Union", "hat den Schlüssel nicht", `Etwa ${jours} Tage`, `bereits erstellte verschlüsselte Sicherungen laufen nach etwa ${jours} Tagen ab`],
     "supprimer-mon-compte.html": ["dans l’Union européenne", `après environ ${jours} jours`],
     "en/delete-account.html": ["in the European Union", `after about ${jours} days`],
     "de/konto-loeschen.html": ["in der Europäischen Union", `nach etwa ${jours} Tagen`],
