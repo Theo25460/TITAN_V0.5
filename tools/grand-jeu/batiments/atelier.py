@@ -270,11 +270,11 @@ GABARIT, GAB_F = _pave_arrondi()
 GAB_VIF, _ = _pave_arrondi(4, 14.0)
 
 
-def pierres_de_loin():
+def pierres_de_loin(n=2):
     """Le village entier se regarde à quarante mètres : une pierre y fait six pixels, vingt-six points lui suffisent au lieu de quatre-vingt-dix-huit. Sans cela, le niveau 3 demande quatorze gigaoctets."""
     global GABARIT, GAB_VIF, GAB_F
-    GABARIT, GAB_F = _pave_arrondi(2)
-    GAB_VIF, _ = _pave_arrondi(2, 14.0)
+    GABARIT, GAB_F = _pave_arrondi(n)
+    GAB_VIF, _ = _pave_arrondi(n, 14.0)
 
 
 class Chantier:

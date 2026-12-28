@@ -12,6 +12,7 @@ import lointain
 from hameau import AMB, monde as ciel_du_lac
 from human import grid
 from decors import sun
+from scipy.ndimage import map_coordinates
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
@@ -125,6 +126,16 @@ def ruisseau(M):
 ARBRES = [(-31, 21, 1.1), (-34, 27, 1.2), (-29.5, 36.5, .95), (-32, 41, 1.2), (-35, 47, 1.1), (-31, 56, 1.05), (-37, 35, 1.3), (-36, 53, 1.2), (-40, 42, 1.3), (-41, 28, 1.2), (-28.5, 13, 1.0),
           (31, 47, 1.0), (33.5, 50.5, 1.2), (30, 56.5, .95), (41, 50, 1.3),
           (28.5, 50, .85), (-27.5, 24.5, .85), (-38, 18, 1.25), (-33, 9, 1.1), (18.6, 52.5, .9)]
+
+
+def semer(co, X, Y, Z, w, n, smin, smax, graine=0, tilt=.12):
+    """Comme decors.semer, mais chaque touffe prend la hauteur du sol à sa place exacte : sur une pente, l'herbe ne fait plus de rangées."""
+    r = np.random.default_rng(graine)
+    w = np.clip(w, 0, None).ravel()
+    i, j = np.unravel_index(r.choice(w.size, n, p=w / w.sum()), X.shape)
+    dx, dy = r.uniform(-.5, .5, n), r.uniform(-.5, .5, n)
+    P = np.c_[X[i, j] + dx * (X[0, 1] - X[0, 0]), Y[i, j] + dy * (Y[1, 0] - Y[0, 0]), map_coordinates(Z, [i + dy, j + dx], order=1, mode='nearest') - .006]
+    return inst(P, r.uniform(smin, smax, n), co, tilt)
 
 
 def semer_tout(M, A, c, X, Y, Z, foule, rive, eau, oeil, vise, niveau, nu):
@@ -349,6 +360,9 @@ def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=Fa
     if nom == 'village' or nu:
         import atelier
         atelier.pierres_de_loin()
+    elif quoi.startswith('remparts-3'):                                # sept mille pierres : un cran de moins, sinon la mémoire ne suffit pas
+        import atelier
+        atelier.pierres_de_loin(3)
     A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None, visible=lambda p: True if nom == 'village' else libre(oeil, vers)(p))
     sc = reglages_rendu(round(taille[0] * echelle), round(taille[1] * echelle), spp or 64, exposition=A['expo'], rebonds=6)
     if nom == 'village':

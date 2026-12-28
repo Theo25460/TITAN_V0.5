@@ -9,6 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas-3d'))
 import bpy
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
 import hameau
 from communs import travail
@@ -23,20 +24,27 @@ PIED = [(.640, .93), (.655, .905), (.689, .850), (.717, .795), (.744, .755), (.7
 # hameau.laver_cascade blanchit tout ce qui a la couleur d'une eau : dans ce panorama plus large, le bas du ciel aussi, avec un trait net à travers l'image.
 # Ici, seules les deux cascades sont touchées (fractions de la largeur, puis de la hauteur depuis le haut).
 CASCADES = [((.090, .128), (.45, .92)), ((.488, .512), (.62, .92))]
-_laver = hameau.laver_cascade
+BLANC = {'matin': (1.85, 1.72, 1.62), 'jour': (1.30, 1.36, 1.40), 'nuit': (1.22, 1.30, 1.34)}
+
+
+def _pixels(im):
+    a = np.empty(len(im.pixels), np.float32)
+    im.pixels.foreach_get(a)
+    return a.reshape(im.size[1], im.size[0], -1)
 
 
 def laver_cascade(im):
-    w, h = im.size
-    a = np.empty(w * h * 4, np.float32)
-    im.pixels.foreach_get(a)
-    _laver(im)
-    b = np.empty_like(a)
-    im.pixels.foreach_get(b)
-    a, b = a.reshape(h, w, 4), b.reshape(h, w, 4)
+    """Le jour, l'eau se distingue bien de la roche : c'est là qu'on la repère, et la même place est blanchie à toutes les lumières."""
+    a, amb = _pixels(im), os.path.basename(im.filepath).split('-')[-1].split('.')[0]
+    jour = a if amb == 'jour' else _pixels(bpy.data.images.load(travail('hameau-fond-jour.exr')))
+    h, w = a.shape[:2]
     for (x0, x1), (y0, y1) in CASCADES:
         z = np.s_[round((1 - y1) * h):round((1 - y0) * h), round(x0 * w):round(x1 * w)]
-        a[z] = b[z]
+        r, v, b = (jour[z][..., i] for i in range(3))
+        k = np.clip((np.minimum(v, b) / np.maximum(r, 1e-6) - 1.10) / .18, 0, 1) * (np.abs(v - b) < .24 * b)
+        k = gaussian_filter(k.astype(np.float32), 1.0)[..., None]
+        c = a[z][..., :3]
+        a[z][..., :3] = c * (1 - k) + (c @ np.array([.3, .59, .11], np.float32))[..., None] * np.array(BLANC.get(amb, BLANC['jour']), np.float32) * k
     im.pixels.foreach_set(a.ravel())
     im.update()
 
