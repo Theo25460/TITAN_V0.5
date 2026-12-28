@@ -1,10 +1,11 @@
 // Dessine les tracés du plan de travail et écrit la région au format de tools/atlas-3d/donnees/aube.region.json.
-//   node tools/grand-jeu/marees/batir.mjs             → écrit carte.traces et carte.eau dans atlas-marees.js, puis marees.region.json
+//   node tools/grand-jeu/marees/batir.mjs             → écrit carte.traces et carte.eau dans atlas-marees.js, puis marees.region.json et la page à lire
 //   node tools/grand-jeu/marees/batir.mjs --controle  → ne touche à rien, sort en erreur si un fichier n'est plus à jour
 // Les places viennent du paquet, les noms de textes.mjs. Il manque « pano » : ces calques se tirent du relief des Lofoten, avec les outils de N11.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import TEXTES from "./textes.mjs";
+import { page } from "./page.mjs";
 const PACK = createRequire(import.meta.url)("./atlas-marees.js"), ici = (f) => new URL(f, import.meta.url);
 
 /** Une courbe douce entre deux lieux. Le sens de la courbe dépend du nom du chemin : le même dessin à chaque lancement. */
@@ -35,6 +36,7 @@ export const fichiers = () => {
   return {
     "atlas-marees.js": source.replace(/^( {6})traces: .*$/m, (_, b) => `${b}traces: ${JSON.stringify(traces())},`).replace(/^( {6})eau: .*$/m, (_, b) => `${b}eau: ${JSON.stringify(eau())},`),
     "marees.region.json": `${JSON.stringify(region())}\n`,
+    "../../../docs/human-design-iii/grand-jeu/histoire/05-textes-des-marees.md": page(),
   };
 };
 
