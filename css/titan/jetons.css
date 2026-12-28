@@ -24,6 +24,8 @@
   --erreur: #B3261E;
   --erreur-douce: rgba(179,38,30,0.08);
   --signe: #D7F25A;
+  --marque: #D7F25A;
+  --marque-fond: #0B1117;
   --lac: #2A6F92;
   --terrain: #E4EAE4;
   --eau: #B5DBEA;
@@ -72,6 +74,8 @@
     --erreur: #FF9F98;
     --erreur-douce: rgba(255,159,152,0.13);
     --signe: #17230A;
+    --marque: #D7F25A;
+    --marque-fond: #0B1117;
     --lac: #8FC3CF;
     --terrain: #1B3F49;
     --eau: #1B5468;
@@ -121,6 +125,8 @@
   --erreur: #FF9F98;
   --erreur-douce: rgba(255,159,152,0.13);
   --signe: #17230A;
+  --marque: #D7F25A;
+  --marque-fond: #0B1117;
   --lac: #8FC3CF;
   --terrain: #1B3F49;
   --eau: #1B5468;

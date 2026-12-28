@@ -3509,6 +3509,14 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/app/atlas-carte.js",
           "lines": [
             22,
@@ -3520,6 +3528,13 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             77
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            12
           ],
           "evidence": "literal"
         }
@@ -3540,8 +3555,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/titan/entree.css",
           "js/app/atlas-carte.js",
-          "mobile/src/core/atlasImages.generated.ts"
+          "mobile/src/core/atlasImages.generated.ts",
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": false,
@@ -21597,7 +21614,7 @@
           "lines": [
             67,
             68,
-            170
+            164
           ],
           "evidence": "literal"
         },
@@ -21888,7 +21905,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            168
+            162
           ],
           "evidence": "literal"
         },
@@ -42675,7 +42692,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            19
+            24
           ],
           "evidence": "literal"
         },
@@ -43483,7 +43500,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            10
+            15
           ],
           "evidence": "literal"
         },
@@ -43677,7 +43694,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            13
+            18
           ],
           "evidence": "literal"
         },
@@ -43871,7 +43888,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            12
+            17
           ],
           "evidence": "literal"
         },
@@ -44065,7 +44082,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            11
+            16
           ],
           "evidence": "literal"
         },
@@ -44259,7 +44276,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            18
+            23
           ],
           "evidence": "literal"
         },
@@ -44453,7 +44470,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            20
+            25
           ],
           "evidence": "literal"
         },
@@ -44647,7 +44664,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            17
+            22
           ],
           "evidence": "literal"
         },
@@ -44841,7 +44858,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            21
           ],
           "evidence": "literal"
         },
@@ -45043,7 +45060,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            26
           ],
           "evidence": "literal"
         },
@@ -45303,13 +45320,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/titan/entree.css",
-          "lines": [
-            14
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -45379,7 +45389,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/titan/entree.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -45412,14 +45421,6 @@
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
-        {
-          "source": "css/titan/entree.css",
-          "lines": [
-            81,
-            87
-          ],
-          "evidence": "literal"
-        },
         {
           "source": "js/app/atelier.js",
           "lines": [],
@@ -45482,7 +45483,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/titan/entree.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -49969,7 +49969,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            28
           ],
           "evidence": "literal"
         }
@@ -55042,6 +55042,365 @@
       "capture": null
     },
     {
+      "path": "image/relief/accueil-jour.webp",
+      "family": "brand",
+      "bytes": 33544,
+      "sha256": "44e686cd4be6a1792c20b15268d901faf7fce20215e19133009caaf95b074238",
+      "version": "sha256:44e686cd4be6a1792c20b15268d901faf7fce20215e19133009caaf95b074238",
+      "format": "webp",
+      "width": 780,
+      "height": 900,
+      "ratio": 0.8667,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 33544,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/accueil-large-jour.webp",
+      "family": "brand",
+      "bytes": 98154,
+      "sha256": "d6414c4c2d12e0c7f42fd5de2594916c4358b01c72ec838f202d7b6cd887c9ca",
+      "version": "sha256:d6414c4c2d12e0c7f42fd5de2594916c4358b01c72ec838f202d7b6cd887c9ca",
+      "format": "webp",
+      "width": 2400,
+      "height": 1350,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 98154,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/accueil-large-nuit.webp",
+      "family": "brand",
+      "bytes": 64828,
+      "sha256": "0e61263d607111c05765e39841d05508e1ba4b17d302df881053b73e989f1cd5",
+      "version": "sha256:0e61263d607111c05765e39841d05508e1ba4b17d302df881053b73e989f1cd5",
+      "format": "webp",
+      "width": 2400,
+      "height": 1350,
+      "ratio": 1.7778,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 64828,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/accueil-nuit.webp",
+      "family": "brand",
+      "bytes": 22998,
+      "sha256": "1df6f608f9e0695fe1fbd34f7a6be81481528d5b19f55b7e25316f803133528a",
+      "version": "sha256:1df6f608f9e0695fe1fbd34f7a6be81481528d5b19f55b7e25316f803133528a",
+      "format": "webp",
+      "width": 780,
+      "height": 900,
+      "ratio": 0.8667,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22998,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/entree-jour.webp",
+      "family": "brand",
+      "bytes": 27954,
+      "sha256": "2e4539a43ecc995634d8f50cdb398b2736da4b86856e5864aad9d19216e629eb",
+      "version": "sha256:2e4539a43ecc995634d8f50cdb398b2736da4b86856e5864aad9d19216e629eb",
+      "format": "webp",
+      "width": 780,
+      "height": 560,
+      "ratio": 1.3929,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 27954,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/entree-large-jour.webp",
+      "family": "brand",
+      "bytes": 78590,
+      "sha256": "33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "version": "sha256:33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "format": "webp",
+      "width": 1440,
+      "height": 1800,
+      "ratio": 0.8,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 78590,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/entree-large-nuit.webp",
+      "family": "brand",
+      "bytes": 55608,
+      "sha256": "ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
+      "version": "sha256:ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
+      "format": "webp",
+      "width": 1440,
+      "height": 1800,
+      "ratio": 0.8,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 55608,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/entree-nuit.webp",
+      "family": "brand",
+      "bytes": 18778,
+      "sha256": "a557f337b483dd2a3f8dfff9e8a9c4edc4b510e3aed71cf0cb63fcd34bfe10b6",
+      "version": "sha256:a557f337b483dd2a3f8dfff9e8a9c4edc4b510e3aed71cf0cb63fcd34bfe10b6",
+      "format": "webp",
+      "width": 780,
+      "height": 560,
+      "ratio": 1.3929,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18778,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/shop/titan-plus-v89.webp",
       "family": "subscription",
       "bytes": 143870,
@@ -59339,6 +59698,14 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/app/atlas-carte.js",
           "lines": [
             22,
@@ -59350,6 +59717,13 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             77
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            12
           ],
           "evidence": "literal"
         }
@@ -59370,8 +59744,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/titan/entree.css",
           "js/app/atlas-carte.js",
-          "mobile/src/core/atlasImages.generated.ts"
+          "mobile/src/core/atlasImages.generated.ts",
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": false,
@@ -77427,7 +77803,7 @@
           "lines": [
             67,
             68,
-            170
+            164
           ],
           "evidence": "literal"
         },
@@ -77718,7 +78094,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            168
+            162
           ],
           "evidence": "literal"
         },
@@ -89719,69 +90095,6 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/brand/mark.png",
-      "family": "brand",
-      "bytes": 4363,
-      "sha256": "466e8b1cc42a85ca35311f1432be423efda54e0ef4a5438c1c965e0b505e6306",
-      "version": "sha256:466e8b1cc42a85ca35311f1432be423efda54e0ef4a5438c1c965e0b505e6306",
-      "format": "png",
-      "width": 256,
-      "height": 256,
-      "ratio": 1,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/app.config.ts",
-          "lines": [
-            251
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/components/Brand.tsx",
-          "lines": [
-            6
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/components/States.tsx",
-          "lines": [
-            13
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 4363,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/app.config.ts",
-          "mobile/src/components/Brand.tsx",
-          "mobile/src/components/States.tsx"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "path": "mobile/assets/brand/notification.png",
       "family": "notifications",
       "bytes": 1382,
@@ -89887,9 +90200,9 @@
     {
       "path": "mobile/assets/brand/splash-mark-clair.png",
       "family": "brand",
-      "bytes": 11628,
-      "sha256": "458326bdb382cf1c0f875901fc655c85e34841b4e609ef6797842126b3345e8f",
-      "version": "sha256:458326bdb382cf1c0f875901fc655c85e34841b4e609ef6797842126b3345e8f",
+      "bytes": 18095,
+      "sha256": "a4e3b5fd3f7e2349febde89cd3ea93c35811976323b1a7fa469dbef75c5e8aba",
+      "version": "sha256:a4e3b5fd3f7e2349febde89cd3ea93c35811976323b1a7fa469dbef75c5e8aba",
       "format": "png",
       "width": 1024,
       "height": 1024,
@@ -89907,7 +90220,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 11628,
+      "expectedDeliveredBytes": 18095,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -89934,9 +90247,9 @@
     {
       "path": "mobile/assets/brand/splash-mark.png",
       "family": "brand",
-      "bytes": 18018,
-      "sha256": "dcf17c71a33975eec9f5b3a144062c5d3560d9e40a4907362e236caa3b9ee977",
-      "version": "sha256:dcf17c71a33975eec9f5b3a144062c5d3560d9e40a4907362e236caa3b9ee977",
+      "bytes": 17550,
+      "sha256": "d8432820d9699587fcdae9420851e9d4fa3b43998e8500e2ed98921be9fce7fd",
+      "version": "sha256:d8432820d9699587fcdae9420851e9d4fa3b43998e8500e2ed98921be9fce7fd",
       "format": "png",
       "width": 1024,
       "height": 1024,
@@ -89954,7 +90267,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 18018,
+      "expectedDeliveredBytes": 17550,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -96576,6 +96889,134 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/relief/jour.webp",
+      "family": "brand",
+      "bytes": 78590,
+      "sha256": "33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "version": "sha256:33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "format": "webp",
+      "width": 1440,
+      "height": 1800,
+      "ratio": 0.8,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            11
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 78590,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css",
+          "mobile/src/core/images.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/relief/nuit.webp",
+      "family": "brand",
+      "bytes": 55608,
+      "sha256": "ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
+      "version": "sha256:ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
+      "format": "webp",
+      "width": 1440,
+      "height": 1800,
+      "ratio": 0.8,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/entree.css",
+          "lines": [
+            16,
+            17
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/app/atlas-carte.js",
+          "lines": [
+            22,
+            200
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            77
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            12
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 55608,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/entree.css",
+          "js/app/atlas-carte.js",
+          "mobile/src/core/atlasImages.generated.ts",
+          "mobile/src/core/images.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/rpg/archipelago-small.webp",
       "family": "worlds",
       "bytes": 112454,
@@ -96638,7 +97079,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            19
+            24
           ],
           "evidence": "literal"
         }
@@ -96787,7 +97228,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            10
+            15
           ],
           "evidence": "literal"
         }
@@ -96834,7 +97275,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            13
+            18
           ],
           "evidence": "literal"
         }
@@ -96881,7 +97322,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            12
+            17
           ],
           "evidence": "literal"
         }
@@ -96928,7 +97369,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            11
+            16
           ],
           "evidence": "literal"
         }
@@ -96975,7 +97416,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            28
           ],
           "evidence": "literal"
         }
@@ -97022,7 +97463,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            18
+            23
           ],
           "evidence": "literal"
         }
@@ -97069,7 +97510,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            20
+            25
           ],
           "evidence": "literal"
         }
@@ -97116,7 +97557,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            17
+            22
           ],
           "evidence": "literal"
         }
@@ -97163,7 +97604,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            21
           ],
           "evidence": "literal"
         }
@@ -97210,7 +97651,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            26
           ],
           "evidence": "literal"
         }
@@ -97621,7 +98062,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98002,
-      "version": "sha256:09a63264819d1ba525a72566ec4d44ccbf97dc91279b04a87d424ad370686610",
+      "version": "sha256:de6d37eb0c282dae4079638b4372dfcc86cd80a286fedd0835ddaf43172e1438",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97655,8 +98096,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 30549,
-      "version": "sha256:ea2df91d4cd40c13029a21bc1bf8748eb9be947d2185954280162929ae5f10d3",
+      "bytes": 30625,
+      "version": "sha256:8ed13afd9827ee4320da7ed40988c565e52ff0e49080c6bee21054935c72b151",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97727,8 +98168,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 28171,
-      "version": "sha256:9280313d50c30919d41d8fb270f2f046be03511d1d2edab50cd1ad6dbbf45ed7",
+      "bytes": 28558,
+      "version": "sha256:b269fa40ee85c2b83a64acb11fd0a8b2ae571a237198d28133524dbd1d43461f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -97818,8 +98259,8 @@
       ],
       "source": "mobile/src/components/Brand.tsx",
       "description": "Native bundled mark",
-      "bytes": 813,
-      "version": "sha256:910e855e2fa67939637385b51ef33c5933b4ec25e0c62bf55e771526624e75e9",
+      "bytes": 1259,
+      "version": "sha256:7819fc845ccf6bf751ac03e84b5acbd8b830264611f11e6ef5da1221fb880572",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -102923,6 +103364,11 @@
     },
     {
       "source": "js/app/fiche.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/fil-continu.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },

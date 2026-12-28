@@ -1,23 +1,21 @@
 import { useEffect, useRef } from "react";
-import { Animated, Image, View, type DimensionValue } from "react-native";
+import { Animated, View, type DimensionValue } from "react-native";
 import { errorMessage } from "../lib/errors";
 import { useReducedMotion } from "../lib/motion";
 import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
+import { Mark } from "./Brand";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./Text";
 import { t } from "../i18n";
-
-/* eslint-disable-next-line @typescript-eslint/no-require-imports */
-const mark = require("../../assets/brand/mark.png");
 
 /** `brand`: a first-time screen ("your journal starts here") wears the TITAN mark instead of a generic icon, so even an empty page feels like home. */
 export function EmptyState({ icon = "compass", title, text, action, onAction, brand = false }: { icon?: IconName; title: string; text?: string; action?: string; onAction?: () => void; brand?: boolean }) {
   return (
     <View style={styles.box}>
       {brand ? (
-        <Image source={mark} style={styles.mark} accessibilityIgnoresInvertColors testID="empty-brand" />
+        <Mark size={56} testID="empty-brand" />
       ) : (
         <View style={styles.badge}>
           <Icon name={icon} size={26} color={colors.tx} />
@@ -80,7 +78,6 @@ export function LoadingCards({ count = 3, label = t("common.loadingLabel") }: { 
 }
 
 const styles = feuille(() => ({
-  mark: { width: 56, height: 56, borderRadius: 10, marginBottom: 2 },
   box: { alignItems: "center", gap: space.s3, padding: space.s6, borderRadius: radius.r3, backgroundColor: colors.bg1 },
   badge: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.bg4, alignItems: "center", justifyContent: "center" },
   card: { gap: 10, padding: space.s4, borderRadius: radius.r3, backgroundColor: colors.bg2 },

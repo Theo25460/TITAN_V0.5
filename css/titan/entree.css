@@ -1,17 +1,22 @@
 /* TITAN · L'entrée : connexion, création de compte, mot de passe, premier écran (HUMAN DESIGN III, lot L9, ENT-01 à ENT-04, ENT-07).
-   La vallée en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
+   La vue du lac en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
 /* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
 [data-netlify-deploy-id] { display: none !important; }
 
 .titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 600; transform: translateY(-200%); }
 .titan .evite:focus { transform: none; }
 .entree [hidden] { display: none !important; }
-.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 600; font-stretch: 100%; }
-.marque svg { width: 32px; height: 32px; color: var(--cyan); }
+.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: min(var(--t-20), 9vw); font-weight: 600; font-stretch: 100%; }
+.marque svg { flex: none; width: 32px; height: 32px; color: var(--marque); }
 
-/* ---------- La page : une image, une colonne ---------- */
-/* L'image : le voile du fond la relie au formulaire et porte le nom. */
-.auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 72px), url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat var(--creux); }
+/* ---------- La page : une image, une colonne ----------
+   Le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py) : le jour ou la nuit, selon le mode. Le ciel est le fond de
+   la page, le nom s'y lit sans voile. */
+:root { --vue: url(/image/relief/entree-jour.webp); --vue-large: url(/image/relief/entree-large-jour.webp); --vue-bande: url(/image/relief/accueil-large-jour.webp); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); } }
+[data-theme="dark"] { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); }
+.auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue) center 15% / cover no-repeat var(--fond); }
+.auth-layout:has(> #onboarding) .auth-image { height: clamp(60px, calc(100dvh - 584px - var(--ga4-h, 0px)), 260px); }
 /* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04). */
 .titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
 .auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -73,18 +78,21 @@ div.auth-note { display: grid; gap: 12px; }
 .entree-bloc { display: grid; gap: 10px; }
 .entree-actions { display: grid; gap: 8px; }
 .entree-suite { display: grid; }
+.entree-suite + small { margin-top: -10px; text-align: center; }
 .titan.entree a[aria-disabled="true"] { opacity: .45; cursor: default; }
 .entree-etat { position: fixed; z-index: 2; inset: auto 0 0; padding: 14px var(--m-marge) max(14px, env(safe-area-inset-bottom, 0px)); background: var(--fond); text-align: center; }
 
 @media (min-width: 1000px) {
   .auth-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
-  .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(var(--voile), transparent 160px), linear-gradient(to right, transparent 78%, var(--fond)), url(/assets/renaissance/valley.webp) center / cover no-repeat var(--creux); }
+  .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(to right, transparent 82%, var(--fond)), var(--vue-large) left bottom / cover no-repeat var(--fond); }
+  .auth-layout:has(> #onboarding) .auth-image { height: auto; }
   .auth-card { align-content: center; }
   .auth-layout { position: relative; }
   .titan .auth-image .bt { position: absolute; inset: 32px 40px auto auto; margin: 0; }
 }
 @media (min-width: 700px) and (max-width: 999.98px) {
-  .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 96px), url(/assets/renaissance/valley.webp); }
+  .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue-bande); background-position: center, center 62%; }
+  .auth-layout:has(> #onboarding) .auth-image { height: 34dvh; }
   .auth-card { padding-top: 24px; }
 }
 @media (forced-colors: active) { .titan .auth-accord input:checked::before { border-color: Highlight; } }

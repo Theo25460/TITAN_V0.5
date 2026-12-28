@@ -249,7 +249,7 @@ body.asc {
 .asc-brand-mark {
   width: 26px;
   height: 26px;
-  color: var(--cy);
+  color: var(--marque, #D7F25A);
 }
 .asc-avatar {
   width: 32px;

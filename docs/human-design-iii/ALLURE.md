@@ -27,7 +27,7 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Mon coach, Espace coach | `/coaching` | `community/Coach*`, `MyCoachScreen` | ✓ | |
 | TITAN+ | `/titan-plus` | `settings/` | ✓ | |
 | Porte de l'Aventure (le jeu appartient à une autre session) | `/adventure` | `adventure/` | ✓ | |
-| Bienvenue, connexion, inscription, mot de passe | `/login`, `/onboarding`, `/update-password` | `auth/` | ✓ | |
+| Bienvenue, connexion, inscription, mot de passe | `/login`, `/onboarding`, `/update-password` | `auth/` | ✓ | ✓ |
 | Erreur réseau, page introuvable, recours | `/network-error`, `/404`, `/recours` | `ui/Panne` | ✓ | |
 | Administration | `/admin`, `/dynamic-page` | sans objet | ✓ | |
 | Pages publiques, en français, anglais et allemand | racine, `en/`, `de/` | sans objet | ✓ | |

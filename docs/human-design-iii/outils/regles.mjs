@@ -55,6 +55,7 @@ export function mesurer({ echelle, couleurs }) {
       const J = jetons(e);
       const porteur = dessin && !e.closest("button,a") ? dessin.parentElement : e.closest("button,a") || e;
       const deSeance = /^(?:Noter|Enregistrer|Démarrer|Commencer|Reprendre|Refaire|Continuer|Ajouter|Nouvelle séance|Séance|Faire)/.test(dit(porteur));
+      if (dessin?.matches(".asc-brand-mark, .pub-mark, .marque svg")) continue; // le logo a sa propre couleur, le jeton « marque »
       if ((c === J.signe || c === J.citron) && deSeance) continue; // la nuit, le citron est aussi l'accent
       // L'accent est un trait, jamais une surface : le tracé, l'avancement, ce qui attend. Il n'écrit rien et ne remplit pas un bouton.
       if (c === J.cyan) {

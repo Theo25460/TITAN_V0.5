@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1971 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 421 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1980 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1475 | 25714897 | 25714897 |
+| brand | 1484 | 26251185 | 26251185 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1149,6 +1149,14 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/statistiques.webp` | brand | 35142 | 780×1280 | retain |
 | `image/produit/velo-petite.webp` | brand | 14596 | 440×722 | retain |
 | `image/produit/velo.webp` | brand | 28332 | 780×1280 | retain |
+| `image/relief/accueil-jour.webp` | brand | 33544 | 780×900 | fix |
+| `image/relief/accueil-large-jour.webp` | brand | 98154 | 2400×1350 | retain |
+| `image/relief/accueil-large-nuit.webp` | brand | 64828 | 2400×1350 | retain |
+| `image/relief/accueil-nuit.webp` | brand | 22998 | 780×900 | fix |
+| `image/relief/entree-jour.webp` | brand | 27954 | 780×560 | retain |
+| `image/relief/entree-large-jour.webp` | brand | 78590 | 1440×1800 | retain |
+| `image/relief/entree-large-nuit.webp` | brand | 55608 | 1440×1800 | retain |
+| `image/relief/entree-nuit.webp` | brand | 18778 | 780×560 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
@@ -1875,11 +1883,10 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/adaptive-foreground.png` | brand | 15561 | 1024×1024 | retain |
 | `mobile/assets/brand/adaptive-monochrome.png` | brand | 16169 | 1024×1024 | retain |
 | `mobile/assets/brand/icon.png` | brand | 16531 | 1024×1024 | retain |
-| `mobile/assets/brand/mark.png` | brand | 4363 | 256×256 | retain |
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
-| `mobile/assets/brand/splash-mark-clair.png` | brand | 11628 | 1024×1024 | retain |
-| `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
+| `mobile/assets/brand/splash-mark-clair.png` | brand | 18095 | 1024×1024 | retain |
+| `mobile/assets/brand/splash-mark.png` | brand | 17550 | 1024×1024 | retain |
 | `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40624 | sans dimension raster | fix |
 | `mobile/assets/fonts/TitanFigure-Bold.ttf` | typography | 40456 | sans dimension raster | fix |
 | `mobile/assets/fonts/TitanNumber-Medium.ttf` | typography | 40688 | sans dimension raster | retain |
@@ -2021,6 +2028,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rank/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `mobile/assets/rank/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `mobile/assets/rank/titan-512.webp` | ranks | 50986 | 512×512 | retain |
+| `mobile/assets/relief/jour.webp` | brand | 78590 | 1440×1800 | retain |
+| `mobile/assets/relief/nuit.webp` | brand | 55608 | 1440×1800 | retain |
 | `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | retain |
 | `mobile/assets/rpg/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `mobile/assets/rpg/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
