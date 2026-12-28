@@ -86,7 +86,17 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | Élément | Défauts vus | État | Reste à corriger | Commit |
 |---|---|---|---|---|
 | Hameau de l'application, saisons et heures | village aimé de Théo ; habitants en pantins | en cours | y poser les nouveaux corps : Joren, Lison, Balt faits ; Marthe, Perrine, Ilde, Anselme, Gil, Tomaz, Odile, Sacha à venir | 9def2edba |
-| Forge, auberge et les six autres (`claude/grand-jeu-batiments`) | à juger un par un, de près | à faire | échelle des portes face aux gens, chaume, joints des pierres | |
+| Huit bâtiments (`claude/grand-jeu-batiments`, 3c609f26) | finis par leur atelier, défauts relevés ci-dessous | en cours | échelle des portes face aux gens, chaume, joints : passe neuve | |
+| Flanc droit de la vallée derrière remparts, marché, tanière (`lointain.py`) | roche et herbe étirées en traînées floues à l'ombre | à faire | même roche que les fonds du jeu ; recalculer les vues rapprochées une seule fois | |
+| Lac derrière tanière, forge, serre | reflets rayés à la verticale | à faire | la vue du village n'en a plus : même réglage | |
+| Écurie, infirmerie, auberge abîmée | ombre à bord trop net au premier plan | à faire | adoucir le bord | |
+| Personnages posés près des bâtiments | visages et mains très simples à 200 % | à faire | y poser les nouveaux corps | |
+| Cheval gris de l'écurie | air de statue : robe trop lisse, crinière et queue presque absentes ; au niveau 3, l'auberge le cache dans la vue du village | à faire | pelage, crinière, queue | |
+| Remparts | croix de fer trop nombreuses et trop régulières | à faire | en garder peu, à des hauteurs différentes | |
+| Tour, niveau 2 | cloche à demi cachée par la rambarde | à faire |  | |
+| Forge, niveau 3 | le petit toit de la roue entre dans le grand toit sans solin | à faire |  | |
+| Marché, niveau 1 | l'herbe pousse jusque sous les étals | à faire | sol battu | |
+| États abîmé et réparé | dessinés à un seul niveau par bâtiment, le matin seulement | à faire | hors de cet atelier : ce serait de nouvelles images | |
 | Cartes et monuments (`carte`, `monde`) | bons à la taille de la carte | à faire | passe à 200 % | |
 
 ## 8. Le personnage et les sportifs
