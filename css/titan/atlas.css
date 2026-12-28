@@ -188,7 +188,8 @@ dialog.at-plein > .at-pied { order: 2; }
 /* ---------- Le même pont, deux histoires (F19) : un lieu de près, chez soi puis chez une personne de sa Cordée ---------- */
 /* L'image garde sa taille d'une personne à l'autre : c'est le même lieu, au même endroit, et seul le choix change. */
 .at-pres { flex: none; height: 38%; }
-.at-visite { flex: 1 1 0; align-content: start; min-height: 0; max-height: none; }
+/* Une ligne qui défile sous l'image s'y efface, au lieu d'être coupée net. */
+.at-visite { flex: 1 1 0; align-content: start; min-height: 0; max-height: none; padding-top: 14px; scroll-padding-top: 14px; mask-image: linear-gradient(transparent, var(--fond) 14px); }
 .at-pres .at-pieces > img { transition-duration: .7s; }
 .at-visite > h2 { text-wrap: balance; }
 .at-visite .choix { display: flex; flex-wrap: wrap; }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChoisirNom } from "../../components/ChoisirNom";
+import { Shade } from "../../components/Shade";
 import { TitanSwitch } from "../../components/Toggle";
 import { dit } from "../../core/atlas";
 import { DeuxHistoires, type MotVisite, type Visite } from "../../core/deuxHistoires";
@@ -24,6 +25,9 @@ import { useTurn } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { enumerer } from "../commune/mots";
 import { Pres } from "./Pres";
+
+/** Under the picture, the height over which a line fades. */
+const SEUIL = 14;
 
 /** In the sheet of a place: the row, and the visit it opens. Nothing as long as the choice of this place is not made. */
 export function AutresVersions({ vue, lieu }: { vue: AtlasVue; lieu: string }) {
@@ -69,7 +73,7 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
   useEffect(() => { if (avis) AccessibilityInfo.announceForAccessibility(avis); }, [avis]);
 
   /** The list opens under the edge of a small screen: it comes up, once its place and the new height are both known. So does what a gesture did. */
-  const motsA = useRef<number | null>(null), descendre = () => { if (motsA.current !== null) defile.current?.scrollTo({ y: motsA.current, animated: !reduced }); else if (avis) defile.current?.scrollToEnd({ animated: !reduced }); };
+  const motsA = useRef<number | null>(null), descendre = () => { if (motsA.current !== null) defile.current?.scrollTo({ y: motsA.current - SEUIL, animated: !reduced }); else if (avis) defile.current?.scrollToEnd({ animated: !reduced }); };
   const oublier = () => { setFait(""); v.oublier(); };
   const aller = (x: Visite | null) => {
     oublier(); motsA.current = null; setListe(false); setChez(x?.id ?? ""); defile.current?.scrollTo({ y: 0, animated: false });
@@ -79,6 +83,7 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
   return (
     <>
       <View style={{ height: Math.round(height * 0.38) }}><Pres pack={pack} etat={etat} id={id} valeur={valeur} /></View>
+      <View style={{ flex: 1 }}>
       <ScrollView ref={defile} style={{ flex: 1 }} contentContainerStyle={styles.dedans} onContentSizeChange={descendre}>
         <Txt as="section">{dit(`lieu.${DeuxHistoires.lieuDe(pack, id)}`)}</Txt>
         {phase === "pret" && visites.length ? (
@@ -107,6 +112,9 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
           ) : null}
         {avis ? <Txt as="secondary" color={colors.tx} testID="versions-avis">{avis}</Txt> : null}
       </ScrollView>
+      {/* A line that goes under the picture fades there instead of being cut. */}
+      <View style={styles.seuil} pointerEvents="none"><Shade from={1} to={0} start={0} /></View>
+      </View>
       <View style={[styles.pied, { paddingBottom: insets.bottom + 16 }]}><Button kind="secondary" label={t("common.close")} onPress={onFin} testID="versions-fermer" /></View>
       {/* iOS shows a sheet over this window only from inside it. */}
       <ChoisirNom />
@@ -146,7 +154,8 @@ export function AccordHistoire({ vue }: { vue: AtlasVue }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  dedans: { gap: 14, paddingTop: 4, paddingBottom: 18, paddingHorizontal: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
+  seuil: { position: "absolute", left: 0, right: 0, top: 0, height: SEUIL },
+  dedans: { gap: 14, paddingTop: SEUIL, paddingBottom: 18, paddingHorizontal: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
   qui: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   version: { gap: 10 },
   parle: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
