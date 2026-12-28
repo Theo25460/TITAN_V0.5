@@ -4,6 +4,43 @@ Choix du propriétaire, le 28/12/2026 : la mise en page « Grand air », la vue 
 de TITAN (« on garde le cyan, j'ai jamais validé un mode clair »). Le code
 vit sur `claude/f39-allure`. Les règles de dessin sont dans `DESIGN.md`, parties 1 à 4 ; les valeurs dans `design/jetons.json`.
 
+## Habiller un nouvel écran
+
+Pour toute mission qui ajoute un écran, une feuille ou une rangée. `DESIGN.md` dit le détail ; ceci suffit pour bien partir.
+
+**D'abord, dans cet ordre.** Qu'est-ce que la personne vient voir ? Le mettre en haut, en grand : un chiffre, un nom, un dessin de sa séance. Que
+vient-elle faire ? Un seul bouton plein. Le reste va en dessous, en rangées, ou derrière un geste.
+
+**La couleur.** Un seul mode, sombre. Fond `--fond`, surface posée dessus `--creux`, texte `--encre`, second texte `--encre-2`.
+
+| Couleur | Elle dit | Jamais |
+|---|---|---|
+| Cyan (`--espace`, `--sur-espace` dessus) | le geste principal, l'onglet où l'on est, une progression, un tracé, une pastille « nouveau » | une phrase, un titre, un fond de page |
+| Ambre (`--ambre`, `--ambre-creux`) | un record, et rien d'autre | une offre, une alerte |
+| Teintes de sport (`--teinte-…`, traits `--endurance`, `--force`…) | la famille d'un sport, derrière son signe | un décor |
+| `--ok`, `--attention`, `--erreur` | un état, toujours avec un mot | une humeur |
+
+Aucune couleur, taille ni arrondi écrits à la main : la valeur vient de `design/jetons.json`, puis `node tools/build-jetons.mjs`.
+
+**La place.** Marge de 20 px, 32 px entre deux parties, 12 px entre un titre et son contenu. Une liste est faite de rangées séparées d'un trait, à même
+le fond. Une surface `--creux` ne sert qu'à un objet qu'on ouvre, qu'on règle ou qu'on déplace ; jamais une carte dans une carte, ni un cadre autour
+d'un cadre. Sur ordinateur, l'écran a deux colonnes ou une image large : une colonne étroite au milieu d'un vide est à recomposer.
+
+**Les mots.** Un titre d'une ligne, un détail d'une ligne, pas de paragraphe qui explique l'écran. Une seule police, titres en 600. Un chiffre porte son unité en
+plus petit et son nom dessous. Trois langues, texte à 200 %, 320 px : rien ne se coupe, rien ne se chevauche.
+
+**Les pièces existent déjà.** Site : `TitanUI` dans `js/ui/` (`bouton`, `rangee`, `chiffre`, `barre`, `segments`, `feuille`, `interrupteur`, `vide`, `bandeau`),
+styles dans `css/titan/composants.css`. Application : `mobile/src/ui/` (`Txt`, `Figure`, `Button`, `ListRow`, `Section`, `ScreenHead`, `LocalSheet`, `Empty`,
+`Panne`). Une séance se montre avec `js/app/publication.js` ou `components/Publication.tsx` : sa carte s'il y a un tracé, sinon son dessin
+(`js/core/image-seance.js`). La carte et la 3D ne se chargent qu'au moment où on les voit ou les demande.
+
+**Ce qui faisait lourd et ne revient pas.** L'image peinte en bandeau, la rangée de montagnes en décor, les dégradés et les lueurs, le petit texte au-dessus d'un titre, les
+pastilles d'état partout, les blocs sombres empilés, deux boutons pleins côte à côte.
+Une exception, choisie par le propriétaire : la crête du plan de F20. Elle montre une montée vers une date, elle reste.
+
+**Avant de rendre l'écran.** Le regarder à 320, 390 et 1440 px, à 200 %, plein, vide, en panne et sans réseau. Compter boutons, blocs et mots, avant et après.
+Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mjs`, `sombre.e2e.mjs` et `acces-ecrans.e2e.mjs`.
+
 ## La liste des écrans
 
 « Socle » : couleurs, lettres, navigation, listes, chiffres et graphiques. « Refait » : l'écran a été recomposé, regardé
@@ -24,6 +61,7 @@ vit sur `claude/f39-allure`. Les règles de dessin sont dans `DESIGN.md`, partie
 | Profil, fiche publique, rétrospective | `/profile`, `/athlete` | `profile/`, `share/` | ✓ | ✓ |
 | Atelier | `/boutique` | `profile/AtelierScreen` | ✓ | ✓ |
 | Réglages, zones privées, exports, aide | `/reglages` | `settings/` | ✓ | ✓ |
+| Mon carnet, sa page de lecture, son réimport (F21) | `/reglages#exporter`, `/lire-mon-carnet` | `settings/MonCarnetScreen`, `CarnetImport` | ✓ | ✓ |
 | Notifications | `/notifications` | `inbox/` | ✓ | ✓ |
 | Mon coach, Espace coach | `/coaching` | `community/Coach*`, `MyCoachScreen` | ✓ | ✓ |
 | TITAN+ | `/titan-plus` | `settings/` | ✓ | ✓ |

@@ -47,7 +47,7 @@ test("une faute posée exprès est vue : un bouton sans nom, un texte trop pâle
   try {
     const p = await (await o.contexte(390)).newPage();
     await p.goto(o.adresse + PAGES.reglages, { waitUntil: "load" });
-    await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = `<button type="button"></button><p style="color:#999">Texte trop pâle</p><a href="#a" style="display:inline-block;width:12px;height:12px;overflow:hidden">a</a><a href="#b" style="display:inline-block;width:12px;height:12px;overflow:hidden">b</a>`; document.querySelector("main").prepend(d); });
+    await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = `<button type="button"></button><p style="color:#333">Texte trop pâle</p><a href="#a" style="display:inline-block;width:12px;height:12px;overflow:hidden">a</a><a href="#b" style="display:inline-block;width:12px;height:12px;overflow:hidden">b</a>`; document.querySelector("main").prepend(d); });
     const vues = (await juger(p)).map((v) => v.split(" ")[0]);
     for (const regle of ["button-name", "color-contrast", "target-size"]) assert.ok(vues.includes(regle), `${regle} : ${vues.join(", ")}`);
   } finally { await o.fermer(); }
