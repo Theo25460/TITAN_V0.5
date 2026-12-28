@@ -121,6 +121,13 @@ test("un fuseau se nomme par son lieu et son décalage du jour", () => {
   for (const [zone] of Z.LIEUX) assert.equal(Z.valide(zone), true, zone);
 });
 
+test("un lieu se dit dans une phrase : de Paris, de la Martinique, du Maroc, d'Athènes ; un simple décalage n'a pas de lieu", () => {
+  const dits = { "Europe/Paris": "de Paris", "America/Martinique": "de la Martinique", "America/Guadeloupe": "de la Guadeloupe", "America/Cayenne": "de la Guyane", "Indian/Reunion": "de La Réunion", "Indian/Mayotte": "de Mayotte",
+    "Pacific/Noumea": "de la Nouvelle-Calédonie", "Pacific/Tahiti": "de Tahiti", "Pacific/Marquesas": "des Îles Marquises", "Africa/Casablanca": "du Maroc", "Asia/Kolkata": "de l’Inde", "Asia/Shanghai": "de la Chine",
+    "Europe/Athens": "d’Athènes", "Africa/Abidjan": "d’Abidjan", "Pacific/Auckland": "d’Auckland", "Europe/Oslo": "d’Oslo", "America/Los_Angeles": "de Los Angeles", "UTC": "", "Etc/GMT+4": "" };
+  for (const [zone, dit] of Object.entries(dits)) assert.equal(Z.duLieu(zone), dit, zone);
+});
+
 /* ---------- l'historique : archive Strava, exports TITAN, CSV ---------- */
 const H = (() => {
   for (const f of ["format.js", "../training-store.js", "effort.js", "sports-catalog.js", "sports.js", "sport-contracts.js", "../sport-insights.js", "progress.js", "sync-state.js", "session-match.js", "history-ledger.js"]) require(`../js/core/${f}`);

@@ -124,13 +124,19 @@
   }
   /** Le lieu d'un fuseau, sans son décalage ; vide quand il n'est qu'un décalage. nommer(zone) : le nom d'une autre langue. */
   const lieu = (zone, nommer) => (/^(?:Etc\/|UTC$|GMT$)/.test(zone) ? "" : nommer?.(zone) || noms.get(zone) || zone.split("/").pop().replace(/_/g, " "));
+  /** Le lieu dans une phrase française : « de Paris », « de la Martinique », « d’Athènes » ; vide quand le fuseau n'est qu'un décalage. */
+  const ARTICLES = { "America/Martinique": "de la ", "America/Guadeloupe": "de la ", "America/Cayenne": "de la ", "Pacific/Noumea": "de la ", "Pacific/Marquesas": "des ", "Africa/Casablanca": "du ", "Asia/Kolkata": "de l’", "Asia/Shanghai": "de la " };
+  function duLieu(zone) {
+    const nom = lieu(zone);
+    return nom && `${ARTICLES[zone] || (/^[AEIOUÀÂÉÈÊÎÔ]/.test(nom) ? "d’" : "de ")}${nom}`;
+  }
   /** « Martinique (UTC−4) », avec le décalage de ce jour-là. */
   function libelle(zone, ms, nommer) {
     const nom = lieu(zone, nommer), n = libelleDecalage(zone, ms);
     return nom ? `${nom} (${n})` : n;
   }
 
-  const api = { SOURCES, LIEUX, valide, decalage, appareil, depart, choisir, lieuUtile, horloge, instant, libelle, lieu };
+  const api = { SOURCES, LIEUX, valide, decalage, appareil, depart, choisir, lieuUtile, horloge, instant, libelle, lieu, duLieu };
   root.TitanFuseau = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

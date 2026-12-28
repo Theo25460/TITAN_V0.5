@@ -36,7 +36,6 @@ import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, pl
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
 import { duplicateText, twinOf } from "../../lib/duplicate";
-import { zoneNote } from "../../lib/zones";
 import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
 import { gpxRefusal } from "../../lib/gpxFile";
@@ -782,7 +781,6 @@ function SessionForm({ navigation, route }: Props) {
             {draft.gpx ? (
               <>
                 <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} zone={zoneOf(draft)} />
-                {zoneNote(draft) ? <Txt as="secondary" testID="zone-note">{zoneNote(draft)}</Txt> : null}
                 {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
                 {fileNotes(draft.gpx).length ? <Txt as="secondary" testID="file-notes">{fileNotes(draft.gpx).join(" ")}</Txt> : null}
                 {original || (draft.gpx.format ?? "gpx") !== "gpx" ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}

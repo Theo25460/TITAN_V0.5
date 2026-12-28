@@ -84,7 +84,7 @@ test("Santé Connect shows the hour of the place, and says it when the zone is o
   _setHealthConnectForTests(createHealthConnect(lib()));
   show(<HealthConnectScreen />);
   fireEvent.press(await screen.findByTestId("hc-sessions"));
-  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/lun\. 19 oct\..*02:30.*Fuseau supposé : Paris \(UTC\+2\)\./);
+  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/lun\. 19 oct\..*02:30.*Heure de Paris, supposée\./);
 });
 
 test("the row of the home screen names the day of the place", async () => {

@@ -492,6 +492,8 @@ export const Fuseau = g.TitanFuseau as {
   /** « Martinique (UTC−4) »; empty place when the zone is only an offset. `name`: the place in another language. */
   libelle(zone: string, ms: number, name?: (zone: string) => string | undefined): string;
   lieu(zone: string, name?: (zone: string) => string | undefined): string;
+  /** The place inside a French sentence: « de la Martinique »; empty when the zone is only an offset. */
+  duLieu(zone: string): string;
 };
 
 export type CareerRange = "7d" | "30d" | "year" | "all";

@@ -543,14 +543,14 @@
     if (!mesuree(g)) return t("coupureInconnue", quoi);
     return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
   }
-  /** Le fuseau n'est écrit nulle part : celui de l'appareil est supposé, et c'est dit (F27). Sûr ou choisi, il ne se commente pas. */
-  function fuseauSuppose() {
+  /** Le fuseau n'est écrit nulle part : celui de l'appareil est supposé, et la ligne de la date le dit (F27). Sûr ou choisi, il ne se commente pas. */
+  function heureSupposee() {
     const f = fuseau();
-    return f?.source === "device" ? t("fuseauSuppose", { lieu: Z().libelle(f.zone, f.ms) }) : "";
+    return f?.source === "device" ? t("heureSupposee", { lieu: Z().duLieu(f.zone) || t("cetAppareil") }) : "";
   }
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
-    return [fuseauSuppose(), coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
+    return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
       g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
@@ -569,7 +569,7 @@
     return {
       structure: seul, autreSport: seul && !window.TitanStructure.MULTISPORT.includes(S.sport), garderModele: structuree() && garnie,
       S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine ? null : direct ? "direct" : "fait",
-      quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
+      quand: direQuand(), supposee: heureSupposee(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
       routines: (window.state?.user?.gymRoutines || []).length, // N2 : le modèle prend la place de la routine, sauf pour qui en a déjà : elles restent modifiables.
       garderRoutine: (!structuree() || routines().length > 0) && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
       fichier: fichier(), correction: correction(), reprise: resumed ? ago(resumed.at) : "",

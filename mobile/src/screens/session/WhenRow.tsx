@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { DateSheet, TimeSheet } from "../../components/Picker";
 import { awayZone, dated, localDateKey, performedAt, zoneOf, type SessionDraft } from "../../core/session";
 import { formatDate, getLocale, getLocaleTag, t } from "../../i18n";
-import { placeOf, zoneChoices, zoneText } from "../../lib/zones";
+import { placeOf, zoneChoices, zoneNote, zoneText } from "../../lib/zones";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
@@ -23,7 +23,7 @@ export function WhenRow({ draft, onChange, error, note }: { draft: When; onChang
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
   const [places, setPlaces] = useState(false);
-  const { when, date, time } = draft, zone = zoneOf(draft);
+  const { when, date, time } = draft, zone = zoneOf(draft), supposed = zoneNote(draft);
   const at = new Date(`${date}T${time || "12:00"}:00`);
   const value = Number.isNaN(at.getTime()) ? new Date() : at;
   const choose = (next: When["when"]) => {
@@ -40,7 +40,8 @@ export function WhenRow({ draft, onChange, error, note }: { draft: When; onChang
   };
   return (
     <View>
-      <ListRow title={t("session.form.when")} note={whenText(draft)} last onPress={() => setOpen(true)} testID="when" />
+      <ListRow title={t("session.form.when")} note={whenText(draft)} detail={supposed ?? undefined} last onPress={() => setOpen(true)} testID="when"
+        accessibilityLabel={supposed ? `${t("session.form.when")}, ${whenText(draft)}. ${supposed}` : undefined} />
       {error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{error}</Txt> : null}
       {note ? <Txt as="secondary" tone="attention">{note}</Txt> : null}
       <LocalSheet visible={open} onClose={close} title={places && zone ? t("session.zone.title") : t("session.form.when")}>

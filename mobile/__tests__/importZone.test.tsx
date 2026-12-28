@@ -1,7 +1,7 @@
 /* Mission F27 — a session read in a file is counted on the day of the place where it happened, in the app as on the website
    (tests/fuseau-import.test.mjs, tests/e2e/fuseau-import.e2e.mjs). The cases are the ones of the server (sql/tests/300_import_zone.sql). The files
    are made by tests/fixtures/fichiers-montre.cjs: no trace of anybody. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ import { applyGpxImport, buildSession, freshDraft, removeGpxImport, toPayload, t
 import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
 import { setLocaleForTests } from "../src/i18n";
+import { zoneNote } from "../src/lib/zones";
 
 jest.setTimeout(60000);
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -126,7 +127,7 @@ async function importing(format: "gpx" | "tcx" | "fit", o: object) {
 test("a zone the file gives needs no line; the date and the preview read the clock of that place", async () => {
   phoneIn("Europe/Paris");
   await importing("gpx", { ici: PLACES["America/Martinique"] });
-  expect(screen.queryByTestId("zone-note")).toBeNull();
+  expect(screen.queryByText(/supposée/)).toBeNull();
   expect(screen.getByText(/18 oct.*20:30 \(Martinique\)/)).toBeTruthy();
   expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toBe("Date : dimanche 18 octobre, 20:30");
 });
@@ -134,7 +135,10 @@ test("a zone the file gives needs no line; the date and the preview read the clo
 test("a zone that is only supposed is said and changed; the same instant, on the clock of the chosen place", async () => {
   phoneIn("Europe/Paris");
   await importing("tcx", {});
-  expect(screen.getByText("Fuseau supposé : Paris (UTC+2).")).toBeTruthy();
+  // Said in the row of the date, under the hour, and nowhere else: pressing it leads to the zone.
+  expect(within(screen.getByTestId("when")).getByText("Heure de Paris, supposée.")).toBeTruthy();
+  expect(screen.getAllByText(/supposée/)).toHaveLength(1);
+  expect(screen.getByTestId("when").props.accessibilityLabel).toMatch(/02:30.*Heure de Paris, supposée\./);
   fireEvent.press(screen.getByTestId("when"));
   fireEvent.press(await screen.findByTestId("when-zone"));
   await act(async () => { fireEvent.press(await screen.findByTestId("zone-America/Martinique")); });
@@ -171,7 +175,15 @@ test("and the supposed zone too", async () => {
   phoneIn("Europe/Paris");
   setLocaleForTests("de");
   await importing("tcx", {});
-  expect(screen.getByText("Zeitzone angenommen: Paris (UTC+2).")).toBeTruthy();
+  expect(within(screen.getByTestId("when")).getByText("Ortszeit Paris, angenommen.")).toBeTruthy();
+});
+
+test("a supposed zone is said with the right article, and without a place it is this phone's", () => {
+  const said = (name: string) => zoneNote({ when: "other", zone: { name, source: "device", ms: SUNDAY } });
+  expect(["Europe/Paris", "America/Martinique", "Indian/Reunion", "Africa/Casablanca", "Etc/GMT+4"].map(said))
+    .toEqual(["Heure de Paris, supposée.", "Heure de la Martinique, supposée.", "Heure de La Réunion, supposée.", "Heure du Maroc, supposée.", "Heure de ce téléphone, supposée."]);
+  setLocaleForTests("en");
+  expect(["Indian/Reunion", "Etc/GMT+4"].map(said)).toEqual(["Réunion time, assumed.", "This phone’s time, assumed."]);
 });
 
 test("correcting a refused session keeps the zone it was recorded in", async () => {

@@ -24,7 +24,9 @@ export const onClock = (iso: string, zone?: string | null): Date => (zone ? Trai
 /** Nothing says the zone: the one of this phone is supposed, and that is said. Known or chosen, it needs no line. */
 export function zoneNote(draft: Pick<SessionDraft, "when" | "zone">): string | null {
   const zone = zoneOf(draft);
-  return zone?.source === "device" ? t("session.zone.supposed", { place: zoneText(zone.name, zone.ms) }) : null;
+  if (zone?.source !== "device") return null;
+  const place = getLocale() === "fr" ? Fuseau.duLieu(zone.name) : placeOf(zone.name);
+  return place ? t("session.zone.supposed", { place }) : t("session.zone.supposedHere");
 }
 
 /** The zone of a session offered by Santé Connect: the offset its source wrote, otherwise this phone's. */

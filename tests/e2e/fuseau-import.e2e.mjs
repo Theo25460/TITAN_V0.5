@@ -25,8 +25,8 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-async function ouvrir({ timezoneId = "Europe/Paris", sansTable = false } = {}) {
-  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "fr-FR", timezoneId, serviceWorkers: "block", reducedMotion: "reduce" });
+async function ouvrir({ timezoneId = "Europe/Paris", sansTable = false, viewport = { width: 360, height: 780 } } = {}) {
+  const context = await browser.newContext({ viewport, locale: "fr-FR", timezoneId, serviceWorkers: "block", reducedMotion: "reduce" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   if (sansTable) await context.route(/tz-lookup/, (r) => r.abort("internetdisconnected"));
   await context.addInitScript(() => {
@@ -47,7 +47,6 @@ const donner = async (page, format, o) => {
   await page.locator("[data-gpx-summary]").waitFor();
 };
 const quand = async (page) => plat(await page.locator('[data-act="quand"]').innerText());
-const remarque = async (page) => plat(await page.locator("[data-gpx-coupure]").innerText());
 const enregistrer = async (page) => {
   await page.locator('[data-act="save"]').click();
   const accord = page.locator("dialog[open]").getByRole("button", { name: "Je refuse" }), fini = page.locator(RESULTAT);
@@ -97,8 +96,9 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
   const { page, context, erreurs, demandes } = await ouvrir();
   try {
     await donner(page, "tcx", {});
-    assert.match(await quand(page), /^lundi 19 octobre, 02:30/);
-    assert.match(await remarque(page), /^Fuseau supposé : Paris \(UTC\+2\)\.$/);
+    assert.equal(await quand(page), "lundi 19 octobre, 02:30 Heure de Paris, supposée. Plus de 30 jours : sans XP.");
+    assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "l'heure supposée se dit avec la date, plus sous le fichier");
+    assert.equal(plat(await page.locator('[data-act="quand"]').getAttribute("aria-label")), "Quand : lundi 19 octobre, 02:30. Heure de Paris, supposée. Plus de 30 jours : sans XP.");
     assert.ok(!demandes.some((d) => /tz-lookup/.test(d)), "sans tracé, la table des lieux ne se charge pas");
     await page.locator('[data-act="quand"]').click();
     await page.locator(`${FEUILLE} [data-fuseau]`).click();
@@ -109,7 +109,7 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
     await feuille.locator("[data-valider]").click();
     await feuille.waitFor({ state: "detached" });
     assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(Martinique\)/);
-    assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "choisi, il n'est plus supposé");
+    assert.doesNotMatch(await quand(page), /supposée/, "choisi, il n'est plus supposé");
     await page.reload({ waitUntil: "load" });
     await page.waitForFunction(() => window.state?.user && window.TitanData?.owner?.());
     const reprendre = page.locator("[data-reprendre], [data-sport]").first();
@@ -121,11 +121,33 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
   } finally { await context.close(); }
 });
 
+test("à 320 px, l'heure supposée et les trente jours tiennent chacun sur sa ligne, et toucher la date mène au fuseau", async () => {
+  const { page, context, erreurs } = await ouvrir({ viewport: { width: 320, height: 568 } });
+  try {
+    await donner(page, "tcx", {});
+    const lignes = await page.locator('[data-act="quand"] .t-secondaire').evaluate((e) => {
+      const r = document.createRange(), tops = new Set();
+      r.selectNodeContents(e);
+      for (const b of r.getClientRects()) if (b.width) tops.add(Math.round(b.top));
+      return { dit: e.innerText.split("\n").map((l) => l.replace(/\u00a0/g, " ")), hauteurs: tops.size, coupe: e.scrollWidth > e.clientWidth };
+    });
+    assert.deepEqual(lignes, { dit: ["Heure de Paris, supposée.", "Plus de 30 jours : sans XP."], hauteurs: 2, coupe: false });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne dépasse à 320 px");
+    await page.locator('[data-act="quand"]').click();
+    const fuseau = page.locator(`${FEUILLE} [data-fuseau]`);
+    await fuseau.waitFor();
+    assert.ok(await fuseau.evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), "le fuseau se voit sans défiler");
+    await fuseau.click();
+    await page.locator(`${FEUILLE} [data-choix="America/Martinique"]`).waitFor();
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("la table des lieux ne se charge pas : le fuseau reste supposé, sans panne ; retirer le fichier retire son fuseau", async () => {
   const { page, context, erreurs } = await ouvrir({ sansTable: true });
   try {
     await donner(page, "gpx", { ici: MARTINIQUE });
-    assert.match(await remarque(page), /^Fuseau supposé : Paris \(UTC\+2\)\.$/);
+    assert.match(await quand(page), /^lundi 19 octobre, 02:30 Heure de Paris, supposée\./);
     await page.locator('[data-act="details-gpx"]').click();
     await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();
     await page.waitForFunction(() => /Maintenant/.test(document.querySelector('[data-act="quand"]').textContent));

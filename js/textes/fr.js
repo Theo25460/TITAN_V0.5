@@ -264,7 +264,7 @@
       fichierAbime: "Ce fichier est abîmé : vérifie les valeurs.",
       valeursGardees: "Ce que tu avais écrit est gardé.",
       fuseau: "Fuseau horaire",
-      fuseauSuppose: "Fuseau supposé : {lieu}.",
+      heureSupposee: "Heure {lieu}, supposée.", cetAppareil: "de cet appareil",
       pointsEcartes: { un: "{n} point fautif écarté.", plusieurs: "{n} points fautifs écartés." },
       altitudesCompletees: { un: "{n} altitude manquante complétée.", plusieurs: "{n} altitudes manquantes complétées." },
       seriesSautees: { un: "{n} série sans répétition laissée de côté.", plusieurs: "{n} séries sans répétition laissées de côté." },

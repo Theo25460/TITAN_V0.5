@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "2d32e010c741290780d15f7fdb0466ce692be45a",
+  "sha": "b4a34df7b0dad2b5c0b4ebaacfdcc00cabf61bac",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -21,7 +21,7 @@
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
     "gpx.js": "3719911d5b4f4a2a1b056e5f3d203c1241fd06fd54d97a6cdb71d31bd2887627",
-    "fuseau.js": "b883a9b3d517670f947db414b7797f9b52ab9d8f41552ab603d45fdba554d661",
+    "fuseau.js": "4f35bc02e98239328a7340d56e24fabfb660cfdc378b09f9d20a4850058c30ee",
     "tz-lookup-11.8.0.js": "a08388e1ee9286a80f5d00614f8bdd2024e8399e114559d3d2611e2eee6499a0",
     "fit.js": "3c02cfa4e13796de2fdbcf42e3cceb6c9139a8c2e13cde15e3664a0efe21e0a8",
     "trace.js": "41c75998abd97ecb6d24ad8d65a7d98d1e4c3f8228ab70eeee3d4779f185a360",
