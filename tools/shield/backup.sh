@@ -69,11 +69,11 @@ ARGS=(--format=custom --compress=9 --no-sync --lock-wait-timeout=120s)
 for s in "${SCHEMAS[@]}"; do ARGS+=("--schema=$s"); done
 # Sessions, refresh tokens, one-time tokens, MFA challenges and the auth audit trail are secrets or logs, useless after a
 # restore (members sign in again); vector tables are Supabase internals.
-for t in auth.sessions auth.refresh_tokens auth.flow_state auth.one_time_tokens auth.mfa_challenges auth.audit_log_entries \
+for t in auth.sessions auth.mfa_amr_claims auth.refresh_tokens auth.flow_state auth.one_time_tokens auth.mfa_challenges auth.audit_log_entries \
          storage.s3_multipart_uploads storage.s3_multipart_uploads_parts ${SHIELD_EXCLUDE_TABLE_DATA:-}; do
   ARGS+=("--exclude-table-data=$t")
 done
-ARGS+=(--exclude-table=storage.buckets_vectors --exclude-table=storage.vectors)
+ARGS+=(--exclude-table=storage.buckets_vectors --exclude-table=storage.vector_indexes --exclude-table=storage.vectors)
 echo "schémas sauvegardés : ${SCHEMAS[*]}"
 started=$SECONDS
 if ! pg_dump "$SHIELD_DB_URL" "${ARGS[@]}" --file="$WORK/pkg/db.dump" 2>"$WORK/pg_dump.log"; then

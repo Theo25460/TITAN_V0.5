@@ -8,6 +8,8 @@ with client as (select oid, rolname as role from pg_roles where rolname in ('ano
 schemas as (select oid, nspname from pg_namespace where nspname in ('public', 'private', 'auth', 'storage')),
 relation as (select c.oid, s.nspname, c.relname, c.relkind, c.relrowsecurity from pg_class c join schemas s on s.oid = c.relnamespace
   where c.relkind in ('r', 'p', 'v', 'm')
+    -- Supabase internals that backup.sh leaves out of the dump.
+    and not (s.nspname = 'storage' and c.relname in ('buckets_vectors', 'vector_indexes', 'vectors'))
     and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e'))
 select json_build_object('rights', coalesce(json_agg(line order by line), '[]'::json)) from (
   select format('schema %s %s %s', client.role, p, s.nspname) as line from schemas s, client, unnest(array['USAGE', 'CREATE']) p

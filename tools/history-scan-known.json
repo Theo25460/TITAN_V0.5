@@ -79,6 +79,11 @@
       "blob": "091586b104",
       "kind": "database URL with password",
       "reason": "Reviewed on 28/12/2026: false positive in tools/shield/backup.sh. The URL names the throwaway Postgres of the GitHub runner (postgres@127.0.0.1), with no password; only sslmode=disable was added."
+    },
+    {
+      "blob": "e18c43ba15",
+      "kind": "database URL with password",
+      "reason": "Reviewed on 28/12/2026: false positive in tools/shield/backup.sh. The URL names the throwaway Postgres of the GitHub runner (postgres@127.0.0.1), with no password."
     }
   ]
 }
