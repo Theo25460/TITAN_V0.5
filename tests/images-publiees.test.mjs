@@ -22,6 +22,7 @@ function construire(plus = {}) {
     "assets/insignes/plats.svg": "<svg/>",
     "image/relief/entree-jour.webp": "relief", "image/relief/entree-nuit.webp": "relief",
     "image/relief/accueil-large-jour.webp": "relief", "image/relief/accueil-large-nuit.webp": "relief",
+    "image/relief/lac-jour.webp": "relief", "image/relief/lac-nuit.webp": "relief",
     ...plus,
   };
   for (const [nom, contenu] of Object.entries(fichiers)) { mkdirSync(dirname(join(dir, nom)), { recursive: true }); writeFileSync(join(dir, nom), contenu); }

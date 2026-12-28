@@ -167,7 +167,7 @@ test('public build excludes hidden image editor files and directories while pres
   for(const asset of ['scout-s','ranger-s','keeper-s','artisan-s','navigator-s','sentinel-s','guardian-aube-s','guardian-marees-s','guardian-forge-s','guardian-aurores-s','valley-small','valley-xs','archipelago-xs','forge-xs','aurora-xs']) files['assets/renaissance/'+asset+'.webp']='image';
   for(const rank of ['eclaireur','explorateur','sentinelle','gardien','champion','titan','legende']) files['assets/insignes/grade-'+rank+'-256.webp']='rank-badge';
   files['assets/insignes/plats.svg']='<svg/>';
-  for(const vue of ['entree-jour','entree-nuit','accueil-large-jour','accueil-large-nuit']) files['image/relief/'+vue+'.webp']='relief';
+  for(const vue of ['entree-jour','entree-nuit','lac-jour','lac-nuit']) files['image/relief/'+vue+'.webp']='relief';
   const dir=sandbox(files,{git:false});
   try{
     const result=spawnSync(process.execPath,[join(dir,'tools/build-public.mjs')],{encoding:'utf8'});

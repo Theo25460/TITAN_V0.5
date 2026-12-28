@@ -11,6 +11,11 @@ export const vueEntree: Record<"clair" | "sombre", number> = {
   clair: require("../../assets/relief/jour.webp"),
   sombre: require("../../assets/relief/nuit.webp"),
 };
+/** Le même lac, sans parcours : sur une fiche ou une image envoyée, un tracé passerait pour celui de la personne. */
+export const vueLac: Record<"clair" | "sombre", number> = {
+  clair: require("../../assets/relief/lac-jour.webp"),
+  sombre: require("../../assets/relief/lac-nuit.webp"),
+};
 export const guardianImages: Record<string, number> = {
   aube: require("../../assets/rpg/guardian-aube-s.webp"),
   marees: require("../../assets/rpg/guardian-marees-s.webp"),

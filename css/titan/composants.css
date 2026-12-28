@@ -294,11 +294,11 @@
 .bandeau.e > span:first-child::before { background: var(--erreur); }
 /* La vue : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py), de jour ou de nuit. Elle ouvre l'entrée, et
    les écrans qui n'ont rien d'autre à montrer : sans réseau, sortie GPS fermée, recours fermé. Chargée seulement là. */
-:root { --vue: url(/image/relief/entree-jour.webp); --vue-large: url(/image/relief/entree-large-jour.webp); --vue-bande: url(/image/relief/accueil-large-jour.webp); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); } }
-[data-theme="dark"] { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); }
-.vue-lac { justify-self: stretch; height: clamp(120px, 30dvh, 280px); margin: calc(-1 * var(--haut)) calc(-1 * var(--m-marge)) 20px; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue) center 15% / cover no-repeat; }
-@media (min-width: 1000px) { .vue-lac { height: 320px; margin: 0 0 24px; border-radius: var(--r-grand); background: var(--vue-bande) center 62% / cover no-repeat; } }
+:root { --vue: url(/image/relief/entree-jour.webp); --vue-large: url(/image/relief/entree-large-jour.webp); --vue-bande: url(/image/relief/accueil-large-jour.webp); --lac: url(/image/relief/lac-jour.webp); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); --lac: url(/image/relief/lac-nuit.webp); } }
+[data-theme="dark"] { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); --lac: url(/image/relief/lac-nuit.webp); }
+.vue-lac { justify-self: stretch; height: clamp(120px, 30dvh, 280px); margin: calc(-1 * var(--haut)) calc(-1 * var(--m-marge)) 20px; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--lac) center / cover no-repeat; }
+@media (min-width: 1000px) { .vue-lac { height: 320px; margin: 0 0 24px; border-radius: var(--r-grand); background: var(--lac) center / cover no-repeat; } }
 .vide { display: grid; gap: 16px; }
 .vide-image { opacity: .9; }
 .vide .m, .vide .m.ici { fill: var(--creux-2); }

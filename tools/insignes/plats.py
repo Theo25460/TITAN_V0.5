@@ -80,7 +80,7 @@ _P = {}
 def nombre(t, cx, cy, h, large):
     """Chiffres en tracés : hauteur h, largeur au plus large."""
     if not _P:
-        f = TTFont(os.path.join(ICI, "..", "..", "mobile", "assets", "fonts", "TitanFigure-Bold.ttf"))
+        f = TTFont(os.path.join(ICI, "polices", "TitanFigure-Bold.ttf"))
         _P.update(f=f, g=f.getGlyphSet(), c=f.getBestCmap(), u=f["OS/2"].sCapHeight or 700)
     g, c = _P["g"], _P["c"]
     L = sum(g[c[ord(x)]].width for x in t)

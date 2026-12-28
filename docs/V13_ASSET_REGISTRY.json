@@ -33,8 +33,8 @@
         {
           "source": "js/app/story.js",
           "lines": [
-            173,
-            175
+            177,
+            179
           ],
           "evidence": "literal"
         }
@@ -3542,7 +3542,8 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            12
+            12,
+            17
           ],
           "evidence": "literal"
         }
@@ -42701,7 +42702,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            24
+            29
           ],
           "evidence": "literal"
         },
@@ -43509,7 +43510,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            15
+            20
           ],
           "evidence": "literal"
         },
@@ -43703,7 +43704,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            18
+            23
           ],
           "evidence": "literal"
         },
@@ -43897,7 +43898,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            17
+            22
           ],
           "evidence": "literal"
         },
@@ -44091,7 +44092,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            21
           ],
           "evidence": "literal"
         },
@@ -44285,7 +44286,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            28
           ],
           "evidence": "literal"
         },
@@ -44479,7 +44480,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            25
+            30
           ],
           "evidence": "literal"
         },
@@ -44673,7 +44674,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            27
           ],
           "evidence": "literal"
         },
@@ -44867,7 +44868,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            26
           ],
           "evidence": "literal"
         },
@@ -45069,7 +45070,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            31
           ],
           "evidence": "literal"
         },
@@ -45776,9 +45777,9 @@
           "evidence": "literal"
         },
         {
-          "source": "js/core/share-story.js",
+          "source": "js/app/story.js",
           "lines": [
-            281
+            90
           ],
           "evidence": "literal"
         },
@@ -45821,13 +45822,6 @@
           "source": "longueurs-piscine.html",
           "lines": [
             16
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/web/share-story.js",
-          "lines": [
-            281
           ],
           "evidence": "literal"
         },
@@ -46115,14 +46109,13 @@
           "journal-course-a-pied.html",
           "journal-entrainement.html",
           "journal.html",
-          "js/core/share-story.js",
+          "js/app/story.js",
           "legal_cgu.html",
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
           "login.html",
           "longueurs-piscine.html",
-          "mobile/src/core/web/share-story.js",
           "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
@@ -46309,7 +46302,7 @@
         {
           "source": "admin.html",
           "lines": [
-            34
+            36
           ],
           "evidence": "literal"
         },
@@ -46498,7 +46491,7 @@
         {
           "source": "dynamic-page.html",
           "lines": [
-            34
+            36
           ],
           "evidence": "literal"
         },
@@ -46948,7 +46941,7 @@
         {
           "source": "admin.html",
           "lines": [
-            36
+            38
           ],
           "evidence": "literal"
         },
@@ -47095,7 +47088,7 @@
         {
           "source": "dynamic-page.html",
           "lines": [
-            36
+            38
           ],
           "evidence": "literal"
         },
@@ -49978,7 +49971,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            33
           ],
           "evidence": "literal"
         }
@@ -50143,8 +50136,8 @@
         {
           "source": "admin.html",
           "lines": [
-            35,
-            68
+            37,
+            70
           ],
           "evidence": "literal"
         },
@@ -50291,8 +50284,8 @@
         {
           "source": "dynamic-page.html",
           "lines": [
-            35,
-            68
+            37,
+            70
           ],
           "evidence": "literal"
         },
@@ -50747,17 +50740,17 @@
         {
           "source": "admin.html",
           "lines": [
-            55,
-            111,
-            123
+            57,
+            113,
+            125
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            55,
-            112
+            57,
+            114
           ],
           "evidence": "literal"
         },
@@ -52000,11 +51993,11 @@
         {
           "source": "admin.html",
           "lines": [
-            30,
-            44,
-            45,
-            53,
-            98
+            32,
+            46,
+            47,
+            55,
+            100
           ],
           "evidence": "literal"
         },
@@ -52186,11 +52179,11 @@
         {
           "source": "dynamic-page.html",
           "lines": [
-            30,
-            44,
-            45,
-            53,
-            98
+            32,
+            46,
+            47,
+            55,
+            100
           ],
           "evidence": "literal"
         },
@@ -55417,6 +55410,117 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/composants.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/lac-jour.webp",
+      "family": "brand",
+      "bytes": 30438,
+      "sha256": "0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
+      "version": "sha256:0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
+      "format": "webp",
+      "width": 1200,
+      "height": 640,
+      "ratio": 1.875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/composants.css",
+          "lines": [
+            297
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            16
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 30438,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/composants.css",
+          "mobile/src/core/images.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/relief/lac-nuit.webp",
+      "family": "brand",
+      "bytes": 19574,
+      "sha256": "ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
+      "version": "sha256:ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
+      "format": "webp",
+      "width": 1200,
+      "height": 640,
+      "ratio": 1.875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/composants.css",
+          "lines": [
+            298,
+            299
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            17
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19574,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/composants.css",
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": false,
@@ -59663,7 +59767,8 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            12
+            12,
+            17
           ],
           "evidence": "literal"
         }
@@ -89603,7 +89708,7 @@
         {
           "source": "admin.html",
           "lines": [
-            36
+            38
           ],
           "evidence": "literal"
         },
@@ -89750,7 +89855,7 @@
         {
           "source": "dynamic-page.html",
           "lines": [
-            36
+            38
           ],
           "evidence": "literal"
         },
@@ -90229,80 +90334,6 @@
       "decision": "retain",
       "reason": "preserve existing artwork and usage",
       "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/fonts/TitanDisplay-Heavy.ttf",
-      "family": "typography",
-      "bytes": 40624,
-      "sha256": "37a86dd584e3638e22a9f956bf5ccbed7191b696b94808143374cd4357509c3d",
-      "version": "sha256:37a86dd584e3638e22a9f956bf5ccbed7191b696b94808143374cd4357509c3d",
-      "format": "ttf",
-      "width": null,
-      "height": null,
-      "ratio": null,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 40624,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "non-raster or dimensions unavailable",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/fonts/TitanFigure-Bold.ttf",
-      "family": "typography",
-      "bytes": 40456,
-      "sha256": "47ab0062481e6614291f11fffa82a8045301c8ec78515298cc14c46695be0518",
-      "version": "sha256:47ab0062481e6614291f11fffa82a8045301c8ec78515298cc14c46695be0518",
-      "format": "ttf",
-      "width": null,
-      "height": null,
-      "ratio": null,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 40456,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "non-raster or dimensions unavailable",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -96859,7 +96890,8 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            11
+            11,
+            16
           ],
           "evidence": "literal"
         }
@@ -96882,6 +96914,117 @@
         "sourceEvidence": [
           "css/titan/composants.css",
           "css/titan/public.css",
+          "mobile/src/core/images.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/relief/lac-jour.webp",
+      "family": "brand",
+      "bytes": 30438,
+      "sha256": "0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
+      "version": "sha256:0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
+      "format": "webp",
+      "width": 1200,
+      "height": 640,
+      "ratio": 1.875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/composants.css",
+          "lines": [
+            297
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            16
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 30438,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/composants.css",
+          "mobile/src/core/images.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/relief/lac-nuit.webp",
+      "family": "brand",
+      "bytes": 19574,
+      "sha256": "ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
+      "version": "sha256:ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
+      "format": "webp",
+      "width": 1200,
+      "height": 640,
+      "ratio": 1.875,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "css/titan/composants.css",
+          "lines": [
+            298,
+            299
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/images.ts",
+          "lines": [
+            17
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 19574,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "css/titan/composants.css",
           "mobile/src/core/images.ts"
         ]
       },
@@ -96939,7 +97082,8 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            12
+            12,
+            17
           ],
           "evidence": "literal"
         }
@@ -97037,7 +97181,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            24
+            29
           ],
           "evidence": "literal"
         }
@@ -97186,7 +97330,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            15
+            20
           ],
           "evidence": "literal"
         }
@@ -97233,7 +97377,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            18
+            23
           ],
           "evidence": "literal"
         }
@@ -97280,7 +97424,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            17
+            22
           ],
           "evidence": "literal"
         }
@@ -97327,7 +97471,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            21
           ],
           "evidence": "literal"
         }
@@ -97374,7 +97518,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            33
           ],
           "evidence": "literal"
         }
@@ -97421,7 +97565,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            28
           ],
           "evidence": "literal"
         }
@@ -97468,7 +97612,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            25
+            30
           ],
           "evidence": "literal"
         }
@@ -97515,7 +97659,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            27
           ],
           "evidence": "literal"
         }
@@ -97562,7 +97706,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            26
           ],
           "evidence": "literal"
         }
@@ -97609,7 +97753,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            31
           ],
           "evidence": "literal"
         }
@@ -98020,7 +98164,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98002,
-      "version": "sha256:67b77d6f0aa311c9e2f32f9fe652b431963fc10604fa5f428a80c17c0c54882e",
+      "version": "sha256:c3edb19396c84918183567ae757342a8c735221d2bbe67d9a40106c87239a861",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -98181,8 +98325,8 @@
       ],
       "source": "mobile/src/lib/notificationChannels.ts",
       "description": "System channels and monochrome mark",
-      "bytes": 3672,
-      "version": "sha256:24c9bd0522aa9f49c747edf5efc55118b7c9ca29d20c015757feb988b3c58367",
+      "bytes": 3774,
+      "version": "sha256:372ffed9de987ed87f33aa16489491e311699be98fc055b7755941d7381bf2ea",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

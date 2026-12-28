@@ -38,7 +38,7 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 .pf-moi > div { flex: 1; min-inline-size: min(100%, 8.4rem); padding-top: clamp(4px, (20px - 1rem) * 999, 60px); overflow-wrap: anywhere; }
 .pf-portrait { flex: none; padding: 4px; border-radius: 50%; background: var(--fond); }
 /* La carte publique : la même tête que le Profil, avec le lac calculé, le même pour tout le monde. Un lieu à soi ne sort jamais d'ici. */
-.pf-carte::before { content: ""; height: clamp(150px, 24dvh, 260px); margin-inline: calc(-1 * var(--pad)); background: var(--vue-bande) center 62% / cover no-repeat; }
+.pf-carte::before { content: ""; height: clamp(150px, 24dvh, 260px); margin-inline: calc(-1 * var(--pad)); background: var(--lac) center / cover no-repeat; }
 .pf-carte.bloc::before { height: 132px; margin: -16px -16px 0; }
 .pf-carte.bloc { overflow: hidden; }
 .pf-carte.bloc .pf-portrait { background: var(--creux); }
