@@ -288,6 +288,13 @@ describe("controls", () => {
     render(<DurationField label="Durée" value={{ h: "", m: "45", s: "" }} onChange={() => {}} />);
     expect(screen.getByTestId("duration-m").props.selectTextOnFocus).toBe(true);
   });
+  it("the duration is as wide as its digits, typed or waiting: none is cut (F39)", () => {
+    // TitanNumber, the aligned digit: 543 thousandths of its size, whatever the digit.
+    const width = (id: string) => flat(screen.getByTestId(id)).width as number, digit = textStyles.figureMid.fontSize * 0.543;
+    render(<DurationField label="Durée" value={{ h: "1", m: "", s: "" }} onChange={() => {}} />);
+    expect(width("duration-h")).toBeGreaterThanOrEqual(digit);
+    expect(width("duration-m")).toBeGreaterThanOrEqual(2 * digit);
+  });
   it("the ten efforts keep the five names of the charter", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(effortName)).toEqual(["très facile", "très facile", "facile", "facile", "soutenu", "soutenu", "dur", "dur", "maximal", "maximal"]);
   });

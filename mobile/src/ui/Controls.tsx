@@ -76,6 +76,8 @@ export function MeasureField({ label, unit, size = "mid", error, inputRef, onFoc
   );
 }
 
+/** La largeur d'un chiffre aligné de TitanNumber, en part de sa taille : 543 millièmes, lue dans la police. */
+const CHIFFRE = 0.543;
 type Time = { h: string; m: string; s: string };
 /** Hours, minutes and seconds on one line, under one name. The seconds wait, invisible, until there are minutes: their place is kept, so
     nothing moves. `last`: the last time, in grey. */
@@ -103,7 +105,7 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
           testID={`${testID}-${key}`} editable={shown} value={value[key]} onChangeText={(v) => onChange({ [key]: v })} keyboardType="number-pad" maxLength={key === "m" ? 4 : 2} selectTextOnFocus={!android}
           placeholder={grey} placeholderTextColor={colors.tx2} maxFontSizeMultiplier={cap} selectionColor={space.accent} cursorColor={space.accent}
           accessibilityLabel={`${label}, ${name}`} accessibilityHint={error} onFocus={() => { setFocused(true); if (android && value[key]) fields.current[key]?.setSelection(0, value[key].length); onFocus?.(); }} onBlur={() => setFocused(false)}
-          style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * 0.41) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
+          style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * CHIFFRE) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
         />
         <Txt as="secondary" accessible={false} maxFontSizeMultiplier={cap}>{unit}</Txt>
       </Pressable>

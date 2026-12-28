@@ -13,17 +13,17 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Accueil, plein, sans tracé, premier jour | `/aujourdhui` | `home/` | ✓ | ✓ |
 | Communauté : fil, défis, clubs, amis, un défi, un club | `/social`, `/defi` | `community/`, `commune/` | ✓ | Fil et amis ✓ ; reste défis et clubs |
 | Détail d'une séance, carte et vue 3D | `/journal?seance=` | `session/SessionDetailScreen`, `CarteSortie` | ✓ | ✓ |
-| Séances, calendrier | `/journal` | `progress/JournalScreen`, `Calendrier` | ✓ | |
-| Statistiques, analyse, laboratoire | `/stats` | `progress/` | ✓ | |
-| Records, un record | `/records` | `progress/RecordsScreen`, `RecordPageScreen` | ✓ | |
-| Objectifs | `/objectifs` | `planning/ObjectifsScreen` | ✓ | |
-| Planning, prévoir, programmes, modèles | `/prevoir` | `planning/`, `modeles/` | ✓ | |
-| Nouvelle séance, saisie, résultat | `/training` | `session/` | ✓ | |
+| Séances, calendrier | `/journal` | `progress/JournalScreen`, `Calendrier` | ✓ | ✓ |
+| Statistiques, analyse, laboratoire | `/stats` | `progress/` | ✓ | ✓ ; reste analyse et laboratoire |
+| Records, un record | `/records` | `progress/RecordsScreen`, `RecordPageScreen` | ✓ | ✓ |
+| Objectifs | `/objectifs` | `planning/ObjectifsScreen` | ✓ | ✓ |
+| Planning, prévoir, programmes, modèles | `/prevoir` | `planning/`, `modeles/` | ✓ | ✓ ; reste programmes et modèles |
+| Nouvelle séance, saisie, résultat | `/training` | `session/` | ✓ | ✓ ; reste résultat |
 | En direct, sortie GPS, itinéraires | `/seance-live`, `/sortie` | `live/`, `session/GpsRecordScreen`, `RoutesScreen` | ✓ | |
-| Profil, fiche publique, rétrospective | `/profile`, `/athlete` | `profile/`, `share/` | ✓ | |
+| Profil, fiche publique, rétrospective | `/profile`, `/athlete` | `profile/`, `share/` | ✓ | ✓ ; reste fiche publique et rétrospective |
 | Atelier | `/boutique` | `profile/AtelierScreen` | ✓ | |
-| Réglages, zones privées, exports, aide | `/reglages` | `settings/` | ✓ | |
-| Notifications | `/notifications` | `inbox/` | ✓ | |
+| Réglages, zones privées, exports, aide | `/reglages` | `settings/` | ✓ | ✓ ; reste zones privées, exports et aide |
+| Notifications | `/notifications` | `inbox/` | ✓ | ✓ |
 | Mon coach, Espace coach | `/coaching` | `community/Coach*`, `MyCoachScreen` | ✓ | |
 | TITAN+ | `/titan-plus` | `settings/` | ✓ | |
 | Porte de l'Aventure (le jeu appartient à une autre session) | `/adventure` | `adventure/` | ✓ | |
@@ -47,6 +47,10 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Communauté : « Bravo », bouton sous le partage | Au bout de la ligne des mesures ; même geste, même compte |
 | Séance : la note, tout en bas | Sous le titre, avant les mesures |
 | Séance : kilomètres en points | Des barres ; le plus rapide porte l'accent, la montée est écrite à côté |
+| Profil : partage, cloche et réglages dans une barre | Sur la couverture, qui montre les dernières sorties |
+| Profil : « Mon année », nombres en bas de page | Les nombres sous le nom, la rangée de semaines sous les séances |
+| Réglages : une seconde liste de rubriques à côté de la première | Retirée : les titres des groupes suffisent |
+| Objectifs vides : quatre lignes | Quatre tuiles, même geste |
 | Aucun choix de couleur | Réglages, Apparence : Automatique, Claire, Sombre |
 
 ## La vue 3D des sorties

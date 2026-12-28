@@ -27,7 +27,7 @@ import { searchSports } from "../session/AllSportsScreen";
 /** Un écran du planning et ses feuilles : une feuille est posée hors de la page, elle prend ici la même couleur qu'elle. */
 export const Page = ({ children }: { children: ReactNode }) => <SpaceProvider space="progres"><View style={styles.page}>{children}</View></SpaceProvider>;
 /** L'interrupteur, aligné sur les autres rangées d'une feuille. */
-export const Bascule = (p: ComponentProps<typeof ToggleRow>) => <View style={styles.bascule}><ToggleRow {...p} /></View>;
+export const Bascule = ToggleRow;
 
 /** L'en-tête de ces écrans : le retour, le titre, un ou deux boutons. Il reste en place quand la page défile. */
 export function Tete({ titre, children }: { titre: string; children?: ReactNode }) {
@@ -161,7 +161,6 @@ export const ecrit = (v: number | null | undefined): string => (v ? String(v).re
 
 const styles = feuille(() => ({
   page: { flex: 1, backgroundColor: colors.bg },
-  bascule: { marginHorizontal: -16 },
   colonne: { width: "100%", maxWidth: 720, alignSelf: "center" },
   signe: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   tuiles: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },

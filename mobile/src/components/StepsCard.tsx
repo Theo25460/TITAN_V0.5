@@ -105,7 +105,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
         <Card style={{ gap: space.s3 }} testID="steps-start">
           <View style={styles.row}>
             <View style={styles.badge}>
-              <Icon name="run" size={24} color={colors.cy} />
+              <Icon name="run" size={24} color={colors.tx2} />
             </View>
             <View style={{ flex: 1 }}>
               <T variant="bodyStrong">{t("home.steps.startTitle")}</T>
@@ -188,5 +188,5 @@ const styles = feuille(() => ({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s2 },
   live: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.cy },
-  badge: { width: TOUCH, height: TOUCH, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.cySoft },
+  badge: { width: TOUCH, height: TOUCH, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
 }));

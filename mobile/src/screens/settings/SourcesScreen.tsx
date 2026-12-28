@@ -34,14 +34,14 @@ import { CompteurPas } from "./CompteurPas";
 
 /** Title and status on one line, the explanation under them: a long name never gets squeezed by the status. */
 /** The two margins, the mark, the chevron and what separates them. */
-const BESIDE = 2 * space.s4 + 36 + 18 + 2 * space.s3;
+const BESIDE = 28 + 18 + 2 * space.s3;
 
 function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconName; title: string; status: SourceStatus; onPress: () => void; testID: string; last?: boolean }) {
   return (
     <Tap onPress={onPress} testID={testID} accessibilityLabel={`${title}, ${status.label}. ${status.detail}`}>
       <View style={[styles.row, !last && styles.border]}>
         <View style={styles.icon}>
-          <Icon name={icon} size={20} color={colors.cy} />
+          <Icon name={icon} size={20} color={colors.tx2} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.titleLine}>
@@ -234,7 +234,7 @@ export function SourcesScreen() {
       <T tone="muted">{t("settings.sources.intro")}</T>
       {noStepsHere ? (
         <Group title={t("settings.sources.steps")}>
-          <T variant="small" tone="muted" style={{ padding: space.s4 }} testID="source-steps-ios">{t("settings.sources.stepsIos")}</T>
+          <T variant="small" tone="muted" style={{ paddingVertical: space.s3 }} testID="source-steps-ios">{t("settings.sources.stepsIos")}</T>
         </Group>
       ) : (
         <>
@@ -276,10 +276,10 @@ export function SourcesScreen() {
 }
 
 const styles = feuille(() => ({
-  note: { gap: 6, padding: space.s4 },
-  row: { flexDirection: "row", alignItems: "center", gap: space.s3, paddingHorizontal: space.s4, paddingVertical: space.s3, minHeight: 64 },
+  note: { gap: 6, paddingVertical: space.s4 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, minHeight: 64 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.cySoft, alignItems: "center", justifyContent: "center" },
+  icon: { width: 28, height: 36, alignItems: "flex-start", justifyContent: "center" },
   titleLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 }));

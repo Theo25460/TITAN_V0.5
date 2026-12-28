@@ -153,7 +153,7 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
         {grand ? null : <Txt as="secondary">{T("aide")}</Txt>}
       </Lecture>
       <LocalSheet visible={calques && plein === grand} onClose={() => setCalques(false)} title={T("calques")}>
-        <View style={{ marginHorizontal: -16 }}>
+        <View>
           {avecFond ? <ToggleRow label={T("reliefCourbes")} value={montrer.relief} onChange={(relief) => setMontrer((x) => ({ ...x, relief }))} testID="carte-relief" /> : <Txt as="secondary" style={{ paddingHorizontal: 16 }}>{T("sansFond")}</Txt>}
           <ToggleRow label={T(lu.pauses.length ? "bornesPauses" : "bornes")} value={montrer.reperes} onChange={(x) => setMontrer((y) => ({ ...y, reperes: x }))} last testID="carte-bornes" />
         </View>
