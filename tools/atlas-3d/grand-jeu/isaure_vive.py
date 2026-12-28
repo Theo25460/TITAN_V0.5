@@ -427,7 +427,7 @@ def tailler_cape(longueur=1.02, images=130):
     cr.scale = (.098, .122, .124)
     bpy.ops.object.transform_apply(scale=True, location=True, rotation=True)
     s.pose = np.r_[s.pose, pts(cr)]
-    o = E.cape(s, longueur, [*ob, sol, cr], graine=4, images=images, ouvert=60, evase=.40, cols=132, vent=(.05, .35, 0), force=0, ouvert_bas=OUVERT)
+    o = E.cape(s, longueur, [*ob, sol, cr], graine=4, images=images, ouvert=60, evase=.27, cotes=.66, cols=132, vent=(.05, .35, 0), force=0, ouvert_bas=OUVERT)      # les côtés s'arrêtent au-dessus du tronc : posés dessus, ils faisaient deux ailes raides
     V = pts(o)
     # les os qui portent la cape : le buste et les épaules, la tête pour la capuche ; le bas ne suit presque pas
     Wb = np.concatenate([W])

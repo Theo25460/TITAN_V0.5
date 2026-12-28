@@ -97,8 +97,10 @@ def garance_sourde(p):
     from PIL import Image
     I = np.asarray(Image.open(p).convert('RGB')).astype(np.float32) / 255
     r, v, b = I[..., 0], I[..., 1], I[..., 2]
-    k = lisse((r - np.maximum(v, b)) / np.maximum(r, .02) / .15 - 2) * lisse(2.0 - np.abs(v - b) / np.maximum(r, .02) / .12)
-    I = I * (1 - k[..., None] * np.array([.40, .30, .22]))
+    from scipy.ndimage import gaussian_filter
+    k = lisse((r - np.maximum(v, b)) / np.maximum(r, .02) / .15 - 2) * lisse(2.75 - np.abs(v - b) / np.maximum(r, .02) / .12)
+    k = gaussian_filter(k, 1.2)[..., None]                                    # sans quoi le bord du masque se lit dans la trame
+    I = I * (1 - k) + np.stack([r * .67, v * .78 + .006, b * .92 + .012], -1) * k
     Image.fromarray((I * 255 + .5).astype(np.uint8)).save(p)
 
 

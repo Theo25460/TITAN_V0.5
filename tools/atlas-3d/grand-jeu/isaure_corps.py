@@ -128,7 +128,23 @@ def teinter(s):
         sang += .85 * g(j, (.021, .035, .019)) + .35 * g(o[k] + [0, -.01, .012], (.016, .03, .006))
         soleil += .8 * g(j + [0, 0, .006], (.026, .04, .020))
         creux += .75 * g(o[k] + [-sg * .006, -.012, -.0135], (.014, .02, .0045)) + .5 * g(o[k] + [0, -.012, .010], (.017, .02, .005))
-        sang += .6 * g(c.tete[f'finger2-1.{"L" if sg > 0 else "R"}'], (.05, .05, .04))
+        m = 'L' if sg > 0 else 'R'
+        sang += .15 * g(c.tete[f'finger2-1.{m}'], (.05, .05, .04))             # la main a la même peau que le visage
+        q, w = {d: c.tete[f'finger{d}-1.{m}'] for d in range(1, 6)}, c.tete[f'wrist.{m}']
+        n = unit(np.cross(q[2] - w, q[5] - w))
+        n = n * np.sign(n @ (c.bout[f'finger3-3.{m}'] - q[3]) + 1e-9)
+        paume = np.clip(c.N[np.array(s.corps['idx'])] @ n * 2.5, 0, 1)
+        vers = lambda d, k: q[d] + k * (w - q[d])
+        for L_ in ((vers(5, .26), vers(4, .24), vers(3, .16), vers(3, .04)), (vers(2, .26), vers(3, .40), vers(4, .52), vers(5, .62)), (vers(2, .26), vers(2, .50) * .6 + vers(3, .50) * .4, vers(3, .78), vers(2, .95))):      # les lignes de la main
+            for a, b in zip(L_, L_[1:]):
+                t = np.clip((V - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+                d_ = V - a - t[:, None] * (b - a)
+                creux += .9 * paume * np.exp(-((d_ - (d_ @ n)[:, None] * n) ** 2).sum(1) / .0022 ** 2) * (np.abs(d_ @ n) < .035)
+        for d in range(2, 6):                                                 # et les plis des phalanges
+            for j in (1, 2, 3):
+                a, u = c.tete[f'finger{d}-{j}.{m}'], unit(c.bout[f'finger{d}-3.{m}'] - q[d])
+                e = V - a
+                creux += .7 * paume * np.exp(-((e @ u) / .0020) ** 2) * (np.linalg.norm(e, axis=1) < .016)
     me = s.corps.data
     tete_ = (V[:, 2] > ze - .05) & (np.abs(V[:, 0]) < .12)
     cuir = np.where(tete_, s.implante(V + [0, 0, .002], .004), 0)
@@ -355,14 +371,15 @@ def posture(c, leve=0., salue=0., onde=0., pique=0., souffle=0.):
     p = {'origine': (0, .035, .490 - c.tete['upperleg01.L'][2]), 'bassin': rot(Y, 1.5) @ rot(X, m(4, -2)),
          'thorax': rot(Z, m(-7, 4)) @ rot(Y, m(3, 5 - 6 * salue)) @ rot(X, m(27, 13) + .7 * souffle),
          'tete': rot(Z, m(-22, 13)) @ rot(Y, m(3, 5) - 2.0 * onde * salue) @ rot(X, m(40, 5))}
-    p['main_vers.R'] = np.array([-.185, -.44, .640]) + np.array([-.035, -.075, -.030]) * pique + np.array([.015, .03, .012]) * leve
-    p['coude.R'] = (-1, .55, -.35)
+    p['main_vers.R'] = np.array([-.330, -.325, .592]) + np.array([-.015, -.070, -.030]) * pique + np.array([.005, .015, .010]) * leve      # le bras descend à côté de la cuisse : le poignet reste droit
+    p['coude.R'] = (-1, .35, .10)
     bout = BRAISE + np.array([.045, -.15, .015]) + np.array([-.03, -.06, .015]) * pique + np.array([0, .02, .03]) * leve
     d = unit(bout - p['main_vers.R'])
-    n = np.array([.80, .10, -.58])
+    n = np.array([1., -.20, 0])
     n = unit(n - (n @ d) * d)
     p['paume.R'] = (np.cross(n, d), n)
-    p['doigts.R'] = ((22, 26, 26), (50, 62, 34), (54, 66, 36), (56, 66, 36), (54, 62, 34))
+    p['doigts.R'], p['pouce.R'] = ((70, 40, 30), (44, 84, 50), (48, 86, 50), (51, 86, 50), (54, 84, 48)), -30      # les doigts font le tour du bâton, le pouce passe par-dessus
+    c.prise = -.014 * p['paume.R'][0] + .004 * p['paume.R'][1]
     g0, g1 = np.array([.175, -.42, .605]), np.array([.375 + .045 * onde, -.30, 1.215 - .008 * abs(onde)])
     p['main_vers.L'] = g0 + (g1 - g0) * salue + np.array([.13, -.02, -.03]) * math.sin(math.pi * salue) * .8
     p['coude.L'] = (1, .35 - .15 * salue, -.35 - .55 * salue)
@@ -382,7 +399,7 @@ def posture(c, leve=0., salue=0., onde=0., pique=0., souffle=0.):
 def poignee(c, k='R'):
     """Où passe ce que la main serre : au creux des doigts repliés."""
     J = [np.mean([c.T[f'finger{d}-{q}.{k}'] for q in (1, 2, 3)] + [c.point(f'finger{d}-3.{k}', c.bout[f'finger{d}-3.{k}'])], 0) for d in (2, 3, 4, 5)]
-    return np.mean(J, 0)
+    return np.mean(J, 0) + (getattr(c, 'prise', 0) if k == 'R' else 0)         # contre la paume
 
 
 # ------------------------------------------------------------------ habits
@@ -464,7 +481,7 @@ def ceinture(s, cuir_, laiton):
     P.boucle(pts[i], nn[i], M @ Z, .034, .044, laiton, .0026)
 
 
-COUPE = 'c1'                                                                  # à changer quand la coupe ou la posture change : la chute est recalculée
+COUPE = 'c2'                                                                  # à changer quand la coupe ou la posture change : la chute est recalculée
 
 
 def simuler(s, cle, **k):
@@ -499,7 +516,10 @@ def affiner(o, retire=()):
 def plis_assis(s):
     """Coudes, poignets, genoux et bottes, plus l'aine : le tissu se casse où le corps assis plie."""
     vrai = P.froisser
-    P.froisser = lambda s, o, plis, finesse=1: vrai(s, o, plis, 0)             # mêmes mailles sur les deux versions
+    def moins(plis):                                                          # une grosse toile : des plis rares et larges, jamais une peau d'éléphant
+        return [(a, b, h, pe, ou, prof * .85, large * 1.9, et * 1.15) for i, (a, b, h, pe, ou, prof, large, et) in enumerate(plis) if i % 2 == 0]
+    P.froisser = lambda s, o, plis, finesse=1: vrai(s, o, moins(plis) if o is s.pan else plis, 0)             # mêmes mailles sur les deux versions
+    s.repasse(s.pan, 5)
     P.plis_porte(s)
     L_, B_ = [], []
     for k, z in (('L', 0), ('R', 1)):

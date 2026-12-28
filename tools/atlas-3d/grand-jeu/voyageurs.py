@@ -20,7 +20,7 @@ import isaure_corps as I
 from isaure_corps import A, T, X, Y, Z, rot
 from communs import travail
 
-TEINTES = dict(porteur=(.030, .074, .078), isaure=(.105, .017, .013), osmin=(.255, .137, .035), solenne=(.105, .145, .200))
+TEINTES = dict(porteur=(.030, .074, .078), isaure=(.080, .018, .015), osmin=(.255, .137, .035), solenne=(.105, .145, .200))
 
 
 def enregistrer(s, nom, teinte):

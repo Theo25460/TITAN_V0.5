@@ -703,7 +703,7 @@ def feu(taille=1.0, puissance=60, gaz=True, vers=(0, -10)):
     if gaz:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grand-jeu'))
         from feu_vif import Brasier
-        Brasier((0, 0, .04 * s), s, vers)
+        Brasier((0, 0, .04 * s), .68 * s, vers)
     # étincelles
     et = mat('etincelle', (1, .5, .1), 1, emit=((1, .36, .05), 14), var=0)
     for i in range(17):

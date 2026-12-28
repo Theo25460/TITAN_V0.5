@@ -12,6 +12,7 @@ sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(ICI, '..', 'trouvailles-3d'))
 from communs import *
 import bpy
+from mathutils import Matrix
 import renard as R
 from formes import camera, lampe, monde, vider
 
