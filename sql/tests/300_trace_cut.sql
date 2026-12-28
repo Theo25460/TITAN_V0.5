@@ -235,20 +235,23 @@ end $$;
 
 -- The secret of an account.
 do $$
-declare a uuid := pg_temp.player('Identite'); b uuid := pg_temp.player('Sans'); k uuid := gen_random_uuid(); r record; s record; t text;
+declare a uuid := pg_temp.player('Identite'); b uuid := pg_temp.player('Sans'); c uuid := pg_temp.player('Meme instant'); k uuid := gen_random_uuid(); r record; s record; t text;
 begin
   assert private.titan_place_key_v1(b) = '6f1d3a52-7a10-4a55-9a43-0c1d2e3f4a5b' || b::text, 'without an identity, the key of the server and the account';
   insert into auth.identities(id, provider_id, user_id, provider, created_at) values
     ('ffffffff-0000-4000-8000-000000000001', 'x1', a, 'google', '2026-12-02 10:00:00.123999+00'), (k, 'x2', a, 'email', '2026-12-01 10:00:00.5+00'), (gen_random_uuid(), 'x3', a, 'apple', null);
   assert private.titan_place_key_v1(a) = k::text, 'the first identity';
-  update auth.identities set created_at = '2026-12-02 10:00:00.123001+00' where id = k; delete from auth.identities where created_at is null;
-  assert private.titan_place_key_v1(a) = least(k::text, 'ffffffff-0000-4000-8000-000000000001'), 'two identities in one millisecond, which is all a device can tell: the order of their numbers';
+  -- Read once, it stays (20270105360100, tried in 300_friend_traces.sql): the next case is another account.
+  k := gen_random_uuid();
+  insert into auth.identities(id, provider_id, user_id, provider, created_at) values ('ffffffff-0000-4000-8000-000000000002', 'y1', c, 'google', '2026-12-02 10:00:00.123001+00'), (k, 'y2', c, 'email', '2026-12-02 10:00:00.123999+00');
+  assert private.titan_place_key_v1(c) = least(k::text, 'ffffffff-0000-4000-8000-000000000002'), 'two identities in one millisecond, which is all a device can tell: the order of their numbers';
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and p.proname in
       ('titan_place_key_v1', 'titan_place_shift_v1', 'titan_trace_lines_v1', 'titan_trace_cut_v1', 'titan_trace_km_v1', 'titan_trace_shared_v1') loop
     assert not has_function_privilege('authenticated', t, 'execute') and not has_function_privilege('anon', t, 'execute'), 'inside the server only: ' || t;
   end loop;
   assert (select array_agg(p.proname::text) from pg_proc p where p.prosrc like '%titan_zone_key%' or p.prosrc like '%auth.identities%') = array['titan_place_key_v1'], 'one function reads the secret';
-  assert (select array_agg(p.proname::text) from pg_proc p where p.prosrc like '%titan_place_key_v1%') = array['titan_place_shift_v1'], 'and one uses it';
+  assert (select array_agg(p.proname::text order by p.proname) from pg_proc p where p.prosrc like '%titan_place_key_v1%') = array['titan_my_place_key_v1', 'titan_place_shift_v1'], 'one uses it, and one tells an account its own';
+  assert (select array_agg(p.proname::text) from pg_proc p where p.prosrc like '%titan_place_keys%') = array['titan_place_key_v1'], 'and the same one keeps it';
 end $$;
 
 -- D. The reference cases. « garde »: the points shown, from … to …, counted from 0 across all the parts; null: nothing leaves.

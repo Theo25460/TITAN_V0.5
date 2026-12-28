@@ -179,9 +179,10 @@ begin
   assert not exists (select 1 from private.titan_private_zones where user_id = a) and not exists (select 1 from private.titan_followed_stretches where user_id = a), 'erased with the account';
 end $$;
 
--- I. The export layer of N4 has been called titan_export_extras_before_lab_v1 since N7 (20270105160100) put its own around it.
+-- I. The export layer of N4 has been called titan_export_extras_before_lab_v1 since N7 (20270105160100) put its own around it, and the function that saves a zone
+--    titan_private_zone_save_before_traces_v1 since F41 (20270105360100) did the same.
 do $$
-declare known text[] := array['private.titan_export_extras_before_lab_v1', 'private.titan_trace_lines_v1', 'public.titan_private_zone_delete_v1', 'public.titan_private_zone_save_v1', 'public.titan_private_zones_v1']; found text[];
+declare known text[] := array['private.titan_export_extras_before_lab_v1', 'private.titan_private_zone_save_before_traces_v1', 'private.titan_trace_lines_v1', 'public.titan_private_zone_delete_v1', 'public.titan_private_zones_v1']; found text[];
 begin
   select array_agg(distinct n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname) into found from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and p.prosrc like '%titan_private_zones%' and p.proname not like 'zz\_%';

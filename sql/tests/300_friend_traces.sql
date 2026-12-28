@@ -7,8 +7,9 @@
 -- F. Reading, straight from the server: a visitor, a stranger, a request not accepted, a former friend, a block either way, a suspended author, an author
 --    under 15, a hidden or private share, a session put away, ninety days, a closed flag. Refused and unknown answer the same: nothing.
 -- G. Taking back: the author at any time, the share erased, the session, the route, the account.
--- H. A private zone added, widened or moved after the share. A challenge under way and a figure of the cairn change nothing to a trace.
--- I. Export, retention. J. Every function that reads a trace is known.
+-- H. A private zone added, widened or moved after the share, for a drawing as for the route of an outing or of a common challenge. A challenge under way and
+--    a figure of the cairn change nothing to a trace.
+-- I. Export, retention. J. Every function that reads a trace is known. K. The secret of an account does not follow its ways of signing in.
 begin;
 do $$ begin assert current_database() like 'titan\_test\_%', 'disposable database required'; end $$;
 set local jit = off;
@@ -20,7 +21,7 @@ create function pg_temp.err(q text) returns text language plpgsql as $f$ begin e
 create function pg_temp.player(p_name text, u uuid default gen_random_uuid()) returns uuid language plpgsql as $f$
 declare who text := current_setting('request.jwt.claims', true);
 begin
-  perform pg_temp.be(null); insert into auth.users(id, raw_user_meta_data) values (u, '{"age_band": "15+"}'); update public.profiles set username = p_name where id = u;
+  perform pg_temp.be(null); insert into auth.users(id, raw_user_meta_data) values (u, '{"age_band": "15+", "age_declared_at": "2026-12-01T08:00:00.000Z"}'); update public.profiles set username = p_name where id = u;
   perform set_config('request.jwt.claims', coalesce(who, ''), true); return u;
 end $f$;
 create function pg_temp.friends(a uuid, b uuid, p_status text default 'accepted') returns void language plpgsql as $f$
@@ -272,8 +273,6 @@ begin
     ('the share is hidden by the moderation', format('update public.titan_moments set hidden = true where id = %L', m), format('update public.titan_moments set hidden = false where id = %L', m), true),
     ('the share is private', format('update public.titan_moments set visibility = ''private'' where id = %L', m), format('update public.titan_moments set visibility = ''friends'' where id = %L', m), false),
     ('the author is suspended', format('update public.profiles set is_suspended = true where id = %L', u), format('update public.profiles set is_suspended = false where id = %L', u), false),
-    ('the author says 13 to 14', format('update auth.users set raw_user_meta_data = raw_user_meta_data || ''{"age_band": "13-14"}'' where id = %L', u), format('update auth.users set raw_user_meta_data = raw_user_meta_data || ''{"age_band": "15+"}'' where id = %L', u), true),
-    ('the author''s age is unknown', format('update auth.users set raw_user_meta_data = raw_user_meta_data - ''age_band'' where id = %L', u), format('update auth.users set raw_user_meta_data = raw_user_meta_data || ''{"age_band": "15+"}'' where id = %L', u), true),
     ('the session is put away', format('update public.training_logs set archived_at = now() where id = %L', s), format('update public.training_logs set archived_at = null where id = %L', s), true),
     ('ninety days are over', format('update public.titan_moments set created_at = now() - interval ''91 days'' where id = %L', m), format('update public.titan_moments set created_at = now() where id = %L', m), true),
     ('the flag is closed', 'update private.titan_feature_flags set enabled = false where key = ''screens.traces_amis''', 'update private.titan_feature_flags set enabled = true where key = ''screens.traces_amis''', true)) x(why, off_, on_, author_too) loop
@@ -285,7 +284,34 @@ begin
   end loop;
 end $$;
 
--- Where others read the real figures of a session whatever its drawing says, the preview says so: a group, a challenge counted in kilometres or in minutes.
+-- The age, put back: a trace never comes back by itself. Its author shows it again, session by session.
+do $$
+declare u uuid := pg_temp.player('Retour'); s uuid[]; m uuid[] := '{}'; n uuid; q record; i integer := 0; kept uuid;
+begin
+  perform pg_temp.friends(u, pg_temp.w('ami'));
+  s := array[pg_temp.outing(u, pg_temp.loop_()), pg_temp.outing(u, pg_temp.loop_(20000))]; insert into qa values ('retour', u);
+  for q in select * from (values ('13 to 14', '{"age_band": "13-14", "age_declared_at": "2026-12-02T08:00:00.000Z"}'::jsonb), ('no answer', '{}'), ('the moment only', '{"age_band": "13-14", "age_declared_at": null}')) x(why, meta) loop
+    i := i + 1; perform pg_temp.be(u); m := '{}';
+    m := m || (public.titan_moment_share_trace_v1('Une', null, 'running', s[1]) ->> 'id')::uuid; m := m || (public.titan_moment_share_trace_v1('Deux', null, 'running', s[2]) ->> 'id')::uuid;
+    insert into qa values ('retour1-' || i, m[1]), ('retour2-' || i, m[2]);
+    -- Another word written in the account is not a new declaration.
+    perform pg_temp.be(null); update auth.users set raw_user_meta_data = raw_user_meta_data || '{"terms_version": "x"}' where id = u;
+    assert pg_temp.sees('ami', 'retour1-' || i) and pg_temp.sees('retour', 'retour2-' || i), q.why || ': shown';
+    perform pg_temp.be(null); update auth.users set raw_user_meta_data = q.meta where id = u;
+    assert not pg_temp.sees('ami', 'retour1-' || i) and not pg_temp.sees('retour', 'retour1-' || i), q.why || ': nobody reads it, its author neither';
+    perform pg_temp.be(null); update auth.users set raw_user_meta_data = jsonb_build_object('age_band', '15+', 'age_declared_at', '2026-12-0' || (2 + i) || 'T09:00:00.000Z') where id = u;
+    assert not pg_temp.sees('ami', 'retour1-' || i) and not pg_temp.sees('ami', 'retour2-' || i) and not pg_temp.sees('retour', 'retour1-' || i), q.why || ': 15 again, and still nothing';
+    perform pg_temp.be(u); n := (public.titan_moment_share_trace_v1('Encore', null, 'running', s[1]) ->> 'id')::uuid; insert into qa values ('encore-' || i, n);
+    assert pg_temp.sees('ami', 'encore-' || i) and not pg_temp.sees('ami', 'retour1-' || i) and not pg_temp.sees('ami', 'retour2-' || i), q.why || ': shown again, this one only';
+    perform pg_temp.be(null); delete from public.titan_moments where user_id = u and id <> all (m || n);
+  end loop;
+  -- Nobody will read these drawings again: the night takes them, and leaves the one shown since.
+  update private.titan_moment_traces set created_at = now() - interval '2 days' where user_id = u; perform private.titan_purge_expired_data_v1();
+  assert (select array_agg(moment_id) from private.titan_moment_traces where user_id = u) = array[n] and exists (select 1 from public.titan_moments where id = m[1]), 'the night takes the silent ones, and leaves their shares';
+end $$;
+
+-- Where others read the real figures of a session whatever its drawing says, the preview says so: a group, a challenge counted in kilometres or in minutes, a
+-- public card with its totals.
 do $$
 declare u uuid := pg_temp.player('Ailleurs', '41000000-0000-4000-8000-0000000000e1'); o uuid := pg_temp.player('Autre'); s uuid := pg_temp.outing(u, pg_temp.loop_()); g uuid; c uuid; q record;
 begin
@@ -300,6 +326,12 @@ begin
     insert into public.titan_challenge_members(challenge_id, user_id, status) values (c, u, q.status);
     perform pg_temp.be(u); assert public.titan_moment_trace_preview_v1(s) -> 'elsewhere' = to_jsonb(q.yes), format('%s %s, %s, %s day(s): %s', q.metric, q.sport, q.status, q.ends, q.yes);
     perform pg_temp.be(null); delete from public.titan_challenges where id = c;
+  end loop;
+  -- The public card: its totals, all sports together or one by one.
+  for q in select * from (values (true, true, true, true), (true, true, false, true), (true, false, true, true), (true, false, false, false), (false, true, true, false)) x(open, totals, sports, yes) loop
+    perform pg_temp.be(null); delete from public.titan_public_cards where user_id = u;
+    insert into public.titan_public_cards(user_id, slug, enabled, show_totals, show_sports) values (u, 'qaf41carte', q.open, q.totals, q.sports);
+    perform pg_temp.be(u); assert public.titan_moment_trace_preview_v1(s) -> 'elsewhere' = to_jsonb(q.yes), format('card open %s, totals %s, sports %s: %s', q.open, q.totals, q.sports, q.yes);
   end loop;
 end $$;
 
@@ -374,6 +406,86 @@ begin
   perform public.titan_private_zone_save_v1(null, 'Depart', 45.9, 6.12 + 120000 / (111195.0 * cos(radians(45.9))), 200); assert not exists (select 1 from private.titan_moment_traces where moment_id = m[1]), 'at its start';
 end $$;
 
+-- The route of an outing or of a common challenge, cut before the zone existed: a zone it goes through takes it back. The outing, the challenge, the distance
+-- told, the people and the results stay. Whoever put the route there is told how many.
+do $$
+declare u uuid := pg_temp.player('Hote'); a uuid := pg_temp.player('Invitee'); h uuid := pg_temp.player('Autre hote'); base jsonb; near uuid; far uuid; o uuid; o2 uuid; old uuid; gone uuid; off_ uuid; mine uuid; d uuid; d2 uuid; days uuid; r jsonb; v jsonb; z uuid; km integer; east constant double precision := 111195.0 * cos(radians(45.9)); q record;
+begin
+  insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+  perform pg_temp.friends(u, a), pg_temp.friends(h, a);
+  insert into private.titan_push_devices(user_id, token, platform) values (a, 'ExponentPushToken[qaf41invitee]', 'android');
+  perform pg_temp.outing(u, pg_temp.loop_()); select id into near from private.titan_routes where user_id = u;
+  perform pg_temp.outing(u, pg_temp.loop_(60000)); select id into far from private.titan_routes where user_id = u and id <> near;
+  base := jsonb_build_object('sport', 'running', 'area', 'Le lac', 'place', 'Au port', 'minutes', 60, 'pace', 'libre', 'seats', 3, 'guests', jsonb_build_array(a), 'startsAt', now() + interval '2 days');
+  perform pg_temp.be(u);
+  o := (select (x ->> 'id')::uuid from jsonb_array_elements(public.titan_outing_save_v1(base || jsonb_build_object('route', near))) x);
+  o2 := (select (x ->> 'id')::uuid from jsonb_array_elements(public.titan_outing_save_v1(base || jsonb_build_object('route', far))) x where x ->> 'id' <> o::text);
+  -- A zone saved at the same moment waits for this outing, and finds it: both take the same lock.
+  assert exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.granted
+    and (l.classid::bigint << 32) + l.objid::bigint = hashtextextended('titan_zone:' || u::text, 0)), 'the lock of the zones';
+  -- Under way, over for long, cancelled: written as they were left.
+  insert into private.titan_outings(host_id, sport, area, place, starts_at, minutes, pace, seats, line, distance_m, cancelled_at)
+    select u, 'running', 'Le lac', 'Au port', now() + x.at, 60, 'libre', 3, line, distance_m, case when x.at = interval '3 days' then now() end from private.titan_outings, unnest(array[interval '-10 minutes', interval '-40 days', interval '3 days']) x(at) where id = o;
+  select id into mine from private.titan_outings where host_id = u and starts_at between now() - interval '1 hour' and now(); select id into old from private.titan_outings where host_id = u and starts_at < now() - interval '39 days';
+  select id into gone from private.titan_outings where host_id = u and cancelled_at is not null;
+  insert into private.titan_outings(host_id, sport, area, place, starts_at, minutes, pace, seats, line, distance_m) select h, 'running', 'Le lac', 'Au port', now() + interval '1 day', 60, 'libre', 3, line, distance_m from private.titan_outings where id = o returning id into off_;
+  r := public.titan_defi_create_v1(jsonb_build_object('format', 'parcours', 'weeks', 1, 'route', near, 'friends', jsonb_build_array(a))); d := (r #>> '{0,id}')::uuid;
+  select (x ->> 'id')::uuid into d2 from jsonb_array_elements(public.titan_defi_create_v1(jsonb_build_object('format', 'parcours', 'weeks', 1, 'route', far, 'friends', jsonb_build_array(a)))) x where x ->> 'id' <> d::text;
+  select (x ->> 'id')::uuid into days from jsonb_array_elements(public.titan_defi_create_v1(jsonb_build_object('format', 'jours', 'weeks', 1, 'days', 3, 'friends', jsonb_build_array(a)))) x where x ->> 'format' = 'jours';
+  perform pg_temp.be(a); perform public.titan_outing_act_v1(o, 'going'); perform public.titan_outing_act_v1(o2, 'going'); perform public.titan_challenge_respond(d, 'join'); perform public.titan_challenge_respond(d2, 'join');
+  perform pg_temp.be(null); update public.titan_challenges set starts_at = starts_at - interval '1 day' where id in (d, d2);
+  insert into private.titan_common_results(challenge_id, user_id, day, minutes, show_time) values (d, a, current_date, 41, true);
+  delete from private.titan_notices; select distance_m into km from private.titan_outings where id = o;
+
+  -- Where nobody passes, then renamed: nothing moves, and nothing is said.
+  perform pg_temp.be(u); v := public.titan_private_zone_save_v1(null, 'Ailleurs', 47, 6.12, 300); z := (v ->> 'id')::uuid;
+  assert (v ->> 'created')::boolean and v -> 'outings' = '0' and v -> 'challenges' = '0', 'nothing taken: ' || v::text;
+  -- Somebody else's zone on the way: nothing either.
+  perform pg_temp.be(h); v := public.titan_private_zone_save_v1(null, 'Chez moi', 47, 6.12, 300); assert (select count(*) from private.titan_outings where line is not null) = 6, 'six routes';
+  -- Moved onto the way.
+  perform pg_temp.be(u); v := public.titan_private_zone_save_v1(z, 'Chez Lou', 45.9 + 2000 / 111195.0, 6.12 + 1500 / east, 300);
+  assert not (v ->> 'created')::boolean and (v ->> 'id')::uuid = z, 'the answer of before: ' || v::text;
+  assert v -> 'outings' = '3' and v -> 'challenges' = '1', 'the outings TITAN still shows, and the challenge: ' || v::text;
+  assert (select array_agg(id order by id) from private.titan_outings where host_id = u and line is not null) = array[o2], 'only the far one keeps its route, the old ones included';
+  assert (select line is not null from private.titan_outings where id = off_), 'another host is not concerned';
+  assert (select distance_m = km and changed = array['parcours'] and changed_at = now() and cancelled_at is null and place = 'Au port' from private.titan_outings where id = o), 'the outing stays, with the distance told, and says what moved';
+  assert (select bool_and(changed = '{}') from private.titan_outings where id in (mine, old, gone)), 'nothing to announce for the others';
+  assert (select count(*) from private.titan_notices where user_id = a and kind = 'sortie') = 1, 'whoever comes is told, as for any change';
+  assert (select line is null and distance_m = km from private.titan_common_challenges where challenge_id = d) and (select line is not null from private.titan_common_challenges where challenge_id = d2), 'the challenge keeps its distance, the other one its route';
+  perform pg_temp.be(a); v := public.titan_outings_v1();
+  assert (select x -> 'line' = 'null' and x -> 'hasRoute' = 'false' and x -> 'changed' = '["parcours"]' and (x ->> 'distanceM')::integer = km from jsonb_array_elements(v) x where x ->> 'id' = o::text), 'read by who comes: ' || v::text;
+  assert (select x -> 'line' = 'null' and (x ->> 'distanceM')::integer = km and x ->> 'me' = 'joined' and jsonb_array_length(x -> 'members') = 2 and exists (select 1 from jsonb_array_elements(x -> 'members') m where m ->> 'id' = a::text and (m ->> 'minutes')::integer = 41 and (m ->> 'progress')::integer = 1)
+    from jsonb_array_elements(public.titan_defis_v1()) x where x ->> 'id' = d::text), 'the challenge and its results stay';
+  assert exists (select 1 from jsonb_array_elements(public.titan_defis_v1()) x where x ->> 'id' = days::text), 'a challenge without a route does not move';
+  -- The same zone saved again, or narrower: nothing left to take.
+  perform pg_temp.be(u); v := public.titan_private_zone_save_v1(z, 'Chez Lou', 45.9 + 2000 / 111195.0, 6.12 + 1500 / east, 200); assert v -> 'outings' = '0' and v -> 'challenges' = '0', 'once: ' || v::text;
+  -- The route put back is cut around the zone.
+  perform public.titan_outing_save_v1(base || jsonb_build_object('id', o, 'route', near));
+  assert (select jsonb_array_length(line -> 'segs') = 2 from private.titan_outings where id = o), 'cut around the zone from now on';
+  -- Further than a zone hides, then wide enough to reach the way: the start of this one was already hidden.
+  z := (public.titan_private_zone_save_v1(null, 'Large', 45.9 - 1000 / 111195.0, 6.12 + 61500 / east, 200) ->> 'id')::uuid; assert (select line is not null from private.titan_outings where id = o2), 'far enough';
+  v := public.titan_private_zone_save_v1(z, 'Large', 45.9 - 1000 / 111195.0, 6.12 + 61500 / east, 1000); assert v -> 'outings' = '1' and v -> 'challenges' = '1', 'widened: ' || v::text;
+  -- A visitor saves nothing, and the refusals stay the same.
+  assert pg_temp.err('select public.titan_private_zone_save_v1(null, ''x'', 1, 1, 100)') = 'BAD_RADIUS' and pg_temp.err(format('select public.titan_private_zone_save_v1(%L, ''x'', 1, 1, 300)', gen_random_uuid())) = 'ZONE_NOT_FOUND', 'refused as before';
+  perform pg_temp.be(null); assert pg_temp.err('select public.titan_private_zone_save_v1(null, ''x'', 1, 1, 300)') = 'AUTH_REQUIRED', 'an account';
+  -- With the flag of the feed closed, a zone protects all the same.
+  update private.titan_feature_flags set enabled = false where key = 'screens.traces_amis'; perform pg_temp.be(u); v := public.titan_private_zone_save_v1(null, 'Retour', 45.9, 6.12 + 3000 / east, 200);
+  assert v -> 'outings' = '1', 'whatever the flag says: ' || v::text; perform pg_temp.be(null); update private.titan_feature_flags set enabled = true where key = 'screens.traces_amis';
+end $$;
+
+-- Whatever was put in outings before: three hundred routes of 1,500 points, and saving a zone stays quick.
+do $$
+declare u uuid := pg_temp.player('Longue liste'); l jsonb; t0 timestamptz; ms double precision; v jsonb;
+begin
+  l := jsonb_build_object('segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4590000 + g, 612000 + (g % 40) * 3) order by g) from generate_series(1, 1500) g)));
+  insert into private.titan_outings(host_id, sport, area, place, starts_at, minutes, pace, seats, line, distance_m) select u, 'running', 'Le lac', 'Au port', now() - make_interval(days => g), 60, 'libre', 3, l, 5000 from generate_series(1, 300) g;
+  perform pg_temp.be(u); t0 := clock_timestamp(); v := public.titan_private_zone_save_v1(null, 'Ailleurs', 47, 6.12, 200); ms := extract(epoch from clock_timestamp() - t0) * 1000;
+  assert (select count(*) from private.titan_outings where host_id = u and line is not null) = 300, 'nobody passes there';
+  v := public.titan_private_zone_save_v1(null, 'Maison', 45.9, 6.12, 200); ms := greatest(ms, extract(epoch from clock_timestamp() - t0) * 1000 - ms); raise notice 'a zone against 300 routes of outings: % ms', round(ms);
+  assert v -> 'outings' = '13' and not exists (select 1 from private.titan_outings where host_id = u and line is not null), 'all of them go: ' || v::text;
+  assert ms < 4000, 'bounded work: ' || ms;
+end $$;
+
 -- More than 75,000 recorded points behind the drawings: those near a new zone go without being drawn again, and saving the zone stays quick.
 do $$
 declare u uuid := pg_temp.player('Beaucoup'); s uuid := pg_temp.outing(u, pg_temp.loop_()); far uuid := pg_temp.outing(u, pg_temp.loop_(50000)); v jsonb; m uuid;
@@ -381,7 +493,7 @@ begin
   perform pg_temp.be(u); v := public.titan_moment_share_trace_v1('Loin', null, 'running', far); v := public.titan_moment_share_trace_v1('Sortie', null, 'running', s); perform pg_temp.be(null);
   for i in 1 .. 160 loop
     insert into public.titan_moments(user_id, kind, title, log_id, visibility) values (u, 'session', 'Sortie', s, 'friends') returning id into m;
-    insert into private.titan_moment_traces(moment_id, user_id, log_id, route_id, shape) select m, user_id, log_id, route_id, shape from private.titan_moment_traces where moment_id = (v ->> 'id')::uuid;
+    insert into private.titan_moment_traces(moment_id, user_id, log_id, route_id, shape, age_said) select m, user_id, log_id, route_id, shape, age_said from private.titan_moment_traces where moment_id = (v ->> 'id')::uuid;
   end loop;
   perform pg_temp.be(u); perform public.titan_private_zone_save_v1(null, 'Maison', 45.9, 6.12, 200);
   assert (select array_agg(m2.title) from private.titan_moment_traces t join public.titan_moments m2 on m2.id = t.moment_id where t.user_id = u) = array['Loin'], 'those near go, the others stay';
@@ -437,5 +549,30 @@ begin
    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_moment_traces|titan_trace_friends_v1|titan_session_trace_v1)\M';
   assert found = array['private.titan_export_extras_v1', 'private.titan_session_trace_v1', 'private.titan_trace_words', 'private.titan_trace_zone_changed', 'public.titan_moment_share_trace_v1', 'public.titan_moment_trace_preview_v1',
     'public.titan_moment_trace_remove_v1', 'public.titan_moment_traces_v1'], 'not reviewed: ' || found::text;
+end $$;
+
+-- K. The secret of an account, and with it every hidden circle, stays what it was: another way of signing in, added or taken off, changes nothing.
+do $$
+declare u uuid := pg_temp.player('Connexions', '41000000-0000-4000-8000-0000000000c1'); x uuid := pg_temp.player('Sans connexion', '41000000-0000-4000-8000-0000000000c2'); k1 constant uuid := 'c1000000-0000-4000-8000-000000000001'; k2 constant uuid := 'c1000000-0000-4000-8000-000000000002'; cut_ jsonb; r uuid; f text;
+begin
+  insert into auth.identities(id, provider_id, user_id, provider, created_at) values (k1, 'qa1', u, 'email', now() - interval '9 days'), (k2, 'qa2', u, 'google', now() - interval '1 day');
+  cut_ := private.titan_trace_cut_v1(u, pg_temp.loop_()); assert jsonb_array_length(cut_) = 1, 'a cut trace';
+  assert private.titan_place_key_v1(u) = k1::text, 'the first way of signing in, as before';
+  delete from auth.identities where id = k1;
+  assert private.titan_place_key_v1(u) = k1::text and private.titan_trace_cut_v1(u, pg_temp.loop_()) = cut_, 'taken off: the same circle';
+  insert into auth.identities(id, provider_id, user_id, provider, created_at) values (gen_random_uuid(), 'qa3', u, 'apple', now() - interval '99 days'); delete from auth.identities where id = k2;
+  assert private.titan_place_key_v1(u) = k1::text, 'and whatever comes next';
+  -- Its own devices ask for it, for a route the server does not have yet. Nobody else's is given, and the key of the server never is.
+  perform pg_temp.be(u); assert public.titan_my_place_key_v1() = k1::text, 'one''s own';
+  assert private.titan_place_key_v1(x) = '6f1d3a52-7a10-4a55-9a43-0c1d2e3f4a5b' || x::text, 'without a way of signing in, the key of the server and the account';
+  insert into auth.identities(id, provider_id, user_id, provider) values (gen_random_uuid(), 'qa4', x, 'email');
+  assert private.titan_place_key_v1(x) = '6f1d3a52-7a10-4a55-9a43-0c1d2e3f4a5b' || x::text, 'which does not move either';
+  perform pg_temp.be(x); assert public.titan_my_place_key_v1() is null, 'that one is told to nobody';
+  perform pg_temp.be(null); assert pg_temp.err('select public.titan_my_place_key_v1()') = 'AUTH_REQUIRED' and not has_function_privilege('anon', 'public.titan_my_place_key_v1()', 'execute'), 'an account';
+  assert private.titan_place_key_v1(gen_random_uuid()) is not null, 'an unknown account breaks nothing';
+  -- Out of reach, out of the export, gone with the account.
+  assert (select relrowsecurity from pg_class where oid = 'private.titan_place_keys'::regclass) and not has_table_privilege('authenticated', 'private.titan_place_keys', 'select') and not has_table_privilege('service_role', 'private.titan_place_keys', 'select'), 'closed';
+  assert private.titan_export_extras_v1(u)::text not like '%' || k1 || '%', 'no export carries it';
+  delete from auth.users where id = u; assert not exists (select 1 from private.titan_place_keys where user_id = u), 'erased with the account';
 end $$;
 rollback;

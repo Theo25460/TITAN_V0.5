@@ -59,6 +59,7 @@ announced() {
     v2-28) own+='|cron.job' ;;
     v2-38) own+='|private.titan_retention_rules' ;;
     v2-30) own+='|private.titan_retention_rules' ;;
+    v2-42) own+='|private.titan_retention_rules' ;;
     v2-23) own+='|private.titan_health_hourly|private.titan_shared_totals|private.titan_shared_state|private.titan_risk_state|private.titan_receipt_rule|private.titan_capacity|cron.job' ;;
   esac
   echo "$own"

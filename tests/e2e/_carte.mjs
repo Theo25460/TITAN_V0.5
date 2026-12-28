@@ -60,7 +60,7 @@ export const hebergeur = (contexte, { presente = true, carte = [] } = {}) => con
 export const IDENTITE = "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915";
 
 /** Ouvre une page avec un compte simulé. sorties : (id de la séance) → lignes de la bibliothèque. carte : l'hébergeur répond, ou « absente ». */
-export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = {}, sorties = null, abonne = false, fond = "presente", manquent = [], zones = [], suivies = [], partage = undefined, trace = null, echelle = 1, avant = null, heure = null, identites = [{ identity_id: IDENTITE, id: "camille", provider: "email", created_at: "2026-05-01T08:00:00.5Z" }] } = {}) {
+export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = {}, sorties = null, abonne = false, fond = "presente", manquent = [], zones = [], suivies = [], partage = undefined, trace = null, echelle = 1, avant = null, heure = null, retire = null, cle = undefined, identites = [{ identity_id: IDENTITE, id: "camille", provider: "email", created_at: "2026-05-01T08:00:00.5Z" }] } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: largeur < 700, isMobile: largeur < 700, acceptDownloads: true });
   const dehors = [], carte = [], erreurs = [];
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { dehors.push(r.request().url()); return r.abort("internetdisconnected"); });
@@ -78,14 +78,15 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
   Object.assign(seance, { sport: "trail", val: 13.4 }); seance.details = { ...seance.details, gpxStats: seance.details.gpxStats || { kind: "recorded" } };
   const lignes = sorties ? sorties(eventId) : [...memes(), ligne(9, trace || montee(), { eventId })];
   const serveurSimule = `;(() => { const c = window.titanClient; if (!c || c.__carte) return; c.__carte = true;
-    const vrai = c.rpc.bind(c), lignes = ${JSON.stringify(lignes)}, manquent = ${JSON.stringify(manquent)}, srv = window.__carte = { appels: [], zones: ${JSON.stringify(zones)}, suivies: ${JSON.stringify(suivies)}, partage: ${JSON.stringify(partage ?? null)}, coupe: false, erreur: null };
+    const vrai = c.rpc.bind(c), lignes = ${JSON.stringify(lignes)}, manquent = ${JSON.stringify(manquent)}, srv = window.__carte = { appels: [], zones: ${JSON.stringify(zones)}, suivies: ${JSON.stringify(suivies)}, partage: ${JSON.stringify(partage ?? null)}, coupe: false, erreur: null, retire: ${JSON.stringify(retire)}, cle: ${JSON.stringify({ sait: cle !== undefined, vaut: cle ?? null })} };
     const forme = ({ track, ...r }) => ({ ...r }), non = (message, code = "22023") => ({ data: null, error: { message, code }, status: 400 }), oui = (data) => ({ data: structuredClone(data), error: null });
     c.rpc = async (nom, a = {}) => {
-      if (!/^titan_(route|routes|private_zone|private_zones|stretch|stretches)_/.test(nom)) return vrai(nom, a);
+      if (!/^titan_(route|routes|private_zone|private_zones|stretch|stretches|my_place_key)_/.test(nom)) return vrai(nom, a);
       srv.appels.push([nom, structuredClone(a)]);
       if (srv.coupe) return { data: null, error: { message: "Failed to fetch", code: "" }, status: 0 };
       if (manquent.includes(nom)) return { data: null, error: { message: "Could not find the function", code: "PGRST202" }, status: 404 };
       if (srv.erreur?.[nom]) return non(srv.erreur[nom]);
+      if (nom === "titan_my_place_key_v1") return srv.cle.sait ? oui(srv.cle.vaut) : { data: null, error: { message: "Could not find the function", code: "PGRST202" }, status: 404 };
       const r = lignes.find((x) => x.id === a.p_id);
       if (nom === "titan_routes_v1" || nom === "titan_routes_v2") return oui(lignes.map(forme).sort((x, y) => y.startedAt.localeCompare(x.startedAt)));
       if (nom === "titan_route_for_event_v1") { const x = lignes.find((y) => y.eventId === a.p_event_id); return oui(x ? forme(x) : null); }
@@ -96,7 +97,7 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
       if (nom === "titan_stretch_save_v1") { const id = "00000000-0000-4000-8000-0000000e" + String(srv.suivies.length + 1).padStart(4, "0"); srv.suivies.push({ id, name: a.p_name, sport: a.p_sport, line: a.p_line }); return oui({ id, created: true }); }
       if (nom === "titan_stretch_delete_v1") { srv.suivies = srv.suivies.filter((x) => x.id !== a.p_id); return oui(true); }
       if (nom === "titan_private_zones_v1") return oui(srv.zones);
-      if (nom === "titan_private_zone_save_v1") { const z = { name: a.p_name, lat: a.p_lat, lon: a.p_lon, radiusM: a.p_radius_m }; if (a.p_id) { srv.zones = srv.zones.map((x) => (x.id === a.p_id ? { ...x, ...z } : x)); return oui({ id: a.p_id, created: false }); } if (srv.zones.length >= 5) return non("ZONE_LIMIT"); const id = "00000000-0000-4000-8000-0000000f" + String(srv.zones.length + 1).padStart(4, "0"); srv.zones.push({ id, ...z }); return oui({ id, created: true }); }
+      if (nom === "titan_private_zone_save_v1") { const z = { name: a.p_name, lat: a.p_lat, lon: a.p_lon, radiusM: a.p_radius_m }; if (a.p_id) { srv.zones = srv.zones.map((x) => (x.id === a.p_id ? { ...x, ...z } : x)); return oui({ id: a.p_id, created: false, ...srv.retire }); } if (srv.zones.length >= 5) return non("ZONE_LIMIT"); const id = "00000000-0000-4000-8000-0000000f" + String(srv.zones.length + 1).padStart(4, "0"); srv.zones.push({ id, ...z }); return oui({ id, created: true, ...srv.retire }); }
       if (nom === "titan_private_zone_delete_v1") { srv.zones = srv.zones.filter((x) => x.id !== a.p_id); return oui(true); }
       return oui(null);
     }; })();`;

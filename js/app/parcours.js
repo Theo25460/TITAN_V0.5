@@ -399,13 +399,15 @@
     });
   }
 
-  /** The secret this account cuts with (js/core/coupe-trace.js): the server uses the same one, so a place keeps the same hidden circle. A
-      discovery account draws one at random and keeps it in this browser. Null: nothing leaves. */
+  /** The secret this account cuts with (js/core/coupe-trace.js): the server uses the same one, so a place keeps the same hidden circle. The
+      server keeps it for the account and gives it to its owner; one that does not keep it yet cuts with the first sign-in identity, read in the
+      session. A discovery account draws one at random and keeps it in this browser. Null: nothing leaves. */
   async function cleDeCoupe(ctx) {
     if (isGuest(ctx.owner)) {
       const k = `titan.coupe.cle.v1:${ctx.owner}`;
       try { const c = localStorage.getItem(k) || crypto.randomUUID(); localStorage.setItem(k, c); return c; } catch { return null; }
     }
+    try { return (await call(ctx, "titan_my_place_key_v1", {})) || null; } catch (e) { if (!e.missing) return null; }
     const lire = async (quoi) => {
       try { const { data } = await ctx.client.auth[quoi](), u = data?.session?.user || data?.user; return u?.id === ctx.owner ? window.TitanCoupeTrace.cleDe(u) : null; } catch { return null; }
     };
@@ -612,7 +614,7 @@
     return window.TitanZones.ouvrir({
       encore: () => alive(ctx), outils: async () => ({ C: window.TitanCarteSortie, P: window.TitanPlan }),
       zones: async () => (await call(ctx, "titan_private_zones_v1", {})) || [],
-      garder: async (z) => (await call(ctx, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.nom, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.rayon })).id,
+      garder: (z) => call(ctx, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.nom, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.rayon }),
       retirer: (id) => call(ctx, "titan_private_zone_delete_v1", { p_id: id }),
       depart: async () => {
         const r = ((await call(ctx, "titan_routes_v1", {})) || []).filter((x) => (x.origin || "recorded") === "recorded").sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0];

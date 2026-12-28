@@ -16,6 +16,12 @@
     return valide(p) ? p : null;
   }
 
+  /** Le serveur dit de combien de sorties et de défis la zone a retiré un parcours déjà posé (v2-42) ; un serveur d'avant ne dit rien. */
+  function retire(sorties, defis) {
+    const ou = [sorties && T("desSorties", { n: sorties }), defis && T("desDefis", { n: defis })].filter(Boolean);
+    return ou.length ? `${T("gardeeTitre")} ${T("retire", { n: sorties + defis, ou: ou.length > 1 ? T("et", { debut: ou[0], fin: ou[1] }) : ou[0] })}` : T("gardee");
+  }
+
   /** acces : { zones(), garder({ id, nom, lat, lon, rayon }), retirer(id), depart(), encore() } de TitanRoutes.zones. */
   function ouvrir(acces) {
     const corps = document.createElement("div");
@@ -116,11 +122,11 @@
         if (!p) { erreur(T("refus.position")); const toile = /** @type {HTMLElement|null} */ (hote.hidden ? null : hote.querySelector("canvas")); if (toile && !champ.value) return toile.focus(); saisie(true); return champ.focus(); }
         b.disabled = true; erreur("");
         try {
-          const id = await acces.garder({ id: z?.id || null, nom: appel, lat: p.lat, lon: p.lon, rayon });
+          const { id, outings = 0, challenges = 0 } = await acces.garder({ id: z?.id || null, nom: appel, lat: p.lat, lon: p.lon, rayon });
           if (!la(n)) return;
           const neuve = { id, name: appel, lat: p.lat, lon: p.lon, radiusM: rayon };
           zones = z ? zones.map((x) => (x.id === z.id ? neuve : x)) : [...zones, neuve];
-          await liste(T("gardee"), `[data-z-ouvrir="${id}"]`);
+          await liste(retire(outings, challenges), `[data-z-ouvrir="${id}"]`);
         } catch (x) { b.disabled = false; if (la(n)) erreur(dire(x)); }
       });
       nom.focus({ preventScroll: true });

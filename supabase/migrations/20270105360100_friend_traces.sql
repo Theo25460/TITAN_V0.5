@@ -10,11 +10,15 @@
 --   4. private.titan_moment_traces: the drawing of one share. It goes with the share, the session, the route or the account, and after ninety days.
 --   5. titan_moment_trace_preview_v1(), titan_moment_share_trace_v1(), titan_moment_traces_v1(), titan_moment_trace_remove_v1(): see before sending, share,
 --      read (accepted friends, no block, author not suspended and 15 or over, session not put away), take back.
---   6. A private zone added, widened or moved later takes back the drawings it changes.
--- The age is the one declared to TITAN (js/core/accords.js): « 15+ » in the account. Without an answer, or under 15, nothing is offered, shared or shown.
+--   6. A private zone added, widened or moved later takes back the drawings it changes, and the route of an outing or of a common challenge (N8) that goes
+--      through it. The outing, the challenge and the results stay; titan_private_zone_save_v1 answers how many, so that whoever put them there is told.
+--   7. private.titan_place_keys: the secret an account cuts with is written once and kept: a hidden circle stays where it is.
+-- The age is the one declared to TITAN (js/core/accords.js): « 15+ » in the account. Without an answer, or under 15, nothing is offered, shared or shown. A
+-- trace shown before never comes back by itself: with 15 declared again, its author shows it again, session by session.
 -- titan_moment_share, titan_social_overview and titan_feed_v1 do not change: older applications see and send what they did.
 -- Everything answers FEATURE_DISABLED or nothing while the flag « screens.traces_amis » is closed. The applications work with and without this file.
--- No existing row is changed. Needs 20270105150100 (private zones, the cut) and 20270105320100 (export chain).
+-- Existing rows: only the route of an outing or of a common challenge that already goes through a private zone of the person who put it there is taken back.
+-- Needs 20270105150100 (private zones, the cut), 20270105210100 (outings, common challenges) and 20270105320100 (export chain).
 -- Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 -- Rollback: tools/db/rollback/v2-42.sql. The drawings are kept there.
 
@@ -25,6 +29,8 @@ create table if not exists private.titan_moment_traces (
   route_id uuid not null references private.titan_routes(id) on delete cascade,
   shape jsonb not null check (jsonb_typeof(shape) = 'object' and octet_length(shape::text) <= 2048),
   hide_start boolean not null default true,
+  -- The declaration of age it was shown under (private.titan_trace_age_v1).
+  age_said text not null,
   -- With something hidden: what the words tell (kilometres, seconds), and the figures they replace (kilometres, minutes). None of them leaves the server.
   km numeric(7, 1) check (km > 0),
   seconds integer check (seconds > 0),
@@ -40,14 +46,15 @@ alter table private.titan_moment_traces enable row level security;
 revoke all on private.titan_moment_traces from public, anon, authenticated, service_role;
 
 insert into private.titan_retention_rules (id, relation, time_column, keep, extra_where, purpose) values
-  ('moment_traces', 'private.titan_moment_traces', 'created_at', interval '90 days', null, 'tracé montré aux amis avec un partage : un dessin sans lieu, sans échelle et sans heure')
+  ('moment_traces', 'private.titan_moment_traces', 'created_at', interval '90 days', null, 'tracé montré aux amis avec un partage : un dessin sans lieu, sans échelle et sans heure'),
+  ('moment_traces_age', 'private.titan_moment_traces', 'created_at', interval '1 day', 'private.titan_trace_age_v1(user_id) is distinct from age_said', 'tracé que plus personne ne lit : l''âge a été déclaré de nouveau depuis')
 on conflict (id) do update
   set relation = excluded.relation, time_column = excluded.time_column, keep = excluded.keep, extra_where = excluded.extra_where, purpose = excluded.purpose;
 
--- Fifteen or over, as declared. An account that never answered is not.
+-- Fifteen or over, as declared: a mark of that declaration. Null under fifteen, and for an account that never answered. Another declaration, another mark.
 create or replace function private.titan_trace_age_v1(p_uid uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from auth.users u where u.id = p_uid and u.raw_user_meta_data ->> 'age_band' = '15+');
+returns text language sql stable security definer set search_path = '' as $$
+  select md5(coalesce(u.raw_user_meta_data ->> 'age_declared_at', '')) from auth.users u where u.id = p_uid and u.raw_user_meta_data ->> 'age_band' = '15+';
 $$;
 
 -- 1. The drawing of a cut trace: { v: 1, w, h, lines: [[x, y, x, y…]…] }, whole numbers, x to the east, y down. The twenty longest lines, 120 points at most,
@@ -190,14 +197,16 @@ language sql stable security definer set search_path = '' as $$
   select r.id, f.shape, f.km, f.seconds, array(select distinct round(x, 2) from unnest(array[case when l.unit = 'km' then l.val end, r.distance_m / 1000.0]) x where x > 0 order by 1),
          array(select distinct round(x, 2) from unnest(array[private.titan_session_minutes(l.sport, l.unit, l.val, l.details), r.duration_s / 60.0]) x where x > 0 order by 1)
     from public.training_logs l join private.titan_routes r on r.user_id = l.user_id and r.event_id = l.client_event_id::text cross join lateral (select * from private.titan_trace_friends_v1(l.user_id, r.track, p_hide) offset 0) f
-   where l.id = p_log and l.user_id = auth.uid() and private.titan_trace_age_v1(l.user_id) and l.archived_at is null and l.unit is distinct from 'm' and r.origin in ('recorded', 'imported')
+   where l.id = p_log and l.user_id = auth.uid() and private.titan_trace_age_v1(l.user_id) is not null and l.archived_at is null and l.unit is distinct from 'm' and r.origin in ('recorded', 'imported')
    order by r.created_at, r.id limit 1;
 $$;
 
--- Do others count this outing with the person's own figures: the week of a group (a cairn is one of its works), or a challenge in kilometres or in minutes.
+-- Do others read this outing in the person's own figures: the week of a group (a cairn is one of its works), a challenge in kilometres or in minutes, or the
+-- totals of a public card, all sports together or one by one.
 create or replace function private.titan_trace_elsewhere_v1(p_uid uuid, p_log uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.guild_members g where g.user_id = p_uid)
+      or exists (select 1 from public.titan_public_cards c where c.user_id = p_uid and c.enabled and (c.show_totals or c.show_sports))
       or exists (select 1 from public.titan_challenge_members m join public.titan_challenges c on c.id = m.challenge_id join public.training_logs l on l.id = p_log
                   where m.user_id = p_uid and m.status = 'joined' and c.metric in ('distance_km', 'effort_minutes', 'route', 'trial') and (c.sport is null or c.sport = l.sport) and c.ends_at >= l.date);
 $$;
@@ -226,7 +235,8 @@ declare u uuid := auth.uid(); s record; t private.titan_moment_traces; v jsonb; 
 begin
   if u is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
   if not private.titan_flag_on('screens.traces_amis') then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
-  if not private.titan_trace_age_v1(u) then raise exception 'TRACE_AGE' using errcode = '42501'; end if;
+  t.age_said := private.titan_trace_age_v1(u);
+  if t.age_said is null then raise exception 'TRACE_AGE' using errcode = '42501'; end if;
   perform private.titan_rate_limit(u, 'trace_share', 60);
   -- The lock of titan_private_zone_save_v1: a zone saved at the same moment is either in this drawing, or finds it and takes it back.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('titan_zone:' || u::text, 0));
@@ -260,7 +270,7 @@ begin
   if not private.titan_flag_on('screens.traces_amis') then return '{}'; end if;
   return (select coalesce(jsonb_object_agg(t.moment_id, t.shape), '{}')
     from private.titan_moment_traces t join public.titan_moments m on m.id = t.moment_id join public.training_logs l on l.id = t.log_id
-   where t.moment_id = any (p_ids) and not m.hidden and l.archived_at is null and m.created_at > now() - interval '90 days' and private.titan_trace_age_v1(m.user_id)
+   where t.moment_id = any (p_ids) and not m.hidden and l.archived_at is null and m.created_at > now() - interval '90 days' and private.titan_trace_age_v1(m.user_id) = t.age_said
      and (m.user_id = u or (m.visibility = 'friends' and private.titan_are_friends(u, m.user_id) and not exists (select 1 from public.profiles p where p.id = m.user_id and coalesce(p.is_suspended, false)))));
 end;
 $function$;
@@ -275,12 +285,45 @@ begin
 end;
 $function$;
 
--- 6. A private zone that would change a drawing already shown takes it back whole: it is not cut again.
+-- 6. A private zone that would change what is already shown takes it back whole: it is not cut again.
+-- Does a line already cut go through what a zone hides: its circle, drawn where private.titan_trace_lines_v1 draws it, and 500 m more?
+create or replace function private.titan_line_meets_zone_v1(p_uid uuid, p_segs jsonb, p_lat double precision, p_lon double precision, p_radius_m integer)
+returns boolean language sql stable security definer set search_path = '' set jit = off as $$
+  with h as materialized (
+    select p_lat * 1e5 + s.north_m / c.m as lat, p_lon * 1e5 + s.east_m / (c.m * cos(radians(p_lat))) as lon, c.m, c.m * cos(radians(p_lat)) as mx, (p_radius_m + 500)::double precision as r
+      from (select 1.1119508::double precision as m) c cross join lateral private.titan_place_shift_v1(p_uid, p_lat, p_lon) s),
+  p as (select h.r, s.n, q.n as i, (o.d - 36000000 * round(o.d / 36000000)) * h.mx as x, ((q.v ->> 0)::double precision - h.lat) * h.m as y
+          from h, jsonb_array_elements(p_segs) with ordinality s(v, n), jsonb_array_elements(s.v) with ordinality q(v, n), lateral (select (q.v ->> 1)::double precision - h.lon as d) o),
+  e as (select r, x, y, lag(x, 1, x) over w as x0, lag(y, 1, y) over w as y0 from p window w as (partition by n order by i))
+  select exists (select 1 from e where least(x, x0) < r and greatest(x, x0) > -r and least(y, y0) < r and greatest(y, y0) > -r and private.titan_edge_distance_v1(x0, y0, x, y) < r);
+$$;
+
+-- The routes one person gave to others, in an outing or a common challenge: those that go through this zone leave them. The distance told stays (whole
+-- kilometres), with the outing, the challenge, the people and the results. Whoever comes to an outing still ahead is told, as for any change of its route.
+-- Answers how many TITAN still shows: fourteen days after, an outing and a challenge leave the lists.
+create or replace function private.titan_zone_takes_routes_v1(p_uid uuid, p_lat double precision, p_lon double precision, p_radius_m integer, out outings integer, out challenges integer)
+language plpgsql security definer set search_path = '' as $function$
+declare o record;
+begin
+  outings := 0;
+  for o in select x.id, x.starts_at > now() - interval '14 days' and not x.hidden as shown, x.starts_at > now() and x.cancelled_at is null as ahead
+             from private.titan_outings x where x.host_id = p_uid and x.line is not null and private.titan_line_meets_zone_v1(p_uid, x.line -> 'segs', p_lat, p_lon, p_radius_m) for update loop
+    update private.titan_outings x set line = null, changed = case when o.ahead and not 'parcours' = any (x.changed) then x.changed || 'parcours'::text else x.changed end, changed_at = case when o.ahead then now() else x.changed_at end where x.id = o.id;
+    if o.ahead then perform private.titan_notice(g.user_id, 'sortie', p_uid) from private.titan_outing_guests g where g.outing_id = o.id and g.status = 'going'; end if;
+    if o.shown then outings := outings + 1; end if;
+  end loop;
+  with taken as (
+    update private.titan_common_challenges x set line = null from public.titan_challenges c
+     where c.id = x.challenge_id and c.creator_id = p_uid and x.line is not null and private.titan_line_meets_zone_v1(p_uid, x.line -> 'segs', p_lat, p_lon, p_radius_m) returning c.ends_at)
+  select count(*) filter (where ends_at > now() - interval '14 days')::integer into challenges from taken;
+end;
+$function$;
 create or replace function private.titan_trace_zone_changed()
 returns trigger language plpgsql security definer set search_path = '' set jit = off as $function$
 declare k double precision := 1.1119508 * cos(radians(new.lat)); r double precision := new.radius_m + 700; v_many boolean;
 begin
   if tg_op = 'UPDATE' and new.lat = old.lat and new.lon = old.lon and new.radius_m <= old.radius_m then return null; end if;
+  perform set_config('titan.zone_took', (select to_jsonb(z)::text from private.titan_zone_takes_routes_v1(new.user_id, new.lat, new.lon, new.radius_m) z), true);
   -- First the routes that come near, by their boxes; then only those whose drawing is no longer the same. Beyond 75,000 recorded points (two
   -- seconds of work), coming near is enough: saving a zone must never fail because it takes too long.
   v_many := (select coalesce(sum(q.points), 0) from private.titan_moment_traces t join private.titan_routes q on q.id = t.route_id where t.user_id = new.user_id) > 75000;
@@ -297,7 +340,67 @@ $function$;
 drop trigger if exists titan_trace_zone_changed on private.titan_private_zones;
 create trigger titan_trace_zone_changed after insert or update of lat, lon, radius_m on private.titan_private_zones for each row execute function private.titan_trace_zone_changed();
 
--- Applied again after its way back: what a zone should have taken back meanwhile is taken back now. The first time, there is nothing.
+-- The same function as before (20270105150100), which also answers what the zone took back: { id, created, outings, challenges }.
+do $$ begin
+  if to_regprocedure('private.titan_private_zone_save_before_traces_v1(uuid, text, double precision, double precision, integer)') is null then
+    alter function public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer) rename to titan_private_zone_save_before_traces_v1;
+    alter function public.titan_private_zone_save_before_traces_v1(uuid, text, double precision, double precision, integer) set schema private;
+  end if;
+end $$;
+create or replace function public.titan_private_zone_save_v1(p_id uuid, p_name text, p_lat double precision, p_lon double precision, p_radius_m integer)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare v jsonb;
+begin
+  perform set_config('titan.zone_took', '', true);
+  v := private.titan_private_zone_save_before_traces_v1(p_id, p_name, p_lat, p_lon, p_radius_m);
+  return v || coalesce(nullif(current_setting('titan.zone_took', true), '')::jsonb, '{"outings": 0, "challenges": 0}');
+end;
+$function$;
+
+-- The common cut (20270105150100), for an outing and a common challenge. It waits for a zone being saved: the zone is either in this cut, or finds the route
+-- and takes it back.
+create or replace function private.titan_trace_cut_v1(p_uid uuid, p_track jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('titan_zone:' || p_uid::text, 0));
+  return (select jsonb_agg(l.points order by l.first) from private.titan_trace_lines_v1(p_uid, p_track, true) l);
+end;
+$function$;
+
+-- 7. The secret an account cuts with, written once: the one it has today, so that no hidden circle moves. It leaves the server for the account's own devices only.
+create table if not exists private.titan_place_keys (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  key text not null
+);
+alter table private.titan_place_keys enable row level security;
+revoke all on private.titan_place_keys from public, anon, authenticated, service_role;
+create or replace function private.titan_place_key_v1(p_uid uuid)
+returns text language plpgsql volatile security definer set search_path = '' as $function$
+declare v text;
+begin
+  select k.key into v from private.titan_place_keys k where k.user_id = p_uid;
+  if v is not null then return v; end if;
+  -- The first time: the first way of signing in; without any, the key of the server and the account.
+  v := coalesce((select i.id::text from auth.identities i where i.user_id = p_uid order by date_trunc('milliseconds', i.created_at), i.id limit 1),
+                (select k.key::text || p_uid::text from private.titan_zone_key k));
+  insert into private.titan_place_keys(user_id, key) select u.id, v from auth.users u where u.id = p_uid on conflict (user_id) do nothing;
+  return coalesce((select k.key from private.titan_place_keys k where k.user_id = p_uid), v);
+end;
+$function$;
+-- One's own, for a route the server does not have yet (js/core/coupe-trace.js). The key of the server is told to nobody: such an account waits for the server.
+create or replace function public.titan_my_place_key_v1()
+returns text language plpgsql security definer set search_path = '' as $function$
+declare v text;
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  v := private.titan_place_key_v1(auth.uid());
+  return case when length(v) = 36 then v end;
+end;
+$function$;
+do $$ begin perform private.titan_place_key_v1(u.id) from auth.users u; end $$;
+
+-- A zone already there: what it should have taken back is taken back now, the first time as after a way back.
+do $$ begin perform private.titan_zone_takes_routes_v1(z.user_id, z.lat, z.lon, z.radius_m) from private.titan_private_zones z; end $$;
 delete from private.titan_moment_traces t using private.titan_routes q
  where q.id = t.route_id and exists (select 1 from private.titan_private_zones z where z.user_id = t.user_id)
    and (select f.shape from private.titan_trace_friends_v1(t.user_id, q.track, t.hide_start) f) is distinct from t.shape;
@@ -317,8 +420,11 @@ $$;
 
 revoke all on function private.titan_trace_age_v1(uuid), private.titan_trace_shape_v1(jsonb), private.titan_trace_friends_v1(uuid, jsonb, boolean), private.titan_trace_text_v1(text, numeric[], numeric[], numeric, integer, boolean),
   private.titan_trace_same_v1(uuid, text, timestamptz, uuid, text, timestamptz), private.titan_trace_retell_v1(text, private.titan_moment_traces, boolean, text, text), private.titan_trace_words(), private.titan_session_trace_v1(uuid, boolean),
-  private.titan_trace_elsewhere_v1(uuid, uuid), private.titan_trace_zone_changed(), private.titan_export_extras_before_traces_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
-revoke all on function public.titan_moment_trace_preview_v1(uuid), public.titan_moment_share_trace_v1(text, text, text, uuid, boolean), public.titan_moment_traces_v1(uuid[]), public.titan_moment_trace_remove_v1(uuid) from public, anon, authenticated;
-grant execute on function public.titan_moment_trace_preview_v1(uuid), public.titan_moment_share_trace_v1(text, text, text, uuid, boolean), public.titan_moment_traces_v1(uuid[]), public.titan_moment_trace_remove_v1(uuid) to authenticated;
+  private.titan_trace_elsewhere_v1(uuid, uuid), private.titan_line_meets_zone_v1(uuid, jsonb, double precision, double precision, integer), private.titan_zone_takes_routes_v1(uuid, double precision, double precision, integer),
+  private.titan_private_zone_save_before_traces_v1(uuid, text, double precision, double precision, integer), private.titan_trace_cut_v1(uuid, jsonb), private.titan_place_key_v1(uuid), private.titan_trace_zone_changed(), private.titan_export_extras_before_traces_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
+revoke all on function public.titan_moment_trace_preview_v1(uuid), public.titan_moment_share_trace_v1(text, text, text, uuid, boolean), public.titan_moment_traces_v1(uuid[]), public.titan_moment_trace_remove_v1(uuid),
+  public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer), public.titan_my_place_key_v1() from public, anon, authenticated;
+grant execute on function public.titan_moment_trace_preview_v1(uuid), public.titan_moment_share_trace_v1(text, text, text, uuid, boolean), public.titan_moment_traces_v1(uuid[]), public.titan_moment_trace_remove_v1(uuid),
+  public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer), public.titan_my_place_key_v1() to authenticated;
 
 notify pgrst, 'reload schema';

@@ -221,11 +221,11 @@ test("une zone privée reste cachée même départ montré ; éteindre le tracé
   await cocher(true); expect(screen.getByTestId("trace-cacher").props.accessibilityState).toMatchObject({ checked: true });
 });
 
-test("dans un groupe ou un défi, une phrase dit que les vrais chiffres y restent, tant que le départ est caché", async () => {
+test("un groupe, un défi ou une carte publique montre les vrais chiffres : une phrase le dit, tant que le départ est caché", async () => {
   etat.rep.titan_moment_trace_preview_v1 = () => ({ data: { ...APERCU, elsewhere: true } });
   await resultat(); await amis();
   await screen.findByTestId("trace-montrer"); await cocher(true);
-  const phrase = "Distance, durée et allure de la partie visible. Ton groupe et tes défis montrent tes vrais chiffres. À force, un ami très attentif pourrait deviner d’où tu pars.";
+  const phrase = "Distance, durée et allure de la partie visible. Ton groupe, tes défis ou ta carte publique montrent tes vrais chiffres. À force, un ami très attentif pourrait deviner d’où tu pars.";
   expect(screen.getByText(phrase)).toBeTruthy();
   await cocher(false, "trace-cacher"); expect(screen.queryByText(phrase)).toBeNull();
 });

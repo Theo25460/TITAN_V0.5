@@ -270,6 +270,23 @@ test("sans zones sur ce serveur, le navigateur coupe lui-même, avec la règle c
   etatPropre(o); await o.fermer();
 });
 
+test("un serveur qui garde le secret du compte le donne : la session n'est plus lue, et sans secret rien ne part", async () => {
+  const GARDE = "5d0c7a52-9e1b-4f3a-8c46-2b7e19d0a3f8", reglages = { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"] };
+  const o = await ouvrir("seance", { ...reglages, cle: GARDE }), { page } = o;
+  await page.locator("[data-trace]").first().click();
+  const [t] = await Promise.all([page.waitForEvent("download"), page.locator("dialog[open] [data-rt-share]").click()]);
+  const lats = [...(await lire(t)).matchAll(/lat="([\d.]+)"/g)].map((m) => Number(m[1])), attendu = (cle) => Coupe.coupe(Parcours.decode(o.lignes.at(-1).track), cle).flat().map((p) => Number(p.lat.toFixed(6)));
+  assert.notDeepEqual(attendu(GARDE), attendu(IDENTITE)); assert.deepEqual(lats, attendu(GARDE));
+  etatPropre(o); await o.fermer();
+  const p = await ouvrir("seance", { ...reglages, cle: null });
+  await p.page.locator("[data-trace]").first().click();
+  let parti = 0; p.page.on("download", () => { parti++; });
+  await p.page.locator("dialog[open] [data-rt-share]").click();
+  await p.page.waitForFunction(() => /Le partage n’a pas abouti\. Rien n’est parti\./.test(document.querySelector("dialog[open]").innerText));
+  assert.equal(parti, 0, "un compte sans secret à donner ne retombe pas sur son identité");
+  etatPropre(p); await p.fermer();
+});
+
 test("un compte dont l'identité n'est pas lisible ne partage rien : le numéro du compte ne la remplace pas", async () => {
   const o = await ouvrir("seance", { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"], identites: [] }), { page } = o;
   await page.locator("[data-trace]").first().click();
@@ -325,6 +342,23 @@ test("les zones privées : ajoutées, corrigées, supprimées, cinq au plus ; un
   await feuille(p.page).getByText("Cinq zones au plus.").waitFor();
   assert.equal(await feuille(p.page).getByRole("button", { name: "Ajouter une zone" }).count(), 0);
   await p.fermer();
+});
+
+test("une zone qui retire un parcours déjà posé le dit, avec le nombre de sorties et de défis", async () => {
+  for (const [retire, phrase] of [
+    [{ outings: 1, challenges: 0 }, "Zone enregistrée. Ton parcours la traversait. Il est retiré d’une sortie. Le reste ne change pas."],
+    [{ outings: 2, challenges: 1 }, "Zone enregistrée. Tes parcours la traversaient. Ils sont retirés de 2 sorties et d’un défi. Le reste ne change pas."],
+    [{ outings: 0, challenges: 0 }, "Zone enregistrée. Tes prochains partages la cachent."],
+  ]) {
+    const o = await ouvrir("/reglages#zones-privees", { fond: "absente", retire }), { page } = o, d = () => feuille(page);
+    await d().getByRole("button", { name: "Ajouter une zone" }).click();
+    await d().getByLabel("Nom").fill("Maison");
+    await d().getByRole("button", { name: "Saisir des coordonnées" }).click();
+    await d().getByLabel("Latitude et longitude").fill("45.85, 6.11");
+    await d().getByRole("button", { name: "Enregistrer" }).click();
+    await d().getByText(phrase).waitFor();
+    etatPropre(o); await o.fermer();
+  }
 });
 
 test("une zone se place en déplaçant la carte sous le point : au doigt ou à la souris, d'une touche, et au clavier", async () => {

@@ -406,6 +406,21 @@ test("ajouter une zone : la position se lit une fois, à la demande ; le nom et 
   expect(nav.goBack).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  ["fr", { outings: 1, challenges: 0 }, "Zone enregistrée.", "Ton parcours la traversait. Il est retiré d’une sortie. Le reste ne change pas."],
+  ["fr", { outings: 2, challenges: 1 }, "Zone enregistrée.", "Tes parcours la traversaient. Ils sont retirés de 2 sorties et d’un défi. Le reste ne change pas."],
+  ["en", { outings: 0, challenges: 1 }, "Zone saved.", "Your route went through it. It is removed from one challenge. Nothing else changes."],
+  ["de", { outings: 2, challenges: 2 }, "Zone gespeichert.", "Deine Strecken führten hindurch. Sie sind aus 2 Ausflügen und aus 2 Wettstreiten entfernt. Sonst ändert sich nichts."],
+  ["fr", { outings: 0, challenges: 0 }, "Zone enregistrée. Tes prochains partages la cachent.", null],
+] as const)("une zone qui retire un parcours déjà posé le dit (%s, %j)", async (langue, retire, titre, suite) => {
+  setLocaleForTests(langue);
+  mockApi.privateZones!.mockResolvedValue([maison]); mockApi.privateZoneSave!.mockResolvedValue({ id: "z1", created: false, ...retire });
+  monter(PrivateZonesScreen, { zone: "z1" }, "PrivateZones");
+  await act(async () => { fireEvent.press(await screen.findByTestId("zone-garder")); await lent(5); });
+  expect(await screen.findByText(titre)).toBeTruthy();
+  if (suite) expect(screen.getByText(suite)).toBeTruthy(); else expect(screen.queryByText(/retiré/)).toBeNull();
+});
+
 test("le départ de la dernière sortie place la zone ; la supprimer demande une confirmation", async () => {
   mockApi.privateZones!.mockResolvedValue([maison]);
   mockApi.routesList!.mockResolvedValue([ligne(1, montee({ t0: T0 - JOUR })), ligne(9, montee()), ligne(3, montee({ t0: T0 + JOUR }), { origin: "planned" })]);

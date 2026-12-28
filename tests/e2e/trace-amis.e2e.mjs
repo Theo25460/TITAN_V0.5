@@ -89,8 +89,8 @@ cas("une zone privée reste cachée même départ montré : la phrase et les chi
   assert.match(await x.feuille.innerText(), /Le tracé part avec son départ\. Tes zones privées restent cachées sur le dessin\./);
 });
 
-cas("dans un groupe ou un défi, une phrase dit que les vrais chiffres y restent, tant que le départ est caché", { width: 320, apercu: { ...APERCU, elsewhere: true } }, async (x) => {
-  const DEVINE = /Ton groupe et tes défis montrent tes vrais chiffres\. À force, un ami très attentif pourrait deviner d’où tu pars\./;
+cas("un groupe, un défi ou une carte publique montre les vrais chiffres : une phrase le dit, tant que le départ est caché", { width: 320, apercu: { ...APERCU, elsewhere: true } }, async (x) => {
+  const DEVINE = /Ton groupe, tes défis ou ta carte publique montrent tes vrais chiffres\. À force, un ami très attentif pourrait deviner d’où tu pars\./;
   await x.boite.waitFor(); assert.doesNotMatch(await x.feuille.innerText(), DEVINE);
   await x.boite.check(); assert.match(await x.feuille.innerText(), DEVINE);
   assert.match(await x.feuille.innerText(), /Distance, durée et allure de la partie visible\./); assert.doesNotMatch(await x.feuille.innerText(), /Toi, tu gardes/, "la même idée n'est pas dite deux fois");

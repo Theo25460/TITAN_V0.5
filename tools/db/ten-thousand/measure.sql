@@ -195,14 +195,14 @@ select to_regprocedure('public.titan_moment_traces_v1(uuid[])') is not null as t
 \if :traces
 insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
 select set_config('request.jwt.claims', '', true) \g /dev/null
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}';
 set local session_replication_role = replica;
-insert into private.titan_moment_traces(moment_id, user_id, log_id, route_id, shape)
-  select m.id, m.user_id, l.id, gen_random_uuid(), d.shape from public.titan_moments m
+insert into private.titan_moment_traces(moment_id, user_id, log_id, route_id, shape, age_said)
+  select m.id, m.user_id, l.id, gen_random_uuid(), d.shape, private.titan_trace_age_v1(m.user_id) from public.titan_moments m
     join lateral (select id from public.training_logs where user_id = m.user_id and archived_at is null limit 1) l on true
     cross join (select jsonb_build_object('v', 1, 'w', 1000, 'h', 1000, 'lines', jsonb_build_array(jsonb_agg(100 + (i * 37) % 900 order by i))) as shape from generate_series(1, 240) i) d;
 set local session_replication_role = origin;
 analyze private.titan_moment_traces;
-update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}';
 do $$
 declare a integer; me uuid; page uuid[]; expected bigint; r jsonb; before bigint; n bigint; ms numeric; worst numeric := 0; weight integer := 0; heaviest integer;
 begin

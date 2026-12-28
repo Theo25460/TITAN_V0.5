@@ -83,7 +83,7 @@ async function fixture({ gps = true, v2 = true, seed = "one", guest = false, wid
         window.rpcCalls.push({ fn, args: a });
         if (!navigator.onLine) return { data: null, error: { message: "TypeError: Failed to fetch", details: "", hint: "", code: "" }, status: 0 };
         if (V2.has(fn) && !db.v2) return unknown(fn);
-        if (fn === "titan_route_shared_v1") return unknown(fn); // N4: a server without its migration (the cut by the server: carte-sortie.e2e.mjs)
+        if (fn === "titan_route_shared_v1" || fn === "titan_my_place_key_v1") return unknown(fn); // N4: a server without its migration (the cut by the server: carte-sortie.e2e.mjs)
         const version = fn.endsWith("_v2") ? 2 : 1, sorted = () => [...db.routes].sort((x, y) => y.startedAt.localeCompare(x.startedAt));
         if (fn === "titan_routes_v1" || fn === "titan_routes_v2") return { data: sorted().filter((r) => !a.p_before || r.startedAt < a.p_before).slice(0, a.p_limit || 50).map((r) => meta(r, false, version)) };
         if (fn === "titan_route_get_v1" || fn === "titan_route_get_v2") { const r = db.routes.find((x) => x.id === a.p_id); return r ? { data: meta(r, true, version) } : refuse("ROUTE_NOT_FOUND"); }
