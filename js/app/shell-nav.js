@@ -214,6 +214,17 @@
   window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
+  /** Le hameau (F24) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
+      Ici et non dans shell.js, que la construction du site doit servir tel quel. */
+  let hameau = null;
+  const poserTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
+  window.titanHameau = () => {
+    if (!window.titanFlags.enabled("screens.hameau", false)) return Promise.resolve(null);
+    return (hameau ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/hameau.css?v=1" }),
+      ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
+  };
+
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.
   mount(remembered());
 })();

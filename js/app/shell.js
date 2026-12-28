@@ -453,17 +453,6 @@
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
 
-  /* ---------- Le hameau (F24) ---------- */
-  /** Son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant. */
-  let hameau = null;
-  const enTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
-  window.titanHameau = () => {
-    if (!window.titanFlags.enabled("screens.hameau", false)) return Promise.resolve(null);
-    return (hameau ||= Promise.all([enTete("link", { rel: "stylesheet", href: "/css/titan/hameau.css?v=1" }),
-      ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => enTete("script", { src, async: false }))])
-      .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
-  };
-
   /* ---------- Legacy compatibility ---------- */
   window.titanShell = { refresh, toast, sheet, confirm, user, look, motion, sousEntete, esc };
   window.injectSidebar = refresh;
