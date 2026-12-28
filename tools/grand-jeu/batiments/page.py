@@ -1,6 +1,6 @@
 """La page qui montre les huit bâtiments. Elle ne montre que les images déjà calculées : on peut la relancer après chaque bâtiment.
 
-usage : page.py dossier        lit travail/gj-*-fini.png (et travail/gj-poids.json), écrit dossier/index.html et dossier/img/*.webp
+usage : page.py dossier [nom …]        les noms : ne montrer que ces bâtiments ; lit travail/gj-*-fini.png (et travail/gj-poids.json), écrit dossier/index.html et dossier/img/*.webp
 """
 import html
 import json
@@ -135,7 +135,7 @@ def poids():
     return open(f).read() if os.path.exists(f) else ''
 
 
-def main(dossier):
+def main(dossier, *noms):
     os.makedirs(os.path.join(dossier, 'img'), exist_ok=True)
     V = [(k, a, image(f'village-{k}-{a}', dossier, 1600)) for k in (1, 3) for a in ('jour', 'nuit')]
     vues = ''
@@ -143,7 +143,7 @@ def main(dossier):
         vues = '<div class="vue" data-niveau="3">' + ''.join(f'<img id="v-{k}-{a}"{" class=on" if (k, a) == (3, "jour") else ""} src="{s}" width="1600" height="1200" alt="Le village au niveau {k}, {"le jour" if a == "jour" else "la nuit"}">' for k, a, s in V) + '</div>'
         vues += '<div class="choix"><div role="group" aria-label="Niveau"><button data-k="niveau" data-v="1">Niveau 1</button><button data-k="niveau" data-v="3">Niveau 3</button></div><div role="group" aria-label="Heure"><button data-k="heure" data-v="jour">Le jour</button><button data-k="heure" data-v="nuit">La nuit</button></div></div>'
     S = []
-    pret = [b for b in B if all(os.path.exists(travail(f'gj-{b[0]}-{i}-matin-fini.png')) for i in (1, 2, 3))]
+    pret = [b for b in B if (not noms or b[0] in noms) and all(os.path.exists(travail(f'gj-{b[0]}-{i}-matin-fini.png')) for i in (1, 2, 3))]
     for nom, titre, quoi, niv, (k, casse, repare) in pret:
         n = titre.replace('L’', 'l’').replace('La ', 'la ').replace('Le ', 'le ').replace('Les ', 'les ')
         S.append(f'<section class="b e" id="{nom}"><h2>{titre}</h2><p>{quoi}</p><div class="trois">'
@@ -174,4 +174,4 @@ def main(dossier):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:])

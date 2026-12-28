@@ -223,7 +223,9 @@ def grange(c, n, etat):
         for x in (GX + 1.5, GX + 2.7, GX + 3.4):
             c.bride((x, y0 - .06, GH + .02), (1, 0, 0), .34, .28, 'fer-neuf')
         c.echelle((x1 - .55, y0 - 1.55, 0), (x1 - .62, y0 - .62, GH + .62), .46, 'bois-neuf')
-        c.planches((x1 + .6, y0 - .3, .06), (x1 + .6, y0 + 1.7, .06), (1, 0, 0), .8, 'bois-neuf', .04, .2)
+        from monde import pente
+        q = pente('ecurie')
+        c.planches((x1 + .6, y0 - .3, q(x1 + .6, y0 - .3) + .06), (x1 + .6, y0 + 1.7, q(x1 + .6, y0 + 1.7) + .06), (1, 0, 0), .8, 'bois-neuf', .04, .2)
 
 
 def fer_a_cheval(c, p):
@@ -375,6 +377,10 @@ def ecurie(M, A, n, etat=None):
     if n > 1:
         from monde import pente
         pavage(c, lambda x, y: f(x, y) * (y < -1.0), -7, 7.4, -5.6, -.9, h=pente('ecurie'))
+        # derrière et à droite, le terrain plonge vers la chapelle : le soubassement descend jusqu'à lui
+        x0, x1, y0, y1 = GX - GL / 2, GX + GL / 2, GY - GP / 2, GY + GP / 2
+        for a, b in (((x1, y0 + .1), (x1, y1)), ((x1, y1), (x0 + 1, y1))):
+            c.mur(a, b, -1.75, droit(1.45), 1.45, .54, pied=0)
     c.poser()
 
 
