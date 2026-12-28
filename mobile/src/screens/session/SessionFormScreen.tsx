@@ -100,7 +100,7 @@ const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono, note: askedNote } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -173,8 +173,10 @@ function SessionForm({ navigation, route }: Props) {
     // « Changer » : what was typed for the first sport and still means something for this one.
     if (from && stored?.sport === from) {
       carried.current = !stored.gpsRouteId;
-      return changeSport(stored, sport, last);
+      const changed = changeSport(stored, sport, last);
+      return askedNote && !changed.note ? { ...changed, note: askedNote } : changed;
     }
+    if (askedNote) return { ...base, note: askedNote };
     if (routine) return { ...base, exercises: routineDraft(routine) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
     // N2 : ce qui est prévu reste une cible, les cases attendent.

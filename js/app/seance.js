@@ -572,7 +572,7 @@
       UI.redessiner(root, dessine);
     }
     const page = root.querySelector(".nouvelle-page");
-    if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
+    if (page) N().brancher(page, { choisir: (sport, note) => ouvrirSport(sport, { note }), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
     root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
@@ -918,7 +918,7 @@
     const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), dire(p)].filter(Boolean).join(" : ") })) });
     return id === null ? null : parties[Number(id)];
   }
-  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
+  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok, autre: true }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
 
   /** Un GPX ou un TCX se lit comme un texte. Un caractère de commande au début dit autre chose (FIT, archive, UTF-16) : là, ce sont les octets. */
   async function contenuDe(file) {
@@ -1488,7 +1488,7 @@
   async function ouvrirSport(sport, options = {}) {
     const draft = window.TitanData.sessionDraft();
     if (draft?.sport === sport) return reprendre(draft, options);
-    if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
+    if (await placeLibre(options)) choose(sport, options.note ? { note: options.note } : null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
   }
   /** « Refaire » reprend les mesures, à la date d'aujourd'hui. Ce qui se juge (l'effort, la réserve, la douleur et les autres
       auto-évaluations de js/core/sport-contracts.js) est du jour : cela se redit. « Corriger » garde tout. */
@@ -1519,7 +1519,7 @@
   /** « Changer » : la date, la durée, le ressenti et la note restent ; la distance et le fichier aussi, d'un sport de distance à l'autre. */
   function changer() {
     const meme = memeSeance();
-    N().tous({ choisir: (sport) => {
+    N().tous({ autre: true, choisir: (sport, mot) => {
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
@@ -1532,6 +1532,7 @@
       const communes = new Set(V.duContrat(sport, avant.extras).map((f) => f.id));
       reste.extras = Object.fromEntries(Object.entries(avant.extras || {}).filter(([k]) => communes.has(k)));
       reste.ouverts = (avant.ouverts || []).filter((id) => id === "note" || communes.has(id));
+      if (mot && !reste.note) reste.note = mot;
       choose(sport, reste, { step: false, enDirect: direct });
       if (original?.draft === avant && S.gpx) localGpxOriginal = { ...original, draft: S };
       persist();
@@ -1905,7 +1906,8 @@
     }
     if (connu(sport)) {
       if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
-      return ouvrirSport(sport, { step: false });
+      // « Autre sport », choisi depuis une autre page, arrive avec le mot cherché.
+      return ouvrirSport(sport, { step: false, note: sport === S_().OTHER ? String(params.get("note") || "").trim().slice(0, 120) : "" });
     }
     if (ouvrirVueModeles()) return;
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».

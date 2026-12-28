@@ -165,7 +165,7 @@ export function localizeSports<S extends AnyFormat>(core: S): S {
       const seen = new Set(base.map((e: { id: string }) => e.id));
       const extra: { id: string; label: string; family: unknown; form: unknown; score: number }[] = [];
       for (const [id, label] of Object.entries(SPORT_NAMES[l])) {
-        if (seen.has(id)) continue;
+        if (seen.has(id) || id === core.OTHER) continue;
         const words = [label, ...(SPORT_ALIASES[l][id] ?? [])].map(norm);
         const score = words.some((x) => x.startsWith(q)) ? 90 : words.some((x) => x.split(/[\s-]+/).some((p) => p.startsWith(q))) ? 70 : words.some((x) => x.includes(q)) ? 50 : 0;
         if (score) extra.push({ id, label, family: core.familyOf(id), form: core.formOf(id), score });

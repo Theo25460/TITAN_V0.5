@@ -105,6 +105,7 @@
       importerChoisir: "Choisir un fichier",
       chercher: "Chercher un sport",
       aucun: "Aucun sport trouvé. Essaie un autre mot.",
+      autreSport: "« {mot} » ira dans la note, avec ta durée",
       proches: "Aucun sport à ce nom exact. Voici les plus proches.",
       trouves: { un: "{n} sport", plusieurs: "{n} sports" },
       exercices: { un: "{n} exercice", plusieurs: "{n} exercices" },

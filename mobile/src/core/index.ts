@@ -310,6 +310,8 @@ export const Sports = localizeSports(g.TitanSports) as {
   iconOf(id: string): import("./icons.generated").IconName;
   ICON_SHARED: Record<string, string>;
   POPULAR: string[];
+  /** F36: the sport the catalogue does not have. Recorded, never listed. */
+  OTHER: string;
   ensure(): number;
   label(id: string): string;
   profileOf(id: string): string;

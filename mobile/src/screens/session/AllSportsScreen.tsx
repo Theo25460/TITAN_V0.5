@@ -13,7 +13,7 @@ import { SearchField } from "../../ui/Controls";
 import { ListRow, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 
-type Item = { id: string; label: string; family: string };
+type Item = { id: string; label: string; family: string; word?: string };
 type Group = { key: string; title: string; data: Item[] };
 
 export function searchSports(query: string): { items: Item[]; near: boolean } {
@@ -32,11 +32,12 @@ export function AllSportsScreen({ navigation, route }: NativeStackScreenProps<Ro
     return Object.keys(Sports.FAMILY_LABEL).filter((f) => groups.has(f)).map((f) => ({ key: f, title: Sports.FAMILY_LABEL[f as keyof typeof Sports.FAMILY_LABEL], data: groups.get(f)! }));
   }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const found = useMemo(() => (words ? searchSports(words) : null), [words]);
-  const sections: Group[] = found ? [{ key: "found", title: !found.items.length ? t("entry.all.none") : found.near ? t("entry.all.near") : "", data: found.items }] : families;
-  const pick = (sport: string) => {
-    const from = route.params?.change;
-    if (from) navigation.popTo("SessionForm", sport === from ? { sport } : { sport, from });
-    else navigation.replace("SessionForm", { sport });
+  const sections: Group[] = found ? [{ key: "found", title: !found.items.length ? t("entry.all.none") : found.near ? t("entry.all.near") : "", data: found.items.length && !found.near ? found.items : [...found.items, { id: Sports.OTHER, label: Sports.label(Sports.OTHER), family: Sports.familyOf(Sports.OTHER), word: words }] }] : families;
+  /** A sport the catalogue does not have (F36) is recorded as « Autre sport »: the word typed goes in the note. */
+  const pick = (sport: string, note?: string) => {
+    const from = route.params?.change, word = note ? { note } : {};
+    if (from) navigation.popTo("SessionForm", sport === from ? { sport } : { sport, from, ...word });
+    else navigation.replace("SessionForm", { sport, ...word });
   };
   return (
     <SpaceProvider space="seance">
@@ -49,7 +50,7 @@ export function AllSportsScreen({ navigation, route }: NativeStackScreenProps<Ro
           contentContainerStyle={{ paddingHorizontal: layout.margin, paddingBottom: insets.bottom + layout.section }}
           renderSectionHeader={({ section }) => (section.title ? <Txt as={found ? "text" : "section"} style={styles.title} accessibilityLiveRegion={found ? "polite" : undefined}>{section.title}</Txt> : null)}
           renderItem={({ item, index, section }) => (
-            <ListRow testID={found ? `sport-result-${item.id}` : `sport-${item.id}`} visual={<Sport icon={Sports.iconOf(item.id)} family={item.family} />} title={item.label} onPress={() => pick(item.id)} chevron={false} last={index === section.data.length - 1} />
+            <ListRow testID={found ? `sport-result-${item.id}` : `sport-${item.id}`} visual={<Sport icon={Sports.iconOf(item.id)} family={item.family} />} title={item.label} detail={item.word ? t("entry.all.other", { word: item.word }) : undefined} onPress={() => pick(item.id, item.word)} chevron={false} last={index === section.data.length - 1} />
           )}
         />
       </View>
