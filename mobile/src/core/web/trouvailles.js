@@ -51,6 +51,10 @@
     roller: "chemin", inline_speed_skating: "chemin", roller_ski: "chemin", skateboarding: "place", bmx_freestyle: "place", figure_skating: "place", ice_skating: "place",
     skydiving: "cretes", paragliding: "cretes", karting: "chemin", motocross: "chemin", sepak_takraw: "pre", kabaddi: "pre", parkour: "place",
   };
+  const COURANTS = {
+    chemin: ["running", "walking", "cycling"], clairiere: ["yoga", "pilates", "stretching"], rive: ["swimming", "kayak", "rowing"], pre: ["football", "tennis", "basketball"],
+    cretes: ["hiking", "climbing", "alpine_skiing"], forge: ["muscu_gym", "pompes", "kettlebell"], place: ["dance", "skateboarding", "golf"], ruines: ["boxing", "judo", "karate"],
+  };
   const milieuDe = (sport) => (Object.hasOwn(MILIEU_SPORT, sport) ? MILIEU_SPORT[sport] : MILIEU_PROFIL[S().profileOf(sport)] || "chemin");
 
   const objet = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -148,6 +152,25 @@
     return { ici: la?.page === id ? { dans: la.dans, id: la.id } : null, ailleurs: a ? { milieu: a.milieu, dans: a.dans, id: a.id } : null };
   }
 
+  /** Comment trouver celle-ci, ou null si elle est déjà là : { page, ici, ailleurs, condition }. ici : le nombre de journées avec les sports de son milieu.
+      ailleurs : { milieu, dans }, le chemin le plus court par un milieu que la personne pratique déjà, quand ce n'est pas celui de la page.
+      condition : { genre, sur, fait } pour une trouvaille de variété, qui peut aussi venir de ces journées-là. */
+  function chemins(e, id) {
+    const t = trouvaille(id), toutes = e.pages.flatMap((p) => p.trouvailles), la = toutes.find((x) => x.id === id);
+    if (!t || !e.entier || la.eue) return null;
+    const parMilieu = Object.fromEntries(e.pages.map((p) => [p.id, p.journees])), variees = new Set(toutes.filter((x) => x.condition && x.fait >= x.condition.sur).map((x) => x.id));
+    const dans = (milieu) => { for (let k = 1; k <= 400; k++) if (donnees({ ...parMilieu, [milieu]: parMilieu[milieu] + k }, variees).has(id)) return k; return null; };
+    const [autre] = e.pages.filter((p) => p.journees && p.id !== t.page).map((p) => ({ milieu: p.id, dans: dans(p.id) })).filter((x) => x.dans).sort((a, b) => a.dans - b.dans);
+    return { page: t.page, ici: dans(t.page), ailleurs: parMilieu[t.page] ? null : autre || null, condition: t.condition ? { ...t.condition, fait: la.fait } : null };
+  }
+
+  /** Trois sports de ce milieu à nommer dans une condition : d'abord ceux que la personne y pratique, du plus au moins fréquent, puis les plus courants. */
+  function exemples(milieu, logs) {
+    const n = new Map();
+    for (const l of logs || []) if (l?.sport && milieuDe(l.sport) === milieu) n.set(l.sport, (n.get(l.sport) || 0) + 1);
+    return [...new Set([...[...n].sort((a, b) => b[1] - a[1]).map(([sport]) => sport), ...COURANTS[milieu]])].slice(0, 3);
+  }
+
   /** Les paysages que l'on peut mettre derrière le compagnon : celui de l'aube, puis celui de chaque page complète. */
   const decors = (e) => ["aube", ...e.pages.filter((p) => p.complete).map((p) => p.id)];
   /** Celui à montrer : le choix gardé par l'appareil s'il est gagné, l'aube sinon. */
@@ -168,6 +191,6 @@
     return { eues, vues: vue ? connues([...m.vues, ...euesDe(e)]) : m.vues };
   }
 
-  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, decors, decor, scene, retenir };
+  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, chemins, exemples, decors, decor, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanTrouvailles;
 })(typeof window === "undefined" ? globalThis : window);

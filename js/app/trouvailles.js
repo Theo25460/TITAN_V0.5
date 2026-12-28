@@ -54,16 +54,6 @@
     const varier = c.condition ? `${T(`condition.${c.condition.genre}`, { n: c.condition.sur })}${c.condition.fait ? ` ${T("dejaFait", { n: c.condition.fait, sur: c.condition.sur })}` : ""}` : "";
     return [varier, ici, ailleurs].filter(Boolean);
   }
-  /** Ce que l'on peut aller chercher maintenant : la suivante de chaque milieu pratiqué (sinon de trois milieux courants), puis les deux trouvailles de
-      variété les plus proches. [{ id, dans }] ; dans : null pour une trouvaille de variété. */
-  function aChercher(e) {
-    if (!e.carnet.entier) return [];
-    const pratiques = e.carnet.pages.filter((p) => p.journees), milieux = pratiques.length ? pratiques.map((p) => p.id) : ["chemin", "forge", "clairiere"], parId = new Map();
-    for (const m of milieux) { const a = e.carnet.annonces[m]; if (a && !(parId.get(a.id)?.dans <= a.dans)) parId.set(a.id, { id: a.id, dans: a.dans, milieu: m }); }
-    const variees = e.carnet.pages.flatMap((p) => p.trouvailles).filter((t) => t.condition && !t.eue && t.fait && !parId.has(t.id)).sort((a, b) => a.condition.sur - a.fait - (b.condition.sur - b.fait) || a.condition.sur - b.condition.sur);
-    return [...[...parId.values()].sort((a, b) => a.dans - b.dans).slice(0, 3), ...variees.slice(0, 2).map((t) => ({ id: t.id, dans: null, milieu: null }))];
-  }
-
   /* ---------- Les images ---------- */
   const objet = (id, { grande = false, vite = false } = {}) => `<img src="${OBJETS}${id}${grande ? "" : "-p"}.webp" alt="" width="${grande ? 480 : 240}" height="${grande ? 480 : 240}" decoding="async"${vite ? "" : ' loading="lazy"'}>`;
   const vignette = (id, eue) => `<span class="tr-vignette"${eue ? "" : " data-ombre"}>${objet(id)}</span>`;
@@ -90,7 +80,7 @@
       <div class="tr-mots"><p class="t-ligne" data-phrase aria-live="polite">${u.ecrire(phrase)}</p>${dit ? `<p class="t-secondaire" data-reste>${u.ecrire(dit)}</p>` : ""}${choix ? u.bouton({ libelle: T("compagnon.choisir"), genre: "second", petit: true, attrs: { "data-tr": "choisir", "aria-haspopup": "dialog" } }) : ""}</div></section>`;
   }
   function chercherHtml(e, logs) {
-    const u = UI(), liste = aChercher(e);
+    const u = UI(), liste = C().aChercher(e.carnet);
     if (!e.carnet.entier) return `<p class="t-secondaire" data-incomplet>${u.ecrire(T("incomplet"))}</p>`;
     if (e.carnet.total >= e.carnet.sur) return `<p class="t-texte" data-complet>${u.ecrire(T("toutes"))}</p>`;
     return `<section aria-labelledby="tr-prochaine"><h2 class="t-section" id="tr-prochaine">${u.ecrire(T("chercher.titre"))}</h2><p class="t-secondaire">${u.ecrire(T("regle"))}</p><div>${liste.map((x) => u.rangee({
@@ -115,7 +105,7 @@
 
   /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. */
   function ligneHtml(e, n = [], raison = null) {
-    const id = n.at(-1), [x] = aChercher(e), compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
+    const id = n.at(-1), [x] = C().aChercher(e.carnet), compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
     const detail = raison ? UI().texte(`commun.journal.${raison}`) : id ? nom(id) : x?.dans ? T("bientot", { n: x.dans, nom: nom(x.id) }) : compte, montre = raison ? null : id || x?.id;
     return UI().rangee({ visuel: montre ? vignette(montre, Boolean(id)) : `<span class="sp">${UI().icone("journal")}</span>`, titre: T(id && !raison ? "nouvelle" : "titre"), detail, href: "/adventure#trouvailles",
       attrs: { "data-trouvailles": raison ? "attente" : id ? "neuve" : "ligne", ...(raison ? { "data-journal": raison } : {}) } });
@@ -148,7 +138,7 @@
       ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre} : ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }
 
-  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, aChercher, cheminsDe, pageHtml, premierePage, ligneHtml, moment, momentHtml, sceneHtml };
+  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, ligneHtml, moment, momentHtml, sceneHtml };
   root.TitanTrouvaillesVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

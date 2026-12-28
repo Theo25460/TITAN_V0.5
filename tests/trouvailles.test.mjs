@@ -173,6 +173,19 @@ test("Les sports nommés dans une condition sont de ce milieu, et ceux de la per
   assert.deepEqual(C.exemples("chemin", journal([...fois(1), ...fois(3, "handbike"), "yoga"])), ["handbike", "running", "walking"]);
 });
 
+test("Ce que l'on peut aller chercher : la suivante de chaque sport pratiqué, puis un peu de variété ; jamais une trouvaille déjà là ni deux fois la même", () => {
+  assert.deepEqual(C.aChercher(etat([])).map((x) => x.id), ["rougegorge", "pepite", "machaon"]);
+  const e = etat(journal(["running", "running", "swimming"])), liste = C.aChercher(e);
+  assert.deepEqual(liste.slice(0, 2), [{ id: "fer", dans: 1, milieu: "chemin" }, { id: "galet", dans: 1, milieu: "rive" }]);
+  assert.ok(liste.length > 2 && liste.slice(2).every((x) => x.dans === null && C.trouvaille(x.id).condition));
+  for (const l of [fois(23), [...fois(9), "swimming", "yoga"], fois(60, "handbike")]) {
+    const e2 = etat(journal(l)), x = C.aChercher(e2).map((y) => y.id);
+    assert.equal(new Set(x).size, x.length);
+    assert.deepEqual(x.filter((id) => eues(e2).includes(id)), []);
+  }
+  assert.deepEqual(C.aChercher(etat(journal(fois(3)), { entier: false })), []);
+});
+
 test("Une page complète donne son paysage, derrière le compagnon ; il ne se perd pas et se choisit", () => {
   assert.deepEqual(C.decors(etat([])), ["aube"], "le premier est là dès le départ");
   assert.equal(C.decor(etat([]), "chemin"), "aube", "un paysage pas encore gagné ne s'affiche jamais, même demandé");

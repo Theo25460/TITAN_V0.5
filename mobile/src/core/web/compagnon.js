@@ -68,6 +68,9 @@
     };
   }
 
-  root.TitanCompagnon = { AGES, GESTES, CALMES, AUTRES, etat, nouveau, retenir };
+  /** Le nom de son image : le renard en a une par âge, les autres sont déjà grands. */
+  const image = (e, geste = e.geste) => `${e.qui === "renard" ? `renard-${e.age || AGES[0].id}` : e.qui}-${geste}`;
+
+  root.TitanCompagnon = { AGES, GESTES, CALMES, AUTRES, image, etat, nouveau, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanCompagnon;
 })(typeof window === "undefined" ? globalThis : window);

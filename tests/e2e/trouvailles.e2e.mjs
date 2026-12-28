@@ -85,9 +85,9 @@ test("quatorze jours : ce qui est trouvé a sa phrase, ce qui ne l'est pas a tou
 test("ce qui est annoncé arrive : une journée de plus donne la trouvaille promise", async (t) => {
   const { page } = await compte(t, { jours: 5, chemin: "/training" });
   const [promise, eues] = await page.evaluate(async () => {
-    const v = await window.titanTrouvailles(), id = window.state.user.id, logs = window.TitanData.logs(), [x] = v.aChercher(v.lireEtat(id, logs)), demain = new Date(Date.now() + 36e5).toISOString();
+    const v = await window.titanTrouvailles(), id = window.state.user.id, logs = window.TitanData.logs(), [x] = window.TitanTrouvailles.aChercher(v.lireEtat(id, logs).carnet);
     const plus = { ...logs[0], id: "demain", client_event_id: "demain", details: { ...logs[0].details, client_event_id: "demain" }, date: new Date(Date.now() - 864e5).toISOString() };
-    return [x, window.TitanTrouvailles.etat([...logs, plus], v.options(id).carnet).pages.flatMap((p) => p.trouvailles).filter((y) => y.eue).map((y) => y.id), demain];
+    return [x, window.TitanTrouvailles.etat([...logs, plus], v.options(id).carnet).pages.flatMap((p) => p.trouvailles).filter((y) => y.eue).map((y) => y.id)];
   });
   assert.equal(promise.dans, 1);
   assert.ok(eues.includes(promise.id));
