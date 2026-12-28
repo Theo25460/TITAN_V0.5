@@ -30,7 +30,9 @@ export function journee({ pas = 0, minutes = 0 }) {
   return Math.min(PLAFOND_JOUR, Math.max(marche, bon(minutes, 1440) * PAS_PAR_MINUTE));
 }
 
-export const neuve = () => ({ livre: {}, total: 0, choisies: 0, planches: 0, renseigne: false, voyageurs: 0, trouvailles: {} });
+/** Une caravane neuve. mondes : ceux où les « Sentiers du Titan » avaient déjà fait découvrir un lieu ; leur première route est en couleurs dès le départ.
+    La caravane y passera quand même : ses rencontres et ses trouvailles restent à vivre. */
+export const neuve = (mondes = []) => ({ acquises: ROUTES.map((r) => r.id).filter((id) => mondes.some((m) => id === `${m}-1`)), livre: {}, total: 0, choisies: 0, planches: 0, renseigne: false, voyageurs: 0, trouvailles: {} });
 
 /** Compte les jours donnés, [{ jour, pas, minutes }]. Relire le même jour n'ajoute que la différence ; un nombre plus petit ne reprend rien. */
 export function marcher(caravane, jours, { ouvert, aujourdhui }) {
@@ -54,7 +56,7 @@ export function lieu(n) {
 /** Les routes qui ont repris leurs couleurs, pour toujours. */
 export function couleurs(c) {
   let reste = arrivees(c);
-  return ROUTES.filter((r) => (reste -= r.etapes) >= 0).map((r) => r.id);
+  return ROUTES.filter((r) => (reste -= r.etapes) >= 0 || c.acquises.includes(r.id)).map((r) => r.id);
 }
 /** Les trois choses proposées à la prochaine arrivée à ouvrir. Sans hasard. Rien d'inutile : ni planches en double, ni renseignement déjà connu. Un récit prend la place de ce qui est épuisé. */
 export function offre(c, { devine = false } = {}) {

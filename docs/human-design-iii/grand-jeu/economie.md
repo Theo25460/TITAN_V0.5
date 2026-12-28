@@ -3,12 +3,15 @@
 Proposition du 28/12/2026. **Rien n'est branché** : aucun écran, aucune migration, aucun prix changé. Les règles sont des fonctions pures, essayées et simulées sur
 deux ans.
 
+**Pour coder, lire `regles-definitives.md`.** Cette page-ci garde l'étude : les mesures, les choix et leurs raisons.
+
 | Quoi | Où |
 |---|---|
 | Tous les nombres | `tools/grand-jeu/economie/regles.mjs` |
 | Une partie : relire le journal, faire un geste | `tools/grand-jeu/economie/partie.mjs` |
 | La caravane : ce que les pas font avancer | `tools/grand-jeu/economie/caravane.mjs` |
 | Les quatre malus | `tools/grand-jeu/economie/malus.mjs` |
+| Les phrases de l'écran, avec les vrais prix | `tools/grand-jeu/economie/phrases.mjs` |
 | Les treize joueurs simulés | `tools/grand-jeu/economie/simulation.mjs` |
 | Chaque joueur, semaine par semaine | `tools/grand-jeu/economie/resultats.md` (produit par la simulation) |
 | Les essais | `tests/grand-jeu-economie.test.mjs` |
@@ -50,7 +53,7 @@ Ce que gagne une semaine type, avant et après :
 
 | Semaine | Crédits aujourd'hui | Pièces, séances seules |
 |---|---|---|
-| 1 séance de 45 min | 146 | 120 |
+| 1 séance de 45 min | 146 | 160 |
 | 2 séances de 25 min | 148 | 200 |
 | 3 séances de 45 min | 296 | 240 (290 avec les compléments) |
 | 5 séances de 1 h | 543 | 280 (329 avec les compléments) |
@@ -62,7 +65,8 @@ Personne ne perd ce qu'il a. Mais qui s'entraîne longtemps et souvent **gagnera
 
 ### Gagner
 
-- Un jour actif (dix minutes au moins) suit le barème de l'Élan, fois vingt : **120, 80, 40, 20, 20**, puis rien. Une semaine vaut 120, 200, 240, 260 ou 280 pièces.
+- Un jour actif (dix minutes au moins) rapporte **160, 40, 40, 20, 20**, puis rien. Une semaine vaut 160, 200, 240, 260 ou 280 pièces. C'est le barème de l'Élan fois vingt, avec 40 pièces
+  avancées du deuxième jour au premier.
 - La durée, le sport, l'intensité et TITAN+ n'y changent rien.
 - Trois petits compléments : 20 pour un Effacé repoussé, 60 pour une quête, 40 pour une page complétée (six pages payées).
 - **Les pas ne donnent jamais de pièces.** Ils font avancer la caravane (partie 3).
@@ -95,9 +99,10 @@ Le village complet : 24 travaux, 15 750 pièces. Le niveau 2 s'ouvre après 5 tr
 - **Bien se défendre se sent.** Face à un Effacé ordinaire, la bonne défense évite tout dégât à qui tient ses remparts à jour. Un géant abîme toujours une chose, une seule s'il est bien reçu.
 - Si le coup passe, une à trois choses sont abîmées. **Aucun niveau ni aucune pièce n'est perdu.**
 - **Réparer suit le niveau du bâtiment touché** : 50, 90 ou 120 pièces pour un niveau 1, 2 ou 3, et 40 pour la clôture. L'infirmerie en retire jusqu'à la moitié.
-- Qui ne paie pas est aidé quand même : les habitants réparent la chose la plus chère la première semaine active, et tout le reste la suivante. Leur réparation tient debout, mais elle se paie quand on veut, ou avec
-  le niveau suivant du bâtiment.
-- Tant que le village est abîmé, on ne bâtit pas ; Effacés, quêtes et expéditions attendent. Les jours actifs, eux, restent payés.
+- **Payer, même une seule chose, rouvre le village tout de suite.** Les habitants s'occupent du reste.
+- **Ne rien payer coûte du temps.** Les habitants réparent une chose à la fois, la plus abîmée d'abord : une semaine active au niveau 1, deux au niveau 2, trois au niveau 3. Le village rouvre dès la première finie,
+  donc après trois semaines actives au plus. Leur réparation tient debout, mais elle coûtera le double plus tard, quand on veut ou avec le niveau suivant du bâtiment.
+- Tant que le village est fermé, ni travaux, ni quêtes, ni expéditions. Les jours actifs restent payés. L'Effacé suivant approche quand même : ne pas payer n'est pas une trêve.
 - Une absence n'attire personne : sans jour actif, il ne se passe rien.
 
 ### L'aventurier et les expéditions
@@ -146,9 +151,23 @@ expliquer pourquoi. 200 est un choix de jeu, volontairement généreux : une mar
 | Santé Connect : sept jours, quand on appuie, et la table des jours sur le serveur | L'état de la caravane sur le serveur |
 | La règle du plus grand nombre par jour, jamais la somme | Un champ « minutes notées » |
 | Les accords demandés avant chaque lecture | Le nouvel usage dans les textes, puis un nouvel accord |
-| Les « Sentiers du Titan », un autre chemin fait avec des pas | Les réunir avec la caravane, en gardant l'acquis : deux chemins de pas embrouilleraient |
+| Les « Sentiers du Titan », un autre chemin fait avec des pas | Les réunir avec la caravane, voir plus bas |
 
-**Les textes doivent changer avant tout branchement.**
+### Les Sentiers du Titan entrent dans la caravane
+
+Deux chemins de pas embrouilleraient. Voici comment n'en garder qu'un, sans rien perdre :
+
+1. **Le jour de la bascule, une dernière lecture.** `titan_journey_sync_v1` note les lieux atteints mais pas encore enregistrés.
+2. **La table des acquis ne bouge pas.** `private.titan_journey_acquisitions` garde déjà le nom, l'histoire et la date de chaque lieu. Aucune ligne n'est effacée ni recalculée.
+3. **Le carnet gagne une page « Sentiers »** : tous les lieux découverts, avec leur histoire et leur date, et le total de pas. L'objectif de trente millions de pas disparaît, le total reste.
+4. **La carte s'en souvient.** Un monde où un lieu était découvert a sa première route en couleurs dès le départ (`neuve(mondes)`). La caravane y passera quand même : ses rencontres restent à vivre.
+5. **Les jalons de carrière restent dans le passeport.** Ils viennent du niveau, pas des pas.
+6. **Les pas d'avant ne font pas avancer la caravane.** Sinon une personne très active ouvrirait des dizaines d'arrivées le premier soir.
+7. **Les deux fonctions du serveur continuent de répondre** tant que d'anciennes versions de l'application les appellent. Un lieu découvert ainsi rejoint la même page.
+
+### Les textes à changer
+
+**Ils doivent changer avant tout branchement.** La mission qui codera la caravane s'en charge, avec l'accord de Théo à ce moment-là.
 
 - `legal_privacy.html` promet qu'aucun pas du compteur TITAN n'est envoyé aux serveurs. Pour tenir la promesse, le téléphone calcule la caravane et n'envoie que l'arrivée.
 - Le même texte dit que les pas de Santé Connect servent à les afficher. Il faut ajouter « faire avancer ta caravane ».
@@ -200,16 +219,16 @@ Graine fixe 20261228, début le 04/01/2027. Le même calcul donne toujours le m�
 
 | Joueur | Gains par semaine | Travaux à un an, sur 24 | Village complet | Attaques qui abîment | Réparations, part des gains |
 |---|---|---|---|---|---|
-| 1 séance par semaine | 154 | 16 | **semaine 115** | 8 sur 16 | 7,0 % |
-| 2 séances | 243 | 19 | semaine 76 | 14 sur 34 | 7,1 % |
-| **3 séances** | 290 | 21 | **semaine 64** | 17 sur 49 | 8,4 % |
+| 1 séance par semaine | 195 | 18 | **semaine 90** | 6 sur 16 | 4,1 % |
+| 2 séances | 243 | 19 | semaine 76 | 14 sur 34 | 7,6 % |
+| **3 séances** | 290 | 21 | **semaine 64** | 16 sur 49 | 8,3 % |
 | 5 séances | 329 | 23 | semaine 57 | 18 sur 51 | 7,7 % |
-| Irrégulier, 0 à 4 | 227 | 19 | semaine 83 | 14 sur 35 | 7,6 % |
+| Irrégulier, 0 à 4 | 237 | 19 | semaine 79 | 14 sur 35 | 7,6 % |
 | 3 séances, arrêt de 8 semaines | 246 | 19 | semaine 72 | 14 sur 43 | 9,4 % |
 | 3 séances, tout en avatar | 247 | 0 | jamais, par choix | 40 sur 51 | 20,4 % |
 | Déjà avancé (départ : 8 224) | 288 | 24 | semaine 34 | 15 sur 43 | 7,0 % |
-| Témoin : 3 séances, se trompe toujours | 275 | 18 | semaine 96 | 48 sur 51 | 34,6 % |
-| Témoin : 3 séances, ne paie jamais une réparation | 285 | 21 | semaine 64 | 16 sur 43 | 0 % |
+| Témoin : 3 séances, se trompe toujours | 275 | 17 | semaine 97 | 48 sur 51 | 35,4 % |
+| Témoin : 3 séances, ne paie jamais une réparation | 279 | 20 | semaine 74 | 18 sur 38 | 0 % |
 
 Vingt graines à trois séances : le village se termine entre la semaine 63 et la 68, au milieu 66. Réparer prend de 5,5 à 13,2 % des gains, au milieu 9,5 %.
 
@@ -217,19 +236,20 @@ Vingt graines à trois séances : le village se termine entre la semaine 63 et l
 |---|---|
 | Village complet en 60 à 65 semaines à trois séances | tenu avec la graine fixe (64) ; 66 au milieu de vingt graines |
 | Réparer pèse 8 à 10 % des gains | tenu à trois séances |
-| Une bonne défense se sent | tenu : se tromper toujours coûte quatre fois plus et 32 semaines |
-| Personne ne reste bloqué plus de deux semaines actives | tenu pour tous, même sans jamais payer |
+| Une bonne défense se sent | tenu : se tromper toujours coûte quatre fois plus et 33 semaines |
+| Personne ne reste bloqué plus de trois semaines actives | tenu pour tous. Seul le refus de payer mène à trois |
+| Ne jamais payer coûte du temps | tenu : 4 à 6 semaines, voir plus bas |
+| Une séance par semaine finit en moins de deux ans | tenu : semaine 90 |
 | La caravane n'avance pas la fin du village de plus de deux semaines | tenu : deux au plus, si l'on prend toujours des planches |
 | Une nouveauté presque chaque semaine | 46 semaines sur 52 à trois séances, contre 29 sans caravane |
 
 **Le cadeau d'Isaure ne change pas l'équilibre** : avec ou sans lui, mêmes gains, même semaine de fin, et la porte de l'Aube s'ouvre la même semaine.
 
-### Une séance par semaine : trop long, et comment le corriger
+### Une séance par semaine : le correctif retenu
 
-115 semaines, c'est plus de deux ans. **Correctif proposé, pas encore retenu** : le premier jour de la semaine paie 160 au lieu de 120, le deuxième 40 au lieu de 80. Une semaine de deux jours ou plus rapporte
-exactement pareil.
+Avec 120 puis 80 pièces, une séance par semaine demandait plus de deux ans. Avec 160 puis 40, une semaine de deux jours ou plus rapporte exactement pareil.
 
-| Joueur | Aujourd'hui | Avec le correctif |
+| Joueur | 120, 80 | 160, 40 (retenu) |
 |---|---|---|
 | 1 séance | semaine 115 | **semaine 90** |
 | Irrégulier, 0 à 4 | semaine 83 | semaine 79 |
@@ -237,12 +257,27 @@ exactement pareil.
 
 L'irrégulier gagne quatre semaines, car certaines de ses semaines n'ont qu'un jour. L'Élan, lui, ne change pas.
 
+### Payer, ou laisser faire
+
+La semaine où le village est complet, au milieu de sept graines :
+
+| Rythme | Paie tout | Paie seulement la moins chère | Ne paie jamais |
+|---|---|---|---|
+| 1 séance | 90 | 91 | 95 |
+| 2 séances | 76 | 77 | 82 |
+| 3 séances | 66 | 67 | 70 |
+| 5 séances | 56 | 57 | 61 |
+
+Le prix du refus est donc à peu près le même pour tous : 4 à 6 semaines. **Fermer le village ne suffisait pas** : l'argent s'accumule pendant l'attente, et qui ne payait rien finissait presque en même temps.
+C'est pourquoi il faut aussi payer le double plus tard, et pourquoi l'Effacé suivant n'attend pas.
+
 ## 6. Ce qui ne marche pas, ou se contredit
 
-1. **Négliger ses remparts coûte cher.** Qui achète toujours le plus cher d'abord finit vers la semaine 79 et laisse 23 % de ses gains en réparations. L'écran doit dire quand le rempart est trop faible.
-2. **Ne jamais payer une réparation ne ralentit pas.** Le village finit la même semaine. L'argent économisé compense l'attente, et le bâtiment à l'arrêt n'y change presque rien.
+1. **Négliger ses remparts coûte cher.** Qui achète toujours le plus cher d'abord finit vers la semaine 79 et laisse 23 % de ses gains en réparations. L'écran prévient avant (`rempart` dans `phrases.mjs`).
+2. **Qui se défend très mal n'a pas intérêt à payer.** À trois séances, une personne qui pose ses défenses au hasard finit en même temps, qu'elle paie ou non (semaines 76 et 77). Le témoin qui se trompe à
+   chaque fois finit même plus tôt sans payer (81 contre 97). Dès qu'on suit un indice sur deux, payer redevient le bon choix. À une séance, payer l'est toujours.
 3. **Des planches valant une réparation entière** finissaient le village quatre à six semaines plus tôt. Elles n'en paient donc que 25 pièces.
-4. **Une réparation peut dépasser une semaine de gains** pour qui bouge un jour : jusqu'à 216 pièces, contre 120. Les habitants évitent le blocage, pas la déception.
+4. **Une réparation peut dépasser une semaine de gains** pour qui bouge un jour : jusqu'à 216 pièces, contre 160. Les habitants évitent le blocage, pas la déception.
 5. **La caravane demande beaucoup de textes** : 20 scènes et 24 trouvailles. Tout est vu en un an environ.
 6. **Sans capteur, à une séance et sans rien noter**, il y a une arrivée toutes les cinq semaines.
 7. **« Personne ne perd » et « même plafond pour tous ».** Les soldes sont intacts, mais qui s'entraîne beaucoup gagnera moins vite qu'aujourd'hui.
@@ -290,7 +325,7 @@ Les essais couvrent la marque, la pause, la relecture et la suppression de séan
 ```
 node --test tests/grand-jeu-economie.test.mjs
 node tools/grand-jeu/economie/simulation.mjs              le bilan
-node tools/grand-jeu/economie/simulation.mjs --caravane   la caravane, les malus, la semaine à un seul jour
+node tools/grand-jeu/economie/simulation.mjs --caravane   la caravane, les malus, les réparations, la semaine à un seul jour
 node tools/grand-jeu/economie/simulation.mjs --isaure     avec et sans le cadeau
 node tools/grand-jeu/economie/simulation.mjs --graines    vingt autres graines
 node tools/grand-jeu/economie/simulation.mjs --ecrire     après tout changement de règle

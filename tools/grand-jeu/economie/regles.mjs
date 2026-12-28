@@ -5,15 +5,16 @@ import { createRequire } from "node:module";
 export const Atlas = createRequire(import.meta.url)("../../../js/core/atlas-moteur.js");
 
 /* ---------------------------------------------------------------- les gains */
-/** Un Élan gagné vaut vingt pièces : 120, 80, 40, 20, 20 dans une semaine civile, puis rien. */
+/** Un Élan gagné vaut vingt pièces, sauf que le premier jour de la semaine prend 40 pièces au deuxième : 160, 40, 40, 20, 20, puis rien.
+    Une semaine à deux jours ou plus rapporte autant qu'avec 120 et 80 ; une semaine à un seul jour rapporte un tiers de plus. */
 export const PIECES_PAR_ELAN = 20;
-export const BAREME = Object.freeze(Atlas.SEMAINE.map((n) => n * PIECES_PAR_ELAN));
+export const PREMIER = 160;
+export const SANS_CORRECTIF = Atlas.SEMAINE[0] * PIECES_PAR_ELAN; // 120 : gardé pour comparer
+export const BAREME = Object.freeze([PREMIER, (Atlas.SEMAINE[0] + Atlas.SEMAINE[1]) * PIECES_PAR_ELAN - PREMIER, ...Atlas.SEMAINE.slice(2).map((n) => n * PIECES_PAR_ELAN)]);
 export const JOURS_MAX = BAREME.length;
-export const semaineDe = (jours) => Atlas.elanDe(jours) * PIECES_PAR_ELAN;
-/** Les pièces d'une semaine, d'après son Élan. « premier » : ce que vaut le premier jour. Au-delà de 120, le surplus est repris au deuxième jour : une
-    semaine à deux jours ou plus rapporte exactement pareil. */
-export const PREMIER_DOUX = 160; // la variante proposée pour qui bouge un jour par semaine
-export const piecesDe = (elan, premier = BAREME[0]) => (elan === Atlas.SEMAINE[0] ? premier : elan * PIECES_PAR_ELAN);
+/** Les pièces d'une semaine, d'après son Élan. */
+export const piecesDe = (elan, premier = PREMIER) => (elan === Atlas.SEMAINE[0] ? premier : elan * PIECES_PAR_ELAN);
+export const semaineDe = (jours) => piecesDe(Atlas.elanDe(jours));
 /** Ce qu'un compte neuf a déjà aujourd'hui (profiles.credits, 200 par défaut) : gardé. */
 export const BIENVENUE = 200;
 /** Les petits compléments. Aucun ne dépend de la durée, du sport, de l'intensité, ni d'un sixième jour. */
@@ -103,6 +104,12 @@ export const CRANS_MAX = 3;
 /** Le prix pour réparer une chose, selon le niveau du bâtiment touché. Le premier nombre : la clôture, quand il y a moins de bâtiments que de dégâts. */
 export const REPARER = [40, 50, 90, 120];
 export const CLOTURE = "cloture";
+/** Sans payer, les habitants réparent une chose à la fois, la plus abîmée d'abord : en semaines actives, selon le niveau (la clôture en prend une). */
+export const ENTRAIDE = [1, 1, 2, 3];
+/** Ce qu'ils réparent ne coûte rien ce jour-là, mais le double plus tard, à payer avant le niveau suivant du bâtiment. Les fois s'ajoutent, trois au plus. */
+export const PLUS_TARD = 2;
+export const PLUS_TARD_MAX = 3;
+export const prixPlusTard = (id, batiments, fois = 1) => prixReparation(id, batiments) * PLUS_TARD * fois;
 export const REMISE = [0, 0.2, 0.35, 0.5];
 export const prixReparation = (id, batiments) => Math.round(REPARER[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
 /** Ce que le n-ième Effacé abîme : des bâtiments déjà bâtis, décidés d'avance. Le niveau n'est jamais perdu. */
@@ -156,7 +163,11 @@ export function etal(semaine, niveau) {
 export const enVente = (style, semaine, niveau) => Object.hasOwn(ATELIER, style) || style.startsWith("couleur-") || etal(semaine, niveau).includes(style);
 
 /* ---------------------------------------------------------------- le calendrier */
-export const nombre = (cle) => Math.floor(Date.parse(`${cle}T00:00:00Z`) / 864e5);
+const NOMBRES = new Map();
+export const nombre = (cle) => {
+  if (!NOMBRES.has(cle)) NOMBRES.set(cle, Math.floor(Date.parse(`${cle}T00:00:00Z`) / 864e5));
+  return NOMBRES.get(cle);
+};
 export const cle = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 export const plus = (jour, n) => cle(nombre(jour) + n);
 export const lundi = Atlas.lundi;
