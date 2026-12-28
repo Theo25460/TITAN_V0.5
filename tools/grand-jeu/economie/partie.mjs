@@ -4,16 +4,17 @@
    Toutes deux rendent { etat, evenements } sans toucher à l'état reçu. Le temps est toujours donné, jamais lu. */
 import {
   Atlas, BAREME, BATIMENTS, BIENVENUE, CADEAU_ISAURE, CLOTURE, ECART_ATTAQUES, EXPEDITION_JOURS, JOURS_ENTRE, JOURS_MAX, PAGES_MAX, PARTIS, PREAVIS, PREMIERE_ATTAQUE, PRIME_DEFENSE,
-  PRIME_PAGE, PRIME_QUETE, QUETE_ECART, RENDRE_JOURS, STYLES, TROUVAILLES_MAX, TROUVAILLES_PAR_PAGE, demande, enVente, lundi, piecesDe, plus, prixReparation, prochain, quiVient, resoudre, touches, travaux,
+  PRIME_PAGE, PRIME_QUETE, QUETE_ECART, RENDRE_JOURS, STYLES, TRAVAUX_TOTAL, TROUVAILLES_MAX, TROUVAILLES_PAR_PAGE, demande, enVente, lundi, piecesDe, plus, prixReparation, prochain, quiVient, resoudre, touches, travaux,
 } from "./regles.mjs";
-import { PLANCHES, choisir, marcher, neuve, venus } from "./caravane.mjs";
+import { PLANCHES, choisir, enAttente, marcher, neuve, venus } from "./caravane.mjs";
+import { ESSAYES, RETENUS, actif, effectifs, peut, poser, tempete } from "./malus.mjs";
 
 export const VERSION = 1;
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = BAREME[0] }) {
+export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = BAREME[0], permis = RETENUS }) {
   return {
     v: VERSION, graine, ouvert, pieces, premier,
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
@@ -29,6 +30,8 @@ export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = BAR
     styles: {}, rendus: [], pause: null,
     rafistoles: {}, // { bâtiment: true } : réparé par les habitants, à finir avant le niveau suivant
     caravane: neuve(),
+    permis: [...permis], malus: null, // { quoi, fin, id } : un seul à la fois, voir malus.mjs
+    serie: {}, abri: null, tempete: null, eboule: 0, pacte: null, pages: 0,
   };
 }
 
@@ -46,6 +49,12 @@ export function avancer(etat, seances, jour, pas = []) {
   s.pieces = compte.elan;
   for (const m of compte.mouvements) dire("gain", { semaine: m.semaine, n: m.n });
 
+  if (s.malus && jour >= s.malus.fin) {
+    // Une absence ne tient pas un pacte : il finit, sans page.
+    if (s.malus.quoi === "pacte" && s.malus.vues) { s.pages++; dire("page rare"); }
+    dire("fin", { quoi: s.malus.quoi });
+    s.malus = null;
+  }
   s.caravane = marcher(s.caravane, pas, { ouvert: s.ouvert, aujourdhui: jour });
 
   // Les habitants réparent une chose, la plus chère, la première semaine où l'on bouge après l'attaque, puis tout le reste la suivante : jamais plus de deux semaines actives.
@@ -53,7 +62,7 @@ export function avancer(etat, seances, jour, pas = []) {
   if (s.degats && !s.pause && bouge && semaine > s.degats.semaine) {
     const la = parPrix(s), choses = s.degats.aide ? [] : la.slice(0, -1);
     // Ce qu'ils réparent tient debout et marche. Il faudra seulement le réparer pour de bon avant de monter ce bâtiment d'un niveau.
-    for (const id of la.slice(choses.length)) if (id !== CLOTURE) s.rafistoles[id] = true;
+    for (const id of la.slice(choses.length).reverse()) if (id !== CLOTURE) { s.rafistoles[id] = true; poser(s, "arret", jour, { id }); }
     s.degats = choses.length ? { choses, semaine, aide: true } : null;
     dire("entraide", { reste: choses.length });
   }
@@ -65,6 +74,12 @@ export function avancer(etat, seances, jour, pas = []) {
     if (!s.pause && !s.degats) s.avance += n - avant;
   }
   if (s.pause) return { etat: s, evenements };
+  if (tempete(s.graine, semaine) && s.tempete !== semaine) {
+    s.tempete = semaine;
+    if (s.abri !== semaine && poser(s, "gel", semaine)) dire("gel");
+  }
+  const n = s.caravane.choisies + 1;
+  if (enAttente(s.caravane) > 0 && n % ESSAYES.eboulement.tous === 0 && s.eboule !== n && poser(s, "eboulement", jour)) s.eboule = n;
 
   if (s.degats) return { etat: s, evenements };
 
@@ -88,7 +103,7 @@ export function avancer(etat, seances, jour, pas = []) {
   // Un Effacé approche : jamais dans un village abîmé, jamais plus d'un à la fois, jamais sans que la personne ait bougé depuis le dernier.
   const a = s.attaque;
   if (!a.arrive && s.avance - a.depuis >= (a.faites ? JOURS_ENTRE : PREMIERE_ATTAQUE)) {
-    const tot = plus(jour, PREAVIS[s.batiments.tour || 0]), ecart = a.finie ? plus(a.finie, ECART_ATTAQUES) : tot;
+    const tot = plus(jour, PREAVIS[effectifs(s).tour || 0]), ecart = a.finie ? plus(a.finie, ECART_ATTAQUES) : tot;
     a.arrive = tot > ecart ? tot : ecart;
     dire("annonce", { arrive: a.arrive });
   }
@@ -97,6 +112,8 @@ export function avancer(etat, seances, jour, pas = []) {
 
 /** Les choses à réparer, de la moins chère à la plus chère. */
 const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments) - prixReparation(b, s.batiments));
+/** Le village complet : tous les niveaux, et rien qui ne tienne que par les habitants. */
+export const complet = (s) => travaux(s.batiments) >= TRAVAUX_TOTAL && !s.degats && !Object.keys(s.rafistoles).length;
 /** Tout ce que coûterait la réparation d'aujourd'hui. */
 export const note = (s) => (s.degats ? s.degats.choses.reduce((t, id) => t + prixReparation(id, s.batiments), 0) : 0);
 
@@ -112,6 +129,7 @@ export function empeche(s, id, jour) {
   if (!p) return Object.hasOwn(BATIMENTS, id) ? "FINI" : "INCONNU";
   if (s.pause) return "PAUSE";
   if (s.degats) return "ABIME";
+  if (actif(s, "gel")) return "GEL";
   if (s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE";
   if (travaux(s.batiments) < p.avant) return "TROP_TOT";
   if (s.chantier === lundi(jour)) return "UN_PAR_SEMAINE";
@@ -119,8 +137,8 @@ export function empeche(s, id, jour) {
   return s.pieces < prixTravail(s, id) ? "PIECES" : null;
 }
 
-/** Un geste. o : { jour, habitants }. */
-export function agir(etat, action, { jour, habitants = 0 }) {
+/** Un geste. o : { jour, habitants, rallumes }. rallumes : les Effacés dont le lieu a repris ses couleurs dans l'Atlas. */
+export function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
   const s = copie(etat), semaine = lundi(jour), dernier = s.dernier;
   let evenement = { type: action.v };
   s.dernier = null; // seul le tout dernier geste s'annule
@@ -136,6 +154,7 @@ export function agir(etat, action, { jour, habitants = 0 }) {
       if (non) throw refus(non);
       const prix = prixTravail(s, action.id), { niveau } = prochain(s.batiments, action.id), rafistole = Boolean(s.rafistoles[action.id]);
       delete s.rafistoles[action.id];
+      if (actif(s, "arret")?.id === action.id) s.malus = null;
       s.pieces -= prix;
       s.batiments[action.id] = niveau;
       s.dernier = { id: action.id, prix, jour, chantier: s.chantier, rafistole };
@@ -155,12 +174,21 @@ export function agir(etat, action, { jour, habitants = 0 }) {
     case "regarder": {
       if (s.pause) throw refus("PAUSE");
       if (!s.attaque.arrive || s.attaque.arrive > jour) throw refus("PAS_ENCORE");
-      const qui = approche(s), r = resoudre({ batiments: s.batiments, faible: qui.faible, defenses: action.defenses || [], geant: qui.geant, habitants: habitants + venus(s.caravane) });
+      const qui = approche(s), defenses = action.defenses || [], colere = actif(s, "rancune")?.id === qui.id;
+      const usee = s.permis.includes("usure") && (s.serie[qui.faible] || 0) >= ESSAYES.usure.fois - 1;
+      const r = resoudre({ batiments: effectifs(s), faible: qui.faible, defenses, geant: qui.geant, habitants: habitants + venus(s.caravane), colere: colere ? ESSAYES.rancune.force : 1, usee });
+      s.serie = Object.fromEntries(defenses.map((d) => [d, (s.serie[d] || 0) + 1]));
       s.attaque = { faites: s.attaque.faites + 1, depuis: s.avance, arrive: null, finie: jour };
       if (!s.connus.includes(qui.id)) s.connus.push(qui.id);
       s.caravane.renseigne = false;
       if (r.crans) s.degats = { choses: touches(s.graine, s.attaque.faites, r.crans, s.batiments), semaine };
       if (r.bonne || !r.crans) s.pieces += PRIME_DEFENSE;
+      if (colere) s.malus = null; // une fois, pas davantage
+      if (actif(s, "pacte")) s.malus.vues = (s.malus.vues || 0) + 1;
+      // Une mauvaise défense laisse une suite : la brume d'un géant, ou la rancune d'un Effacé dont le lieu est encore dans la nuit.
+      if (!r.bonne && qui.geant) poser(s, "brume", jour);
+      if (!r.bonne && !qui.geant && !colere && !rallumes.includes(qui.id)) poser(s, "rancune", jour, { id: qui.id });
+      evenement = { ...evenement, colere, usee: usee && r.bonne };
       evenement = { ...evenement, ...r, id: qui.id, geant: qui.geant, note: note(s) };
       break;
     }
@@ -179,7 +207,43 @@ export function agir(etat, action, { jour, habitants = 0 }) {
       evenement = { ...evenement, crans: faits, prix };
       break;
     }
+    case "finir": {
+      // Réparer pour de bon ce que les habitants ont fait tenir.
+      if (!s.rafistoles[action.id]) throw refus("RIEN_A_REPARER");
+      const prix = prixReparation(action.id, s.batiments);
+      if (s.pieces < prix) throw refus("PIECES");
+      s.pieces -= prix;
+      delete s.rafistoles[action.id];
+      if (actif(s, "arret")?.id === action.id) s.malus = null;
+      evenement = { ...evenement, id: action.id, prix };
+      break;
+    }
+    case "lever": {
+      // Le geste qui lève un malus. L'Élan de la balise, et le lieu rallumé d'un Effacé, se jouent dans l'Atlas : c'est lui qui appelle.
+      const m = s.malus;
+      if (!m || !["brume", "rancune", "eboulement", "pacte"].includes(m.quoi)) throw refus("RIEN_A_LEVER");
+      if (m.quoi === "eboulement") { if (!s.caravane.planches) throw refus("PAS_DE_PLANCHES"); s.caravane.planches = 0; }
+      evenement = { ...evenement, quoi: m.quoi, elan: m.quoi === "brume" ? -ESSAYES.brume.balise : 0 };
+      s.malus = null;
+      break;
+    }
+    case "abriter": {
+      const suivante = plus(semaine, 7);
+      if (!s.permis.includes("gel") || !tempete(s.graine, suivante) || s.abri === suivante) throw refus("PAS_DE_TEMPETE");
+      if (s.pieces < ESSAYES.gel.abri) throw refus("PIECES");
+      s.pieces -= ESSAYES.gel.abri;
+      s.abri = suivante;
+      evenement = { ...evenement, prix: ESSAYES.gel.abri };
+      break;
+    }
+    case "pactiser":
+      if (s.pause) throw refus("PAUSE");
+      if (!s.batiments.auberge || !s.batiments.remparts || !peut(s, "pacte") || (s.pacte && jour < plus(s.pacte, ESSAYES.pacte.ecart))) throw refus("PAS_DE_PACTE");
+      poser(s, "pacte", jour);
+      s.pacte = jour;
+      break;
     case "choisir": {
+      if (actif(s, "eboulement")) throw refus("EBOULEMENT");
       const r = choisir(s.caravane, action.quoi, { devine: s.batiments.tour >= 3 });
       if (!r) throw refus("PAS_PROPOSE");
       s.caravane = r.caravane;

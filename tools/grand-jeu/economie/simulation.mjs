@@ -10,8 +10,9 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AUBE, Atlas, STYLES as ROBOT, hasard, jouer } from "../../atlas/robot.mjs";
 import * as R from "./regles.mjs";
-import { agir, approche, avancer, empeche, nouvelle } from "./partie.mjs";
+import { agir, approche, avancer, complet as fini, empeche, nouvelle, prixTravail } from "./partie.mjs";
 import * as C from "./caravane.mjs";
+import * as M from "./malus.mjs";
 const require = createRequire(import.meta.url);
 const { STADES, HABITANTS, POIDS_OUVRAGE } = require("../../../js/core/hameau.js");
 const Effort = require("../../../js/core/effort.js");
@@ -94,7 +95,7 @@ function robot(chemin, atlas, elan) {
 }
 
 /** Une partie complète. Rend { profil, semaines: [une ligne par semaine], bilan, etat }. */
-export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "prix", isaure = true, choix = "varie", premier = R.BAREME[0] } = {}) {
+export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "prix", isaure = true, choix = "varie", premier = R.BAREME[0], permis = M.RETENUS } = {}) {
   const alea = hasard(graine + profil.id.length * 7919), avant = profil.avant, seances = [], lignes = [];
   let pieces = R.BIENVENUE, joursTotal = 0, atlas = Atlas.nouveau(AUBE), chemin = "";
   if (avant) {
@@ -102,18 +103,21 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
     joursTotal = avant.semaines * profil.jours(0).length;
     for (let s = -5; s < 0; s++) for (const j of profil.jours(0)) { const jour = R.plus(DEBUT, s * 7 + j); seances.push({ jour, minutes: avant.minutes, cree: jour }); }
   }
-  let etat = nouvelle({ ouvert: DEBUT, graine, pieces, premier }), scene = village(joursTotal, {}), bourseVillage = 0;
+  let etat = nouvelle({ ouvert: DEBUT, graine, pieces, premier, permis }), scene = village(joursTotal, {}), bourseVillage = 0;
   const depart = pieces, vus = new Set();
   let complet = null, bloque = 0, blocageMax = 0, noteMax = 0;
-  const marches = [];
-  const faire = (action, jour) => { const r = agir(etat, action, { jour, habitants: scene.habitants.length }); etat = r.etat; return r.evenements[0]; };
+  // Une fois sur deux, le lieu d'un Effacé a déjà repris ses couleurs quand il vient.
+  let rallumes = [];
+  const marches = [], malus = {};
+  let brume = 0;
+  const faire = (action, jour) => { const r = agir(etat, action, { jour, habitants: scene.habitants.length, rallumes }); etat = r.etat; return r.evenements[0]; };
 
   // La première ouverture : Isaure, le puits et le premier chemin, avant toute séance.
   if (isaure) atlas = robot(chemin += "i", atlas, faire({ v: "accueillir" }, DEBUT).elan);
   let porte = null;
 
   for (let s = 0; s < semaines; s++) {
-    const l = { semaine: s + 1, jours: 0, gains: 0, village: 0, style: 0, reparations: 0, planches: 0, arrivees: 0, attaques: 0, defaites: 0, crans: 0, nouveautes: [], solde: 0, travaux: 0, abime: false };
+    const l = { malus: "", abri: 0, semaine: s + 1, jours: 0, gains: 0, village: 0, style: 0, reparations: 0, planches: 0, arrivees: 0, attaques: 0, defaites: 0, crans: 0, nouveautes: [], solde: 0, travaux: 0, abime: false };
     const nouveau = (quoi, cle = quoi) => { if (!vus.has(cle)) { vus.add(cle); l.nouveautes.push(quoi); } };
     const bouge = profil.irregulier ? POSITIONS[Math.floor(alea() * 5)] : profil.jours(s), lundi = R.plus(DEBUT, s * 7);
     if (profil.pause?.[0] === s) faire({ v: "pause" }, lundi);
@@ -122,7 +126,8 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
     // La caravane : à chaque arrivée, une chose sur trois. choix : "varie", ou toujours la même quand elle est proposée ; null, pas de caravane.
     const route = () => {
       const o = () => C.offre(etat.caravane, { devine: etat.batiments.tour >= 3 });
-      for (let la = o(); la.length; la = o()) {
+      if (etat.malus?.quoi === "eboulement" && etat.caravane.planches) faire({ v: "lever" }, R.plus(lundi, 6));
+      for (let la = o(); la.length && etat.malus?.quoi !== "eboulement"; la = o()) {
         const e = faire({ v: "choisir", quoi: la.includes(choix) ? choix : la[Math.floor(R.tirage(graine ^ 0x3b1, etat.caravane.choisies) * la.length)] }, R.plus(lundi, 6));
         l.arrivees++;
         if (e.quoi === "voyageur") nouveau(`voyageur ${etat.caravane.voyageurs}${e.habitant ? ", il reste" : ""}${e.rumeur ? ", une rumeur" : ""}`);
@@ -135,7 +140,10 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
       const jour = R.plus(lundi, j);
       seances.push({ jour, minutes: 45, cree: jour });
       joursTotal++; l.jours++;
-      atlas = robot(chemin += rang, atlas, Atlas.elanDuJour(rang + 1));
+      // La brume : deux Élan pour rallumer la balise, pris sur les prochains gagnés.
+      const paye = Math.min(brume, Atlas.elanDuJour(rang + 1));
+      brume -= paye;
+      atlas = robot(chemin += paye ? `${rang}-${paye} ` : rang, atlas, Atlas.elanDuJour(rang + 1) - paye);
       const faits = atlas.regions.aube.faits, points = joursTotal + POIDS_OUVRAGE * Object.keys(faits).filter((f) => f.startsWith("ouvrage.")).length, neuf = village(points, faits);
       if (neuf.stade > scene.stade) nouveau(`village : ${STADES[neuf.stade - 1].id}`);
       for (const h of neuf.habitants) if (!scene.habitants.includes(h)) nouveau(`habitant : ${h}`);
@@ -148,13 +156,23 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
         if (["gain", "quete", "page"].includes(e.type)) l.gains += e.n;
         if (e.type === "page") nouveau(`page ${etat.trouvailles / R.TROUVAILLES_PAR_PAGE}`);
         if (e.type === "aventurier") nouveau("l'aventurier");
+        if (e.type === "page rare") nouveau(`page rare ${etat.pages}`);
+        if (e.type === "gel") malus.gel = (malus.gel || 0) + 1;
       }
       // La personne joue : elle regarde l'attaque, répare, prend la quête, envoie quelqu'un, bâtit, puis s'habille.
       if (etat.attaque.arrive && etat.attaque.arrive <= jour) {
         const qui = approche(etat), pistes = R.indices(etat, qui), places = R.POSES[etat.batiments.forge || 0];
         const au = (liste) => [...liste].sort(() => alea() - 0.5).slice(0, places);
         const defenses = profil.attentif < 0 ? R.FAIBLESSES.filter((f) => f !== qui.faible).slice(0, places) : alea() < profil.attentif ? au(pistes) : au(R.FAIBLESSES);
+        rallumes = R.tirage(graine ^ 0x11, etat.attaque.faites) < 0.5 ? [qui.id] : [];
         const e = faire({ v: "regarder", defenses }, jour);
+        if (e.usee) malus.usure = (malus.usure || 0) + 1;
+        if (e.colere) malus.colere = (malus.colere || 0) + 1;
+        const m = etat.malus;
+        if (m && m.fin > jour && ["brume", "rancune"].includes(m.quoi) && m.vu !== jour && R.nombre(m.fin) - R.nombre(jour) === M.ESSAYES[m.quoi].jours) {
+          malus[m.quoi] = (malus[m.quoi] || 0) + 1;
+          if (m.quoi === "brume") brume -= faire({ v: "lever" }, jour).elan;
+        }
         l.attaques++;
         nouveau(`Effacé : ${e.id}`);
         if (e.crans) { l.defaites++; l.crans += e.crans; noteMax = Math.max(noteMax, e.note); }
@@ -162,32 +180,38 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
         if (e.bonne || !e.crans) l.gains += R.PRIME_DEFENSE;
       }
       if (etat.degats && !profil.patient) { try { const planches = Boolean(etat.caravane.planches); l.reparations += faire({ v: "reparer", planches }, jour).prix; l.planches += Number(planches); } catch (e) { if (e.code !== "PIECES") throw e; } }
+      if (permis.includes("pacte") && !profil.prudent) { try { faire({ v: "pactiser" }, jour); malus.pacte = (malus.pacte || 0) + 1; } catch (e) { if (e.code !== "PAS_DE_PACTE") throw e; } }
       if (etat.quete?.etat === "offerte") faire({ v: "accepter" }, jour);
       while (etat.expeditions.length < R.PARTIS[etat.batiments.ecurie || 0]) faire({ v: "partir" }, jour);
+      // Le village bâti, on répare pour de bon ce que les habitants ont fait tenir.
+      if (R.travaux(etat.batiments) >= R.TRAVAUX_TOTAL) for (const id of Object.keys(etat.rafistoles)) { try { l.reparations += faire({ v: "finir", id }, jour).prix; } catch (e) { if (e.code !== "PIECES") throw e; } }
       const voulu = profil.style < 1 ? choisir(etat, ordre) : null;
+      // L'abri : seulement si le prochain travail peut se payer la semaine de la tempête.
+      if (voulu && permis.includes("gel") && etat.pieces + 120 >= prixTravail(etat, voulu.id)) { try { l.abri += faire({ v: "abriter" }, jour).prix; malus.abri = (malus.abri || 0) + 1; } catch (e) { if (!["PAS_DE_TEMPETE", "PIECES"].includes(e.code)) throw e; } }
       if (voulu && !empeche(etat, voulu.id, jour)) {
         const e = faire({ v: "batir", id: voulu.id }, jour);
         l.village += e.prix; bourseVillage += e.prix;
         nouveau(`${e.id} ${e.niveau}`);
       }
       // L'avatar : sa part des dépenses, sur ce qui est en vente cette semaine. Le village fini, tout y va.
-      const fini = R.travaux(etat.batiments) >= R.TRAVAUX_TOTAL, dejaStyle = Object.values(etat.styles).reduce((t, x) => t + x.prix, 0);
-      const permis = fini || profil.style >= 1 ? etat.pieces : Math.min(etat.pieces, Math.floor((bourseVillage * profil.style) / (1 - profil.style)) - dejaStyle);
-      const style = Object.keys(R.STYLES).filter((x) => !etat.styles[x] && R.STYLES[x] <= permis && R.enVente(x, R.lundi(jour), etat.batiments.marche || 0)).sort((a, b) => R.STYLES[a] - R.STYLES[b])[0];
+      const libre = fini(etat), dejaStyle = Object.values(etat.styles).reduce((t, x) => t + x.prix, 0);
+      const budget = libre || profil.style >= 1 ? etat.pieces : Math.min(etat.pieces, Math.floor((bourseVillage * profil.style) / (1 - profil.style)) - dejaStyle);
+      const style = Object.keys(R.STYLES).filter((x) => !etat.styles[x] && R.STYLES[x] <= budget && R.enVente(x, R.lundi(jour), etat.batiments.marche || 0)).sort((a, b) => R.STYLES[a] - R.STYLES[b])[0];
       if (style) l.style += faire({ v: "acheter", style }, jour).prix;
     }
     if (porte === null && Atlas.vrai(AUBE, atlas, "epreuve.porte")) porte = s + 1;
     // Le dimanche, la personne ouvre l'application même sans séance : la caravane avance.
     if (!bouge.includes(6)) { etat = relire(R.plus(lundi, 6)).etat; route(); }
     if (l.jours) blocageMax = Math.max(blocageMax, (bloque = etat.degats ? bloque + 1 : 0));
+    l.malus = etat.malus?.quoi || "";
     l.solde = etat.pieces; l.travaux = R.travaux(etat.batiments); l.stade = scene.stade; l.habitants = scene.habitants.length; l.abime = Boolean(etat.degats);
-    if (complet === null && l.travaux === R.TRAVAUX_TOTAL) complet = s + 1;
+    if (complet === null && fini(etat)) complet = s + 1;
     lignes.push(l);
   }
   const an = lignes.slice(0, 52), somme = (cle, t = an) => t.reduce((n, x) => n + x[cle], 0), actives = (n) => lignes.slice(0, n).filter((x) => x.jours);
   return { profil, semaines: lignes, etat, bilan: {
     depart, jours: somme("jours"), gains: somme("gains"), parSemaine: Math.round(somme("gains") / 52), travaux: an.at(-1).travaux, complet, porte, stade: an.at(-1).stade, habitants: an.at(-1).habitants,
-    attaques: somme("attaques"), defaites: somme("defaites"), reparations: somme("reparations"), reparationMax: noteMax,  planches: somme("planches"), arrivees: somme("arrivees"), routes: C.couleurs(etat.caravane).length,
+    attaques: somme("attaques"), defaites: somme("defaites"), reparations: somme("reparations"), reparationMax: noteMax,  planches: somme("planches"), arrivees: somme("arrivees"), malus, sousMalus: actives(52).filter((x) => x.malus).length, abri: somme("abri"), routes: C.couleurs(etat.caravane).length,
     part: somme("gains") ? somme("reparations") / somme("gains") : 0, blocageMax, solde: an.at(-1).solde, soldeMax: Math.max(...an.map((x) => x.solde)), soldeFin: lignes.at(-1).solde, style: somme("style"),
     neuves12: actives(12).filter((x) => x.nouveautes.length).length, actives12: actives(12).length, neuves26: actives(26).filter((x) => x.nouveautes.length).length, actives26: actives(26).length,
     neuves52: actives(52).filter((x) => x.nouveautes.length).length, actives52: actives(52).length,

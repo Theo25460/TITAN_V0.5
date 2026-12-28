@@ -68,10 +68,11 @@ export const POSES = [1, 1, 2, 2]; // le nombre de défenses posées, selon la f
 
 /** La force du coup. Elle suit le village, jamais le sport ni le calendrier : qui n'avance pas n'est jamais dépassé. */
 export const coup = (fait, geant = false) => Math.round((COUP_DEBUT + COUP_PAR_TRAVAIL * fait) * (geant ? COUP_GEANT : 1));
-/** Le résultat d'une attaque, sans hasard : { bonne, coup, vie, reste, crans }. crans : 0 repoussée, sinon 1 à 3 choses à réparer. */
-export function resoudre({ batiments = {}, faible, defenses = [], geant = false, habitants = 0 }) {
+/** colere : un Effacé qui a de la rancune frappe plus fort. usee : une défense trop servie n'arrête plus que la moitié.
+    Le résultat d'une attaque, sans hasard : { bonne, coup, vie, reste, crans }. crans : 0 repoussée, sinon 1 à 3 choses à réparer. */
+export function resoudre({ batiments = {}, faible, defenses = [], geant = false, habitants = 0, colere = 1, usee = false }) {
   const bonne = defenses.slice(0, POSES[batiments.forge || 0]).includes(faible);
-  const force = coup(travaux(batiments), geant), recu = force * (bonne ? 1 - ARRETE[batiments.forge || 0] : 1);
+  const force = Math.round(coup(travaux(batiments), geant) * colere), recu = force * (bonne ? 1 - ARRETE[batiments.forge || 0] * (usee ? 0.5 : 1) : 1);
   const vie = VIE[batiments.remparts || 0] + (geant ? VIE_PAR_HABITANT * habitants : 0), manque = Math.max(0, recu - vie) / force;
   return { bonne, coup: Math.round(recu), vie, reste: Math.max(0, Math.round(vie - recu)), crans: manque <= 0 ? (geant ? TRACE_GEANT : 0) : manque <= 0.2 ? 1 : manque <= 0.45 ? 2 : 3 };
 }
@@ -100,7 +101,7 @@ export function indices({ batiments = {}, connus = [], caravane = null }, qui) {
 /* ---------------------------------------------------------------- la réparation */
 export const CRANS_MAX = 3;
 /** Le prix pour réparer une chose, selon le niveau du bâtiment touché. Le premier nombre : la clôture, quand il y a moins de bâtiments que de dégâts. */
-export const REPARER = [40, 60, 100, 140];
+export const REPARER = [40, 50, 90, 120];
 export const CLOTURE = "cloture";
 export const REMISE = [0, 0.2, 0.35, 0.5];
 export const prixReparation = (id, batiments) => Math.round(REPARER[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
