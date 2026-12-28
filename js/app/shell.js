@@ -453,17 +453,6 @@
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
 
-  /* ---------- Le personnage (F23) ---------- */
-  /** Son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant. */
-  let personnage = null;
-  const poserTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
-  const PERSONNAGE = ["/js/core/personnage.js?v=1", "/js/core/personnage-calques.js?v=1", "/js/textes/personnage.js?v=1", "/js/app/personnage.js?v=1"];
-  window.titanPersonnage = () => {
-    if (!window.titanFlags.enabled("screens.personnage", false)) return Promise.resolve(null);
-    return (personnage ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/personnage.css?v=1" }), ...PERSONNAGE.map((src) => poserTete("script", { src, async: false }))])
-      .then(() => window.TitanPersonnageVue, () => { personnage = null; return null; }));
-  };
-
   /* ---------- Legacy compatibility ---------- */
   window.titanShell = { refresh, toast, sheet, confirm, user, look, motion, sousEntete, esc };
   window.injectSidebar = refresh;
