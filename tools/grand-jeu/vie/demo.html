@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La vie du village</title>
+<meta name="claude:search" content="Une petite simulation de village vue de haut, en français. Onze habitants et un renard, en pastilles nommées, vivent leur journée sur une carte. On accélère le temps, on change de jour ou de saison, on clique une personne pour lire sa journée, on sonne la cloche d’alerte.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f3ecd8,#16211d);--encre:light-dark(#22301f,#efe9d6);--doux:light-dark(#5a6650,#a9b5a0);--trait:light-dark(#cdc3a3,#35463d);--carte:light-dark(#fffaf0,#1f2d27);--vif:light-dark(#b3401f,#ff9a6b);--sur-vif:light-dark(#fff,#2a0f04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 "Avenir Next","Segoe UI",Candara,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin-inline:auto;padding-inline:max(16px,2.5vw)}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px;padding-top:18px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+#quand{margin:0 0 4px auto;font-size:18px;font-variant-numeric:tabular-nums}#quand b{font-size:26px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:12px 28px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 340px}}
+.plan{overflow-x:auto;border-radius:18px;background:#7fa35c;position:relative}
+svg{display:block;width:100%;min-width:640px;aspect-ratio:100/72;touch-action:pan-x pan-y}
+svg text{font-family:inherit;paint-order:stroke;stroke-linejoin:round}
+.lieu{fill:#20301d;stroke:#ffffffa8;stroke-width:calc(var(--u)*2.6px);font-size:calc(var(--u)*11.5px)}
+.nom{fill:#fff;stroke:#14201a;stroke-width:calc(var(--u)*3.4px);font-size:calc(var(--u)*13px);font-weight:700}
+.qui{cursor:pointer;outline:none}.qui circle{stroke:#fff;stroke-width:.32}.qui.dedans{opacity:.55}.qui.dedans circle{stroke-dasharray:.5 .35}
+.qui.choisi .anneau,.qui:focus-visible .anneau{opacity:1}.anneau{opacity:0;fill:none;stroke:#fff!important;stroke-width:.5!important}
+.bulle rect{fill:#fffdf6;stroke:#22301f;stroke-width:calc(var(--u)*1.2px)}.bulle text{fill:#22301f;font-size:calc(var(--u)*13.5px);font-weight:600}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;padding:8px 14px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
+button[aria-pressed=true],#jouer{background:var(--vif);color:var(--sur-vif);border-color:var(--vif);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+.barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.barre+.barre{margin-top:8px}
+#heure{flex:1 1 220px;height:44px;accent-color:var(--vif)}
+label{display:flex;gap:8px;align-items:center;color:var(--doux);font-size:15px}
+aside{display:flex;flex-direction:column;gap:12px}
+h2{font-size:19px;line-height:1.2;margin:0}
+#gens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+#gens button{width:100%;min-height:52px;display:grid;grid-template-columns:14px 1fr;gap:0 10px;text-align:start;border:0;border-bottom:1px solid var(--trait);border-radius:0;background:none;padding:6px 4px;align-items:start;line-height:1.35}
+#gens button[aria-pressed=true]{color:inherit;font-weight:400;background:var(--carte)}
+#gens i{width:14px;height:14px;border-radius:50%;margin-top:4px}#gens b{display:block}#gens span span{color:var(--doux);font-size:15px}
+#journee{border-top:3px solid var(--encre);padding-top:12px}
+#jour24{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:10px 0 4px;position:relative}
+#jour24 span{height:100%}#ici{position:absolute;top:0;width:3px;height:100%;background:var(--encre)}
+#suite{margin:0;padding:0;list-style:none;columns:2 330px;column-gap:28px;font-size:15px}
+#suite li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:5px 6px;break-inside:avoid;border-radius:8px}#suite li.la{background:var(--carte);font-weight:700}
+#suite time{color:var(--doux);font-variant-numeric:tabular-nums}#suite em{display:block;font-style:normal;color:var(--vif)}
+#alerte{color:var(--vif);font-weight:700;min-height:1.5em;margin:6px 0 0}
+footer{color:var(--doux);font-size:15px;padding-block:0 32px}
+</style>
+</head>
+<body>
+<header><h1>La vie du village</h1><p id="quand"><b id="h">11:30</b> <span id="j"></span></p></header>
+<main>
+<div>
+  <div class="plan"><svg id="plan" viewBox="0 0 100 72" role="img" aria-label="Le village vu de haut, une pastille par personne"></svg></div>
+  <div class="barre">
+    <button id="jouer" type="button">Pause</button>
+    <span id="vitesses" class="barre" style="margin:0"></span>
+    <input id="heure" type="range" min="0" max="1439" step="1" aria-label="L’heure du village">
+  </div>
+  <div class="barre">
+    <button id="hier" type="button">Jour d’avant</button><button id="demain" type="button">Jour d’après</button>
+    <label>Village <select id="village"><option value="debut">Ruine, Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
+    <label>Saison <select id="saison"><option value="">Du calendrier</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
+    <label>Ciel <select id="ciel"><option value="">Au hasard du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
+  </div>
+  <div class="barre">
+    <button id="cloche" type="button">Sonner la cloche</button><label>pour <select id="efface"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select></label>
+    <button id="retour" type="button">Quelqu’un revient</button><button id="trouvaille" type="button">Une trouvaille</button><button id="neuf" type="button">Un bâtiment neuf</button>
+  </div>
+  <p id="alerte" role="status"></p>
+</div>
+<aside><h2>En ce moment</h2><ul id="gens"></ul></aside>
+<section id="journee" style="grid-column:1/-1"><h2 id="titre"></h2><div id="jour24"></div><ol id="suite"></ol></section>
+</main>
+<footer>Une pastille pâle est à l’intérieur. Le plan est provisoire. Le même jour redonne toujours la même journée.</footer>
+<script type="module">
+/* lieux.mjs */
+/* La vie du village : où l'on peut aller, et par où l'on passe. Vu de haut, sur un plan de 100 sur 72. Pur : aucune horloge, aucun hasard.
+   Les états 1 à 10 viennent de js/core/hameau.js, les bâtiments de l'économie (tools/grand-jeu/economie/regles.mjs). Le plan, lui, est provisoire :
+   l'artiste peut déplacer un lieu sans toucher aux journées. */
+
+/** x, y : le centre. stade : l'état du village qui le fait exister. batiment : ou bien ce bâtiment, au niveau 1. couvert : à l'abri de la pluie.
+    dedans : on n'y voit plus la personne. abri : on s'y réfugie quand la cloche sonne. */
+const LIEUX = {
+  foyer: { nom: "Le feu", x: 50, y: 37, stade: 1 },
+  place: { nom: "La place", x: 54, y: 45, stade: 1 },
+  mur: { nom: "Le vieux mur", x: 42, y: 47, stade: 1, abri: true },
+  banc: { nom: "Le banc", x: 61, y: 50, stade: 1 },
+  tilleul: { nom: "Le tilleul", x: 69, y: 48, stade: 1 },
+  chemin: { nom: "Le chemin", x: 50, y: 67, stade: 1 },
+  rive: { nom: "La rive", x: 21, y: 33, stade: 1 },
+  pre: { nom: "Le pré", x: 27, y: 62, stade: 1 },
+  bois: { nom: "Le bois", x: 93, y: 61, stade: 1 },
+  toit: { nom: "La première maison", x: 40, y: 31, stade: 2, couvert: true, dedans: true, abri: true },
+  puits: { nom: "Le puits", x: 60, y: 34, stade: 3 },
+  atelier: { nom: "L’atelier", x: 71, y: 29, stade: 4, couvert: true, dedans: true, abri: true },
+  fil: { nom: "La maison du fil", x: 65, y: 19, stade: 4, couvert: true, dedans: true, abri: true },
+  jardin: { nom: "Le jardin", x: 80, y: 45, stade: 5 },
+  ponton: { nom: "Le ponton", x: 14, y: 22, stade: 6 },
+  four: { nom: "Le four à pain", x: 41, y: 18, stade: 7, couvert: true, abri: true },
+  troisieme: { nom: "La troisième maison", x: 31, y: 44, stade: 7, couvert: true, dedans: true, abri: true },
+  maison: { nom: "La grande maison", x: 53, y: 14, stade: 8, couvert: true, dedans: true, abri: true },
+  tour: { nom: "La tour de guet", x: 88, y: 13, stade: 9, batiment: "tour", couvert: true, dedans: true, abri: true },
+  auberge: { nom: "L’auberge", x: 39, y: 58, batiment: "auberge", couvert: true, dedans: true, abri: true },
+  forge: { nom: "La forge", x: 84, y: 30, batiment: "forge", couvert: true },
+  ecurie: { nom: "L’écurie", x: 13, y: 52, batiment: "ecurie", couvert: true },
+  infirmerie: { nom: "L’infirmerie", x: 28, y: 22, batiment: "infirmerie", couvert: true, dedans: true, abri: true },
+  taniere: { nom: "La tanière du renard", x: 86, y: 55, batiment: "renard" },
+  marche: { nom: "Le marché", x: 65, y: 59, batiment: "marche", couvert: true },
+  remparts: { nom: "Les remparts", x: 74, y: 66, batiment: "remparts" },
+};
+/** Ce qu'un Effacé peut abîmer : ce qui a été bâti. */
+const BATIS = Object.keys(LIEUX).filter((id) => (LIEUX[id].stade ?? 2) > 1);
+
+/** Les sentiers. Un sentier existe même si la maison au bout n'est pas encore debout : on y voit alors une ruine. */
+const SENTIERS = `foyer-place foyer-toit foyer-puits foyer-mur foyer-maison place-mur place-banc place-puits banc-tilleul banc-marche tilleul-jardin tilleul-marche tilleul-puits
+  puits-atelier atelier-fil atelier-forge fil-maison maison-four four-toit four-infirmerie infirmerie-rive infirmerie-toit rive-ponton rive-troisieme rive-ecurie troisieme-toit troisieme-mur
+  troisieme-pre pre-ecurie pre-auberge auberge-mur auberge-chemin chemin-place chemin-remparts chemin-marche marche-remparts remparts-taniere taniere-jardin taniere-bois jardin-forge
+  forge-tour atelier-tour`.split(/\s+/).map((s) => s.split("-"));
+
+
+/** Chacun a sa place dans chaque lieu, toujours la même : deux personnes ne se superposent pas, et personne ne saute d'un point à l'autre. */
+const RANGS = ["isaure", "odile", "tomaz", "perrine", "ilde", "sacha", "joren", "marthe", "gil", "lison", "anselme", "renard"];
+const arrondi = (n) => Math.round(n * 100) / 100;
+function place(lieu, qui) {
+  const l = LIEUX[lieu], i = Math.max(0, RANGS.indexOf(qui)), a = (i * 5) / RANGS.length * 2 * Math.PI, r = 1.6 + (i % 3) * 0.9;
+  return [arrondi(l.x + Math.cos(a) * r * 1.25), arrondi(l.y + Math.sin(a) * r)];
+}
+const distance = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+
+const voisins = {};
+for (const [a, b] of SENTIERS) for (const [x, y] of [[a, b], [b, a]]) (voisins[x] ||= []).push([y, distance([LIEUX[x].x, LIEUX[x].y], [LIEUX[y].x, LIEUX[y].y])]);
+/** Le plus court chemin entre deux lieux, comme une suite de lieux. Calculé une fois pour toutes. */
+const ROUTES = {};
+for (const depart of Object.keys(LIEUX)) {
+  const loin = { [depart]: 0 }, avant = {}, reste = new Set(Object.keys(LIEUX));
+  while (reste.size) {
+    const u = [...reste].reduce((m, k) => ((loin[k] ?? Infinity) < (loin[m] ?? Infinity) ? k : m));
+    reste.delete(u);
+    for (const [v, d] of voisins[u] || []) if (loin[u] + d < (loin[v] ?? Infinity)) { loin[v] = loin[u] + d; avant[v] = u; }
+  }
+  for (const fin of Object.keys(LIEUX)) { const r = [fin]; while (r[0] !== depart) r.unshift(avant[r[0]]); ROUTES[`${depart}>${fin}`] = r; }
+}
+const route = (a, b) => ROUTES[`${a}>${b}`];
+const centre = (l) => [LIEUX[l].x, LIEUX[l].y];
+/** Les points d'un trajet, de la place de quelqu'un ici à sa place là-bas. */
+const trace = (a, b, qui) => (a === b ? [place(a, qui)] : [place(a, qui), ...route(a, b).slice(1, -1).map(centre), place(b, qui)]);
+const longueur = (points) => points.slice(1).reduce((t, p, i) => t + distance(points[i], p), 0);
+/** Depuis un point quelconque d'un trajet, le plus court chemin vers un lieu. autour : les lieux aux deux bouts du morceau de sentier où l'on est. */
+function traceDepuis(point, autour, but, qui) {
+  const choix = autour.map((l) => [point, ...route(l, but).slice(0, l === but ? 0 : -1).map(centre), place(but, qui)]);
+  return choix.reduce((m, c) => (longueur(c) < longueur(m) ? c : m));
+}
+/** Où l'on est sur un trajet après une certaine distance : { point, rang } ; rang : le morceau de trajet. */
+function avancer(points, d) {
+  for (let i = 1; i < points.length; i++) {
+    const l = distance(points[i - 1], points[i]);
+    if (d < l) { const q = d / l; return { point: [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * q, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * q], rang: i }; }
+    d -= l;
+  }
+  return { point: points.at(-1), rang: points.length - 1 };
+}
+/** Ce qui existe dans ce village. */
+function existe(lieu, village) {
+  const l = LIEUX[lieu];
+  return Boolean(l) && ((l.stade !== undefined && (village.stade || 1) >= l.stade) || (l.batiment !== undefined && (village.batiments?.[l.batiment] || 0) > 0));
+}
+
+/* habitants/isaure.mjs */
+// Isaure, éclaireuse. Garde le feu. Sèche, drôle quand c'est grave. Ne félicite pas, n'explique pas. N'aime pas les portes ouvertes.
+const isaure = {
+  id: "isaure", lever: 6, coucher: 23.3, vitesse: 5.2, chez: ["toit", "foyer"],
+  attend: ["debout", "surveille le feu, l’air de rien"],
+  fuite: { delai: 3, par: "foyer", allure: "marcher", fait: "couvre le feu avant de partir, en dernier", dit: "Rentrez. Je ferme derrière vous.", abri: "tient la porte, une main sur le loquet", abriDit: "On compte. Recomptez.", abris: ["maison", "toit", "mur"] },
+  actions: [
+    ["buche", "travail", "foyer", 35, "pencher debout", "buche", "remet une bûche et attend de voir si elle prend", { dit: "Celle-là boude." }],
+    ["bois-mort", "travail", ["bois", "foyer"], 50, "pencher", "buche", "rapporte du bois mort, plus qu’elle ne peut en porter"],
+    ["soupe", "travail", "foyer", 50, "mains pencher", "marmite", "épluche, coupe et remue la soupe", { a: 12, dit: "Officiellement, je suis là pour la soupe." }],
+    ["reperage", "travail", ["chemin", "pre", "mur"], 45, "debout", "", "part devant, regarde, et revient dire ce qu’elle a vu", { dit: "Rien. C’est bon signe, rien." }],
+    ["ronces", "travail", "chemin", 45, "manche pencher", "beche", "coupe les ronces au bord du chemin"],
+    ["traces", "travail", "pre", 30, "pencher debout", "", "suit des traces dans l’herbe, à genoux", { dit: "Un lièvre. Pressé." }],
+    ["pierres-feu", "travail", ["mur", "foyer"], 35, "pencher", "pierre", "choisit trois pierres pour le tour du feu"],
+    ["corde", "travail", "banc", 40, "asseoir mains", "corde", "refait une corde brin par brin"],
+    ["matin", "repas", "foyer", 20, "asseoir", "bol", "déjeune debout, puis s’assoit parce qu’on la regarde", { repas: "matin" }],
+    ["reste", "repas", "foyer", 25, "asseoir", "bol", "finit la soupe d’hier. Elle dit qu’elle est meilleure", { repas: "midi" }],
+    ["pain-mur", "repas", "mur", 25, "asseoir", "miche", "mange face au chemin, le dos au vieux mur", { repas: "midi" }],
+    ["louche", "repas", "foyer", 35, "mains asseoir", "marmite", "sert les autres et mange ce qui reste", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "mains asseoir", "marmite", "remplit les bols, sans demander qui a faim", { tablee: true, dit: "Il en reste. Ce n’est pas une question." }],
+    ["cime", "pause", "chemin", 25, "asseoir", "", "regarde la Cime sans la regarder"],
+    ["bottes", "pause", "banc", 25, "asseoir mains", "", "vide un caillou de sa botte et le garde un moment"],
+    ["dos-chaud", "pause", "foyer", 25, "asseoir debout", "", "se chauffe le dos, puis les mains, puis le dos"],
+    ["porte", "manie", ["foyer", "mur", "foyer"], 20, "mains", "", "referme une barrière que personne n’avait remarquée", { dit: "Une porte, ça se ferme." }],
+    ["bol-de-plus", "manie", "foyer", 20, "mains pencher", "bol", "sort un bol de trop, le regarde, et le laisse là"],
+    ["fenetres", "manie", "place", 20, "debout", "", "compte les fenêtres du doigt et se trompe exprès", { dit: "Je perds le compte. Je ne me plains pas." }],
+    ["gouter", "manie", "foyer", 15, "mains debout", "marmite", "goûte la soupe et ne dit rien du tout"],
+    ["manche", "manie", "banc", 20, "asseoir mains", "manteau", "retrousse les manches de son manteau trop grand"],
+    ["odile-route", "rencontre", "foyer", 35, "asseoir parler", "bol", "demande des nouvelles du chemin, sans poser la question", { avec: "odile", dit: ["Alors ?", "Deux ponts, un âne, pas de pluie."] }],
+    ["joren-eau", "rencontre", "foyer", 25, "parler mains", "marmite", "réclame de l’eau à Joren, qui en apportait déjà", { avec: "joren", autre: "pencher parler", dit: ["Il manque de l’eau.", "Elle est derrière toi."] }],
+    ["anselme-noms", "rencontre", "mur", 35, "asseoir parler", "cahier", "donne à Anselme un nom qu’elle seule connaît encore", { avec: "anselme", autre: "asseoir mains", dit: ["Écris-le. Moi, je ne le dirai plus.", "Avec deux l ?"] }],
+    ["lison-sel", "rencontre", "foyer", 30, "mains parler", "marmite", "discute du sel avec Lison. Aucune ne cède", { avec: "lison", dit: ["Ça va très bien sans.", "Goûte. Voilà. Tu vois."] }],
+    ["capuche", "meteo", "foyer", 30, "debout pencher", "manteau", "abrite le feu avec son manteau, et se mouille", { meteo: ["pluie"], dit: "Lui d’abord. Moi, je sèche." }],
+    ["neige-pas", "meteo", "chemin", 30, "debout pencher", "", "lit les pas dans la neige comme un journal", { meteo: ["neige"], dit: "Sacha. Puis Sacha. Puis une chute de Sacha." }],
+    ["brume-voix", "meteo", "chemin", 30, "saluer debout", "lanterne", "lève une lanterne dans la brume, au cas où", { meteo: ["brume"] }],
+    ["cendres", "saison", "foyer", 35, "manche pencher", "balai", "sort la cendre de l’hiver et trouve une cuillère", { saison: "printemps", dit: "On l’a cherchée tout l’hiver." }],
+    ["ombre", "saison", "mur", 30, "asseoir", "", "suit l’ombre du mur en déplaçant sa chaise", { saison: "ete" }],
+    ["tas", "saison", ["bois", "mur"], 50, "pencher frapper", "buche", "commence le tas de bois. Il est déjà trop droit", { saison: "automne" }],
+    ["glace", "saison", "foyer", 30, "frapper pencher", "marmite", "casse la glace de la marmite avec une louche", { saison: "hiver", dit: "Soupe croquante." }],
+    ["braise", "nuit", "foyer", 30, "asseoir pencher", "buche", "veille le feu et parle tout bas à quelqu’un d’absent", { de: 20.8, a: 23.2 }],
+    ["ronde", "nuit", ["foyer", "chemin", "foyer"], 40, "debout", "lanterne", "fait le tour des portes, lanterne basse", { de: 21, a: 23.2, dit: "Fermée. Fermée. Sacha. Fermée." }],
+    ["deux-heures", "nuit", "foyer", 20, "pencher debout", "buche", "se lève pour une bûche et reste regarder la braise", { de: 1.5, a: 4 }],
+    ["feu-histoire", "nuit", "foyer", 45, "asseoir parler", "", "raconte une vieille route et s’arrête avant la fin", { de: 20, a: 23.2, dit: "La suite ? Elle est restée là-haut." }],
+    ["feu-seule", "nuit", "foyer", 50, "asseoir pencher", "bol", "garde le feu pour ceux qui dorment déjà", { de: 21.5, a: 23.3 }],
+    ["veillee", "nuit", "foyer", 60, "asseoir debout", "bol", "écoute la fête depuis le feu, le pied bat la mesure", { veillee: true }],
+    ["neuf", "neuf", "@neuf", 25, "debout parler", "", "fait le tour du bâtiment et essaie la porte deux fois", { dit: "Elle ferme. Bien." }],
+    ["abime", "abime", "@abime", 50, "porter pencher", "planche", "trie ce qui casse encore et ce qui sert encore", { dit: "Ça, c’est du bois. Ça, c’est du feu." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "debout pencher", "", "retourne la trouvaille pour voir d’où elle vient", { dit: "Je connais. Je ne dis pas d’où." }],
+    ["renard-os", "renard", "foyer", 20, "asseoir pencher", "bol", "pose un fond de soupe par terre et regarde ailleurs", { dit: "Je n’ai rien donné. C’est tombé." }],
+    ["renard-garde", "renard", "chemin", 25, "asseoir", "", "guette le chemin à côté du renard. Aucun ne bouge"],
+    ["retour", "retour", "foyer", 25, "debout mains", "bol", "avance un bol vers toi avant de lever la tête", { dit: "Te voilà. La soupe est chaude." }],
+    ["salut", "salut", "foyer", 15, "debout parler", "", "remarque ton sac, tes chaussures, et pousse une chaise", { dit: "De la boue. Il y a donc un chemin." }],
+  ],
+};
+
+/* habitants/odile.mjs */
+// Odile, messagère. Marche entre les hameaux. Pommes, bâton, panier. Curieuse des gens, jamais pressée d'arriver.
+const odile = {
+  id: "odile", lever: 6.2, coucher: 21.8, vitesse: 6.6, chez: ["toit", "maison"],
+  attend: ["debout", "essuie une pomme sur sa manche"],
+  fuite: { delai: 1, par: "place", allure: "marcher", fait: "marche vite, sans courir, et ramasse les retardataires", dit: "Avec moi. Non, laisse le panier.", abri: "partage trois pommes entre tous ceux qui sont là", abriDit: "Ça tombe juste, si personne n’a faim.", abris: ["maison", "toit", "mur"] },
+  actions: [
+    ["tri", "travail", "foyer", 30, "asseoir mains", "lettres", "trie les lettres par longueur de chemin", { a: 11, dit: "Celle-là a marché plus que moi." }],
+    ["tournee", "travail", ["toit", "atelier", "fil", "maison"], 60, "mains parler", "lettres", "fait sa tournée, porte après porte", { dit: "Une lettre. Elle sent le poisson, elle est pour toi." }],
+    ["depart", "travail", ["place", "chemin"], 45, "debout", "baton", "part vers la halte et revient par l’autre côté", { a: 15 }],
+    ["pommes", "travail", ["bois", "place"], 45, "pencher", "pomme", "rentre avec plus de pommes que de lettres"],
+    ["adresse", "travail", "banc", 30, "asseoir mains", "lettres", "déchiffre une adresse mangée par la pluie", { dit: "« Au bout, à gauche ». Ça me va." }],
+    ["borne", "travail", "chemin", 35, "frapper debout", "pierre", "redresse la borne du chemin et vérifie de loin"],
+    ["colis", "travail", ["chemin", "auberge", "maison"], 40, "pencher", "panier", "porte un colis qui fait un bruit bizarre", { dit: "Je n’ai pas secoué. C’est lui qui secoue." }],
+    ["cartes", "travail", "place", 35, "mains debout", "lettres", "cloue les nouvelles des autres hameaux au poteau"],
+    ["matin", "repas", "chemin", 20, "debout", "pomme", "déjeune d’une pomme, déjà en route", { repas: "matin" }],
+    ["borne-midi", "repas", "chemin", 30, "asseoir", "miche", "mange assise sur la borne, les jambes tendues", { repas: "midi" }],
+    ["seuil", "repas", "place", 30, "asseoir parler", "pomme", "mange où on l’invite, et échange contre une pomme", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne les pieds dans une bassine", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "raconte la route entre deux bouchées", { tablee: true, dit: "Et là, l’âne s’assoit. Au milieu du pont." }],
+    ["semelles", "pause", "banc", 25, "asseoir mains", "", "regarde l’usure de ses semelles comme une carte"],
+    ["herbe", "pause", "pre", 25, "dormir", "", "s’allonge dans l’herbe, le chapeau de quelqu’un sur les yeux"],
+    ["baton", "pause", "tilleul", 25, "asseoir mains", "baton", "taille une encoche de plus dans son bâton"],
+    ["poids", "manie", "place", 15, "mains debout", "lettres", "soupèse une lettre et devine l’humeur", { dit: "Lourde pour une seule page." }],
+    ["pas", "manie", ["place", "chemin", "banc"], 20, "debout", "baton", "mesure la place en pas. Le nombre change", { dit: "Quarante et un. Hier, elle était plus petite." }],
+    ["belle-pomme", "manie", "banc", 15, "mains asseoir", "pomme", "frotte la plus belle pomme et la donne au suivant"],
+    ["detour", "manie", ["mur", "tilleul", "chemin"], 20, "debout", "baton", "prend le chemin le plus long, par politesse"],
+    ["gil-traversee", "rencontre", "rive", 35, "parler asseoir", "lettres", "confie à Gil le courrier de l’autre rive", { avec: "gil", autre: "debout asseoir", dit: ["C’est urgent.", "Le lac n’est pas au courant."] }],
+    ["anselme-adresse", "rencontre", "banc", 30, "asseoir parler", "lettres", "fait lire à Anselme une écriture impossible", { avec: "anselme", autre: "mains asseoir", dit: ["C’est un nom ou une tache ?", "Une tache. Très bien élevée."] }],
+    ["marthe-pommes", "rencontre", "tilleul", 30, "parler mains", "pomme", "échange des pommes contre des carottes avec Marthe", { avec: "marthe", dit: ["Trois contre trois.", "Les tiennes sont plus petites."] }],
+    ["flaque", "meteo", ["chemin", "place"], 30, "debout", "lettres", "marche sous la pluie, les lettres sous sa tunique", { meteo: ["pluie"], dit: "Elles sont sèches. Pas moi." }],
+    ["vent-dos", "meteo", ["place", "chemin"], 30, "debout", "baton", "profite du vent dans le dos et s’inquiète du retour", { meteo: ["vent"], dit: "Demain, il faudra le payer." }],
+    ["raquettes", "meteo", ["chemin", "place"], 35, "debout pencher", "baton", "ouvre la trace dans la neige, pas après pas", { meteo: ["neige"] }],
+    ["bourgeon", "saison", "chemin", 25, "pencher debout", "", "s’arrête à chaque bourgeon. La tournée dure", { saison: "printemps", dit: "Le courrier peut attendre une feuille." }],
+    ["nuit-claire", "saison", "rive", 30, "asseoir", "", "trempe ses pieds dans le lac et compte les hameaux", { saison: "ete" }],
+    ["cageots", "saison", ["bois", "foyer"], 45, "pencher", "panier", "range les pommes d’hiver, une par une, sans les cogner", { saison: "automne", dit: "Celle qui touche sa voisine la gâte." }],
+    ["pommes-feu", "saison", "foyer", 30, "asseoir pencher", "pomme", "met des pommes à cuire dans la cendre", { saison: "hiver" }],
+    ["lanterne", "nuit", ["chemin", "place"], 30, "debout", "lanterne", "rentre à la lanterne, le panier vide", { de: 19.5, a: 21.7, dit: "Tout est livré. Sauf la tache." }],
+    ["demain", "nuit", "@chez", 30, "asseoir mains", "lettres", "prépare le sac du lendemain", { de: 20, a: 21.7 }],
+    ["feu", "nuit", "foyer", 45, "asseoir mains", "pomme", "épluche une pomme au feu, d’un seul ruban", { de: 19.5, a: 21.7, dit: "Ne parlez pas. J’y suis presque." }],
+    ["veillee", "nuit", "place", 60, "danser parler", "", "danse comme on marche, droit devant", { veillee: true, dit: "Pardon. Je ne sais pas tourner." }],
+    ["neuf", "neuf", "@neuf", 25, "debout mains", "lettres", "note la nouvelle adresse et livre la première lettre", { dit: "Une porte de plus. Il me faut un sac." }],
+    ["abime", "abime", "@abime", 50, "pencher porter", "pierre", "fait la chaîne, une pierre à la fois", { dit: "Passe. Suivante. Passe." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "debout parler", "", "cherche à qui la trouvaille aurait dû être livrée", { dit: "Pas d’adresse. C’est donc pour nous." }],
+    ["renard-suite", "renard", ["place", "chemin"], 25, "debout", "pomme", "marche avec le renard, chacun de son côté du chemin"],
+    ["renard-pomme", "renard", "banc", 20, "asseoir parler", "pomme", "propose une pomme au renard, qui y pose le nez", { dit: "Il a dit non. Mais gentiment." }],
+    ["retour", "retour", "chemin", 25, "parler asseoir", "pomme", "te garde une place sur la borne, et une pomme", { dit: "Te voilà. J’en ai gardé une rouge." }],
+    ["salut", "salut", "place", 15, "saluer parler", "", "lève son bâton de loin, puis fait trois pas avec toi", { dit: "Raconte. Je marche à côté." }],
+  ],
+};
+
+/* habitants/tomaz.mjs */
+// Tomaz, charpentier. Parle peu, regarde les toits. Tape le bois pour l'écouter. Marque ses poutres en secret.
+const tomaz = {
+  id: "tomaz", lever: 6.6, coucher: 22, vitesse: 4.8, chez: ["atelier", "toit"],
+  attend: ["debout", "regarde un toit, la tête penchée"],
+  fuite: { delai: 2, par: "@ici", allure: "marcher", fait: "cale l’échelle, vérifie la cale, puis s’en va", dit: "Le toit tiendra. Venez dessous.", abri: "s’adosse à la poutre et l’écoute", abriDit: "Elle a vu pire.", abris: ["atelier", "toit", "mur"] },
+  actions: [
+    ["rabot", "travail", "atelier", 60, "mains debout", "planche", "rabote une planche déjà lisse"],
+    ["poutre", "travail", ["bois", "atelier"], 55, "pencher", "planche", "ramène une poutre sur l’épaule", { dit: "Attention derrière." }],
+    ["clous", "travail", "atelier", 40, "frapper", "marteau", "redresse de vieux clous, l’un après l’autre"],
+    ["toiture", "travail", "toit", 55, "frapper debout", "echelle", "remplace une tuile et regarde les autres de travers", { dehors: true, dit: "Toi, tu es la prochaine." }],
+    ["barriere", "travail", "chemin", 45, "frapper pencher", "marteau", "répare la barrière du chemin"],
+    ["coin", "travail", "mur", 40, "pencher frapper", "pierre", "cale une pierre du vieux mur, puis recule de six pas"],
+    ["billes", "travail", "bois", 50, "frapper pencher", "marteau", "fend du bois sans se presser. Aucun coup de trop"],
+    ["gabarit", "travail", "place", 35, "pencher debout", "corde", "tend une corde au sol. Ce sera droit", { dit: "Personne ne marche dessus." }],
+    ["matin", "repas", "@chez", 20, "asseoir", "bol", "déjeune en regardant le plafond", { repas: "matin" }],
+    ["couteau", "repas", "place", 25, "asseoir mains", "miche", "coupe son pain en parts égales, au millimètre", { repas: "midi" }],
+    ["poutre-midi", "repas", "bois", 30, "asseoir", "miche", "mange assis sur la poutre qu’il va couper", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne à l’établi, un copeau dans la soupe", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir", "bol", "cale le banc avant de s’asseoir. Puis dit merci", { tablee: true }],
+    ["copeau", "pause", "banc", 25, "asseoir mains", "", "taille un petit oiseau dans une chute de bois"],
+    ["ciel", "pause", "pre", 25, "asseoir", "", "regarde les nuages comme une charpente mal faite", { dit: "Ça ne tient pas, ça." }],
+    ["sieste", "pause", "mur", 25, "dormir", "", "dort vingt minutes, les bras croisés, bien droit"],
+    ["toc", "manie", ["mur", "banc", "tilleul"], 20, "frapper debout", "", "toque sur le bois, colle l’oreille, hoche la tête", { dit: "Bon." }],
+    ["oeil", "manie", "place", 15, "debout pencher", "planche", "ferme un œil pour voir si le village est droit", { dit: "Presque." }],
+    ["marque", "manie", "banc", 15, "pencher mains", "", "grave une petite marque sous le banc et l’efface du pouce"],
+    ["planche-vide", "manie", ["place", "tilleul", "place"], 20, "debout", "planche", "promène une planche que personne n’a demandée", { dit: "Ça servira." }],
+    ["ilde-metier", "rencontre", "fil", 35, "mains parler", "planche", "mesure le métier d’Ilde. Elle mesure derrière lui", { avec: "ilde", dit: ["Droit.", "D’un cheveu. Enlève le cheveu."] }],
+    ["joren-poutre", "rencontre", "place", 30, "pencher debout", "planche", "soulève une poutre avec Joren. Trois mots en tout", { avec: "joren", dit: ["Prêt ?", "Hm."] }],
+    ["sacha-echelle", "rencontre", "mur", 30, "debout parler", "echelle", "tient l’échelle pendant que Sacha pend une lanterne", { avec: "sacha", autre: "saluer frapper", dit: ["Elle est de travers.", "Oui ! Merci !"] }],
+    ["gouttiere", "meteo", "toit", 35, "debout", "echelle", "écoute la pluie sur le toit, à la recherche d’une fausse note", { meteo: ["pluie"], dit: "Là. Non. Là." }],
+    ["volet", "meteo", "mur", 30, "frapper", "marteau", "cloue tout ce qui claque au vent", { meteo: ["vent"], dit: "Silence." }],
+    ["poids-neige", "meteo", "place", 30, "debout manche", "balai", "surveille le poids de la neige sur chaque toit", { meteo: ["neige"] }],
+    ["seve", "saison", "bois", 35, "frapper debout", "", "choisit l’arbre de l’année et s’excuse à voix basse", { saison: "printemps" }],
+    ["bardeaux", "saison", "place", 45, "asseoir frapper", "planche", "fend des bardeaux au soleil, en manches courtes", { saison: "ete" }],
+    ["bouche-trou", "saison", "mur", 40, "pencher frapper", "", "bouche chaque fente avant le froid", { saison: "automne", dit: "Le vent est petit. Il passe partout." }],
+    ["luge", "saison", "place", 40, "frapper mains", "planche", "fabrique une luge. Personne ne sait pour qui", { saison: "hiver", dit: "C’est une étagère." }],
+    ["plan", "nuit", "@chez", 40, "asseoir mains", "cahier", "dessine un toit au charbon, à la chandelle", { de: 19.8, a: 21.9 }],
+    ["tour-toits", "nuit", ["place", "mur"], 25, "debout", "lanterne", "souhaite bonne nuit aux toits, un par un", { de: 20, a: 21.9 }],
+    ["feu", "nuit", "foyer", 45, "asseoir debout", "buche", "choisit les bûches par leur bruit, puis s’assoit", { de: 19.8, a: 21.9, dit: "Du frêne. Il parle trop." }],
+    ["affuter", "nuit", "@chez", 35, "mains asseoir", "", "affûte ses outils, du plus petit au plus grand", { de: 19.5, a: 21.8 }],
+    ["veillee", "nuit", "place", 60, "frapper asseoir", "", "bat la mesure sur la table, sans sourire", { veillee: true, dit: "La table est bonne." }],
+    ["neuf", "neuf", "@neuf", 30, "frapper debout", "", "toque sur chaque poutre du bâtiment, puis y laisse sa marque", { dit: "Il passera l’hiver. Le suivant aussi." }],
+    ["abime", "abime", "@abime", 60, "frapper porter", "marteau", "refait la charpente sans dire un mot", { dit: "Ça se répare." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "pencher mains", "", "cherche comment c’est assemblé", { dit: "Pas de clou. Du beau travail." }],
+    ["renard-copeaux", "renard", "tilleul", 20, "asseoir mains", "planche", "taille du bois. Le renard dort dans les copeaux"],
+    ["renard-niche", "renard", "place", 25, "frapper debout", "planche", "mesure le renard des yeux, pour une niche", { dit: "Il bouge." }],
+    ["retour", "retour", "place", 20, "debout parler", "", "essuie une chaise du plat de la main et te la montre", { dit: "Tes outils sont là." }],
+    ["salut", "salut", "place", 15, "saluer debout", "marteau", "lève son marteau, ce qui veut dire bonjour", { dit: "Chacun son ouvrage. Beau temps." }],
+  ],
+};
+
+/* habitants/perrine.mjs */
+// Perrine, herboriste, l'aînée des femmes. Prend son temps, aime qu'on se taise, glisse des feuilles dans les poches.
+const perrine = {
+  id: "perrine", lever: 7.8, coucher: 21.6, vitesse: 3.4, chez: ["toit", "troisieme"],
+  attend: ["debout", "ferme les yeux et sent le vent"],
+  fuite: { delai: 2, par: "@ici", allure: "marcher", fait: "termine sa tasse, puis se met en route", dit: "J’arrive. Elle ne va pas courir non plus, la tisane.", abri: "sert une tisane à tout l’abri", abriDit: "Tilleul. Pour la porte aussi, elle tremble.", abris: ["troisieme", "toit", "mur"] },
+  actions: [
+    ["cueillette", "travail", ["pre", "place"], 60, "pencher debout", "herbes", "cueille une tige sur trois, jamais la plus belle", { saison: ["printemps", "ete", "automne"] }],
+    ["bouquets", "travail", "mur", 45, "mains asseoir", "herbes", "suspend des bouquets la tête en bas", { dit: "Elles réfléchissent mieux comme ça." }],
+    ["mortier", "travail", "banc", 40, "asseoir mains", "bol", "écrase des graines au pilon, à son rythme"],
+    ["mousse", "travail", ["bois", "banc"], 55, "pencher debout", "panier", "demande la permission à la mousse avant de la prendre"],
+    ["tri-feuilles", "travail", "tilleul", 45, "asseoir mains", "herbes", "trie deux feuilles que tout le monde croit pareilles", { dit: "Celle-ci ment un peu." }],
+    ["etiquettes", "travail", "@chez", 40, "asseoir mains", "cahier", "écrit des étiquettes que personne d’autre ne comprend", { dit: "« Pour les mardis ». C’est clair." }],
+    ["menthe", "travail", "puits", 35, "pencher", "herbes", "dégage la menthe qui veut tout le puits"],
+    ["matin", "repas", "@chez", 35, "asseoir", "tasse", "boit sa tisane en regardant la vapeur", { repas: "matin" }],
+    ["soleil-midi", "repas", "banc", 40, "asseoir", "miche", "mange au soleil et suit le soleil sur le banc", { repas: "midi" }],
+    ["herbes-midi", "repas", "pre", 35, "asseoir pencher", "herbes", "déjeune de ce qui pousse à portée de main", { repas: "midi", saison: ["printemps", "ete", "automne"], dit: "Ça, c’est du fromage. J’en avais." }],
+    ["soir", "repas", "@chez", 40, "asseoir", "bol", "dîne lentement et parle au pot de sauge", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir mains", "herbes", "ajoute une feuille dans chaque bol, sans prévenir", { tablee: true, dit: "Goûte d’abord. Demande après." }],
+    ["abeilles", "pause", "tilleul", 35, "asseoir", "", "écoute les abeilles comme d’autres écoutent aux portes", { saison: ["printemps", "ete", "automne"] }],
+    ["sieste", "pause", "banc", 35, "dormir", "", "s’endort assise, le panier sur les genoux"],
+    ["rien", "pause", "rive", 30, "asseoir", "", "ne fait rien, avec application", { dit: "Chut. Je suis très occupée." }],
+    ["tilleul", "manie", "tilleul", 20, "parler debout", "", "prend des nouvelles du tilleul", { dit: "Il a mal dormi. Le vent." }],
+    ["poche", "manie", "place", 15, "mains debout", "herbes", "glisse une feuille dans une poche qui n’est pas la sienne", { dit: "Pour les jours de pluie." }],
+    ["phrase", "manie", "banc", 15, "asseoir dormir", "", "commence une phrase et s’endort avant le verbe", { dit: "La sauge, vois-tu, c’est surtout…" }],
+    ["escargot", "manie", "mur", 20, "pencher debout", "", "fait traverser un escargot. Ils ont la même allure", { saison: ["printemps", "ete", "automne"] }],
+    ["marthe-menthe", "rencontre", "tilleul", 35, "parler asseoir", "herbes", "défend la menthe devant Marthe", { avec: "marthe", dit: ["Elle est invitée.", "Elle a mangé mes fraises."] }],
+    ["lison-tisane", "rencontre", "four", 35, "asseoir parler", "tasse", "échange une tisane contre un croûton", { avec: "lison", autre: "mains asseoir", dit: ["C’est amer.", "C’est pour ça qu’il y a la confiture."] }],
+    ["anselme-memoire", "rencontre", "banc", 40, "asseoir", "", "se tait avec Anselme. Ils ont l’air d’accord", { avec: "anselme", dit: ["…", "Je le note ?"] }],
+    ["isaure-tasse", "rencontre", "foyer", 30, "asseoir parler", "tasse", "apporte une tisane à Isaure, qui préfère la soupe", { avec: "isaure", autre: "pencher asseoir", dit: ["Bois.", "C’est de l’eau avec une opinion."] }],
+    ["pluie-pots", "meteo", "mur", 30, "pencher debout", "bol", "sort tous ses pots sous la pluie", { meteo: ["pluie"], dit: "Une averse tiède. On ne jette pas ça." }],
+    ["brume", "meteo", "pre", 30, "debout", "", "marche dans la brume les bras un peu ouverts", { meteo: ["brume"] }],
+    ["neige-tasse", "meteo", "banc", 25, "asseoir pencher", "tasse", "remplit sa tasse de neige et y verse le chaud", { meteo: ["neige"], dit: "Pile la bonne température." }],
+    ["premieres", "saison", "pre", 40, "pencher", "herbes", "salue les premières pousses par leur nom", { saison: "printemps", dit: "Bonjour, toi. Bonjour, la petite." }],
+    ["tilleul-fleur", "saison", "tilleul", 45, "saluer mains", "panier", "récolte les fleurs du tilleul, l’odeur dure trois jours", { saison: "ete" }],
+    ["racines", "saison", "bois", 40, "manche pencher", "beche", "déterre une racine et rebouche le trou comme un lit", { saison: "automne" }],
+    ["tri-hiver", "saison", "foyer", 40, "asseoir mains", "herbes", "ouvre ses bocaux et fait sentir l’été à qui passe", { saison: "hiver", dit: "Sens. C’était un mercredi." }],
+    ["lune", "nuit", "tilleul", 30, "debout pencher", "herbes", "cueille ce qui ne se cueille que la nuit", { de: 20, a: 21.4 }],
+    ["couverture", "nuit", "@chez", 25, "asseoir", "couverture", "tricote trois mailles et déclare que c’est assez", { de: 19.8, a: 21.4 }],
+    ["feu", "nuit", "foyer", 45, "asseoir", "tasse", "fait infuser quelque chose. Tout le monde bâille", { de: 19.4, a: 21.4, dit: "Ce n’est pas la tisane. C’est vous." }],
+    ["veillee", "nuit", "place", 60, "asseoir dormir", "", "s’endort au deuxième chant et applaudit au troisième", { veillee: true }],
+    ["neuf", "neuf", "@neuf", 25, "pencher debout", "herbes", "plante un brin de menthe au pied du mur neuf", { dit: "Pour qu’il se sente chez lui." }],
+    ["abime", "abime", "@abime", 45, "pencher mains", "panier", "ramasse les petits morceaux que les autres oublient", { dit: "Doucement. Il a eu peur, ce mur." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "mains debout", "", "renifle la trouvaille avant de la regarder", { dit: "De la résine, et quelqu’un de pressé." }],
+    ["renard-dort", "renard", "banc", 30, "asseoir dormir", "", "fait la sieste. Le renard aussi. Personne n’a commencé"],
+    ["renard-epines", "renard", "tilleul", 20, "pencher mains", "herbes", "retire une épine au renard, qui regarde ailleurs", { dit: "Voilà. On n’en parlera à personne." }],
+    ["retour", "retour", "banc", 25, "asseoir parler", "tasse", "verse deux tasses et te tend la plus chaude", { dit: "La menthe a repoussé toute seule. Assieds-toi." }],
+    ["salut", "salut", "banc", 15, "saluer asseoir", "tasse", "tapote le banc à côté d’elle", { dit: "Bois. C’est chaud, c’est tout." }],
+  ],
+};
+
+/* habitants/ilde.mjs */
+// Ilde, tisserande. Recommence jusqu'à ce que ce soit juste. Défait, compte, redresse. Dit ce qui dépasse.
+const ilde = {
+  id: "ilde", lever: 7, coucher: 22.7, vitesse: 5, chez: ["fil"],
+  attend: ["debout", "compte quelque chose sur ses doigts"],
+  fuite: { delai: 4, par: "@ici", allure: "courir", fait: "finit son rang, puis file tout droit", dit: "Deux mailles. Deux !", abri: "recoud un bouton sur quelqu’un qui attend", abriDit: "Ne tremble pas, je pique droit.", abris: ["atelier", "maison", "toit", "mur"] },
+  actions: [
+    ["metier", "travail", "fil", 75, "mains", "fil", "tisse, un pied qui bat, les lèvres qui comptent"],
+    ["defaire", "travail", "fil", 40, "mains debout", "fil", "défait un rang presque bon", { dit: "Presque." }],
+    ["echeveaux", "travail", ["fil", "puits"], 45, "mains pencher", "fil", "rince la laine jusqu’à ce que l’eau soit claire"],
+    ["sechage", "travail", "mur", 40, "saluer mains", "fil", "étend la laine par nuances. Deux gris se disputent", { dit: "Celui-ci est plus gris. Regarde mieux." }],
+    ["ourlet", "travail", "place", 40, "asseoir mains", "couverture", "coud un ourlet que personne ne verra"],
+    ["bobines", "travail", "fil", 35, "mains", "fil", "range ses bobines, puis les range mieux"],
+    ["mesure", "travail", ["place", "banc"], 35, "pencher mains", "corde", "mesure le banc pour un coussin. Deux fois"],
+    ["livraison", "travail", ["fil", "maison", "toit"], 40, "mains", "couverture", "livre une couverture et vérifie comment on la plie", { dit: "En quatre. Pas en boule." }],
+    ["matin", "repas", "@chez", 20, "asseoir", "bol", "déjeune loin du fil blanc", { repas: "matin" }],
+    ["table-droite", "repas", "place", 25, "asseoir mains", "miche", "aligne son pain, son couteau, sa pomme. Mange", { repas: "midi" }],
+    ["fenetre", "repas", "@chez", 25, "asseoir", "bol", "mange près de la fenêtre, l’œil sur la trame", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne et trouve une solution à la troisième bouchée", { repas: "soir", dit: "Le bleu. Évidemment." }],
+    ["tablee", "repas", "foyer", 50, "asseoir mains", "bol", "redresse les cuillères de toute la rangée", { tablee: true }],
+    ["mains", "pause", "banc", 20, "asseoir", "", "laisse ses mains à plat sur ses genoux"],
+    ["lac-raye", "pause", "rive", 30, "asseoir", "", "regarde les rides du lac et y voit un motif", { dit: "Ne bouge plus. Trop tard." }],
+    ["the", "pause", "tilleul", 20, "debout asseoir", "tasse", "boit son thé froid. Elle l’avait oublié"],
+    ["fil-manteau", "manie", "place", 15, "mains debout", "fil", "retire un fil de l’épaule de quelqu’un", { dit: "Il me gênait depuis hier." }],
+    ["alignement", "manie", ["banc", "mur"], 20, "pencher debout", "", "redresse un pot, recule, le redresse encore"],
+    ["compte", "manie", "place", 15, "debout", "", "compte les tuiles d’en face. Refait le compte", { dit: "Il en manque une. Ou j’ai cligné." }],
+    ["noeud", "manie", "banc", 20, "asseoir mains", "corde", "défait un nœud qui n’embêtait personne"],
+    ["lison-tablier", "rencontre", "four", 30, "mains parler", "couverture", "reprend le tablier de Lison, sur Lison", { avec: "lison", autre: "debout parler", dit: ["Ne respire pas.", "Je sors le pain ou je respire ?"] }],
+    ["perrine-teinture", "rencontre", "foyer", 40, "mains debout", "marmite", "teint la laine avec Perrine. La marmite est verte", { avec: "perrine", dit: ["Vert comment ?", "Vert comme il voudra."] }],
+    ["isaure-manteau", "rencontre", "foyer", 30, "mains parler", "manteau", "propose de raccourcir le manteau d’Isaure", { avec: "isaure", autre: "asseoir debout", dit: ["Juste les manches.", "Non."] }],
+    ["pluie-vitre", "meteo", "fil", 35, "debout mains", "fil", "tisse au rythme de la pluie et s’arrête quand elle triche", { meteo: ["pluie"] }],
+    ["vent-linge", "meteo", "mur", 30, "tirer saluer", "couverture", "rattrape une couverture partie sans elle", { meteo: ["vent"], dit: "Reviens. Tu n’es pas finie." }],
+    ["soleil-couleurs", "meteo", "place", 30, "debout mains", "fil", "sort trois bleus pour les voir au vrai soleil", { meteo: ["soleil"], dit: "Dedans, ils étaient d’accord." }],
+    ["tonte", "saison", "pre", 45, "pencher mains", "fil", "trie la laine neuve, encore pleine de pré", { saison: "printemps" }],
+    ["porte-ouverte", "saison", "banc", 40, "asseoir mains", "fil", "file dehors, à l’ombre, la porte grande ouverte", { saison: "ete" }],
+    ["rouille", "saison", ["bois", "fil"], 45, "pencher mains", "panier", "ramasse des feuilles pour copier leur rouge", { saison: "automne", dit: "Elles y arrivent du premier coup. C’est vexant." }],
+    ["echarpes", "saison", "foyer", 40, "asseoir mains", "fil", "finit la dernière écharpe. Il en faudra une autre", { saison: "hiver" }],
+    ["chandelle", "nuit", "@chez", 45, "mains asseoir", "fil", "fait un dernier rang. Puis un vrai dernier", { de: 20, a: 22.6, dit: "Celui-là compte pour demain." }],
+    ["etoiles", "nuit", "place", 25, "debout", "", "cherche l’étoile qui n’est pas alignée", { de: 20.5, a: 22.6 }],
+    ["feu", "nuit", "foyer", 45, "asseoir mains", "fil", "démêle un écheveau autour des mains de son voisin", { de: 20, a: 22.5, dit: "Écarte. Pas comme ça. Comme avant." }],
+    ["etageres", "nuit", "@chez", 30, "saluer mains", "fil", "change deux bobines de place et dort mieux", { de: 20.5, a: 22.6 }],
+    ["veillee", "nuit", "place", 60, "danser debout", "", "danse juste, et reprend le pas des autres", { veillee: true, dit: "Gauche. L’autre gauche." }],
+    ["neuf", "neuf", "@neuf", 25, "mains debout", "couverture", "prend les mesures des fenêtres pour les rideaux", { dit: "Elles sont toutes différentes. Merci, Tomaz." }],
+    ["abime", "abime", "@abime", 50, "mains pencher", "couverture", "tend une toile sur le trou, bien droite", { dit: "Provisoire. Mais juste." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "pencher mains", "", "inspecte la trouvaille et trouve une couture", { dit: "Point arrière. Quelqu’un de soigneux." }],
+    ["renard-pelote", "renard", "banc", 20, "asseoir parler", "fil", "négocie avec le renard, assis sur la pelote", { dit: "Lève-toi. L’autre patte aussi." }],
+    ["renard-poils", "renard", "tilleul", 20, "mains asseoir", "fil", "compare le gris du renard à ses quatre gris", { dit: "Aucun. Il en faut un cinquième." }],
+    ["retour", "retour", "place", 20, "mains parler", "couverture", "déplie une couverture à ta place habituelle", { dit: "On reprend au même point." }],
+    ["salut", "salut", "place", 15, "parler mains", "fil", "remet ton col droit en passant", { dit: "Voilà. Maintenant, bonjour." }],
+  ],
+};
+
+/* habitants/sacha.mjs */
+// Sacha. Toujours un jeu à lancer ou une lanterne à pendre, de travers exprès. Aucun genre dans les textes, comme dans js/textes/hameau.js.
+const sacha = {
+  id: "sacha", lever: 8.6, coucher: 23.4, vitesse: 7.4, chez: ["toit", "troisieme"],
+  attend: ["mains", "jongle avec deux galets, en perd un"],
+  fuite: { delai: 0, par: "mur", allure: "courir", fait: "part du mauvais côté, s’arrête, et revient en courant", dit: "Par là ! Non ! Par là !", abri: "lance un jeu où le premier qui parle a perdu", abriDit: "Perdu.", abris: ["maison", "toit", "mur"] },
+  actions: [
+    ["lanternes", "travail", ["place", "mur", "banc"], 50, "saluer debout", "lanterne", "pend des lanternes et recule pour les voir pencher", { dit: "De travers. Parfait." }],
+    ["huile", "travail", "place", 35, "mains pencher", "lanterne", "nettoie les verres et se fait des taches au nez"],
+    ["terrain", "travail", "pre", 45, "pencher manche", "corde", "trace un terrain. Les règles viendront après", { dit: "Là, c’est dehors. Là, c’est très dehors." }],
+    ["palets", "travail", ["rive", "place"], 40, "pencher debout", "galet", "choisit douze galets et en garde un pour soi"],
+    ["message", "travail", ["toit", "place", "chemin"], 30, "parler", "", "va prévenir tout le monde du jeu de ce soir", { a: 17, dit: "Ce soir ! Non, je ne sais pas encore quoi." }],
+    ["corde", "travail", "tilleul", 35, "tirer saluer", "corde", "attache une balançoire et la vérifie longtemps", { dit: "Encore une vérification." }],
+    ["aide", "travail", ["place", "bois", "place"], 45, "pencher", "buche", "porte du bois en équilibre sur la tête"],
+    ["matin", "repas", "place", 15, "debout", "miche", "déjeune en marchant sur le bord du muret", { repas: "matin" }],
+    ["midi-pari", "repas", "foyer", 25, "asseoir parler", "bol", "parie son dessert et le perd", { repas: "midi", dit: "Double ou rien. Rien, donc." }],
+    ["midi-mur", "repas", "mur", 25, "asseoir", "miche", "mange en haut du vieux mur, les pieds dans le vide", { repas: "midi" }],
+    ["soir", "repas", "foyer", 25, "asseoir debout", "bol", "dîne en trois bouchées et se relève", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "fait passer les bols dans le mauvais sens", { tablee: true, dit: "À trois, tout le monde échange !" }],
+    ["herbe", "pause", "pre", 20, "dormir", "", "s’étale dans l’herbe et tient presque une minute"],
+    ["ronds", "pause", "rive", 25, "asseoir saluer", "galet", "lance des galets et donne un nom à chaque rond"],
+    ["balancoire", "pause", "tilleul", 25, "asseoir", "corde", "se balance, la tête en arrière"],
+    ["cailloux", "manie", ["place", "banc", "mur"], 15, "courir", "", "traverse la place sans toucher les joints", { dit: "Les traits, c’est de la lave." }],
+    ["defi", "manie", "place", 15, "parler saluer", "galet", "défie le premier qui passe à n’importe quoi", { dit: "Le premier qui cligne." }],
+    ["penche", "manie", "mur", 15, "saluer debout", "lanterne", "redresse une lanterne, regrette, la penche de nouveau"],
+    ["echo", "manie", "rive", 15, "saluer debout", "", "crie un mot au lac et répond à sa réponse", { dit: "Il dit que non !" }],
+    ["roue", "manie", "pre", 15, "danser pencher", "", "rate une roue et salue le public. Il n’y en a pas"],
+    ["gil-ricochets", "rencontre", "rive", 30, "saluer parler", "galet", "défie Gil aux ricochets. Gil gagne sans se lever", { avec: "gil", autre: "asseoir saluer", dit: ["Sept ! Tu as vu ? Sept !", "Le mien n’est pas encore retombé."] }],
+    ["joren-course", "rencontre", "place", 25, "porter courir", "seau", "fait la course avec un seau plein. Joren marche", { avec: "joren", autre: "porter", dit: ["J’ai gagné !", "Il en reste, dans le tien ?"] }],
+    ["isaure-porte", "rencontre", "foyer", 25, "parler asseoir", "", "laisse la barrière ouverte et demande pardon à Isaure", { avec: "isaure", autre: "debout parler", dit: ["J’allais la fermer.", "Tu y allais de loin."] }],
+    ["gadoue", "meteo", "place", 30, "courir pencher", "", "saute dans chaque flaque et donne des notes", { meteo: ["pluie"], dit: "Neuf sur dix. Trop de feuilles." }],
+    ["cerf-volant", "meteo", "pre", 40, "courir tirer", "corde", "fait voler un vieux drap. Le drap commande", { meteo: ["vent"], dit: "Je le promène. Ou l’inverse." }],
+    ["bataille", "meteo", "place", 35, "pencher saluer", "", "commence une bataille de neige et la perd contre un mur", { meteo: ["neige"] }],
+    ["brume-cache", "meteo", "place", 30, "debout courir", "", "joue à cache-cache dans la brume. Personne n’est au courant", { meteo: ["brume"], dit: "Personne ne me trouve. J’ai un don." }],
+    ["mai", "saison", "place", 40, "saluer tirer", "corde", "accroche des rubans aux branches les plus hautes", { saison: "printemps" }],
+    ["lucioles", "saison", "bois", 35, "debout pencher", "lanterne", "ouvre une lanterne vide et attend les lucioles", { saison: "ete", de: 18, a: 22 }],
+    ["feuilles", "saison", "tilleul", 35, "manche courir", "balai", "fait un grand tas de feuilles, puis saute dedans", { saison: "automne", dit: "On recommence. C’est pour ranger." }],
+    ["glissade", "saison", "chemin", 35, "courir pencher", "", "ouvre une glissade et la teste onze fois", { saison: "hiver", dit: "Encore une. C’est technique." }],
+    ["allumage", "nuit", ["place", "mur", "chemin"], 40, "saluer", "lanterne", "allume les lanternes en courant de l’une à l’autre", { de: 19.5, a: 22.8 }],
+    ["ombres", "nuit", "foyer", 30, "mains asseoir", "", "fait des ombres de bêtes sur le mur. Une est ratée", { de: 20.5, a: 23.2, dit: "C’est un cheval. Un cheval assis." }],
+    ["toit-nuit", "nuit", "mur", 30, "asseoir", "", "regarde la nuit du haut du mur, enfin immobile", { de: 21, a: 23.2 }],
+    ["feu", "nuit", "foyer", 45, "parler saluer", "", "fait deviner un animal. C’est toujours le renard", { de: 20, a: 23.2, dit: "Il est gris, il triche… Oui, bon." }],
+    ["balade", "nuit", "tilleul", 30, "asseoir", "lanterne", "se balance dans le noir, une lanterne aux pieds", { de: 21, a: 23.3 }],
+    ["lanternes-basses", "nuit", "place", 25, "saluer", "lanterne", "baisse les lanternes et dit bonne nuit à chacune", { de: 21.8, a: 23.3, dit: "Bonne nuit, Penchée. Bonne nuit, Très-Penchée." }],
+    ["veillee", "nuit", "place", 60, "danser saluer", "lanterne", "lance la ronde et change les pas au milieu", { veillee: true, dit: "Et maintenant, à l’envers !" }],
+    ["neuf", "neuf", "@neuf", 25, "saluer courir", "lanterne", "pend la première lanterne du bâtiment", { dit: "De travers. C’est inauguré." }],
+    ["abime", "abime", "@abime", 45, "porter courir", "planche", "porte des planches en courant, puis cherche où elles vont", { dit: "Et celle-là ? Et celle-là ?" }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "mains parler", "", "invente six usages à la trouvaille, dont un bon", { dit: "Un chapeau ! Ou une cloche. Un chapeau-cloche." }],
+    ["renard-cache", "renard", "pre", 25, "courir pencher", "", "joue à chat avec le renard et perd chaque manche", { dit: "Il triche. Il a quatre pattes." }],
+    ["renard-galet", "renard", "rive", 20, "saluer debout", "galet", "lance un galet au renard, qui regarde le galet tomber"],
+    ["retour", "retour", "place", 20, "courir saluer", "lanterne", "court vers toi, une lanterne dans chaque main", { dit: "Te voilà ! Tiens-moi ça. Non, l’autre." }],
+    ["salut", "salut", "place", 15, "saluer courir", "", "te fait une haie d’honneur à une seule personne", { dit: "On applaudit ! Bon, moi, j’applaudis." }],
+  ],
+};
+
+/* habitants/joren.mjs */
+// Joren, porteur d'eau, et de nouvelles, toujours un peu en retard. Hoche la tête, et chez lui c'est beaucoup. Jamais un seau à moitié.
+const joren = {
+  id: "joren", lever: 6.3, coucher: 21.9, vitesse: 4.6, chez: ["toit", "maison"],
+  attend: ["debout", "hoche la tête, sans qu’on sache pourquoi"],
+  fuite: { delai: 1, par: "@ici", allure: "porter", fait: "fuit avec ses deux seaux pleins. Pas une goutte", dit: "Je les pose où ?", abri: "s’assoit sur un seau retourné et donne l’autre à boire", abriDit: "Il paraît qu’il y a une attaque.", abris: ["maison", "toit", "mur"] },
+  actions: [
+    ["puiser", "travail", "puits", 40, "tirer pencher", "seau", "remonte l’eau, main sur main, sans se presser"],
+    ["porter-four", "travail", ["puits", "four"], 45, "tirer pencher", "seau", "porte l’eau du pain, un seau dans chaque main", { dit: "Un seau de chaque côté. On marche droit." }],
+    ["porter-place", "travail", ["puits", "foyer", "maison"], 50, "tirer pencher", "seau", "fait le tour des seaux vides et n’en oublie aucun"],
+    ["jardin-eau", "travail", ["puits", "jardin"], 45, "tirer pencher", "seau", "arrose le bout du rang que Marthe a oublié exprès"],
+    ["corde-puits", "travail", "puits", 35, "mains asseoir", "corde", "vérifie la corde du puits, nœud après nœud"],
+    ["cerclage", "travail", "place", 40, "asseoir frapper", "seau", "resserre le cercle d’un seau à petits coups"],
+    ["ruisseau", "travail", ["bois", "foyer"], 50, "pencher", "seau", "va chercher l’eau du bois, pour comparer", { dit: "Elle est bonne. L’autre aussi." }],
+    ["source-chemin", "travail", ["chemin", "banc"], 40, "pencher parler", "seau", "attend les voyageurs avec à boire et des questions", { dit: "Il paraît que le pont est réparé." }],
+    ["matin", "repas", "@chez", 20, "asseoir", "bol", "déjeune et souffle sur un bol déjà froid", { repas: "matin" }],
+    ["seau-midi", "repas", "place", 25, "asseoir", "miche", "mange sur un seau retourné. Il en propose un", { repas: "midi", dit: "Assieds-toi. Celui-là ne fuit pas." }],
+    ["margelle", "repas", "puits", 25, "asseoir", "miche", "déjeune sur la margelle, les pieds au frais", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne et raconte une nouvelle que tous connaissent", { repas: "soir", dit: "Au fait. Le four est rallumé." }],
+    ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "remplit les verres avant qu’ils soient vides", { tablee: true }],
+    ["epaules", "pause", "banc", 25, "asseoir", "", "pose ses seaux, puis ses mains, puis plus rien"],
+    ["reflet", "pause", "rive", 25, "debout pencher", "", "regarde son reflet et hoche la tête. Le reflet aussi"],
+    ["sieste-ombre", "pause", "tilleul", 30, "dormir", "", "dort le bonnet sur les yeux, un doigt dans l’anse"],
+    ["niveau", "manie", "place", 15, "pencher debout", "seau", "complète un seau qui était presque plein", { dit: "Presque, ce n’est pas plein." }],
+    ["nouvelle", "manie", ["banc", "place"], 20, "parler", "", "annonce une nouvelle de la semaine dernière", { dit: "Tu ne sais pas ? Le toit est fini." }],
+    ["ligne", "manie", ["place", "mur", "place"], 20, "debout", "seau", "marche sur une ligne qu’il est seul à voir"],
+    ["goutte", "manie", "banc", 15, "pencher debout", "seau", "retourne sur ses pas pour une goutte tombée", { dit: "Une. Je vieillis." }],
+    ["odile-nouvelles", "rencontre", "chemin", 30, "parler debout", "seau", "échange des nouvelles avec Odile. Les siennes sont plus vieilles", { avec: "odile", dit: ["Il paraît que tu es partie.", "Je suis revenue, Joren."] }],
+    ["lison-eau", "rencontre", "four", 25, "pencher parler", "seau", "verse l’eau du pain jusqu’à ce que Lison dise stop", { avec: "lison", autre: "mains parler", dit: ["Tu dis stop.", "Stop. Stop ! Bon, on fera deux pains."] }],
+    ["marthe-arrosage", "rencontre", "jardin", 35, "porter pencher", "seau", "arrose avec Marthe, chacun son rang", { avec: "marthe", autre: "manche debout", dit: ["Il va pleuvoir.", "Alors pourquoi tu arroses ?", "On m’a dit d’arroser."] }],
+    ["pluie-seaux", "meteo", "place", 30, "pencher debout", "seau", "aligne ses seaux sous la pluie, un peu vexé", { meteo: ["pluie"], dit: "Elle fait ça toute seule, maintenant." }],
+    ["gel-chaud", "meteo", ["foyer", "banc"], 30, "pencher", "seau", "porte de l’eau chaude à qui a froid aux mains", { meteo: ["neige"] }],
+    ["soleil-tournee", "meteo", ["puits", "place", "chemin"], 35, "pencher parler", "seau", "passe donner à boire, sans demander qui a soif", { meteo: ["soleil"] }],
+    ["crue", "saison", "rive", 30, "pencher debout", "baton", "plante un bâton pour suivre la montée du lac", { saison: "printemps", dit: "Deux doigts. Un gros doigt." }],
+    ["pasteque", "saison", "foyer", 30, "pencher asseoir", "seau", "met le beurre au frais dans un seau et le surveille", { saison: "ete" }],
+    ["feuilles-seau", "saison", "place", 30, "pencher mains", "seau", "retire les feuilles de l’eau, puis garde la plus belle", { saison: "automne" }],
+    ["glace-seau", "saison", "place", 30, "frapper pencher", "seau", "démoule un seau de glace et le contemple", { saison: "hiver", dit: "C’est un seau, mais dehors." }],
+    ["dernier-seau", "nuit", ["place", "foyer"], 25, "pencher", "seau", "laisse un seau plein près du feu pour la nuit", { de: 20, a: 21.7 }],
+    ["lune-seau", "nuit", "place", 25, "debout pencher", "seau", "regarde la lune dans son seau", { de: 20, a: 21.7, dit: "Je l’ai. Personne ne bouge." }],
+    ["feu", "nuit", "foyer", 45, "asseoir", "seau", "s’assoit près du feu, un seau entre les pieds, au cas où", { de: 19.6, a: 21.7, dit: "On ne sait jamais. C’est du feu." }],
+    ["veillee", "nuit", "place", 60, "debout danser", "bol", "danse sans bouger les épaules. Rien ne déborde", { veillee: true }],
+    ["neuf", "neuf", "@neuf", 25, "pencher parler", "seau", "apporte le premier seau et annonce que c’est ouvert", { dit: "Il paraît que c’est neuf." }],
+    ["abime", "abime", "@abime", 50, "porter pencher", "seau", "porte l’eau du mortier, puis les pierres, puis tout", { dit: "Hm. Ça ira." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "pencher debout", "seau", "vérifie si la trouvaille tient l’eau", { dit: "Elle fuit. Dommage, c’est joli." }],
+    ["renard-boire", "renard", "banc", 20, "pencher debout", "seau", "tend un seau au renard, qui choisit l’autre"],
+    ["renard-nouvelle", "renard", "place", 20, "asseoir parler", "", "raconte sa journée au renard. Enfin quelqu’un d’étonné", { dit: "Et là, il n’y avait plus d’eau. Si." }],
+    ["retour", "retour", "place", 20, "pencher debout", "seau", "te tend la première gorgée d’un seau tout neuf", { dit: "Il paraît que te voilà." }],
+    ["salut", "salut", "place", 15, "debout", "seau", "te tend à boire et hoche la tête, deux fois", { dit: "Deux fois. Je ne le fais pas souvent." }],
+  ],
+};
+
+/* habitants/marthe.mjs */
+// Marthe, jardinière. Debout avant le soleil. Patiente avec les graines, moins avec les gens qui marchent dessus. Un rouge-gorge la suit.
+const marthe = {
+  id: "marthe", lever: 5.1, coucher: 21, vitesse: 5, chez: ["jardin"],
+  attend: ["debout", "émiette de la terre entre deux doigts"],
+  fuite: { delai: 2, par: "@ici", allure: "porter", fait: "part avec ses semis dans les bras, et rien d’autre", dit: "Les tomates d’abord !", abri: "aligne ses pots par taille le long du mur", abriDit: "Personne ne s’assoit là. C’est le persil.", abris: ["atelier", "toit", "mur"] },
+  actions: [
+    ["beche", "travail", "jardin", 60, "manche pencher", "beche", "retourne un carré, vers par vers", { a: 12 }],
+    ["semis", "travail", "jardin", 45, "pencher", "graines", "sème, recouvre, et tapote comme une épaule", { saison: ["printemps", "ete", "automne"], dit: "Dormez. On vous appellera." }],
+    ["mauvaises", "travail", "jardin", 45, "pencher", "panier", "arrache une mauvaise herbe et lui fait la leçon", { dit: "Toi, tu sais très bien pourquoi." }],
+    ["piquets", "travail", ["bois", "jardin"], 50, "pencher frapper", "marteau", "taille ses piquets et les enfonce d’un coup"],
+    ["legumes", "travail", ["jardin", "foyer"], 40, "pencher", "panier", "apporte les légumes du jour, terre comprise"],
+    ["compost", "travail", ["place", "jardin"], 35, "pencher manche", "panier", "ramasse les épluchures de tout le monde", { dit: "Vous jetez de l’or, ici." }],
+    ["haie", "travail", "chemin", 40, "frapper pencher", "", "taille la haie du chemin et rend les nids à leur place"],
+    ["bordure", "travail", "banc", 35, "pencher mains", "graines", "plante trois soucis au pied du banc", { saison: ["printemps", "ete", "automne"] }],
+    ["matin", "repas", "@chez", 20, "debout asseoir", "bol", "déjeune sur la barrière, avant le soleil", { repas: "matin", dit: "Il est en retard, aujourd’hui." }],
+    ["carotte", "repas", "jardin", 25, "asseoir", "", "déjeune d’une carotte essuyée sur son genou", { repas: "midi" }],
+    ["midi-tilleul", "repas", "tilleul", 30, "asseoir", "miche", "mange à l’ombre et garde les miettes pour quelqu’un", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne tôt et raconte la journée du persil", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir parler", "bol", "demande qui a mis du sucre dans ses carottes", { tablee: true, dit: "C’est la terre. Pas la cuisinière." }],
+    ["barriere", "pause", "tilleul", 25, "asseoir", "", "regarde pousser. Elle dit que ça se voit", { dit: "Là. Tu l’as vue ? Là." }],
+    ["chapeau", "pause", "banc", 25, "asseoir mains", "", "vide son chapeau de tout ce qui est tombé dedans"],
+    ["sieste", "pause", "pre", 30, "dormir", "", "dort dans l’herbe, debout depuis bien avant tout le monde"],
+    ["rouge-gorge", "manie", "banc", 15, "debout parler", "", "tend la main au rouge-gorge. Il préfère le chapeau", { dit: "C’est lui qui m’a embauchée." }],
+    ["botte", "manie", ["place", "tilleul"], 20, "debout pencher", "", "mesure l’espace entre deux pots avec sa botte"],
+    ["graines-poche", "manie", "chemin", 15, "pencher debout", "graines", "sème une graine trouvée au fond de sa poche", { dit: "On verra bien ce que c’était." }],
+    ["pieds", "manie", "place", 15, "parler debout", "", "surveille où les gens mettent les pieds", { dit: "Un pas à gauche. Merci. C’était un radis." }],
+    ["tomaz-piquets", "rencontre", "jardin", 35, "frapper parler", "marteau", "plante des piquets avec Tomaz. Lui les veut droits", { avec: "tomaz", autre: "debout frapper", dit: ["Les haricots s’en fichent.", "Pas moi."] }],
+    ["gil-vase", "rencontre", "rive", 35, "manche parler", "seau", "échange des vers contre de la vase", { avec: "gil", autre: "pencher asseoir", dit: ["Les vers sont pour toi. Pas tous.", "Ceux-là chantent mieux."] }],
+    ["sacha-epouvantail", "rencontre", "jardin", 35, "mains debout", "couverture", "habille l’épouvantail avec Sacha. Il a l’air ravi", { avec: "sacha", autre: "danser saluer", dit: ["Il doit faire peur.", "Il fait peur aux gens tristes."] }],
+    ["pluie-joie", "meteo", "jardin", 35, "debout", "", "reste sous la pluie, le visage levé, avec ses choux", { meteo: ["pluie"], dit: "Rentrez, vous. Nous, on boit." }],
+    ["gel-paille", "meteo", "jardin", 35, "pencher porter", "couverture", "couvre les rangs de paille et borde les coins", { meteo: ["neige"] }],
+    ["vent-tuteurs", "meteo", "jardin", 30, "tirer pencher", "corde", "attache tout ce qui dépasse, elle comprise", { meteo: ["vent"] }],
+    ["soleil-rang", "meteo", "jardin", 30, "debout mains", "", "déplace son ombre pour ne pas gêner les salades", { meteo: ["soleil"], dit: "Pardon. Je passe." }],
+    ["premier-rang", "saison", "jardin", 45, "pencher debout", "graines", "ouvre la terre et attend qu’elle réponde", { saison: "printemps", dit: "Elle est tiède. On peut y aller." }],
+    ["tomates", "saison", "jardin", 45, "pencher mains", "panier", "goûte une tomate, puis une autre, pour être sûre", { saison: "ete" }],
+    ["courges", "saison", ["jardin", "place"], 45, "pencher tirer", "", "roule une courge plus large que le chemin", { saison: "automne", dit: "Elle n’a pas été raisonnable." }],
+    ["catalogue", "saison", "foyer", 40, "asseoir mains", "graines", "trie ses graines et rêve à voix haute", { saison: "hiver", dit: "Celles-ci, personne ne sait. Ce sera là." }],
+    ["limaces", "nuit", "jardin", 25, "pencher debout", "lanterne", "déménage les limaces à la lanterne", { de: 19.5, a: 20.8, dit: "Dehors. Non, l’autre dehors." }],
+    ["avant-aube", "nuit", "jardin", 25, "asseoir", "tasse", "attend le soleil avec sa tasse, comme un rendez-vous", { de: 3.4, a: 4.6 }],
+    ["feu", "nuit", "foyer", 35, "asseoir mains", "graines", "écosse des haricots au feu et en lance un à Sacha", { de: 19, a: 20.8, dit: "Il était mûr." }],
+    ["veillee", "nuit", "place", 60, "danser parler", "", "danse en sabots et se couche la première", { veillee: true, dit: "Encore une. Les radis dorment, eux." }],
+    ["neuf", "neuf", "@neuf", 25, "pencher debout", "graines", "gratte la terre autour et décide où ira le rosier", { dit: "Le mur est bien. Il manque du vert." }],
+    ["abime", "abime", "@abime", 55, "manche porter", "beche", "déblaie à la bêche et sauve une touffe d’herbe", { dit: "Ça repousse. Tout repousse." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "pencher mains", "", "cherche s’il y a une graine dedans", { dit: "Il y en a une. Il y en a toujours une." }],
+    ["renard-trou", "renard", "jardin", 25, "debout manche", "beche", "rebouche le trou du renard, qui en creuse un autre", { dit: "À ce rythme, je sème dedans." }],
+    ["renard-garde", "renard", "tilleul", 20, "asseoir parler", "panier", "nomme le renard gardien des fraises. Il en mange une"],
+    ["retour", "retour", "banc", 25, "parler pencher", "graines", "sort de sa poche un sachet avec ton nom", { dit: "Je les ai gardées. On sème quand tu veux." }],
+    ["salut", "salut", "place", 15, "debout parler", "", "regarde tes chevilles pleines de terre, en connaisseuse", { dit: "Belle boue. Elle vient d’où ?" }],
+  ],
+};
+
+/* habitants/gil.mjs */
+// Gil, pêcheur. Connaît le lac à son bruit. Parle bas, attend beaucoup, relâche presque tout.
+const gil = {
+  id: "gil", lever: 5.4, coucher: 21.3, vitesse: 4.2, chez: ["ponton"],
+  attend: ["debout", "penche l’oreille vers l’eau"],
+  fuite: { delai: 1, par: "@ici", allure: "marcher", fait: "écoute d’abord d’où ça vient, puis part à l’opposé", dit: "Ça vient de là. On va par ici.", abri: "colle l’oreille à la porte et raconte", abriDit: "Il cherche. Il hésite. Il s’assoit.", abris: ["troisieme", "toit", "mur"] },
+  actions: [
+    ["ligne", "travail", "ponton", 60, "asseoir", "filet", "pêche sans regarder la ligne", { a: 13 }],
+    ["filets", "travail", "ponton", 45, "asseoir mains", "filet", "répare un filet et y laisse un trou pour les petits", { dit: "Il faut une porte. Pour les jeunes." }],
+    ["traversee", "travail", "rive", 60, "tirer manche", "rame", "sort la barque, rame trois fois, et laisse filer"],
+    ["coque", "travail", "rive", 45, "frapper pencher", "marteau", "calfate la coque à petits coups sourds"],
+    ["poisson", "travail", ["ponton", "foyer"], 40, "pencher", "poisson", "apporte deux poissons et parle de celui de trois livres", { dit: "Il est resté. Il avait à faire." }],
+    ["roseaux", "travail", "rive", 40, "frapper pencher", "", "coupe des roseaux et en garde un pour siffler"],
+    ["rame", "travail", "place", 40, "asseoir mains", "rame", "ponce une rame au soleil, le chapeau sur le nez"],
+    ["amarre", "travail", "ponton", 30, "tirer mains", "corde", "refait le nœud de la barque, en mieux"],
+    ["matin", "repas", "ponton", 20, "asseoir", "tasse", "déjeune au bout du ponton, les pieds pendants", { repas: "matin" }],
+    ["barque-midi", "repas", "rive", 35, "asseoir", "miche", "mange dans la barque amarrée", { repas: "midi", dit: "C’est la meilleure table. Elle bouge un peu." }],
+    ["grillade", "repas", "foyer", 30, "pencher asseoir", "poisson", "grille son poisson et surveille celui des autres", { repas: "midi" }],
+    ["soir", "repas", "ponton", 35, "asseoir", "bol", "dîne dehors, la lampe éteinte pour mieux entendre", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir", "bol", "mange en silence, puis dit une seule phrase", { tablee: true, dit: "Le vent tourne." }],
+    ["chapeau", "pause", "rive", 35, "dormir", "", "dort dans l’herbe, le chapeau de paille sur la figure"],
+    ["ecoute", "pause", "mur", 25, "asseoir", "", "écoute le village de loin, comme on écoute un lac", { dit: "Sacha court. Tomaz tape. Tout va bien." }],
+    ["bouchon", "pause", "banc", 25, "asseoir mains", "", "taille un bouchon en forme de poisson"],
+    ["seau-son", "manie", "place", 15, "pencher debout", "seau", "écoute un seau d’eau, l’oreille au bord", { dit: "Il vient du puits. Il est content." }],
+    ["prevision", "manie", ["rive", "place"], 20, "debout", "", "écoute l’eau et annonce le temps. Il a souvent raison", { dit: "Beau jusqu’à la soupe." }],
+    ["relache", "manie", "rive", 15, "pencher saluer", "poisson", "relâche un poisson et attend qu’il soit loin", { dit: "À demain." }],
+    ["pas-doux", "manie", ["mur", "banc"], 20, "debout", "", "marche sur la pointe des pieds près de qui dort"],
+    ["tomaz-barque", "rencontre", "rive", 40, "tirer debout", "planche", "tire la barque au sec avec Tomaz", { avec: "tomaz", autre: "frapper tirer", dit: ["Elle chante quand elle a mal.", "Je vois la fente."] }],
+    ["perrine-silence", "rencontre", "rive", 40, "asseoir", "", "regarde le lac avec Perrine sans rien ajouter", { avec: "perrine", dit: ["Tu as entendu ?", "Non. C’était bien."] }],
+    ["isaure-poisson", "rencontre", "foyer", 30, "parler pencher", "poisson", "propose un poisson pour la soupe. Isaure négocie", { avec: "isaure", autre: "mains debout", dit: ["Il est petit, mais sincère.", "Il a des arêtes, ton sincère."] }],
+    ["pluie-lac", "meteo", "ponton", 40, "asseoir", "", "pêche sous la pluie, parce que là, ils parlent", { meteo: ["pluie"], dit: "Écoute-les. Tous en même temps." }],
+    ["vent-barque", "meteo", "rive", 30, "tirer debout", "corde", "double les amarres et rassure la coque de la main", { meteo: ["vent"], dit: "Là. C’est du bruit, c’est tout." }],
+    ["brume-corne", "meteo", "rive", 30, "debout asseoir", "", "siffle dans son roseau pour les barques perdues", { meteo: ["brume"], dit: "Aucune réponse. Donc aucune perdue." }],
+    ["frai", "saison", "rive", 35, "asseoir", "", "ne pêche pas. Il attend que les petits passent", { saison: "printemps" }],
+    ["bain", "saison", "rive", 30, "debout asseoir", "", "entre dans le lac jusqu’aux genoux et réfléchit au reste", { saison: "ete", dit: "Demain, le ventre." }],
+    ["hivernage", "saison", "rive", 45, "tirer pencher", "couverture", "couvre la barque et lui raconte l’hiver", { saison: "automne" }],
+    ["trou-glace", "saison", "rive", 40, "frapper asseoir", "filet", "perce un trou dans la glace et s’assoit à côté", { saison: "hiver", dit: "J’ouvre. Ils viendront s’ils veulent." }],
+    ["reflets", "nuit", "ponton", 35, "asseoir", "", "pêche à la nuit, une étoile au bout de la ligne", { de: 19.5, a: 21.1 }],
+    ["trois-heures", "nuit", "ponton", 30, "debout asseoir", "", "se lève parce que le lac a changé de voix", { de: 2, a: 4.6, dit: "Un brochet qui se retourne. Bon." }],
+    ["feu", "nuit", "foyer", 40, "asseoir", "", "écoute le feu. Il dit que c’est un petit lac sec", { de: 19.2, a: 21.1, dit: "Il clapote un peu, à gauche." }],
+    ["veillee", "nuit", "place", 60, "asseoir danser", "", "reste au bord, puis danse la dernière, très bien", { veillee: true }],
+    ["neuf", "neuf", "@neuf", 25, "debout", "", "écoute le bâtiment neuf, porte fermée puis ouverte", { dit: "Il craque en do. C’est bien, en do." }],
+    ["abime", "abime", "@abime", 50, "tirer porter", "corde", "hisse les poutres avec ses cordes de barque", { dit: "Doucement. Comme une barque. Là." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "mains debout", "", "secoue la trouvaille près de son oreille", { dit: "Il y a du sable. Ou un secret." }],
+    ["renard-poisson", "renard", "rive", 25, "asseoir parler", "poisson", "compte ses poissons devant le renard. Le compte baisse", { dit: "Trois. Deux. Je te vois." }],
+    ["renard-barque", "renard", "rive", 25, "manche asseoir", "rame", "attend que le renard monte dans la barque. Il réfléchit"],
+    ["retour", "retour", "rive", 25, "tirer parler", "rame", "retourne la barque et te montre la rame, dessous", { dit: "Elle est amarrée. Le lac n’a pas bougé." }],
+    ["salut", "salut", "place", 15, "saluer asseoir", "", "soulève son chapeau et se pousse d’un cran", { dit: "J’ai reconnu ton pas. Il sonne bien." }],
+  ],
+};
+
+/* habitants/lison.mjs */
+// Lison, boulangère. Fait goûter tout le monde, met de la farine partout. Un four froid la rend triste. Rit facilement.
+const lison = {
+  id: "lison", lever: 4.1, coucher: 20.7, vitesse: 4.8, chez: ["four"],
+  attend: ["debout", "tape la farine de son tablier. Il en revient"],
+  fuite: { delai: 3, par: "@ici", allure: "porter", fait: "sauve la fournée, et part avec six pains", dit: "On ne les laisse pas seuls !", abri: "coupe du pain chaud pour tout l’abri", abriDit: "Quitte à attendre, on mange.", abris: ["maison", "toit", "mur"] },
+  actions: [
+    ["petrin", "travail", "four", 55, "mains", "pate", "pétrit en chantant. La pâte suit", { de: 4, a: 13 }],
+    ["fournee", "travail", "four", 45, "manche debout", "miche", "enfourne à la pelle et compte à voix basse", { de: 4.5, a: 14 }],
+    ["defournee", "travail", "four", 35, "manche mains", "miche", "sort le pain et tape dessous pour l’écouter", { de: 5, a: 15, dit: "Il répond. Il est cuit." }],
+    ["livrer", "travail", ["four", "place", "chemin"], 45, "pencher parler", "miche", "livre le pain et reste discuter à chaque porte", { a: 12, dit: "Prends le bout. C’est le meilleur, le bout." }],
+    ["fagots", "travail", ["bois", "four"], 50, "pencher frapper", "buche", "rapporte des fagots et parle au four en arrivant", { dit: "Je suis là, je suis là." }],
+    ["farine", "travail", ["place", "four"], 35, "pencher tirer", "", "traîne un sac de farine. On suit la trace"],
+    ["confiture", "travail", "foyer", 45, "mains pencher", "marmite", "tourne la confiture et défend la cuillère"],
+    ["balayage", "travail", "four", 30, "manche", "balai", "balaie la farine d’un côté, puis de l’autre"],
+    ["matin", "repas", "four", 20, "debout asseoir", "miche", "déjeune du pain raté. Il est très bon", { repas: "matin", dit: "Raté, raté… Il est penché, c’est tout." }],
+    ["tartine", "repas", "place", 30, "asseoir parler", "miche", "apporte des tartines pour deux et trouve le deuxième", { repas: "midi" }],
+    ["midi-four", "repas", "four", 30, "asseoir", "bol", "mange contre le mur chaud du four", { repas: "midi" }],
+    ["soir", "repas", "@chez", 35, "asseoir", "bol", "dîne de soupe et de pain, surtout de pain", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "mains asseoir", "miche", "fait passer la miche et regarde les visages", { tablee: true, dit: "Alors ? Noix ou seigle ? Alors ?" }],
+    ["mur-chaud", "pause", "banc", 25, "asseoir", "", "enlève ses sabots et rit toute seule d’hier"],
+    ["sieste", "pause", "tilleul", 40, "dormir", "", "dort en plein jour, de la farine sur le nez", { de: 12.5, a: 17 }],
+    ["pain-canard", "pause", "rive", 25, "saluer asseoir", "miche", "partage une croûte avec le lac"],
+    ["empreintes", "manie", "place", 15, "saluer parler", "", "tape dans un dos et y laisse une main blanche", { dit: "Oh. Ça part au lavage. Presque." }],
+    ["gouter", "manie", ["place", "banc"], 20, "parler mains", "miche", "fait goûter un morceau, les yeux fermés", { dit: "Ferme les yeux. Pas toi, Sacha." }],
+    ["croute", "manie", "mur", 15, "frapper debout", "miche", "tape sur une miche et la compare au mur"],
+    ["odeur", "manie", ["place", "tilleul"], 15, "debout", "", "suit une odeur jusqu’à ce qu’elle dise son nom", { dit: "Pomme. Un peu brûlée. C’est Odile." }],
+    ["sacha-gouter", "rencontre", "four", 25, "parler mains", "miche", "fait deviner un pain à Sacha, qui triche mal", { avec: "sacha", dit: ["Tu regardes.", "Avec le nez seulement."] }],
+    ["odile-route", "rencontre", "chemin", 25, "parler mains", "miche", "donne à Odile du pain pour la route, et pour l’âne", { avec: "odile", dit: ["Celui-là est pour l’âne.", "Il va croire que c’est moi."] }],
+    ["tomaz-four", "rencontre", "four", 35, "debout parler", "", "montre à Tomaz une fissure du four. Il la caresse", { avec: "tomaz", autre: "frapper pencher", dit: ["C’est grave ?", "C’est de naissance."] }],
+    ["pluie-pain", "meteo", "four", 30, "debout asseoir", "miche", "invite tout ce qui est mouillé à côté du four", { meteo: ["pluie"], dit: "Entrez, entrez. Pas toi, la flaque." }],
+    ["neige-brioche", "meteo", "four", 35, "mains saluer", "pate", "fait des brioches et en pose une sur la neige pour rire", { meteo: ["neige"] }],
+    ["vent-farine", "meteo", "place", 25, "tirer debout", "", "ouvre un sac dans le vent. Le village est blanc", { meteo: ["vent"], dit: "Voilà. C’est fait. Bonjour, tout le monde." }],
+    ["fleurs-beignets", "saison", "foyer", 35, "mains pencher", "marmite", "fait des beignets de fleurs et se brûle les doigts", { saison: "printemps" }],
+    ["nuit-chaude", "saison", "banc", 30, "asseoir", "", "vient au frais, un torchon mouillé sur la nuque", { saison: "ete" }],
+    ["pain-noix", "saison", "tilleul", 35, "asseoir frapper", "panier", "casse des noix. Une pour le pain, une pour elle", { saison: "automne", dit: "Le compte y est. À peu près." }],
+    ["galette", "saison", "foyer", 40, "mains asseoir", "pate", "cache une fève et oublie où", { saison: "hiver", dit: "Mâchez doucement. Vraiment." }],
+    ["levain", "nuit", "four", 20, "pencher mains", "pate", "borde sa pâte sous un linge pour la nuit", { de: 19, a: 20.5, dit: "Bonne nuit. Gonfle." }],
+    ["quatre-heures", "nuit", "four", 25, "pencher debout", "buche", "rallume le four. On le voit de tout le village", { de: 2.5, a: 3.6 }],
+    ["feu", "nuit", "foyer", 35, "asseoir parler", "miche", "fait griller du pain au bout d’un bâton", { de: 18.8, a: 20.5, dit: "Il est noir d’un seul côté. L’autre est parfait." }],
+    ["veillee", "nuit", "place", 60, "danser parler", "miche", "danse avec chacun et laisse des mains blanches partout", { veillee: true, dit: "Encore toi ! Tant mieux !" }],
+    ["neuf", "neuf", "@neuf", 25, "parler mains", "miche", "apporte un pain au bâtiment, comme à un voisin", { dit: "Ça porte bonheur. Et puis ça se mange." }],
+    ["abime", "abime", "@abime", 45, "porter parler", "miche", "porte des pierres d’une main et des tartines de l’autre", { dit: "On répare mieux la bouche pleine." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "parler debout", "", "demande si ça va au four", { dit: "Non ? Dommage. La forme est belle." }],
+    ["renard-croute", "renard", "four", 20, "asseoir parler", "miche", "donne au renard une croûte, puis une deuxième", { dit: "La dernière. J’ai dit la dernière hier aussi." }],
+    ["renard-farine", "renard", "place", 20, "manche parler", "balai", "brosse la farine sur le renard. Il devient plus gris", { dit: "Tu étais là-dessous, toi." }],
+    ["retour", "retour", "place", 20, "courir parler", "miche", "arrive avec une miche chaude serrée contre elle", { dit: "Elle est pour toi. Attention, elle brûle." }],
+    ["salut", "salut", "place", 15, "saluer mains", "miche", "te fait signe avec une baguette et te la donne", { dit: "Tu tombes bien ! Il sort du four." }],
+  ],
+};
+
+/* habitants/anselme.mjs */
+// Anselme, le plus âgé. Écrit ce que le village oublierait. Perd ses lunettes sur son front. Précis, tendre, un peu sourd aux heures.
+const anselme = {
+  id: "anselme", lever: 7.4, coucher: 22.8, vitesse: 3, chez: ["troisieme", "toit"],
+  attend: ["debout", "cherche ses lunettes. Elles sont sur son front"],
+  fuite: { delai: 1, par: "@retour", allure: "marcher", fait: "part, revient chercher le cahier, puis repart", dit: "Le cahier ! Le reste, on s’en souviendra.", abri: "note l’heure, le bruit, et qui a eu peur", abriDit: "Personne ? J’écris « personne ».", abris: ["troisieme", "toit", "mur"] },
+  actions: [
+    ["cahier", "travail", "banc", 50, "asseoir mains", "cahier", "écrit la journée dans le cahier, au bon ordre", { dit: "« Vent d’ouest. Sacha, aussi. »" }],
+    ["papiers", "travail", "@chez", 50, "asseoir mains", "cahier", "recolle une page en quatre morceaux. Il en a cinq"],
+    ["noms-mur", "travail", "mur", 45, "pencher mains", "cahier", "relève un nom gravé sur le vieux mur", { dit: "Il manque une lettre. La plus utile." }],
+    ["enquete", "travail", ["place", "foyer", "tilleul"], 50, "parler mains", "cahier", "demande à chacun ce qu’il a vu, et note tout", { dit: "Bleu comment, le bleu ?" }],
+    ["encre", "travail", "foyer", 35, "mains pencher", "marmite", "fait son encre avec de la suie. La soupe a eu peur"],
+    ["carte", "travail", ["chemin", "place"], 45, "debout mains", "cahier", "dessine le chemin tel qu’il est, pas tel qu’il était"],
+    ["lecture", "travail", "tilleul", 40, "asseoir", "cahier", "relit l’année dernière et corrige une virgule"],
+    ["matin", "repas", "@chez", 30, "asseoir", "tasse", "déjeune en lisant, le pain dans l’encrier", { repas: "matin" }],
+    ["midi-banc", "repas", "banc", 35, "asseoir", "miche", "mange sur le banc du tailleur de pierre, et le salue", { repas: "midi" }],
+    ["midi-soupe", "repas", "foyer", 35, "asseoir parler", "bol", "raconte un repas d’il y a trente ans, plat par plat", { repas: "midi", dit: "Et là, le fromage." }],
+    ["soir", "repas", "@chez", 40, "asseoir", "bol", "dîne avec un dictionnaire ouvert à la lettre S", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "asseoir mains", "cahier", "note qui était assis à côté de qui", { tablee: true, dit: "Plus lentement, le rire. J’écris." }],
+    ["soleil", "pause", "mur", 30, "asseoir", "", "ferme les yeux au soleil et dit qu’il réfléchit"],
+    ["sieste", "pause", "tilleul", 40, "dormir", "cahier", "dort sous le tilleul, le cahier ouvert sur le ventre"],
+    ["marche", "pause", ["place", "banc"], 25, "debout", "baton", "fait son petit tour, les mains dans le dos"],
+    ["lunettes", "manie", ["banc", "place"], 20, "debout pencher", "lunettes", "cherche ses lunettes partout, sauf sur son front", { dit: "Elles étaient là. Elles y sont encore ?" }],
+    ["detail", "manie", "place", 15, "mains debout", "cahier", "note un détail que tout le monde trouve inutile", { dit: "Quatorze oiseaux. Un regardait ailleurs." }],
+    ["rectifie", "manie", "banc", 15, "parler asseoir", "", "corrige une histoire vraie avec une autre histoire vraie", { dit: "Non, non. C’était un mardi." }],
+    ["plume", "manie", "mur", 15, "asseoir mains", "cahier", "taille sa plume si finement qu’il faut en changer"],
+    ["sacha-regles", "rencontre", "place", 30, "asseoir mains", "cahier", "écrit les règles du jeu pendant que Sacha les change", { avec: "sacha", autre: "saluer parler", dit: ["Règle quatre ?", "Il n’y a plus de règle trois !"] }],
+    ["ilde-couverture", "rencontre", "banc", 35, "mains parler", "cahier", "montre à Ilde la reliure du cahier. Elle soupire", { avec: "ilde", dit: ["Elle tient depuis vingt ans.", "Par gentillesse."] }],
+    ["joren-date", "rencontre", "place", 30, "mains parler", "cahier", "met une date sur les nouvelles de Joren", { avec: "joren", autre: "debout parler", dit: ["C’était quand ?", "Récemment.", "J’écris « printemps »."] }],
+    ["pluie-page", "meteo", "@chez", 35, "asseoir mains", "cahier", "écrit à la fenêtre et décrit chaque sorte de pluie", { meteo: ["pluie"], dit: "Celle-ci est oblique. C’est nouveau." }],
+    ["neige-date", "meteo", "place", 25, "pencher debout", "baton", "mesure la neige avec sa canne et date le trait", { meteo: ["neige"] }],
+    ["vent-feuilles", "meteo", "place", 25, "pencher saluer", "cahier", "court à petits pas après la page de mardi", { meteo: ["vent"], dit: "Mardi s’en va !" }],
+    ["hirondelle", "saison", "mur", 30, "debout mains", "cahier", "note le retour de la première hirondelle, à la minute", { saison: "printemps", dit: "Deux jours plus tôt que sa grand-mère." }],
+    ["chaleur", "saison", "banc", 30, "asseoir", "cahier", "s’évente avec le chapitre des hivers", { saison: "ete" }],
+    ["feuille-page", "saison", "tilleul", 30, "pencher mains", "cahier", "glisse une feuille dans le cahier, une par année", { saison: "automne" }],
+    ["conte", "saison", "foyer", 40, "asseoir parler", "", "raconte l’hiver où le puits a gelé avec le seau", { saison: "hiver", dit: "Il a fallu attendre mars pour boire." }],
+    ["chandelle", "nuit", "@chez", 45, "asseoir mains", "cahier", "écrit à la chandelle, ferme, rouvre, ajoute un mot", { de: 20, a: 22.7 }],
+    ["constellation", "nuit", "banc", 25, "asseoir parler", "", "donne aux étoiles leurs anciens noms", { de: 20.3, a: 22.7, dit: "La Louche. Avant, c’était la Grande Louche." }],
+    ["feu", "nuit", "foyer", 45, "asseoir mains", "cahier", "lit la page du jour à voix haute. On le corrige", { de: 20, a: 22.6, dit: "« Le renard a mangé onze fraises. » Douze ?" }],
+    ["reliure", "nuit", "@chez", 30, "asseoir mains", "cahier", "recoud un cahier et retrouve une année entière", { de: 20.5, a: 22.7 }],
+    ["veillee", "nuit", "place", 60, "asseoir parler", "cahier", "connaît le début de chaque chant. Invente la fin", { veillee: true, dit: "Personne ne s’en souvient. J’en profite." }],
+    ["neuf", "neuf", "@neuf", 30, "debout mains", "cahier", "écrit la date du bâtiment et le nom de chacun", { dit: "Dans cent ans, quelqu’un cherchera. Voilà." }],
+    ["abime", "abime", "@abime", 40, "asseoir mains", "cahier", "tient la liste de ce qui casse et raye au fur et à mesure", { dit: "Une cheminée. Rayée. Au suivant." }],
+    ["trouvaille", "trouvaille", "@trouvaille", 25, "mains asseoir", "lunettes", "regarde la trouvaille à la loupe, puis sans", { dit: "J’ai connu quelqu’un qui avait le même." }],
+    ["renard-lecture", "renard", "tilleul", 30, "asseoir parler", "cahier", "lit à voix haute. Le renard écoute les verbes"],
+    ["renard-page", "renard", "banc", 20, "mains debout", "cahier", "trace le contour de la patte du renard dans la marge", { dit: "Signature du témoin." }],
+    ["retour", "retour", "banc", 25, "asseoir parler", "cahier", "ouvre le cahier à ta page. L’encre est fraîche", { dit: "La ligne du bas est libre. Elle est à toi." }],
+    ["salut", "salut", "banc", 15, "saluer mains", "cahier", "trempe sa plume et écrit ton passage", { dit: "« Passage, fin de journée. » C’est assez." }],
+  ],
+};
+
+/* habitants/renard.mjs */
+// Le renard de brume. Il a ses heures à lui, ses trois cycles, et ne dit jamais rien. Il n'est là que si on l'a rencontré dans l'Atlas.
+const renard = {
+  id: "renard", lever: 5.6, coucher: 22.4, vitesse: 8, chez: ["taniere", "foyer"],
+  attend: ["assis", "attend, l’air d’avoir prévu tout ça"],
+  fuite: { delai: 0, par: "@ici", allure: "trotter", fait: "file à l’abri avant la cloche", abri: "dort. L’alerte ne le concerne pas", abris: ["toit", "maison", "mur"] },
+  actions: [
+    ["ronde", "travail", ["taniere", "bois", "chemin", "mur"], 45, "fouiner", "", "fait le tour du village par les ombres"],
+    ["piste", "travail", ["bois", "pre"], 45, "fouiner assis", "", "suit une piste, la perd, en suit une meilleure"],
+    ["rive", "travail", "rive", 35, "assis fouiner", "", "surveille les poissons de Gil, par prudence"],
+    ["mulot", "travail", "pre", 40, "assis fouiner", "", "écoute sous l’herbe, saute, et rate"],
+    ["miettes", "repas", "foyer", 20, "fouiner assis", "", "inspecte le tour du feu, au ras du sol", { repas: "matin" }],
+    ["sous-banc", "repas", "banc", 20, "fouiner", "", "nettoie sous le banc, sans qu’on le lui demande", { repas: "midi" }],
+    ["pommes", "repas", "bois", 25, "fouiner assis", "", "mange une pomme tombée et en enterre une autre", { repas: "midi" }],
+    ["restes", "repas", "foyer", 25, "assis fouiner", "", "attend que quelqu’un fasse tomber quelque chose", { repas: "soir" }],
+    ["tablee", "repas", "foyer", 50, "assis fouiner", "", "passe sous la table, d’un genou à l’autre", { tablee: true }],
+    ["rond", "pause", "tilleul", 40, "assis", "", "tourne deux fois et se couche en rond"],
+    ["mur-chaud", "pause", "mur", 40, "assis", "", "dort sur la pierre la plus chaude, la patte dans le vide"],
+    ["seuil", "pause", "place", 30, "assis", "", "se couche au milieu du passage. On le contourne"],
+    ["queue", "manie", "place", 15, "fouiner assis", "", "découvre sa queue. Encore"],
+    ["tresor", "manie", ["place", "tilleul"], 20, "fouiner", "", "enterre un gant et regarde si on l’a vu"],
+    ["plume", "manie", "pre", 15, "assis fouiner", "", "suit une plume des yeux, puis de la tête, puis tombe"],
+    ["regard", "manie", "banc", 15, "assis", "", "fixe un point précis. Il n’y a rien"],
+    ["pluie", "meteo", "mur", 40, "assis", "", "attend la fin de la pluie sous une pierre, vexé", { meteo: ["pluie"] }],
+    ["neige", "meteo", "pre", 35, "fouiner assis", "", "plonge dans la neige la tête la première", { meteo: ["neige"] }],
+    ["brume", "meteo", "chemin", 35, "assis", "", "disparaît un peu dans la brume. Il lui ressemble", { meteo: ["brume"] }],
+    ["printemps", "saison", "bois", 35, "fouiner", "", "renifle chaque fleur et éternue", { saison: "printemps" }],
+    ["ete", "saison", "rive", 35, "assis", "", "trempe une patte dans le lac, puis réfléchit", { saison: "ete" }],
+    ["automne", "saison", "tilleul", 35, "fouiner assis", "", "a la couleur des feuilles et croit qu’on ne le voit pas", { saison: "automne" }],
+    ["hiver", "saison", "foyer", 40, "assis", "", "prend la meilleure place près du feu", { saison: "hiver" }],
+    ["nuit", "nuit", ["place", "chemin"], 35, "fouiner assis", "", "fait sa ronde de nuit, sans lanterne", { de: 20.5, a: 22.3 }],
+    ["feu", "nuit", "foyer", 50, "assis", "", "s’endort près du feu, le nez sous la queue", { de: 19.5, a: 22.2 }],
+    ["veillee", "nuit", "place", 60, "assis fouiner", "", "traverse la danse sans se faire marcher dessus", { veillee: true }],
+    ["neuf", "neuf", "@neuf", 25, "fouiner assis", "", "essaie le bâtiment neuf. Il a choisi son coin"],
+    ["abime", "abime", "@abime", 30, "fouiner assis", "", "retrouve un clou, puis un gant, puis son gant"],
+    ["trouvaille", "trouvaille", "@trouvaille", 20, "fouiner assis", "", "renifle la trouvaille et s’assoit dessus"],
+    ["retour", "retour", "place", 25, "fouiner assis", "", "tourne autour de toi deux fois et se couche"],
+    ["salut", "salut", "place", 15, "assis", "", "s’assoit sur ton pied"],
+  ],
+};
+
+/* habitants/index.mjs */
+/* Les onze habitants et le renard, mis en forme. Une action s'écrit en une ligne :
+   [nom, genre, lieu ou suite de lieux, minutes, cycles, objet, ce qu'on voit, options].
+   options : dit (une réplique, ou une par personne dans une rencontre), avec et autre (l'autre, et ses cycles), de et a (heures), meteo, saison, repas, tablee, veillee,
+   dehors (on travaille sur le toit, pas dedans). Un lieu qui commence par @ se décide le jour même : @chez, @neuf, @abime, @trouvaille. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+/** Les heures où chaque genre d'action a du sens, sans précision contraire. */
+const HEURES = { travail: [6.5, 18.6], repas: [0, 24], pause: [8, 22.8], manie: [6.5, 22.5], rencontre: [8, 19.5], meteo: [7, 20], saison: [8, 19], nuit: [20, 24], neuf: [8, 19], abime: [7, 20], trouvaille: [8, 20], renard: [8, 20.5], retour: [6, 23], salut: [6, 23] };
+const GENRES = Object.keys(HEURES);
+const REPAS = { matin: [0, 10.5], midi: [11.4, 14.2], soir: [17.6, 21.2] };
+
+const HABITANTS = Object.fromEntries([isaure, odile, tomaz, perrine, ilde, sacha, joren, marthe, gil, lison, anselme, renard].map((h) => [h.id, {
+  ...h,
+  actions: h.actions.map(([nom, genre, lieu, duree, cycles, objet, fait, o = {}]) => ({
+    id: `${h.id}.${nom}`, qui: h.id, genre, lieux: [].concat(lieu), duree, cycles: cycles.split(" "), objet, fait, ...o,
+    ...(genre === "renard" ? { avec: "renard", autre: ["assis", "fouiner"] } : o.avec ? { autre: (o.autre || cycles).split(" ") } : {}),
+    dit: [].concat(o.dit || []), de: o.de ?? (genre === "travail" ? Math.min(6.5, h.lever) : o.repas ? REPAS[o.repas][0] : HEURES[genre][0]), a: o.a ?? (o.repas ? REPAS[o.repas][1] : HEURES[genre][1]),
+  })),
+}]));
+const NOMS = { isaure: "Isaure", odile: "Odile", tomaz: "Tomaz", perrine: "Perrine", ilde: "Ilde", sacha: "Sacha", joren: "Joren", marthe: "Marthe", gil: "Gil", lison: "Lison", anselme: "Anselme", renard: "Le renard" };
+
+/* animations.mjs */
+/* Les cycles d'animation à dessiner, du plus utile au moins utile. Une action n'en invente jamais un nouveau : elle en choisit un ou plusieurs, et change d'objet.
+   repli : le cycle qui le remplace tant qu'il n'est pas dessiné. morceau : nécessaire au premier morceau jouable (F29).
+   L'ordre suit le temps passé à l'écran sur une année (mesures.mjs), à deux exceptions : marcher d'abord, parce que rien ne le remplace,
+   et courir dans le premier morceau, parce qu'il contient une attaque. tests/grand-jeu-vie.test.mjs le vérifie. */
+const CYCLES = {
+  marcher: { nom: "Marcher", quoi: "Un pas complet, en boucle. Rien ne le remplace.", secondes: 1.2, morceau: true },
+  asseoir: { nom: "Assis", quoi: "Assis, on respire, on tourne un peu la tête. Avec un bol, on mange.", secondes: 4, morceau: true },
+  pencher: { nom: "Se pencher", quoi: "On se baisse, on ramasse ou on pose, on se relève.", secondes: 2.4, morceau: true },
+  debout: { nom: "Debout", quoi: "Debout, on respire, on regarde au loin.", secondes: 4, morceau: true },
+  mains: { nom: "Travailler des mains", quoi: "Debout, les deux mains devant soi : trier, pétrir, nouer, écrire, goûter.", secondes: 2, morceau: true },
+  parler: { nom: "Parler", quoi: "Une main s’ouvre, la tête bouge. Sert aussi à montrer du doigt.", secondes: 3, morceau: true },
+  frapper: { nom: "Frapper", quoi: "Un bras monte et retombe : marteau, hache, battoir.", secondes: 1.4, morceau: true },
+  porter: { nom: "Porter en marchant", quoi: "Le pas, avec les deux bras pris.", secondes: 1.3, morceau: true },
+  courir: { nom: "Courir", quoi: "Seulement quand la cloche sonne, et pour Sacha.", secondes: 0.8, repli: "marcher", morceau: true },
+  manche: { nom: "Tenir un manche", quoi: "Bêche, balai, rame, pelle à pain : un aller et retour des deux bras.", secondes: 2, repli: "pencher" },
+  tirer: { nom: "Tirer", quoi: "Deux mains sur une corde : le puits, la barque, le filet.", secondes: 2.2, repli: "pencher" },
+  saluer: { nom: "Lever le bras", quoi: "Un bras en l’air : bonjour, lancer un galet, pendre une lanterne, sonner la cloche.", secondes: 1.6, repli: "parler" },
+  dormir: { nom: "Allongé", quoi: "Couché, le ventre monte et descend. La nuit se passe dedans, on ne voit que les siestes.", secondes: 5, repli: "asseoir" },
+  danser: { nom: "Danser", quoi: "Un pas de côté, un tour. Le soir de la veillée.", secondes: 2.4, repli: "parler" },
+};
+/** Le renard a ses trois cycles à lui. */
+const CYCLES_RENARD = {
+  trotter: { nom: "Trotter", quoi: "Le pas du renard. Accéléré, il file.", secondes: 0.7 },
+  assis: { nom: "Assis, il regarde", quoi: "La queue bat, une oreille tourne. Couché quand il dort.", secondes: 4 },
+  fouiner: { nom: "Fouiner", quoi: "Le nez par terre, une patte gratte.", secondes: 2 },
+};
+/** Les objets tenus ou posés. Changer d'objet suffit à changer d'action. */
+const OBJETS = ["lettres", "pomme", "baton", "panier", "planche", "marteau", "echelle", "bol", "tasse", "marmite", "herbes", "fil", "couverture", "lanterne", "galet", "corde", "seau", "beche",
+  "graines", "filet", "rame", "poisson", "miche", "pate", "cahier", "lunettes", "balai", "buche", "pierre", "manteau", "chaise"];
+const NIVEAUX = (n) => Object.keys(CYCLES).slice(0, n);
+
+/* moteur.mjs */
+/* La vie du village, le moteur. Il joue les journées écrites dans habitants/.
+   Pur : ni horloge, ni hasard, ni page. Un jour s'écrit "2027-03-14", une heure se compte en minutes depuis minuit (18 h 30 : 1110).
+   Même village, même jour, même heure : même scène, sur tous les appareils.
+
+     journee(village, jour)  → ce que chacun fait, de minuit à minuit
+     sceneA(journee, minute) → où est chacun à cet instant, avec quel geste et quelle réplique
+
+   village : { graine, stade, habitants, batiments, renard, abimes, neufs, trouvaille, evenements }
+   evenements : ce qui arrive dans la journée, { a: minute, type }, avec type « neuf » (lieu, stade ou batiments), « trouvaille », « retour », « salut » ou
+   « attaque » (efface, casse). Tout ce qui s'est passé avant reste pareil, et personne ne saute d'un endroit à l'autre. */
+
+
+
+const JOUR = 1440;
+const heures = (h) => Math.round(h * 60);
+
+/* ---------------------------------------------------------------- le tirage, toujours le même pour les mêmes mots */
+function tirage(...mots) {
+  let h = 2166136261;
+  const s = mots.join("|");
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/** Vrai environ un jour sur trois, et jamais deux jours de suite. C'est ce qui empêche une réplique ou une rencontre de revenir le lendemain. */
+const sonJour = (graine, n, cle) => { const p = (j) => tirage(graine, j, cle); return p(n) > p(n - 1) && p(n) > p(n + 1); };
+
+/* ---------------------------------------------------------------- le calendrier et le ciel */
+const numero = (jour) => Math.floor(Date.parse(`${jour}T00:00:00Z`) / 864e5);
+const cle = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const SAISONS = ["hiver", "printemps", "ete", "automne"];
+/** Les mêmes saisons et les mêmes heures que js/core/hameau.js ; un essai compare les deux. */
+const saisonDe = (jour, sud = false) => SAISONS[(Math.floor((Number(jour.slice(5, 7)) % 12) / 3) + (sud ? 2 : 0)) % 4];
+const LUMIERE = { hiver: [8, 10, 16, 18], printemps: [7, 10, 18, 21], ete: [6, 9, 19, 22], automne: [7, 10, 17, 20] };
+const momentDe = (saison, minute) => ["matin", "jour", "soir", "nuit"][(LUMIERE[saison].filter((h) => h * 60 <= minute).length + 3) % 4];
+const CIEL = {
+  printemps: { soleil: 30, nuages: 25, vent: 15, pluie: 22, brume: 8 }, ete: { soleil: 50, nuages: 20, vent: 12, pluie: 12, brume: 6 },
+  automne: { soleil: 20, nuages: 25, vent: 20, pluie: 23, brume: 12 }, hiver: { soleil: 22, nuages: 23, vent: 12, pluie: 10, neige: 25, brume: 8 },
+};
+function meteoDe(graine, n, saison) {
+  let r = tirage(graine, n, "ciel") * 100;
+  for (const [m, p] of Object.entries(CIEL[saison])) if ((r -= p) < 0) return m;
+  return "nuages";
+}
+
+/* ---------------------------------------------------------------- le contexte d'un jour */
+const chezDe = (qui, village) => HABITANTS[qui].chez.find((l) => existe(l, village)) || "foyer";
+function gensDe(village) {
+  const v = village.habitants || [];
+  return Object.keys(HABITANTS).filter((id) => (id === "isaure" ? village.isaure !== false : id === "renard" ? village.renard === true : v.includes(id)));
+}
+function contexte(village, jour) {
+  const n = numero(jour), graine = village.graine ?? 0, saison = village.saison || saisonDe(jour, village.sud), meteo = village.meteo || meteoDe(graine, n, saison), gens = gensDe(village);
+  const mouille = meteo === "pluie" || meteo === "neige", samedi = (n + 4) % 7 === 6, debout = gens.filter((g) => g !== "renard").length;
+  return {
+    village, jour, n, graine, saison, meteo, mouille, samedi, gens,
+    veillee: samedi && !mouille && (village.stade || 1) >= 4 && debout >= 4,
+    tablee: !mouille && debout >= 3 && (samedi || sonJour(graine, n, "tablee")),
+    abimes: (village.abimes || []).filter((l) => existe(l, village)), neufs: (village.neufs || []).filter((l) => existe(l, village)),
+  };
+}
+const h = (c, ...m) => tirage(c.graine, c.n, ...m);
+
+/* ---------------------------------------------------------------- une action, ici et aujourd'hui */
+const PORTES = new Set(["panier", "planche", "bol", "marmite", "couverture", "seau", "filet", "poisson", "miche", "pate", "buche", "pierre", "herbes", "fil", "manteau", "chaise", "galet"]);
+/** Les lieux réels d'une action, ou null si elle est impossible dans ce village. */
+function lieuxDe(c, qui, action) {
+  const vrais = action.lieux.map((l) => (l === "@chez" ? chezDe(qui, c.village) : l === "@neuf" ? c.neufs[Math.floor(tirage(qui, "neuf") * c.neufs.length)] : l === "@trouvaille" ? "place"
+    : l === "@abime" ? c.abimes[HABITANTS[qui].rang % Math.max(1, c.abimes.length)] : l));
+  if (!vrais[0] || !existe(vrais[0], c.village)) return null;
+  const la = vrais.filter((l) => l && existe(l, c.village)).filter((l, i, t) => l !== t[i - 1]);
+  return action.lieux.length > 1 && la.length < 2 ? null : la;
+}
+Object.values(HABITANTS).forEach((x, i) => { x.rang = i; });
+const chezSoi = (c, qui, action, lieu) => action.lieux.includes("@chez") && lieu === chezDe(qui, c.village) && lieu !== "foyer";
+const auSec = (c, qui, action, lieux) => lieux.every((l) => LIEUX[l].couvert || chezSoi(c, qui, action, l));
+const LIBRES = new Set(["manie", "meteo", "neuf", "abime", "trouvaille", "retour", "salut"]); // la pluie n'y change rien
+/** L'action convient-elle au ciel et à la saison ? pire : on accepte de se mouiller, faute de mieux. */
+function convient(c, qui, action, lieux, pire = false) {
+  if (action.saison && ![].concat(action.saison).includes(c.saison)) return false;
+  if (action.meteo && !action.meteo.includes(c.meteo)) return false;
+  if (LIBRES.has(action.genre) || auSec(c, qui, action, lieux)) return true;
+  if (action.cycles.includes("dormir") && c.saison === "hiver") return false;
+  return !c.mouille || pire || action.genre === "travail" || (action.genre === "saison" && c.meteo === "neige");
+}
+
+/* ---------------------------------------------------------------- les blocs d'une journée : une action, un sommeil, un abri */
+const marche = (qui, a, b, allure = 1) => (a === b ? 0 : Math.max(1, Math.ceil(longueur(trace(a, b, qui)) / (HABITANTS[qui].vitesse * allure))));
+const CHARGE = 0.85;
+function bloc(c, qui, action, lieux, duree = action.duree) {
+  const pas = lieux.slice(1).map((l, i) => marche(qui, lieux[i], l, CHARGE));
+  return { action, qui, lieux, pas, duree: Math.round(duree) + pas.reduce((a, b) => a + b, 0), debut: lieux[0], fin: lieux.at(-1), avec: action.avec ? [qui, action.avec] : [qui] };
+}
+const poser = (agenda, b) => { const i = agenda.findIndex((x) => x.de > b.de); agenda.splice(i < 0 ? agenda.length : i, 0, b); };
+/** Peut-on commencer à cette minute, le temps de venir et de repartir compris ? */
+function libre(agenda, qui, b, de, depuis = 0) {
+  let i = agenda.findIndex((x) => x.de > de);
+  if (i < 0) i = agenda.length;
+  const avant = agenda[i - 1], apres = agenda[i];
+  return (!avant || Math.max(avant.a, depuis) + marche(qui, avant.fin, b.debut) <= de) && (!apres || de + b.duree + marche(qui, b.fin, apres.debut) <= apres.de);
+}
+/** Trouve une heure entre min et max pour tous ceux qui participent, et pose le bloc. tot : le plus tôt possible. */
+function caser(c, etat, b, min, max, tot = false) {
+  const dernier = max - b.duree;
+  min = Math.max(Math.ceil(min), Math.ceil(etat.depuis));
+  if (dernier < min) return false;
+  const pas = 5, n = Math.floor((dernier - min) / pas) + 1, k = tot ? 0 : Math.floor(h(c, b.action.id, "heure") * n);
+  for (let i = 0; i < n; i++) {
+    const de = min + ((k + i) % n) * pas;
+    if (b.avec.every((q) => libre(etat.gens[q].agenda, q, b, de, etat.depuis))) {
+      Object.assign(b, { de, a: de + b.duree });
+      for (const q of b.avec) { poser(etat.gens[q].agenda, b); etat.gens[q].faits.add(b.action.id); }
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------------------------------------------------------------- la journée */
+const leverDe = (c, qui) => heures(HABITANTS[qui].lever) + Math.round((h(c, qui, "lever") - 0.5) * 24) + (qui === "lison" ? 0 : { hiver: 18, ete: -12 }[c.saison] || 0);
+const coucherDe = (c, qui) => Math.max(heures(HABITANTS[qui].coucher), c.veillee ? heures(21.75) : 0) + Math.round((h(c, qui, "coucher") - 0.5) * 24);
+const SOMMEIL = { id: "sommeil", genre: "sommeil", cycles: ["dormir"], objet: "couverture", fait: "dort", dit: [], lieux: ["@chez"] };
+const dodo = (qui, lieu, de, a) => ({ action: SOMMEIL, qui, avec: [qui], lieux: [lieu], pas: [], debut: lieu, fin: lieu, de, a, duree: a - de });
+
+/** La manie du jour : chacun en a une par jour, et ce n'est jamais celle de la veille. Deux jours de suite ne sont donc jamais pareils. */
+function manieDuJour(qui, n) { const l = HABITANTS[qui].actions.filter((a) => a.genre === "manie" && !a.saison); return l[(n + HABITANTS[qui].rang) % l.length]; }
+
+const POIDS = { travail: 3, pause: 1.1, manie: 0.5, meteo: 6, saison: 3, nuit: 2.4 };
+function planifier(c, etat) {
+  const { gens } = etat, acteurs = c.gens, actions = (q, genre) => HABITANTS[q].actions.filter((a) => a.genre === genre);
+  const fenetre = (q) => [etat.gens[q].lever, etat.gens[q].coucher];
+  const essayer = (q, action, min, max, tot, pire, duree) => {
+    if (!action || gens[q].faits.has(action.id)) return false;
+    const lieux = lieuxDe(c, q, action);
+    return Boolean(lieux) && convient(c, q, action, lieux, pire) && caser(c, etat, bloc(c, q, action, lieux, duree), Math.max(min, gens[q].lever), Math.min(max, gens[q].coucher), tot);
+  };
+  // 1. La manie du jour.
+  for (const q of acteurs) essayer(q, manieDuJour(q, c.n), Math.max(heures(6.5), fenetre(q)[0] + 20), Math.min(heures(19), fenetre(q)[1] - 45));
+  // Quelqu'un revient : cela passe avant la soupe. Isaure la première.
+  if (etat.retour !== undefined) for (const q of acteurs) essayer(q, actions(q, "retour")[0], etat.retour, etat.retour + 150, q === "isaure");
+  // 2. Les repas : le matin en se levant, le soir tous ensemble quand la table est mise.
+  const heureTable = c.saison === "hiver" ? heures(18.4) : heures(19);
+  for (const q of acteurs) for (const r of ["matin", "midi", "soir"]) {
+    if (gens[q].repas.has(r)) continue;
+    const ordre = actions(q, "repas").filter((a) => a.repas === r).sort((a, b) => h(c, b.id) - h(c, a.id));
+    const table = r === "soir" && c.tablee && actions(q, "repas").find((a) => a.tablee);
+    if ((table && essayer(q, table, heureTable + Math.floor(h(c, q, "table") * 8), heureTable + 75, true))
+      || ordre.some((a) => essayer(q, a, heures(a.de), heures(a.a), r === "matin")) || ordre.some((a) => essayer(q, a, heures(a.de), heures(a.a), r === "matin", true))
+      // Une journée bousculée : on mange plus tard, et plus vite.
+      || ordre.some((a) => essayer(q, a, heures(a.de), heures(a.a + 2), true, true, 20))) gens[q].repas.add(r);
+  }
+  // 3. Le samedi, la veillée.
+  if (c.veillee) for (const q of acteurs) essayer(q, actions(q, "nuit").find((a) => a.veillee), heures(20.2), heures(21.6), true);
+  // 4. Ce qui arrive : un bâtiment neuf ou abîmé, une trouvaille. Chacun passe à son heure.
+  for (const q of acteurs) {
+    if (c.abimes.length) for (const a of actions(q, "abime")) essayer(q, a, heures(a.de), heures(a.a), etat.reparer === true);
+    if (c.neufs.length) for (const a of actions(q, "neuf")) essayer(q, a, heures(a.de), heures(a.a));
+    if (c.village.trouvaille && h(c, q, "vient voir") < 0.7) for (const a of actions(q, "trouvaille")) essayer(q, a, heures(a.de), heures(a.a));
+  }
+  if (etat.salut !== undefined) for (const q of [...acteurs].sort((a, b) => h(c, a, "salut") - h(c, b, "salut")).slice(0, 5)) essayer(q, actions(q, "salut")[0], etat.salut, etat.salut + 90);
+  // 5. Les rencontres : deux agendas à accorder. D'abord celles dont c'est le jour, puis de quoi que personne ne reste sans voir quelqu'un.
+  const duos = acteurs.flatMap((q) => HABITANTS[q].actions.filter((a) => (a.genre === "rencontre" || a.genre === "renard") && acteurs.includes(a.avec)));
+  const vues = Object.fromEntries(acteurs.map((q) => [q, gens[q].agenda.filter((b) => b.action.genre === "rencontre").length + gens[q].vues])), sorties = { renard: 0 };
+  const voir = (a, pire = false) => {
+    const [q, p] = [a.qui, a.avec], renard = a.genre === "renard";
+    if (gens[q].faits.has(a.id) || (renard ? sorties.renard >= 5 || sorties[q] : vues[q] >= 3 || vues[p] >= 3)) return false;
+    if (!essayer(q, a, Math.max(heures(a.de), fenetre(p)[0]), Math.min(heures(a.a), fenetre(p)[1]), false, pire)) return false;
+    if (renard) { sorties.renard++; sorties[q] = true; } else { vues[q]++; vues[p]++; }
+    return true;
+  };
+  const melange = [...duos].sort((a, b) => h(c, a.id) - h(c, b.id));
+  for (const a of melange) if (sonJour(c.graine, c.n, a.id)) voir(a);
+  for (const q of acteurs) if (q !== "renard" && !vues[q]) melange.filter((a) => a.genre === "rencontre" && (a.qui === q || a.avec === q)).some((a) => voir(a, true));
+  // 6. Une chose à faire avant de dormir.
+  for (const q of acteurs) if (!c.veillee && h(c, q, "soir") < 0.8) [...actions(q, "nuit")].filter((a) => !a.veillee && a.de > 12).sort((a, b) => h(c, b.id) - h(c, a.id)).some((a) => essayer(q, a, heures(a.de), heures(a.a)));
+  // 7. Le reste du temps : on travaille, on souffle, on suit la saison et le ciel.
+  for (const q of acteurs) remplir(c, etat, q);
+}
+
+function remplir(c, etat, q) {
+  const { agenda, faits } = etat.gens[q], demain = manieDuJour(q, c.n + 1).id;
+  const possibles = HABITANTS[q].actions.filter((a) => POIDS[a.genre] && a.id !== demain && !a.veillee).map((a) => ({ a, lieux: lieuxDe(c, q, a) })).filter(({ a, lieux }) => lieux && convient(c, q, a, lieux));
+  for (let i = 0; i < agenda.length - 1; i++) {
+    const avant = agenda[i], apres = agenda[i + 1], base = Math.max(avant.a, etat.depuis);
+    let mieux = null;
+    // Rien qui convienne tout de suite ? On regarde un peu plus tard : un quart d'heure, puis un autre.
+    for (let debut = base; !mieux && apres.de - debut >= 14; debut += 15) for (const serre of [1, 0.6]) {
+      for (const { a, lieux } of possibles) {
+        const encore = faits.has(a.id);
+        if (encore && (a.genre !== "travail" || agenda.some((b) => b.action.id === a.id && Math.abs(b.de - debut) < 200))) continue;
+        const de = debut + marche(q, avant.fin, lieux[0]), b = bloc(c, q, a, lieux, a.duree * (0.85 + h(c, a.id, "duree") * 0.35) * serre);
+        if (de < heures(a.de) || de > heures(a.a) || de + b.duree + marche(q, b.fin, apres.debut) > apres.de) continue;
+        const mouille = c.mouille && !a.meteo && !auSec(c, q, a, lieux), rare = sonJour(c.graine, c.n, a.id);
+        const poids = POIDS[a.genre] * (encore ? 0.15 : 1) * (mouille ? 0.2 : 1) * (rare ? 2.5 : 0.7) * (lieux[0] === avant.fin ? 0.6 : 1), note = h(c, a.id, i) ** (1 / poids);
+        if (!mieux || note > mieux.note) mieux = { note, b, de };
+      }
+      if (mieux) break;
+    }
+    if (!mieux) continue;
+    const { b, de } = mieux, reste = apres.de - marche(q, b.fin, apres.debut) - de - b.duree;
+    if (reste < 14) b.duree += reste;
+    agenda.splice(i + 1, 0, Object.assign(b, { de, a: de + b.duree }));
+    faits.add(b.action.id);
+  }
+}
+
+/* ---------------------------------------------------------------- du plan aux mouvements */
+const trajet = (qui, de, a, depart, but, cycle, plus = {}) => ({ type: "trajet", de, a, points: trace(depart, but, qui), noeuds: route(depart, but), cycles: [cycle], ...plus });
+const pas = (qui) => (qui === "renard" ? "trotter" : "marcher");
+function mouvements(c, qui, agenda) {
+  const out = [];
+  agenda.forEach((b, i) => {
+    const avant = agenda[i - 1];
+    if (avant && avant.a < b.de) {
+      const duree = marche(qui, avant.fin, b.debut), part = b.de - duree, dernier = out.at(-1);
+      if (part > avant.a) {
+        // Un peu d'avance : on continue ce qu'on faisait. Beaucoup : on attend, à sa manière.
+        if (part - avant.a <= 20 && dernier.type === "action" && avant.avec.length === 1) dernier.a = part;
+        else { const [cycle, fait] = HABITANTS[qui].attend; out.push({ type: "attente", de: avant.a, a: part, lieu: avant.fin, dedans: dernier.dedans, cycles: [cycle], fait }); }
+      }
+      if (duree) out.push(trajet(qui, part, b.de, avant.fin, b.debut, pas(qui), { vers: b.action.id }));
+    }
+    const second = b.qui !== qui, cycles = second ? b.action.autre : b.action.cycles, commun = { action: b.action, second, avec: b.avec.find((x) => x !== qui) || null, objet: b.action.objet, fait: b.action.fait };
+    const type = b.action.genre === "sommeil" ? "sommeil" : b.action.genre === "abri" ? "abri" : "action";
+    const stations = b.lieux.length, dehors = b.a - b.de - b.pas.reduce((x, y) => x + y, 0);
+    let t = b.de;
+    b.lieux.forEach((l, k) => {
+      const fin = k === stations - 1 ? b.a : t + Math.round(dehors / stations);
+      const cache = LIEUX[l].dedans && !b.action.dehors;
+      out.push({ type, de: t, a: fin, lieu: l, dedans: Boolean(cache || (type === "sommeil" && l !== "foyer") || chezSoi(c, b.qui, b.action, l)), cycles, ...commun, etape: k });
+      t = fin;
+      if (k < stations - 1) { out.push(trajet(qui, t, t + b.pas[k], l, b.lieux[k + 1], qui === "renard" ? "trotter" : PORTES.has(b.action.objet) ? "porter" : "marcher", { ...commun, porte: true })); t += b.pas[k]; }
+    });
+  });
+  return out;
+}
+const EVENEMENTS = new Set(["neuf", "abime", "trouvaille", "retour", "salut", "abri"]);
+/** Ce qui se dira, et quand : [{ t, qui, texte, action }]. Une réplique ne revient jamais deux jours de suite, sauf quand il se passe vraiment quelque chose. */
+function paroles(c, gens) {
+  const out = [];
+  for (const [qui, g] of Object.entries(gens)) for (const s of g.segments) {
+    if (s.second || !s.action?.dit.length || s.etape > 0 || (s.type !== "action" && s.type !== "abri" && s.type !== "alerte")) continue;
+    const { action } = s, dit = action.dit;
+    if (!EVENEMENTS.has(action.genre) && s.type !== "alerte" && !sonJour(c.graine, c.n, action.genre === "rencontre" ? action.id : `${action.id}.dit`)) continue;
+    dit.forEach((texte, k) => out.push({ t: s.type === "alerte" ? s.de : s.de + (s.a - s.de) * (k + 1) / (dit.length + 2), qui: k % 2 && s.avec ? s.avec : qui, texte, action: action.id }));
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function finir(c, etat, J = {}) {
+  for (const [q, g] of Object.entries(etat.gens)) g.segments = [...(g.passe || []), ...mouvements(c, q, g.agenda)];
+  return { ...J, c, etat, village: c.village, jour: c.jour, saison: c.saison, meteo: c.meteo, tablee: c.tablee, veillee: c.veillee, gens: etat.gens, paroles: paroles(c, etat.gens), attaques: J.attaques || [] };
+}
+
+function journee(village, jour) {
+  const c = contexte(village, jour), etat = { depuis: 0, gens: {} };
+  for (const q of c.gens) {
+    const lever = leverDe(c, q), coucher = coucherDe(c, q), chez = chezDe(q, village), g = { agenda: [], faits: new Set(), repas: new Set(), vues: 0, lever, coucher };
+    // Certaines nuits, quelqu'un se lève.
+    const debout = HABITANTS[q].actions.find((a) => a.genre === "nuit" && a.de < 5 && sonJour(c.graine, c.n, a.id)), la = debout && lieuxDe(c, q, debout)?.[0];
+    if (la) {
+      const va = marche(q, chez, la), de = heures(debout.de) + Math.floor(h(c, debout.id) * Math.max(1, heures(debout.a - debout.de) - debout.duree)), a = de + debout.duree;
+      if (a + va + 10 < lever) { g.agenda.push(dodo(q, chez, 0, de - va), Object.assign(bloc(c, q, debout, [la]), { de, a }), dodo(q, chez, a + va, lever)); g.faits.add(debout.id); }
+    }
+    if (!g.agenda.length) g.agenda.push(dodo(q, chez, 0, lever));
+    g.agenda.push(dodo(q, chez, coucher, JOUR));
+    etat.gens[q] = g;
+  }
+  if (village.retour) etat.retour = heures(8);
+  if (village.salut) etat.salut = heures(17);
+  planifier(c, etat);
+  let J = finir(c, etat);
+  for (const e of [...(village.evenements || [])].sort((a, b) => a.a - b.a)) J = e.type === "attaque" ? attaquer(J, e) : changer(J, e);
+  return J;
+}
+
+/** Quelque chose arrive au milieu de la journée : chacun finit ce qu'il a commencé, puis change ses plans. */
+function changer(J, e) {
+  const T = e.a, village = { ...J.village, ...(e.stade ? { stade: e.stade } : {}), batiments: { ...J.village.batiments, ...e.batiments }, neufs: e.type === "neuf" ? [e.lieu] : J.village.neufs, trouvaille: J.village.trouvaille || e.type === "trouvaille" };
+  const c = contexte(village, J.jour), garde = new Set();
+  for (const g of Object.values(J.etat.gens)) {
+    const seg = segmentA(g.segments, T), i = g.agenda.findIndex((b) => b.de > T);
+    if (i === 0) garde.add(g.agenda[0]);
+    if (seg.type === "trajet" && !seg.porte && i > 0) garde.add(g.agenda[i]);
+  }
+  const etat = { depuis: T, gens: {} };
+  for (const [q, g] of Object.entries(J.etat.gens)) {
+    const agenda = g.agenda.filter((b) => b.de <= T || garde.has(b) || b.action === SOMMEIL);
+    etat.gens[q] = { ...g, agenda, faits: new Set(agenda.map((b) => b.action.id)), repas: new Set(agenda.map((b) => (b.action.tablee ? "soir" : b.action.repas)).filter(Boolean)) };
+    if (g.passe) for (const s of g.passe) if (s.action) { etat.gens[q].faits.add(s.action.id); if (s.action.repas || s.action.tablee) etat.gens[q].repas.add(s.action.repas || "soir"); }
+    if (g.agenda[0].de <= T || !g.passe) for (const r of ["matin", "midi"]) if (T > heures(r === "matin" ? 10.5 : 14.2)) etat.gens[q].repas.add(r);
+  }
+  if (e.type === "retour") etat.retour = T;
+  if (e.type === "salut") etat.salut = T;
+  planifier(c, etat);
+  return finir(c, etat, J);
+}
+
+/* ---------------------------------------------------------------- l'attaque */
+/** Les trois Effacés de l'Aube : noms et allure de claude/grand-jeu-histoire (tools/grand-jeu/aube/effaces.mjs). dela : par où ils arrivent. */
+const EFFACES = { heron: { nom: "Le Grand Héron", dela: "ponton" }, metier: { nom: "Le Métier", dela: "bois" }, chemin: { nom: "Le Vieux Chemin", dela: "chemin" } };
+const PASSAGE = 20;
+const DERNIERE_CLOCHE = heures(22.25);
+const ALLURES = { courir: 2.4, porter: 1.7, marcher: 1.6, trotter: 1.4 };
+/** L'abri de quelqu'un : le premier de sa liste qui existe et que l'Effacé ne va pas toucher. Le vieux mur est toujours là. */
+const abriDe = (qui, village, casse = []) => HABITANTS[qui].fuite.abris.find((l) => LIEUX[l].abri && existe(l, village) && !casse.includes(l)) || "mur";
+
+function attaquer(J, e) {
+  const T = Math.max(1, Math.min(e.a, DERNIERE_CLOCHE)), casse = [...new Set(e.casse || [])].filter((l) => BATIS.includes(l) && existe(l, J.village)).slice(0, 3);
+  const village = { ...J.village, abimes: [...new Set([...(J.village.abimes || []), ...casse])] }, c = contexte(village, J.jour), fuites = {};
+  for (const [q, g] of Object.entries(J.etat.gens)) {
+    const f = HABITANTS[q].fuite, seg = segmentA(g.segments, T), { point, autour } = ouEst(seg, T, q), abri = abriDe(q, village, casse), passe = g.segments.filter((s) => s.de < T).map((s) => (s.a > T ? { ...s, a: T, coupe: s } : s));
+    // Un trajet coupé garde sa vitesse : on retient seulement les points déjà passés.
+    const dernier = passe.at(-1);
+    if (dernier?.coupe) { if (dernier.type === "trajet") dernier.points = [...dernier.points.slice(0, autour.rang), point]; delete dernier.coupe; }
+    const alerte = { id: `${q}.fuite`, qui: q, genre: "alerte", dit: f.dit ? [f.dit] : [], fait: f.fait, cycles: [f.allure], objet: "" };
+    let t = T + f.delai;
+    if (f.delai) passe.push({ type: "alerte", de: T, a: t, point, cycles: [q === "renard" ? "assis" : "debout"], fait: f.fait, action: alerte });
+    const etapes = [], direct = traceDepuis(point, autour.lieux, abri, q);
+    if (f.par === "@retour") { const mi = avancer(direct, longueur(direct) * 0.4), aller = [...direct.slice(0, mi.rang), mi.point]; etapes.push(aller, [...aller].reverse(), direct); }
+    else if (LIEUX[f.par] && f.par !== abri) { const la = traceDepuis(point, autour.lieux, f.par, q); etapes.push(la, trace(f.par, abri, q)); }
+    else etapes.push(direct);
+    etapes.forEach((points, k) => {
+      const l = longueur(points);
+      if (l < 0.01) return;
+      const duree = Math.max(1, Math.ceil(l / (HABITANTS[q].vitesse * ALLURES[f.allure])));
+      passe.push({ type: "trajet", fuite: true, de: t, a: t + duree, points, noeuds: null, cycles: [f.allure], fait: f.fait, action: k || f.delai ? { ...alerte, dit: [] } : alerte });
+      t += duree;
+    });
+    fuites[q] = { passe, abri, arrive: t };
+  }
+  const debut = Math.max(...Object.values(fuites).map((x) => x.arrive)) + 1, fin = debut + PASSAGE, etat = { depuis: fin, reparer: true, gens: {} };
+  for (const [q, g] of Object.entries(J.etat.gens)) {
+    const f = HABITANTS[q].fuite, { passe, abri, arrive } = fuites[q], sort = fin + 1 + Math.floor(tirage(c.graine, c.n, q, "sort") * 6), chez = chezDe(q, village), va = marche(q, abri, chez);
+    const cachette = { id: `${q}.abri`, qui: q, genre: "abri", cycles: [q === "renard" ? "assis" : "asseoir", q === "renard" ? "assis" : "debout"], objet: "", fait: f.abri, dit: f.abriDit ? [f.abriDit] : [], lieux: [abri] };
+    const agenda = [{ action: cachette, qui: q, avec: [q], lieux: [abri], pas: [], debut: abri, fin: abri, de: arrive, a: sort, duree: sort - arrive }];
+    let { lever, coucher } = g;
+    if (sort + va + 20 < lever) agenda.push(dodo(q, chez, sort + va, lever)); else if (T < lever) lever = sort;
+    // Trop tard pour réparer : on se recouche, et on répare demain.
+    coucher = Math.max(coucher, sort + va);
+    if (coucher - sort - va < 60 && sort > heures(18)) coucher = sort + va;
+    agenda.push(dodo(q, chez, coucher, JOUR));
+    const repas = new Set(["matin", "midi"].filter((r) => sort > heures(r === "matin" ? 10 : 13.6)).concat(g.segments.filter((s) => s.a <= T && (s.action?.repas || s.action?.tablee)).map((s) => s.action.repas || "soir")));
+    etat.gens[q] = { passe, agenda, lever, coucher, repas, faits: new Set(passe.filter((s) => s.action).map((s) => s.action.id)), vues: g.segments.filter((s) => s.de < T && s.action?.genre === "rencontre").length };
+  }
+  c.neufs = [];
+  planifier(c, etat);
+  const dela = EFFACES[e.efface]?.dela || "bois", tour = [dela, ...(casse.length ? casse : ["place"]), dela];
+  const chemin = tour.slice(1).flatMap((l, i) => trace(tour[i], l, "effacé").slice(i ? 1 : 0));
+  return finir(c, etat, { ...J, attaques: [...J.attaques, { efface: e.efface || "heron", cloche: T, debut, fin, casse, chemin, tour, abris: Object.fromEntries(Object.entries(fuites).map(([q, x]) => [q, x.abri])) }] });
+}
+
+/* ---------------------------------------------------------------- une image de la journée */
+function segmentA(segments, t) {
+  let a = 0, b = segments.length - 1;
+  while (a < b) { const m = (a + b + 1) >> 1; if (segments[m].de <= t) a = m; else b = m - 1; }
+  return segments[a];
+}
+function ouEst(s, t, qui) {
+  if (s.points) {
+    const { point, rang } = avancer(s.points, longueur(s.points) * Math.max(0, Math.min(1, (t - s.de) / (s.a - s.de))));
+    return { point, autour: { rang, lieux: s.noeuds ? [s.noeuds[Math.min(rang, s.noeuds.length) - 1], s.noeuds[Math.min(rang, s.noeuds.length - 1)]] : ["place"] } };
+  }
+  return { point: s.point || place(s.lieu, qui), autour: { rang: 1, lieux: [s.lieu || "place"] } };
+}
+/** Combien de temps dure un geste avant le suivant, et combien de temps reste une réplique, en minutes du village. */
+const BATTEMENT = 4, BULLE = 5;
+const PROCHE = 3.4;
+function sceneA(J, t) {
+  const minute = Math.max(0, Math.min(JOUR - 0.001, t)), dites = J.paroles.filter((p) => p.t <= minute && p.t + BULLE > minute);
+  const gens = Object.entries(J.gens).map(([id, g]) => {
+    const s = segmentA(g.segments, minute), [x, y] = ouEst(s, minute, id).point, rang = Math.floor((minute - s.de) / BATTEMENT);
+    return {
+      id, x, y, type: s.type, lieu: s.lieu || null, dedans: Boolean(s.dedans), cycle: s.cycles[rang % s.cycles.length], objet: s.type === "trajet" && !s.porte ? "" : s.objet || "", action: s.action?.id || null,
+      fait: s.second ? null : s.fait || null, avec: s.avec || null, dit: dites.findLast((p) => p.qui === id)?.texte || null, fuite: Boolean(s.fuite || s.type === "alerte"), croise: null,
+    };
+  });
+  // Deux personnes qui se croisent sur un sentier se font signe.
+  const enRoute = gens.filter((g) => g.type === "trajet" && !g.fuite);
+  enRoute.forEach((a, i) => enRoute.slice(i + 1).forEach((b) => { if (!a.croise && !b.croise && a.avec !== b.id && Math.hypot(a.x - b.x, a.y - b.y) < PROCHE) { a.croise = b.id; b.croise = a.id; } }));
+  const v = J.attaques.find((x) => minute >= x.cloche && minute < x.fin);
+  const efface = v && minute >= v.debut ? (([x, y]) => ({ id: v.efface, x, y }))(avancer(v.chemin, longueur(v.chemin) * (minute - v.debut) / (v.fin - v.debut)).point) : null;
+  return { minute, moment: momentDe(J.saison, minute), gens, efface, alerte: Boolean(v) };
+}
+
+const VILLAGES = {"debut":{"graine":11,"stade":1,"habitants":[]},"petit":{"graine":12,"stade":4,"habitants":["odile","tomaz","ilde"],"renard":true},"moyen":{"graine":13,"stade":7,"habitants":["odile","tomaz","ilde","joren","marthe","gil","lison"],"renard":true,"batiments":{"tour":1,"auberge":1}},"complet":{"graine":14,"stade":10,"habitants":["odile","tomaz","perrine","ilde","sacha","joren","marthe","gil","lison","anselme"],"renard":true,"batiments":{"tour":1,"remparts":1,"auberge":1,"forge":1,"ecurie":1,"infirmerie":1,"renard":1,"marche":1}}};
+
+{
+  const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a = {}, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); parent?.append(e); return e; };
+  const COULEURS = { isaure: "#c4472b", odile: "#1f7a8c", tomaz: "#7a4a24", perrine: "#6b8f3a", ilde: "#7d4ea3", sacha: "#e08a1e", joren: "#2f5fb3", marthe: "#3c7d4f", gil: "#4a6572", lison: "#cf5c86", anselme: "#5b5470", renard: "#9aa0a6" };
+  const GENRE = { sommeil: "#33415c", travail: "#4d8b57", repas: "#e0a526", pause: "#8fb8c9", manie: "#c4472b", rencontre: "#cf5c86", meteo: "#4a7fb5", saison: "#9bbf4a", nuit: "#6a5a9a", renard: "#9aa0a6", neuf: "#e08a1e", abime: "#8a4b2a", trouvaille: "#e08a1e", retour: "#e08a1e", salut: "#e08a1e", abri: "#22252b", trajet: "#d8cda9", attente: "#c9c3b0", alerte: "#d6262b" };
+  const VITESSES = [[20, "Comme en jeu"], [120, "Rapide"], [400, "Très rapide"], [1500, "Une journée par minute"]];
+  const etat = { village: "complet", jour: "2027-05-12", t: 690, vitesse: 120, joue: !matchMedia("(prefers-reduced-motion: reduce)").matches, choisi: "sacha", saison: "", meteo: "", evenements: [], neufs: [], abimes: [], batiments: {} };
+  let J, bulles = {}, groupes = {}, efface, voile, dernier = 0, vuA = -1;
+
+  const village = () => { const v = structuredClone(VILLAGES[etat.village]); return { ...v, batiments: { ...v.batiments, ...etat.batiments }, ...(etat.saison ? { saison: etat.saison } : {}), ...(etat.meteo ? { meteo: etat.meteo } : {}), neufs: etat.neufs, abimes: etat.abimes, evenements: etat.evenements }; };
+  const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const chemin = (l) => l.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
+
+  /* Le décor : un pré, un lac, un bois, des sentiers, des toits. */
+  function decor() {
+    const s = $("plan"), v = J.village, neige = J.meteo === "neige", sol = neige ? "#dfe7e6" : { printemps: "#8fb562", ete: "#9db257", automne: "#b29a4f", hiver: "#94a27c" }[J.saison];
+    s.replaceChildren(); groupes = {}; bulles = {};
+    el("rect", { width: 100, height: 72, fill: sol }, s);
+    el("path", { d: "M0 0H27C25 6 17 7 14 13C10 21 20 24 15 32C11 39 4 37 0 43Z", fill: "#4f97ae" }, s);
+    el("path", { d: "M0 0H21C20 5 12 6 9 12C6 20 13 24 9 30C7 34 3 34 0 37Z", fill: "#3c7f99" }, s);
+    for (let i = 0; i < 26; i++) { const x = 89 + (i * 37 % 100) / 9, y = 50 + (i * 53 % 100) / 4.6; if (Math.hypot(x - 93, y - 61) > 4) el("circle", { cx: x, cy: y, r: 1.5 + (i % 3) * .4, fill: i % 2 ? "#3f6b3d" : "#4d7d46" }, s); }
+    for (const [a, b] of SENTIERS) el("path", { d: chemin([[LIEUX[a].x, LIEUX[a].y], [LIEUX[b].x, LIEUX[b].y]]), stroke: neige ? "#c3c8bd" : "#d9c691", "stroke-width": 1.5, "stroke-linecap": "round" }, s);
+    for (const [id, l] of Object.entries(LIEUX)) {
+      const la = existe(id, v), casse = J.attaques.some((a) => a.casse.includes(id) && etat.t >= a.debut) || v.abimes?.includes(id);
+      if (!la && l.batiment && !l.stade) continue;
+      const g = el("g", { opacity: la ? 1 : .45 }, s);
+      if (l.dedans || l.couvert) {
+        el("rect", { x: l.x - 3.4, y: l.y - 2.5, width: 7.4, height: 5.8, rx: .5, fill: "#00000033" }, g);
+        el("rect", { x: l.x - 3.8, y: l.y - 3, width: 7.4, height: 5.8, rx: .5, fill: la ? (casse ? "#8b7765" : "#b0623f") : "#9a9484" }, g);
+        el("rect", { x: l.x - 3.8, y: l.y - 3, width: 7.4, height: 2.9, rx: .5, fill: la ? (casse ? "#a18e7b" : "#c97a52") : "#aaa494" }, g);
+        if (casse) el("path", { d: `M${l.x - 2} ${l.y - 2}l1.4 1.2l-.6 1l1.8 1.4M${l.x + 1} ${l.y - 2.4}l-.8 1.6l1.6 .6`, stroke: "#2a1a10", "stroke-width": .5, fill: "none" }, g);
+      } else if (id === "foyer") { el("circle", { cx: l.x, cy: l.y, r: 1.5, fill: "#6d6a63" }, g); el("circle", { cx: l.x, cy: l.y, r: .95, fill: "#ff9b2e" }, g); }
+      else if (id === "puits") { el("circle", { cx: l.x, cy: l.y, r: 1.5, fill: "#8c887d" }, g); el("circle", { cx: l.x, cy: l.y, r: .9, fill: "#2f6d86" }, g); }
+      else if (id === "tilleul") { el("circle", { cx: l.x + .5, cy: l.y + .5, r: 3.1, fill: "#00000028" }, g); el("circle", { cx: l.x, cy: l.y, r: 3, fill: "#5f8f3f" }, g); }
+      else if (id === "jardin") for (let i = 0; i < 4; i++) el("rect", { x: l.x - 4.4, y: l.y - 3 + i * 1.7, width: 8.8, height: .9, rx: .4, fill: la ? "#6b4a2b" : "#9a8b66" }, g);
+      else if (id === "ponton") el("rect", { x: l.x - 5, y: l.y - .7, width: 8, height: 1.5, fill: "#8a6a44" }, g);
+      else if (id === "mur") el("path", { d: `M${l.x - 3} ${l.y - 2}h5v4`, stroke: "#8c887d", "stroke-width": 1, fill: "none" }, g);
+      else if (id === "banc") el("rect", { x: l.x - 1.6, y: l.y - .5, width: 3.2, height: 1, rx: .3, fill: "#7a5632" }, g);
+      else if (id === "remparts") el("path", { d: `M${l.x - 7} ${l.y + 3}h16`, stroke: "#7d5b38", "stroke-width": 1.5, "stroke-dasharray": "1.1 .3" }, g);
+      if (la || l.stade) { const n = el("text", { class: "lieu", x: l.x, y: l.y + 6.1, "text-anchor": "middle" }, g); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
+    }
+    voile = el("rect", { width: 100, height: 72, fill: "#12204a", opacity: 0, "pointer-events": "none" }, s);
+    efface = el("g", { visibility: "hidden" }, s);
+    el("circle", { r: 4.6, fill: "#d9dcd8", stroke: "#8b918c", "stroke-width": .4, opacity: .9 }, efface); el("text", { class: "nom", "text-anchor": "middle", y: -5.4 }, efface);
+    for (const id of Object.keys(J.gens)) {
+      const g = el("g", { class: "qui", tabindex: 0, role: "button", "aria-label": NOMS[id] }, s), a = place("foyer", id), droite = a[0] >= LIEUX.foyer.x;
+      el("circle", { r: 2.1, class: "anneau" }, g); el("circle", { r: id === "renard" ? 1 : 1.35, fill: COULEURS[id] }, g);
+      const n = el("text", { class: "nom", x: droite ? 1.9 : -1.9, y: .6, "text-anchor": droite ? "start" : "end" }, g); n.textContent = NOMS[id].replace("Le r", "R");
+      g.addEventListener("click", () => choisir(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(id); } });
+      groupes[id] = g;
+    }
+    s.append(voile); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
+    taille();
+  }
+  const taille = () => { const s = $("plan"); s.style.setProperty("--u", 100 / Math.max(320, s.clientWidth)); };
+
+  function bulle(id, texte) {
+    bulles[id]?.g.remove();
+    const s = $("plan"), g = el("g", { class: "bulle", "pointer-events": "none" }, s), u = 100 / Math.max(320, s.clientWidth), mots = texte.split(" "), lignes = [""];
+    for (const m of mots) { if ((lignes.at(-1) + " " + m).length > 27 && lignes.at(-1)) lignes.push(m); else lignes[lignes.length - 1] = `${lignes.at(-1)} ${m}`.trim(); }
+    const r = el("rect", { rx: 1 }, g), t = el("text", {}, g);
+    lignes.forEach((l, i) => { const x = el("tspan", { x: 0, dy: i ? 17 * u : 0 }, t); x.textContent = l; });
+    const b = t.getBBox(), w = b.width + 14 * u, h = b.height + 9 * u;
+    for (const [k, v] of Object.entries({ x: b.x - 7 * u, y: b.y - 4.5 * u, width: w, height: h })) r.setAttribute(k, v);
+    bulles[id] = { g, texte, w, h, bas: b.y + b.height, fin: performance.now() + 2200 + texte.length * 45 };
+  }
+
+  function dessiner() {
+    const s = sceneA(J, etat.t), nuit = { matin: .1, jour: 0, soir: .22, nuit: .52 }[s.moment];
+    voile.setAttribute("opacity", nuit);
+    $("h").textContent = hm(etat.t); $("heure").value = Math.floor(etat.t);
+    for (const g of s.gens) {
+      const e = groupes[g.id];
+      e.setAttribute("transform", `translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`);
+      e.classList.toggle("dedans", g.dedans); e.classList.toggle("choisi", g.id === etat.choisi);
+      const dit = g.dit || (g.croise && !bulles[g.id] && g.id < g.croise ? "" : null);
+      if (dit && bulles[g.id]?.texte !== dit && etat.joue) bulle(g.id, dit);
+      const b = bulles[g.id];
+      if (b) {
+        if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; }
+        else { const haut = g.y - 2.6 - b.h < 1; b.g.setAttribute("transform", `translate(${Math.max(1.5, Math.min(98.5 - b.w, g.x - b.w / 2)).toFixed(2)} ${(haut ? g.y + 3.4 + b.h - b.bas : g.y - 2.8 - b.bas).toFixed(2)})`); }
+      }
+    }
+    efface.setAttribute("visibility", s.efface ? "visible" : "hidden");
+    if (s.efface) { efface.setAttribute("transform", `translate(${s.efface.x} ${s.efface.y})`); efface.lastChild.textContent = EFFACES[s.efface.id].nom; }
+    const minute = Math.floor(etat.t);
+    if (minute !== vuA) { vuA = minute; ecrire(s); }
+  }
+
+  const verbe = (g) => { const s = segmentA(J.gens[g.id].segments, etat.t); return g.type === "trajet" && !g.fuite && !s.porte ? `en chemin${g.croise ? `, fait signe à ${NOMS[g.croise].replace("Le r", "un r")}` : ""}` : s.second ? `avec ${NOMS[g.avec]} : ${g.action ? s.fait : ""}` : s.fait || "en chemin"; };
+  function ecrire(s) {
+    for (const g of s.gens) { const b = $(`g-${g.id}`); if (b) { const t = verbe(g); if (b.lastChild.lastChild.textContent !== t) b.lastChild.lastChild.textContent = t; } }
+    const a = J.attaques.at(-1), al = $("alerte");
+    al.textContent = !a || etat.t < a.cloche ? "" : etat.t < a.debut ? "La cloche sonne. Chacun court à l’abri, à sa manière." : etat.t < a.fin ? `${EFFACES[a.efface].nom} traverse le village. Personne n’est dehors.` : etat.t < a.fin + 200 && a.casse.length ? `Il est reparti. À réparer : ${a.casse.map((l) => LIEUX[l].nom.toLowerCase()).join(", ")}.` : "";
+    const li = [...$("suite").children], ici = li.findLastIndex((x) => Number(x.dataset.t) <= etat.t);
+    li.forEach((x, i) => x.classList.toggle("la", i === ici));
+    if ($("ici")) $("ici").style.left = `${etat.t / 14.4}%`;
+  }
+  function choisir(id) {
+    etat.choisi = J.gens[id] ? id : "isaure"; id = etat.choisi;
+    $("titre").textContent = id === "renard" ? "La journée du renard" : `La journée ${/^[aeiouh]/i.test(NOMS[id]) ? "d’" : "de "}${NOMS[id]}`;
+    const segs = J.gens[id].segments;
+    $("jour24").replaceChildren(...segs.map((s) => { const x = document.createElement("span"); x.style.cssText = `width:${(s.a - s.de) / 14.4}%;background:${GENRE[s.type === "action" ? s.action.genre : s.fuite ? "alerte" : s.type]}`; return x; }), Object.assign(document.createElement("i"), { id: "ici" }));
+    const lignes = segs.filter((s, i) => (s.type === "action" && !(s.etape > 0)) || (s.type === "sommeil" && s.a - s.de > 5) || s.type === "abri" || (s.fuite && !segs[i - 1]?.fuite && segs[i - 1]?.type !== "alerte") || s.type === "alerte");
+    $("suite").replaceChildren(...lignes.map((s) => {
+      const li = document.createElement("li"), h = document.createElement("time"), d = document.createElement("div"), dit = J.paroles.filter((p) => p.action === s.action?.id && p.t >= s.de && p.t <= Math.max(s.a, s.de + 200));
+      li.dataset.t = s.de; h.textContent = hm(s.de); d.textContent = `${s.fait}${s.second ? ` (idée ${/^[aeiou]/i.test(NOMS[s.avec]) ? "d’" : "de "}${NOMS[s.avec]})` : s.action?.avec === "renard" || !s.avec ? "" : ` (avec ${NOMS[s.avec]})`}`;
+      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `« ${p.texte} »`).join(" "); d.append(e); }
+      li.append(h, d); return li;
+    }));
+    for (const b of $("gens").querySelectorAll("button")) b.setAttribute("aria-pressed", b.id === `g-${id}`);
+    vuA = -1;
+  }
+  function rejouer() {
+    J = journee(village(), etat.jour);
+    decor();
+    const nom = new Date(`${etat.jour}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    $("j").textContent = `${nom}, ${{ soleil: "grand soleil", nuages: "des nuages", vent: "du vent", pluie: "il pleut", neige: "il neige", brume: "de la brume" }[J.meteo]}${J.veillee ? ", soir de veillée" : J.tablee ? ", table commune ce soir" : ""}`;
+    $("gens").replaceChildren(...Object.keys(J.gens).map((id) => {
+      const li = document.createElement("li"), b = document.createElement("button"), i = document.createElement("i"), d = document.createElement("span"), n = document.createElement("b"), t = document.createElement("span");
+      b.type = "button"; b.id = `g-${id}`; i.style.background = COULEURS[id]; n.textContent = NOMS[id]; t.textContent = " "; d.append(n, t); b.append(i, d); b.addEventListener("click", () => choisir(id)); li.append(b); return li;
+    }));
+    choisir(etat.choisi); dessiner();
+  }
+  function passerAu(n) {
+    const a = J.attaques.at(-1), neuf = etat.evenements.find((e) => e.type === "neuf");
+    // Ce qui a été abîmé se répare encore le lendemain ; ce qui est neuf se visite encore un jour.
+    etat.abimes = n === 1 && a ? a.casse : []; etat.neufs = n === 1 && neuf ? [neuf.lieu] : [];
+    for (const e of etat.evenements) if (n === 1 && e.batiments) Object.assign(etat.batiments, e.batiments);
+    etat.evenements = []; etat.jour = cle(numero(etat.jour) + n);
+  }
+  function arrive(e) { etat.evenements = [...etat.evenements.filter((x) => x.type !== e.type), { a: Math.max(1, Math.floor(etat.t)), ...e }]; rejouer(); }
+
+  $("vitesses").append(...VITESSES.map(([v, nom]) => { const b = document.createElement("button"); b.type = "button"; b.id = `v-${v}`; b.textContent = nom; b.setAttribute("aria-pressed", v === etat.vitesse); b.addEventListener("click", () => { etat.vitesse = v; for (const x of $("vitesses").children) x.setAttribute("aria-pressed", x === b); }); return b; }));
+  const jouer = (o) => { etat.joue = o; $("jouer").textContent = o ? "Pause" : "Lancer"; };
+  $("jouer").addEventListener("click", () => jouer(!etat.joue));
+  $("heure").addEventListener("input", (e) => { etat.t = Number(e.target.value); dessiner(); });
+  $("hier").addEventListener("click", () => { passerAu(-1); rejouer(); }); $("demain").addEventListener("click", () => { passerAu(1); rejouer(); });
+  $("village").addEventListener("change", (e) => { Object.assign(etat, { village: e.target.value, evenements: [], neufs: [], abimes: [], batiments: {} }); rejouer(); });
+  $("saison").addEventListener("change", (e) => { etat.saison = e.target.value; rejouer(); }); $("ciel").addEventListener("change", (e) => { etat.meteo = e.target.value; rejouer(); });
+  $("cloche").addEventListener("click", () => { const l = BATIS.filter((x) => existe(x, J.village) && x !== "ponton"), n = numero(etat.jour) + Math.floor(etat.t); arrive({ type: "attaque", efface: $("efface").value, casse: [...new Set([l[n % l.length], l[(n * 3 + 1) % l.length]])].filter(Boolean) }); });
+  $("retour").addEventListener("click", () => arrive({ type: "retour" })); $("trouvaille").addEventListener("click", () => arrive({ type: "trouvaille" }));
+  $("neuf").addEventListener("click", () => { const reste = Object.entries(LIEUX).filter(([id, l]) => l.batiment && !existe(id, J.village)).map(([id]) => id), lieu = reste[0] || "forge"; arrive({ type: "neuf", lieu, batiments: { [LIEUX[lieu].batiment]: 1 } }); });
+  const mesure = new ResizeObserver(taille); mesure.observe($("plan"));
+
+  function image(ms) {
+    const dt = Math.min(100, ms - dernier); dernier = ms;
+    if (etat.joue) { etat.t += dt / 60000 * etat.vitesse; if (etat.t >= 1440) { etat.t -= 1440; passerAu(1); rejouer(); } }
+    dessiner(); requestAnimationFrame(image);
+  }
+  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); requestAnimationFrame(image); };
+  window.claude?.hot?.snapshot?.(() => ({ etat })); if (window.claude?.hot?.ready) window.claude.hot.ready(lancer); else lancer(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

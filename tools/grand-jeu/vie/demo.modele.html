@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La vie du village</title>
+<meta name="claude:search" content="Une petite simulation de village vue de haut, en français. Onze habitants et un renard, en pastilles nommées, vivent leur journée sur une carte. On accélère le temps, on change de jour ou de saison, on clique une personne pour lire sa journée, on sonne la cloche d’alerte.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f3ecd8,#16211d);--encre:light-dark(#22301f,#efe9d6);--doux:light-dark(#5a6650,#a9b5a0);--trait:light-dark(#cdc3a3,#35463d);--carte:light-dark(#fffaf0,#1f2d27);--vif:light-dark(#b3401f,#ff9a6b);--sur-vif:light-dark(#fff,#2a0f04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 "Avenir Next","Segoe UI",Candara,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin-inline:auto;padding-inline:max(16px,2.5vw)}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px;padding-top:18px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+#quand{margin:0 0 4px auto;font-size:18px;font-variant-numeric:tabular-nums}#quand b{font-size:26px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:12px 28px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 340px}}
+.plan{overflow-x:auto;border-radius:18px;background:#7fa35c;position:relative}
+svg{display:block;width:100%;min-width:640px;aspect-ratio:100/72;touch-action:pan-x pan-y}
+svg text{font-family:inherit;paint-order:stroke;stroke-linejoin:round}
+.lieu{fill:#20301d;stroke:#ffffffa8;stroke-width:calc(var(--u)*2.6px);font-size:calc(var(--u)*11.5px)}
+.nom{fill:#fff;stroke:#14201a;stroke-width:calc(var(--u)*3.4px);font-size:calc(var(--u)*13px);font-weight:700}
+.qui{cursor:pointer;outline:none}.qui circle{stroke:#fff;stroke-width:.32}.qui.dedans{opacity:.55}.qui.dedans circle{stroke-dasharray:.5 .35}
+.qui.choisi .anneau,.qui:focus-visible .anneau{opacity:1}.anneau{opacity:0;fill:none;stroke:#fff!important;stroke-width:.5!important}
+.bulle rect{fill:#fffdf6;stroke:#22301f;stroke-width:calc(var(--u)*1.2px)}.bulle text{fill:#22301f;font-size:calc(var(--u)*13.5px);font-weight:600}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;padding:8px 14px;border:1.5px solid var(--trait);border-radius:12px;background:var(--carte);cursor:pointer}
+button[aria-pressed=true],#jouer{background:var(--vif);color:var(--sur-vif);border-color:var(--vif);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+.barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.barre+.barre{margin-top:8px}
+#heure{flex:1 1 220px;height:44px;accent-color:var(--vif)}
+label{display:flex;gap:8px;align-items:center;color:var(--doux);font-size:15px}
+aside{display:flex;flex-direction:column;gap:12px}
+h2{font-size:19px;line-height:1.2;margin:0}
+#gens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+#gens button{width:100%;min-height:52px;display:grid;grid-template-columns:14px 1fr;gap:0 10px;text-align:start;border:0;border-bottom:1px solid var(--trait);border-radius:0;background:none;padding:6px 4px;align-items:start;line-height:1.35}
+#gens button[aria-pressed=true]{color:inherit;font-weight:400;background:var(--carte)}
+#gens i{width:14px;height:14px;border-radius:50%;margin-top:4px}#gens b{display:block}#gens span span{color:var(--doux);font-size:15px}
+#journee{border-top:3px solid var(--encre);padding-top:12px}
+#jour24{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:10px 0 4px;position:relative}
+#jour24 span{height:100%}#ici{position:absolute;top:0;width:3px;height:100%;background:var(--encre)}
+#suite{margin:0;padding:0;list-style:none;columns:2 330px;column-gap:28px;font-size:15px}
+#suite li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:5px 6px;break-inside:avoid;border-radius:8px}#suite li.la{background:var(--carte);font-weight:700}
+#suite time{color:var(--doux);font-variant-numeric:tabular-nums}#suite em{display:block;font-style:normal;color:var(--vif)}
+#alerte{color:var(--vif);font-weight:700;min-height:1.5em;margin:6px 0 0}
+footer{color:var(--doux);font-size:15px;padding-block:0 32px}
+</style>
+</head>
+<body>
+<header><h1>La vie du village</h1><p id="quand"><b id="h">11:30</b> <span id="j"></span></p></header>
+<main>
+<div>
+  <div class="plan"><svg id="plan" viewBox="0 0 100 72" role="img" aria-label="Le village vu de haut, une pastille par personne"></svg></div>
+  <div class="barre">
+    <button id="jouer" type="button">Pause</button>
+    <span id="vitesses" class="barre" style="margin:0"></span>
+    <input id="heure" type="range" min="0" max="1439" step="1" aria-label="L’heure du village">
+  </div>
+  <div class="barre">
+    <button id="hier" type="button">Jour d’avant</button><button id="demain" type="button">Jour d’après</button>
+    <label>Village <select id="village"><option value="debut">Ruine, Isaure seule</option><option value="petit">Quatre personnes</option><option value="moyen">Huit personnes</option><option value="complet">Au complet</option></select></label>
+    <label>Saison <select id="saison"><option value="">Du calendrier</option><option value="printemps">Printemps</option><option value="ete">Été</option><option value="automne">Automne</option><option value="hiver">Hiver</option></select></label>
+    <label>Ciel <select id="ciel"><option value="">Au hasard du jour</option><option value="soleil">Soleil</option><option value="nuages">Nuages</option><option value="vent">Vent</option><option value="pluie">Pluie</option><option value="brume">Brume</option><option value="neige">Neige</option></select></label>
+  </div>
+  <div class="barre">
+    <button id="cloche" type="button">Sonner la cloche</button><label>pour <select id="efface"><option value="heron">Le Grand Héron</option><option value="metier">Le Métier</option><option value="chemin">Le Vieux Chemin</option></select></label>
+    <button id="retour" type="button">Quelqu’un revient</button><button id="trouvaille" type="button">Une trouvaille</button><button id="neuf" type="button">Un bâtiment neuf</button>
+  </div>
+  <p id="alerte" role="status"></p>
+</div>
+<aside><h2>En ce moment</h2><ul id="gens"></ul></aside>
+<section id="journee" style="grid-column:1/-1"><h2 id="titre"></h2><div id="jour24"></div><ol id="suite"></ol></section>
+</main>
+<footer>Une pastille pâle est à l’intérieur. Le plan est provisoire. Le même jour redonne toujours la même journée.</footer>
+<script type="module">
+/*MOTEUR*/
+
+{
+  const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a = {}, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); parent?.append(e); return e; };
+  const COULEURS = { isaure: "#c4472b", odile: "#1f7a8c", tomaz: "#7a4a24", perrine: "#6b8f3a", ilde: "#7d4ea3", sacha: "#e08a1e", joren: "#2f5fb3", marthe: "#3c7d4f", gil: "#4a6572", lison: "#cf5c86", anselme: "#5b5470", renard: "#9aa0a6" };
+  const GENRE = { sommeil: "#33415c", travail: "#4d8b57", repas: "#e0a526", pause: "#8fb8c9", manie: "#c4472b", rencontre: "#cf5c86", meteo: "#4a7fb5", saison: "#9bbf4a", nuit: "#6a5a9a", renard: "#9aa0a6", neuf: "#e08a1e", abime: "#8a4b2a", trouvaille: "#e08a1e", retour: "#e08a1e", salut: "#e08a1e", abri: "#22252b", trajet: "#d8cda9", attente: "#c9c3b0", alerte: "#d6262b" };
+  const VITESSES = [[20, "Comme en jeu"], [120, "Rapide"], [400, "Très rapide"], [1500, "Une journée par minute"]];
+  const etat = { village: "complet", jour: "2027-05-12", t: 690, vitesse: 120, joue: !matchMedia("(prefers-reduced-motion: reduce)").matches, choisi: "sacha", saison: "", meteo: "", evenements: [], neufs: [], abimes: [], batiments: {} };
+  let J, bulles = {}, groupes = {}, efface, voile, dernier = 0, vuA = -1;
+
+  const village = () => { const v = structuredClone(VILLAGES[etat.village]); return { ...v, batiments: { ...v.batiments, ...etat.batiments }, ...(etat.saison ? { saison: etat.saison } : {}), ...(etat.meteo ? { meteo: etat.meteo } : {}), neufs: etat.neufs, abimes: etat.abimes, evenements: etat.evenements }; };
+  const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const chemin = (l) => l.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
+
+  /* Le décor : un pré, un lac, un bois, des sentiers, des toits. */
+  function decor() {
+    const s = $("plan"), v = J.village, neige = J.meteo === "neige", sol = neige ? "#dfe7e6" : { printemps: "#8fb562", ete: "#9db257", automne: "#b29a4f", hiver: "#94a27c" }[J.saison];
+    s.replaceChildren(); groupes = {}; bulles = {};
+    el("rect", { width: 100, height: 72, fill: sol }, s);
+    el("path", { d: "M0 0H27C25 6 17 7 14 13C10 21 20 24 15 32C11 39 4 37 0 43Z", fill: "#4f97ae" }, s);
+    el("path", { d: "M0 0H21C20 5 12 6 9 12C6 20 13 24 9 30C7 34 3 34 0 37Z", fill: "#3c7f99" }, s);
+    for (let i = 0; i < 26; i++) { const x = 89 + (i * 37 % 100) / 9, y = 50 + (i * 53 % 100) / 4.6; if (Math.hypot(x - 93, y - 61) > 4) el("circle", { cx: x, cy: y, r: 1.5 + (i % 3) * .4, fill: i % 2 ? "#3f6b3d" : "#4d7d46" }, s); }
+    for (const [a, b] of SENTIERS) el("path", { d: chemin([[LIEUX[a].x, LIEUX[a].y], [LIEUX[b].x, LIEUX[b].y]]), stroke: neige ? "#c3c8bd" : "#d9c691", "stroke-width": 1.5, "stroke-linecap": "round" }, s);
+    for (const [id, l] of Object.entries(LIEUX)) {
+      const la = existe(id, v), casse = J.attaques.some((a) => a.casse.includes(id) && etat.t >= a.debut) || v.abimes?.includes(id);
+      if (!la && l.batiment && !l.stade) continue;
+      const g = el("g", { opacity: la ? 1 : .45 }, s);
+      if (l.dedans || l.couvert) {
+        el("rect", { x: l.x - 3.4, y: l.y - 2.5, width: 7.4, height: 5.8, rx: .5, fill: "#00000033" }, g);
+        el("rect", { x: l.x - 3.8, y: l.y - 3, width: 7.4, height: 5.8, rx: .5, fill: la ? (casse ? "#8b7765" : "#b0623f") : "#9a9484" }, g);
+        el("rect", { x: l.x - 3.8, y: l.y - 3, width: 7.4, height: 2.9, rx: .5, fill: la ? (casse ? "#a18e7b" : "#c97a52") : "#aaa494" }, g);
+        if (casse) el("path", { d: `M${l.x - 2} ${l.y - 2}l1.4 1.2l-.6 1l1.8 1.4M${l.x + 1} ${l.y - 2.4}l-.8 1.6l1.6 .6`, stroke: "#2a1a10", "stroke-width": .5, fill: "none" }, g);
+      } else if (id === "foyer") { el("circle", { cx: l.x, cy: l.y, r: 1.5, fill: "#6d6a63" }, g); el("circle", { cx: l.x, cy: l.y, r: .95, fill: "#ff9b2e" }, g); }
+      else if (id === "puits") { el("circle", { cx: l.x, cy: l.y, r: 1.5, fill: "#8c887d" }, g); el("circle", { cx: l.x, cy: l.y, r: .9, fill: "#2f6d86" }, g); }
+      else if (id === "tilleul") { el("circle", { cx: l.x + .5, cy: l.y + .5, r: 3.1, fill: "#00000028" }, g); el("circle", { cx: l.x, cy: l.y, r: 3, fill: "#5f8f3f" }, g); }
+      else if (id === "jardin") for (let i = 0; i < 4; i++) el("rect", { x: l.x - 4.4, y: l.y - 3 + i * 1.7, width: 8.8, height: .9, rx: .4, fill: la ? "#6b4a2b" : "#9a8b66" }, g);
+      else if (id === "ponton") el("rect", { x: l.x - 5, y: l.y - .7, width: 8, height: 1.5, fill: "#8a6a44" }, g);
+      else if (id === "mur") el("path", { d: `M${l.x - 3} ${l.y - 2}h5v4`, stroke: "#8c887d", "stroke-width": 1, fill: "none" }, g);
+      else if (id === "banc") el("rect", { x: l.x - 1.6, y: l.y - .5, width: 3.2, height: 1, rx: .3, fill: "#7a5632" }, g);
+      else if (id === "remparts") el("path", { d: `M${l.x - 7} ${l.y + 3}h16`, stroke: "#7d5b38", "stroke-width": 1.5, "stroke-dasharray": "1.1 .3" }, g);
+      if (la || l.stade) { const n = el("text", { class: "lieu", x: l.x, y: l.y + 6.1, "text-anchor": "middle" }, g); n.textContent = l.nom.replace(/^(?:Le |La |Les |L’)/, "").replace(/^./, (c) => c.toUpperCase()); }
+    }
+    voile = el("rect", { width: 100, height: 72, fill: "#12204a", opacity: 0, "pointer-events": "none" }, s);
+    efface = el("g", { visibility: "hidden" }, s);
+    el("circle", { r: 4.6, fill: "#d9dcd8", stroke: "#8b918c", "stroke-width": .4, opacity: .9 }, efface); el("text", { class: "nom", "text-anchor": "middle", y: -5.4 }, efface);
+    for (const id of Object.keys(J.gens)) {
+      const g = el("g", { class: "qui", tabindex: 0, role: "button", "aria-label": NOMS[id] }, s), a = place("foyer", id), droite = a[0] >= LIEUX.foyer.x;
+      el("circle", { r: 2.1, class: "anneau" }, g); el("circle", { r: id === "renard" ? 1 : 1.35, fill: COULEURS[id] }, g);
+      const n = el("text", { class: "nom", x: droite ? 1.9 : -1.9, y: .6, "text-anchor": droite ? "start" : "end" }, g); n.textContent = NOMS[id].replace("Le r", "R");
+      g.addEventListener("click", () => choisir(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(id); } });
+      groupes[id] = g;
+    }
+    s.append(voile); for (const g of Object.values(groupes)) s.append(g); s.append(efface);
+    taille();
+  }
+  const taille = () => { const s = $("plan"); s.style.setProperty("--u", 100 / Math.max(320, s.clientWidth)); };
+
+  function bulle(id, texte) {
+    bulles[id]?.g.remove();
+    const s = $("plan"), g = el("g", { class: "bulle", "pointer-events": "none" }, s), u = 100 / Math.max(320, s.clientWidth), mots = texte.split(" "), lignes = [""];
+    for (const m of mots) { if ((lignes.at(-1) + " " + m).length > 27 && lignes.at(-1)) lignes.push(m); else lignes[lignes.length - 1] = `${lignes.at(-1)} ${m}`.trim(); }
+    const r = el("rect", { rx: 1 }, g), t = el("text", {}, g);
+    lignes.forEach((l, i) => { const x = el("tspan", { x: 0, dy: i ? 17 * u : 0 }, t); x.textContent = l; });
+    const b = t.getBBox(), w = b.width + 14 * u, h = b.height + 9 * u;
+    for (const [k, v] of Object.entries({ x: b.x - 7 * u, y: b.y - 4.5 * u, width: w, height: h })) r.setAttribute(k, v);
+    bulles[id] = { g, texte, w, h, bas: b.y + b.height, fin: performance.now() + 2200 + texte.length * 45 };
+  }
+
+  function dessiner() {
+    const s = sceneA(J, etat.t), nuit = { matin: .1, jour: 0, soir: .22, nuit: .52 }[s.moment];
+    voile.setAttribute("opacity", nuit);
+    $("h").textContent = hm(etat.t); $("heure").value = Math.floor(etat.t);
+    for (const g of s.gens) {
+      const e = groupes[g.id];
+      e.setAttribute("transform", `translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`);
+      e.classList.toggle("dedans", g.dedans); e.classList.toggle("choisi", g.id === etat.choisi);
+      const dit = g.dit || (g.croise && !bulles[g.id] && g.id < g.croise ? "" : null);
+      if (dit && bulles[g.id]?.texte !== dit && etat.joue) bulle(g.id, dit);
+      const b = bulles[g.id];
+      if (b) {
+        if (performance.now() > b.fin) { b.g.remove(); delete bulles[g.id]; }
+        else { const haut = g.y - 2.6 - b.h < 1; b.g.setAttribute("transform", `translate(${Math.max(1.5, Math.min(98.5 - b.w, g.x - b.w / 2)).toFixed(2)} ${(haut ? g.y + 3.4 + b.h - b.bas : g.y - 2.8 - b.bas).toFixed(2)})`); }
+      }
+    }
+    efface.setAttribute("visibility", s.efface ? "visible" : "hidden");
+    if (s.efface) { efface.setAttribute("transform", `translate(${s.efface.x} ${s.efface.y})`); efface.lastChild.textContent = EFFACES[s.efface.id].nom; }
+    const minute = Math.floor(etat.t);
+    if (minute !== vuA) { vuA = minute; ecrire(s); }
+  }
+
+  const verbe = (g) => { const s = segmentA(J.gens[g.id].segments, etat.t); return g.type === "trajet" && !g.fuite && !s.porte ? `en chemin${g.croise ? `, fait signe à ${NOMS[g.croise].replace("Le r", "un r")}` : ""}` : s.second ? `avec ${NOMS[g.avec]} : ${g.action ? s.fait : ""}` : s.fait || "en chemin"; };
+  function ecrire(s) {
+    for (const g of s.gens) { const b = $(`g-${g.id}`); if (b) { const t = verbe(g); if (b.lastChild.lastChild.textContent !== t) b.lastChild.lastChild.textContent = t; } }
+    const a = J.attaques.at(-1), al = $("alerte");
+    al.textContent = !a || etat.t < a.cloche ? "" : etat.t < a.debut ? "La cloche sonne. Chacun court à l’abri, à sa manière." : etat.t < a.fin ? `${EFFACES[a.efface].nom} traverse le village. Personne n’est dehors.` : etat.t < a.fin + 200 && a.casse.length ? `Il est reparti. À réparer : ${a.casse.map((l) => LIEUX[l].nom.toLowerCase()).join(", ")}.` : "";
+    const li = [...$("suite").children], ici = li.findLastIndex((x) => Number(x.dataset.t) <= etat.t);
+    li.forEach((x, i) => x.classList.toggle("la", i === ici));
+    if ($("ici")) $("ici").style.left = `${etat.t / 14.4}%`;
+  }
+  function choisir(id) {
+    etat.choisi = J.gens[id] ? id : "isaure"; id = etat.choisi;
+    $("titre").textContent = id === "renard" ? "La journée du renard" : `La journée ${/^[aeiouh]/i.test(NOMS[id]) ? "d’" : "de "}${NOMS[id]}`;
+    const segs = J.gens[id].segments;
+    $("jour24").replaceChildren(...segs.map((s) => { const x = document.createElement("span"); x.style.cssText = `width:${(s.a - s.de) / 14.4}%;background:${GENRE[s.type === "action" ? s.action.genre : s.fuite ? "alerte" : s.type]}`; return x; }), Object.assign(document.createElement("i"), { id: "ici" }));
+    const lignes = segs.filter((s, i) => (s.type === "action" && !(s.etape > 0)) || (s.type === "sommeil" && s.a - s.de > 5) || s.type === "abri" || (s.fuite && !segs[i - 1]?.fuite && segs[i - 1]?.type !== "alerte") || s.type === "alerte");
+    $("suite").replaceChildren(...lignes.map((s) => {
+      const li = document.createElement("li"), h = document.createElement("time"), d = document.createElement("div"), dit = J.paroles.filter((p) => p.action === s.action?.id && p.t >= s.de && p.t <= Math.max(s.a, s.de + 200));
+      li.dataset.t = s.de; h.textContent = hm(s.de); d.textContent = `${s.fait}${s.second ? ` (idée ${/^[aeiou]/i.test(NOMS[s.avec]) ? "d’" : "de "}${NOMS[s.avec]})` : s.action?.avec === "renard" || !s.avec ? "" : ` (avec ${NOMS[s.avec]})`}`;
+      if (dit.length) { const e = document.createElement("em"); e.textContent = dit.map((p) => `« ${p.texte} »`).join(" "); d.append(e); }
+      li.append(h, d); return li;
+    }));
+    for (const b of $("gens").querySelectorAll("button")) b.setAttribute("aria-pressed", b.id === `g-${id}`);
+    vuA = -1;
+  }
+  function rejouer() {
+    J = journee(village(), etat.jour);
+    decor();
+    const nom = new Date(`${etat.jour}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    $("j").textContent = `${nom}, ${{ soleil: "grand soleil", nuages: "des nuages", vent: "du vent", pluie: "il pleut", neige: "il neige", brume: "de la brume" }[J.meteo]}${J.veillee ? ", soir de veillée" : J.tablee ? ", table commune ce soir" : ""}`;
+    $("gens").replaceChildren(...Object.keys(J.gens).map((id) => {
+      const li = document.createElement("li"), b = document.createElement("button"), i = document.createElement("i"), d = document.createElement("span"), n = document.createElement("b"), t = document.createElement("span");
+      b.type = "button"; b.id = `g-${id}`; i.style.background = COULEURS[id]; n.textContent = NOMS[id]; t.textContent = " "; d.append(n, t); b.append(i, d); b.addEventListener("click", () => choisir(id)); li.append(b); return li;
+    }));
+    choisir(etat.choisi); dessiner();
+  }
+  function passerAu(n) {
+    const a = J.attaques.at(-1), neuf = etat.evenements.find((e) => e.type === "neuf");
+    // Ce qui a été abîmé se répare encore le lendemain ; ce qui est neuf se visite encore un jour.
+    etat.abimes = n === 1 && a ? a.casse : []; etat.neufs = n === 1 && neuf ? [neuf.lieu] : [];
+    for (const e of etat.evenements) if (n === 1 && e.batiments) Object.assign(etat.batiments, e.batiments);
+    etat.evenements = []; etat.jour = cle(numero(etat.jour) + n);
+  }
+  function arrive(e) { etat.evenements = [...etat.evenements.filter((x) => x.type !== e.type), { a: Math.max(1, Math.floor(etat.t)), ...e }]; rejouer(); }
+
+  $("vitesses").append(...VITESSES.map(([v, nom]) => { const b = document.createElement("button"); b.type = "button"; b.id = `v-${v}`; b.textContent = nom; b.setAttribute("aria-pressed", v === etat.vitesse); b.addEventListener("click", () => { etat.vitesse = v; for (const x of $("vitesses").children) x.setAttribute("aria-pressed", x === b); }); return b; }));
+  const jouer = (o) => { etat.joue = o; $("jouer").textContent = o ? "Pause" : "Lancer"; };
+  $("jouer").addEventListener("click", () => jouer(!etat.joue));
+  $("heure").addEventListener("input", (e) => { etat.t = Number(e.target.value); dessiner(); });
+  $("hier").addEventListener("click", () => { passerAu(-1); rejouer(); }); $("demain").addEventListener("click", () => { passerAu(1); rejouer(); });
+  $("village").addEventListener("change", (e) => { Object.assign(etat, { village: e.target.value, evenements: [], neufs: [], abimes: [], batiments: {} }); rejouer(); });
+  $("saison").addEventListener("change", (e) => { etat.saison = e.target.value; rejouer(); }); $("ciel").addEventListener("change", (e) => { etat.meteo = e.target.value; rejouer(); });
+  $("cloche").addEventListener("click", () => { const l = BATIS.filter((x) => existe(x, J.village) && x !== "ponton"), n = numero(etat.jour) + Math.floor(etat.t); arrive({ type: "attaque", efface: $("efface").value, casse: [...new Set([l[n % l.length], l[(n * 3 + 1) % l.length]])].filter(Boolean) }); });
+  $("retour").addEventListener("click", () => arrive({ type: "retour" })); $("trouvaille").addEventListener("click", () => arrive({ type: "trouvaille" }));
+  $("neuf").addEventListener("click", () => { const reste = Object.entries(LIEUX).filter(([id, l]) => l.batiment && !existe(id, J.village)).map(([id]) => id), lieu = reste[0] || "forge"; arrive({ type: "neuf", lieu, batiments: { [LIEUX[lieu].batiment]: 1 } }); });
+  const mesure = new ResizeObserver(taille); mesure.observe($("plan"));
+
+  function image(ms) {
+    const dt = Math.min(100, ms - dernier); dernier = ms;
+    if (etat.joue) { etat.t += dt / 60000 * etat.vitesse; if (etat.t >= 1440) { etat.t -= 1440; passerAu(1); rejouer(); } }
+    dessiner(); requestAnimationFrame(image);
+  }
+  const lancer = (garde) => { if (garde?.etat) Object.assign(etat, garde.etat); $("village").value = etat.village; $("saison").value = etat.saison; $("ciel").value = etat.meteo; jouer(etat.joue); rejouer(); requestAnimationFrame(image); };
+  window.claude?.hot?.snapshot?.(() => ({ etat })); if (window.claude?.hot?.ready) window.claude.hot.ready(lancer); else lancer(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
