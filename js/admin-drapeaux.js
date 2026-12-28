@@ -57,6 +57,7 @@
     ["screens.garmin_dailies", [S, A], "Total des pas du jour reçu de Garmin. Demande aussi screens.garmin."],
     ["screens.gps", [S], "Site : suivi GPS, itinéraires et outils de parcours."],
     ["screens.gpxterrain", [S], "Relief et montée principale d'une trace GPX."],
+    ["screens.hameau", [S, A], "Aventure : le hameau qui prend vie avec les jours actifs, ses habitants, et sa ligne sur l'Accueil. Ne dépend pas de screens.atlas."],
     ["screens.laboratoire", [S, A], "Laboratoire de performances : une question par analyse, compositions et bilan PDF."],
     ["screens.live", [S, A, B], "Séance en direct et Camp de base."],
     ["screens.meme_seance", [S, A, B], "Communauté, Défis : la même séance, chacun son sport. À ouvrir après screens.cordee_commune."],

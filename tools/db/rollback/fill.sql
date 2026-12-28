@@ -174,6 +174,11 @@ begin
     perform rollback_test.be('1');
     r := public.titan_week_cheer_v1(rollback_test.who('2'));
     assert jsonb_array_length(r -> 'given') = 1 and jsonb_array_length(r -> 'received') = 1, 'v2-34: one each way: ' || r;
+  elsif p = 'v2-35' then
+    update private.titan_feature_flags set enabled = true where key = 'screens.atlas';
+    perform rollback_test.be('1');
+    perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
+    update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
   elsif p = 'v2-36' then
     -- One shape, two people, done by both: the one from the card, the other chosen by hand.
     insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'essai'), ('screens.meme_seance', true, 100, 'essai') on conflict (key) do update set enabled = true;
@@ -197,14 +202,14 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
     assert n > 0, p || ': ' || t || ' keeps what was written';
     -- Kept, but out of reach: no right for an application, and no function left that speaks of it (the works, the marks and the journeys belong to the Atlas, v2-17).
     assert not has_any_column_privilege('anon', 'private.' || t, 'select, insert, update') and not has_any_column_privilege('authenticated', 'private.' || t, 'select, insert, update'), p || ': ' || t || ' is closed';
-    if t not in ('atlas_works', 'atlas_marks') and not (p = 'v2-31' and t like 'atlas%') then
+    if t not in ('atlas_works', 'atlas_marks') and not (p in ('v2-31', 'v2-35') and t like 'atlas%') then
       select string_agg(f.oid::regprocedure::text, ', ') into u from pg_proc f join pg_namespace s on s.oid = f.pronamespace where s.nspname in ('public', 'private') and f.prosrc ~ ('\m' || t || '\M');
       assert u is null, p || ': ' || t || ' is still read by ' || u;
     end if;

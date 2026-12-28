@@ -24,6 +24,7 @@ import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
+import { BoutonHameau } from "../hameau/Rappels";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
 import { useArrivals, useQuestLines, useReadyEncounter } from "./useNotebook";
@@ -139,6 +140,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
             {before}
             {large ? <View style={{ flex: 1 }} /> : title}
             {tools}
+            <BoutonHameau />
             {after}
           </View>
           {large ? <View style={{ paddingLeft: layout.margin, paddingRight: layout.margin }}>{title}</View> : null}

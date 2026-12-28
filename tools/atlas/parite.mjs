@@ -71,6 +71,13 @@ function marcher(etat, but, depuis = etat.regions.aube.lieu) {
   }
   return [];
 }
+/** F24 : le village arrangé, gardé avec l'Atlas. Il ne coûte rien et n'écrit rien dans la chronique ; un nom ou un décor inconnu est refusé. */
+function village() {
+  const h = (nom, decors, plus = {}) => ({ v: "equiper", hameau: { nom, decors, ...plus } }), { places, decors } = Atlas.HAMEAU;
+  return [h("Val-Clair d'Été", {}), 10, ...places.flatMap((p) => decors.map((d) => h("", { [p]: d }))), h("Val", Object.fromEntries(places.map((p, i) => [p, decors[i]]))),
+    h(" Val", {}), h("Val  Clair", {}), h("<b>", {}), h("x".repeat(25), {}), h("Val]", {}), h(3, {}), h("Val", { ailleurs: "banc" }), h("Val", { rive: "chateau" }), h("Val", { rive: 1 }), h("Val", { rive: null }), h("Val", []),
+    h("Val", null), h("Val", {}, { autre: 1 }), { v: "equiper", hameau: null }, { v: "equiper", hameau: "Val" }, { v: "equiper", hameau: [] }, { v: "allumer", hameau: { nom: "", decors: {} } }, { v: "equiper", nom: "Isaure" }, h("Le Val", { rive: "ruche" })];
+}
 export function parties() {
   const plein = { jours: () => 5 };
   const robots = [["reperage", "ouvrage"], ["ouvrage", "parole"], ["traversee", "parole"], ["parole"]].map((savoirs, choix) =>
@@ -83,7 +90,7 @@ export function parties() {
       { v: "construire", ouvrage: "pont", choix: "bois" }, { v: "construire", ouvrage: "pont", choix: "pierre" }, { v: "construire", ouvrage: "pont", choix: "cordes" }, ...marcher(s, "halte", "pont"), { v: "parler", scene: "copeaux", choix: "offrir" }, ...marcher(s, "pont", "halte"), { v: "construire", raccourci: "vigie" }, { v: "voyager", chemin: "pont~vigie" }];
   });
   const jouees = [...robots, ...branches, ...Array.from({ length: 12 }, (_, i) => auHasard(i + 1, 110))].map((x) => noter(x));
-  return [...jouees, relecture(jouees[0])];
+  return [...jouees, relecture(jouees[0]), noter(village())];
 }
 export function essai() {
   const p = parties(), json = p.map((x) => JSON.stringify(x));
