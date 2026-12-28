@@ -154,6 +154,8 @@ def serre(c, etat):
     for p, q in (((x0, S0), (x1, S0)), ((x1, S0), (x1, S1)), ((x1, S1), (x0, S1)), ((x0, S1), (x0, S0))):
         c.mur(p, q, 0, perce(droit(h0), (SW / 2 - .52, SW / 2 + .52, -1, 3)) if p[1] == S0 == q[1] else droit(h0), h0, .32, chaines=False)
     r = np.random.default_rng(13)
+    from monde import pente
+    sol_ = pente('infirmerie')
     neuf = etat == 'repare'
     cassee = lambda k: False
     if etat:
@@ -230,12 +232,13 @@ def serre(c, etat):
     lampe((SX, S1 - 1.3, 2.2), 60 * c.M['nuit'], (1, .60, .28), .2, 'serre')
     if etat == 'abime':
         # une branche de sapin, arrachée par le grand vent, est tombée en travers
-        c.rond([(SX + 2.9, S0 - .9, .10), (SX + 1.2, S0 + 1.15, 2.65), (SX + .3, S0 + 2.2, 3.55)], .125, .05, 'ecorce-b', 11)
+        bas = (SX + 2.9, S0 - .9, sol_(SX + 2.9, S0 - .9) + .08)
+        c.rond([bas, (SX + 1.2, S0 + 1.15, 2.65), (SX + .3, S0 + 2.2, 3.55)], .125, .05, 'ecorce-b', 11)
         q = np.random.default_rng(3)
         P, N_ = [], []
         for i in range(34):
             t = q.uniform(.12, 1)
-            o = V3(SX + 2.9, S0 - .9, .10) * (1 - t) + V3(SX + .3, S0 + 2.2, 3.55) * t
+            o = V3(*bas) * (1 - t) + V3(SX + .3, S0 + 2.2, 3.55) * t
             e = uni(q.normal(0, 1, 3) + V3(-.5, .5, -.2)) * q.uniform(.45, .95) * (1.15 - .5 * t)
             c.rond([o, o + e * .5 - V3(0, 0, .02), o + e - V3(0, 0, .12)], .018, .006, 'ecorce-b', 5)
             s = q.uniform(.15, 1, 150)[:, None]
@@ -244,14 +247,15 @@ def serre(c, etat):
         hameau.lierre(np.concatenate(P), np.concatenate(N_), .050, c.M['aiguille'], 'branche')
         for i in range(60):
             p = V3(SX + 1.9 + q.normal(0, .5), S0 + .9 + q.normal(0, .9), .035)
+            p[2] += sol_(p[0], p[1])
             if p[0] < SX + SW / 2 + .2:
                 continue
             w = rotation(q.uniform(0, 360), q.uniform(-20, 20), q.uniform(-20, 20)) * q.uniform(.06, .16)
             c.ajoute('verre', [p, p + w[:, 0], p + w[:, 1] * .8], [(0, 1, 2)])
     elif etat == 'repare':
-        c.echelle((SX + 2.75, S0 + 1.2, 0), (SX + 1.72, S0 + 1.25, 2.35), .44, 'bois-neuf')
+        c.echelle((SX + 2.75, S0 + 1.2, sol_(SX + 2.75, S0 + 1.2)), (SX + 1.72, S0 + 1.25, 2.35), .44, 'bois-neuf')
         c.bois((x1 + .03, S0 - .1, H1 + .02), (x1 + .03, S0 + 2.7, H1 + .02), .07, .16, 'bois-neuf')
-        c.caisse((SX + 2.35, S0 - .5, 0), (.75, .5, .42), 20, 'bois-neuf', plein=(6, (.12, .2), 'foin'))
+        c.caisse((SX + 2.35, S0 - .5, min(sol_(SX + 2.35 + a, S0 - .5 + b) for a in (-.4, .4) for b in (-.35, .35)) + .02), (.75, .5, .42), 20, 'bois-neuf', plein=(6, (.12, .2), 'foin'))
 
 
 def bains(c):

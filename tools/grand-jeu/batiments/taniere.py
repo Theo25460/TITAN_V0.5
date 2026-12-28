@@ -109,8 +109,13 @@ def haie(c, p, rot, l=1.25, hh=.38, m='bois-clair', casse=False):
         for f in (-1, 1):
             c.rond([a + V3(0, 0, hh - .02), a + q @ V3(0, f * .06, .12) + V3(0, 0, hh)], .020, .015, 'ecorce-b', 6)
     if casse:
-        c.rond([p + q @ V3(-l / 2 - .05, -.02, hh + .05), p + q @ V3(-.05, -.15, .05)], .030, .026, m, 8)
-        c.rond([p + q @ V3(.15, -.4, .04), p + q @ V3(.75, -.25, .05)], .030, .026, m, 8)
+        from monde import pente
+        sol_ = pente('taniere')
+        a, b, e = (p + q @ V3(*k, 0) for k in ((-.05, -.15), (.15, -.4), (.75, -.25)))
+        for k in (a, b, e):
+            k[2] = sol_(k[0], k[1]) + .03
+        c.rond([p + q @ V3(-l / 2 - .05, -.02, hh + .05), a], .030, .026, m, 8)
+        c.rond([b, e], .030, .026, m, 8)
     else:
         c.rond([p + q @ V3(-l / 2 - .12, 0, hh + .05), p + q @ V3(l / 2 + .12, 0, hh + .05)], .032, .028, m, 8)
         c.toile(np.array([[p + q @ V3(-l * .3 + u * .22, -.036 * math.cos(v * 3.2) , hh + .085 - v * .24) for u in (0, .5, 1)] for v in np.linspace(0, 1, 8)]), 'toile-sarcelle')
