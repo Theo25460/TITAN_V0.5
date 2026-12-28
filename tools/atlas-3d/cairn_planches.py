@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, binary_dilation, label
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 TRAVAIL = os.path.join(os.environ.get('ATLAS_TRAVAIL', 'travail'), 'cairn')
-L, H, MAX, PAS = 780, 980, 120, 10
+L, H, MAX, PAS = 780, 980, 138, 10
 Q_FOND, Q_PLANCHE, Q_ALPHA, VIDE = 76, 72, 70, 4
 
 def finir(a, bloom=.40, seuil=.74, contraste=.34, vif=1.14):
@@ -33,6 +33,11 @@ def masque(a, b, seuil=7.0, petit=40):
     if n:
         net &= np.isin(t, 1 + np.where(np.bincount(t.ravel(), minlength=n + 1)[1:] >= petit)[0])
     return np.clip(gaussian_filter(binary_dilation(net, iterations=2).astype(np.float32), 1.2) * 1.5 - .25, 0, 1)
+
+def bords(x0, y0, x1, y1, fondu=12):
+    """Une ombre plus longue que la zone calculée s'éteint au bord : jamais un trait droit sur le sol."""
+    rampe = lambda a, b, fin: np.minimum(np.where(a > 0, np.arange(b - a) + .5, fondu), np.where(b < fin, np.arange(b - a)[::-1] + .5, fondu)).clip(0, fondu) / fondu
+    return np.minimum.outer(rampe(y0, y1, H), rampe(x0, x1, L)).astype(np.float32)
 
 def decouper(image, al):
     ys, xs = np.where(al > .02)
@@ -87,6 +92,7 @@ def lumiere(amb, dossier):
             x0, y0, x1, y1 = boites[str(n)]
             avant = etat[y0:y1, x0:x1]; al = masque(avant, z)
             if al.max() < .5: al = masque(avant, z, 2.5, 12); faibles.append(n)
+            al *= bords(x0, y0, x1, y1)
             if al.max() < .5: al[...] = 0; al[al.shape[0] // 2 - 3:al.shape[0] // 2 + 3, al.shape[1] // 2 - 3:al.shape[1] // 2 + 3] = .1
             etat[y0:y1, x0:x1] = avant + (z - avant) * al[..., None]
             plein = np.zeros((H, L), np.float32); plein[y0:y1, x0:x1] = al
@@ -108,7 +114,7 @@ MODELE = """/* Fichier produit par tools/atlas-3d/cairn_planches.py avec les ima
 (function (root) {
   "use strict";
   const api = {
-    largeur: 780, hauteur: 980, max: 120,
+    largeur: 780, hauteur: 980, max: 138,
 %s
   };
   root.TitanCairnCalques = api;

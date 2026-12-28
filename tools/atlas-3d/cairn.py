@@ -9,8 +9,8 @@ import os
 import sys
 import time
 
-import bmesh
 import bpy
+import bmesh                                                 # après bpy, qui l'apporte
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Quaternion, Vector
@@ -20,7 +20,7 @@ from cairn_empiler import empiler
 from hameau import AMB, cam, enneiger, finir, h, reglages_rendu, rendre, travail, village
 from human import mat
 
-L, H, MAX, PAS, SPP = 780, 980, 120, 10, 72
+L, H, MAX, PAS, SPP = 780, 980, 138, 10, 72
 LUMIERES = ('jour', 'soir', 'hiver')
 # Réglées sur celles du hameau, sans les modifier pour lui. Le soir garde le feuillage du jour : la page suit la même journée, elle ne change pas de saison
 # à 19 heures. Le soleil bas éclaire la face des pierres, celle que l'on regarde ; l'hiver, il passe devant la grange, sinon le cairn reste bleu dans son ombre.
@@ -94,15 +94,15 @@ def matiere(nom, col, var=.30, lichen=.5):
     return m
 
 
-TONS = ((.215, .212, .205), (.262, .252, .232), (.170, .178, .184), (.285, .262, .225), (.196, .194, .188))
+TONS = ((.218, .200, .168), (.262, .238, .192), (.178, .170, .152), (.282, .246, .188), (.200, .184, .156))     # le calcaire du mur : chaud, jamais bleu
 
 _plan = {}
 
 
-GRAINE = 120                                                 # la croissance où chaque pierre se voit le mieux : 81 % au moins de chacune des dix premières
+GRAINE = 120                                                 # la croissance où chaque pierre se voit le mieux
 
 
-def poser_cairn(p, n, ech=1.0, rot=0, total=120, **k):
+def poser_cairn(p, n, ech=1.0, rot=0, total=MAX, **k):
     cle = (total, tuple(sorted(k.items())))
     if cle not in _plan:
         _plan[cle] = empiler(total, **{'graine': GRAINE, **k})
@@ -131,7 +131,7 @@ def poser_cairn(p, n, ech=1.0, rot=0, total=120, **k):
         o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(pente) @ Quaternion((0, 0, 1), q['a']) @ Quaternion((1, 0, 0), math.pi if i % 2 else 0)
         o.scale = (q['e'],) * 3
         o.parent = e
-        o['rang'], o['face'] = i, max(face, 1)
+        o['rang'], o['face'], o['pied'] = i, max(face, 1), q['pied']
         bpy.context.scene.collection.objects.link(o)
     return e
 
@@ -141,10 +141,15 @@ def scene(amb, spp=SPP, part=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     k = village(8, amb, vide=True)
     (cx, cy), (ox, oy), t = LIEU, OEIL, (int(L * part), int(H * part))
-    o = poser_cairn((cx, cy, h(cx, cy) - .05), MAX, ech=ECHELLE, rot=-math.degrees(math.atan2(cx - ox, cy - oy)))     # la face regarde l'œil
+    o = poser_cairn((cx, cy, h(cx, cy) + .02), MAX, ech=ECHELLE, rot=-math.degrees(math.atan2(cx - ox, cy - oy)))     # la face regarde l'œil
     if AMB[amb]['saison'] == 'hiver':                            # la matière des pierres vient après celles du hameau : leur neige aussi, plus légère
         enneiger(['pierre-*'], force=.8, seuil=(.90, 1.05))
     cam((ox, oy, h(ox, oy) + 1.30), (1.15, 26, h(1.15, 26) + 1.05), 24, t)
+    bpy.context.view_layer.update()
+    for p in o.children:                                         # le pré n'est pas plat : chaque pierre du pied touche le sol, à peine enfoncée
+        if p['pied']:
+            x, y, _ = p.matrix_world.translation
+            p.location.z += (h(x, y) - .03 - min((p.matrix_world @ v.co).z for v in p.data.vertices)) / ECHELLE
     c = bpy.context.scene.camera.data
     c.dof.use_dof, c.dof.focus_distance, c.dof.aperture_fstop = True, math.hypot(cx - ox, cy - oy), 2.2
     s = reglages_rendu(*t, spp, **k)
@@ -167,10 +172,17 @@ def serie(amb):
     f = travail(f'cairn/{amb}.json')
     places = json.load(open(f)) if os.path.exists(f) else {}
 
-    def boite(o, marge=16, ombre=26):
-        q = [world_to_camera_view(sc, sc.camera, o.matrix_world @ v.co) for v in list(o.data.vertices)[::7]]
-        x, y = [a.x * L for a in q], [(1 - a.y) * H for a in q]
-        return [max(0, int(min(x)) - ombre), max(0, int(min(y)) - marge), min(L, int(max(x)) + marge), min(H, int(max(y)) + ombre)]
+    soleil = next(o for o in sc.objects if o.type == 'LIGHT' and o.data.type == 'SUN').matrix_world.to_quaternion() @ Vector((0, 0, -1))
+
+    def boite(n, marge=18, loin=140):
+        """Autour de ce qui arrive avec la pierre n : elle, ce qui se remplit derrière, et leur ombre sur le sol. Une ombre très longue s'arrête à « loin »."""
+        vus = [o.matrix_world @ v.co for o in P if o['face'] == n for v in list(o.data.vertices)[::7]]
+        ombres = [p + soleil * ((p.z - h(p.x, p.y)) / -soleil.z) for p in vus]
+        plat = lambda ps: np.array([(q.x * L, (1 - q.y) * H) for q in (world_to_camera_view(sc, sc.camera, p) for p in ps)])
+        a, b = plat(vus), plat(ombres)
+        bas, haut = np.maximum(b.min(0), a.min(0) - loin), np.minimum(b.max(0), a.max(0) + loin)
+        bas, haut = np.minimum(a.min(0), bas) - marge, np.maximum(a.max(0), haut) + marge
+        return [max(0, int(bas[0])), max(0, int(bas[1])), min(L, int(haut[0])), min(H, int(haut[1]))]
 
     def image(n, b, spp=SPP):
         p = travail(f'cairn/{amb}-{n}.png')
@@ -187,9 +199,9 @@ def serie(amb):
     image(0, [0, 0, L, H], 110)
     for n in range(PAS, MAX + 1, PAS):
         image(n, [0, int(H * .36), L, int(H * .97)])
-    for n in range(1, MAX):
+    for n in range(1, MAX + 1):
         if n % PAS:
-            image(n, boite(next(o for o in P if o['face'] == n)))
+            image(n, boite(n))
     json.dump(places, open(f, 'w'))
     print('lumière', amb, round((time.time() - t0) / 60, 1), 'min', flush=True)
 

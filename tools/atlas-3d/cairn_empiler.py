@@ -1,6 +1,7 @@
 """Un cairn de sentier, monté comme on le fait : un petit cône complet, puis des manteaux de pierres plates posés en couronnes, de bas en haut. À tout
-moment il est plein, rond, et environ aussi large que haut : aucune colonne, aucun tas à l'écart. Les pierres comptées sont celles de la face, chacune
-se voit quand on la pose ; le dos, qu'on ne voit pas, se remplit tout seul (« dos »). La face regarde vers -y. Mesures en mètres."""
+moment il est plein, rond, et environ aussi large que haut : aucune colonne, aucun tas à l'écart. Le premier petit cône est bas, l'œil passe au-dessus :
+toutes ses pierres se comptent. Ensuite, seules celles de la face se comptent ; le dos, qu'on ne voit pas, se remplit tout seul (« dos »). Une pierre
+posée se voit donc toujours. La face regarde vers -y ; le pied touche le sol (« pied »). Mesures en mètres."""
 import json
 import sys
 
@@ -31,7 +32,7 @@ def rangs(H=2.6):
     return out
 
 
-def empiler(total=120, graine=3):
+def empiler(total=138, graine=3):
     r = np.random.default_rng(graine)
     F, L, faces = formes(), [], 0
     ecart = lambda a: abs((a + np.pi / 2 + np.pi) % (2 * np.pi) - np.pi)          # l'angle à la face
@@ -54,23 +55,26 @@ def empiler(total=120, graine=3):
                 lot.append((t + da / 2, k, ech, prof, rho)); t += da
             serre, phase = (2 * np.pi / t if not sommet else 1), r.uniform(0, 2 * np.pi) if not sommet else 0
             lot = sorted(((a * serre + phase, *q) for a, *q in lot), key=lambda q: ecart(q[0]))
+            debut, face = len(L), 0
             for a, k, ech, prof, rho in lot:
                 f = F[k]
                 a += r.normal(0, .02)
                 rho = max(0, rho + r.normal(0, .013) + (.030 if not sommet and r.random() < .14 else 0))      # quelques pierres dépassent un peu
                 x, y = rho * np.cos(a) + r.normal(0, .010), rho * np.sin(a) + r.normal(0, .010)
                 penche = -.035 + r.normal(0, .028)           # le dessus rentre un peu vers le cœur
-                dos = ecart(a) > np.radians(96 if tour else 80)
+                dos = bool(tour) and ecart(a) > np.radians(96)
+                face += ecart(a) <= np.radians(80)
                 L.append(dict(x=round(float(x), 4), y=round(float(y), 4), z=round(float(z + (hc - f['h'] * ech) / 2 + .017 * np.sin(2 * a + tour + c) + r.normal(0, .004)), 4),
                               a=round(float(a + np.pi / 2 + r.normal(0, .075)) if not sommet else float(r.uniform(-.4, .4)), 4),
-                              gx=round(float(penche * np.cos(a)), 4), gy=round(float(penche * np.sin(a)), 4), f=k, e=round(ech, 4), dos=bool(dos), tour=tour, rang=c))
+                              gx=round(float(penche * np.cos(a)), 4), gy=round(float(penche * np.sin(a)), 4), f=k, e=round(ech, 4), dos=dos, pied=c == 0))
                 faces += not dos
                 if faces >= total:
                     return F, L, max(p['z'] for p in L)
-            # Le premier cône n'a pas encore de cœur : une dalle le ferme, une fois sa couronne faite. Sans elle, on dirait un foyer.
+            # Le premier cône n'a pas encore de cœur : une dalle le ferme, dès que sa face est posée. Sans elle, on dirait un foyer.
             if tour == 0 and not sommet:
                 k = int(r.integers(0, 4)); ech = float(np.clip(hc / F[k]['h'], .80, 1.22)) * 1.15
-                L.append(dict(x=round(float(r.normal(0, .02)), 4), y=round(float(r.normal(.02, .02)), 4), z=round(float(z + (hc - F[k]['h'] * ech) / 2 - .012), 4), a=round(float(r.uniform(-.5, .5)), 4), gx=0.0, gy=0.0, f=k, e=round(ech, 4), dos=True, tour=0, rang=c))
+                L.insert(debut + face, dict(x=round(float(r.normal(0, .02)), 4), y=round(float(r.normal(.02, .02)), 4), z=round(float(z + (hc - F[k]['h'] * ech) / 2 - .012), 4), a=round(float(r.uniform(-.5, .5)), 4), gx=0.0, gy=0.0, f=k, e=round(ech, 4), dos=False, pied=c == 0))
+                faces += 1
             if sommet:
                 break
     return F, L, max(p['z'] for p in L)
@@ -110,9 +114,9 @@ def silhouette(F, L, n, taille=360, trait=False):
 if __name__ == '__main__':
     from PIL import Image, ImageDraw
     g = int(sys.argv[2]) if len(sys.argv) > 2 else 3
-    F, L, h = empiler(120, graine=g)
+    F, L, h = empiler(graine=g)
     json.dump(dict(formes=F, pierres=L), open(sys.argv[1] + '.json', 'w'))
-    ns = (7, 20, 38, 60, 80, 120)
+    ns = (7, 20, 38, 60, 80, 138)
     pl = Image.new('L', (360 * 6, 720), 255)
     for i, n in enumerate(ns):
         pl.paste(silhouette(F, L, n), (360 * i, 0)); pl.paste(silhouette(F, L, n, trait=True), (360 * i, 360))
