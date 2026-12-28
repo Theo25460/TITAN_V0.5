@@ -6,12 +6,12 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9 et F22. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F22, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 28/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9, F22, F23, F24 et F27. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F22, F23, F24, F27, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **36 migrations, non appliquées**, en 25 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **37 migrations, non appliquées**, en 26 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -20,6 +20,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Partage d'un tracé | Même drapeau fermé, **hors connexion, un tracé ne se partage plus** : une phrase le dit. Le téléphone ne peut pas savoir seul s'il y a une zone privée à retirer. En ligne, rien ne change : 300 m retirés à chaque bout (N4) |
 | Communauté | Drapeau fermé, **rien ne change**. Drapeau ouvert (N8), une Cordée de deux à dix remplace « Ton équipe », le duo, la Grande Cordée et la quête commune. Ce qui a commencé va jusqu'à sa fin, les résultats restent dans « Terminés », et les membres d'une équipe se retrouvent dans leur Cordée. Au-delà de dix, personne n'est retiré : l'équipe n'accueille plus de nouveau membre |
 | Coach qui prépare une semaine | « Reprendre sa semaine » recopie les séances sept jours plus tard, chacune modifiable. « Écrire à partir du bilan » met trois faits dans le message. Rien ne part sans lui, et une coupure ne crée pas de doublon (F9) |
+| Séance importée d'un fichier | Un fichier de montre garde l'heure du lieu où la séance a eu lieu : lue dans le fichier, sinon tirée du départ du tracé, sur l'appareil. Sinon, l'heure de l'appareil est supposée, et l'écran le dit. Le fuseau se change d'un geste. Un historique demande où tu étais. Les séances déjà enregistrées ne bougent pas (F27) |
 | Coach qui suit plusieurs personnes | **Les places changent dès la mise en ligne** : aucun sportif suivi sans offre (3 avant) ni avec TITAN+ (20 avant), 5 avec Coach, 15 avec Coach Ultra. Les suivis en trop se mettent en pause, rien n'est supprimé ; être suivi reste gratuit. Le reste ne change pas tant que `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` sont fermés. Ouverts : « À traiter » dit qui attend, pourquoi, et propose un geste ; Coach Ultra agit sur plusieurs sportifs avec vérification et annulation (N9) |
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
@@ -27,7 +28,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Pages vélo, musculation et Sports | Un cycliste, un athlète au soulevé de terre et une nageuse en 3D, dans la même lumière que l'accueil. Textes, adresses, titres et descriptions sont les mêmes. La liste des sports ne saute plus à l'ouverture (F22) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
-| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
+| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 33, règles de la communauté version 4, suppression du compte version 13, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
 | Page des nouveautés | `/changelog` annonce sept fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7), le partage de l'effort ressenti (F9), puis la Cordée avec ses sorties et ses avis (N8). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -128,7 +129,15 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-32` (groupes) | Un club garde toujours quelqu'un pour le gérer : quand la dernière personne responsable part, le plus ancien membre prend la suite, et un club vide est archivé. Une guilde n'écrit plus ses deux lignes automatiques, que personne ne voit. Celles déjà écrites sont retirées une fois, à l'application. Un défaut est corrigé : l'effacement d'un compte par l'administration, ou par le nettoyage des comptes inactifs, pouvait être refusé à cause d'un relais de cordée. La suppression par la personne elle-même marchait | À appliquer avec les autres. Rien ne change à l'écran. Aucun drapeau à lui |
 | `v2-34` (F11) | En tête du Fil, « Encourager » pour la semaine d'un ami, même s'il n'a rien publié. Seulement un ami qui montre déjà ses jours actifs, et qui a bougé. Ni XP, ni avis, ni classement ; effacé après deux semaines | La semaine des amis s'affiche quand même. Un visage ouvre la fiche de la personne, et « Encourager » n'apparaît pas. À appliquer après `v2-27`. Aucun drapeau : le bouton apparaît le jour où le paquet passe |
 | `v2-35` (F24) | Le nom du village et les décors placés suivent la personne d'un appareil à l'autre. Elle seule les lit ; ils sont dans son export et s'effacent avec son compte | Ils restent sur l'appareil, et tout le reste du hameau marche pareil. Ne sert qu'avec `screens.hameau` et `screens.atlas` ouverts. À appliquer après `v2-31` |
+| `v2-37` (F27) | Une séance importée compte pour le jour du lieu où elle a eu lieu : historique, Santé Connect et Garmin. Une course du dimanche à 20 h 30 en Martinique ne passe plus au lundi, donc à la semaine d'après. Seulement les nouvelles séances : aucune séance déjà enregistrée ne change de jour, d'XP, de série ni de crédits, et le même fichier envoyé deux fois ne crée ni doublon ni récompense | Un fichier GPX, TCX ou FIT ajouté à la main est déjà juste, sans ce paquet. Un historique, Santé Connect et Garmin restent à l'heure de Paris, comme aujourd'hui. À appliquer après `v2-11`, et le même jour si possible : entre les deux, un fichier rapporté d'un voyage décale « aujourd'hui » pour la personne jusqu'à sa séance suivante. Aucun drapeau |
 | `v2-38` (F15) | La mesure choisie et le cairn : pendant quatre semaines, chacun note une mesure de son sport, une pierre par jour noté, la même pour tous les résultats. Les autres lisent un mot, jamais le chiffre, sauf les personnes à qui on le montre. Ni but, ni compte par personne, ni XP, ni rang, ni avis ; effacé après quatre mois | Rien ne se voit, même si le drapeau `screens.cairn` s'ouvre. À appliquer après `v2-34`. Sans la Cordée (`v2-27` et `screens.cordee_commune`), chacun a son cairn, seul |
+
+**Une ancienne séance importée au mauvais jour (`v2-37`).** Rien ne change tout seul : elle garde son jour, son XP et ses crédits.
+
+- **Historique importé d'un fichier** : la personne ouvre « Importer un historique », puis « Mes imports », retire le lot et réimporte le même fichier en
+  choisissant le bon fuseau. Les séances reviennent au bon jour. Cela ne donne ni XP, ni crédits, ni avancée dans l'Atlas.
+- **Séance de montre déjà enregistrée** (Santé Connect, Garmin) : son fuseau ne peut plus être ajouté. La renvoyer ne fait rien, elle est déjà là.
+  La personne peut seulement déplacer sa date dans « Corriger ». Cela ne donne rien non plus.
 
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
 signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
@@ -188,9 +197,14 @@ select private.titan_club_successor(c.id) as fait, count(*) from private.titan_c
    and not exists (select 1 from private.titan_club_members m where m.club_id = c.id) group by 1;
 ```
 
-Avant le premier paquet, deux choses obligatoires :
+**Avant chaque paquet, une sauvegarde de la base.** GitHub › Actions › « TITAN Shield — sauvegarde » › Run workflow, type `premigration`. Attendre
+qu'elle soit verte avant d'appliquer. Premières copies réussies le 28/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
+sans copie, ne rien appliquer. La fusion dans `main` (étape 3) en lance une toute seule, mais elle ne remplace pas celle du jour où un paquet passe.
 
-- [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
+Avant le premier paquet, deux choses obligatoires en plus :
+
+- [ ] Une restauration réussie : GitHub › Actions › « TITAN Shield — exercice de restauration ». Il se lance seul le 9 de chaque mois, ou à la main. Une
+  sauvegarde jamais restaurée n'est pas une preuve. Au 28/12/2026 à 10 h (UTC), il n'avait pas encore tourné sur GitHub.
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
   Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
   toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
@@ -242,6 +256,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-32` | rien | aucun | rien. Les lignes retirées des guildes ne reviennent pas | Rien. Les personnes qui ont repris un club le gèrent encore. L'ancienne règle, qui en fait moins, revient pour les prochains départs : le réappliquer vite |
 | `v2-34` | rien | aucun | rien. Les encouragements des deux dernières semaines restent dans la base, illisibles, puis s'effacent comme prévu | « Encourager » quitte la tête du Fil. La semaine des amis reste affichée |
 | `v2-35` | rien | aucun | rien | Un village arrangé sur un appareil n'arrive plus sur un autre. Ce qui était écrit reste dans la base et revient avec le paquet |
+| `v2-37` | rien | aucun | rien. Le fuseau déjà écrit reste dans chaque séance | Rien. Les séances gardent leur jour. Les imports suivants comptent de nouveau à l'heure de Paris |
 | `v2-38` | fermer `screens.cairn` | aucun | rien. Les cairns restent dans la base, illisibles ; quatre mois après chaque choix, la mesure, les jours et le mot s'effacent comme prévu, le nombre de pierres reste ; un départ ou un blocage survenu entre-temps est pris en compte si le paquet revient | Le cairn quitte la Communauté. Les séances ne changent pas |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
@@ -330,7 +345,7 @@ pas de réparer en ligne.
   `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
-  2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
+  2. relire les textes légaux : confidentialité version 33, suppression du compte version 13, règles version 4. Ils nomment la Cordée, les
      sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
      fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
      Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
@@ -366,7 +381,7 @@ pas de réparer en ligne.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
 - **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
   **À décider par Théo**, entre deux possibilités :
-  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35` et `v2-38`. Tant qu'aucun paquet
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35`, `v2-37` et `v2-38`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
      que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
      sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le
@@ -413,10 +428,15 @@ pas de réparer en ligne.
     seulement si des personnes en abusent.
   - **À essayer sur de vrais téléphones**, avec un compte de recette : « Résilier » ouvre la bonne page du magasin ; un changement d'offre se fait
     au moment annoncé (Google Play : tout de suite dans les deux sens ; App Store : tout de suite pour monter, au renouvellement pour descendre).
+- **Les phrases sur les sauvegardes, à relire par Théo. Le site en ligne ne les dit pas encore.** Depuis le 28/12/2026, GitHub lit la base chaque nuit et
+  Cloudflare garde la copie chiffrée dans l'Union européenne, 31 jours environ. La politique de confidentialité (version 32, § 7 et 8) et la page de suppression
+  du compte (version 12) le disent dans les trois langues, sur `design/hd3` seulement. À décider : attendre la mise en ligne du nouveau site, ou publier ces
+  phrases avant, sur le site actuel (**ACCORD**). Relire aussi les accords de sous-traitance (RGPD) avec GitHub et
+  Cloudflare.
 - **Trois phrases légales à relire par Théo.** La première (`v2-12`) : quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
   dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
-  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
-  (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
+  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 32) et la page de suppression
+  (version 12) le disent maintenant, en français, anglais et allemand. Elles ne sont pas encore en ligne.
   Les deux autres disent ce qui se passe déjà aujourd'hui. Les textes écrits pour un club ou une guilde restent au groupe, sans lien avec leur auteur. Un
   parrainage ou un tirage au sort garde un code, une date et des nombres, sans identité.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne

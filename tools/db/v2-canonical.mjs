@@ -312,6 +312,12 @@ export const BUNDLES = [
       note: "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state." }],
   },
   {
+    name: "v2-37", title: "Le bon jour pour les séances importées", by: "F27 (le fuseau des séances importées, 28/12/2026)",
+    requires: "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
+    migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,
+      note: "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate." }],
+  },
+  {
     name: "v2-38", title: "La mesure choisie et le cairn", by: "F15 (le défi à égalité, 28/12/2026)",
     requires: "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
     migrations: [{ lot: "F15", old: null, version: "20270105320100", name: "shared_cairn", oldPackage: null,

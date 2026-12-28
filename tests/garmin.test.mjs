@@ -175,6 +175,16 @@ test('Garmin pushes strip unneeded fields from activity summaries before sending
     });
 });
 
+test("F27 : l'heure locale de la montre arrive au serveur, qui en tire le jour de la séance ; absente, rien n'est inventé", async () => {
+    await run(async calls => {
+        await handler(push({ activities: [{ ...activity('1'), startTimeOffsetInSeconds: -14400, startTimeInMilliseconds: 5 }, activity('2')] }));
+        const sent = rpcCalls(calls).map(c => c.body.p_activity);
+        assert.equal(sent[0].startTimeOffsetInSeconds, -14400);
+        assert.deepEqual(Object.keys(sent[0]).sort(), ['activityType', 'distanceInMeters', 'durationInSeconds', 'startTimeInSeconds', 'startTimeOffsetInSeconds', 'summaryId']);
+        assert.ok(!('startTimeOffsetInSeconds' in sent[1]));
+    });
+});
+
 const DAILIES_TOKEN = 'synthetic-dailies-secret-0123456789abcdef';
 const DAILIES_ENV = { GARMIN_DAILIES_ENABLED: 'true', GARMIN_DAILIES_PUSH_TOKEN: DAILIES_TOKEN };
 const DAILIES_LINK = 'titan_garmin_oauth_link_dailies_v1';
