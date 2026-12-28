@@ -26,6 +26,7 @@ require("./web/campaign-quests.js");
 require("./web/campaign-encounters.js");
 require("./web/sport-navigation.js");
 require("./web/gpx.js");
+require("./web/fuseau.js");
 require("./web/career.js");
 require("./web/insignes.js");
 require("./web/periodic-quests.js");

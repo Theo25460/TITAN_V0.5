@@ -556,7 +556,8 @@ window.logActivity = async function(sportKey, dataInput, options = {}) {
     details.client_event_id=details.client_event_id||crypto.randomUUID();details.schemaVersion=2;
     // D3 : sans compte, l'aventure démarre sur l'appareil avant la première séance, pour qu'elle compte.
     if(String(owner).startsWith('guest_'))await window.TitanDepart?.avant(owner);
-    details.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // F27 : une séance tirée d'un fichier arrive avec le fuseau de son lieu et son origine (zoneSource). Toute autre séance est notée ici.
+    if(!details.zoneSource||!details.timezone)Object.assign(details,{timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,zoneSource:undefined,deviceZone:undefined});
     const date=details.performedAt||new Date().toISOString();
     if(!details.unitOverride&&details.exercises?.length&&!details.exercises.some(e=>Number(e.volume)>0))details.unitOverride='reps';
     const payload={sport:sportKey,category:config.cat||'training',val:value,unit:details.unitOverride||config.unit||'',date,details};

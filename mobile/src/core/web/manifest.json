@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "fe587393d797ecc4b09b62afacd4d1960942fa4a",
+  "sha": "e3c0d6d443891a9d74342c3d93138d856f237458",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -21,9 +21,11 @@
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
     "gpx.js": "3719911d5b4f4a2a1b056e5f3d203c1241fd06fd54d97a6cdb71d31bd2887627",
-    "fit.js": "bad4ad7697d4a1deed2fd3105e596fea6da6eea540a9b0c6c4968a721accec70",
+    "fuseau.js": "61a05c4f2421cbb4e10606a50c0ea7854117c6e3c0a8ee34eecfec2ab04f78ba",
+    "tz-lookup-11.8.0.js": "a08388e1ee9286a80f5d00614f8bdd2024e8399e114559d3d2611e2eee6499a0",
+    "fit.js": "3c02cfa4e13796de2fdbcf42e3cceb6c9139a8c2e13cde15e3664a0efe21e0a8",
     "trace.js": "41c75998abd97ecb6d24ad8d65a7d98d1e4c3f8228ab70eeee3d4779f185a360",
-    "activity-file.js": "7072c3483d7a2f5a9d9b38d87e7b36195a196b7d882dffd053a4a95ed741d1a3",
+    "activity-file.js": "87d95a327369aa332a4051605d7b418081222f9bd337fe8d795f33c73a8c6ab6",
     "adventure-rpg.js": "e2cffa97cf518ff5deb3a2c1be5790d43cc72318b047ae26b63a225a156c23bc",
     "adventure-branches.js": "3ad76549430426f1d82c342a1a9eb6ab538edf8a84c7be546df8843fcabed8ea",
     "adventure-guardian.js": "0bfdebee3e764550e46a8db42c5c933afd88f8df8eb6871209b4beb956f6e06f",

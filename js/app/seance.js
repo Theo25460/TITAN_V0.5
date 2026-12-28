@@ -65,6 +65,23 @@
     if (trace && !window.TitanTrace) await charger("/js/core/trace.js?v=1");
     return window.TitanActivityFile.lire(entree, { maxChars: FICHIER_MAX, trace });
   }
+  /* F27 : là où la séance a eu lieu. La table des lieux (une centaine de Ko, sur l'appareil) ne se charge que si le tracé peut en dire plus que
+     le fichier ; sans elle, le fuseau de l'appareil est supposé, et l'écran le dit. */
+  const Z = () => window.TitanFuseau;
+  async function tableDesLieux(parties) {
+    if (window.tzlookup || !parties.some((p) => p.start && Z().lieuUtile({ ms: Date.parse(p.start), decalage: p.decalage, depart: Z().depart(p), appareil: Z().appareil() }))) return;
+    try { await charger("/js/vendor/tz-lookup-11.8.0.js"); } catch { /* hors ligne : le fuseau sera supposé */ }
+  }
+  /** Le fuseau de la séance, quand la saisie en connaît un autre que « ici et maintenant ». */
+  const fuseau = () => (S.when === "other" && S.fuseau && Z()?.valide(S.fuseau.zone) ? S.fuseau : null);
+  const ailleurs = () => { const f = fuseau(); return f && f.zone !== Z().appareil() ? f : null; };
+  /** Ce qui part avec la séance : son fuseau, d'où il vient, et celui de l'appareil quand ce n'est pas le même. */
+  const ecrireFuseau = () => { const f = fuseau(); return f ? { timezone: f.zone, zoneSource: f.source, ...(ailleurs() ? { deviceZone: Z().appareil() } : {}) } : {}; };
+  /** Pose un instant et son fuseau dans la saisie : la date et l'heure se lisent à l'horloge de là-bas. */
+  function dater(cible, ms, { zone, source }) {
+    const h = Z().horloge(ms, zone);
+    Object.assign(cible, { when: "other", date: h.date, time: h.heure, fuseau: { zone, source, ms: Math.floor(ms / 60000) * 60000 } });
+  }
   /* N3 : garder le tracé du fichier. La personne le demande, sinon il n'est écrit nulle part. Il rejoint « Mes parcours », privé, relié à la séance.
      Sans porte ouverte pour le revoir et l'effacer, la question n'est pas posée. */
   const tracesOuvertes = () => drapeau("screens.traces") && (drapeau("screens.routes") || drapeau("screens.gps")) && !window.TitanData.isGuest();
@@ -124,6 +141,7 @@
       repos: null,
       rpe: null,
       note: "",
+      fuseau: null,
       gpx: null,
       prevu: null,
       efforts: [],
@@ -210,6 +228,12 @@
       d.setHours(hh, mm, 0, 0);
       return d;
     }
+    const f = fuseau();
+    if (f) {
+      // L'instant du fichier reste exact, même dans l'heure qui se répète en octobre, tant que personne n'a changé la date ni l'heure.
+      const h = Z().horloge(f.ms, f.zone), ms = h.date === S.date && h.heure === (S.time || "12:00") ? f.ms : Z().instant(S.date, S.time, f.zone);
+      return ms === null ? null : new Date(ms);
+    }
     const d = new Date(`${S.date}T${S.time || "12:00"}:00`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
@@ -288,7 +312,7 @@
     if (S.live && S.live.v === 1 && S.live.sport === sport) data.live = S.live;
     if (!at) fail(t("erreurs.date"), "date");
     else if (at.getTime() > Date.now() + 60000) fail(t("erreurs.futur"), S.when === "other" ? "date" : "time");
-    else data.performedAt = at.toISOString();
+    else Object.assign(data, { performedAt: at.toISOString() }, ecrireFuseau());
     if (dur !== null) {
       if (dur > 1440) fail(t("erreurs.jour"), "durH");
       data.val2 = Math.round(dur * 100) / 100;
@@ -424,7 +448,7 @@
     verifierChamps((message, champ) => erreurs.push([message, champ]));
     for (const issue of (exercises.length && window.TitanTraining?.measureIssues?.({ exercises })) || []) erreurs.push([issue.message, "exercises.0.sets.0.reps"]);
     const data = { note: S.note.trim(), tags: [], bio: S.rpe ? { rpe: S.rpe } : {}, extras: { ...c.extras, ...collectExtras() }, ...(num(S.elevation) !== null ? { elevation: num(S.elevation) } : {}), ...(exercises.length ? { exercises } : {}),
-      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }) };
+      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString(), ...ecrireFuseau() }) };
     const structure = SS().structure(S, { cochees });
     if (structure) data.structure = structure;
     return { data, errors: erreurs.map(([message]) => message), fields: erreurs.map(([, champ]) => champ), unit: c.unit, val: c.val, at, sport: c.sport };
@@ -446,8 +470,10 @@
   const heure = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   function direQuand() {
     if (S.when === "now") return t("maintenant");
-    const d = performedAt();
-    return d ? `${S.when === "yesterday" ? t("hier") : nomCourt(d)}, ${heure(d)}` : t("autreJour");
+    const at = performedAt(), f = fuseau(), loin = ailleurs();
+    if (!at) return t("autreJour");
+    const d = f ? window.TitanTraining.at({ date: at, details: { timezone: f.zone } }) : at, dit = `${S.when === "yesterday" ? t("hier") : nomCourt(d)}, ${heure(d)}`;
+    return loin ? `${dit} (${Z().lieu(loin.zone) || Z().libelle(loin.zone, at.getTime())})` : dit;
   }
   const ago = (ms) => {
     const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -496,9 +522,11 @@
     return [t("correction"), item.reason ? t("motif", { motif: item.reason }) : ""].filter(Boolean).join(" ");
   }
   function correctionOf(log) {
-    const d = new Date(log.date);
+    const d = new Date(log.date), zone = log.details?.timezone;
     if (Number.isNaN(d.getTime())) return {};
     const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || "") };
+    // La séance garde le fuseau où elle a été notée : corrigée de retour de voyage, elle ne change pas de jour.
+    if (Z()?.valide(zone) && (log.details.zoneSource || zone !== Z().appareil())) dater(sortie, d.getTime(), { zone, source: log.details.zoneSource || "chosen" });
     if (S_().formOf(log.sport) !== "climbing") return sortie;
     // Une séance d'escalade corrigée garde ses réussites : l'ancien formulaire les laissait vides.
     const cotes = Object.fromEntries(String(x.grades || "").split(",").map((p) => p.split("×").map((v) => v.trim())).filter(([c, n]) => c && Number(n) > 0).map(([c, n]) => [c, Number(n)]));
@@ -515,9 +543,16 @@
     if (!mesuree(g)) return t("coupureInconnue", quoi);
     return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
   }
+  /** D'où vient l'heure de la séance, quand elle n'est pas celle d'ici ou quand rien ne le dit (F27). */
+  function origineDeLheure() {
+    const f = fuseau(), loin = ailleurs();
+    if (!f || (!loin && f.source !== "device") || f.source === "chosen") return "";
+    const nom = Z().libelle(f.zone, f.ms), lieu = Z().lieu(f.zone) ? t("heureDe", { lieu: nom }) : t("heureSeule", { decalage: nom });
+    return f.source === "device" ? t("fuseauSuppose", { lieu: nom }) : t(f.source === "track" ? "fuseauTrace" : "fuseauFichier", { heure: lieu });
+  }
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
-    return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
+    return [origineDeLheure(), coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
       g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
@@ -953,6 +988,8 @@
     dire("", "info");
     const original = { file, owner: requestOwner, epoch, client };
     const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged ? { ...p, abime: true } : p));
+    await tableDesLieux(toutes);
+    if (!current()) return;
     if (S.step === "form") {
       const memes = toutes.filter((p) => p.sport === S.sport), possibles = memes.length ? memes : toutes.filter((p) => !p.sport || S_().formOf(p.sport) === "distance");
       if (!possibles.length) return dire(t("fichierAutreSport", { sport: S_().label(toutes[0].sport) }));
@@ -1011,10 +1048,8 @@
     for (const nom of Object.keys(avant)) if (nom.startsWith("extras.") && !(nom.slice(7) in champs) && pareil(S.extras[nom.slice(7)], avant[nom])) delete S.extras[nom.slice(7)];
     for (const [id, valeur] of Object.entries(champs)) poser(S.extras, id, valeur, `extras.${id}`);
     if (r.start && (S.when === "now" || (avant.quand && avant.quand === `${S.date} ${S.time}`))) {
-      const d = new Date(r.start);
-      S.when = "other";
-      S.date = F().dateKey(d);
-      S.time = heure(d);
+      const ms = Date.parse(r.start);
+      dater(S, ms, Z().choisir({ ms, decalage: r.decalage, depart: Z().depart(r), chercher: window.tzlookup, appareil: Z().appareil() }));
       neuf.quand = `${S.date} ${S.time}`;
     }
     S.gpx = { ...r, exercises: undefined };
@@ -1043,6 +1078,7 @@
     }
     if (!S.gpxDurationEdited) Object.assign(S, durationFields(null));
     if (!S.duFichier) S.when = "now";
+    S.fuseau = null;
     S.gpx = null; S.duFichier = null; S.valeursGardees = false; S.garderTrace = false;
     render(); persist();
     root.querySelector('[data-k="distance"], [data-k="meters"], [data-k="durM"]')?.focus();
@@ -1098,15 +1134,30 @@
   const memeSeance = () => { const avant = S, id = owner(); return () => S === avant && !saving && owner() === id && !window.titanAccountTransition?.active; };
 
   function feuilleQuand() {
-    const meme = memeSeance(), v = { when: S.when, date: S.date, time: S.time || heure(new Date()) };
+    const meme = memeSeance(), f = fuseau(), v = { when: S.when, date: S.date, time: S.time || heure(new Date()), fuseau: f };
     const champs = () => `${v.when === "other" ? UI.champ({ id: "q-date", libelle: t("date"), type: "date", taille: "texte", valeur: v.date, attrs: { name: "date", max: F().dateKey(new Date()) } }) : ""}${v.when === "now" ? "" : UI.champ({ id: "q-heure", libelle: t("heure"), type: "time", taille: "texte", valeur: v.time, attrs: { name: "time" } })}`;
-    const d = ouvrirFeuille(t("quand"), `<div class="mots">${UI.choix({ nom: t("quand"), actif: v.when, options: [{ id: "now", libelle: t("maintenant") }, { id: "yesterday", libelle: t("hier") }, { id: "other", libelle: t("autreJour") }] })}</div><div class="quand-champs">${champs()}</div><p class="t-secondaire erreur-saisie" role="alert" data-erreur></p>`, valider());
-    d.addEventListener("titan:choix", (e) => { v.when = /** @type {CustomEvent} */ (e).detail.choix; d.querySelector(".quand-champs").innerHTML = champs(); d.querySelector("[data-erreur]").textContent = ""; });
+    // Une heure lue dans un fichier a un fuseau : il se voit et se change. Une heure écrite à la main est celle d'ici.
+    const lieu = () => (v.fuseau && v.when === "other" ? UI.rangee({ titre: t("fuseau"), detail: Z().libelle(v.fuseau.zone, v.fuseau.ms), action: true, attrs: { "data-fuseau": true, "aria-haspopup": "dialog" } }) : "");
+    const d = ouvrirFeuille(t("quand"), `<div class="mots">${UI.choix({ nom: t("quand"), actif: v.when, options: [{ id: "now", libelle: t("maintenant") }, { id: "yesterday", libelle: t("hier") }, { id: "other", libelle: t("autreJour") }] })}</div><div class="quand-champs">${champs()}</div><div class="quand-lieu">${lieu()}</div><p class="t-secondaire erreur-saisie" role="alert" data-erreur></p>`, valider());
+    const redessiner = () => { d.querySelector(".quand-champs").innerHTML = champs(); d.querySelector(".quand-lieu").innerHTML = lieu(); d.querySelector("[data-erreur]").textContent = ""; };
+    d.addEventListener("titan:choix", (e) => { v.when = /** @type {CustomEvent} */ (e).detail.choix; redessiner(); });
     d.addEventListener("input", (e) => { const c = e.target; if (c instanceof HTMLInputElement && c.name in v) v[c.name] = c.value; });
-    d.addEventListener("click", (e) => {
-      if (!(e.target instanceof Element) || !e.target.closest("[data-valider]") || !meme()) return;
-      const avant = { when: S.when, date: S.date, time: S.time };
-      Object.assign(S, v);
+    d.addEventListener("click", async (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-fuseau]")) {
+        const ici = Z().appareil(), zones = [...new Set([v.fuseau.zone, ici, ...Z().LIEUX.map(([z]) => z)])];
+        const zone = await UI.choisir({ titre: t("fuseau"), actif: v.fuseau.zone, espace: "seance", options: zones.map((z) => ({ id: z, libelle: Z().libelle(z, v.fuseau.ms) })) });
+        if (!zone || zone === v.fuseau.zone || !meme()) return;
+        // Le même instant, à l'heure de là-bas ; une date ou une heure tapée se relit de la même façon.
+        const h = Z().horloge(v.fuseau.ms, v.fuseau.zone), touche = h.date !== v.date || h.heure !== v.time, ms = touche ? Z().instant(v.date, v.time, v.fuseau.zone) : v.fuseau.ms;
+        dater(v, ms ?? v.fuseau.ms, { zone, source: "chosen" });
+        redessiner();
+        d.querySelector("[data-fuseau]")?.focus();
+        return;
+      }
+      if (!e.target.closest("[data-valider]") || !meme()) return;
+      const avant = { when: S.when, date: S.date, time: S.time, fuseau: S.fuseau };
+      Object.assign(S, v, { fuseau: v.when === "other" ? v.fuseau : null });
       const at = performedAt(), message = !at || (S.when === "other" && !S.date) ? t("erreurs.date") : S.when !== "now" && at.getTime() > Date.now() + 60000 ? t("erreurs.futur") : "";
       if (message) { Object.assign(S, avant); d.querySelector("[data-erreur]").textContent = UI.insecables(message); d.querySelector(".quand-champs input")?.focus(); return; }
       d.close(); render(); persist();
@@ -1522,7 +1573,7 @@
     N().tous({ choisir: (sport) => {
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
-      const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
+      const garder = ["when", "date", "time", "fuseau", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
       if (avant.pool !== bassinDe(avant.sport)) garder.push("pool"); // un bassin choisi, pas celui coché d'avance
       if (forme === autre) garder.push("distance", "meters", "value", "exercises", "climbing", "cotes", "elevation");
       if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees", "garderTrace");
