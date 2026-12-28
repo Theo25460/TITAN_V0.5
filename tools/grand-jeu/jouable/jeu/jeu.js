@@ -100,8 +100,9 @@ function touche(px, py) {
   if (choix && (!cible || choix.y <= cible.y + .8)) { fermerSonge(); if (monde.versAbri) { if (!choix.abri && choix.id !== 'isaure') monde.versAbri(choix); return; } return Vie.toucher(choix); }
   if (cible) { Son.toucher(); if (cible.couche) monde.scene.clair[cible.couche] = 1; if (monde.songe !== cible) fermerSonge(); return cible.toucher(); }
   fermerSonge();
-  const q = Rendu.versSol(px, py);
-  if (!q) return;
+  let q = Rendu.versSol(px, py);
+  const fond = monde.scene.nom === 'vallee' ? 5.5 : 11;
+  if (!q || (q[1] > fond && !(monde.scene.nom === 'village' && q[0] < -13))) { const j = monde.joueur, [jx, , k] = Rendu.versEcran(j.x, j.y, 0); q = [j.x + (px - jx) / k, j.y]; }   // le lac, la montagne, le ciel : on va de ce côté, sans quitter le chemin
   monde.jeton = {};
   const x = borne(q[0], -20.8, 20.8), y = borne(q[1], -7.4, 18.8);
   const e = $('#trace'); e.hidden = false; e.style.translate = `${px}px ${py}px`; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); Son.toucher();

@@ -52,7 +52,7 @@ const Rendu = (() => {
   vec3 effacer(vec3 c, vec3 w){
     float k = 0.;
     float n = (bruit(w.xy*.9)+bruit(w.xy*2.3+w.z))*.9-.9;
-    for(int i=0;i<8;i++){ vec4 q=uCouleurs[i]; if(q.w<=0.) continue; float r=q.z+n*min(q.z*.35,1.4); k=max(k, min(q.w,1.)*(1.-smoothstep(r-2.8,r+.6,length((w.xy-q.xy)*vec2(1.,q.w>1.5?.16:1.15))))); }
+    for(int i=0;i<8;i++){ vec4 q=uCouleurs[i]; if(q.w<=0.) continue; float r=q.z+n*min(q.z*.35,1.4); k=max(k, min(q.w,1.)*(1.-smoothstep(r-2.8,r+.6,(q.w>1.5?abs(w.x*40./(w.y+40.)-q.x):length((w.xy-q.xy)*vec2(1.,1.15)))))); }
     float g = dot(c, vec3(.30,.56,.14));
     vec3 pale = g*vec3(.95,.99,1.06)*1.06 + .006;
     return mix(c, mix(pale, c, k), uGris*uTenue);

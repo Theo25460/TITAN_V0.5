@@ -127,6 +127,10 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
         pas = 48 if n == 'sol' else 32
         nx, ny = max(2, round(w / pas) + 1), max(2, round(h / pas) + 1)
         G = relief(P, a, nx, ny)
+        if n == 'sol':                                                  # les arbres du bord : un relief trop brusque les tordrait quand la caméra glisse
+            hv = j['cadre'][1] + np.arange(ny) / (ny - 1) * h
+            k = np.clip((1010 - hv) / 120, 0, 1)[:, None]
+            G = G * (1 - k) + k / ndimage.gaussian_filter(1 / G, (3, 5), mode='nearest')
         e['grille'], e['ou'] = [nx, ny], pos
         B.append(np.clip(G * 100, 1, 65000).astype('<u2').ravel())
         pos += nx * ny

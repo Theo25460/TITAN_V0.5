@@ -94,7 +94,7 @@ async function arrivees() {
 
 /* ============ 4. hors du village ============ */
 const VALLEE = {
-  bornes: [-21.5, -7.6, 20.5, 8.6], lim: 21, vides: {}, foyer: false, fondX: -9, courant: 1, basMin: -.62,
+  bornes: [-21.5, -7.6, 20.5, 8.6], lim: 19.6, vides: {}, foyer: false, fondX: -9, courant: 1, basMin: -.62,
   objets: { sol: { y: 99, vent: .5 }, bouleau: { y: 7.4, vent: 1 }, frene: { y: 9.8, vent: 1 }, saule: { y: 8.2, vent: 1 }, barque: { y: 6.2 }, 'cairn-0': { y: 3.0 }, 'cairn-1': { y: 2.9, z0: 0, z1: 2.0 }, avant: { y: -9.2, vent: 1.4 } },
   obstacles: () => [{ x: -7.6, y: 3.4, r: 1.0 }, { x: 14.4, y: 6.6, u0: -2.4, u1: 2.4, v0: -1.1, v1: 1.1 }, { x: 11.3, y: 5.2, r: .3 }, { x: -3.2, y: 5.6, r: .9 }, { x: 7.6, y: 3.9, r: .7 }, { x: -11.8, y: 5.4, r: .7 }, { x: 17.8, y: 4.6, r: .8 }, { x: -15.2, y: 7.4, r: .6 }],
   reposer() { for (const n in this.couches) this.montre[n] = true; this.montre['cairn-1'] = (this.bati['cairn-1'] ?? 0) > 0; this.grille(); },
@@ -122,7 +122,7 @@ async function vallee() {
   const passage_ = (dt) => { loin = Math.max(loin, j.x); const but = loin + 34 + 2.6; voile_.r += (but - voile_.r) * Math.min(1, dt * 2.2); R.grisCiel = .35 * borne(1 - (loin + 19) / 30, 0, 1); if (Math.abs(voile_.r - but) > .3 && Math.random() < dt * 14) grain({ x: voile_.x + voile_.r + alea(-.6, .3), y: alea(-5, 6), z: alea(.1, 1.2), vz: alea(.1, .5), duree: 1.6, r: .02, a: .8, c: [1, .86, .5], plus: 1 }); };
   j.x = -19; j.y = 0; O.x = -20.4; O.y = -.5; Jo.x = 16.4; Jo.y = 3.6; Jo.cap = -45; Jo.geste('assis');
   if (!Jo.at.cycles.assis) Jo.geste('debout');
-  monde.cam.suivre = null; monde.cam.x = -17.6; monde.cam.zoom = 1.1; monde.cam.y = .04;
+  monde.cam.suivre = null; monde.cam.x = -16.4; monde.cam.zoom = 1.1; monde.cam.y = .04;
   monde.surImage = passage_;
   noir(0, .9); j.aller(-16.8, .1); O.aller(-18.2, -.6);
   await dire(O, 'Il est tout gris, ce chemin.', { muet: 1 });
@@ -166,10 +166,10 @@ async function vallee() {
     Jo.regarder(14.4, 6.5); await dire(Jo, 'On la ramène ? Elle est lourde. Il fera nuit.');
   }, async () => { await heure('soir'); const H = monde.gens.find((p) => p.id === 'heron'); if (H) { H.stop(); H.visible = false; } j.stop(); O.stop(); j.x = 11.9; j.y = 2.4; O.x = 10.6; O.y = 2.6; monde.cam.suivre = null; monde.cam.x = 13; monde.cam.zoom = 1.08; monde.cam.y = .02; });
   /* le choix se touche là où il se fait */
-  const barque_ = await new Promise((ok) => { enseigne('Tirer la barque', 14.8, 6.2, 2.0, () => ok(true)); enseigne('Rentrer en courant', 10.9, -3.6, .1, () => ok(false)); });
+  const barque_ = await new Promise((ok) => { enseigne('Tirer la barque', 14.8, 6.2, 2.0, () => ok(true)); enseigne('Rentrer en courant', 10.9, -1.5, .1, () => ok(false)); });
   ranger(); Son.toucher(); E.choix.barque = barque_; if (!E.gens.includes('joren')) E.gens.push('joren');
   if (barque_) { j.aller(12.4, 4.2).then(() => { j.vise = 60; j.geste('pencher'); }); Jo.aller(12.6, 5.6).then(() => { Jo.geste('pencher'); }); await attendre(1.6); await dire(Jo, 'Hm. À trois.'); Son.bois(); Rendu.vue.secousse = .5; poussiere(14.4, 5.6, -.2, 20, 1.6); await attendre(.7); } else { for (const p of [j, O, Jo]) p.aller(p.x - 9, -.3 - Math.random(), { allure: p.at.cycles.courir ? 'courir' : 'marcher' }); camera({ suivre: j }, .6); await attendre(1.6); }
-  E.etape = 'nuit'; garder(); await noir(1, .8);
+  E.etape = 'nuit'; E.moment = barque_ ? 'nuit' : 'soir'; garder(); await noir(1, .8);
   monde.surImage = null; j.stop(); O.stop(); Jo.stop(); O.occupe = false; O.pressee = 1;
   monde.gens = monde.dehors; if (!monde.gens.includes(Jo)) monde.gens.push(Jo);
   await changerDeScene(village, barque_ ? 'nuit' : 'soir'); R.couleurs = [{ x: FOYER[0], y: FOYER[1], r: 90, f: 1 }]; R.grisCiel = 0; Son.ambiance('feu', .55);
@@ -249,17 +249,23 @@ async function nuit() {
   guider({ x: CLOCHE[0] - .35, y: CLOCHE[1] - .2, z: 1.7 }, true);
   const fleche = $('#cap'); monde.vers = CLOCHE[0];
   let sonne = false;
-  cible({ id: 'cloche', nom: 'Sonner la cloche', x: CLOCHE[0] - .3, y: CLOCHE[1] - .5, l: 2.8, h: 3.4, async toucher() {
+  const sonner = async () => {
     if (sonne) return; if (Math.hypot(j.x - (CLOCHE[0] - .35), j.y - (CLOCHE[1] - 1.1)) > .5) { if (!await j.aller(CLOCHE[0] - .35, CLOCHE[1] - 1.1, { allure: 'courir' })) return; } if (sonne) return;
     sonne = true; monde.vers = null; j.regarder(CLOCHE[0] - .35, CLOCHE[1] + 1); j.geste('sonner', 'debout'); j.phase = .2; touche_ = true;
     coups++; calme = Math.min(3, coups); Son.jouer('cloche', 1); monde.scene.clair.cloche = 1; Rendu.vue.secousse = .2;
     glisser(2.4, (q) => { R.onde = [CLOCHE[0], CLOCHE[1], q * 44, .9 * (1 - q)]; }, (q) => q).then(() => { if (!monde.scene.clair.cloche) R.onde = [0, 0, 0, 0]; });
-    if (coups === 1) { camera({ x: -8, zoom: .84, y: .02 }, 1.6); setTimeout(() => { if (!frappe) { H.stop(); H.vise = -60; H.geste('sursaut'); } }, 700); }
+    if (coups === 1) {
+      /* un regard vers lui, puis la caméra revient ; tant qu'on tient la corde, tout toucher sonne */
+      monde.mode = 'geste'; monde.geste = { debut: sonner, fin() {} };
+      camera({ x: H.x - 1.5, zoom: .9, y: .03 }, 1.3); attendre(.7).then(() => { if (!frappe) { H.stop(); H.vise = -60; H.geste('sursaut'); } });
+      attendre(2.5).then(() => { if (!fini) camera({ x: CLOCHE[0] + 2.2, zoom: 1.05, y: .01 }, 1.2); });
+    }
     await glisser(coups < 3 ? .75 : .4, () => {}); sonne = false; if (coups < 3) guider({ x: CLOCHE[0] - .35, y: CLOCHE[1] - .2, z: 1.7 }, true);
-  } });
+  };
+  cible({ id: 'cloche', nom: 'Sonner la cloche', x: CLOCHE[0] - .3, y: CLOCHE[1] - .5, l: 2.8, h: 3.4, toucher: sonner });
   /* tant qu'il n'entend rien, il tape au carreau */
   (async () => { await jusque(() => fini || (!H.chemin.length && !tard)); for (;;) { await jusqueOu(() => coups > 0 || fini, tard ? 9 : 5); if (coups > 0 || fini) return; await casser(); } })();
-  await jusque(() => coups >= 3); fini = true; guider(null); ote('cloche'); monde.vers = null;
+  await jusque(() => coups >= 3); fini = true; monde.geste = null; guider(null); ote('cloche'); monde.vers = null;
   /* il s'arrête, une patte en l'air. Il se souvient. */
   monde.mode = 'scene';
   await Histoire.scene(async () => {
@@ -269,9 +275,9 @@ async function nuit() {
     await dire(I, 'Il s’arrête. C’est l’heure du poisson.', { muet: 1 });
     H.pressee = 2.2;
     if (tard) {
-      H.aller(-9.5, 24.5, { libre: 1, allure: 'marcher' }); camera({ x: -12.4, zoom: 1, y: .05 }, 4.5);
+      H.aller(-12.6, 24.5, { libre: 1, allure: 'marcher' }); camera({ x: -12.4, zoom: 1, y: .05 }, 5);
       await attendre(4.6); const c = couleur(-12, 22, .1); glisser(3.4, (q) => { c.r = 14 * q; H.spectre = .62 * (1 - q); H.clair = .4 * Math.sin(q * 3.14); });
-      await jusqueOu(() => !H.chemin.length || Histoire.saute, 6); H.stop(); H.geste('debout'); H.vise = -60;
+      await jusqueOu(() => !H.chemin.length || Histoire.saute, 9); H.stop(); H.geste('debout'); H.vise = -60;
       await dire(I, 'La barque. Il l’a reconnue.', { muet: 1 }); await attendre(1.2);
     } else {
       H.aller(4, 44, { libre: 1, allure: 'marcher' }); camera({ x: 2.5, zoom: 1, y: .05 }, 3); await attendre(3.4);
@@ -317,17 +323,17 @@ async function lendemain() {
   await Histoire.scene(async () => {
     $('#jeu').classList.add('film');
     if (E.choix.barque) {
-      Object.assign(H, { x: -11.6, y: 21, z: s.lac - .25, ech: .34, spectre: 0, alpha: 1, visible: true, cap: -45 }); H.geste('debout');
-      const o = monde.qui('odile'); if (o) { Vie.arreter(o); o.visible = true; o.alpha = 1; o.x = -14.9; o.y = 7.0; o.vise = undefined; o.cap = 160; o.geste('debout'); }
-      await camera({ x: -13.4, zoom: 1.04, y: .05 }, 3);
+      Object.assign(H, { x: -18.0, y: 15.6, z: -.92, ech: .42, spectre: 0, alpha: 1, visible: true, cap: 45, clair: .3 }); H.geste('debout');
+      const o = monde.gens.find((p) => p.id === 'odile'); if (o) { Vie.arreter(o); o.occupe = true; o.stop(); o.visible = true; o.alpha = 1; o.x = -15.3; o.y = 10; o.vise = undefined; o.cap = 160; o.geste('debout'); }
+      glisser(3, (q) => { R.brume = R.brume + (.22 - R.brume) * q; }); await camera({ x: -14.9, zoom: 1.6, y: .02 }, 3.4);
       await dire(o, 'Il est revenu. Tout petit.', { muet: 1 }); await dire(T || I, 'Une planche, un peu de poix. Demain, elle flotte.', { muet: 1, ...(T ? {} : {}) });
     } else {
-      H.visible = false; const o = monde.qui('odile'); if (o) { Vie.arreter(o); o.visible = true; o.alpha = 1; o.x = 17.6; o.y = .8; o.vise = undefined; o.cap = 90; o.geste('debout'); }
+      H.visible = false; const o = monde.gens.find((p) => p.id === 'odile'); if (o) { Vie.arreter(o); o.occupe = true; o.stop(); o.visible = true; o.alpha = 1; o.x = 17.6; o.y = .8; o.vise = undefined; o.cap = 90; o.geste('debout'); }
       await camera({ x: 15.6, zoom: 1.04, y: .04 }, 3);
       await dire(o, 'La lettre est toujours là. Sa barque aussi.', { muet: 1 }); await dire(o, 'Demain, on va la chercher ?', { muet: 1 });
     }
     await camera({ x: 0, zoom: .84, y: .10 }, 3.4); $('#demain').hidden = false; await attendre(4.2);
-  }, () => { $('#demain').hidden = true; const o = monde.qui('odile'); if (o) Vie.mener(o); });
+  }, () => { $('#demain').hidden = true; const o = monde.gens.find((p) => p.id === 'odile'); if (o) { o.occupe = false; Vie.mener(o); } });
   E.etape = 'libre'; garder();
 }
 async function reparer(n) {
