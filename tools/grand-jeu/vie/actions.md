@@ -4,46 +4,46 @@
 
 ## Le bilan
 
-520 actions, dont 33 pour le renard. 315 répliques. 14 cycles, et 3 pour le renard.
+627 actions, dont 38 pour le renard. 372 répliques. 14 cycles, et 3 pour le renard.
 
 | Village | Habitants | Actions différentes par jour et par personne | Actions communes d'un jour au suivant | Rencontres par personne et par jour | Jours sans rencontre | Temps d'attente |
 |---|---|---|---|---|---|---|
-| debut (état 1) | 1 | 21,5 | 65 % | 0 | 365 sur 365 | 1 % |
-| petit (état 4) | 4 | 20,4 | 55 % | 1,3 | 0 sur 1460 | 2 % |
-| moyen (état 7) | 8 | 20,4 | 49 % | 1,7 | 0 sur 2920 | 2 % |
-| complet (état 10) | 11 | 20,3 | 45 % | 1,9 | 0 sur 4015 | 1 % |
+| debut (état 1) | 1 | 27,4 | 12 % | 0 | 365 sur 365 | 0 % |
+| petit (état 4) | 4 | 20,8 | 49 % | 1,3 | 0 sur 1460 | 4 % |
+| moyen (état 7) | 8 | 20,4 | 45 % | 1,7 | 0 sur 2920 | 2 % |
+| complet (état 10) | 11 | 20,4 | 41 % | 1,9 | 0 sur 4015 | 1 % |
 
 Village complet, une année :
 
 | Qui | Actions écrites | Vues sans événement | Reconnu à ses gestes, ses lieux et ses objets | Reconnu à ses gestes seuls |
 |---|---|---|---|---|
-| Isaure | 48 | 43 | 100 % | 98 % |
-| Odile | 43 | 38 | 100 % | 91 % |
-| Tomaz | 44 | 39 | 100 % | 98 % |
-| Perrine | 44 | 39 | 100 % | 96 % |
-| Ilde | 44 | 39 | 100 % | 100 % |
-| Sacha | 48 | 43 | 100 % | 93 % |
-| Joren | 43 | 38 | 100 % | 100 % |
-| Marthe | 44 | 39 | 100 % | 99 % |
-| Gil | 43 | 38 | 100 % | 95 % |
-| Lison | 43 | 38 | 100 % | 100 % |
-| Anselme | 43 | 38 | 100 % | 99 % |
-| Le renard | 33 | 28 |  |  |
+| Isaure | 110 | 44 | 100 % | 96 % |
+| Odile | 47 | 40 | 100 % | 92 % |
+| Tomaz | 48 | 41 | 100 % | 99 % |
+| Perrine | 48 | 41 | 100 % | 95 % |
+| Ilde | 48 | 41 | 100 % | 99 % |
+| Sacha | 52 | 45 | 100 % | 96 % |
+| Joren | 47 | 40 | 100 % | 99 % |
+| Marthe | 48 | 41 | 100 % | 99 % |
+| Gil | 47 | 40 | 100 % | 96 % |
+| Lison | 47 | 40 | 100 % | 99 % |
+| Anselme | 47 | 40 | 100 % | 100 % |
+| Le renard | 38 | 32 |  |  |
 
 | Cycle | Temps à l'écran | Cumul | Actions jouables sans remplacement |
 |---|---|---|---|
-| 1. Marcher | 15,4 % | 15 % | 0 % |
-| 2. Assis | 19,1 % | 34 % | 14 % |
-| 3. Se pencher | 18,4 % | 53 % | 19 % |
-| 4. Debout | 12,2 % | 65 % | 35 % |
-| 5. Travailler des mains | 12,1 % | 77 % | 59 % |
-| 6. Parler | 5,3 % | 82 % | 73 % |
-| 7. Frapper | 4,3 % | 87 % | 79 % |
-| 8. Porter en marchant | 2,9 % | 90 % | 80 % |
-| 9. Courir | 0,4 % | 90 % | 82 % |
-| 10. Tenir un manche | 2,9 % | 93 % | 85 % |
-| 11. Tirer | 2,5 % | 95 % | 89 % |
-| 12. Lever le bras | 2,3 % | 98 % | 96 % |
+| 1. Marcher | 15,7 % | 16 % | 0 % |
+| 2. Assis | 18,7 % | 34 % | 13 % |
+| 3. Se pencher | 18,2 % | 53 % | 19 % |
+| 4. Debout | 12,8 % | 65 % | 35 % |
+| 5. Travailler des mains | 12 % | 77 % | 60 % |
+| 6. Parler | 5,2 % | 83 % | 75 % |
+| 7. Frapper | 4,2 % | 87 % | 80 % |
+| 8. Porter en marchant | 2,9 % | 90 % | 81 % |
+| 9. Courir | 0,3 % | 90 % | 82 % |
+| 10. Tenir un manche | 2,9 % | 93 % | 86 % |
+| 11. Tirer | 2,5 % | 96 % | 89 % |
+| 12. Lever le bras | 2,4 % | 98 % | 96 % |
 | 13. Allongé | 1,7 % | 100 % | 98 % |
 | 14. Danser | 0,4 % | 100 % | 100 % |
 
@@ -51,13 +51,34 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 
 | À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |
 |---|---|---|---|---|---|---|
-| 7 h | 7,1 | 30 | 16,4 | 0 | 2,1 | 1,5 |
-| 12 h | 10,1 | 40,5 | 20,7 | 0,8 | 3,7 | 2,9 |
-| 15 h | 10 | 39,7 | 21,3 | 1,5 | 4,9 | 3,1 |
-| 18 h | 8,3 | 31,6 | 18 | 0,7 | 2,9 | 2,4 |
-| 20 h | 6 | 21 | 12 | 0 | 2,5 | 2,7 |
-| 22 h | 2 | 6,2 | 3,8 | 0 | 0,1 | 0,5 |
-| 2 h | 0 | 0,4 | 0,1 | 0 | 0 | 0 |
+| 7 h | 7,1 | 29,5 | 16,3 | 0 | 2 | 1,4 |
+| 12 h | 10 | 40,5 | 21 | 0,8 | 3,8 | 2,7 |
+| 15 h | 10 | 40,8 | 22,1 | 1,5 | 4,9 | 3,1 |
+| 18 h | 8,4 | 31,5 | 18,2 | 0,7 | 2,8 | 2,3 |
+| 20 h | 6 | 21 | 11,9 | 0 | 2,5 | 2,6 |
+| 22 h | 1,9 | 6,3 | 3,7 | 0 | 0,1 | 0,5 |
+| 2 h | 0,4 | 4,6 | 2,8 | 0 | 0 | 0,2 |
+
+La même visite, si l'heure affichée reste la vraie :
+
+| À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |
+|---|---|---|---|---|---|---|
+| 7 h | 7,1 | 31,9 | 17,6 | 0 | 2,1 | 1,2 |
+| 12 h | 9,9 | 41 | 22 | 0,4 | 4 | 2,3 |
+| 15 h | 10,1 | 41,4 | 22,5 | 0,8 | 5 | 2,9 |
+| 18 h | 10,2 | 41,2 | 22,7 | 0,5 | 4,4 | 2,9 |
+| 20 h | 9,1 | 46 | 23,4 | 0 | 5,7 | 2,5 |
+| 22 h | 2,6 | 14,4 | 7,8 | 0 | 0,8 | 1 |
+| 2 h | 0,3 | 2,3 | 1,1 | 0 | 0 | 0,1 |
+
+La nuit, de minuit à 5 h 30 :
+
+| Village | Quelqu'un ou le renard dehors | Une fenêtre éclairée |
+|---|---|---|
+| debut | 18 % du temps | 0 % du temps |
+| petit | 53 % du temps | 2 % du temps |
+| moyen | 74 % du temps | 13 % du temps |
+| complet | 78 % du temps | 16 % du temps |
 
 ## Isaure
 
@@ -73,19 +94,56 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | travail | suit des traces dans l’herbe, à genoux | le pré | 30 | pencher, debout | « Un lièvre. Pressé. » |
 | travail | choisit trois pierres pour le tour du feu | le vieux mur → le feu | 35 | pencher · pierre |  |
 | travail | refait une corde brin par brin | le banc | 40 | asseoir, mains · corde |  |
+| travail (seule) | négocie avec la braise | le feu | 30 | pencher, asseoir · buche | « Une bûche. Pas deux. Bon, deux. » |
+| travail (seule) | décroche le lierre du mur et lui laisse un coin | le vieux mur | 40 | mains, tirer | « Celui-là, garde-le. Tu tiens mieux que le mur. » |
+| travail (seule) | balaie devant une maison qui n’a plus de porte | la place | 35 | manche · balai | « On ne sait jamais qui passe. » |
+| travail (seule) | va chercher l’eau au lac, sans se presser | la rive → le feu | 40 | pencher · seau |  |
+| travail (seule) | cueille des orties pour la soupe, et s’excuse | le pré → le feu | 40 | mains, pencher · herbes | « Rien de personnel. » |
+| travail (seule) | remet une pierre dans le mur. Une seule | le chemin → le vieux mur | 40 | pencher · pierre | « Et de sept. Ou de six. » |
+| travail (seule) | gratte la mousse sur la borne et lit ce qui reste | le chemin | 35 | mains, pencher | « Trois lieues. Ils arrondissaient. » |
+| travail (seule, printemps, automne) | ramasse des champignons et en jette la moitié | le bois → le feu | 45 | pencher · panier | « Toi, non. Toi, surtout pas. » |
+| travail (seule) | tend une toile entre deux murs. Ça fait presque un toit | le vieux mur | 40 | saluer, mains · couverture |  |
+| travail (seule) | porte trois branches au bord du chemin, pour un feu qu’on verrait | le bois → le chemin | 45 | pencher · buche |  |
+| travail (seule) | dégage dix pas de chemin. Le reste est encore là demain | le chemin | 40 | manche, debout · beche |  |
+| travail (seule) | tire une vieille corde hors de l’eau. Il n’y a rien au bout | la rive | 30 | tirer, debout · corde | « C’est long, pour rien. » |
+| travail (seule) | trie ce que le vent a déposé | le tilleul | 30 | pencher, mains |  |
+| travail (seule) | lave sa seule couverture et surveille le ciel | la rive → le vieux mur | 45 | frapper, pencher · couverture |  |
 | repas (matin) | déjeune debout, puis s’assoit parce qu’on la regarde | le feu | 20 | asseoir · bol |  |
 | repas (midi) | finit la soupe d’hier. Elle dit qu’elle est meilleure | le feu | 25 | asseoir · bol |  |
 | repas (midi) | mange face au chemin, le dos au vieux mur | le vieux mur | 25 | asseoir · miche |  |
 | repas (soir) | sert les autres et mange ce qui reste | le feu | 35 | mains, asseoir · marmite |  |
 | repas (table commune) | remplit les bols, sans demander qui a faim | le feu | 50 | mains, asseoir · marmite | « Il en reste. Ce n’est pas une question. » |
+| repas (matin, seule) | racle la marmite. C’est le meilleur, paraît-il | le feu | 20 | pencher, asseoir · marmite |  |
+| repas (matin, seule) | boit quelque chose de chaud, face au chemin | le vieux mur | 20 | asseoir · tasse |  |
+| repas (matin, seule) | grille un croûton sur la braise et souffle dessus | le feu | 20 | asseoir, pencher · miche | « Un peu noir. Comme prévu. » |
+| repas (midi, seule) | mange sur le banc, bien au milieu | le banc | 30 | asseoir · bol | « J’ai la meilleure place. Les autres aussi. » |
+| repas (midi, seule) | mange au bord de l’eau et partage avec un canard | la rive | 25 | asseoir · miche | « Il n’a pas dit merci. On s’entendra. » |
+| repas (soir, seule) | met deux bols, sert les deux, et parle à l’autre | le feu | 35 | mains, asseoir · bol | « Mange. Ça refroidit. » |
+| repas (soir, seule) | fait de la soupe pour six. Par habitude | le feu | 35 | mains, asseoir · marmite | « Il en restera. Il en reste toujours. » |
+| repas (soir, seule) | dîne debout et tourne autour du feu avec la fumée | le feu | 25 | debout · bol |  |
 | pause | regarde la Cime sans la regarder | le chemin | 25 | asseoir |  |
 | pause | vide un caillou de sa botte et le garde un moment | le banc | 25 | asseoir, mains |  |
 | pause | se chauffe le dos, puis les mains, puis le dos | le feu | 25 | asseoir, debout |  |
+| pause (seule, soleil, vent) | s’assoit dans le carré de soleil qui entre par le toit | le vieux mur | 25 | asseoir, debout | « Il a ses avantages, ce toit. » |
+| pause (seule) | écoute le tilleul, qui répète toujours la même chose | le tilleul | 30 | asseoir |  |
+| pause (seule) | regarde le lac. Le lac fait pareil | la rive | 25 | debout |  |
+| pause (seule) | s’allonge dans son manteau. Il y a de la place pour deux | le pré | 25 | dormir · manteau |  |
+| pause (seule) | lance un galet. Deux ricochets, et personne pour compter | la rive | 20 | saluer, pencher · galet | « Cinq. J’ai dit cinq. » |
+| pause (seule) | tient une conversation avec un merle. Il gagne | le banc | 20 | asseoir |  |
 | manie | referme une barrière que personne n’avait remarquée | le feu → le vieux mur → le feu | 20 | mains | « Une porte, ça se ferme. » |
 | manie | sort un bol de trop, le regarde, et le laisse là | le feu | 20 | mains, pencher · bol |  |
 | manie | compte les fenêtres du doigt et se trompe exprès | la place | 20 | debout | « Je perds le compte. Je ne me plains pas. » |
 | manie | goûte la soupe et ne dit rien du tout | le feu | 15 | mains, debout · marmite |  |
 | manie | retrousse les manches de son manteau trop grand | le banc | 20 | asseoir, mains · manteau |  |
+| manie (seule) | compte les fenêtres éteintes et en salue quelques-unes | la place | 20 | saluer, debout | « Dix-neuf. Au moins, c’est rangé. » |
+| manie (seule) | prépare une place de trop, assez près du feu | le feu | 20 | mains, pencher · bol |  |
+| manie (seule) | dit bonjour à voix haute, pour entretenir la voix | la place | 15 | parler, debout | « Bonjour. Ça marche encore. » |
+| manie (seule) | raconte sa journée au feu, qui crépite au mauvais moment | le feu | 20 | asseoir, parler | « Je n’avais pas fini. » |
+| manie (seule) | toque avant d’entrer dans une maison vide | le vieux mur | 15 | mains, debout | « C’est moi. » |
+| manie (seule) | grave un petit trait sous le banc, à côté des autres | le banc | 20 | asseoir, mains |  |
+| manie (seule) | dit des noms vers la Cime, sans élever la voix | le chemin | 20 | debout, parler |  |
+| manie (seule) | déplace une chaise, la regarde, et la remet | le vieux mur → le feu | 15 | pencher · chaise |  |
+| manie (seule) | chante un refrain. Elle a oublié le début | le tilleul | 15 | mains, parler |  |
 | rencontre | demande des nouvelles du chemin, sans poser la question | le feu | 35 | asseoir, parler · bol | « Alors ? » « Deux ponts, un âne, pas de pluie. » |
 | rencontre | réclame de l’eau à Joren, qui en apportait déjà | le feu | 25 | parler, mains · marmite | « Il manque de l’eau. » « Elle est derrière toi. » |
 | rencontre | donne à Anselme un nom qu’elle seule connaît encore | le vieux mur | 35 | asseoir, parler · cahier | « Écris-le. Moi, je ne le dirai plus. » « Avec deux l ? » |
@@ -95,10 +153,24 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | météo (brume) | lève une lanterne dans la brume, au cas où | le chemin | 30 | saluer, debout · lanterne |  |
 | météo (pluie, neige) | pose une marmite dehors et l’écoute se remplir | chez soi | 50 | pencher, asseoir · marmite | « Un peu faux. Mais régulier. » |
 | météo (pluie, neige) | reprend l’ourlet du manteau, de mémoire | chez soi | 45 | mains, asseoir · manteau |  |
+| météo (seule, soleil) | étend tout ce qu’elle a au soleil. Un mur suffit | le vieux mur | 30 | saluer · couverture |  |
+| météo (seule, nuages) | annonce la pluie à voix haute, pour avoir raison devant témoins | le pré | 25 | debout | « Retenez l’heure. » |
+| météo (seule, vent) | suit son bonnet dans le vent et lui parle | la place → le vieux mur | 30 | pencher, debout | « Reviens. On n’est pas nombreux. » |
+| météo (seule, pluie) | pose un bol sous chaque trou du toit. Il manque des bols | le vieux mur | 35 | pencher, mains · bol |  |
+| météo (seule, neige) | marche dans la neige, pour qu’il y ait des pas | la place | 30 | pencher, debout | « Voilà. Il y a du monde. » |
+| météo (seule, brume) | appelle dans la brume et attend que ça revienne | le chemin | 30 | saluer, parler | « Ho. Oui, moi aussi. » |
 | saison (printemps) | sort la cendre de l’hiver et trouve une cuillère | le feu | 35 | manche, pencher · balai | « On l’a cherchée tout l’hiver. » |
 | saison (été, soleil, vent) | suit l’ombre du mur en déplaçant sa chaise | le vieux mur | 30 | asseoir |  |
 | saison (automne) | commence le tas de bois. Il est déjà trop droit | le bois → le vieux mur | 50 | pencher, frapper · buche |  |
 | saison (hiver) | casse la glace de la marmite avec une louche | le feu | 30 | frapper, pencher · marmite | « Soupe croquante. » |
+| saison (seule, printemps) | compte les bourgeons du tilleul et lui dit le nombre | le tilleul | 30 | debout, mains |  |
+| saison (seule, printemps) | change de côté pour ne pas déranger un nid | le vieux mur | 25 | debout | « J’ai des voisins. » |
+| saison (seule, été) | trempe ses pieds dans le lac, le manteau sur les épaules | la rive | 35 | asseoir |  |
+| saison (seule, été) | ramasse des mûres. Le panier arrive vide | le chemin → le feu | 40 | mains · panier | « C’est la route. » |
+| saison (seule, automne) | fait un tas de feuilles. Le vent donne son avis | la place | 35 | manche · balai |  |
+| saison (seule, automne) | partage un noisetier avec un écureuil. Il a commencé | le bois | 35 | pencher, mains · panier |  |
+| saison (seule, hiver, neige) | fait un bonhomme de neige et lui prête son bonnet | la place | 35 | pencher, mains | « Tu surveilles la place. » |
+| saison (seule, hiver) | fend une bûche en quatre, puis en huit. Ça occupe | le feu | 30 | frapper, asseoir · buche |  |
 | nuit | range les bols du plus ébréché au moins ébréché | chez soi | 40 | mains, debout · bol | « Celui-là a vécu. » |
 | nuit | veille le feu et parle tout bas à quelqu’un d’absent | le feu | 30 | asseoir, pencher · buche |  |
 | nuit | fait le tour des portes, lanterne basse | le feu → le chemin → le feu | 40 | debout · lanterne | « Fermée. Fermée. Sacha. Fermée. » |
@@ -106,6 +178,16 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | raconte une vieille route et s’arrête avant la fin | le feu | 45 | asseoir, parler | « La suite ? Elle est restée là-haut. » |
 | nuit | garde le feu pour ceux qui dorment déjà | le feu | 50 | asseoir, pencher · bol |  |
 | nuit (samedi soir) | écoute la fête depuis le feu, le pied bat la mesure | le feu | 60 | asseoir, debout · bol |  |
+| nuit (seule) | pose une lanterne au bord du chemin et recule pour la voir | le chemin | 30 | saluer, debout · lanterne |  |
+| nuit (seule, soleil, vent) | compte les étoiles. C’est plus long que les fenêtres | la place | 30 | asseoir, debout |  |
+| nuit (seule) | joue aux galets contre elle-même, et triche | le feu | 40 | mains, asseoir · galet | « Je t’ai vue. » |
+| nuit (seule) | répète ce qu’elle dira au premier qui arrivera | le feu | 35 | asseoir, parler | « Pose ton sac. Non. Assieds-toi. Non. » |
+| nuit (seule) | cherche une lanterne du côté de la Cime | le vieux mur | 30 | debout |  |
+| nuit (seule) | vide les poches du manteau. Il y en a toujours une de plus | le feu | 30 | mains, asseoir · manteau |  |
+| nuit (seule) | fait le tour des maisons. Personne ne ronfle | le feu → la place → le vieux mur | 30 | debout · lanterne |  |
+| nuit (seule) | répond à la chouette, à peu près dans le ton | le tilleul | 20 | debout, parler |  |
+| nuit (seule) | se relève pour voir si le feu ne s’ennuie pas | le feu | 20 | pencher, asseoir · buche |  |
+| nuit (la ronde) | fait la ronde et essaie chaque loquet, tout doucement | la place → le vieux mur → le chemin | 50 | debout · lanterne | « Fermé. Bien. Fermé. » |
 | neuf | fait le tour du bâtiment et essaie la porte deux fois | le bâtiment neuf | 25 | debout, parler | « Elle ferme. Bien. » |
 | abîmé | trie ce qui casse encore et ce qui sert encore | ce qui est abîmé | 50 | porter, pencher · planche | « Ça, c’est du bois. Ça, c’est du feu. » |
 | trouvaille | retourne la trouvaille pour voir d’où elle vient | la place | 20 | debout, pencher | « Je connais. Je ne dis pas d’où. » |
@@ -113,6 +195,7 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | guette le chemin à côté du renard. Aucun ne bouge | le chemin | 25 | asseoir |  |
 | retour | avance un bol vers toi avant de lever la tête | le feu | 25 | debout, mains · bol | « Te voilà. La soupe est chaude. » |
 | salut | remarque ton sac, tes chaussures, et pousse une chaise | le feu | 15 | debout, parler | « De la boue. Il y a donc un chemin. » |
+| accueil | regarde les chaussures, puis le visage, et fait oui | la place | 20 | debout, mains · bol | « Il y a de la soupe. Le sac, là. » |
 
 ## Odile
 
@@ -156,6 +239,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | prépare le sac du lendemain | chez soi | 30 | asseoir, mains · lettres |  |
 | nuit | épluche une pomme au feu, d’un seul ruban | le feu | 45 | asseoir, mains · pomme | « Ne parlez pas. J’y suis presque. » |
 | nuit (samedi soir) | danse comme on marche, droit devant | la place | 60 | danser, parler | « Pardon. Je ne sais pas tourner. » |
+| nuit (la ronde) | fait la ronde et l’allonge un peu, par goût | la place → le chemin → le vieux mur | 50 | debout · lanterne | « Tant qu’à marcher. » |
+| nuit (ne dort pas) | refait son sac à la chandelle. Il était déjà fait | chez soi | 25 | mains, asseoir · lettres |  |
 | neuf | note la nouvelle adresse et livre la première lettre | le bâtiment neuf | 25 | debout, mains · lettres | « Une porte de plus. Il me faut un sac. » |
 | abîmé | fait la chaîne, une pierre à la fois | ce qui est abîmé | 50 | pencher, porter · pierre | « Passe. Suivante. Passe. » |
 | trouvaille | cherche à qui la trouvaille aurait dû être livrée | la place | 20 | debout, parler | « Pas d’adresse. C’est donc pour nous. » |
@@ -163,6 +248,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | propose une pomme au renard, qui y pose le nez | le banc | 20 | asseoir, parler · pomme | « Il a dit non. Mais gentiment. » |
 | retour | te garde une place sur la borne, et une pomme | le chemin | 25 | parler, asseoir · pomme | « Te voilà. J’en ai gardé une rouge. » |
 | salut | lève son bâton de loin, puis fait trois pas avec toi | la place | 15 | saluer, parler | « Raconte. Je marche à côté. » |
+| arrivée | arrive par la route, pose son bâton et regarde le feu | la place → chez soi | 35 | debout, parler · baton | « On m’a dit que quelqu’un rallumait les feux. J’ai marché deux jours pour voir. » |
+| accueil | demande par où c’était, et si le pont tient | la place | 15 | parler, mains | « Le haut ou le bas ? Le bas. Je m’en doutais. » |
 
 ## Tomaz
 
@@ -207,6 +294,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | choisit les bûches par leur bruit, puis s’assoit | le feu | 45 | asseoir, debout · buche | « Du frêne. Il parle trop. » |
 | nuit | affûte ses outils, du plus petit au plus grand | chez soi | 35 | mains, asseoir |  |
 | nuit (samedi soir) | bat la mesure sur la table, sans sourire | la place | 60 | frapper, asseoir | « La table est bonne. » |
+| nuit (la ronde) | fait la ronde et toque à chaque poutre | le vieux mur → la place → le puits | 50 | mains, debout · lanterne | « Bon. Bon. Bon. » |
+| nuit (ne dort pas) | se relève pour un craquement. C’était son genou | chez soi | 20 | debout, asseoir |  |
 | neuf | toque sur chaque poutre du bâtiment, puis y laisse sa marque | le bâtiment neuf | 30 | frapper, debout | « Il passera l’hiver. Le suivant aussi. » |
 | abîmé | refait la charpente sans dire un mot | ce qui est abîmé | 60 | frapper, porter · marteau | « Ça se répare. » |
 | trouvaille | cherche comment c’est assemblé | la place | 20 | pencher, mains | « Pas de clou. Du beau travail. » |
@@ -214,6 +303,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | mesure le renard des yeux, pour une niche | la place | 25 | frapper, debout · planche | « Il bouge. » |
 | retour | essuie une chaise du plat de la main et te la montre | la place | 20 | debout, parler | « Tes outils sont là. » |
 | salut | lève son marteau, ce qui veut dire bonjour | la place | 15 | saluer, debout · marteau | « Chacun son ouvrage. Beau temps. » |
+| arrivée | arrive par la route et regarde les toits avant les gens | la place → chez soi | 35 | debout, parler · planche | « Ta charpente tient par habitude. Laisse-moi le mur du fond. » |
+| accueil | jauge les épaules, la taille, et pense à un lit | la place | 15 | debout, mains | « Il faudra une planche de plus. » |
 
 ## Perrine
 
@@ -258,6 +349,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | tricote trois mailles et déclare que c’est assez | chez soi | 25 | asseoir · couverture |  |
 | nuit | fait infuser quelque chose. Tout le monde bâille | le feu | 45 | asseoir · tasse | « Ce n’est pas la tisane. C’est vous. » |
 | nuit (samedi soir) | s’endort au deuxième chant et applaudit au troisième | la place | 60 | asseoir, dormir |  |
+| nuit (la ronde) | fait la ronde à son allure. La nuit a le temps | le banc → le tilleul → la place | 55 | debout · lanterne |  |
+| nuit (ne dort pas) | ne dort pas et n’en fait pas une affaire | chez soi | 25 | asseoir · tasse |  |
 | neuf | plante un brin de menthe au pied du mur neuf | le bâtiment neuf | 25 | pencher, debout · herbes | « Pour qu’il se sente chez lui. » |
 | abîmé | ramasse les petits morceaux que les autres oublient | ce qui est abîmé | 45 | pencher, mains · panier | « Doucement. Il a eu peur, ce mur. » |
 | trouvaille | renifle la trouvaille avant de la regarder | la place | 20 | mains, debout | « De la résine, et quelqu’un de pressé. » |
@@ -265,6 +358,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | retire une épine au renard, qui regarde ailleurs | le tilleul | 20 | pencher, mains · herbes | « Voilà. On n’en parlera à personne. » |
 | retour | verse deux tasses et te tend la plus chaude | le banc | 25 | asseoir, parler · tasse | « La menthe a repoussé toute seule. Assieds-toi. » |
 | salut | tapote le banc à côté d’elle | le banc | 15 | saluer, asseoir · tasse | « Bois. C’est chaud, c’est tout. » |
+| arrivée | arrive par la route, à petits pas, et essaie le banc | la place → le banc | 35 | asseoir, parler · panier | « Je cherchais un banc au soleil. Le tien fera l’affaire. » |
+| accueil | glisse une feuille dans la poche de qui arrive | la place | 15 | mains, parler · herbes | « C’est pour les pieds. » |
 
 ## Ilde
 
@@ -309,6 +404,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | démêle un écheveau autour des mains de son voisin | le feu | 45 | asseoir, mains · fil | « Écarte. Pas comme ça. Comme avant. » |
 | nuit | change deux bobines de place et dort mieux | chez soi | 30 | saluer, mains · fil |  |
 | nuit (samedi soir) | danse juste, et reprend le pas des autres | la place | 60 | danser, debout | « Gauche. L’autre gauche. » |
+| nuit (la ronde) | fait la ronde et redresse ce qui dépasse dans le noir | la place → le puits → le vieux mur | 50 | debout, mains · lanterne | « C’était de travers. Même la nuit. » |
+| nuit (ne dort pas) | rallume pour un seul fil | chez soi | 25 | mains · fil | « Voilà. Maintenant, je peux dormir. » |
 | neuf | prend les mesures des fenêtres pour les rideaux | le bâtiment neuf | 25 | mains, debout · couverture | « Elles sont toutes différentes. Merci, Tomaz. » |
 | abîmé | tend une toile sur le trou, bien droite | ce qui est abîmé | 50 | mains, pencher · couverture | « Provisoire. Mais juste. » |
 | trouvaille | inspecte la trouvaille et trouve une couture | la place | 20 | pencher, mains | « Point arrière. Quelqu’un de soigneux. » |
@@ -316,6 +413,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | compare le gris du renard à ses quatre gris | le tilleul | 20 | mains, asseoir · fil | « Aucun. Il en faut un cinquième. » |
 | retour | déplie une couverture à ta place habituelle | la place | 20 | mains, parler · couverture | « On reprend au même point. » |
 | salut | remet ton col droit en passant | la place | 15 | parler, mains · fil | « Voilà. Maintenant, bonjour. » |
+| arrivée | arrive par la route avec un métier démonté sur le dos | la place → chez soi | 35 | debout, parler · fil | « Il me faut de la lumière et une table droite. Tu as les deux. » |
+| accueil | époussette une épaule qui n’est pas la sienne | la place | 15 | mains, debout | « Là. Bienvenue. » |
 
 ## Sacha
 
@@ -364,6 +463,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | se balance dans le noir, une lanterne aux pieds | le tilleul | 30 | asseoir · lanterne |  |
 | nuit | baisse les lanternes et dit bonne nuit à chacune | la place | 25 | saluer · lanterne | « Bonne nuit, Penchée. Bonne nuit, Très-Penchée. » |
 | nuit (samedi soir) | lance la ronde et change les pas au milieu | la place | 60 | danser, saluer · lanterne | « Et maintenant, à l’envers ! » |
+| nuit (la ronde) | fait la ronde et joue avec son ombre | la place → le vieux mur → le chemin | 50 | debout, saluer · lanterne | « Elle me suit mal. » |
+| nuit (ne dort pas) | invente un jeu pour une seule personne et le perd | chez soi | 25 | mains, asseoir · galet |  |
 | neuf | pend la première lanterne du bâtiment | le bâtiment neuf | 25 | saluer, courir · lanterne | « De travers. C’est inauguré. » |
 | abîmé | porte des planches en courant, puis cherche où elles vont | ce qui est abîmé | 45 | porter, courir · planche | « Et celle-là ? Et celle-là ? » |
 | trouvaille | invente six usages à la trouvaille, dont un bon | la place | 20 | mains, parler | « Un chapeau ! Ou une cloche. Un chapeau-cloche. » |
@@ -371,6 +472,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | lance un galet au renard, qui regarde le galet tomber | la rive | 20 | saluer, debout · galet |  |
 | retour | court vers toi, une lanterne dans chaque main | la place | 20 | courir, saluer · lanterne | « Te voilà ! Tiens-moi ça. Non, l’autre. » |
 | salut | te fait une haie d’honneur à une seule personne | la place | 15 | saluer, courir | « On applaudit ! Bon, moi, j’applaudis. » |
+| arrivée | arrive par la route en marchant sur le bord du fossé | la place → le tilleul | 35 | saluer, parler · lanterne | « Une place, un lac, des voisins. Il ne manque qu’un jeu. » |
+| accueil | annonce l’entrée avec roulement de tambour sur un banc | la place | 15 | frapper, saluer | « Et voici… Attends. C’est quoi, ton nom ? » |
 
 ## Joren
 
@@ -414,6 +517,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit (soleil, vent) | regarde la lune dans son seau | la place | 25 | debout, pencher · seau | « Je l’ai. Personne ne bouge. » |
 | nuit | s’assoit près du feu, un seau entre les pieds, au cas où | le feu | 45 | asseoir · seau | « On ne sait jamais. C’est du feu. » |
 | nuit (samedi soir) | danse sans bouger les épaules. Rien ne déborde | la place | 60 | debout, danser · bol |  |
+| nuit (la ronde) | fait la ronde avec un seau, au cas où | le puits → la place → le chemin | 50 | debout · seau |  |
+| nuit (ne dort pas) | se lève vérifier ses seaux. Pleins | chez soi | 20 | debout, pencher · seau |  |
 | neuf | apporte le premier seau et annonce que c’est ouvert | le bâtiment neuf | 25 | pencher, parler · seau | « Il paraît que c’est neuf. » |
 | abîmé | porte l’eau du mortier, puis les pierres, puis tout | ce qui est abîmé | 50 | porter, pencher · seau | « Hm. Ça ira. » |
 | trouvaille | vérifie si la trouvaille tient l’eau | la place | 20 | pencher, debout · seau | « Elle fuit. Dommage, c’est joli. » |
@@ -421,6 +526,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | raconte sa journée au renard. Enfin quelqu’un d’étonné | la place | 20 | asseoir, parler | « Et là, il n’y avait plus d’eau. Si. » |
 | retour | te tend la première gorgée d’un seau tout neuf | la place | 20 | pencher, debout · seau | « Il paraît que te voilà. » |
 | salut | te tend à boire et hoche la tête, deux fois | la place | 15 | debout · seau | « Deux fois. Je ne le fais pas souvent. » |
+| arrivée | arrive par la route, un seau à chaque bras, sans rien renverser | la place → le puits | 35 | pencher, parler · seau | « Un puits qui marche, ça se sait de loin. J’ai apporté mes seaux. » |
+| accueil | apporte à boire avec un peu de retard | la place | 15 | pencher, parler · seau | « Il paraît que quelqu’un arrive. » |
 
 ## Marthe
 
@@ -465,6 +572,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | attend le soleil avec sa tasse, comme un rendez-vous | le jardin | 25 | asseoir · tasse |  |
 | nuit | écosse des haricots au feu et en lance un à Sacha | le feu | 35 | asseoir, mains · graines | « Il était mûr. » |
 | nuit (samedi soir) | danse en sabots et se couche la première | la place | 60 | danser, parler | « Encore une. Les radis dorment, eux. » |
+| nuit (la ronde) | fait la ronde et passe trois fois par le jardin | le jardin → la place → le vieux mur | 50 | debout, pencher · lanterne |  |
+| nuit (ne dort pas) | se lève une heure trop tôt, et le sait | chez soi | 20 | asseoir · tasse | « Autant attendre. » |
 | neuf | gratte la terre autour et décide où ira le rosier | le bâtiment neuf | 25 | pencher, debout · graines | « Le mur est bien. Il manque du vert. » |
 | abîmé | déblaie à la bêche et sauve une touffe d’herbe | ce qui est abîmé | 55 | manche, porter · beche | « Ça repousse. Tout repousse. » |
 | trouvaille | cherche s’il y a une graine dedans | la place | 20 | pencher, mains | « Il y en a une. Il y en a toujours une. » |
@@ -472,6 +581,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | nomme le renard gardien des fraises. Il en mange une | le tilleul | 20 | asseoir, parler · panier |  |
 | retour | sort de sa poche un sachet avec ton nom | le banc | 25 | parler, pencher · graines | « Je les ai gardées. On sème quand tu veux. » |
 | salut | regarde tes chevilles pleines de terre, en connaisseuse | la place | 15 | debout, parler | « Belle boue. Elle vient d’où ? » |
+| arrivée | arrive par la route et ramasse un peu de terre pour voir | la place → le jardin | 35 | pencher, parler · graines | « La terre est bonne, ici. Personne ne lui avait rien demandé. » |
+| accueil | regarde surtout où se posent les pieds | la place | 15 | debout, parler | « Bienvenue. Pas là. C’est semé. » |
 
 ## Gil
 
@@ -515,6 +626,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | se lève parce que le lac a changé de voix | le ponton | 30 | debout, asseoir | « Un brochet qui se retourne. Bon. » |
 | nuit | écoute le feu. Il dit que c’est un petit lac sec | le feu | 40 | asseoir | « Il clapote un peu, à gauche. » |
 | nuit (samedi soir) | reste au bord, puis danse la dernière, très bien | la place | 60 | asseoir, danser |  |
+| nuit (la ronde) | fait la ronde sans lanterne, à l’oreille | la rive → la place → le vieux mur | 50 | debout |  |
+| nuit (ne dort pas) | ouvre la fenêtre pour laisser entrer le bruit du lac | chez soi | 25 | debout, asseoir |  |
 | neuf | écoute le bâtiment neuf, porte fermée puis ouverte | le bâtiment neuf | 25 | debout | « Il craque en do. C’est bien, en do. » |
 | abîmé | hisse les poutres avec ses cordes de barque | ce qui est abîmé | 50 | tirer, porter · corde | « Doucement. Comme une barque. Là. » |
 | trouvaille | secoue la trouvaille près de son oreille | la place | 20 | mains, debout | « Il y a du sable. Ou un secret. » |
@@ -522,6 +635,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | attend que le renard monte dans la barque. Il réfléchit | la rive | 25 | manche, asseoir · rame |  |
 | retour | retourne la barque et te montre la rame, dessous | la rive | 25 | tirer, parler · rame | « Elle est amarrée. Le lac n’a pas bougé. » |
 | salut | soulève son chapeau et se pousse d’un cran | la place | 15 | saluer, asseoir | « J’ai reconnu ton pas. Il sonne bien. » |
+| arrivée | arrive par la route, une rame sur l’épaule, et cherche l’eau | la place → la rive | 35 | debout, parler · rame | « Un lac sans barque, ça ne va pas. J’ai apporté la mienne. » |
+| accueil | soulève son chapeau et n’ajoute rien | la place | 15 | saluer, debout |  |
 
 ## Lison
 
@@ -565,6 +680,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | rallume le four. On le voit de tout le village | le four à pain | 25 | pencher, debout · buche |  |
 | nuit | fait griller du pain au bout d’un bâton | le feu | 35 | asseoir, parler · miche | « Il est noir d’un seul côté. L’autre est parfait. » |
 | nuit (samedi soir) | danse avec chacun et laisse des mains blanches partout | la place | 60 | danser, parler · miche | « Encore toi ! Tant mieux ! » |
+| nuit (la ronde) | fait la ronde, un croûton dans chaque poche | la place → le four à pain → le vieux mur | 45 | debout · miche |  |
+| nuit (ne dort pas) | descend voir si la pâte a bougé. Elle a bougé | chez soi | 20 | debout, pencher · pate |  |
 | neuf | apporte un pain au bâtiment, comme à un voisin | le bâtiment neuf | 25 | parler, mains · miche | « Ça porte bonheur. Et puis ça se mange. » |
 | abîmé | porte des pierres d’une main et des tartines de l’autre | ce qui est abîmé | 45 | porter, parler · miche | « On répare mieux la bouche pleine. » |
 | trouvaille | demande si ça va au four | la place | 20 | parler, debout | « Non ? Dommage. La forme est belle. » |
@@ -572,6 +689,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | brosse la farine sur le renard. Il devient plus gris | la place | 20 | manche, parler · balai | « Tu étais là-dessous, toi. » |
 | retour | arrive avec une miche chaude serrée contre elle | la place | 20 | courir, parler · miche | « Elle est pour toi. Attention, elle brûle. » |
 | salut | te fait signe avec une baguette et te la donne | la place | 15 | saluer, mains · miche | « Tu tombes bien ! Il sort du four. » |
+| arrivée | arrive par la route, déjà un peu blanche de farine | la place → le four à pain | 35 | parler, debout · panier | « Un four froid, ça me rend triste. Donne-moi du bois. » |
+| accueil | coupe du pain pour tout le monde avant les présentations | la place | 15 | mains, parler · miche | « On parle mieux la bouche pleine. » |
 
 ## Anselme
 
@@ -615,6 +734,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | lit la page du jour à voix haute. On le corrige | le feu | 45 | asseoir, mains · cahier | « « Le renard a mangé onze fraises. » Douze ? » |
 | nuit | recoud un cahier et retrouve une année entière | chez soi | 30 | asseoir, mains · cahier |  |
 | nuit (samedi soir) | connaît le début de chaque chant. Invente la fin | la place | 60 | asseoir, parler · cahier | « Personne ne s’en souvient. J’en profite. » |
+| nuit (la ronde) | fait la ronde et note l’heure de chaque bruit | la place → le vieux mur → le banc | 50 | debout, mains · cahier | « Minuit et des poussières. La chouette. » |
+| nuit (ne dort pas) | cherche un mot depuis minuit et l’écrit sur sa main | chez soi | 30 | asseoir, mains · cahier | « Escarpolette. Enfin. » |
 | neuf | écrit la date du bâtiment et le nom de chacun | le bâtiment neuf | 30 | debout, mains · cahier | « Dans cent ans, quelqu’un cherchera. Voilà. » |
 | abîmé | tient la liste des dégâts et raye ce qui est réparé | ce qui est abîmé | 40 | asseoir, mains · cahier | « Une cheminée. Rayée. Au suivant. » |
 | trouvaille | regarde la trouvaille à la loupe, puis sans | la place | 25 | mains, asseoir · lunettes | « J’ai connu quelqu’un qui avait le même. » |
@@ -622,6 +743,8 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | renard | trace le contour de la patte du renard dans la marge | le banc | 20 | mains, debout · cahier | « Signature du témoin. » |
 | retour | ouvre le cahier à ta page. L’encre est fraîche | le banc | 25 | asseoir, parler · cahier | « La ligne du bas est libre. Elle est à toi. » |
 | salut | trempe sa plume et écrit ton passage | le banc | 15 | saluer, mains · cahier | « « Passage, fin de journée. » C’est assez. » |
+| arrivée | arrive par la route avec plus de livres que de linge | la place → le banc | 35 | asseoir, parler · cahier | « On m’a parlé de vieux papiers. Mes yeux peuvent encore servir. » |
+| accueil | ouvre une page neuve et demande comment ça s’écrit | la place | 15 | mains, asseoir · cahier | « Avec un y ? Tant mieux. C’est joli, un y. » |
 
 ## Le renard
 
@@ -657,8 +780,13 @@ Une visite de trois minutes, village complet, moyenne de 60 jours :
 | nuit | fait sa ronde de nuit, sans lanterne | la place → le chemin | 35 | fouiner, assis |  |
 | nuit | s’endort près du feu, le nez sous la queue | le feu | 50 | assis |  |
 | nuit (samedi soir) | traverse la danse sans se faire marcher dessus | la place | 60 | assis, fouiner |  |
+| nuit | visite le village endormi, porte par porte | la place → le four à pain → la place | 45 | fouiner, assis |  |
+| nuit | marche sur le vieux mur, d’un bout à l’autre et retour | le vieux mur | 40 | assis, fouiner |  |
+| nuit | s’assoit au milieu de la place et écoute tout le monde dormir | la place | 40 | assis |  |
+| nuit | suit une odeur que personne d’autre ne connaît | le pré → le chemin → le banc | 45 | fouiner, assis |  |
 | neuf | essaie le bâtiment neuf. Il a choisi son coin | le bâtiment neuf | 25 | fouiner, assis |  |
 | abîmé | retrouve un clou, puis un gant, puis son gant | ce qui est abîmé | 30 | fouiner, assis |  |
 | trouvaille | renifle la trouvaille et s’assoit dessus | la place | 20 | fouiner, assis |  |
 | retour | tourne autour de toi deux fois et se couche | la place | 25 | fouiner, assis |  |
 | salut | s’assoit sur ton pied | la place | 15 | assis |  |
+| accueil | renifle les bagages, puis donne son accord | la place | 15 | fouiner, assis |  |

@@ -48,5 +48,10 @@ export default {
     ["renard-barque", "renard", "rive", 25, "manche asseoir", "rame", "attend que le renard monte dans la barque. Il réfléchit"],
     ["retour", "retour", "rive", 25, "tirer parler", "rame", "retourne la barque et te montre la rame, dessous", { dit: "Elle est amarrée. Le lac n’a pas bougé." }],
     ["salut", "salut", "place", 15, "saluer asseoir", "", "soulève son chapeau et se pousse d’un cran", { dit: "J’ai reconnu ton pas. Il sonne bien." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["rive", "place", "mur"], 50, "debout", "", "fait la ronde sans lanterne, à l’oreille", { garde: true, de: 0.2, a: 4.2 }],
+    ["insomnie", "nuit", "@chez", 25, "debout asseoir", "", "ouvre la fenêtre pour laisser entrer le bruit du lac", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "rive"], 35, "debout parler", "rame", "arrive par la route, une rame sur l’épaule, et cherche l’eau", { dit: "Un lac sans barque, ça ne va pas. J’ai apporté la mienne." }],
+    ["accueil", "accueil", "place", 15, "saluer debout", "", "soulève son chapeau et n’ajoute rien"],
   ],
 };

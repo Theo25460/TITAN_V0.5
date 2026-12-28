@@ -38,5 +38,11 @@ export default {
     ["trouvaille", "trouvaille", "@trouvaille", 20, "fouiner assis", "", "renifle la trouvaille et s’assoit dessus"],
     ["retour", "retour", "place", 25, "fouiner assis", "", "tourne autour de toi deux fois et se couche"],
     ["salut", "salut", "place", 15, "assis", "", "s’assoit sur ton pied"],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["rondes", "nuit", ["place", "four", "place"], 45, "fouiner assis", "", "visite le village endormi, porte par porte", { sortie: true, de: 0.2, a: 4.6 }],
+    ["mur-nuit", "nuit", "mur", 40, "assis fouiner", "", "marche sur le vieux mur, d’un bout à l’autre et retour", { sortie: true, de: 0.2, a: 4.6 }],
+    ["ecoute", "nuit", "place", 40, "assis", "", "s’assoit au milieu de la place et écoute tout le monde dormir", { sortie: true, de: 0.2, a: 4.6 }],
+    ["odeur", "nuit", ["pre", "chemin", "banc"], 45, "fouiner assis", "", "suit une odeur que personne d’autre ne connaît", { sortie: true, de: 0.2, a: 4.6 }],
+    ["accueil", "accueil", "place", 15, "fouiner assis", "", "renifle les bagages, puis donne son accord"],
   ],
 };

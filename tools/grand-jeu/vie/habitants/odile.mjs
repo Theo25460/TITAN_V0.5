@@ -48,5 +48,10 @@ export default {
     ["renard-pomme", "renard", "banc", 20, "asseoir parler", "pomme", "propose une pomme au renard, qui y pose le nez", { dit: "Il a dit non. Mais gentiment." }],
     ["retour", "retour", "chemin", 25, "parler asseoir", "pomme", "te garde une place sur la borne, et une pomme", { dit: "Te voilà. J’en ai gardé une rouge." }],
     ["salut", "salut", "place", 15, "saluer parler", "", "lève son bâton de loin, puis fait trois pas avec toi", { dit: "Raconte. Je marche à côté." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["place", "chemin", "mur"], 50, "debout", "lanterne", "fait la ronde et l’allonge un peu, par goût", { garde: true, de: 0.2, a: 4.2, dit: "Tant qu’à marcher." }],
+    ["insomnie", "nuit", "@chez", 25, "mains asseoir", "lettres", "refait son sac à la chandelle. Il était déjà fait", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "@chez"], 35, "debout parler", "baton", "arrive par la route, pose son bâton et regarde le feu", { dit: "On m’a dit que quelqu’un rallumait les feux. J’ai marché deux jours pour voir." }],
+    ["accueil", "accueil", "place", 15, "parler mains", "", "demande par où c’était, et si le pont tient", { dit: "Le haut ou le bas ? Le bas. Je m’en doutais." }],
   ],
 };

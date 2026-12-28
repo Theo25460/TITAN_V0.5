@@ -48,5 +48,10 @@ export default {
     ["renard-farine", "renard", "place", 20, "manche parler", "balai", "brosse la farine sur le renard. Il devient plus gris", { dit: "Tu étais là-dessous, toi." }],
     ["retour", "retour", "place", 20, "courir parler", "miche", "arrive avec une miche chaude serrée contre elle", { dit: "Elle est pour toi. Attention, elle brûle." }],
     ["salut", "salut", "place", 15, "saluer mains", "miche", "te fait signe avec une baguette et te la donne", { dit: "Tu tombes bien ! Il sort du four." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["place", "four", "mur"], 45, "debout", "miche", "fait la ronde, un croûton dans chaque poche", { garde: true, de: 0.2, a: 4.2 }],
+    ["insomnie", "nuit", "@chez", 20, "debout pencher", "pate", "descend voir si la pâte a bougé. Elle a bougé", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "four"], 35, "parler debout", "panier", "arrive par la route, déjà un peu blanche de farine", { dit: "Un four froid, ça me rend triste. Donne-moi du bois." }],
+    ["accueil", "accueil", "place", 15, "mains parler", "miche", "coupe du pain pour tout le monde avant les présentations", { dit: "On parle mieux la bouche pleine." }],
   ],
 };

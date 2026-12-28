@@ -68,6 +68,8 @@ export const route = (a, b) => ROUTES[`${a}>${b}`];
 const centre = (l) => [LIEUX[l].x, LIEUX[l].y];
 /** Les points d'un trajet, de la place de quelqu'un ici à sa place là-bas. */
 export const trace = (a, b, qui) => (a === b ? [place(a, qui)] : [place(a, qui), ...route(a, b).slice(1, -1).map(centre), place(b, qui)]);
+/** Le bord du plan, là où la route arrive. */
+export const SEUIL = [50, 75.5];
 export const longueur = (points) => points.slice(1).reduce((t, p, i) => t + distance(points[i], p), 0);
 /** Depuis un point quelconque d'un trajet, le plus court chemin vers un lieu. autour : les lieux aux deux bouts du morceau de sentier où l'on est. */
 export function traceDepuis(point, autour, but, qui) {

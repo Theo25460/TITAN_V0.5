@@ -53,5 +53,10 @@ export default {
     ["renard-galet", "renard", "rive", 20, "saluer debout", "galet", "lance un galet au renard, qui regarde le galet tomber"],
     ["retour", "retour", "place", 20, "courir saluer", "lanterne", "court vers toi, une lanterne dans chaque main", { dit: "Te voilà ! Tiens-moi ça. Non, l’autre." }],
     ["salut", "salut", "place", 15, "saluer courir", "", "te fait une haie d’honneur à une seule personne", { dit: "On applaudit ! Bon, moi, j’applaudis." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["place", "mur", "chemin"], 50, "debout saluer", "lanterne", "fait la ronde et joue avec son ombre", { garde: true, de: 0.2, a: 4.2, dit: "Elle me suit mal." }],
+    ["insomnie", "nuit", "@chez", 25, "mains asseoir", "galet", "invente un jeu pour une seule personne et le perd", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "tilleul"], 35, "saluer parler", "lanterne", "arrive par la route en marchant sur le bord du fossé", { dit: "Une place, un lac, des voisins. Il ne manque qu’un jeu." }],
+    ["accueil", "accueil", "place", 15, "frapper saluer", "", "annonce l’entrée avec roulement de tambour sur un banc", { dit: "Et voici… Attends. C’est quoi, ton nom ?" }],
   ],
 };

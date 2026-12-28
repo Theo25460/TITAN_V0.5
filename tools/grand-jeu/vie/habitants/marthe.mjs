@@ -49,5 +49,10 @@ export default {
     ["renard-garde", "renard", "tilleul", 20, "asseoir parler", "panier", "nomme le renard gardien des fraises. Il en mange une"],
     ["retour", "retour", "banc", 25, "parler pencher", "graines", "sort de sa poche un sachet avec ton nom", { dit: "Je les ai gardées. On sème quand tu veux." }],
     ["salut", "salut", "place", 15, "debout parler", "", "regarde tes chevilles pleines de terre, en connaisseuse", { dit: "Belle boue. Elle vient d’où ?" }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["jardin", "place", "mur"], 50, "debout pencher", "lanterne", "fait la ronde et passe trois fois par le jardin", { garde: true, de: 0.2, a: 4.2 }],
+    ["insomnie", "nuit", "@chez", 20, "asseoir", "tasse", "se lève une heure trop tôt, et le sait", { insomnie: true, de: 0.3, a: 4.2, dit: "Autant attendre." }],
+    ["arrivee", "arrivee", ["place", "jardin"], 35, "pencher parler", "graines", "arrive par la route et ramasse un peu de terre pour voir", { dit: "La terre est bonne, ici. Personne ne lui avait rien demandé." }],
+    ["accueil", "accueil", "place", 15, "debout parler", "", "regarde surtout où se posent les pieds", { dit: "Bienvenue. Pas là. C’est semé." }],
   ],
 };

@@ -48,5 +48,10 @@ export default {
     ["renard-page", "renard", "banc", 20, "mains debout", "cahier", "trace le contour de la patte du renard dans la marge", { dit: "Signature du témoin." }],
     ["retour", "retour", "banc", 25, "asseoir parler", "cahier", "ouvre le cahier à ta page. L’encre est fraîche", { dit: "La ligne du bas est libre. Elle est à toi." }],
     ["salut", "salut", "banc", 15, "saluer mains", "cahier", "trempe sa plume et écrit ton passage", { dit: "« Passage, fin de journée. » C’est assez." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["place", "mur", "banc"], 50, "debout mains", "cahier", "fait la ronde et note l’heure de chaque bruit", { garde: true, de: 0.2, a: 4.2, dit: "Minuit et des poussières. La chouette." }],
+    ["insomnie", "nuit", "@chez", 30, "asseoir mains", "cahier", "cherche un mot depuis minuit et l’écrit sur sa main", { insomnie: true, de: 0.3, a: 4.2, dit: "Escarpolette. Enfin." }],
+    ["arrivee", "arrivee", ["place", "banc"], 35, "asseoir parler", "cahier", "arrive par la route avec plus de livres que de linge", { dit: "On m’a parlé de vieux papiers. Mes yeux peuvent encore servir." }],
+    ["accueil", "accueil", "place", 15, "mains asseoir", "cahier", "ouvre une page neuve et demande comment ça s’écrit", { dit: "Avec un y ? Tant mieux. C’est joli, un y." }],
   ],
 };

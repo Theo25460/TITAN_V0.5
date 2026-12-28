@@ -49,5 +49,10 @@ export default {
     ["renard-epines", "renard", "tilleul", 20, "pencher mains", "herbes", "retire une épine au renard, qui regarde ailleurs", { dit: "Voilà. On n’en parlera à personne." }],
     ["retour", "retour", "banc", 25, "asseoir parler", "tasse", "verse deux tasses et te tend la plus chaude", { dit: "La menthe a repoussé toute seule. Assieds-toi." }],
     ["salut", "salut", "banc", 15, "saluer asseoir", "tasse", "tapote le banc à côté d’elle", { dit: "Bois. C’est chaud, c’est tout." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["banc", "tilleul", "place"], 55, "debout", "lanterne", "fait la ronde à son allure. La nuit a le temps", { garde: true, de: 0.2, a: 4.2 }],
+    ["insomnie", "nuit", "@chez", 25, "asseoir", "tasse", "ne dort pas et n’en fait pas une affaire", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "banc"], 35, "asseoir parler", "panier", "arrive par la route, à petits pas, et essaie le banc", { dit: "Je cherchais un banc au soleil. Le tien fera l’affaire." }],
+    ["accueil", "accueil", "place", 15, "mains parler", "herbes", "glisse une feuille dans la poche de qui arrive", { dit: "C’est pour les pieds." }],
   ],
 };

@@ -49,5 +49,10 @@ export default {
     ["renard-niche", "renard", "place", 25, "frapper debout", "planche", "mesure le renard des yeux, pour une niche", { dit: "Il bouge." }],
     ["retour", "retour", "place", 20, "debout parler", "", "essuie une chaise du plat de la main et te la montre", { dit: "Tes outils sont là." }],
     ["salut", "salut", "place", 15, "saluer debout", "marteau", "lève son marteau, ce qui veut dire bonjour", { dit: "Chacun son ouvrage. Beau temps." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["mur", "place", "puits"], 50, "mains debout", "lanterne", "fait la ronde et toque à chaque poutre", { garde: true, de: 0.2, a: 4.2, dit: "Bon. Bon. Bon." }],
+    ["insomnie", "nuit", "@chez", 20, "debout asseoir", "", "se relève pour un craquement. C’était son genou", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "@chez"], 35, "debout parler", "planche", "arrive par la route et regarde les toits avant les gens", { dit: "Ta charpente tient par habitude. Laisse-moi le mur du fond." }],
+    ["accueil", "accueil", "place", 15, "debout mains", "", "jauge les épaules, la taille, et pense à un lit", { dit: "Il faudra une planche de plus." }],
   ],
 };

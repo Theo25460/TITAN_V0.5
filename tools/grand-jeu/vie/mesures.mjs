@@ -3,7 +3,7 @@
      node tools/grand-jeu/vie/mesures.mjs --ecrire   le bilan et la liste de toutes les actions, dans actions.md */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { journee, cle, numero, sceneA } from "./moteur.mjs";
+import { journee, cle, numero, sceneA, quartA } from "./moteur.mjs";
 import { HABITANTS, NOMS, GENRES } from "./habitants/index.mjs";
 import { CYCLES, CYCLES_RENARD } from "./animations.mjs";
 import { LIEUX } from "./lieux.mjs";
@@ -17,6 +17,8 @@ export const VILLAGES = {
   moyen: { graine: 13, stade: 7, habitants: ["odile", "tomaz", "ilde", "joren", "marthe", "gil", "lison"], renard: true, batiments: { tour: 1, auberge: 1 } },
   complet: { graine: 14, stade: 10, habitants: TOUS, renard: true, batiments: BATIMENTS },
 };
+/** Qui arrive, dans l'ordre, et l'état du village qu'il lui faut : js/core/hameau.js. */
+export const ARRIVEES = [["odile", 2], ["tomaz", 3], ["perrine", 3], ["joren", 3], ["ilde", 4], ["sacha", 4], ["marthe", 5], ["gil", 6], ["lison", 7], ["anselme", 7]];
 export const annee = (village, debut = "2027-01-01", jours = 365) => Array.from({ length: jours }, (_, i) => journee(village, cle(numero(debut) + i)));
 export const suite = (g) => g.segments.filter((s) => s.type === "action" && !(s.etape > 0)).map((s) => s.action.id);
 const moyenne = (l) => l.reduce((a, b) => a + b, 0) / l.length;
@@ -86,8 +88,9 @@ export function bilan() {
   l.push(`${toutes.length} actions, dont ${HABITANTS.renard.actions.length} pour le renard. ${toutes.reduce((t, a) => t + a.dit.length, 0)} répliques. ${Object.keys(CYCLES).length} cycles, et ${Object.keys(CYCLES_RENARD).length} pour le renard.`, "");
   l.push("| Village | Habitants | Actions différentes par jour et par personne | Actions communes d'un jour au suivant | Rencontres par personne et par jour | Jours sans rencontre | Temps d'attente |", "|---|---|---|---|---|---|---|");
   let complet;
+  const annees = {};
   for (const [nom, v] of Object.entries(VILLAGES)) {
-    const jours = annee(v), par = variete(jours), gens = Object.entries(par).filter(([q]) => q !== "renard").map(([, x]) => x);
+    const jours = annees[nom] = annee(v), par = variete(jours), gens = Object.entries(par).filter(([q]) => q !== "renard").map(([, x]) => x);
     if (nom === "complet") complet = { jours, par };
     l.push(`| ${nom} (état ${v.stade}) | ${gens.length} | ${d(moyenne(gens.map((x) => x.parJour)))} | ${p(moyenne(gens.map((x) => x.ressemblance)))} | ${d(moyenne(gens.map((x) => x.rencontres)))} | ${gens.reduce((t, x) => t + x.seul, 0)} sur ${gens.length * 365} | ${p(attente(jours))} |`);
   }
@@ -100,7 +103,17 @@ export function bilan() {
   Object.keys(CYCLES).forEach((c, i, tous) => { cumul += temps[c] || 0; l.push(`| ${i + 1}. ${CYCLES[c].nom} | ${d((temps[c] || 0) * 100)} % | ${p(cumul)} | ${p(jouables(tous.slice(0, i + 1)))} |`); });
   l.push("", "Une visite de trois minutes, village complet, moyenne de 60 jours :", "", "| À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |", "|---|---|---|---|---|---|---|");
   for (const h of [7, 12, 15, 18, 20, 22, 2]) { const v = complet.jours.filter((_, i) => i % 6 === 0).map((J) => visite(J, h * 60)), m = (k) => d(moyenne(v.map((x) => x[k]))); l.push(`| ${h} h | ${m("dehors")} | ${m("changements")} | ${m("trajets")} | ${m("duos")} | ${m("signes")} | ${m("bulles")} |`); }
+  l.push("", "La même visite, si l'heure affichée reste la vraie :", "", "| À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |", "|---|---|---|---|---|---|---|");
+  for (const h of [7, 12, 15, 18, 20, 22, 2]) { const v = complet.jours.filter((_, i) => i % 12 === 0).map((J) => visite(quartA(J.village, J.jour, h * 60 + 5), 100)), m = (k) => d(moyenne(v.map((x) => x[k]))); l.push(`| ${h} h | ${m("dehors")} | ${m("changements")} | ${m("trajets")} | ${m("duos")} | ${m("signes")} | ${m("bulles")} |`); }
+  l.push("", "La nuit, de minuit à 5 h 30 :", "", "| Village | Quelqu'un ou le renard dehors | Une fenêtre éclairée |", "|---|---|---|");
+  for (const [nom, jours] of Object.entries(annees)) { const x = nuits(jours.filter((_, i) => i % 6 === 0)); l.push(`| ${nom} | ${p(x.dehors)} du temps | ${p(x.fenetre)} du temps |`); }
   return l.join("\n");
+}
+/** Ce qui vit la nuit : la part du temps où l'on voit quelqu'un marcher ou agir dehors, et celle où une fenêtre est allumée. La chouette n'est pas comptée. */
+export function nuits(jours) {
+  let dehors = 0, fenetre = 0, n = 0;
+  for (const J of jours) for (let t = 0; t < 330; t += 2) { const s = sceneA(J, t); n++; dehors += s.gens.some((g) => !g.dedans && g.type !== "sommeil"); fenetre += s.fenetres.length > 0; }
+  return { dehors: dehors / n, fenetre: fenetre / n };
 }
 const LIEU = { "@chez": "chez soi", "@neuf": "le bâtiment neuf", "@abime": "ce qui est abîmé", "@trouvaille": "la place" };
 export function liste() {
@@ -108,8 +121,8 @@ export function liste() {
   for (const h of Object.values(HABITANTS)) {
     l.push("", `## ${NOMS[h.id]}`, "", `À la cloche : ${h.fuite.fait}.${h.fuite.dit ? ` « ${h.fuite.dit} »` : ""} À l'abri : ${h.fuite.abri}.${h.fuite.abriDit ? ` « ${h.fuite.abriDit} »` : ""}`, "", "| Genre | Ce qu'on voit | Où | Min | Gestes | Réplique |", "|---|---|---|---|---|---|");
     for (const g of GENRES) for (const a of h.actions.filter((x) => x.genre === g)) {
-      const quand = [a.repas, a.tablee && "table commune", a.veillee && "samedi soir", ...[].concat(a.saison && [].concat(a.saison).length < 3 ? a.saison : []), ...(a.meteo || [])].filter(Boolean).map((x) => ({ ete: "été" })[x] || x).join(", ");
-      l.push(`| ${g === "abime" ? "abîmé" : g === "meteo" ? "météo" : g}${quand ? ` (${quand})` : ""} | ${a.fait} | ${a.lieux.map((x) => LIEU[x] || LIEUX[x].nom.toLowerCase()).join(" → ")} | ${a.duree} | ${a.cycles.join(", ")}${a.objet ? ` · ${a.objet}` : ""} | ${a.dit.map((x) => `« ${x} »`).join(" ")} |`);
+      const quand = [a.repas, a.tablee && "table commune", a.veillee && "samedi soir", a.seule && "seule", a.garde && "la ronde", a.insomnie && "ne dort pas", ...[].concat(a.saison && [].concat(a.saison).length < 3 ? a.saison : []), ...(a.meteo || [])].filter(Boolean).map((x) => ({ ete: "été" })[x] || x).join(", ");
+      l.push(`| ${g === "abime" ? "abîmé" : g === "meteo" ? "météo" : g === "arrivee" ? "arrivée" : g}${quand ? ` (${quand})` : ""} | ${a.fait} | ${a.lieux.map((x) => LIEU[x] || LIEUX[x].nom.toLowerCase()).join(" → ")} | ${a.duree} | ${a.cycles.join(", ")}${a.objet ? ` · ${a.objet}` : ""} | ${a.dit.map((x) => `« ${x} »`).join(" ")} |`);
     }
   }
   return `${l.join("\n")}\n`;

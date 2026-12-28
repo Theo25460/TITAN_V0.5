@@ -48,5 +48,10 @@ export default {
     ["renard-nouvelle", "renard", "place", 20, "asseoir parler", "", "raconte sa journée au renard. Enfin quelqu’un d’étonné", { dit: "Et là, il n’y avait plus d’eau. Si." }],
     ["retour", "retour", "place", 20, "pencher debout", "seau", "te tend la première gorgée d’un seau tout neuf", { dit: "Il paraît que te voilà." }],
     ["salut", "salut", "place", 15, "debout", "seau", "te tend à boire et hoche la tête, deux fois", { dit: "Deux fois. Je ne le fais pas souvent." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["puits", "place", "chemin"], 50, "debout", "seau", "fait la ronde avec un seau, au cas où", { garde: true, de: 0.2, a: 4.2 }],
+    ["insomnie", "nuit", "@chez", 20, "debout pencher", "seau", "se lève vérifier ses seaux. Pleins", { insomnie: true, de: 0.3, a: 4.2 }],
+    ["arrivee", "arrivee", ["place", "puits"], 35, "pencher parler", "seau", "arrive par la route, un seau à chaque bras, sans rien renverser", { dit: "Un puits qui marche, ça se sait de loin. J’ai apporté mes seaux." }],
+    ["accueil", "accueil", "place", 15, "pencher parler", "seau", "apporte à boire avec un peu de retard", { dit: "Il paraît que quelqu’un arrive." }],
   ],
 };

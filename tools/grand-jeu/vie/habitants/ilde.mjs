@@ -49,5 +49,10 @@ export default {
     ["renard-poils", "renard", "tilleul", 20, "mains asseoir", "fil", "compare le gris du renard à ses quatre gris", { dit: "Aucun. Il en faut un cinquième." }],
     ["retour", "retour", "place", 20, "mains parler", "couverture", "déplie une couverture à ta place habituelle", { dit: "On reprend au même point." }],
     ["salut", "salut", "place", 15, "parler mains", "fil", "remet ton col droit en passant", { dit: "Voilà. Maintenant, bonjour." }],
+    // La nuit, et les jours où quelqu'un s'installe.
+    ["garde", "nuit", ["place", "puits", "mur"], 50, "debout mains", "lanterne", "fait la ronde et redresse ce qui dépasse dans le noir", { garde: true, de: 0.2, a: 4.2, dit: "C’était de travers. Même la nuit." }],
+    ["insomnie", "nuit", "@chez", 25, "mains", "fil", "rallume pour un seul fil", { insomnie: true, de: 0.3, a: 4.2, dit: "Voilà. Maintenant, je peux dormir." }],
+    ["arrivee", "arrivee", ["place", "@chez"], 35, "debout parler", "fil", "arrive par la route avec un métier démonté sur le dos", { dit: "Il me faut de la lumière et une table droite. Tu as les deux." }],
+    ["accueil", "accueil", "place", 15, "mains debout", "", "époussette une épaule qui n’est pas la sienne", { dit: "Là. Bienvenue." }],
   ],
 };

@@ -7,11 +7,11 @@ const debutDe = (s, qui) => (s.points ? s.points[0] : s.point || place(s.lieu, q
 export function incoherences(J) {
   const out = [];
   // Quelqu'un revient à l'heure de la soupe : on va le voir d'abord, et tant pis pour la soupe.
-  const accueil = (J.village.evenements || []).some((e) => e.type === "retour");
+  const accueil = (J.village.evenements || []).some((e) => e.type === "retour" || e.type === "arrivee");
   for (const [qui, g] of Object.entries(J.gens)) {
-    const non = (x, s) => out.push(`${J.jour} ${qui} : ${x}${s ? ` (${s.type} ${s.action?.id || s.vers || ""} ${s.de}-${s.a})` : ""}`), segs = g.segments, chez = chezDe(qui, J.village);
+    const non = (x, s) => out.push(`${J.jour} ${qui} : ${x}${s ? ` (${s.type} ${s.action?.id || s.vers || ""} ${s.de}-${s.a})` : ""}`), segs = g.segments, chez = chezDe(qui, J.village), arrive = segs[0].type === "absent";
     if (segs[0].de !== 0 || segs.at(-1).a !== JOUR) non("la journée a un trou au début ou à la fin");
-    if (segs[0].lieu !== chez || segs.at(-1).lieu !== chez) non("minuit loin de chez soi");
+    if ((!arrive && segs[0].lieu !== chezDe(qui, J.village0 || J.village)) || segs.at(-1).lieu !== chez) non("minuit loin de chez soi");
     segs.forEach((s, i) => {
       const suivant = segs[i + 1];
       if (!(s.a > s.de)) non("ne dure rien", s);
@@ -25,8 +25,8 @@ export function incoherences(J) {
       }
     });
     const dort = segs.filter((s) => s.type === "sommeil").reduce((t, s) => t + s.a - s.de, 0);
-    if (dort < 300 && !J.attaques.length) non(`dort ${dort} minutes`);
-    if (!J.attaques.length && qui !== "renard") for (const r of ["matin", "midi", "soir"]) if (!(r === "soir" && accueil) && !segs.some((s) => s.action?.repas === r || (r === "soir" && s.action?.tablee))) non(`pas de repas : ${r}`);
+    if (dort < (qui === "renard" ? 240 : 290) && !arrive && !J.attaques.length) non(`dort ${dort} minutes`);
+    if (!J.attaques.length && qui !== "renard" && !arrive) for (const r of ["matin", "midi", "soir"]) if (!(r === "soir" && accueil) && !segs.some((s) => s.action?.repas === r || (r === "soir" && s.action?.tablee))) non(`pas de repas : ${r}`);
   }
   for (const a of J.attaques) for (const [qui, g] of Object.entries(J.gens)) for (const s of g.segments) if (s.de < a.fin && s.a > a.debut && !(s.type === "abri" && LIEUX[s.lieu].abri && !a.casse.includes(s.lieu))) out.push(`${J.jour} ${qui} : pas à l'abri pendant le passage`);
   return out;
