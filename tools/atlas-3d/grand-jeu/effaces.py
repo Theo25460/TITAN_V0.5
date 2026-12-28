@@ -1,7 +1,7 @@
 """Les trois Effacés de l'Aube, dans leur lieu : la nuit, puis apaisés au petit matin. Même lac, même relief, même lumière basse que le hameau (F24).
 
 usage : effaces.py heron-nuit heron-matin … [--essai] [--spp N] [--zone x0,y0,x1,y1]
-Avant : `hameau.py fond nuit matin soir`, `personnages.py porteur-baton`.
+Avant : `hameau.py fond nuit matin soir`, `grand-jeu/tient.py`.
 """
 from decor import *
 from scene import cam
@@ -29,7 +29,7 @@ def heron_nuit():
     eau_du_lac(0, rides=.10)
     ro = roseaux(col=(.105, .105, .072))
     semer(ro, X, Y, Z, ((X < -2.9) | (X > 3.6)) * (Y > 1.2) * (Y < 6.5) * 1.0, 95, .7, 1.15, 4, .05)
-    importer('porteur-baton', (-1.45, 1.0, h(-1.45, 1.0)), 194)
+    importer('porteur-tient', (-1.45, 1.0, h(-1.45, 1.0)), 194)
     e, hx, hy = 5.3, 1.25, 9.2
     o = Heron(EFFACE, (hx, hy, -.70), -46, e)
     o.poser(pieds={-1: (np.array([-.040, -.20, .05]), .0), 1: (np.array([.036, .15, .005]), 0)}, corps=(0, .0, -.03), tangage=-2, tete=(0, -.085, -.055), regard=(-4, 9), temps=.15)
@@ -88,7 +88,11 @@ def heron_matin():
 # ------------------------------------------------------------------ le Métier
 def village(n, amb, lumiere=1.0):
     """Le hameau de F24, sans ses habitants : on y pose nos bêtes et notre caméra."""
+    f = hameau.fleurs_de_pre
+    if amb == 'nuit':                                                        # la nuit, les fleurs sont closes : petites, presque grises
+        hameau.fleurs_de_pre = lambda nom, col, haut=.32, graine=0, n=6, r0=.021: f(nom, tuple(.30 * (.45 * c + .55 * .35) for c in col), haut, graine, n, r0 * .55)
     k = hameau.village(n, amb, vide=True)
+    hameau.fleurs_de_pre = f
     return k, hameau.h
 
 
@@ -147,7 +151,7 @@ def metier_nuit():
     lampe(n0 + [0, -.1, -.1], 16, (.66, .84, 1), .12, 'navette')
     P = m(I['P'](0, 0, .3)) + np.c_[r.exponential(1.1, 300) - .3, r.normal(0, .9, 300), r.normal(0, .8, 300) + .6]
     eclats(P, .022, (.34, .38, .41), 2, lueur=.05)
-    importer('porteur-baton', (-1.25, 14.6, h(-1.25, 14.6)), 168)
+    importer('porteur-tient', (-1.25, 14.6, h(-1.25, 14.6)), 168)
     for i, (x, y, ht, la, d, sc_, c_) in enumerate(((9, 28.2, 9.5, 27, 1.0, .07, (.100, .148, .192)), (8, 27.4, 6.0, 24, .9, .12, (.095, .140, .182)), (4, 25.6, 2.4, 30, .6, .24, (.080, .118, .155)), (0, 17, 1.1, 26, .4, .34, (.055, .080, .105)))):
         nappe(x, y, h(0, y) - .1, ht, la, c_, d, sc_, i + 4, (.32, .74))
     proche = lambda o: not o.name.startswith(('pre', 'lac', 'nappe'))
@@ -180,14 +184,13 @@ def metier_matin():
         n = norme(np.array([(b - a)[1], -(b - a)[0], 0]))
         P += n * (np.sign(T_) * .02 + .05 * np.abs(T_) * np.sin(X_ * 60) + .10 * T_ * np.sin(X_ * 9))[..., None]
         drap(P, et, 'seche', 40, bpy.data.materials['fil'], 7)
-    importer('h-perrine', (-2.75, 20.0, h(-2.75, 20.0)), 40, 1.0)
     cam((1.15, 14.2, h(1.15, 14.2) + 1.66), (-1.35, 21.6, 1.50), 34, (L, H))
     k['exposition'] = .55
     return k, dict(bloom=.30, seuil=.80)
 
 
 # ------------------------------------------------------------------ le Vieux Chemin
-def chemin_nuit():
+def chemin_nuit(menace=False):
     from chemin import ruban, poteau
     ciel('nuit', fond=1.15, appoint=1.9)
     f = lambda X, Y: .10 * bruit2(X, Y, .45, 3) + .03 * bruit2(X, Y, 2.2, 6) + np.clip(Y - 12, 0, 60) * .085 - np.clip(Y - 34, 0, 60) * .12 + np.clip(np.abs(X) - 5, 0, 30) * .06 - np.clip(-3.5 - Y, 0, 9) * .2
@@ -195,7 +198,10 @@ def chemin_nuit():
     _, X, Y, Z = terrain(f, -26, 26, -7, 42, 520, so, 'alpage')
     h = lambda a, b: float(f(np.array([[a]]), np.array([[b]]))[0, 0])
     K = [(1.5, -7), (1.35, -3), (1.5, 1.0), (2.3, 4.6), (3.7, 8.2)]
-    C = courbe([(x, y, h(x, y) + .02) for x, y in K] + [(4.75, 11.6, 1.05), (4.1, 14.6, 3.5), (1.9, 15.6, 5.9), (-.55, 14.0, 7.15), (-1.75, 11.6, 6.85), (-2.0, 9.9, 5.9)], 900)
+    leve = [(4.75, 11.6, 1.05), (4.1, 14.6, 3.5), (1.9, 15.6, 5.9), (-.55, 14.0, 7.15), (-1.75, 11.6, 6.85), (-2.0, 9.9, 5.9)]
+    if menace:                                                               # le bout se penche sur le porteur
+        leve = [(4.75, 11.4, 1.05), (4.5, 13.9, 3.6), (2.7, 14.6, 6.1), (.6, 12.6, 7.05), (-.5, 9.8, 6.55), (-1.05, 7.4, 5.2), (-1.2, 6.1, 3.95)]
+    C = courbe([(x, y, h(x, y) + .02) for x, y in K] + leve, 900)
     q = np.linspace(0, 1, 900)
     la = np.interp(q, [0, .45, .75, .90, .965, 1], [.80, .82, .78, .72, .52, .16])
     sol = np.array([h(a, b) for a, b in C[:, :2]])
@@ -224,12 +230,35 @@ def chemin_nuit():
     eclats(C[n] + R['U'][n] * r.normal(0, .5, (320, 1)) + np.c_[r.exponential(.8, 320), r.normal(0, .4, 320), r.exponential(.55, 320)], .024, (.34, .38, .41), 2, lueur=.05)
     # la lueur sort des joints, en tête
     for n, e in ((872, 7), (846, 5), (806, 3)):
-        lampe(C[n] - R['N'][n] * .55, e, (.66, .84, 1), .10, 'vide')
-    importer('porteur-baton', (-1.35, 2.2, h(-1.35, 2.2)), 188)
+        lampe(C[n] - R['N'][n] * .55, e * (1.6 if menace else 1), (.66, .84, 1), .10, 'vide')
+    if menace:                                                               # sous les dalles, une clarté froide monte vers la tête et passe par les joints
+        k = np.arange(430, 896)
+        u = np.linspace(-1, 1, 9)
+        G = C[k][:, None] + R['U'][k][:, None] * (u[None] * la[k][:, None] * .86)[..., None] + R['N'][k][:, None] * .128
+        m = mat('sous-les-dalles', (.02, .03, .04), 1, var=0)
+        N, K_, calc = noeud(m)
+        b = N['Principled BSDF']
+        b.inputs['Emission Color'].default_value = (.42, .72, 1, 1)
+        at = N.new('ShaderNodeAttribute')
+        at.attribute_name = 'force'
+        K_.new(at.outputs['Fac'], b.inputs['Emission Strength'])
+        from human import grid
+        o = grid('sous-les-dalles', G, m)
+        w = lisse((k - 470) / 380.) ** 1.6
+        o.data.attributes.new('force', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat(w * 3.2, 9).astype(np.float32))
+        for n in range(560, 880, 40):
+            lampe(C[n] - R['N'][n] * .75, 5 * float(lisse((n - 470) / 380.)), (.55, .78, 1), .25, 'dessous')
+    importer('porteur-tient', (-1.35, 2.2, h(-1.35, 2.2)), 188 if not menace else 180)
+    # il pèse sur le sol : l'herbe monte devant ses bottes, et la lune, derrière, couche son ombre vers nous
+    a = r.uniform(0, 1, 46)
+    P = np.c_[-1.35 + r.normal(0, .30, 46), 1.62 + .34 * a, np.zeros(46)]
+    P[:, 2] = [h(x, y) - .01 for x, y in P[:, :2]]
+    inst(P, r.uniform(.75, 1.25, 46), he, .12)
+    seulement(panneau((-3.2, 15, 8.5), (-1.35, 1.6, .6), 620, (.55, .74, 1), .5, 'lune-porteur'), lambda o: not o.name.startswith('nappe'))
     ce = collection_cachee('sapins-proches', [conifere(12, 40 + i, (.040, .064, .034), .06, .8, .22, .28) for i in range(2)])
     P = [(-11, 20, 1.0), (-14, 24, 1.2), (-9.5, 27, .9), (12.5, 19, 1.1), (15, 24, 1.25), (10.6, 27, .95), (-17, 19, 1.1), (18, 21, 1.1)]
     inst(np.array([(x, y, h(x, y) - .1) for x, y, _ in P]), np.array([p[2] for p in P]), ce, .015)
-    for i, (x, y, z, ht, w, d, s_, c_) in enumerate(((0, 30, .6, 10, 66, 1.0, .07, (.105, .155, .200)), (1, 20, .5, 6.0, 46, .80, .12, (.105, .152, .195)), (0, 10, 0, 1.5, 34, .40, .26, (.065, .098, .130)))):
+    for i, (x, y, z, ht, w, d, s_, c_) in enumerate(((0, 30, .6, 10, 66, 1.0, .07, (.105, .155, .200)), (1, 16.3, .3, 5.6, 40, .80, .12, (.105, .152, .195)), (0, 10, 0, 1.5, 34, .40, .26, (.065, .098, .130)))):
         nappe(x, y, z, ht, w, c_, d, s_, i + 7, (.30, .72))
     vu = lambda o: not o.name.startswith(('alpage', 'nappe'))
     seulement(panneau((-9, 21, 11), (1.5, 13, 4.5), 1500, (.55, .76, 1), 3), vu)
@@ -239,6 +268,10 @@ def chemin_nuit():
     brume(['alpage', 'herbe', 'aiguilles*', 'ecorce-sapin'], AMB['nuit']['brume'], 60, -4, 26)
     cam((.05, -6.4, h(0, -6.4) + 1.75), (.35, 9, 3.55), 27, (L, H))
     return dict(exposition=.8, rebonds=6), dict(bloom=.55, seuil=.62)
+
+
+def chemin_menace():
+    return chemin_nuit(True)
 
 
 def chemin_matin():
@@ -258,7 +291,7 @@ def chemin_matin():
             boite((p[0], p[1], p[2] + .50), (.07, .07, 1.15), b, biseau=.008)
             boite((p[0], p[1] - .13, p[2] + 1.05), (.045, .30, .045), b, biseau=.006)
             lantern((p[0], p[1] - .24, p[2] + 1.04), 1.35)
-    importer('porteur-baton', (-.62, 17.6, h(-.62, 17.6) + .05), 184)
+    importer('porteur-tient', (-.62, 17.6, h(-.62, 17.6) + .05), 184)
     cam((.75, 3.4, h(.75, 3.4) + 1.80), (-.45, 17, 1.25), 30, (L, H))
     k['exposition'] = .60
     return k, dict(bloom=.34, seuil=.78)

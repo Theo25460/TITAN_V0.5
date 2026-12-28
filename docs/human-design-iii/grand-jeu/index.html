@@ -28,6 +28,13 @@ figure{margin:0}figcaption{color:var(--doux);padding-top:8px;font-size:15px}
 @media(min-width:760px){.f{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 .f p+h3{margin-top:22px}.f h3{color:var(--vif)}.f p{margin-top:6px}
 footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
+.v{display:grid;gap:20px 40px;align-items:center}
+@media(min-width:760px){.v{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.v video{max-height:86vh;width:auto;max-width:100%;margin-inline:auto;background:#0a1621}
+.v p+p{margin-top:14px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding-block:14px;border-bottom:1px solid var(--trait)}
+.nav a{color:var(--vif);text-underline-offset:4px;padding-block:6px}
+:focus-visible{outline:2px solid var(--vif);outline-offset:3px}
 </style></head><body>
 <header class="b">
 <h1>Les trois Effacés de l’Aube</h1>
@@ -49,5 +56,11 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <figure><img src="effaces/chemin-matin.webp" width="1080" height="1350" alt="Le Vieux Chemin, apaisé, en couleurs, au petit matin."><figcaption>Apaisé, il se recouche et mène au village.</figcaption></figure></div>
 <div class="f"><img src="effaces/lanterne.webp" width="900" height="675" alt="Son point faible : la lumière"><div><h3>Son point faible : la lumière</h3><p>Des lanternes posées de loin en loin lui montrent sa place. Il se recouche de l’une à l’autre.</p><h3>Quand on rallume la route</h3><p>Il redevient le chemin d’arrivée des habitants. On peut écrire de nouveaux noms sur ses panneaux.</p></div></div></section>
 <!--/EFFACES-->
+<!--SUITE-->
+<section class="b e" id="approche"><div class="v">
+<video src="anim/heron.mp4" poster="anim/heron.webp" width="864" height="1080" autoplay loop muted playsinline controls aria-label="Animation en boucle : la nuit, le Grand Héron traverse le lac vers les fenêtres du village, puis se défait dans la brume."></video>
+<div><h2>Il approche</h2><p style="margin-top:14px">Il sort de la nuit, avance dans l’eau vers les fenêtres allumées, puis se défait dans la brume. La boucle dure un peu moins de cinq secondes.</p><p>Ses pas sont ceux d’un vrai héron : la patte se replie, le cou reste en arrière, puis la tête repart d’un coup.</p></div>
+</div></section>
+<!--/SUITE-->
 <footer class="b"><p>Toutes les images sont calculées par des scripts (Blender). Aucune n’est générée par une IA. Les noms et les histoires sont des propositions.</p></footer>
 </body></html>
