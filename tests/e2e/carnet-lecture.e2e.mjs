@@ -41,7 +41,7 @@ test("un carnet intact : son état, la personne, l'aventure, les séances et leu
   assert.equal(await p.evaluate(() => document.activeElement?.id), "etat", "le lecteur d'écran entend l'état d'abord");
   assert.equal(await p.locator(".sceau svg.cachet").count(), 1);
   const dit = plat(await p.locator("main").innerText());
-  for (const x of ["TITAN l’a scellé le 1 décembre 2026", "Il ne prouve pas que chaque séance a eu lieu", "Carnet de Alix", "3 séances, 1 corrigée", "Niveau 12", "Aventure"]) assert.ok(dit.includes(x), x);
+  for (const x of ["TITAN l’a scellé le 1er décembre 2026", "Il ne prouve pas que chaque séance a eu lieu", "Alix 3 séances, 1 corrigée", "Niveau 12", "Aventure"]) assert.ok(dit.includes(x), x);
   const course = p.locator(".seance", { hasText: "Course à pied" }).last();
   await course.locator("summary").first().click(); await course.locator(".detail").waitFor();
   assert.match(plat(await course.innerText()), /10,2 km.*Durée 52 min.*Ressenti 6 sur 10.*Note Sortie du matin.*Fréquence cardiaque moyenne 148.*Corrections Le 3 janvier 2025, avant correction.*Valeur 9/);
@@ -60,6 +60,7 @@ test("une valeur changée se voit, et le cachet se casse", async (t) => {
   await donner(p, fichier(C.ecrire(f)));
   assert.deepEqual(await etatDe(p), ["modifie", "Carnet modifié"]);
   assert.equal(await p.locator(".sceau svg.cachet clipPath").count(), 2);
+  assert.doesNotMatch(await p.locator(".sceau").innerText(), /Le sceau prouve/, "un carnet modifié ne prouve plus rien");
   assert.match(plat(await p.locator("main").innerText()), /Il ne peut pas être réimporté.*3 séances/, "il se lit quand même");
 });
 

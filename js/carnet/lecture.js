@@ -17,8 +17,10 @@
   const texte = (v) => { const t = String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
   const nb = (v) => Number(v || 0).toLocaleString(langue, { maximumFractionDigits: 2 });
   const zoneBonne = (z) => { try { new Intl.DateTimeFormat("fr", { timeZone: z }); return typeof z === "string" && z ? z : undefined; } catch { return undefined; } };
-  const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options }) : ""; };
-  const heure = (v, z) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleString(langue, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zoneBonne(z) }) : ""; };
+  const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options })) : ""; };
+  /** Le premier du mois s'écrit « 1er » en français. */
+  const premier = (t) => (langue === "fr" ? t.replace(/(^|\s)1 (?=\p{L})/u, "$11er ") : t);
+  const heure = (v, z) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleString(langue, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zoneBonne(z) })) : ""; };
 
   /** Un nœud et ce qu'il contient. Un texte reste un texte. */
   function h(nom, attrs = {}, ...dedans) {
@@ -102,11 +104,11 @@
     const { fichier, verdict, contenu } = lu, s = objet(fichier.sceau), [titre, phrase] = T(`etat.${verdict.etat}`, { le: jour(verdict.le) });
     // Un carnet jamais scellé n'a pas de cachet : seulement la phrase.
     const dessin = verdict.etat === "libre" ? null : G.noeud(G.dessin(String(s.empreinte), { casse: verdict.etat === "modifie", contenu }));
-    return h("section", { class: "sceau", "data-etat": verdict.etat, role: "status" }, dessin, h("div", {}, h("h2", { id: "etat", tabindex: "-1" }, titre), p(phrase), verdict.etat === "libre" ? null : p(T("prouve"), "second")));
+    return h("section", { class: "sceau", "data-etat": verdict.etat, role: "status" }, dessin, h("div", {}, h("h2", { id: "etat", tabindex: "-1" }, titre), p(phrase), verdict.etat === "scelle" ? p(T("prouve"), "second") : null));
   }
   function resume() {
     const c = lu.fichier.contenu, moi = objet(c.personne), seances = C.seancesDe(lu.fichier), corrigees = seances.filter((s) => liste(s.corrections).length).length, archivees = seances.filter((s) => s.archivee).length;
-    return h("section", { class: "resume" }, h("h2", {}, moi.nom ? T("carnetDe", { nom: texte(moi.nom) }) : T("carnet")),
+    return h("section", { class: "resume" }, h("h2", {}, texte(moi.nom) || T("carnet")),
       p([N("seances", seances.length), corrigees ? N("corrigees", corrigees) : "", archivees ? N("archivees", archivees) : ""].filter(Boolean).join(", ")),
       seances.length > 1 ? p(T("periode", { de: jour(seances[0].debut), a: jour(seances.at(-1).debut) }), "second") : null,
       p([typeof moi.niveau === "number" ? T("niveau", { n: nb(moi.niveau) }) : "", typeof moi.xp === "number" ? T("xp", { n: nb(moi.xp) }) : ""].filter(Boolean).join(", "), "second"),
@@ -118,7 +120,7 @@
     if (!a.grade && !chapitres.length && !Object.keys(atlas).length) return null;
     const lignes = [...chapitres.map((x) => ({ le: x.le, dit: `${T("chapitre", { monde: texte(x.monde), n: nb(x.chapitre) })}${x.nom ? `, ${texte(x.nom)}` : ""}` })), ...chronique.map((x) => ({ le: x.le, dit: texte(x.texte) }))].sort((x, y) => (String(x.le) < String(y.le) ? 1 : -1));
     return h("section", {}, h("h2", {}, T("aventure")), p(texte(a.grade)), p(atlas.ouvert && jour(atlas.ouvert) ? T("atlasOuvert", { le: jour(atlas.ouvert) }) : "", "second"), p(typeof atlas.balises === "number" ? N("balises", atlas.balises) : "", "second"),
-      lignes.length ? volet("mois", [h("span", {}, nb(lignes.length))], () => h("ul", { class: "chronique" }, lignes.map((l) => h("li", {}, h("span", {}, l.dit), h("span", { class: "second" }, jour(l.le)))))) : null);
+      lignes.length ? volet("mois", [h("span", {}, N("chronique", lignes.length))], () => h("ul", { class: "chronique" }, lignes.map((l) => h("li", {}, h("span", {}, l.dit), h("span", { class: "second" }, jour(l.le)))))) : null);
   }
   const choisir = () => h("label", { class: "bouton" }, T(lu || erreur ? "autre" : "choisir"), h("input", { type: "file", accept: ".json,application/json", class: "cache", "data-fichier": true, onchange: (e) => ouvrir(e.target.files?.[0]) }));
   const garder = () => (document.documentElement.hasAttribute("data-seule") ? null : h("section", { class: "garder" }, h("h2", {}, T("garderTitre")), p(T("garderAide"), "second"), h("a", { class: "bouton second-choix", href: "/assets/carnet/lire-mon-carnet-titan.html", download: "lire-mon-carnet-titan.html" }, T("garder"))));

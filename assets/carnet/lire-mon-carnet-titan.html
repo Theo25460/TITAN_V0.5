@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-H+nzh6vJRlsrh2PXjBfqgr4Yp5p3SLgsdgF1FjbiI9c=' 'sha256-maxSmToGITztkD6pyXUAvRmLZKifP2c57aPqR9eGouI=' 'sha256-pKwTHY2R1quCMlEnCNJtVQL+h73ZVNbZFzTkUGWlKEE=' 'sha256-kqAOpq9169pHSg/5LnptittOpx5/myD5opM0D9z4u5I='; style-src 'sha256-9XtXYRaTPgLO5Dzw+x8E4SJI+SoG7kqDwv6OqK6eYE4='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-H+nzh6vJRlsrh2PXjBfqgr4Yp5p3SLgsdgF1FjbiI9c=' 'sha256-maxSmToGITztkD6pyXUAvRmLZKifP2c57aPqR9eGouI=' 'sha256-3CKjxns5Vsyda4pGcYy20DKTGqmrmwAQhpTTisH8Yj0=' 'sha256-Zvmr57BF/B/kxjp+zXNk/51Gx251U53SDoAWrwXIdRw='; style-src 'sha256-1HkjPBlH5n7XvcnSTocb9daFq3EAdQeF5p3vqyKiPkY='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -243,6 +243,7 @@ h2:focus-visible { outline: none; }
 [data-etat="scelle"] h2 { color: var(--ok); }
 [data-etat="modifie"] h2, [data-etat="modifie"] .cachet, [data-etat="erreur"] h2 { color: var(--attention); }
 [data-etat="cle_inconnue"] .cachet, [data-etat="cle_retiree"] .cachet { color: var(--massif); }
+section > p + details { margin-top: 12px; }
 details { border-top: 1px solid var(--trait); }
 section > details:last-child { border-bottom: 1px solid var(--trait); }
 summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--m-rangee-tableau); padding: 8px 0; cursor: pointer; list-style: none; }
@@ -2974,7 +2975,7 @@ nacl.setPRNG = function(fn) {
   const fr = {
     langue: "Langue", titre: "Lire un carnet TITAN", intro: "Choisis ton fichier. Il s’ouvre sur cet appareil et ne part nulle part.",
     choisir: "Choisir un carnet", autre: "Choisir un autre carnet", deposer: "Tu peux aussi le déposer ici.", lecture: "Lecture du carnet…",
-    garderTitre: "Lire sans réseau", garder: "Garder cette page", garderAide: "Garde-la à côté de ton carnet. Elle s’ouvre même en avion.",
+    garderTitre: "Lire sans réseau", garder: "Garder cette page", garderAide: "Garde cette page à côté de ton carnet. Elle s’ouvre même en avion.",
     etat: {
       scelle: ["Carnet intact", "TITAN l’a scellé le {le}. Rien n’a changé depuis."],
       modifie: ["Carnet modifié", "Son contenu a changé après l’enregistrement. TITAN ne garantit plus ce fichier. Il ne peut pas être réimporté."],
@@ -2991,10 +2992,10 @@ nacl.setPRNG = function(fn) {
       TROP_PROFOND: ["Ce carnet est abîmé", "Sa forme n’est pas celle d’un carnet TITAN."],
       TROP_DE_SEANCES: ["Ce carnet a trop de séances", "Cette page en lit 20 000 au plus."],
     },
-    carnetDe: "Carnet de {nom}", carnet: "Carnet", depuis: "Dans TITAN depuis le {le}", niveau: "Niveau {n}", xp: "{n} XP", etabli: "Établi le {le}", appareil: "Fait avec les séances d’un seul appareil.",
+    carnet: "Carnet", depuis: "Dans TITAN depuis le {le}", niveau: "Niveau {n}", xp: "{n} XP", etabli: "Établi le {le}", appareil: "Fait avec les séances d’un seul appareil.",
     seances: ["{n} séance", "{n} séances"], corrigees: ["{n} corrigée", "{n} corrigées"], archivees: ["{n} archivée", "{n} archivées"], periode: "Du {de} au {a}",
-    sante: "Avec tes mesures de santé.", sansSante: "Sans mesures de santé.", vide: "Ce carnet ne contient aucune séance.",
-    aventure: "Aventure", chapitre: "{monde}, chapitre {n}", atlasOuvert: "Atlas ouvert le {le}", balises: ["{n} balise allumée", "{n} balises allumées"],
+    sante: "Avec des mesures de santé.", sansSante: "Sans mesures de santé.", vide: "Ce carnet ne contient aucune séance.",
+    aventure: "Aventure", chronique: ["{n} moment", "{n} moments"], chapitre: "{monde}, chapitre {n}", atlasOuvert: "Atlas ouvert le {le}", balises: ["{n} balise allumée", "{n} balises allumées"],
     historique: "Reprise d’un ancien historique, sans XP", archivee: "Archivée", ecartee: "Mise de côté par TITAN", duree: "Durée", ressenti: "Ressenti", note: "Note", gagne: "XP gagnés",
     exercices: "Exercices", serie: "Série {n}", reps: "{n} répétitions", mesures: "Mesures", corrections: "Corrections", avant: "Le {le}, avant correction",
     champ: { sport: "Sport", debut: "Début", valeur: "Valeur", unite: "Unité", minutes: "Durée", note: "Note", archivee: "Archivée", exercices: "Exercices", mesures: "Mesures", ressenti: "Ressenti" },
@@ -3003,7 +3004,7 @@ nacl.setPRNG = function(fn) {
   const en = {
     langue: "Language", titre: "Read a TITAN logbook", intro: "Choose your file. It opens on this device and goes nowhere.",
     choisir: "Choose a logbook", autre: "Choose another logbook", deposer: "You can also drop it here.", lecture: "Reading the logbook…",
-    garderTitre: "Read it offline", garder: "Keep this page", garderAide: "Keep it next to your logbook. It opens even on a plane.",
+    garderTitre: "Read it offline", garder: "Keep this page", garderAide: "Keep this page next to your logbook. It opens even on a plane.",
     etat: {
       scelle: ["Logbook intact", "TITAN sealed it on {le}. Nothing has changed since."],
       modifie: ["Logbook modified", "Its content changed after it was saved. TITAN no longer vouches for this file. It cannot be imported again."],
@@ -3020,10 +3021,10 @@ nacl.setPRNG = function(fn) {
       TROP_PROFOND: ["This logbook is damaged", "It does not have the shape of a TITAN logbook."],
       TROP_DE_SEANCES: ["This logbook has too many sessions", "This page reads 20,000 at most."],
     },
-    carnetDe: "{nom}’s logbook", carnet: "Logbook", depuis: "In TITAN since {le}", niveau: "Level {n}", xp: "{n} XP", etabli: "Made on {le}", appareil: "Made from the sessions of a single device.",
+    carnet: "Logbook", depuis: "In TITAN since {le}", niveau: "Level {n}", xp: "{n} XP", etabli: "Made on {le}", appareil: "Made from the sessions of a single device.",
     seances: ["{n} session", "{n} sessions"], corrigees: ["{n} corrected", "{n} corrected"], archivees: ["{n} archived", "{n} archived"], periode: "From {de} to {a}",
-    sante: "With your health measures.", sansSante: "Without health measures.", vide: "This logbook contains no session.",
-    aventure: "Adventure", chapitre: "{monde}, chapter {n}", atlasOuvert: "Atlas opened on {le}", balises: ["{n} beacon lit", "{n} beacons lit"],
+    sante: "With health measures.", sansSante: "Without health measures.", vide: "This logbook contains no session.",
+    aventure: "Adventure", chronique: ["{n} moment", "{n} moments"], chapitre: "{monde}, chapter {n}", atlasOuvert: "Atlas opened on {le}", balises: ["{n} beacon lit", "{n} beacons lit"],
     historique: "Brought back from an older history, without XP", archivee: "Archived", ecartee: "Set aside by TITAN", duree: "Duration", ressenti: "Effort felt", note: "Note", gagne: "XP earned",
     exercices: "Exercises", serie: "Set {n}", reps: "{n} reps", mesures: "Measures", corrections: "Corrections", avant: "On {le}, before the correction",
     champ: { sport: "Sport", debut: "Start", valeur: "Value", unite: "Unit", minutes: "Duration", note: "Note", archivee: "Archived", exercices: "Exercises", mesures: "Measures", ressenti: "Effort felt" },
@@ -3032,7 +3033,7 @@ nacl.setPRNG = function(fn) {
   const de = {
     langue: "Sprache", titre: "Ein TITAN-Heft lesen", intro: "Wähle deine Datei. Sie öffnet sich auf diesem Gerät und wird nirgendwohin gesendet.",
     choisir: "Heft auswählen", autre: "Anderes Heft auswählen", deposer: "Du kannst es auch hier ablegen.", lecture: "Heft wird gelesen…",
-    garderTitre: "Ohne Netz lesen", garder: "Diese Seite behalten", garderAide: "Bewahre sie neben deinem Heft auf. Sie öffnet sich auch im Flugzeug.",
+    garderTitre: "Ohne Netz lesen", garder: "Diese Seite behalten", garderAide: "Bewahre diese Seite neben deinem Heft auf. Sie öffnet sich auch im Flugzeug.",
     etat: {
       scelle: ["Heft unverändert", "TITAN hat es am {le} versiegelt. Seitdem hat sich nichts geändert."],
       modifie: ["Heft verändert", "Der Inhalt wurde nach dem Speichern geändert. TITAN steht nicht mehr für diese Datei ein. Sie kann nicht wieder importiert werden."],
@@ -3049,10 +3050,10 @@ nacl.setPRNG = function(fn) {
       TROP_PROFOND: ["Dieses Heft ist beschädigt", "Es hat nicht die Form eines TITAN-Hefts."],
       TROP_DE_SEANCES: ["Dieses Heft hat zu viele Einheiten", "Diese Seite liest höchstens 20.000."],
     },
-    carnetDe: "Heft von {nom}", carnet: "Heft", depuis: "Bei TITAN seit {le}", niveau: "Level {n}", xp: "{n} XP", etabli: "Erstellt am {le}", appareil: "Aus den Einheiten eines einzigen Geräts erstellt.",
+    carnet: "Heft", depuis: "Bei TITAN seit {le}", niveau: "Level {n}", xp: "{n} XP", etabli: "Erstellt am {le}", appareil: "Aus den Einheiten eines einzigen Geräts erstellt.",
     seances: ["{n} Einheit", "{n} Einheiten"], corrigees: ["{n} korrigiert", "{n} korrigiert"], archivees: ["{n} archiviert", "{n} archiviert"], periode: "Vom {de} bis {a}",
-    sante: "Mit deinen Gesundheitswerten.", sansSante: "Ohne Gesundheitswerte.", vide: "Dieses Heft enthält keine Einheit.",
-    aventure: "Abenteuer", chapitre: "{monde}, Kapitel {n}", atlasOuvert: "Atlas geöffnet am {le}", balises: ["{n} Leuchtfeuer entzündet", "{n} Leuchtfeuer entzündet"],
+    sante: "Mit Gesundheitswerten.", sansSante: "Ohne Gesundheitswerte.", vide: "Dieses Heft enthält keine Einheit.",
+    aventure: "Abenteuer", chronique: ["{n} Moment", "{n} Momente"], chapitre: "{monde}, Kapitel {n}", atlasOuvert: "Atlas geöffnet am {le}", balises: ["{n} Leuchtfeuer entzündet", "{n} Leuchtfeuer entzündet"],
     historique: "Aus einem älteren Verlauf übernommen, ohne XP", archivee: "Archiviert", ecartee: "Von TITAN zurückgestellt", duree: "Dauer", ressenti: "Empfundene Anstrengung", note: "Notiz", gagne: "Verdiente XP",
     exercices: "Übungen", serie: "Satz {n}", reps: "{n} Wiederholungen", mesures: "Messwerte", corrections: "Korrekturen", avant: "Am {le}, vor der Korrektur",
     champ: { sport: "Sportart", debut: "Beginn", valeur: "Wert", unite: "Einheit", minutes: "Dauer", note: "Notiz", archivee: "Archiviert", exercices: "Übungen", mesures: "Messwerte", ressenti: "Empfundene Anstrengung" },
@@ -3082,8 +3083,10 @@ nacl.setPRNG = function(fn) {
   const texte = (v) => { const t = String(v ?? ""); return t.length > LONG ? `${t.slice(0, LONG)}…` : t; };
   const nb = (v) => Number(v || 0).toLocaleString(langue, { maximumFractionDigits: 2 });
   const zoneBonne = (z) => { try { new Intl.DateTimeFormat("fr", { timeZone: z }); return typeof z === "string" && z ? z : undefined; } catch { return undefined; } };
-  const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options }) : ""; };
-  const heure = (v, z) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleString(langue, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zoneBonne(z) }) : ""; };
+  const jour = (v, options = {}) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", ...options })) : ""; };
+  /** Le premier du mois s'écrit « 1er » en français. */
+  const premier = (t) => (langue === "fr" ? t.replace(/(^|\s)1 (?=\p{L})/u, "$11er ") : t);
+  const heure = (v, z) => { const d = new Date(v); return Number.isFinite(d.getTime()) ? premier(d.toLocaleString(langue, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zoneBonne(z) })) : ""; };
 
   /** Un nœud et ce qu'il contient. Un texte reste un texte. */
   function h(nom, attrs = {}, ...dedans) {
@@ -3167,11 +3170,11 @@ nacl.setPRNG = function(fn) {
     const { fichier, verdict, contenu } = lu, s = objet(fichier.sceau), [titre, phrase] = T(`etat.${verdict.etat}`, { le: jour(verdict.le) });
     // Un carnet jamais scellé n'a pas de cachet : seulement la phrase.
     const dessin = verdict.etat === "libre" ? null : G.noeud(G.dessin(String(s.empreinte), { casse: verdict.etat === "modifie", contenu }));
-    return h("section", { class: "sceau", "data-etat": verdict.etat, role: "status" }, dessin, h("div", {}, h("h2", { id: "etat", tabindex: "-1" }, titre), p(phrase), verdict.etat === "libre" ? null : p(T("prouve"), "second")));
+    return h("section", { class: "sceau", "data-etat": verdict.etat, role: "status" }, dessin, h("div", {}, h("h2", { id: "etat", tabindex: "-1" }, titre), p(phrase), verdict.etat === "scelle" ? p(T("prouve"), "second") : null));
   }
   function resume() {
     const c = lu.fichier.contenu, moi = objet(c.personne), seances = C.seancesDe(lu.fichier), corrigees = seances.filter((s) => liste(s.corrections).length).length, archivees = seances.filter((s) => s.archivee).length;
-    return h("section", { class: "resume" }, h("h2", {}, moi.nom ? T("carnetDe", { nom: texte(moi.nom) }) : T("carnet")),
+    return h("section", { class: "resume" }, h("h2", {}, texte(moi.nom) || T("carnet")),
       p([N("seances", seances.length), corrigees ? N("corrigees", corrigees) : "", archivees ? N("archivees", archivees) : ""].filter(Boolean).join(", ")),
       seances.length > 1 ? p(T("periode", { de: jour(seances[0].debut), a: jour(seances.at(-1).debut) }), "second") : null,
       p([typeof moi.niveau === "number" ? T("niveau", { n: nb(moi.niveau) }) : "", typeof moi.xp === "number" ? T("xp", { n: nb(moi.xp) }) : ""].filter(Boolean).join(", "), "second"),
@@ -3183,7 +3186,7 @@ nacl.setPRNG = function(fn) {
     if (!a.grade && !chapitres.length && !Object.keys(atlas).length) return null;
     const lignes = [...chapitres.map((x) => ({ le: x.le, dit: `${T("chapitre", { monde: texte(x.monde), n: nb(x.chapitre) })}${x.nom ? `, ${texte(x.nom)}` : ""}` })), ...chronique.map((x) => ({ le: x.le, dit: texte(x.texte) }))].sort((x, y) => (String(x.le) < String(y.le) ? 1 : -1));
     return h("section", {}, h("h2", {}, T("aventure")), p(texte(a.grade)), p(atlas.ouvert && jour(atlas.ouvert) ? T("atlasOuvert", { le: jour(atlas.ouvert) }) : "", "second"), p(typeof atlas.balises === "number" ? N("balises", atlas.balises) : "", "second"),
-      lignes.length ? volet("mois", [h("span", {}, nb(lignes.length))], () => h("ul", { class: "chronique" }, lignes.map((l) => h("li", {}, h("span", {}, l.dit), h("span", { class: "second" }, jour(l.le)))))) : null);
+      lignes.length ? volet("mois", [h("span", {}, N("chronique", lignes.length))], () => h("ul", { class: "chronique" }, lignes.map((l) => h("li", {}, h("span", {}, l.dit), h("span", { class: "second" }, jour(l.le)))))) : null);
   }
   const choisir = () => h("label", { class: "bouton" }, T(lu || erreur ? "autre" : "choisir"), h("input", { type: "file", accept: ".json,application/json", class: "cache", "data-fichier": true, onchange: (e) => ouvrir(e.target.files?.[0]) }));
   const garder = () => (document.documentElement.hasAttribute("data-seule") ? null : h("section", { class: "garder" }, h("h2", {}, T("garderTitre")), p(T("garderAide"), "second"), h("a", { class: "bouton second-choix", href: "/assets/carnet/lire-mon-carnet-titan.html", download: "lire-mon-carnet-titan.html" }, T("garder"))));
