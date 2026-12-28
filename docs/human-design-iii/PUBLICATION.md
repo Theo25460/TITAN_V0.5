@@ -309,6 +309,15 @@ pas de réparer en ligne.
 
   Le fermer remet l'ancienne Aventure, tout de suite, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas attend dans la base. Pour
   retirer aussi `v2-31`, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
+- **Le personnage** (F23) : `screens.personnage` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà enregistrées.
+  1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune image de plus n'est chargée ;
+  2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Vérifier sur un compte qui a déjà des séances : ses pièces sont là d'un coup, sans scène
+     rejouée ; après une séance, « Encore N jours actifs » baisse d'un ; une deuxième séance le même jour ne le change pas. Puis ouvrir pour tous
+     (**ACCORD**) ;
+  3. publier l'application. Une application plus ancienne ne montre rien.
+
+  Il n'a pas besoin de l'Atlas : tant que `screens.atlas` est fermé, la cape et l'aide à la marche se choisissent au Profil et restent sur l'appareil.
+  Une fois l'Atlas ouvert, ce sont celles de l'Atlas. Le fermer retire les écrans, tout de suite ; les pièces reviennent telles quelles à la réouverture.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
