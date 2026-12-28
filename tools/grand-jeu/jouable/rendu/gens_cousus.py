@@ -399,13 +399,14 @@ def rentrer_chemise(s):
     """Autour de la taille, la chemise passe sous le gilet : rien ne perce."""
     import bpy
     from scipy.spatial import cKDTree
+    from gens import en_bas
     lire_ = lambda o, q: np.array([getattr(v, q) for v in o.data.vertices])
     G_, N_ = lire_(s.gil, 'co'), lire_(s.gil, 'normal')
     ar, zt = cKDTree(G_), s.c.T['spine04'][2] + .10
     for o in [o for o in bpy.data.objects if o.name.startswith(('tee', 'chemise')) and o.type == 'MESH']:
         V = lire_(o, 'co')
         d, j = ar.query(V)
-        k = (d < .03) & (V[:, 2] < zt)
+        k = (d < .03) & (V[:, 2] < zt) & en_bas(s, o)[0]                       # le tronc seul : la manche, qui pend à côté, ne bouge pas
         e = ((V[k] - G_[j[k]]) * N_[j[k]]).sum(1)
         V[k] -= np.maximum(0, e + .009)[:, None] * N_[j[k]]
         o.data.vertices.foreach_set('co', V.astype(np.float32).ravel())
@@ -726,16 +727,18 @@ def coude_dessous(v, Ms, L, F, jeu=.022):
     from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter1d
     n = next(q for q in v.O if q.split('.')[0] == 'tee')
-    V, W = v.liens[n]
-    br = [i for i, q in enumerate(v.c.os) if q.startswith(('upperarm', 'lowerarm'))]
-    k = np.flatnonzero(np.asarray(W[:, br].sum(1)).ravel() > .6)[::3]
+    pris = []
+    for q, os_, pas in ((n, ('upperarm', 'lowerarm'), 3), ('corps', ('wrist', 'finger', 'metacarpal'), 2)):      # la manche, puis la main
+        V, W = v.liens[q]
+        k = np.flatnonzero(np.asarray(W[:, [i for i, b in enumerate(v.c.os) if b.startswith(os_)]].sum(1)).ravel() > .6)[::pas]
+        pris.append((V[k], W[k]))
     F = np.asarray(F)
     E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]), 1), axis=0)
     deg = np.maximum(np.bincount(E.ravel(), minlength=L.shape[1]), 1)[:, None]
     moy = lambda X: np.stack([np.bincount(E[:, 0], X[E[:, 1], c], len(X)) + np.bincount(E[:, 1], X[E[:, 0], c], len(X)) for c in range(X.shape[1])], 1) / deg
     P = np.zeros_like(L)
     for i, M in enumerate(Ms):
-        B = suivre(V[k], W[k], ailleurs(M, v.M0))
+        B = np.concatenate([suivre(V, W, ailleurs(M, v.M0)) for V, W in pris])
         axe = M[v.c.os.index('spine03')][:2, 3]
         B = B[B[:, 1] > .02]                                                   # derrière le corps seulement : devant, la cape est ouverte
         if len(B) < 20:
@@ -808,7 +811,9 @@ def bouger(nom, *gestes):
                 j = next(q for q in S if q.startswith('jupe'))
                 T = np.array([t for p in v.O[j].data.polygons for t in ((p.vertices[0], p.vertices[1], p.vertices[2]), (p.vertices[0], p.vertices[2], p.vertices[3]))])
                 P_, N_ = np.concatenate([P_, S[j]], 1), np.concatenate([N_, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
-            k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.009, pli=.16))[b]
+            k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.016, pli=.26))[b]
+            if b == 'jupe' and nom == 'lison':                                 # une jupe de laine épaisse : elle ondule, elle ne se chiffonne pas
+                k['pli'] = .24
             if b == 'cape':
                 if geste == 'courir':                                          # le coude part vite en arrière : le drap reste plus loin, il ne passe pas au travers
                     k['jeu'], k['sous'] = .030, 18
@@ -1130,6 +1135,9 @@ def deborder(x, a):
     return np.where((a < .04)[..., None], x[i[0], i[1]], x)
 
 
+RELIEF = dict(isaure=116528, joueur=237080, joren=79934, tomaz=87662, odile=66572, lison=75966, sacha=65420)
+
+
 def ranger(nom, qualite=86):
     """Le même rangement que etalonner.py : une planche par étagères, le relief à demi-taille, et où trouver chaque image."""
     import glob
@@ -1168,7 +1176,11 @@ def ranger(nom, qualite=86):
         T.setdefault(cy, {}).setdefault(vue, []).append([x, y, w, h, int(x0), int(y0)])
     f = os.path.join(IMG, nom)
     Image.fromarray((np.dstack([np.clip(C, 0, 1), np.clip(A_, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA').save(f + '.webp', quality=int(qualite), method=6, alpha_quality=88)
-    Image.fromarray(np.asarray(Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4))).save(f + '-relief.webp', quality=80, method=6)
+    rel = Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4)
+    for q in range(80, 50, -3):                                                # le relief ne pèse jamais plus d'un dixième de plus que celui qu'il remplace
+        rel.save(f + '-relief.webp', quality=q, method=6)
+        if os.path.getsize(f + '-relief.webp') <= RELIEF.get(nom, 1e9) * 1.10:
+            break
     json.dump(dict(ppm=PPM, cel=list(LARGE.get(nom, CEL)), pied=PIED, taille=[W, H], cycles=T), open(f + '.json', 'w'), separators=(',', ':'))
     print('rangé', nom, len(L), (W, H), os.path.getsize(f + '.webp'), os.path.getsize(f + '-relief.webp'), flush=True)
 

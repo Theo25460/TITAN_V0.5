@@ -420,7 +420,7 @@ def dans_le_pantalon(s, o):
     u = (np.arctan2(V[:, 0] - cx, V[:, 1] - cy) + math.pi) / (2 * math.pi) * n - .5
     r, zt, b = np.hypot(V[:, 0] - cx, V[:, 1] - cy), np.interp(u, np.arange(n), z0, period=n), np.interp(u, np.arange(n), bord, period=n)
     h = V[:, 2] - zt
-    but = np.minimum(r, b - .008 + np.where(h > .004, .034 * np.sqrt(np.clip((h - .004) / .05, 0, 1)) + np.clip(h - .054, 0, 1) * 3, 0))
+    but = np.minimum(r, b - .008 - .016 * np.clip(-h / .02, 0, 1) + np.where(h > .004, .034 * np.sqrt(np.clip((h - .004) / .05, 0, 1)) + np.clip(h - .054, 0, 1) * 3, 0))
     k = (but / np.maximum(r, 1e-6))[:, None]
     k = np.where((h < .11)[:, None], k, 1)
     V[:, :2] = [cx, cy] + (V[:, :2] - [cx, cy]) * k
