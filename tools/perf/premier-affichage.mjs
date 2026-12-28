@@ -267,7 +267,13 @@ async function passage(page) {
   let seconde = null;
   if (SECONDE) {
     liaison.active = false; // l'installation hors ligne finit d'arriver, sans attendre
-    const installe = await p.evaluate(() => Promise.race([navigator.serviceWorker.getRegistration().then((r) => (r ? navigator.serviceWorker.ready.then(() => true) : true)), new Promise((r) => setTimeout(r, 20000, false))]));
+    // Une page qui installe la copie hors ligne le fait une fois finie (js/pwa.js) : on l'attend, sinon la seconde visite se passerait sans elle.
+    const installe = await p.evaluate(() => Promise.race([(async () => {
+      if (!document.querySelector('script[src*="/js/pwa.js"]')) return true;
+      while (!(await navigator.serviceWorker.getRegistration())) await new Promise((r) => setTimeout(r, 200));
+      await navigator.serviceWorker.ready;
+      return true;
+    })(), new Promise((r) => setTimeout(r, 40000, false))]));
     if (!installe) throw new Error("le service worker ne s'est pas installé : la seconde visite ne voudrait rien dire");
     await p.close();
     seconde = (await visite(contexte, page)).r;
