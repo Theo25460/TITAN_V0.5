@@ -52,7 +52,7 @@ function dessiner() {
     if (e.c) { const n = e.n; Rendu.couche(e.c, { feu: /^(auberge|tour)-1$/.test(n) ? Math.max(soirs * .95, 0) : lueur, alpha: s.alpha[n] ?? 1, bati: s.bati[n] ?? 1, songe: s.songe[n] || 0, clair: s.clair[n] || 0, trou: s.trous && s.trous[n] }); } else if (!e.p.lointain) {
       e.p.dessiner();
     }
-    if (e.n === 'foyer' && F > .02) { const v = monde.souffle; Rendu.feu([FOYER[0], FOYER[1] - .1, .1], 1.15 + v * .25, .70 + .62 * F, F * vac * (1 + v * .35)); Rendu.feu([FOYER[0], FOYER[1] - .12, -1.6], 4.6, 4.6, F * vac * .30 * (.25 + .75 * R.nuit), 1); }
+    if (e.n === 'foyer' && F > .02) { const v = monde.souffle; Rendu.feu([FOYER[0], FOYER[1] - .1, .0], 1.36 * (.42 + .58 * F), .26 + 1.04 * F + v * .2, F); Rendu.feu([FOYER[0], FOYER[1] - .12, -1.6], 4.6, 4.6, F * vac * .30 * (.25 + .75 * R.nuit), 1); }
   }
   Rendu.poussieres(monde.grains);
   if (monde.grains.some((g) => g.passe)) monde.grains = monde.grains.filter((g) => !g.passe);
@@ -152,10 +152,10 @@ async function demarrer() {
   const affiche = s; monde.scene = null;
   await affiche.preparer(); avancer_(.12);
   monde.scene = affiche; affiche.reposer(); const m = E.moment; Rendu.etat.a = Rendu.etat.b = m; melerLumiere(m, m, 0); monde.moment = m; monde.scene = null;
-  let fait = 0; const N = affiche.utiles(), total = N.length + E.gens.length + 2, pas = () => avancer_(.12 + .86 * ++fait / total);
+  let fait = 0; const N = affiche.utiles(), total = N.length + E.gens.length + 3, pas = () => avancer_(.12 + .86 * ++fait / total);
   const j = monde.joueur = new Personne('joueur', 'joueur', -1.75, 1.15, { cap: -90 });
   monde.gens = [j];
-  await Promise.all([...N.map((n) => affiche.charger(m, [n]).then(pas)), j.charger().then(pas), ...E.gens.map((id, i) => { const q = new Personne(id, id, id === 'isaure' ? -4.7 : 2 + i * 1.5, id === 'isaure' ? 2.3 : -1 + i * .4, { grave: VIE[id].grave, dephase: i }); monde.gens.push(q); return q.charger().then(pas); })]);
+  await Promise.all([...N.map((n) => affiche.charger(m, [n]).then(pas)), j.charger().then(pas), Rendu.chargerFeu().then(pas), ...E.gens.map((id, i) => { const q = new Personne(id, id, id === 'isaure' ? -4.7 : 2 + i * 1.5, id === 'isaure' ? 2.3 : -1 + i * .4, { grave: VIE[id].grave, dephase: i }); monde.gens.push(q); return q.charger().then(pas); })]);
   monde.scene = affiche;
   /* l'état retrouvé */
   monde.feu = E.feu ? 1 : .12;

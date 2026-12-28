@@ -158,14 +158,11 @@ const Rendu = (() => {
   const PX = compiler(COMMUN + `
   in vec2 aP; uniform vec3 uPied; uniform vec2 uDim; out vec2 q; void main(){ q=aP; gl_Position=clip(ecran(uPied+vec3((aP.x-.5)*uDim.x,0.,(1.-aP.y)*uDim.y))); }`,
   COMMUN + BRUIT + `
-  in vec2 q; out vec4 o; uniform float uForce, uGenre;
+  in vec2 q; out vec4 o; uniform float uForce, uGenre; uniform sampler2D uA;
+  vec4 une(float i){ i=mod(i,108.); vec2 c=vec2(mod(i,12.),floor(i/12.)); return texture(uA,(c+clamp(q,.008,.992))/vec2(12.,9.)); }
   void main(){ vec2 p=vec2(q.x-.5,1.-q.y);
     if(uGenre>.5){ float r=length(p*vec2(1.,1.)-vec2(0.,.5))*2.; float a=exp(-r*r*3.2)*(1.-smoothstep(.8,1.,r))*uForce; o=vec4(vec3(1.,.50,.17)*a,0.); return; }
-    float t=uT*.95, y=p.y/mix(.45,1.,uForce); p.x+=(bruit(vec2(y*2.6-t*2.3,t*.6))-.5)*.30*y;
-    float n=fbm(vec2(p.x*4.6,y*2.3-t*2.2)), m=fbm(vec2(p.x*10.+4.,y*5.-t*3.7)), la=fbm(vec2(p.x*7.+t*.35,3.+t*.55));   // la : plusieurs langues côte à côte
-    float l=mix(.36,.10,smoothstep(0.,1.,y)); float f=1.-smoothstep(.15,1.,abs(p.x)/l); f=f*1.35-y*(1.05+1.5*(1.-la))+(n-.5)*1.15+(m-.5)*.55+.12; f*=smoothstep(0.,.09,p.y+.03);
-    float a=smoothstep(.0,.55,f)*smoothstep(.5,.38,abs(q.x-.5)); vec3 c=mix(vec3(.85,.13,.015),vec3(1.,.42,.07),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.80,.36),smoothstep(.40,.95,f)); c=mix(c,vec3(1.,.96,.78),smoothstep(.95,1.5,f));
-    o=vec4(c*a*min(1.,uForce*2.),a*.35*min(1.,uForce*2.)); }`, 'feu');
+    float t=uT*24., k=fract(t); vec4 f=mix(une(floor(t)),une(floor(t)+1.),k); f*=min(1.,.35+uForce*2.5); o=vec4(f.rgb*1.12,f.a*.6); }`, 'feu');
   const PP = compiler(COMMUN + `
   in vec3 aP; in vec4 aC; in float aR; out vec4 vC; void main(){ float d=aP.y-uOeilY; vC=aC; gl_Position=clip(ecran(aP)); gl_PointSize=max(1.,aR*2.*uBase.x/d*uVue.z); }`,
   `in vec4 vC; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); if(r>1.) discard; float a=pow(1.-r,1.6); o=vec4(vC.rgb*abs(vC.a)*a, vC.a>0.?vC.a*a:0.); }`, 'grains');
@@ -370,8 +367,12 @@ const Rendu = (() => {
     const F = etat.foyer, dx = pied[0] - F.x, dy = pied[1] - F.y, r = Math.hypot(dx, dy);
     if (F.f > .05 && r < 8) un(dx / r * Math.min(2.2, .5 + r * .5), dy / r * Math.min(1.6, .5 + r * .5), Math.min(.6, F.f * .7) * (1 - r / 8) * etat.nuit);
   }
+  let feuTex = null;                                          // un feu simulé : 108 images, 24 par seconde, en boucle
+  const chargerFeu = async () => { feuTex = await image('images/feu.webp'); };
   function feu(pied, l, h, force, genre) {
+    if (!genre && !feuTex) return;
     if (P !== PX) avec(PX);
+    if (!genre) tex(0, feuTex);
     gl.bindVertexArray(PX.v);
     const u = PX.u; gl.uniform3fv(u.uPied, pied); gl.uniform2f(u.uDim, l, h); gl.uniform1f(u.uForce, force); gl.uniform1f(u.uGenre, genre || 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -394,6 +395,6 @@ const Rendu = (() => {
     if (s.lac !== undefined) fond([0, V.hy, W, Math.min(H, V.hy + 760 * V.s)], true);
   }
 
-  return { gl, canvas, vue, etat, tailler, image, lire, maille, commencer, couche, personne, ombre, feu, poussieres, voile, versEcran, versSol, duFond, get V() { return V; }, get W() { return W; }, get H() { return H; }, get dpr() { return dpr; },
+  return { gl, canvas, vue, etat, tailler, image, lire, maille, commencer, couche, personne, ombre, feu, chargerFeu, poussieres, voile, versEcran, versSol, duFond, get V() { return V; }, get W() { return W; }, get H() { return H; }, get dpr() { return dpr; },
     set qualite(q) { qualite = q; tailler(); }, get qualite() { return qualite; }, get octets() { return octets; }, jeter: (t) => t && t !== vide && gl.deleteTexture(t) };
 })();
