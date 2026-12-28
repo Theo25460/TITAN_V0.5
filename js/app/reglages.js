@@ -493,10 +493,10 @@
     });
   }
   /** R6 (F5) : ferme cet appareil seulement ; sans « local », le client ferme aussi la session du téléphone. La fin de session vide les
-      autres onglets (js/state.js) : ce qui n'existe qu'ici reste, voir titanSafeClearCache. */
+      autres onglets (js/state.js) : ce qui n'existe qu'ici reste, voir titanQuitterAppareil. */
   async function fermerIci() {
     await root.titanClient?.auth.signOut({ scope: "local" }).catch(() => {});
-    root.titanSafeClearCache?.();
+    await root.titanQuitterAppareil?.();
     partir(() => { location.href = "/login"; });
   }
   function signOut() {

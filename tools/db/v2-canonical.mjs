@@ -146,6 +146,12 @@ export const BUNDLES = [
     ].map((m) => ({ ...m, old: null, oldPackage: null, registered: true })),
   },
   {
+    name: "v2-09c", title: "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)", by: "F37 (solidité, 28/12/2026)",
+    requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+    migrations: [{ lot: "F37", old: null, version: "20261226000100", name: "block_and_suspension", oldPackage: null,
+      note: "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself." }],
+  },
+  {
     name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)", by: "R1 (sécurité, 25/12/2026)",
     requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026",
     migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,

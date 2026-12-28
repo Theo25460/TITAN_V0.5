@@ -65,6 +65,16 @@ test('a signed callback for another unit, without a TITAN account or malformed i
     });
 });
 
+test('every value is read once, in the part Google signed', async () => {
+    await run(async calls => {
+        const sign = content => `${content}&signature=${crypto.sign('sha256', Buffer.from(content), google.privateKey).toString('base64url')}&key_id=3335741209`;
+        const [content] = signedQuery().split('&signature=');
+        assert.equal((await call(`${sign(content.replace(`&user_id=${USER}`, ''))}&user_id=${USER}`)).status, 200);
+        for (const extra of ['user_id=00000000-0000-4000-8000-0000000000b2', 'reward_amount=1000', 'transaction_id=another-transaction', 'ad_unit=1712485313']) assert.equal((await call(sign(`${content}&${extra}`))).status, 200);
+        assert.equal(grants(calls).length, 0, 'acknowledged, and nothing is granted');
+    });
+});
+
 test('closed by default, and a retry is only asked when it is useful', async () => {
     for (const env of [{ ADMOB_SSV_ENABLED: '' }, { ADMOB_IOS_REWARDED_UNIT: '' }, { ADMOB_IOS_REWARDED_UNIT: 'TITAN_iOS_Rewarded_RPG' }, { SUPABASE_SECRET_KEY: '' }]) {
         await run(async calls => { assert.equal((await call(signedQuery())).status, 503); assert.equal(calls.length, 0); }, { env });

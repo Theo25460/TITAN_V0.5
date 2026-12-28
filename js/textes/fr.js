@@ -2219,7 +2219,7 @@ direct: {
         retirerOui: "Retirer",
         retire: "{nom} n’est plus ton ami.",
         bloquerTitre: "Bloquer {nom} ?",
-        bloquerPhrase: "Vous ne vous verrez plus dans TITAN.",
+        bloquerPhrase: "Vous ne vous verrez plus dans TITAN, même dans une équipe. Un suivi de coach entre vous s’arrête.",
         bloquerOui: "Bloquer",
         bloque: "{nom} est bloqué.",
         debloquer: "Débloquer",
@@ -2245,7 +2245,7 @@ direct: {
       motifs: { spam: "Publicité", harassment: "Harcèlement ou insultes", inappropriate: "Contenu déplacé", other: "Autre chose" },
       bloques: {
         vide: "Tu n’as bloqué personne.",
-        phrase: "Débloquer ne rétablit pas l’amitié.",
+        phrase: "Débloquer ne rétablit ni l’amitié ni un suivi de coach.",
         depuis: "Bloqué {jour}",
       },
       classement: {
