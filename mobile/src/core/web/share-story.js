@@ -153,7 +153,7 @@
 
   /* ---------- Week (TitanProgram.week, reduced to what the card draws) ---------- */
 
-  const FAMILY_COLORS = { endurance: "#3DD9E8", force: "#7C93FF", technique: "#B693FF", jeu: "#57D39B", mobilite: "#8EA2B3" };
+  const FAMILY_COLORS = { endurance: "#5FC4E3", force: "#AC97FF", technique: "#F0B45C", jeu: "#6BD69A", mobilite: "#A5B8BC" };
   /** @param {any} week */
   function weekGrid(week) {
     if (!week || !Array.isArray(week.rows) || !week.rows.length) return null;
@@ -278,19 +278,15 @@
 
   /* ---------- Layout ---------- */
 
-  /* Advance widths of Archivo (per 100 px) in the six cuts the card uses, measured on css/fonts/archivo-latin-variable.woff2
-     (display = width 75 weight 800, figure = width 62 weight 300, figureBold = 62/700, text/semi/bold = 100/400/600/700; the
-     Android instances of tools/fonts/build-archivo-instances.py are the same cuts). Both clients wrap and fit text from these
-     figures, so a line breaks at the same word on the phone and on the website. */
+  /* Advance widths of Archivo (per 100 px) in the cuts of the charter (design/jetons.json, « polices »), measured on the Android
+     instances of tools/fonts/build-archivo-instances.py: words at width 100, weights 400 and 600; figures at width 92, weight 560.
+     The names of the roles stay; both clients wrap and fit text from these figures, so a line breaks at the same word on the
+     phone and on the website. */
   const CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ éèàçêâ’'.,:;!?-–·/+%()«»…";
-  const ADV = {
-    display: "49,45,49,49,49,49,49,46,49,49,49,49,47,49,48,29,48,49,24,24,49,24,73,49,49,49,49,32,45,30,49,45,68,48,44,42,58,57,59,59,54,48,63,60,27,50,59,48,76,60,63,55,63,58,54,53,59,56,80,57,57,54,14,48,48,49,47,48,49,22,22,25,25,26,26,28,48,27,37,25,28,56,80,37,37,50,50,75",
-    figure: "38,34,39,39,36,40,38,34,37,38,38,38,36,38,38,20,35,37,17,17,34,17,57,37,38,38,38,22,32,19,37,29,48,33,29,33,42,45,48,49,43,38,51,49,19,35,45,36,59,49,52,44,52,47,42,41,48,43,64,45,48,43,13,38,38,38,36,38,38,18,16,19,19,22,22,24,37,24,31,21,25,46,61,30,30,37,37,56",
-    figureBold: "42,36,41,42,40,42,42,37,41,42,41,41,39,41,41,25,39,41,20,20,41,20,61,41,41,41,41,26,36,24,41,36,56,39,36,36,48,47,50,50,45,39,53,50,23,41,50,40,66,50,54,47,54,49,45,45,49,46,69,48,48,46,12,41,41,41,39,41,41,19,19,21,21,22,22,25,40,24,31,21,27,50,68,35,35,43,43,62",
-    text: "57,52,57,57,55,57,57,55,57,57,54,57,52,57,55,28,56,56,22,22,51,22,86,56,57,57,57,33,51,30,56,50,72,51,50,50,68,70,73,73,68,61,80,74,27,56,66,54,85,74,79,66,79,73,67,61,73,65,92,68,65,63,21,55,55,54,52,55,54,24,21,28,28,30,30,27,58,33,50,33,29,62,95,35,35,55,55,84",
-    semi: "57,58,58,58,58,57,58,58,58,57,56,59,55,59,56,31,59,58,25,25,54,25,86,58,60,59,59,36,54,31,58,53,76,55,53,51,71,71,72,73,67,61,79,73,28,58,69,57,84,73,78,67,78,72,67,62,72,67,95,69,68,63,20,56,56,56,55,56,56,28,25,30,30,34,34,29,61,33,50,33,30,64,97,36,36,57,57,96",
-    bold: "59,60,60,60,60,59,60,60,60,59,58,61,57,61,58,32,61,60,27,26,57,27,89,60,61,61,61,38,56,34,60,55,80,57,55,52,72,72,73,74,68,62,80,75,30,60,72,59,87,75,79,68,79,73,68,64,75,69,96,71,70,65,20,58,58,58,57,58,58,28,25,31,31,33,33,30,61,33,50,33,30,64,97,36,36,58,58,97",
-  };
+  const TEXT = "57,52,57,57,56,57,57,55,57,57,55,57,52,57,55,28,56,56,22,22,51,22,86,56,57,57,57,33,51,30,56,50,72,51,50,50,68,70,73,73,68,61,80,74,27,56,66,54,85,74,79,66,79,73,67,61,73,65,92,68,66,64,21,55,55,55,52,55,55,24,21,28,28,30,30,27,58,33,50,33,29,62,95,36,36,55,55,84";
+  const SEMI = "57,58,58,58,58,57,58,58,58,57,56,59,55,59,56,31,59,58,25,25,54,25,86,58,60,59,59,36,54,31,58,53,76,55,53,51,71,71,72,73,67,61,79,73,28,58,70,57,84,73,78,67,78,72,67,62,72,67,95,69,68,63,20,56,56,56,55,56,56,28,25,30,30,34,34,29,61,33,50,33,30,64,97,36,36,57,57,96";
+  const NUMBER = "54,52,54,54,53,54,54,53,54,54,52,55,51,55,52,29,54,54,23,23,50,23,80,54,55,55,55,33,49,29,54,48,70,50,48,47,65,65,67,68,62,56,74,68,27,54,64,52,80,68,73,62,73,67,62,58,68,62,89,64,63,60,19,52,52,52,51,52,52,25,23,28,28,30,30,28,56,31,46,31,29,60,90,35,35,53,53,87";
+  const ADV = { display: SEMI, figure: NUMBER, figureBold: NUMBER, text: TEXT, semi: SEMI, bold: SEMI };
   /** @type {Record<string, Record<string, number>>} */
   const WIDTHS = {};
   for (const [font, list] of Object.entries(ADV)) {
@@ -346,8 +342,8 @@
   }
 
   const C = {
-    ground: "#090C10", panel: "#131920", chalk: "#E9EDE8", chalkInk: "#0E1216", tx: "#F1F3EF", tx2: "#AEB7BD", tx3: "#838E97",
-    line: "rgba(226,234,236,0.17)", lime: "#D7F25A", limeInk: "#161C00", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#3DD9E8", cyanInk: "#02181B",
+    ground: "#0F2A31", panel: "#173841", chalk: "#EEF2EF", chalkInk: "#13242A", tx: "#F0F5F1", tx2: "#BDD0D2", tx3: "#A9C0C2",
+    line: "rgba(226,234,236,0.17)", lime: "#D7F25A", limeInk: "#161C00", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#9FD0E4", cyanInk: "#0F2A31",
   };
   const TONES = { lime: [C.lime, C.limeInk], amber: [C.amber, C.amberInk], cyan: [C.cyan, C.cyanInk] };
   /** A colour of the ink at a strength (text on a colour is its ink at 100 % or about 80 %, never grey). */
@@ -506,12 +502,12 @@
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
       floor(accent, C.line);
-      brand(L, TOP, C.tx, "#05070a", C.cyan);
+      brand(L, TOP, C.tx, "#0B1117", C.lime);
       text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
       let y = TOP + 128;
       if (model.kind === "achievement") { text({ x: L, y, w: W, text: model.eyebrow, font: "bold", size: 38, lh: 46, color: accent, min: 28 }); y += 60; }
-      const titleSize = fit(model.title.split(" ").sort((a, b) => b.length - a.length)[0] || "", "display", 150, W, 96);
+      const titleSize = fit(model.title.split(" ").sort((a, b) => b.length - a.length)[0] || "", "display", 112, W, 72);
       const tl = wrap(model.title, "display", titleSize, W, 2);
       const step = Math.round(titleSize * 0.96);
       tl.forEach((l, i) => text({ x: L, y: y + i * step, w: W, text: l, font: "display", size: titleSize, lh: step, color: C.tx, min: 70 }));
