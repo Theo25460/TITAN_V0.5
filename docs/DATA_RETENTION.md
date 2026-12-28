@@ -38,6 +38,7 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `notices` | avis envoyé sur un téléphone : son motif et sa date, sans nom ni texte | 30 jours | n'en envoyer qu'un par jour, ou le nombre choisi ; migration `20270105210100` (non appliquée) | supprimé avec le compte |
 | `notices_waiting` | avis préparé et jamais parti | 48 heures | un avis trop ancien n'a plus de sens ; idem | supprimé avec le compte |
 | `week_cheers` | encouragement d'une semaine entre deux amis : les deux comptes et le lundi, sans texte | 14 jours | ne montrer que la semaine en cours ; migration `20270105280100` (non appliquée) | supprimé avec l'un ou l'autre compte ; dans l'export (`weekCheers`), sans nommer l'autre personne |
+| `story_words` | mot laissé chez quelqu'un de sa Cordée, dans l'histoire de l'Atlas : les deux comptes, le choix visité et un mot d'une liste de six | 120 jours | relire le mot reçu ; migration `20270105350100` (non appliquée) | supprimé avec l'un ou l'autre compte, un départ de la Cordée, un blocage, ou l'accord retiré par la personne visitée ; dans l'export (`storyVersions`), sans nommer l'autre personne. L'accord lui-même (`private.titan_story_shares`) dure jusqu'à son retrait |
 
 Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a pas de règle : il ne contient qu'un motif, sans texte, et disparaît avec le message.
 

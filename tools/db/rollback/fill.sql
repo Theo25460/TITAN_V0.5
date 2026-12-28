@@ -179,6 +179,16 @@ begin
     perform rollback_test.be('1');
     perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-41' then
+    -- The two people of the group have each built their bridge; each shows it, and leaves a word at the other's.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.deux_histoires', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update private.titan_feature_flags set enabled = true where key in ('screens.atlas', 'screens.cordee_commune');
+    update private.atlas_state set state = jsonb_set(state, '{regions,aube,faits,ouvrage.pont}', case user_id when rollback_test.who('1') then '"cordes"'::jsonb else '"pierre"'::jsonb end) where user_id in (rollback_test.who('1'), rollback_test.who('2'));
+    foreach k in array array['1', '2'] loop perform rollback_test.be(k); perform public.titan_story_show_v1(true, 'aube'); end loop;
+    foreach k in array array['1', '2'] loop perform rollback_test.be(k); r := public.titan_story_word_v1('aube', 'ouvrage.pont', rollback_test.who(case k when '1' then '2' else '1' end), 'belle_vue'); end loop;
+    assert r #>> '{forks,ouvrage.pont,visits,0,choice}' = 'cordes' and r #>> '{forks,ouvrage.pont,words,0,word}' = 'belle_vue', 'v2-41: one version and one word each way: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.deux_histoires';
+    update private.titan_feature_flags set enabled = false where key in ('screens.atlas', 'screens.cordee_commune');
   end if;
 end $f$;
 
@@ -189,7 +199,7 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"], "v2-41": ["titan_story_shares", "titan_story_words"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;

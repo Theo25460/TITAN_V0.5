@@ -311,6 +311,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F24", old: null, version: "20270105290100", name: "atlas_hameau", oldPackage: null,
       note: "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state." }],
   },
+  {
+    name: "v2-41", title: "Le même pont, deux histoires : visiter le choix d'un membre de sa Cordée", by: "F19 (le même pont, deux histoires, 28/12/2026)",
+    requires: "v2-17 (l'Atlas), dont il lit les choix, v2-27 (N8), dont il lit la Cordée et les blocages, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que `screens.deux_histoires`, `screens.atlas` ou `screens.cordee_commune` est fermé, rien ne se voit",
+    migrations: [{ lot: "F19", old: null, version: "20270105350100", name: "story_versions", oldPackage: null,
+      note: "Written by F19: two private tables and three functions. A person agrees, once and for their group, to show the choices of their story; nothing is shown before, and one gesture takes it back at once with the words left there. The answer holds only the choices the caller has already made: before that it is the same as when nobody agreed, and it never says who has not chosen or not agreed. One word per visit, out of a closed list of six, deleted after 120 days. Leaving the group, a block or an erased account takes everything back by the tables themselves. No count, no date, no notice, no XP, no Élan. The functions of the Atlas are not touched; the account export gets one more section, storyVersions. No existing row read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

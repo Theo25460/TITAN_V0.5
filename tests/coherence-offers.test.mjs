@@ -412,6 +412,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_push_devices: ["Un identifiant d’envoi propre à ton téléphone, son système et ta langue", "L’identifiant d’envoi de ton téléphone"],
     titan_notice_prefs: ["les motifs choisis et le nombre d’avis par jour", "tes choix d’avis"],
     titan_notices: ["pour chaque avis, son motif et sa date", "les avis préparés"],
+    // F19: closed at the start; the choices themselves stay in atlas_state.
+    titan_story_shares: ["Ton accord pour montrer tes choix de l’Atlas aux membres de ta Cordée : fermé au départ, retiré en un geste", "Ton accord pour montrer tes choix de l’Atlas à ta Cordée"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];
@@ -444,9 +446,15 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
   assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
   assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
+  // F19: a word names two people, erased with either of them (the person visited through their agreement), and after the four months the policy says.
+  const story = sql("20270105350100_story_versions.sql");
+  assert.match(story, /host_id uuid not null references private\.titan_story_shares\(user_id\) on delete cascade/);
+  assert.match(story, /author_id uuid not null references auth\.users\(id\) on delete cascade/);
+  assert.match(story, /'story_words', 'private\.titan_story_words', 'created_at', interval '120 days'/);
+  assert.ok(privacy.includes("Un mot, quatre mois au plus") && privacy.includes("Les mots que tu laisses chez eux, pris dans une liste fermée") && deletion.includes("les mots que tu as laissés ou reçus"), "privacy policy and deletion page: titan_story_words");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "storyVersions"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

@@ -31,7 +31,9 @@ begin
     -- N7 performance laboratory
     'labLayout','labSummaries',
     -- F11 the week of friends
-    'weekCheers'
+    'weekCheers',
+    -- F19 the same bridge, two stories
+    'storyVersions'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

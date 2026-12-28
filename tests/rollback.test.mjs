@@ -32,7 +32,7 @@ test("no file belongs to a package already applied, or to none", () => {
 
 test("what athletes wrote is only erased by a line the owner has to open", () => {
   for (const b of pending) for (const line of read(of(b)).split("\n").filter((l) => /^drop table/.test(l))) {
-    assert.doesNotMatch(line, /titan_session_templates|titan_custom_exercises|atlas_|titan_private_zones|titan_followed_stretches|titan_zone_key|titan_lab_layouts|titan_shield_erasures|titan_crew_|titan_outing|titan_session_proposals|titan_moment_replies|titan_sport_profiles|titan_notice_prefs/, `${of(b)}: ${line}`);
+    assert.doesNotMatch(line, /titan_session_templates|titan_custom_exercises|atlas_|titan_private_zones|titan_followed_stretches|titan_zone_key|titan_lab_layouts|titan_shield_erasures|titan_story_|titan_crew_|titan_outing|titan_session_proposals|titan_moment_replies|titan_sport_profiles|titan_notice_prefs/, `${of(b)}: ${line}`);
   }
   assert.doesNotMatch(read("tools/db/rollback/v2-21.sql"), /^(--ERASE )?.*drop table[^;]*titan_zone_key/m, "a new key would shift the same home another way: two shifts narrow the search");
 });

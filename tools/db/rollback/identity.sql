@@ -28,7 +28,7 @@ create view rollback_test.people as
 -- none (the first person's own when they have one). A refused value is replaced by the next idea. Answers why not, or nothing.
 create function rollback_test.made_up(p_table regclass, p_column name) returns text language plpgsql as $f$
 declare a record; k record; given jsonb := '{}'; parent jsonb; ideas jsonb := '{}'; tries jsonb := '{}'; names text; vals text; v text; w text; salt integer := 0; others integer; found boolean; con text; last text; def text; said text; state text;
-  shapes text[]; usual constant text[] := array['rollback1', 'a', '2026-W50', '10:00', 'ABCDEFGH', 'G-ABCD', 'fr', '#aabbcc', 'https://essai.invalid/a', repeat('a', 64), repeat('a', 32), repeat('a', 43), 'aube', 'running', 'essai-un', '1', 'abcdef0123456789', 'essai:1', 'ExponentPushToken[essai0essai0]', 'abcde12345'];
+  shapes text[]; usual constant text[] := array['rollback1', 'a', '2026-W50', '10:00', 'ABCDEFGH', 'G-ABCD', 'fr', '#aabbcc', 'https://essai.invalid/a', repeat('a', 64), repeat('a', 32), repeat('a', 43), 'aube', 'running', 'essai-un', 'scene.aube', '1', 'abcdef0123456789', 'essai:1', 'ExponentPushToken[essai0essai0]', 'abcde12345'];
 begin
   for k in select c.confrelid::regclass as rel, bool_or(m.attnotnull or m.attname = p_column) as needed, array_agg(m.attname::text order by u.o) as mine, array_agg(f.attname::text order by u.o) as theirs
     from pg_constraint c cross join lateral unnest(c.conkey, c.confkey) with ordinality u(m, f, o) join pg_attribute m on m.attrelid = c.conrelid and m.attnum = u.m join pg_attribute f on f.attrelid = c.confrelid and f.attnum = u.f
@@ -89,7 +89,19 @@ begin
       declare cols text[]; pool text[]; n integer; begin
         select array_agg(t.attname::text order by t.attnum) into cols from pg_constraint c join pg_attribute t on t.attrelid = c.conrelid and t.attnum = any (c.conkey) and not given ? t.attname::text
           where c.conrelid = p_table and c.conname = con and t.attname <> p_column and not exists (select 1 from rollback_test.people p where p.attrelid = p_table and p.attname = t.attname);
-        if cols is null then return said; end if;
+        if cols is null then
+          -- A rule between people only (« never the same one twice »): somebody else is in the row the first person depends on.
+          select t.attname::text into w from pg_constraint c join pg_attribute t on t.attrelid = c.conrelid and t.attnum = any (c.conkey)
+            where c.conrelid = p_table and c.conname = con and t.attname <> p_column and given ->> t.attname::text = quote_literal(rollback_test.who('1')) limit 1;
+          if w is null then return said; end if;
+          -- That person has to be somebody the other table knows, when the column depends on it alone.
+          v := null;
+          for k in select c.confrelid::regclass as rel, f.attname as theirs from pg_constraint c join pg_attribute m on m.attrelid = c.conrelid and m.attnum = c.conkey[1] join pg_attribute f on f.attrelid = c.confrelid and f.attnum = c.confkey[1]
+            where c.contype = 'f' and c.conrelid = p_table and cardinality(c.conkey) = 1 and m.attname = w and c.confrelid not in ('auth.users'::regclass, 'public.profiles'::regclass) loop
+            execute format('select quote_literal(x.%1$I) from %2$s x where x.%1$I <> $1 limit 1', k.theirs, k.rel) into v using rollback_test.who('1');
+          end loop;
+          given := given - w || case when v is null then '{}'::jsonb else jsonb_build_object(w, v) end; continue;
+        end if;
         n := coalesce((tries ->> con)::integer, 0); tries := tries || jsonb_build_object(con, n + 1); w := cols[1 + n % cardinality(cols)];
         select array_agg(quote_literal(x) order by o) into pool from (select m[1] x, min(o) o from regexp_matches(def, '''([^'']+)''::', 'g') with ordinality r(m, o) where m[1] !~ '[\^\\$]' group by 1) q;
         select coalesce(pool, '{}') || array(select quote_literal(s) from unnest(shapes) s) || array['''[]''', '''{}''', '''{"v": 1}''', '''["Ecrit1"]''', '0', '3', '7', '10', '30', '1000', '2000', '3000', 'date_trunc(''week'', now())::date', 'now()', 'now() + interval ''7 days''', 'now() + interval ''28 days''', 'current_date', 'current_date + 7', 'decode(repeat(''ab'', 32), ''hex'')', 'null'] into pool;
