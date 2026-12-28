@@ -57,11 +57,15 @@ const wrap = (node: React.ReactNode) => render(
 const show = (sport: string, start?: object) => wrap(<LiveSessionScreen navigation={nav} route={{ params: { sport, start: start && { ...DEFAULT_DIRECT, ...start } } }} />);
 const LIVE = "titan.live.v1:owner-a";
 const kept = () => (mockStore.get(LIVE) as { state: import("../src/core/live").LiveState } | undefined)?.state;
+/** When the last session prepared was seen for the last time: read here, never computed again, because the minute may change meanwhile. */
+let lastSeen = 0;
 /** A session of this sport started `minutes` ago, as this phone keeps it; seen for the last time `away` minutes ago. */
 const seedLive = async (sport: string, minutes: number, away = 0, over: object = {}) => {
+  const now = Date.now(); // read once: one millisecond more between two readings, and twenty minutes become 19:59
+  lastSeen = now - away * 60000;
   let s = LiveEngine.create({ sportId: sport, seed: `seed-${sport}`, intent: "atteindre", owner: "owner-a", ...over });
-  s = LiveEngine.step(s, { type: "start" }, Date.now() - minutes * 60000).state;
-  if (away < minutes) s = LiveEngine.step(s, { type: "tick" }, Date.now() - away * 60000).state;
+  s = LiveEngine.step(s, { type: "start" }, now - minutes * 60000).state;
+  if (away < minutes) s = LiveEngine.step(s, { type: "tick" }, lastSeen).state;
   await saveLive("owner-a", s);
   return s;
 };
@@ -199,7 +203,7 @@ test("N2: after a cut, the session can also end at its last known measure; nothi
     await seedLive("yoga", 40, 20);
     show("yoga");
     const end = await screen.findByTestId("live-gap-end");
-    expect(end.props.accessibilityLabel).toBe(`Terminer à ${Format.time(new Date(Date.now() - 20 * 60000))}`);
+    expect(end.props.accessibilityLabel).toBe(`Terminer à ${Format.time(new Date(lastSeen))}`);
     await act(async () => { fireEvent.press(end); });
     // The end screen opens on the twenty minutes that were measured, not on the forty.
     await waitFor(() => expect(screen.queryByTestId("live-gap")).toBeNull());

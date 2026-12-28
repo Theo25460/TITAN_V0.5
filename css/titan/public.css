@@ -276,8 +276,10 @@ a.pub-card:hover h3 { color: var(--cyan); }
   main:not(.catalog-pret) [data-family-toggle]::before { content: attr(data-place); }
   main:not(.catalog-pret):has(.catalog-family) { animation: catalog-secours 0s 6s forwards; }
   main:not(.catalog-pret) .catalog-family .pub-prose a:nth-child(n+5) { display: var(--catalog-suite, none); }
+  /* L'image du bas n'est demandée qu'au défilement : le script la cache, mais listes repliées le navigateur la demandait avant lui. */
+  main:not(.catalog-pret):has(.catalog-family) .pub-final img { display: var(--catalog-image, none); }
 }
-@keyframes catalog-secours { to { --catalog-suite: flex; } }
+@keyframes catalog-secours { to { --catalog-suite: flex; --catalog-image: block; } }
 /* La nageuse, sous toutes les listes, loin du premier écran : d'un bord à l'autre, fondue dans la page en haut et en bas. */
 .pub-catalogue main > .pub-sportif { --h: clamp(400px, 42vw, 806px); position: relative; display: block; height: var(--h); margin-top: 12px; overflow: hidden; }
 .pub-catalogue main > .pub-sportif img { object-position: 60% 62%; }

@@ -63,7 +63,7 @@ test("l'année en cours garde ses heures et ce qu'elles donneraient au 31 décem
 });
 
 test("un sport sans distance n'en reçoit jamais", () => {
-  mockLogs = [log("yoga", 2, "min", 40, { duration: 40 })];
+  mockLogs = [log("yoga", 0, "min", 40, { duration: 40 })]; // today: two days ago is last year on 1 January
   show();
   expect(textes()).toContain(`En ${new Date().getFullYear()}`);
   expect(textes()).not.toMatch(/À pied|À vélo|À la nage|Dénivelé|km/);

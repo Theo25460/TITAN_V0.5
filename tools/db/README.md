@@ -30,3 +30,5 @@ migration to production.
 - `rollback/v2-XX.sql` undoes a package not applied yet; `rollback/run.sh` replays them all, there and back (`rollback/README.md`).
 - `test-proposed.sh` tries a file laid in `supabase/proposed/` twice in a row without entering it in the plan (the folder is empty since
   25 December 2026: its eight files are the package `v2-09b`).
+- `test-at.sh "2026-12-27 23:30:00"` runs the same tests with the clock of Postgres set to that UTC time, for a test that is red at certain
+  hours only (it needs `libfaketime`).
