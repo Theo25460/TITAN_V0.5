@@ -152,6 +152,17 @@ test("choisir qui accompagne et devant quel paysage : gardé sur l'appareil, san
   assert.equal(await compagnon(page).getAttribute("data-qui"), "hermine");
 });
 
+test("tous les paysages gagnés : la feuille n'en promet plus d'autre", async (t) => {
+  for (const [jours, promesse] of [[100, true], [300, false]]) {
+    const { page } = await compte(t, { jours, sports: ["running", "muscu_gym", "yoga", "swimming", "cycling"] });
+    await page_(page).waitFor();
+    await page.locator('[data-tr="choisir"]').click();
+    await feuille(page).locator('[data-decor="aube"]').waitFor();
+    if (!promesse) assert.equal(await feuille(page).locator("[data-decor]").count(), 9);
+    assert.equal(await feuille(page).getByText("Une page complète en donne un autre.").count(), promesse ? 1 : 0);
+  }
+});
+
 test("une page complète donne son paysage, d'un geste", async (t) => {
   const { page } = await compte(t, { jours: 100, sports: ["running", "muscu_gym", "yoga"] });
   await page_(page).waitFor();

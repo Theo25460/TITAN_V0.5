@@ -135,7 +135,7 @@ function Choisir({ vue: { etat: { carnet, compagnon: c, decor }, choisir }, onCl
         <Groupe titre={t("trouvailles.compagnon.quiAccompagne")}>{(["renard", ...c.venus] as const).map((x) => <Case key={x} nom={dit(`une.${x}`)} choisie={x === c.qui} onPress={() => prendre({ qui: x })} testID={`qui-${x}`}><Scene c={{ ...c, qui: x }} decor={decor} geste="assis" /></Case>)}</Groupe>
         {c.prochain ? <Txt as="secondary">{dit("compagnon.rencontre", { count: c.prochain.reste, qui: dit(`une.${c.prochain.id}`) })}</Txt> : null}
         <Groupe titre={t("trouvailles.compagnon.paysage")}>{Trouvailles.decors(carnet).map((x) => <Case key={x} nom={dit(x === "aube" ? "decor.aube" : `milieu.${x}`)} choisie={x === decor} onPress={() => prendre({ decor: x })} testID={`decor-${x}`}><MiniPaysage decor={x} /></Case>)}</Groupe>
-        <Txt as="secondary">{t("trouvailles.compagnon.paysageAide")}</Txt>
+        {carnet.pages.every((p) => p.complete) ? null : <Txt as="secondary">{t("trouvailles.compagnon.paysageAide")}</Txt>}
         <Txt as="legend">{t("trouvailles.compagnon.appareil")}</Txt>
       </View>
     </AdventureSheet>

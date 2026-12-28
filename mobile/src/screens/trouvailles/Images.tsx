@@ -7,6 +7,7 @@ import type { Decor } from "../../data/trouvailles";
 import { colors, radius } from "../../theme/tokens";
 
 const RATIO = 640 / 824, FOCUS = 0.62;
+const haut = (part: number) => `${-(1 / RATIO - 1) * part * 100}%` as const;
 /** What is still to be found keeps its shape and loses its colours. */
 export const OMBRE = 0.34;
 export const Objet = ({ id, ombre = false, testID }: { id: string; ombre?: boolean; testID?: string }) => {
@@ -28,7 +29,8 @@ export function Scene({ c, decor, geste }: { c: CompagnonEtat; decor: Decor; ges
   );
 }
 const Paysage = ({ decor }: { decor: Decor }) => { const source = ATLAS_IMAGES[`compagnon/paysage-${decor}`]; return source ? <Image source={source} style={styles.plein} resizeMode="stretch" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors testID={`paysage-${decor}`} /> : null; };
-export const MiniPaysage = ({ decor }: { decor: Decor }) => <View style={styles.scene} pointerEvents="none"><View style={styles.cadre}><Paysage decor={decor} /></View></View>;
+/** Alone, a landscape is framed by its top: its foot is made to be covered by the grass. */
+export const MiniPaysage = ({ decor }: { decor: Decor }) => <View style={styles.scene} pointerEvents="none"><View style={[styles.cadre, { top: haut(0.2) }]}><Paysage decor={decor} /></View></View>;
 
 const styles = StyleSheet.create({
   objet: { width: "100%", height: "100%" },
@@ -36,5 +38,5 @@ const styles = StyleSheet.create({
   plein: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
   vignette: { width: 56, height: 56, padding: 4, borderRadius: radius.r3, backgroundColor: colors.papier },
   scene: { width: "100%", aspectRatio: 1, overflow: "hidden", backgroundColor: colors.bg2 },
-  cadre: { position: "absolute", left: 0, right: 0, aspectRatio: RATIO, top: `${-(1 / RATIO - 1) * FOCUS * 100}%` },
+  cadre: { position: "absolute", left: 0, right: 0, aspectRatio: RATIO, top: haut(FOCUS) },
 });

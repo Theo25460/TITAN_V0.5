@@ -171,6 +171,17 @@ test("une page complète donne son paysage ; il se met derrière le compagnon et
   expect(screen.getByTestId("feuillet-mettre")).toBeTruthy();
 });
 
+test("tous les paysages gagnés : la feuille n'en promet plus d'autre", async () => {
+  for (const [n, promesse] of [[60, true], [400, false]] as const) {
+    mock.logs = jours(n);
+    const v = await monter(<TrouvaillesScreen />);
+    await toucher("compagnon-choisir");
+    expect(screen.queryAllByTestId(/^decor-/).length === 9).toBe(!promesse);
+    expect(screen.queryAllByText("Une page complète en donne un autre.")).toHaveLength(promesse ? 1 : 0);
+    v.unmount();
+  }
+});
+
 test("chaque trouvaille, chaque pose et chaque paysage a son image dans l'application", () => {
   const noms = [...Compagnon.AGES.flatMap((a) => Compagnon.GESTES.map((g) => Compagnon.image({ qui: "renard", age: a.id, geste: g.id }))), ...Compagnon.AUTRES.flatMap((a) => a.gestes.map((g) => Compagnon.image({ qui: a.id, age: null, geste: g }))),
     "attend", "paysage-aube", ...Trouvailles.PAGES.map((p) => `paysage-${p.id}`)].map((n) => `compagnon/${n}`);

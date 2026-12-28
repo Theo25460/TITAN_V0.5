@@ -61,6 +61,8 @@ button.tr-scene:focus-visible { outline-offset: -4px; }
 .tr-choix > button { display: grid; gap: 4px; padding: 4px 4px 8px; border: 2px solid transparent; border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font: inherit; font-size: var(--t-14); line-height: 1.43; font-weight: 650; text-align: center; cursor: pointer; }
 .tr-choix > button[aria-pressed="true"] { border-color: var(--accent); }
 .tr-mini { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--r-petit); background: var(--creux-2); }
+/* un paysage seul se cadre par le haut : son bas est fait pour être couvert par l’herbe */
+.tr-mini > img:only-child { object-position: 50% 20%; }
 
 /* La scène de fin de séance : la trouvaille sur le papier, ou le compagnon. */
 dialog.tr-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--papier); color: var(--sur-papier); overscroll-behavior: contain; }
