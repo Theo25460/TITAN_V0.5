@@ -24,7 +24,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('public.titan_carnet_mark_v1()', '9cb09452041111a2bc929db7f63c8a31'),
     ('public.titan_carnet_open_v1(text,integer,text)', '0ee4a85f183a8c62e969fcc6a3afb994'),
     ('public.titan_carnet_rows_v1(uuid,jsonb,text)', 'fb0a9fe4ed17018f9dc707cf889cb12f'),
-    ('public.titan_get_my_guild()', '67b4b9dba5e1f762352210454a653cb1'),
+    ('public.titan_get_my_guild()', '3359ce8399067f25760c3d9bfdc1785e'),
     ('public.titan_guard_training_log()', 'ac4bacc4ba27bdbd66e6c0c33527e4b6'),
     ('public.titan_social_overview()', 'b5bd0c49e4395251774aa56bd09700ff')
   ) as v(f, body) left join pg_catalog.pg_proc p on p.oid = to_regprocedure(v.f) loop
@@ -388,7 +388,8 @@ begin
   into v_members
   from public.guild_members gm
   left join public.profiles p on p.id = gm.user_id
-  where gm.guild_id = v_guild.id;
+  where gm.guild_id = v_guild.id
+    and gm.user_id <> all (private.titan_my_blocks());
 
   select count(*)::integer into v_week_sessions
   from public.training_logs tl
@@ -406,6 +407,7 @@ begin
     from public.guild_messages
     where guild_id = v_guild.id
       and hidden is false
+      and sender_id <> all (private.titan_my_blocks())
     order by created_at desc
     limit 80
   ) msg;

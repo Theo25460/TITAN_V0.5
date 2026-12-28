@@ -33,18 +33,18 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_crew_enter_guard()', 'bd753d6dc8042a359556dc55e3f931e4'),
     ('private.titan_crew_expel(uuid,uuid)', 'ffc1474f0622f96cd40b934d375c5920'),
     ('private.titan_crew_goal(uuid)', '57d256cbac5f0109f7ebd412be671f6e'),
-    ('private.titan_crew_member_moved()', 'eabef82ea649b196013486db54884f28'),
+    ('private.titan_crew_member_moved()', '5c35c7af6022e9c6bb0488243c1bf466'),
     ('private.titan_crew_of(uuid)', 'd07aa7c4fda22e91d11fa47f2aa4b5b3'),
     ('private.titan_crew_part(uuid,uuid)', 'f7383cfa0f01cd58a2f19181e89697e8'),
     ('private.titan_crew_person(uuid,uuid)', '82179f1bc93a66b249706ff7342f0d75'),
     ('private.titan_crew_regular(uuid,integer)', '9f46ee8c83b3c7d8a450676e289db054'),
     ('private.titan_crew_resting(uuid)', '9f234e3335978d4469d08f78dd37428e'),
-    ('private.titan_crew_settle(uuid)', 'dd4248ceeb481d6826ea4e4422954928'),
+    ('private.titan_crew_settle(uuid)', 'cd73c922ea0926c091bdb90effae3c1c'),
     ('private.titan_crew_stones(uuid,date,date)', '4d73a3142a9ad77a1430b68ad29eff57'),
     ('private.titan_crew_text(text,integer)', 'b4697b342ae635d09433fa823b689ae1'),
     ('private.titan_crew_uid(boolean)', '6a0f43f38888edcdff8bb1579a0421b1'),
     ('private.titan_crew_unfriended()', '68edc61ec79cea9e0cf241c944f4c370'),
-    ('private.titan_crew_view(uuid)', 'd17c444f355cd719d1f5fdc8d7ab0ca9'),
+    ('private.titan_crew_view(uuid)', '074aacc662ee4cc3a70c0c7df35f2750'),
     ('private.titan_crew_work_view(uuid,uuid)', '313bb110980971f15cfca6f1d9fe30e7'),
     ('private.titan_defi_progress(uuid,uuid)', '3327797073a6bb5f623598213cf5a4f1'),
     ('private.titan_defis_view(uuid)', 'b8571a0699be876dd9eba38485e7a69e'),
@@ -56,13 +56,13 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_outing_view(uuid,uuid)', '1f376e3bc5add87bfaacb92da69817d0'),
     ('private.titan_outings_view(uuid)', 'a7223cb22135191ad83c25340462772b'),
     ('private.titan_replies_view(uuid,uuid)', '8681ec7b65f372c857aae08c4cebc3c5'),
-    ('public.titan_buddy_v1()', '01349b32c922d42babbd33bad35ae8fa'),
+    ('public.titan_buddy_v1()', 'd12564d582210e272e10b2673e8d09b7'),
     ('public.titan_cairn_word_v1(text,text,text)', '35a5fd465cf7de39762d24c8c800125a'),
     ('public.titan_club_refuge_v1(uuid)', '041c2b43fbefcfff811ac854a258208c'),
     ('public.titan_content_report_resolve_v1(uuid,text,text)', '176287896ca797207da9377a52c911a3'),
     ('public.titan_content_report_v1(text,uuid,uuid,text,text)', '6eae16252632cbcc3ae1bf4ab1ee47b6'),
     ('public.titan_cordee_relay_v1(uuid,text)', '694b2bd2f063ca81e0e2e70ec1a16298'),
-    ('public.titan_crew_act_v1(text,jsonb)', '2f807a070b0cf2e6e91f1734d9c8788a'),
+    ('public.titan_crew_act_v1(text,jsonb)', 'ed01336431a2ba03418a0c7f6a6c598a'),
     ('public.titan_crew_v1()', 'af1d6c7e6110848bff483727d67b4a7a'),
     ('public.titan_defi_create_v1(jsonb)', 'f9c70f6e3d79c6aad750fe0113f1214b'),
     ('public.titan_defi_result_v1(uuid,jsonb)', 'eafbea7773e03f9061253efbcd194145'),
@@ -70,6 +70,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('public.titan_device_v1(text,text,text)', '3de5b2ddaa01259a0340a0fe044d0d0b'),
     ('public.titan_feed_v1(timestamp with time zone)', '4b408ae0e95688587d838957bba8be23'),
     ('public.titan_friend_cairns_v1(text)', 'cb3b866d858506e65c4f008db3c6c1b0'),
+    ('public.titan_guild_week()', '64bbdd24a8429111ce01886b01b88ff2'),
     ('public.titan_notice_prefs_v1(jsonb)', '96ef1349338cf28e9a3532768dab4605'),
     ('public.titan_notices_due_v1(integer)', '493f69538c8a914937997c71e29440d8'),
     ('public.titan_notices_sent_v1(uuid[],text[])', '77778fbad809234f92bfc4af3522b3a0'),
@@ -317,6 +318,41 @@ begin
     'families', v_families, 'joined', v_joined, 'members', v_members, 'me', v_me,
     'title_key', 'cordee:' || v_c.route,
     'earned', v_c.summited_at is not null and exists (select 1 from private.titan_challenge_results x where x.challenge_id = v_c.id and x.user_id = p_viewer and x.reached));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.titan_guild_week()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+ SET statement_timeout TO '8s'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_guild public.guilds%rowtype;
+  v_monday date := date_trunc('week', now() at time zone 'Europe/Paris')::date;
+  v_from timestamptz := v_monday::timestamp at time zone 'Europe/Paris';
+  v_members jsonb;
+  v_total numeric;
+begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  select g.* into v_guild from public.guild_members gm join public.guilds g on g.id = gm.guild_id where gm.user_id = v_uid limit 1;
+  if v_guild.id is null then return null; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', round(x.minutes), 'days', x.days) order by x.minutes desc) filter (where x.user_id <> all (private.titan_my_blocks())), '[]'::jsonb),
+         coalesce(sum(x.minutes), 0)
+    into v_members, v_total
+    from (
+      select gm.user_id, gm.role, coalesce(p.username, 'Athlète') as name,
+             coalesce(sum(d.minutes), 0) as minutes, count(*) filter (where d.active)::integer as days
+      from public.guild_members gm
+      left join public.profiles p on p.id = gm.user_id
+      left join lateral private.titan_day_totals(gm.user_id, v_monday, v_monday + 7, v_from - interval '1 day') d on true
+      where gm.guild_id = v_guild.id
+      group by gm.user_id, gm.role, p.username
+    ) x;
+  return jsonb_build_object('guild_id', v_guild.id, 'week_start', v_from, 'target', v_guild.weekly_effort_target,
+    'minutes', round(v_total), 'members', v_members);
 end;
 $function$;
 

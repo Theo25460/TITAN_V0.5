@@ -97872,7 +97872,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97820,
-      "version": "sha256:0ba2ebaaeae77989287858c1d1401706226417840ca45cb9ab95f8e1e8fbf587",
+      "version": "sha256:3322f896ccda959de7f7131963ffb80929f5a9b759232652f0beffe7b44a90a8",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

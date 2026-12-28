@@ -226,6 +226,46 @@ begin
   assert not exists (select 1 from private.titan_crew_workers where user_id = p[4]), 'nothing points to the erased account';
 end $$;
 
+-- 4 bis (F37). While somebody rests, no total lets the others read their days; back, everything they did counts. An invitation lasts as long as the
+-- person who wrote it is in the group.
+do $$
+declare a uuid := pg_temp.player('Ada'); b uuid := pg_temp.player('Ben'); c uuid := pg_temp.player('Cleo'); x uuid := pg_temp.player('Xia'); y uuid := pg_temp.player('Yan'); z uuid := pg_temp.player('Zoe');
+  g uuid; r jsonb; t date := pg_temp.today(); v_code text;
+begin
+  perform pg_temp.friends(a, b), pg_temp.friends(a, c), pg_temp.friends(b, x), pg_temp.friends(a, y), pg_temp.friends(c, z);
+  perform pg_temp.as_user(a); g := (public.titan_create_guild('Repos', '') ->> 'id')::uuid; select code into v_code from public.guilds where id = g;
+  perform pg_temp.as_user(b); perform public.titan_join_guild(v_code);
+  perform pg_temp.as_user(c); perform public.titan_join_guild(v_code);
+  perform public.titan_crew_act_v1('start', '{"work":"passerelle"}'), public.titan_crew_act_v1('pause', '{"weeks":1}');
+  perform pg_temp.session(b, t), pg_temp.session(c, t);
+  insert into private.titan_buddies(inviter_id, invitee_id, status, accepted_at, starts_on, ends_on) values (a, c, 'active', now() - interval '1 day', t, t + 13);
+
+  perform pg_temp.as_user(a); r := pg_temp.work();
+  assert (r ->> 'week')::int = 1 and (r ->> 'stones')::int = 1, 'the stones of the others only: ' || r::text;
+  r := public.titan_guild_week();
+  assert (r ->> 'minutes')::numeric = 30 and r #> '{members,2}' @> jsonb_build_object('id', c, 'minutes', null, 'days', null, 'resting', true), 'nor in the week of the team: ' || r::text;
+  r := public.titan_buddy_v1();
+  assert r ->> 'together' = r ->> 'myDays' and r -> 'partnerDays' = 'null', 'nor in the total of a duo: ' || r::text;
+  assert public.titan_social_digest_v1() #>> '{duo,together}' = '0', 'nor in the summary: ' || public.titan_social_digest_v1()::text;
+
+  perform pg_temp.as_user(c);
+  assert (pg_temp.work() ->> 'week')::int = 2 and (pg_temp.work() #>> '{mine,week}')::int = 1 and (public.titan_guild_week() ->> 'minutes')::numeric = 60 and public.titan_buddy_v1() ->> 'myDays' = '1', 'one''s own days stay readable to oneself';
+  perform public.titan_crew_act_v1('pause', '{"weeks":0}'), pg_temp.as_user(a);
+  assert (pg_temp.work() ->> 'stones')::int = 2 and (pg_temp.work() ->> 'week')::int = 2 and (public.titan_guild_week() ->> 'minutes')::numeric = 60 and public.titan_buddy_v1() ->> 'together' = '1', 'back: nothing was lost';
+
+  perform public.titan_crew_act_v1('invite', jsonb_build_object('user', y));
+  perform pg_temp.as_user(b); perform public.titan_crew_act_v1('invite', jsonb_build_object('user', x));
+  perform pg_temp.as_user(c); perform public.titan_crew_act_v1('invite', jsonb_build_object('user', z));
+  perform public.titan_leave_guild();
+  perform pg_temp.as_user(z); assert public.titan_crew_v1() -> 'invites' = '[]', 'gone with the person who left';
+  perform pg_temp.as_user(a); perform public.titan_crew_act_v1('remove', jsonb_build_object('user', b));
+  perform pg_temp.as_user(x); assert public.titan_crew_v1() -> 'invites' = '[]' and pg_temp.err(format('select public.titan_crew_act_v1(''answer'', ''{"crew":"%s","yes":true}'')', g)) = 'CREW_UNAVAILABLE', 'gone with the person who was removed';
+  assert (select array_agg(i.user_id) from private.titan_crew_invites i where i.crew_id = g) = array[y], 'their places are free again';
+  insert into private.titan_crew_invites(crew_id, user_id, invited_by) values (g, x, b); -- as when the package was out while Ben left
+  assert pg_temp.err(format('select public.titan_crew_act_v1(''answer'', ''{"crew":"%s","yes":true}'')', g)) = 'CREW_UNAVAILABLE', 'an older one opens nothing';
+  perform pg_temp.as_user(y); assert public.titan_crew_act_v1('answer', jsonb_build_object('crew', g, 'yes', true)) #>> '{crew,count}' = '2', 'the others still open the group';
+end $$;
+
 -- 5. Ten people: the eleventh waits outside; a team larger than ten keeps its people and does not build.
 do $$
 declare a uuid := pg_temp.player('Dix'); g uuid; i integer; x uuid; r jsonb;

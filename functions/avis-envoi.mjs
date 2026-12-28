@@ -50,10 +50,18 @@ export default async function handler(_request, { budgetMs = 20_000, now = () =>
             if (!lus.ok || !Array.isArray(lus.data)) { compte.failed++; break; }
             if (!lus.data.length) break;
             const messages = lus.data.flatMap(messagesDe), partis = new Set(), perdus = new Set(), rates = new Set();
-            for (let i = 0; i < messages.length; i += LOT) {
-                const lot = messages.slice(i, i + LOT);
+            const envois = [];
+            for (let i = 0; i < messages.length; i += LOT) envois.push(messages.slice(i, i + LOT));
+            while (envois.length) {
+                const lot = envois.pop();
                 let recu = null;
                 try { recu = await network(EXPO, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify(lot.map(m => m.corps)) }); } catch (_) { /* Compté juste en dessous. */ }
+                // 400 : un seul message illisible fait refuser tout l'envoi, et rien n'est parti. Chaque moitié repart, jusqu'au message en cause.
+                if (recu?.status === 400 && lot.length > 1 && now() - debut <= budgetMs) {
+                    const milieu = Math.ceil(lot.length / 2);
+                    envois.push(lot.slice(milieu), lot.slice(0, milieu));
+                    continue;
+                }
                 const billets = recu?.ok && Array.isArray(recu.data?.data) ? recu.data.data : [];
                 lot.forEach((m, k) => {
                     if (billets[k]?.status === 'ok') partis.add(m.avis);

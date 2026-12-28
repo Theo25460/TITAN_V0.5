@@ -1,7 +1,8 @@
 -- Groups go on when somebody leaves. PREPARED, NOT APPLIED: owner's approval required.
 --
 --   1. Clubs. When the last person who runs a club leaves, the member who joined first runs it; when nobody is left, the club is archived. That is the
---      rule of titan_club_leave_v1 (20261030090000). It moves to one place, titan_club_successor, and now holds however the person goes.
+--      rule of titan_club_leave_v1 (20261030090000). It moves to one place, titan_club_successor, and now holds however the person goes. As since
+--      20261226000100, a suspended account takes over only when nobody else is there.
 --   2. Guilds. The two automatic lines « … a fonde … » and « … a rejoint la guilde. » are not written any more. No application shows them.
 --   3. Relays. The keys from a relay and from its turns to their challenge are checked at the end of the transaction, once every key of the row has been
 --      cleared: same rule, and same reason, as the two keys to the sessions (20270105170100).
@@ -26,7 +27,8 @@ begin
   if exists (select 1 from private.titan_club_members m where m.club_id = p_club and m.role = 'admin') then return 'kept'; end if;
   loop
     -- A member who is leaving at this very moment is waited for, then the next one is asked.
-    select m.user_id into v_next from private.titan_club_members m where m.club_id = p_club order by m.joined_at, m.user_id limit 1 for update;
+    select m.user_id into v_next from private.titan_club_members m where m.club_id = p_club
+     order by coalesce((select p.is_suspended from public.profiles p where p.id = m.user_id), false), m.joined_at, m.user_id limit 1 for update;
     exit when found or not exists (select 1 from private.titan_club_members m where m.club_id = p_club);
   end loop;
   if v_next is null then
@@ -57,7 +59,7 @@ drop trigger if exists titan_club_members_successor on private.titan_club_member
 create trigger titan_club_members_successor after delete on private.titan_club_members
   for each row when (old.role = 'admin') execute function private.titan_club_admin_left();
 
--- Body of 20261030090000 without the rule, which the trigger holds now.
+-- Body of 20261226000100 without the rule, which the trigger holds now.
 create or replace function public.titan_club_leave_v1(p_club uuid)
  RETURNS boolean
  LANGUAGE plpgsql

@@ -4,8 +4,8 @@ do $titan_guard$ begin
   if exists (select 1 from supabase_migrations.schema_migrations where version = '20270105330100') then
     raise exception 'migration 20270105330100 is already registered: nothing to do';
   end if;
-  if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105310100') then
-    raise exception 'migration 20270105310100 must be registered before 20270105330100';
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105320100') then
+    raise exception 'migration 20270105320100 must be registered before 20270105330100';
   end if;
 end $titan_guard$;
 -- >>> repository file, byte for byte
@@ -32,8 +32,13 @@ end $titan_guard$;
 -- worth 0 XP into the forger's own journal, less than what typing them by hand brings.
 -- Limits: 5 000 sessions and 40 MB a day for one account, 1 MB a call. The daily limit of the other imports (300) neither counts them nor changes.
 -- Flag: screens.carnet, closed. The applications work with and without this file: without it they import a carnet as they do any older export.
--- Idempotent. The caller owns the transaction: never BEGIN/COMMIT here. Needs 20270105310100 (F27, the zone of an imported session).
+-- Idempotent. The caller owns the transaction: never BEGIN/COMMIT here. Needs 20270105310100 (F27, the zone of an imported session) and 20261226000100
+-- (F37): titan_get_my_guild is written again here from the body it leaves, with what a block hides (private.titan_my_blocks).
 -- Rollback: tools/db/rollback/v2-39.sql.
+
+do $$ begin
+  if to_regprocedure('private.titan_my_blocks()') is null then raise exception 'EARLIER_PACKAGE_MISSING: apply release-v2-09c first'; end if;
+end $$;
 
 alter table private.titan_import_batches drop constraint if exists titan_import_batches_format_check;
 alter table private.titan_import_batches add constraint titan_import_batches_format_check
@@ -673,7 +678,8 @@ begin
   into v_members
   from public.guild_members gm
   left join public.profiles p on p.id = gm.user_id
-  where gm.guild_id = v_guild.id;
+  where gm.guild_id = v_guild.id
+    and gm.user_id <> all (private.titan_my_blocks());
 
   select count(*)::integer into v_week_sessions
   from public.training_logs tl
@@ -692,6 +698,7 @@ begin
     from public.guild_messages
     where guild_id = v_guild.id
       and hidden is false
+      and sender_id <> all (private.titan_my_blocks())
     order by created_at desc
     limit 80
   ) msg;

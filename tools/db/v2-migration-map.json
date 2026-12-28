@@ -153,6 +153,16 @@
       ]
     },
     {
+      "name": "v2-09c",
+      "applied": null,
+      "title": "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)",
+      "requires": "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+      "out": "supabase/release-v2-09c",
+      "versions": [
+        "20261226000100"
+      ]
+    },
+    {
       "name": "v2-10",
       "applied": null,
       "title": "Moindre privilège sur les tables de réception (mission R1)",
@@ -421,6 +431,16 @@
       "out": "supabase/release-v2-38",
       "versions": [
         "20270105320100"
+      ]
+    },
+    {
+      "name": "v2-39",
+      "applied": null,
+      "title": "Un carnet rend les séances qui manquent",
+      "requires": "v2-37 (F27), qui garde le fuseau d'une séance importée. Les applications marchent avec et sans ce paquet : sans lui, un carnet se relit et se réimporte comme un ancien export, sans exercices ni trente derniers jours. Drapeau : `screens.carnet`, fermé",
+      "out": "supabase/release-v2-39",
+      "versions": [
+        "20270105330100"
       ]
     }
   ],
@@ -1254,6 +1274,29 @@
       "edit": null
     },
     {
+      "lot": "F37",
+      "bundle": "v2-09c",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226000100_block_and_suspension.sql",
+        "version": "20261226000100",
+        "package": "supabase/release-v2-09c",
+        "present": true,
+        "sha256": "503990d911e81fd65424c89ba0597fb7f7950beb3e7bbaf3db62e11312b7716d"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
       "lot": "R1",
       "bundle": "v2-10",
       "old": {
@@ -1292,7 +1335,7 @@
         "version": "20261226040100",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "e85c6910dac4df2ba8c21dc4e1fb521dd2d252354af7b9d7c96276b65d8e2245"
+        "sha256": "540f1fcd74455ce23e1dd49b43483232bc3ce98a2405e077b82780280d327a2e"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1913,7 +1956,7 @@
         "version": "20270105210100",
         "package": "supabase/release-v2-27",
         "present": true,
-        "sha256": "72ae3ed45f82b642642ff4ea45e07429cc0e5f1586ca43dfa0674a2d027728fb"
+        "sha256": "660eba12b41a73a6ac8e928571a763fac6b6b846bb7acee4b550b1d18bb37170"
       },
       "identical": null,
       "written_by_a2": true,
@@ -2005,7 +2048,7 @@
         "version": "20270105260100",
         "package": "supabase/release-v2-32",
         "present": true,
-        "sha256": "c2a7ab268abff814dca2309a49bdd298b3ced50169a580de05c58681c6f7fa13"
+        "sha256": "0f5fa671c45c518023aee8073dbb39758eb01d2cccdd492ae25e717ca594999b"
       },
       "identical": null,
       "written_by_a2": true,
@@ -2102,6 +2145,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F21",
+      "bundle": "v2-39",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105330100_carnet_scelle.sql",
+        "version": "20270105330100",
+        "package": "supabase/release-v2-39",
+        "present": true,
+        "sha256": "cf852b3a55e748cc499f60d57864ec3fb5112b9922abf282a9c88b1358035a17"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F21: three functions bring back, whole, the sessions of a carnet that are missing from the journal. Worth nothing whatever the client sends: xp 0, historical, never counted by a quest, a rank, a challenge, a club or a guild. No double (the file, the session it came from, the same effort). 5 000 sessions and 40 MB a day, by packets, resumed after a cut. One private table: a random mark for each account, deleted with it, and a counter of the day. The two guards of a new session let these through with their own limit; three weekly reads other people see leave historical sessions out. PostgreSQL does not check the seal: the applications do, and the seal gives nothing.",
       "edit": null
     }
   ]

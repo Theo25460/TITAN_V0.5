@@ -66,10 +66,12 @@ export default async function handler(request) {
     catch (_) { trace({ outcome: 'keys-unavailable' }); return reply(503); } // Google retries: useful once its key list answers again
     if (!signed) return reply(403);
 
-    const params = new URLSearchParams(rawQuery);
+    // Only what Google signed is read, and a value written twice is worth nothing.
+    const params = new URLSearchParams(rawQuery.slice(0, rawQuery.indexOf('&signature=')));
+    const once = new Set(params.keys()).size === [...params.keys()].length;
     const adUnit = params.get('ad_unit') || '', userId = params.get('user_id') || '', transactionId = params.get('transaction_id') || '';
     // A signed callback for another unit, without a TITAN account or malformed is acknowledged (Google would only re-send the same) and grants nothing.
-    if (adUnit !== unit || !ACCOUNT_ID.test(userId) || !TRANSACTION.test(transactionId)) { trace({ outcome: 'ignored' }); return reply(200); }
+    if (!once || adUnit !== unit || !ACCOUNT_ID.test(userId) || !TRANSACTION.test(transactionId)) { trace({ outcome: 'ignored' }); return reply(200); }
     const amount = Number.parseInt(params.get('reward_amount') || '0', 10);
     const databaseHeaders = { apikey: key, 'Content-Type': 'application/json', Accept: 'application/json' };
     if (!key.startsWith('sb_secret_')) databaseHeaders.Authorization = `Bearer ${key}`;

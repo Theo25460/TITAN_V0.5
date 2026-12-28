@@ -274,6 +274,24 @@ begin
   end loop;
 end $$;
 
+-- 9b. This file writes titan_get_my_guild again, from the body of release-v2-09c: what a block hides in a team stays hidden, and the count of the team is the same.
+do $$
+declare a uuid := pg_temp.player('Equipe'); b uuid := pg_temp.player('Voisin'); c uuid := pg_temp.player('Chef'); v_guild uuid; g jsonb; v text; u uuid; n integer;
+begin
+  perform pg_temp.as_user(c), public.titan_create_guild('Bloc du carnet', ''); perform set_config('request.jwt.claims', '', true);
+  select m.guild_id into strict v_guild from public.guild_members m where m.user_id = c;
+  insert into public.guild_members(guild_id, user_id, role) values (v_guild, a, 'member'), (v_guild, b, 'member');
+  insert into public.guild_messages(guild_id, sender_id, sender_name, content) values (v_guild, a, 'A', 'mot de a'), (v_guild, b, 'B', 'mot de b');
+  insert into public.training_logs(user_id, sport, val, unit, xp, date, details) values (b, 'yoga', 30, 'min', 0, now() - interval '1 second', '{"duration": 30, "timezone": "Europe/Paris", "serverReward": true}');
+  foreach v in array array['before', 'blocked', 'unblocked'] loop
+    perform pg_temp.as_user(a); if v = 'blocked' then perform public.titan_block_user(b, 'essai'); elsif v = 'unblocked' then perform public.titan_unblock_user(b); end if;
+    foreach u in array array[a, b] loop
+      perform pg_temp.as_user(u); g := public.titan_get_my_guild(); n := case v when 'blocked' then 1 else 2 end;
+      assert jsonb_array_length(g -> 'members') = n + 1 and jsonb_array_length(g -> 'messages') = n and g ->> 'weekSessions' = '1', format('%s, who and what is read, and the count of the team: %s', v, g);
+    end loop;
+  end loop;
+end $$;
+
 -- 10. The limits: 5 000 sessions and 40 MB a day, a hundred sessions and 1 MB a call; the other imports keep theirs. A session refused by the limit stays to be sent.
 do $$
 declare a uuid := pg_temp.player('Limite'); b uuid; r jsonb; items jsonb; k integer;
