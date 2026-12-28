@@ -19,9 +19,63 @@ def vue_du_pays(n):
     return dict(k, exposition=.55), dict(bloom=.3, seuil=.80)
 
 
+def usure(fort=1.0):
+    """Une cape qui a voyagé : la teinte passe sur les épaules et le long des plis, la poussière du chemin monte de l'ourlet."""
+    for m in {q.material for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('cape') for q in o.material_slots if q.material and q.material.node_tree.nodes.get('couleur')}:
+        N, L = m.node_tree.nodes, m.node_tree.links
+        k = N['couleur']
+        vers = [l.to_socket for l in k.outputs[0].links]
+        tc, ma = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeMapping')
+        L.new(tc.outputs['Object'], ma.inputs[0])
+        ma.inputs['Scale'].default_value = (6, 6, 1.3)                          # la trame s'use en longues traînées verticales
+        c = np.array(k.outputs[0].default_value[:3])
+        teinte = k.outputs[0]
+        for e, d, a, b, col, dose in ((1.0, 6, .42, .66, c * 1.75 + .010, .75), (2.6, 8, .46, .70, c * .52, .70), (5.5, 9, .52, .72, c * .8 + np.array([.030, .024, .018]), .45)):
+            n = N.new('ShaderNodeTexNoise')
+            n.inputs['Scale'].default_value, n.inputs['Detail'].default_value, n.inputs['Roughness'].default_value = e, d, .62
+            L.new(ma.outputs[0], n.inputs[0])
+            r = N.new('ShaderNodeMapRange')
+            r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[4].default_value = a, b, dose * fort
+            L.new(n.outputs[0], r.inputs[0])
+            x = N.new('ShaderNodeMix')
+            x.data_type = 'RGBA'
+            L.new(r.outputs[0], x.inputs[0])
+            L.new(teinte, x.inputs[6])
+            x.inputs[7].default_value = (*np.minimum(col, 1), 1)
+            teinte = x.outputs[2]
+        for v in vers:
+            L.new(teinte, v)
+
+
+def sans_fleurs(zone):
+    """Aucune fleur là où zone(X, Y) vaut 1 : au ras de l'image, une fleur sans tige semble flotter."""
+    semer = hameau.semer
+
+    def f(c, X, Y, Z, dens, *a, **k):
+        if c.name.split('.')[0] in ('marguerites', 'boutons-d-or', 'bleuets', 'pavots'):
+            g = 1 - np.clip(zone(X, Y), 0, 1)
+            k['garde'] = g if k.get('garde') is None else k['garde'] * g
+        return semer(c, X, Y, Z, dens, *a, **k)
+    hameau.semer = f
+    return semer
+
+
 def ruine():
     from effaces import village
+    from isaure import Isaure, BRAISE, TRONC
+    import bois
+    semer = sans_fleurs(lambda X, Y: Y < 15.5)
     k, _ = village(1, 'nuit')
+    hameau.semer = semer
+    # Isaure est assise au feu, de l'autre côté : on la devine, elle ne nous a pas encore vus
+    fx, fy, r = -1.3, 24.0, math.radians(14)
+    ix, iy = fx - (BRAISE[0] * math.cos(r) - BRAISE[1] * math.sin(r)), fy - (BRAISE[0] * math.sin(r) + BRAISE[1] * math.cos(r))
+    o = Isaure((ix, iy, h(ix, iy)), 14)
+    for q in bois.tronc(TRONC, 1.75):
+        q.location, q.rotation_euler = (ix, iy + .04, h(ix, iy) + .17), (0, 0, r)
+    o.poser(.06)
+    feuilles = lambda q: q.name.startswith(('tilleul', 'lierre', 'ronce', 'feuill'))
+    seulement(panneau((-7, 15, 15), (4, 37, 6), 2600, (.50, .70, 1), 5), feuilles)      # un peu de lune dans le grand tilleul
     x, y = .95, 16.4
     importer('porteur-tient', (x, y, h(x, y)), 176)
     lampe((x - .55, y + .35, h(x, y) + 1.05), 12, (1, .56, .24), .08)
@@ -62,7 +116,8 @@ def heron_au_loin():
     eau_du_lac(0, rides=.09)
     semer(roseaux(col=(.105, .105, .072)), X, Y, Z, ((X < -1.9) | (X > 2.2)) * (Y > 1.2) * (Y < 6.5) * 1.0, 60, .7, 1.1, 4, .05)
     importer('isaure-debout', (.52, 1.2, hh(.52, 1.2)), 186)
-    importer('porteur-tient', (-.78, .9, hh(-.78, .9)), 170)
+    importer('porteur-tient', (-.70, .95, hh(-.70, .95)), 170)
+    usure(.8)
     e, hx, hy = 5.3, .6, 27.0
     o = Heron(EFFACE, (hx, hy, -.70), 82, e)
     o.poser(pieds={-1: (np.array([-.040, -.20, .05]), .0), 1: (np.array([.036, .15, .005]), 0)}, corps=(0, .0, -.03), tangage=-2, tete=(0, -.085, -.055), regard=(-4, 9), temps=.15)
@@ -70,7 +125,8 @@ def heron_au_loin():
         nappe(0, y, 0, ht, la, c, d, s, i + 2, (.30, .72))
     pas_eau = lambda q: q.name != 'lac'
     seulement(panneau((-9, 36, 11), (hx, hy, 3.6), 1500, (.55, .76, 1), 3), pas_eau)
-    panneau((-3.5, -7, 6), (0, 3, 1.4), 210, (.50, .68, 1), 4)
+    panneau((-3.5, -7, 6), (0, 3, 1.4), 330, (.50, .68, 1), 4)
+    seulement(panneau((4.5, -3.0, 3.2), (0, 1.0, .5), 150, (.56, .72, 1), 2.5), pas_eau)      # la lune rase la berge : l'herbe et les bottes se lisent
     lampe((-.1, 2.1, 1.15), 5, (1, .56, .24), .08)
     lampe((hx - .05, hy, 2.75), 9, (.62, .82, 1), .12, 'vide')
     cam((.05, -5.4, 1.95), (.05, 20, 3.0), 30, (L, H))
@@ -79,9 +135,12 @@ def heron_au_loin():
 
 def premiere_lumiere():
     """Le jour vient : le feu brûle, une fenêtre s'est rallumée, le puits est relevé ; ils regardent le chemin s'ouvrir."""
+    semer = sans_fleurs(lambda X, Y: Y < 13.7)
     k = hameau.village(3, 'matin', vide=True)
+    hameau.semer = semer
     for n, x, y, a in (('porteur-tient', -.35, 13.6, 176), ('isaure-debout', .95, 13.9, 190)):
         importer(n, (x, y, h(x, y)), a)
+    usure()
     for i, (yy, ht, de) in enumerate(((46, 4.5, .60), (33, 1.6, .35))):
         nappe(0, yy, h(0, yy) - .2, ht, 60, (.80, .66, .54), de, .12 + .07 * i, 11 + i, (.34, .76))
     cam((.35, 8.2, h(.35, 8.2) + 1.8), (.3, 30, 3.0), 27, (L, H))
@@ -133,13 +192,27 @@ def effacer(essai=False):
     q += .016 * bruit2(X, Y, 26, 5) + .010 * bruit2(X, Y, 90, 3)
     s_ = lambda a, b: lisse((q - a) / (b - a))[..., None]
     papier = np.array([.62, .68, .72])
+    A = A + .085 * np.exp(-A.max(-1, keepdims=True) / .10) * np.array([.92, 1.0, 1.06]) * (A.max(-1, keepdims=True) / .10 + .25) / 1.25      # le chaume et le sol à l'ombre gardent leur matière
     gris = lambda I: (I @ np.array([.30, .59, .11]))[..., None] * np.array([.93, .99, 1.05])
     A = A * (1 - s_(.40, .66)) + gris(A) * s_(.40, .66)                       # la couleur part d'abord
     B = gris(B) * .78 + papier * .22
-    k = s_(.72, .74)
-    front = np.exp(-((q - .73) / .013) ** 2)[..., None]                      # un liseré de papier nu, fin et effiloché, pas une fumée
+    fin_ = bruit2(X, Y, 210, 7)
+    k = lisse((q + .030 * fin_ - .690) / .075)[..., None]                    # ni ligne ni bord : la matière s'égrène
+    brume = np.exp(-((q + .05 * bruit2(X, Y, 5, 8) - .745) / .075) ** 2)[..., None] * (.62 + .38 * bruit2(X, Y, 9, 9)[..., None])
     O = A * (1 - k) + B * k
-    O = O * (1 - .55 * front) + papier * .55 * front * 1.12
+    O = O * (1 - .26 * brume) + papier * .26 * brume * 1.10
+    # la poussière : des grains clairs, serrés à la limite, que le vent emmène vers la droite
+    r = np.random.default_rng(4)
+    P = np.zeros((h_, l_), np.float32)
+    n = int(5200 * l_ / 780)
+    yi = r.integers(0, h_, n)
+    au = np.array([np.argmin(np.abs(q[y] - .725)) for y in yi])
+    xi = (au + r.exponential(.050, n) * l_ + r.normal(0, .010, n) * l_).astype(int)
+    ok = (xi > 0) & (xi < l_ - 1)
+    np.maximum.at(P, (yi[ok], xi[ok]), (r.uniform(.25, 1, n) ** 2)[ok].astype(np.float32))
+    from scipy.ndimage import gaussian_filter
+    g = np.clip(gaussian_filter(P, .55 * l_ / 780) * 2.2 + gaussian_filter(P, 1.5 * l_ / 780) * 2.0, 0, 1)[..., None] * .55
+    O = O * (1 - g) + papier * 1.12 * g
     loin = s_(.95, 1.45) * .40
     O = O * (1 - loin) + papier * loin
     Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8)).save(travail(f'gj-ouv-1{s}-fini.png'))

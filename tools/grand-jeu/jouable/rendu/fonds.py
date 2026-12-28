@@ -60,6 +60,13 @@ def fond(etat):
         v = AIR[etat]
         k = np.clip(1 - np.abs(h - .28) / .34, 0, 1) ** 1.4 * v[3]
         A = A * (1 - k) + np.array(v[:3]) * k
+    if etat == 'nuit':                                                         # la lune ne touche pas la falaise de droite : un peu de bleu y garde la roche
+        M = lire(os.path.join(TRAVAIL, 'hameau-fond-matin.exr')).mean(2)       # le relief vient du rendu du matin : même montagne, même cadre
+        flou = lambda q, k: ndimage.gaussian_filter(q, k)
+        r = np.clip(M / np.maximum(flou(M, 26), 1e-5), .25, 2.6)
+        r = (r ** 1.5 * (.75 + .25 * np.clip(flou(M, 26) / .05, .4, 2)))[..., None]
+        L = A.mean(2, keepdims=True)
+        A = A + np.array([.58, .85, 1.28]) * .0078 * r * np.exp(-L / .012)
     grain = np.random.default_rng(1).normal(0, .9, A.shape[:2])[..., None]          # un grain léger : le dégradé du ciel ne fait pas de marches
     im = Image.fromarray(np.clip(tone(A * FOND[etat]) * 255 + .5 + grain, 0, 255).astype(np.uint8))
     im = im.resize((2560, round(im.height * 2560 / im.width)), 1)

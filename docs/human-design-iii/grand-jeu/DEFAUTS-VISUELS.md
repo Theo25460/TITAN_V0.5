@@ -12,16 +12,16 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 
 | Élément | Défauts de l'image d'avant | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat | repris (dans le jeu : 4c4d456b de F29) | bras levé : cape en panneau raide ; bottes de face : bout fendu et copeau de gilet au sol ; bâton caché par la manche ; repos presque immobile ; doigts raides ; visage bleuté sous la capuche en plein jour. Corrections écrites, rendu à refaire | e4a72bc13 |
-| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | trois bouts de doigts percent la cape quand le bras recule | |
+| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat ; puis, vus dans le jeu : cape en panneau raide sous le bras levé, bottes fendues, bâton caché, assise immobile | repris | une passe neuve faite : épaules larges et tête petite de face ; main presque avalée par la manche quand Isaure est au feu ; bosse anguleuse derrière la capuche ; pan de cape qui se retourne vite quand Isaure se penche ; visage bleuté sous la capuche en plein jour | ca7213b46 |
+| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | une passe neuve faite : visage peu lisible de trois quarts ; capuche en bloc de profil ; main du dialogue sans but. Corrigés depuis : coude qui perçait la cape en course, sac décollé du dos, bretelle étirée sur la manche | 083abd820 |
 | Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau | en cours | encoche à l'ourlet du dos | |
-| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée | en cours | pan de chemise dressé dans le dos en marche : il est maintenant rentré | |
-| Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse | en cours | | |
+| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée ; pan de chemise dressé dans le dos ; revers posés au flanc au lieu du coude | en cours | rendu final à voir | |
+| Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse ; manche coupée en deux, bras avalé par la jupe, fil blanc sur la jupe | en cours | rendu final à voir ; encolure du châle qui bâille derrière la nuque | |
 | Lison | jupe en cloche rigide, tablier en tôle, assise : jupe déchirée en pointes | en cours | | |
-| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque | en cours | trou noir entre ceinture et pantalon, manche accrochée à la main en se penchant : corrigés à la source, à revoir | |
+| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque ; trou noir à la taille, manche accrochée à la main, boule de tissu sous le bras (les revers étaient posés au flanc) | en cours | rendu final à voir | |
 | Héron | images et relief très lourds, plumes en écailles sur le cou | à faire | à juger en mouvement | |
 | Feu du village | flamme plate, calculée par une formule | repris (dans le jeu) | base très claire, à revoir de nuit ; braise du début à juger | 2655db94b |
-| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac | en cours | grande falaise de droite très sombre ; la garder sans les sapins couchés que F29 a effacés | |
+| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac, grande falaise de droite noire | repris | la falaise de droite reste un grand aplat le soir ; à juger derrière le village en mouvement | ca7213b46 |
 | Barque, cairns, bancs, charrette, camp | à juger de près | à faire | | |
 | Bottes de tous les personnages (source commune) | bout fendu comme un sabot, semelle trop relevée, lacets qui percent la tige | en cours | corrigées à la source : chaque personnage doit être recousu | |
 
@@ -29,7 +29,7 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 
 | Élément | Défauts vus | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| 1, le village s'efface | bord de l'effacement dur, toit et sol en silhouette | repris | la ligne blanche ressemble à un éclair : la vouloir plus fine, faite de brume et de poussière ; chaume et sol à gauche trop noirs | 8c1c97044 |
+| 1, le village s'efface | bord de l'effacement dur, toit et sol en silhouette, ligne blanche en éclair | repris | le chaume du milieu reste sombre ; fumée des cheminées un peu droite | (ce jour) |
 | 2, le feu au loin | roche en pâte, voyageur en bloc | repris | le feu cache Isaure et l'abri : sa silhouette doit se lire ; feuillage noir à droite sans lune ; bâton sans main visible (nouvelle pose prête) | bf8dc7bcf |
 | 3, Isaure au feu | visage plat, main dans la flamme, cape en morceaux | repris | bout de cape à droite raide comme un boudin, deux pointes rouges à gauche, un pied passe derrière la pierre | 8be7f0160 |
 | 4, elle lève la main | cape effondrée, visage pâle, main coupée | repris | avant-bras trop large pour la main, gilet raide comme une cuirasse, étoffe gonflée sous le genou | 9def2edba |
