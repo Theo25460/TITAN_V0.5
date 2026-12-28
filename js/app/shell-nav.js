@@ -214,6 +214,17 @@
   window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
+  /** Une séance confirmée pose sa pierre sur le cairn (F15), depuis n'importe quelle page : drapeau ouvert, et seulement pour un compte qui a choisi une
+      mesure et dont les quatre semaines courent (js/app/cairn-suivi.js le retient). Ici et non dans shell.js, que la construction doit servir tel quel. */
+  let cairn = null;
+  window.addEventListener("titan:session-confirmed", (e) => {
+    const jusqu = lire(`titan_cairn_v1:${e instanceof CustomEvent ? e.detail?.ownerId : ""}`);
+    if (!jusqu || jusqu < new Date().toISOString().slice(0, 10) || !window.TitanRepere || window.titanFlags?.enabled("screens.cairn", false) !== true) return;
+    const poser = (src) => new Promise((ok, non) => { const el = Object.assign(document.createElement("script"), { src, async: false }); el.onload = ok; el.onerror = non; document.head.append(el); });
+    cairn ||= window.TitanCairnSuivi ? Promise.resolve() : Promise.all(["/js/core/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1"].map(poser));
+    cairn.then(() => window.TitanCairnSuivi.apresSeance(), () => { cairn = null; });
+  });
+
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.
   mount(remembered());
 })();

@@ -10,7 +10,7 @@
   const F = () => root.TitanFormat, SP = () => root.TitanSports;
   const SEGMENTS = ["", "defis", "clubs"];
   /** Une page fille et la vue où elle se range. */
-  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", sortie: "clubs", cordee: "defis" };
+  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", sortie: "clubs", cordee: "defis", cairn: "defis" };
   /** Les anciennes ancres mènent à la vue qui les a remplacées. */
   const ANCRES = { moments: "", amis: "amis", inviter: "amis", defis: "defis", duels: "defis", duo: "defis", cordee: "defis", expedition: "defis", guilde: "clubs", clubs: "clubs" };
   /** Ce qui a changé de maison : son ancien lien y mène (« Votes et idées » dans l'Aide, la faction et les Distinctions au Carnet). */
@@ -44,18 +44,23 @@
   const C = () => root.TitanCommunaute;
   /* La Cordée commune (N8) : derrière le drapeau « screens.cordee_commune », ses écrans prennent la place de « Ton équipe », du Fil et des
      Défis. Ses fichiers ne se demandent qu'à ce moment-là. Tant que le serveur ne la connaît pas, les vues d'ici restent. */
+  const poserFichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
   const commune = {
     vol: null, rate: false,
     voulue: () => !commune.rate && root.titanFlags?.enabled?.("screens.cordee_commune", false) === true,
     /** Ses fichiers arrivent : l'écran attend un moment au lieu de montrer l'ancien puis le nouveau. */
     enRoute: () => commune.voulue() && !root.TitanProfilSportif,
+    /** « Pierre après pierre » (F15), derrière son propre drapeau. Sans ses fichiers, la Cordée reste entière. */
+    cairn: null,
+    chargerCairn: () => (commune.cairn ||= root.titanFlags?.enabled?.("screens.cairn", false) !== true ? null : ["/js/core/cairn.js?v=1", "/js/core/cairn-image.js?v=1", "/js/core/cairn-calques.js?v=1", "/js/textes/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1", "/js/app/cairn.js?v=1"]
+      .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), poserFichier("link", { rel: "stylesheet", href: "/css/titan/cairn.css?v=1" })).then(() => { if (etat !== "pret") return; vueDe(ici.vue)?.lire?.(false); dessiner(); }, () => { commune.cairn = null; })),
     charger() {
-      if (!commune.voulue() || commune.vol) return commune.vol;
-      const poserFichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
+      if (!commune.voulue()) return commune.vol;
+      if (commune.vol) { if (root.TitanProfilSportif) void commune.chargerCairn(); return commune.vol; }
       const style = poserFichier("link", { rel: "stylesheet", href: "/css/titan/commune.css?v=1" });
       // Dans l'ordre : les règles, les textes, la Cordée, les sorties, les défis, ce qu'il y a autour.
       commune.vol = ["/js/core/cordee-commune.js?v=1", "/js/textes/commune.js?v=1", "/js/app/commune.js?v=1", "/js/app/sorties.js?v=1", "/js/app/defis-communs.js?v=1", "/js/app/commune-profil.js?v=1"]
-        .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), style).then(() => {
+        .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), style).then(() => commune.chargerCairn()).then(() => {
           if (etat !== "pret") return;
           // Un serveur sans la migration : l'écran d'avant reste, et il lui faut sa propre lecture.
           Promise.resolve(root.TitanCommune.lireClubs(false)).finally(() => { if (!root.TitanCommune.ouverte()) vues[ici.vue]?.lire?.(false); });
@@ -438,6 +443,8 @@
       const suite = etat === "erreur" ? `<div class="cm-secours">${UI.bouton({ libelle: T("etats.aide"), genre: "texte", petit: true, href: "/service#help-communaute" })}${!bientot && courant(demande) && document.body.dataset.supportEnabled === "true" ? UI.bouton({ libelle: T("etats.rapport"), genre: "texte", petit: true, attrs: { "data-support-report": true } }) : ""}</div>` : "";
       return `<div role="status">${UI.vide({ phrase, bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-geste": "reessayer" } } })}</div>${suite}`;
     }
+    // La page du cairn, demandée par un lien alors que son drapeau est fermé ou que ses fichiers arrivent encore.
+    if (ici.vue === "cairn" && !vueDe("cairn")) return commune.vol && !commune.rate && commune.cairn && !root.TitanCairnVue ? UI.squelette({ nombre: 4 }) : UI.vide({ phrase: T("etats.pasEncore"), bouton: { libelle: T("vues.defis"), genre: "second", href: adresse("defis") } });
     return vueDe(ici.vue)?.html?.(ici, { vide: filVide, sansAmi, semaine: C().semaine?.html() || "" }) ?? "";
   }
   function dessiner() {

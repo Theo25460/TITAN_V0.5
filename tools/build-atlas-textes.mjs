@@ -1,6 +1,6 @@
-// Les textes de l'Atlas et ceux de la Cordée ont une seule source : mobile/src/i18n/messages/atlas.ts et commune.ts (français, anglais, allemand).
-// Le site connecté reste en français : ce script en tire js/textes/atlas.js et js/textes/commune.js, chargés seulement par les écrans qui les
-// montrent, quand leur drapeau est ouvert.
+// Les textes de l'Atlas, de la Cordée et du cairn ont une seule source : mobile/src/i18n/messages/atlas.ts, commune.ts et cairn.ts (français,
+// anglais, allemand). Le site connecté reste en français : ce script en tire js/textes/atlas.js, commune.js et cairn.js, chargés seulement par les
+// écrans qui les montrent, quand leur drapeau est ouvert.
 //   node tools/build-atlas-textes.mjs           → écrit les fichiers
 //   node tools/build-atlas-textes.mjs --check   → refuse une différence (lancé par tests/atlas-textes.test.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import ts from "typescript";
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
 export const sortie = (nom) => `js/textes/${nom}.js`;
 export const SORTIE = sortie("atlas");
-const NOMS = ["atlas", "commune"];
+const NOMS = ["atlas", "commune", "cairn"];
 
 /** Les trois langues d'un catalogue de l'application, lues sans la lancer. */
 export function catalogue(nom = "atlas") {

@@ -1,0 +1,26 @@
+/* TITAN · « Pierre après pierre » (F15 ; HUMAN DESIGN III, lot L6) : le cairn au bord du sentier, puis la mesure de chacun. Demandée par
+   js/app/communaute.js avec son écran, quand « screens.cairn » est ouvert. Les valeurs viennent de jetons.css. */
+.ca-page { display: grid; gap: var(--m-section); }
+.ca-page > .bt { margin-top: -8px; }
+.ca-tete { display: grid; gap: 4px; }
+.ca-tete > .t-texte { margin-top: 8px; }
+.ca-tete > .t-texte:first-child { margin-top: 0; }
+
+/* Le lieu va d'un bord à l'autre du téléphone et se fond dans la page, en haut comme en bas. */
+.ca-vue { margin: calc(-1 * var(--m-titre-contenu)) calc(-1 * var(--m-marge)) calc(8px - var(--m-section)); height: clamp(300px, 112vw, 56vh);
+  -webkit-mask-image: linear-gradient(transparent, black 12%, black 86%, transparent); mask-image: linear-gradient(transparent, black 12%, black 86%, transparent); }
+.ca-vue > svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 700px) {
+  .ca-vue { margin: 0; height: clamp(360px, 52vh, 480px); overflow: hidden; border-radius: var(--r-grand); -webkit-mask-image: none; mask-image: none; }
+}
+/* La pierre qui vient d'arriver se pose, une fois. */
+@keyframes ca-pose { from { opacity: 0; transform: translateY(-26px); } 60% { opacity: 1; } }
+.ca-vue .arrive { animation: ca-pose .5s cubic-bezier(.3, .7, .4, 1) backwards .25s; }
+@media (prefers-reduced-motion: reduce) { .ca-vue .arrive { animation: none; } }
+
+.ca-gens > li { list-style: none; }
+.ca-gens > li + li > .lig { border-top: 1px solid var(--trait); }
+.ca-gens .d { flex: none; }
+.ca-gens .d > .t-secondaire { color: var(--encre); }
+/* Un chiffre partagé n'attend rien de personne : il se lit comme le reste de la ligne. */
+.ca-gens .t-secondaire.alerte { color: inherit; }
