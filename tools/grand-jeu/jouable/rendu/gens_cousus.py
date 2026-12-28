@@ -12,7 +12,6 @@ Vue : 0 nous regarde, 90 marche vers la droite, 180 s'éloigne. La gauche est le
 import json
 import math
 import os
-import struct
 import sys
 import time
 
@@ -22,6 +21,7 @@ sys.path[:0] = [os.path.join(TOOLS, 'atlas-3d', 'grand-jeu'), os.path.join(TOOLS
 import numpy as np
 
 PPM, CEL, PIED = 128, (176, 256), 14
+LARGE = {'isaure': (240, 256)}                                               # assise, son bâton dépasse d'une case ordinaire ; chaque image est rognée, la case ne pèse rien
 PAS = {'marcher': 1.36, 'courir': 2.5}                                      # mètres parcourus en une boucle (jeu/gens.js, FOULEE)
 VITESSE = {'marcher': 1.75, 'courir': 3.7}
 DUREE = {'debout': 3.6, 'parler': 1.9, 'frapper': 1.05, 'pencher': 2.6, 'sonner': 1.7, 'assis': 4.2, 'tisonner': 3.4, 'lever': 2.4, 'marcher': 1.36 / 1.75, 'courir': 2.5 / 3.7}
@@ -53,6 +53,12 @@ def dossier(*q):
     d = os.path.join(os.environ['ATLAS_TRAVAIL'], 'jouable')
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, *q)
+
+
+def suivre(V, W, D):
+    """Chaque point suit ses os. W : poids creux (points, os)."""
+    A = (W @ D.reshape(len(D), 12)).reshape(-1, 3, 4)
+    return np.einsum('vab,vb->va', A[:, :, :3], V) + A[:, :, 3]
 
 
 def lisse(q):
@@ -299,23 +305,41 @@ def modeles():
         P.posture = lambda c, aide: droit(c)
 
         def garder_(s, nom, teinte):
+            Q.fermail(s)
             s.cape.data.materials[0].node_tree.nodes['couleur'].outputs[0].default_value = (.034, .092, .096, 1)
             pris['s'] = s
         V.enregistrer = garder_
         V.porteur('', 'aucune')
-        P.visage(pris['s'], pris['s'].c.T['head'] + [0, -4, .02])
-        return pris['s']
+        import gens as G                                                       # sous la capuche : un visage et des cheveux courts, sans âge ni sexe affiché
+        s, ton = pris['s'], (.022, .014, .009)
+        V.cheveux_dos(s, ton, 40000, .040, 0, .5)
+        G.visage(s, ton, s.c.T['head'] + [0, -4, .02], 1.2)
+        return s
 
     def isaure():
         I.posture = lambda c, *a, **k: (droit(c), None)
         I.COUPE = 'droit'
+        affiner, simuler, coupe = I.affiner, I.simuler, {}
+
+        def simuler_(s, cle, **k):                                             # debout, la chemise est rentrée sous le gilet
+            coupe['q'] = [v.index for v in s.che.data.vertices if v.co.z < I.T.reperes(s.c)['taille'] - .024]
+            simuler(s, cle, **k)
+        I.simuler, I.affiner = simuler_, lambda o, retire=(): affiner(o, coupe['q'] if len(retire) else ())
         s = cousu0('isaure-gilet-droit', lambda: I.coudre(0, 0))
+        I.simuler, I.affiner = simuler, affiner
         s.assis = False
         s.cuir, s.sombre, s.laiton = P.cuir((.105, .050, .024)), P.cuir((.036, .022, .014), 'cuir-sombre', .55, .35), P.laiton()
-        Q.cape(s, .90, [], graine=8, evase=.30, vent=(.10, .45, 0), force=5, ouvert=58, ouvert_bas=70)
+        rentrer_chemise(s)
+        g = s.gil.copy()                                                       # la cape tombe aussi sur le gilet
+        g.data = s.gil.data.copy()
+        bpy.context.scene.collection.objects.link(g)
+        P.fige(g)
+        Q.cape(s, 1.02, [g], graine=8, evase=.30, vent=(.10, .45, 0), force=5, ouvert=58, ouvert_bas=70)
         s.cape.data.materials[0].node_tree.nodes['couleur'].outputs[0].default_value = (.150, .022, .015, 1)
         P.chausser(s)
+        Q.matieres(s)
         Q.finir_cape(s)
+        Q.fermail(s)
         I.tete(s, s.c.T['head'] + [0, -4, .02])
         return s
 
@@ -327,6 +351,61 @@ def modeles():
         getattr(G, nom)()
         return pris['s']
     return dict(joueur=joueur, isaure=isaure), village
+
+
+def rentrer_cheveux(V, F, n, cou, jeu=.013):
+    """Sous la capuche, les cheveux restent dessous : ce qui sortirait du drap est ramené à l'intérieur."""
+    import bpy
+    from etoffe import normales
+    from scipy.spatial import cKDTree
+    N = normales(V.astype(float), np.array([t for f in F for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))]))
+    q = np.arange(len(V)) < (cou + 26) * n
+    haut = V[:cou * n].mean(0)
+    N *= np.sign(((V[:cou * n] - haut) * N[:cou * n]).sum())
+    P_, M = V[q].astype(float), N[q]
+    ar = cKDTree(P_)
+    for o in [o for o in bpy.data.objects if o.type == 'CURVES' and o.name.startswith(('cheveux', 'echappees'))]:
+        a = o.data.attributes['position'].data
+        h = np.zeros(len(a) * 3, np.float32)
+        a.foreach_get('vector', h)
+        h = h.reshape(-1, 3).astype(float)
+        for _ in range(3):
+            d, j = ar.query(h, 5)
+            w = 1 / (d + .004) ** 2
+            w /= w.sum(1, keepdims=True)
+            p, m = (P_[j] * w[..., None]).sum(1), (M[j] * w[..., None]).sum(1)
+            m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
+            e = ((h - p) * m).sum(1) + jeu
+            h -= np.clip(e, 0, .12)[:, None] * m * (d[:, 0] < .11)[:, None]
+        a.foreach_set('vector', h.astype(np.float32).ravel())
+        ra = o.data.attributes['radius'].data                                  # dans la nuque, la cape les cache : ils ne percent jamais le drap
+        z = np.zeros(len(ra), np.float32)
+        ra.foreach_get('value', z)
+        nuque = V[cou * n:(cou + 1) * n, 2].mean() + .055
+        z[(h[:, 2] < nuque) & (h[:, 1] > V[:cou * n, 1].mean() - .02)] = 0
+        ra.foreach_set('value', z)
+        print(o.name, 'rentrés', int((e > 0).sum()), 'sur', len(h))
+
+
+def rentrer_chemise(s):
+    """Autour de la taille, la chemise passe sous le gilet : rien ne perce."""
+    import bpy
+    from scipy.spatial import cKDTree
+    lire_ = lambda o, q: np.array([getattr(v, q) for v in o.data.vertices])
+    G_, N_ = lire_(s.gil, 'co'), lire_(s.gil, 'normal')
+    ar, zt = cKDTree(G_), s.c.T['spine04'][2] + .10
+    for o in [o for o in bpy.data.objects if o.name.startswith(('tee', 'chemise')) and o.type == 'MESH']:
+        V = lire_(o, 'co')
+        d, j = ar.query(V)
+        k = (d < .03) & (V[:, 2] < zt)
+        e = ((V[k] - G_[j[k]]) * N_[j[k]]).sum(1)
+        V[k] -= np.maximum(0, e + .009)[:, None] * N_[j[k]]
+        o.data.vertices.foreach_set('co', V.astype(np.float32).ravel())
+        o.data.update()
+    for o in [o for o in bpy.data.objects if o.name.startswith(('tee-ourlet', 'chemise-ourlet')) and o.type == 'CURVE']:
+        q = np.array([p.co[:3] for sp in o.data.splines for p in (sp.points if len(sp.points) else sp.bezier_points)])
+        if (ar.query(q)[0] < .04).mean() > .6 and q[:, 2].max() < zt:
+            bpy.data.objects.remove(o)                                         # son ourlet est caché
 
 
 FLOTTE = ('cape', 'jupe', 'tablier')                                        # ce qui se simule pendant le geste
@@ -432,13 +511,30 @@ def coudre(nom):
         o['cle'], o['garde'], o['flotte'] = o.name, True, flotte
         noms.append(o.name)
         D['V:' + o.name], D['W:' + o.name] = V.astype(np.float32), W.astype(np.float16)
+    # un ourlet, un point de couture : ils suivent le drap où ils sont cousus
+    for n in noms:
+        m_ = next((q for q in noms if n.startswith(q.split('.')[0] + '-ourlet') and q.split('.')[0] in FLOTTE), None)
+        if m_:
+            d, j = cKDTree(D['V:' + m_]).query(D['V:' + n], 4)
+            w = 1 / (d + .001) ** 2
+            D['J:' + n], D['P:' + n], D['Q:' + n] = j.astype(np.int32), (w / w.sum(1, keepdims=True)).astype(np.float32), np.array(m_)
+    if getattr(s, 'cape', None) is not None:
+        rentrer_cheveux(D['V:cape'], [list(p.vertices) for p in s.cape.data.polygons], int(s.cape['cols']), int(s.cape['cou']))
     # la prise des étoffes : où elles tiennent au corps
     for o in [o for o in bpy.data.objects if o.get('flotte')]:
         V = D['V:' + o.name]
         b = o.name.split('.')[0]
         if b == 'cape':
             z0, ep = cou, c.T['upperarm01.L']
-            t = np.clip((V[:, 2] - (ep[2] + .005)) / .045, 0, 1)               # tenue à la capuche et au cou, posée sur les épaules
+            W = D['W:' + o.name].astype(np.float32)                            # une cape pend du dos et des épaules : ni les bras ni les jambes ne l'emmènent, ils la poussent
+            haut = np.array([k.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal')) for k in c.os])
+            bas = np.array([k.startswith(('upperleg', 'lowerleg', 'foot', 'toe', 'pelvis', 'root')) for k in c.os])
+            W[:, c.os.index('spine02')] += W[:, haut].sum(1)
+            W[:, c.os.index('spine04')] += W[:, bas].sum(1)
+            W[:, haut | bas] = 0
+            D['W:' + o.name] = W.astype(np.float16)
+            t = np.clip((V[:, 2] - (ep[2] + .005)) / .045, 0, 1) * .5           # posée sur les épaules
+            t = np.maximum(t, np.clip((V[:, 2] - z0 - .005) / .03, 0, 1))      # tenue par la capuche et le cou
             if nom == 'joueur' and getattr(s, 'boite', None) is not None:
                 dos = (V[:, 1] > .06) & (V[:, 2] > .90) & (np.abs(V[:, 0]) < .20)      # sous le sac, elle est serrée contre le dos
                 t = np.maximum(t, dos * .85)
@@ -477,7 +573,12 @@ class Vivant:
         s.sol = float(s.D['sol'])
         s.it = s.c.os.index('head')
         s.c.ech = TAILLE[nom] / (max(float(s.D[k][:, 2].max()) for k in s.D if k.startswith('V:')) - s.sol)
-        s.liens = {k[2:]: (s.D[k].astype(float), s.D['W:' + k[2:]].astype(float)) for k in s.D if k.startswith('V:')}
+        from scipy.sparse import csr_matrix
+
+        def leger(W):
+            W = np.where(W < .004, 0, W.astype(float))
+            return csr_matrix(W / W.sum(1, keepdims=True))
+        s.liens = {k[2:]: (s.D[k].astype(float), leger(s.D['W:' + k[2:]])) for k in s.D if k.startswith('V:')}
         s.O = {}
         s.jeu = {}
         if scene:
@@ -511,20 +612,20 @@ class Vivant:
                 M[i, :, 3] = s.M0[i, :, 3] * (1 - k) + M1[i, :, 3] * k
         return M
 
-    def suivre(s, M, V, W):
-        from isaure_vive import ailleurs, suivre
-        return suivre(V, W, ailleurs(M, s.M0))
-
     def poser(s, geste, t):
         from mathutils import Matrix
-        from isaure_vive import ailleurs, suivre
+        from isaure_vive import ailleurs
         M = s.matrices(geste, t)
         D = ailleurs(M, s.M0)
-        for n, o in s.O.items():
+        drap = {}
+        for n, o in sorted(s.O.items(), key=lambda q: not q[1].get('flotte')):
             V, W = s.liens[n]
             Q = None
             if o.get('flotte'):
-                Q = s.tissu(geste, n, t)
+                Q = drap[n] = s.tissu(geste, n, t)
+            elif 'J:' + n in s.D and drap.get(str(s.D['Q:' + n])) is not None:
+                m = str(s.D['Q:' + n])
+                Q = V + ((drap[m] - s.liens[m][0])[s.D['J:' + n]] * s.D['P:' + n][..., None]).sum(1)
             if Q is None:
                 Q = suivre(V, W, D)
             o.data.vertices.foreach_set('co', Q.astype(np.float32).ravel())
@@ -548,117 +649,91 @@ class Vivant:
 
 
 # ------------------------------------------------------------------ bouger : le tissu pendant le geste
-def pc2(f, A):
-    with open(f, 'wb') as g:
-        g.write(struct.pack('<12siiffi', b'POINTCACHE2\0', 1, A.shape[1], 0., 1., A.shape[0]))
-        g.write(A.astype('<f4').tobytes())
+AIR = {'marcher': (0, 1.75, 0), 'courir': (0, 3.7, 0)}                      # il avance vers -Y : l'air lui vient en face
+
+
+def banc(n=46):
+    """De quoi s'asseoir : le dessus et le devant d'un tronc, en points et en directions."""
+    a = np.linspace(-.25 * math.pi, .75 * math.pi, 22)
+    P_ = np.array([(x, .17 - .20 * math.cos(q) if False else .17 + .20 * math.sin(q - math.pi / 4), .205 + .20 * math.cos(q - math.pi / 4)) for x in np.linspace(-.8, .8, n) for q in a])
+    N_ = np.array([(0, math.sin(q - math.pi / 4), math.cos(q - math.pi / 4)) for x in range(n) for q in a])
+    return P_, N_
+
+
+def obstacles(v, Ms, geste, avec=()):
+    """Le corps habillé à chaque instant : les habits du dessous, les mains, et le banc si l'on s'assoit."""
+    from isaure_vive import ailleurs
+    L = []
+    r = np.random.default_rng(1)
+    for n in v.O:
+        b = n.split('.')[0]
+        if b in ('corps', 'pantalon', 'tee', 'gilet', 'tige') or (b == 'chaussure'):
+            V, W = v.liens[n]
+            T = np.array([t for p in v.O[n].data.polygons for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])
+            g = np.arange(len(V)) if len(V) < 3500 else np.sort(r.choice(len(V), 3500, False))
+            L.append((V, W, T, g))
+    P_, N_ = [], []
+    from etoffe import normales
+    for M in Ms:
+        D = ailleurs(M, v.M0)
+        p, m = [], []
+        for V, W, T, g in L:
+            Q = suivre(V, W, D)
+            p.append(Q[g])
+            m.append(normales(Q, T)[g])
+        if geste == 'assis':
+            a, b = banc()
+            p.append(a)
+            m.append(b)
+        P_.append(np.concatenate(p))
+        N_.append(np.concatenate(m))
+    P_, N_ = np.array(P_), np.array(N_)
+    return P_, N_
 
 
 def bouger(nom, *gestes):
-    """Le tissu part de la couture, prend la posture, tourne deux ou trois boucles, et la dernière se referme sur elle-même."""
-    import bpy
-    from isaure_vive import ailleurs, suivre
-    import corps_passeur as P
+    """Le tissu part de la couture, prend la posture, tourne trois boucles, et la dernière se referme sur elle-même."""
+    from isaure_vive import ailleurs
+    from etoffe import tomber, normales
     v = Vivant(nom)
-    c = v.c
     flot = [n for n, o in v.O.items() if o.get('flotte')]
-    flot.sort(key=lambda n: ('cape', 'jupe', 'tablier').index(n.split('.')[0]))
+    flot.sort(key=lambda n: FLOTTE.index(n.split('.')[0]))
     if not flot:
         return print(nom, 'rien ne flotte')
-    corps_ = c.grp['body']
-    fi = [i for i, g in enumerate(c.G) if g == 'body']
-    mp = {a: b for b, a in enumerate(corps_)}
-    Fc = [[mp[q] for q in c.F[i]] for i in fi]
     for geste, vues, n in PLAN[nom]:
-        if (gestes and geste not in gestes) or geste in ('tisonner', 'lever') or (geste == 'assis' and nom == 'isaure'):
+        if (gestes and geste not in gestes) or geste not in GESTES or (geste == 'assis' and nom == 'isaure'):
             continue
         t0 = time.time()
         duree = DUREE[geste]
-        N = max(n * 2, min(60, int(round(duree * 25 / n)) * n)) if geste in ('marcher', 'courir') else max(n * 2, int(round(duree * 16 / n)) * n)
-        tours = 4 if geste in ('marcher', 'courir') else 2
-        entree = 26
-        Ms = []
+        va = geste in ('marcher', 'courir')
+        N = max(n * 2, int(round(duree * (30 if va else 15) / n)) * n)
+        tours, entree = (4 if va else 2), 24
         M1 = v.matrices(geste, 0)
-        for i in range(entree):
-            k = lisse(i / (entree - 1))
-            Ms.append(v.entre(M1, k))
-        for i in range(1, tours * N + 1):
-            Ms.append(v.matrices(geste, (i / N) % 1))
-        T = len(Ms)
-        faits = {}
+        Ms = [v.entre(M1, lisse(i / (entree - 1))) for i in range(entree)] + [v.matrices(geste, (i / N) % 1) for i in range(1, tours * N + 1)]
+        OP, ON = obstacles(v, Ms, geste)
+        print('obstacle', OP.shape[1], 'points', round(time.time() - t0, 1), 's', flush=True)
+        S = {}
         for f in flot:
-            for o in list(bpy.data.objects):
-                if o.name.startswith(('sim', 'heurt', 'vent')):
-                    bpy.data.objects.remove(o)
-            o0 = v.O[f]
-            V, W = v.liens[f]
-            F = [list(p.vertices) for p in o0.data.polygons]
-            o = P.maille('sim', V, F, None) if hasattr(P, 'maille') else None
-            o.data.shade_smooth()
-            A = np.stack([suivre(V, W, ailleurs(M, v.M0)) for M in Ms])
-            pc2(dossier('sim.pc2'), A)
-            m = o.modifiers.new('suit', 'MESH_CACHE')
-            m.cache_format, m.filepath, m.frame_start, m.interpolation = 'PC2', dossier('sim.pc2'), 1, 'LINEAR'
-            t_ = v.D['T:' + f]
             b = f.split('.')[0]
-            P.drape(o, [(i, w) for i, w in enumerate(t_) if w > .01], T, masse={'cape': .36, 'jupe': .28, 'tablier': .24}[b], raideur=22, pli={'cape': 1.1, 'jupe': .6, 'tablier': 1.2}[b], q=7, auto=False, ecart=.005)
-            q = o.modifiers['tissu'].settings
-            q.pin_stiffness, q.air_damping = 12, 1.6
-            q.time_scale = 25 * duree / N
-            ob = []
-            # le corps lui-même est l'obstacle, chaque os à sa place à chaque instant
-            Vc, Wc = v.D['Vc'][corps_].astype(float), v.D['Wc'][corps_].astype(float)
-            B = [(Vc, Wc, Fc, .011)]
-            for g in ('gilet', 'tee'):
-                if g in v.liens and b == 'cape' and False:
-                    B.append((*v.liens[g], [list(p.vertices) for p in v.O[g].data.polygons], .004))
-            if b == 'tablier' and 'jupe' in faits:
-                B = [(None, faits['jupe'], [list(p.vertices) for p in v.O['jupe'].data.polygons], .007)] + B
-            for k, (V_, W2, F2, jeu) in enumerate(B):
-                A2 = W2 if V_ is None else np.stack([suivre(V_, W2, ailleurs(M, v.M0)) for M in Ms])
-                h = P.maille('heurt', A2[0], F2, None)
-                pc2(dossier(f'heurt{k}.pc2'), A2)
-                m = h.modifiers.new('suit', 'MESH_CACHE')
-                m.cache_format, m.filepath, m.frame_start, m.interpolation = 'PC2', dossier(f'heurt{k}.pc2'), 1, 'LINEAR'
-                P.obstacle(h, jeu)
-                ob.append(h)
-            if geste == 'assis':                                               # le banc, et l'étoffe qui se pose dessus
-                bpy.ops.mesh.primitive_cube_add(size=1, location=(0, .20, .20))
-                h = bpy.context.object
-                h.name, h.scale = 'heurt-banc', (1.6, .42, .40)
-                bpy.ops.object.transform_apply(scale=True)
-                P.obstacle(h, .006)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -.052))
-            h = bpy.context.object
-            h.name, h.scale = 'heurt-sol', (4, 4, .1)
-            bpy.ops.object.transform_apply(scale=True)
-            P.obstacle(h, .004)
-            if geste in ('marcher', 'courir'):                                 # l'air qu'il traverse, et rien d'autre
-                bpy.ops.object.effector_add(type='WIND', location=(0, -2, 1), rotation=(math.radians(-90), 0, 0))
-                w = bpy.context.object
-                w.name = 'vent'
-                w.field.strength, w.field.noise = (55 if geste == 'courir' else 14), .5
-            sc = bpy.context.scene
-            sc.frame_start, sc.frame_end = 1, T
-            o.modifiers['tissu'].point_cache.frame_end = T
-            R = np.zeros((T, len(V), 3), np.float32)
-            for i in range(T):
-                sc.frame_set(i + 1)
-                e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-                x = np.zeros(len(V) * 3, np.float32)
-                e.vertices.foreach_get('co', x)
-                R[i] = x.reshape(-1, 3)
-            faits[f] = R
+            V, W = v.liens[f]
+            F = [list(p.vertices) for p in v.O[f].data.polygons]
+            A = np.stack([suivre(V, W, ailleurs(M, v.M0)) for M in Ms])
+            P_, N_ = OP, ON
+            if b == 'tablier':                                                 # il repose sur la jupe, déjà tombée
+                j = next(q for q in S if q.startswith('jupe'))
+                T = np.array([t for p in v.O[j].data.polygons for t in ((p.vertices[0], p.vertices[1], p.vertices[2]), (p.vertices[0], p.vertices[2], p.vertices[3]))])
+                P_, N_ = np.concatenate([OP, S[j]], 1), np.concatenate([ON, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
+            k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.009, pli=.16))[b]
+            if b == 'cape':
+                z = V[v.D['T:' + f] > .3][:, 2].min()
+                k['large'] = .03 + (.42 if geste == 'courir' else .30) * np.clip((z - V[:, 2]) / (z - V[:, 2].min()), 0, 1)
+            R = tomber(V, F, A, v.D['T:' + f], (P_, N_), duree / N, vent=AIR.get(geste, (0, 0, 0)), air=1.0 if va else 1.6, **k)
+            S[f] = R
             fin = entree - 1 + (tours - 1) * N                                 # la dernière boucle, fondue avec la précédente : le raccord ne se voit pas
-            L = []
-            for i in range(N):
-                k = lisse(i / N)
-                a_, b_ = R[fin + i], R[fin + i - N]
-                L.append(a_ * (1 - k) + b_ * k)
-            ecart = float(np.abs(R[fin + N] - R[fin]).max())
-            faits['L:' + f] = np.array(L, np.float32)
-            print(nom, geste, f, T, 'images', round(time.time() - t0, 1), 's, écart de boucle', round(ecart, 3), 'hors', round(float(np.abs(R[-1] - A[-1]).max()), 2), flush=True)
-        np.savez(dossier(f'{nom}-{geste}.npz'), **{f: faits['L:' + f] for f in flot})
+            L = np.array([R[fin + i] * (1 - lisse(i / N)) + R[fin + i - N] * lisse(i / N) for i in range(N)], np.float32)
+            v.jeu.setdefault(geste, {})[f] = L
+            print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)
+        np.savez(dossier(f'{nom}-{geste}.npz'), **v.jeu[geste])
 
 
 # ------------------------------------------------------------------ rendre
@@ -723,7 +798,7 @@ def tenir(v, geste):
     v.marteau.matrix_local = Matrix(np.r_[np.c_[R, h], [[0, 0, 0, 1]]].tolist())
 
 
-def camera():
+def camera(CEL=CEL):
     import bpy
     k = bpy.data.cameras.new('c')
     k.type, k.sensor_fit, k.ortho_scale = 'ORTHO', 'VERTICAL', CEL[1] / PPM
@@ -736,25 +811,94 @@ def camera():
     bpy.context.scene.camera = o
 
 
+ASSISE = {'assis': 8, 'tisonner': 10, 'lever': 14}
+
+
+class Assise:
+    """Isaure sur son tronc : le modèle, la cape et la couture de la planche de l'ouverture (isaure_vive.py), tournée vers le feu du village."""
+
+    def __init__(s, ech):
+        import bpy
+        import corps as C
+        import isaure_corps as I
+        import isaure_vive as IV
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        IV.CAPE = os.environ.get('ISAURE_CAPE', 'isaure-cape-i.npz')           # la coupe courte : elle ne traîne pas sur le tronc
+        s.ra, base = IV.rampe, I.posture
+
+        def posture(c, leve=0., salue=0., onde=0., pique=0., souffle=0.):
+            p, _ = base(c, leve, salue, onde, pique, souffle)
+            m = lambda a, b: a + (b - a) * leve
+            p['thorax'] = rot(Z, m(3, 5)) @ rot(Y, m(2, 4 - 5 * salue)) @ rot(X, m(24, 11) + .8 * souffle + 1.6 * pique)
+            p['tete'] = rot(Z, m(13, 2) + s.tour) @ rot(Y, m(2, 4) - 2 * onde * salue) @ rot(X, m(30, 3) + s.nez)
+            p['main_vers.R'] = np.array([-.215, -.440, .690]) + np.array([.020, -.050, -.022]) * pique + np.array([-.02, .02, -.01]) * leve
+            p['coude.R'] = (-1, .30, -.25)
+            bout = np.array([.215, -.970, .150]) + np.array([.035, -.045, -.030]) * pique + np.array([s.va, 0, 0]) + np.array([-.02, .02, .02]) * leve
+            d = C.unit(bout - p['main_vers.R'])
+            n = np.array([1., .25, .25])                                       # le dos de la main vers le ciel, le poignet droit
+            n = C.unit(n - (n @ d) * d)
+            p['paume.R'] = (np.cross(n, d), n)
+            c.prise = -.014 * p['paume.R'][0] + .004 * p['paume.R'][1]
+            c.poser(p)
+            return p, bout
+        I.posture = posture
+        s.tour = s.nez = s.va = 0
+        s.i = IV.Isaure()
+        s.racine, s.sol = s.i.e, None
+        s.racine.scale = [ech] * 3
+        s.ech = ech
+        # le tronc du village est dessiné derrière elle : ce qu'il cacherait de la cape ne se dessine pas
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.232, depth=2.6, location=(0, .06, .20), rotation=(0, math.radians(90), 0))
+        o = bpy.context.object
+        o.is_holdout, o.parent = True, s.racine
+
+    def poser(s, geste, t):
+        a, r = TAU * t, s.ra
+        g = dict(leve=0, oeil=0, salue=0, onde=0, pique=0, souffle=math.sin(a), ferme=math.exp(-((t - .62) / .05) ** 2))
+        s.tour, s.nez, s.va = 5 * math.sin(a) if geste == 'assis' else 0, 0, 0
+        if geste == 'assis':
+            g['leve'] = .30 - .30 * math.cos(a)
+        elif geste == 'tisonner':
+            g['pique'], s.va, g['ferme'] = .5 - .5 * math.cos(2 * a), .045 * math.sin(a), 0
+        else:
+            g['leve'], g['oeil'] = r(t, 0, .22) - r(t, .80, 1), r(t, .0, .12) - r(t, .80, .92)
+            g['salue'] = r(t, .03, .30) - r(t, .70, .97)
+            g['onde'] = math.sin(TAU * (t - .28) / .15) * (r(t, .24, .34) - r(t, .64, .74))
+            g['souffle'], g['ferme'] = 0, math.exp(-((t - .08) / .03) ** 2)
+        s.i.poser(t, g)
+        if s.sol is None:
+            s.sol = min(min(v.co[2] for v in o.data.vertices) for o, *_ in s.i.lies if o['cle'].startswith('chaussure'))
+            s.racine.location[2] = -s.sol * s.ech
+
+
 def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
     import bpy
     from communs import reglages_rendu
+    CEL = LARGE.get(nom, globals()['CEL'])
     D = dossier(f'p-{nom}' if loupe == 1 else f'loupe-{nom}')
     os.makedirs(D, exist_ok=True)
     v = Vivant(nom)
+    ech = v.c.ech
     v.racine = bpy.data.objects.new('racine', None)
+    for o in v.O.values():                                                     # déjà assez de points pour 128 par mètre
+        for m in o.modifiers:
+            if m.type == 'SUBSURF' and loupe == 1 and len(o.data.vertices) > 7000 and not o.get('flotte'):
+                m.show_render = m.show_viewport = False
     v.racine.scale = [v.c.ech] * 3
     bpy.context.scene.collection.objects.link(v.racine)
     for o in list(v.O.values()) + v.tetes:
         o.parent = v.racine
-    ciel()
-    camera()
-    sc = reglages_rendu(CEL[0] * loupe, CEL[1] * loupe, spp, transparent=True, rebonds=2)
-    sc.render.use_persistent_data = True
-    im = sc.render.image_settings
-    im.media_type = 'MULTI_LAYER_IMAGE'
-    im.file_format, im.color_depth = 'OPEN_EXR_MULTILAYER', '16'
-    bpy.context.view_layer.use_pass_normal = True
+    def plateau():
+        ciel()
+        camera(CEL)
+        sc = reglages_rendu(CEL[0] * loupe, CEL[1] * loupe, spp, transparent=True, rebonds=2)
+        sc.render.use_persistent_data = True
+        im = sc.render.image_settings
+        im.media_type = 'MULTI_LAYER_IMAGE'
+        im.file_format, im.color_depth = 'OPEN_EXR_MULTILAYER', '16'
+        bpy.context.view_layer.use_pass_normal = True
+        return sc
+    sc = plateau()
     t0, k = time.time(), 0
     for geste, vues, n in PLAN[nom]:
         if (gestes and geste not in gestes) or geste not in GESTES or (nom == 'isaure' and geste == 'assis'):
@@ -771,6 +915,21 @@ def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
                 bpy.ops.render.render(write_still=True)
                 k += 1
         print(nom, geste, k, 'images', round(time.time() - t0, 1), 's', flush=True)
+    if nom == 'isaure' and (not gestes or set(gestes) & set(ASSISE)):
+        v = Assise(ech)
+        sc = plateau()
+        for geste, n in ASSISE.items():
+            if gestes and geste not in gestes:
+                continue
+            for i in range(n):
+                if (essai and i % max(1, n // 4)) or (images and i not in images):
+                    continue
+                v.poser(geste, i / (n - 1 if geste == 'lever' else n))
+                for a in (45,):
+                    v.racine.rotation_euler = (0, 0, math.radians(a))
+                    sc.render.filepath = os.path.join(D, f'{geste}-{a}-{i:02}.exr')
+                    bpy.ops.render.render(write_still=True)
+            print(nom, geste, round(time.time() - t0, 1), 's', flush=True)
     json.dump(dict(ppm=PPM, cel=CEL, pied=PIED), open(D + '.json', 'w'))
 
 
@@ -789,6 +948,7 @@ def planche(nom, cote=1, filtre='', d='p', n=10):
     import glob
     from PIL import Image
     F = [f for f in sorted(glob.glob(dossier(f'{d}-{nom}', '*.exr'))) if filtre in os.path.basename(f)]
+    CEL = LARGE.get(nom, globals()['CEL'])
     w, h, n = int(CEL[0] * cote), int(CEL[1] * cote), int(n)
     s = Image.new('RGB', (w * n, h * -(-len(F) // n)), (96, 112, 104))
     for i, f in enumerate(F):
@@ -846,7 +1006,7 @@ def ranger(nom, qualite=86):
     f = os.path.join(IMG, nom)
     Image.fromarray((np.dstack([np.clip(C, 0, 1), np.clip(A_, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA').save(f + '.webp', quality=int(qualite), method=6, alpha_quality=88)
     Image.fromarray(np.asarray(Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4))).save(f + '-relief.webp', quality=80, method=6)
-    json.dump(dict(ppm=PPM, cel=list(CEL), pied=PIED, taille=[W, H], cycles=T), open(f + '.json', 'w'), separators=(',', ':'))
+    json.dump(dict(ppm=PPM, cel=list(LARGE.get(nom, CEL)), pied=PIED, taille=[W, H], cycles=T), open(f + '.json', 'w'), separators=(',', ':'))
     print('rangé', nom, len(L), (W, H), os.path.getsize(f + '.webp'), os.path.getsize(f + '-relief.webp'), flush=True)
 
 

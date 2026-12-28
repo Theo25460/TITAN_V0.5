@@ -61,6 +61,25 @@ def fond(amb):
     P = np.array([v.co[:] for v in bm.verts]) @ W[:3, :3].T + W[:3, 3]
     d = np.hypot(P[:, 0], P[:, 1])
     bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, d) if q < 330], context='VERTS')
+    # le bord de la coupe devient une rive : posé sur le cercle, adouci, puis descendu dans l'eau
+    Wi = np.linalg.inv(W)
+    bord = [v for v in bm.verts if v.is_boundary and math.hypot(*(np.array(v.co) @ W[:2, :3].T + W[:2, 3])) < 460]
+    Q = {v: np.array(v.co) @ W[:3, :3].T + W[:3, 3] for v in bord}
+    for v, q in Q.items():
+        q[:2] *= 330 / math.hypot(q[0], q[1])
+    for _ in range(12):
+        N = {v: np.mean([Q[e.other_vert(v)] for e in v.link_edges if e.is_boundary and e.other_vert(v) in Q] or [Q[v]], 0) for v in bord}
+        for v in bord:
+            Q[v] = Q[v] * .5 + N[v] * .5
+    for v in bord:
+        v.co = Q[v] @ Wi[:3, :3].T + Wi[:3, 3]
+    bas = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary and e.verts[0] in Q and e.verts[1] in Q])
+    for v in bas['geom']:
+        if isinstance(v, bmesh.types.BMVert):
+            q = np.array(v.co) @ W[:3, :3].T + W[:3, 3]
+            q[:2] *= .93
+            q[2] = -6
+            v.co = q @ Wi[:3, :3].T + Wi[:3, 3]
     bm.to_mesh(o.data)
     bm.free()
     q = bpy.data.objects.get('foret')
