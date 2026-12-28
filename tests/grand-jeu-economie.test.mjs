@@ -347,7 +347,7 @@ test("les phrases : chaque choix dit ce qu'il coûte, et dit vrai", () => {
   const batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 }, s = { ...nouvelle({ ouvert: DEBUT, pieces: 5000 }), batiments, degats: casse(["marche", "tour", "forge"], batiments) };
   assert.equal(P.reparerTout(s), "Tout réparer : 260 pièces, et le village rouvre tout de suite.");
   assert.equal(P.reparerUne(s, "marche"), "Réparer le marché seulement : 50 pièces, et le village rouvre tout de suite ; les habitants s'occupent du reste.");
-  assert.equal(P.laisserFaire(s), "Laisser faire les habitants : rien à payer aujourd'hui, mais le village reste fermé 3 semaines où tu bouges, et il faudra 520 pièces plus tard au lieu de 260.");
+  assert.equal(P.laisserFaire(s), "Laisser faire les habitants : rien à payer aujourd'hui, mais le village reste fermé 3 semaines où tu bouges, et les remettre à neuf coûtera ensuite 520 pièces au lieu de 260, quand tu voudras.");
   assert.equal(s.pieces - fait(s, { v: "reparer" }, 0).pieces, 260);
   const laisse = avancer(s, [7, 14, 21, 28, 35, 42].map((n) => seance(n)), jour(42)).etat;
   assert.equal(Object.keys(laisse.rafistoles).reduce((t, id) => t + laisse.pieces - fait(laisse, { v: "finir", id }, 42).pieces, 0), 520);
@@ -356,6 +356,24 @@ test("les phrases : chaque choix dit ce qu'il coûte, et dit vrai", () => {
   assert.equal(P.malus(s), null);
   uneFois(P.signerPacte());
   for (const x of [...C.AIDES, "voyageur", "trouvaille", "recit"]) uneFois(P.CARAVANE[x]);
+});
+
+test("laisser faire : le délai et le prix annoncés sont ceux qu'on trouve ensuite, et ce n'est jamais une dette", () => {
+  const seances = Array.from({ length: 9 }, (_, i) => seance(7 * i + 7));
+  for (const batiments of [{ tour: 1 }, { tour: 2, forge: 1 }, { tour: 3, forge: 3, marche: 3, infirmerie: 1 }]) {
+    const ids = Object.keys(batiments).filter((id) => id !== "infirmerie"), s = { ...nouvelle({ ouvert: DEBUT, pieces: 0 }), batiments, degats: casse(ids, batiments), attaque: { faites: 1, depuis: 0, arrive: jour(400), finie: null } };
+    const dit = P.laisserFaire(s), [, delai, prix] = dit.match(/fermé (\d+) semaines? où tu bouges, .* (\d+) pièces au lieu/).map(Number);
+    uneFois(dit);
+    assert.ok(avancer(s, seances, jour(7 * delai - 7)).etat.degats?.ferme ?? delai === 1, "fermé jusque-là");
+    assert.ok(!avancer(s, seances, jour(7 * delai)).etat.degats?.ferme, "ouvert le jour dit");
+    const apres = avancer(s, seances, jour(63)).etat, du = (x) => Object.keys(x.rafistoles).reduce((t, id) => t + R.prixPlusTard(id, x.batiments, x.rafistoles[id]), 0);
+    assert.equal(du(apres), prix);
+    assert.ok(du({ ...apres, batiments: { ...apres.batiments, infirmerie: 3 } }) <= prix, "jamais plus que le prix annoncé");
+    // Rien n'est prélevé : les pièces gagnées restent entières, et sans assez de pièces le geste est refusé, pas débité.
+    assert.equal(apres.pieces, 9 * R.PREMIER);
+    refuse({ ...apres, pieces: 10 }, { v: "finir", id: ids[0] }, 63, "PIECES");
+    assert.equal(empeche({ ...apres, batiments: { ...apres.batiments, auberge: 0 } }, "auberge", jour(63)), null, "les autres bâtiments restent libres");
+  }
 });
 
 test("les phrases : l'écran prévient avant que le rempart ne devienne trop faible", () => {

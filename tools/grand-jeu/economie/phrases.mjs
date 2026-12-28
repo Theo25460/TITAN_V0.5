@@ -14,11 +14,12 @@ const pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`, semaines = (n) => `$
 export const plusTard = (s) => (s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments), 0);
 
 /* ---------------------------------------------------------------- réparer */
+/* Les trois choix se montrent ensemble dès que le village est abîmé, avant tout appui : le délai et le prix à venir ne surprennent jamais. */
 export const reparerTout = (s) => `Tout réparer : ${pieces(Math.max(0, note(s) - (s.caravane.planches ? PLANCHES : 0)))}${s.caravane.planches ? ", planches comprises" : ""}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}.`;
 export const reparerUne = (s, id) => `Réparer ${NOMS[id]} seulement : ${pieces(prixReparation(id, s.batiments))}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}${s.degats.choses.length > 1 ? " ; les habitants s'occupent du reste" : ""}.`;
 export function laisserFaire(s) {
   const n = plusTard(s), debut = s.degats.ferme ? `rien à payer aujourd'hui, mais le village reste fermé ${semaines(s.degats.reste)}` : "rien à payer aujourd'hui, le village reste ouvert";
-  return `Laisser faire les habitants : ${debut}${n ? `, et il faudra ${pieces(n)} plus tard au lieu de ${fr(note(s))}` : ""}.`;
+  return `Laisser faire les habitants : ${debut}${n ? `, et ${s.degats.choses.length > 1 ? "les" : "le"} remettre à neuf coûtera ensuite ${pieces(n)} au lieu de ${fr(note(s))}, quand tu voudras` : ""}.`;
 }
 /* ---------------------------------------------------------------- bâtir */
 export function batir(s, id) {

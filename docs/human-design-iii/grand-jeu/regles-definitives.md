@@ -63,6 +63,9 @@ Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 72
 - Le village abîmé est **fermé** : ni travaux, ni quêtes, ni expéditions. Les jours actifs restent payés, et l'Effacé suivant approche quand même.
 - **Payer, même une seule chose, rouvre tout de suite.** Les habitants s'occupent du reste.
 - Sans payer, ils réparent une chose à la fois, la plus abîmée d'abord. Le village rouvre dès la première finie : **trois semaines actives au plus**.
+- **Le surcoût n'est jamais une surprise.** Dès que le village est abîmé, l'écran montre ensemble les choix de payer et de laisser faire, avec le délai et le prix à venir (`reparerTout`, `reparerUne`,
+  `laisserFaire`). Le prix payé ensuite n'est jamais plus haut que celui annoncé.
+- **Ce n'est pas une dette.** Rien n'est prélevé tout seul, le solde n'est jamais négatif, et ne jamais payer ne bloque que le niveau suivant de ce bâtiment.
 - « Plus tard » se paie quand on veut, ou avec le niveau suivant du bâtiment. Les fois s'ajoutent, trois au plus par bâtiment.
 - Le village est complet à 24 travaux, sans rien à payer plus tard.
 
@@ -98,7 +101,7 @@ Un pacte tous les 56 jours au plus. Sa page demande d'avoir reçu au moins un Ef
 
 - « Tout réparer : 260 pièces, et le village rouvre tout de suite. »
 - « Réparer le marché seulement : 50 pièces, et le village rouvre tout de suite ; les habitants s'occupent du reste. »
-- « Laisser faire les habitants : rien à payer aujourd'hui, mais le village reste fermé 3 semaines où tu bouges, et il faudra 520 pièces plus tard au lieu de 260. »
+- « Laisser faire les habitants : rien à payer aujourd'hui, mais le village reste fermé 3 semaines où tu bouges, et les remettre à neuf coûtera ensuite 520 pièces au lieu de 260, quand tu voudras. »
 - « La forge, niveau 3 : 1 480 pièces, dont 180 pour finir ses réparations. »
 - « Si tu bâtis le marché d'abord, ton rempart deviendra trop faible : même la bonne défense laissera passer un dégât ; le monter au niveau 1 coûte 110 pièces. »
 
