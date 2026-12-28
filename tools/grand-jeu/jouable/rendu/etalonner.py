@@ -1,0 +1,287 @@
+"""Mélange les lumières brutes et range tout pour le jeu : etalonner.py [village|vallee|fonds|gens …] [--qualite 82]
+
+Chaque couche a été calculée une lumière à la fois. Ici on choisit leur couleur et leur force pour quatre moments (matin, jour, soir, nuit), et le feu à part,
+que le jeu fait vaciller. Changer une heure de la journée = changer une ligne de ETATS, sans rien recalculer.
+Écrit ../images/… , ../images/<scene>.json et ../images/<scene>.bin (le relief : la distance de chaque couche à l'œil, en centimètres).
+"""
+import glob
+import json
+import os
+import sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+import OpenEXR
+from cadre import *
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+IMG = os.path.normpath(os.path.join(ICI, '..', 'images'))
+TRAVAIL = os.environ['ATLAS_TRAVAIL']
+EXR = os.environ.get('JEU_EXR', os.path.join(TRAVAIL, 'jeu'))
+Q = 82
+# lumière du ciel, lumière du soleil ou de la lune, brume (couleur, distance où elle prend), fond (force)
+ETATS = {
+    'matin': dict(ciel=(.40, .52, .76), astre='matin', soleil=(7.0, 4.5, 2.4), brume=(.46, .52, .60), loin=420, fond=1.0),
+    'jour': dict(ciel=(.50, .64, .86), astre='matin', soleil=(6.4, 5.7, 4.6), brume=(.50, .62, .74), loin=700, fond=1.0),
+    'soir': dict(ciel=(.42, .40, .58), astre='soir', soleil=(6.4, 2.75, .95), brume=(.60, .36, .27), loin=190, fond=1.0),
+    'nuit': dict(ciel=(.085, .135, .245), astre='lune', soleil=(.80, 1.12, 1.80), brume=(.036, .060, .104), loin=150, fond=1.0),
+}
+FEU = 1.0
+AIR = {'matin': (.36, .42, .52, .34), 'jour': (.34, .46, .60, .34), 'soir': (.42, .27, .26, .40)}
+FOND = {'nuit': 1.5, 'matin': .74, 'jour': .76, 'soir': .85}
+
+
+def tone(x):
+    x = np.maximum(x, 0)
+    return np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1) ** (1 / 2.2)
+
+
+def lire(p):
+    C = {}
+    for part in OpenEXR.File(p, separate_channels=True).parts:
+        for n, c in part.channels.items():
+            C[n] = np.asarray(c.pixels, np.float32)
+    def g(k, q):
+        try:
+            return np.stack([next(v for n, v in C.items() if n.endswith(f'{k}.{x}')) for x in q], 2)
+        except StopIteration:
+            return None
+    if 'R' in C:                                                          # image simple, sans passes
+        return np.stack([C[k] for k in 'RGB'], 2), None, None
+    return g('Combined', 'RGBA'), g('Position', 'XYZ'), g('Normal', 'XYZ')
+
+
+_lu = {}
+
+
+def morceau(f):
+    """Une couche, découpée dans l'image du groupe où elle a été calculée."""
+    j = json.load(open(f))
+    if 'source' not in j:
+        return lire(f[:-5] + '.exr')
+    if j['source'] not in _lu:
+        while len(_lu) > 3:
+            _lu.pop(next(iter(_lu)))
+        _lu[j['source']] = lire(os.path.join(os.path.dirname(f), j['source']))
+    e, (x0, y0, x1, y1), (X, Y, *_) = j['echelle'], j['cadre'], j['source_cadre']
+    s = np.s_[round((y0 - Y) * e):round((y1 - Y) * e), round((x0 - X) * e):round((x1 - X) * e)]
+    return tuple(None if q is None else q[s] for q in _lu[j['source']])
+
+
+def deborder(x, a, n=6):
+    """Prolonge la couleur sous les bords transparents : pas de liseré sombre quand le jeu agrandit l'image."""
+    vide_ = a < .04
+    if vide_.all():
+        return x
+    i = ndimage.distance_transform_edt(vide_, return_distances=False, return_indices=True)
+    return np.where(vide_[..., None], x[i[0], i[1]], x)
+
+
+def ecrire(x, a, p, q=None):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    im = np.clip(x, 0, 1)
+    if a is None:
+        Image.fromarray((im * 255 + .5).astype(np.uint8)).save(p, quality=q or Q, method=5)
+    else:
+        Image.fromarray((np.dstack([im, np.clip(a, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA').save(p, quality=q or Q, method=5, alpha_quality=88)
+
+
+def relief(P, a, nx, ny):
+    """La distance (vers le fond) au centre de chaque maille, complétée là où il n'y a rien."""
+    h, w = a.shape
+    D = P[..., 1] - OEIL[1]
+    ok = (a > .5) & (D > 1) & (D < 400)
+    G = np.full((ny, nx), np.nan)
+    ry, rx = h / (ny - 1), w / (nx - 1)
+    for j in range(ny):
+        for i in range(nx):
+            y, x = int(j * ry), int(i * rx)
+            s = np.s_[max(0, int(y - ry / 2)):int(y + ry / 2) + 1, max(0, int(x - rx / 2)):int(x + rx / 2) + 1]
+            m = ok[s]
+            if m.sum() > 3:
+                G[j, i] = np.median(D[s][m])
+    if np.isnan(G).all():
+        G[:] = 40
+    k = ndimage.distance_transform_edt(np.isnan(G), return_distances=False, return_indices=True)
+    return G[k[0], k[1]]
+
+
+def scene(nom, module, prefixe='', seules=None, moments=None):
+    """Toutes les couches d'une scène."""
+    J, B, pos = dict(base=BASE, couches={}), [], 0
+    F = sorted(f for f in glob.glob(os.path.join(EXR, f'{prefixe}*@ciel.json')) if (prefixe or '~' not in f) and not os.path.basename(f).startswith('groupe-'))
+    S2 = os.environ.get('JEU_SECOURS')                                      # les couches pas encore recalculées se prennent dans un essai plus petit
+    if S2:
+        vus = {os.path.basename(f) for f in F}
+        F = sorted(F + [f for f in glob.glob(os.path.join(S2, '*@ciel.json')) if os.path.basename(f) not in vus], key=os.path.basename)
+    for f in F:
+        n = os.path.basename(f)[len(prefixe):-10]
+        D = os.path.dirname(f)
+        A, P, _ = morceau(f)
+        j = json.load(open(f))
+        a = A[..., 3]
+        e = dict(cadre=j['cadre'], etats=[], feu=False)
+        w, h = j['cadre'][2] - j['cadre'][0], j['cadre'][3] - j['cadre'][1]
+        pas = 48 if n == 'sol' else 32
+        nx, ny = max(2, round(w / pas) + 1), max(2, round(h / pas) + 1)
+        G = relief(P, a, nx, ny)
+        e['grille'], e['ou'] = [nx, ny], pos
+        B.append(np.clip(G * 100, 1, 65000).astype('<u2').ravel())
+        pos += nx * ny
+        if seules is None or n in seules:
+            flou = None
+            if n.startswith('ombre-'):                                  # un morceau de sol recalculé : il se fond dans l'autre
+                u = np.minimum(np.linspace(0, 1, a.shape[1]), np.linspace(1, 0, a.shape[1]))
+                v = np.minimum(np.linspace(0, 1, a.shape[0]), 1)
+                flou = np.clip(u * 9, 0, 1)[None] * np.clip(v * 7, 0, 1)[:, None]
+            d = ndimage.gaussian_filter(np.where(a > .5, P[..., 1] - OEIL[1], 40), 1)
+            for etat, E in ETATS.items():
+                if moments and etat not in moments:
+                    continue
+                p2 = os.path.join(D, f'{prefixe}{n}@{E["astre"]}.json')
+                if not os.path.exists(p2) and os.environ.get('JEU_ESSAI'):
+                    p2 = os.path.join(D, f'{prefixe}{n}@matin.json')
+                if not os.path.exists(p2):
+                    continue
+                S = morceau(p2)[0]
+                x = A[..., :3] * E['ciel'] + S[..., :3] * E['soleil']
+                x = x / np.maximum(a, 1e-3)[..., None]
+                k = 1 - np.exp(-np.clip(d - 37, 0, 400) / E['loin'])
+                x = x * (1 - k[..., None]) + np.array(E['brume']) * k[..., None]
+                ecrire(tone(deborder(x, a)), a if flou is None else a * flou, os.path.join(IMG, nom, f'{n}-{etat}.webp'))
+                e['etats'].append(etat)
+            x = None
+            for q in ('feux', 'foyer'):
+                p2 = os.path.join(D, f'{prefixe}{n}@{q}.json')
+                if os.path.exists(p2):
+                    S = morceau(p2)[0]
+                    k = json.load(open(p2))['cadre']
+                    if k != j['cadre']:                                 # la lueur du feu ne couvre qu'une partie du sol
+                        ex = k
+                    x = S[..., :3] if x is None else x + S[..., :3]
+                    e.setdefault('lueur', k)
+            if x is not None:
+                ecrire(tone(x * FEU), None, os.path.join(IMG, nom, f'{n}-feu.webp'), 78)
+                e['feu'] = True
+        J['couches'][n] = e
+        print(n, e['etats'], e['feu'], flush=True)
+    J.update(module())
+    H = J.pop('_hauteurs', None)
+    if H is not None:
+        J['sol'] = dict(J['sol'], ou=pos)
+        B.append(np.clip((H + 10) * 1000, 0, 65535).astype('<u2').ravel())
+    J['lumieres'] = {k: dict(ciel=E['ciel'], soleil=E['soleil'], brume=E['brume'], astre=E['astre']) for k, E in ETATS.items()}
+    if seules is None or not os.path.exists(os.path.join(IMG, nom + '.json')):
+        pass
+    json.dump(J, open(os.path.join(IMG, nom + '.json'), 'w'), separators=(',', ':'))
+    np.concatenate(B).tofile(os.path.join(IMG, nom + '.bin'))
+
+
+def fonds():
+    """Les montagnes. Le soir et le plein jour se tirent du matin si leur calcul manque : même relief, autre lumière."""
+    for etat in ('nuit', 'matin', 'jour', 'soir'):
+        f = os.path.join(TRAVAIL, f'hameau-fond-{etat}.exr')
+        tire = not os.path.exists(f)
+        A = lire(os.path.join(TRAVAIL, 'hameau-fond-matin.exr') if tire else f)[0][..., :3]
+        if tire:
+            h = np.linspace(1, 0, A.shape[0])[:, None, None]            # 1 en haut
+            g = (A * [.3, .55, .15]).sum(2, keepdims=True)
+            if etat == 'soir':
+                A = (A * .72 + g * .28) * (np.array([.50, .52, .86]) * h + np.array([1.50, .86, .52]) * (1 - h)) * .80
+            else:
+                A = (A * .86 + g * .14 * np.array([.9, 1.0, 1.15])) * np.array([.96, 1.03, 1.08]) * 1.08
+        if etat != 'nuit':                                              # la roche garde du relief, le bas de la montagne se perd dans l'air bleu
+            g = (A * [.3, .55, .15]).sum(2, keepdims=True)
+            h = np.linspace(1, 0, A.shape[0])[:, None, None]
+            m = .30
+            A = np.maximum(g + (A - g) * 1.28, 0) * np.clip((g / m) ** .42, .35, 1.6)
+            v = AIR[etat]
+            k = np.clip(1 - np.abs(h - .28) / .34, 0, 1) ** 1.4 * v[3]
+            A = A * (1 - k) + np.array(v[:3]) * k
+        print(etat, A.shape, 'tiré du matin' if tire else '', 'médiane', np.median(A, (0, 1)))
+        grain = np.random.default_rng(1).normal(0, .9, A.shape[:2])[..., None]      # un grain léger : le dégradé du ciel ne fait pas de marches
+        im = Image.fromarray(np.clip(tone(A * FOND[etat]) * 255 + .5 + grain, 0, 255).astype(np.uint8))
+        w = 2560
+        im = im.resize((w, round(im.height * w / im.width)), 1)
+        os.makedirs(os.path.join(IMG, 'fonds'), exist_ok=True)
+        im.save(os.path.join(IMG, 'fonds', f'{etat}.webp'), quality=90, method=5)
+
+
+def gens(noms):
+    for nom in noms:
+        D = os.path.join(EXR, 'p-' + nom)
+        j = json.load(open(D + '.json'))
+        F = sorted(glob.glob(os.path.join(D, '*.exr')))
+        L = []
+        for f in F:
+            A, _, N = lire(f)
+            a = A[..., 3]
+            y, x = np.where(a > .02)
+            if not len(y):
+                continue
+            x0, x1, y0, y1 = max(0, x.min() - 2), min(a.shape[1], x.max() + 3), max(0, y.min() - 2), min(a.shape[0], y.max() + 3)
+            x1 += (x1 - x0) % 2
+            y1 += (y1 - y0) % 2
+            c = deborder(A[..., :3] / np.maximum(a, 1e-3)[..., None], a)
+            n = deborder(N, a)
+            pad = lambda q: np.pad(q, [(0, max(0, y1 - q.shape[0])), (0, max(0, x1 - q.shape[1]))] + [(0, 0)] * (q.ndim - 2), mode='edge')[y0:y1, x0:x1]
+            L.append((os.path.basename(f)[:-4], x0, y0, pad(c), pad(n), pad(a)))
+        # rangement par étagères, du plus haut au plus bas
+        W = 2048
+        ordre = sorted(range(len(L)), key=lambda i: -L[i][3].shape[0])
+        X = Y = etage = 0
+        R = {}
+        for i in ordre:
+            h, w = L[i][3].shape[:2]
+            if X + w + 2 > W:
+                X, Y, etage = 0, Y + etage + 2, 0
+            R[i] = (X, Y)
+            X += w + 2
+            etage = max(etage, h)
+        H = (Y + etage + 3) // 4 * 4
+        C, N_, A_ = np.zeros((H, W, 3), np.float32), np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32)
+        N_[:] = (.5, .5, .5)
+        T = {}
+        for i, (n, x0, y0, c, nn, a) in enumerate(L):
+            X, Y = R[i]
+            h, w = c.shape[:2]
+            C[Y:Y + h, X:X + w], N_[Y:Y + h, X:X + w], A_[Y:Y + h, X:X + w] = np.clip(c, 0, 1) ** (1 / 2.2), nn * .5 + .5, a
+            cy, v, k = n.rsplit('-', 2)
+            T.setdefault(cy, {}).setdefault(v, []).append([X, Y, w, h, int(x0), int(y0)])
+        ecrire(C, A_, os.path.join(IMG, 'gens', nom + '.webp'), 86)
+        n2 = np.asarray(Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4))
+        Image.fromarray(n2).save(os.path.join(IMG, 'gens', nom + '-relief.webp'), quality=80, method=5)
+        json.dump(dict(ppm=j['ppm'], cel=j['cel'], pied=j['pied'], taille=[W, H], cycles=T), open(os.path.join(IMG, 'gens', nom + '.json'), 'w'), separators=(',', ':'))
+        print('gens', nom, len(L), (W, H), flush=True)
+
+
+def village():
+    sys.argv = sys.argv[:1]
+    import village as V
+    x, y = np.meshgrid(np.arange(-24, 24.1, .5), np.arange(-9, 22.1, .5))
+    return dict(sol=dict(x0=-24, y0=-9, pas=.5, nx=x.shape[1], ny=x.shape[0]), _hauteurs=np.asarray(V.hauteur(x, y), float),
+                lieux={k: list(v[:3]) for k, v in V.PLACES.items()}, ponton=list(V.PONTON), lac=V.LAC)
+
+
+def vallee():
+    sys.argv = sys.argv[:1]
+    import vallee as V
+    x, y = np.meshgrid(np.arange(-24, 24.1, .5), np.arange(-9, 22.1, .5))
+    return dict(sol=dict(x0=-24, y0=-9, pas=.5, nx=x.shape[1], ny=x.shape[0]), _hauteurs=np.asarray(V.hauteur(x, y), float), cairn=list(V.CAIRN), barque=list(V.BARQUE), lac=V.LAC)
+
+
+if __name__ == '__main__':
+    q = sys.argv[1:]
+    if '--seules' in q:
+        i = q.index('--seules')
+        seules, q = q[i + 1].split(','), q[:i] + q[i + 2:]
+    else:
+        seules = None
+    if 'fonds' in q:
+        fonds()
+    if q and q[0] == 'gens':
+        gens(q[1:])
+    if 'village' in q:
+        scene('village', village, '', seules)
+    if 'vallee' in q:                                                      # JEU_EXR doit montrer le dossier de vallee.py
+        scene('vallee', vallee, '', seules, ('jour', 'soir'))
