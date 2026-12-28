@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1883 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 415 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1912 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 416 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1384 | 23147861 | 23147861 |
+| brand | 1413 | 23791569 | 23791569 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -118,6 +118,11 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
 | `assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `assets/atlas/compagnon/paysage-aube.webp` | brand | 10104 | 640×824 | fix |
+| `assets/atlas/compagnon/renard-adulte-assis.webp` | brand | 49948 | 640×824 | fix |
+| `assets/atlas/compagnon/renard-hiver-assis.webp` | brand | 63130 | 640×824 | fix |
+| `assets/atlas/compagnon/renard-jeune-assis.webp` | brand | 69542 | 640×824 | fix |
+| `assets/atlas/compagnon/renard-renardeau-assis.webp` | brand | 69806 | 640×824 | fix |
 | `assets/atlas/epreuves/cerf-regard.webp` | brand | 42322 | 780×1688 | retain |
 | `assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
 | `assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
@@ -732,6 +737,30 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
+| `assets/atlas/trouvailles/ambre-p.webp` | brand | 6078 | 240×240 | fix |
+| `assets/atlas/trouvailles/ambre.webp` | brand | 13446 | 480×480 | fix |
+| `assets/atlas/trouvailles/ammonite-p.webp` | brand | 9698 | 240×240 | fix |
+| `assets/atlas/trouvailles/ammonite.webp` | brand | 22348 | 480×480 | fix |
+| `assets/atlas/trouvailles/ballon-p.webp` | brand | 7484 | 240×240 | fix |
+| `assets/atlas/trouvailles/ballon.webp` | brand | 14998 | 480×480 | fix |
+| `assets/atlas/trouvailles/bouteille-p.webp` | brand | 11402 | 240×240 | fix |
+| `assets/atlas/trouvailles/bouteille.webp` | brand | 33128 | 480×480 | fix |
+| `assets/atlas/trouvailles/cepe-p.webp` | brand | 8948 | 240×240 | fix |
+| `assets/atlas/trouvailles/cepe.webp` | brand | 24618 | 480×480 | fix |
+| `assets/atlas/trouvailles/edelweiss-p.webp` | brand | 11718 | 240×240 | fix |
+| `assets/atlas/trouvailles/edelweiss.webp` | brand | 32494 | 480×480 | fix |
+| `assets/atlas/trouvailles/fer-p.webp` | brand | 8404 | 240×240 | fix |
+| `assets/atlas/trouvailles/fer.webp` | brand | 19132 | 480×480 | fix |
+| `assets/atlas/trouvailles/geode-p.webp` | brand | 9318 | 240×240 | fix |
+| `assets/atlas/trouvailles/geode.webp` | brand | 20954 | 480×480 | fix |
+| `assets/atlas/trouvailles/machaon-p.webp` | brand | 12432 | 240×240 | fix |
+| `assets/atlas/trouvailles/machaon.webp` | brand | 32820 | 480×480 | fix |
+| `assets/atlas/trouvailles/nenuphar-p.webp` | brand | 6446 | 240×240 | fix |
+| `assets/atlas/trouvailles/nenuphar.webp` | brand | 14704 | 480×480 | fix |
+| `assets/atlas/trouvailles/rougegorge-p.webp` | brand | 9418 | 240×240 | fix |
+| `assets/atlas/trouvailles/rougegorge.webp` | brand | 22852 | 480×480 | fix |
+| `assets/atlas/trouvailles/salamandre-p.webp` | brand | 8690 | 240×240 | fix |
+| `assets/atlas/trouvailles/salamandre.webp` | brand | 19648 | 480×480 | fix |
 | `assets/insignes/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `assets/insignes/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |
 | `assets/insignes/aube-2-256.webp` | insignes | 15112 | 256×256 | retain |

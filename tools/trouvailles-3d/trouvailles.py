@@ -576,25 +576,6 @@ def cepe():
         b = bpy.context.object
         b.scale = r.uniform(.7, 1.3, 3)
         b.data.materials.append(te)
-    # une feuille morte et deux aiguilles collées au chapeau
-    fm = mat('feuille morte', (.255, .110, .035), .75, bump=.5, scale=120, var=.3)
-
-    def sur(x, z, dz=.0012):
-        """le point du chapeau, vu de face, à la hauteur z"""
-        P = np.array([[x, -.16, z]])
-        for _ in range(40):
-            P = P + [0, .7, 0] * f.champ(P)[:, None]
-        return P[0] + f.normale(P)[0] * dz
-    d0, d1 = norme(np.array([.96, .28])), norme(np.array([-.28, .96]))
-
-    def feuille(u, v):
-        w = .0125 * math.sin(math.pi * min(1, .06 + .92 * v)) ** .8 * (1 + .10 * math.sin(v * 40))
-        x, y = np.array([.040, .060]) + d0 * (v - .5) * .046 + d1 * (u - .5) * 2 * w
-        return sur(x, y, .0015 + .0035 * (abs(u - .5) * 2) ** 2 + .003 * (v - .5) ** 2 * 4) @ R.T + T
-    surface('feuille', lambda u, v: tuple(feuille(u, v)), 13, 26, fm, ep=.0005)
-    ai = mat('aiguille', (.150, .085, .030), .6, var=.2)
-    for x, y, a in ((-.052, .064, .35), (-.034, .056, -.5)):
-        tube('aiguille', [tuple(sur(x + math.cos(a) * l, y + math.sin(a) * l, .0014) @ R.T + T) for l in np.linspace(-.022, .022, 9)], .00075, ai)
     mousse(r, (0, 0, -.108), .092)
     pose(list(bpy.data.objects), rot=(0, 5, 0), loc=(0, 0, .006), ech=1.12)
     return .150
@@ -797,19 +778,20 @@ def rougegorge():
     T = dict(dos=(.150, .098, .046), gorge=(.80, .135, .008), gris=(.235, .250, .262), ventre=(.76, .72, .64), aile=(.115, .070, .034))
     pl = matiere_poil('plume', .5, .6, .62)
     f = Champ()
-    f.oeuf((0, .006, 0), (.0430, .0520, .0440), k=.02, poil=.016, teinte='ventre', sens=(0, .8, -.5), rot=Matrix.Rotation(-.55, 3, 'X'))
-    f.oeuf((0, .022, .012), (.0390, .0500, .0360), k=.02, poil=.014, teinte='dos', sens=(0, .85, -.5), rot=Matrix.Rotation(-.62, 3, 'X'))
-    f.oeuf((0, -.024, .046), (.0300, .0320, .0300), k=.026, poil=.0085, teinte='dos', sens=(0, 1, .05))
-    f.oeuf((0, -.026, .012), (.0330, .0290, .0330), k=.026, poil=.013, teinte='gorge', sens=(0, .1, -1))
-    f.paire('oeuf', (.0355, .020, .004), (.0110, .0440, .0230), k=.008, poil=.014, teinte='aile', sens=(0, .86, -.5), rot=Matrix.Rotation(-.58, 3, 'X'))
+    f.oeuf((0, .008, -.004), (.0375, .0500, .0385), k=.02, poil=.012, teinte='ventre', sens=(0, .8, -.5), rot=Matrix.Rotation(-.62, 3, 'X'))
+    f.oeuf((0, .024, .008), (.0350, .0500, .0315), k=.02, poil=.011, teinte='dos', sens=(0, .85, -.5), rot=Matrix.Rotation(-.70, 3, 'X'))
+    f.cone((0, .044, -.016), (0, .070, -.034), .0210, .0100, k=.016, poil=.012, teinte='dos', sens=(0, .85, -.5))          # le croupion, jusqu'à la queue
+    f.oeuf((0, -.030, .0540), (.0268, .0292, .0262), k=.022, poil=.0075, teinte='dos', sens=(0, 1, .05))
+    f.oeuf((0, -.025, .014), (.0295, .0250, .0300), k=.018, poil=.011, teinte='gorge', sens=(0, .1, -1))
+    f.paire('oeuf', (.0315, .022, .000), (.0100, .0440, .0215), k=.008, poil=.014, teinte='aile', sens=(0, .86, -.5), rot=Matrix.Rotation(-.58, 3, 'X'))
     V, F = f.peau(.0022)
-    bec = np.array([0, -.0560, .0440])
+    bec = np.array([0, -.0585, .0525])
 
     def robe(P, C):
         x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
         n = bruit(P, 150, 3) * .0035
         # la bavette orangée couvre la face, le front et la poitrine
-        d = np.maximum(np.linalg.norm((P - [0, -.050, .034]) / [1.0, 1.0, 1.15], axis=1) - .0300, -1)
+        d = np.maximum(np.linalg.norm((P - [0, -.054, .043]) / [1.0, 1.0, 1.15], axis=1) - .0275, -1)
         d2 = np.linalg.norm((P - [0, -.050, .004]) / [1.12, 1, 1.20], axis=1) - .0335
         k = np.clip((n - np.minimum(d, d2)) / .0035 + .5, 0, 1)[:, None]
         g = np.clip(1 - np.abs(np.minimum(d, d2) - .0045 - n) / .0055, 0, 1)[:, None] * (1 - k) * .75        # liseré gris
@@ -817,7 +799,7 @@ def rougegorge():
         return C * (1 - k) + np.array(T['gorge']) * k
     G, L, C = f.guide(V, T, .004)
     objet('corps', V, F, matiere_peau(), robe(V, C) * .4)
-    yx = [np.array([s * .0232, -.0402, .0500]) for s in (1, -1)]
+    yx = [np.array([s * .0212, -.0440, .0590]) for s in (1, -1)]
 
     def ras(P, L):
         g = np.ones(len(P), bool)
@@ -843,7 +825,7 @@ def rougegorge():
     # rémiges et queue : de vraies plumes plates
     pm = teinter(mat('remige', (.1, .06, .03), .6, sheen=.2, var=0))
 
-    def plume(a, d, n_, lon, lar, clair=.0):
+    def plume(a, d, n_, lon, lar, clair=.0, colle=0):
         a, d = np.array(a, float), norme(np.array(d, float))
         n_ = norme(np.array(n_, float) - d * (np.array(n_, float) @ d))
         c = np.cross(d, n_)
@@ -853,17 +835,22 @@ def rougegorge():
             for j, s in enumerate(np.linspace(-1, 1, 9)):
                 X[i, j] = a + d * lon * v + c * s * w - n_ * (.35 * w * s * s + .06 * lon * v * v)
                 K[i, j] = np.array(T['aile']) * (1.25 - .45 * abs(s)) * (.80 if abs(s) < .12 else 1) + clair * np.array([.25, .16, .07]) * (abs(s) > .8)
+        if colle:                                                   # une plume de l'aile épouse le flanc, juste au-dessus du duvet
+            Q = X.reshape(-1, 3)
+            for _ in range(3):
+                Q = Q + f.normale(Q) * np.clip(colle - f.champ(Q), 0, None)[:, None]
+            X = Q.reshape(X.shape)
         o = grid('plume', X, pm)
         couleurs(o, K.reshape(-1, 3))
         o.modifiers.new('t', 'SOLIDIFY').thickness = .0006
     for s in (1, -1):
         for i in range(8):
-            plume((s * (.0435 - .0010 * i), .016 + .0030 * i, .006 - .0052 * i + .012), (-s * .16, .90, -.40 - .035 * i), (s * 1, .1, .25), .056 - .0014 * i, .0068, .7)
+            plume((s * (.0448 - .0009 * i), .014 + .0030 * i, .001 - .0050 * i + .012), (-s * .17, .88, -.46 - .035 * i), (s * 1, .1, .25), .058 - .0014 * i, .0066, .7, .0050 + .0004 * i)
         for i in range(6):
-            plume((s * (.0450 - .0004 * i), .000 + .0040 * i, .012 - .0050 * i), (-s * .05, .86, -.52), (s * 1, .05, .15), .024, .0062, 1)
+            plume((s * (.0452 - .0003 * i), -.002 + .0040 * i, .008 - .0048 * i), (-s * .05, .84, -.55), (s * 1, .05, .15), .030, .0072, 1, .0062 + .0004 * i)
     for i in range(7):
         k = i - 3
-        plume((k * .0028, .054, -.010 + .0006 * abs(k)), (k * .045, .93, -.34), (0, .3, 1), .062, .0062, .5)
+        plume((k * .0028, .060, -.026 + .0006 * abs(k)), (k * .055, .90, -.30), (0, .3, 1), .084, .0072, .5)
     # bec, œil, pattes
     be = mat('bec', (.040, .030, .026), .35, var=.15)
     q = Champ()

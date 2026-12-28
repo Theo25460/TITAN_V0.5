@@ -104,3 +104,9 @@ test("Un journal incomplet n'annonce aucun nombre", () => {
   assert.equal(e.jours, null);
   assert.equal(e.suivant, null);
 });
+
+test("Son image : une par âge et par geste pour le renard, une par geste pour les autres, jamais un nom sans fin", () => {
+  assert.equal(C.image({ qui: "renard", age: "adulte", geste: "guette" }), "renard-adulte-guette");
+  assert.equal(C.image({ qui: "renard", age: null, geste: "assis" }), "renard-renardeau-assis");
+  assert.equal(C.image({ qui: "loutre", age: "hiver", geste: "assis" }, "couche"), "loutre-couche");
+});

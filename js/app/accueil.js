@@ -165,12 +165,12 @@
   const inconnu = () => !D().logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* Chaque partie garde sa place : un dessin identique ne touche à rien, et le clavier retrouve le même bouton. */
-  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "personnage", "hameau", "aventure", "dernieres", "ami"];
+  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "personnage", "trouvailles", "hameau", "aventure", "dernieres", "ami"];
   const ecrits = new WeakMap(), partie = (nom) => /** @type {HTMLElement} */ (zone.querySelector(`[data-partie="${nom}"]`));
   function charpente() {
     if (zone.hasAttribute("data-pret")) return;
     const p = (nom) => `<div data-partie="${nom}"></div>`;
-    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "personnage", "hameau", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
+    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "personnage", "trouvailles", "hameau", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
     zone.setAttribute("data-pret", "");
   }
   /** Sur un ordinateur, l'ami est dans la colonne de droite ; au téléphone, après les séances. */
@@ -178,7 +178,7 @@
     const a = partie("ami"), cote = zone.querySelector(".ac-cote");
     if (grand.matches ? a.parentElement !== cote : a.parentElement !== zone) (grand.matches ? cote : zone).append(a);
   }
-  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
+  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-trouvailles", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
   function poser(nom, html) {
     const el = partie(nom);
     if (ecrits.get(el) === html) return;
@@ -227,6 +227,7 @@
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
     poser("messages", messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
+    poser("trouvailles", perdu || !siennes.length ? "" : trouvaillesHtml(logs));
     poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
     poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av));
@@ -234,9 +235,17 @@
     poser("dernieres", dernieresHtml(siennes, { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
-    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !["objectif", "personnage", "hameau", "aventure"].some((nom) => partie(nom).firstChild));
+    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !["objectif", "personnage", "trouvailles", "hameau", "aventure"].some((nom) => partie(nom).firstChild));
     zone.querySelector(".ac-cote").toggleAttribute("data-sans-bloc", !partie("aujourdhui").firstChild);
     zone.setAttribute("aria-busy", "false");
+  }
+  /** F25 : la dernière trouvaille, ou la prochaine. Même règle : la ligne arrive après l'écran, et rien n'est demandé drapeau fermé. */
+  let trouvailles = null;
+  function trouvaillesHtml(logs) {
+    if (!ouvert("screens.trouvailles")) return "";
+    if (!trouvailles) { void root.titanTrouvailles?.().then((v) => { if (v && !trouvailles) { trouvailles = v; redessiner(); } }); return ""; }
+    const compte = root.state.user.id, e = trouvailles.lireEtat(compte, logs);
+    return trouvailles.ligneHtml(e, trouvailles.neuves(compte, e), trouvailles.attente(compte));
   }
   /** F24 : ce qui a changé au hameau. La ligne arrive après l'écran, et rien n'est demandé drapeau fermé. */
   let hameau = null;

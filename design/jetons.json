@@ -21,7 +21,11 @@
     "ok": { "valeur": "#57D39B", "natif": "ok", "usage": "Confirmation" },
     "attention": { "valeur": "#F0A24A", "natif": "warn", "usage": "Envoi en attente, droit manquant" },
     "erreur": { "valeur": "#F2665F", "natif": "err", "usage": "Erreur, suppression" },
-    "erreur-douce": { "valeur": "rgba(242,102,95,0.12)", "natif": "errSoft", "usage": "Fond d’un bouton de suppression" }
+    "erreur-douce": { "valeur": "rgba(242,102,95,0.12)", "natif": "errSoft", "usage": "Fond d’un bouton de suppression" },
+    "papier": { "valeur": "#ECE7DB", "natif": "papier", "usage": "La page du carnet de trouvailles, et elle seule" },
+    "sur-papier": { "valeur": "#2A241C", "natif": "surPapier", "usage": "Encre sur le papier" },
+    "sur-papier-2": { "valeur": "#51493D", "natif": "surPapier2", "usage": "Texte secondaire sur le papier" },
+    "papier-creux": { "valeur": "#DDD6C6", "natif": "papierCreux", "usage": "Trait et état pressé sur le papier" }
   },
   "espaces": {
     "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg"] },

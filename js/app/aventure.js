@@ -16,8 +16,8 @@
 
   /* ---------- Les pages : l'adresse dit laquelle, le retour du téléphone revient à la précédente ---------- */
   const PAGES = [["carnet", /^#(?:carnet|insignes|distinctions|saison|faction)$/], ["rencontres", /^#(?:rencontres|indices|chroniques|retour|quete-[a-z0-9-]+|partie-[a-z]+-\d+)$/]];
-  const PARENT = { hameau: "", carnet: "", rencontres: "#carnet", personnage: "#carnet", sac: "#carnet", histoire: "#carnet", monde: "" };
-  const pageDe = (hash) => (hash === "#hameau" && hameau.ouvert() ? "hameau" : null) || PAGES.find(([, re]) => re.test(hash))?.[0] || (atlas.ouvert() && /^#(?:personnage|sac|histoire|monde)$/.test(hash) ? hash.slice(1) : "carte");
+  const PARENT = { hameau: "", trouvailles: "#carnet", carnet: "", rencontres: "#carnet", personnage: "#carnet", sac: "#carnet", histoire: "#carnet", monde: "" };
+  const pageDe = (hash) => (hash === "#hameau" && hameau.ouvert() ? "hameau" : hash === "#trouvailles" && trouvailles.ouvert() ? "trouvailles" : null) || PAGES.find(([, re]) => re.test(hash))?.[0] || (atlas.ouvert() && /^#(?:personnage|sac|histoire|monde)$/.test(hash) ? hash.slice(1) : "carte");
 
   /* ---------- L'Atlas (N5) : derrière le drapeau « screens.atlas », il prend la place de la carte et ajoute quatre pages ---------- */
   /** F24 : le hameau, chargé après l'écran quand son drapeau est ouvert. S'il ne vient pas (hors ligne, jamais vu), l'Aventure reste comme avant. */
@@ -33,6 +33,19 @@
     },
   };
   root.TitanHameauLien = () => hameau.lien();
+  /** F25 : les trouvailles et le compagnon, de la même façon. Leur ligne est en haut du Carnet (js/app/aventure-carnet.js). */
+  const trouvailles = {
+    vue: null, rate: false,
+    ouvert: () => !trouvailles.rate && root.titanFlags?.enabled?.("screens.trouvailles", false) === true,
+    charger() { if (trouvailles.ouvert() && !trouvailles.vue) void root.titanTrouvailles?.().then((v) => { trouvailles.vue = v; trouvailles.rate = !v; suivre(); }); },
+    /** Sa ligne dans le Carnet, et s'il y a quelque chose que la personne n'a pas vu : { html, neuf }. */
+    ligne() {
+      if (!trouvailles.ouvert() || !trouvailles.vue || !compte()) return { html: "", neuf: false };
+      const id = compte(), e = trouvailles.vue.lireEtat(id, root.TitanData?.logs?.() || []), n = trouvailles.vue.neuves(id, e);
+      return { html: trouvailles.vue.ligneHtml(e, n, trouvailles.vue.attente(id)), neuf: n.length > 0 };
+    },
+  };
+  root.TitanTrouvaillesLigne = () => trouvailles.ligne();
   const atlas = {
     pret: false, vol: null, volCordee: null, rate: false,
     /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
@@ -246,6 +259,15 @@
     const s = releve(), nom = pageDe(location.hash), hote = montrerPage(nom), attend = !s && A()?.status !== "error";
     page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
     hameau.charger();
+    trouvailles.charger();
+    if (nom !== "trouvailles") trouvailles.vue?.quitter();
+    else {
+      root.TitanAtlasPage?.quitter();
+      hameau.vue?.quitter();
+      page.querySelector("#aventure").setAttribute("aria-busy", String(!trouvailles.vue));
+      if (trouvailles.vue) trouvailles.vue.dessiner(hote, titre); else { titre(T("titre"), "", ""); poser(hote, UI.squelette({ nombre: 2 })); }
+      return;
+    }
     if (nom !== "hameau") hameau.vue?.quitter();
     else {
       root.TitanAtlasPage?.quitter();
@@ -438,6 +460,7 @@
     const d = b.dataset;
     if (d.at && root.TitanAtlasPage?.toucher(b, e)) return;
     if (d.ha && hameau.vue?.toucher(b)) return;
+    if (d.tr && trouvailles.vue?.toucher(b)) return;
     if (d.retour !== undefined) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
@@ -492,7 +515,7 @@
     if (!demarre) {
       demarre = true;
       entete = page.querySelector("header");
-      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section><div data-atlas hidden></div></div>${["hameau", "carnet", "rencontres", "personnage", "sac", "histoire", "monde"].map((p) => `<div data-page="${p}" hidden></div>`).join("")}`;
+      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section><div data-atlas hidden></div></div>${["hameau", "trouvailles", "carnet", "rencontres", "personnage", "sac", "histoire", "monde"].map((p) => `<div data-page="${p}" hidden></div>`).join("")}`;
       SP()?.ensure?.();
       page.addEventListener("click", surClic);
       const carte = page.querySelector("[data-carte]"), mission = page.querySelector("[data-mission]");

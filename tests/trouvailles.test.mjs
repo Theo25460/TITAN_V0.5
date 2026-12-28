@@ -127,6 +127,52 @@ test("Avant la séance, chaque page dit comment avancer : avec son sport, ou par
   assert.equal(C.versLaPage(etat(journal(fois(4)), { entier: false }), "rive"), null);
 });
 
+test("Une silhouette dit comment la trouver : avec les sports de son milieu, avec ceux que la personne pratique, ou par la variété", () => {
+  const logs = journal(fois(3)), e = etat(logs);
+  // La quatrième du chemin, pour quelqu'un qui court : une journée ; la suivante, deux.
+  assert.deepEqual(C.chemins(e, "gland"), { page: "chemin", ici: 1, ailleurs: null, condition: null });
+  assert.equal(C.chemins(e, "escargot").ici, 2);
+  // Une trouvaille de la rive : une journée dans l'eau, ou plus tard en courant. L'autre chemin est toujours donné.
+  const rive = C.chemins(e, "nenuphar");
+  assert.equal(rive.ici, 1);
+  assert.equal(rive.ailleurs.milieu, "chemin");
+  assert.deepEqual(C.chemins(e, "herisson").condition, { genre: "familles-mois", sur: 2, fait: 1 });
+  assert.equal(C.chemins(e, "rougegorge"), null, "déjà trouvée");
+  assert.equal(C.chemins(e, "inconnue"), null);
+  assert.equal(C.chemins(etat(logs, { entier: false }), "gland"), null, "un journal incomplet n'annonce rien");
+  // Sans aucune séance, personne ne connaît encore ses sports : le milieu de la page suffit.
+  assert.deepEqual(C.chemins(etat([]), "machaon"), { page: "clairiere", ici: 1, ailleurs: null, condition: null });
+});
+
+test("Chaque chemin annoncé est exact, pour les quatre-vingts, seul ou à plusieurs sports", () => {
+  for (const depart of [fois(3), [...fois(9), "swimming", "yoga"], fois(23, "handbike")]) {
+    let logs = journal(depart), e = etat(logs);
+    for (const { id } of C.PAGES.flatMap((p) => p.trouvailles)) {
+      const c = C.chemins(e, id);
+      if (!c) { assert.ok(eues(e).includes(id), id); continue; }
+      assert.ok(c.ici > 0 && (c.ici <= 12 || c.ailleurs), id);
+    }
+    // Les trois premières d'une page, et la plus lointaine : jamais plus tard qu'annoncé.
+    for (const id of ["gland", "machaon", "nenuphar", "sceau"].filter((x) => !eues(e).includes(x))) {
+      const c = C.chemins(e, id), pas = c.ailleurs || { milieu: c.page, dans: c.ici };
+      let suite = logs, avant = false;
+      for (let k = 1; k <= pas.dans; k++) { avant = eues(etat(suite)).includes(id); suite = demain(suite, depart.includes("handbike") && pas.milieu === "chemin" ? "handbike" : SPORT[pas.milieu]); }
+      assert.ok(eues(etat(suite)).includes(id), `${id} : ${pas.dans} journées suffisent`);
+      // Une trouvaille de variété gagnée en route peut avancer un long chemin ; un chemin court, dans la page, tombe juste.
+      if (pas.milieu === c.page && !c.condition) assert.equal(avant, false, `${id} : pas une de moins`);
+    }
+  }
+});
+
+test("Les sports nommés dans une condition sont de ce milieu, et ceux de la personne passent en premier", () => {
+  for (const { id } of C.PAGES) {
+    const nommes = C.exemples(id, []);
+    assert.equal(nommes.length, 3, id);
+    for (const s of nommes) assert.equal(C.milieuDe(s), id, s);
+  }
+  assert.deepEqual(C.exemples("chemin", journal([...fois(1), ...fois(3, "handbike"), "yoga"])), ["handbike", "running", "walking"]);
+});
+
 test("Une page complète donne son paysage, derrière le compagnon ; il ne se perd pas et se choisit", () => {
   assert.deepEqual(C.decors(etat([])), ["aube"], "le premier est là dès le départ");
   assert.equal(C.decor(etat([]), "chemin"), "aube", "un paysage pas encore gagné ne s'affiche jamais, même demandé");

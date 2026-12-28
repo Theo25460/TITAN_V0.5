@@ -9,9 +9,11 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SITE = join(RACINE, "assets/atlas"), APPLI = join(RACINE, "mobile/assets/atlas"), LISTE = join(RACINE, "mobile/src/core/atlasImages.generated.ts");
 const images = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? images(f) : n.endsWith(".webp") ? [f] : []; }) : []);
 const noms = (d) => images(d).map((f) => relative(d, f).replaceAll("\\", "/")).sort();
+/** Les petites versions d'une trouvaille servent au réseau du site. L'application a déjà la grande dans son paquet : la petite ne ferait que l'alourdir. */
+const pourSite = (n) => /^trouvailles\/.*-p\.webp$/.test(n);
 
 export function ecarts() {
-  const voulu = noms(SITE), la = noms(APPLI), texte = liste(voulu);
+  const voulu = noms(SITE).filter((n) => !pourSite(n)), la = noms(APPLI), texte = liste(voulu);
   return {
     manquantes: voulu.filter((n) => !la.includes(n) || !readFileSync(join(SITE, n)).equals(readFileSync(join(APPLI, n)))), deTrop: la.filter((n) => !voulu.includes(n)),
     liste: !existsSync(LISTE) || readFileSync(LISTE, "utf8") !== texte, noms: voulu, texte,

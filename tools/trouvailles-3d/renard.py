@@ -411,6 +411,7 @@ def debout(a):
     f.cone((0, -.236, z0 + .132), (0, -.130, z0 + .050), .050, .062 * g, k=.045, poil=.034 * p, teinte='roux', sens=(0, .80, -.55))                     # cou
     f.cone((0, -.254, z0 + .108), (0, -.174, z0 + .016), .036, .038 * g, k=.035, poil=.040 * p, teinte='clair', sens=(0, .35, -.92))                    # jabot
     pieds = []
+    a = dict(pas=(.030, -.052), pas_ar=(-.040, .034), **a)        # il s'est arrêté en marchant : jamais deux pattes côte à côte
     for sg in (1, -1):
         lev = a.get('leve') and sg == a['leve']
         dy = a.get('pas', (0, 0))[0 if sg > 0 else 1]

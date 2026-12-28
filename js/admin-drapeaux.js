@@ -67,6 +67,7 @@
     ["screens.seasons", [S, A], "Saisons de 28 jours."],
     ["screens.structure", [S, A], "Séances structurées : modèles, exercices et plusieurs sports dans une séance."],
     ["screens.traces", [S, A], "Garder le tracé d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi screens.routes ou screens.gps."],
+    ["screens.trouvailles", [S, A], "Aventure : le carnet de quatre-vingts trouvailles et le compagnon qui grandit, leur ligne sur l'Accueil et leur scène de fin de séance."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 
