@@ -9,6 +9,7 @@ import { agirAtlas, useAtlas, useAtlasOuvert } from "./atlas";
 import { useAuth, useOwner } from "./auth";
 import { useFlagConnu } from "./flags";
 import { useLogs } from "./hooks";
+import { useOnline } from "../lib/network";
 // i18n-dynamic: "hameau."
 
 export const HAMEAU_FLAG = "screens.hameau";
@@ -37,6 +38,7 @@ export const oublierHameauPourLesEssais = () => { store = { owner: "", garde: nu
 
 export type HameauNeuf = Extract<HameauMouvement, { genre: "stade" | "habitant" }>;
 export type VueHameau = {
+  /** A new phone does not know the village yet: why the screen waits, or null. */ attente: "encore" | "horsLigne" | "panne" | null; relire: () => void;
   etat: HameauEtat; options: HameauOptions; garde: Garde; atlas: boolean; /** What this person has not seen here yet. */ neuf: HameauNeuf | null;
   /** Keeps what is earned. The first reading of a whole journal shows everything as already known. */ retenir: (o?: { vu?: boolean; geste?: string }) => void;
   /** The big scene of a session was shown: only what it showed is seen. */ montrer: (etat: HameauEtat, m: HameauMouvement) => void;
@@ -45,7 +47,7 @@ export type VueHameau = {
 };
 /** null while the flag is closed, or before the phone has read what it keeps. */
 export function useHameau(): VueHameau | null {
-  const owner = useOwner(), { isDiscovery } = useAuth(), open = useFlagConnu(HAMEAU_FLAG), { logs, coverage } = useLogs();
+  const owner = useOwner(), { isDiscovery } = useAuth(), open = useFlagConnu(HAMEAU_FLAG), { logs, coverage, isError, isFetching, refetch } = useLogs(), online = useOnline();
   const atlas = useAtlasOuvert(), { vue: partie } = useAtlas();
   if (open && owner) load(owner);
   const garde = useSyncExternalStore(subscribe, () => (store.owner === owner ? store.garde : null));
@@ -57,6 +59,7 @@ export function useHameau(): VueHameau | null {
     const options: HameauOptions = { visiteur, entier, memoire: m ?? null, village, parles: garde.parles ?? [], atlas: atlas ? partie?.etat ?? null : null };
     const etat = Hameau.etat(logs, options), venu = m && etat.habitants.find((id) => !m.vus.includes(id) && existeHameau(`habitant.${id}.nom`));
     return {
+      attente: etat.connu ? null : !online ? "horsLigne" : isError && !isFetching ? "panne" : "encore", relire: () => void refetch(),
       etat, options, garde, atlas, neuf: !m ? null : etat.stade > m.vu ? { genre: "stade", id: etat.id, de: m.vu, a: etat.stade } : venu ? { genre: "habitant", id: venu } : null,
       retenir: ({ vu = false, geste } = {}) => { if (entier) void keep(owner, { memoire: Hameau.retenir(m, etat, { vu: vu || !m }), ...(geste ? { geste } : {}) }); },
       montrer: (e, x) => void keep(owner, { memoire: Hameau.apresScene(m, e, x) }),
@@ -72,5 +75,5 @@ export function useHameau(): VueHameau | null {
       },
       rencontrer: (id) => void keep(owner, { parles: [...new Set([...(garde.parles ?? []), id])], ...(m && !m.vus.includes(id) ? { memoire: { ...m, vus: [...m.vus, id] } } : {}) }),
     };
-  }, [open, garde, isDiscovery, coverage?.complete, logs, atlas, partie, owner]);
+  }, [open, garde, isDiscovery, coverage?.complete, logs, atlas, partie, owner, online, isError, isFetching, refetch]);
 }

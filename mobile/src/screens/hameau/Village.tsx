@@ -13,6 +13,9 @@ export const nomVillage = (e: HameauEtat) => e.village.nom || dit("titre");
 export type Bouge = { genre: "stade" | "habitant" | "geste"; id: string };
 export const direBouge = (m: Bouge) => (m.genre === "stade" ? dit("bouge.stade", { suite: dit(`suite.${m.id}`) }) : m.genre === "habitant" ? dit("bouge.habitant", { nom: dit(`habitant.${m.id}.nom`) }) : dit(`geste.${m.id}`));
 
+/** The room of the picture while the village is not known: the same size, nothing drawn. */
+export const PlaceVillage = () => <View style={[styles.cadre, styles.place]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="hameau-place"><Icon name="home" size={40} color={colors.tx3} /></View>;
+
 /** `depuis`: the state already seen; what came after it appears in less than a second. `geste`: the small thing that moved. `arrive`: who just moved in. `pose`: set down at once. */
 export function Village({ etat, lumiere, depuis = etat.stade, geste = null, arrive = null, pose = false }: { etat: HameauEtat; lumiere: HameauLumiere; depuis?: number; geste?: string | null; arrive?: string | null; pose?: boolean }) {
   const reduit = useReducedMotion(), couches = Hameau.couches(etat.stade, lumiere), paraitre = useRef(new Animated.Value(reduit ? 1 : 0)).current, lueur = useRef(new Animated.Value(0)).current;
@@ -54,6 +57,7 @@ export function Village({ etat, lumiere, depuis = etat.stade, geste = null, arri
 
 const styles = StyleSheet.create({
   cadre: { width: "100%", aspectRatio: 4 / 5, overflow: "hidden", backgroundColor: colors.bg2 },
+  place: { alignItems: "center", justifyContent: "center" },
   couche: { position: "absolute" },
   attend: { opacity: 0 },
   image: { width: "100%", height: "100%" },

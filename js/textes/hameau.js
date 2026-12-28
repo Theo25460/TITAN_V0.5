@@ -13,6 +13,12 @@
     ouvrage: "Un ouvrage bâti dans l’Atlas l’avance aussi.",
     complet: "Le village est au complet. Il continue de vivre.",
     incomplet: "Ton journal arrive encore. Le village t’attend tel quel.",
+    attente: {
+      encore: "Ton journal arrive encore.",
+      horsLigne: "Hors ligne. Ton journal n’est pas encore sur cet appareil.",
+      panne: "Ton journal n’a pas pu être lu.",
+      calme: "Le village t’attend tel quel."
+    },
     panne: "Les images du hameau n’ont pas pu être chargées.",
     etat: {
       ruine: "Quatre murs, du lierre et un premier feu.",

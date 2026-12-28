@@ -4,6 +4,8 @@
 .ha-cote { display: grid; align-content: start; gap: 24px; }
 .ha-cote > div:first-child { display: grid; gap: 8px; }
 .ha-image { position: relative; aspect-ratio: 4 / 5; margin-inline: calc(var(--pad) * -1); overflow: hidden; background: var(--creux); isolation: isolate; }
+.ha-image.vide { display: grid; place-items: center; color: var(--encre-2); }
+.ha-image.vide > .i { width: 40px; height: 40px; }
 .ha-image > img { position: absolute; max-width: none; -webkit-user-drag: none; }
 .ha-image:not([data-pret]) > img { visibility: hidden; }
 .ha-image[data-pret] > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }

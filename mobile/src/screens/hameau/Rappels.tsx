@@ -15,8 +15,8 @@ export function RangeeHameau() {
   // A first whole reading keeps what the history has earned: nothing is announced to someone who already had it.
   useEffect(() => { vue?.retenir(); }, [vue]);
   if (!vue) return null;
-  const { etat, neuf } = vue;
-  const detail = neuf ? direBouge(neuf) : etat.reste !== null && etat.suivant ? t("hameau.reste", { count: etat.reste, suite: dit(`suite.${etat.suivant}`) }) : dit(`etat.${etat.id}`);
+  const { etat, neuf, attente } = vue;
+  const detail = attente ? dit(`attente.${attente}`) : neuf ? direBouge(neuf) : etat.reste !== null && etat.suivant ? t("hameau.reste", { count: etat.reste, suite: dit(`suite.${etat.suivant}`) }) : dit(`etat.${etat.id}`);
   return <ListRow visual={<Icon name="home" size={24} color={colors.tx2} />} title={nomVillage(etat)} detail={detail} onPress={() => navigation.navigate("Hameau")} testID="accueil-hameau" />;
 }
 

@@ -239,6 +239,85 @@ test("un morceau absent hors ligne : le village s'arrête à l'état d'avant, ja
   assert.deepEqual(await visibles(page), [1, 2]);
 });
 
+/* Un appareil neuf : le compte a des mois de séances, et rien n'en est encore ici. La lecture du journal attend, échoue ou répond selon
+   window.journal.etat ; « etatsVus » note tout ce que l'image a montré, même un instant. */
+const JOURNAL = `;(() => { const c = window.titanClient, from = c.from.bind(c), j = window.journal = { etat: localStorage.getItem("essai_journal") || "", suites: [], mettre(e) { j.etat = e; if (e !== "attend") j.suites.splice(0).forEach((f) => f()); } };
+  c.from = (table) => { const b = from(table); if (table !== "training_logs") return b; const then = b.then;
+    b.then = (ok, ko) => new Promise((f) => (j.etat === "attend" ? j.suites.push(f) : f())).then(() => (j.etat === "panne" ? { data: null, error: { message: "TypeError: Failed to fetch" } } : new Promise((f, r) => then(f, r)))).then(ok, ko); return b; };
+  window.etatsVus = []; new MutationObserver(() => { const e = document.querySelector(".ha-image[data-etat]")?.dataset.etat; if (e && window.etatsVus.at(-1) !== e) window.etatsVus.push(e); }).observe(document, { subtree: true, childList: true, attributes: true }); })();`;
+async function appareilNeuf(t, journal, { jours = 72, ...options } = {}) {
+  const f = await compte(t, { jours, chemin: "/training", ajout: JOURNAL, ...options });
+  await f.page.evaluate((e) => { localStorage.setItem("essai_journal", e); Object.keys(localStorage).filter((k) => k.startsWith("titan_hameau_v1:")).forEach((k) => localStorage.removeItem(k)); }, journal);
+  const bases = await f.page.evaluate(async () => (await indexedDB.databases()).map((b) => b.name));
+  await f.context.addInitScript((noms) => { if (sessionStorage.getItem("essai_neuf")) return; sessionStorage.setItem("essai_neuf", "1"); noms.forEach((n) => indexedDB.deleteDatabase(n)); }, bases);
+  await (await f.context.newCDPSession(f.page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await f.page.goto(new URL("/adventure#hameau", f.page.url()).href);
+  return f;
+}
+const attente = (page, etat) => page.locator(`.ha-page [data-attente="${etat}"]`);
+const cadre = (page) => page.locator(".ha-image").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round); });
+
+for (const width of [390, 1280]) test(`appareil neuf, processeur lent, ${width} px : la place de l'image attend le journal, puis le vrai village paraît en une fois`, async (t) => {
+  const { page } = await appareilNeuf(t, "attend", { width });
+  await attente(page, "encore").waitFor();
+  assert.match(plat(await page_(page).innerText()), /^Ton journal arrive encore\. Le village t’attend tel quel\.$/);
+  assert.equal(await page.locator("[data-ha], .ha-image img").count(), 0, "ni image, ni rien à toucher");
+  const avant = await cadre(page);
+  assert.ok(avant[3] > 300, `${avant}`);
+  await page.evaluate(() => window.journal.mettre(""));
+  await page.locator('.ha-image[data-etat="8"][data-pret]').waitFor();
+  assert.deepEqual(await cadre(page), avant, "sans saut");
+  assert.deepEqual(await page.evaluate(() => window.etatsVus), ["8"], "jamais le premier état");
+  assert.equal(await page.locator(".ha-neuf").count(), 0, "rien n'est annoncé comme neuf");
+});
+
+test("appareil neuf, lecture en échec : l'écran le dit, et « Réessayer » ramène le village", async (t) => {
+  const { page } = await appareilNeuf(t, "panne");
+  await attente(page, "panne").waitFor();
+  assert.match(plat(await page_(page).innerText()), /^Ton journal n’a pas pu être lu\. Le village t’attend tel quel\. Réessayer$/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await attente(page, "panne").waitFor();
+  await page.evaluate(() => window.journal.mettre(""));
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await page.locator('.ha-image[data-etat="8"][data-pret]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.etatsVus), ["8"]);
+});
+
+test("appareil neuf, hors ligne : l'écran le dit, et le village vient seul avec le réseau", async (t) => {
+  const { page, context } = await appareilNeuf(t, "attend");
+  await attente(page, "encore").waitFor();
+  await context.setOffline(true);
+  await attente(page, "horsLigne").waitFor();
+  assert.match(plat(await page_(page).innerText()), /^Hors ligne\. Ton journal n’est pas encore sur cet appareil\. Le village t’attend tel quel\.$/);
+  await page.evaluate(() => window.journal.mettre("panne"));
+  await context.setOffline(false);
+  await attente(page, "panne").waitFor();
+  await context.setOffline(true);
+  await attente(page, "horsLigne").waitFor();
+  await page.evaluate(() => window.journal.mettre(""));
+  await context.setOffline(false);
+  await page.locator('.ha-image[data-etat="8"][data-pret]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.etatsVus), ["8"]);
+});
+
+test("un compte vraiment neuf voit la ruine, une fois son journal lu", async (t) => {
+  const { page } = await appareilNeuf(t, "attend", { jours: 0 });
+  await attente(page, "encore").waitFor();
+  await page.evaluate(() => window.journal.mettre(""));
+  await page.locator('.ha-image[data-etat="1"][data-pret]').waitFor();
+  assert.equal(plat(await page.locator("[data-phrase]").innerText()), "Quatre murs, du lierre et un premier feu.");
+});
+
+test("l'Accueil d'un appareil neuf ne montre pas non plus un village vide", async (t) => {
+  const { page } = await compte(t, { jours: 72, chemin: "/aujourdhui" });
+  const ligne = page.locator("[data-hameau]");
+  await ligne.waitFor();
+  await page.evaluate(() => { localStorage.removeItem(`titan_hameau_v1:${window.state.user.id}`); window.titanHistoryCoverageOf = () => ({ complete: false }); window.state.history = window.state.history.slice(0, 1); window.dispatchEvent(new CustomEvent("titan:history-updated")); });
+  await page.locator('[data-hameau="attente"]').waitFor();
+  assert.equal(plat(await ligne.innerText()), "Ton hameau Ton journal arrive encore.");
+});
+
 /** La fin de séance, demandée comme le fait js/app/moment.js : moment(), puis montrer(). « rang » : 0 pour la dernière séance. */
 const finir = (page) => page.evaluate(async () => {
   const v = await window.titanHameau(), logs = window.TitanData.logs(), id = window.state.user.id, derniere = [...logs].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0], vie = v.moment(derniere, logs, id);

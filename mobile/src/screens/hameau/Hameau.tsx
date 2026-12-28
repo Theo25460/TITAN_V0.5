@@ -16,7 +16,7 @@ import { Chip, TextField } from "../../ui/Controls";
 import { ListRow, Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
-import { direBouge, nomVillage, Village, type Bouge } from "./Village";
+import { direBouge, nomVillage, PlaceVillage, Village, type Bouge } from "./Village";
 
 export function HameauScreen() {
   const vue = useHameau(), navigation = useNavigation(), titre = vue ? nomVillage(vue.etat) : t("hameau.titre");
@@ -24,7 +24,21 @@ export function HameauScreen() {
   useEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
   // A link of the website may lead here while the flag is closed: the map is the way in.
   useEffect(() => { if (!ouvert) navigation.navigate("Tabs", { screen: "Adventure" }); }, [navigation, ouvert]);
-  return <Screen>{vue ? <Page vue={vue} /> : null}</Screen>;
+  return <Screen>{!vue ? null : vue.attente ? <Attente raison={vue.attente} onRetry={vue.relire} /> : <Page vue={vue} />}</Screen>;
+}
+
+/** A new phone, before the journal is whole: the room of the picture, and why. An empty village would say that everything was lost. */
+function Attente({ raison, onRetry }: { raison: NonNullable<VueHameau["attente"]>; onRetry: () => void }) {
+  return (
+    <View style={styles.page} testID="hameau">
+      <View style={styles.image}><PlaceVillage /></View>
+      <View style={{ gap: 8 }} accessibilityLiveRegion="polite">
+        <Txt testID={`hameau-attente-${raison}`}>{dit(`attente.${raison}`)}</Txt>
+        <Txt as="secondary">{t("hameau.attente.calme")}</Txt>
+      </View>
+      {raison === "panne" ? <Button kind="secondary" label={t("common.retry")} onPress={onRetry} testID="hameau-reessayer" /> : null}
+    </View>
+  );
 }
 
 function Page({ vue }: { vue: VueHameau }) {
