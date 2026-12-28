@@ -43,7 +43,7 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 .o{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px}
 @media(min-width:760px){.o{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 20px}}@media(min-width:1180px){.o{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}}
 .o p{margin-top:10px;font-weight:600;line-height:1.35}
-.t{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--trait);vertical-align:top}th{font-weight:650}td:not(:first-child),th:not(:first-child){text-align:right}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--trait);vertical-align:top}th{font-weight:650}td:not(:first-child),th:not(:first-child){text-align:right}@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}th:last-child,td:last-child{padding-right:0}}
 .pz{position:relative;width:min(100%,400px);aspect-ratio:56/70;margin-inline:auto}.pz img{position:absolute;height:auto}.p-bras{animation:sal 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}.p-tete{animation:tet 3s cubic-bezier(.45,0,.55,1) infinite alternate}@keyframes sal{from{transform:rotate(-12deg)}to{transform:rotate(5deg)}}@keyframes tet{from{transform:rotate(-2.5deg)}to{transform:rotate(3deg) translateY(1%)}}@media(prefers-reduced-motion:reduce){.pz img{animation:none}}
 .e>p.n{margin:22px 0 26px;font-size:16.5px}/*/g*/
 </style></head><body>
@@ -81,15 +81,15 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <div class="g" style="--p:50%"><img src="marees/basse.webp" width="1600" height="900" alt="Le même archipel à marée basse : le sable et les rochers relient les îles."><img class="d" src="marees/haute.webp" width="1600" height="900" alt="L’archipel vu du ciel à marée haute : une grande île de granit, des îles basses et vertes et un port sur pilotis."><span class="l1">Marée haute</span><span class="l2">Marée basse</span><input type="range" min="0" max="100" value="50" aria-label="Passer de la marée haute à la marée basse"></div></section>
 <section class="b e" id="mesures"><h2>Ce que ça pèse</h2><p>Un village de 15 habitants, avec 20 gestes chacun, demande 300 animations. Tout filmer serait trop lourd.</p>
 <div class="t"><table><thead><tr><th>Animation montrée ici</th><th>Images</th><th>Durée</th><th>Vidéo</th><th>Calcul</th></tr></thead><tbody>
-<tr><td>Le Grand Héron approche</td><td>116</td><td>4,8 s</td><td>675 Ko</td><td>environ 17 min</td></tr>
-<tr><td>Isaure salue</td><td>108</td><td>4,5 s</td><td>678 Ko</td><td>environ 24 min</td></tr></tbody></table></div>
+<tr><td>Le Grand Héron approche</td><td>116</td><td>4,8 s</td><td>675 Ko</td><td>17 min environ</td></tr>
+<tr><td>Isaure salue</td><td>108</td><td>4,5 s</td><td>678 Ko</td><td>24 min environ</td></tr></tbody></table></div>
 <p class="n">Calcul fait sur une petite machine à quatre cœurs, sans carte graphique. Ces deux vidéos contiennent aussi le décor. Pour poser un habitant dans le village, il faut le détourer. Voici Isaure détourée, à sa taille dans le village.</p>
-<div class="t"><table><thead><tr><th>Procédé</th><th>Un geste</th><th>300 gestes</th><th>Mémoire par geste affiché</th></tr></thead><tbody>
+<div class="t"><table><thead><tr><th>Procédé</th><th>Un geste</th><th>300 gestes</th><th>Mémoire</th></tr></thead><tbody>
 <tr><td>Suite d’images, 24 par seconde</td><td>692 Ko</td><td>208 Mo</td><td>16,2 Mo</td></tr>
 <tr><td>Suite d’images, 12 par seconde</td><td>348 Ko</td><td>104 Mo</td><td>9,7 Mo</td></tr>
 <tr><td>Vidéo transparente (VP9)</td><td>187 Ko</td><td>56 Mo</td><td>non mesurée</td></tr>
 <tr><td>Vidéo double, couleur et forme (H.264)</td><td>80 Ko</td><td>24 Mo</td><td>non mesurée</td></tr>
-<tr><td><b>Pièces animées par le code</b></td><td>3 images, 29 Ko</td><td><b>1 à 3 Mo, estimation</b></td><td>moins de 2 Mo</td></tr></tbody></table></div>
+<tr><td><b>Pièces animées par le code</b></td><td>3 images, 29 Ko</td><td><b>1 à 3 Mo (estimé)</b></td><td>moins de 2 Mo</td></tr></tbody></table></div>
 <div class="v" style="margin-top:clamp(32px,5vw,56px)"><div class="pz" role="img" aria-label="Isaure en trois images, corps, tête et avant-bras : le navigateur fait saluer la main."><img class="p-corps" src="pieces/corps.webp" width="560" height="555" alt="" style="left:0.00%;top:19.86%;width:100.00%"><img class="p-tete" src="pieces/tete.webp" width="141" height="161" alt="" style="left:33.57%;top:3.71%;width:25.18%;transform-origin:48.2% 87.6%"><img class="p-bras" src="pieces/bras.webp" width="66" height="175" alt="" style="left:63.21%;top:1.14%;width:11.79%;transform-origin:62.1% 95.4%"></div>
 <div><h3>Le procédé que je conseille : les pièces</h3><p style="margin-top:12px">Isaure est ici découpée en trois images : le corps, la tête, l’avant-bras. Le code les fait tourner. Un nouveau geste ne coûte presque rien, car il réutilise les mêmes images.</p>
 <p>Les limites : la cape ne bouge pas et le corps ne peut pas se tourner. Il faut de nouvelles pièces pour chaque direction, et la marche demandera du soin.</p>

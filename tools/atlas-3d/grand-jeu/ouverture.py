@@ -56,7 +56,7 @@ def isaure_au_feu(t, de, vers, mm, puiss=1.0):
     z = h(x, y)
     cam((x + de[0], y + de[1], z + de[2]), (x + vers[0], y + vers[1], z + vers[2]), mm, (L, H))
     for q in bpy.data.objects:                                               # de près, une braise tomberait sur son visage
-        if mm > 34 and q.name.startswith('etincelle'):
+        if mm > 34 and q.type == 'MESH' and any(m and m.name.startswith('etincelle') for m in q.data.materials):
             q.hide_render = True
     return k, dict(bloom=.45, seuil=.66)
 
@@ -99,7 +99,7 @@ def premiere_lumiere():
 
 SCENES = {'1a': lambda: vue_du_pays(9), '1b': lambda: vue_du_pays(1), '2': ruine,
           '3': lambda: isaure_au_feu(.06, (.55, -5.4, 1.75), (.22, 0, 1.25), 34),
-          '4': lambda: isaure_au_feu(.66, (.20, -2.15, 1.22), (.33, 1.0, 1.02), 36, .8),
+          '4': lambda: isaure_au_feu(.66, (.86, -2.05, 1.24), (.26, 1.0, 1.02), 36, .7),
           '5': heron_au_loin, '6': premiere_lumiere}
 
 
