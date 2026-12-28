@@ -15,7 +15,7 @@ function device(initial) {
   let sessionCleared = false;
   const factory = new IDBFactory();
   const window = { state: { user: { id: "user-a" } }, indexedDB: factory, dispatchEvent() {} };
-  vm.runInNewContext(source, { window, indexedDB: factory, CustomEvent, crypto, structuredClone, localStorage: store, sessionStorage: { clear() { sessionCleared = true; } } });
+  vm.runInNewContext(source, { window, indexedDB: factory, CustomEvent, crypto, structuredClone, setTimeout, clearTimeout, localStorage: store, sessionStorage: { clear() { sessionCleared = true; } } });
   return { window, store, factory, cleared: () => sessionCleared };
 }
 
@@ -132,6 +132,46 @@ test("l'Atlas : la partie sans compte et les actions en attente survivent à la 
   assert.deepEqual(Object.keys(store), ["titan_atlas_v1:guest_1"], "effacer le compte emporte aussi ce qui attendait");
 });
 
+// F37 : le journal gardé dans le navigateur n'est qu'une copie du compte. Il part avec la session ; ce qui attend l'envoi et la découverte restent.
+test("se déconnecter retire la copie du journal de chaque compte, et garde les séances à envoyer et la découverte", async () => {
+  const { window, store } = device({ titan_supabase_auth_v1: "token" }), file = window.TitanQueue;
+  const seances = (n) => Array.from({ length: n }, (_, i) => ({ id: `s${String(i).padStart(4, "0")}`, sport: "running", val: 5, date: "2026-12-01" }));
+  await file.saveHistory("user-a", seances(1100), { complete: true });
+  await file.saveHistory("user-b", seances(3), null);
+  await file.saveHistory("guest_1", seances(2), null);
+  await file.put({ key: "user-a:op", ownerId: "user-a", status: "pending", payload: { details: {} } });
+  await window.titanQuitterAppareil();
+  assert.equal(store.titan_supabase_auth_v1, undefined);
+  assert.equal(await file.readHistoryEntry("user-a"), null);
+  assert.equal(await file.readHistoryEntry("user-b"), null);
+  assert.equal((await file.readHistory("guest_1")).length, 2, "la découverte n'existe qu'ici");
+  assert.deepEqual((await base(window.indexedDB, "historyChunks")).length, 0, "aucun bloc ne reste");
+  assert.deepEqual((await base(window.indexedDB, "operations")).map((o) => o.key), ["user-a:op"], "la séance à envoyer partira à la prochaine connexion");
+  // Une lecture partie avant la déconnexion et qui répond après ne remet rien.
+  await file.saveHistory("user-a", seances(2), null);
+  assert.equal(await file.readHistoryEntry("user-a"), null);
+});
+
+test("un compte supprimé garde sa marque après une déconnexion : rien ne peut le réécrire", async () => {
+  const { window } = device({});
+  await window.TitanQueue.deleteOwner("user-a");
+  await window.titanQuitterAppareil();
+  assert.deepEqual(JSON.parse(JSON.stringify(await base(window.indexedDB, "history"))), [{ ownerId: "user-a", erased: true }]);
+});
+
+test("une base locale qui ne répond pas ne retient pas la déconnexion", async () => {
+  const { window, store, factory } = device({ titan_supabase_auth_v1: "token" });
+  factory.open = () => ({});
+  await window.titanQuitterAppareil({ attente: 20 });
+  assert.equal(store.titan_supabase_auth_v1, undefined);
+});
+
+async function base(factory, magasin) {
+  const db = await fini(factory.open("titan-training"));
+  const lignes = await fini(db.transaction(magasin).objectStore(magasin).getAll());
+  db.close();
+  return lignes;
+}
 const fini = (demande) => new Promise((oui, non) => { demande.onsuccess = () => oui(demande.result); demande.onerror = () => non(demande.error); });
 function ouvrirTraces(factory) {
   const demande = factory.open("titan_gps_web_v1", 1);
