@@ -359,8 +359,10 @@ pas de réparer en ligne.
 - **Changer la clé du carnet** (F21, **ACCORD**). Inutile tant que tout va bien. Une ligne publique ne se retire jamais : les anciens carnets en ont
   besoin. Chaque carnet porte le nom de sa clé, donc plusieurs clés vivent ensemble.
   - **Tu veux juste en changer, ou tu l'as perdue** : crée une nouvelle clé comme ci-dessus. La session ajoute la nouvelle ligne et écrit
-    `jusque: "<date du jour>"` sur l'ancienne. Les carnets déjà faits restent bons. Un carnet daté d'après, avec l'ancienne clé, est refusé.
-  - **Quelqu'un l'a vue** : remplace d'abord la valeur chez Netlify. La session écrit `perdue: true` sur l'ancienne ligne. Les carnets de cette clé se
+    `jusque` sur l'ancienne, avec le lendemain de la mise en ligne (`"2027-01-31T00:00:00.000Z"` par exemple). Les carnets déjà faits restent bons.
+    Un carnet daté d'après, avec l'ancienne clé, n'est plus garanti.
+  - **Quelqu'un l'a vue** : crée une nouvelle clé, remplace d'abord la valeur chez Netlify, et remets le site en ligne sans attendre. La
+    session ajoute la nouvelle ligne et écrit `perdue: true` sur l'ancienne. Les carnets de cette clé se
     lisent toujours, mais TITAN dit que leur sceau n'est plus garanti. Chacun peut en enregistrer un nouveau.
   - Dans les deux cas, publier aussi l'application. Avant sa mise à jour, elle dit « Sceau non reconnu par cette version de TITAN ».
 - **Ce que prouve le sceau, et ce qu'il ne prouve pas** (F21). Il prouve que le fichier vient de TITAN et n'a pas changé depuis. Il ne prouve pas
