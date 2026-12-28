@@ -234,7 +234,8 @@ begin
   perform pg_temp.as_user(u);
   r := public.titan_atlas_v1();
   assert r #> '{state,regions,aube,faits}' ? 'epreuve.porte' and not (r #> '{state,regions,aube,faits}') ? 'balise.porte', 'the guardian is not to be faced again; its beacon waits';
-  assert r #> '{passage,gardiens}' = jsonb_build_array(jsonb_build_object('monde', 'aube', 'issue', 'serment_restitue', 'le', (now() - interval '8 days')::date)), 'one ending, not the encounter under way: ' || (r #>> '{passage,gardiens}');
+  -- The day of the player, not the one of UTC: between midnight and one in Paris (two in summer) they differ.
+  assert r #> '{passage,gardiens}' = jsonb_build_array(jsonb_build_object('monde', 'aube', 'issue', 'serment_restitue', 'le', ((now() - interval '8 days') at time zone 'Europe/Paris')::date)), 'one ending, not the encounter under way: ' || (r #>> '{passage,gardiens}');
   assert jsonb_array_length(r #> '{passage,quetes}') = 1 and r #>> '{passage,quetes,0,id}' = 'atelier-oublie' and r #>> '{passage,quetes,0,issue}' = 'cle_forgee', 'one quest finished: ' || (r #>> '{passage,quetes}');
   -- A story finished later joins the others, and the state does not move.
   update private.adventure_quests set outcome = 'feu_rallume', resolved_at = now() where user_id = u and chain = 'feux-cote';

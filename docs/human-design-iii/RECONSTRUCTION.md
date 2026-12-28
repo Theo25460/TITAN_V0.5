@@ -30,7 +30,7 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 **Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
-**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10 et F11 (état du 27/12/2026). Ils changent des
+**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11 et F22 (état du 27/12/2026). Ils changent des
 chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-quatre migrations **non appliquées** (`v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, la dernière, l'encouragement de la semaine). Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
 essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.

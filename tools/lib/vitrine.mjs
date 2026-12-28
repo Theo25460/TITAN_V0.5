@@ -19,3 +19,16 @@ export function annee(lang = "fr") {
   const t = TEXTES[lang];
   return `<figure class="pub-annee"><img src="${ANNEE}" width="800" height="250" alt="${t.alt}" decoding="async"><div aria-hidden="true">${t.mois.split(" ").map((m) => `<span>${m}</span>`).join("")}</div><figcaption>${t.legende}</figcaption></figure>`;
 }
+
+// F22 : le sportif de la page de son sport. Décor pur (alt vide) : le titre dit déjà tout.
+const SPORTIFS = { "/suivi-velo": { nom: "velo", haut: 858 }, "/carnet-musculation": { nom: "force", haut: 858 }, "/sports": { nom: "nage", haut: 858, attend: true } };
+
+/** Le sportif sous le texte de la page. Au téléphone, il vient avant l'écran du produit ; ailleurs, il passe sous les deux. attend : une image plus bas dans la page, chargée après le reste. */
+export function sportif(route) {
+  const s = SPORTIFS[route]; if (!s) return "";
+  const i = `/image/vitrine/${s.nom}`;
+  return `<picture class="pub-sportif"><source media="(max-width: 479px)" srcset="${i}-haut-780.webp" width="780" height="${s.haut}"><img src="${i}-1600.webp" srcset="${i}-800.webp 800w, ${i}-1600.webp 1600w" sizes="(min-width: 980px) 100vw, max(100vw, 860px)" width="1600" height="800" alt="" ${s.attend ? 'loading="lazy"' : 'fetchpriority="low"'} decoding="async"></picture>`;
+}
+
+/** Au téléphone, le sportif est la première grande image : elle part avec la page. Sur ordinateur il reste derrière la feuille de style et l'écran du produit. */
+export const sportifPrecharge = (route) => `<link rel="preload" as="image" media="(max-width: 479px)" href="/image/vitrine/${SPORTIFS[route].nom}-haut-780.webp" fetchpriority="high">`;

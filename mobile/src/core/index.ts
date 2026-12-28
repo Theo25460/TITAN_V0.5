@@ -18,6 +18,9 @@ require("./web/sport-insights.js");
 require("./web/repere.js");
 require("./web/progress.js");
 require("./web/sommets.js");
+require("./web/personnage.js");
+require("./web/personnage-calques.js");
+require("./web/grande-scene.js");
 require("./web/progression.js");
 require("./web/questions.js");
 require("./web/renaissance-catalog.js");
@@ -354,6 +357,42 @@ export const Summits = g.TitanSommets as {
   semaines(logs: TrainingLog[], now?: Date): number[];
   chaine(kind: SummitKind, before: number[], size: { largeur: number; hauteur: number; dernier?: number }): Summit[];
   trace(s: Summit, kind: SummitKind): { transforme: string; faces: [string, string][] };
+};
+/** F23: what the character wears after so many active days (js/core/personnage.js, shared with the website). */
+export type Piece = "chaperon" | "bottes" | "sacoche" | "sac" | "couverture" | "corde" | "cape" | "lanterne" | "piolet" | "galon" | "hotte" | "fanion" | "col" | "raquettes" | "fanal" | "guirlande" | "etoile";
+export type PersonnageEtat = { /** null while the journal is not complete: no number is announced. */ jours: number | null; entier: boolean; rang: number; piece: Piece | null; pieces: Piece[]; objets: Family[]; suivante: { id: Piece; jours: number; reste: number } | null };
+export type PersonnageMemoire = { acquis: number; vu: number; objets: Family[]; vus: Family[] };
+export type PersonnageOptions = { visiteur?: boolean; now?: Date; memoire?: PersonnageMemoire | null; entier?: boolean };
+export type PersonnageScene = { piece: Piece | null; objets: Family[]; avant: PersonnageEtat; etat: PersonnageEtat };
+export type PersonnageDate = { id: string; mois: number; jour: string };
+export const Personnage = g.TitanPersonnage as {
+  PIECES: { id: Piece; jours: number }[];
+  OBJETS: Record<Family, string>;
+  etat(logs: TrainingLog[], o?: PersonnageOptions): PersonnageEtat;
+  etatAu(logs: TrainingLog[], jour: string, o?: PersonnageOptions): PersonnageEtat;
+  comparaisons(logs: TrainingLog[], o?: PersonnageOptions): PersonnageDate[];
+  rapproche(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): boolean;
+  scene(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): PersonnageScene | null;
+  retenir(memoire: PersonnageMemoire | null | undefined, etat: PersonnageEtat, o?: { vue?: boolean }): PersonnageMemoire;
+};
+/** F23: the pictures of the character, layer by layer on a 600 × 800 canvas (js/core/personnage-calques.js, shared with the website). */
+export type PersonnageCalque = { quoi: "fond" | "objet" | "corps" | "cape"; image: string; place: [number, number, number, number] };
+export const PersonnageCalques = g.TitanPersonnageCalques as {
+  TOILE: [number, number];
+  PLACES: Record<string, [number, number, number, number]>;
+  OBJETS: Family[];
+  calques(rang: number, aide: string, objets?: Family[]): PersonnageCalque[];
+  piece(id: Piece): string;
+  /** What a cape becomes in the evening light: the tint to lay on its mask. */
+  TEINTES: Record<string, string>;
+  teinte(cape: string): string;
+};
+/** After a session, one big scene at most, three seconds at most; the rest is one line each (js/core/grande-scene.js). */
+export type GrandeSceneQuoi = "sommet" | "personnage" | "trouvaille" | "hameau";
+export const GrandeScene = g.TitanGrandeScene as {
+  ORDRE: GrandeSceneQuoi[];
+  DUREE_MS: number;
+  choisir<T>(candidats: Partial<Record<GrandeSceneQuoi, T | null>> | null): { grande: { quoi: GrandeSceneQuoi; donnee: T } | null; lignes: { quoi: GrandeSceneQuoi; donnee: T }[] };
 };
 /** Personal progression from measured values only (js/core/progression.js, shared with the website). */
 export const Progression = g.TitanProgression as {

@@ -253,6 +253,41 @@ test("l'animation dure 1,2 s au plus et s'abrège d'un toucher ; mouvement rédu
   }
 });
 
+test("une balise allumée passe devant le personnage et le hameau ; revue par « Voir », elle reste la seule grande scène de la séance", async () => {
+  for (const voir of [false, true]) {
+    const { page, context, aller, erreurs } = await ouvrir({ balise: GAGNEE });
+    try {
+      await aller("/training?sport=running");
+      // Deux sources ouvertes, comme F23 et F24 : aucune ne doit se montrer en grand.
+      await page.evaluate(() => {
+        window.__montres = [];
+        const enabled = window.titanFlags.enabled;
+        window.titanFlags.enabled = (cle, defaut) => (cle === "screens.personnage" ? true : enabled(cle, defaut));
+        window.titanPersonnage = () => Promise.resolve({ bilan: () => ({ genre: "gagne", scene: { etat: {} } }), apparence: () => ({}), lireEtat() {}, blocHtml: () => '<p data-faux="personnage">Un sac</p>', montrer: () => window.__montres.push("personnage") });
+        window.titanHameau = () => Promise.resolve({ moment: () => ({ ligne: "Le moulin tourne" }), montrer: () => window.__montres.push("hameau") });
+      });
+      await noter(page);
+      await agir(page, "balise").waitFor();
+      await ecran(page).locator('[data-moment="hameau"]').waitFor();
+      await ecran(page).locator('[data-faux="personnage"]').waitFor();
+      const moment = page.locator('[data-test="balise"][open]');
+      await agir(page, voir ? "balise" : "terminer").click();
+      await moment.waitFor();
+      if (voir) {
+        await page.goBack();
+        await moment.waitFor({ state: "detached" });
+        await agir(page, "terminer").click();
+      } else {
+        assert.deepEqual(await page.evaluate(() => window.__montres), []);
+        await moment.getByRole("button", { name: "Continuer" }).click();
+      }
+      // Une scène jouée à tort resterait à la place de l'Accueil.
+      await page.waitForURL("**/aujourdhui");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("la balise n'a pas pu être validée : rien n'est fêté, l'Aventure garde le bouton", async () => {
   const { page, context, aller, erreurs } = await ouvrir({ balise: GAGNEE });
   try {

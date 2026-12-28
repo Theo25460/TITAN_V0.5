@@ -138,6 +138,18 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
   .pub-page-head .pub-wrap > .pub-ecran { grid-area: 1 / 2 / 9 / 3; align-self: center; aspect-ratio: 39 / 46; }
 }
 
+/* Le sportif de la page (tools/vitrine-3d) : accroché en bas de la tête, sous le texte, quelle que soit sa longueur. --h : la hauteur de l'image. */
+.pub-page-head:has(.pub-sportif) { --h: min(110vw, 440px); position: relative; isolation: isolate; overflow: hidden; }
+.pub-page-head .pub-wrap > .pub-sportif { position: relative; z-index: -1; display: block; width: 100vw; max-width: none; height: calc(var(--h) * .86); margin-inline: calc(var(--m-marge) * -1); }
+.pub-sportif img, .pub-sportif::after { position: absolute; inset: auto 0 0; width: 100%; height: var(--h); }
+.pub-sportif img { bottom: 1px; height: calc(var(--h) - 2px); object-fit: cover; object-position: 46% 100%; }
+.pub-sportif::after { content: ""; background: linear-gradient(to top, var(--fond) 2px, transparent 9%), linear-gradient(to bottom, var(--fond) 2px, var(--voile) 14%, transparent 34%); }
+@media (min-width: 980px) {
+  .pub-page-head:has(.pub-sportif) { --h: clamp(560px, 50vw, 1280px); padding-bottom: calc(var(--h) * .58); }
+  .pub-page-head .pub-wrap > .pub-sportif { position: absolute; inset: auto 0 0; width: auto; height: var(--h); margin: 0; }
+  .pub-sportif::after { background: linear-gradient(to top, var(--fond) 2px, transparent 9%), linear-gradient(to bottom, var(--fond) 2px, var(--voile) 24%, transparent 44%); }
+}
+
 /* Listes : des lignes et un filet, pas de cartes. */
 .pub-grid { display: grid; gap: 0 40px; }
 .pub-card, .pub-q { display: grid; align-content: start; gap: 6px; padding-block: 14px; border-top: 1px solid var(--trait); }
@@ -214,6 +226,8 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-annee img { display: block; width: 100%; height: auto; border-radius: var(--r-grand); }
 .pub-annee div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6.3% 0; }
 .pub-annee span:not(:nth-child(3n + 1)) { display: none; }
+/* Les deux boutons tiennent à deux pixels près sur 390 : l'un sous l'autre d'emblée, sinon la page saute quand la police arrive. */
+@media (max-width: 400px) { .pub-page-head:has(.pub-sportif) .pub-cta { flex-direction: column; align-items: flex-start; } }
 @media (max-width: 599px) { .pub-annee div { display: none; } .pub-annee figcaption { padding-top: 6px; } .pub-hero .pub-cta { gap: 8px; } .pub-hero .pub-cta .asc-btn { padding-inline: 12px; font-size: var(--t-14); } }
 .pub-monde { display: grid; gap: 16px; }
 .pub-monde > div { display: grid; justify-items: start; gap: 8px; }
@@ -254,6 +268,23 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .catalog-family .pub-lead { margin-top: 10px; }
 .catalog-family .pub-link { margin-inline-end: 24px; }
 .catalog-filtered .catalog-family :is(.pub-lead, .pub-link) { display: none; }
+/* Avant le script : les listes déjà repliées et la place de la recherche déjà prise, pour que rien ne bouge quand il arrive. Sans script, tout est déplié ;
+   s'il n'arrive jamais, tout se déplie seul après six secondes. */
+@media (scripting: enabled) {
+  main:not(.catalog-pret) #catalog-search { display: block !important; visibility: hidden; }
+  main:not(.catalog-pret) [data-family-toggle] { display: inline-flex !important; visibility: hidden; }
+  main:not(.catalog-pret) [data-family-toggle]::before { content: attr(data-place); }
+  main:not(.catalog-pret):has(.catalog-family) { animation: catalog-secours 0s 6s forwards; }
+  main:not(.catalog-pret) .catalog-family .pub-prose a:nth-child(n+5) { display: var(--catalog-suite, none); }
+  /* L'image du bas n'est demandée qu'au défilement : le script la cache, mais listes repliées le navigateur la demandait avant lui. */
+  main:not(.catalog-pret):has(.catalog-family) .pub-final img { display: var(--catalog-image, none); }
+}
+@keyframes catalog-secours { to { --catalog-suite: flex; --catalog-image: block; } }
+/* La nageuse, sous toutes les listes, loin du premier écran : d'un bord à l'autre, fondue dans la page en haut et en bas. */
+.pub-catalogue main > .pub-sportif { --h: clamp(400px, 42vw, 806px); position: relative; display: block; height: var(--h); margin-top: 12px; overflow: hidden; }
+.pub-catalogue main > .pub-sportif img { object-position: 60% 62%; }
+.pub-catalogue main > .pub-sportif::after { background: linear-gradient(to top, var(--fond) 2px, transparent 14%), linear-gradient(to bottom, var(--fond) 2px, transparent 20%); }
+.catalog-filtered .pub-sportif { display: none; }
 @media (min-width: 980px) {
   .pub-final:has(.pub-ecran) { grid-template-columns: minmax(0, 1fr) 440px; column-gap: 72px; }
   .pub-final > * { grid-column: 1; }
