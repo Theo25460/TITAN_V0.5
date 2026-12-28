@@ -1,6 +1,6 @@
 /* Mission R9 — a watch file (FIT, TCX, GPX) becomes a session on Android: the sport is read in the file, the fields are filled, and
    nothing the athlete typed is replaced. The files are made by tests/fixtures/fichiers-montre.cjs, shared with the website's tests. */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as drafts from "../src/data/drafts";
 import { applyGpxImport, buildSession, freshDraft, type FilePart } from "../src/core/session";
@@ -167,4 +167,46 @@ test("a file shared with TITAN is read without the chooser, at its own sport, an
   pickFile("sortie.fit", M.course(601));
   view.rerender(tree({ sport: "running", importGpx: true, file: { ...file, uri: "file:///cache/DocumentPicker/partage-2" } }));
   await waitFor(() => expect(screen.getByTestId("distance").props.value).toBe("1,8"));
+});
+
+/** The real files of tests/fixtures/montres, shared with the website. */
+const real = (name: string): Uint8Array => require("node:zlib").gunzipSync(require("node:fs").readFileSync(require("node:path").join(__dirname, "../../tests/fixtures/montres", `${name}.gz`))); // eslint-disable-line @typescript-eslint/no-require-imports
+const plain = (s: unknown) => String(s).replace(/[\u00a0\u202f]/g, " ");
+
+test("F36: a FIT file whose end is missing says so, and enters only if the athlete keeps it; an old day says its year", async () => {
+  const whole = real("fenix2-course.fit"), cut = whole.slice(0, Math.round(whole.length * 0.6));
+  await importing("sortie.fit", cut);
+  expect(await screen.findByText("Il manque la fin de ce fichier")).toBeTruthy();
+  expect(screen.getByText(/TITAN a pu lire 6,2.km, 29.min\./)).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByText("Ne pas l’importer")); });
+  expect(screen.queryByTestId("gpx-preview")).toBeNull();
+  expect(await stored()).toBeUndefined();
+  screen.unmount();
+  await importing("sortie.fit", cut);
+  await screen.findByText("Il manque la fin de ce fichier");
+  await act(async () => { fireEvent.press(screen.getByText("Garder ce début")); });
+  await screen.findByTestId("gpx-preview");
+  expect(screen.getByTestId("distance").props.value).toBe("6,2");
+  expect(plain(screen.getByTestId("file-notes").props.children)).toMatch(/La fin du fichier manque : vérifie les valeurs\./);
+  expect(within(screen.getByTestId("when")).getByText(/2020/)).toBeTruthy();
+});
+
+test("F36: a file that does not say its sport asks for it, after saying what was read", async () => {
+  const { follow } = await importing("yoga.tcx", Buffer.from(real("fenix6-yoga.tcx")).toString("utf8"));
+  const said = await screen.findByTestId("pv-phrase");
+  expect(plain(said.props.children)).toMatch(/^Ton fichier est lu : 19 min, mercredi 1 janvier 2020, \d\d:\d\d\. Il ne dit pas quel sport c’était\. Choisis-le\.$/);
+  expect(nav.replace).not.toHaveBeenCalled();
+  fireEvent.changeText(screen.getByTestId("pv-recherche"), "yoga");
+  await act(async () => { fireEvent.press(screen.getByTestId("pv-tous-yoga")); });
+  await follow("yoga");
+  expect(screen.getByTestId("duration-m").props.value).toBe("19");
+});
+
+test("F36: closing the list of sports writes nothing", async () => {
+  await importing("yoga.tcx", Buffer.from(real("fenix6-yoga.tcx")).toString("utf8"));
+  await screen.findByTestId("pv-phrase");
+  await act(async () => { fireEvent.press(screen.getByTestId("sheet-outside", { includeHiddenElements: true })); });
+  expect(screen.queryByTestId("gpx-preview")).toBeNull();
+  expect(nav.replace).not.toHaveBeenCalled();
+  expect(await stored()).toBeUndefined();
 });

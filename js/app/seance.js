@@ -442,12 +442,11 @@
     return out;
   }
   /* ---------- L'écran ---------- */
-  const nomCourt = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const heure = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   function direQuand() {
     if (S.when === "now") return t("maintenant");
     const d = performedAt();
-    return d ? `${S.when === "yesterday" ? t("hier") : nomCourt(d)}, ${heure(d)}` : t("autreJour");
+    return d ? `${S.when === "yesterday" ? t("hier") : F().fullDay(d)}, ${heure(d)}` : t("autreJour");
   }
   const ago = (ms) => {
     const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -518,7 +517,7 @@
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
     return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
-      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
+      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", g.coupe ? t("fichierCoupe.note") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
   function fichier() {
@@ -727,7 +726,7 @@
   /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée.
       plus : ce que « Compléter la séance » ajouterait ; la réponse est alors true (compléter), "autre" (garder les deux) ou false. */
   function demanderDouble(twin, m, plus) {
-    const quand = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const quand = `${F().fullDay(twin.date)} à ${heure(new Date(twin.date))}`;
     const lignes = [...ecarts(m), ...(plus ? [UI.texte("completer.ajout", { quoi: window.TitanCompleter.dire(plus.valeurs, twin.sport) })] : [])];
     return UI.demander({
       titre: t(m?.rule?.startsWith("Même fichier") ? "double.fichier" : "double.titre"), phrase: t("double.phrase", { sport: S_().label(twin.sport), quand }), espace: "seance",
@@ -912,13 +911,24 @@
     return ext ? t("fichierRefuse.illisible", { format: ext.toUpperCase() }) : t(r.error === "format" ? "fichierRefuse.format" : "gpxIllisible");
   }
   const logsDuJournal = () => window.state?.history || [];
+  const direPartie = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
   /** Plusieurs sports dans un fichier : l'épreuve entière d'abord, puis chacun. */
   async function choisirPartie(parties) {
-    const dire = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
-    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), dire(p)].filter(Boolean).join(" : ") })) });
+    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), direPartie(p)].filter(Boolean).join(" : ") })) });
     return id === null ? null : parties[Number(id)];
   }
-  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok, autre: true }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
+  /** F36 : la fin du fichier manque. Rien n'entre dans la séance sans que la personne l'ait su et accepté. */
+  function garderCoupe(r) {
+    const lues = r.ensemble ? [r.ensemble] : r.parties, somme = (cle) => lues.reduce((n, p) => n + (p[cle] || 0), 0);
+    const quoi = direPartie({ meters: lues.length === 1 ? lues[0].meters : 0, distanceKm: somme("distanceKm"), movingMinutes: somme("movingMinutes") });
+    return UI.demander({ titre: t("fichierCoupe.titre"), phrase: [quoi ? t("fichierCoupe.lu", { quoi }) : "", t("fichierCoupe.phrase")].filter(Boolean).join(" "), oui: t("fichierCoupe.garder"), non: t("fichierCoupe.laisser"), espace: "seance" });
+  }
+  /** La liste des sports s'ouvre parce que le fichier ne dit pas le sien : elle commence par dire ce qui a été lu (F36). Rend { sport, note }. */
+  const demanderSport = (partie) => new Promise((ok) => {
+    const depart = partie.start ? new Date(partie.start) : null;
+    const quoi = [direPartie(partie), depart && !Number.isNaN(depart.getTime()) ? `${F().fullDay(depart)} à ${heure(depart)}` : ""].filter(Boolean).join(", ");
+    N().tous({ autre: true, phrase: [quoi ? t("fichierSansSport.lu", { quoi }) : t("fichierSansSport.luSeul"), t("fichierSansSport.phrase")].join(" "), choisir: (sport, note) => ok({ sport, note }) }).addEventListener("close", () => setTimeout(() => ok(null), 0));
+  });
 
   /** Un GPX ou un TCX se lit comme un texte. Un caractère de commande au début dit autre chose (FIT, archive, UTF-16) : là, ce sont les octets. */
   async function contenuDe(file) {
@@ -952,7 +962,8 @@
     if (!r.ok) return dire(motif(r, file.name));
     dire("", "info");
     const original = { file, owner: requestOwner, epoch, client };
-    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged ? { ...p, abime: true } : p));
+    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged || r.truncated ? { ...p, ...(r.damaged ? { abime: true } : {}), ...(r.truncated ? { coupe: true } : {}) } : p));
+    if (r.truncated && (!(await garderCoupe(r)) || !current())) return;
     if (S.step === "form") {
       const memes = toutes.filter((p) => p.sport === S.sport), possibles = memes.length ? memes : toutes.filter((p) => !p.sport || S_().formOf(p.sport) === "distance");
       if (!possibles.length) return dire(t("fichierAutreSport", { sport: S_().label(toutes[0].sport) }));
@@ -963,9 +974,9 @@
     const partie = toutes.length > 1 ? await choisirPartie(toutes) : toutes[0];
     if (!partie || !current()) return;
     // Sans sport écrit ni distance, rien ne permet de deviner : la personne le dit.
-    const sport = partie.sport || partie.distanceKm > 0 ? N().sportDuFichier("", { logs: logsDuJournal(), partie }) : await demanderSport();
-    if (!sport || !current() || !(await placeLibre()) || !current()) return;
-    choose(sport);
+    const dit = partie.sport || partie.distanceKm > 0 ? { sport: N().sportDuFichier("", { logs: logsDuJournal(), partie }) } : await demanderSport(partie);
+    if (!dit?.sport || !current() || !(await placeLibre()) || !current()) return;
+    choose(dit.sport, dit.note ? { note: dit.note } : null);
     applyGpx(partie, original);
   }
 

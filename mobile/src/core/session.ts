@@ -27,10 +27,10 @@ type AnalysedGpx = Extract<GpxResult, { ok: true }>;
 type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType" | "longGaps">> & {
   fileKm?: number | null;
   /** Mission R9. `filled`: what the file wrote in the form, the only values another file may replace. `kept`: a typed value was kept. */
-  format?: "gpx" | "tcx" | "fit"; meters?: number; ignoredPoints?: number; filledAltitudes?: number; skippedSets?: number; damaged?: boolean; kept?: boolean; filled?: Record<string, string>;
+  format?: "gpx" | "tcx" | "fit"; meters?: number; ignoredPoints?: number; filledAltitudes?: number; skippedSets?: number; damaged?: boolean; truncated?: boolean; kept?: boolean; filled?: Record<string, string>;
 };
 /** One session read in a watch file (src/lib/activityFile.ts). `sport` is empty when the file does not say it. */
-export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean; /** N3: only when it was asked for, null for a session without positions. */ trace?: import("../lib/gpsTrack").EncodedTrack | null };
+export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean; truncated?: boolean; /** N3: only when it was asked for, null for a session without positions. */ trace?: import("../lib/gpsTrack").EncodedTrack | null };
 
 export type SessionDraft = {
   sport: string;
@@ -219,7 +219,7 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
   next.gpx = {
     movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps, fileKm, filled,
     ...(result.format ? { format: result.format } : {}), ...(result.meters ? { meters: result.meters } : {}), ...(result.ignoredPoints ? { ignoredPoints: result.ignoredPoints } : {}),
-    ...(result.filledAltitudes ? { filledAltitudes: result.filledAltitudes } : {}), ...(result.seriesSautees ? { skippedSets: result.seriesSautees } : {}), ...(result.damaged ? { damaged: true } : {}), ...(kept ? { kept } : {}),
+    ...(result.filledAltitudes ? { filledAltitudes: result.filledAltitudes } : {}), ...(result.seriesSautees ? { skippedSets: result.seriesSautees } : {}), ...(result.damaged ? { damaged: true } : {}), ...(result.truncated ? { truncated: true } : {}), ...(kept ? { kept } : {}),
   };
   return next;
 }

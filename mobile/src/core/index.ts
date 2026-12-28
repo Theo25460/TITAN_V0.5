@@ -91,6 +91,8 @@ export const Format = localizeFormat(g.TitanFormat) as {
   weight(kg: number): string;
   relativeDay(date: string | Date, now?: Date): string;
   longDate(date: string | Date): string;
+  /** The long day, with its year when it is not this one. */
+  fullDay(date: string | Date, now?: Date): string;
   time(date: string | Date): string;
   daysSince(date: string | Date, now?: Date): number;
   plural(n: number, one: string, many: string): string;

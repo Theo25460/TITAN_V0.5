@@ -85,6 +85,7 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       return formatDate(d, sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }, getLocaleTag());
     },
     longDate: (date: unknown) => (fr() ? core.longDate(date) : formatDate(date as string, { weekday: "long", day: "numeric", month: "long" }, getLocaleTag())),
+    fullDay: (date: unknown, now: unknown = new Date()) => (fr() ? core.fullDay(date, now) : formatDate(date as string, { weekday: "long", day: "numeric", month: "long", ...(new Date(date as string).getFullYear() === new Date(now as string).getFullYear() ? {} : { year: "numeric" }) }, getLocaleTag())),
     time: (date: unknown) => (fr() ? core.time(date) : formatTime(date as string, getLocaleTag())),
     plural: (n: unknown, one: string, many: string) => (fr() ? core.plural(n, one, many) : `${number(n)} ${pluralCategory(Number(n)) === "one" ? one : many}`),
     clock: (minutes: unknown) => {

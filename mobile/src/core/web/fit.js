@@ -71,22 +71,21 @@
       const corps = debut + entete, fin = Math.min(o.length, corps + annonce);
       // Une montre éteinte trop tôt laisse une taille nulle ou un fichier coupé : ce qui est écrit se lit quand même.
       const coupe = !annonce || corps + annonce > o.length, jusque = annonce ? fin : o.length;
-      truncated = truncated || coupe;
       if (!coupe && corps + annonce + 2 <= o.length) {
         const ecrit = vue.getUint16(corps + annonce, true);
         if (ecrit && ecrit !== crc(o, debut, corps + annonce)) damaged = true;
       }
       const sortie = { file: [], session: [], lap: [], record: [], event: [], length: [], set: [] }, definitions = [];
-      let p = corps, derniere = 0;
+      let p = corps, derniere = 0, manque = coupe;
       while (p < jusque) {
         const tete = o[p++];
         const compresse = (tete & 0x80) !== 0, local = compresse ? (tete >> 5) & 3 : tete & 15;
         if (!compresse && tete & 0x40) {
-          if (p + 5 > jusque) { truncated = true; break; }
+          if (p + 5 > jusque) { manque = true; break; }
           const petit = o[p + 1] === 0, n = o[p + 4], champs = [];
           const message = vue.getUint16(p + 2, petit);
           p += 5;
-          if (p + n * 3 > jusque) { truncated = true; break; }
+          if (p + n * 3 > jusque) { manque = true; break; }
           let taille = 0;
           for (let i = 0; i < n; i++, p += 3) {
             const connu = MESSAGES[message]?.[1][o[p]] || (o[p] === DATE && MESSAGES[message] ? ["time"] : null);
@@ -95,7 +94,7 @@
           }
           if (tete & 0x20) {
             const m = o[p++] || 0;
-            if (p + m * 3 > jusque) { truncated = true; break; }
+            if (p + m * 3 > jusque) { manque = true; break; }
             for (let i = 0; i < m; i++, p += 3) taille += o[p + 1];
           }
           definitions[local] = { nom: MESSAGES[message]?.[0] || "", petit, champs, taille };
@@ -103,7 +102,7 @@
         }
         const d = definitions[local];
         if (!d) { damaged = true; break; }
-        if (p + d.taille > jusque) { truncated = true; break; }
+        if (p + d.taille > jusque) { manque = true; break; }
         if (++lus > MAX_MESSAGES) return non("long");
         const lu = {};
         for (const c of d.champs) {
@@ -120,6 +119,8 @@
         for (const cle of ["time", "start", "created"]) if (lu[cle] !== undefined) lu[cle] = lu[cle] >= DATE_MIN ? (lu[cle] + EPOCH) * 1000 : undefined;
         sortie[d.nom].push(lu);
       }
+      // Une taille nulle n'est pas une fin perdue : le bilan, écrit en dernier, dit que la montre a eu le temps de finir.
+      if (annonce ? manque : !sortie.session.length) truncated = true;
       files.push(sortie);
       if (coupe) break;
       debut = corps + annonce + 2;

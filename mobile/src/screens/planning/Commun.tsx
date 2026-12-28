@@ -92,7 +92,8 @@ function Confirmation({ visible, d, occupe, onClose }: { visible: boolean; d: De
 }
 
 /** Tous les sports, par famille ou par nom : la même recherche que « Nouvelle séance ». */
-export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; onClose: () => void; onChoisir: (id: string) => void }) {
+/** `phrase`: why the list opens. `autre`: a session is being recorded, so a sport the catalogue does not have is « Autre sport » (F36). */
+export function TousSports({ visible, onClose, onChoisir, phrase, autre = false }: { visible: boolean; onClose: () => void; onChoisir: (id: string, mot?: string) => void; phrase?: string; autre?: boolean }) {
   const langue = useLocale();
   const [mots, setMots] = useState("");
   const cherche = mots.trim(), trouves = useMemo(() => (cherche ? searchSports(cherche) : null), [cherche]);
@@ -102,9 +103,10 @@ export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; 
     return Object.entries(Sports.FAMILY_LABEL).filter(([f]) => m.has(f)).map(([f, nom]) => ({ cle: f, nom, sports: m.get(f)! }));
   }, [langue]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupes = trouves ? [{ cle: "trouves", nom: !trouves.items.length ? t("entry.all.none") : trouves.near ? t("entry.all.near") : "", sports: trouves.items }] : familles;
-  const choisir = (id: string) => { setMots(""); onClose(); onChoisir(id); };
+  const choisir = (id: string, mot?: string) => { setMots(""); onClose(); onChoisir(id, mot); };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("planning.sport")} tall>
+      {phrase ? <Txt style={{ paddingBottom: 12 }} testID="pv-phrase">{phrase}</Txt> : null}
       <SearchField label={t("entry.all.search")} value={mots} onChangeText={setMots} testID="pv-recherche" />
       {groupes.map((f) => (
         <View key={f.cle} style={{ marginTop: 20 }}>
@@ -112,6 +114,7 @@ export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; 
           {f.sports.map((s, i) => <ListRow key={s.id} visual={<Sport icon={Sports.iconOf(s.id)} family={s.family} />} title={s.label} chevron={false} last={i === f.sports.length - 1} onPress={() => choisir(s.id)} testID={`pv-tous-${s.id}`} />)}
         </View>
       ))}
+      {autre && trouves && (trouves.near || !trouves.items.length) ? <ListRow visual={<Sport icon={Sports.iconOf(Sports.OTHER)} family={Sports.familyOf(Sports.OTHER)} />} title={Sports.label(Sports.OTHER)} detail={t("entry.all.other", { word: cherche })} chevron={false} last onPress={() => choisir(Sports.OTHER, cherche)} testID="pv-autre" /> : null}
     </LocalSheet>
   );
 }

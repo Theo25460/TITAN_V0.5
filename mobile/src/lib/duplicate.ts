@@ -10,7 +10,7 @@ import type { MessageKey } from "../i18n/messages";
 /** `adding`: what « Compléter la séance » would add, when it is offered. */
 export function duplicateText(match: MatchResult, twin: TrainingLog, adding = ""): { title: string; message: string } {
   const fr = getLocale() === "fr";
-  const when = new Date(twin.date).toLocaleString(fr ? "fr-FR" : getLocaleTag(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const when = new Date(twin.date).toLocaleString(fr ? "fr-FR" : getLocaleTag(), { weekday: "long", day: "numeric", month: "long", ...(new Date(twin.date).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }), hour: "2-digit", minute: "2-digit" });
   const file = !!match.rule?.startsWith("Même fichier");
   const title = file ? t("session.dup.fileTitle") : match.verdict === "ambiguous" ? t("session.dup.ambiguousTitle") : t("session.dup.title");
   const known = (key: string) => (hasMessage(key) ? t(key as MessageKey) : null);

@@ -9,7 +9,7 @@ export const ACTIVITY_MAX_BYTES = 15 * 1024 * 1024;
 /** What the system's file chooser shows. Android does not know « .fit » nor « .tcx »: the general types let them be chosen. */
 export const ACTIVITY_TYPES = ["application/gpx+xml", "application/vnd.garmin.tcx+xml", "application/vnd.ant.fit", "application/xml", "text/xml", "application/octet-stream"];
 
-export type ActivityRead = { ok: boolean; error: string; message: string; format: "" | "gpx" | "tcx" | "fit"; damaged: boolean; parties: FilePart[]; ensemble: FilePart | null };
+export type ActivityRead = { ok: boolean; error: string; message: string; format: "" | "gpx" | "tcx" | "fit"; damaged: boolean; /** The end of the file is missing. */ truncated?: boolean; parties: FilePart[]; ensemble: FilePart | null };
 type Reader = {
   lire(source: Uint8Array | string, options?: { maxChars?: number; trace?: boolean }): ActivityRead;
   champs(sport: string, part: FilePart): Record<string, string>;
