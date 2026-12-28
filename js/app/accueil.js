@@ -36,7 +36,7 @@
   const duCoach = (semaine) => root.TitanCoachMemoire?.placer(D()?.owner?.(), semaine.jours).seules || new Map();
   const acceptees = (coach, jour) => (coach.get(jour) || []).filter((s) => s.etat === "accepted");
   /** Les sept jours, chacun vers le Planning. Une séance manquée ne se montre pas ici : la case reste vide. */
-  function joursHtml(semaine, { large = false, coach = new Map() } = {}) {
+  function joursHtml(semaine, coach = new Map(), { large = false } = {}) {
     const jours = semaine.jours.map((j) => {
       const d = new Date(`${j.jour}T12:00:00`), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => ["avenir", "aujourdhui"].includes(p.etat)) || acceptees(coach, j.jour)[0], sport = faite?.log.sport || prevue?.sport || "";
       return { nom: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }), lettre: d.toLocaleDateString("fr-FR", { weekday: "narrow" }).toUpperCase(), numero: d.getDate(), aujourdhui: j.aujourdhui, etat: faite ? "fait" : prevue ? "prevu" : "",
@@ -238,7 +238,7 @@
     poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length && !large ? A().comparaison(logs, { now }) : null, { premier }));
     poser("crete", perdu || !large ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: [], pousse }));
     if (siennes.length) pousse = false;
-    poser("jours", !perdu && (siennes.length || semaine.prevues || coach.size) ? joursHtml(semaine, { large: large && siennes.length > 0, coach }) : "");
+    poser("jours", !perdu && (siennes.length || semaine.prevues || coach.size) ? joursHtml(semaine, coach, { large: large && siennes.length > 0 }) : "");
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
     poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now }) : Y().departHtml({ large }));

@@ -430,7 +430,8 @@ test("the name of the world is never cut in the middle of a word: beside the ico
 
 test("F38: a title of more than two lines beside the icons goes under them, on the whole width", async () => {
   const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
-  for (const [width, fontScale, line] of [[360, 1.3, "under"], [412, 1, "beside"]] as const) {
+  // F39: the title went from 28 to 24, so its two lines stand beside the icons at 360; the rule stays and is met on a narrower phone.
+  for (const [width, fontScale, line] of [[320, 1.3, "under"], [360, 1.3, "beside"], [412, 1, "beside"]] as const) {
     phone.mockReturnValue({ width, height: 844, scale: 3, fontScale });
     mockServer.snapshot = snap([part("aube", 0)], { selected_world: "aube" });
     const view = await show();

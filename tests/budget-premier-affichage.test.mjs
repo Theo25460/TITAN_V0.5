@@ -5,23 +5,25 @@
 // même demande et dire pourquoi. Mesures et explications : docs/human-design-iii/F28-PREMIER-AFFICHAGE.md.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { brotliCompressSync, constants } from "node:zlib";
 import { allegerFeuille, allegerScript } from "../tools/lib/alleger.mjs";
 
 const RACINE = new URL("..", import.meta.url).pathname, lire = (f) => readFileSync(RACINE + f, "utf8");
 /* page : [fichiers demandés par le HTML, scripts en Ko, styles en Ko], compressés comme sur le site. Environ 5 % au-dessus de la mesure. */
+// F39 : un à quatre Ko de styles de plus sur cinq pages (la séance racontée, sa carte), et un fichier de plus à la Communauté (le Fil qui
+// continue). En échange, l'image peinte de l'Accueil, 75 à 300 Ko, n'est plus demandée.
 const PLAFONDS = {
   "index.html": [8, 6, 8],
   "login.html": [15, 91, 11],
   "suivi-velo.html": [10, 6, 8],
-  "aujourdhui.html": [66, 428, 36],
+  "aujourdhui.html": [66, 428, 38],
   "training.html": [65, 457, 32],
   "adventure.html": [79, 451, 36],
-  "journal.html": [83, 543, 34],
-  "stats.html": [74, 461, 34],
-  "profile.html": [63, 378, 34],
-  "social.html": [77, 453, 35],
+  "journal.html": [83, 543, 38],
+  "stats.html": [74, 461, 36],
+  "profile.html": [63, 378, 36],
+  "social.html": [78, 453, 36],
 };
 const pesees = new Map();
 /** Le poids d'un fichier tel qu'il voyage : allégé par la construction, puis compressé. */
@@ -48,11 +50,7 @@ for (const [page, [fichiers, scripts, styles]] of Object.entries(PLAFONDS)) test
   assert.ok(p.styles <= styles, `${p.styles} Ko de styles, ${styles} au plus`);
 });
 
-test("l'image de l'Accueil a une taille pour les téléphones, et la page comme son script la proposent", () => {
-  const tailles = /-small\.webp 800w, \/assets\/renaissance\/[^ ]+-1200\.webp 1200w, \/assets\/renaissance\/[^ ]+\.webp 1600w/;
-  for (const f of ["aujourdhui.html", "js/app/accueil.js"]) assert.match(lire(f), tailles, f);
-  for (const monde of ["valley", "archipelago", "forge", "aurora"]) {
-    const taille = (suffixe) => statSync(`${RACINE}assets/renaissance/${monde}${suffixe}.webp`).size;
-    assert.ok(taille("-1200") < taille("") * 0.6, `${monde} : ${taille("-1200")} octets contre ${taille("")}`);
-  }
+// F39 : la règle protégeait le poids de l'image peinte de l'Accueil. L'image est partie : la page n'en demande plus aucune à l'ouverture.
+test("l'Accueil n'attend aucune grande image pour s'ouvrir", () => {
+  for (const f of ["aujourdhui.html", "js/app/accueil.js"]) assert.doesNotMatch(lire(f), /assets\/renaissance\/[^"` ]+(?<!-xs)\.webp|assets\/atlas\/scenes\//, f);
 });
