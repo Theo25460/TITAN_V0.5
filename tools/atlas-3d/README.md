@@ -110,7 +110,7 @@ qu'elles y restent. La région 1 est en Autriche ; les autres mentions servent a
 
 ```
 python hameau.py fond jour soir hiver     # les lointains du hameau (F24), un à la fois : 5,8 Go de mémoire chacun
-python cairn.py serie                     # 140 images par lumière dans ATLAS_TRAVAIL/cairn, environ 40 minutes par lumière avec 3 fils ; reprend seul
+python cairn.py serie                     # 140 images par lumière dans ATLAS_TRAVAIL/cairn, environ 50 minutes par lumière avec 3 fils ; reprend seul
 python cairn_planches.py                  # assets/atlas/cairn/*.webp et js/core/cairn-calques.js
 ```
 
