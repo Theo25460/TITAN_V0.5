@@ -87,7 +87,7 @@ test("Retour après une absence : une séance courte, aucune mention du temps pa
 });
 
 test("Première visite : une phrase, un bouton, l'import seulement s'il est ouvert", () => {
-  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Noter une séance");
+  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Nouvelle séance");
   assert.match(plat(V.aujourdhuiHtml({ etat: "premiere" }, { importer: "/reglages#importer" })), /Importer mon historique$/);
 });
 

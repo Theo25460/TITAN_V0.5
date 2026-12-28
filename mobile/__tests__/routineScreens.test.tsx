@@ -47,7 +47,7 @@ test("aucune routine, attente, profil illisible : trois écrans différents", as
   mockLu.routines = [];
   page();
   expect(dit()).toContain("Tu n’as gardé aucune routine.");
-  await act(async () => { fireEvent.press(screen.getByText("Noter une séance")); });
+  await act(async () => { fireEvent.press(screen.getByText("Nouvelle séance")); });
   expect(mockAller).toHaveBeenCalledWith("SessionForm", { sport: "muscu_gym" });
   screen.unmount();
   mockLu.q = { data: undefined, error: null, fetchStatus: "fetching", isRefetching: false, refetch: jest.fn() };

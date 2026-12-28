@@ -94,6 +94,9 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Distance sans tracé : barres et légende « 1 trait : 1 km » | Un ruban droit, ses kilomètres écrits dessous ; plus de légende |
 | TITAN+ (page publique) : « Commencer gratuitement » en tête | Dans l'offre Classique, juste dessous, et en bas de page ; la tête garde Google Play et la comparaison |
 | Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
+| Application : « Bilan », au bas de Comparer | Dans Statistiques, entre Comparer et Autres mesures, comme sur le site |
+| « Noter une séance », « Faire une séance » | « Nouvelle séance » partout : le même geste, donc le même nom, dans les trois langues. « Démarrer » (en direct) et « Déjà fait » gardent leur nom, ils font autre chose |
+| « Espace coach », dans Profil et dans Mon coach | Une entrée : le Profil au téléphone, la colonne sur ordinateur. Mon coach garde « Accompagner un sportif » pour qui n'accompagne encore personne |
 | Résultat : distance dans un coin d'un écran vide | La couleur et le signe du sport remplissent l'écran, le chiffre en grand |
 | Image d'année : « Tous tes sports. Une seule progression. » | Le nom et l'adresse suffisent ; la phrase reste sur l'image d'une séance |
 

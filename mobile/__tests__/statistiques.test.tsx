@@ -14,6 +14,8 @@ import { oublierTotaux, totauxKey } from "../src/lib/totauxChoisis";
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 const mockState: { logs: TrainingLog[]; isLoading: boolean; abonne: boolean; coverage: object | null } = { logs: [], isLoading: false, abonne: false, coverage: null };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+let mockVend = true;
+jest.mock("../src/lib/offreVisible", () => ({ offreVisible: (plus: boolean) => plus || mockVend }));
 let mockOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
@@ -151,6 +153,23 @@ test("PRO-37 et les autres mesures : à un toucher, une rangée vers une page ch
     expect(mockNav.navigate).toHaveBeenLastCalledWith(...ou);
     expect(screen.queryByTestId(rangee)).toBeNull();
   }
+});
+
+test("F39 : le bilan s'ouvre depuis Statistiques, comme sur le site ; un iPhone qui ne vend rien ne le montre qu'à qui a TITAN+", async () => {
+  await ouvrir(ProgressScreen);
+  expect(plat(String(screen.getByTestId("mesure-bilan").props.accessibilityLabel))).toBe("Bilan du mois ou de l’année, TITAN+");
+  fireEvent.press(screen.getByTestId("mesure-bilan"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Analyse", { kind: "report" });
+  screen.unmount();
+  mockVend = false;
+  try {
+    await ouvrir(ProgressScreen);
+    expect(screen.queryByTestId("mesure-bilan")).toBeNull();
+    screen.unmount();
+    mockState.abonne = true;
+    await ouvrir(ProgressScreen);
+    expect(plat(String(screen.getByTestId("mesure-bilan").props.accessibilityLabel))).toBe("Bilan du mois ou de l’année");
+  } finally { mockVend = true; }
 });
 
 test("TXT-01 : tous les sports ensemble, l'écran dit 80 mots au plus, titre et vues compris ; les noms longs s'écrivent court", async () => {

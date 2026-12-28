@@ -502,7 +502,7 @@ test("Sur un ordinateur : la liste à gauche, la séance à droite, les flèches
 test("Sans séance : une phrase et un bouton ; tout est archivé : le chemin des archives", async () => {
   const vide = await ouvrir("nouveau", "/journal");
   try {
-    assert.match(plat(await vide.page.locator("[data-vide]").innerText()), /^Ta première séance s’écrira ici\. Noter une séance$/);
+    assert.match(plat(await vide.page.locator("[data-vide]").innerText()), /^Ta première séance s’écrira ici\. Nouvelle séance$/);
     assert.equal(await vide.page.locator("main .bt").count(), 1);
     assert.equal(await vide.page.locator("main [data-filtre], main [data-outil]").count(), 0, "rien à filtrer ni à chercher");
     assert.ok((await releve(vide.page)).ecrans <= 1);

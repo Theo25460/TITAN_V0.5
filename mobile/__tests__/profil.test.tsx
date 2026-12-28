@@ -255,7 +255,7 @@ test("sans séance : une phrase au futur et un bouton ; une lecture ratée propo
   expect(screen.getByText("Ton année se dessine séance après séance.")).toBeTruthy();
   expect(screen.queryByTestId("profile-sessions")).toBeNull();
   expect(screen.getByTestId("couverture-dessin", { includeHiddenElements: true })).toBeTruthy();
-  fireEvent.press(screen.getByText("Noter une séance"));
+  fireEvent.press(screen.getByText("Nouvelle séance"));
   expect(mockNavigate).toHaveBeenLastCalledWith("NewSession");
   mockEtat.logs = { data: undefined, error: new Error("NETWORK") };
   v.rerender(page());

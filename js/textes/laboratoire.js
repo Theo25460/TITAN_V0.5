@@ -117,7 +117,7 @@
       semaines_notees: { un: "Encore {n} semaine notée pour conclure.", plusieurs: "Encore {n} semaines notées pour conclure." },
       type: "Le type de séance n’est pas noté.", mesures: "Aucune séance n’a ces deux mesures.", deux_groupes: "Il faut deux groupes d’au moins {n} séances.",
     },
-    action: { accord: "Donner mon accord", lire: { un: "Lire {n} sortie", plusieurs: "Lire {n} sorties" }, noter: "Noter une séance", planning: "Ouvrir le Planning", arreter: "Arrêter" },
+    action: { accord: "Donner mon accord", lire: { un: "Lire {n} sortie", plusieurs: "Lire {n} sorties" }, noter: "Nouvelle séance", planning: "Ouvrir le Planning", arreter: "Arrêter" },
     /* Sur quoi la réponse repose. */
     base: {
       titre: "Sur quoi ça repose", raison: "Raison",

@@ -114,6 +114,7 @@ const FONCTIONS: [string, Cible[], string, Cible, Suite?][] = [
   ["Calendrier du Planning, le mois", [REPOS, "planning-vue"], "Plan", "planning-mois"],
   ["Archives", ["tab-progress", "seances-menu", "journal-archives"], "Journal", "seance-00000000-0000-4000-8000-000000000007"],
   ["Comparer deux périodes", [...STATS, "mesure-comparer"], "Compare", "progression-periods"],
+  ["Bilan du mois ou de l'année", [...STATS, "mesure-bilan"], "Analyse", "analyse-bilan"],
   ["Analyse par discipline", [...STATS, "progres-autres", "mesure-discipline"], "Discipline", "discipline-analysis"],
   ["Laboratoire de performances", [...STATS, "progres-autres", "mesure-laboratoire"], "Laboratoire", "laboratoire", { drapeaux: { "screens.laboratoire": true } }],
   ["Autres mesures, le laboratoire fermé", [...STATS, "progres-autres"], "Progress", "mesure-discipline", { absent: ["mesure-laboratoire"] }],

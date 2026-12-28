@@ -101,6 +101,8 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 /* ---------- Les quatre rangées ---------- */
 .pf-rangees { margin-top: 12px; }
 .titan .pf-rangees > .lig { min-height: var(--m-bouton); padding-block: 4px; }
+/* « Espace coach » est déjà dans la colonne d'un ordinateur (F39). */
+@media (min-width: 1100px) { .pf-rangees > [data-rangee="espace-coach"] { display: none; } }
 .pf-rangees > .lig:first-child { border-top: 1px solid var(--trait); }
 
 /* ---------- Les feuilles ---------- */

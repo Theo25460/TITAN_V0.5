@@ -80,19 +80,6 @@ function ParSemaines() {
   return <ListRow title={t("analyses.ouvrirComparer")} detail={detail} onPress={() => navigation.navigate("Analyse", { kind: "comparison" })} last testID="comparer-periodes" />;
 }
 
-/** Ce que TITAN+ ouvre ici même. Le serveur décide de l'accès ; un iPhone qui ne vend rien ne le montre qu'à qui l'a déjà. */
-function AvecPlus() {
-  const navigation = useNavigation(), profile = useProfile().data;
-  if (!offreVisible(profile?.is_elite === true)) return null;
-  return (
-    <Section title="TITAN+">
-      <View>
-        <ListRow title={t("analyses.ouvrirBilan")} onPress={() => navigation.navigate("Analyse", { kind: "report" })} last testID="comparer-bilan" />
-      </View>
-    </Section>
-  );
-}
-
 export function CompareScreen() {
   useLocale();
   const { active } = useLogs();
@@ -106,7 +93,6 @@ export function CompareScreen() {
         <ParSemaines />
         <Disciplines logs={active} />
         <AnDernier logs={active} />
-        <AvecPlus />
       </View>
     </Screen>
   );

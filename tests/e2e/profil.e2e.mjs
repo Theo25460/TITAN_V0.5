@@ -275,7 +275,7 @@ test("Pionnier : l'insigne se lit dans le Profil de qui l'a, et nulle part aille
 test("Profil : débuter, sans compte, séances en route, séances perdues, hors ligne", async (t) => {
   const neuf = await compte(t, "nouveau");
   await neuf.page.getByText("Ton année se dessine séance après séance.").waitFor();
-  assert.equal(await neuf.page.locator("[data-annee]").getByRole("link", { name: "Noter une séance" }).getAttribute("href"), "/training");
+  assert.equal(await neuf.page.locator("[data-annee]").getByRole("link", { name: "Nouvelle séance" }).getAttribute("href"), "/training");
   assert.ok((await releve(neuf.page)).petites.length === 0);
   assert.equal(await neuf.page.getByRole("heading", { name: "Ma collection" }).count(), 0, "aucun titre sans rien dessous");
   const sans = await compte(t, null);

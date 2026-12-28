@@ -15,6 +15,7 @@ import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
 import { useLogs, useProfile } from "../../data/hooks";
+import { offreVisible } from "../../lib/offreVisible";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
@@ -129,11 +130,13 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
 
 /** Comparer, puis tout le reste dans une feuille : l'écran garde ses 80 mots (TXT-01). */
 function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
-  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false);
+  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false), abonne = useProfile().data?.is_elite === true;
   useEffect(() => setOuvert(false), [owner]);
   return (
     <View style={styles.suite}>
       <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} style={styles.moitie} testID="mesure-comparer" />
+      {/* Le bilan est ici, comme sur le site (F39). Un iPhone qui ne vend rien ne le montre qu'à qui l'a déjà. */}
+      {offreVisible(abonne) ? <Button kind="secondary" label={abonne ? t("analyses.bilan") : `${t("analyses.bilan")} TITAN+`} accessibilityLabel={`${t("analyses.ouvrirBilan")}${abonne ? "" : ", TITAN+"}`} onPress={() => navigation.navigate("Analyse", { kind: "report" })} style={styles.moitie} testID="mesure-bilan" /> : null}
       <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} style={styles.moitie} testID="progres-autres" />
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} tall title={t("progres.autres")}>{ouvert ? <AutresMesures faits={faits} logs={logs} onFermer={() => setOuvert(false)} /> : null}</LocalSheet>
     </View>

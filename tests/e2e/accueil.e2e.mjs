@@ -217,7 +217,7 @@ test("ACC-07 : l'Accueil et l'Aventure citent la même mission et la même balis
 test("Première visite : une phrase, un bouton, aucun chiffre ; rien ne se dit avant que les séances soient arrivées", async () => {
   const { page, context, erreurs } = await ouvrir({ nom: "nouveau", prevue: null });
   try {
-    assert.match(await texte(page), /^Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi\. Noter une séance/);
+    assert.match(await texte(page), /^Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi\. Nouvelle séance/);
     assert.equal(await page.locator("#qg .bt.s").count(), 1);
     assert.equal(await page.locator("[data-cadence], .jours, a.ac-crete").count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
@@ -511,7 +511,7 @@ test("Un visiteur : ses séances, la proposition du jour, et une rangée pour cr
   page.on("pageerror", e => erreurs.push(e.message));
   try {
     await page.goto(BASE + "/aujourdhui");
-    await page.getByRole("link", { name: "Noter une séance" }).waitFor();
+    await page.getByRole("link", { name: "Nouvelle séance" }).waitFor();
     assert.equal(await page.locator("[data-compte]").count(), 0, "rien à garder avant la première séance");
     await page.evaluate(() => { const at = new Date(Date.now() - 3 * 86400000).toISOString(); window.state.history = [{ id: "g1", client_event_id: "g1", sport: "yoga", date: at, val: 30, unit: "min", details: { duration: 30 } }]; window.dispatchEvent(new Event("titan:history-updated")); });
     await page.locator("[data-compte]").waitFor();

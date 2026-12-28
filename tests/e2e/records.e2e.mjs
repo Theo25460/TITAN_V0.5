@@ -97,7 +97,7 @@ test("PRO-27, PRO-28 : ni badge répété, ni illustration d'aventure ; rien à 
     assert.equal(await formes.evaluateAll((l) => l.length === 1 && l[0].inert && l[0].getAttribute("aria-hidden") === "true"), true);
     assert.equal(plat(await formes.innerText()), "5 km 10 km Plus longue distance Plus longue durée Plus grand dénivelé");
     await formes.evaluate((e) => { e.style.display = "none"; });
-    assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Noter une séance$/);
+    assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Nouvelle séance$/);
     assert.equal(await vide.page.locator("[data-partager]").count(), 0);
   } finally { await vide.context.close(); }
 });
