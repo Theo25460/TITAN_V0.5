@@ -46,6 +46,18 @@
     },
   };
   root.TitanTrouvaillesLigne = () => trouvailles.ligne();
+  /** F23 : le personnage a sa ligne à côté, l'Accueil n'en montrant qu'une des trois. L'Atlas ouvert a déjà la sienne. */
+  const personnage = {
+    vue: null, rate: false,
+    ouvert: () => !personnage.rate && !atlas.ouvert() && root.titanFlags?.enabled?.("screens.personnage", false) === true,
+    charger() { if (personnage.ouvert() && !personnage.vue) void root.titanPersonnage?.().then((v) => { personnage.vue = v; personnage.rate = !v; suivre(); }); },
+    ligne() {
+      if (!personnage.ouvert() || !personnage.vue || !compte()) return "";
+      const id = compte(), v = personnage.vue, e = v.lireEtat(id, root.TitanData?.logs?.() || []);
+      return v.ligneHtml(e, v.apparence(id), v.nouvelle(id, e), v.attente(id));
+    },
+  };
+  root.TitanPersonnageLigne = () => personnage.ligne();
   const atlas = {
     pret: false, vol: null, volCordee: null, rate: false,
     /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
@@ -260,6 +272,7 @@
     page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
     hameau.charger();
     trouvailles.charger();
+    personnage.charger();
     if (nom !== "trouvailles") trouvailles.vue?.quitter();
     else {
       root.TitanAtlasPage?.quitter();

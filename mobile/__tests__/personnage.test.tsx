@@ -43,10 +43,13 @@ const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { SessionResultScreen } = require("../src/screens/session/SessionResultScreen");
 const { PersonnageProfil } = require("../src/screens/profile/PersonnageProfil");
-const { RangeePersonnage } = require("../src/screens/home/RangeePersonnage");
+const { RangeeJeu } = require("../src/screens/home/RangeeJeu");
+const { oublierJeuPourLesEssais } = require("../src/data/jeu");
 const { oublierPersonnagePourLesEssais } = require("../src/data/personnage");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
+/** Seul drapeau ouvert ici : la ligne de jeu de l'Accueil est la sienne. */
+const RangeePersonnage = () => <RangeeJeu jour="2026-12-28" />;
 const CLE = "titan.personnage.v1:owner-a";
 const seance = (jours: number, id = `d${jours}`, plus: object = {}) => { const d = new Date(Date.now() - jours * 86400000 - 60000).toISOString(); return { id, client_event_id: id, sport: "running", date: d, created_at: d, val: 8, unit: "km", xp: 100, syncStatus: "confirmed", details: { duration: 44 }, ...plus }; };
 /** `k` jours actifs, un sur deux ; la séance qui vient d'être faite s'appelle « now ». */
@@ -70,7 +73,7 @@ const terminer = async () => { const t = Date.now(); const horloge = jest.spyOn(
 const cache = { includeHiddenElements: true };
 
 beforeEach(async () => {
-  await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
+  await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); oublierJeuPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
   Object.assign(mock, { hameau: null, logs: [], complete: true, panne: false, enLigne: true, visiteur: false, reduit: true, recu: true, atlas: false });
 });
 

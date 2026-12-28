@@ -103,6 +103,8 @@
     return (page(n) || e.carnet.pages.filter((p) => !p.complete && p.journees).sort((a, b) => b.journees - a.journees)[0] || page(x ? [x.id] : []) || e.carnet.pages[0]).id;
   }
 
+  /** Dans combien de jours actifs vient la prochaine, ou null. */
+  const dans = (e) => C().aChercher(e.carnet)[0]?.dans ?? null;
   /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. */
   function ligneHtml(e, n = [], raison = null) {
     const id = n.at(-1), [x] = C().aChercher(e.carnet), compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
@@ -138,7 +140,7 @@
       ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre} : ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }
 
-  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, ligneHtml, moment, momentHtml, sceneHtml };
+  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, dans, ligneHtml, moment, momentHtml, sceneHtml };
   root.TitanTrouvaillesVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

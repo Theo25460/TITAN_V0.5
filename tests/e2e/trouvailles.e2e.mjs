@@ -179,6 +179,38 @@ test("la nouveauté se dit sur l'Accueil et dans le Carnet, puis la page la mont
   assert.match(await texte(ligne), /^Tes trouvailles .+ : encore 1 journée active$/);
 });
 
+/** Les lignes de jeu de l'Accueil : personnage, trouvailles, hameau. */
+const jeux = (page) => page.locator('[data-partie="jeu"] > .lig').evaluateAll((l) => l.map((e) => ["personnage", "trouvailles", "hameau"].find((n) => e.hasAttribute(`data-${n}`))));
+test("personnage, trouvailles et hameau ouverts : l'Accueil n'en montre qu'un, le plus proche ; les autres sont dans l'Aventure", async (t) => {
+  // Sept jours actifs : le personnage à 3, les trouvailles à 1, le hameau à 5.
+  const { page, aller } = await compte(t, { jours: 7, chemin: "/aujourdhui", autres: ["screens.personnage", "screens.hameau"] });
+  await page.locator("[data-trouvailles]").waitFor();
+  assert.deepEqual(await jeux(page), ["trouvailles"]);
+  // L'historique de chacun est retenu, même sans sa ligne : rien ne s'annoncera à tort plus tard.
+  assert.deepEqual(await page.evaluate(() => ["personnage", "trouvailles", "hameau"].filter((n) => !localStorage.getItem(`titan_${n}_v1:${window.state.user.id}`))), []);
+  await aller("/adventure#carnet");
+  await page.locator('.cr-carnet [data-trouvailles="ligne"]').waitFor();
+  assert.match(await texte(page.locator('.cr-carnet [data-personnage="ligne"]')), /^Ton personnage Encore 3 jours actifs/);
+  await aller("/adventure");
+  await page.locator('[data-vers="hameau"]').waitFor();
+});
+
+test("à égalité, la ligne la moins vue récemment prend son tour ; dans la journée elle ne change pas", async (t) => {
+  // Neuf jours actifs : le personnage et les trouvailles à 1.
+  const { page, aller } = await compte(t, { jours: 9, chemin: "/training", autres: ["screens.personnage"] }), hier = "2026-01-01";
+  const montre = async (vues) => {
+    await page.evaluate((v) => localStorage.setItem(`titan_accueil_v1:${window.state.user.id}`, JSON.stringify({ jeu: v })), vues);
+    await aller("/aujourdhui");
+    await page.locator('[data-partie="jeu"] > .lig').waitFor();
+    return jeux(page);
+  };
+  assert.deepEqual(await montre({ personnage: hier }), ["trouvailles"]);
+  await aller("/aujourdhui");
+  await page.locator('[data-partie="jeu"] > .lig').waitFor();
+  assert.deepEqual(await jeux(page), ["trouvailles"]);
+  assert.deepEqual(await montre({ trouvailles: hier }), ["personnage"]);
+});
+
 test("un compte qui a déjà des séances trouve son carnet rempli, sans nouveauté à rattraper", async (t) => {
   const { page } = await compte(t, { jours: 40, chemin: "/aujourdhui" });
   await page.locator('[data-trouvailles="ligne"]').waitFor();

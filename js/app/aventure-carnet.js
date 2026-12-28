@@ -64,7 +64,7 @@
   /** Les lignes du bas : une par collection, seulement quand elle existe pour ce compte. */
   function lignes() {
     const inscrit = Boolean(compte()) && !visiteur(), r = root.TitanRpgPanel?.bilan?.(monde), saison = root.TitanSeason?.brief?.() || "", faction = root.TitanFactions?.mienne?.(), lieux = root.TitanJourneyPanel?.lire?.();
-    const attend = rencontrePrete(), trouvailles = root.TitanTrouvaillesLigne?.().html || "";
+    const attend = rencontrePrete(), jeu = `${root.TitanPersonnageLigne?.() || ""}${root.TitanTrouvaillesLigne?.().html || ""}`;
     const rencontres = inscrit ? rangee({ visuel: visuel("compass"), titre: T("carnetVue.rencontres"), detail: attend ? "" : r?.actif ? T("carnetVue.rencontresFaites", { n: r.gardes }) : T("carnetVue.rencontresAide"), alerte: attend ? T("carnetVue.rencontrePrete") : "", href: "#rencontres", attrs: { "data-ligne": "rencontres" } }) : "";
     const bas = [
       attend ? "" : rencontres,
@@ -75,7 +75,7 @@
       faction ? rangee({ visuel: visuel("flag"), titre: T("carnetVue.faction"), detail: faction.name, action: true, attrs: { "data-carnet": "faction", "data-ligne": "faction" } }) : "",
       lieux ? rangee({ visuel: visuel("pin"), titre: T("carnetVue.lieux"), complement: F().number(lieux.earned.length), action: true, attrs: { "data-ouvrir": "sentiers", "data-ligne": "lieux" } }) : "",
     ].join("");
-    return { haut: `${attend ? rencontres : ""}${trouvailles}`, bas };
+    return { haut: `${attend ? rencontres : ""}${jeu}`, bas };
   }
 
   /** N5 : le personnage, le sac et l'histoire de l'Atlas, quand il est ouvert. */

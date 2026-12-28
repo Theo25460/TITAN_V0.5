@@ -19,10 +19,13 @@ jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => true, reducedMot
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { TrouvaillesScreen } = require("../src/screens/trouvailles/Trouvailles");
-const { RangeeTrouvailles } = require("../src/screens/trouvailles/Rangee");
+const { RangeeJeu } = require("../src/screens/home/RangeeJeu");
+const { oublierJeuPourLesEssais } = require("../src/data/jeu");
 const { oublierTrouvaillesPourLesEssais } = require("../src/data/trouvailles");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
+/** Seul drapeau ouvert ici : la ligne de jeu de l'Accueil est la sienne. */
+const RangeeTrouvailles = () => <RangeeJeu jour="2026-12-28" />;
 const CLE = "titan.trouvailles.v1:owner-a", cache = { includeHiddenElements: true };
 /** `n` jours actifs, un sur deux, un sport après l'autre ; le premier sport ouvre le journal. */
 const jours = (n: number, sports = ["running"], depuis = 0) => Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (depuis + i * 2) * 864e5 - 6e4).toISOString(); return { id: `d${n - i}`, client_event_id: `d${n - i}`, sport: sports[(n - 1 - i) % sports.length], date: d, created_at: d, val: 45, unit: "min", details: { duration: 45 } }; });
@@ -41,7 +44,7 @@ const net = (s: string) => s.replace(/[\u00a0\u202f\u2060]/g, (c) => (c === "\u2
 const texte = (id: string) => { const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join("") : n && typeof n === "object" && "children" in n ? lire((n as { children: unknown }).children) : ""); return net(lire(screen.getByTestId(id))); };
 const toucher = async (id: string) => { fireEvent.press(screen.getByTestId(id)); await pose(); };
 
-beforeEach(async () => { await AsyncStorage.clear(); oublierTrouvaillesPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, panne: false, enLigne: true, visiteur: false }); });
+beforeEach(async () => { await AsyncStorage.clear(); oublierTrouvaillesPourLesEssais(); oublierJeuPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, panne: false, enLigne: true, visiteur: false }); });
 
 test("drapeau fermé : aucune ligne, rien de gardé, et l'adresse mène à l'Aventure", async () => {
   mock.logs = jours(12);

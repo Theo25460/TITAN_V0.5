@@ -74,6 +74,7 @@ export const Accueil = g.TitanAccueil as {
   objectif(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): EtatObjectif;
   cumul(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): Cumul;
   avecPrevues(goal: Goal, e: EtatObjectif, prevues: Prevue[], logs?: TrainingLog[]): { seances: number; valeur: number } | null;
+  /** Which of the character, the finds and the hamlet Accueil shows: one line, the nearest next step. */ jeu<T extends string>(candidats: { id: T; neuf?: boolean; dans?: number | null }[], vues: Partial<Record<T, string>> | null, jour: string): T | null;
   prochainObjectif(goals: Goal[], logs: TrainingLog[], o?: { now?: Date }): { objectif: Goal; etat: EtatObjectif } | null;
   ami<M extends Partage>(partages: M[] | null | undefined, o?: { now?: Date }): M | null;
 };
