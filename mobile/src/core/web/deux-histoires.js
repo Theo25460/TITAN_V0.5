@@ -33,10 +33,11 @@
     return { ...etat, regions: { ...etat.regions, [cle]: { ...r, faits: { ...r.faits, [`vu.${lieuDe(pack, id)}`]: 1, [id]: valeur } } } };
   }
   /** Les textes d'une version (clés du catalogue de l'Atlas) : le choix, ce qu'il a changé au lieu, ce qui a été dit alors, et par qui. */
-  function recit(pack, etat, id, valeur) {
-    const [genre, nom] = id.split("."), voir = (v) => P().decrire(pack, avec(pack, etat, id, v), lieuDe(pack, id));
-    // Une phrase commune à tous les choix vient de ma partie (une balise allumée) : chez quelqu'un d'autre, elle serait peut-être fausse.
-    const ailleurs = new Set(options(pack, id).filter((v) => v !== valeur).flatMap(voir)), lieu = voir(valeur).filter((c) => !ailleurs.has(c));
+  function recit(pack, id, valeur) {
+    // Lu dans une partie neuve où seul ce choix est fait, moins ce que le lieu disait avant : rien ne vient de ma partie à moi (une balise que j'ai
+    // allumée), qui serait peut-être faux chez quelqu'un d'autre.
+    const [genre, nom] = id.split("."), neuf = A().nouveau(pack), lieuId = lieuDe(pack, id), avant = P().decrire(pack, neuf, lieuId);
+    const lieu = P().decrire(pack, avec(pack, neuf, id, valeur), lieuId).filter((c) => !avant.includes(c));
     if (genre === "scene") return { choix: `scene.${nom}.${valeur}`, lieu, suite: `scene.${nom}.${valeur}Suite`, qui: pack.scenes[nom].qui || "" };
     // Un chantier décidé en parlant à quelqu'un : ce que cette personne a répondu.
     const [scene, reponse] = Object.keys(pack.scenes).flatMap((s) => Object.entries(pack.scenes[s].reponses).filter(([, r]) => r.construire?.[0] === nom && r.construire[1] === valeur).map(([k]) => [s, k]))[0] || [];
