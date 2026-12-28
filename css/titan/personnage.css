@@ -7,7 +7,8 @@
 .pn-toile > * { position: absolute; display: block; max-width: none; }
 .pn-toile > i { background: var(--cape); -webkit-mask: var(--forme) 0 0 / 100% 100% no-repeat; mask: var(--forme) 0 0 / 100% 100% no-repeat; }
 /* Les calques paraissent ensemble : la cape seule serait un aplat. La scène attend aussi pour bouger. */
-.pn-figure[data-attend] > * { opacity: 0; }
+.pn-figure[data-attend] > * { opacity: 0; animation: patienter 1ms 3s; }
+@keyframes patienter { to { opacity: 0; } }
 .pn-scene:has([data-attend]) > * { animation-play-state: paused !important; }
 .pn-suivante { display: flex; align-items: center; gap: 12px; }
 .pn-suivante > span > span { display: block; }
