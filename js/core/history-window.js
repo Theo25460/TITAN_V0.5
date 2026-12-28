@@ -146,6 +146,11 @@
     };
   }
 
+  /** A screen drawn from the whole journal (the hamlet, the character), on a new device: why it waits, or null when it may draw. What a
+      partial copy gives would be a poorer state than the true one, and say that everything was lost. kept: this device already remembers a state;
+      failed: the last reading failed. A really new account has a complete journal, and an empty one: it never waits long. */
+  const waiting = ({ complete, kept = false, online = true, failed = false }) => (complete || kept ? null : !online ? "horsLigne" : failed ? "panne" : "encore");
+
   /* ---------- Readers (the Supabase client is given; the same supabase-js on the website and on Android) ---------- */
   const keyFilter = (last) => `date.lt."${last.date}",and(date.eq."${last.date}",id.lt.${last.id})`;
   const check = (owner, rows) => { for (const r of rows) if (r.user_id && r.user_id !== owner) throw new Error("LOG_OWNER_MISMATCH"); };
@@ -290,7 +295,7 @@
     return out;
   }
 
-  const api = { version: 1, PAGE, MANIFEST_PAGE, CHUNK, MANIFEST_COLUMNS, DAY, order, fingerprint, journalText, diff, merge, reconcile, coverageOf, covers, describe, readAll, readManifest, readRows, refresh, buildIndex, select, dayKey };
+  const api = { version: 1, PAGE, MANIFEST_PAGE, CHUNK, MANIFEST_COLUMNS, DAY, order, fingerprint, journalText, diff, merge, reconcile, coverageOf, covers, describe, waiting, readAll, readManifest, readRows, refresh, buildIndex, select, dayKey };
   root.TitanHistoryWindow = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

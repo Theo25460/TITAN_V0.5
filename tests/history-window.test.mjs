@@ -132,3 +132,12 @@ test("a failing page stops the reading with the error, nothing partial is presen
   assert.equal(pages.length, 2);
   assert.ok(pages.every((c) => c.complete === false && c.total === 1600));
 });
+
+test("un écran calculé de tout le journal attend sur un appareil neuf, et dit pourquoi", () => {
+  assert.equal(W.waiting({ complete: true }), null, "un compte vraiment neuf a un journal entier, et vide");
+  assert.equal(W.waiting({ complete: true, online: false, failed: true }), null);
+  assert.equal(W.waiting({ complete: false, kept: true, online: false }), null, "ce que l'appareil a retenu se montre");
+  assert.equal(W.waiting({ complete: false }), "encore");
+  assert.equal(W.waiting({ complete: false, failed: true }), "panne");
+  assert.equal(W.waiting({ complete: false, online: false, failed: true }), "horsLigne", "sans réseau, une lecture en échec n'apprend rien de plus");
+});

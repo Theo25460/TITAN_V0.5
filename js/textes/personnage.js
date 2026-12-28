@@ -19,6 +19,7 @@
     dejaCompte: "Ce jour était déjà compté.",
     attente: "Ton jour actif compte dès que la séance est confirmée.",
     incomplet: "Ton journal arrive encore : le nombre de jours s’affichera ensuite.",
+    telQuel: "Ton personnage t’attend tel quel.",
     vide: "Un premier jour actif lui donne son chaperon.",
     portrait: "Ton personnage, de dos. Il porte : {pieces}.",
     portraitNu: "Ton personnage, de dos, prêt à partir.",

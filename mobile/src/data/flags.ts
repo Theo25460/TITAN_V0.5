@@ -26,3 +26,8 @@ export function useServerFlag(key: string, enabled = true): boolean {
   const q = useQuery({ ...flagsQuery(owner), enabled });
   return enabled && q.data?.flags?.[key] === true;
 }
+/** The same answer, for what is drawn on top of a screen: it reads what the app already has and asks the server for nothing more. */
+export function useFlagConnu(key: string): boolean {
+  const owner = useOwner(), q = useQuery({ ...flagsQuery(owner), enabled: false });
+  return q.data?.flags?.[key] === true;
+}

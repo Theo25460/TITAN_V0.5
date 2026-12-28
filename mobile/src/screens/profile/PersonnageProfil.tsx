@@ -2,8 +2,9 @@
    Atlas does not set it. The same as profilHtml in js/app/personnage.js on the website. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { AttenteJournal } from "../../components/AttenteJournal";
 import { Icon } from "../../components/Icon";
-import { Figurine, pieceDite, Suivante } from "../../components/Personnage";
+import { Figurine, pieceDite, PlaceFigurine, Suivante } from "../../components/Personnage";
 import { Tap } from "../../components/Pressable";
 import { Personnage, type PersonnageDate, type PersonnageEtat, type Piece } from "../../core";
 import { useLogs } from "../../data/hooks";
@@ -34,6 +35,7 @@ export function PersonnageProfil() {
   }, [vue]);
   const dates = useMemo(() => (vue?.etat.entier ? Personnage.comparaisons(logs, vue.options) : []), [vue, logs]);
   if (!vue) return null;
+  if (vue.attente) return <View style={styles.tout} testID="personnage-profil"><PlaceFigurine /><AttenteJournal raison={vue.attente} suite={t("personnage.telQuel")} /></View>;
   const { etat, look } = vue, x = dates.find((d) => d.id === date), avant = x ? Personnage.etatAu(logs, x.jour, vue.options) : null;
   const partager = () => { void sharePersonnage(image, t("personnage.partager")).catch((e) => message({ text: errorMessage(e) })); };
   return (
