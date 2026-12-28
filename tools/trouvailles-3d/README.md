@@ -7,10 +7,15 @@ La lumière, le relief et les matières de base viennent de `tools/atlas-3d`, do
 | Fichier | Ce qu'il fait |
 |---|---|
 | `formes.py` | Les outils : champs de distance fondus les uns dans les autres, peau, pose du poil |
-| `renard.py` | Le compagnon à ses quatre âges : `renard.py assis --age hiver --angle 26 --sol --focale 60 --taille 800 --spp 56` |
-| `trouvailles.py` | Les trouvailles, une fonction par objet : `trouvailles.py machaon fer` (`--essai` : petit et rapide) |
-| `aube.py` | Le relief de l'aube. `--loin` : le fond seul, que `renard.py --sol` laisse transparent |
+| `outils.py` | Ce que partagent les trouvailles : feuilles, plumes, yeux, fers, verres, lumière |
+| `trouvailles.py` | Les trouvailles : `trouvailles.py machaon fer` (`--essai` : petit et rapide). Une page du carnet, un fichier : `chemin`, `clairiere`, `rive`, `pre`, `cretes`, `forge`, `place`, `ruines` |
+| `renard.py` | Le compagnon dans son décor : `renard.py trotte --age hiver --sol --taille 720 --spp 40`. Le renard assis ou debout est ici, ses autres gestes dans `gestes.py`, ses pattes et sa queue dans `membres.py` |
+| `amis.py` | L'hermine, la loutre et la chouette : `renard.py loutre-couche --age loutre --sol`. `renard.py attend --age renardeau --sol` : deux oreilles dans l'herbe |
+| `aube.py`, `paysages.py` | Les lointains : `aube.py --loin` pour l'aube, `paysages.py forge ruines` pour ceux des pages finies |
 | `exporter.py` | Cadre les rendus et écrit les `.webp` du site, à leurs tailles définitives |
+
+Après une image nouvelle : `node mobile/scripts/sync-atlas-images.mjs`, puis `node tools/v13-asset-registry.mjs`. `node --test tests/trouvailles-images.test.mjs`
+refuse une image absente ou trop lourde.
 
 ## Ce qu'il faut savoir avant d'y toucher
 
@@ -21,4 +26,6 @@ La lumière, le relief et les matières de base viennent de `tools/atlas-3d`, do
 - La cornée est un peu mate exprès : parfaitement lisse, elle reflète l'horizon et coupe l'œil en deux.
 - Un membre de renard est sec. La cuisse gonflée et la patte ronde sont les deux erreurs qui font une peluche.
 - Une trouvaille se juge à 64 pixels sur le papier du carnet, puis en grand. `exporter.py planche` les réunit aux deux tailles.
-- Temps sur quatre processeurs : une trouvaille, moins d'une minute ; un âge du renard à 800 pixels, environ cinq minutes.
+- Le bas d'un paysage est caché par l'herbe, et son milieu par l'animal : ce qui doit se voir va sur les côtés, dans la moitié haute.
+- Un animal couché garde le museau et les paupières visibles, l'herbe rase devant lui. Sans cela on ne voit qu'une boule de poils.
+- Temps sur quatre processeurs : une trouvaille, moins d'une minute ; un animal dans son décor ou un paysage, deux à cinq minutes.

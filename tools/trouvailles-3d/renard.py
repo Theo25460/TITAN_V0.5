@@ -5,6 +5,9 @@ usage : renard.py age pose [--essai] …   voir main()
 import argparse
 
 from formes import *
+from membres import griffes, patte, queue
+import amis
+import gestes
 
 # teintes du pelage (valeurs linéaires)
 ROUX = dict(queue=(.36, .078, .014), roux=(.47, .108, .017), dos=(.33, .054, .007), flanc=(.42, .084, .011), clair=(.80, .72, .60), noir=(.016, .013, .012), brun=(.13, .055, .020),
@@ -16,7 +19,7 @@ AGES = {
     'renardeau': dict(ech=.55, museau=.037, bout=.0092, crane=(.0400, .0420, .0385), front=.0285, joue=.98, oeil=.0137, ecart=.0245, oreille=(.066, .0300), ouv=1.10, bride=.06, pup=1.42,
                       iris=(.092, .040, .014), poil=.72, tete=1.68, corps=1.0, pelage=1.12, queue=.80, duvet=1),
     # quatre mois : tout en pattes et en oreilles
-    'jeune': dict(ech=.78, museau=.055, bout=.0094, crane=(.0355, .0440, .0335), front=.0245, joue=.96, oeil=.0118, ecart=.0238, oreille=(.082, .0310), ouv=.98, pup=1.18,
+    'jeune': dict(ech=.78, buste=.84, museau=.055, bout=.0094, crane=(.0355, .0440, .0335), front=.0245, joue=.96, oeil=.0118, ecart=.0238, oreille=(.082, .0310), ouv=.98, pup=1.18,
                   iris=(.26, .115, .022), poil=1.0, tete=1.24, corps=.88, pelage=.76, queue=.78, haut=1.10),
     'adulte': dict(ech=1.0, museau=.062, bout=.0100, crane=(.0360, .0460, .0335), front=.0240, joue=1.04, oeil=.0106, ecart=.0240, oreille=(.074, .0300), ouv=.94, pup=1.10,
                    iris=(.31, .105, .013), poil=1.10, tete=1.14, corps=1.0, pelage=1.0, queue=1.0),
@@ -63,7 +66,18 @@ def oeil(a, sg):
     """centre et regard de l'œil"""
     c = np.array([sg * (a['ecart'] - .0008), -.0268 + (a['oeil'] - .0094) * .9 + .0012, .0010])
     d = norme(np.array([sg * .52, -.84, .07]))
-    return c, d
+    return c + a.get('orbite', 0), d
+
+
+def cils(a, sg):
+    """le trait d'une paupière close, courbé comme un sourire"""
+    c, d = oeil(a, sg)
+    x = norme(np.cross([0, 0, 1.], d))
+    x = x if x[0] * sg > 0 else -x
+    z = norme(np.cross(x, d))
+    z = z if z[2] > 0 else -z
+    L = [norme(d * math.cos(u * 1.02) + x * math.sin(u * 1.02) + z * (-.62 + .34 * u * u + .10 * u)) for u in np.linspace(-1, 1, 15)]
+    return np.array([c - d * a['oeil'] * .10 + v * a['oeil'] * 1.16 for v in L])
 
 
 def matiere_iris(col, R, pup=1.0):
@@ -155,7 +169,12 @@ def paupiere(c, d, R, a, sg, m, M):
 
 def poser_tete(a, M, T, m, r, dense=1.0):
     """Peau, poil, yeux, truffe, oreilles et moustaches. M place la tête dans le monde."""
-    f = tete(a)
+    f = a.get('forme', tete)(a)
+    dort = bool(a.get('dort'))
+    if dort:                                                        # la paupière recouvre l'œil
+        for sg in (1, -1):
+            c, d = oeil(a, sg)
+            f.oeuf(tuple(c - np.array(d) * a['oeil'] * .10), (a['oeil'] * .98,) * 3, k=.005, poil=.0040, teinte='dos' if a.get('masque') else 'roux', sens=(0, .6, .5))
     V, F = f.peau(.0014)
     y0, yb = -.030, -.030 - a['museau']
     p = a['poil']
@@ -186,6 +205,8 @@ def poser_tete(a, M, T, m, r, dense=1.0):
         q = (np.exp(-((x - .017) / .006) ** 2 - ((z - .0165) / .005) ** 2) * (y < 0) * .12)[:, None]
         C2 = C2 * (1 - q) + np.array(T['clair']) * q
         return C2
+    if a.get('masque'):
+        couleur = lambda P, C, tire=.5: a['masque'](P, C, T, tire)
     G, L, C = f.guide(V, T)
     peau = objet('tete', P_(V), F, m['peau'], couleur(V, C) * .45)
     n = int(190000 * dense)
@@ -198,6 +219,13 @@ def poser_tete(a, M, T, m, r, dense=1.0):
     ras = np.ones(len(P))
     garde = np.ones(len(P), bool)
     for sg in (1, -1):
+        if dort:                                                    # le poil s'écarte du trait des cils et fonce sur ses bords
+            e = np.min(np.linalg.norm(q[:, None] - cils(a, sg)[None], axis=2), axis=1)
+            ras = np.minimum(ras, np.clip((e - .0012) / .012, .14, 1))
+            garde &= e > .0017
+            bord = np.exp(-(np.clip(e - .0012, 0, None) / .0019) ** 2)[:, None] * .85
+            C = C * (1 - bord) + np.array(T['noir']) * bord
+            continue
         c, d = oeil(a, sg)
         e = np.linalg.norm(q - c, axis=1)
         h = max(1, a['poil'])                                       # plus le manteau est long, plus il s'écarte de l'œil
@@ -205,7 +233,7 @@ def poser_tete(a, M, T, m, r, dense=1.0):
         garde &= e > a['oeil'] * 1.06
         bord = np.exp(-(np.clip(e - a['oeil'] * 1.1, 0, None) / .0032) ** 2)[:, None] * .85
         C = C * (1 - bord) + np.array(T['noir']) * bord
-    e = np.linalg.norm(P - [0, yb - .002, -.0250], axis=1)
+    e = np.linalg.norm(P - [0, yb - .002, a.get('nez', -.0250)], axis=1)
     ras = np.minimum(ras, np.clip((e - .006) / .02, .25, 1))
     garde &= e > .0088
     L = L * ras
@@ -226,6 +254,9 @@ def poser_tete(a, M, T, m, r, dense=1.0):
     iris = matiere_iris(a['iris'], a['oeil'], a.get('pup', 1))
     for sg in (1, -1):
         c, d = oeil(a, sg)
+        if dort:
+            tube('cils', [tuple(P_(v)) for v in cils(a, sg)], .0012 * a['tete'], m['cuir'])
+            continue
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24)
         o = bpy.context.object
         o.name = 'oeil'
@@ -239,11 +270,12 @@ def poser_tete(a, M, T, m, r, dense=1.0):
         o.data.shade_smooth()
         paupiere(c, d, a['oeil'], a, sg, m['cuir'], M)
     truffe(a, M, m)
-    oreilles(a, M, T, m, r, dense)
+    if a.get('oreille'):
+        oreilles(a, M, T, m, r, dense)
     # moustaches
     for sg in (1, -1):
         for i in range(9):
-            x, y, z = .0088 + .0008 * (i % 3), yb + .014 + .0045 * (i // 3), -.0270 - .0030 * (i % 3)
+            x, y, z = .0088 + .0008 * (i % 3), yb + .014 + .0045 * (i // 3), a.get('nez', -.0250) - .0020 - .0030 * (i % 3)
             u = np.array([sg * (.055 + .010 * r.random()), .020 + .010 * (i // 3) + .010 * r.random(), .012 - .012 * (i % 3) + .008 * r.random()]) * a['ech']
             a0 = np.array([sg * x, y, z])
             tube('moustache', [tuple(P_(a0)), tuple(P_(a0 + u * .5 + [0, 0, .004])), tuple(P_(a0 + u))], .00013, m['crin'])
@@ -255,7 +287,7 @@ def truffe(a, M, m):
     yb = -.030 - a['museau']
     b = a['bout'] / .0088
     f = Champ()
-    c = np.array([0, yb - .0005, -.0250])
+    c = np.array([0, yb - .0005, a.get('nez', -.0250)])
     f.oeuf(c + [0, 0, .0006], (.0078 * b, .0062 * b, .0058 * b), k=.002)
     f.paire('oeuf', tuple(c + [.0042 * b, -.0008, -.0006]), (.0040 * b, .0052 * b, .0046 * b), k=.0025)
     f.oeuf(c + [0, .0012, -.0052 * b], (.0036 * b, .0045 * b, .0038 * b), k=.003)
@@ -321,76 +353,43 @@ def oreilles(a, M, T, m, r, dense):
 
 
 # ------------------------------------------------------------------ le corps
-ORTEILS = ((-.0098, -.0125), (-.0035, -.0185), (.0035, -.0185), (.0098, -.0125))
-
-
-def patte(f, pts, bout, teinte, noir, poil=.007, k=.018, e=1.0):
-    """Un membre sec : la chaîne pts (x, y, z, r) descend jusqu'au pied posé en bout, orteils vers -Y. Sous la hauteur « noir », le poil est noir et ras."""
-    for p, q in zip(pts, pts[1:]):
-        t = 'noir' if (p[2] + q[2]) / 2 < noir else teinte
-        f.cone(p[:3], q[:3], p[3], q[3], k=k, poil=poil * (.85 if t == 'noir' else 1.4), teinte=t)
-    x, y, z = bout
-    p = pts[-1]
-    f.cone(p[:3], (x, y + .010 * e, z + .0095 * e), p[3], .0112 * e, k=.012 * e, poil=poil * .7, teinte='noir', sens=(0, -.7, -.7))
-    f.oeuf((x, y - .002 * e, z + .0088 * e), (.0142 * e, .0205 * e, .0105 * e), k=.011 * e, poil=.0058 * e, teinte='noir', sens=(0, -1, -.15))
-    for dx, dy in ORTEILS:
-        f.oeuf((x + dx * e, y + dy * e, z + .0075 * e), (.0052 * e, .0098 * e, .0072 * e), k=.0040 * e, poil=.0050 * e, teinte='noir', sens=(0, -1, -.2))
-    return f
-
-
-def griffes(pieds, m, e=1.0):
-    for x, y, z in pieds:
-        for dx, dy in ORTEILS:
-            a = np.array([x + dx * e, y + (dy - .0085) * e, z + .0080 * e])
-            tube('griffe', [tuple(a), tuple(a + np.array([0, -.0045, -.0014]) * e), tuple(a + np.array([0, -.0075, -.0050]) * e)], .0009 * e, m['griffe'])
-
-
-def queue(f, pts, poil, blanc=.24):
-    """pts : (x, y, z, r) de la croupe au bout ; le poil s'allonge au milieu, le bout est blanc"""
-    from scipy.interpolate import PchipInterpolator
-    Q = np.array(pts, float)                                        # des tronçons courts : sinon chaque articulation se lit comme un anneau
-    u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q[:, :3], axis=0), axis=1))]
-    pts = PchipInterpolator(u / u[-1], Q)(np.linspace(0, 1, 23)).tolist()
-    n = len(pts) - 1
-    for i, (p, q) in enumerate(zip(pts, pts[1:])):
-        t = (i + .5) / n
-        f.cone(p[:3], q[:3], p[3], q[3], k=.012, poil=poil * (.55 + .62 * math.sin(math.pi * min(1, t * 1.15)) ** .8), teinte='clair' if t > 1 - blanc else 'queue')
 
 
 def assis(a):
     """Assis, dressé, pattes avant jointes, la queue ramenée sur le côté."""
     p = a['pelage']
-    g = a['corps']                    # embonpoint du pelage et du corps
+    g = a['corps'] * (1 + (1 - a.get('buste', 1)) * .8)     # embonpoint du pelage et du corps
+    Z = lambda z: z if z < .12 else .12 + (z - .12) * a.get('buste', 1)      # un jeune a le buste plus court
     f = Champ()
     f.oeuf((0, .085, .115), (.088 * g, .098, .100), k=.05, poil=.034 * p, teinte='dos', sens=(0, .35, -.9))                                   # croupe
-    f.oeuf((0, .030, .205), (.074 * g, .080, .098), k=.06, poil=.034 * p, teinte='flanc', sens=(0, .35, -.9), rot=Matrix.Rotation(.42, 3, 'X'))     # flancs
-    f.oeuf((0, -.022, .292), (.066 * g, .070, .088), k=.05, poil=.034 * p, teinte='dos', sens=(0, .30, -.92), rot=Matrix.Rotation(.30, 3, 'X'))    # poitrail
-    f.cone((0, -.040, .432), (0, -.028, .330), .052, .062 * g, k=.04, poil=.034 * p, teinte='roux', sens=(0, .25, -.95))                    # cou
-    f.cone((0, -.066, .418), (0, -.082, .335), .041, .044 * g, k=.035, poil=.044 * p, teinte='clair', sens=(0, -.10, -1))                  # jabot
-    f.cone((0, -.082, .335), (0, -.070, .245), .040 * g, .030, k=.035, poil=.040 * p, teinte='clair', sens=(0, -.04, -1))
-    f.cone((0, -.055, .240), (0, .010, .110), .034, .040, k=.03, poil=.022 * p, teinte='clair', sens=(0, 0, -1))
+    f.oeuf((0, .030, Z(.205)), (.074 * g, .080, .098), k=.06, poil=.034 * p, teinte='flanc', sens=(0, .35, -.9), rot=Matrix.Rotation(.42, 3, 'X'))     # flancs
+    f.oeuf((0, -.022, Z(.292)), (.066 * g, .070, .088), k=.05, poil=.034 * p, teinte='dos', sens=(0, .30, -.92), rot=Matrix.Rotation(.30, 3, 'X'))    # poitrail
+    f.cone((0, -.040, Z(.432)), (0, -.028, Z(.330)), .052, .062 * g, k=.04, poil=.034 * p, teinte='roux', sens=(0, .25, -.95))                    # cou
+    f.cone((0, -.066, Z(.418)), (0, -.082, Z(.335)), .041, .044 * g, k=.035, poil=.044 * p, teinte='clair', sens=(0, -.10, -1))                  # jabot
+    f.cone((0, -.082, Z(.335)), (0, -.070, Z(.245)), .040 * g, .030, k=.035, poil=.040 * p, teinte='clair', sens=(0, -.04, -1))
+    f.cone((0, -.055, Z(.240)), (0, .010, .110), .034, .040, k=.03, poil=.022 * p, teinte='clair', sens=(0, 0, -1))
     # cuisses repliées, pieds arrière
     f.paire('oeuf', (.060, .052, .096), (.040 * g, .076, .072), k=.030, poil=.023 * p, teinte='flanc', sens=(.12, -.10, -1), rot=Matrix.Rotation(-.35, 3, 'X'))
     f.paire('cone', (.070, -.006, .078), (.074, -.044, .044), .036, .020, k=.03, poil=.014 * p, teinte='roux', sens=(.05, -.3, -.9))
     for sg in (1, -1):
         patte(f, [(sg * .076, .030, .018, .0145), (sg * .076, -.052, .015, .0125)], (sg * .076, -.090, 0), 'roux', .1, k=.02)
     # épaules et pattes avant
-    f.paire('cone', (.040, -.040, .312), (.046, -.050, .205), .036 * g, .026, k=.03, poil=.020 * p, teinte='roux', sens=(0, .1, -1))
+    f.paire('cone', (.040, -.040, Z(.312)), (.046, -.050, Z(.205)), .036 * g, .026, k=.03, poil=.020 * p, teinte='roux', sens=(0, .1, -1))
     for sg in (1, -1):
-        patte(f, [(sg * .043, -.050, .215, .0230), (sg * .036, -.066, .150, .0158), (sg * .032, -.082, .088, .0124), (sg * .030, -.090, .036, .0110)], (sg * .030, -.106, 0), 'roux', .130)
+        patte(f, [(sg * .043, -.050, Z(.215), .0230), (sg * .036, -.066, Z(.150), .0158), (sg * .032, -.082, .088, .0124), (sg * .030, -.090, .036, .0110)], (sg * .030, -.106, 0), 'roux', .130)
     s = a.get('cote', 1)
     q = a['queue']
     pts = [(0, .150, .070, .026), (s * .060, .178, .055, .034 * q), (s * .125, .155, .052, .043 * q), (s * .165, .085, .052, .049 * q), (s * .172, .000, .052, .048 * q), (s * .150, -.075, .048, .040 * q),
            (s * .112, -.128, .040, .028 * q), (s * .072, -.158, .030, .012)]
     queue(f, pts, .046 * p)
-    M = Matrix.Translation(Vector((0, -.066, .462)))
+    M = Matrix.Translation(Vector((0, -.066, Z(.462))))
     pieds = [(sg * .076, -.090, 0) for sg in (1, -1)] + [(sg * .030, -.106, 0) for sg in (1, -1)]
 
     def bavette(P, N, C, T):
         """le jabot blanc déborde un peu, avec un bord irrégulier"""
         x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
         n = bruit(P, 70, 2) * .009
-        l = np.interp(z, [.13, .20, .28, .36, .42], [.016, .022, .034, .040, .040])
+        l = np.interp(z, [.13, Z(.20), Z(.28), Z(.36), Z(.42)], [.016, .022, .034, .040, .040])
         k = np.clip((l + n - x) / .010 + .5, 0, 1) * np.clip((-N[:, 1] - .10) / .25, 0, 1) * (z > .13) * (y < -.02)
         return C * (1 - k[:, None]) + np.array(T['clair']) * k[:, None]
     return f, M, pieds, bavette
@@ -473,7 +472,16 @@ def petit(a):
     return f, M, pieds, bavette
 
 
-POSES = dict(assis=assis, debout=debout, petit=petit)
+POSES = dict(assis=assis, attend=assis, debout=debout, petit=petit, **gestes.GESTES, **amis.POSES)
+AGES.update(amis.AMIS)
+TEINTES.update(amis.TEINTES)
+
+
+def animal(a, pose, T, *tours, dense=1.0):
+    """Le compagnon demandé, dans la pose demandée."""
+    if pose.startswith('chouette'):
+        return amis.chouette(-52 if pose.endswith('guette') else 0, dense)      # le corps de profil, la tête vers nous
+    return renard(a, pose, T, *tours, dense=dense)
 
 
 def renard(a, pose, T, lacet=0, tangage=0, roulis=0, graine=4, dense=1.0):
@@ -481,12 +489,15 @@ def renard(a, pose, T, lacet=0, tangage=0, roulis=0, graine=4, dense=1.0):
     avant = {o.name for o in bpy.data.objects}
     m = matieres()
     e = a['ech']
+    if pose.endswith('couche'):
+        a = dict(a, dort=True)
     f, M, pieds, bavette = POSES[pose](a)
     t = a['tete']
     M = M @ Matrix.Rotation(math.radians(lacet), 4, 'Z') @ Matrix.Rotation(math.radians(tangage), 4, 'X') @ Matrix.Rotation(math.radians(roulis), 4, 'Y') @ Matrix.Scale(t, 4)
     # la nuque rejoint le crâne, où que la tête se tourne
     n0, n1 = np.array(M @ Vector((0, .012, -.012))), np.array(M @ Vector((0, .020, -.050)))
-    f.cone(tuple(n0), tuple(n1), .034 * t, .040 * t, k=.03, poil=.026 * a['pelage'], teinte='roux', sens=(0, .55, -.8))
+    if not a.get('forme'):
+        f.cone(tuple(n0), tuple(n1), .034 * t, .040 * t, k=.03, poil=.026 * a['pelage'], teinte='roux', sens=(0, .55, -.8))
     V, F = f.peau(.0042)
     G, L, C = f.guide(V, T)
     N = f.normale(V)
@@ -499,7 +510,7 @@ def renard(a, pose, T, lacet=0, tangage=0, roulis=0, graine=4, dense=1.0):
     # le poil du corps s'efface là où commence la face
     I = np.array(M.inverted())
     q = P @ I[:3, :3].T + I[:3, 3]
-    k = tete(a).champ(q) > .0035
+    k = a.get('forme', tete)(a).champ(q) > .0035
     P, N, G, L, C = P[k], N[k], G[k], L[k], C[k]
     n = len(P)
     # variations : taches plus claires, jarres sombres ou blanches
@@ -520,6 +531,8 @@ def renard(a, pose, T, lacet=0, tangage=0, roulis=0, graine=4, dense=1.0):
     poser_poil('poil-long', P[k], N[k], G[k], Ld[k], C[k], m['poil'], r, couche=np.where(duvet[k], .62, .74) - .20 * laine, rayon=.00036 - .00014 * laine, k=6, meche=.08 if laine else .62, taille=.005 if laine else .012, fouillis=.30 if laine else .13, nuance=.10, tombe=.14, courbe=.28, sol=0)
     griffes(pieds, m)
     poser_tete(a, M, T, m, r, dense)
+    if pose == 'porte':
+        gestes.baton(a, M)
     v = bpy.data.objects.new('echelle', None)
     lier(v)
     for o in list(bpy.data.objects):
@@ -553,10 +566,11 @@ def studio(e=1.0):
         l.visible_glossy = False
 
 
-def belvedere(place, e, anneau=1.0):
+def belvedere(place, e, bas=False, cache=False):
     """Le belvédère du portrait de F23, à hauteur de renard : même relief, même saillie, même soleil. L'animal (place : son vide d'échelle) se tient
     dans l'herbe courte, qui pousse entre ses pattes ; rien n'est ajouté sous lui. Le relief est une image à part (aube.py --loin), posée derrière : le même
-    premier plan sert devant tous les paysages. Rend la hauteur du sol."""
+    premier plan sert devant tous les paysages. bas : l'animal est couché ou tapi, l'herbe est rase devant lui. cache : elle est haute tout autour, il s'y tient.
+    Rend la hauteur du sol."""
     import decors as d
     from scenes import sky, sun
     animal = [o for o in bpy.data.objects if o.parent is place]
@@ -583,12 +597,19 @@ def belvedere(place, e, anneau=1.0):
     n = d.bruit2(X, Y, 5, 8, 3)
     dist = np.hypot(X / 1.0, (Y - .06 * e) / 1.25) / e
     libre = np.clip((dist - .10) / .16, .10, 1)
+    if cache:
+        libre = np.ones_like(libre)
+    debout = libre
+    if bas:
+        libre = libre * (1 - .55 * np.exp(-(X / (.25 + .25 * e)) ** 4) * np.clip((.10 * e - Y) / (.10 * e), 0, 1))
     ras = d.touffes('ras', (.105, .110, .030), .009 * h, .026 * h, 34, 5, 21, (.4, 1.3))
-    d.semer(ras, X, Y, W, (1.1 + .55 * n) * np.clip(libre * 1.6, .35, 1), 30000, .6, 1.25, 31, .25)
-    court = d.touffes('court', (.115, .115, .035), .030 * h, .070 * h, 24, 5, 22, (.25, 1.0))
+    d.semer(ras, X, Y, W, (1.1 + .55 * n) * np.clip(debout * 1.6, .35, 1), 30000, .6, 1.25, 31, .25)
+    court = d.touffes('court', (.115, .115, .035), .030 * h, (.070 + .030 * cache) * h, 24, 5, 22, (.25, 1.0 - .4 * cache))
     d.semer(court, X, Y, W, (.9 + .9 * n) * libre ** 2 * np.clip((Y + 1.0) * 1.2, .25, 1), 5200, .55, 1.15, 32, .16)
     haut = d.touffes('haut', (.115, .115, .035), .07, .16, 26, 4, 23)
     g = (np.abs(s.X) < 2.6) & (s.Y > -.9) & (s.Y < 3.2)
+    if bas:
+        g = g * (1 - np.exp(-(s.X / .55) ** 4) * (s.Y < .05))              # rien entre l'œil et lui
     d.semer(haut, s.X, s.Y, Z, g * (1 - s.rk) * np.clip((np.hypot(s.X, s.Y - .1) - .42) / .35, 0, 1), 5200, .5, 1.05, 33)
     sky(13, 66, .25)
     sun(24, -128, 5.0, (1, .70, .45), .02)
@@ -615,7 +636,7 @@ if __name__ == '__main__':
     p.add_argument('--spp', type=int, default=32)
     p.add_argument('--taille', type=int, default=600)
     p.add_argument('--dense', type=float, default=1)
-    p.add_argument('--angle', type=float, default=28)
+    p.add_argument('--angle', type=float, default=None)
     p.add_argument('--age', default='adulte')
     p.add_argument('--sol', action='store_true', help='dans le belvédère, paysage compris')
     p.add_argument('--focale', type=float, default=60)
@@ -633,23 +654,27 @@ if __name__ == '__main__':
             pass
         reglages_rendu(a.taille, a.taille, a.spp, transparent=True, rebonds=8)
         bpy.context.scene.cycles_curves.shape = 'RIBBONS'
-        for g in (a.angle, 0, 82):
+        for g in (a.angle or 28, 0, 82):
             t = math.radians(g)
             camera((.75 * math.sin(t), -.75 * math.cos(t), .06), (0, -.012, .012), 95)
             rendre(travail(f'r-tete-{int(g)}.png'))
         sys.exit()
+    c, d, angle, retour = {**gestes.VUES, **amis.VUES}[a.quoi]
+    a.lacet += retour
+    a.angle = angle if a.angle is None else a.angle
     t = math.radians(a.angle)
     e = AGES[a.age]['ech']
-    c = np.array((0, 0, .21) if a.quoi == 'petit' else (0, 0, .28) if a.quoi == 'assis' else (0, .12, .26))
-    d = 1.75 if a.quoi == 'petit' else 2.35 if a.quoi == 'assis' else 3.0
+    c = np.array(c, float)
     oeil_ = c + np.array([d * math.sin(t), -d * math.cos(t), d * .06])
     if a.sol:
         d *= 1.10
         oeil_ = c + np.array([0, -d, d * .10])                       # la caméra reste face au relief : c'est l'animal qui se tourne
         q = Matrix.Rotation(-t, 4, 'Z')
-        place = renard(dict(AGES[a.age], regard=tuple(q.inverted() @ Vector(oeil_))), a.quoi, TEINTES[a.age], a.lacet, a.tangage, a.roulis, dense=a.dense)
+        place = animal(dict(AGES[a.age], regard=tuple(q.inverted() @ Vector(oeil_))), a.quoi, TEINTES[a.age], a.lacet, a.tangage, a.roulis, dense=a.dense)
         place.rotation_euler = (0, 0, -t)
-        z = belvedere(place, e)
+        z = belvedere(place, e, a.quoi.endswith(('couche', 'etire', 'guette', 'hermine-assis')), a.quoi == 'attend')
+        if a.quoi == 'attend':                                       # on ne voit que ses oreilles et son front
+            place.location.z = z - place['tete'][2] * e + .030
         l, h = a.taille, round(a.taille * 1.29)
         v = np.array(q @ Vector((c[0], c[1], 0)))
         from scenes import cam
@@ -663,7 +688,7 @@ if __name__ == '__main__':
         k.dof.use_dof, k.dof.focus_distance, k.dof.aperture_fstop = True, d * e * .985, 18.0 * e
         reglages_rendu(l, h, a.spp, transparent=True, rebonds=8)
     else:
-        renard(dict(AGES[a.age], regard=tuple(oeil_)), a.quoi, TEINTES[a.age], a.lacet, a.tangage, a.roulis, dense=a.dense)
+        animal(dict(AGES[a.age], regard=tuple(oeil_)), a.quoi, TEINTES[a.age], a.lacet, a.tangage, a.roulis, dense=a.dense)
         studio(e)
         camera(oeil_ * e, c * e, 100)
         reglages_rendu(a.taille, a.taille, a.spp, transparent=True, rebonds=8)

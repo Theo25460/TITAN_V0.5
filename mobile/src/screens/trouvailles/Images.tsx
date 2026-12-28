@@ -15,9 +15,9 @@ export const Objet = ({ id, ombre = false, testID }: { id: string; ombre?: boole
 };
 export const Vignette = ({ id, ombre = false, creux = false }: { id: string; ombre?: boolean; /** On paper already. */ creux?: boolean }) => <View style={[styles.vignette, creux && { backgroundColor: colors.papierCreux }]}><Objet id={id} ombre={ombre} testID={`vignette-${id}${ombre ? "-ombre" : ""}`} /></View>;
 
-/** The square of the companion: its paws stay in the frame, the sky gives way. A gesture that is not drawn yet leaves the seated pose. */
+/** The square of the companion: its paws stay in the frame, the sky gives way. Every pose has its picture (trouvaillesEcrans.test.tsx). */
 export function Scene({ c, decor, geste }: { c: CompagnonEtat; decor: Decor; geste?: CompagnonGeste | null }) {
-  const pres = c.age ? ATLAS_IMAGES[`compagnon/${Compagnon.image(c, geste ?? c.geste)}`] ?? ATLAS_IMAGES[`compagnon/${Compagnon.image(c, "assis")}`] : ATLAS_IMAGES["compagnon/attend"];
+  const pres = c.age ? ATLAS_IMAGES[`compagnon/${Compagnon.image(c, geste ?? c.geste)}`] : ATLAS_IMAGES["compagnon/attend"];
   return (
     <View style={styles.scene} pointerEvents="none">
       <View style={styles.cadre}>

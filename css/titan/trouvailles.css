@@ -17,7 +17,11 @@ button.tr-scene:focus-visible { outline-offset: -4px; }
 
 /* Une trouvaille sur un carré de papier ; pas encore trouvée, il en reste l'ombre. */
 .tr-vignette { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--r-moyen); background: var(--papier); }
-.tr-vignette > img { width: 48px; height: 48px; }
+.tr-vignette > :is(img, .tr-sans) { width: 48px; height: 48px; }
+/* L'image n'est pas venue : un signe tient sa place. */
+.tr-sans { display: grid; place-items: center; width: 100%; max-width: 160px; aspect-ratio: 1; color: var(--sur-papier-2); }
+.tr-sans > .i { width: 28px; height: 28px; }
+:is(.tr-scene, .tr-mini) > .tr-sans { position: absolute; inset: 0; max-width: none; height: 100%; aspect-ratio: auto; color: var(--encre-2); }
 [data-ombre] > img, .tr-vue[data-ombre] img { filter: brightness(0); opacity: .34; }
 
 /* Le carnet : des intercalaires, et une feuille de papier qui va d'un bord à l'autre du téléphone. */

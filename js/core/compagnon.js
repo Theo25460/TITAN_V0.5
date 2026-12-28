@@ -17,7 +17,8 @@
   ];
   /** Ce qu'il fait les jours sans séance : assis un jour, couché en rond le lendemain. */
   const CALMES = ["assis", "couche"];
-  const AUTRES = [["hermine", 80], ["loutre", 160], ["chouette", 240]].map(([id, jours]) => ({ id: String(id), jours: Number(jours) }));
+  /** Les autres, déjà grands, et les poses qui leur vont : une chouette ne trotte pas. « assis » d'abord : c'est la pose de tous. */
+  const AUTRES = [{ id: "hermine", jours: 80, gestes: ["assis", "guette", "bondit"] }, { id: "loutre", jours: 160, gestes: ["assis", "couche", "etire"] }, { id: "chouette", jours: 240, gestes: ["assis", "guette"] }];
 
   const objet = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   const idDe = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
@@ -32,15 +33,17 @@
   }
 
   /** Le compagnon d'aujourd'hui. o : { memoire, visiteur, entier, now, choix }. choix : l'animal préféré, gardé par l'appareil.
-      { jours, rang, age, qui, geste, gestes, venus, suivant: { id, jours, reste } | null, prochain: { id, jours, reste } | null } */
+      gestes : ceux que le renard connaît. poses : celles de l'animal qui accompagne, dont fait partie geste, celle d'aujourd'hui.
+      { jours, rang, age, qui, geste, poses, gestes, venus, suivant: { id, jours, reste } | null, prochain: { id, jours, reste } | null } */
   function etat(logs, o = {}) {
     const liste = comptees(logs || [], o), entier = o.entier !== false, m = lire(o.memoire), actifs = P().activeDays(liste), jours = actifs.size, now = o.now || new Date();
     const age = Math.max(AGES.filter((a) => a.jours <= jours).length, m.age), familles = new Set(liste.filter((l) => actifs.has(T().dayOf(l))).map((l) => root.TitanSports.familyOf(l.sport)));
     const gestes = GESTES.filter((g) => m.gestes.includes(g.id) || jours >= g.tard || (g.famille && familles.has(g.famille))).map((g) => g.id);
     const venus = AUTRES.filter((a) => jours >= a.jours || m.venus.includes(a.id)).map((a) => a.id);
+    const qui = venus.includes(o.choix) ? o.choix : "renard", poses = AUTRES.find((a) => a.id === qui)?.gestes || gestes, geste = gesteDuJour(liste, actifs, now);
     const annonce = (x) => (entier && x ? { id: x.id, jours: x.jours, reste: x.jours - jours } : null);
     return {
-      jours: entier ? jours : null, rang: age, age: age ? AGES[age - 1].id : null, qui: venus.includes(o.choix) ? o.choix : "renard", geste: gesteDuJour(liste, actifs, now), gestes, venus,
+      jours: entier ? jours : null, rang: age, age: age ? AGES[age - 1].id : null, qui, geste: poses.includes(geste) ? geste : "assis", poses, gestes, venus,
       suivant: annonce(AGES[age]), prochain: annonce(AUTRES.find((a) => !venus.includes(a.id))),
     };
   }

@@ -328,8 +328,9 @@ def plumage(f, T, r, robe, ras, pas=.0022, n=15000, nb=60000, doux=.004, taille=
     return V, F
 
 
-def remige(a, d, n_, lon, lar, m, motif, colle=0, champ=None, courbe=.06, pointe=2.2, larg=.92, nv=22):
-    """Une plume plate de l'aile ou de la queue. motif(v, s) : sa couleur, v le long, s en travers. colle : elle épouse le champ à cette distance."""
+def remige(a, d, n_, lon, lar, m, motif, colle=0, champ=None, courbe=.06, pointe=2.2, larg=.92, nv=22, serre=0):
+    """Une plume plate de l'aile ou de la queue. motif(v, s) : sa couleur, v le long, s en travers. colle : elle épouse le champ à cette distance ;
+    serre : elle y revient aussi quand elle s'en éloigne, sur cette part de sa longueur."""
     a, d = np.array(a, float), norme(np.array(d, float))
     n_ = norme(np.array(n_, float) - d * (np.array(n_, float) @ d))
     c = np.cross(d, n_)
@@ -342,7 +343,10 @@ def remige(a, d, n_, lon, lar, m, motif, colle=0, champ=None, courbe=.06, pointe
     if colle:
         Q = X.reshape(-1, 3)
         for _ in range(3):
-            Q = Q + champ.normale(Q) * np.clip(colle - champ.champ(Q), 0, None)[:, None]
+            e = colle - champ.champ(Q)
+            if serre:
+                e = np.where(e < 0, e * np.clip((serre - np.repeat(np.linspace(0, 1, nv), 9)) / .25 + (serre >= 1), 0, 1), e)
+            Q = Q + champ.normale(Q) * (e if serre else np.clip(e, 0, None))[:, None]
         X = Q.reshape(X.shape)
     o = grid('plume', X, m)
     couleurs(o, K.reshape(-1, 3))

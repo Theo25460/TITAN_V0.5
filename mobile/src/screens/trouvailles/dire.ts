@@ -19,9 +19,10 @@ export function cheminsDe(e: CarnetEtat, id: string, logs: TrainingLog[]) {
   const { condition: k } = c, varier = k ? `${dit(`condition.${k.genre}`, { n: k.sur })}${k.fait ? ` ${dit("dejaFait", { n: k.fait, sur: k.sur })}` : ""}` : "";
   return [varier, c.ici ? dit("ici", { count: c.ici, sports: sportsDe(c.page, logs) }) : "", c.ailleurs ? dit("ailleurs", { count: c.ailleurs.dans, sports: sportsDe(c.ailleurs.milieu, logs) }) : ""].filter(Boolean);
 }
+const bas = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const phraseDe = (c: CompagnonEtat, geste?: CompagnonGeste | null) => (c.age ? dit(`geste.${geste ?? c.geste}`, { qui: dit(`qui.${c.qui}`) }) : dit("compagnon.arrive"));
 /** What comes for it: its next age, or the animal one will meet if it is closer. */
 export function suiteDe({ age, suivant: s, prochain: p }: CompagnonEtat) {
   if (!age || (!s && !p)) return "";
-  return p && (!s || p.reste < s.reste) ? dit("compagnon.rencontre", { count: p.reste, qui: dit(`une.${p.id}`) }) : dit("compagnon.reste", { count: s!.reste, suite: dit(`age.${s!.id}`) });
+  return p && (!s || p.reste < s.reste) ? dit("compagnon.rencontre", { count: p.reste, qui: dit(`une.${p.id}`) }) : dit("compagnon.reste", { count: s!.reste, suite: bas(dit(`age.${s!.id}`)) });
 }

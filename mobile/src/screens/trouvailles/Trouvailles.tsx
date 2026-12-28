@@ -47,8 +47,8 @@ function Page({ vue }: { vue: VueTrouvailles }) {
   return (
     <View style={styles.page} testID="trouvailles">
       <View style={{ gap: 16 }}>
-        {c.age && c.gestes.length > 1
-          ? <Tap style={large} onPress={() => faire(c.gestes[(c.gestes.indexOf(geste ?? c.geste) + 1) % c.gestes.length]!)} accessibilityLabel={dite} accessibilityHint={t("trouvailles.compagnon.toucher")} testID={`compagnon-${c.qui}-${geste ?? c.geste}`}>{image}</Tap>
+        {c.age && c.poses.length > 1
+          ? <Tap style={large} onPress={() => faire(c.poses[(c.poses.indexOf(geste ?? c.geste) + 1) % c.poses.length]!)} accessibilityLabel={dite} accessibilityHint={t("trouvailles.compagnon.toucher")} testID={`compagnon-${c.qui}-${geste ?? c.geste}`}>{image}</Tap>
           : <View style={large} accessible accessibilityRole="image" accessibilityLabel={dite} testID={`compagnon-${c.age ? c.qui : "attend"}`}>{image}</View>}
         <View style={{ gap: 4 }}>
           <View accessibilityLiveRegion="polite"><Txt as="row" testID="compagnon-phrase">{dite}</Txt></View>

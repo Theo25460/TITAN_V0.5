@@ -62,12 +62,13 @@
     const la = c.age ? K().image(c, geste || c.geste) : "attend";
     return `<img class="tr-loin" src="${SCENES}paysage-${decor}.webp" alt="" width="640" height="824" decoding="async"><img class="tr-pres" src="${SCENES}${la}.webp" alt="" width="640" height="824" decoding="async"${c.age ? ` data-repli="${SCENES}${K().image(c, "assis")}.webp"` : ""}>`;
   }
+  const bas = (s) => s.charAt(0).toLowerCase() + s.slice(1);
   const phraseDe = (c, geste) => (c.age ? T(`geste.${geste || c.geste}`, { qui: T(`qui.${c.qui}`) }) : T("compagnon.arrive"));
   /** Ce qui vient pour lui : son prochain âge, ou l'animal que l'on va rencontrer s'il est plus proche. */
   function suiteDe(c) {
     const { suivant: s, prochain: p } = c;
     if (!c.age || (!s && !p)) return "";
-    return p && (!s || p.reste < s.reste) ? T("compagnon.rencontre", { n: p.reste, qui: T(`une.${p.id}`) }) : T("compagnon.reste", { n: s.reste, suite: T(`age.${s.id}`) });
+    return p && (!s || p.reste < s.reste) ? T("compagnon.rencontre", { n: p.reste, qui: T(`une.${p.id}`) }) : T("compagnon.reste", { n: s.reste, suite: bas(T(`age.${s.id}`)) });
   }
 
   /* ---------- La page ---------- */
@@ -75,7 +76,7 @@
   function compagnonHtml(e, geste) {
     const u = UI(), c = e.compagnon, phrase = phraseDe(c, geste), dit = suiteDe(c), choix = c.venus.length || C().decors(e.carnet).length > 1;
     const image = sceneImage(c, e.decor, geste), cadre = `data-qui="${c.qui}" data-geste="${geste || c.geste}" data-decor="${e.decor}"`;
-    return `<section class="tr-compagnon" aria-label="${u.esc(T("compagnon.titre"))}">${c.age && c.gestes.length > 1
+    return `<section class="tr-compagnon" aria-label="${u.esc(T("compagnon.titre"))}">${c.age && c.poses.length > 1
       ? `<button type="button" class="tr-scene" data-tr="geste" ${cadre} aria-label="${u.esc(`${phrase} ${T("compagnon.toucher")}`)}">${image}</button>` : `<div class="tr-scene" role="img" ${cadre} aria-label="${u.esc(phrase)}">${image}</div>`}
       <div class="tr-mots"><p class="t-ligne" data-phrase aria-live="polite">${u.ecrire(phrase)}</p>${dit ? `<p class="t-secondaire" data-reste>${u.ecrire(dit)}</p>` : ""}${choix ? u.bouton({ libelle: T("compagnon.choisir"), genre: "second", petit: true, attrs: { "data-tr": "choisir", "aria-haspopup": "dialog" } }) : ""}</div></section>`;
   }
@@ -103,8 +104,6 @@
     return (page(n) || e.carnet.pages.filter((p) => !p.complete && p.journees).sort((a, b) => b.journees - a.journees)[0] || page(x ? [x.id] : []) || e.carnet.pages[0]).id;
   }
 
-  /** Dans combien de jours actifs vient la prochaine, ou null. */
-  const dans = (e) => C().aChercher(e.carnet)[0]?.dans ?? null;
   /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. */
   function ligneHtml(e, n = [], raison = null) {
     const id = n.at(-1), [x] = C().aChercher(e.carnet), compte = T("compte", { n: e.carnet.total, sur: e.carnet.sur });
@@ -134,26 +133,35 @@
   function sceneHtml(m) {
     const u = UI(), { ecrire } = u, [id] = m.trouvailles, g = m.gagne && quiGagne(m.etat.compagnon, m.gagne), suite = u.bouton({ libelle: T("continuer"), attrs: { "data-continuer": true } });
     const objets = m.trouvailles.map((x) => `<div class="tr-gain">${vignette(x, true)}<div><p class="tr-nom">${ecrire(nom(x))}</p><p>${ecrire(rangementDe(m.etat, x))}</p></div></div>`);
-    if (g && (m.gagne.age || m.gagne.venus.length || !id)) return `<div class="tr-scene" role="img" aria-label="${u.esc(phraseDe(g.c))}">${sceneImage(g.c, m.etat.decor)}</div>
-      <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2><p>${ecrire(m.gagne.age && !m.gagne.venus.length && m.gagne.age !== K().AGES[0].id ? T(`age.${m.gagne.age}`) : phraseDe(g.c))}</p>${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
+    if (g && (m.gagne.age || m.gagne.venus.length || !id)) return `<div class="tr-scene" role="img" data-qui="${g.c.qui}" data-geste="${g.c.geste}" aria-label="${u.esc(phraseDe(g.c))}">${sceneImage(g.c, m.etat.decor)}</div>
+      <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2>${m.gagne.age && !m.gagne.venus.length && m.gagne.age !== K().AGES[0].id ? `<p>${ecrire(T(`age.${m.gagne.age}`))}</p>` : `<p data-phrase>${ecrire(phraseDe(g.c))}</p>`}${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
     return `<div class="tr-revele">${objet(id, { grande: true, vite: true })}</div><div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(nom(id))}</h2><p class="tr-mot">${ecrire(T(`${id}.mot`))}</p><p>${ecrire(m.page ? T("complete") : rangementDe(m.etat, id))}</p>
-      ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre} : ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
+      ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre}. ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }
 
-  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, dans, ligneHtml, moment, momentHtml, sceneHtml };
+  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, ligneHtml, moment, momentHtml, sceneHtml };
   root.TitanTrouvaillesVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
 
   /* ---------- Dans la page ---------- */
   const compteDe = () => root.state?.user?.id, journal = () => root.TitanData?.logs?.() || [];
-  /** Une image qui manque : l'autre geste du compagnon s'il y en a un, sinon son cadre reste, sans image cassée. */
+  /** Le geste demandé n'est pas venu : l'animal est assis, et la phrase le dit aussi. */
+  function asseoir(cadre) {
+    const phrase = phraseDe({ age: true, qui: cadre.dataset.qui }, "assis"), dite = cadre.closest(".tr-compagnon, .tr-dialogue")?.querySelector("[data-phrase]");
+    cadre.dataset.geste = "assis";
+    cadre.setAttribute("aria-label", cadre.matches("button") ? `${phrase} ${T("compagnon.toucher")}` : phrase);
+    if (dite) UI().poser(dite, UI().ecrire(phrase));
+  }
+  /** Une image qui ne vient pas : le compagnon s'assied s'il peut ; sinon un signe tient la place, jamais un carré vide. */
   document.addEventListener("error", (ev) => {
     const i = ev.target;
     if (!(i instanceof HTMLImageElement) || !i.matches(".tr-page img, .tr-dialogue img, .tr-vignette img, .tr-vue img, .tr-mini img")) return;
-    const repli = i.dataset.repli;
+    const { repli } = i.dataset, cadre = i.closest("[data-qui][data-geste]");
     delete i.dataset.repli;
-    if (repli && !i.src.endsWith(repli)) i.src = repli; else i.style.visibility = "hidden";
+    if (repli && !i.src.endsWith(repli)) { i.src = repli; if (cadre) asseoir(cadre); }
+    else if (i.matches(".tr-loin")) i.remove();
+    else i.outerHTML = `<span class="tr-sans">${UI().icone(i.matches(".tr-pres") ? "heart" : "journal")}</span>`;
   }, true);
 
   /** Ce que cette visite montre : gardé tant que la page reste ouverte, même si elle se redessine. */
@@ -214,7 +222,7 @@
     if (d.tr === "voir") voir(d.id);
     else if (d.tr === "choisir") choisir();
     else if (d.tr === "page" && visite) { visite.page = d.page; redessiner(); }
-    else if (d.tr === "geste" && visite) { const g = etat.compagnon.gestes; visite.geste = g[(g.indexOf(visite.geste || etat.compagnon.geste) + 1) % g.length]; redessiner(); }
+    else if (d.tr === "geste" && visite) { const g = etat.compagnon.poses; visite.geste = g[(g.indexOf(visite.geste || etat.compagnon.geste) + 1) % g.length]; redessiner(); }
     else if (d.tr === "mettre") { garder(id, { decor: d.decor }); redessiner(); document.querySelector(".tr-compagnon")?.scrollIntoView({ block: "nearest", behavior: root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
     else return false;
     return true;

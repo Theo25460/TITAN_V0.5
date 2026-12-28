@@ -182,7 +182,7 @@ test("la nouveauté se dit sur l'Accueil et dans le Carnet, puis la page la mont
 /** Les lignes de jeu de l'Accueil : personnage, trouvailles, hameau. */
 const jeux = (page) => page.locator('[data-partie="jeu"] > .lig').evaluateAll((l) => l.map((e) => ["personnage", "trouvailles", "hameau"].find((n) => e.hasAttribute(`data-${n}`))));
 test("personnage, trouvailles et hameau ouverts : l'Accueil n'en montre qu'un, le plus proche ; les autres sont dans l'Aventure", async (t) => {
-  // Sept jours actifs : le personnage à 3, les trouvailles à 1, le hameau à 5.
+  // Sept jours actifs : le personnage a fait 1 pas sur 4, les trouvailles 7 sur 10, le hameau 1 sur 6.
   const { page, aller } = await compte(t, { jours: 7, chemin: "/aujourdhui", autres: ["screens.personnage", "screens.hameau"] });
   await page.locator("[data-trouvailles]").waitFor();
   assert.deepEqual(await jeux(page), ["trouvailles"]);
@@ -195,11 +195,11 @@ test("personnage, trouvailles et hameau ouverts : l'Accueil n'en montre qu'un, l
   await page.locator('[data-vers="hameau"]').waitFor();
 });
 
-test("à égalité, la ligne la moins vue récemment prend son tour ; dans la journée elle ne change pas", async (t) => {
-  // Neuf jours actifs : le personnage et les trouvailles à 1.
+test("à moins de dix points d'écart, la ligne la moins vue récemment prend son tour ; dans la journée elle ne change pas", async (t) => {
+  // Neuf jours actifs : le personnage a fait 3 pas sur 4, les trouvailles 8 sur 10.
   const { page, aller } = await compte(t, { jours: 9, chemin: "/training", autres: ["screens.personnage"] }), hier = "2026-01-01";
   const montre = async (vues) => {
-    await page.evaluate((v) => localStorage.setItem(`titan_accueil_v1:${window.state.user.id}`, JSON.stringify({ jeu: v })), vues);
+    await page.evaluate((v) => localStorage.setItem(`titan_accueil_v1:${window.state.user.id}`, JSON.stringify({ jeu: { vues: v } })), vues);
     await aller("/aujourdhui");
     await page.locator('[data-partie="jeu"] > .lig').waitFor();
     return jeux(page);
@@ -241,12 +241,30 @@ test("sans compte, le carnet marche aussi", async (t) => {
   assert.equal(await texte(f.page.locator("[data-phrase]")), "Un renardeau t’attend à ta première journée active.");
 });
 
-test("une image qui ne vient pas laisse son cadre et son nom", async (t) => {
+test("un geste dont l'image ne vient pas : il s'assied, et la phrase le dit", async (t) => {
+  const { page } = await compte(t, { jours: 20, chemin: "/adventure" });
+  await page.route(/compagnon\/renard-jeune-(?!assis)/, (r) => r.abort());
+  await page.evaluate(() => { location.hash = "trouvailles"; });
+  await page_(page).waitFor();
+  const assis = async () => {
+    await page.waitForFunction(() => { const i = document.querySelector(".tr-compagnon .tr-pres"); return i?.complete && i.naturalWidth && i.src.endsWith("renard-jeune-assis.webp"); });
+    assert.equal(await compagnon(page).getAttribute("data-geste"), "assis");
+    assert.equal(await texte(page.locator("[data-phrase]")), "Ton renard regarde la vallée.");
+    assert.match(plat(await compagnon(page).getAttribute("aria-label")), /^Ton renard regarde la vallée\. Toucher/);
+  };
+  await assis();
+  await compagnon(page).click();
+  await assis();
+});
+
+test("une image qui ne vient pas laisse un signe à sa place, et son nom", async (t) => {
   const { page } = await compte(t, { jours: 5, chemin: "/adventure" });
   await page.route(/assets\/atlas\/(trouvailles|compagnon)\//, (r) => r.abort());
   await page.evaluate(() => { location.hash = "trouvailles"; });
   await page_(page).waitFor();
-  await page.waitForFunction(() => { const i = document.querySelector('.tr-grille [data-id="fer"] img'); return i.complete && i.style.visibility === "hidden"; });
+  await page.locator('.tr-grille [data-id="fer"] .tr-sans .i').waitFor();
+  await page.locator(".tr-compagnon .tr-sans .i").waitFor();
+  assert.equal(await page.locator(".tr-compagnon img").count(), 0);
   assert.equal(await texte(page.locator('.tr-grille [data-id="fer"]')), "Fer à cheval");
 });
 

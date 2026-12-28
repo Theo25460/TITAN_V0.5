@@ -237,12 +237,16 @@ def grenouille():
         yeux.append(y)
         f.oeuf((s * .010, -.084, .0215), (.0040, .0040, .0036), k=.006)     # la narine
         # cuisse, jambe, pied repliés
-        f.chaine([(s * .026, .074, -.010, .0210), (s * .066, .038, -.014, .0195), (s * .074, .022, -.018, .0140)], k=.016)
-        f.chaine([(s * .074, .022, -.020, .0140), (s * .058, .062, -.028, .0130), (s * .050, .082, -.034, .0085)], k=.010)
-        f.chaine([(s * .050, .082, -.036, .0085), (s * .066, .050, -.042, .0068), (s * .076, .026, -.046, .0056)], k=.008)
-        p = np.array([s * .076, .026, -.0465])
+        # la patte arrière est pliée en Z contre le flanc : la cuisse vient devant, le mollet repart dessous jusqu'au talon, le pied revient à plat.
+        # La feuille penche : de notre côté, le pied descend plus bas pour s'y poser.
+        b = .023 * (s > 0)
+        f.chaine([(s * .026, .072, -.008, .0215), (s * .052, .044, -.012, .0195), (s * .066, .012, -.020 - .1 * b, .0140)], k=.016)
+        f.chaine([(s * .066, .012, -.024 - .2 * b, .0140), (s * .070, .046, -.032 - .35 * b, .0145), (s * .064, .080, -.0400 - .6 * b, .0090)], k=.008)
+        f.chaine([(s * .064, .080, -.0420 - .65 * b, .0088), (s * .076, .054, -.0450 - .9 * b, .0074), (s * .082, .030, -.0470 - b, .0062)], k=.008)
+        p = np.array([s * .082, .030, -.0475 - b])
         for a, l in ((-.55, .030), (-.15, .040), (.25, .044), (.62, .034)):
-            d = np.array([s * math.cos(a - .5) * .9, -math.sin(a + .95), 0])
+            d = np.array([s * math.cos(a - .1) * .9, -math.sin(a + .75), 0])
+            d[2] = (-.15 * d[0] + .08 * d[1]) * (s > 0)
             d = norme(d)
             f.cone(p, p + d * l, .0042, .0026, k=.004)
             f.oeuf(p + d * (l + .003), (.0062, .0062, .0034), k=.003)
@@ -270,7 +274,7 @@ def grenouille():
             e = np.linalg.norm(V - np.array([s * .010, -.0866, .0232]), axis=1)
             C = melanger(C, (.030, .025, .015), np.clip((.0016 - e) / .0008, 0, 1))
         C = melanger(C, (.050, .050, .020), np.clip((.0008 - np.abs(z - .0105 - .06 * np.clip(-y - .078, -.1, .1) + .10 * x)) / .0005, 0, 1) * (y < -.050) * (np.abs(N[:, 2]) < .75) * .85)   # la bouche
-        return melanger(C, (.46, .47, .20), np.clip((-.0385 - z) / .006, 0, 1) * .55)
+        return melanger(C, (.46, .47, .20), np.clip((-.0385 - z - .026 * np.clip((V[:, 0] - .045) / .02, 0, 1) * (y > -.02)) / .006, 0, 1) * .55)
     champ_objet('peau', f, .0011, pe, robe)
     for y in yeux:
         s = np.sign(y[0])
@@ -278,7 +282,7 @@ def grenouille():
         oeil(y + d * .0052, d, .0132, (.70, .42, .085), (.62, .34), (0, 0, 1), .90)
     # la feuille de roseau où elle s'accroche
     pr = [o for o in bpy.data.objects]
-    pose(pr, rot=(16, 0, -34), loc=(.000, -.004, .018), ech=1.02)
+    pose(pr, rot=(5, 0, -34), loc=(.000, .002, .010), ech=1.02)
     fv = translucide('feuille', .42, .25, .22, 130, .2)
     feuille((-.170, .010, -.050), (1, -.04, .03), (0, -.38, 1), .345, lambda v: .235 * np.sin(np.pi * np.clip(v * .96 + .02, 0, 1) ** .85) ** .75, fv, (.085, .155, .040), nerfs=9, incl=.42, creux=.12, courbe=.22, ondule=.014, graine=6, nu=61, nv=150, relief=.0014, part=1.5)
     pose([o for o in bpy.data.objects if o.parent is None], rot=(8, 0, 0), loc=(.000, 0, .006), ech=1.0)

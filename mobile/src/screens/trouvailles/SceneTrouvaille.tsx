@@ -32,7 +32,7 @@ export function SceneTrouvaille({ m, onContinue, onClose }: { m: Rapporte; onCon
               {compagnon ? null : <Txt as="secondary" color={colors.surPapier2} testID="scene-rang">{m.complete ? t("trouvailles.complete") : rangement(m.etat.carnet, id!)}</Txt>}
               {gains.map((x) => <View key={x} style={styles.gain} testID={`scene-gain-${x}`}><Vignette id={x} creux /><View style={{ flex: 1 }}><Txt as="row">{nomDe(x)}</Txt><Txt as="secondary" color={colors.surPapier2}>{rangement(m.etat.carnet, x)}</Txt></View></View>)}
               {compagnon && m.complete ? <Txt as="row">{t("trouvailles.complete")}</Txt> : null}
-              {g && !compagnon ? <Txt as="secondary" color={colors.surPapier2} testID="scene-geste">{`${g.titre} : ${g.detail}`}</Txt> : null}
+              {g && !compagnon ? <Txt as="secondary" color={colors.surPapier2} testID="scene-geste">{`${g.titre}. ${g.detail}`}</Txt> : null}
               <View style={{ flex: 1, minHeight: 16 }} />
               <Button kind="secondary" label={t("trouvailles.continuer")} onPress={onContinue} testID="trouvaille-continuer" />
             </View>

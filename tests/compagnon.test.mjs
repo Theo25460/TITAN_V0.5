@@ -105,6 +105,21 @@ test("Un journal incomplet n'annonce aucun nombre", () => {
   assert.equal(e.suivant, null);
 });
 
+test("Les autres animaux n'ont que les poses qui leur vont, et aucune autre n'est jamais montrée", () => {
+  const logs = journal(260);
+  for (const a of C.AUTRES) {
+    assert.equal(a.gestes[0], "assis");
+    for (const g of C.GESTES) {
+      const e = etat([...logs, ...(g.famille ? [seance(jourIl(0), SPORT[g.famille])] : [])], { choix: a.id });
+      assert.equal(e.qui, a.id);
+      assert.deepEqual(e.poses, a.gestes);
+      assert.ok(a.gestes.includes(e.geste), `${a.id} ${e.geste}`);
+      assert.equal(e.gestes.length, C.GESTES.length, "ce que le renard sait ne se perd pas");
+    }
+  }
+  assert.deepEqual(etat(logs).poses, etat(logs).gestes);
+});
+
 test("Son image : une par âge et par geste pour le renard, une par geste pour les autres, jamais un nom sans fin", () => {
   assert.equal(C.image({ qui: "renard", age: "adulte", geste: "guette" }), "renard-adulte-guette");
   assert.equal(C.image({ qui: "renard", age: null, geste: "assis" }), "renard-renardeau-assis");

@@ -326,6 +326,20 @@ pas de réparer en ligne.
   phrase dit pourquoi ; après une lecture en échec, « Réessayer ». Jamais un village vide ni un personnage sans ses pièces, même un instant.
   Écrans du site regardés à 390 et 1280 px. Écrans de l'application regardés une fois, dans l'aperçu Web du dépôt (412 px, données fictives) :
   `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
+- **Les trouvailles et le compagnon** (F25) : `screens.trouvailles` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà
+  enregistrées ; seul le paysage choisi reste sur l'appareil. @@POIDS@@
+  `node --test tests/trouvailles-images.test.mjs` les vérifie, avec leur poids.
+  1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune de ces images n'est chargée ;
+  2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des séances, le carnet est rempli d'un coup, sans scène rejouée ;
+     le premier jour actif suivant apporte une trouvaille, une deuxième séance le même jour n'en ajoute pas ; la page dit ce qui donne chacune des
+     autres. Puis ouvrir pour tous (**ACCORD**) ;
+  3. publier l'application. Une application plus ancienne ne montre rien.
+
+  Rien ne se tire au sort, ne s'achète ni ne se perd : après une pause, le carnet et le compagnon sont tels quels. Fermer le drapeau retire les
+  écrans, tout de suite ; tout revient tel quel à la réouverture. Sur un appareil neuf, même règle que le hameau et le personnage, juste au-dessus.
+- **La ligne de l'Accueil** (personnage, trouvailles, hameau) : une seule des trois se montre, celle qui est le plus près de sa prochaine étape. À moins
+  de dix points d'écart, la moins vue récemment passe ; après trois jours actifs de suite, elle laisse la place. `tests/accueil-jeu.test.mjs` simule
+  une année : chacune se montre au moins un jour sur cinq.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les

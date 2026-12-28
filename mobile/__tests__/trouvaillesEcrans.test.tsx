@@ -4,6 +4,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Children, cloneElement, Fragment } from "react";
+import { ATLAS_IMAGES } from "../src/core/atlasImages.generated";
+import { Compagnon, Trouvailles } from "../src/core/trouvailles";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 import { forgetAccountCache } from "../src/lib/storage";
@@ -167,6 +169,12 @@ test("une page complète donne son paysage ; il se met derrière le compagnon et
   await monter(<TrouvaillesScreen />);
   await toucher("page-chemin");
   expect(screen.getByTestId("feuillet-mettre")).toBeTruthy();
+});
+
+test("chaque trouvaille, chaque pose et chaque paysage a son image dans l'application", () => {
+  const noms = [...Compagnon.AGES.flatMap((a) => Compagnon.GESTES.map((g) => Compagnon.image({ qui: "renard", age: a.id, geste: g.id }))), ...Compagnon.AUTRES.flatMap((a) => a.gestes.map((g) => Compagnon.image({ qui: a.id, age: null, geste: g }))),
+    "attend", "paysage-aube", ...Trouvailles.PAGES.map((p) => `paysage-${p.id}`)].map((n) => `compagnon/${n}`);
+  expect([...noms, ...Trouvailles.PAGES.flatMap((p) => p.trouvailles.map((t) => `trouvailles/${t.id}`))].filter((n) => !ATLAS_IMAGES[n])).toEqual([]);
 });
 
 test("le compagnon change de geste au toucher ; un autre animal peut accompagner, et l'on peut revenir au renard", async () => {

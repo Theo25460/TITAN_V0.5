@@ -10,11 +10,16 @@ const noms = (d) => readdirSync(d).map((n) => n.replace(/\.webp$/, "")).sort(), 
 /** Largeur et hauteur lues dans l'en-tête, avec ou sans transparence. */
 const taille = (d, n) => { const b = readFileSync(new URL(`${n}.webp`, d)); return b.toString("ascii", 12, 16) === "VP8X" ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 const ids = C.PAGES.flatMap((p) => p.trouvailles.map((t) => t.id)), objets = noms(OBJETS), scenes = noms(SCENES);
-/** Tout ce que les écrans peuvent demander au compagnon : un renard par âge et par geste, les autres par geste, l'herbe qui attend, et les paysages. */
+/** Tout ce que les écrans peuvent demander au compagnon : un renard par âge et par geste, les autres par pose, l'herbe qui attend, et les paysages. */
 const voulues = [
-  ...K.AGES.flatMap((a) => K.GESTES.map((g) => K.image({ qui: "renard", age: a.id, geste: g.id }))), ...K.AUTRES.flatMap((a) => K.GESTES.map((g) => K.image({ qui: a.id, geste: g.id }))),
+  ...K.AGES.flatMap((a) => K.GESTES.map((g) => K.image({ qui: "renard", age: a.id, geste: g.id }))), ...K.AUTRES.flatMap((a) => a.gestes.map((g) => K.image({ qui: a.id, geste: g }))),
   "attend", ...["aube", ...C.PAGES.map((p) => p.id)].map((d) => `paysage-${d}`),
 ];
+
+test("aucun carré vide : chaque trouvaille, chaque pose et chaque paysage a son image", () => {
+  assert.deepEqual(ids.filter((n) => !objets.includes(n)), []);
+  assert.deepEqual(voulues.filter((n) => !scenes.includes(n)), []);
+});
 
 test("aucun fichier sans emploi ; chaque trouvaille a sa grande et sa petite version", () => {
   assert.deepEqual(objets.filter((n) => !ids.includes(n.replace(/-p$/, ""))), []);
