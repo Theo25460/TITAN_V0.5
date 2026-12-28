@@ -366,7 +366,14 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
   (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
 - **Safari sur iPhone et iPad n'envoie jamais `beforeunload`.** Un script qui change de page depuis une feuille passe toujours par
   `TitanUI.quitter(() => …)`. Depuis iOS 26.2, l'interface `navigation` protège aussi un oubli ; avant, rien ne le fait.
+- **Chrome 161 et les transitions entre pages** : la page qui n'accepte pas les transitions reçoit maintenant elle-même le refus du navigateur, comme
+  une erreur (200 fois sur 200 ; jamais avec Chrome 141). `passage.js` y répond ; une page ouverte par un essai le charge donc, démonstration comprise.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
+- **Chrome 141 se bloque parfois tout seul pendant l'ouverture d'une page** : `page.goto` attend trente secondes et la page ne répond plus. Vu quatre
+  fois en deux jours sur GitHub, puis saisi trois fois sur 81 000 ouvertures de `/journal`. Zéro processeur consommé, aucun script de TITAN sur la
+  pile : le fil principal attend la fin d'un affichage (`cc::LayerTreeHost::WaitForCommitCompletion`), pendant que les trois fils de travail
+  attendent ce fil principal pour vider la mémoire (`v8::internal::CollectionBarrier::AwaitCollectionBackground`). Rien à corriger dans
+  TITAN ; les essais utilisent depuis un Chrome plus récent (Playwright 1.66.1).
 
 ## Reprendre le travail
 
@@ -376,8 +383,9 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 3. Navigateur local : `PW_CHROMIUM=/opt/pw-browsers/chromium` et `--import ./tests/e2e/_no-consent-banner.mjs`.
 4. Démonstration Web : `PORT=4173 node tools/local-static-server.mjs`, puis `/design/demonstration/index.html#<espace>/<vue>`, avec
    `qg`, `seance`, `progres`, `aventure`, `cercle` ou `profil`, et `commandes`, `contenu` ou `graphiques`.
-   GitHub utilise un autre Chromium, le « headless shell » 141.0.7390.37, qui trouve des défauts que Chrome 159 ne montre pas. Le prendre dans
-   `storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-headless-shell-linux64.zip`, puis `PW_CHROMIUM=<ce fichier>`.
+   GitHub utilise le Chrome que Playwright 1.66.1 télécharge, la version 161.0.8219.4. Une autre version peut cacher un défaut ou en inventer un. Prendre
+   la même dans `storage.googleapis.com/chrome-for-testing-public/161.0.8219.4/linux64/` : `chrome-headless-shell-linux64.zip` pour `PW_CHROMIUM`, et
+   `chrome-linux64.zip` pour `PW_CHROMIUM_COMPLET`, dont l'essai du bouton Retour (`entree.e2e.mjs`) a besoin.
 5. Safari peut se vérifier sans Mac avec WebKitGTK (`apt install webkit2gtk-driver xvfb`) ; la preuve qui compte reste `web-mobiles.yml`,
    sur le simulateur d'iPhone.
 
