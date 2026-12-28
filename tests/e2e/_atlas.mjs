@@ -8,8 +8,9 @@ export { demarrer, etat, plat, feuille, refermee, axe, changerDeCompte } from ".
 export { Atlas, AUBE };
 
 /* Dans la page : le serveur garde l'Atlas du compte pour tous les onglets (localStorage). window.atlasSrv.mode : "" | "echec" | "absente" | un code de refus.
+   hameau (F24) : ce serveur garde le village arrangé.
    passage (N6) : ce que le compte a repris de l'ancienne Aventure, null si rien, « inconnu » pour un serveur qui n'a pas encore la reprise. */
-function serveurAtlas({ depart, mode, passage }) {
+function serveurAtlas({ depart, mode, passage, hameau }) {
   const CLE = "__serveur_atlas", lire = () => JSON.parse(localStorage.getItem(CLE));
   const ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
   if (!lire()) ecrire({ etat: depart || null, journal: [], recus: {}, appels: [], mode, passage });
@@ -45,7 +46,7 @@ function serveurAtlas({ depart, mode, passage }) {
         ecrire(s);
       }
       const dit = s.passage === "inconnu" ? {} : { passage: s.passage && { ...s.passage, vu: Object.keys(s.recus).length > 0 } };
-      return { data: structuredClone({ version: 1, state: s.etat, opened: A.lundi(jour), today: jour, weeks: { [A.lundi(jour)]: 14 }, journal: s.journal, ...dit }), error: null };
+      return { data: structuredClone({ version: 1, state: s.etat, opened: A.lundi(jour), today: jour, weeks: { [A.lundi(jour)]: 14 }, journal: s.journal, ...dit, ...(hameau ? { hameau: true } : {}) }), error: null };
     };
     const r = faire(), q = { setHeader: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
     return q;
@@ -65,10 +66,10 @@ export function ancien(mondes, { elan = 0, jours = 12, ...plus } = {}) {
   return { depart: { etat: Passage.poser(AUBE, { ...Atlas.nouveau(AUBE), elan: jours }, passage), journal: [] }, passage };
 }
 /** nom : un profil, ou null sans compte. depart : { etat, journal } de l'Atlas sur le serveur. drapeau : false laisse l'ancienne carte. */
-export async function ouvrir(nom, chemin, { depart = null, mode = "", passage = null, drapeau = true, changer = null, ...options } = {}) {
+export async function ouvrir(nom, chemin, { depart = null, mode = "", passage = null, hameau = false, drapeau = true, changer = null, ...options } = {}) {
   const f = await ouvrirAventure(nom, null, { ...options, changer: (data) => { if (drapeau) data.flags["screens.atlas"] = data.rpc.titan_feature_flags_v1.flags["screens.atlas"] = true; changer?.(data); } });
   if (!nom && drapeau) await f.context.addInitScript(() => localStorage.setItem("titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.atlas": true } })));
-  if (nom) await f.context.route((url) => url.pathname === "/js/app/atlas-etat.js", (route) => completer(route, `;(${serveurAtlas.toString()})(${JSON.stringify({ depart: depart?.etat || null, mode, passage })});${depart ? `if (!atlasSrv.tout.journal.length) atlasSrv.poser((s) => { s.journal = ${JSON.stringify(depart.journal)}; });` : ""}`));
+  if (nom) await f.context.route((url) => url.pathname === "/js/app/atlas-etat.js", (route) => completer(route, `;(${serveurAtlas.toString()})(${JSON.stringify({ depart: depart?.etat || null, mode, passage, hameau })});${depart ? `if (!atlasSrv.tout.journal.length) atlasSrv.poser((s) => { s.journal = ${JSON.stringify(depart.journal)}; });` : ""}`));
   if (chemin) await f.aller(chemin);
   return f;
 }

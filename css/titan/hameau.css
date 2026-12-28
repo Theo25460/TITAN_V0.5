@@ -1,0 +1,41 @@
+/* TITAN · Le hameau qui prend vie (F24) : l'image en couches, ses habitants et ses décors. Demandé par js/app/shell.js quand « screens.hameau » est
+   ouvert. Les valeurs viennent de jetons.css. */
+.ha-page { display: grid; gap: 24px; max-width: 1080px; padding-bottom: 40px; }
+.ha-cote { display: grid; align-content: start; gap: 24px; }
+.ha-cote > div:first-child { display: grid; gap: 8px; }
+.ha-image { position: relative; aspect-ratio: 4 / 5; margin-inline: calc(var(--pad) * -1); overflow: hidden; background: var(--creux); isolation: isolate; }
+.ha-image.vide { display: grid; place-items: center; color: var(--encre-2); }
+.ha-image.vide > .i { width: 40px; height: 40px; }
+.ha-image > img { position: absolute; max-width: none; -webkit-user-drag: none; }
+.ha-image:not([data-pret]) > img { visibility: hidden; }
+.ha-image[data-pret] > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }
+@keyframes ha-paraitre { from { opacity: 0; } }
+/* L'heure posée sur une image de jour : six lumières sont calculées, pas seize. */
+.ha-image > b { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.ha-image[data-voile="matin"] > b { background: var(--ambre); opacity: .1; }
+.ha-image[data-voile="soir"] > b { background: var(--erreur); mix-blend-mode: multiply; opacity: .3; }
+.ha-image[data-voile="nuit"] > b { background: var(--fond); opacity: .6; }
+.ha-decor { position: absolute; display: grid; place-items: center; width: 32px; height: 32px; translate: -50% -50%; border-radius: 50%; background: var(--voile); color: var(--ambre); }
+.ha-decor > .i { width: 18px; height: 18px; }
+.ha-bouge { position: absolute; width: 96px; height: 96px; margin: -48px; border-radius: 50%; background: radial-gradient(var(--ambre), transparent 68%); opacity: 0; pointer-events: none; animation: ha-bouge 1.6s ease-out .1s; }
+@keyframes ha-bouge { 0% { opacity: 0; scale: .3; } 30% { opacity: .75; } 100% { opacity: 0; scale: 1; } }
+.ha-neuf { color: var(--ambre); }
+.ha-parole, .ha-arranger, .ha-parole > [data-dit] { display: grid; gap: 16px; }
+.ha-gestes { display: grid; gap: 8px; margin-top: 8px; }
+.ha-decors { display: flex; flex-wrap: wrap; gap: 8px; }
+.titan .ha-arranger .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+/* La grande scène de fin de séance : le village en haut, une phrase, un bouton. */
+dialog.ha-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
+dialog.ha-dialogue[open] { display: grid; grid-template-rows: auto 1fr; overflow-y: auto; }
+dialog.ha-dialogue::backdrop { background: var(--voile); }
+.ha-dialogue .ha-image { width: min(100%, 50dvh); margin: 0 auto; border-radius: 0; }
+.ha-texte { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); }
+.ha-texte > [data-continuer] { align-self: end; margin-top: 16px; }
+@media (min-width: 900px) {
+  dialog.ha-dialogue { width: min(480px, 50dvh); height: fit-content; max-height: 94dvh; margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); }
+  .ha-page { grid-template-columns: minmax(0, 560px) minmax(280px, 1fr); align-items: start; gap: 40px; }
+  .ha-image { margin-inline: 0; border-radius: var(--r-grand); }
+}
+@media (prefers-reduced-motion: reduce) { .ha-image[data-pret] > img[data-neuve] { animation: none; } .ha-bouge { animation: none; opacity: .45; } }
+:root[data-motion="reduced"] .ha-image[data-pret] > img[data-neuve] { animation: none; }
+:root[data-motion="reduced"] .ha-bouge { animation: none; opacity: .45; }

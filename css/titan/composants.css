@@ -261,6 +261,10 @@
 .feuille-pied > [role="alert"]:not(:empty) { margin: 0 0 8px; color: var(--erreur); }
 .feuille-pied { position: sticky; bottom: 0; padding: 12px var(--m-marge) 20px; background: var(--fond-feuille); border-top: 1px solid var(--trait); }
 
+/* Un écran qui attend le journal entier : la raison, puis ce qui rassure. */
+.attente-journal, .attente-journal > div { display: grid; gap: 8px; }
+.attente-journal > .bt { margin-top: 16px; }
+
 /* Message court, bandeau, vide, squelette */
 .messages { position: fixed; inset-inline: 0; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: grid; justify-items: center; padding-inline: 12px; pointer-events: none; }
 .feuille .messages { bottom: 12px; }

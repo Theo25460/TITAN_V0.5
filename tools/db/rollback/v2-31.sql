@@ -3,7 +3,7 @@
 -- Lost: nothing. While the package is out, the applications keep the previous adventure on screen, even if the flag is opened by mistake.
 -- Kept: everything done in the Atlas, with the beacons taken over and the line of the journal that says so. When the package comes back, that line is
 --   already there: nothing is carried twice. In the previous adventure, a day counts again in several worlds, as before.
--- Undo first: nothing.
+-- Undo first: v2-35. Refused as long as it is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-31/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.
