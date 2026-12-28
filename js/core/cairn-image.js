@@ -1,6 +1,6 @@
 /* TITAN · L'image du cairn (F15), séparée de sa règle : js/core/cairn.js compte les pierres, ce fichier dit quels morceaux d'image les montrent. Le
    hameau au bord du sentier est un fond sans pierre ; une planche porte dix pierres, la suivante repart du cairn déjà monté. Deux images par visite.
-   Les places viennent de js/core/cairn-calques.js, écrit avec les images par tools/atlas-3d/cairn.py. Sans lui, l'écran se lit sans image.
+   Les places viennent de js/core/cairn-calques.js, écrit avec les images par tools/atlas-3d/cairn_planches.py. Sans lui, l'écran se lit sans image.
    Pur : ni page, ni réseau. Copie exacte dans l'application (mobile/scripts/sync-web-core.mjs). */
 (function (root) {
   "use strict";

@@ -105,3 +105,17 @@ le fichier d'origine reste à relire avant l'ouverture du drapeau. La carte du m
 qu'elles y restent. La région 1 est en Autriche ; les autres mentions servent aux blocs des autres régions.
 
 **Formes, matières et lumières** : écrites dans ces scripts.
+
+## Le cairn au bord du sentier (F15)
+
+```
+python hameau.py fond jour soir hiver     # les lointains du hameau (F24), un à la fois : 5,8 Go de mémoire chacun
+python cairn.py serie                     # 121 images par lumière dans ATLAS_TRAVAIL/cairn, environ 40 minutes par lumière avec 3 fils ; reprend seul
+python cairn_planches.py                  # assets/atlas/cairn/*.webp et js/core/cairn-calques.js
+```
+
+`cairn_empiler.py` monte le cairn : un petit cône complet, puis des manteaux de pierres plates, de bas en haut. Seules les pierres de la face sont comptées,
+le dos se remplit seul. Le lieu vide est un fond ; une planche porte le cairn de dix en dix et les neuf pierres suivantes, découpées par différence. Une
+visite charge deux images. `cairn.py essai soir 7,38` donne un aperçu. Le hameau est lu tel quel, rien n'y est modifié : seules les lumières du soir et de
+l'hiver sont reprises pour que le soleil éclaire la face des pierres. Après un calcul : `node mobile/scripts/sync-atlas-images.mjs`, la copie des modules
+communs (`mobile/scripts/sync-web-core.mjs`), puis `node tools/v13-asset-registry.mjs`.
