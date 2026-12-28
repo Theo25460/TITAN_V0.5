@@ -200,7 +200,8 @@ def poser_tete(a, M, T, m, r, dense=1.0):
     for sg in (1, -1):
         c, d = oeil(a, sg)
         e = np.linalg.norm(q - c, axis=1)
-        ras = np.minimum(ras, np.clip((e - a['oeil'] * 1.02) / .012, .10, 1))
+        h = max(1, a['poil'])                                       # plus le manteau est long, plus il s'écarte de l'œil
+        ras = np.minimum(ras, np.clip((e - a['oeil'] * 1.02) / (.012 * h * h), .10 / h, 1))
         garde &= e > a['oeil'] * 1.06
         bord = np.exp(-(np.clip(e - a['oeil'] * 1.1, 0, None) / .0032) ** 2)[:, None] * .85
         C = C * (1 - bord) + np.array(T['noir']) * bord
