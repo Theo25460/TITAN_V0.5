@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, feuille, ouvrir, plat, releve } from "./_progres.mjs";
+import { JOURNAL, pendantUneRelecture, vider } from "./_appareil-neuf.mjs";
 demarrer();
 
 const LOG = "00000000-0000-4000-8000-00000000a001", CLE = "screens.personnage";
@@ -275,4 +276,113 @@ test("les deux ouverts, un jour sans pièce : le hameau prend la grande scène ;
   assert.equal(await ligneHameau(attente.page).count(), 0);
   await terminer(attente.page);
   await attente.page.waitForURL(/aujourdhui/);
+});
+
+/* Un appareil neuf : quelqu'un qui a marché des mois ne voit jamais son personnage presque nu. 62 jours actifs : la neuvième pièce. */
+const appareilNeuf = async (t, journal, chemin, { jours = 62, ...options } = {}) => vider(await compte(t, { jours, chemin: "/adventure", ajout: JOURNAL, ...options }), journal, chemin);
+const attend = (page, raison) => page.locator(`.pn-profil [data-journal="${raison}"]`);
+/** Lue d'un même coup : le Profil se redessine quand ses lectures arrivent, un élément tenu entre-temps n'est plus dans la page. */
+const place = async (page, quoi = ".pn-figure") => (await page.waitForFunction((q) => { const r = document.querySelector(`#personnage ${q}`)?.getBoundingClientRect(); return r?.width ? [r.left, r.top + scrollY, r.width, r.height].map(Math.round) : null; }, quoi)).jsonValue();
+const vus = (page) => page.evaluate(() => window.etatsVus);
+
+for (const width of [390, 1280]) test(`appareil neuf, processeur lent, ${width} px : le Profil garde la place de la figure, puis la montre en une fois`, async (t) => {
+  const { page } = await appareilNeuf(t, "attend", "/profile", { width });
+  await attend(page, "encore").waitFor();
+  assert.equal(plat(await page.locator("#personnage").innerText()), "Ton journal arrive encore. Ton personnage t’attend tel quel.");
+  assert.equal(await page.locator("#personnage img, #personnage [data-forme], #personnage button").count(), 0, "ni pièce, ni ombre, ni bouton");
+  const avant = await place(page);
+  assert.ok(avant[3] > 300, `${avant}`);
+  await page.evaluate(() => window.journal.mettre(""));
+  await page.locator('#personnage .pn-figure[data-rang="9"]:not([data-attend])').waitFor();
+  assert.deepEqual(await place(page), avant, "sans saut");
+  assert.deepEqual(await vus(page), ["9"], "jamais une figure moins équipée");
+  assert.equal(await page.locator(".pn-neuve").count(), 0, "rien n'est annoncé comme neuf");
+});
+
+test("appareil neuf, Profil : lecture en échec puis « Réessayer » ; hors ligne, la figure vient seule avec le réseau", async (t) => {
+  const { page, context } = await appareilNeuf(t, "panne", "/profile");
+  await attend(page, "panne").waitFor();
+  assert.equal(plat(await page.locator("#personnage").innerText()), "Ton journal n’a pas pu être lu. Ton personnage t’attend tel quel. Réessayer");
+  await page.locator("#personnage").getByRole("button", { name: "Réessayer" }).click();
+  await attend(page, "panne").waitFor();
+  await context.setOffline(true);
+  await attend(page, "horsLigne").waitFor();
+  assert.equal(plat(await page.locator("#personnage").innerText()), "Hors ligne. Ton journal n’est pas encore sur cet appareil. Ton personnage t’attend tel quel.");
+  await page.evaluate(() => window.journal.mettre(""));
+  await context.setOffline(false);
+  await page.locator('#personnage .pn-figure[data-rang="9"]').waitFor();
+  assert.deepEqual(await vus(page), ["9"]);
+});
+
+test("un compte vraiment neuf voit son personnage sans pièce, une fois son journal lu ; un appareil qui se souvient n'attend pas", async (t) => {
+  const { page } = await appareilNeuf(t, "attend", "/profile", { jours: 0 });
+  await attend(page, "encore").waitFor();
+  await page.evaluate(() => window.journal.mettre(""));
+  await page.locator('#personnage .pn-figure[data-rang="0"]').waitFor();
+  const { page: autre } = await appareilNeuf(t, "attend", "/profile");
+  await attend(autre, "encore").waitFor();
+  await autre.evaluate(() => localStorage.setItem(`titan_personnage_v1:${window.state.user.id}`, JSON.stringify({ memoire: { acquis: 60, vu: 60, objets: [], vus: [] } })));
+  await autre.reload();
+  await autre.locator('#personnage .pn-figure[data-rang="9"]').waitFor();
+  assert.equal(await attend(autre, "encore").count(), 0);
+});
+
+test("appareil neuf, Accueil : la ligne garde sa place et dit que le journal arrive", async (t) => {
+  const { page } = await compte(t, { jours: 62, chemin: "/aujourdhui" });
+  const ligne = page.locator("[data-personnage]");
+  await ligne.waitFor();
+  const haut = await ligne.evaluate((e) => e.getBoundingClientRect().height);
+  await page.evaluate(() => { localStorage.removeItem(`titan_personnage_v1:${window.state.user.id}`); window.titanHistoryCoverageOf = () => ({ complete: false }); window.state.history = window.state.history.slice(0, 1); window.dispatchEvent(new CustomEvent("titan:history-updated")); });
+  await page.locator('[data-personnage="journal"]').waitFor();
+  assert.equal(plat(await ligne.innerText()), "Ton personnage Ton journal arrive encore.");
+  assert.equal(await ligne.locator("img").count(), 0);
+  assert.equal(await ligne.evaluate((e) => e.getBoundingClientRect().height), haut);
+});
+
+test("appareil neuf, fin de séance : la place de la figure attend, puis la vraie paraît", async (t) => {
+  const { page } = await appareilNeuf(t, "attend", "/training?sport=running");
+  await noter(page);
+  await bloc(page, "journal").waitFor();
+  assert.equal(plat(await bloc(page, "journal").innerText()), "Ton journal arrive encore. Ton personnage t’attend tel quel.");
+  assert.equal(await bloc(page, "journal").locator("img, [data-forme]").count(), 0);
+  const taille = () => ecran(page).locator("[data-personnage] .pn-figure").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round); }), avant = await taille();
+  await page.evaluate(() => window.journal.mettre(""));
+  await ecran(page).locator('[data-personnage] .pn-figure[data-rang="9"]').waitFor();
+  assert.deepEqual(await taille(), avant);
+  assert.deepEqual(await vus(page), ["9"]);
+});
+
+test("appareil neuf, fin de séance : une lecture en échec se dit sans fermer l'écran, et « Réessayer » montre la figure", async (t) => {
+  const { page } = await appareilNeuf(t, "attend", "/training?sport=running");
+  await noter(page);
+  await bloc(page, "journal").locator('[data-journal="encore"]').waitFor();
+  await page.evaluate(() => window.journal.mettre("panne"));
+  await bloc(page, "journal").locator('[data-journal="panne"]').waitFor();
+  assert.equal(plat(await bloc(page, "journal").innerText()), "Ton journal n’a pas pu être lu. Ton personnage t’attend tel quel. Réessayer");
+  // Le bouton répond à l'instant du clic, et un second échec se redit.
+  await page.evaluate(() => { window.journal.mettre("attend"); window.addEventListener("titan:history-error", () => { window.secondEchec = true; }); });
+  const surPlace = await page.evaluate(() => { const zone = document.querySelector('[data-zone="personnage"]'), bouton = zone.querySelector("button"); window.dispatchEvent(new CustomEvent("titan:journal-attente")); const garde = bouton.isConnected; bouton.click(); return [garde, zone.querySelector("[data-journal]").dataset.journal]; });
+  assert.deepEqual(surPlace, [true, "encore"], "même raison : le bouton reste le même ; au clic, la réponse est immédiate");
+  await page.waitForFunction(() => window.journal.suites.length && !window.state.history.length);
+  // Le journal en mémoire est vide pendant la relecture : le bloc reste, au même endroit.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("titan:adventure-updated")));
+  assert.equal(plat(await bloc(page, "journal").innerText({ timeout: 2000 })), "Ton journal arrive encore. Ton personnage t’attend tel quel.");
+  await page.evaluate(() => window.journal.mettre("panne"));
+  await page.waitForFunction(() => window.secondEchec);
+  await bloc(page, "journal").locator('[data-journal="panne"]').waitFor({ timeout: 5000 });
+  // Le serveur simulé n'ajoute pas seul la séance notée à son journal : sans elle, la relecture la croirait supprimée.
+  await page.evaluate(() => { { const S = window.__connected.logs; S.unshift(...structuredClone(window.state.history.filter((l) => !S.some((x) => x.id === l.id)))); } window.journal.mettre(""); });
+  await bloc(page, "journal").getByRole("button", { name: "Réessayer" }).click();
+  await ecran(page).locator('[data-personnage] .pn-figure[data-rang="9"]').waitFor();
+  assert.deepEqual(await vus(page), ["9"]);
+});
+
+test("fin de séance : pendant une relecture du journal, la figure et ce qui vient restent en place", async (t) => {
+  const { page } = await compte(t, { jours: 62, ajout: JOURNAL });
+  await noter(page);
+  await ecran(page).locator('[data-personnage] .pn-figure[data-rang="9"]:not([data-attend])').waitFor();
+  const [avant, pendant, apres] = await pendantUneRelecture(page, () => { const b = document.querySelector('[data-zone="personnage"] .pn-bloc'), r = b?.getBoundingClientRect(); return b && [b.dataset.personnage, b.innerText, r.top, r.height]; });
+  assert.ok(avant);
+  assert.deepEqual(pendant, avant);
+  assert.deepEqual(apres, avant);
 });

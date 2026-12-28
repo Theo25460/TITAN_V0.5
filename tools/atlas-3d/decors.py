@@ -164,14 +164,19 @@ def bruit2(X, Y, freq, graine=0, oct=4):
     return s
 
 
-def semer(co, X, Y, Z, w, n, smin, smax, graine=0, tilt=.12):
-    """n exemplaires de la collection co, tirés selon la densité w"""
+def semer(co, X, Y, Z, w, n, smin, smax, graine=0, tilt=.12, garde=None):
+    """n exemplaires de la collection co, tirés selon la densité w. garde : la part qui reste à chaque endroit, de 0 à 1. Le tirage est le même avec
+    ou sans : d'une image à l'autre, chaque touffe garde sa place, et seules celles qui n'ont plus lieu d'être s'en vont."""
     r = np.random.default_rng(graine)
     w = np.clip(w, 0, None).ravel()
     ix = r.choice(w.size, n, p=w / w.sum())
     st = abs(X[0, 1] - X[0, 0])
     P = np.c_[X.ravel()[ix] + r.uniform(-.5, .5, n) * st, Y.ravel()[ix] + r.uniform(-.5, .5, n) * st, Z.ravel()[ix] - .006]
-    return inst(P, r.uniform(smin, smax, n), co, tilt)
+    t = r.uniform(smin, smax, n)
+    if garde is not None:
+        parti = r.uniform(0, 1, n) >= np.clip(garde, 0, 1).ravel()[ix]
+        t[parti], P[parti, 2] = 1e-4, -60
+    return inst(P, t, co, tilt)
 
 
 def touffes(nom='touffes', col=(.115, .115, .035), hmin=.07, hmax=.19, n=26, var=4, graine=1, ouverture=(.15, .75)):

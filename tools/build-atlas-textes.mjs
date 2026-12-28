@@ -1,6 +1,7 @@
-// Les textes de l'Atlas, de la Cordée, du personnage et de la crête du plan ont une seule source : mobile/src/i18n/messages/atlas.ts, commune.ts,
-// personnage.ts et crete.ts (français, anglais, allemand).
-// Le site connecté reste en français : ce script en tire js/textes/atlas.js, commune.js, personnage.js et crete.js, chargés seulement par les écrans qui les
+// Les textes de l'Atlas, de la Cordée, du personnage, du hameau et de la crête du plan ont une seule source : mobile/src/i18n/messages/atlas.ts, commune.ts,
+// personnage.ts, hameau.ts et crete.ts (français, anglais, allemand).
+// Le site connecté reste en français : ce script en tire js/textes/atlas.js, commune.js, personnage.js, hameau.js et crete.js, chargés
+// seulement par les écrans qui les
 // montrent, quand leur drapeau est ouvert.
 //   node tools/build-atlas-textes.mjs           → écrit les fichiers
 //   node tools/build-atlas-textes.mjs --check   → refuse une différence (lancé par tests/atlas-textes.test.mjs)
@@ -11,7 +12,7 @@ import ts from "typescript";
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
 export const sortie = (nom) => `js/textes/${nom}.js`;
 export const SORTIE = sortie("atlas");
-const NOMS = ["atlas", "commune", "personnage", "crete"];
+const NOMS = ["atlas", "commune", "personnage", "hameau", "crete"];
 
 /** Les trois langues d'un catalogue de l'application, lues sans la lancer. */
 export function catalogue(nom = "atlas") {

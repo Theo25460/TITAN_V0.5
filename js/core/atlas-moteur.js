@@ -26,6 +26,8 @@
   const VERBES = Object.freeze(["voyager", "allumer", "construire", "parler", "tenter", "equiper"]);
   const GESTES = Object.freeze(["avancer", "tenir", "souffler", "outil"]);
   const NOM_MAX = 24;
+  /** F24 : le village arrangé par la personne, gardé avec l'Atlas. Les mêmes places et les mêmes décors que js/core/hameau.js. */
+  const HAMEAU = Object.freeze({ places: Object.freeze(["source", "seuil", "chemin", "rive"]), decors: Object.freeze(["banc", "cairn", "fleurs", "lanterne", "charrette", "ruche"]) });
 
   const copie = (v) => JSON.parse(JSON.stringify(v));
   const a = (o, cle) => !!o && Object.prototype.hasOwnProperty.call(o, cle);
@@ -297,6 +299,14 @@
   }
 
   function equiper(pack, s, action, evenements) {
+    if (action.hameau !== undefined) {
+      const h = action.hameau, objet = (o) => Boolean(o) && typeof o === "object" && !Array.isArray(o);
+      if (!objet(h) || typeof h.nom !== "string" || h.nom !== nomPropre(h.nom) || !objet(h.decors) || Object.keys(h).some((k) => k !== "nom" && k !== "decors")
+        || Object.entries(h.decors).some(([place, decor]) => !HAMEAU.places.includes(place) || !HAMEAU.decors.includes(decor))) throw refus("ATLAS_INCONNU");
+      s.hameau = copie(h);
+      evenements.push({ t: "equipe", champ: "hameau" });
+      return;
+    }
     const champ = ["outil", "talisman", "compagnon", "cape", "aide", "nom", "savoir"].find((k) => action[k] !== undefined), v = action[champ];
     if (!champ || typeof v !== "string") throw refus("ATLAS_INCONNU");
     if (champ === "outil" || champ === "talisman" || champ === "compagnon") {
@@ -455,7 +465,7 @@
   }
 
   const api = {
-    VERSION, SEMAINE, ACCUEIL, RETARD_JOURS, RELECTURE_JOURS, ACTIF_MINUTES, SAVOIRS, RANG_MAX, AIDES, VERBES, GESTES, NOM_MAX,
+    VERSION, SEMAINE, ACCUEIL, RETARD_JOURS, RELECTURE_JOURS, ACTIF_MINUTES, SAVOIRS, RANG_MAX, AIDES, VERBES, GESTES, NOM_MAX, HAMEAU,
     paquets, nouveau, nomRegion, ici, agir, vrai, si, manques, motif, balises, faits,
     epreuveDebut, epreuveTour, annonce, permis, issue, rejouer,
     sorties, relais, gestes, scenesDe, reponses, etatDuLieu, quetes, chapitreEnCours, chapitresFinis, capes, rangsLibres, nomPropre, totaux,
