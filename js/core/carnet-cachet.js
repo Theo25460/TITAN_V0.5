@@ -17,7 +17,7 @@
       return `M${points.join("L")}Z`;
     });
   }
-  const ROND = "M60 3a57 57 0 1 1 0 114a57 57 0 1 1 0-114Z";
+  const ROND = "M60,3a57,57,0,1,1,0,114a57,57,0,1,1,0,-114Z";
   /** Le dessin, prêt pour un SVG de 120 sur 120. entier : un seul morceau. casse : deux moitiés qui ne se rejoignent plus, chacune avec ses
       courbes : à gauche celles du sceau, à droite celles du contenu d'aujourd'hui. Tout tient dans le carré.
       @param {string} empreinte @param {{ casse?: boolean, contenu?: string }} [options]

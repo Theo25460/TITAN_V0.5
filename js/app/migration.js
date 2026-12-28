@@ -38,23 +38,32 @@
   const Z = () => window.TitanFuseau;
   const deviceTz = () => Z().appareil();
 
+  /** F21 : le Carnet scellé. Son lecteur ne se charge que pour un carnet ; ses phrases viennent avec lui (js/textes/carnet.js). */
+  let lecteur = null;
+  window.titanChargerCarnet = () => (lecteur ||= window.TitanCarnet ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/carnet.js?v=1"; s.onload = () => ok(null); s.onerror = () => { s.remove(); lecteur = null; non(new Error("CARNET_CHARGEMENT")); }; document.head.append(s); }));
+  const estCarnet = (debut) => /^\uFEFF?\s*\{[^{}[\]]*"titan"\s*:\s*"carnet"/.test(debut);
+  const C = (cle, v) => esc(window.titanTexte(`carnetScelle.import.${cle}`, v));
+  const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
   let st = null;
   let sheet = null;
   const fresh = () => ({ step: "pick", owner: owner(), file: null, parsed: null, preview: null, opts: { tz: deviceTz(), tzSource: "device", order: null, allowDateOnly: false, sportMap: {}, mapping: null }, mapError: null,
-    batch: null, report: null, filter: "", offset: 0, busy: false, error: "", paused: "", batches: null });
+    carnet: null, mienne: false, batch: null, report: null, filter: "", offset: 0, busy: false, error: "", paused: "", batches: null });
 
   /** F27 : une séance se lit à l'heure de l'endroit où elle a eu lieu, quand il est connu ; tout le reste, à l'heure d'ici. */
   const dayTime = (iso, zone) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString("fr-FR", { timeZone: Z().valide(zone) ? zone : undefined, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
   const label = (id) => SP()?.label?.(id) || id || "";
   function itemLine(r) {
-    if (r.status !== "ready") return `Ligne ${r.row} : ${esc(M().REASONS[r.reason] || r.reason)}${r.sportRaw ? ` (« ${esc(r.sportRaw)} »)` : ""}`;
+    const rang = st.carnet ? "Séance" : "Ligne";
+    if (r.status !== "ready") return `${rang} ${r.row} : ${raison(r.reason, st.carnet)}${r.sportRaw ? ` (« ${esc(r.sportRaw)} »)` : ""}`;
     const it = r.item;
-    const mesures = [`${String(it.minutes).replace(".", ",")} min`];
+    const mesures = it.minutes === null ? [] : [`${String(it.minutes).replace(".", ",")} min`];
     if (it.km) mesures.push(`${String(it.km).replace(".", ",")} km`);
     if (it.value) mesures.push(`${nf(it.value)} ${it.unit}`);
     const why = r.plan === "link" || r.plan === "review" ? (r.with?.inFile ? "Même effort qu’une ligne plus haut" : `Avec ta séance du ${dayTime(r.with?.date, r.with?.zone)}`) : "";
     const dst = r.dst === "gap" ? "Heure d’été : heure sautée, avancée d’une heure" : r.dst === "repeated" ? "Heure d’hiver : première des deux" : "";
-    return [`Ligne ${r.row} : ${label(it.sport)}`, dayTime(it.startedAt, r.zone), mesures.slice(0, 2).join(", "), mesures[2], why, dst].filter(Boolean).map(esc).join("<br>");
+    if (st.carnet && !it.km && !it.value && r.rendu?.value) mesures.push(`${nf(r.rendu.value)} ${r.rendu.unit || ""}`.trim());
+    return [`${rang} ${r.row} : ${label(it.sport)}`, dayTime(it.startedAt, r.zone), mesures.slice(0, 2).join(", "), mesures[2], why, dst].filter(Boolean).map(esc).join("<br>");
   }
 
   /* ---------- steps ---------- */
@@ -63,7 +72,7 @@
   /** L’erreur et les imports passés : ils se redessinent seuls, le champ de fichier au-dessus ne bouge pas. */
   function importsHtml() {
     const list = st.batches;
-    return `${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}</p>` : ""}
+    return `${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}${st.lire ? `<br><a class="asc-link" href="/lire-mon-carnet" data-mig-lire style="text-decoration:underline">${C("lire")}</a>` : ""}</p>` : ""}
       <section class="asc-stack-sm" aria-label="Mes imports"><h3 class="asc-h3">Mes imports</h3>
       ${list === null ? `<p class="asc-small asc-muted">Chargement…</p>` : !list.length ? `<p class="asc-small asc-muted">Aucun import pour le moment.</p>`
         : `<ul class="mig-batches">${list.map((b) => `<li data-mig-batch="${esc(b.id)}"><span><strong>${esc(b.file_name || M().FORMATS[b.format] || "Fichier")}</strong>, ${esc(STATUS[b.status] || b.status)}${b.status === "open" ? ` (${nf(b.done_rows)}/${nf(b.total_rows)} lignes)` : ""}<br><small>${esc(dayTime(b.created_at))}<br>${comptes(b.counts)}</small>${b.status === "open" ? `<br><small>Pour reprendre, choisis à nouveau ce fichier.</small>` : ""}</span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-mig-report="${esc(b.id)}">Rapport</button></li>`).join("")}</ul>`}
@@ -73,10 +82,12 @@
     return `<div class="asc-stack" data-mig-step="pick">
       <p class="asc-small">Fais entrer des années de pratique dans ton journal. Les séances de plus de 30 jours entrent comme historique : comptées dans tes totaux et tes records, sans XP ni crédit. Une séance déjà au journal n’est jamais doublée et tes corrections ne sont jamais remplacées.</p>
       <ul class="asc-small mig-formats">
+        ${window.titanFlags?.enabled?.("screens.carnet", false) === true ? "<li><strong>Carnet TITAN</strong> : le fichier de « Mon carnet ».</li>" : ""}
         <li><strong>Export TITAN</strong> : le CSV « Exporter (CSV) » du journal, ou le JSON « Exporter toutes mes données ».</li>
         <li><strong>CSV « TITAN historique v1 »</strong> : colonnes date, heure, sport, durée, distance, unité, ressenti, note, identifiant (ordre libre, « ; » ou « , »). <button type="button" class="asc-link" data-mig-template>Télécharger le modèle</button></li>
         <li><strong>Strava</strong> : activities.csv de l’archive de ton compte.</li>
       </ul>
+      ${st.busy ? `<p class="asc-small" role="status">Lecture du carnet…</p>` : ""}
       <label class="asc-btn asc-btn-primary mig-file">${icon("upload")} Choisir un fichier<input type="file" accept=".csv,.json,.txt,text/csv,application/json" data-mig-file class="sr-only"></label>
       <div class="asc-stack" data-mig-imports>${importsHtml()}</div></div>`;
   }
@@ -102,6 +113,17 @@
   /** F27 : le fuseau des séances que le fichier ne situe pas. Il se choisit ; tant qu'il ne l'est pas, il est supposé, et c'est écrit. */
   const fuseauHtml = (libelle) => `<label class="asc-small">${libelle}<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), st.opts.tz, ...Z().LIEUX.map(([z]) => z)])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(Z().lieu(z) || z)}</option>`).join("")}</select></label>`;
   const supposeHtml = (parsed) => (st.opts.tzSource === "device" && parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? '<p class="asc-small asc-muted" data-mig-zone>Heure supposée : celle de cet appareil.</p>' : "");
+  /** Une séance récente d'un carnet attend, sans autre chemin à proposer ; toute autre raison garde sa phrase. */
+  const raison = (code, carnet) => (carnet && code === "recent" && window.TITAN_TEXTES.carnetScelle ? C("recente") : esc(M().REASONS[code] || code));
+  const sante = () => window.TitanAccordsCompte?.accordee() === true;
+  /** F21 : ce que dit le sceau, ce qui revient, et pourquoi les séances récentes attendent. */
+  function carnetHtml(p) {
+    const c = st.carnet, attend = p.reasons.recent || 0;
+    return `<p class="asc-small" data-mig-carnet="${esc(c.etat)}"><strong>${C(`etat.${c.etat}`, { le: jour(c.le) })}</strong><br>${C("gain")}${c.recentes ? `<br>${C("recentes")}` : ""}</p>
+      ${attend ? `<p class="asc-small" data-mig-attend>${C("attend", { n: attend })} ${C("attendPourquoi", { le: jour(st.parsed.toutRevient + 864e5) })}${c.sansMarque ? `<br>${C("sansMarque")}` : ""}</p>` : ""}
+      ${c.sante && !sante() ? `<p class="asc-small" data-mig-sante>${C("sante")}</p>` : ""}
+      ${c.ailleurs ? `<div class="asc-stack-sm"><p class="asc-small">${C("ailleurs")}</p><label class="asc-small mig-check"><input type="checkbox" data-mig-mienne ${st.mienne ? "checked" : ""}> ${C("confirmer")}</label></div>` : ""}`;
+  }
   function previewHtml() {
     const p = st.preview, parsed = st.parsed;
     const local = parsed.format === "csv_profile";
@@ -114,9 +136,10 @@
       return `<details class="mig-group" data-mig-plan="${plan}"${plan === "skip" || plan === "review" ? " open" : ""}><summary><strong>${PLAN[plan]}</strong> : <span data-mig-count="${plan}">${nf(list.length)}</span></summary>
         <ul class="asc-small">${shown.map((r) => `<li data-mig-row="${r.row}">${itemLine(r)}</li>`).join("")}</ul>${list.length > shown.length ? `<p class="asc-small asc-muted">… et ${nf(list.length - shown.length)} autres lignes, toutes dans le rapport final.</p>` : ""}</details>`;
     };
-    const reasons = Object.entries(p.reasons).map(([k, n]) => `<li>${esc(M().REASONS[k] || k)} : ${nf(n)}</li>`).join("");
+    const reasons = Object.entries(p.reasons).filter(([k]) => !(st.carnet && k === "recent")).map(([k, n]) => `<li>${esc(M().REASONS[k] || k)} : ${nf(n)}</li>`).join("");
     return `<div class="asc-stack" data-mig-step="preview">
-      <p class="asc-small"><strong>${esc(st.file.name)}</strong><br>${esc(M().FORMATS[parsed.format])}, ${nf(parsed.total)} lignes${parsed.format !== "titan_json" ? `<br><button type="button" class="asc-link" data-mig-edit-map>Modifier les colonnes</button>` : ""}</p>
+      <p class="asc-small"><strong>${esc(st.file.name)}</strong><br>${esc(M().FORMATS[parsed.format])}, ${st.carnet ? C("seances", { n: parsed.total }) : `${nf(parsed.total)} lignes`}${parsed.format !== "titan_json" && !st.carnet ? `<br><button type="button" class="asc-link" data-mig-edit-map>Modifier les colonnes</button>` : ""}</p>
+      ${st.carnet ? carnetHtml(p) : ""}
       ${local ? `<div class="mig-grid">${fuseauHtml("Les heures du fichier sont celles de")}
         <label class="asc-small">Dates écrites<select class="jr-select" data-mig-opt="order"><option value="dmy" ${parsed.order === "dmy" ? "selected" : ""}>jour/mois/année</option><option value="mdy" ${parsed.order === "mdy" ? "selected" : ""}>mois/jour/année</option></select></label>
         <label class="asc-small mig-check"><input type="checkbox" data-mig-opt="allowDateOnly" ${st.opts.allowDateOnly ? "checked" : ""}> Lignes sans heure : les placer à midi</label></div>`
@@ -128,16 +151,16 @@
       <div class="mig-counts" role="status" data-mig-summary><span><strong>${nf(p.counts.add)}</strong> à ajouter</span><span><strong>${nf(p.counts.link)}</strong> déjà au journal</span><span><strong>${nf(p.counts.review)}</strong> à vérifier</span><span><strong>${nf(p.counts.skip)}</strong> ignorée${p.counts.skip > 1 ? "s" : ""}</span></div>
       ${reasons ? `<ul class="asc-small mig-reasons">${reasons}</ul>` : ""}
       ${["add", "link", "review", "skip"].map(group).join("")}
-      <p class="asc-small asc-muted" data-mig-kept><strong>Repris :</strong> date, sport, valeur, durée, ressenti et note. <strong>Non repris :</strong> exercices, trace GPS ou GPX, dénivelé, fréquence cardiaque et décisions de rapprochement. Une ligne sans durée est refusée ; une séance d’historique compte 0 XP.</p>
+      ${st.carnet ? `<p class="asc-small asc-muted" data-mig-kept><strong>Repris :</strong> ${C(st.carnet.rendre ? "repris" : "reprisSimple")}<br><strong>Non repris :</strong> ${C(st.carnet.rendre ? "laisse" : "laisseSimple")}</p>` : `<p class="asc-small asc-muted" data-mig-kept><strong>Repris :</strong> date, sport, valeur, durée, ressenti et note. <strong>Non repris :</strong> exercices, trace GPS ou GPX, dénivelé, fréquence cardiaque et décisions de rapprochement. Une ligne sans durée est refusée ; une séance d’historique compte 0 XP.</p>`}
       <p class="asc-small asc-muted">Aperçu calculé sur le journal de cet appareil avec la règle du serveur ; le serveur décide ligne par ligne et le rapport final fait foi. « À vérifier » : comptée une seule fois, à confirmer depuis la fiche de la séance.</p>
-      <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-mig-back>Changer de fichier</button><button type="button" class="asc-btn asc-btn-primary" data-mig-run ${p.counts.total ? "" : "disabled"}>Importer ${nf(parsed.total)} lignes</button></div></div>`;
+      <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-mig-back>Changer de fichier</button><button type="button" class="asc-btn asc-btn-primary" data-mig-run ${p.counts.total && !(st.carnet?.ailleurs && !st.mienne) ? "" : "disabled"}>Importer ${st.carnet ? C("seances", { n: parsed.total }) : `${nf(parsed.total)} lignes`}</button></div></div>`;
   }
 
   function runHtml() {
     const b = st.batch;
     const done = b ? Number(b.done_rows) : 0, total = b ? Number(b.total_rows) : st.parsed.total;
     const pct = total ? Math.round((done / total) * 100) : 0;
-    const pause = st.paused === "limited"
+    const pause = st.paused === "limited" && b.format === "titan_carnet" ? window.titanTexte("carnetScelle.import.limite") : st.paused === "limited"
       ? `Limite du jour atteinte : 300 séances d’historique par jour. ${nf(total - done)} lignes restent. Reviens demain et choisis à nouveau ce fichier : l’import reprend à la ligne ${nf(b.next_row)}, sur cet appareil ou un autre.`
       : st.paused === "busy" ? "Une séance de ton journal est en cours de modification. Reprends dans un instant." : "";
     return `<div class="asc-stack" data-mig-step="run"><p class="asc-small"><strong>${esc(st.file?.name || "")}</strong>${b?.resumed ? "<br>Reprise du lot déjà commencé" : ""}</p>
@@ -156,10 +179,10 @@
     const line = (x) => {
       const s = x.session;
       const what = s ? [`${label(s.sport)}, ${String(s.val).replace(".", ",")} ${s.unit || ""}`.trim(), dayTime(s.date, s.timezone), s.archived && "Archivée", s.corrected && "Corrigée depuis"].filter(Boolean).map(esc).join("<br>") : "";
-      const why = x.reason ? esc(M().REASONS[x.reason] || x.reason) : "";
+      const why = x.reason ? raison(x.reason, r.format === "titan_carnet") : "";
       const review = x.needs_review ? ", à vérifier" : "";
       const w = x.withdrawn && WITHDRAWN[x.withdrawn] ? `Retrait : ${WITHDRAWN[x.withdrawn]}` : "";
-      return `<li data-mig-report-row="${x.row}" data-outcome="${esc(x.outcome)}">Ligne ${x.row} : <strong>${esc(M().OUTCOMES[x.outcome] || x.outcome)}</strong>${review}${[what, why, esc(w)].filter(Boolean).map((t) => `<br>${t}`).join("")}</li>`;
+      return `<li data-mig-report-row="${x.row}" data-outcome="${esc(x.outcome)}">${r.format === "titan_carnet" ? "Séance" : "Ligne"} ${x.row} : <strong>${esc(M().OUTCOMES[x.outcome] || x.outcome)}</strong>${review}${[what, why, esc(w)].filter(Boolean).map((t) => `<br>${t}`).join("")}</li>`;
     };
     const effects = r.status === "withdrawn" && r.withdraw_report ? M().withdrawText(r.withdraw_report).map((t) => `<li>${esc(t)}</li>`).join("") : "";
     return `<div class="asc-stack" data-mig-step="report" data-mig-status="${esc(r.status)}">
@@ -197,21 +220,35 @@
   }
   function reparse() {
     try {
-      st.parsed = M().parse(st.file.text, { name: st.file.name, mapping: st.opts.mapping, tz: st.opts.tz, tzSource: st.opts.tzSource, order: st.opts.order, allowDateOnly: st.opts.allowDateOnly, sportMap: st.opts.sportMap });
+      st.parsed = M().parse(st.file.text, { name: st.file.name, mapping: st.opts.mapping, tz: st.opts.tz, tzSource: st.opts.tzSource, order: st.opts.order, allowDateOnly: st.opts.allowDateOnly, sportMap: st.opts.sportMap, carnet: st.carnet, sante: sante() });
       st.mapError = null;
       st.preview = M().preview(st.parsed, [...(window.state?.history || []), ...(window.state?.archivedHistory || [])].filter((l) => l.syncStatus !== "error"));
       st.step = "preview";
     } catch (e) {
       if (e.code === "MAPPING_REQUIRED") { st.mapError = { message: e.message, head: e.head, mapping: e.mapping }; st.opts.mapping = { ...e.mapping }; st.step = "map"; }
-      else { st.error = e.message || "Ce fichier est illisible."; st.step = "pick"; }
+      else { st.error = e.message || "Ce fichier est illisible."; st.lire = e.code === "CARNET_MODIFIE"; st.step = "pick"; }
     }
   }
   async function readFile(file) {
-    st.error = "";
-    if (!file) return;
-    if (file.size > M().LIMITS.maxBytes) { st.error = "Ce fichier dépasse 20 Mo : découpe-le en plusieurs fichiers."; return render(); }
+    st.error = ""; st.lire = false; st.carnet = null; st.mienne = false;
+    if (!file || st.busy) return;
+    // Un carnet garde les exercices et les corrections : il pèse plus qu'un tableau, et ne se découpe pas.
+    const carnet = estCarnet(await file.slice(0, 400).text());
+    if (!current()) return;
+    if (file.size > (carnet ? 30 * 1024 * 1024 : M().LIMITS.maxBytes)) { st.error = carnet ? M().CARNET.TROP_GROS : "Ce fichier dépasse 20 Mo : découpe-le en plusieurs fichiers."; return render(); }
     const text = await file.text();
     if (!current()) return;
+    if (carnet) {
+      const moi = st;
+      moi.busy = true; render();
+      try {
+        await window.titanChargerCarnet().catch(() => { throw Object.assign(new Error("Le lecteur de carnet n’a pas pu s’ouvrir. Réessaie avec une connexion."), { code: "LECTEUR" }); });
+        moi.carnet = await window.TitanCarnet.verdict(text, rpc);
+      } catch (e) { moi.error = e.code in M().CARNET || e.code === "LECTEUR" ? e.message : message(e); }
+      moi.busy = false;
+      if (st !== moi || !current()) return;
+      if (!moi.carnet) return render();
+    }
     st.file = { name: file.name.slice(0, 120), text };
     st.opts = { ...st.opts, mapping: null, order: null, sportMap: {} };
     reparse();
@@ -231,21 +268,22 @@
     } catch { /* the journal reloads on its next synchronisation */ }
   }
   async function run() {
-    if (st.busy || !st.parsed) return;
+    if (st.busy || !st.parsed || (st.carnet?.ailleurs && !st.mienne)) return;
     const account = owner();
     st.busy = true; st.error = ""; st.paused = ""; st.step = "run";
     render();
     let changed = false;
     try {
-      let b = await rpc("titan_import_batch_open_v1", { p_format: st.parsed.format, p_file_hash: M().fileHash(st.file.text), p_total: st.parsed.total, p_file_name: st.file.name });
+      const envoi = M().appels(st.parsed, { hash: M().fileHash(st.file.text), name: st.file.name });
+      let b = await rpc(...envoi.ouvrir);
       if (!current()) return;
       st.batch = b;
       render();
       outer: while (b.status === "open") {
-        const list = M().chunks(st.parsed, b.next_row);
+        const list = M().lots(st.parsed, b.next_row);
         if (!list.length) break;
         for (const items of list) {
-          const r = await rpc("titan_import_batch_rows_v1", { p_batch: b.id, p_items: items });
+          const r = await rpc(...envoi.lignes(b.id, items));
           if (!current()) return;
           if (r.processed) changed = true;
           b = { ...r, resumed: st.batch?.resumed };
@@ -332,6 +370,11 @@
     if (!st) return;
     if (t.matches("[data-mig-file]")) return readFile(t.files?.[0]);
     if (st.step !== "preview") return;
+    if (t.matches("[data-mig-mienne]")) {
+      st.mienne = t.checked;
+      render();
+      return sheet.querySelector("[data-mig-mienne]").focus();
+    }
     if (t.matches("[data-mig-sport]")) {
       const raw = t.getAttribute("data-mig-sport");
       if (t.value) st.opts.sportMap[raw] = t.value; else delete st.opts.sportMap[raw];

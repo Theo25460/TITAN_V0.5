@@ -29,6 +29,7 @@ test("la copie autonome est à jour, tient en un fichier et ne nomme aucune adre
   const c = copie();
   assert.equal(lire(COPIE), c, "relancer node tools/build-carnet.mjs");
   assert.ok(!/<script src|<link [^>]*(?:stylesheet|icon|preload)|url\((?!#)|@import/.test(c), "tout est dedans");
+  assert.ok(!/class="maison"|href="\//.test(c.replace(/<script>[\s\S]*?<\/script>/g, "")), "aucun lien vers un site qui n'est pas là");
   assert.equal((c.match(/<script>/g) || []).length, 6);
   assert.match(c, /script-src 'sha256-/); assert.match(c, /connect-src 'none'/);
   assert.ok(Buffer.byteLength(c) < 160 * 1024);
@@ -58,7 +59,7 @@ test("le cachet : toujours le même pour le même carnet, un autre pour un autre
   assert.notDeepEqual(G.dessin(a), G.dessin(b));
   assert.equal(G.dessin(a).morceaux.length, 1); assert.equal(G.dessin(a, { casse: true, contenu: b }).morceaux.length, 2);
   for (const h of [a, b, "0".repeat(128), "f".repeat(128), "<svg onload=alert(1)>", ""]) for (const casse of [false, true]) for (const m of G.dessin(h, { casse, contenu: h }).morceaux) {
-    assert.ok(m.traits.every((t) => /^[MLaZ0-9 .\-]+$/.test(t)), "des nombres seulement");
+    assert.ok(m.traits.every((t) => /^[MLaZ0-9 .,\-]+$/.test(t)), "des nombres seulement");
     for (const t of m.traits.slice(1)) for (const [, x, y] of t.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)) for (const [v, d] of [[Number(x), m.x], [Number(y), m.y]]) { const w = v * m.echelle + d; assert.ok(w >= 1 && w <= 119, `${v} → ${w}`); }
     // Le rond lui-même : le défaut de la première piste, une moitié coupée au bord.
     for (const d of [m.x, m.y]) assert.ok(3 * m.echelle + d - 1 >= 0 && 117 * m.echelle + d + 1 <= 120, `${d}`);

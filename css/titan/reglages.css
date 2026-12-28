@@ -49,3 +49,11 @@
 .rg-garmin { display: grid; gap: 12px; padding-top: 16px; }
 .rg-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
 @media (forced-colors: active) { .rg-rubriques a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }
+
+/* F21 : Mon carnet. Le cachet accompagne le mot, il ne le remplace pas. */
+.rg-dedans ul { margin: 4px 0 8px; padding-left: 20px; list-style: disc; }
+.rg-dedans p + p, .rg-dedans h3 + p { margin-top: 4px; }
+.rg-carnet { display: flex; align-items: center; gap: 20px; }
+.rg-carnet > span:empty { display: none; }
+.rg-cachet { display: block; width: 88px; height: 88px; }
+.rg-suite > .lig { min-height: 60px; }

@@ -21,6 +21,7 @@
     ["screens.activityhub", [S], "Importer des séances depuis un fichier."],
     ["screens.atlas", [S, A, B], "Aventure : la carte de l'Atlas des passeurs, à la place de l'ancienne. À ouvrir après la reprise des joueurs (mission N6)."],
     ["screens.buddy", [S, A], "Binômes : deux amis suivent leurs jours actifs."],
+    ["screens.carnet", [S, A, B], "Réglages, Exporter : le Carnet scellé, un fichier qui se lit sans TITAN. Le réimport d'un carnet en dépend aussi."],
     ["screens.carte", [S, A], "Carte d'une sortie : couleurs, profil, portions et passages. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.club_agenda", [S, A, B], "Agenda et rendez-vous d'un club."],
     ["screens.club_match", [S, A, B], "Rencontres entre deux clubs, en coopération."],

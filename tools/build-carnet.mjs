@@ -21,6 +21,7 @@ export function copie() {
         .replace(/<!--[\s\S]*?-->\s*/g, '')
         .replace(/(http-equiv="Content-Security-Policy" content=")[^"]*/, (_, debut) => debut + regles)
         .replace(/\s*<link rel="icon"[^>]*>/, '')
+        .replace(/\s*<a class="maison"[^>]*>[^<]*<\/a>/, '')
         .replace(/(\s*<link rel="stylesheet"[^>]*>)+/, () => `\n    <style>${styles}</style>`)
         .replace(/(\s*<script src="[^"]+"><\/script>)+/, () => `\n    ${scripts.map(s => `<script>${s}</script>`).join('\n    ')}`);
 }
