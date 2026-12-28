@@ -145,13 +145,16 @@ test("les calques restent à leur place, quelle que soit la forme du cadre : la 
   for (const [width, height, chemin] of [[390, 844, "/profile"], [1280, 800, "/profile"], [390, 844, "/aujourdhui"]]) {
     await page.setViewportSize({ width, height });
     await aller(chemin);
-    await page.locator(".pn-figure:not([data-attend])").first().waitFor();
-    const r = await page.locator(".pn-figure").first().evaluate((f) => {
+    // Le Profil se redessine quand ses lectures arrivent : la figure se trouve et se mesure d'un même coup, jamais une figure déjà retirée.
+    const lue = await page.waitForFunction(() => {
+      const f = document.querySelector(".pn-figure:not([data-attend])");
+      if (!f?.getBoundingClientRect().width) return null;
       const c = f.getBoundingClientRect(), t = f.querySelector(".pn-toile").getBoundingClientRect(), C = window.TitanPersonnageCalques, k = t.width / C.TOILE[0];
       const attendus = C.calques(Number(f.dataset.rang), "aucune", ["endurance"]).map((q) => q.place);
       return { couvre: t.left <= c.left + 1 && t.top <= c.top + 1 && t.right >= c.right - 1 && t.bottom >= c.bottom - 1, forme: t.width / t.height,
         ecarts: [...f.querySelectorAll(".pn-toile > *")].map((e, i) => { const b = e.getBoundingClientRect(), [x, y, l, h] = attendus[i]; return Math.max(...[b.left - t.left - x * k, b.top - t.top - y * k, b.width - l * k, b.height - h * k].map(Math.abs)); }) };
     });
+    const r = await lue.jsonValue();
     assert.ok(r.couvre, `${chemin} ${width}`);
     assert.ok(Math.abs(r.forme - .75) < .01, `${r.forme}`);
     assert.ok(r.ecarts.length === 4 && Math.max(...r.ecarts) < 1.5, `${chemin} ${width} : ${r.ecarts}`);

@@ -402,18 +402,19 @@
   }
   let flagsInFlight = null, flagsAskedFor;
   const FLAGS_RETRY_MS = 60 * 1000;
-  function refreshFlags(force) {
+  /** opening: the page's first read. Its failure does not start the minute: the journal's arrival asks once more. */
+  function refreshFlags(force, opening = false) {
     // One request at a time and per account; a failure is not retried before a minute, so a server without the function is not
     // hammered. The visitor's request still running when the session comes back must not stand for the account's: its answer is
     // dropped, and the open features would then stay hidden until the next visit.
     const id = flagsIdentity();
     if (flagsInFlight && !force && flagsAskedFor === id) return flagsInFlight;
     flagsAskedFor = id;
-    const run = doRefreshFlags(force).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
+    const run = doRefreshFlags(force, opening).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
     flagsInFlight = run;
     return run;
   }
-  async function doRefreshFlags(force) {
+  async function doRefreshFlags(force, opening) {
     const id = flagsIdentity();
     if (flagsOwner !== id) {
       flagsOwner = id;
@@ -425,10 +426,12 @@
     }
     if (!force && Date.now() - flagsAt < FLAGS_TTL_MS) return;
     const run = ++flagsRun;
-    const retryLater = () => { if (run === flagsRun) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
+    const retryLater = () => { if (run === flagsRun && !opening) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
     try {
       const client = window.titanClient || (typeof window.waitForTitanSupabase === "function" ? await window.waitForTitanSupabase() : null);
       if (!client || typeof client.rpc !== "function") return retryLater();
+      // Without this account's session (the sign-in service is down), the client would ask as a visitor: that answer is not the account's.
+      if (id && client.auth?.getSession && (await client.auth.getSession()).data?.session?.user?.id !== id) return retryLater();
       const { data, error } = await client.rpc("titan_feature_flags_v1");
       if (run !== flagsRun || flagsIdentity() !== id) return;
       // An older server without the function keeps what the device already has; the caller's default applies otherwise.
@@ -497,6 +500,10 @@
   );
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();
-  // A signed-in account is served after its session is ready (account-changed / history-updated); only a visitor needs an initial read.
-  setTimeout(() => { if (!flagsIdentity()) refreshFlags(false); }, 0);
+  // The first read waits until the page knows who is here (js/main.js restores the account on DOMContentLoaded): read earlier, a signed-in
+  // person was served the visitor's flags, or none, until the journal had arrived. The client itself waits for the session before it asks.
+  // Read in that same event, not after it: the screens that draw next find the flags in place.
+  const firstFlags = () => void refreshFlags(false, true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstFlags);
+  else firstFlags();
 })();
