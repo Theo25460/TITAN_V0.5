@@ -19,7 +19,11 @@ export const VILLAGES = {
 };
 /** Qui arrive, dans l'ordre, et l'état du village qu'il lui faut : js/core/hameau.js. */
 export const ARRIVEES = [["odile", 2], ["tomaz", 3], ["perrine", 3], ["joren", 3], ["ilde", 4], ["sacha", 4], ["marthe", 5], ["gil", 6], ["lison", 7], ["anselme", 7]];
-export const annee = (village, debut = "2027-01-01", jours = 365) => Array.from({ length: jours }, (_, i) => journee(village, cle(numero(debut) + i)));
+const ANNEES = new WeakMap(); // une année par village, calculée une fois : le moteur redonne toujours la même
+export function annee(village) {
+  if (!ANNEES.has(village)) ANNEES.set(village, Array.from({ length: 365 }, (_, i) => journee(village, cle(numero("2027-01-01") + i))));
+  return ANNEES.get(village);
+}
 export const suite = (g) => g.segments.filter((s) => s.type === "action" && !(s.etape > 0)).map((s) => s.action.id);
 const moyenne = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 const commun = (a, b) => { const A = new Set(a), B = new Set(b), n = [...A].filter((x) => B.has(x)).length; return n / (A.size + B.size - n); };
@@ -74,9 +78,10 @@ export function visite(J, debut, minutes = 60) {
     Au hasard, on aurait raison une fois sur onze. cles : ce qu'on regarde. */
 export function reconnaitre(jours, cles = (c, s) => [`c:${c}`, `l:${s.lieu}`, `o:${s.objet || ""}`]) {
   const gestes = (g) => { const m = {}; for (const s of g.segments) if (s.type === "action" || s.type === "attente") for (const c of s.cycles) for (const k of cles(c, s)) m[k] = (m[k] || 0) + (s.a - s.de) / s.cycles.length; return m; };
-  const norme = (m) => Math.hypot(...Object.values(m)), pareil = (a, b) => Object.keys(a).reduce((t, k) => t + a[k] * (b[k] || 0), 0) / norme(a) / norme(b);
+  const norme = (m) => Math.hypot(...Object.values(m)), pareil = (a, b) => { let t = 0; for (const k in a) t += a[k] * (b[k] || 0); return t; };
   const qui = Object.keys(jours[0].gens).filter((q) => q !== "renard"), appris = Object.fromEntries(qui.map((q) => [q, {}]));
   jours.forEach((J, i) => { if (i % 2) for (const q of qui) for (const [k, v] of Object.entries(gestes(J.gens[q]))) appris[q][k] = (appris[q][k] || 0) + v; });
+  for (const q of qui) { const n = norme(appris[q]); for (const k in appris[q]) appris[q][k] /= n; }
   const juste = Object.fromEntries(qui.map((q) => [q, [0, 0]]));
   jours.forEach((J, i) => { if (!(i % 2)) for (const q of qui) { const m = gestes(J.gens[q]), choix = qui.reduce((a, b) => (pareil(m, appris[b]) > pareil(m, appris[a]) ? b : a)); juste[q][0] += choix === q; juste[q][1]++; } });
   return Object.fromEntries(qui.map((q) => [q, juste[q][0] / juste[q][1]]));
@@ -104,7 +109,8 @@ export function bilan() {
   l.push("", "Une visite de trois minutes, village complet, moyenne de 60 jours :", "", "| À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |", "|---|---|---|---|---|---|---|");
   for (const h of [7, 12, 15, 18, 20, 22, 2]) { const v = complet.jours.filter((_, i) => i % 6 === 0).map((J) => visite(J, h * 60)), m = (k) => d(moyenne(v.map((x) => x[k]))); l.push(`| ${h} h | ${m("dehors")} | ${m("changements")} | ${m("trajets")} | ${m("duos")} | ${m("signes")} | ${m("bulles")} |`); }
   l.push("", "La même visite, si l'heure affichée reste la vraie :", "", "| À partir de | Dehors | Changements d'activité | Trajets | Rencontres | Saluts en chemin | Répliques |", "|---|---|---|---|---|---|---|");
-  for (const h of [7, 12, 15, 18, 20, 22, 2]) { const v = complet.jours.filter((_, i) => i % 12 === 0).map((J) => visite(quartA(J.village, J.jour, h * 60 + 5), 100)), m = (k) => d(moyenne(v.map((x) => x[k]))); l.push(`| ${h} h | ${m("dehors")} | ${m("changements")} | ${m("trajets")} | ${m("duos")} | ${m("signes")} | ${m("bulles")} |`); }
+  const memoires = complet.jours.filter((_, i) => i % 24 === 0).map((J) => [J, new Map()]);
+  for (const h of [7, 12, 15, 18, 20, 22, 2]) { const v = memoires.map(([J, deja]) => visite(quartA(J.village, J.jour, h * 60 + 5, deja), 100)), m = (k) => d(moyenne(v.map((x) => x[k]))); l.push(`| ${h} h | ${m("dehors")} | ${m("changements")} | ${m("trajets")} | ${m("duos")} | ${m("signes")} | ${m("bulles")} |`); }
   l.push("", "La nuit, de minuit à 5 h 30 :", "", "| Village | Quelqu'un ou le renard dehors | Une fenêtre éclairée |", "|---|---|---|");
   for (const [nom, jours] of Object.entries(annees)) { const x = nuits(jours.filter((_, i) => i % 6 === 0)); l.push(`| ${nom} | ${p(x.dehors)} du temps | ${p(x.fenetre)} du temps |`); }
   return l.join("\n");

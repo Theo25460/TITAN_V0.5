@@ -6,16 +6,17 @@ import { readFileSync, readdirSync } from "node:fs";
 import { BANNIES, MOTS_PAR_PHRASE } from "../tools/ecriture.mjs";
 import { HABITANTS, NOMS, GENRES } from "../tools/grand-jeu/vie/habitants/index.mjs";
 import { CYCLES, CYCLES_RENARD, OBJETS } from "../tools/grand-jeu/vie/animations.mjs";
-import { LIEUX, RANGS, SENTIERS, existe, route, place, distance } from "../tools/grand-jeu/vie/lieux.mjs";
-import { journee, sceneA, cle, numero, saisonDe, momentDe, sonJour, chezDe, manieDuJour } from "../tools/grand-jeu/vie/moteur.mjs";
+import { LIEUX, RANGS, SENTIERS, existe, route, place, distance, BATIS } from "../tools/grand-jeu/vie/lieux.mjs";
+import { journee, sceneA, cle, numero, saisonDe, momentDe, sonJour, chezDe, manieDuJour, EFFACES, PASSAGE, visiteA, quartA, attaquer, changer } from "../tools/grand-jeu/vie/moteur.mjs";
 import { incoherences } from "../tools/grand-jeu/vie/verifier.mjs";
-import { VILLAGES, TOUS, annee, suite, variete, attente, tempsParCycle, jouables, reconnaitre, liste } from "../tools/grand-jeu/vie/mesures.mjs";
+import { VILLAGES, TOUS, nuits, annee, suite, variete, attente, tempsParCycle, jouables, reconnaitre, liste, ARRIVEES } from "../tools/grand-jeu/vie/mesures.mjs";
 import { page } from "../tools/grand-jeu/vie/page.mjs";
 
 const require = createRequire(import.meta.url), Hameau = require("../js/core/hameau.js"), TEXTES = require("../js/textes/hameau.js");
 const DOSSIER = new URL("../tools/grand-jeu/vie/", import.meta.url), lire = (f) => readFileSync(new URL(f, DOSSIER), "utf8");
 const gens = Object.values(HABITANTS), humains = gens.filter((h) => h.id !== "renard"), actions = gens.flatMap((h) => h.actions);
 const V = VILLAGES.complet, ANNEE = annee(V), jourN = (i) => cle(numero("2027-01-01") + i);
+const vecu = (J) => [Object.entries(J.gens).map(([q, g]) => [q, g.segments]), J.paroles, J.attaques];
 const pieds = (J, t) => sceneA(J, t).gens.map((g) => [g.id, g.x.toFixed(3), g.y.toFixed(3)].join());
 
 test("les habitants, leurs noms et les états du village sont ceux du hameau", () => {
@@ -97,7 +98,9 @@ test("les saisons et la lumière sont celles du hameau", () => {
 
 test("une année entière, quatre villages : personne n'est à deux endroits, ne saute, ne court sans raison, ni ne passe la nuit dehors", () => {
   assert.deepEqual(ANNEE.flatMap(incoherences), []);
-  for (const v of [VILLAGES.debut, VILLAGES.petit, VILLAGES.moyen, { ...VILLAGES.moyen, sud: true, graine: 5 }]) assert.deepEqual(annee(v).flatMap(incoherences), []);
+  for (const v of [VILLAGES.debut, VILLAGES.petit, VILLAGES.moyen]) assert.deepEqual(annee(v).flatMap(incoherences), []);
+  // Au sud, seules les saisons changent de date : un jour sur cinq suffit.
+  for (let i = 0; i < 365; i += 5) assert.deepEqual(incoherences(journee({ ...VILLAGES.moyen, sud: true, graine: 5 }, jourN(i))), []);
   // De minuit à minuit, on se réveille où l'on s'est couché.
   for (let i = 1; i < 60; i++) assert.deepEqual(pieds(ANNEE[i - 1], 1439.999), pieds(ANNEE[i], 0));
 });
@@ -162,6 +165,30 @@ test("les habitants se croisent vraiment : même lieu, même heure, à deux pas 
   assert.equal(new Set(RANGS.map((q) => place("foyer", q).join())).size, RANGS.length, "deux personnes au même point");
 });
 
+test("Isaure seule : la première image du jeu ne se répète pas, et rien n'y suppose quelqu'un d'autre", () => {
+  const jours = annee(VILLAGES.debut), par = variete(jours).isaure, seules = HABITANTS.isaure.actions.filter((a) => a.seule), vues = new Set(jours.flatMap((J) => suite(J.gens.isaure)));
+  assert.ok(par.ressemblance < 0.35, `${par.ressemblance} en commun avec la veille`);
+  assert.equal(par.identiques, 0);
+  assert.ok(seules.length >= 40);
+  assert.deepEqual(seules.filter((a) => !vues.has(a.id)).map((a) => a.id), [], "écrite et jamais jouée");
+  for (let i = 1; i < 365; i++) { const hier = new Set(jours[i - 1].paroles.map((p) => p.texte)); for (const p of jours[i].paroles) assert.ok(!hier.has(p.texte), p.texte); }
+  // On ne nomme jamais quelqu'un qui n'habite pas encore là.
+  for (const v of [VILLAGES.debut, VILLAGES.petit, VILLAGES.moyen]) {
+    const absents = humains.filter((h) => h.id !== "isaure" && !v.habitants.includes(h.id)).map((h) => new RegExp(`(?<!\\p{L})${NOMS[h.id]}(?!\\p{L})`, "u"));
+    for (const J of annee(v).filter((_, i) => i % 5 === 0)) for (const g of Object.values(J.gens)) for (const s of g.segments) for (const t of [s.fait || "", ...(s.action?.dit || [])]) for (const re of absents) assert.doesNotMatch(t, re);
+  }
+});
+
+test("la nuit et la solitude, vues sur l'année du village complet", () => {
+  const seules = HABITANTS.isaure.actions.filter((a) => a.seule);
+  assert.ok(ANNEE.every((J) => suite(J.gens.isaure).every((id) => !seules.some((a) => a.id === id))), "un geste de solitude dans un village plein");
+  const plein = nuits(ANNEE.filter((_, i) => i % 7 === 0));
+  assert.ok(plein.dehors > 0.5 && plein.fenetre > 0.08, JSON.stringify(plein));
+  // Deux rondes par nuit, et jamais la même personne deux nuits de suite.
+  const rondes = ANNEE.map((J) => Object.keys(J.gens).filter((q) => J.gens[q].segments.some((s) => s.action?.garde)));
+  assert.ok(rondes.every((l) => l.length >= 1) && rondes.slice(1).every((l, i) => !l.some((q) => rondes[i].includes(q))));
+});
+
 test("les cycles à dessiner : peu, classés par utilité, et neuf suffisent pour le premier morceau", () => {
   const noms = Object.keys(CYCLES), temps = tempsParCycle(ANNEE), morceau = noms.filter((c) => CYCLES[c].morceau);
   assert.ok(noms.length <= 14 && Object.keys(CYCLES_RENARD).length === 3);
@@ -177,6 +204,121 @@ test("on peut aller partout à pied, et chacun a un chez-soi à chaque état", (
   for (const a of Object.keys(LIEUX)) for (const b of Object.keys(LIEUX)) assert.ok(route(a, b).every(Boolean), `${a} → ${b}`);
   for (const [a, b] of SENTIERS) assert.ok(LIEUX[a] && LIEUX[b]);
   for (let stade = 1; stade <= 10; stade++) for (const q of TOUS) assert.ok(existe(chezDe(q, { stade }), { stade }));
+});
+
+test("la nuit : toujours quelque chose qui bouge, et presque tout le monde dort", () => {
+  for (const [nom, v] of Object.entries(VILLAGES)) for (let i = 0; i < 365; i += 13) {
+    const J = annee(v)[i];
+    for (let t = 0; t < 330; t += 15) assert.ok(Array.from({ length: 30 }, (_, k) => sceneA(J, t + k / 2)).some((s) => s.chouette.cycle === "voler" || s.gens.some((g) => g.type === "trajet")), `${nom}, ${jourN(i)}, ${t} : rien ne bouge`);
+    if (nom === "complet") assert.ok(sceneA(J, 130).gens.filter((g) => g.type === "sommeil").length >= 7);
+  }
+  assert.ok(sceneA(ANNEE[180], 720).chouette.dort, "la chouette dort à midi");
+});
+
+test("quelqu'un s'installe : il arrive par la route, on vient voir, et la suite de la journée tient debout", () => {
+  assert.deepEqual(Object.fromEntries(ARRIVEES), Object.fromEntries(Hameau.HABITANTS.map((h) => [h.id, h.stade])));
+  for (const [qui] of ARRIVEES) assert.deepEqual(HABITANTS[qui].actions.find((a) => a.genre === "arrivee").dit, [TEXTES.habitant[qui].arrivee]);
+  for (let i = 0; i < 365; i += 5) {
+    const x = i % 10, [qui, stade] = ARRIVEES[x], avant = ARRIVEES.slice(0, x), v = { graine: 7, stade: Math.max(1, ...avant.map((a) => a[1])), habitants: avant.map((a) => a[0]), renard: i % 2 === 0 }, t = 1 + (i * 173) % 1289;
+    const J = journee({ ...v, evenements: [{ a: t, type: "arrivee", qui, stade }] }, jourN(i)), base = journee(v, jourN(i)), la = Math.max(t, 390);
+    assert.deepEqual(incoherences(J), []);
+    assert.deepEqual(pieds(J, t - 0.5), pieds(base, t - 0.5), "ce qui s'est passé avant a changé");
+    const g = sceneA(J, la + 0.01).gens.find((y) => y.id === qui);
+    assert.ok(g.y > 72 && g.cycle === "porter", `${qui} n'arrive pas par la route`);
+    if (t > 420 && t < 1200) assert.ok(J.gens.isaure.segments.some((s) => s.action?.genre === "accueil"), `Isaure n'accueille pas ${qui}, ${jourN(i)}`);
+    assert.deepEqual(pieds(J, 1439.999), pieds(journee({ ...v, stade: Math.max(v.stade, stade), habitants: [...v.habitants, qui] }, jourN(i + 1)), 0), "le lendemain commence ailleurs");
+  }
+});
+
+test("la visite à la vraie heure : la lumière ne bouge pas, les gestes s'enchaînent, rien ne saute", () => {
+  for (const v of [VILLAGES.debut, VILLAGES.complet]) for (const i of [40, 200]) {
+    const deja = new Map();
+    let avant = null;
+    for (let m = 0; m < 1440; m += 0.5) {
+      const s = visiteA(v, jourN(i), m, deja);
+      assert.equal(s.moment, momentDe(saisonDe(jourN(i)), m));
+      if (avant) for (const g of s.gens) { const a = avant.gens.find((x) => x.id === g.id); assert.ok(distance([a.x, a.y], [g.x, g.y]) <= HABITANTS[g.id].vitesse * 10.5 + 0.3, `${g.id} saute, ${jourN(i)} ${m}`); }
+      avant = s;
+    }
+    // Un autre appareil, qui n'ouvre qu'à cette minute, voit la même image.
+    for (const m of [127, 755.5, 929.9]) assert.deepEqual(visiteA(v, jourN(i), m), visiteA(v, jourN(i), m, deja));
+    // On fait à cette heure ce que dit la journée : dormir la nuit, manger à midi.
+    if (v === VILLAGES.complet) {
+      assert.ok(visiteA(v, jourN(i), 160, deja).gens.filter((g) => g.type === "sommeil").length >= 7);
+      for (const k of [905, 920, 935]) for (const g of Object.values(quartA(v, jourN(i), k, deja).gens)) for (const s of g.segments) assert.ok(!s.action?.repas || s.action.repas === "midi", `on dîne à quinze heures : ${s.action?.id}`);
+    }
+  }
+});
+
+test("l'attaque, à toute heure : chacun s'abrite avant le passage, à sa manière, puis revient et répare", () => {
+  const possibles = BATIS.filter((l) => existe(l, V));
+  for (let i = 0; i < 365; i += 3) {
+    const t = (i * 97) % 1440, casse = [0, 1, 2, 3].slice(0, i % 4).map((k) => possibles[(i * 7 + k * 5) % possibles.length]), efface = Object.keys(EFFACES)[i % 3];
+    const e = { a: t, type: "attaque", efface, casse }, base = ANNEE[i], J = attaquer(base, e), a = J.attaques[0];
+    if (i % 30 === 0) assert.deepEqual(vecu(J), vecu(journee({ ...V, evenements: [e] }, jourN(i))));
+    assert.deepEqual(incoherences(J), []);
+    assert.deepEqual(pieds(J, Math.max(0, a.cloche - 0.5)), pieds(base, Math.max(0, a.cloche - 0.5)), "ce qui s'est passé avant la cloche a changé");
+    assert.ok(a.debut - a.cloche <= 25 && a.fin - a.debut === PASSAGE);
+    assert.ok(sceneA(J, a.debut + 5).efface?.id === efface && sceneA(J, a.debut + 5).gens.every((g) => g.type === "abri"));
+    for (const l of Object.values(a.abris)) assert.ok(LIEUX[l].abri && !a.casse.includes(l), l);
+    if (a.casse.length && a.cloche > 420 && a.cloche < 960) for (const h of humains) assert.ok(J.gens[h.id].segments.some((s) => s.action?.genre === "abime" && a.casse.includes(s.lieu) && s.de >= a.fin), `${h.id} ne répare rien, ${jourN(i)}`);
+  }
+  assert.equal(new Set(gens.map((h) => h.fuite.fait)).size, gens.length);
+  assert.equal(new Set(gens.map((h) => h.fuite.abri)).size, gens.length);
+  // Un tout petit village n'a que le vieux mur ou la première maison. C'est assez.
+  for (const v of [VILLAGES.debut, { graine: 4, stade: 2, habitants: ["odile"] }]) assert.deepEqual(incoherences(journee({ ...v, evenements: [{ a: 600, type: "attaque", casse: ["toit"] }] }, "2027-03-03")), []);
+});
+
+test("quand quelque chose arrive en pleine journée, personne ne saute et chacun finit ce qu'il faisait", () => {
+  const sans = { ...V, batiments: { ...V.batiments, forge: 0 } };
+  for (let i = 0; i < 365; i += 9) {
+    const t = 1 + (i * 131) % 1400, base = journee(sans, jourN(i));
+    for (const e of [{ type: "neuf", lieu: "forge", batiments: { forge: 1 } }, { type: "retour" }, { type: "salut" }, { type: "trouvaille" }]) {
+      const J = changer({ ...base, village: { ...base.village, evenements: [e] } }, { a: t, ...e });
+      if (i % 45 === 0) assert.deepEqual(vecu(J), vecu(journee({ ...sans, evenements: [{ a: t, ...e }] }, jourN(i))));
+      assert.deepEqual(incoherences(J), []);
+      for (const x of [t / 2, t]) assert.deepEqual(pieds(J, x), pieds(base, x), `${e.type}, ${jourN(i)}`);
+      const genre = e.type;
+      if (t > 540 && t < 1000) assert.ok(humains.filter((h) => J.gens[h.id].segments.some((s) => s.action?.genre === genre && s.de >= t)).length >= 3, `${genre} : personne ne vient, ${jourN(i)}`);
+      if (e.type === "retour" && t > 420 && t < 1200) assert.ok(J.gens.isaure.segments.some((s) => s.action?.genre === "retour"), "Isaure n'a pas levé la tête");
+    }
+  }
+  // Ajouter un événement ne touche pas à la journée d'origine.
+  const calme = journee(V, "2027-01-10"), copie = JSON.stringify(vecu(calme)), agendas = JSON.stringify(Object.values(calme.gens).map((g) => g.agenda));
+  for (const a of [1, 300, 700, 1100, 1300]) { changer(calme, { a, type: "retour" }); attaquer(calme, { a, type: "attaque", casse: ["four"] }); }
+  assert.equal(JSON.stringify(vecu(calme)), copie);
+  assert.equal(JSON.stringify(Object.values(calme.gens).map((g) => g.agenda)), agendas);
+  const deux = journee({ ...V, evenements: [{ a: 600, type: "trouvaille" }, { a: 700, type: "attaque", casse: ["four"] }, { a: 900, type: "retour" }] }, "2027-09-09");
+  assert.deepEqual(incoherences(deux), []);
+});
+
+test("à la vraie heure, une scène commence là où chacun se trouve, et la vie reprend sans un saut", () => {
+  const types = ["attaque", "arrivee", "retour", "trouvaille", "neuf"], sans = { ...V, batiments: { ...V.batiments, forge: 0 } };
+  for (let i = 0; i < 60; i++) {
+    const type = types[i % 5], x = i % 9, [qui, stade] = ARRIVEES[x], la = ARRIVEES.slice(0, x), jour = jourN(i * 6);
+    const v = type === "arrivee" ? { graine: 7, stade: Math.max(1, ...la.map((a) => a[1])), habitants: la.map((a) => a[0]), renard: i % 2 === 0 } : sans;
+    const a = 30 + (i * 173) % 1330 + 0.4, scene = { jour, a, type, ...{ attaque: { efface: "heron", casse: ["four", "toit"] }, arrivee: { qui, stade }, neuf: { lieu: "forge", batiments: { forge: 1 } } }[type] };
+    const w = { ...v, scenes: [scene] }, deja = new Map(), J = quartA(w, jour, a, deja);
+    const place = (s) => s.gens.map((g) => [g.id, g.x.toFixed(3), g.y.toFixed(3)].join());
+    assert.deepEqual(place(visiteA(w, jour, a - 0.1, deja)), place(visiteA(v, jour, a - 0.1, deja)), `${type}, ${jour} : l'instant d'avant a changé`);
+    let avant = null;
+    for (let m = a - 2; m < a + 34; m += 0.2) {
+      const s = visiteA(w, jour, m, deja);
+      assert.equal(s.moment, momentDe(saisonDe(jour), m), "la lumière quitte l'heure de la personne");
+      for (const g of avant ? s.gens : []) { const p = avant.gens.find((y) => y.id === g.id); if (p) assert.ok(distance([p.x, p.y], [g.x, g.y]) <= HABITANTS[g.id].vitesse * 9.4 + 0.3, `${g.id} saute, ${type}, ${jour} ${m}`); else assert.ok(g.id === qui && g.y > 60, `${g.id} surgit`); }
+      if (s.efface) assert.ok(s.gens.every((g) => g.type === "abri"), "quelqu'un est resté dehors");
+      avant = s;
+    }
+    const jourPlein = a > 440 && a < 1180, viennent = (genre) => Object.values(J.gens).filter((g) => g.segments.some((s) => s.action?.genre === genre)).length;
+    if (type === "attaque") { const [x1] = J.attaques; assert.ok(x1.fin - x1.cloche <= 45, "plus de deux minutes et quart à l'abri"); if (jourPlein) assert.ok(viennent("abime") >= 6); }
+    else if (jourPlein) assert.ok(viennent(type === "arrivee" ? "accueil" : type) >= 1, `${type}, ${jour} : personne ne vient`);
+    if (type === "arrivee") assert.ok(visiteA(w, jourN(i * 6 + 1), 600).gens.some((g) => g.id === qui), "parti le lendemain");
+    if (jourPlein) for (const [q, g] of Object.entries(J.gens)) for (const s of g.segments) if (q !== "renard" && s.type === "attente" && s.de >= 0) assert.ok(s.a - s.de <= 90, `${q} attend ${s.a - s.de} minutes de gestes, ${type}, ${jour}`);
+  }
+  // Deux scènes coup sur coup : la seconde se joint à la première, ou attend qu'elle soit finie.
+  const deux = { ...V, scenes: [{ jour: jourN(9), a: 700, type: "attaque", casse: ["four"] }, { jour: jourN(9), a: 703, type: "retour" }, { jour: jourN(9), a: 714, type: "trouvaille" }] };
+  const vues = (m, genre) => Object.values(quartA(deux, jourN(9), m).gens).some((g) => g.segments.some((s) => s.action?.genre === genre));
+  assert.ok(vues(704, "retour") && !vues(704, "trouvaille") && vues(721, "trouvaille"));
 });
 
 test("la page de démonstration et la liste des actions sont à jour, et la page n'appelle rien", () => {

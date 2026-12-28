@@ -26,24 +26,26 @@ Puis il ajoute les trajets, à pied, par les sentiers. On ne saute jamais d'un l
 
 **Ce qui arrive en cours de journée** (`changer`) : un bâtiment neuf, une trouvaille, quelqu'un qui revient. Chacun finit son geste, puis y va. Le passé ne change pas.
 
-## À trancher : l'heure du village
+## L'heure du village
 
-En temps réel, une visite de trois minutes ne montrerait presque rien : un repas dure trente minutes.
-Dans les deux versions, les gestes vont donc **vingt fois plus vite**. Ce qui change, c'est l'heure. Un bouton de la page les compare.
+**Le village suit l'heure de la personne.** L'horloge et la lumière sont celles du téléphone. Seuls les gestes vont vingt fois plus vite : en temps réel, un repas durerait trente minutes.
+`visiteA(village, jour, minute, deja)` donne l'image. À 15 h, on voit en trois minutes 10 personnes dehors, 42 changements, 5 saluts et 3 répliques.
 
-| | L'heure file | L'heure vraie |
-|---|---|---|
-| L'horloge et la lumière | une heure du village en trois minutes | celles du téléphone |
-| Ouvrir à 15 h et rester un quart d'heure | le soleil baisse, on dîne, on allume | il est 15 h 15, et l'on travaille encore |
-| Revenir dix minutes plus tard | le village a reculé | la suite, normalement |
-| Attaque, arrivée, retour | oui | pas encore branchés |
-| Dans le code | `sceneA` | `visiteA` |
-
-**Conseil : l'heure vraie.** Le village et la personne sont au même moment de la journée. À 15 h, on y voit autant de choses : 10 personnes dehors, 41 changements, 5 saluts et 3 répliques en trois minutes.
-L'heure qui file reste utile pour une attaque ou une arrivée, qui se racontent en une minute.
-
-`visiteA` découpe la vraie journée en quarts d'heure. Chacun contient trois cents minutes de gestes, tous choisis pour cette heure-là.
+La vraie journée est découpée en quarts d'heure. Chacun contient trois cents minutes de gestes, tous choisis pour cette heure-là.
 D'un quart au suivant, chacun est au milieu d'un geste que les deux connaissent. Rien ne saute, et deux appareils voient la même image.
+Personne ne reste planté : quand il n'y a plus rien à faire à cette heure, on élargit d'une heure et demie, puis on reprend un geste plus ancien.
+
+### Une scène pendant la visite
+
+`village.scenes : [{ jour, a, type, ... }]`, où `a` est la vraie minute. Les types sont ceux de `changer` et `attaquer` : attaque, arrivée, retour, trouvaille, bâtiment neuf.
+
+- **Elle commence là où chacun se trouve.** L'instant d'avant ne change pas.
+- **L'horloge ne bouge pas.** Une attaque dure 45 minutes de gestes au plus, donc moins de deux minutes et quart pour la personne. Avancer le jour, puis revenir en arrière, aurait fait sauter la lumière pour rien.
+- **Elle prend deux quarts d'heure**, et finit sur le geste que le quart suivant attend. La vie reprend sans raccord visible.
+- **Deux scènes de suite** se rejoignent si elles tombent dans le même quart d'heure de l'horloge. Sinon la seconde attend la fin de la première.
+- **La nuit**, la cloche réveille tout le monde. Un retour ou une trouvaille ne lève personne.
+
+Le mode où l'heure file (`journee`, `sceneA`) reste dans la page, pour regarder une journée entière. Le jeu n'en a pas besoin.
 
 ## Isaure seule
 
@@ -117,12 +119,11 @@ S'il faut couper encore, les six premiers couvrent 83 % du temps. Mais l'attaque
 Il en a rendu 43 à la bonne personne, soit 78 %. Au hasard, on en trouve 9 %. Sacha, Lison et Anselme : cinq sur cinq. Isaure, Perrine, Ilde et Joren : trois sur cinq.
 Trois phrases confondues ont été réécrites depuis. Les autres sont des gestes calmes que plusieurs pourraient faire.
 
-Les essais (`tests/grand-jeu-vie.test.mjs` et `tests/grand-jeu-vie-visite.test.mjs`) rejouent une année entière dans quatre villages, les attaques et les événements.
+Les essais (`tests/grand-jeu-vie.test.mjs`) rejouent une année entière dans quatre villages, les attaques et les événements.
 Ils refusent aussi toute réplique qui reproche une absence, pousse à s'entraîner ou suppose le genre de la personne qui joue.
 
 ## Ce qui manque
 
-- **À l'heure vraie, ni attaque ni arrivée.** Il faut décider comment passer de l'une à l'autre : le plus simple est de laisser filer l'heure le temps de la scène.
 - **Isaure seule, la nuit**, n'est dehors que 18 % du temps. Le reste, c'est la braise et la chouette.
 - **Osmin et les habitants encore sans nom** du plan (guetteur, guérisseuse, aubergiste...) n'ont pas de journée. Leurs bâtiments sont sur le plan, les autres s'en servent.
 - **Le plan des lieux est provisoire.** L'artiste peut tout déplacer dans `lieux.mjs` : les journées se recalculent. Les essais disent si un lieu devient trop loin.
@@ -133,5 +134,5 @@ Ils refusent aussi toute réplique qui reproche une absence, pousse à s'entraî
 ```
 node tools/grand-jeu/vie/page.mjs                 # refait demo.html
 node tools/grand-jeu/vie/mesures.mjs --ecrire     # refait actions.md
-node --test tests/grand-jeu-vie.test.mjs tests/grand-jeu-vie-visite.test.mjs
+node --test tests/grand-jeu-vie.test.mjs
 ```

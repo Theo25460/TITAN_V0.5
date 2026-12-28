@@ -93,26 +93,29 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   const COULEURS = { isaure: "#c4472b", odile: "#1f7a8c", tomaz: "#7a4a24", perrine: "#6b8f3a", ilde: "#7d4ea3", sacha: "#e08a1e", joren: "#2f5fb3", marthe: "#3c7d4f", gil: "#4a6572", lison: "#cf5c86", anselme: "#5b5470", renard: "#9aa0a6" };
   const GENRE = { sommeil: "#33415c", travail: "#4d8b57", repas: "#e0a526", pause: "#8fb8c9", manie: "#c4472b", rencontre: "#cf5c86", meteo: "#4a7fb5", saison: "#9bbf4a", nuit: "#6a5a9a", renard: "#9aa0a6", neuf: "#e08a1e", abime: "#8a4b2a", trouvaille: "#e08a1e", retour: "#e08a1e", salut: "#e08a1e", abri: "#22252b", trajet: "#d8cda9", attente: "#c9c3b0", arrivee: "#e08a1e", accueil: "#e08a1e", absent: "transparent", alerte: "#d6262b" };
   const VITESSES = [[20, "Comme en jeu"], [120, "Rapide"], [400, "Très rapide"], [1500, "Une journée par minute"]];
-  const etat = { village: "complet", jour: "2027-05-12", t: 690, vitesse: 120, joue: !matchMedia("(prefers-reduced-motion: reduce)").matches, choisi: "sacha", saison: "", meteo: "", evenements: [], neufs: [], abimes: [], batiments: {}, venus: [], stade: 0, vrai: false };
+  const etat = { village: "complet", jour: "2027-05-12", t: 690, vitesse: 120, joue: !matchMedia("(prefers-reduced-motion: reduce)").matches, choisi: "sacha", saison: "", meteo: "", evenements: [], scenes: [], neufs: [], abimes: [], batiments: {}, venus: [], stade: 0, vrai: false };
   let deja = new Map(), chouette, fenetres = {}, J, bulles = {}, groupes = {}, efface, voile, dernier = 0, vuA = -1;
 
-  const village = () => { const v = structuredClone(VILLAGES[etat.village]); return { ...v, stade: Math.max(v.stade, etat.stade), habitants: [...v.habitants, ...etat.venus], batiments: { ...v.batiments, ...etat.batiments }, ...(etat.saison ? { saison: etat.saison } : {}), ...(etat.meteo ? { meteo: etat.meteo } : {}), neufs: etat.neufs, abimes: etat.abimes, evenements: etat.evenements }; };
+  const village = () => { const v = structuredClone(VILLAGES[etat.village]); return { ...v, stade: Math.max(v.stade, etat.stade), habitants: [...v.habitants, ...etat.venus], batiments: { ...v.batiments, ...etat.batiments }, ...(etat.saison ? { saison: etat.saison } : {}), ...(etat.meteo ? { meteo: etat.meteo } : {}), neufs: etat.neufs, abimes: etat.abimes, evenements: etat.vrai ? [] : etat.evenements, scenes: etat.vrai ? etat.scenes : [] }; };
   const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-  /* L'heure file : la minute du jour. L'heure vraie : la minute de gestes dans le quart d'heure en cours. */
-  const local = () => (etat.vrai ? (etat.t % QUART) * RYTHME : etat.t), duree = () => (etat.vrai ? QUART * RYTHME : JOUR), horloge = (u) => (etat.vrai ? J.horloge + u / RYTHME : u);
+  /* L'heure file : la minute du jour. L'heure vraie : la minute de gestes dans le quart d'heure en cours, ou dans la demi-heure s'il s'y passe une scène. */
+  const local = () => (etat.vrai ? gesteA(J, etat.jour, etat.t) : etat.t), duree = () => (etat.vrai ? (J.finales ? 2 : 1) * QUART * RYTHME : JOUR), horloge = (u) => (etat.vrai ? J.horloge + u / RYTHME : u);
+  /* Les toits se fendent quand la bête passe, pas avant. */
+  const passages = () => J.attaques.filter((a) => local() >= a.debut).length;
+  let fendus = 0;
   const chemin = (l) => l.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
 
   /* Le décor : un pré, un lac, un bois, des sentiers, des toits. */
   function decor() {
     const s = $("plan"), v = J.village, neige = J.meteo === "neige", sol = neige ? "#dfe7e6" : { printemps: "#8fb562", ete: "#9db257", automne: "#b29a4f", hiver: "#94a27c" }[J.saison];
-    const noms = el("g"); s.replaceChildren(); groupes = {}; bulles = {}; fenetres = {};
+    const noms = el("g"); s.replaceChildren(); fendus = passages(); groupes = {}; bulles = {}; fenetres = {};
     el("rect", { width: 100, height: 72, fill: sol }, s);
     el("path", { d: "M0 0H27C25 6 17 7 14 13C10 21 20 24 15 32C11 39 4 37 0 43Z", fill: "#4f97ae" }, s);
     el("path", { d: "M0 0H21C20 5 12 6 9 12C6 20 13 24 9 30C7 34 3 34 0 37Z", fill: "#3c7f99" }, s);
     for (let i = 0; i < 26; i++) { const x = 89 + (i * 37 % 100) / 9, y = 50 + (i * 53 % 100) / 4.6; if (Math.hypot(x - 93, y - 61) > 4) el("circle", { cx: x, cy: y, r: 1.5 + (i % 3) * .4, fill: i % 2 ? "#3f6b3d" : "#4d7d46" }, s); }
     for (const [a, b] of SENTIERS) el("path", { d: chemin([[LIEUX[a].x, LIEUX[a].y], [LIEUX[b].x, LIEUX[b].y]]), stroke: neige ? "#c3c8bd" : "#d9c691", "stroke-width": 1.5, "stroke-linecap": "round" }, s);
     for (const [id, l] of Object.entries(LIEUX)) {
-      const la = existe(id, v), casse = J.attaques.some((a) => a.casse.includes(id) && etat.t >= a.debut) || v.abimes?.includes(id);
+      const la = existe(id, v), casse = v.abimes?.includes(id) && !J.attaques.some((a) => a.casse.includes(id) && local() < a.debut);
       if (!la && l.batiment && !l.stade) continue;
       const g = el("g", { opacity: la ? 1 : .45 }, s);
       if (l.dedans || l.couvert) {
@@ -182,7 +185,8 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   }
 
   function dessiner() {
-    if (etat.vrai) { const q = quartA(village(), etat.jour, etat.t, deja); if (q !== J) { J = q; choisir(etat.choisi); } }
+    if (etat.vrai) { const q = quartA(village(), etat.jour, etat.t, deja); if (q !== J) { J = q; decor(); choisir(etat.choisi); } }
+    if (passages() !== fendus) decor();
     const s = sceneA(J, local()), nuit = { matin: .1, jour: 0, soir: .22, nuit: .52 }[s.moment];
     voile.setAttribute("opacity", nuit);
     $("h").textContent = hm(etat.t); $("heure").value = Math.floor(etat.t);
@@ -201,7 +205,7 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     ranger(s.gens, { id: "chouette", x: c.x, y: c.y });
     efface.setAttribute("visibility", s.efface ? "visible" : "hidden");
     if (s.efface) { efface.setAttribute("transform", `translate(${s.efface.x} ${s.efface.y})`); efface.lastChild.textContent = EFFACES[s.efface.id].nom; }
-    const minute = Math.floor(etat.t);
+    const minute = Math.floor(etat.vrai ? local() : etat.t);
     if (minute !== vuA) { vuA = minute; ecrire(s); }
   }
 
@@ -209,9 +213,9 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
   function ecrire(s) {
     for (const g of s.gens) { const b = $(`g-${g.id}`); if (b) { const t = verbe(g); if (b.lastChild.lastChild.textContent !== t) b.lastChild.lastChild.textContent = t; } }
     for (const id of Object.keys(J.gens)) { const b = $(`g-${id}`); if (b) b.hidden = !s.gens.some((g) => g.id === id); }
-    const venue = etat.evenements.findLast((e) => e.type === "arrivee");
+    const venue = Object.entries(J.gens).map(([qui, g]) => ({ qui, a: g.segments[0]?.type === "absent" ? g.segments[0].a : Infinity })).find((x) => local() >= x.a && local() < x.a + 45);
     const a = J.attaques.at(-1), al = $("alerte");
-    al.textContent = venue && etat.t >= venue.a && etat.t < venue.a + 45 ? `${NOMS[venue.qui]} arrive par la route.` : !a || etat.t < a.cloche ? "" : etat.t < a.debut ? "La cloche sonne. Chacun court à l’abri, à sa manière." : etat.t < a.fin ? `${EFFACES[a.efface].nom} traverse le village. Personne n’est dehors.` : etat.t < a.fin + 200 && a.casse.length ? `Il est reparti. À réparer : ${a.casse.map((l) => LIEUX[l].nom.toLowerCase()).join(", ")}.` : "";
+    al.textContent = venue ? `${NOMS[venue.qui]} arrive par la route.` : !a || local() < a.cloche ? "" : local() < a.debut ? "La cloche sonne. Chacun court à l’abri, à sa manière." : local() < a.fin ? `${EFFACES[a.efface].nom} traverse le village. Personne n’est dehors.` : local() < a.fin + 200 && a.casse.length ? `Il est reparti. À réparer : ${a.casse.map((l) => LIEUX[l].nom.toLowerCase()).join(", ")}.` : "";
     const li = [...$("suite").children], ici = li.findLastIndex((x) => Number(x.dataset.t) <= local());
     li.forEach((x, i) => x.classList.toggle("la", i === ici));
     if ($("ici")) $("ici").style.left = `${local() / duree() * 100}%`;
@@ -235,8 +239,8 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     deja = new Map();
     J = etat.vrai ? quartA(village(), etat.jour, etat.t, deja) : journee(village(), etat.jour);
     $("t-file").setAttribute("aria-pressed", !etat.vrai); $("t-vrai").setAttribute("aria-pressed", etat.vrai); $("vitesses").hidden = etat.vrai;
-    $("mot").textContent = etat.vrai ? "L’heure et la lumière sont celles de ton appareil. Les gestes vont vingt fois plus vite, mais le jour ne défile pas. La cloche et les visites se jouent dans l’autre version." : etat.vitesse === 20 ? "Trois minutes ici font une heure au village : la lumière tourne pendant qu’on regarde." : "";
-    for (const x of ["cloche", "efface", "installe", "retour", "trouvaille", "neuf"]) $(x).disabled = etat.vrai || (x === "installe" && !prochain());
+    $("mot").textContent = etat.vrai ? "L’heure et la lumière sont celles de ton appareil. Les gestes vont vingt fois plus vite, mais le jour ne défile pas. La cloche et les visites commencent là où chacun se trouve, puis la vie reprend." : etat.vitesse === 20 ? "Trois minutes ici font une heure au village : la lumière tourne pendant qu’on regarde." : "";
+    for (const x of ["cloche", "efface", "installe", "retour", "trouvaille", "neuf"]) $(x).disabled = x === "installe" && !prochain();
     decor();
     const nom = new Date(`${etat.jour}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     $("j").textContent = `${nom}, ${{ soleil: "grand soleil", nuages: "des nuages", vent: "du vent", pluie: "il pleut", neige: "il neige", brume: "de la brume" }[J.meteo]}${J.veillee ? ", soir de veillée" : J.tablee ? ", table commune ce soir" : ""}`;
@@ -246,8 +250,14 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     }));
     choisir(etat.choisi); dessiner();
   }
-  const prochain = () => ARRIVEES.find(([id]) => !gensDe(village()).includes(id) && !etat.evenements.some((e) => e.qui === id));
+  const prochain = () => ARRIVEES.find(([id]) => !gensDe(village()).includes(id) && ![...etat.evenements, ...etat.scenes].some((e) => e.qui === id));
+  /* D'une version à l'autre, on garde qui est arrivé et ce qui est bâti. */
+  function changerDeTemps(vrai, plus = {}) {
+    for (const e of [...etat.evenements, ...etat.scenes]) { if (e.type === "arrivee") { etat.venus = [...etat.venus, e.qui]; etat.stade = Math.max(etat.stade, e.stade); } Object.assign(etat.batiments, e.batiments); }
+    Object.assign(etat, { vrai, evenements: [], scenes: [], neufs: [], abimes: [], ...plus }); vuA = undefined; rejouer();
+  }
   function passerAu(n) {
+    if (etat.vrai) { etat.jour = cle(numero(etat.jour) + n); return; }
     if (n === 1) for (const e of etat.evenements) if (e.type === "arrivee") { etat.venus = [...etat.venus, e.qui]; etat.stade = Math.max(etat.stade, e.stade); }
     const a = J.attaques.at(-1), neuf = etat.evenements.find((e) => e.type === "neuf");
     // Ce qui a été abîmé se répare encore le lendemain ; ce qui est neuf se visite encore un jour.
@@ -255,19 +265,22 @@ footer{color:var(--doux);font-size:15px;padding-block:0 32px}
     for (const e of etat.evenements) if (n === 1 && e.batiments) Object.assign(etat.batiments, e.batiments);
     etat.evenements = []; etat.jour = cle(numero(etat.jour) + n);
   }
-  function arrive(e) { etat.evenements = [...etat.evenements.filter((x) => x.type !== e.type || e.type === "arrivee"), { a: Math.max(1, Math.floor(etat.t)), ...e }]; rejouer(); }
+  function arrive(e) {
+    if (etat.vrai) { etat.scenes = [...etat.scenes, { jour: etat.jour, a: etat.t, ...e }]; rejouer(); return; }
+    etat.evenements = [...etat.evenements.filter((x) => x.type !== e.type || e.type === "arrivee"), { a: Math.max(1, Math.floor(etat.t)), ...e }]; rejouer();
+  }
 
   $("vitesses").append(...VITESSES.map(([v, nom]) => { const b = document.createElement("button"); b.type = "button"; b.id = `v-${v}`; b.textContent = nom; b.setAttribute("aria-pressed", v === etat.vitesse); b.addEventListener("click", () => { etat.vitesse = v; for (const x of $("vitesses").children) x.setAttribute("aria-pressed", x === b); rejouer(); }); return b; }));
   const jouer = (o) => { etat.joue = o; $("jouer").textContent = o ? "Pause" : "Lancer"; };
   $("jouer").addEventListener("click", () => jouer(!etat.joue));
   $("heure").addEventListener("input", (e) => { etat.t = Number(e.target.value); dessiner(); });
   $("hier").addEventListener("click", () => { passerAu(-1); rejouer(); }); $("demain").addEventListener("click", () => { passerAu(1); rejouer(); });
-  $("village").addEventListener("change", (e) => { Object.assign(etat, { village: e.target.value, evenements: [], neufs: [], abimes: [], batiments: {}, venus: [], stade: 0 }); rejouer(); });
+  $("village").addEventListener("change", (e) => { Object.assign(etat, { village: e.target.value, evenements: [], scenes: [], neufs: [], abimes: [], batiments: {}, venus: [], stade: 0 }); rejouer(); });
   $("saison").addEventListener("change", (e) => { etat.saison = e.target.value; rejouer(); }); $("ciel").addEventListener("change", (e) => { etat.meteo = e.target.value; rejouer(); });
   $("cloche").addEventListener("click", () => { const l = BATIS.filter((x) => existe(x, J.village) && x !== "ponton"), n = numero(etat.jour) + Math.floor(etat.t); arrive({ type: "attaque", efface: $("efface").value, casse: [...new Set([l[n % l.length], l[(n * 3 + 1) % l.length]])].filter(Boolean) }); });
-  $("installe").addEventListener("click", () => { const [qui, stade] = prochain(); if (etat.t > 1290) { passerAu(1); etat.t = 480; } etat.choisi = qui; arrive({ type: "arrivee", qui, stade: Math.max(stade, village().stade) }); });
-  $("t-file").addEventListener("click", () => { etat.vrai = false; rejouer(); });
-  $("t-vrai").addEventListener("click", () => { const d = new Date(); Object.assign(etat, { vrai: true, evenements: [], t: d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, jour: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }); rejouer(); });
+  $("installe").addEventListener("click", () => { const [qui, stade] = prochain(); if (!etat.vrai && etat.t > 1290) { passerAu(1); etat.t = 480; } etat.choisi = qui; arrive({ type: "arrivee", qui, stade: Math.max(stade, village().stade) }); });
+  $("t-file").addEventListener("click", () => changerDeTemps(false));
+  $("t-vrai").addEventListener("click", () => { const d = new Date(); changerDeTemps(true, { t: d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, jour: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }); });
   $("retour").addEventListener("click", () => arrive({ type: "retour" })); $("trouvaille").addEventListener("click", () => arrive({ type: "trouvaille" }));
   $("neuf").addEventListener("click", () => { const reste = Object.entries(LIEUX).filter(([id, l]) => l.batiment && !existe(id, J.village)).map(([id]) => id), lieu = reste[0] || "forge"; arrive({ type: "neuf", lieu, batiments: { [LIEUX[lieu].batiment]: 1 } }); });
   const mesure = new ResizeObserver(taille); mesure.observe($("plan"));

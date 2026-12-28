@@ -18,8 +18,11 @@ const heures = (h) => Math.round(h * 60);
 /* ---------------------------------------------------------------- le tirage, toujours le même pour les mêmes mots */
 export function tirage(...mots) {
   let h = 2166136261;
-  const s = mots.join("|");
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  for (let k = 0; k < mots.length; k++) {
+    if (k) h = Math.imul(h ^ 124, 16777619); // une barre entre deux mots
+    const s = String(mots[k]);
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  }
   h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
@@ -67,6 +70,16 @@ const h = (c, ...m) => tirage(c.graine, c.tour, ...m), auTour = (c, cle) => sonJ
 const PORTES = new Set(["panier", "planche", "bol", "marmite", "couverture", "seau", "filet", "poisson", "miche", "pate", "buche", "pierre", "herbes", "fil", "manteau", "chaise", "galet"]);
 /** Les lieux réels d'une action, ou null si elle est impossible dans ce village. */
 function lieuxDe(c, qui, action) {
+  if (action.lieux.some((l) => l === "@neuf" || l === "@abime")) return chercherLieux(c, qui, action);
+  // Le reste ne dépend que du village : une fois suffit.
+  let vus = LIEUX_VUS.get(c.village);
+  if (!vus) LIEUX_VUS.set(c.village, vus = new Map());
+  let l = vus.get(action);
+  if (l === undefined) vus.set(action, l = chercherLieux(c, qui, action));
+  return l;
+}
+const LIEUX_VUS = new WeakMap();
+function chercherLieux(c, qui, action) {
   const vrais = action.lieux.map((l) => (l === "@chez" ? chezDe(qui, c.village) : l === "@neuf" ? c.neufs[Math.floor(tirage(qui, "neuf") * c.neufs.length)] : l === "@trouvaille" ? "place"
     : l === "@abime" ? c.abimes[HABITANTS[qui].rang % Math.max(1, c.abimes.length)] : l));
   if (!vrais[0] || !existe(vrais[0], c.village)) return null;
@@ -90,14 +103,17 @@ function convient(c, qui, action, lieux, pire = false) {
 }
 
 /* ---------------------------------------------------------------- les blocs d'une journée : une action, un sommeil, un abri */
-const MARCHES = new Map(); // les trajets ne changent jamais : on ne les mesure qu'une fois
+const MARCHES = {}; // les trajets ne changent jamais : on ne les mesure qu'une fois
 function marche(qui, a, b, allure = 1) {
   if (a === b) return 0;
-  const cle = `${qui}|${a}|${b}|${allure}`;
-  let d = MARCHES.get(cle);
-  if (d === undefined) MARCHES.set(cle, d = Math.max(1, Math.ceil(longueur(trace(a, b, qui)) / (HABITANTS[qui].vitesse * allure))));
-  return d;
+  const deA = ((MARCHES[qui] ??= {})[a] ??= {}), l = (deA[b] ??= longueur(trace(a, b, qui)));
+  return Math.max(1, Math.ceil(l / (HABITANTS[qui].vitesse * allure)));
 }
+/** Les actions de quelqu'un, rangées par genre. */
+const PAR_GENRE = Object.fromEntries(Object.entries(HABITANTS).map(([q, x]) => [q, Object.groupBy(x.actions, (a) => a.genre)]));
+const actionsDe = (q, genre) => PAR_GENRE[q][genre] || [];
+/** Trie selon une note, calculée une fois par élément. */
+const trier = (l, note) => l.map((x) => [note(x), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 const CHARGE = 0.85;
 function bloc(c, qui, action, lieux, duree = action.duree) {
   const pas = lieux.slice(1).map((l, i) => marche(qui, lieux[i], l, CHARGE));
@@ -140,7 +156,7 @@ export function manieDuJour(qui, n, c = null) { const l = HABITANTS[qui].actions
 
 const POIDS = { travail: 3, pause: 1.1, manie: 0.5, meteo: 6, saison: 3, nuit: 2.4 };
 function planifier(c, etat) {
-  const { gens } = etat, acteurs = c.gens, actions = (q, genre) => HABITANTS[q].actions.filter((a) => a.genre === genre);
+  const { gens } = etat, acteurs = c.gens, actions = actionsDe;
   const fenetre = (q) => [etat.gens[q].lever, etat.gens[q].coucher];
   const essayer = (q, action, min, max, tot, pire, duree) => {
     if (!action || gens[q].faits.has(action.id)) return false;
@@ -185,7 +201,7 @@ function planifier(c, etat) {
     if (renard) { sorties.renard++; sorties[q] = true; } else { vues[q]++; vues[p]++; }
     return true;
   };
-  const melange = [...duos].sort((a, b) => h(c, a.id) - h(c, b.id));
+  const melange = trier(duos, (a) => h(c, a.id));
   for (const a of melange) if (auTour(c, a.id)) voir(a);
   for (const q of acteurs) if (q !== "renard" && !vues[q]) melange.filter((a) => a.genre === "rencontre" && (a.qui === q || a.avec === q)).some((a) => voir(a, true));
   // 6. Une chose à faire avant de dormir.
@@ -197,32 +213,38 @@ function planifier(c, etat) {
 function remplir(c, etat, q) {
   const { agenda, faits } = etat.gens[q], demain = manieDuJour(q, c.n + 1, c).id;
   const possibles = HABITANTS[q].actions.filter((a) => POIDS[a.genre] && a.id !== demain && !a.veillee && !a.garde).map((a) => ({ a, lieux: lieuxDe(c, q, a) })).filter(({ a, lieux }) => lieux && convient(c, q, a, lieux));
+  const prets = possibles.map(({ a, lieux }) => {
+    const pas = lieux.slice(1).reduce((t, l, k) => t + marche(q, lieux[k], l, CHARGE), 0), duree = a.duree * (0.85 + h(c, a.id, "duree") * 0.35), mouille = c.mouille && !a.meteo && !auSec(c, q, a, lieux);
+    return { a, lieux, durees: [duree, duree * 0.6], longs: [Math.round(duree) + pas, Math.round(duree * 0.6) + pas], de: heures(a.de), fin: heures(a.a), poids: POIDS[a.genre] * (mouille ? 0.2 : 1) * (auTour(c, a.id) ? 2.5 : c.debout === 1 ? 0.12 : 0.45) };
+  });
   for (let i = 0; i < agenda.length - 1; i++) {
     const avant = agenda[i], apres = agenda[i + 1], base = Math.max(avant.a, etat.depuis);
+    if (apres.de - base < 14) continue;
+    for (const p of prets) { p.va = marche(q, avant.fin, p.lieux[0]); p.vers = marche(q, p.lieux.at(-1), apres.debut); }
     let mieux = null;
     // Rien qui convienne tout de suite ? On regarde un peu plus tard : un quart d'heure, puis un autre.
-    for (let debut = base; !mieux && apres.de - debut >= 14; debut += 15) for (const serre of [1, 0.6]) {
-      for (const { a, lieux } of possibles) {
+    // À la vraie heure, l'horloge ne tourne pas : attendre ne sert à rien. On élargit d'une heure et demie, puis on reprend un geste déjà fini depuis un moment.
+    for (const large of c.horloge === undefined ? [0] : [0, 1, 2]) for (let debut = base; !mieux && apres.de - debut >= 14; debut += 15) for (const serre of [0, 1]) {
+      for (const p of prets) {
+        const { a, lieux } = p, de = debut + p.va, heure = c.horloge ?? de;
+        const jeu = large && !a.repas ? 90 : 0;
+        if (heure < p.de - jeu || heure > p.fin + jeu || de + p.longs[serre] + p.vers > apres.de) continue;
         const encore = faits.has(a.id);
-        if (encore && (a.genre !== "travail" || agenda.some((b) => b.action.id === a.id && Math.abs(b.de - debut) < 200))) continue;
-        const de = debut + marche(q, avant.fin, lieux[0]), b = bloc(c, q, a, lieux, a.duree * (0.85 + h(c, a.id, "duree") * 0.35) * serre);
-        const heure = c.horloge ?? de;
-        if (heure < heures(a.de) || heure > heures(a.a) || de + b.duree + marche(q, b.fin, apres.debut) > apres.de) continue;
-        const mouille = c.mouille && !a.meteo && !auSec(c, q, a, lieux), rare = auTour(c, a.id);
-        const poids = POIDS[a.genre] * (encore ? 0.15 : 1) * (mouille ? 0.2 : 1) * (rare ? 2.5 : c.debout === 1 ? 0.12 : 0.45) * (lieux[0] === avant.fin ? 0.6 : 1), note = h(c, a.id, i) ** (1 / poids);
-        if (!mieux || note > mieux.note) mieux = { note, b, de };
+        if (encore && ((a.genre !== "travail" && (large < 2 || a.repas)) || agenda.some((b) => b.action.id === a.id && Math.abs(b.de - debut) < (large < 2 ? 200 : 100)))) continue;
+        const note = h(c, a.id, i) ** (1 / (p.poids * (encore ? 0.15 : 1) * (lieux[0] === avant.fin ? 0.6 : 1)));
+        if (!mieux || note > mieux.note) mieux = { note, p, de, duree: p.durees[serre] };
       }
       if (mieux) break;
     }
     if (!mieux) continue;
-    const { b, de } = mieux, reste = apres.de - marche(q, b.fin, apres.debut) - de - b.duree;
+    const { de } = mieux, b = bloc(c, q, mieux.p.a, mieux.p.lieux, mieux.duree), reste = apres.de - marche(q, b.fin, apres.debut) - de - b.duree;
     if (reste < 14) b.duree += reste;
     agenda.splice(i + 1, 0, Object.assign(b, { de, a: de + b.duree }));
     faits.add(b.action.id);
   }
   // Plus rien à faire ce soir : on va se coucher au lieu de tourner en rond.
   const avant = agenda.at(-2), lit = agenda.at(-1), tot = Math.max(heures(q === "renard" ? 19 : 20.2), (avant?.a ?? 1440) + marche(q, avant?.fin ?? lit.debut, lit.debut) + 20, etat.depuis + 20);
-  if (!c.horloge && lit.action === SOMMEIL && tot < lit.de) { lit.de = tot; lit.duree = lit.a - tot; }
+  if (!c.horloge && lit.action === SOMMEIL && tot < lit.de) agenda[agenda.length - 1] = { ...lit, de: tot, duree: lit.a - tot };
 }
 
 /* ---------------------------------------------------------------- du plan aux mouvements */
@@ -320,10 +342,32 @@ export function journee(village, jour) {
   return J;
 }
 
+/** Une scène jouée pendant une visite à la vraie heure garde l'heure et les tirages de son quart d'heure. */
+const memeHeure = (J, c) => (J.horloge === undefined ? c : { ...c, tour: J.c.tour, horloge: J.c.horloge });
+/** Le geste prévu pour la fin. Qui dort et change de toit pendant la scène se lève juste à temps pour aller s'y recoucher. */
+function finale(agenda, b) {
+  const lit = agenda.at(-1);
+  if (lit?.action === SOMMEIL && b.action === SOMMEIL && lit.fin === b.fin) { agenda[agenda.length - 1] = { ...lit, a: b.a }; return; }
+  const leve = lit && b.de - marche(lit.qui, lit.fin, b.debut) - 1;
+  if (lit?.action === SOMMEIL && lit.de < leve && lit.a > leve) agenda[agenda.length - 1] = { ...lit, a: leve };
+  while (agenda.length && agenda.at(-1).a > b.de) agenda.pop();
+  agenda.push(b);
+}
+/** La suite d'une scène, à la vraie heure : on accueille, on va voir, on répare, puis la vie reprend jusqu'au geste prévu pour la fin. */
+function apresScene(c, etat) {
+  const aller = (q, genre, min, max, tot = true) => { for (const a of actionsDe(q, genre)) { const lieux = lieuxDe(c, q, a); if (lieux && !etat.gens[q].faits.has(a.id) && convient(c, q, a, lieux)) caser(c, etat, bloc(c, q, a, lieux), min, max, tot); } };
+  const file = trier(c.gens, (q) => (q === "isaure" ? -1 : h(c, q, "accueil"))), T = etat.depuis;
+  if (etat.accueil) for (const q of file.slice(0, 7)) if (q !== etat.accueil.qui) aller(q, "accueil", etat.accueil.t, etat.accueil.t + (q === "isaure" ? 120 : 75));
+  for (const genre of ["retour", "salut"]) if (etat[genre] !== undefined) for (const q of file.slice(0, genre === "salut" ? 5 : 12)) aller(q, genre, T, T + 150);
+  const jour = c.horloge >= heures(7) && c.horloge <= heures(20);
+  if (jour) for (const q of c.gens) { if (c.abimes.length) aller(q, "abime", T, T + 200); if (c.neufs.length) aller(q, "neuf", T, T + 200, false); if (c.village.trouvaille) aller(q, "trouvaille", T, T + 200, false); }
+  for (const q of c.gens) if (etat.gens[q].agenda.length > 1) remplir(c, etat, q);
+}
+
 /** Quelque chose arrive au milieu de la journée : chacun finit ce qu'il a commencé, puis change ses plans. */
 export function changer(J, e) {
   const T = e.a, village = { ...J.village, ...(e.stade ? { stade: e.stade } : {}), batiments: { ...J.village.batiments, ...e.batiments }, habitants: e.type === "arrivee" ? [...new Set([...(J.village.habitants || []), e.qui])] : J.village.habitants, neufs: e.type === "neuf" ? [e.lieu] : J.village.neufs, trouvaille: J.village.trouvaille || e.type === "trouvaille" };
-  const c = contexte(village, J.jour), garde = new Set();
+  const c = memeHeure(J, contexte(village, J.jour)), vraie = J.horloge !== undefined, garde = new Set();
   for (const g of Object.values(J.etat.gens)) {
     const seg = segmentA(g.segments, T), i = g.agenda.findIndex((b) => b.de > T);
     if (i === 0) garde.add(g.agenda[0]);
@@ -331,7 +375,8 @@ export function changer(J, e) {
   }
   const etat = { depuis: T, gens: {} };
   for (const [q, g] of Object.entries(J.etat.gens)) {
-    const agenda = g.agenda.filter((b) => b.de <= T || garde.has(b) || b.nuit || b.action === SOMMEIL);
+    const agenda = g.agenda.filter((b) => b.de <= T || garde.has(b) || (b.nuit && !vraie) || b.action === SOMMEIL);
+    if (vraie) finale(agenda, J.finales[q]);
     // Un toit de plus dans la journée : ce soir, on dort dessous. Quelqu'un déjà en route vers son ancien lit y arrive, puis déménage.
     const lit = agenda.at(-1), avant = agenda.at(-2), chez = chezDe(q, village);
     if (lit.a === JOUR && lit.action === SOMMEIL && lit.de > T && lit.fin !== chez) {
@@ -345,14 +390,14 @@ export function changer(J, e) {
   if (e.type === "retour") etat.retour = T;
   if (e.type === "salut") etat.salut = T;
   if (e.type === "arrivee" && !J.etat.gens[e.qui]) {
-    const q = e.qui, part = Math.max(T, heures(6.5)), action = HABITANTS[q].actions.find((a) => a.genre === "arrivee"), lieux = lieuxDe(c, q, action) || ["place"], points = [SEUIL, ...trace("chemin", lieux[0], q)];
+    const q = e.qui, part = vraie ? T : Math.max(T, heures(6.5)), action = HABITANTS[q].actions.find((a) => a.genre === "arrivee"), lieux = lieuxDe(c, q, action) || ["place"], points = [SEUIL, ...trace("chemin", lieux[0], q)];
     const la = part + Math.ceil(longueur(points) / (HABITANTS[q].vitesse * CHARGE)), b = bloc(c, q, action, lieux), coucher = Math.max(coucherDe(c, q), la + b.duree + marche(q, b.fin, chezDe(q, village)) + 5);
     const passe = [{ type: "absent", de: 0, a: part, point: SEUIL, dedans: true, cycles: ["debout"] }, { type: "trajet", de: part, a: la, points, noeuds: null, cycles: ["porter"], objet: action.objet, porte: true, fait: "arrive par la route", vers: action.id }];
-    etat.gens[q] = { passe, agenda: [Object.assign(b, { de: la, a: la + b.duree }), dodo(q, chezDe(q, village), coucher, JOUR)], faits: new Set([action.id]), repas: new Set(["matin", "midi", "soir"].filter((r) => la > heures({ matin: 9.5, midi: 13, soir: 19 }[r]))), vues: 0, lever: part, coucher };
+    etat.gens[q] = { passe, agenda: [Object.assign(b, { de: la, a: la + b.duree }), vraie ? J.finales[q] : dodo(q, chezDe(q, village), coucher, JOUR)], faits: new Set([action.id]), repas: new Set(["matin", "midi", "soir"].filter((r) => la > heures({ matin: 9.5, midi: 13, soir: 19 }[r]))), vues: 0, lever: part, coucher };
     etat.accueil = { qui: q, t: la };
     etat.gens = Object.fromEntries(c.gens.map((x) => [x, etat.gens[x]]));
   }
-  planifier(c, etat);
+  (vraie ? apresScene : planifier)(c, etat);
   return finir(c, etat, { ...J, village0: J.village0 || J.village });
 }
 
@@ -366,8 +411,8 @@ const ALLURES = { courir: 2.4, porter: 1.7, marcher: 1.6, trotter: 1.4 };
 export const abriDe = (qui, village, casse = []) => HABITANTS[qui].fuite.abris.find((l) => LIEUX[l].abri && existe(l, village) && !casse.includes(l)) || "mur";
 
 export function attaquer(J, e) {
-  const T = Math.max(1, Math.min(e.a, DERNIERE_CLOCHE)), casse = [...new Set(e.casse || [])].filter((l) => BATIS.includes(l) && existe(l, J.village)).slice(0, 3);
-  const village = { ...J.village, abimes: [...new Set([...(J.village.abimes || []), ...casse])] }, c = contexte(village, J.jour), fuites = {};
+  const vraie = J.horloge !== undefined, T = Math.max(1, vraie ? e.a : Math.min(e.a, DERNIERE_CLOCHE)), casse = [...new Set(e.casse || [])].filter((l) => BATIS.includes(l) && existe(l, J.village)).slice(0, 3);
+  const village = { ...J.village, abimes: [...new Set([...(J.village.abimes || []), ...casse])] }, c = memeHeure(J, contexte(village, J.jour)), fuites = {};
   for (const [q, g] of Object.entries(J.etat.gens)) {
     const f = HABITANTS[q].fuite, seg = segmentA(g.segments, T), { point, autour } = ouEst(seg, T, q), abri = abriDe(q, village, casse), passe = g.segments.filter((s) => s.de < T).map((s) => (s.a > T ? { ...s, a: T, coupe: s } : s));
     // Un trajet coupé garde sa vitesse : on retient seulement les points déjà passés.
@@ -394,6 +439,12 @@ export function attaquer(J, e) {
     const f = HABITANTS[q].fuite, { passe, abri, arrive } = fuites[q], sort = fin + 1 + Math.floor(tirage(c.graine, c.n, q, "sort") * 6), chez = chezDe(q, village), va = marche(q, abri, chez);
     const cachette = { id: `${q}.abri`, qui: q, genre: "abri", cycles: [q === "renard" ? "assis" : "asseoir", q === "renard" ? "assis" : "debout"], objet: "", fait: f.abri, dit: f.abriDit ? [f.abriDit] : [], lieux: [abri] };
     const agenda = [{ action: cachette, qui: q, avec: [q], lieux: [abri], pas: [], debut: abri, fin: abri, de: arrive, a: sort, duree: sort - arrive }];
+    if (vraie) {
+      const lit = J.finales[q];
+      agenda.push(lit.action === SOMMEIL && g.agenda.some((b) => b.action === SOMMEIL && b.de <= T && b.a > T) ? dodo(q, lit.fin, sort + marche(q, abri, lit.fin), lit.a) : lit);
+      etat.gens[q] = { passe, agenda, faits: new Set(passe.filter((s) => s.action).map((s) => s.action.id)), repas: new Set() };
+      continue;
+    }
     let { lever, coucher } = g;
     if (sort + va + 20 < lever) agenda.push(dodo(q, chez, sort + va, lever)); else if (T < lever) lever = sort;
     // Trop tard pour réparer : on se recouche, et on répare demain.
@@ -404,7 +455,7 @@ export function attaquer(J, e) {
     etat.gens[q] = { passe, agenda, lever, coucher, repas, faits: new Set(passe.filter((s) => s.action).map((s) => s.action.id)), vues: g.segments.filter((s) => s.de < T && s.action?.genre === "rencontre").length };
   }
   c.neufs = [];
-  planifier(c, etat);
+  (vraie ? apresScene : planifier)(c, etat);
   const dela = EFFACES[e.efface]?.dela || "bois", tour = [dela, ...(casse.length ? casse : ["place"]), dela];
   const chemin = tour.slice(1).flatMap((l, i) => trace(tour[i], l, "effacé").slice(i ? 1 : 0));
   return finir(c, etat, { ...J, attaques: [...J.attaques, { efface: e.efface || "heron", cloche: T, debut, fin, casse, chemin, tour, abris: Object.fromEntries(Object.entries(fuites).map(([q, x]) => [q, x.abri])) }] });
@@ -436,8 +487,8 @@ function chouetteA(J, temps, momentA) {
 }
 export function sceneA(J, t) {
   const minute = Math.max(0, Math.min(JOUR - 0.001, t)), dites = J.paroles.filter((p) => p.t <= minute && p.t + BULLE > minute);
-  const gens = Object.entries(J.gens).filter(([, g]) => segmentA(g.segments, minute).type !== "absent").map(([id, g]) => {
-    const s = segmentA(g.segments, minute), [x, y] = ouEst(s, minute, id).point, rang = Math.floor((minute - s.de) / BATTEMENT);
+  const gens = Object.entries(J.gens).map(([id, g]) => [id, segmentA(g.segments, minute)]).filter(([, s]) => s.type !== "absent").map(([id, s]) => {
+    const [x, y] = ouEst(s, minute, id).point, rang = Math.floor((minute - s.de) / BATTEMENT);
     return {
       id, x, y, type: s.type, lieu: s.lieu || null, dedans: Boolean(s.dedans), cycle: s.cycles[rang % s.cycles.length], objet: s.type === "trajet" && !s.porte ? "" : s.objet || "", action: s.action?.id || null,
       fait: s.second ? null : s.fait || null, avec: s.avec || null, dit: dites.findLast((p) => p.qui === id)?.texte || null, fuite: Boolean(s.fuite || s.type === "alerte"), croise: null,
@@ -460,11 +511,11 @@ export function sceneA(J, t) {
    Entre deux quarts d'heure, chacun est au milieu d'un geste que les deux connaissent : rien ne saute, et deux appareils voient la même chose. */
 export const RYTHME = 20, QUART = 15;
 const SOUFFLE = QUART * RYTHME;
-/** deja : une Map que l'écran garde, pour ne pas refaire une journée ou un quart d'heure déjà calculés. */
+/** deja : une Map que l'écran garde, pour ne pas refaire une journée ou un quart d'heure déjà calculés. À vider si le village change. */
 function garde(deja, cle, faire) { if (!deja.has(cle)) { if (deja.size > 40) deja.delete(deja.keys().next().value); deja.set(cle, faire()); } return deja.get(cle); }
 function heureVraie(village, k, deja) {
   const n = Math.floor(k / 96), minute = (k - n * 96) * QUART;
-  return { n, minute, base: garde(deja, `j${n}`, () => journee(village, cle(n))) };
+  return { n, minute, base: garde(deja, `j${n}/${village.etape || 0}`, () => journee(village, cle(n))) };
 }
 const blocA = (J, q, minute) => J.etat.gens[q].agenda.find((b) => b.de <= minute && b.a > minute) || null;
 /** Le geste à cheval sur le début du quart k : le même, vu d'avant ou d'après. null : on dort. */
@@ -505,6 +556,50 @@ function quart(village, k, deja) {
   for (const q of base.c.gens) if (!etat.gens[q].dort) remplir(c, etat, q);
   return { ...finir(c, etat), horloge: minute, debutGestes: k * SOUFFLE };
 }
-/** L'image à la vraie minute du jour, et le quart d'heure dont elle vient. */
-export function quartA(village, jour, minute, deja = new Map()) { const k = numero(jour) * 96 + Math.floor(minute / QUART); return garde(deja, `q${k}`, () => quart(village, k, deja)); }
-export const visiteA = (village, jour, minute, deja = new Map()) => sceneA(quartA(village, jour, minute, deja), (minute % QUART) * RYTHME);
+/* Une scène pendant la visite : la cloche, une arrivée, une trouvaille. village.scenes : [{ jour, a: la vraie minute, type, ... }], les mêmes types que evenements.
+   Les gestes vont déjà vingt fois plus vite que l'heure : la scène n'a pas besoin de faire filer le jour. Elle prend deux quarts d'heure, commence là où chacun se trouve,
+   et finit sur le geste que le quart suivant attend. Avant et après, rien ne saute, et la lumière reste celle de la personne qui regarde. */
+function fenetresDe(village) {
+  const out = [];
+  for (const s of [...(village.scenes || [])].sort((x, y) => x.jour.localeCompare(y.jour) || x.a - y.a)) {
+    const minute = numero(s.jour) * JOUR + s.a, k = Math.floor(minute / QUART), w = out.at(-1), u = w && (minute - w.k * QUART) * RYTHME;
+    // Une scène arrive pendant une autre : elle s'y joint s'il reste du temps, sinon elle attend la suivante.
+    if (w && u <= SOUFFLE) w.scenes.push({ ...s, a: u }); else if (w && k < w.k + 2) out.push({ k: w.k + 2, scenes: [{ ...s, a: 1 }] }); else out.push({ k, scenes: [{ ...s, a: Math.max(1, (minute - k * QUART) * RYTHME) }] });
+  }
+  return out;
+}
+/** Le village au quart k : ce que les scènes finies y ont changé. */
+function villageAu(village, k, fenetres) {
+  let v = village, etape = 0;
+  for (const w of fenetres) if (w.k + 2 <= k) for (const s of w.scenes) {
+    etape++;
+    const proche = Math.floor(k / 96) <= Math.floor(w.k / 96) + 1; // ce qui est cassé ou neuf occupe encore le lendemain
+    v = { ...v, batiments: { ...v.batiments, ...s.batiments }, ...(s.stade ? { stade: Math.max(s.stade, v.stade || 1) } : {}), ...(s.type === "arrivee" ? { habitants: [...new Set([...(v.habitants || []), s.qui])] } : {}),
+      ...(proche && s.type === "attaque" ? { abimes: [...new Set([...(v.abimes || []), ...(s.casse || [])])] } : {}), ...(proche && s.type === "neuf" ? { neufs: [s.lieu] } : {}) };
+    if (!proche) etape += 1000;
+  }
+  return etape ? { ...v, etape } : v;
+}
+function sceneEnVisite(village, w, fenetres, deja) {
+  const v = villageAu(village, w.k, fenetres), apres = villageAu(village, w.k + 2, fenetres), un = quart(v, w.k, deja), deux = quart(v, w.k + 1, deja), decale = new Map(), etat = { depuis: 0, gens: {} }, finales = {};
+  const plusTard = (b) => { if (!decale.has(b)) decale.set(b, { ...b, de: b.de + SOUFFLE, a: b.a + SOUFFLE }); return decale.get(b); };
+  for (const [q, g] of Object.entries(un.etat.gens)) {
+    const agenda = [...g.agenda], [tete, ...suite] = deux.etat.gens[q].agenda;
+    if (agenda.at(-1).action === SOMMEIL) agenda[agenda.length - 1] = { ...agenda.at(-1), a: tete.a + SOUFFLE };
+    agenda.push(...suite.map(plusTard));
+    etat.gens[q] = { agenda, faits: new Set(agenda.map((b) => b.action.id)) };
+  }
+  for (const q of gensDe(apres)) { const b = ancre(apres, w.k + 2, q, deja), chez = chezDe(q, apres); finales[q] = b ? { ...b, de: b.de + 2 * SOUFFLE, a: b.a + 2 * SOUFFLE } : dodo(q, chez, 2 * SOUFFLE - 5, 2 * SOUFFLE + 10); }
+  let J = { ...finir(un.c, etat), horloge: un.horloge, debutGestes: un.debutGestes, finales };
+  for (const e of w.scenes) J = e.type === "attaque" ? attaquer(J, e) : changer(J, e);
+  return J;
+}
+/** Le morceau de vie où tombe cette vraie minute : un quart d'heure, ou deux quand il s'y passe une scène. */
+export function quartA(village, jour, minute, deja = new Map()) {
+  const k = numero(jour) * 96 + Math.floor(minute / QUART), fenetres = fenetresDe(village), w = fenetres.find((x) => k >= x.k && k < x.k + 2);
+  return w ? garde(deja, `s${w.k}`, () => sceneEnVisite(village, w, fenetres, deja)) : garde(deja, `q${k}`, () => quart(villageAu(village, k, fenetres), k, deja));
+}
+/** La minute de gestes, dans ce morceau. */
+export const gesteA = (J, jour, minute) => ((numero(jour) * 96 + Math.floor(minute / QUART)) * SOUFFLE - J.debutGestes) + (minute % QUART) * RYTHME;
+/** L'image à la vraie minute du jour. */
+export const visiteA = (village, jour, minute, deja = new Map()) => { const J = quartA(village, jour, minute, deja); return sceneA(J, gesteA(J, jour, minute)); };
