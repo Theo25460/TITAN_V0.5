@@ -13,7 +13,7 @@ set local lock_timeout = '5s';
 do $titan_guard$ declare r record; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105260100') then raise exception 'NOT_APPLIED: release-v2-32 is not in the registry'; end if;
   for r in select v.f, v.body, md5(p.prosrc) as now from (values
-    ('private.titan_club_successor(uuid)', '0969cc10fb1a017a65bca842eb879441'),
+    ('private.titan_club_successor(uuid)', 'da8a74feba67b81436947d0ade25a1a5'),
     ('private.titan_club_admin_left()', '252df64e3ba3aa61d4f1e2a0e7d73949'),
     ('public.titan_club_leave_v1(uuid)', 'fc86131841fbf5cad3f85f7b1285d4ab'),
     ('public.titan_create_guild(text, text)', '78be1e421ec3c5c39fd72ab3e752cf37'),
@@ -46,7 +46,7 @@ begin
   if v_role is null then return false; end if;
   delete from private.titan_club_members where club_id = p_club and user_id = v_uid;
   if v_role = 'admin' and not exists (select 1 from private.titan_club_members where club_id = p_club and role = 'admin') then
-    select user_id into v_next from private.titan_club_members where club_id = p_club order by joined_at limit 1;
+    select m.user_id into v_next from private.titan_club_members m left join public.profiles p on p.id = m.user_id where m.club_id = p_club order by coalesce(p.is_suspended, false), m.joined_at limit 1;
     if v_next is null then update private.titan_clubs set archived_at = now() where id = p_club;
     else update private.titan_club_members set role = 'admin' where club_id = p_club and user_id = v_next; end if;
   end if;
