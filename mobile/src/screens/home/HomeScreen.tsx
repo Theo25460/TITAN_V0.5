@@ -32,6 +32,7 @@ import { Crete, SeptJours, Tete } from "./Semaine";
 import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeesMessages } from "./Suite";
 import { VerificationBanner } from "./VerificationBanner";
 import { RangeeHameau } from "../hameau/Rappels";
+import { RangeeTrouvailles } from "../trouvailles/Rangee";
 
 /** La crête ne pousse qu'une fois par ouverture de l'application. */
 let dejaPoussee = false;
@@ -87,6 +88,8 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
     // F23 : le personnage et ce qui vient ; une pièce pas encore regardée s'annonce ici.
     panne || !siennes.length ? null : <RangeePersonnage key="personnage" />,
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
+    // F25 : la dernière trouvaille pas encore vue, ou la prochaine.
+    panne || !siennes.length ? null : <RangeeTrouvailles key="trouvailles" />,
     // F24 : ce qui a changé au hameau, ou ce qui vient.
     panne || !siennes.length ? null : <RangeeHameau key="hameau" />,
     premiere && premiere.quoi !== "posee" ? null : <RangeeAventure key="aventure" />,

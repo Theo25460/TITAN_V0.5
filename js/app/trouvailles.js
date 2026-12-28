@@ -97,10 +97,10 @@
   }
   /** vue : { page, neuves, geste }, décidée à l'arrivée et changée du doigt. */
   const pageHtml = (e, logs, vue, raison = null) => (raison ? attenteHtml(raison) : `<div class="tr-page" data-total="${e.carnet.total}">${compagnonHtml(e, vue.geste)}<div class="tr-carnet">${chercherHtml(e, logs)}${carnetHtml(e, vue)}</div></div>`);
-  /** La page à ouvrir : celle d'une nouveauté, sinon la plus pratiquée qui n'est pas finie, sinon la première. */
+  /** La page à ouvrir : celle d'une nouveauté, sinon la plus pratiquée qui n'est pas finie, sinon celle de la prochaine trouvaille, sinon la première. */
   function premierePage(e, n) {
-    const avec = e.carnet.pages.find((p) => p.trouvailles.some((t) => n.includes(t.id)));
-    return (avec || e.carnet.pages.filter((p) => !p.complete && p.journees).sort((a, b) => b.journees - a.journees)[0] || e.carnet.pages[0]).id;
+    const [x] = C().aChercher(e.carnet), page = (ids) => e.carnet.pages.find((p) => p.trouvailles.some((t) => ids.includes(t.id)));
+    return (page(n) || e.carnet.pages.filter((p) => !p.complete && p.journees).sort((a, b) => b.journees - a.journees)[0] || page(x ? [x.id] : []) || e.carnet.pages[0]).id;
   }
 
   /** La ligne de l'Accueil et du Carnet : la dernière trouvaille pas encore vue, sinon la prochaine. */
@@ -120,7 +120,7 @@
     return { trouvailles: s?.trouvailles || [], page: s?.page || null, gagne: g ? { age: g.age, gestes: g.gestes, venus: g.venus } : null, etat: { carnet, compagnon, decor: C().decor(carnet, o.decor) } };
   }
   const quiGagne = (c, g) => (g.venus.length ? { titre: T("compagnon.venu", { qui: T(`une.${g.venus[0]}`) }), c: { ...c, qui: g.venus[0], geste: "assis" } }
-    : g.age ? { titre: T("compagnon.grandi", { qui: T("qui.renard") }), c: { ...c, qui: "renard", geste: "assis" } } : { titre: T("compagnon.appris"), c: { ...c, qui: "renard", geste: g.gestes.at(-1) } });
+    : g.age ? { titre: g.age === K().AGES[0].id ? T("compagnon.premier") : T("compagnon.grandi", { qui: T("qui.renard") }), c: { ...c, qui: "renard", geste: "assis" } } : { titre: T("compagnon.appris"), c: { ...c, qui: "renard", geste: g.gestes.at(-1) } });
   /** Où elle se range : « Le chemin : 3 sur 10 ». */
   const rangementDe = (e, id) => { const p = pageDe(e, C().trouvaille(id).page); return `${T(`milieu.${p.id}`)} : ${compter(p)}`; };
   function momentHtml(m) {
@@ -133,7 +133,7 @@
     const u = UI(), { ecrire } = u, [id] = m.trouvailles, g = m.gagne && quiGagne(m.etat.compagnon, m.gagne), suite = u.bouton({ libelle: T("continuer"), attrs: { "data-continuer": true } });
     const objets = m.trouvailles.map((x) => `<div class="tr-gain">${vignette(x, true)}<div><p class="tr-nom">${ecrire(nom(x))}</p><p>${ecrire(rangementDe(m.etat, x))}</p></div></div>`);
     if (g && (m.gagne.age || m.gagne.venus.length || !id)) return `<div class="tr-scene" role="img" aria-label="${u.esc(phraseDe(g.c))}">${sceneImage(g.c, m.etat.decor)}</div>
-      <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2><p>${ecrire(m.gagne.age ? T(`age.${m.gagne.age}`) : phraseDe(g.c))}</p>${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
+      <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2><p>${ecrire(m.gagne.age && !m.gagne.venus.length && m.gagne.age !== K().AGES[0].id ? T(`age.${m.gagne.age}`) : phraseDe(g.c))}</p>${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
     return `<div class="tr-revele">${objet(id, { grande: true, vite: true })}</div><div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(nom(id))}</h2><p class="tr-mot">${ecrire(T(`${id}.mot`))}</p><p>${ecrire(m.page ? T("complete") : rangementDe(m.etat, id))}</p>
       ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre} : ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }

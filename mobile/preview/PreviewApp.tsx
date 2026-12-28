@@ -98,7 +98,7 @@ if (parcours && typeof window !== "undefined") {
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
   client.setQueryData(["routes", "owner-a", "library"], { legacy: false, routes: gardes.map((c) => ({ ...c, title: c.name, startedAt: new Date(c.savedAt).toISOString(), durationS: 0, nameOnPhone: false })) });
 }
-if (JOURNAL) client.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.hameau": true, "screens.personnage": true } });
+if (JOURNAL) client.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.hameau": true, "screens.personnage": true, "screens.trouvailles": true } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.

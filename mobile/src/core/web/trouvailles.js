@@ -164,6 +164,19 @@
     return { page: t.page, ici: dans(t.page), ailleurs: parMilieu[t.page] ? null : autre || null, condition: t.condition ? { ...t.condition, fait: la.fait } : null };
   }
 
+  /** Ce que l'on peut aller chercher maintenant : la suivante de chaque milieu pratiqué, trois au plus (sans aucune séance, celles de trois milieux
+      courants), puis les deux trouvailles de variété les plus proches. [{ id, dans, milieu }] ; dans et milieu : null pour une trouvaille de variété. */
+  function aChercher(e) {
+    if (!e.entier) return [];
+    const pratiques = e.pages.filter((p) => p.journees), parId = new Map();
+    for (const milieu of pratiques.length ? pratiques.map((p) => p.id) : ["chemin", "forge", "clairiere"]) {
+      const a = e.annonces[milieu];
+      if (a && !(parId.get(a.id)?.dans <= a.dans)) parId.set(a.id, { id: a.id, dans: a.dans, milieu });
+    }
+    const manque = (t) => t.condition.sur - t.fait, variees = e.pages.flatMap((p) => p.trouvailles).filter((t) => t.condition && !t.eue && t.fait && !parId.has(t.id)).sort((a, b) => manque(a) - manque(b) || a.condition.sur - b.condition.sur);
+    return [...[...parId.values()].sort((a, b) => a.dans - b.dans).slice(0, 3), ...variees.slice(0, 2).map((t) => ({ id: t.id, dans: null, milieu: null }))];
+  }
+
   /** Trois sports de ce milieu à nommer dans une condition : d'abord ceux que la personne y pratique, du plus au moins fréquent, puis les plus courants. */
   function exemples(milieu, logs) {
     const n = new Map();
@@ -191,6 +204,6 @@
     return { eues, vues: vue ? connues([...m.vues, ...euesDe(e)]) : m.vues };
   }
 
-  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, chemins, exemples, decors, decor, scene, retenir };
+  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, chemins, aChercher, exemples, decors, decor, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanTrouvailles;
 })(typeof window === "undefined" ? globalThis : window);

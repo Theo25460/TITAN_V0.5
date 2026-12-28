@@ -112,6 +112,8 @@ export type RootParams = {
   AtlasMonde: undefined;
   /** The hamlet that comes alive (F24). */
   Hameau: undefined;
+  /** The notebook of finds and the companion (F25). */
+  Trouvailles: undefined;
   /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
   Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;

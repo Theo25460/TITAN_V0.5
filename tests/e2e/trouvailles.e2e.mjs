@@ -275,6 +275,13 @@ test("fin de séance : le renard qui grandit prend l'image, la trouvaille tient 
   assert.deepEqual(await illisibles(page, ".tr-dialogue"), []);
 });
 
+test("fin de séance : au tout premier jour, le renardeau arrive ; il n'a pas « grandi »", async (t) => {
+  const { page } = await compte(t, { jours: 1, chemin: "/training" });
+  assert.equal((await finir(page)).gagne.age, "renardeau");
+  await scene(page).locator(".tr-scene").waitFor();
+  assert.match(await texte(scene(page)), /^Un renardeau te suit Ton renard regarde la vallée\. Rouge-gorge Le chemin : 1 sur 10 Continuer$/);
+});
+
 /** De « Enregistrer » à la fermeture, avec le vrai écran de fin de séance (js/app/moment.js). */
 const RECU = { log_id: "00000000-0000-4000-8000-00000000a001", xp: 312, credits: 31, requested_xp: 312, level_after: 14, xp_after: 4797, leveled_up: 0 };
 const fin = (page) => page.locator('[data-test="resultat"][open]');

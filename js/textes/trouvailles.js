@@ -70,6 +70,7 @@
         un: "{qui} vous rejoindra dans {n} jour actif.",
         plusieurs: "{qui} vous rejoindra dans {n} jours actifs."
       },
+      premier: "Un renardeau te suit",
       grandi: "{qui} a grandi",
       venu: "{qui} vous rejoint",
       appris: "Un nouveau geste"

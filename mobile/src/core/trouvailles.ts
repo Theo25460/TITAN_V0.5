@@ -29,6 +29,12 @@ export const Trouvailles = (globalThis as unknown as { TitanTrouvailles: unknown
   etat(logs: TrainingLog[], o?: CarnetOptions): CarnetEtat;
   /** How to move this page forward, with its own sports (ici) or through a full page (ailleurs); null once it is complete. */
   versLaPage(e: CarnetEtat, id: Milieu): { ici: { dans: number; id: string } | null; ailleurs: { milieu: Milieu; dans: number; id: string } | null } | null;
+  /** Every way to one find: `ici` is a number of active days with the sports of its page; null once it is found. */
+  chemins(e: CarnetEtat, id: string): { page: Milieu; ici: number; ailleurs: { milieu: Milieu; dans: number } | null; condition: { genre: ConditionGenre; sur: number; fait?: number } | null } | null;
+  /** What to look for now: the next find of each practised place, then a little variety (`dans` and `milieu` are null there). */
+  aChercher(e: CarnetEtat): { id: string; dans: number | null; milieu: Milieu | null }[];
+  /** Three sports of a place, the person's own first. */
+  exemples(milieu: Milieu, logs: TrainingLog[]): string[];
   /** The landscapes one may put behind the companion: dawn, then the one of each complete page. */
   decors(e: CarnetEtat): ("aube" | Milieu)[];
   decor(e: CarnetEtat, choix: unknown): "aube" | Milieu;
@@ -51,6 +57,8 @@ export const Compagnon = (globalThis as unknown as { TitanCompagnon: unknown }).
   GESTES: { id: CompagnonGeste; tard: number; famille?: Family }[];
   AUTRES: { id: CompagnonAutre; jours: number }[];
   etat(logs: TrainingLog[], o?: CompagnonOptions): CompagnonEtat;
+  /** The name of the picture of this companion, in this gesture. */
+  image(e: { qui: CompagnonEtat["qui"]; age: CompagnonAge | null; geste?: CompagnonGeste }, geste?: CompagnonGeste): string;
   nouveau(log: TrainingLog, logs: TrainingLog[], o?: CompagnonOptions): { age: CompagnonAge | null; gestes: CompagnonGeste[]; venus: CompagnonAutre[]; etat: CompagnonEtat } | null;
   retenir(memoire: CompagnonMemoire | null | undefined, e: CompagnonEtat, o?: { vu?: boolean }): CompagnonMemoire;
 };
