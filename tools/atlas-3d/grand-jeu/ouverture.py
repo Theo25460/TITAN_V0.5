@@ -29,8 +29,11 @@ def usure(fort=1.0):
         L.new(tc.outputs['Object'], ma.inputs[0])
         ma.inputs['Scale'].default_value = (6, 6, 1.3)                          # la trame s'use en longues traînées verticales
         c = np.array(k.outputs[0].default_value[:3])
+        if c[0] > 2.5 * c[1]:                                                  # la cape d'Isaure est grenat, jamais vermillon
+            c = c * np.array([.60, .72, .80])
+            k.outputs[0].default_value = (*c, 1)
         teinte = k.outputs[0]
-        for e, d, a, b, col, dose in ((1.0, 6, .42, .66, c * 1.75 + .010, .75), (2.6, 8, .46, .70, c * .52, .70), (5.5, 9, .52, .72, c * .8 + np.array([.030, .024, .018]), .45)):
+        for e, d, a, b, col, dose in ((1.0, 6, .42, .66, c * 1.35 + np.array([.016, .013, .010]), .75), (2.6, 8, .46, .70, c * .52, .70), (5.5, 9, .52, .72, c * .8 + np.array([.030, .024, .018]), .45)):
             n = N.new('ShaderNodeTexNoise')
             n.inputs['Scale'].default_value, n.inputs['Detail'].default_value, n.inputs['Roughness'].default_value = e, d, .62
             L.new(ma.outputs[0], n.inputs[0])

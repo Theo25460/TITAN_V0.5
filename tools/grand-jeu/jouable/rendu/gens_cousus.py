@@ -249,9 +249,9 @@ def pencher(c, t, al, qui=''):
         p[f'genou.{k}'] = melange((sg * .14, -1, 0), (sg * .42, -1, .2), q)
         p[f'pied_vers.{k}'], p[f'pied.{k}'] = b[f'pied_vers.{k}'], b[f'pied.{k}']
     lb, la = (np.linalg.norm(c.tete[f'wrist.{k}'] - c.tete[f'lowerarm01.{k}']) + np.linalg.norm(c.tete[f'lowerarm01.{k}'] - c.tete[f'upperarm01.{k}']) for k in 'RL')
-    bas = np.array([-.10 + .035 * o, -.46, .24 + .012 * abs(o)])
+    bas = np.array([-.10 + .035 * o, -.46 if qui != 'lison' else -.60, .24 + .012 * abs(o)])      # Lison passe la main devant son tablier
     p['main_vers.R'] = melange((-.225, -.045, haut - lb * .955), bas, q)
-    p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.185, -.29, .57), q)
+    p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.185, -.29, .57 if qui != 'lison' else .695), q)
     p['coude.R'], p['coude.L'] = melange((-.35, 1, -.2), (-.9, .5, .1), q), melange((.35, 1, -.2), (.95, .2, .1), q)
     p['doigts.R'], p['doigts.L'] = melange(REPOS, POING * .62, q), melange(REPOS, REPOS + 6, q)
     if q > .02:
@@ -282,7 +282,7 @@ def assis(c, t, al, qui=''):
     p = {'bassin': rot(X, 3), 'thorax': rot(X, 15 - 1.0 * r) @ rot(Y, -2), 'tete': rot(Z, 9 * math.sin(a - .7)) @ rot(X, 3 + r), 'origine': (0, .02, .50 - c.tete['upperleg01.L'][2])}
     for k, sg, y in (('L', 1, -.38), ('R', -1, -.46)):
         p[f'pied_vers.{k}'], p[f'pied.{k}'], p[f'genou.{k}'] = (sg * .165, y, ch), ((sg * .22, -1, 0), Z), (sg * .26, -1, .9)
-        p[f'main_vers.{k}'], p[f'coude.{k}'], p[f'doigts.{k}'] = (sg * .070, -.44 + .03 * sg, .600 + .016 * sg), (sg * .95, .5, -.2), REPOS + 4
+        p[f'main_vers.{k}'], p[f'coude.{k}'], p[f'doigts.{k}'] = (sg * .070, -.44 + .03 * sg, .600 + .016 * sg) if qui != 'lison' else (sg * .072, -.395 + .02 * sg, .762), (sg * .95, .5, -.2), REPOS + 4
         p[f'paume.{k}'] = ((-sg * .75, -.62, -.12), (-sg * .10, .15, -1))
     return p
 
@@ -389,10 +389,30 @@ def rentrer_cheveux(V, F, n, cou, jeu=.013):
         ra = o.data.attributes['radius'].data                                  # dans la nuque, la cape les cache : ils ne percent jamais le drap
         z = np.zeros(len(ra), np.float32)
         ra.foreach_get('value', z)
-        nuque = V[cou * n:(cou + 1) * n, 2].mean() + .055
+        nuque = V[cou * n:(cou + 1) * n, 2].mean() + .15                       # sous la capuche, ce qui est derrière l'oreille ne se voit d'aucune vue
         z[(h[:, 2] < nuque) & (h[:, 1] > V[:cou * n, 1].mean() - .02)] = 0
+        z[(h[:, 2] < nuque - .13) & (np.abs(h[:, 0]) > .035)] = 0              # ni au creux de l'épaule
         ra.foreach_set('value', z)
         print(o.name, 'rentrés', int((e > 0).sum()), 'sur', len(h))
+
+
+def remonter_devant(s):
+    """Sous la boucle, le gilet s'ouvre : la taille du pantalon monte derrière l'ouverture jusqu'à la ceinture. Plus de trou."""
+    P_ = np.array([v.co[:] for v in s.pan.data.vertices])
+    C = np.array([v.co[:] for v in s.che.data.vertices])
+    d = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    k = (np.abs(P_[:, 0]) < .03) & (P_[:, 1] < 0)
+    q = (np.abs(C[:, 0]) < .03) & (C[:, 1] < 0)
+    z0, z1 = P_[k][:, 2].max(), C[q][:, 2].min() + .03
+    y0, y1 = P_[k & (P_[:, 2] > z0 - .012)][:, 1].min(), C[q & (C[:, 2] < z1 + .01)][:, 1].min() + .004
+    if z1 <= z0:
+        return
+    t = d((P_[:, 2] - z0 + .06) / .06) * d((.13 - np.abs(P_[:, 0])) / .07) * (P_[:, 1] < 0)
+    P_[:, 2] += t * (z1 - z0)
+    P_[:, 1] += t * (y1 - y0)
+    s.pan.data.vertices.foreach_set('co', P_.astype(np.float32).ravel())
+    s.pan.data.update()
+    print('taille remontée de', round(float(z1 - z0), 3), 'm', flush=True)
 
 
 def rentrer_chemise(s):
@@ -431,6 +451,8 @@ def coudre(nom):
     connus, village = modeles()
     s = connus[nom]() if nom in connus else village(nom)
     c = s.c
+    if nom == 'isaure':
+        remonter_devant(s)
     bpy.context.view_layer.update()
     u = np.arange(len(c.V))
     Wc = W_.lots(c, u)
@@ -767,10 +789,66 @@ def coude_dessous(v, Ms, L, F, jeu=.022):
     return (L + P).astype(np.float32)
 
 
+def voisins_de(F, n):
+    """La moyenne de chaque point avec ses voisins de maille."""
+    F = np.asarray(F)
+    E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]), 1), axis=0)
+    deg = np.maximum(np.bincount(E.ravel(), minlength=n), 1)[:, None]
+    return lambda X: np.stack([np.bincount(E[:, 0], X[E[:, 1], c], n) + np.bincount(E[:, 1], X[E[:, 0], c], n) for c in range(X.shape[1])], 1) / deg
+
+
+def dehors(J):
+    """Pour chaque point de la jupe, la direction qui s'éloigne du corps : un pli rentré ne tire jamais le tablier dedans."""
+    from scipy.ndimage import gaussian_filter1d
+    c = gaussian_filter1d(J[..., :2].mean(1), 2, axis=0, mode='nearest')
+    d = J[..., :2] - c[:, None]
+    return np.concatenate([d / np.maximum(np.linalg.norm(d, axis=2, keepdims=True), 1e-6), np.zeros(d.shape[:2] + (1,))], 2), c
+
+
+def sur_la_jupe(L, F, J, jeu=.007):
+    """Le tablier passe par-dessus chaque pli de la jupe, puis se relisse : le bas ne se déchire plus."""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d
+    moy, (_, c) = voisins_de(F, L.shape[1]), dehors(J)
+    G = np.zeros(L.shape[:2] + (1,))
+    U = np.zeros_like(L)
+    for i in range(len(L)):
+        pol = lambda X: (np.arctan2(X[:, 1] - c[i, 1], X[:, 0] - c[i, 0]), np.hypot(X[:, 0] - c[i, 0], X[:, 1] - c[i, 1]))
+        (a, r), (b, q) = pol(L[i]), pol(J[i])
+        carte = lambda t, z: np.stack([np.cos(t) * .30, np.sin(t) * .30, z], 1)
+        d, j = cKDTree(carte(b, J[i][:, 2])).query(carte(a, L[i][:, 2]), 12, distance_upper_bound=.022)
+        h = np.where(np.isfinite(d), np.append(q, 0)[np.minimum(j, len(q))], 0).max(1)
+        G[i, :, 0] = np.where(h > 0, np.clip(h + jeu - r, 0, .15), 0)
+        U[i, :, :2] = (L[i][:, :2] - c[i]) / np.maximum(r, 1e-6)[:, None]
+    P = G.copy()
+    for _ in range(3):
+        P = np.maximum(G, np.stack([moy(moy(p)) for p in P]))
+        P = np.maximum(P, gaussian_filter1d(P, 1.0, axis=0, mode='wrap'))
+    print('tablier relevé', round(float(P.max()), 3), 'm', flush=True)
+    return (L + U * P).astype(np.float32)
+
+
+def sur_les_cuisses(v, V, W):
+    """Assis ou penché, l'étoffe suit les cuisses, puis tombe des genoux ; entre les deux jambes, elle fait un creux tendu."""
+    d = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    o = lambda q: v.c.os.index(q)
+    W = W.tolil()
+    l = .09 + .22 * d((V[:, 1] - V[:, 1].mean() + .06) / .16)                  # derrière, l'étoffe reste tendue d'une hanche à l'autre
+    g = d((V[:, 0] + l) / (2 * l))
+    hanche = np.mean([v.M0[o('upperleg01.' + c)][2, 3] for c in 'LR'])
+    genou = np.mean([v.M0[o('lowerleg01.' + c)][2, 3] for c in 'LR'])
+    a, b = d((hanche + .05 - V[:, 2]) / .16), d((genou + .05 - V[:, 2]) / .10)
+    W = W.multiply((1 - a)[:, None]).tolil()
+    for c, q in (('L', g), ('R', 1 - g)):
+        W[:, o('upperleg01.' + c)] = W[:, o('upperleg01.' + c)] + (a * (1 - b) * q)[:, None]
+        W[:, o('lowerleg01.' + c)] = W[:, o('lowerleg01.' + c)] + (a * b * q)[:, None]
+    return W.tocsr()
+
+
 def bouger(nom, *gestes):
     """Le tissu part de la couture, prend la posture, tourne trois boucles, et la dernière se referme sur elle-même."""
     from isaure_vive import ailleurs
-    from etoffe import tomber, normales
+    from etoffe import tomber
     v = Vivant(nom)
     if nom == 'isaure' and (not gestes or 'assis' in gestes):
         Assise(v.c.ech, True).draper()
@@ -803,31 +881,38 @@ def bouger(nom, *gestes):
                 W[:, v.c.os.index('spine05')] = W[:, v.c.os.index('spine05')] + W[:, js].sum(1)
                 W[:, js] = 0
                 W = W.tocsr()
+            if b in ('jupe', 'tablier') and geste in ('assis', 'pencher'):
+                W = sur_les_cuisses(v, V, W)
+            elif b in ('jupe', 'tablier') and geste == 'courir' and nom == 'lison':      # sous une jupe longue, le pied part haut en arrière : elle se soulève à moitié avec lui
+                W = W * .5 + sur_les_cuisses(v, V, W) * .5
             A = np.stack([suivre(V, W, ailleurs(M, v.M0)) for M in Ms])
             P_, N_ = OP, ON
             if b in ('jupe', 'tablier'):                                       # les bras passent devant la jupe, jamais dessous
                 P_, N_ = OP[:, ~v.aux_bras], ON[:, ~v.aux_bras]
             if b == 'tablier':                                                 # il repose sur la jupe, déjà tombée
                 j = next(q for q in S if q.startswith('jupe'))
-                T = np.array([t for p in v.O[j].data.polygons for t in ((p.vertices[0], p.vertices[1], p.vertices[2]), (p.vertices[0], p.vertices[2], p.vertices[3]))])
-                P_, N_ = np.concatenate([P_, S[j]], 1), np.concatenate([N_, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
+                P_, N_ = np.concatenate([P_, S[j]], 1), np.concatenate([N_, dehors(S[j].astype(float))[0]], 1)
             k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.016, pli=.26))[b]
             if b == 'jupe' and nom == 'lison':                                 # une jupe de laine épaisse : elle ondule, elle ne se chiffonne pas
-                k['pli'] = .24
+                k['pli'] = .20
             if b == 'cape':
                 if geste == 'courir':                                          # le coude part vite en arrière : le drap reste plus loin, il ne passe pas au travers
                     k['jeu'], k['sous'] = .030, 18
                 z = V[v.D['T:' + f] > .3][:, 2].min()
                 k['large'] = .03 + (.42 if geste == 'courir' else .30) * np.clip((z - V[:, 2]) / (z - V[:, 2].min()), 0, 1)
             else:
+                if geste == 'courir':
+                    k['sous'] = 16
                 h = V[:, 2].max()
-                k['large'] = .02 + dict(marcher=.24, courir=.36, assis=.16, pencher=.20).get(geste, .10) * np.clip((h - V[:, 2]) / (h - V[:, 2].min()), 0, 1) + (.01 if b == 'tablier' else 0)
-            R = tomber(V, F, A, v.D['T:' + f], (P_, N_), duree / N, vent=AIR.get(geste, (0, 0, 0)), air=1.0 if va else 1.6, **k)
+                k['large'] = .02 + dict(marcher=.24, courir=.36 if nom != 'lison' else .28, assis=.16, pencher=.20).get(geste, .10) * np.clip((h - V[:, 2]) / (h - V[:, 2].min()), 0, 1) + (.01 if b == 'tablier' else 0)
+            R = tomber(V, F, A, v.D['T:' + f], (P_, N_), duree / N, vent=AIR.get(geste, (0, 0, 0)), air=(1.0 if b == 'cape' else 2.2) if va else 1.6, **k)      # une jupe balance moins qu'une cape : ses plis restent des plis
             S[f] = R
             fin = entree - 1 + (tours - 1) * N                                 # la dernière boucle, fondue avec la précédente : le raccord ne se voit pas
             L = np.array([R[fin + i] * (1 - lisse(i / N)) + R[fin + i - N] * lisse(i / N) for i in range(N)], np.float32)
             if b == 'cape' and geste in ('courir', 'marcher'):
                 L = coude_dessous(v, Ms[fin:fin + N], L, F)
+            if b == 'tablier' and geste != 'assis':
+                L = sur_la_jupe(L, F, v.jeu[geste][j])
             v.jeu.setdefault(geste, {})[f] = L
             print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)
         np.savez(dossier(f'{nom}-{geste}.npz'), **v.jeu[geste])
@@ -1039,6 +1124,40 @@ class Assise:
             s.racine.location[2] = -s.sol * s.ech
 
 
+def coiffe(v):
+    """Un cheveu n'a pas d'envers : le jeu croyait qu'il regardait le ciel, et le peignait en bleu. Il regarde maintenant où regarde la tête sous lui."""
+    import bpy
+    vl = bpy.context.view_layer
+    for n, t in (('coiffe', 'COLOR'), ('cheveu', 'VALUE')):
+        if n not in vl.aovs:
+            a = vl.aovs.add()
+            a.name, a.type = n, t
+    C = [o for o in bpy.data.objects if o.type == 'CURVES' and o.data.materials]
+    P = lambda o: np.array([q.position[:] for q in o.data.points])
+    tete = P(max(C, key=lambda o: (o.name.startswith('cheveux'), len(o.data.points)))) if C else None
+    for m in {m for o in C for m in o.data.materials}:
+        if m.node_tree.nodes.get('coiffe'):
+            continue
+        N, L = m.node_tree.nodes, m.node_tree.links
+        c, d, z, u, t, u2 = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeVectorTransform'), N.new('ShaderNodeVectorMath')
+        o, h = N.new('ShaderNodeOutputAOV'), N.new('ShaderNodeOutputAOV')
+        o.name = 'coiffe'
+        o.aov_name, h.aov_name = 'coiffe', 'cheveu'
+        d.operation, z.operation, u.operation, u2.operation = 'SUBTRACT', 'MAXIMUM', 'NORMALIZE', 'NORMALIZE'
+        haut = np.percentile(tete[:, 2], 99)
+        k = tete[tete[:, 2] > haut - .13]
+        d.inputs[1].default_value = ((k[:, 0].min() + k[:, 0].max()) / 2, (k[:, 1].min() + k[:, 1].max()) / 2, haut - .12)
+        z.inputs[1].default_value = (-9, -9, 0)                                # plus bas que les tempes, il regarde droit devant lui, jamais le sol
+        t.vector_type, t.convert_from, t.convert_to = 'VECTOR', 'OBJECT', 'WORLD'
+        L.new(c.outputs['Object'], d.inputs[0])
+        L.new(d.outputs[0], z.inputs[0])
+        L.new(z.outputs[0], t.inputs[0])
+        L.new(t.outputs[0], u2.inputs[0])
+        L.new(u2.outputs[0], o.inputs['Color'])
+        h.inputs['Value'].default_value = 1
+        N.remove(u)
+
+
 def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
     import bpy
     from communs import reglages_rendu
@@ -1065,6 +1184,7 @@ def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
         im.media_type = 'MULTI_LAYER_IMAGE'
         im.file_format, im.color_depth = 'OPEN_EXR_MULTILAYER', '16'
         bpy.context.view_layer.use_pass_normal = True
+        coiffe(v)
         return sc
     sc = plateau()
     t0, k = time.time(), 0
@@ -1109,7 +1229,11 @@ def lire(p):
         for n, c in part.channels.items():
             C[n] = np.asarray(c.pixels, np.float32)
     g = lambda k, q: np.stack([next(x for n, x in C.items() if n.endswith(f'{k}.{e}')) for e in q], 2)
-    return g('Combined', 'RGBA'), g('Normal', 'XYZ')
+    N = g('Normal', 'XYZ')
+    if any('coiffe' in n for n in C):
+        h = next(x for n, x in C.items() if 'cheveu' in n)
+        N = N * (1 - h[..., None]) + g('coiffe', 'RGB')
+    return g('Combined', 'RGBA'), N
 
 
 def planche(nom, cote=1, filtre='', d='p', n=10):

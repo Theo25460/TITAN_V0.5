@@ -12,13 +12,13 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 
 | Élément | Défauts de l'image d'avant | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat ; puis, vus dans le jeu : cape en panneau raide sous le bras levé, bottes fendues, bâton caché, assise immobile | repris | une passe neuve faite : épaules larges et tête petite de face ; main presque avalée par la manche quand Isaure est au feu ; bosse anguleuse derrière la capuche ; pan de cape qui se retourne vite quand Isaure se penche ; visage bleuté sous la capuche en plein jour | ca7213b46 |
-| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | une passe neuve faite : visage peu lisible de trois quarts ; capuche en bloc de profil ; main du dialogue sans but. Corrigés depuis : coude qui perçait la cape en course, sac décollé du dos, bretelle étirée sur la manche | 083abd820 |
-| Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau | en cours | encoche à l'ourlet du dos | |
-| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée ; pan de chemise dressé dans le dos ; revers posés au flanc au lieu du coude | en cours | rendu final à voir | |
-| Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse ; manche coupée en deux, bras avalé par la jupe, fil blanc sur la jupe | en cours | rendu final à voir ; encolure du châle qui bâille derrière la nuque | |
-| Lison | jupe en cloche rigide, tablier en tôle, assise : jupe déchirée en pointes | en cours | | |
-| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque ; trou noir à la taille, manche accrochée à la main, boule de tissu sous le bras (les revers étaient posés au flanc) | en cours | rendu final à voir | |
+| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat ; puis, vus dans le jeu : cape en panneau raide sous le bras levé, bottes fendues, bâton caché, assise immobile ; vus de près : cheveux éclairés en bleu, trou noir sous la boucle, mèche qui perce la nuque | repris | épaules larges et tête petite de face ; main presque avalée par la manche au feu ; bosse anguleuse derrière la capuche ; pan de cape qui se retourne vite quand Isaure se penche | (ce jour) |
+| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent ; puis coude et doigts qui perçaient la cape, sac décollé du dos | repris | visage peu lisible de trois quarts ; capuche en bloc de profil ; main du dialogue sans but | (ce jour) |
+| Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau ; puis manche tordue en marche d'escalier, vue de dos | repris | encoche à l'ourlet du dos ; passe neuve à faire | (ce jour) |
+| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée ; pan de chemise dressé dans le dos ; fil blanc à la taille | repris | passe neuve à faire | (ce jour) |
+| Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse ; manche coupée en deux ; assise ou penchée, les genoux traversaient la robe | repris | encolure du châle qui bâille derrière la nuque ; passe neuve à faire | (ce jour) |
+| Lison | jupe en cloche rigide, tablier en tôle ; tablier déchiré par la jupe à chaque pas ; mains cachées sous le tablier quand Lison s'assoit | repris | en course, la jupe longue reste la pièce la plus fragile ; passe neuve à faire | (ce jour) |
+| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque ; trou noir à la taille, manche accrochée à la main, boule de tissu sous le bras | repris | passe neuve à faire | (ce jour) |
 | Héron | images et relief très lourds, plumes en écailles sur le cou | à faire | à juger en mouvement | |
 | Feu du village | flamme plate, calculée par une formule | repris (dans le jeu) | base très claire, à revoir de nuit ; braise du début à juger | 2655db94b |
 | Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac, grande falaise de droite noire | repris | la falaise de droite reste un grand aplat le soir ; à juger derrière le village en mouvement | ca7213b46 |
@@ -29,12 +29,12 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 
 | Élément | Défauts vus | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| 1, le village s'efface | bord de l'effacement dur, toit et sol en silhouette, ligne blanche en éclair | repris | le chaume du milieu reste sombre ; fumée des cheminées un peu droite | (ce jour) |
-| 2, le feu au loin | roche en pâte, voyageur en bloc | repris | le feu cache Isaure et l'abri : sa silhouette doit se lire ; feuillage noir à droite sans lune ; bâton sans main visible (nouvelle pose prête) | bf8dc7bcf |
+| 1, le village s'efface | bord de l'effacement dur, toit et sol en silhouette, ligne blanche en éclair | repris | le chaume du milieu reste sombre ; fumée des cheminées un peu droite | 61a2220e1 |
+| 2, le feu au loin | roche en pâte, voyageur en bloc ; le feu cachait Isaure et l'abri ; feuillage noir à droite | repris | Isaure est petite : à juger sur un vrai téléphone | (ce jour) |
 | 3, Isaure au feu | visage plat, main dans la flamme, cape en morceaux | repris | bout de cape à droite raide comme un boudin, deux pointes rouges à gauche, un pied passe derrière la pierre | 8be7f0160 |
 | 4, elle lève la main | cape effondrée, visage pâle, main coupée | repris | avant-bras trop large pour la main, gilet raide comme une cuirasse, étoffe gonflée sous le genou | 9def2edba |
-| 5, le Héron passe | corps en sac, cape en triangle | repris | bas de l'image presque noir ; les deux capes doivent se lire en plein jour ; le Héron paraît collé sur la brume | bf8dc7bcf |
-| 6, on descend | deux silhouettes jumelles, vallée floue | repris | fleurs du bord bas qui flottent devant les bottes ; cape rouge en aplat, cloche trop régulière, aucun bras visible | 8c1c97044 |
+| 5, le Héron passe | corps en sac, cape en triangle ; bas presque noir | repris | le Héron paraît encore un peu collé sur la brume | (ce jour) |
+| 6, on descend | deux silhouettes jumelles, vallée floue ; fleurs qui flottaient devant les bottes ; cape rouge en aplat | repris | aucun bras visible sous les capes | (ce jour) |
 
 ## 3. Les planches du grand jeu
 
