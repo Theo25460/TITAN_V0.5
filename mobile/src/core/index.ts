@@ -139,7 +139,7 @@ export type SessionMatchRow = {
 };
 export type MatchDecision = "same" | "distinct";
 export type MatchVerdict = "same" | "ambiguous" | "distinct";
-export type MatchFacts = { kind: "log" | "import"; id: string; source: string; sport: string; start: number; minutes: number | null; km: number | null; savedAt: number | null; note: string; raw?: TrainingLog };
+export type MatchFacts = { kind: "log" | "import"; id: string; source: string; sport: string; start: number; minutes: number | null; km: number | null; savedAt: number | null; note: string; zone?: string | null; raw?: TrainingLog };
 export type MatchResult = { verdict: MatchVerdict; rule: string | null; reasons: string[]; sharedMinutes: number; overlap: number; divergences: { field: string; label: string; a: string; b: string; missing?: boolean }[]; a: MatchFacts; b: MatchFacts };
 export type MatchView = {
   state: "review" | "linked" | "split" | "imported" | "unknown"; tone?: "ok" | "warn"; title: string; text: string; rule?: string; overlap?: number; source?: string; ref?: string;
@@ -162,6 +162,8 @@ export const SessionMatch = g.TitanSessionMatch as {
   gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null; format?: "gpx" | "tcx" | "fit" } | null | undefined): string | null;
   toKm(val: unknown, unit: unknown): number | null;
   facts(x: unknown): MatchFacts | null;
+  /** F38: the start on the clock of its place, or of the other entry's when only that one knows it. */
+  clock(f: MatchFacts, other?: MatchFacts | null): Date;
   FILL: readonly CompletionField[];
   mayComplete(log: unknown, values: Partial<Record<CompletionField, number | null>>): boolean;
   complement(gaps: string[] | null, values: Partial<Record<CompletionField, number | null>>, file: ({ format: string } & Partial<Record<CompletionField, number | null>>) | null): Completion | null;

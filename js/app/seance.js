@@ -740,7 +740,7 @@
     const replaced = replacedItem()?.payload?.details?.client_event_id;
     const history = (window.state?.history || []).filter((l) => !replaced || X_id(l) !== replaced);
     if (M?.classify) {
-      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
+      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { timezone: b.data.timezone, duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
       const m = M.classify(draft, history);
       return m?.b?.raw ? { log: m.b.raw, match: m } : null;
     }
@@ -761,7 +761,7 @@
   /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée.
       plus : ce que « Compléter la séance » ajouterait ; la réponse est alors true (compléter), "autre" (garder les deux) ou false. */
   function demanderDouble(twin, m, plus) {
-    const quand = `${F().fullDay(twin.date)} à ${heure(new Date(twin.date))}`;
+    const la = window.TitanTraining.shown(twin), quand = `${F().fullDay(la)} à ${heure(la)}`; // l'heure du lieu, comme le journal (F38)
     const lignes = [...ecarts(m), ...(plus ? [UI.texte("completer.ajout", { quoi: window.TitanCompleter.dire(plus.valeurs, twin.sport) })] : [])];
     return UI.demander({
       titre: t(m?.rule?.startsWith("Même fichier") ? "double.fichier" : "double.titre"), phrase: t("double.phrase", { sport: S_().label(twin.sport), quand }), espace: "seance",
