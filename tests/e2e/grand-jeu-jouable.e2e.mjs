@@ -19,6 +19,7 @@ const PARTIES = [
   { nom: "auberge seule, retour en courant, tour après la fin", premier: "auberge", sentier: [], barque: false, apres: ["tour"] },
   { nom: "tour seule, barque, auberge après la fin", premier: "tour", sentier: [], barque: true, apres: ["auberge"] },
   { nom: "scènes passées et mouvement réduit", premier: "auberge", sentier: ["tour"], barque: false, apres: [], passer: true, calme: true },
+  { nom: "petit écran de 320 points, auberge puis tour, retour en courant", premier: "auberge", sentier: ["tour"], barque: false, apres: [], ecran: [320, 568] },
 ];
 
 let serveur, base, navigateur;
@@ -71,7 +72,7 @@ function installer(partie) {
 }
 
 async function ouvrir(partie, avant) {
-  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const contexte = await navigateur.newContext({ viewport: { width: partie.ecran?.[0] ?? 390, height: partie.ecran?.[1] ?? 844 }, isMobile: true, hasTouch: true });
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   await contexte.addInitScript(({ calme, avant }) => {
     window.essai = true;
