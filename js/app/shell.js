@@ -383,7 +383,6 @@
   let flagsOwner;
   let flagsAt = 0;
   let flagsRun = 0;
-  let flagsFailed = false;
   const flagsCacheKey = (id) => "titan_flags_v1:" + (id || "anon");
   function flagsIdentity() {
     const u = user();
@@ -403,18 +402,19 @@
   }
   let flagsInFlight = null, flagsAskedFor;
   const FLAGS_RETRY_MS = 60 * 1000;
-  function refreshFlags(force) {
+  /** opening: the page's first read. Its failure does not start the minute: the journal's arrival asks once more. */
+  function refreshFlags(force, opening = false) {
     // One request at a time and per account; a failure is not retried before a minute, so a server without the function is not
     // hammered. The visitor's request still running when the session comes back must not stand for the account's: its answer is
     // dropped, and the open features would then stay hidden until the next visit.
     const id = flagsIdentity();
     if (flagsInFlight && !force && flagsAskedFor === id) return flagsInFlight;
     flagsAskedFor = id;
-    const run = doRefreshFlags(force).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
+    const run = doRefreshFlags(force, opening).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
     flagsInFlight = run;
     return run;
   }
-  async function doRefreshFlags(force) {
+  async function doRefreshFlags(force, opening) {
     const id = flagsIdentity();
     if (flagsOwner !== id) {
       flagsOwner = id;
@@ -426,7 +426,7 @@
     }
     if (!force && Date.now() - flagsAt < FLAGS_TTL_MS) return;
     const run = ++flagsRun;
-    const retryLater = () => { if (run === flagsRun) { flagsFailed = true; flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); } };
+    const retryLater = () => { if (run === flagsRun && !opening) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
     try {
       const client = window.titanClient || (typeof window.waitForTitanSupabase === "function" ? await window.waitForTitanSupabase() : null);
       if (!client || typeof client.rpc !== "function") return retryLater();
@@ -438,7 +438,6 @@
       const changed = JSON.stringify(next) !== JSON.stringify(flagValues);
       flagValues = next;
       flagsAt = Date.now();
-      flagsFailed = false;
       try { localStorage.setItem(flagsCacheKey(id), JSON.stringify({ at: flagsAt, flags: flagValues })); } catch {}
       if (changed) window.dispatchEvent(new CustomEvent("titan:flags-updated"));
     } catch {
@@ -450,8 +449,7 @@
     refresh: () => refreshFlags(true),
   };
   window.addEventListener("titan:account-changing", () => { flagsRun++; flagsOwner = undefined; flagValues = {}; flagsAt = 0; });
-  // The journal's arrival proves that the server answers: a first request that failed is made again without waiting for the minute.
-  ["titan:account-changed", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, () => refreshFlags(ev === "titan:account-changed" || flagsFailed)));
+  ["titan:account-changed", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, () => refreshFlags(ev === "titan:account-changed")));
   // A tab left open for hours (a live session, the Communauté) also picks up a switched-off feature: on return to the tab, at most
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
@@ -487,7 +485,7 @@
   else render();
   // The first read waits until the page knows who is here (js/main.js restores the account on DOMContentLoaded): read earlier, a signed-in
   // person was served the visitor's flags, or none, until the journal had arrived. The client itself waits for the session before it asks.
-  const firstFlags = () => setTimeout(() => refreshFlags(false), 0);
+  const firstFlags = () => setTimeout(() => refreshFlags(false, true), 0);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstFlags);
   else firstFlags();
 })();
