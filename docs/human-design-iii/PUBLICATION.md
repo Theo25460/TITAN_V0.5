@@ -321,6 +321,11 @@ pas de réparer en ligne.
   Il n'a pas besoin de `screens.atlas` : fermé, seuls les jours actifs comptent ; ouvert, chaque ouvrage bâti avance aussi le village. Le nom du
   village et les décors restent sur l'appareil, sauf si `v2-35` est appliqué et `screens.atlas` ouvert : ils suivent alors la personne. Le Camp n'est
   ni converti ni supprimé. Fermer le drapeau retire l'écran, tout de suite ; le village revient tel quel à la réouverture.
+
+  **Appareil neuf, hameau et personnage** : tant que le journal n'est pas entier et que l'appareil n'a rien retenu, l'image garde sa place et une
+  phrase dit pourquoi ; après une lecture en échec, « Réessayer ». Jamais un village vide ni un personnage sans ses pièces, même un instant.
+  Écrans du site regardés à 390 et 1280 px. Écrans de l'application regardés une fois, dans l'aperçu Web du dépôt (412 px, données fictives) :
+  `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
