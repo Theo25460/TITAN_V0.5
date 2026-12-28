@@ -390,15 +390,28 @@
     const reperes = [...a.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     return reperes ? `${a.tagName.toLowerCase()}${reperes}` : "";
   };
-  /** Remplace le contenu. Un partage du Fil qui n'a pas changé garde son élément : son image reste, et la page ne bouge pas. */
-  function garderPartages(el, html) {
-    const avant = new Map([...el.querySelectorAll(".cm-fil > [data-partage]")].map((a) => [a.__dessin, a])), neuf = document.createElement("template");
+  /** Remplace le contenu. Dans le Fil, ce qui n'a pas changé ne quitte pas la page : les images restent, et la bande des amis garde sa place. */
+  function remplacer(el, html) {
+    const neuf = document.createElement("template"), fil = (x) => [...x.children].find((e) => e.matches(".cm-fil"));
     neuf.innerHTML = html;
-    for (const a of neuf.content.querySelectorAll(".cm-fil > [data-partage]")) {
-      const dessin = a.outerHTML, garde = avant.get(dessin);
-      if (garde) a.replaceWith(garde); else a.__dessin = dessin;
-    }
+    if (fil(el) && fil(neuf.content)) return raccorder(el, neuf.content);
+    for (const x of [neuf.content, fil(neuf.content)]) for (const e of x?.children || []) e.__dessin = e.outerHTML;
     el.replaceChildren(neuf.content);
+  }
+  /** Même suite d'éléments que « neuf », en gardant à leur place ceux dont le dessin est le même. */
+  function raccorder(el, neuf) {
+    const avant = new Map([...el.children].map((e) => [e.__dessin, e])), gardes = new Set();
+    const voulus = [...neuf.childNodes].map((e) => {
+      if (e.nodeType !== 1) return e;
+      const dessin = e.outerHTML, fil = e.matches(".cm-fil"), meme = fil ? [...el.children].find((x) => x.matches(".cm-fil")) : avant.get(dessin);
+      if (!meme || gardes.has(meme)) { e.__dessin = dessin; return e; }
+      if (fil) { meme.toggleAttribute("aria-busy", false); for (const a of e.attributes) meme.setAttribute(a.name, a.value); raccorder(meme, e); }
+      gardes.add(meme);
+      return meme;
+    });
+    for (const e of [...el.childNodes]) if (!gardes.has(e)) e.remove();
+    let suivant = el.firstChild;
+    for (const e of voulus) if (e === suivant) suivant = suivant.nextSibling; else el.insertBefore(e, suivant);
   }
   /** Pose un nouveau dessin sans perdre le clavier, ni ce qui est écrit dans un champ. Le même dessin ne touche à rien. */
   function poser(el, html) {
@@ -407,7 +420,7 @@
     const repere = dedans ? reperer(dedans) : "", geste = dedans?.dataset?.geste || "";
     const ecrits = [...el.querySelectorAll("input[id]:not([type=checkbox]):not([type=radio]), textarea[id]")].filter((c) => c.value !== c.defaultValue).map((c) => [c.id, c.value]);
     el.__html = html;
-    garderPartages(el, html);
+    remplacer(el, html);
     for (const [id, valeur] of ecrits) { const c = document.getElementById(id); if (c && el.contains(c)) c.value = valeur; }
     if (!dedans) return;
     const cible = (repere && el.querySelector(repere)) || (geste && el.querySelector(`[data-geste="${CSS.escape(geste)}"]`));

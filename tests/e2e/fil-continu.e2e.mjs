@@ -102,3 +102,12 @@ test("FIL-04 : un échec se dit une fois et se retente d'un geste ; sans réseau
   for (let i = 0; i < 20 && !(await p.locator('[data-fil-pied="coupe"]').count()); i++) await p.mouse.wheel(0, 500);
   await finir(g);
 });
+
+test("FIL-05 : la bande des amis reste en place quand la suite arrive ; ses portraits ne se rechargent pas et son glissement est gardé", async () => {
+  const f = await ouvrir(24, { amis: TROIS_AMIS, width: 320 }), { page } = f;
+  await page.waitForSelector(".cm-bande");
+  await page.evaluate(() => { const b = document.querySelector(".cm-bande"); b.essai = true; b.scrollLeft = 30; b.x = b.scrollLeft; });
+  await descendre(page); await plusDe(page, 3);
+  assert.deepEqual(await page.evaluate(() => { const b = document.querySelector(".cm-bande"); return [b.essai, b.scrollLeft === b.x]; }), [true, true]);
+  await finir(f);
+});
