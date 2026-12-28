@@ -25,6 +25,7 @@
     choisir: "Choisir ma mesure",
     rejoint: "Mesure choisie. Ta prochaine séance notée posera une pierre.",
     erreur: "Le cairn n’a pas répondu.",
+    pasEncore: "Cette page n’est pas encore ouverte.",
     gens: "La mesure de chacun",
     etat: {
       notee: "Notée",
@@ -51,7 +52,6 @@
       titre: "Ta mesure pour quatre semaines",
       phrase: "Prends ce que tu notes déjà. Aucun effort maximal n’est demandé.",
       sport: "Ton sport",
-      autre: "Un autre sport",
       mesures: "Ce que tu notes",
       seance: "Ma séance",
       seanceDetail: "Chaque jour d’entraînement pose sa pierre, sans chiffre.",

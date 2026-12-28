@@ -24,6 +24,8 @@ export const MODULES = [
   "js/sport-insights.js",
   "js/core/repere.js",
   "js/core/cairn.js",
+  "js/core/cairn-image.js",
+  "js/core/cairn-calques.js",
   "js/core/progress.js",
   "js/core/sommets.js",
   "js/core/questions.js",

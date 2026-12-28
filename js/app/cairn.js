@@ -66,7 +66,7 @@
     if (!p) return "";
     const neuves = avant === null || enTrop() || n <= avant ? 0 : n - avant, src = (f) => `${IMAGES}${f}.webp`;
     if (neuves) { clearTimeout(pose); pose = root.setTimeout(() => { avant = null; }, 1200); } // redessinée ensuite, la même pierre est déjà là
-    const morceau = (m) => `<g${neuves && m.pierre > n - neuves ? ' class="arrive"' : ""}><svg x="${m.x}" y="${m.y}" width="${m.l}" height="${m.h}" viewBox="${m.dx} ${m.dy} ${m.l} ${m.h}"><image href="${src(p.planche.fichier)}" width="${p.planche.l}" height="${p.planche.h}"/></svg></g>`;
+    const morceau = (m) => `<g${neuves && !m.socle && m.pierre > n - neuves ? ' class="arrive"' : ""}><svg x="${m.x}" y="${m.y}" width="${m.l}" height="${m.h}" viewBox="${m.dx} ${m.dy} ${m.l} ${m.h}"><image href="${src(p.planche.fichier)}" width="${p.planche.l}" height="${p.planche.h}"/></svg></g>`;
     return `<div class="ca-vue"><svg viewBox="0 0 ${p.largeur} ${p.hauteur}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(n ? T("image", { n }) : T("imageVide"))}"><image href="${src(p.fond)}" width="${p.largeur}" height="${p.hauteur}"/>${p.morceaux.map(morceau).join("")}</svg></div>`;
   }
 
@@ -81,7 +81,7 @@
   /* ---------- La page ---------- */
   function pageHtml() {
     // Le serveur ne connaît pas encore le cairn, ou son drapeau vient d'être fermé.
-    if (!ouverte()) return UI.vide({ phrase: C.T("etats.pasEncore"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
+    if (!ouverte()) return UI.vide({ phrase: T("pasEncore"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
     if (!lu.lue()) return lu.panne() ? C.enPanne(T("erreur"), "cairn") : UI.squelette({ nombre: 4 });
     const c = cairn(), groupe = lu.valeur()?.crew;
     if (!c) return `<div class="ca-page">${imageHtml(0)}<div class="ca-tete"><p class="t-texte">${ecrire(T("intro"))}</p><p class="t-secondaire">${ecrire(groupe ? T("introCordee", { cordee: groupe.name }) : T("introSeul"))}</p></div>${bouton(T("commencer"), "ca-choisir", { attrs: DIALOGUE })}</div>`;
@@ -138,7 +138,7 @@
   function choixHtml() {
     const c = cairn(), m = c?.over ? null : mienne(), liste = offres();
     return `<p class="t-texte">${ecrire(T("choix.phrase"))}</p>${m ? `<p class="t-secondaire">${ecrire(T("changer.phrase"))}</p>` : ""}
-      ${S.puces(T("choix.sport"), [...S.siens(n.sport).map((id) => ({ id, libelle: S.sport(id) })), { id: "autre", libelle: T("choix.autre") }], n.sport, "ca-sport")}
+      ${S.puces(T("choix.sport"), [...S.siens(n.sport).map((id) => ({ id, libelle: S.sport(id) })), { id: "autre", libelle: UI.texte("commune.sorties.autreSport") }], n.sport, "ca-sport")}
       <div class="cm-groupe"><p class="t-secondaire">${ecrire(T("choix.mesures"))}</p>${UI.choix({ nom: T("choix.mesures"), liste: true, cercles: true, actif: n.cle, options: liste.map((x) => ({ id: cleDe(x), libelle: x.mesure === K.SEANCE ? T("choix.seance") : S.majuscule(nomMesure(x.mesure, x.nom)), note: x.mesure === K.SEANCE ? T("choix.seanceDetail") : "" })) })}</div>`;
   }
   const premiere = () => { n.cle = cleDe(offres()[0]); };
