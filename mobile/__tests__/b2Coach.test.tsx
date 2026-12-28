@@ -41,8 +41,9 @@ test("who is a coach, and what is said of the places", () => {
   expect(lignes(placesLines(MOI, s([sportif("1"), sportif("2")], { capacity: 20, seatsUsed: 22, plan: { plan: "coach_pro" } })))).toEqual(["Offre Coach Ultra : 2 suivis sur 20 places.", "TITAN+ est inclus pour chaque sportif suivi.", "2 sportifs au-delà n’ont plus TITAN+ inclus."]);
 });
 
-test("the coach space: the athletes, the places, the offer, what is to decide, and the door to /coaching", async () => {
-  quand(MERCREDI); // on Monday and Tuesday the week that is over is read too: the F3 tests below
+// Monday and Wednesday: on Monday and Tuesday, the week that is over is read too, once for each follow and never for the one that is paused.
+test.each([["a Wednesday", new Date(2026, 11, 30, 8), []], ["a Monday", new Date(2026, 11, 28, 8), ["1", "2", "3"]]] as [string, Date, string[]][])("the coach space, %s: the athletes, the places, the offer, what is to decide, and the door to /coaching", async (_, now, weeks) => {
+  quand(now);
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   serveur.flags[SUIVI] = true; serveur.file = file();
   montrer(<CoachScreen />);
@@ -57,7 +58,9 @@ test("the coach space: the athletes, the places, the offer, what is to decide, a
   expect(open).toHaveBeenCalledWith("https://titan-app.fr/coaching");
   // Nothing is decided from here: no follow-up action is sent. The two reads, the queue, then (F3) what tells who to see first, in one read for
   // everybody: the last session of each one, and what is planned.
-  expect(appels.map((a) => a.nom).filter((n) => n !== "titan_feature_flags_v1").sort()).toEqual(["coach_assignments", "queue", "snapshot", "titan_coach_last_sessions_v1", "titan_coach_unread_v1"]);
+  await waitFor(() => expect(envois("sessions")).toHaveLength(weeks.length), slow);
+  expect(appels.map((a) => a.nom).filter((n) => n !== "titan_feature_flags_v1").sort()).toEqual(["coach_assignments", "queue", "snapshot", "titan_coach_last_sessions_v1", "titan_coach_unread_v1", ...weeks.map(() => "sessions")].sort());
+  expect(envois("sessions").map((e) => (e as { link_id: string }).link_id).sort()).toEqual(weeks);
   open.mockRestore();
 });
 
