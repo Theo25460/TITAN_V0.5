@@ -250,5 +250,5 @@
     };
   }
 
-  /** @type {any} */ (root).TitanPlan = { creer, viser, possible, adresse };
+  /** @type {any} */ (root).TitanPlan = { creer, viser, possible, adresse, naitre };
 })(window);

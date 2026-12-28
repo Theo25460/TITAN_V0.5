@@ -31,7 +31,7 @@ body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { bottom: 
 .cr-main .cr-nom > h1 { display: block; min-height: 0; padding: 6px 0 2px; text-wrap: balance; color: var(--encre); font: 600 var(--t-28)/1.107 var(--police); font-stretch: 100%; }
 .cr-main .cr-nom > h1:focus { outline: none; }
 .cr-main .cr-nom > p { color: var(--encre); }
-.cr-main > .asc-page-head > .cr-outils { display: flex; flex: none; flex-wrap: nowrap; gap: 0; pointer-events: auto; }
+.cr-main > .asc-page-head > .cr-outils { margin-inline-start: auto; display: flex; flex: none; flex-wrap: nowrap; gap: 0; pointer-events: auto; }
 /* La cloche et le portrait gardent leur place : les deux icônes de la carte se rangent à leur gauche. */
 .cr-main[data-vue="carte"] > .asc-page-head > .cr-outils { margin-inline-end: calc(var(--outils) + 12px - var(--m-marge)); }
 @media (min-width: 700px) { .cr-main[data-vue="carte"] > .asc-page-head > .cr-outils { margin-inline-end: calc(var(--m-cible) - 10px); } }

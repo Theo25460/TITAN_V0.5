@@ -27,7 +27,10 @@
 }
 #communaute { outline: none; }
 #communaute > * + *, #cm-cote > * + * { margin-top: var(--m-section); }
-#communaute > .bt, #communaute > .cm-fil + .bt { width: auto; margin-top: 20px; }
+#communaute > .bt, #communaute > .cm-fil + .bt { width: auto; margin-top: 12px; }
+#communaute > .cm-semaine-amis + .cm-fil { margin-top: 14px; }
+@media (max-width: 999.98px) { #communaute:has(> .cm-fil) > * + * { margin-top: 16px; } #communaute:has(> .cm-fil) > .cm-fil { margin-top: 14px; } .cm-main:has(#communaute > .cm-fil) { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 12px); } }
+@media (max-width: 999.98px) { #communaute:has(> .cm-semaine-amis) { margin-top: -8px; } }
 
 /* ---------- Ce qui sert partout ---------- */
 .titan .cm-lettre { display: grid; place-items: center; flex: none; font-size: var(--t-16); font-weight: 600; color: var(--encre); }
@@ -40,7 +43,9 @@
 .cm-club, .cm-cordee { gap: var(--m-section); }
 .cm-club > p + p { margin-top: calc(12px - var(--m-section)); }
 .cm-accueil { gap: 16px; }
-.cm-ligne-tete, .cm-equipe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.cm-accueil > .im { margin-top: -16px; }
+@media (min-width: 1000px) { .cm-accueil > .im { margin-top: 0; } .cm-accueil > .bt { width: auto; justify-self: start; } }
+.cm-ligne-tete, .cm-equipe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }
 .cm-ligne-tete > .bt, .cm-equipe-tete > .ib { flex: none; margin-block: -8px; }
 .cm-ligne-tete > .bt { margin-inline-end: -16px; }
 .cm-vues > .bt, .cm-groupe > .bt, .cm-encours > .bt, .cm-suite > .bt.t { justify-self: start; width: auto; }
@@ -73,34 +78,49 @@
 
 /* ---------- La semaine des amis (F11) : une bande de visages, « Encourager » sous chacun ---------- */
 .cm-semaine-amis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.cm-semaine-amis > .cm-ligne-tete { min-height: 28px; }
 /* Rien ne glisse de côté : des visages entiers, « Voir les 20 » ouvre la suite. Un texte agrandi passe à la ligne.
    relative : les mots pour lecteur d'écran, en position absolue, restent dans la bande. */
-.cm-bande { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 4px; margin-inline: -4px; }
+.cm-bande { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.2rem, 66px), 1fr)); gap: 4px; margin-inline: -4px; }
 .cm-bande > li { display: grid; grid-template-rows: 1fr auto; }
-@media (min-width: 700px) { .cm-bande { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px; } }
+@media (min-width: 700px) { .cm-bande { grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); gap: 8px; } }
+@media (min-width: 1360px) { .cm-bande { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); } }
 .cm-montrer { display: grid; justify-items: start; }
 .titan .cm-montrer > .bt { padding-inline: 0; }
 .titan .cm-bouge { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: var(--m-cible); padding-top: 4px; color: var(--encre); text-align: center; }
-.cm-bouge > .av { width: 56px; height: 56px; margin-bottom: 4px; }
-.cm-bouge > .t-etiquette { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cm-bouge > .av.libre { display: grid; place-items: center; color: var(--encre-2); }
+.cm-bouge > .av { width: 60px; height: 60px; margin-bottom: 6px; }
+.cm-bouge > img.av { padding: 3px; border: 2px solid var(--encre); box-sizing: border-box; }
+@media (max-width: 699.98px) { .cm-bouge > :is(.t-etiquette, .t-secondaire) { font-size: var(--t-12); } }
+.cm-bouge > .t-etiquette { max-width: 100%; overflow-wrap: break-word; }
+.cm-bouge > .av.libre { display: grid; place-items: center; color: var(--encre-2); font-weight: 600; }
 .titan .cm-encourager { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: var(--m-cible); min-height: var(--m-cible); padding-inline: 0; color: var(--espace); font-size: var(--t-14); font-weight: 600; white-space: nowrap; }
 .titan .cm-encourager[aria-pressed="true"] { color: var(--encre-2); }
 .cm-encourager > .i { width: 18px; height: 18px; }
 .cm-liste > li.lig > .cm-qui { min-width: 0; }
 .cm-liste > li.lig > .cm-encourager { flex: none; }
 
-/* ---------- Le Fil ---------- */
-.cm-fil { display: grid; gap: 28px; }
-.cm-partage { display: grid; gap: 10px; justify-items: start; }
-.cm-tete { display: flex; align-items: center; gap: 12px; width: 100%; }
-.titan .cm-qui { flex: 1; display: flex; align-items: center; gap: 12px; min-height: var(--m-cible); }
-.cm-qui .c { display: flex; flex-direction: column; }
-.cm-tete > .ib { flex: none; margin-inline-end: -8px; color: var(--encre-2); }
-.cm-dit { display: grid; gap: 2px; overflow-wrap: anywhere; }
+/* ---------- Le Fil : une bande par partage, l'image d'un bord à l'autre au téléphone (F39) ---------- */
+.cm-fil { display: grid; }
+.cm-partage { display: grid; gap: 8px; padding-block: 16px 6px; min-width: 0; }
+.cm-partage > * { min-width: 0; }
+.cm-fil > .cm-partage::before { content: ""; height: 8px; margin: -16px calc(-1 * var(--pad)) 8px; background: var(--creux); }
+.cm-tete { display: flex; align-items: center; gap: 4px; width: 100%; }
+.titan .cm-qui { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--m-cible); }
+.cm-qui .c { display: flex; flex-direction: column; min-width: 0; }
+.cm-tete > .sp, .cm-genre { display: grid; place-items: center; flex: none; width: 32px; height: 32px; background: none; color: var(--encre); }
+.cm-genre > .i { width: 24px; height: 24px; }
+.cm-tete > .ib { flex: none; margin-inline-end: -10px; color: var(--encre-2); }
+.cm-dit { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .cm-dit > p { color: var(--encre-2); }
-.titan .cm-bravo[aria-pressed="true"] { background: var(--espace-doux); color: var(--espace); }
+/* Les mesures, et « Bravo » au bout de la même ligne ; dessous quand la place manque. */
+.cm-bas { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 8px; }
+.cm-bas > .pub-mesures { padding-block: 4px; column-gap: 20px; }
+.titan .cm-bas > :is(.cm-bravo, .cm-recus) { margin-inline-start: auto; }
+.cm-partage > .im:last-child { margin-bottom: -6px; }
+.titan :is(.cm-bravo, .cm-recus) { display: flex; align-items: center; justify-content: center; gap: 8px; justify-self: end; min-height: var(--m-cible); margin: 0; font: 600 var(--t-16)/1.3 var(--police); color: var(--encre); }
+.titan .cm-bravo { min-width: var(--m-cible); padding-inline: 8px; margin-inline-end: -8px; }
+:is(.cm-bravo, .cm-recus) > .i { width: 22px; height: 22px; }
+.titan .cm-bravo[aria-pressed="true"] { color: var(--cyan); }
+@media (min-width: 1000px) { .cm-fil > .cm-partage::before { height: 1px; margin-inline: 0; margin-bottom: 12px; background: var(--trait); } .cm-partage { padding-block: 16px 10px; } .cm-partage > .im:last-child { margin-bottom: 6px; } }
 
 /* ---------- Défis ---------- */
 .titan .cm-bloc { display: grid; gap: 14px; width: 100%; text-align: start; }
@@ -213,7 +233,9 @@
 
 /* ---------- Ordinateur : la vue à gauche, le reste de la Communauté à droite ---------- */
 @media (min-width: 1100px) {
-  .cm-page:has(> aside:not([hidden])) { display: grid; grid-template-columns: minmax(0, 640px) minmax(300px, 1fr); gap: 48px; align-items: start; }
+  .cm-page:has(> aside:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 356px; gap: 64px; align-items: stretch; min-height: calc(100dvh - 88px); }
+  .cm-page > aside:not([hidden]) { position: relative; }
+  .cm-page > aside::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -32px; border-inline-start: 1px solid var(--trait); }
   .cm-page:not(:has(> aside:not([hidden]))) > #communaute { max-width: 640px; }
   .cm-ecrire { inset-inline: auto; width: min(640px, 100vw - var(--rail) - 2 * var(--marge) - 348px); padding-inline: 0; }
 }

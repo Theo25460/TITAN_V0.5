@@ -22,6 +22,7 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
+const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Aventure", "Séances", "Statistiques", "Records", "Objectifs", "Fil", "Défis", "Clubs", "Amis", "Atelier", "Réglages"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
 const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/stats?mesure=laboratoire", "/seance-live?vue=camp"];
@@ -49,22 +50,24 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, j
 const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
 const adresse = page => page.evaluate(() => location.pathname + location.search + location.hash);
 
-test("les cinq mêmes entrées, dans le même ordre, sur le téléphone, la tablette et l'ordinateur ; Planning ne s'ajoute que dans la colonne", async () => {
-  for (const [width, visibles] of [[390, ".asc-tabbar a"], [820, ".asc-rail-nav a"], [1440, ".asc-rail-nav a, .coq-nouvelle"]]) {
+test("les cinq mêmes entrées, dans le même ordre, sur le téléphone et la tablette ; la colonne de l'ordinateur les ouvre en groupes", async () => {
+  for (const [width, visibles] of [[390, ".asc-tabbar a"], [820, ".asc-rail-nav a"], [1440, ".asc-rail-link, .coq-nouvelle"]]) {
     const { page, context, aller } = await ouvrir({ width, height: 900 });
     try {
       for (const chemin of ["/aujourdhui", "/journal", "/adventure", "/social", "/profile", "/reglages"]) {
         await aller(chemin);
         const noms = await page.locator(visibles).filter({ visible: true }).allInnerTexts();
-        const attendu = width === 1440 ? ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Aventure", "Communauté"] : CINQ;
-        assert.deepEqual(noms.map(n => n.trim()), attendu, `${chemin} à ${width}`);
+        const attendu = width === 1440 ? COLONNE : CINQ;
+        assert.deepEqual(noms.map(n => n.trim()).filter(n => n !== "Espace coach"), attendu, `${chemin} à ${width}`);
+        // F39 : la colonne descend jusqu'au portrait, sans vide et sans rien couper.
+        if (width === 1440) assert.deepEqual(await page.evaluate(() => { const r = document.querySelector(".asc-rail"), l = [...r.querySelectorAll(".asc-rail-link, .asc-rail-foot")].map(e => e.getBoundingClientRect()).filter(b => b.height); return [r.scrollHeight <= r.clientHeight, innerHeight - l.at(-1).bottom < 24, Math.max(...l.slice(1).map((e, i) => e.top - l[i].bottom)) < 72]; }), [true, true, true], `${chemin} : la colonne remplie, sans trou`);
         assert.equal(await page.locator('[aria-haspopup="menu"], [data-shell-more], .asc-tabbar button, .asc-rail button, .asc-topbar button').filter({ visible: true }).count(), 0, `${chemin} : aucun menu « Plus »`);
       }
     } finally { await context.close(); }
   }
 });
 
-test("la colonne : le bouton, cinq entrées, puis Espace coach pour un coach, Réglages et le portrait ; l'entrée active se voit sans survol", async () => {
+test("la colonne : le bouton, quatre groupes, Espace coach pour un coach, Réglages et le portrait ; l'entrée active se voit sans survol", async () => {
   for (const nom of ["regulier", "coach"]) {
     const { page, context, aller } = await ouvrir({ nom, width: 1440, height: 900 });
     try {
@@ -73,13 +76,13 @@ test("la colonne : le bouton, cinq entrées, puis Espace coach pour un coach, R�
       const liens = await page.locator(".asc-rail a").filter({ visible: true }).evaluateAll(l => l.map(a => a.getAttribute("href")));
       const coach = await page.locator('.asc-rail a[href="/coaching?vue=coach"]').filter({ visible: true }).count();
       if (nom === "coach") assert.equal(coach, 1);
-      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/adventure", "/social", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
+      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/adventure", "/journal", "/stats", "/records", "/objectifs", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
       if (coach) {
         assert.equal(await page.locator('.asc-rail a[aria-current="page"]').innerText(), "Espace coach");
         assert.equal(await page.locator("main h1").innerText(), "Espace coach", "le lien et le titre disent le même mot");
       }
       await aller("/social");
-      const [actif, repos] = await page.evaluate(() => ['a[href="/social"]', 'a[href="/journal"]'].map(s => getComputedStyle(document.querySelector(`.asc-rail-nav ${s}`)).backgroundColor));
+      const [actif, repos] = await page.evaluate(() => ['a[href="/social"]', 'a[href="/journal"]'].map(s => getComputedStyle(document.querySelector(`.coq-groupes ${s}`)).backgroundColor));
       assert.notEqual(actif, repos);
     } finally { await context.close(); }
   }
@@ -109,7 +112,7 @@ test("la barre du haut : une cloche et un portrait, 44 px chacun, sans niveau ni
     for (const chemin of ["/aujourdhui", "/journal", "/social"]) {
       await aller(chemin);
       const cibles = await page.locator(".asc-topbar a, .asc-topbar button").filter({ visible: true }).evaluateAll(l => l.map(a => { const r = a.getBoundingClientRect(); return [a.getAttribute("href"), Math.round(r.width), Math.round(r.height)]; }));
-      assert.deepEqual(cibles.map(c => c[0]), ["/notifications", "/profile"]);
+      assert.deepEqual(cibles.map(c => c[0]), ["/profile", "/notifications"], "le portrait à gauche, la cloche à droite (F39)");
       for (const [href, l, h] of cibles) assert.ok(l >= 44 && h >= 44, `${href} ${l}×${h}`);
       assert.equal(await page.locator('.asc-topbar :text("NIV"), .asc-topbar img[src*="/insignes/"], .asc-rail img[src*="/insignes/"]').count(), 0);
     }
@@ -191,7 +194,7 @@ test("mouvement réduit : un changement se voit tout de suite, sans garder l'anc
     });
     await aller("/stats"); await calme(page);
     const [simple, avecRetour, aussitot] = await titre();
-    assert.equal(avecRetour, simple + 36, "la flèche prend sa place");
+    assert.deepEqual([simple, avecRetour], [66, 56], "la flèche remplace le portrait, le titre se cale sur elle");
     assert.equal(aussitot, simple, "réglage de l'appareil");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.evaluate(() => { document.documentElement.dataset.motion = "reduced"; });
@@ -231,7 +234,7 @@ test("le rail est là de 700 à 1 099 px, la barre du bas seulement en dessous ;
     for (const [width, rail, barre] of [[699, false, true], [700, true, false], [999, true, false], [1099, true, false], [1100, true, false]]) {
       await page.setViewportSize({ width, height: 900 });
       assert.deepEqual([await page.locator(".asc-rail").isVisible(), await page.locator(".asc-tabbar").isVisible()], [rail, barre], `${width} px`);
-      assert.equal(await page.locator(".asc-rail-nav").getByText("Planning").isVisible(), width >= 1100, `Planning à ${width} px`);
+      assert.equal(await page.locator(".asc-rail").getByRole("link", { name: "Planning", exact: true }).isVisible(), width >= 1100, `Planning à ${width} px`);
       const colonnes = await page.evaluate(() => { return getComputedStyle(document.querySelector("#qg")).gridTemplateColumns.split(" ").length; });
       assert.equal(colonnes, width >= 1000 ? 2 : 1, `colonnes à ${width} px`);
     }

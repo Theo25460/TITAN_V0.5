@@ -10,7 +10,7 @@
   const HAUT = new Set(["trail", "hiking", "alpinism", "ski_touring", "snowshoeing", "via_ferrata", "mountaineering"]);
   /** Une forme : un chemin SVG, tracé (`trait`, `large`) ou rempli (`plein`), dans une couleur nommée. */
   const trace = (d, trait, large, plus = {}) => ({ d, trait, large, ...plus });
-  const rond = (x, y, r) => `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(r * 2)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-r * 2)} 0Z`;
+  const demi = (r, vers) => `a${r1(r)} ${r1(r)} 0 1 0 ${r1(vers)} 0`, rond = (x, y, r) => `M${r1(x - r)} ${r1(y)}${demi(r, r * 2)}${demi(r, -r * 2)}Z`;
   /** Combien vaut un tour, une ligne ou une courbe pour qu'il y en ait dix au plus. */
   const pas = (total, choix, max) => choix.find((p) => total / p <= max) || choix[choix.length - 1];
   const bouts = (a, b) => [{ d: rond(a[0], a[1], 6), plein: "fond", trait: "trace", large: 4 }, { d: rond(b[0], b[1], 7), plein: "trace", trait: "fond", large: 2.5 }];
@@ -117,7 +117,7 @@
   }
 
   /** Le premier jour : un relief en courbes de niveau et un point de départ. Rien n'est encore tracé. */
-  function depart({ L = 390, H = 230 } = {}) {
+  function depart({ L = 390, H = 230, amis = false } = {}) {
     const pas_ = 10, nx = Math.ceil(L / pas_) + 1, ny = Math.ceil(H / pas_) + 1, k = L / 390;
     const monts = [[.68, .3, .30, .34, 1], [.93, .62, .22, .3, .62], [.36, .1, .26, .22, .5], [.12, .82, .2, .24, -.34], [.52, .86, .3, .16, .24]];
     const z = (i, j) => { const x = i * pas_ / L, y = j * pas_ / H; return monts.reduce((n, [a, b, c, d, h]) => n + h * Math.exp(-(((x - a) / c) ** 2) - ((y - b) / d) ** 2), .1 * Math.sin(x * 6 + y * 3)); };
@@ -141,7 +141,9 @@
         return `M${f[0].join(" ")}${f.slice(1, -1).map((p, m) => { const q = f[m + 2]; return `Q${p.join(" ")} ${milieu(p, q)}`; }).join("")}L${f[f.length - 1].join(" ")}`; }).join("");
       if (d) formes.push(trace(d, "foret", n % 4 === 3 ? 1.8 : 1, { opacite: n % 4 === 3 ? .75 : .5 }));
     }
-    const x = L * .2, y = H * .66;
+    const x = L * (amis ? .56 : .2), y = H * (amis ? .52 : .66);
+    // Personne encore : trois chemins, un seul point de rendez-vous.
+    if (amis) for (const [ton, a, b, c, d] of [["foret", 1.03, .3, .8, .02], ["encre", .4, 1.06, .62, .78], ["trace", -.03, .7, .24, .1]]) formes.push(trace(`M${r1(L * a)} ${r1(H * b)}Q${r1(L * c)} ${r1(H * d)} ${r1(x)} ${r1(y)}`, ton, 4));
     formes.push({ d: rond(x, y, 15 * Math.min(1.3, k)), plein: "trace", opacite: .16 }, { d: rond(x, y, 7.5), plein: "trace", trait: "fond", large: 3 });
     return { genre: "depart", fond: "bois", L, H, formes, compte: 0, unite: 0 };
   }
@@ -158,7 +160,7 @@
     if (p.length > 7) { const v = profil(p, L, H); if (v) return fini(v); }
     if (km.length >= 2 && km.length <= 60) return fini(colonnes(km, L, H));
     if (HAUT.has(sport) && nombre(d.elevation) >= 60) return fini(sommet(nombre(d.elevation), L, H));
-    if (metres >= 300) return fini(piste(metres / 1000, L, H));
+    if (metres >= 300 && metres <= 1.7e6) return fini(piste(metres / 1000, L, H));
     const faites = nombre(x.successful_routes), essais = nombre(x.attempts);
     if (faites || essais) return fini(voies(faites, Math.max(faites, essais), L, H));
     const m = nombre(minutes) || (u === "min" ? val : nombre(d.duration));

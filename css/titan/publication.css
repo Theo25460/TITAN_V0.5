@@ -13,7 +13,7 @@
 .pub-titre > a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .pub-titre > a:focus-visible { outline: none; }
 .pub:has(.pub-titre > a:focus-visible) { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
-.pub-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.pub-note { overflow-wrap: anywhere; }
 .pub-mesures { display: flex; flex-wrap: wrap; gap: 8px 36px; padding-block: 8px 12px; }
 .pub-mesures > div { display: flex; flex-direction: column; min-width: 0; }
 .pub-mesures :is(dd, dt) { margin: 0; }

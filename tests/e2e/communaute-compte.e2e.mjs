@@ -330,7 +330,7 @@ test("ajouter un ami, le défier, le retirer et écrire à son équipe marchent 
   await appele(page, "titan_social_remove");
   await fermee(page);
   await page.locator("header nav").getByRole("link", { name: "Clubs", exact: true }).or(page.getByRole("link", { name: "Retour", exact: true })).first().click();
-  await page.getByRole("link", { name: "Clubs", exact: true }).click();
+  await page.locator("header nav").getByRole("link", { name: "Clubs", exact: true }).click();
   await page.locator("[data-dernier]").click();
   await champMessage(page).fill("Bravo l’équipe");
   await champMessage(page).press("Enter");

@@ -5,8 +5,8 @@
 .cv-haut { display: grid; gap: 20px; }
 .cv-haut + * { margin-top: var(--m-section); }
 .cv-haut:empty { display: none; }
-.cv-sortie { display: grid; gap: 14px; justify-items: start; }
-.titan .cv-sortie > a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.cv-sortie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.titan .cv-sortie > a { flex: 1 1 12rem; min-width: 0; display: grid; gap: 4px; color: inherit; text-decoration: none; }
 .cv-sortie > a > p { color: var(--encre-2); }
 .titan .cv-sortie > .bt { width: auto; }
 .cv-actions { display: flex; flex-wrap: wrap; gap: 0 20px; margin-block: -6px; }

@@ -78,13 +78,13 @@
     const qui = `${portrait(auteur)}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><time class="t-secondaire" datetime="${esc(m.created_at)}">${ecrire(F().relativeDay(m.created_at))}</time></span>`;
     const ouvre = m.mine ? "cv-sien" : C.connue(auteur.id) ? "personne" : "";
     const tete = ouvre ? `<button type="button" class="cm-qui" data-geste="${ouvre}" data-id="${esc(m.mine ? m.id : auteur.id)}" aria-haspopup="dialog">${qui}</button>` : `<div class="cm-qui">${qui}</div>`;
-    const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "", rep = m.replies || [];
+    const P = root.TitanPublication, rep = m.replies || [];
     const dernieres = rep.slice(-2), toutes = rep.length > 2 ? bouton(T("reponse.toutes", { n: rep.length }), "cv-repondre", { genre: "texte", petit: true, attrs: { "data-id": m.id, ...DIALOGUE } }) : "";
     const action = (libelle, geste, attrs = {}) => `<button type="button" class="cv-action" data-geste="${geste}" data-id="${esc(m.id)}"${UI.attributs(attrs)}>${libelle}</button>`;
     const actions = [action(`<span>${ecrire(T("fil.repondre"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`, "cv-repondre", DIALOGUE),
       m.mine ? "" : action(texteEncourager(n, titre), "cv-encourager", { "aria-pressed": String(m.cheered === true) }),
       m.mine || !C.connue(auteur.id) ? "" : action(`<span>${ecrire(T("fil.proposer"))}</span><span class="hors-ecran">, ${esc(nom)}</span>`, "cv-proposer", { "data-qui": auteur.id, "data-sport": m.sport || "", ...DIALOGUE })].join("");
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}${m.mine ? "" : C.signalerBouton("partage", m.id, nom)}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(titre)}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}${m.mine && n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : ""}</div>
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${P.signe(m)}${m.mine ? "" : C.signalerBouton("partage", m.id, nom)}</div>${P.partage(m, { id: `partage-${m.id}`, large: root.matchMedia("(min-width: 1000px)").matches, geste: m.mine && n ? `<p class="cm-recus" data-recus>${UI.icone("bravo")}${ecrire(T("fil.recus", { n }))}</p>` : "" })}
       ${toutes}${dernieres.length ? `<ul class="cv-reponses">${dernieres.map((r) => reponseHtml(m, r)).join("")}</ul>` : ""}<div class="cv-actions">${actions}</div></article>`;
   }
   function filHtml(f) {

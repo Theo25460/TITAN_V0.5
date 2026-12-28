@@ -58,6 +58,7 @@
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>',
     qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
     contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/>',
+    bravo: '<path d="m5 12.5 7-7 7 7M5 19l7-7 7 7"/>',
     sparkle: '<path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M18 6l-2.5 2.5m-7 7L6 18"/>',
     run: '<circle cx="15" cy="4.5" r="2"/><path d="m5 21 4-6 3 2v4m-4-9 3-4 4 2 2 3h3M9 11 6 9"/>',
     bike: '<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="m5.5 17 3.5-8 4 8H5.5Zm7.5 0 3-8H9m7 0 2.5 8M8 6h3m3-3h3l-1 6"/>',

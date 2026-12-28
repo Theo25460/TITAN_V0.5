@@ -72,7 +72,7 @@ button.coq-retour { cursor: pointer; }
 @media (max-width: 699.98px) {
   .asc .asc-page-head:not(:has(> div > h1)) { flex-wrap: wrap-reverse; }
   .asc .asc-page-head > h1 { flex: 1 0 0; min-inline-size: min-content; padding-inline-end: 0; hyphens: manual; overflow-wrap: break-word; font-size: min(var(--t-24), 14.4vw); }
-  .asc .asc-page-head.fille > h1 { font-size: min(var(--t-20), 11vw); }
+  .asc .asc-page-head.fille > h1 { font-size: min(var(--t-20), 10.6vw); }
   .asc .asc-page-head.fille { position: relative; padding-inline-start: 36px; }
   .asc .asc-page-head.fille > :is(.coq-retour, [data-retour], [data-geste="revenir"]) { position: absolute; inset: 6px auto auto -12px; margin: 0; }
   .asc .asc-page-head:not(:has(> [data-outils], > div > h1))::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; }
@@ -129,10 +129,11 @@ button.coq-retour { cursor: pointer; }
 
 /* ---------- Onglets : les vues d'un même écran ----------
    Un mot, et un trait sous celui qu'on regarde. Ils se partagent la ligne du titre sur un ordinateur. */
-.asc-subnav { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 0 24px; box-shadow: inset 0 -1px var(--trait); }
+.asc-subnav { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 0 20px; box-shadow: inset 0 -1px var(--trait); }
 .asc-subnav a {
   display: grid;
   place-items: center;
+  min-width: var(--m-cible);
   min-height: var(--m-cible);
   padding: 4px 0;
   color: var(--encre-2);
@@ -167,6 +168,8 @@ button.coq-retour { cursor: pointer; }
     .asc:has(.asc-page-head:not(.fille)) > .asc-topbar > .coq-portrait { order: -1; margin-inline-end: auto; }
     .asc .asc-page-head:not(.fille) { --outils: 40px; }
     .asc .asc-page-head:not(.fille) > :is(h1, .cr-nom) { padding-inline-start: 46px; }
+    /* Texte agrandi : le titre passe sous le portrait et reprend le bord de la page. */
+    .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > h1 { flex-basis: min(100%, clamp(0px, (1rem - 20px) * 999, 100vw)); padding-inline-start: clamp(0px, (20px - 1rem) * 999, 46px); }
   }
 }
 
@@ -264,13 +267,13 @@ button.coq-retour { cursor: pointer; }
   .coq-nouvelle .t-icon { width: 20px; height: 20px; color: var(--signe); stroke-width: 2.4; }
   .coq-groupes { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
   .coq-groupe + .coq-groupe { padding-top: var(--entre); border-top: 1px solid var(--trait); }
-  .coq-groupe-nom { padding: 0 10px 2px; color: var(--encre-2); font: 500 var(--t-12)/1.5 var(--police); }
+  .coq-groupe-nom { padding: 0 10px 2px; color: var(--encre-2); font: 500 min(var(--t-12), var(--rail) * .06)/1.4 var(--police); }
   .asc-rail-link, .asc-rail-foot {
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
     gap: 13px;
-    min-height: max(var(--rangee), 1.7rem);
+    min-height: max(var(--rangee), min(1.7rem, 4.6dvh));
     padding-inline: 10px 4px;
     color: var(--encre);
     font: 400 min(var(--t-16), var(--rail) * .09)/1.25 var(--police);

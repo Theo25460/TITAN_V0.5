@@ -78,9 +78,9 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
     const { page, context, errors } = await shellPage(width);
     try {
       const link = page.locator('.asc-page-head .asc-subnav a[href="/records"]');
-      assert.equal(await page.locator('nav:visible a[href="/records"]:visible').count(), 1);
-      // « Progrès » in the navigation, « Séances » in the views: two names, one address, never the same words twice.
-      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), ["Progrès", "Séances"]);
+      assert.equal(await page.locator('main nav:visible a[href="/records"]:visible').count(), 1);
+      // On a phone the tab says « Progrès » and the view « Séances ». The desktop column (F39) opens the views themselves, with the same word as the view.
+      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), width < 1100 ? ["Progrès", "Séances"] : ["Séances", "Séances"]);
       for (const event of EVENTS) {
         await link.focus(); await refresh(page, event); await active(link);
         assert.equal(await link.getAttribute("href"), "/records");
@@ -94,7 +94,7 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
 test("shell focus: the desktop column keeps the focus on every one of its links", async () => {
   const { page, context, errors } = await shellPage(1280);
   try {
-    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/journal"]', '.asc-rail-sub a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
+    for (const selector of ['.asc-rail-foot', '.coq-groupes a[href="/journal"]', '.coq-groupes a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
       const link = page.locator(selector);
       await link.focus(); await refresh(page); await active(link);
     }

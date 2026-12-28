@@ -102,13 +102,15 @@ const stored = (page) => page.evaluate(() => new Promise((resolve) => {
   open.onerror = () => resolve(null);
 }));
 /** How many pixels of the map canvas have (about) this colour. */
-const pixels = (page, [r, g, b], scope = "") => page.evaluate(({ r, g, b, scope }) => {
+/** Les points de la carte peints dans une couleur de la charte, lue sur la page : elle suit le mode clair ou sombre. */
+const pixels = (page, jeton, scope = "") => page.evaluate(({ jeton, scope }) => {
+  const lu = /^#(..)(..)(..)$/.exec(getComputedStyle(document.querySelector(`${scope} [data-map]`)).getPropertyValue(jeton).trim()), [r, g, b] = lu.slice(1).map((x) => parseInt(x, 16));
   const c = document.querySelector(`${scope} [data-map] canvas`), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
   let n = 0;
   for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++;
   return n;
-}, { r, g, b, scope });
-const CYAN = [61, 217, 232], AMBER = [244, 187, 84];
+}, { jeton, scope });
+const CYAN = "--cy", AMBER = "--am";
 /** axe-core waits on timers: under a stopped clock they are run for it while it works. */
 async function axe(page, label) {
   await page.evaluate(axeSource);
@@ -250,7 +252,7 @@ test("a gravel outing with a 20-minute stop: dashboard, stop line, three views, 
     // three views, remembered
     assert.equal(await page.locator(".gps-live").getAttribute("data-view"), "mixed");
     assert.equal(await page.locator(".gps-cells .gps-cell:visible").count(), 2);
-    assert.ok(await pixels(page, CYAN) > 200, "the travelled trace is drawn in cyan");
+    assert.ok(await pixels(page, CYAN) > 200, "the travelled trace is drawn in the trace colour");
     await shot(page, "web-mixte");
     await page.locator('[data-view-set="dash"]').click();
     assert.equal(await page.locator("[data-map]").isVisible(), false);
@@ -552,7 +554,7 @@ test("a GPX is previewed then followed: distance to the route, remaining, off th
     assert.deepEqual(tones, ["on", "on", "on", "off"]);
     assert.equal(await banner.locator('[data-b="title"]').innerText(), "Hors parcours, à 158 m");
     assert.match(await banner.locator('[data-b="line"]').innerText(), /^Écart supérieur à la marge de 40 m, précision du GPS comprise\./);
-    assert.equal(await banner.evaluate((el) => getComputedStyle(el).borderLeftColor), "rgb(244, 187, 84)");
+    assert.equal(await banner.evaluate((el) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = getComputedStyle(el).getPropertyValue("--am").trim(); const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.fillStyle.slice(i, i + 2), 16)); return getComputedStyle(el).borderLeftColor === `rgb(${r}, ${g}, ${b})`; }), true, "amber of the current mode");
     assert.match(await page.locator("#sortie-annonce").innerText(), /^Hors parcours, à 158 mètres du tracé\.$/);
     await shot(page, "web-hors-parcours");
     await ride(page, pos, 20, { bearing: 270, speed: 8 });

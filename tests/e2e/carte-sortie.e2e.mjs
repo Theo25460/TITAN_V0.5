@@ -55,7 +55,7 @@ test("drapeau ouvert : le fond, le tracé et le crédit, de la séance à l'expl
   assert.equal(await carte.locator("[data-ct-sans-fond]").isVisible(), false, "rien à dire quand le fond est là");
   assert.equal(await carte.locator("canvas").evaluate((c) => c.clientHeight > 200 && c.clientWidth >= 380), true);
   assert.ok(o.carte.length > 2);
-  for (const nom of o.carte) assert.match(nom, /^(carte\.json|style-essai-fr\.json|(fond|courbes|relief)\.pmtiles)$/);
+  for (const nom of o.carte) assert.match(nom, /^(carte\.json|style-essai(-clair)?-fr\.json|(fond|courbes|relief)\.pmtiles)$/);
   // Fermer rend les cartes : un navigateur n'en garde qu'une poignée ouvertes.
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.querySelectorAll("canvas.maplibregl-canvas").length === 1);

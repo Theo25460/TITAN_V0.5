@@ -65,7 +65,7 @@
     },
   };
   const vueDe = (nom) => (root.TitanProfilSportif && commune.voulue() && root.TitanCommune.ouverte() && root.TitanCommune.page(nom)) || vues[nom];
-  const grand = root.matchMedia("(min-width: 1100px)");
+  const grand = root.matchMedia("(min-width: 1100px)"), large = root.matchMedia("(min-width: 1000px)");
 
   /* ---------- Le compte ---------- */
   const compte = () => root.state?.user?.id || null;
@@ -475,10 +475,10 @@
     const qui = `${portrait(auteur)}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><time class="t-secondaire" datetime="${esc(m.created_at)}">${ecrire(quand(m.created_at))}</time></span>`;
     const ouvre = m.mine ? { geste: "mon-partage", id: m.id, dit: T("fil.sien") } : connue(auteur.id) ? { geste: "personne", id: auteur.id, dit: "" } : null;
     const tete = ouvre ? `<button type="button" class="cm-qui" data-geste="${ouvre.geste}" data-id="${esc(ouvre.id)}" aria-haspopup="dialog">${qui}</button>` : `<div class="cm-qui">${qui}</div>`;
-    const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "";
-    const bravo = m.mine ? (n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : "")
-      : `<button type="button" class="bt c p44 cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${bravoTexte(n, m.title)}</button>`;
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}${m.mine ? "" : signalerBouton("partage", m.id, nom)}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(String(m.title).replaceAll(" · ", ", "))}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
+    const P = root.TitanPublication;
+    const bravo = m.mine ? (n ? `<p class="cm-recus" data-recus>${UI.icone("bravo")}${ecrire(T("fil.recus", { n }))}</p>` : "")
+      : `<button type="button" class="cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${UI.icone("bravo")}${bravoTexte(n, m.title)}</button>`;
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${P.signe(m)}${m.mine ? "" : signalerBouton("partage", m.id, nom)}</div>${P.partage(m, { id: `partage-${m.id}`, large: large.matches, geste: bravo })}</article>`;
   }
   /** « … » à côté d'un contenu, ou une rangée dans une feuille : la même feuille « Signaler » s'ouvre (communaute-amis.js). */
   const signalables = {};
@@ -505,7 +505,7 @@
   /** suite : ce que la Cordée commune ajoute sous l'invitation. */
   function sansAmi(suite = "") {
     const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
-    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite || filAVenir()}${ouvert}`;
+    return `<section class="cm-accueil">${root.TitanPublication.departHtml({ large: large.matches, amis: true })}<h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${ouvert}`;
   }
   vues[""] = { html: filHtml, lire: (force) => C().semaine?.lire(force), oublier: () => C().semaine?.oublier() };
 
@@ -604,7 +604,7 @@
     let arret = 0;
     root.addEventListener("scroll", () => { clearTimeout(arret); arret = root.setTimeout(garderPlace, 250); }, { passive: true });
     root.addEventListener("pagehide", garderPlace);
-    grand.addEventListener("change", quandDonnees);
+    for (const m of [grand, large]) m.addEventListener("change", quandDonnees);
     ["titan:flags-updated"].forEach((nom) => root.addEventListener(nom, () => { if (etat === "pret") { void commune.charger(); Object.values(vues).forEach((v) => v.veiller?.()); vueDe(ici.vue)?.lire?.(false); dessiner(); } }));
     // Une séance qui attendait et que le serveur vient de confirmer change le duo, la cordée et les défis : on relit. Le journal qui
     // arrive au chargement n'apprend rien au serveur : aucune lecture de plus.

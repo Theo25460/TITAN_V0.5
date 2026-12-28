@@ -152,3 +152,21 @@ fieldset.ct-forme { margin: 0; padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .avec-fond > .ct-fond { transition: none; } }
 @media (forced-colors: active) { .ct-poignee::after, .ct-curseur { background: CanvasText; } .ct-ligne[aria-pressed="true"]::before { background: Highlight; } }
+
+/* ---------- Revoir une sortie en 3D (js/app/survol.js) ---------- */
+dialog.sv { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--creux); color: var(--encre); font-family: var(--police); }
+dialog.sv[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.sv > .sv-carte { position: relative; inset: auto; grid-area: 1 / 1; }
+.sv-haut { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t, 0px) + 12px); inset-inline-start: 12px; }
+.titan.sv .sv-haut > .ib { border-radius: 50%; background: var(--fond); }
+.sv-attente { position: absolute; z-index: 2; inset-block-start: 38%; inset-inline: 0; margin: 0 auto; width: fit-content; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--fond); }
+.sv-bas { display: grid; gap: 4px; padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 12px); background: var(--fond); }
+.sv-lecture { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: 8px 16px; margin: 0; }
+.sv-lecture > div { display: flex; flex-direction: column; }
+.sv-lecture dd { margin: 0; white-space: nowrap; }
+.sv-gestes { display: flex; align-items: center; gap: 16px; }
+.titan .sv-lire { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--encre); color: var(--fond); }
+.sv-lire:disabled { opacity: .4; }
+.sv-lire > .i { width: 24px; height: 24px; }
+.sv .curseur { --bouton: 28px; --plein: var(--cyan); }
+@media (min-width: 1000px) { .sv-bas { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 48px; padding-inline: 32px; } .sv-lecture { grid-template-columns: repeat(3, minmax(7rem, auto)); gap: 32px; } }

@@ -612,6 +612,15 @@
     if (!hote || !doc || !carteOuverte()) return null;
     try { const T = await outilsCarte(); return hote.isConnected ? T.apercu(hote, { doc, ...o }) : null; } catch { return null; }
   }
+  /** F39: the outing flown over in 3D. Loads its screen (and the relief tiles) only when someone asks for it. */
+  async function revoir(doc, o) {
+    if (!doc || !carteOuverte()) return null;
+    try {
+      await outilsCarte();
+      if (!window.TitanSurvol) await fichier("/js/app/survol.js?v=1");
+      return o.encore() ? window.TitanSurvol.ouvrir(doc, o) : null;
+    } catch { window.TitanUI?.message?.({ texte: window.TitanUI.texte("carte.survol.panne") }); return null; }
+  }
   /** The explorer of one route. Resolves null when it cannot open: the caller draws the bare trace. */
   async function explorer(hote, ctx, r, doc) {
     if (!hote || !doc || !carteOuverte()) return null;
@@ -1202,5 +1211,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { trace, dessin, apercu, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, apercu, revoir, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);

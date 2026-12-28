@@ -11,7 +11,7 @@
   const ton = (t) => `var(${TONS[t] || `--${t}`})`;
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
   /** La boîte du dessin : plus haute au téléphone, plus large sur un ordinateur. */
-  const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 380 } };
+  const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 380 }, fil: { L: 720, H: 280 }, filPetit: { L: 390, H: 160 } };
 
   const forme = (f) => `<path d="${f.d}" style="fill:${f.plein ? ton(f.plein) : "none"}${f.trait ? `;stroke:${ton(f.trait)};stroke-width:${f.large}` : ""}${f.opacite ? `;${f.plein ? "fill-" : ""}opacity:${f.opacite}` : ""}"${f.tirets ? ` stroke-dasharray="${f.tirets.join(" ")}"` : ""}/>`;
   const svg = (r, dit) => `<svg viewBox="0 0 ${r.L} ${r.H}" role="img" aria-label="${esc(dit)}" focusable="false" stroke-linecap="round" stroke-linejoin="round">${r.formes.map(forme).join("")}</svg>`;
@@ -27,17 +27,17 @@
   /** Musculation : le nom, la charge, les séries. C'est du texte : il grandit avec les réglages de la personne. */
   const seriesHtml = (r) => `<ul class="im-series">${r.lignes.map((e) => `<li class="im-l"><span class="n">${ecrire(e.nom)}</span><span class="v">${ecrire(poids(e))}</span><span class="hors-ecran">, ${esc(texte("progres.series", { n: e.blocs.length }))}</span><span class="b" aria-hidden="true" style="--part:${Math.round(e.part * 100)}%">${e.blocs.map((b) => `<i style="flex:${Math.round(b * 1000)}"></i>`).join("")}</span></li>`).join("")}</ul>${r.reste ? `<p class="im-dit">${ecrire(T("reste", { n: r.reste }))}</p>` : ""}`;
 
-  /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any }} [o] */
-  function imageHtml(log, { large = false, points = null } = {}) {
+  /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any, boite?: string }} [o] */
+  function imageHtml(log, { large = false, points = null, boite = large ? "large" : "petit" } = {}) {
     const minutes = root.TitanProgress?.minutesOf?.(log)?.minutes || 0, km = K()?.kilometres?.(log, points)?.map((x) => ({ v: x.vitesse })) || [];
-    const r = I()?.dessin(log, { ...BOITE[large ? "large" : "petit"], minutes, km, max: large ? 5 : 4 });
+    const r = I()?.dessin(log, { ...BOITE[boite], minutes, km, max: large ? 5 : 4 });
     if (!r) return "";
     if (r.genre === "series") return `<div class="im" data-image="series" style="background:${ton(r.fond)}">${seriesHtml(r)}</div>`;
     const dit = legende(r), montre = ["piste", "bassin", "sommet"].includes(r.genre);
     return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
   }
   /** Le premier jour. */
-  const departHtml = ({ large = false } = {}) => { const r = I().depart(BOITE[large ? "large" : "petit"]); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
+  const departHtml = ({ large = false, amis = false } = {}) => { const r = I().depart({ ...BOITE[!large ? "petit" : amis ? "fil" : "large"], amis }); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T(amis ? "rencontre" : "depart"))}</div>`; };
 
   /* ---------- La carte ---------- */
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
@@ -125,20 +125,33 @@
     } catch { if (!plan) sinon(); }
   }
 
+  /** Le début d'une longue note, coupé entre deux mots ; elle se lit en entier dans la séance. */
+  const debut = (note, max = 110) => (note.length > max ? `${note.slice(0, max).replace(/\s+\S*$/, "")}…` : note);
   /** Trois mesures. En montagne, le dénivelé dit plus que l'allure. */
   const trois = (grille) => { const i = grille.findIndex((m) => /^D\+$|[Dd]énivelé/.test(m.nom)), n = Number(String(grille[i]?.valeur || "").replace(/\D/g, "")); return i > 1 && n >= 300 ? [grille[0], grille[i], grille[1]] : grille.slice(0, 3); };
   /** « Aujourd’hui, 7 h 10 », puis le jour seul : l'heure d'avant-hier se lit sur la page de la séance. */
   const jour = (log, quand, now) => { const j = majuscule(F().relativeDay(quand, now)); return new Date(quand).toDateString() === new Date(now).toDateString() ? `${j}, ${F().time(root.TitanTraining.shown?.(log) || quand)}` : j; };
   /** La publication entière. qui : { nom, avatar, id }. @param {any} log @param {any} o */
   function html(log, { qui, large = false, now = new Date(), niveau = 2 } = /** @type {any} */ ({})) {
-    const id = K().idOf(log), quand = root.TitanTraining.at(log), note = String(log.details?.note || "").trim(), mesures = trois(K().mesures(log).grille);
+    const id = K().idOf(log), quand = root.TitanTraining.at(log), note = debut(String(log.details?.note || "").trim()), mesures = trois(K().mesures(log).grille);
     return `<article class="pub" data-pub="${esc(id)}"><header class="pub-tete"><img class="av" src="${root.TitanCime.adresse(qui.avatar, qui.id)}" alt="" width="40" height="40" decoding="async"><p class="c"><span class="t-ligne">${ecrire(qui.nom)}</span><span class="t-secondaire">${ecrire(jour(log, quand, now))}</span></p>${UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) })}</header>
       <h${niveau} class="t-section pub-titre"><a href="${esc(K().adresse(id))}" data-open="${esc(id)}">${ecrire(root.TitanNouvelle?.titre(log) ?? SP().label(log.sport))}</a></h${niveau}>${note ? `<p class="t-secondaire pub-note">${esc(note)}</p>` : ""}
       <dl class="pub-mesures">${mesures.map((m) => `<div><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite, taille: "moyen" })}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>
       ${aCarte(log) ? placeCarte(log) : imageHtml(log, { large })}</article>`;
   }
 
-  const api = { html, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer };
+  /** Un partage du Fil : son titre, ses chiffres quand la phrase en dit, puis le dessin de la séance (js/core/partage.js). Le serveur ne donne
+      ni exercices ni tracé : rien n'en est inventé. @param {any} m @param {{ id: string, large?: boolean }} o */
+  function partage(m, { id, large = false, geste = "" }) {
+    const p = root.TitanPartage.lire(m), nom = (x) => T(`mesures.${x.cle}`);
+    const mesures = p.mesures.length ? `<dl class="pub-mesures">${p.mesures.map((x) => `<div><dd>${UI.chiffre({ valeur: x.valeur, unite: x.unite, taille: "moyen" })}</dd><dt class="t-secondaire">${ecrire(nom(x))}</dt></div>`).join("")}</dl>` : "";
+    return `<div class="cm-dit"><h2 class="t-section" id="${esc(id)}">${ecrire(p.titre)}</h2>${p.reste ? `<p class="t-texte">${ecrire(p.reste)}</p>` : ""}</div>${mesures || geste ? `<div class="cm-bas">${mesures}${geste}</div>` : ""}${p.log ? imageHtml(p.log, { large, boite: large ? "fil" : "filPetit" }) : ""}`;
+  }
+  const GENRES = { record: "trophy", goal: "target", chapter: "compass", expedition: "compass", milestone: "flag", week: "flag", challenge: "flag" };
+  /** Le signe d'un partage : son sport, ou ce qu'il fête. */
+  const signe = (m) => (m.sport && SP()?.iconOf && !(m.kind in GENRES) ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : m.kind in GENRES ? `<span class="cm-genre" data-genre="${esc(m.kind)}">${UI.icone(GENRES[m.kind])}</span>` : "");
+
+  const api = { html, partage, signe, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer };
   root.TitanPublication = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

@@ -1,0 +1,60 @@
+// F39 : l'image d'une séance est faite de ses mesures, et de rien d'autre.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+const require = createRequire(import.meta.url);
+globalThis.TitanSports = require("../js/core/sports.js");
+const I = require("../js/core/image-seance.js"), A = require("../js/core/accueil.js");
+const sorties = {
+  muscu: { sport: "musculation", unit: "kg", details: { exercises: [{ name: "Développé couché", setRows: [{ weight: 60, reps: 10 }, { weight: 80, reps: 5 }] }, { name: "Tractions", setRows: [{ reps: 8 }] }] } },
+  bassin: { sport: "swimming", unit: "m", val: 1400, details: { extras: { pool: "25" } } },
+  piste: { sport: "running", unit: "km", val: 11.3, details: {} },
+  sommet: { sport: "trail", unit: "km", val: 10.8, details: { elevation: 964 } },
+  voies: { sport: "climbing", unit: "min", val: 90, details: { extras: { successful_routes: 11, attempts: 20 } } },
+  yoga: { sport: "yoga", unit: "min", val: 53, details: {} },
+};
+
+test("chaque séance a le dessin de ce qu'elle a mesuré", () => {
+  const genre = (nom, o) => I.dessin(sorties[nom], o)?.genre;
+  assert.deepEqual(["muscu", "bassin", "piste", "sommet", "voies", "yoga"].map((n) => genre(n)), ["series", "bassin", "piste", "sommet", "voies", "cadran"]);
+  assert.equal(genre("piste", { km: [{ v: 3 }, { v: 3.2 }, { v: 3.1 }] }), "colonnes", "des kilomètres connus passent avant la piste");
+});
+
+test("les comptes dits sont ceux de la séance", () => {
+  assert.deepEqual((({ compte, unite }) => [compte, unite])(I.dessin(sorties.bassin)), [56, 25], "1 400 m en 25 m : 56 longueurs");
+  assert.equal(I.dessin(sorties.voies).compte, 11);
+  assert.equal(I.dessin(sorties.voies).formes.filter((f) => f.plein).length, 11, "onze prises pleines, neuf anneaux");
+  assert.equal(I.dessin(sorties.voies).formes.length, 20);
+  assert.equal(I.dessin(sorties.yoga).compte, 53);
+  const s = I.dessin(sorties.muscu);
+  assert.deepEqual(s.lignes.map((l) => [l.nom, l.kg, l.reps]), [["Développé couché", 80, 10], ["Tractions", 0, 8]]);
+});
+
+test("sans mesure utile, aucun dessin ; une valeur aberrante ne casse rien", () => {
+  for (const log of [null, {}, { sport: "yoga" }, { sport: "running", unit: "km", val: 0 }, { sport: "running", unit: "km", val: "abc" }]) assert.equal(I.dessin(log), null);
+  assert.equal(I.dessin({ sport: "running", unit: "km", val: 99999 }), null, "une distance impossible ne se dessine pas");
+  for (const log of [{ sport: "running", unit: "km", val: 1600 }, { sport: "swimming", unit: "m", val: 1e6 }, { sport: "trail", unit: "km", val: 5, details: { elevation: 9000 } }]) {
+    const r = I.dessin(log); assert.ok(r.formes.length < 400, `${log.sport} : ${r.formes.length} formes`);
+    for (const f of r.formes) assert.doesNotMatch(f.d, /NaN|Infinity/);
+  }
+});
+
+test("les dessins tiennent dans leur boîte, au téléphone comme sur un ordinateur", () => {
+  for (const [L, H] of [[390, 200], [390, 160], [720, 380], [720, 280]]) for (const [nom, log] of Object.entries(sorties)) {
+    const r = I.dessin(log, { L, H }); if (nom === "sommet") continue; // Ses courbes sortent du cadre exprès.
+    for (const f of r.formes) { const depart = /^M(-?[\d.]+) (-?[\d.]+)/.exec(f.d); assert.ok(+depart[1] >= -1 && +depart[1] <= L + 1 && +depart[2] >= -1 && +depart[2] <= H + 1, `${nom} ${L}x${H} : ${depart[0]}`); }
+  }
+});
+
+test("le premier jour : un relief, un départ, aucun tracé ; avec des amis à inviter, trois chemins vers un seul point", () => {
+  assert.equal(I.depart().formes.filter((f) => f.trait === "trace").length, 0);
+  const amis = I.depart({ amis: true }).formes.filter((f) => f.trait === "trace" || f.trait === "encre");
+  assert.equal(amis.length, 2, "le troisième chemin prend la couleur du relief");
+});
+
+test("l'Accueil montre un partage par ami, de la semaine, jamais le sien", () => {
+  const now = new Date("2026-12-28T12:00:00Z"), m = (id, qui, jours, plus = {}) => ({ id, author: { id: qui, name: qui }, created_at: new Date(+now - jours * 864e5).toISOString(), ...plus });
+  const l = A.amis([m(1, "a", 3), m(2, "a", 1), m(3, "b", 2), m(4, "c", 9), m(5, "moi", 0, { mine: true })], { now });
+  assert.deepEqual(l.map((x) => x.id), [2, 3]);
+  assert.deepEqual(A.amis(null, { now }), []);
+});

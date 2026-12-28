@@ -284,7 +284,8 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
     assert.equal(await page.evaluate(() => { const zone = document.querySelector("#communaute"); return zone.querySelector("article").contains(zone.querySelector("img, h2, p, button")); }), true, "rien avant le premier partage");
     assert.equal(await premier.locator("img.av").count(), 1); assert.equal(await premier.locator(".sp svg").count(), 1);
     assert.equal(plat(await premier.locator("h2").textContent()), "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin");
-    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 km, 2 h 04/, "deux mesures, une virgule (DES-10)");
+    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 ?km Distance 2 h 04 Durée/, "deux mesures, chacune avec son nom (F39)");
+    assert.deepEqual(await premier.locator("dl > div").evaluateAll((d) => d.map((x) => [x.querySelector("dt").textContent, x.querySelector("dd").textContent.replace(/\s/g, " ").trim()])).then((l) => l.map(([n]) => n)), ["Distance", "Durée"], "un nom par mesure, pour un lecteur d'écran aussi");
     assert.doesNotMatch(await page.locator("#communaute").innerText(), /·/, "aucun point médian dans le fil, même dans un ancien titre");
     for (const b of await page.locator('[data-geste="bravo"]').all()) assert.match(plat(await b.textContent()), /^Bravo(, \d+)?/);
     const autre = page.locator('[data-geste="bravo"][aria-pressed="false"]').first(), id = await autre.getAttribute("data-id");
@@ -348,12 +349,13 @@ test("COM-12 : un défi commun se dit en deux nombres au plus, et la rangée suf
   } finally { await context.close(); }
 });
 
-test("COM-13 : sur un ordinateur, une colonne de 640 px et les amis à droite ; rien ne défile de côté, de 320 à 1440 px", async () => {
+test("COM-13 : sur un ordinateur, le fil au large et les amis à droite ; rien ne défile de côté, de 320 à 1440 px", async () => {
   const { page, context, aller } = await ouvrir("regulier", "/social", { width: 1440, height: 900 });
   try {
     await prete(page);
     const [colonne, cote] = await page.evaluate(() => ["#communaute", "#cm-cote"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, l: r.width }; }));
-    assert.equal(Math.round(colonne.l), 640); assert.ok(cote.x >= colonne.x + 640 && cote.l < 640);
+    assert.ok(colonne.l >= 640 && colonne.l <= 760, `le fil : ${colonne.l} px`); assert.ok(cote.x >= colonne.x + colonne.l && cote.l < colonne.l);
+    assert.ok(cote.x + cote.l >= 1440 - 48, "la page va jusqu'au bord : aucun grand vide à droite (F39)");
     assert.match(await page.locator("#cm-cote").innerText(), /Tes amis[\s\S]*Tes défis/);
     for (const width of [320, 360, 390, 412, 834, 1100, 1440]) {
       await page.setViewportSize({ width, height: 844 });

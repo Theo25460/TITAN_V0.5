@@ -98,11 +98,11 @@
       sens : de quel côté est le dernier. */
   const bilan = ({ phrase, detail = "", sens = "", resultats, famille = "", niveau = 2 }) => `<figure class="gr gr-bilan"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<ol class="bilan">${resultats.map((r) => `<li class="t-ligne" data-resultat="${esc(r.genre)}"><span aria-hidden="true">${ecrire(r.lettre)}</span><span class="hors-ecran">${ecrire(r.dit)}</span></li>`).join("")}</ol>${sens ? `<p class="gr-sens t-legende" aria-hidden="true">${ecrire(sens)}</p>` : ""}</figure>`;
 
-  /** Kilomètre par kilomètre : un point par ligne, plus à droite quand il est plus rapide. Le plus rapide est blanc, et dit.
-      lignes : [{ nom, dit, temps, vitesse, rapide }] */
+  /** Kilomètre par kilomètre : une barre par ligne, plus longue quand il est plus rapide. Le plus rapide est plein, et dit.
+      lignes : [{ nom, dit, temps, vitesse, rapide, monte }] */
   function kilometres({ lignes, famille = "", rapide = "" }) {
     const v = lignes.map((l) => l.vitesse), bas = Math.min(...v), haut = Math.max(...v);
-    return `<ol class="kilometres"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${lignes.map((l) => `<li data-km${l.rapide ? " data-rapide" : ""}><span class="t-secondaire" aria-hidden="true">${ecrire(l.nom)}</span><span class="piste" aria-hidden="true"><i style="left:${haut > bas ? r1(((l.vitesse - bas) / (haut - bas)) * 100) : 50}%"></i></span><span class="t-etiquette n" aria-hidden="true">${ecrire(l.temps)}</span><span class="hors-ecran">${esc([l.dit, l.temps, l.rapide ? rapide : ""].filter(Boolean).join(", "))}</span></li>`).join("")}</ol>`;
+    return `<ol class="kilometres"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${lignes.map((l) => `<li data-km${l.rapide ? " data-rapide" : ""}><span class="t-secondaire" aria-hidden="true">${ecrire(l.nom)}</span><span class="t-etiquette n" aria-hidden="true">${ecrire(l.temps)}</span><span class="piste" aria-hidden="true"><i style="width:${haut > bas ? r1(34 + ((l.vitesse - bas) / (haut - bas)) * 66) : 80}%"></i></span>${lignes.some((x) => x.monte) ? `<span class="t-secondaire n" aria-hidden="true">${ecrire(l.monte || "")}</span>` : ""}<span class="hors-ecran">${esc([l.dit, l.temps, l.monte, l.rapide ? rapide : ""].filter(Boolean).join(", "))}</span></li>`).join("")}</ol>`;
   }
 
   if (typeof document !== "undefined") {

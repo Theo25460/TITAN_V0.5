@@ -48,8 +48,8 @@ test("PRO-16 : une séance avec tracé montre sa carte en premier, puis six mesu
     assert.equal(await fiche(page).locator("[data-trace] polyline").count() > 0, true);
     assert.match(plat(await fiche(page).innerText()), /^Course à pied \p{Lu}\p{L}+ \d+(er)? \p{L}+, \d\d:10/u);
     assert.deepEqual(await mesures(page), serre(["11,3 km Distance", "1:02:12 Durée", "5:30 /km Allure", "96 m Dénivelé", "151 Cardio moyen", "6 sur 10, soutenu Ressenti"]));
-    // Plus le point est à droite, plus le kilomètre est rapide ; le plus rapide est blanc et le lecteur d'écran l'entend.
-    const km = await fiche(page).locator("[data-km]").evaluateAll((xs) => xs.map((x) => ({ x: x.querySelector("i").getBoundingClientRect().left, dit: x.textContent.replace(/\s+/g, " ").trim(), vite: x.hasAttribute("data-rapide") })));
+    // Plus la barre est longue, plus le kilomètre est rapide ; le plus rapide est plein et le lecteur d'écran l'entend.
+    const km = await fiche(page).locator("[data-km]").evaluateAll((xs) => xs.map((x) => ({ x: x.querySelector("i").getBoundingClientRect().width, dit: x.textContent.replace(/\s+/g, " ").trim(), vite: x.hasAttribute("data-rapide") })));
     assert.equal(km.length, 7);
     const ordre = [...km.keys()].sort((a, b) => km[a].x - km[b].x);
     assert.deepEqual(ordre, [0, 1, 2, 5, 3, 4, 6]);
@@ -61,12 +61,12 @@ test("PRO-16 : une séance avec tracé montre sa carte en premier, puis six mesu
   } finally { await context.close(); }
 });
 
-test("PRO-16 : sans tracé, l'icône du sport et les chiffres ; une séance qui annonce une trace garde sa place", async () => {
+test("PRO-16 : sans tracé, le dessin de la séance et les chiffres ; une séance qui annonce une trace garde sa place", async () => {
   const { page, context } = await connu(`/journal?session=${BLOC}`);
   try {
     await pose(page);
     assert.equal(await fiche(page).locator("[data-trace]").count(), 0);
-    assert.equal(await fiche(page).locator(".sp").count(), 1);
+    assert.equal(await fiche(page).getByRole("img", { name: /11/ }).count(), 1, "le mur dessine les onze réussites (F39)");
     assert.deepEqual(await mesures(page), serre(["6C Cotation", "1 h 30 Durée", "11/20 Réussites"]));
     const lu = plat(await fiche(page).innerText());
     assert.match(lu, /Bloc, en salle(?!,)/i, "deux informations au plus sur la ligne (DES-10)");
