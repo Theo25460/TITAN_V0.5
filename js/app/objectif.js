@@ -27,8 +27,8 @@
     return T("reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
   }
 
-  /** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. 354 km parcourus. » habitude : faux quand la page montre les vraies séances. */
-  const resteConcret = (e, { habitude = true } = {}) => (bilan(e) ? `${quand(e)}. ${fait(e)}.` : e.seances && habitude ? T("concret", { reste: reste(e, { seul: true }), seances: T("seances", { n: e.seances }) }) : `${reste(e, { seul: true })}.`);
+  /** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. » : la page écrit déjà en grand ce qui est fait. habitude : faux quand la page montre les vraies séances. */
+  const resteConcret = (e, { habitude = true } = {}) => (bilan(e) ? `${quand(e)}.` : e.seances && habitude ? T("concret", { reste: reste(e, { seul: true }), seances: T("seances", { n: e.seances }) }) : `${reste(e, { seul: true })}.`);
 
   /** Un objectif en une rangée : son nom, sa barre, ce qu'il reste. phrase : une autre phrase que « 72 km, encore 28 en 8 jours ». */
   const rangeeHtml = (o, phrase = reste(o.etat)) => `<a class="lig oj-rangee" href="/objectifs?objectif=${encodeURIComponent(o.objectif.id)}" data-objectif="${esc(o.objectif.id)}"><span class="c"><span class="t-ligne">${ecrire(o.objectif.title)}</span>${UI.barre({ valeur: o.etat.valeur, max: o.etat.cible, nom: o.objectif.title })}<span class="t-secondaire">${ecrire(phrase)}</span></span>${UI.icone("chevron", "fin")}</a>`;

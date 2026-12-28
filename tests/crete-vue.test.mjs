@@ -36,7 +36,7 @@ const LU = { rows: LIGNES, liens: { lea: "active" }, noms: { lea: "Léa" } }, cr
 test("la crête dit la semaine, ce qui est fait, ce qui reste et avec qui", () => {
   const h = crete(), dit = plat(h);
   assert.match(dit, /^Semaine 3 sur 4 1 séance faite, encore 1 avec Léa /);
-  assert.match(dit, /Un sommet par semaine\. Plus il y a de séances, plus il est haut\. La neige marque une semaine complète\.$/);
+  assert.match(dit, /Plus il y a de séances, plus le sommet est haut\. La neige marque une semaine complète\.$/);
   assert.match(h, /<svg viewBox="0 0 350 \d+"[^>]*aria-hidden="true"/, "un dessin muet, dit autrement");
 });
 

@@ -86,7 +86,7 @@ test("le dernier jour : où on en est, sans réclamer les kilomètres qui manque
   for (const ouvert of [true, false]) {
     const { page } = await page0(t, { options: { crete: ouvert, faits: [3, 4, 3, 2, 4, 5, 4, 2, 5, 5, 3, 2], now: "2027-02-14T20:00:00.000Z" } });
     await (ouvert ? crete(page) : courbe(page)).waitFor();
-    assert.match(await dit(page.locator(".oj-page > .t-texte")), /^Dernier jour\. \d+ km parcourus\.$/);
+    assert.match(await dit(page.locator(".oj-page > .t-texte")), /^Dernier jour\.$/);
   }
 });
 

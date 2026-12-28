@@ -142,7 +142,7 @@ test("PLA-09 : un objectif qui commence dit « 0 km » ou « 0 min », jamais un
   assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: DEBUT })), /0 km, encore 100/);
   // F20 : la même page à huit jours de la fin. Cent kilomètres ne se réclament plus.
   const tard = plat(V.pageHtml(goal({ metric: "distance", target: 100 }), [], { now: NOW }));
-  assert.match(tard, /^0 km sur 100 Encore 8 jours\. 0 km parcouru\./);
+  assert.match(tard, /^0 km sur 100 Encore 8 jours\. Un rythme/);
   assert.doesNotMatch(tard, /Encore 100/);
 });
 

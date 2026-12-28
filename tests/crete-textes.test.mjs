@@ -28,9 +28,9 @@ test("chaque phrase que le calcul demande existe", () => {
 });
 
 test("la légende dit que la hauteur compte des séances, pas des kilomètres", () => {
-  assert.match(langues.fr["crete.legende"], /Plus il y a de séances, plus il est haut/);
-  assert.match(langues.en["crete.legende"], /The more sessions, the higher it is/);
-  assert.match(langues.de["crete.legende"], /Je mehr Einheiten, desto höher/);
+  assert.match(langues.fr["crete.legende"], /Plus il y a de séances, plus le sommet est haut/);
+  assert.match(langues.en["crete.legende"], /The more sessions, the higher the peak/);
+  assert.match(langues.de["crete.legende"], /Je mehr Einheiten, desto höher der Gipfel/);
 });
 
 test("aucune phrase ne reproche, ne presse, ni ne parle du corps", () => {

@@ -34,5 +34,5 @@ export function reste(e: EtatObjectif, { seul = false }: { seul?: boolean } = {}
   return t("objectifs.reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
 }
 
-/** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. 354 km parcourus. » habitude : faux quand la page montre les vraies séances. */
-export const resteConcret = (e: EtatObjectif, { habitude = true }: { habitude?: boolean } = {}): string => (bilan(e) ? `${quand(e)}. ${fait(e)}.` : e.seances && habitude ? t("objectifs.concret", { reste: reste(e, { seul: true }), seances: t("objectifs.seances", { count: e.seances }) }) : `${reste(e, { seul: true })}.`);
+/** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. » : la page écrit déjà en grand ce qui est fait. habitude : faux quand la page montre les vraies séances. */
+export const resteConcret = (e: EtatObjectif, { habitude = true }: { habitude?: boolean } = {}): string => (bilan(e) ? `${quand(e)}.` : e.seances && habitude ? t("objectifs.concret", { reste: reste(e, { seul: true }), seances: t("objectifs.seances", { count: e.seances }) }) : `${reste(e, { seul: true })}.`);

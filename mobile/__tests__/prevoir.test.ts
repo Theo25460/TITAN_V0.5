@@ -14,13 +14,13 @@ beforeEach(() => setLocaleForTests("fr"));
 
 test("F20 : le dernier jour, ou quand le reste n'est plus raisonnable, la phrase dit seulement où on en est, dans les trois langues", () => {
   const dites = (e: EtatObjectif) => [plat(resteConcret(e)), plat(reste(e)), plat(reste(e, { seul: true }))];
-  expect(dites(etat({ valeur: 354, reste: 26, jours: 1 }))).toEqual(["Dernier jour. 354 km parcourus.", "Dernier jour, 354 km parcourus", "Dernier jour"]);
-  expect(dites(etat({ jours: 3, tenable: false, seances: null }))).toEqual(["Encore 3 jours. 72 km parcourus.", "Encore 3 jours, 72 km parcourus", "Encore 3 jours"]);
-  expect(["distance", "minutes", "days", "sessions"].map((mesure) => plat(resteConcret(etat({ mesure, valeur: 1, jours: 1 } as Partial<EtatObjectif>))))).toEqual(["Dernier jour. 1 km parcouru.", "Dernier jour. 1 min de sport.", "Dernier jour. 1 jour actif.", "Dernier jour. 1 séance faite."]);
+  expect(dites(etat({ valeur: 354, reste: 26, jours: 1 }))).toEqual(["Dernier jour.", "Dernier jour, 354 km parcourus", "Dernier jour"]);
+  expect(dites(etat({ jours: 3, tenable: false, seances: null }))).toEqual(["Encore 3 jours.", "Encore 3 jours, 72 km parcourus", "Encore 3 jours"]);
+  expect(["distance", "minutes", "days", "sessions"].map((mesure) => plat(reste(etat({ mesure, valeur: 1, jours: 1 } as Partial<EtatObjectif>))))).toEqual(["Dernier jour, 1 km parcouru", "Dernier jour, 1 min de sport", "Dernier jour, 1 jour actif", "Dernier jour, 1 séance faite"]);
   setLocaleForTests("en");
-  expect(plat(resteConcret(etat({ valeur: 354, jours: 1 })))).toBe("Last day. 354 km covered.");
+  expect(plat(reste(etat({ valeur: 354, jours: 1 })))).toBe("Last day, 354 km covered");
   setLocaleForTests("de");
-  expect(plat(resteConcret(etat({ valeur: 354, jours: 1 })))).toBe("Letzter Tag. 354 km geschafft.");
+  expect(plat(reste(etat({ valeur: 354, jours: 1 })))).toBe("Letzter Tag, 354 km geschafft");
 });
 
 test("ACC-21, PLA-09 : ce qui est fait, ce qu'il reste, en combien de séances", () => {

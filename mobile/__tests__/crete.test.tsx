@@ -56,7 +56,7 @@ test("la semaine en cours, ce qui est fait et ce qui reste avec Léa ; la courbe
   expect(dans("crete-detail")).toBe("1 séance faite, encore 1 avec Léa");
   expect(screen.queryByTestId("chart")).toBeNull();
   expect(dans("objectif-phrase")).toBe("Encore 64 km en 11 jours.");
-  expect(textes()).toMatch(/Un sommet par semaine\. Plus il y a de séances, plus il est haut\. La neige marque une semaine complète\./);
+  expect(textes()).toMatch(/Plus il y a de séances, plus le sommet est haut\. La neige marque une semaine complète\./);
 });
 
 test("les repères : la semaine en cours toujours, les dates quand elles ne la touchent pas, moins en texte agrandi", async () => {
