@@ -13,6 +13,6 @@ id postgres >/dev/null 2>&1 || useradd -m postgres
 chown postgres:postgres "$TITAN_PG_DIR"
 trap 'su postgres -c "$PGBIN/pg_ctl -D $TITAN_PG_DIR/data stop -m fast" >/dev/null 2>&1 || true; rm -rf "$TITAN_PG_DIR"' EXIT
 su postgres -c "$PGBIN/initdb -D $TITAN_PG_DIR/data -A trust -U postgres >/dev/null"
-su postgres -c "LD_PRELOAD=$LIB FAKETIME='@$1' FAKETIME_DONT_FAKE_MONOTONIC=1 TZ=UTC $PGBIN/pg_ctl -w -D $TITAN_PG_DIR/data -o '-p $PGPORT_TEST -k $TITAN_PG_DIR' -l $TITAN_PG_DIR/log.txt start >/dev/null"
+su postgres -c "LD_PRELOAD=$LIB FAKETIME='@$1' FAKETIME_DONT_FAKE_MONOTONIC=1 TZ=UTC $PGBIN/pg_ctl -w -D $TITAN_PG_DIR/data -o '-p $PGPORT_TEST -k $TITAN_PG_DIR -c fsync=off' -l $TITAN_PG_DIR/log.txt start >/dev/null"
 echo "Clock of this Postgres: $("$PGBIN/psql" -h "$TITAN_PG_DIR" -p "$PGPORT_TEST" -U postgres -X -At -c "select (now() at time zone 'UTC')::timestamp(0) || ' UTC, ' || (now() at time zone 'Europe/Paris')::timestamp(0) || ' in Paris'")"
 bash "$ROOT/tools/db/test-proposed.sh"
