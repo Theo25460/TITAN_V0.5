@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { AUBE, Atlas } from "../tools/atlas/robot.mjs";
+import { AUBE, Atlas, region, STYLES } from "../tools/atlas/robot.mjs";
 const require = createRequire(import.meta.url);
 globalThis.TitanAtlas ||= Atlas;
 const D = require("../js/core/deux-histoires.js"), Partie = require("../js/core/atlas-partie.js");
@@ -95,4 +95,14 @@ test("les refus : un seul mot pour tous les motifs d'une version partie, et un s
   assert.equal(D.refus(new Error("Failed to fetch")), "");
   assert.ok(D.absent({ code: "PGRST202" }) && D.absent({ message: "FEATURE_DISABLED" }) && !D.absent({ message: "STORY_GONE" }) && !D.absent(null));
   for (const code of new Set(sql.match(/STORY_[A-Z]+/g))) assert.ok(code === "STORY_INVALID" || D.refus({ message: code }), `${code} a sa phrase`);
+});
+
+test("une version ne dit que ce que le choix change : jamais une balise, un lieu relevé ou une phrase qui viennent de ma partie", () => {
+  const debut = Atlas.nouveau(AUBE), fin = region(AUBE, { jours: () => 4 }, STYLES.COMPLET).actions.reduce((e, a) => Atlas.agir(AUBE, e, a).etat, { ...Atlas.nouveau(AUBE), elan: 9999 });
+  for (const id of D.bifurcations(AUBE)) for (const o of D.options(AUBE, id)) {
+    const au_debut = D.recit(AUBE, debut, id, o), a_la_fin = D.recit(AUBE, fin, id, o);
+    assert.deepEqual(a_la_fin, au_debut, `${id} ${o} : la même version, où que j'en sois`);
+    assert.equal(au_debut.lieu.length, 1, `${id} ${o}`);
+    assert.doesNotMatch(au_debut.lieu[0], /^vue\.|^refait\.[a-z]+$/, `${id} ${o}`);
+  }
 });
