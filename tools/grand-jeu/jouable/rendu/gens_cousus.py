@@ -252,6 +252,8 @@ def pencher(c, t, al, qui=''):
     bas = np.array([-.10 + .035 * o, -.46 if qui != 'lison' else -.60, .24 + .012 * abs(o)])      # Lison passe la main devant son tablier
     p['main_vers.R'] = melange((-.225, -.045, haut - lb * .955), bas, q)
     p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.185, -.29, .57 if qui != 'lison' else .695), q)
+    if qui == 'sacha':                                                         # les avant-bras nus : de profil, le bras du fond ne longe pas la manche du premier
+        p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.215, -.155, .575), q)
     p['coude.R'], p['coude.L'] = melange((-.35, 1, -.2), (-.9, .5, .1), q), melange((.35, 1, -.2), (.95, .2, .1), q)
     p['doigts.R'], p['doigts.L'] = melange(REPOS, POING * .62, q), melange(REPOS, REPOS + 6, q)
     if q > .02:
@@ -357,6 +359,9 @@ def modeles():
             I.sans_lambeaux(pris['s'].gil)
         if nom in ('tomaz', 'joren'):
             rentrer_chemise(pris['s'])
+        if nom == 'joren':
+            rentrer_pantalon(pris['s'])
+            patine(pris['s'])
         return pris['s']
     return dict(joueur=joueur, isaure=isaure), village
 
@@ -437,6 +442,34 @@ def rentrer_chemise(s):
             bpy.data.objects.remove(o)                                         # son ourlet est caché
 
 
+def rentrer_pantalon(s):
+    """La chemise de Joren retombe par-dessus : la taille du pantalon, qu'on ne voit pas, s'efface dessous et ne la perce plus."""
+    from scipy.spatial import cKDTree
+    C_, N_ = (np.array([getattr(v, q) for v in s.che.data.vertices]) for q in ('co', 'normal'))
+    P_ = np.array([v.co for v in s.pan.data.vertices])
+    k = np.abs(C_[:, 0]) < .23                                                 # le tronc, sans les manches
+    C_, N_ = C_[k], N_[k]
+    bas = C_[C_[:, 2] < s.c.T['spine04'][2], 2].min()
+    d, j = cKDTree(C_).query(P_)
+    q = np.clip((P_[:, 2] - bas - .012) / .02, 0, 1) * (d < .06)
+    e = ((P_ - C_[j]) * N_[j]).sum(1)
+    P_ -= (q * np.maximum(0, e + .018))[:, None] * N_[j]
+    s.pan.data.vertices.foreach_set('co', P_.astype(np.float32).ravel())
+    s.pan.data.update()
+    print('pantalon rentré', int((q * np.maximum(0, e + .018) > 0).sum()))
+
+
+def patine(s, dose=.16):
+    """Le cuir s'éclaircit sur ses arêtes, jamais par plaques au milieu du gilet."""
+    for m in {q.material for q in s.gil.material_slots if q.material}:
+        for n in m.node_tree.nodes:
+            if n.type == 'NEW_GEOMETRY':
+                for l in n.outputs['Pointiness'].links:
+                    r = l.to_node
+                    print('patine', r.type, [round(float(i.default_value), 3) for i in r.inputs if hasattr(i, 'default_value') and not hasattr(i.default_value, '__len__')])
+                    r.inputs[4].default_value = dose
+
+
 FLOTTE = ('cape', 'jupe', 'tablier')                                        # ce qui se simule pendant le geste
 
 
@@ -514,6 +547,13 @@ def coudre(nom):
             continue
         b = o.name.split('.')[0]
         flotte = b in FLOTTE
+        if b == 'chale':                                                       # le pli du devant retombe sur la poitrine : il ne monte plus jusqu'au menton
+            y0, z0 = c.T['neck01'][1], cou - .018
+            r_ = np.hypot(V[:, 0], V[:, 1] - y0)
+            k = np.clip((r_ - .080) / .05, 0, 1) * np.clip((y0 - .02 - V[:, 1]) / .05, 0, 1)
+            k = k * k * (3 - 2 * k)
+            e = k * np.maximum(0, V[:, 2] - z0)
+            V = np.c_[V[:, 0], V[:, 1] + .62 * e, V[:, 2] - .80 * e]
         W = np.zeros((len(V), len(c.os)), np.float32)
         zm = V[:, 2].mean()
         if o.name in refs:
@@ -945,7 +985,7 @@ def bouger(nom, *gestes):
                 L = sur_la_jupe(L, F, cuisses(v, geste, N), .012, .12)
             if b == 'tablier' and geste != 'assis':
                 L = sur_la_jupe(L, F, v.jeu[geste][j])
-            if b == 'tablier' and geste in ('assis', 'pencher'):
+            if b == 'tablier' and geste == 'assis':
                 L = sur_les_genoux(L, F, v.jeu[geste][j])
             v.jeu.setdefault(geste, {})[f] = L
             print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)

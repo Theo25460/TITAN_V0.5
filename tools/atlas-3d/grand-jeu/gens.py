@@ -117,7 +117,7 @@ def mater(ton):
     """Tous les cheveux et la barbe de la personne prennent cette matière."""
     m = poil(ton)
     for o in bpy.data.objects:
-        if o.name.startswith(('cheveux', 'barbe')) and 'gris' not in o.name and o.data.materials:
+        if o.name.startswith(('cheveux', 'barbe', 'chignon')) and 'gris' not in o.name and o.data.materials:
             o.data.materials[0] = m
 
 
@@ -845,23 +845,26 @@ def odile():
 
 
 def chignon(s, ton, ray0=.037, n=5200):
-    """Des mèches enroulées autour d'une petite boule, à l'arrière du crâne."""
+    """Une torsade enroulée sur elle-même, à l'arrière du crâne : quelques grosses mèches qui se croisent, pas une pelote."""
     r = np.random.default_rng(5)
     te, haut = s.c.T['head'], s.pose[:, 2].max()
     arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
     ctr = np.array([te[0], arriere + .018, haut - .098])
     m = 22
     u = np.linspace(0, 1, m)
-    ax = r.normal(0, .34, (n, 3)) + [0, 1, .15]
+    q = r.integers(0, 11, n)                                                   # onze mèches, chacune sa pente et sa hauteur
+    ax = r.normal(0, .42, (11, 3))[q] + r.normal(0, .035, (n, 3)) + [0, 1, .15]
     ax /= np.linalg.norm(ax, axis=1, keepdims=True)
     e1 = np.cross(ax, [0, 0, 1.])
     e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
     e2 = np.cross(ax, e1)
-    f0, tr, ray = r.uniform(0, 6.28, n), r.uniform(1.6, 3.4, n), ray0 * (.80 + .22 * r.random(n) ** .5)
-    h_ = r.uniform(-.85, .85, n)
+    f0, tr = r.uniform(0, 6.28, 11)[q] + r.normal(0, .5, n), r.uniform(1.8, 3.6, n)
+    e = r.normal(0, .13, n)                                                    # la place du cheveu dans sa mèche, bombée
+    h_ = np.clip(np.linspace(-.80, .80, 11)[r.permutation(11)][q] + e, -.95, .95)
+    ray = ray0 * (.80 + .16 * r.random(11)[q] + .13 * np.sqrt(np.clip(1 - (e / .26) ** 2, 0, 1)) * r.random(n) ** .4)
     f = f0[:, None] + tr[:, None] * u
     Q_ = ctr + (e1[:, None] * np.cos(f)[..., None] + e2[:, None] * np.sin(f)[..., None]) * (ray * np.sqrt(1 - .75 * h_ ** 2))[:, None, None] + (ax * (h_ * .024)[:, None])[:, None]
-    s.meches('chignon', Q_, A.poil(ton, 'chignon'), r0=.00009, r1=.00006)
+    s.meches('chignon', Q_, A.poil(ton, 'chignon'), r0=.00022, r1=.00012)
 
 
 # ------------------------------------------------------------------ sortie
