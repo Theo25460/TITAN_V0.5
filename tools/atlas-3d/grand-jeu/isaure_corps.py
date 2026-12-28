@@ -357,7 +357,7 @@ def posture(c, leve=0., salue=0., onde=0., pique=0., souffle=0.):
          'tete': rot(Z, m(-22, 13)) @ rot(Y, m(3, 5) - 2.0 * onde * salue) @ rot(X, m(40, 5))}
     p['main_vers.R'] = np.array([-.185, -.44, .640]) + np.array([-.035, -.075, -.030]) * pique + np.array([.015, .03, .012]) * leve
     p['coude.R'] = (-1, .55, -.35)
-    bout = BRAISE + np.array([.135, .05, .02]) + np.array([-.03, -.06, .015]) * pique + np.array([0, .02, .03]) * leve
+    bout = BRAISE + np.array([.045, -.15, .015]) + np.array([-.03, -.06, .015]) * pique + np.array([0, .02, .03]) * leve
     d = unit(bout - p['main_vers.R'])
     n = np.array([.80, .10, -.58])
     n = unit(n - (n @ d) * d)

@@ -1,8 +1,8 @@
 """La première ouverture, en six images clés au format téléphone. Mêmes lieux que le jeu : le hameau de F24, Isaure et le Grand Héron.
 
-usage : ouverture.py garance | 1a 1b 2 3 4 5 6 [--essai] [--spp N] | effacer
+usage : ouverture.py 1a 1b 2 3 4 5 6 [--essai] [--spp N] | effacer
 1a et 1b sont le même cadre, habité puis en ruine ; `effacer` fait passer l'un dans l'autre.
-Avant : `hameau.py fond matin nuit`, `grand-jeu/tient.py`, `ouverture.py garance`.
+Avant : `hameau.py fond matin nuit`, `grand-jeu/voyageurs.py porteur`, `grand-jeu/voyageurs.py isaure`.
 """
 from decor import *
 from scene import cam
@@ -11,17 +11,6 @@ from hameau import h
 from decors import sun
 
 L, H = 780, 1688
-
-
-def garance():
-    """Isaure debout, de dos : la voyageuse de la première scène de l'Atlas."""
-    import personnages
-    from personnages import porteur
-    personnages.CAPES['garance'] = (.105, .017, .013)                         # au soleil, le rouge clair tournerait au corail
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    porteur('aucune', 'garance', graine=2)
-    os.makedirs(travail('blend'), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=travail('blend/isaure-debout.blend'))
 
 
 def vue_du_pays(n):
@@ -98,7 +87,7 @@ def premiere_lumiere():
 
 
 SCENES = {'1a': lambda: vue_du_pays(9), '1b': lambda: vue_du_pays(1), '2': ruine,
-          '3': lambda: isaure_au_feu(.06, (.55, -5.4, 1.75), (.22, 0, 1.25), 34),
+          '3': lambda: isaure_au_feu(.06, (.55, -5.4, 1.75), (.22, 0, 1.25), 34, 1.55),
           '4': lambda: isaure_au_feu(.66, (.86, -2.05, 1.24), (.26, 1.0, 1.02), 36, 1.15),
           '5': heron_au_loin, '6': premiere_lumiere}
 
@@ -120,17 +109,19 @@ def effacer(essai=False):
     A, B = (np.asarray(Image.open(travail(f'gj-ouv-{k}{s}-fini.png')).convert('RGB')).astype(np.float32) / 255 for k in ('1a', '1b'))
     h_, l_ = A.shape[:2]
     X, Y = np.meshgrid(np.linspace(0, 1, l_), np.linspace(0, h_ / l_, h_))
-    q = 1.05 * X + .42 * (Y / (h_ / l_)) + .16 * bruit2(X, Y, 2.2, 3) + .09 * bruit2(X, Y, 7, 4) + .035 * bruit2(X, Y, 26, 5)
+    q = 1.05 * X + .42 * (Y / (h_ / l_)) + .13 * bruit2(X, Y, 2.2, 3) + .06 * bruit2(X, Y, 7, 4)
+    q = np.maximum.accumulate(q - .45 * X, 1) + .45 * X                      # la limite avance toujours : aucune île, donc aucune figure dans le blanc
+    q += .016 * bruit2(X, Y, 26, 5) + .010 * bruit2(X, Y, 90, 3)
     s_ = lambda a, b: lisse((q - a) / (b - a))[..., None]
     papier = np.array([.62, .68, .72])
     gris = lambda I: (I @ np.array([.30, .59, .11]))[..., None] * np.array([.93, .99, 1.05])
     A = A * (1 - s_(.40, .66)) + gris(A) * s_(.40, .66)                       # la couleur part d'abord
     B = gris(B) * .78 + papier * .22
-    k = s_(.66, .80)
-    front = np.exp(-((q - .73) / .055) ** 2)[..., None]                      # la limite est blanche et effilochée
+    k = s_(.72, .74)
+    front = np.exp(-((q - .73) / .013) ** 2)[..., None]                      # un liseré de papier nu, fin et effiloché, pas une fumée
     O = A * (1 - k) + B * k
-    O = O * (1 - .80 * front) + papier * .80 * front * 1.12
-    loin = s_(.95, 1.45) * .55
+    O = O * (1 - .55 * front) + papier * .55 * front * 1.12
+    loin = s_(.95, 1.45) * .40
     O = O * (1 - loin) + papier * loin
     Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8)).save(travail(f'gj-ouv-1{s}-fini.png'))
 
@@ -139,8 +130,6 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     v = lambda k, d: a[a.index(k) + 1] if k in a else d
     ess = '--essai' in a
-    if a[0] == 'garance':
-        garance()
     for n in [x for x in a if x in SCENES and a[a.index(x) - 1] != '--spp']:
         t = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)

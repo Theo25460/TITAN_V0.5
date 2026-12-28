@@ -54,6 +54,7 @@ def backdrop(eye,yaw,fogc,D=5200,state=None,treeS=.24):
         if o.parent is None:o.parent=root
     for n in bpy.data.meshes['pts'].attributes['sc'].data:n.value*=treeS
     root.scale=(100,)*3;R=Matrix.Rotation(math.radians(yaw),4,'Z');root.rotation_euler=(0,0,math.radians(yaw));root.location=-(R@(Vector(eye)*100))
+    import roc;roc.escarper(bpy.data.materials['sol'])                # la roche entre deux points du relief
     zl=-eye[2]*100
     for k in('sol','sapin','eau'):fog(bpy.data.materials[k],fogc,D,zl,zl+700)
     return root
