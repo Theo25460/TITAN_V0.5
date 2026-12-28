@@ -51,14 +51,6 @@ test("rien ne se dégrade : ni l'absence, ni une séance supprimée, ni un journ
   assert.equal(etat(jours(3), { entier: false }).reste, null, "un journal incomplet n'annonce aucun nombre");
 });
 
-test("sur un appareil neuf, l'état n'est connu qu'avec le journal entier : jamais la ruine à la place d'un village bâti", () => {
-  assert.equal(etat(jours(3), { entier: false }).connu, false);
-  assert.equal(etat([], { entier: false, memoire: "x" }).connu, false, "une mémoire abîmée ne dit rien");
-  assert.equal(etat([], { entier: false, memoire: H.retenir(null, etat(jours(50))) }).connu, true, "ce que l'appareil a retenu se montre");
-  assert.equal(etat([], { entier: true }).connu, true, "un compte vraiment neuf a sa ruine");
-  assert.equal(etat([], { visiteur: true }).connu, true);
-});
-
 test("une mémoire abîmée ne casse rien et ne donne rien", () => {
   for (const memoire of ["x", 3, [], { stade: 99, habitants: "tous" }, { stade: -1, habitants: ["inconnu", null] }, { stade: "10" }]) {
     const e = etat([], { memoire });

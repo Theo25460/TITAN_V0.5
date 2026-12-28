@@ -234,11 +234,6 @@
       .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
   };
 
-  /** La dernière lecture du journal a échoué. Noté ici : le hameau, chargé après, n'a pas forcément entendu l'annonce. */
-  window.titanJournalEnPanne = false;
-  window.addEventListener("titan:history-error", () => { window.titanJournalEnPanne = true; });
-  for (const ev of ["titan:history-updated", "titan:account-changed"]) window.addEventListener(ev, () => { window.titanJournalEnPanne = false; });
-
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.
   mount(remembered());
 })();

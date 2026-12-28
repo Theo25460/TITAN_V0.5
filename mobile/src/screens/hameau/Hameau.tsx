@@ -3,6 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { AttenteJournal } from "../../components/AttenteJournal";
 import { Screen } from "../../components/Screen";
 import { Hameau, type HameauDecor, type HameauPlace } from "../../core/hameau";
 import { useServerFlag } from "../../data/flags";
@@ -24,21 +25,7 @@ export function HameauScreen() {
   useEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
   // A link of the website may lead here while the flag is closed: the map is the way in.
   useEffect(() => { if (!ouvert) navigation.navigate("Tabs", { screen: "Adventure" }); }, [navigation, ouvert]);
-  return <Screen>{!vue ? null : vue.attente ? <Attente raison={vue.attente} onRetry={vue.relire} /> : <Page vue={vue} />}</Screen>;
-}
-
-/** A new phone, before the journal is whole: the room of the picture, and why. An empty village would say that everything was lost. */
-function Attente({ raison, onRetry }: { raison: NonNullable<VueHameau["attente"]>; onRetry: () => void }) {
-  return (
-    <View style={styles.page} testID="hameau">
-      <View style={styles.image}><PlaceVillage /></View>
-      <View style={{ gap: 8 }} accessibilityLiveRegion="polite">
-        <Txt testID={`hameau-attente-${raison}`}>{dit(`attente.${raison}`)}</Txt>
-        <Txt as="secondary">{t("hameau.attente.calme")}</Txt>
-      </View>
-      {raison === "panne" ? <Button kind="secondary" label={t("common.retry")} onPress={onRetry} testID="hameau-reessayer" /> : null}
-    </View>
-  );
+  return <Screen>{!vue ? null : vue.attente ? <View style={styles.page} testID="hameau"><View style={styles.image}><PlaceVillage /></View><AttenteJournal raison={vue.attente} suite={t("hameau.attente")} /></View> : <Page vue={vue} />}</Screen>;
 }
 
 function Page({ vue }: { vue: VueHameau }) {

@@ -11,15 +11,15 @@ import { AIDES, CAPES } from "../src/data/personnage";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 
-const mock = { hameau: null as object | null, logs: [] as Record<string, unknown>[], complete: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
-const mockHaptic = jest.fn(), mockShare = jest.fn(async (..._: unknown[]) => undefined), mockAd = jest.fn(async (_: { celebrate: boolean }) => false), mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
+const mock = { hameau: null as object | null, logs: [] as Record<string, unknown>[], complete: true, panne: false, enLigne: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
+const mockHaptic = jest.fn(), mockRelire = jest.fn(), mockShare = jest.fn(async (..._: unknown[]) => undefined), mockAd = jest.fn(async (_: { celebrate: boolean }) => false), mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), usePreventRemove: jest.fn(), useNavigation: () => mockNav }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mock.visiteur }) }));
 jest.mock("../src/data/atlas", () => ({ ...jest.requireActual("../src/data/atlas"), useAtlasOuvert: () => mock.atlas, useAtlasBilan: () => null, useAtlas: () => ({ vue: mock.atlas ? { etat: { perso: { nom: "", cape: "braise", aide: "fauteuil" } }, pack: { capes: { braise: { couleur: "#8A3B1C" } } } } : null, statut: "pret", annule: 0 }) }));
 jest.mock("../src/data/hooks", () => ({
   ...jest.requireActual("../src/data/hooks"),
-  useLogs: () => ({ logs: mock.logs, active: mock.logs, confirmed: mock.logs, archived: [], coverage: { complete: mock.complete } }),
+  useLogs: () => ({ logs: mock.logs, active: mock.logs, confirmed: mock.logs, archived: [], coverage: { complete: mock.complete }, isError: mock.panne, isFetching: false, refetch: mockRelire }),
   useProfile: () => ({ data: { level: 1, xp: 0, username: null } }),
   usePrefs: () => ({ weeklyGoalSessions: 7, cadencePauses: [] }),
   useSocial: () => ({ data: undefined }),
@@ -34,7 +34,7 @@ jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: 
 jest.mock("../src/lib/review", () => ({ maybeAskForReview: jest.fn(async () => false) }));
 jest.mock("../src/lib/haptics", () => ({ haptic: (k: string) => mockHaptic(k) }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mock.reduit, reducedMotion: () => mock.reduit }));
-jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true }));
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mock.enLigne }));
 jest.mock("../src/lib/shareImage", () => ({ ...jest.requireActual("../src/lib/shareImage"), sharePersonnage: (...a: unknown[]) => mockShare(...a) }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -70,7 +70,7 @@ const cache = { includeHiddenElements: true };
 
 beforeEach(async () => {
   await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
-  Object.assign(mock, { hameau: null, logs: [], complete: true, visiteur: false, reduit: true, recu: true, atlas: false });
+  Object.assign(mock, { hameau: null, logs: [], complete: true, panne: false, enLigne: true, visiteur: false, reduit: true, recu: true, atlas: false });
 });
 
 test("drapeau fermé : rien ne paraît, rien n'est gardé, et « Terminer » s'en va", async () => {
@@ -138,6 +138,54 @@ test("avant la réponse du serveur, rien n'est annoncé comme gagné ; un journa
   expect(screen.getByTestId("personnage-sans-nombre")).toBeTruthy();
   expect(texte()).not.toMatch(/Encore \d+ jour/);
   expect((await garde()).memoire).toMatchObject({ acquis: 6, vu: 6 });
+});
+
+test("téléphone neuf : le Profil garde la place de la figure tant que le journal n'est pas entier, puis la montre", async () => {
+  Object.assign(mock, { complete: false, logs: avant(1) });
+  const vue = await monter(<PersonnageProfil />);
+  expect(texte()).toBe("Ton journal arrive encore.Ton personnage t’attend tel quel.");
+  expect(screen.queryByTestId(/^personnage-(figure|suivante|silhouette|pieces|partager|date)/, cache)).toBeNull();
+  const forme = (id: string) => { const { width, aspectRatio } = StyleSheet.flatten(screen.getAllByTestId(id, cache)[0]!.props.style); return [width, aspectRatio]; }, place = forme("personnage-place");
+  expect(await garde()).toEqual({});
+  vue.unmount();
+  Object.assign(mock, { complete: true, logs: avant(62) });
+  await monter(<PersonnageProfil />);
+  expect(forme("personnage-figure")).toEqual(place);
+  expect((await garde()).memoire).toMatchObject({ acquis: 60, vu: 60 });
+});
+
+test("téléphone neuf : hors ligne ou lecture en échec, le Profil le dit et « Réessayer » relit ; l'Accueil et la fin de séance attendent aussi", async () => {
+  Object.assign(mock, { complete: false, enLigne: false, logs: apres(2) });
+  const a = await monter(<PersonnageProfil />);
+  expect(texte()).toContain("Hors ligne. Ton journal n’est pas encore sur cet appareil.");
+  a.unmount();
+  Object.assign(mock, { enLigne: true, panne: true });
+  const b = await monter(<PersonnageProfil />);
+  expect(texte()).toContain("Ton journal n’a pas pu être lu.");
+  fireEvent.press(screen.getByTestId("journal-reessayer"));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
+  b.unmount();
+  mock.panne = false;
+  const c = await monter(<RangeePersonnage />);
+  expect(texte()).toContain("Ton journal arrive encore.");
+  expect(screen.queryByTestId("personnage-figure", cache)).toBeNull();
+  c.unmount();
+  await resultat();
+  expect(screen.getByTestId("journal-encore")).toBeTruthy();
+  expect(screen.queryByTestId(/^personnage-(figure|silhouette|sans-nombre)/, cache)).toBeNull();
+});
+
+test("un compte vraiment neuf voit son personnage sans pièce ; un téléphone qui se souvient montre ce qu'il a retenu", async () => {
+  mock.logs = [];
+  const v = await monter(<PersonnageProfil />);
+  expect(screen.getByTestId("personnage-figure")).toBeTruthy();
+  v.unmount();
+  await savait(60);
+  Object.assign(mock, { complete: false, logs: avant(1) });
+  await monter(<><PersonnageProfil /><RangeePersonnage /></>);
+  expect(screen.getAllByTestId("personnage-figure", cache).length).toBeGreaterThan(0);
+  expect(within(screen.getByTestId("accueil-personnage")).getByTestId("personnage-figure", cache)).toBeTruthy();
+  expect(screen.queryByTestId(/^journal-/)).toBeNull();
 });
 
 test("sans compte, les séances de l'appareil comptent", async () => {

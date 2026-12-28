@@ -420,5 +420,34 @@
     return queued;
   }
 
-  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, goalsFailed: () => goalFailed, premieres, repondrePremiere, vientDeNoter, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
+  /* ---------- Attendre le journal entier ----------
+     Le hameau et le personnage se calculent de tout le journal. Sur un appareil neuf, ils attendent au lieu de montrer un état plus pauvre que le vrai
+     (TitanHistoryWindow.waiting). Un écran qui attend porte « data-journal » ; il se redessine sur « titan:journal-attente ». */
+  let lectureEnPanne = false, relecture = null;
+  const journalEntier = () => isGuest() || Boolean(window.titanHistoryCoverageOf?.(owner())?.complete);
+  /** Pourquoi l'écran attend : "encore", "horsLigne", "panne", ou null. retenu : cet appareil connaît déjà un état. */
+  const attenteJournal = (retenu = false) => window.TitanHistoryWindow.waiting({ complete: journalEntier(), kept: retenu, online: navigator.onLine !== false, failed: lectureEnPanne });
+  const annoncerAttente = () => { if (document.querySelector("[data-journal]")) window.dispatchEvent(new CustomEvent("titan:journal-attente")); };
+  function relireJournal() {
+    const id = owner();
+    if (relecture || journalEntier()) return;
+    lectureEnPanne = false;
+    annoncerAttente();
+    relecture = Promise.resolve().then(() => window.syncWithSupabase?.()).catch(() => {}).then(() => {
+      relecture = null;
+      if (owner() !== id) return;
+      lectureEnPanne = !journalEntier();
+      annoncerAttente();
+    });
+  }
+  window.addEventListener("titan:history-error", () => { lectureEnPanne = true; annoncerAttente(); });
+  // Une séance notée ici annonce aussi « history-updated » : seule une lecture complète efface l'échec.
+  window.addEventListener("titan:history-updated", () => { if (journalEntier()) lectureEnPanne = false; });
+  window.addEventListener("titan:account-changed", () => { lectureEnPanne = false; });
+  window.addEventListener("offline", annoncerAttente);
+  // Le site ne relit pas le journal seul quand le réseau revient : un écran qui l'attend le demande.
+  window.addEventListener("online", () => { if (document.querySelector("[data-journal]")) relireJournal(); });
+  document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-journal-relire]")) relireJournal(); });
+
+  window.TitanData = { attenteJournal, owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, goalsFailed: () => goalFailed, premieres, repondrePremiere, vientDeNoter, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
 })();

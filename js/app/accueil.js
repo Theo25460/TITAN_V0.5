@@ -244,14 +244,14 @@
     if (!ouvert("screens.hameau")) return "";
     if (!hameau) { void root.titanHameau?.().then((v) => { if (v && !hameau) { hameau = v; redessiner(); } }); return ""; }
     const compte = root.state.user.id, e = hameau.lireEtat(compte, logs);
-    return hameau.ligneHtml(e, hameau.nouveau(compte, e));
+    return hameau.ligneHtml(e, hameau.nouveau(compte, e), hameau.attente(compte));
   }
   /** F23 : une ligne qui mène au personnage, sur le Profil. Elle arrive après l'écran, et rien n'est demandé drapeau fermé. */
   let perso = null;
   function personnageHtml(logs) {
     if (!perso || !ouvert("screens.personnage")) { if (ouvert("screens.personnage")) void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; redessiner(); } }); return ""; }
     const compte = D().owner(), e = perso.lireEtat(compte, logs);
-    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e));
+    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e), perso.attente(compte));
   }
   /** Une séance vient d'être faite : la prochaine, quand elle est prévue, ou la question. Rien si une autre séance attend déjà ici. */
   function apresSeance({ propose, perdu, premier, logs, now }) {
@@ -453,7 +453,7 @@
   });
 
   /* ---------- Ce qui réveille l'écran ---------- */
-  for (const ev of ["titan:pending-changed", "titan:flags-updated", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
+  for (const ev of ["titan:pending-changed", "titan:flags-updated", "titan:journal-attente", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
   root.addEventListener("titan:flags-updated", rattraper);
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };

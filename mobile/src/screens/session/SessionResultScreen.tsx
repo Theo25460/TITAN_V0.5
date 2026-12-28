@@ -324,7 +324,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
                   : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
                 {hameau ? <ListRow visual={<Icon name="home" size={24} color={colors.tx} />} title={hameau.ligne} detail={hameau.detail} last testID="result-hameau" /> : null}
-                {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} /> : null}
+                {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} attente={vuePersonnage.attente} /> : null}
               </View>
             )}
             {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, feuille, ouvrir, plat, rangee, releve } from "./_progres.mjs";
+import { JOURNAL, vider } from "./_appareil-neuf.mjs";
 import { demarrer as demarrerAtlas, ouvrir as ouvrirAtlas } from "./_atlas.mjs";
 demarrer();
 demarrerAtlas();
@@ -239,22 +240,9 @@ test("un morceau absent hors ligne : le village s'arrête à l'état d'avant, ja
   assert.deepEqual(await visibles(page), [1, 2]);
 });
 
-/* Un appareil neuf : le compte a des mois de séances, et rien n'en est encore ici. La lecture du journal attend, échoue ou répond selon
-   window.journal.etat ; « etatsVus » note tout ce que l'image a montré, même un instant. */
-const JOURNAL = `;(() => { const c = window.titanClient, from = c.from.bind(c), j = window.journal = { etat: localStorage.getItem("essai_journal") || "", suites: [], mettre(e) { j.etat = e; if (e !== "attend") j.suites.splice(0).forEach((f) => f()); } };
-  c.from = (table) => { const b = from(table); if (table !== "training_logs") return b; const then = b.then;
-    b.then = (ok, ko) => new Promise((f) => (j.etat === "attend" ? j.suites.push(f) : f())).then(() => (j.etat === "panne" ? { data: null, error: { message: "TypeError: Failed to fetch" } } : new Promise((f, r) => then(f, r)))).then(ok, ko); return b; };
-  window.etatsVus = []; new MutationObserver(() => { const e = document.querySelector(".ha-image[data-etat]")?.dataset.etat; if (e && window.etatsVus.at(-1) !== e) window.etatsVus.push(e); }).observe(document, { subtree: true, childList: true, attributes: true }); })();`;
-async function appareilNeuf(t, journal, { jours = 72, ...options } = {}) {
-  const f = await compte(t, { jours, chemin: "/training", ajout: JOURNAL, ...options });
-  await f.page.evaluate((e) => { localStorage.setItem("essai_journal", e); Object.keys(localStorage).filter((k) => k.startsWith("titan_hameau_v1:")).forEach((k) => localStorage.removeItem(k)); }, journal);
-  const bases = await f.page.evaluate(async () => (await indexedDB.databases()).map((b) => b.name));
-  await f.context.addInitScript((noms) => { if (sessionStorage.getItem("essai_neuf")) return; sessionStorage.setItem("essai_neuf", "1"); noms.forEach((n) => indexedDB.deleteDatabase(n)); }, bases);
-  await (await f.context.newCDPSession(f.page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  await f.page.goto(new URL("/adventure#hameau", f.page.url()).href);
-  return f;
-}
-const attente = (page, etat) => page.locator(`.ha-page [data-attente="${etat}"]`);
+/** Un appareil neuf ouvre la page du hameau (_appareil-neuf.mjs). */
+const appareilNeuf = async (t, journal, { jours = 72, ...options } = {}) => vider(await compte(t, { jours, chemin: "/training", ajout: JOURNAL, ...options }), journal, "/adventure#hameau");
+const attente = (page, etat) => page.locator(`.ha-page [data-journal="${etat}"]`);
 const cadre = (page) => page.locator(".ha-image").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round); });
 
 for (const width of [390, 1280]) test(`appareil neuf, processeur lent, ${width} px : la place de l'image attend le journal, puis le vrai village paraît en une fois`, async (t) => {

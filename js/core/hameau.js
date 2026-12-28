@@ -87,9 +87,8 @@
   }
 
   /** Le village d'aujourd'hui. o : { atlas, village, memoire, visiteur, entier, now }. entier : le journal du compte est là en entier ; sinon,
-      aucun nombre n'est annoncé. connu : faux sur un appareil neuf tant que le journal n'est pas entier ; l'écran attend, un village vide ferait
-      croire que tout est perdu.
-      { connu, stade, id, points, reste, suivant, habitants, prochain, offerts, village } */
+      aucun nombre n'est annoncé.
+      { stade, id, points, reste, suivant, habitants, prochain, offerts, village } */
   function etat(logs, o = {}) {
     const liste = comptees(logs || [], o), entier = o.entier !== false, m = lire(o.memoire), faits = faitsDe(o.atlas);
     const points = P().activeDays(liste).size + OUVRAGES.filter((x) => faits[`ouvrage.${x}`]).length * POIDS_OUVRAGE;
@@ -97,7 +96,7 @@
     const la = (h) => m.habitants.includes(h.id) || (stade >= h.stade && (points >= h.tard || (h.famille ? familles.has(h.famille) : Boolean(faits[h.fait]))));
     const suivant = STADES[stade] || null;
     return {
-      connu: entier || Number.isInteger(o.memoire?.stade), stade, id: STADES[stade - 1].id, points: entier ? points : null, suivant: suivant?.id ?? null, reste: entier && suivant ? suivant.points - points : null,
+      stade, id: STADES[stade - 1].id, points: entier ? points : null, suivant: suivant?.id ?? null, reste: entier && suivant ? suivant.points - points : null,
       habitants: HABITANTS.filter(la).map((h) => h.id), offerts: DECORS.filter((d) => d.stade <= stade).map((d) => d.id), village: ranger(o.village),
     };
   }

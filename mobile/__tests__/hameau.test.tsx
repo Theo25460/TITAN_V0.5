@@ -77,9 +77,9 @@ test("un journal incomplet n'annonce aucun nombre et ne perd pas l'état acquis"
 test("téléphone neuf : la place de l'image attend le journal, sans jamais montrer un village vide, puis le vrai paraît sans rien annoncer", async () => {
   mock.logs = jours(1); mock.complete = false;
   const v = await monter(<HameauScreen />);
-  expect(screen.getByTestId("hameau-attente-encore")).toBeTruthy();
+  expect(screen.getByTestId("journal-encore")).toBeTruthy();
   expect(screen.queryByTestId(/^hameau-etat-|^hameau-couche|^habitant-|^hameau-arranger/)).toBeNull();
-  expect(dit("hameau-attente-encore")).toBe("Ton journal arrive encore.");
+  expect(dit("journal-encore")).toBe("Ton journal arrive encore.");
   const forme = (id: string) => { const { width, aspectRatio } = StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style); return [width, aspectRatio]; };
   const place = forme("hameau-place");
   expect(await garde()).toEqual({});
@@ -87,23 +87,23 @@ test("téléphone neuf : la place de l'image attend le journal, sans jamais mont
   v.rerender(v.meme());
   await pose();
   expect(forme("hameau-etat-8")).toEqual(place);
-  expect(screen.queryByTestId(/^hameau-neuf-(stade|habitant)|^hameau-attente/)).toBeNull();
+  expect(screen.queryByTestId(/^hameau-neuf-(stade|habitant)|^journal-/)).toBeNull();
   expect((await garde()).memoire).toMatchObject({ stade: 8, vu: 8 });
 });
 
 test("téléphone neuf : hors ligne ou lecture en échec, l'écran le dit ; « Réessayer » relit le journal", async () => {
   mock.complete = false; mock.enLigne = false;
   const v = await monter(<HameauScreen />);
-  expect(dit("hameau-attente-horsLigne")).toBe("Hors ligne. Ton journal n’est pas encore sur cet appareil.");
-  expect(screen.queryByTestId("hameau-reessayer")).toBeNull();
+  expect(dit("journal-horsLigne")).toBe("Hors ligne. Ton journal n’est pas encore sur cet appareil.");
+  expect(screen.queryByTestId("journal-reessayer")).toBeNull();
   Object.assign(mock, { enLigne: true, panne: true });
   v.rerender(v.meme());
-  expect(dit("hameau-attente-panne")).toBe("Ton journal n’a pas pu être lu.");
-  await toucher("hameau-reessayer");
+  expect(dit("journal-panne")).toBe("Ton journal n’a pas pu être lu.");
+  await toucher("journal-reessayer");
   expect(mockRelire).toHaveBeenCalledTimes(1);
   mock.relit = true;
   v.rerender(v.meme());
-  expect(screen.getByTestId("hameau-attente-encore")).toBeTruthy();
+  expect(screen.getByTestId("journal-encore")).toBeTruthy();
 });
 
 test("téléphone neuf : l'Accueil dit que le journal arrive ; un compte vraiment neuf a sa ruine", async () => {

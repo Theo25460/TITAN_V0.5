@@ -561,7 +561,7 @@
       else if (quoi === "coach-non" && !envoiCoach) poser("coach", "");
     });
     const fermer = () => { if (d.open) d.close(); };
-    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["titan:atlas-updated", redessiner], ["titan:flags-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
+    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["titan:atlas-updated", redessiner], ["titan:flags-updated", redessiner], ["titan:journal-attente", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
     for (const [nom, f] of ecoutes) root.addEventListener(nom, f);
     d.addEventListener("close", () => {
       for (const [nom, f] of ecoutes) root.removeEventListener(nom, f);

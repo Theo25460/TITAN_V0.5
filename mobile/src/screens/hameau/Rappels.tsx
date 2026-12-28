@@ -1,6 +1,7 @@
 /* F24 — the two ways into the hamlet: a line on Accueil, and a button beside the tools of the map. Nothing while the flag is closed. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect } from "react";
+import { direAttente } from "../../components/AttenteJournal";
 import { Icon } from "../../components/Icon";
 import { useHameau } from "../../data/hameau";
 import { t } from "../../i18n";
@@ -16,7 +17,7 @@ export function RangeeHameau() {
   useEffect(() => { vue?.retenir(); }, [vue]);
   if (!vue) return null;
   const { etat, neuf, attente } = vue;
-  const detail = attente ? dit(`attente.${attente}`) : neuf ? direBouge(neuf) : etat.reste !== null && etat.suivant ? t("hameau.reste", { count: etat.reste, suite: dit(`suite.${etat.suivant}`) }) : dit(`etat.${etat.id}`);
+  const detail = attente ? direAttente(attente) : neuf ? direBouge(neuf) : etat.reste !== null && etat.suivant ? t("hameau.reste", { count: etat.reste, suite: dit(`suite.${etat.suivant}`) }) : dit(`etat.${etat.id}`);
   return <ListRow visual={<Icon name="home" size={24} color={colors.tx2} />} title={nomVillage(etat)} detail={detail} onPress={() => navigation.navigate("Hameau")} testID="accueil-hameau" />;
 }
 

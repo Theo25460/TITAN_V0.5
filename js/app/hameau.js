@@ -70,13 +70,10 @@
     if (m.genre === "stade") return T("bouge.stade", { suite: T(`suite.${m.id}`) });
     return m.genre === "habitant" ? T("bouge.habitant", { nom: T(`habitant.${m.id}.nom`) }) : T(`geste.${m.id}`);
   }
-  /** Un appareil neuf ne connaît pas encore le village : la raison de l'attente, ou null. Rien n'est montré d'un état qui n'est pas le vrai. */
-  const attente = (e) => (e.connu ? null : root.navigator?.onLine === false ? "horsLigne" : root.titanJournalEnPanne ? "panne" : "encore");
+  /** Un appareil neuf ne connaît pas encore le village : la raison de l'attente, ou null. */
+  const attente = (compte) => root.TitanData.attenteJournal(Number.isInteger(garde(compte).memoire?.stade));
   /** La place de l'image, à sa taille, avec la raison. Le vrai village la remplit d'un coup. */
-  function attenteHtml(raison) {
-    const { ecrire, icone, bouton, texte } = UI();
-    return `<div class="ha-page" aria-busy="${raison === "encore"}"><div class="ha-image vide" aria-hidden="true">${icone("home")}</div><div class="ha-cote"><div role="status"><p class="t-texte" data-attente="${raison}">${ecrire(T(`attente.${raison}`))}</p><p class="t-secondaire">${ecrire(T("attente.calme"))}</p></div>${raison === "panne" ? bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-ha": "relire" } }) : ""}</div></div>`;
-  }
+  const attenteHtml = (raison) => `<div class="ha-page"><div class="ha-image vide" aria-hidden="true">${UI().icone("home")}</div><div class="ha-cote">${UI().attenteJournal({ raison, suite: T("attente") })}</div></div>`;
   function resteHtml(e) {
     const { ecrire } = UI();
     if (!e.suivant) return `<p class="t-secondaire" data-complet>${ecrire(T("complet"))}</p>`;
@@ -102,8 +99,8 @@
   }
 
   /* ---------- La page ---------- */
-  function pageHtml(e, l, { neuf = null, bouge = null, depuis = e.stade } = {}) {
-    if (!e.connu) return attenteHtml(attente(e));
+  function pageHtml(e, l, { raison = null, neuf = null, bouge = null, depuis = e.stade } = {}) {
+    if (raison) return attenteHtml(raison);
     const u = UI(), { ecrire, rangee, bouton } = u, gens = e.habitants.filter(ecrit), dit = dire(neuf || bouge);
     const liste = gens.map((id) => rangee({ titre: T(`habitant.${id}.nom`), detail: T(`habitant.${id}.role`), action: true, attrs: { "data-ha": "parler", "data-id": id, "aria-haspopup": "dialog" } })).join("");
     return `<div class="ha-page">${imageHtml(e, l, { depuis, bouge, neuf: neuf?.genre === "habitant" ? neuf.id : null })}<div class="ha-cote"><div><p class="t-texte" data-phrase>${ecrire(T(`etat.${e.id}`))}</p>${dit ? `<p class="ha-neuf t-ligne" role="status" data-neuf="${(neuf || bouge).genre}">${ecrire(dit)}</p>` : ""}${resteHtml(e)}</div>
@@ -111,9 +108,9 @@
       ${bouton({ libelle: T("arranger.ouvrir"), genre: "second", attrs: { "data-ha": "arranger", "aria-haspopup": "dialog" } })}</div></div>`;
   }
   /** La ligne de l'Accueil : ce qui est neuf, sinon ce qui vient. */
-  function ligneHtml(e, neuf = null) {
-    const raison = attente(e), detail = raison ? T(`attente.${raison}`) : neuf ? dire(neuf) : e.reste !== null && e.suivant ? T("reste", { n: e.reste, suite: T(`suite.${e.suivant}`) }) : T(`etat.${e.id}`);
-    return UI().rangee({ visuel: `<span class="sp">${UI().icone("home")}</span>`, titre: nomVillage(e), detail, href: "/adventure#hameau", attrs: { "data-hameau": raison ? "attente" : neuf ? "neuf" : "ligne" } });
+  function ligneHtml(e, neuf = null, raison = null) {
+    const detail = raison ? UI().texte(`commun.journal.${raison}`) : neuf ? dire(neuf) : e.reste !== null && e.suivant ? T("reste", { n: e.reste, suite: T(`suite.${e.suivant}`) }) : T(`etat.${e.id}`);
+    return UI().rangee({ visuel: `<span class="sp">${UI().icone("home")}</span>`, titre: nomVillage(e), detail, href: "/adventure#hameau", attrs: { "data-hameau": raison ? "attente" : neuf ? "neuf" : "ligne", ...(raison ? { "data-journal": raison } : {}) } });
   }
 
   /* ---------- La fin d'une séance (js/app/moment.js) ---------- */
@@ -129,7 +126,7 @@
     return `${imageHtml(e, l, { depuis: stade ? m.de : e.stade, neuf: stade ? null : m.id })}<div class="ha-texte"><h2 class="t-ouverture" id="ha-scene" tabindex="-1" autofocus>${ecrire(ligne)}</h2><p class="t-secondaire">${ecrire(stade ? T(`etat.${e.id}`) : T(`habitant.${m.id}.role`))}</p>${bouton({ libelle: T("continuer"), attrs: { "data-continuer": true } })}</div>`;
   }
 
-  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, suivre, imageHtml, pageHtml, ligneHtml, nomVillage, moment, sceneHtml };
+  const api = { DRAPEAU, ouvert, attente, options, lireEtat, nouveau, dire, garde, garder, suivre, imageHtml, pageHtml, ligneHtml, nomVillage, moment, sceneHtml };
   root.TitanHameauVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -157,14 +154,15 @@
     suivre(id);
     const e = lireEtat(id, journal());
     hote = { zone, titre };
-    if (!e.connu) visite = null;
+    const raison = attente(id);
+    if (raison) visite = null;
     else {
       if (!visite || visite.id !== id || visite.stade !== e.stade) arriver(id, e);
       noter(id, e);
     }
     titre(nomVillage(e), "", "");
-    UI().poser(zone, pageHtml(e, H().lumiere(), visite || {}));
-    if (e.connu) devoiler(zone.querySelector(".ha-image"));
+    UI().poser(zone, pageHtml(e, H().lumiere(), raison ? { raison } : visite));
+    if (!raison) devoiler(zone.querySelector(".ha-image"));
   }
   /** Le village se montre d'un seul coup, une fois ses couches décodées. S'il en manque une, il s'arrête à l'état d'avant : la suite serait posée sur
       rien. Un réseau muet n'envoie ni image ni erreur : après trois secondes, le village paraît avec ce qu'il a, et se complète ensuite. */
@@ -182,20 +180,6 @@
     void Promise.all(images.map((i, k) => i.decode().then(() => { la[k] = true; if ("pret" in boite.dataset) montrer(); }, () => {}))).then(() => { clearTimeout(attente); montrer(); });
   }
   const redessiner = () => { if (hote?.zone.isConnected && !hote.zone.hidden) dessiner(hote.zone, hote.titre); };
-  /** Relit le journal. Le site ne le fait pas seul quand le réseau revient. */
-  let lecture = null;
-  function relire() {
-    const id = compte();
-    if (lecture || !id || lireEtat(id, journal()).connu) return;
-    root.titanJournalEnPanne = false;
-    redessiner();
-    lecture = Promise.resolve().then(() => root.syncWithSupabase?.()).catch(() => {}).then(() => {
-      lecture = null;
-      if (compte() !== id) return;
-      if (root.navigator?.onLine !== false && !lireEtat(id, journal()).connu) root.titanJournalEnPanne = true;
-      redessiner();
-    });
-  }
   const quitter = () => { visite = null; hote = null; };
 
   /** La grande scène, pour un état nouveau ou quelqu'un qui arrive : moins d'une seconde, un geste la pose. Un petit changement n'a que sa ligne sur
@@ -280,12 +264,10 @@
   function toucher(b) {
     if (b.dataset.ha === "parler") parler(b.dataset.id);
     else if (b.dataset.ha === "arranger") arranger();
-    else if (b.dataset.ha === "relire") relire();
     else return false;
     return true;
   }
   root.addEventListener("titan:account-changing", quitter);
-  for (const ev of ["titan:atlas-updated", "titan:history-error", "offline"]) root.addEventListener(ev, redessiner);
-  root.addEventListener("online", () => { redessiner(); relire(); });
+  for (const ev of ["titan:atlas-updated", "titan:journal-attente"]) root.addEventListener(ev, redessiner);
   Object.assign(api, { dessiner, quitter, toucher, montrer });
 })(typeof window === "undefined" ? globalThis : window);
