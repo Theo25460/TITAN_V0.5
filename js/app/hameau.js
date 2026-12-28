@@ -155,17 +155,20 @@
     UI().poser(zone, pageHtml(e, H().lumiere(), visite));
     devoiler(zone.querySelector(".ha-image"));
   }
-  /** Le village se montre d'un seul coup, une fois ses couches décodées. S'il en manque une, il s'arrête à l'état d'avant : la suite serait posée sur rien. */
+  /** Le village se montre d'un seul coup, une fois ses couches décodées. S'il en manque une, il s'arrête à l'état d'avant : la suite serait posée sur
+      rien. Un réseau muet n'envoie ni image ni erreur : après trois secondes, le village paraît avec ce qu'il a, et se complète ensuite. */
   const suivies = new WeakSet();
   function devoiler(boite) {
     if (!boite || suivies.has(boite)) return;
     suivies.add(boite);
-    const images = [...boite.querySelectorAll("img")];
-    void Promise.all(images.map((i) => i.decode().then(() => true, () => false))).then((la) => {
+    const images = [...boite.querySelectorAll("img")], la = images.map(() => false);
+    const montrer = () => {
       const manque = Math.min(...images.map((i, k) => (!la[k] && i.dataset.couche ? Number(i.dataset.couche) : Infinity)));
-      images.forEach((i, k) => { if (!la[k] || Number(i.dataset.couche || 0) >= manque) i.style.visibility = "hidden"; });
+      images.forEach((i, k) => { i.style.visibility = la[k] && la[0] && Number(i.dataset.couche || 0) < manque ? "" : "hidden"; });
       boite.dataset.pret = "";
-    });
+    };
+    const attente = setTimeout(montrer, 3000);
+    void Promise.all(images.map((i, k) => i.decode().then(() => { la[k] = true; if ("pret" in boite.dataset) montrer(); }, () => {}))).then(() => { clearTimeout(attente); montrer(); });
   }
   const redessiner = () => { if (hote?.zone.isConnected && !hote.zone.hidden) dessiner(hote.zone, hote.titre); };
   const quitter = () => { visite = null; hote = null; };

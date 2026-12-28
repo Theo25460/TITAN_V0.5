@@ -152,7 +152,8 @@ test("les ouvrages bâtis dans l'Atlas avancent le village, drapeau de l'Atlas o
     await page.waitForFunction(() => window.state?.user?.id && window.TitanUI);
     await page.evaluate(() => localStorage.setItem(`titan_atlas_v1:${window.state.user.id}`, JSON.stringify({ base: { etat: { regions: { aube: { faits: { "ouvrage.puits": 1, "ouvrage.forge": "ancien" } } } } } })));
     await page.goto(new URL("/adventure#hameau", page.url()).href);
-    await page_(page).waitFor();
+    // « Encore n jours » ne s'écrit qu'avec le journal entier : avant, l'écran montre seulement ce qu'il connaît.
+    await page_(page).locator("[data-reste]").waitFor();
     assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), etat, `Atlas ${ouvert ? "ouvert" : "fermé"}`);
   }
 });
@@ -217,6 +218,17 @@ test("les couches se montrent ensemble : tant qu'une manque, le village attend",
   assert.deepEqual(await visibles(page), []);
   laisser();
   await page.locator(".ha-image[data-pret]").waitFor();
+  assert.deepEqual(await visibles(page), [1, 2, 3, 4, 5]);
+});
+
+test("un réseau qui ne répond jamais, sans une erreur : le village montre ce qu'il a, sans rien poser sur du vide, puis se complète", async (t) => {
+  let laisser;
+  const retenue = new Promise((ok) => { laisser = ok; });
+  const { page } = await compte(t, { jours: 25, avant: (context) => context.route(/ete-jour-3\.webp/, async (r) => { await retenue; await r.continue(); }), now: new Date("2027-07-10T14:00:00") });
+  await page.locator(".ha-image[data-pret]").waitFor({ timeout: 10000 });
+  assert.deepEqual(await visibles(page), [1, 2]);
+  laisser();
+  await page.waitForFunction(() => [...document.querySelectorAll(".ha-image > img")].every((i) => getComputedStyle(i).visibility === "visible"));
   assert.deepEqual(await visibles(page), [1, 2, 3, 4, 5]);
 });
 
