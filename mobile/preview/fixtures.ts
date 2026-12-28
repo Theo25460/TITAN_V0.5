@@ -1,7 +1,7 @@
 /* Preview only: twelve weeks of a plausible multisport athlete, deterministic (no Math.random). */
 import type { TrainingLog } from "../src/core/types";
 import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social as baseSocial } from "../test-fixtures/data";
-import { OWNER, previewState, REPERES } from "./state";
+import { JOURS, OWNER, previewState, REPERES, SPORTS_JOURS } from "./state";
 
 const at = (daysAgo: number, hour: number) => {
   const d = new Date();
@@ -47,7 +47,8 @@ list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const huitSports = () => { const { SPORTS, journal } = require("../../tests/fixtures/reperes.cjs"); return (SPORTS as string[]).flatMap((s) => journal(s, new Date()) as TrainingLog[]).map((l) => ({ ...l, user_id: OWNER })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); };
-export const logs = REPERES ? huitSports() : list;
+const journees = (n: number) => Array.from({ length: n }, (_, i) => session(i, SPORTS_JOURS[(n - 1 - i) % SPORTS_JOURS.length]!, 45, "min", 45));
+export const logs = JOURS !== null ? journees(JOURS) : REPERES ? huitSports() : list;
 export { archived };
 /** Un ami a partagé une séance il y a deux heures : la dernière rangée de l'Accueil. */
 export const social = { ...baseSocial, moments: [{ id: "m9", kind: "session", title: "12 km de trail", detail: "1 h 24", sport: "trail", created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), mine: false, visibility: "friends", author: { id: "f9", name: "Hélène", avatar: "ranger" }, cheers: 0, cheered: false }, ...baseSocial.moments] };

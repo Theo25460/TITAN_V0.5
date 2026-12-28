@@ -1,0 +1,100 @@
+/* TITAN · Les trouvailles et le compagnon (F25) : le compagnon devant son paysage, le carnet de papier et ses intercalaires, la scène de fin de séance.
+   Demandé par js/app/shell-nav.js quand « screens.trouvailles » est ouvert. Les valeurs viennent de jetons.css. */
+.tr-page { display: grid; gap: 32px; max-width: 1080px; }
+.tr-carnet section > h2 + p { margin: 4px 0 8px; }
+.tr-carnet { display: grid; align-content: start; gap: 32px; min-width: 0; }
+
+/* Le compagnon : deux images de même cadre, l'une sur l'autre. */
+.tr-compagnon { display: grid; gap: 16px; align-content: start; }
+.tr-scene { position: relative; display: block; width: calc(100% + 2 * var(--pad)); aspect-ratio: 1; margin: 0 calc(var(--pad) * -1); padding: 0; border: 0; overflow: hidden; background: var(--creux); color: var(--encre-2); isolation: isolate; }
+.tr-scene > img, .tr-mini > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; -webkit-user-drag: none; }
+.tr-scene.vide { display: grid; place-items: center; }
+.tr-scene.vide > .i { width: 40px; height: 40px; }
+button.tr-scene { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.tr-scene:focus-visible { outline-offset: -4px; }
+.tr-mots { display: grid; gap: 4px; justify-items: start; }
+.tr-mots > .bt { margin-top: 8px; width: auto; }
+
+/* Une trouvaille sur un carré de papier ; pas encore trouvée, il en reste l'ombre. */
+.tr-vignette { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--r-moyen); background: var(--papier); }
+.tr-vignette > :is(img, .tr-sans) { width: 48px; height: 48px; }
+/* L'image n'est pas venue : un signe tient sa place. */
+.tr-sans { display: grid; place-items: center; width: 100%; max-width: 160px; aspect-ratio: 1; color: var(--sur-papier-2); }
+.tr-sans > .i { width: 28px; height: 28px; }
+:is(.tr-scene, .tr-mini) > .tr-sans { position: absolute; inset: 0; max-width: none; height: 100%; aspect-ratio: auto; color: var(--encre-2); }
+[data-ombre] > img, .tr-vue[data-ombre] img { filter: brightness(0); opacity: .34; }
+
+/* Le carnet : des intercalaires, et une feuille de papier qui va d'un bord à l'autre du téléphone. */
+.tr-livre { margin: 0 calc(var(--pad) * -1); min-width: 0; }
+.tr-onglets { position: relative; display: flex; gap: 4px; padding: 4px var(--pad) 0; overflow-x: auto; scrollbar-width: none; }
+.tr-onglets::-webkit-scrollbar { display: none; }
+.tr-onglets > button { position: relative; display: flex; align-items: center; gap: 4px; flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-moyen) var(--r-moyen) 0 0; background: var(--creux); color: var(--encre-2); font: inherit; font-size: var(--t-14); font-weight: 650; white-space: nowrap; cursor: pointer; }
+.tr-onglets > button[aria-selected="true"] { background: var(--papier); color: var(--sur-papier); }
+.tr-onglets > button:focus-visible { outline-offset: -3px; }
+/* Une page finie garde un bord de papier, même fermée. */
+.tr-onglets > button[data-complete] { box-shadow: inset 0 3px var(--papier); }
+.tr-onglets .point { position: absolute; top: 8px; inset-inline-end: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--ambre); }
+.tr-papier { display: grid; gap: 12px; padding: 16px var(--pad) 40px; background: var(--papier); color: var(--sur-papier); }
+.tr-compte { margin: 0; font-size: var(--t-14); line-height: 1.43; color: var(--sur-papier-2); }
+.tr-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tr-grille > li { min-width: 0; }
+.tr-grille button { position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 4px; width: 100%; height: 100%; padding: 8px 4px; border: 0; border-radius: var(--r-moyen); background: none; color: inherit; font: inherit; font-size: var(--t-14); line-height: 1.43; font-weight: 650; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.tr-grille button[data-ombre] { color: var(--sur-papier-2); font-weight: 400; }
+.tr-grille button:active { background: var(--papier-creux); }
+@media (hover: hover) { .tr-grille button:hover { background: var(--papier-creux); } }
+.tr-papier :focus-visible { outline-color: var(--sur-papier); }
+.tr-grille img { width: 100%; max-width: 160px; height: auto; aspect-ratio: 1; }
+.tr-grille [data-neuve]::before { content: ""; position: absolute; top: 12px; inset-inline-end: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--ambre-creux); }
+.tr-grille [data-neuve] > img { animation: tr-couleurs .9s ease-out both; }
+@keyframes tr-couleurs { from { filter: brightness(0); opacity: .34; } }
+.tr-finie { display: grid; gap: 12px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--papier-creux); }
+.tr-finie > p { margin: 0; font-size: var(--t-16); line-height: 1.38; font-weight: 650; }
+.titan .tr-papier .bt.c, .titan .tr-dialogue .bt { width: auto; }
+.titan .tr-papier .bt.c { background: var(--sur-papier); color: var(--papier); }
+
+/* De près, et les choix. */
+.tr-vue, .tr-reglages { display: grid; gap: 12px; }
+.tr-objet { display: grid; place-items: center; padding: 16px; border-radius: var(--r-grand); background: var(--papier); }
+.tr-objet > img { width: min(100%, 280px); height: auto; aspect-ratio: 1; }
+.tr-reglages > section { display: grid; gap: 8px; margin-top: 8px; }
+.tr-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tr-choix > button { display: grid; gap: 4px; padding: 4px 4px 8px; border: 2px solid transparent; border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font: inherit; font-size: var(--t-14); line-height: 1.43; font-weight: 650; text-align: center; cursor: pointer; }
+.tr-choix > button[aria-pressed="true"] { border-color: var(--accent); }
+.tr-mini { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--r-petit); background: var(--creux-2); }
+/* un paysage seul se cadre par le haut : son bas est fait pour être couvert par l’herbe */
+.tr-mini > img:only-child { object-position: 50% 20%; }
+
+/* La scène de fin de séance : la trouvaille sur le papier, ou le compagnon. */
+dialog.tr-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--papier); color: var(--sur-papier); overscroll-behavior: contain; }
+dialog.tr-dialogue[open] { display: grid; grid-template-rows: minmax(45dvh, 1fr) auto; overflow-y: auto; }
+dialog.tr-dialogue::backdrop { background: var(--voile); }
+.tr-dialogue .tr-scene { width: 100%; height: 100%; margin: 0; aspect-ratio: auto; }
+.tr-revele { display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px 0; }
+.tr-revele > img { width: min(100%, 52dvh); height: auto; aspect-ratio: 1; }
+.tr-dialogue:not([data-pret]) .tr-revele > img { visibility: hidden; }
+.tr-dialogue[data-pret] .tr-revele > img { animation: tr-trouver 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes tr-trouver { 0% { filter: brightness(0); opacity: 0; scale: .92; } 35% { filter: brightness(0); opacity: .34; scale: .97; } 100% { filter: none; opacity: 1; scale: 1; } }
+.tr-texte { display: flex; flex-direction: column; gap: 8px; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); }
+.tr-texte p { margin: 0; font-size: var(--t-14); line-height: 1.43; color: var(--sur-papier-2); }
+.titan .tr-texte .tr-mot, .titan .tr-texte .tr-nom, .titan .tr-texte .tr-page-finie { font-size: var(--t-16); line-height: 1.44; color: var(--sur-papier); }
+.titan .tr-texte .tr-nom { font-weight: 650; }
+.titan .tr-texte > h2 { color: var(--sur-papier); }
+.tr-gain { display: flex; align-items: center; gap: 12px; }
+.tr-gain .tr-vignette { background: var(--papier-creux); }
+.titan .tr-texte > .bt { width: 100%; margin-top: 16px; background: var(--sur-papier); color: var(--papier); }
+
+@media (min-width: 900px) {
+  .tr-page { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; gap: 40px; }
+  .tr-compagnon { position: sticky; top: 24px; }
+  .tr-scene { width: 100%; margin: 0; aspect-ratio: 4 / 5; border-radius: var(--r-grand); }
+  .tr-livre { margin: 0; }
+  .tr-onglets { gap: 2px; padding-inline: 8px; }
+  .tr-onglets > button { padding-inline: 8px; }
+  .tr-papier { padding: 20px 20px 24px; border-radius: var(--r-grand); }
+  .tr-grille { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  dialog.tr-dialogue { width: min(440px, 50dvh); height: fit-content; max-height: 94dvh; margin: auto; border-radius: var(--r-grand); }
+  dialog.tr-dialogue[open] { grid-template-rows: auto auto; }
+  .tr-dialogue .tr-scene { height: auto; aspect-ratio: 1; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-grille [data-neuve] > img, .tr-dialogue[data-pret] .tr-revele > img { animation: none; } }
+:root[data-motion="reduced"] :is(.tr-grille [data-neuve] > img, .tr-dialogue[data-pret] .tr-revele > img) { animation: none; }

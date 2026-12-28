@@ -233,6 +233,14 @@
       ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
       .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
   };
+  /** Les trouvailles et le compagnon (F25) : même règle. */
+  let trouvailles = null;
+  window.titanTrouvailles = () => {
+    if (!window.titanFlags.enabled("screens.trouvailles", false)) return Promise.resolve(null);
+    return (trouvailles ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/trouvailles.css?v=1" }),
+      ...["/js/core/trouvailles.js?v=1", "/js/core/compagnon.js?v=1", "/js/textes/trouvailles.js?v=1", "/js/app/trouvailles.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanTrouvaillesVue, () => { trouvailles = null; return null; }));
+  };
 
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.
   mount(remembered());

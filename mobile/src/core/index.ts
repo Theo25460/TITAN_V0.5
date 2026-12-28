@@ -371,6 +371,7 @@ export const Personnage = g.TitanPersonnage as {
   PIECES: { id: Piece; jours: number }[];
   OBJETS: Record<Family, string>;
   etat(logs: TrainingLog[], o?: PersonnageOptions): PersonnageEtat;
+  /** How much of the way from the last piece to the next is done, 0 to 1. */ part(etat: PersonnageEtat): number | null;
   etatAu(logs: TrainingLog[], jour: string, o?: PersonnageOptions): PersonnageEtat;
   comparaisons(logs: TrainingLog[], o?: PersonnageOptions): PersonnageDate[];
   rapproche(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): boolean;

@@ -1,7 +1,7 @@
 /* Preview only: the result of a session in each of its states, opened by #SessionResult?eventId=<case>. Imported before the screens.
    record, levelup, held: the longest run, confirmed. route: today's run with its route. beacon: the same, and it lights a beacon.
    pending, refused: a session still on the phone (without network, the browser says so). visitor: without an account; guest: the same before the server
-   has the session. old: more than 30 days ago. gym, climb: other sports. F7: ordinary, first (the only session), week (the goal of the week is
+   has the session. old: more than 30 days ago. gym, climb: other sports. derniere: the last one of `jours` (state.ts). F7: ordinary, first (the only session), week (the goal of the week is
    reached today), lifted (a heavier bench press), timed (a faster 10 km), traced (the longest run, with its route). */
 import { rememberReceipt } from "../src/data/receipts";
 import { loadQueue } from "../src/data/queue";
@@ -52,6 +52,9 @@ if (typeof window !== "undefined" && previewState.route === "SessionResult" && i
     if (id === "week") Object.assign((profile.game_state as { user: object }).user, { weeklyGoalSessions: week.length + 1 });
     receipt(log);
     open(log);
+  } else if (id === "derniere") {
+    receipt(logs[0]!);
+    open(logs[0]!);
   } else if (id === "gym" || id === "climb") {
     const log = logs.find((l) => l.sport === (id === "gym" ? "muscu_gym" : "bouldering"))!;
     receipt(log);
