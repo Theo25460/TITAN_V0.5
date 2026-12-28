@@ -773,7 +773,7 @@ seoGuide({
   ],
   faqItems: [
     ["TITAN me dit-il comment m’entraîner ?", "Il propose la prochaine action utile et dit toujours pourquoi, sans remplacer un coach ni un avis médical."],
-    ["Sur combien de temps juger une progression ?", "Sur plusieurs semaines : le récap compare tes 4 dernières semaines aux 4 précédentes. TITAN+ ajoute des comparaisons de 4, 12 ou 26 semaines complètes."],
+    ["Sur combien de temps juger une progression ?", "Sur plusieurs semaines. Comparer tes 4 dernières semaines aux 4 précédentes est gratuit. TITAN+ compare aussi 12 ou 26 semaines."],
   ],
   related: ["/journal-entrainement", "/motivation-sport", "/journal-course-a-pied", "/carnet-musculation"],
 });

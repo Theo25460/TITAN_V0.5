@@ -119,9 +119,11 @@ export function Offre({ surCoachs = false, changer: coachActif = false, titre, p
 }
 
 // i18n-dynamic: "profil.offre.avantages."
-const DITS = { n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus"), gratuit: Offres.nombre("routines", "gratuit") };
+/** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
+const LIBRE = Offres.nombre("semaines", "gratuit"), [COURT, LONG] = Offres.SEMAINES.filter((n) => n > LIBRE);
+const DITS = { libre: LIBRE, court: COURT!, long: LONG!, n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus"), gratuit: Offres.nombre("routines", "gratuit") };
 const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey, DITS);
-const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, { ...DITS, n: id === "comparer" ? Math.max(...Offres.SEMAINES) : DITS.n }));
+const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, DITS));
 
 function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode }) {
   return (
@@ -175,6 +177,7 @@ function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
           {ridge([...e.avant.semaines, ...e.recent.semaines], large, HAUT, e.semaines).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
         </Svg>
       </View>
+      {e.semaines <= LIBRE ? <Txt as="secondary">{t("profil.offre.exemple.libre", { n: e.semaines })}</Txt> : null}
       <Txt as="legend">{`${t("profil.offre.exemple.bornes", { du: jour(e.avant.du), au: jour(e.recent.au, 1) })}${estimees ? `. ${t("profil.offre.exemple.estimees")}` : ""}`}</Txt>
     </View>
   );

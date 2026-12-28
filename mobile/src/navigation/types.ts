@@ -82,7 +82,7 @@ export type RootParams = {
   /** Une autre mesure de Progrès, en courbe et en tableau. */
   Measure: { id: MesureId };
   Compare: undefined;
-  /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
+  /** Comparer sur 4 semaines (gratuit), 12 ou 26 (TITAN+), ou le bilan d'un mois ou d'une année. */
   /** weeks et sport : une comparaison déjà réglée (N10, l'exemple de l'offre). sport null : tous les sports. */
   Analyse: { kind: "comparison" | "report"; weeks?: 4 | 12 | 26; sport?: string | null };
   Discipline: undefined;

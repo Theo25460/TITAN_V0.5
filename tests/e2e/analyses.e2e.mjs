@@ -90,20 +90,78 @@ test("Bilan : le mois en une phrase, une courbe, tous les sports ; le fichier es
   } finally { await context.close(); }
 });
 
-test("sans TITAN+ : une phrase et un bouton, après le toucher seulement ; sans compte : le compte", async () => {
+test("F38 : sans TITAN+, comparer 4 semaines est gratuit et se calcule ici ; 12 et 26 semaines mènent à l'offre, sans alerte ni impasse", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/stats");
+  try {
+    await tenirServeur(page, ANALYSES);
+    assert.equal(plat(await page.locator("[data-comparer]").innerText()), "Comparer", "rien ne dit que comparer se paie");
+    await page.locator("[data-comparer]").click();
+    await calcule(page);
+    const f = feuille(page);
+    assert.match(plat(await titre(page).innerText()), /^\d+ séances?, contre (\d+|aucune) avant$/);
+    const ici = await page.evaluate(() => { const c = window.TitanReponses.comparaison(window.state.history, { periode: "4s" }); return [c.recent.seances, c.avant.seances]; });
+    assert.match(plat(await titre(page).innerText()), new RegExp(`^${ici[0]} séances?, contre ${ici[1] || "aucune"} avant$`), "les mêmes nombres qu'à côté des totaux");
+    assert.deepEqual(await appels(page, "titan_compare_periods"), [], "rien n'est demandé au serveur, qui refuserait");
+    assert.equal(await f.locator("[data-garder]").count(), 0, "garder une vue reste dans TITAN+");
+    assert.equal(await f.getByRole("alert").count(), 0);
+
+    await f.locator('[data-choisir="semaines"]').click();
+    const choix = (await feuille(page).getByRole("radio").allInnerTexts()).map(plat);
+    assert.deepEqual(choix, ["4 semaines", "12 semaines TITAN+", "26 semaines TITAN+"]);
+    await feuille(page).getByRole("radio", { name: "12 semaines" }).click();
+    const lien = feuille(page).getByRole("link", { name: "Voir TITAN+" });
+    await lien.waitFor();
+    assert.equal(await lien.getAttribute("href"), "/profile#titan-plus");
+    assert.match(plat(await f.locator("[data-corps]").innerText()), /^TITAN\+ compare 12 et 26 semaines\. Sur 4 semaines, c’est gratuit\./);
+    assert.equal(await f.getByRole("alert").count(), 0, "ce n'est pas une erreur");
+    assert.equal(await f.locator("[data-garder], table").count(), 0);
+
+    await f.locator('[data-choisir="semaines"]').click();
+    await feuille(page).getByRole("radio", { name: "4 semaines" }).click();
+    await calcule(page);
+    // Un sport seul, et sans réseau : le carnet suffit.
+    await context.setOffline(true);
+    await f.locator('[data-choisir="sport"]').click();
+    await feuille(page).getByRole("radio", { name: "Course à pied" }).click();
+    await calcule(page);
+    assert.equal(await f.getByRole("alert").count(), 0);
+    await context.setOffline(false);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("F38 : un carnet encore incomplet ici ne donne pas une comparaison fausse", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats");
+  try {
+    await page.evaluate(() => { window.titanHistoryCoverageOf = () => ({ complete: false, oldest: new Date(Date.now() - 40 * 86400000).toISOString() }); });
+    await page.locator("[data-comparer]").click();
+    await feuille(page).locator("[data-corps]").getByText("Ton journal arrive encore.").waitFor();
+    assert.equal(await feuille(page).locator("table").count(), 0);
+    await page.evaluate(() => { window.titanHistoryCoverageOf = () => ({ complete: true }); dispatchEvent(new CustomEvent("titan:history-updated")); });
+    await calcule(page);
+  } finally { await context.close(); }
+});
+
+test("F38 : hors ligne, un abonné a aussi ses 4 semaines", async () => {
+  const { page, context } = await ouvrir("abonne", "/stats");
+  try {
+    await context.setOffline(true);
+    await page.locator("[data-comparer]").click();
+    await calcule(page);
+    assert.equal(await feuille(page).locator("table.comparaison").count(), 1);
+  } finally { await context.close(); }
+});
+
+test("sans TITAN+, le bilan : une phrase et un bouton, après le toucher seulement ; sans compte : le compte", async () => {
   const { page, context } = await ouvrir("regulier", "/stats");
   try {
     assert.doesNotMatch(plat(await page.locator("main").innerText()), /Voir TITAN\+/);
-    for (const [bouton, phrase] of [["[data-comparer]", /compare/], ["[data-bilan]", /bilan/]]) {
-      await page.locator(bouton).click();
-      const lien = feuille(page).getByRole("link", { name: "Voir TITAN+" });
-      await lien.waitFor();
-      assert.equal(await lien.getAttribute("href"), "/profile#titan-plus");
-      assert.match(plat(await feuille(page).locator("[data-corps]").innerText()), phrase);
-      assert.equal(await feuille(page).locator(".puces button, [data-garder]").count(), 0, "rien à régler ni à garder");
-      await feuille(page).getByRole("button", { name: "Fermer" }).click();
-      await page.locator("dialog[open]").waitFor({ state: "detached" });
-    }
+    await page.locator("[data-bilan]").click();
+    const lien = feuille(page).getByRole("link", { name: "Voir TITAN+" });
+    await lien.waitFor();
+    assert.equal(await lien.getAttribute("href"), "/profile#titan-plus");
+    assert.match(plat(await feuille(page).locator("[data-corps]").innerText()), /bilan/);
+    assert.equal(await feuille(page).locator(".puces button, [data-garder]").count(), 0, "rien à régler ni à garder");
   } finally { await context.close(); }
   const invite = await ouvrir(null, "/stats");
   try {

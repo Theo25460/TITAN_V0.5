@@ -65,7 +65,13 @@ test("ABO-04 : un abonné voit la période d'avant à l'ouverture, sans demande 
   try {
     assert.ok(await page.evaluate(() => window.TitanReponses.comparaison(window.state.history, { periode: "3m" })), "le carnet permettrait la comparaison");
     assert.equal(await page.locator("[data-avant]").count(), 0);
-    assert.equal(await page.locator(".pg-suite .repere-plus").count(), 2, "les deux boutons disent d'où ils viennent");
+    assert.equal(await page.locator("[data-comparer] .repere-plus").count(), 0, "comparer 4 semaines est gratuit (F38)");
+    assert.equal(await page.locator("[data-bilan] .repere-plus").count(), 1, "le bilan dit d'où il vient");
+    // F38 : sur 4 semaines, la période d'avant est gratuite, et ne porte pas « TITAN+ ».
+    await page.locator('[data-filtre="periode"]').click();
+    await feuille(page).getByRole("radio", { name: "4 semaines" }).click();
+    await page.locator("[data-avant]").waitFor();
+    assert.match(plat(await page.locator("[data-avant]").innerText()), /^4 semaines entières, contre les 4 d’avant \d/);
   } finally { await context.close(); }
 });
 
@@ -222,11 +228,11 @@ test("rien ne défile de côté, de 320 à 1440 px ; sur un ordinateur les deux 
   }
 });
 
-test("« Comparer » et « Bilan » gardent un blanc avant « TITAN+ », de 320 à 390 px", async () => {
+test("« Bilan » garde un blanc avant « TITAN+ », de 320 à 390 px", async () => {
   for (const width of [320, 360, 390]) {
     const { page, context } = await ouvrir("regulier", "/stats?sport=running", { width, height: 900 });
     try {
-      for (const nom of ["[data-comparer]", "[data-bilan]"]) {
+      for (const nom of ["[data-bilan]"]) {
         await page.locator(nom).waitFor();
         const blanc = await page.locator(nom).evaluate((bouton) => {
           const [mot, plus] = [...bouton.querySelectorAll("span")].map((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect(); });

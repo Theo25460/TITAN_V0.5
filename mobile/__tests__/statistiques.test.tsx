@@ -82,6 +82,12 @@ test("ABO-04 : un abonné voit la période d'avant à l'ouverture ; sans TITAN+ 
   mockState.coverage = null; mockState.abonne = false;
   await ouvrir(ProgressScreen);
   expect(screen.queryByTestId("progres-avant")).toBeNull();
+  // F38 : sur 4 semaines, elle est gratuite et ne porte pas « TITAN+ ».
+  fireEvent.press(screen.getByTestId("progres-periode"));
+  fireEvent.press(screen.getByTestId("progres-periode-4s"));
+  expect(screen.getByText("4 semaines entières, contre les 4 d’avant")).toBeTruthy();
+  expect(plat(screen.getByTestId("total-seances").props.accessibilityLabel)).toMatch(/, contre /);
+  expect(screen.queryByText("TITAN+")).toBeNull();
 });
 
 test("NAV-23, PRO-10, PRO-31, PRO-32 : ni sous-onglet, ni aventure, ni méthode, ni maîtrise", async () => {

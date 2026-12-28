@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { Format, Progression, Sports } from "../../core";
+import { Analyses } from "../../core/analyses";
 import type { TrainingLog } from "../../core/types";
 import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -72,6 +73,13 @@ export function Disciplines({ logs, now = new Date() }: { logs: TrainingLog[]; n
   );
 }
 
+/** Par semaines entières : 4 semaines pour chaque compte, 12 et 26 avec TITAN+ (F38). */
+function ParSemaines() {
+  const navigation = useNavigation(), abonne = useProfile().data?.is_elite === true, vend = offreVisible(abonne);
+  const detail = abonne ? t("analyses.ouvrirToutes") : vend ? t("analyses.ouvrirLibre") : t("analyses.semaines", { n: Analyses.FREE_WEEKS });
+  return <ListRow title={t("analyses.ouvrirComparer")} detail={detail} onPress={() => navigation.navigate("Analyse", { kind: "comparison" })} last testID="comparer-periodes" />;
+}
+
 /** Ce que TITAN+ ouvre ici même. Le serveur décide de l'accès ; un iPhone qui ne vend rien ne le montre qu'à qui l'a déjà. */
 function AvecPlus() {
   const navigation = useNavigation(), profile = useProfile().data;
@@ -79,7 +87,6 @@ function AvecPlus() {
   return (
     <Section title="TITAN+">
       <View>
-        <ListRow title={t("analyses.ouvrirComparer")} onPress={() => navigation.navigate("Analyse", { kind: "comparison" })} testID="comparer-periodes" />
         <ListRow title={t("analyses.ouvrirBilan")} onPress={() => navigation.navigate("Analyse", { kind: "report" })} last testID="comparer-bilan" />
       </View>
     </Section>
@@ -96,6 +103,7 @@ export function CompareScreen() {
       <View style={{ paddingHorizontal: layout.margin, paddingTop: 8 }}>
         {rien ? <Txt>{t(active.length ? "progres.tropRecent" : "progres.momentsVide")}</Txt> : null}
         <Periodes logs={active} />
+        <ParSemaines />
         <Disciplines logs={active} />
         <AnDernier logs={active} />
         <AvecPlus />

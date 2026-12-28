@@ -39,7 +39,8 @@ test("the real offer distinguishes paid period comparisons from free basic analy
   const html = generated("titan-plus.html");
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
   const answer = graph.find((x) => x["@type"] === "FAQPage").mainEntity.find((x) => /analyses sportives/.test(x.name)).acceptedAnswer.text;
-  assert.match(answer, /4, 12 ou 26 semaines/);
+  assert.match(answer, /12 ou 26 semaines/);
+  assert.match(answer, /Sur 4 semaines, elle est gratuite/); // F38
   assert.match(answer, /gratuit/);
   assert.doesNotMatch(answer, /mêmes analyses/);
   assert.match(html, /href="\/stats#analyses"/);
