@@ -65,6 +65,58 @@ def meches(p, col=(.040, .022, .013), n=11000):
     return poils('ch', L, m, .0008)
 
 
+def visage(cibles):
+    """Une expression qui accueille : sourcils levés à l'intérieur, paupières ouvertes, coins de la bouche qui montent."""
+    u = 'expression/units/caucasian/'
+    return cibles + [(u + k, w) for k, w in (('eyebrows-left-inner-up', .55), ('eyebrows-right-inner-up', .55), ('eyebrows-left-up', .35), ('eyebrows-right-up', .35),
+                                             ('eye-left-opened-up', .45), ('eye-right-opened-up', .45), ('mouth-corner-puller', .55), ('mouth-elevation', .15))]
+
+
+def yeux(p, regard=(.10, -1, .02)):
+    """Le corps MakeHuman n'a que des orbites : deux globes, un iris brun, des cils et des sourcils."""
+    g_ = norme(np.array(regard, float))
+    m = mat('oeil', (.4, .4, .4), .18, var=0)
+    N, K = m.node_tree.nodes, m.node_tree.links
+    at = N.new('ShaderNodeAttribute')
+    at.attribute_name = 'teinte'
+    K.new(at.outputs['Color'], N['Principled BSDF'].inputs['Base Color'])
+    n1, n2 = 64, 48
+    noir = mat('cils', (.022, .014, .010), .6, var=0)
+    r = np.random.default_rng(7)
+    brins = []
+    for c in 'lr':
+        E = p.Q[list(p.grp[f'helper-{c}-eye'])]
+        o_ = (E.min(0) + E.max(0)) / 2
+        ray = np.percentile(np.linalg.norm(E - o_, axis=1), 90)
+        a, b = np.meshgrid(np.linspace(0, PI2, n1), np.linspace(0, 1, n2) ** 1.6 * math.pi)  # plus de points près de l'iris
+        u = norme(np.cross(g_, [0, 0, 1.]))
+        v = np.cross(u, g_)
+        D_ = g_ * np.cos(b)[..., None] + (u * np.cos(a)[..., None] + v * np.sin(a)[..., None]) * np.sin(b)[..., None]
+        P = o_ + D_ * ray * (1 + .035 * np.exp(-(b / .42) ** 4))[..., None]
+        q = np.degrees(b)
+        s_ = lambda x, y: np.clip((q - x) / (y - x), 0, 1)[..., None]
+        iris = np.array([.105, .050, .020]) * (.75 + .5 * np.abs(np.sin(a * 13)))[..., None]
+        C = np.array([.003, .003, .003]) * (1 - s_(10, 12)) + iris * s_(10, 12)
+        C = C * (1 - s_(24, 27)) + np.array([.030, .018, .012]) * (s_(24, 27) - s_(27, 31)) + np.array([.33, .29, .25]) * s_(27, 31)
+        e = grid('oeil', P, m)
+        e.data.color_attributes.new('teinte', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C.reshape(-1, 3), np.ones(n1 * n2)].astype(np.float32).ravel())
+        # les cils du haut, brin par brin, et le sourcil au-dessus de l'orbite
+        sg = 1 if o_[0] > 0 else -1
+        dv = p.Q[p.bod]
+        dv = dv[(np.linalg.norm(dv - o_, axis=1) < .05) & (dv[:, 1] < o_[1])]                # la face de l'orbite, vue de devant
+        co, L_ = cKDTree(dv[:, [0, 2]]), []
+        for t in np.linspace(-1, 1, 260):
+            x = o_[0] + sg * (t * .0215 + .002)
+            z = o_[2] + .0165 + .0040 * (1 - (t - .15) ** 2) + r.normal(0, .0011)
+            d_, i = co.query((x, z), 4)
+            w_ = 1 / (d_ + 1e-4)
+            z0 = np.array([x, (dv[i, 1] * w_).sum() / w_.sum() - .0012, z])
+            L_.append(np.stack([z0 + np.array([sg * .0075 * k, -.0010 * math.sin(k * 3), .0022 * k * (1 - t)]) for k in np.linspace(0, 1, 5)]))
+        brins.append(np.array(L_))
+    from personnages import poils
+    return poils('sourcils', np.concatenate(brins), noir, .00042)
+
+
 class Isaure:
     def arrondir_capuche(s, p):
         """Le bord de la capuche garde deux pointes de la simulation : on lisse le haut, sans toucher au bas."""
@@ -90,7 +142,11 @@ class Isaure:
     def __init__(s, loc=(0, 0, 0), rot=0):
         from decors import vide
         avant = set(bpy.data.objects)
+        import habitants
+        charge = habitants.human.load
+        habitants.human.load = lambda c: charge(visage(c))
         p = s.p = Habitant('female', .12, teint=(.62, .38, 0), peau=(.33, .175, .105))
+        habitants.human.load = charge
         s.dec = (0, .02, .505 - p.R.head['pelvis'][2])
         s._pose(None)
         p.habiller(pantalon=(.060, .050, .040), chemise=(.36, .315, .24)).gilet((.050, .037, .027)).ceinture()
@@ -104,6 +160,7 @@ class Isaure:
             bpy.data.objects.remove(o)
         s.arrondir_capuche(p)
         ch = meches(p)
+        so = yeux(p)
         # liaison : chaque maillage garde ses points de départ et les os qui les portent
         s.M0 = np.array([np.array(p.R.M[k]) for k in p.R.names])
         s.I0 = np.linalg.inv(s.M0)
@@ -128,13 +185,26 @@ class Isaure:
             d, j = arbre.query(V, 60 if etoffe else 3)
             w = np.exp(-(d - d[:, :1]) / (.05 if etoffe else .004))
             W = np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), p.R.W[ut][j])
+            if o.name.startswith('oeil'):
+                W = np.zeros_like(W)
+                W[:, tete] = 1
             if o.name.startswith('capuche'):
                 z = np.clip((V[:, 2] - (p.os('neck_01')[2] + .00)) / .10, 0, 1)[:, None]
                 T = np.zeros_like(W)
                 T[:, tete] = 1
                 W = W * (1 - z) + T * z
+            if any(m_ and m_.name.startswith('peau') for m_ in o.data.materials):      # la peau des cuisses, sous le pantalon, ne doit jamais percer
+                import bmesh
+                cache = W[:, [k.split('_')[0] in ('thigh', 'calf', 'pelvis', 'spine') for k in nom]].sum(1) > .55
+                bm = bmesh.new()
+                bm.from_mesh(o.data)
+                bm.verts.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.where(cache)[0]], context='VERTS')
+                bm.to_mesh(o.data)
+                bm.free()
+                V, W = V[~cache], W[~cache]
             s.lies.append((o, V, W / np.maximum(W.sum(1, keepdims=True), 1e-9)))
-        s.ch, s.tete = ch, tete
+        s.ch, s.so, s.tete = ch, so, tete
         t = np.zeros((14 * 10, 3))
         s.baton = Peau('tisonnier', t, faces_grille(14, 10, True), mat('tisonnier', (.105, .072, .046), .9, bump=1, scale=30, var=.35))
         s.objets = [o for o in bpy.data.objects if o not in avant]
@@ -172,7 +242,7 @@ class Isaure:
             Q = np.einsum('vab,vb->va', A, np.c_[V, np.ones(len(V))])[:, :3]
             o.data.vertices.foreach_set('co', Q.astype(np.float32).ravel())
             o.data.update()
-        s.ch.matrix_local = Matrix(M[s.tete])
+        s.ch.matrix_local = s.so.matrix_local = Matrix(M[s.tete])
         h = s.p.main('r') + np.array([0, .0, -.012])
         d = s.bout - h
         L = np.linalg.norm(d)
@@ -284,6 +354,7 @@ def images(a=0, b=N, spp=40, pas=1):
             q.is_holdout = True
     base = [points(q) for q in fl]
     e = [q.data.energy for q in la]
+    k['rebonds'] = 3                                                          # des bonds en plus ne changent rien à un personnage au feu
     k.pop('transparent', 0)
     sc = reglages_rendu(L, H, spp, transparent=True, **k)
     sc.render.use_persistent_data = True

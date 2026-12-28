@@ -35,6 +35,16 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 .nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding-block:14px;border-bottom:1px solid var(--trait)}
 .nav a{color:var(--vif);text-underline-offset:4px;padding-block:6px}
 :focus-visible{outline:2px solid var(--vif);outline-offset:3px}
+/*g*/.g{position:relative;overflow:hidden}.g .d{position:absolute;inset:0;height:100%;clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.g::after{content:"";position:absolute;inset:0 auto 0 var(--p);width:2px;background:#fff;pointer-events:none}
+.g input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.g:focus-within{outline:2px solid var(--vif);outline-offset:3px}
+.g span{position:absolute;bottom:12px;background:#0f1e2bd9;color:#fff;font-size:14px;font-weight:600;padding:4px 10px}.l1{left:12px}.l2{right:12px}
+.o{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px}
+@media(min-width:760px){.o{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 20px}}@media(min-width:1180px){.o{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}}
+.o p{margin-top:10px;font-weight:600;line-height:1.35}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--trait);vertical-align:top}th{font-weight:650}td:not(:first-child),th:not(:first-child){text-align:right}
+.e>p.n{margin:20px 0 0;font-size:16.5px}/*/g*/
 </style></head><body>
 <header class="b">
 <h1>Les trois Effacés de l’Aube</h1>
@@ -59,8 +69,10 @@ footer{color:var(--doux);border-top:1px solid var(--trait);font-size:15px}
 <!--SUITE-->
 <section class="b e" id="approche"><div class="v">
 <video src="anim/heron.mp4" poster="anim/heron.webp" width="864" height="1080" autoplay loop muted playsinline controls aria-label="Animation en boucle : la nuit, le Grand Héron traverse le lac vers les fenêtres du village, puis se défait dans la brume."></video>
-<div><h2>Il approche</h2><p style="margin-top:14px">Il sort de la nuit, avance dans l’eau vers les fenêtres allumées, puis se défait dans la brume. La boucle dure un peu moins de cinq secondes.</p><p>Ses pas sont ceux d’un vrai héron : la patte se replie, le cou reste en arrière, puis la tête repart d’un coup.</p></div>
+<div><h2>Il approche</h2><p style="margin-top:14px">Il sort de la nuit, avance dans l’eau vers les fenêtres allumées, puis se défait dans la brume.</p><p>Ses pas sont ceux d’un vrai héron : la patte se replie, le cou reste en arrière, puis la tête repart d’un coup.</p></div>
 </div></section>
 <!--/SUITE-->
 <footer class="b"><p>Toutes les images sont calculées par des scripts (Blender). Aucune n’est générée par une IA. Les noms et les histoires sont des propositions.</p></footer>
+<script>document.querySelectorAll('.g input').forEach(i=>i.addEventListener('input',()=>i.parentNode.style.setProperty('--p',i.value+'%')));
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.pause()})</script>
 </body></html>

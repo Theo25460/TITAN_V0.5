@@ -3,6 +3,7 @@
 usage : effaces.py heron-nuit heron-matin … [--essai] [--spp N] [--zone x0,y0,x1,y1]
 Avant : `hameau.py fond nuit matin soir`, `grand-jeu/tient.py`.
 """
+from contextlib import contextmanager
 from decor import *
 from scene import cam
 from human import tube
@@ -86,13 +87,22 @@ def heron_matin():
 
 
 # ------------------------------------------------------------------ le Métier
+@contextmanager
+def fleurs_closes(oui=True):
+    """La nuit, les fleurs sont closes : petites, presque grises."""
+    f = hameau.fleurs_de_pre
+    if oui:
+        hameau.fleurs_de_pre = lambda nom, col, haut=.32, graine=0, n=6, r0=.021: f(nom, tuple(.30 * (.45 * c + .55 * .35) for c in col), haut, graine, n, r0 * .55)
+    try:
+        yield
+    finally:
+        hameau.fleurs_de_pre = f
+
+
 def village(n, amb, lumiere=1.0):
     """Le hameau de F24, sans ses habitants : on y pose nos bêtes et notre caméra."""
-    f = hameau.fleurs_de_pre
-    if amb == 'nuit':                                                        # la nuit, les fleurs sont closes : petites, presque grises
-        hameau.fleurs_de_pre = lambda nom, col, haut=.32, graine=0, n=6, r0=.021: f(nom, tuple(.30 * (.45 * c + .55 * .35) for c in col), haut, graine, n, r0 * .55)
-    k = hameau.village(n, amb, vide=True)
-    hameau.fleurs_de_pre = f
+    with fleurs_closes(amb == 'nuit'):
+        k = hameau.village(n, amb, vide=True)
     return k, hameau.h
 
 
@@ -234,18 +244,18 @@ def chemin_nuit(menace=False):
     if menace:                                                               # sous les dalles, une clarté froide monte vers la tête et passe par les joints
         k = np.arange(430, 896)
         u = np.linspace(-1, 1, 9)
-        G = C[k][:, None] + R['U'][k][:, None] * (u[None] * la[k][:, None] * .86)[..., None] + R['N'][k][:, None] * .128
+        G = C[k][:, None] + R['U'][k][:, None] * (u[None] * la[k][:, None] * .86)[..., None] + R['N'][k][:, None] * (.02 + .062 * lisse((k - 430) / 90.))[:, None, None]
         m = mat('sous-les-dalles', (.02, .03, .04), 1, var=0)
         N, K_, calc = noeud(m)
         b = N['Principled BSDF']
-        b.inputs['Emission Color'].default_value = (.42, .72, 1, 1)
+        b.inputs['Emission Color'].default_value = (.30, .62, 1, 1)
         at = N.new('ShaderNodeAttribute')
         at.attribute_name = 'force'
         K_.new(at.outputs['Fac'], b.inputs['Emission Strength'])
         from human import grid
         o = grid('sous-les-dalles', G, m)
-        w = lisse((k - 470) / 380.) ** 1.6
-        o.data.attributes.new('force', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat(w * 3.2, 9).astype(np.float32))
+        w = (lisse((k - 450) / 380.) ** 1.3)[:, None] * np.clip(.55 + .9 * bruit2(np.tile(u * 2.2, (len(k), 1)), np.tile(k[:, None] * .045, (1, 9)), 1.0, 4), .08, 1.3)
+        o.data.attributes.new('force', 'FLOAT', 'POINT').data.foreach_set('value', (w * .34).ravel().astype(np.float32))
         for n in range(560, 880, 40):
             lampe(C[n] - R['N'][n] * .75, 5 * float(lisse((n - 470) / 380.)), (.55, .78, 1), .25, 'dessous')
     importer('porteur-tient', (-1.35, 2.2, h(-1.35, 2.2)), 188 if not menace else 180)
@@ -265,7 +275,8 @@ def chemin_nuit(menace=False):
     seulement(panneau((11, 17, 8), (1.5, 13, 4.5), 420, (.60, .78, 1), 2.6), vu)
     panneau((-4, -7, 6), (.6, 9, 3.2), 260, (.50, .68, 1), 4)
     lampe((-2.0, .7, 1.2), 9, (1, .56, .24), .08)
-    brume(['alpage', 'herbe', 'aiguilles*', 'ecorce-sapin'], AMB['nuit']['brume'], 60, -4, 26)
+    brume(['alpage', 'herbe'], AMB['nuit']['brume'], 60, -4, 26)
+    brume(['aiguilles*', 'ecorce-sapin'], AMB['nuit']['brume'], 210, -4, 26)
     cam((.05, -6.4, h(0, -6.4) + 1.75), (.35, 9, 3.55), 27, (L, H))
     return dict(exposition=.8, rebonds=6), dict(bloom=.55, seuil=.62)
 
@@ -297,7 +308,7 @@ def chemin_matin():
     return k, dict(bloom=.34, seuil=.78)
 
 
-SCENES = {k.replace('_', '-'): v for k, v in list(globals().items()) if k.endswith(('_nuit', '_matin'))}
+SCENES = {k.replace('_', '-'): v for k, v in list(globals().items()) if k.endswith(('_nuit', '_matin', '_menace'))}
 
 
 def produire(nom, ech=1.0, spp=90, zone=None):

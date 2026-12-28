@@ -44,7 +44,9 @@ def ruine():
 
 def isaure_au_feu(t, de, vers, mm, puiss=1.0):
     import isaure as I
-    k, o, fl, la = I.lieu()
+    from effaces import fleurs_closes
+    with fleurs_closes():
+        k, o, fl, la = I.lieu()
     base = [I.points(q) for q in fl]
     o.poser(t)
     I.flammes(fl, base, t)
@@ -53,6 +55,9 @@ def isaure_au_feu(t, de, vers, mm, puiss=1.0):
     x, y = I.FEU
     z = h(x, y)
     cam((x + de[0], y + de[1], z + de[2]), (x + vers[0], y + vers[1], z + vers[2]), mm, (L, H))
+    for q in bpy.data.objects:                                               # de près, une braise tomberait sur son visage
+        if mm > 34 and q.name.startswith('etincelle'):
+            q.hide_render = True
     return k, dict(bloom=.45, seuil=.66)
 
 
@@ -94,7 +99,7 @@ def premiere_lumiere():
 
 SCENES = {'1a': lambda: vue_du_pays(9), '1b': lambda: vue_du_pays(1), '2': ruine,
           '3': lambda: isaure_au_feu(.06, (.55, -5.4, 1.75), (.22, 0, 1.25), 34),
-          '4': lambda: isaure_au_feu(.66, (.38, -2.05, 1.22), (.44, 1.0, 1.02), 36, .8),
+          '4': lambda: isaure_au_feu(.66, (.20, -2.15, 1.22), (.33, 1.0, 1.02), 36, .8),
           '5': heron_au_loin, '6': premiere_lumiere}
 
 
