@@ -266,6 +266,9 @@ def jupe(s, mat, long, ampleur=1.75, images=70):
     P.fige(o)
     for q in [ob] + tr:
         bpy.data.objects.remove(q)
+    K = J + (J - [ctr[0], ctr[1], 0]) * [1, 1, 0] / np.maximum(np.linalg.norm((J - [ctr[0], ctr[1], 0])[..., :2], axis=2), 1e-6)[..., None] * (.022 + .066 * np.linspace(0, 1, m))[:, None, None]
+    s.jupon = maille('jupon', K.reshape(-1, 3), F + [list(range(n))[::-1], list(range((m - 1) * n, m * n))])      # ce que le tablier touche : la jupe, fermée
+    s.jupon.hide_render = True
     o['n'] = n
     return o, zt
 
@@ -275,7 +278,7 @@ def tablier(s, mat, zt, long):
     c = s.c
     ctr = c.T['spine04']
     n = 90
-    tr = tronc(s.corps, s.che, s.pan) + [s.jupe]
+    tr = tronc(s.corps, s.che) + [s.jupon]
     o = pan_devant(s, tr, mat, zt, long, .235, 78, 30, .24, 30, 2.0)
     s.dessus(o, s.jupe, .006, 8)
     s.dessus(o, s.che, .005, 4)
@@ -401,7 +404,7 @@ def pan_devant(s, tr, mat, zt, long, hb, tour_, bavette, masse, raideur, pli, im
         t = (i - mh) / (mb - 1) if bas else 0
         z = zt - long * t if bas else zt + hb * (1 - i / mh)
         _, r = tour(ar, ctr, z, 180)
-        r = gaussian_filter(np.minimum(r, .30), 4, mode='wrap')
+        r = gaussian_filter(np.minimum(r, .46), 4, mode='wrap')
         if bas:                                                                 # sous les hanches, le cuir garde leur tour au lieu de suivre chaque jambe
             rm = r if rm is None else np.maximum(rm, r)
             r = gaussian_filter(rm, 6, mode='wrap') + .02 * t

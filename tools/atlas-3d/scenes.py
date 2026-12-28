@@ -81,7 +81,7 @@ def clairiere():
     semer(fougeres(), X, Y, Z, np.clip(-b + .3, 0, 2) * (np.abs(X - .2) > 1.0 + .06 * Y) * (Y > -3) * (Y < 13), 190, .5, 1.05, 2, .15)
     semer(cailloux('cailloux', (.13, .125, .115)), X, Y, Z, (np.abs(X) > .5) * (Y > -4.5) * (Y < 8) * 1.0, 70, .05, .22, 3, .4)
     importer('porteur-aucune', (-.62, -.35, h(-.62, -.35)), 163, 1.07)
-    importer('renard-clairiere', (.62, .35, h(.62, .35) - .005), 8, 1.42)
+    importer('renard-clairiere', (.62, .35, h(.62, .35) - .005), 8, 1.95)
     # lucioles
     lu = mat('luciole', (1, .8, .3), 1, emit=((1.0, .80, .12), 5), var=0)
     n = 0
@@ -292,7 +292,7 @@ def ouvert():
     bz = mat('bronze', (.42, .245, .085), .34, 1, bump=.35, scale=26, var=.22)
     groupe(anneau_de_pierre, 1.72, .56, .95, 26, st, bz, loc=(0, 1.55, 1.50))
     importer('porteur-aucune', s.p(-.36, .05), 176)
-    importer('renard-dos', s.p(.62, .02, -.005), 172, 1.42)
+    importer('renard-dos', s.p(.62, .02, -.005), 172, 1.80)
     ciel_degrade([(0, (.86, .44, .20)), (.05, (.84, .48, .27)), (.16, (.58, .45, .42)), (.38, (.28, .36, .48)), (1, (.12, .20, .35))], .80, soleil=(6, 3.2, (1.7, .75, .22), 9))
     loin.add('mer')
     soleils(loin, 6.5, 7, 5.5, (1, .60, .32), .02, .45, 8, 6)

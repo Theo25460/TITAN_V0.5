@@ -43,6 +43,8 @@ def isaure_au_feu(t, de, vers, mm, puiss=1.0, feu=.55):
         q.data.energy *= puiss
     x, y = I.FEU
     z = h(x, y)
+    if mm > 34:                                                              # de près, le cadre suit Isaure : le feu est un peu plus loin d'elle
+        x, y = x + .146, y + .017
     cam((x + de[0], y + de[1], z + de[2]), (x + vers[0], y + vers[1], z + vers[2]), mm, (L, H))
     for q in bpy.data.objects:                                               # de près, une braise tomberait sur son visage
         if mm > 34 and q.type == 'MESH' and any(m and m.name.startswith('etincelle') for m in q.data.materials):

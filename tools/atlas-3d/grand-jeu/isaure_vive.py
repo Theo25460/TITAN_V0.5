@@ -14,8 +14,8 @@ import time
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..')]
 import numpy as np
-import bmesh
 import bpy
+import bmesh
 from mathutils import Matrix, Vector
 from scipy.spatial import cKDTree
 import isaure_corps as I
@@ -24,7 +24,7 @@ from communs import travail
 
 FICHIER = 'blend/isaure-vive.blend'
 CAPE = os.environ.get('ISAURE_CAPE', 'isaure-cape.npz')                       # un autre nom pour essayer une coupe sans toucher à la bonne
-OUVERT = 46                                                                  # degrés libres devant, sous le cou : la cape tient sur les épaules et encadre les bras
+OUVERT = 52                                                                  # degrés libres devant, sous le cou : la cape tient sur les épaules et encadre les bras
 GARANCE = (.105, .016, .012)
 TAU = math.tau
 
@@ -266,7 +266,7 @@ class Isaure:
         I.subdiv(o, 1)
         s.cape, s.capeV, s.capeW, s.capeM = o, k['V'], k['W'].astype(np.float32), k['M']
 
-    def degage(s, Q, jeu=.013, tours=5):
+    def degage(s, Q, jeu=.017, tours=9):
         """La cape reste toujours dehors : ce que le dos ou l'épaule traverserait ressort, puis le drap se relisse."""
         S = []
         for o, *_ in s.lies:
@@ -288,7 +288,7 @@ class Isaure:
             p, m = S[j, :3].mean(1), S[j, 3:].mean(1)
             m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
             e = ((Q[ok] - p) * m).sum(1)
-            dos = m[:, 1] > -.35                                             # devant, la cape est ouverte : rien à y pousser
+            dos = m[:, 1] > np.where((p[:, 2] > s.c.T['spine03'][2]) | (np.abs(p[:, 0] - ctr[0]) > .20), -.92, -.35)                                             # devant, la cape est ouverte : rien à y pousser
             pousse = np.where(dos & (e < jeu), jeu - e, 0)[:, None] * m
             Q[ok] += pousse
             if k < tours - 1:
@@ -387,7 +387,7 @@ class Isaure:
 
 
 # ------------------------------------------------------------------ la cape
-def tailler_cape(longueur=1.02, images=130, cotes=.66, ouvert=OUVERT, evase=.27, salue=0):
+def tailler_cape(longueur=.80, images=130, cotes=.90, ouvert=OUVERT, evase=.13, salue=0):
     """La cape tombe une fois, tête droite et mains sur les genoux ; elle passe derrière le tronc et se pose sur l'herbe."""
     import equipement as E
     from human import cyl

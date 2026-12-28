@@ -66,7 +66,7 @@ def renard():
     V = np.array([v.co[:] for v in ro.data.vertices]) + np.array(ro.location)
     haut = np.median(V[(np.abs(V[:, 0]) < .30) & (np.abs(V[:, 1] - .10) < .30) & (V[:, 2] > .02), 2])
     print('sommet de la pierre', round(float(haut), 3))
-    importer('renard-face', (0, .16, float(haut) - .015), 0, 2.70)
+    importer('renard-face', (0, .16, float(haut) - .015), 0, 3.05)
     ciel_degrade(NUIT, 1.0, etoiles=3.0, dens=120)
     # lune derrière à gauche : liseré froid ; peu de lumière de face
     panneau((-2.6, 2.6, 3.4), (0, .1, 1.2), 150, (.52, .74, 1), 1.1)
@@ -74,7 +74,7 @@ def renard():
     panneau((-1.2, -4.6, 3.6), (0, 0, 1.0), 40, (.52, .70, 1), 2.6)
     cam((0, -5.0, 1.42), (0, 0, .93), 30, (L, H))
     # lumière des yeux
-    g = [lampe((sg * .12, -.50, 2.02), 0, (1, .60, .20), .10, 'regard') for sg in (-1, 1)] + [lampe((0, -1.5, 1.45), 0, (1, .58, .22), .30, 'regard')]
+    g = [lampe((sg * .13, -.55, 2.14), 0, (1, .60, .20), .10, 'regard') for sg in (-1, 1)] + [lampe((0, -1.5, 1.45), 0, (1, .58, .22), .30, 'regard')]
 
     def lumiere(on):
         for m in bpy.data.materials:                                          # l'iris s'allume par sa propre couleur : la pupille reste noire

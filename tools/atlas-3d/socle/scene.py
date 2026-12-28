@@ -1,11 +1,10 @@
 """Scène narrative : personnages en premier plan, vrai relief derrière. usage: scene.py sortie.png spp WxH plan"""
 import sys,os;from chemins import *;import land;from land import *;import time
+ALIAS={'hero':('porteur-aucune',1.07),'isaure':('isaure-debout',1.0),'porte':('porteur-tient',1.07),'osmin':('osmin',1.05),'renard':('renard-dos',1.80)}
 def append(f,loc,rot,s=1):
-    with bpy.data.libraries.load(os.path.abspath(f+'.blend')) as(a,b):b.objects=list(a.objects)
-    e=bpy.data.objects.new(f,None);bpy.context.collection.objects.link(e)
-    for o in b.objects:
-        if o and o.type in('MESH','CURVE','LIGHT'):bpy.context.collection.objects.link(o);o.parent=e
-    e.location=loc;e.rotation_euler=(0,0,math.radians(rot));e.scale=(s,)*3;return e
+    """Les personnages cousus de l'application (voyageurs.py, renard_scenes.py) : ils ont remplacé ceux de hero.py et de human.py."""
+    from decors import importer
+    n,e=ALIAS[f];return importer(n,loc,rot,e*s)
 def fog(m,col,D,h0,hs):
     N=m.node_tree.nodes;L=m.node_tree.links;out=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];src=out.inputs['Surface'].links[0].from_socket;cd=N.new('ShaderNodeCameraData');g=N.new('ShaderNodeNewGeometry');s=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Position'],s.inputs[0]);a=N.new('ShaderNodeMath');a.operation='DIVIDE';a.inputs[1].default_value=-D;L.new(cd.outputs['View Distance'],a.inputs[0])
     z=N.new('ShaderNodeMapRange');z.interpolation_type='SMOOTHSTEP';z.inputs['From Min'].default_value=h0;z.inputs['From Max'].default_value=hs;z.inputs['To Min'].default_value=2.6;z.inputs['To Max'].default_value=.55;L.new(s.outputs['Z'],z.inputs['Value']);b=N.new('ShaderNodeMath');b.operation='MULTIPLY';L.new(a.outputs[0],b.inputs[0]);L.new(z.outputs[0],b.inputs[1]);e=N.new('ShaderNodeMath');e.operation='EXPONENT';L.new(b.outputs[0],e.inputs[0]);em=N.new('ShaderNodeEmission');em.inputs[0].default_value=(*col,1);em.inputs[1].default_value=1;mx=N.new('ShaderNodeMixShader');L.new(e.outputs[0],mx.inputs[0]);L.new(em.outputs[0],mx.inputs[1]);L.new(src,mx.inputs[2]);L.new(mx.outputs[0],out.inputs['Surface'])
@@ -67,10 +66,10 @@ if __name__=='__main__':
     J,I,DH,YAW={'pont':(620,1000,150,3),'porte':(690,1040,120,23),'perso':(560,960,140,-22),'debut':(700,930,120,-24)}[plan];eye=((J+.5)*U-KM*5,-((I+.5)*U-NY*U/2),wz(LAKE+DH));land.DENS=5;backdrop(eye,YAW,FOG,D=16000 if plan!='porte' else 6500);land_o,X,Y,Z,rk=ledge();tufts(X,Y,Z,rk);h=lambda x,y:float(Z[np.argmin(abs(Y[:,0]-y)),np.argmin(abs(X[0]-x))])
     PT=res[0]<res[1];sc=bpy.context.scene
     if plan=='pont':
-        append('hero',(-.50,.15,h(-.50,.15)),174);append('osmin',(.55,.0,h(.55,.0)),212,.97);fox((-1.12,-.25,h(-1.12,-.25)),158,1.2);sky(14,72,.27);sun(21,72,6.0,(1,.66,.40));c=(.15,-6.0,1.75);cam(c,(0,0,.98 if PT else 1.05),27 if PT else 34,res)
+        append('hero',(-.50,.15,h(-.50,.15)),174);append('osmin',(.55,.0,h(.55,.0)),188,1);append('renard',(-1.12,-.25,h(-1.12,-.25)),158);sky(14,72,.27);sun(21,72,6.0,(1,.66,.40));c=(.15,-6.0,1.75);cam(c,(0,0,.98 if PT else 1.05),27 if PT else 34,res)
     if plan=='debut':append('hero',(-.52,.1,h(-.52,.1)),160);append('isaure',(.50,.05,h(.50,.05)),214);sky(7,-60,.22);sun(16,-72,5.2,(1,.60,.42));cam((.1,-6.0,1.75),(0,0,.98),27,res)
     if plan=='perso':
-        append('hero',(0,.1,h(0,.1)),162);fox((.86,-.30,h(.86,-.30)),205,1.2);sky(9,66,.24);sun(17,66,6.2,(1,.58,.32));cam((.25,-4.3,1.55),(.12,0,.98),36,res)
+        append('hero',(0,.1,h(0,.1)),162);append('renard',(.86,-.30,h(.86,-.30)),205);sky(9,66,.24);sun(17,66,6.2,(1,.58,.32));cam((.25,-4.3,1.55),(.12,0,.98),36,res)
     if plan=='porte':
         append('porte',(-.05,.25,h(-.05,.25)),180);cam((.0,-5.6,1.45),(0,0,1.62 if PT else 1.35),25 if PT else 32,res)
         w=bpy.data.worlds.new('nuit');sc.world=w;w.use_nodes=True;N=w.node_tree.nodes;L=w.node_tree.links;b=N['Background'];tc=N.new('ShaderNodeTexCoord');sp=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Generated'],sp.inputs[0]);r=N.new('ShaderNodeValToRGB');r.color_ramp.elements[0].color=(.030,.062,.085,1);r.color_ramp.elements[1].color=(.0035,.0075,.016,1);r.color_ramp.elements[1].position=.55;L.new(sp.outputs['Z'],r.inputs[0]);v=N.new('ShaderNodeTexVoronoi');v.inputs['Scale'].default_value=150;L.new(tc.outputs['Generated'],v.inputs['Vector']);m1=N.new('ShaderNodeMapRange');m1.inputs['From Min'].default_value=.0;m1.inputs['From Max'].default_value=.055;m1.inputs['To Min'].default_value=1.6;m1.inputs['To Max'].default_value=0;L.new(v.outputs['Distance'],m1.inputs['Value']);ad=N.new('ShaderNodeMixRGB');ad.blend_type='ADD';ad.inputs[0].default_value=1;L.new(r.outputs[0],ad.inputs[1]);L.new(m1.outputs[0],ad.inputs[2]);L.new(ad.outputs[0],b.inputs[0]);b.inputs[1].default_value=1.0
@@ -78,7 +77,8 @@ if __name__=='__main__':
         for lc,e,c2,z2 in(((-2.6,2.4,2.9),95,(.50,.74,1),.8),((2.4,1.9,2.2),26,(1,.62,.30),.6)):
             q2=bpy.data.lights.new('r','AREA');q2.energy=e;q2.color=c2;q2.size=z2;o=bpy.data.objects.new('r',q2);o.location=lc;o.rotation_euler=(Vector((-.05,.25,1.0))-Vector(lc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o)
         for l in bpy.data.lights:
-            if l.name.startswith('lum'):l.energy*=5;bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();cd=sc.camera.location;eg=bpy.data.materials.new('oeil');eg.use_nodes=True;pb=eg.node_tree.nodes['Principled BSDF'];pb.inputs['Emission Color'].default_value=(1,.66,.28,1);pb.inputs['Emission Strength'].default_value=26
+            if l.name.startswith('lum'):l.energy*=5
+        bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();cd=sc.camera.location;eg=bpy.data.materials.new('oeil');eg.use_nodes=True;pb=eg.node_tree.nodes['Principled BSDF'];pb.inputs['Emission Color'].default_value=(1,.66,.28,1);pb.inputs['Emission Strength'].default_value=26
         for q in(-1,1) if len(sys.argv)<7 else():
             d=Vector((math.sin(math.radians(q*3.4)),1,math.tan(math.radians(EL)))).normalized();ok,loc,nn,_,ob,_=sc.ray_cast(dg,cd+d*40,d);print('oeil',ok,loc,ob and ob.name);D0=(loc-cd).length;p=cd+d*(D0-D0*.012);bpy.ops.mesh.primitive_uv_sphere_add(radius=1,location=p,segments=48,ring_count=24);o=bpy.context.object;o.scale=(D0*.0125,D0*.004,D0*.0040);o.rotation_euler=(0,math.radians(q*9),0);o.data.materials.append(eg);l=bpy.data.lights.new('le','POINT');l.color=(1,.60,.25);l.energy=D0*D0*.55;l.shadow_soft_size=D0*.01;lo=bpy.data.objects.new('le',l);lo.location=cd+d*(D0*.93);sc.collection.objects.link(lo)
     render(out,spp)
