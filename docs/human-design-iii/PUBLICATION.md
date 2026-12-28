@@ -27,7 +27,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Pages vélo, musculation et Sports | Un cycliste, un athlète au soulevé de terre et une nageuse en 3D, dans la même lumière que l'accueil. Textes, adresses, titres et descriptions sont les mêmes. La liste des sports ne saute plus à l'ouverture (F22) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
-| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
+| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 32, règles de la communauté version 4, suppression du compte version 12, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
 | Page des nouveautés | `/changelog` annonce sept fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7), le partage de l'effort ressenti (F9), puis la Cordée avec ses sorties et ses avis (N8). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -333,7 +333,7 @@ pas de réparer en ligne.
   `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
-  2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
+  2. relire les textes légaux : confidentialité version 32, suppression du compte version 12, règles version 4. Ils nomment la Cordée, les
      sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
      fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
      Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
@@ -416,10 +416,15 @@ pas de réparer en ligne.
     seulement si des personnes en abusent.
   - **À essayer sur de vrais téléphones**, avec un compte de recette : « Résilier » ouvre la bonne page du magasin ; un changement d'offre se fait
     au moment annoncé (Google Play : tout de suite dans les deux sens ; App Store : tout de suite pour monter, au renouvellement pour descendre).
+- **Les phrases sur les sauvegardes, à relire par Théo. Le site en ligne ne les dit pas encore.** Depuis le 28/12/2026, GitHub lit la base chaque nuit et
+  Cloudflare garde la copie chiffrée dans l'Union européenne, 31 jours environ. La politique de confidentialité (version 32, § 7 et 8) et la page de suppression
+  du compte (version 12) le disent dans les trois langues, sur `design/hd3` seulement. À décider : attendre la mise en ligne du nouveau site, ou publier ces
+  phrases avant, sur le site actuel (**ACCORD**). Relire aussi les accords de sous-traitance (RGPD) avec GitHub et
+  Cloudflare.
 - **Trois phrases légales à relire par Théo.** La première (`v2-12`) : quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
   dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
-  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
-  (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
+  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 32) et la page de suppression
+  (version 12) le disent maintenant, en français, anglais et allemand. Elles ne sont pas encore en ligne.
   Les deux autres disent ce qui se passe déjà aujourd'hui. Les textes écrits pour un club ou une guilde restent au groupe, sans lien avec leur auteur. Un
   parrainage ou un tirage au sort garde un code, une date et des nombres, sans identité.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
