@@ -373,7 +373,8 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
   fois en deux jours sur GitHub, puis saisi trois fois sur 81 000 ouvertures de `/journal`. Zéro processeur consommé, aucun script de TITAN sur la
   pile : le fil principal attend la fin d'un affichage (`cc::LayerTreeHost::WaitForCommitCompletion`), pendant que les trois fils de travail
   attendent ce fil principal pour vider la mémoire (`v8::internal::CollectionBarrier::AwaitCollectionBackground`). Rien à corriger dans
-  TITAN ; les essais utilisent depuis un Chrome plus récent (Playwright 1.66.1).
+  TITAN. Les essais utilisent depuis Chrome 161 (Playwright 1.66.1) : aucune page figée sur 139 398 ouvertures, là où Chrome 141 en aurait donné cinq
+  environ (Chrome 159 : aucune sur 24 645). C'est très probable, pas certain : si un essai dit encore « page muette », rouvrir la question.
 
 ## Reprendre le travail
 
