@@ -58,16 +58,43 @@ test("plus courte : la même forme en moins long, une seule fois, et elle garde 
   }
 });
 
-test("le dessin : une crête par moment difficile, toutes de la même hauteur, chacune à sa place dans le temps", () => {
-  const f = M.forme({ min: 45, times: 5, seconds: 240 }), p = M.profil(f);
-  assert.equal(p.hauts.length, 5);
-  assert.equal(p.ligne[0].x, 0); assert.equal(p.ligne.at(-1).x, 1);
-  for (let i = 1; i < p.ligne.length; i++) assert.ok(p.ligne[i].x >= p.ligne[i - 1].x, "le temps avance");
-  assert.ok(p.ligne.every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1));
-  assert.equal(new Set(p.hauts.map(([, , y]) => y)).size, 1);
-  for (const [de, a] of p.hauts) assert.ok(Math.abs((a - de) * 45 * 60 - 240) < 1e-6);
-  assert.ok(Math.abs((p.hauts[1][0] - p.hauts[0][1]) * 45 * 60 - 120) < 1e-6);
-  assert.equal(M.profil(M.forme({ min: 40, times: 0 })).hauts.length, 0);
+/** Les points d'un tracé « M x y C… », et ses pentes aux deux bouts de chaque courbe. */
+const lireTrace = (d) => {
+  const n = (t) => t.trim().split(/[ ,]+/).map(Number), [, dep, suite] = /^M([-\d. ]+)((?:C[-\d. ]+)+)/.exec(d);
+  let [x, y] = n(dep);
+  return suite.split("C").slice(1).map((c) => { const [a, b, c2, d2, X, Y] = n(c), r = { de: [x, y], a: [X, Y], p0: (b - y) / (a - x || 1e-9), p1: (Y - d2) / (X - c2 || 1e-9) }; [x, y] = [X, Y]; return r; });
+};
+const toutesLesFormes = () => M.MINUTES.flatMap((min) => M.FOIS.flatMap((times) => (times ? M.CHACUN : [0]).map((seconds) => M.forme({ min, times, seconds })))).filter(M.tient)
+  .concat([M.forme({ min: 180, times: 20, seconds: 30 }), M.forme({ min: 10, times: 0, seconds: 0 }), { min: 90, times: 1, seconds: 1200, rest: 180 }]);
+
+test("le dessin : un sentier ; chaque moment difficile est une montée, à sa place dans le temps", () => {
+  const f = M.forme({ min: 45, times: 5, seconds: 240 }), s = M.sentier(f, 450, 150);
+  assert.equal(s.hauts.length, 5); assert.equal(s.durs.length, 5);
+  for (const [de, a] of s.hauts) assert.ok(Math.abs((a - de) * 45 * 60 - 240) < 1e-6);
+  assert.ok(Math.abs((s.hauts[1][0] - s.hauts[0][1]) * 45 * 60 - 120) < 1e-6);
+  // 45 minutes sur 450 points : un trait épais tient dans ses 40 points, ses bouts ronds compris.
+  s.durs.forEach((d, i) => { const l = lireTrace(d), de = l[0].de[0], a = l.at(-1).a[0]; assert.ok(de >= s.hauts[i][0] * 450 && a <= s.hauts[i][1] * 450 && a - de > 30, d); assert.ok(l.at(-1).a[1] < l[0].de[1] - 4, "elle monte"); });
+  const calme = M.sentier(M.forme({ min: 30, times: 0 }), 450, 150);
+  assert.deepEqual([calme.hauts, calme.durs], [[], []]);
+});
+
+test("le dessin : une seule montée, douce, jamais une pointe ni une rangée de pics, quelle que soit la séance", () => {
+  for (const f of toutesLesFormes()) for (const L of [240, 350, 700]) {
+    const s = M.sentier(f, L, 150), l = lireTrace(s.chemin), dit = `${JSON.stringify(f)} sur ${L}`;
+    assert.doesNotMatch(JSON.stringify(s), /NaN|Infinity|undefined|null/, dit);
+    assert.equal(l[0].de[0], 0, dit); assert.ok(Math.abs(l.at(-1).a[0] - L) < 0.11, dit);
+    for (const c of l) for (const [x, y] of [c.de, c.a]) assert.ok(x >= 0 && x <= L + 0.1 && y > 20 && y < 140, `${dit} : ${x}, ${y}`);
+    // Aucun angle : la pente ne casse pas d'une courbe à la suivante, et rien n'est à pic.
+    for (let i = 0; i < l.length; i++) { assert.ok(Math.abs(l[i].p0) < 1.1 && Math.abs(l[i].p1) < 1.1, `${dit} : trop raide`); if (i && l[i].a[0] - l[i].de[0] > 6 && l[i - 1].a[0] - l[i - 1].de[0] > 6) assert.ok(Math.abs(l[i].p0 - l[i - 1].p1) < 0.12, `${dit} : un angle à ${l[i].de}`); }
+    if (f.times) {
+      const haut = l.reduce((m, c, i) => (c.a[1] < l[m].a[1] ? i : m), 0);
+      assert.equal(haut, l.length - 2, `${dit} : le plus haut est la fin du dernier moment`);
+      for (let i = 1; i <= haut; i++) assert.ok(l[i].a[1] <= l[i].de[1] + 0.05, `${dit} : il ne redescend pas avant`);
+      // Deux moments voisins restent séparés à l'œil.
+      for (let i = 1; i < s.durs.length; i++) assert.ok(lireTrace(s.durs[i])[0].de[0] - lireTrace(s.durs[i - 1]).at(-1).a[0] > Math.min(5, ((f.rest / 60 / f.min) * L)), `${dit} : ${i}`);
+    }
+    assert.ok(s.sommet.x > 0.3 && s.sommet.x <= 1 && s.sommet.y > 0.1 && s.sommet.y < 0.9, dit);
+  }
 });
 
 test("où j'en suis : invitation, à faire, encore possible après la date, faite, passée", () => {

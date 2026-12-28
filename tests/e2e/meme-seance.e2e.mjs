@@ -303,7 +303,7 @@ test("MEM-14 : 320, 390 et 1440 px : rien ne déborde, 44 px au doigt, accessibl
     assert.deepEqual(await mesure(), { trop: 0, petits: [] }, `${width} px`);
     await axe(page, `la vue Défis à ${width} px`);
     await carte(page).locator('[data-geste="ms-ouvrir"]').focus(); await page.keyboard.press("Enter");
-    await feuille(page).locator(".ms-crete").waitFor();
+    await feuille(page).locator(".ms-sentier").waitFor();
     assert.deepEqual(await mesure(), { trop: 0, petits: [] }, `la feuille à ${width} px`);
     await axe(page, `la feuille à ${width} px`);
     await page.keyboard.press("Escape"); await fermee(page);

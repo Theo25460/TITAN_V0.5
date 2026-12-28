@@ -1,9 +1,9 @@
 /* F18 — la même séance, chacun son sport : une forme d'effort envoyée à des relations, que chacun fait dans son sport et à son moment, en trois
    jours. On voit qui l'a faite et dans quel sport, jamais une allure, une charge, un lieu ni un retard. Le même écran que js/app/meme-seance.js,
    derrière le drapeau « screens.meme_seance » ; un serveur qui ne connaît pas titan_meme_seance_v1 ne montre rien. */
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Polygon, Polyline } from "react-native-svg";
+import Svg, { Defs, Ellipse, G, LinearGradient, Path, Stop } from "react-native-svg";
 import { Alert } from "../../components/Dialog";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
@@ -14,8 +14,7 @@ import { useGeste, useMemes } from "../../data/commune";
 import { useLogs, usePrefs, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
 import { shortSport } from "../../lib/repeat";
-import { useSpace } from "../../theme/space";
-import { colors, radius } from "../../theme/tokens";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Block, ListRow, Sport } from "../../ui/Rows";
@@ -46,20 +45,35 @@ const faitEn = (q: FaitePar) => (q.sport ? `${nomDe(q)}, ${Sports.label(q.sport)
 const Icone = ({ sport }: { sport: string }) => <Sport icon={Sports.iconOf(sport)} family={Sports.familyOf(sport)} />;
 
 /* ---------- Le dessin de la forme ---------- */
-/** La même crête pour tout le monde : le temps va de gauche à droite, un sommet par moment difficile. Les mots à côté disent la même chose. */
-export function Crete({ f, haut = 96 }: { f: Forme; haut?: number }) {
-  const space = useSpace(), [large, setLarge] = useState(340), { ligne, hauts } = Meme.profil(f);
-  const p = (q: { x: number; y: number }) => `${Math.round(q.x * large * 10) / 10},${Math.round(((1 - q.y) * (haut - 6) + 4) * 10) / 10}`, trait = ligne.map(p).join(" ");
+const { ciel, loin, milieu, colline } = Meme.TEINTES;
+const Teinte = ({ id, arrets }: { id: string; arrets: readonly (readonly [number, string, number?])[] }) => <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{arrets.map(([o, c, a]) => <Stop key={o} offset={o} stopColor={c} stopOpacity={a ?? 1} />)}</LinearGradient>;
+/** Le même sentier pour tout le monde : le temps va de gauche à droite, un trait épais monte, c'est un moment difficile. Les mots à côté disent la
+    même chose. `fond` : la couleur dans laquelle il se fond ; `bord` : ce qu'il reprend de marge de chaque côté ; `fini` : un cairn au sommet. */
+export function Sentier({ f, haut = 148, fond = colors.bg2, bord = 0, fini = false }: { f: Forme; haut?: number; fond?: string; bord?: number; fini?: boolean }) {
+  const [large, setLarge] = useState(350), s = useMemo(() => Meme.sentier({ min: f.min, times: f.times, seconds: f.seconds, rest: f.rest }, large, haut), [f.min, f.times, f.seconds, f.rest, large, haut]);
+  const x = s.sommet.x * large, y = s.sommet.y * haut;
   return (
-    <View style={{ height: haut }} onLayout={(e) => setLarge(Math.round(e.nativeEvent.layout.width) || 340)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="crete">
+    <View style={[{ height: haut, marginHorizontal: -bord }, bord ? null : styles.cadre]} onLayout={(e) => setLarge(Math.round(e.nativeEvent.layout.width) || 350)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="sentier">
       <Svg width={large} height={haut}>
-        <Polygon points={`0,${haut} ${trait} ${large},${haut}`} fill={colors.bg4} />
-        {hauts.map(([de, a]) => <Polygon key={de} points={ligne.filter((q) => q.x >= de - 1e-9 && q.x <= a + 1e-9).map(p).join(" ")} fill={space.accent} testID="crete-haut" />)}
-        <Polyline points={trait} fill="none" stroke={colors.tx} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        <Defs>
+          <Teinte id="ciel" arrets={[[0, ciel[0], 0], [0.3, ciel[0]], [0.62, ciel[1]], [0.82, ciel[2]]]} />
+          <Teinte id="loin" arrets={[[0.1, loin[0]], [0.62, loin[1]], [1, loin[2]]]} />
+          <Teinte id="milieu" arrets={[[0, milieu[0]], [0.7, milieu[1]], [1, milieu[2]]]} />
+          <Teinte id="pres" arrets={[[0, colline[0]], [0.55, colline[1]], [0.96, fond]]} />
+        </Defs>
+        <Path d={`M0 0H${large}V${haut * 0.96}H0Z`} fill="url(#ciel)" />
+        <Path d={s.loin} fill="url(#loin)" />
+        <Path d={s.milieu} fill="url(#milieu)" />
+        <Path d={s.pres} fill="url(#pres)" />
+        <Path d={s.chemin} fill="none" stroke={colors.tx} strokeOpacity={0.62} strokeWidth={1.75} strokeLinecap="round" />
+        {s.durs.map((d) => <Path key={d} d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" testID="sentier-dur" />)}
+        {fini ? <G testID="sentier-cairn" fill={colors.tx}><Ellipse cx={x} cy={y - 2.6} rx={9} ry={3.5} /><Ellipse cx={x + 0.6} cy={y - 9.5} rx={6.2} ry={3.1} /><Ellipse cx={x - 0.4} cy={y - 15.7} rx={3.7} ry={2.6} /></G> : null}
       </Svg>
     </View>
   );
 }
+/** Tout le monde l'a faite, à deux au moins. */
+const finie = (d: MemeSeance) => d.me !== "invited" && d.done > 1 && d.done === d.total;
 
 /** Qui l'a faite, et le sport de chacun, en une ligne dite d'un coup à un lecteur d'écran. */
 function Visages({ d }: { d: MemeSeance }) {
@@ -85,7 +99,7 @@ export function useVueMemes(owner: string, navigation: Nav) {
   const { carte: d, rangs, recues, passees } = Meme.ranger(lue.data, Date.now()), trouver = (id: string | null) => lue.data.find((x) => x.id === id) ?? null;
   const repondre = (x: MemeSeance, oui: boolean) => geste("meme-" + x.id, "titan_challenge_respond", { p_id: x.id, p_action: oui ? "join" : "decline" }, null, { relire: ["memes"], social: oui, nomme: oui, dit: t(oui ? "commune.meme.acceptee" : "commune.meme.refusee") });
   const recus: Received[] = recues.map((x) => ({
-    id: x.id, face: <Visage p={x.from} />, title: t("commune.meme.recue", { nom: prenom(x.from) }), detail: direForme(x), drawing: <Crete f={x} haut={52} />, open: () => setOuverte(x.id),
+    id: x.id, face: <Visage p={x.from} />, title: t("commune.meme.recue", { nom: prenom(x.from) }), detail: direForme(x), drawing: <Sentier f={x} haut={76} />, open: () => setOuverte(x.id),
     yes: { label: t("commune.meme.oui"), name: `${t("commune.meme.oui")}, ${direForme(x)}`, onPress: () => repondre(x, true), testID: `meme-oui-${x.id}` },
     no: { label: t("commune.meme.non"), name: `${t("commune.meme.non")}, ${direForme(x)}`, onPress: () => repondre(x, false), testID: `meme-non-${x.id}` },
     control: <PlayerSafetyButton target={{ name: t("commune.meme.titre"), kind: "challenge", targetId: x.id, where: "challenge" }} testID={`safety-meme-${x.id}`} />,
@@ -99,7 +113,7 @@ export function useVueMemes(owner: string, navigation: Nav) {
         <Tap onPress={() => setOuverte(d.id)} accessibilityLabel={`${t("commune.meme.titre")}, ${direForme(d)}, ${temps(d)}`} style={styles.ouvrir} testID={`meme-ouvrir-${d.id}`}>
           <View style={styles.tete}><Txt as="section" style={styles.grandit}>{t("commune.meme.titre")}</Txt><Txt as="secondary">{temps(d)}</Txt></View>
           <Txt as="secondary">{direForme(d)}</Txt>
-          <View style={styles.crete}><Crete f={d} /></View>
+          <View style={styles.crete}><Sentier f={d} bord={DANS_BLOC} fini={finie(d)} /></View>
         </Tap>
         <View style={styles.faites}><Txt as="section" testID="meme-compte">{compte(d)}</Txt><Visages d={d} /></View>
         {aFaire(d) ? <Button session label={t("commune.meme.choisir")} onPress={() => setSport(d.id)} style={styles.bouton} testID="meme-choisir" /> : null}
@@ -138,7 +152,7 @@ function MemeSheet({ owner, seance, onClose, onSport }: { owner: string; seance:
   return (
     <LocalSheet visible={!!seance} onClose={onClose} title={t("commune.meme.titre")}>
       <View style={styles.feuille} testID={`meme-feuille-${d.id}`}>
-        <Crete f={d} />
+        <Sentier f={d} bord={layout.margin} fond={colors.bg1} fini={finie(d)} />
         <View style={styles.tete}>
           <View style={styles.grandit}><Txt as="section">{direForme(d)}</Txt><Txt as="secondary">{entre(d)}</Txt></View>
           {d.mine ? null : <PlayerSafetyButton target={{ name: t("commune.meme.titre"), kind: "challenge", targetId: d.id, where: "challenge" }} testID={`safety-meme-feuille-${d.id}`} />}
@@ -193,7 +207,7 @@ function SportSheet({ seance, navigation, onClose }: { seance: MemeSeance | null
   return (
     <LocalSheet visible={!!seance} tall onClose={onClose} title={t("commune.meme.sport")}>
       <View style={styles.feuille} testID={`meme-sport-${d.id}`}>
-        <Crete f={f} />
+        <Sentier f={f} bord={layout.margin} fond={colors.bg1} />
         <Txt as="row" accessibilityLiveRegion="polite" testID="meme-sport-forme">{direForme(f)}</Txt>
         <View style={styles.groupe}>
           <Puces nom={t("commune.meme.longueur")} options={[{ id: "entiere", libelle: t("commune.meme.entiere", { min: d.min }) }, { id: "courte", libelle: t("commune.meme.courte", { min: c.min }) }]} actif={courte ? "courte" : "entiere"} onChange={(v) => setCourte(v === "courte")} testID="meme-longueur" />
@@ -229,7 +243,7 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
   return (
     <LocalSheet visible={visible} tall onClose={onClose} title={t("commune.meme.titre")} footer={<View style={styles.pied}><Refus>{notice || refus}</Refus><Button label={t("commune.meme.envoyer")} loading={!!busy} onPress={envoyer} testID="meme-envoyer" /></View>}>
       <View style={styles.feuille} testID="meme-nouvelle">
-        <Crete f={f} />
+        <Sentier f={f} bord={layout.margin} fond={colors.bg1} />
         <View style={styles.dite}>
           <View style={styles.grandit}><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></View>
           <Button kind="secondary" label={regle ? t("commune.meme.fini") : t("commune.meme.modifier")} expanded={regle} onPress={() => setRegle(!regle)} testID="meme-modifier" />
@@ -254,7 +268,8 @@ const styles = StyleSheet.create({
   grandit: { flex: 1 },
   dite: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   ouvrir: { gap: 4, borderRadius: radius.r2 },
-  crete: { marginTop: 12 },
+  crete: { marginTop: 8 },
+  cadre: { borderRadius: radius.r2, overflow: "hidden" },
   faites: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 16, rowGap: 10, marginTop: 12 },
   bouton: { marginTop: 16 },
   gens: { flexDirection: "row", alignItems: "flex-start", gap: 12 },

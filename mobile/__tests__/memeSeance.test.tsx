@@ -51,7 +51,7 @@ test("la carte dit la forme, le temps qui reste, combien l'ont faite et dans que
   expect(texte).toMatch(/La même séance Encore 2 jours 45 min, dont 5 fois 4 min difficiles/);
   expect(texte).toMatch(/4 sur 6 l’ont faite/);
   expect(texte).not.toMatch(/km|\/|bpm|%|retard|manque/i);
-  expect(screen.getAllByTestId("crete-haut", { includeHiddenElements: true })).toHaveLength(5);
+  expect(screen.getAllByTestId("sentier-dur", { includeHiddenElements: true })).toHaveLength(5);
   expect(plain(screen.getByTestId("meme-gens").props.accessibilityLabel)).toBe("Lina Moreau, Natation. Noé Petit, Vélo. Sacha Roux, Course à pied. Et une personne hors de tes relations");
   expect(screen.queryByTestId("no-challenge")).toBeNull();
   await trouver("meme-choisir");

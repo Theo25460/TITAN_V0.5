@@ -119,15 +119,20 @@
   .cv-page > .cv-vue ~ .cv-depuis { order: -2; margin-block: calc(-1 * var(--m-titre-contenu)) -12px; }
 }
 
-/* ---------- La même séance, chacun son sport (mission F18) : une crête, un sommet par moment difficile ---------- */
+/* ---------- La même séance, chacun son sport (mission F18) : un sentier, une montée par moment difficile ---------- */
 .ms-carte { overflow: hidden; }
 .titan .ms-ouvrir { display: grid; gap: 4px; width: 100%; color: inherit; text-align: start; }
-.ms-ouvrir > .ms-crete { margin-top: 12px; }
-.ms-crete { display: block; width: 100%; height: clamp(76px, 22vw, 116px); overflow: visible; }
-.ms-crete > .ms-sol { fill: var(--creux-2); }
-.ms-crete > .ms-haut { fill: var(--espace); }
-.ms-crete > polyline { fill: none; stroke: var(--encre); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.ms-recue .ms-crete { height: 52px; margin-top: 4px; }
+/* Le paysage va d'un bord à l'autre de la carte ou de la feuille, et se fond dans leur couleur. */
+.ms-sentier { position: relative; display: block; margin: 12px -20px 0; height: clamp(120px, 38vw, 160px); --ms-fond: var(--creux); }
+.ms-sentier > svg:first-child { display: block; width: 100%; max-width: none; height: 100%; }
+.ms-sol { stop-color: var(--ms-fond); }
+.ms-doux, .ms-dur { fill: none; stroke: var(--encre); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ms-doux { stroke-width: 1.75; stroke-opacity: .62; }
+.ms-dur { stroke-width: 5; }
+/* Tout le monde l'a faite : trois pierres au sommet. */
+.ms-cairn { position: absolute; transform: translate(-50%, -96%); fill: var(--encre); }
+.ms-recue .ms-sentier { height: 76px; margin: 4px 0 0; border-radius: var(--r-moyen); overflow: hidden; }
+.feuille .ms-sentier { margin-inline: calc(-1 * var(--m-marge)); --ms-fond: var(--fond-feuille); }
 .titan .ms-recue > .ms-ouvrir { gap: 6px; margin-bottom: 10px; }
 .ms-faites { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; }
 .ms-gens { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -139,7 +144,7 @@
 .ms-sport { display: inline-flex; align-items: center; gap: 8px; }
 .ms-sport > .sp > .ic { width: 20px; height: 20px; }
 .ms-forme { display: grid; gap: 4px; }
-.ms-forme > .ms-crete { margin-bottom: 10px; }
+.ms-forme > .ms-sentier { margin-top: -8px; margin-bottom: 10px; }
 .ms-dite { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .ms-dite > .bt { flex: none; }
 .feuille-corps > .ms-forme { margin-bottom: 20px; }

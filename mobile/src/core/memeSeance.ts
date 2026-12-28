@@ -24,7 +24,10 @@ export const Meme = (globalThis as any).TitanMemeSeance as {
   regler(f: Omit<Forme, "rest">, touche?: string): Forme;
   plusCourte(f: Forme): Forme;
   pourSport(f: Forme, sport: string): Structuree;
-  profil(f: Forme): { ligne: { x: number; y: number }[]; hauts: [number, number, number][] };
+/** Le paysage du dessin, du haut vers le bas. */
+  TEINTES: { ciel: readonly [string, string, string]; loin: readonly [string, string, string]; milieu: readonly [string, string, string]; colline: readonly [string, string] };
+  /** La forme vue comme un sentier, dans un cadre de L sur H : des tracés, et le sommet de 0 à 1. */
+  sentier(f: Forme, L: number, H: number): { chemin: string; durs: string[]; hauts: [number, number][]; sommet: { x: number; y: number }; loin: string; milieu: string; pres: string };
   lire(d: unknown): MemeSeance | null;
   etape(d: MemeSeance, now: number): Etape;
   ranger(l: MemeSeance[], now: number): { carte: MemeSeance | null; rangs: MemeSeance[]; recues: MemeSeance[]; passees: MemeSeance[] };
