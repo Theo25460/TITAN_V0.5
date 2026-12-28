@@ -37,7 +37,15 @@ test('the privacy policy and the deletion page state the executed durations and 
   const marker = 'Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum.';
   assert.ok(privacy.includes(marker));
   assert.match(read('js/ga4-consent.js'), /age < 86400000/);
-  for (const found of new Set([...(privacy.replace(marker, "") + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
+  // Encrypted safety backups are erased by a Cloudflare R2 lifecycle rule, not by the database (docs/TITAN_SHIELD.md). Only exempt these exact sentences.
+  const backups = ['les sauvegardes chiffrées déjà faites expirent en 31 jours environ', '31 jours environ, puis effacées automatiquement', 'sont effacées environ 31 jours après leur création'];
+  assert.match(read('docs/TITAN_SHIELD.md'), /`backups\/`.*31 days/);
+  let text = privacy.replace(marker, '') + page;
+  for (const sentence of backups) {
+    assert.ok(text.includes(sentence), sentence);
+    text = text.replace(sentence, '');
+  }
+  for (const found of new Set([...text.matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
     // "30 jours" (unconfirmed sign-ups), "3 ans" (inactive accounts), "72 heures" (breach notification), "13 ans" (minimum age) and "un mois" (answer time) belong to older rules and to the rights procedure
     assert.ok(kept.has(found) || ['30 jours', '1 mois', '3 ans', '72 heures', '13 ans'].includes(found), `a published duration is not executed by a rule: ${found}`);
   }
