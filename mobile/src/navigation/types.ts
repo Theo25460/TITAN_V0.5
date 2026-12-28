@@ -9,7 +9,7 @@ import type { SharedFile } from "../lib/sharedFile";
 export type ProgressView = "sessions" | "stats" | "records";
 
 /** The three views of Communauté, and its pages, under the names of the website's addresses (/social?vue=…). */
-export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee" | "sortie";
+export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee" | "sortie" | "cairn";
 /** What an opened link or another screen asks of Communauté. `vue`: the view or the page to show, `id` its club, cordée or outing; `epreuve` a trial of the Atlas to leave as a challenge; without it, Fil. */
 export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; vue?: CommunityPlace; id?: string; epreuve?: string };
 
@@ -122,6 +122,8 @@ export type RootParams = {
   /** N8 : la discussion de la Cordée, et la page d'une sortie. */
   CrewTalk: undefined;
   Outing: { id: string };
+  /** F15 : « Pierre après pierre », la mesure de chacun et le cairn. */
+  Cairn: undefined;
   /** `rdv`: the code of a meeting's invitation link. */
   Club: { id: string; rdv?: string };
   Cordee: { id: string };

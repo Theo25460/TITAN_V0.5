@@ -1996,6 +1996,7 @@ direct: {
       etats: {
         erreur: "Impossible de charger la communauté.",
         bientot: "La communauté arrive bientôt.",
+        pasEncore: "Cette page n’est pas encore ouverte.",
         horsLigne: "La communauté revient avec le réseau.",
         session: "Le compte change. La communauté revient dans un instant.",
         aide: "Aide",
