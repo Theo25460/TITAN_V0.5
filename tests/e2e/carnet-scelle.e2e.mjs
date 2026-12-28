@@ -223,6 +223,15 @@ test("5 000 séances : par paquets, coupé par la limite du jour, repris sans do
   assert.ok(srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").every(([, a]) => a.p_items.length <= 50));
 });
 
+test("refermer la fenêtre puis la rouvrir aussitôt : elle est là, et le carnet se choisit", async (t) => {
+  const { page } = await reglages(t, serveur({ logs: [] }), { chemin: "/reglages#importer" });
+  await page.locator("dialog[open] [data-source-import]").click(); await lot(page).locator("[data-mig-file]").waitFor({ state: "attached" });
+  // Une fenêtre fermée reste un instant dans la page : la rouvrir à cet instant ne doit pas rendre celle qui part.
+  await page.evaluate(() => { document.querySelector("dialog.mig-sheet").close(); window.titanHistoryMigration.open(); return new Promise((f) => setTimeout(f, 0)); });
+  assert.equal(await lot(page).count(), 1);
+  await choisir(page, await faireCarnet([seance(1, ilYA(400))])); await lot(page).locator("[data-mig-run]").waitFor();
+});
+
 test("le compte change pendant la préparation : rien ne s'enregistre pour l'autre", async (t) => {
   const srv = serveur({ logs: journal() }); let laisser; const attend = new Promise((r) => { laisser = r; }), vrai = srv.sceller; srv.sceller = async (q) => { await attend; return vrai(q); };
   const { page } = await reglages(t, srv), f = await ouvrirMien(page); let telecharge = 0; page.on("download", () => telecharge++);
