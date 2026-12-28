@@ -375,18 +375,24 @@ def vetir_lison():
     return s
 
 
-def rentrer(s, o, z):
-    """Le bas de la chemise est rentré dans la ceinture : il s'arrête là. Les manches, qui pendent à côté, restent entières."""
-    import bmesh
+def en_bas(s, o):
+    """Sous l'aisselle, une chemise est faite de trois morceaux : le tronc, et les deux manches."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     V = np.array([v.co[:] for v in o.data.vertices])
     E = np.array([e.vertices[:] for e in o.data.edges])
-    sous = V[:, 2] < s.c.T['upperarm01.R'][2] - .15                            # sous l'aisselle, le tronc et les deux manches sont trois morceaux
+    sous = V[:, 2] < s.c.T['upperarm01.R'][2] - .15
     E = E[sous[E].all(1)]
     _, lot = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))), False)
     k = np.flatnonzero(sous & (np.abs(V[:, 0] - s.c.T['spine04'][0]) < .04))
     tronc = lot == np.bincount(lot[k]).argmax()
+    return tronc, sous & ~tronc
+
+
+def rentrer(s, o, z):
+    """Le bas de la chemise est rentré dans la ceinture : il s'arrête là. Les manches, qui pendent à côté, restent entières."""
+    import bmesh
+    tronc, _ = en_bas(s, o)
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, tronc) if q and v.co.z < z], context='VERTS')
@@ -550,6 +556,7 @@ def tablier_cuir(s, mat, lien, laiton, zt, long=.62, hb=.30):
 def revers(s, mat):
     """Les manches retroussées : deux bourrelets de toile au-dessus du coude, jamais ronds."""
     V = np.array([v.co for v in s.che.data.vertices])
+    V = V[en_bas(s, s.che)[1]]                                                 # la manche seule : le flanc de la chemise frôle l'avant-bras
     r = np.random.default_rng(3)
     for k, sg in (('L', 1), ('R', -1)):
         e, w = s.c.T[f'lowerarm01.{k}'], s.c.T[f'wrist.{k}']

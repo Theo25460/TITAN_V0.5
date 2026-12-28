@@ -331,6 +331,9 @@ def modeles():
         I.sans_lambeaux(s.gil)
         s.cuir, s.sombre, s.laiton = P.cuir((.105, .050, .024)), P.cuir((.036, .022, .014), 'cuir-sombre', .55, .35), P.laiton()
         rentrer_chemise(s)
+        from gens import rentrer
+        z = min(v.co.z for q in bpy.data.objects if q.name.startswith('ceinture') and q.type == 'MESH' for v in q.data.vertices)
+        rentrer(s, s.che, z + .012)                                            # sous la ceinture, le gilet s'ouvre sur le pantalon : plus de languette claire
         g = s.gil.copy()                                                       # la cape tombe aussi sur le gilet
         g.data = s.gil.data.copy()
         bpy.context.scene.collection.objects.link(g)
@@ -496,6 +499,9 @@ def coudre(nom):
             W[:, it] = 1
         elif nom == 'joueur' and V[:, 1].mean() > .13 and not flotte and not b.startswith(('botte', 'semelle', 'tige', 'talon', 'lacet')) and zm > .75:
             W[:, sac] = 1
+            if not b.startswith('bretelle'):                                   # chargé, le sac est couché contre le dos, du haut comme du bas
+                R_, q0 = np.array(rot(X, 9))[:3, :3], np.array([0, .108, .95])
+                V = (V - q0) @ R_.T + q0
         else:
             if b.startswith(('lacet', 'oeillet', 'gilet', 'ceinture', 'boucle')) and getattr(s, 'gil', None) and zm > .7:
                 base = refs[s.gil.name]
@@ -508,7 +514,7 @@ def coudre(nom):
             elif b.startswith('pantalon'):
                 base = refs[s.pan.name]
             else:
-                base = A_['sans_bras' if flotte or zm < .75 or b == 'lien' else 'tout']      # le lien du tablier reste à la taille
+                base = A_['sans_bras' if flotte or zm < .75 or b in ('lien', 'bretelle') else 'tout']      # le lien du tablier reste à la taille, la bretelle au buste
             large = flotte or b.startswith('chale')
             d, j = base[0].query(V, 90 if large else 6)
             w = np.exp(-(d - d[:, :1]) / (.05 if flotte else .03)) if large else 1 / (d + .002) ** 2
