@@ -123,6 +123,12 @@ export function ecran(place, { gabarit = "guide", tot = false, sport } = {}) {
   return `<img class="${m ? "pub-ecrans" : "pub-ecran"}" src="${image}.webp" srcset="${image}-petite.webp ${m ? PETITE.montage : PETITE.ecran}w, ${image}.webp ${l * GRANDE}w" sizes="${taille}" width="${l}" height="${h}" alt="${e.alt}" ${tot ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
 
+/** L'écran que le sportif repousse plus bas au téléphone : il attend là-bas, et l'ordinateur, qui le voit d'emblée, le demande tout de suite. */
+export function precharge(place) {
+  const choix = PLACES[place], image = `/image/produit/${choix}`;
+  return `<link rel="preload" as="image" media="(min-width: 980px)" href="${image}-petite.webp" imagesrcset="${image}-petite.webp ${PETITE.ecran}w, ${image}.webp ${LARGEUR * GRANDE}w" imagesizes="320px" fetchpriority="high">`;
+}
+
 /** Le côté d'un texte légal : les documents voisins, puis l'écran du produit ; celui des réglages mène au réglage lui-même. */
 export function docSide(route, { nav, reglages }) {
   const image = ecran(route, { gabarit: "legal" }), lien = (PLACES[route] ?? PAR_DEFAUT.legal).startsWith("reglages");

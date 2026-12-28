@@ -278,8 +278,8 @@ class Personne:
             o.data.materials.append(m); o.data.shade_smooth(); bpy.context.view_layer.update(); s.rigide(o, "head")
 
     # --- chaussures
-    def chaussure(s, c, dessus, semelle, lacet=None, h=(.030, .022), marge=.005, tige=.078, langue=.018, bout=.012, bas=None, nom="chaussure", gomme=None, renfort=None):
-        """Une chaussure lissée autour du pied réel : tranches convexes, col ouvert, semelle à bascule, lacets. h : épaisseur au talon et à l'avant."""
+    def chaussure(s, c, dessus, semelle, lacet=None, h=(.030, .022), marge=.005, tige=.078, langue=.018, bout=.012, bas=None, nom="chaussure", gomme=None, renfort=None, plate=False):
+        """Une chaussure lissée autour du pied réel : tranches convexes, col ouvert, semelle à bascule (ou plate), lacets. h : épaisseur au talon et à l'avant."""
         co = s.c; sg = 1 if c == "L" else -1; B = co.grp["body"]; P = co.V[B]; P = P[(P[:, 0] * sg > 0) & (P[:, 2] < .16)]; pied = P[P[:, 2] < .10]; y0, y1 = pied[:, 1].max(), pied[:, 1].min(); chev = co.tete[f"foot.{c}"]
         from scipy.spatial import ConvexHull
         n, m = 34, 40; S = []; t = np.linspace(0, 1, n); ys = y0 + marge + (y1 - bout - y0 - marge) * (t + .035 * np.sin(2 * np.pi * t) * -1); th = np.linspace(-np.pi, np.pi, m, endpoint=False)
@@ -287,10 +287,10 @@ class Personne:
             y = np.clip(y, y1 + .006, y0 - .004); q = P[(np.abs(P[:, 1] - y) < .0075)]
             col = tige + .020 * np.clip((y - chev[1] - .02) / .04, 0, 1) + .016 * np.clip((chev[1] - .012 - y) / .04, 0, 1); q = q[q[:, 2] < max(col, .02)]; return np.r_[q[:, [0, 2]]], col
         for y in ys:
-            q, col = tranche(y); q = np.r_[q, [[q[:, 0].mean(), 0]]]; cx, cz = (q[:, 0].max() + q[:, 0].min()) / 2, .030; hz = q[:, 1].max(); H = q[ConvexHull(q).vertices]
+            q, col = tranche(y); q = np.r_[q, [[q[:, 0].mean(), 0]]]; cx, cz = (q[:, 0].max() + q[:, 0].min()) / 2, .030; hz = q[:, 1].max(); hu = ConvexHull(q); H = q[hu.vertices]; o0 = np.array([cx, min(cz, hz * .5)])
             k = (y - y1) / .045; av = math.sqrt(max(0, 1 - (1 - np.clip((y - (y1 - bout)) / (.034 + bout), 0, 1)) ** 2)); ar = math.sqrt(max(0, 1 - (1 - np.clip((y0 + marge - y) / .026, 0, 1)) ** 2)); f = max(.05, av * max(.35, ar)); lz = []
             for a in th:
-                d = np.array([math.sin(a), math.cos(a)]); r = np.max((H - (cx, min(cz, hz * .5))) @ d) + marge; lz.append(r)
+                d = np.array([math.sin(a), math.cos(a)]); r = np.max((H - (cx, min(cz, hz * .5))) @ d) + marge; r = r if not plate else np.min([-(e_[:2] @ o0 + e_[2]) / (e_[:2] @ d) for e_ in hu.equations if e_[:2] @ d > 1e-3]) + marge; lz.append(r)
             lz = np.array(lz); pt = np.array([[cx + math.sin(a) * r * f, y, max(min(cz, hz * .5) + math.cos(a) * r * (f if y < chev[1] else max(f, .8)), -.001)] for a, r in zip(th, lz)]); pt[:, 2] = np.minimum(pt[:, 2], col + marge); S.append(pt)
         S = np.array(S); S[1:-1] = (S[:-2] + 2 * S[1:-1] + S[2:]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S = (np.roll(S, 1, 1) + 2 * S + np.roll(S, -1, 1)) / 4
         zz, uu = S[:, :, 2], (y0 - S[:, :, 1]) / (y0 - y1)
@@ -316,16 +316,16 @@ class Personne:
         g = S[:, :, 0]; xa, xb = [np.array([S[i][S[i][:, 2] < .032][:, 0].__getattribute__(f)() for i in range(n)]) for f in ("min", "max")]; yy = ys; k = np.linspace(0, 1, 70); Yk = np.interp(k, np.linspace(0, 1, n), yy); A = np.interp(k, np.linspace(0, 1, n), xa); Bx = np.interp(k, np.linspace(0, 1, n), xb)
         L_ = abs(yy[-1] - yy[0]); u = (yy[0] - Yk) / L_; prof = []
         for dz, dx in ((1.0, .0005), (.86, .0035), (.55, .0048), (.25, .0030), (.06, .0020), (0, -.003)):
-            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = (.023 if renfort else .016) * np.clip((u - .68) / .32, 0, 1) ** 1.8 + (.017 if renfort else .010) * np.clip((.19 - u) / .19, 0, 1) ** 1.6; haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
-            w2 = np.maximum((w + dx + (.0035 * (1 - dz) - .0050 * np.exp(-((u - .42) / .13) ** 2) * (1 - dz) if renfort else 0)) * np.maximum(ell, .12), .003); y2 = Yk + np.where(u > .5, -1, 1) * dx * (np.abs(u - .5) > .4); prof.append(np.r_[np.c_[cx + w2, y2, z], np.c_[cx - w2, y2, z][::-1]])
+            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = (.023 if renfort else .016) * np.clip((u - .68) / .32, 0, 1) ** 1.8 + (.017 if renfort else .010) * np.clip((.19 - u) / .19, 0, 1) ** 1.6; leve = leve * (.35 if plate else 1); haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
+            w2 = np.maximum((w + dx + (.0035 * (1 - dz) - .0050 * np.exp(-((u - .42) / .13) ** 2) * (1 - dz) if renfort and not plate else 0)) * np.maximum(ell, .12), .003); y2 = Yk + np.where(u > .5, -1, 1) * dx * (np.abs(u - .5) > .4); prof.append(np.r_[np.c_[cx + w2, y2, z], np.c_[cx - w2, y2, z][::-1]])
         so = loft(nom + "-semelle", np.array(prof), semelle, bouts=True); subdiv(so, 2); R.append(so)
         if gomme:
             pr = np.array([prof[-2] + [0, 0, .0006], prof[-2] + [0, 0, -.0015], prof[-1] + [0, 0, -.0022]]); go = loft(nom + "-gomme", pr, gomme, bouts=True); R.append(go)
         if lacet:
             for i in range(7 if renfort else 6):
-                f = i / (6 if renfort else 5); y = yo - .004 - .052 * f; q = S[np.argmin(np.abs(ys - y))]; top = q[:, 2].max(); cx = (q[:, 0].max() + q[:, 0].min()) / 2; w = .017 - .003 * f; arc = [(cx + a * w, y + .004 * (a * (1 if i % 2 else -1)), np.interp(cx + a * w, *(lambda z: (z[np.argsort(z[:, 0])][:, 0], z[np.argsort(z[:, 0])][:, 2]))(q[q[:, 2] > top - .02])) + (.0032 if renfort else .0008)) for a in np.linspace(-1, 1, 7)]; R.append(tube("lacet", arc, .0021 if renfort else .0017, lacet))
+                f = i / (6 if renfort else 5); y = yo - .004 - .052 * f; q = S[np.argmin(np.abs(ys - y))]; top = q[:, 2].max(); cx = (q[:, 0].max() + q[:, 0].min()) / 2; w = .017 - .003 * f; arc = [(cx + a * w, y + .004 * (a * (1 if i % 2 else -1)), np.interp(cx + a * w, *(lambda z: (z[np.argsort(z[:, 0])][:, 0], z[np.argsort(z[:, 0])][:, 2]))(q[q[:, 2] > top - .02])) + (.0088 if plate else .0032 if renfort else .0008)) for a in np.linspace(-1, 1, 7)]; R.append(tube("lacet", arc, .0021 if renfort else .0017, lacet))
             if renfort:  # le nœud : deux boucles et deux brins qui retombent
-                q = S[np.argmin(np.abs(ys - yo - .001))]; cx = (q[:, 0].max() + q[:, 0].min()) / 2; o3 = np.array([cx, yo - .004, q[:, 2].max() + .0065])
+                q = S[np.argmin(np.abs(ys - yo - .001))]; cx = (q[:, 0].max() + q[:, 0].min()) / 2; o3 = np.array([cx, yo - .004, q[:, 2].max() + (.0115 if plate else .0065)])
                 for g_ in (1, -1):
                     R.append(tube("lacet", [o3 + np.array(v_) * [g_, 1, 1] for v_ in ((0, 0, 0), (.012, -.004, .006), (.026, -.007, .001), (.028, -.002, -.007), (.014, .001, -.003), (0, 0, .001))], .0017, lacet)); R.append(tube("lacet", [o3 + np.array(v_) * [g_, 1, 1] for v_ in ((0, 0, 0), (.010, -.010, .002), (.019, -.020, -.008), (.024, -.024, -.019))], .0016, lacet))
                 R.append(tube("lacet", [o3 + [-.004, 0, .001], o3 + [0, -.001, .003], o3 + [.004, 0, .001]], .0030, lacet))
