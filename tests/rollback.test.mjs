@@ -49,3 +49,12 @@ test("the migrations, the READMEs and the guide all send to these files, and now
     assert.ok(guide.slice(guide.indexOf("### Retirer un paquet")).includes(`| \`${b.name}\` |`), `« Retirer un paquet » of PUBLICATION.md has a line for ${b.name}`);
   }
 });
+
+test("the same job rehearses every package on a replica of production, and a failure says what to complete", () => {
+  const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"), job = ci.slice(ci.indexOf("\n  rollback:\n"));
+  assert.match(job, /run: bash tools\/db\/v2-replica-rehearsal\.sh/);
+  assert.match(job, /apt-get install -y --no-install-recommends python3/, "the Postgres image has no Python");
+  const repetition = readFileSync(new URL("../tools/db/v2-replica-rehearsal.py", import.meta.url), "utf8");
+  const conseils = repetition.split("todo='").slice(1).map((c) => c.slice(0, c.indexOf("')")));
+  for (const liste of ["ADDED", "REWRITTEN", "INTENDED", "ANON_ON_PURPOSE", "RULES_OF_R4"]) assert.ok(conseils.some((c) => c.includes(liste)), `${liste}: a failure says when to complete it`);
+});

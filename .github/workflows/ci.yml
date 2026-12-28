@@ -257,5 +257,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Installer Python pour la repetition
+        run: apt-get update && apt-get install -y --no-install-recommends python3
       - name: Aller, retour, et encore l'aller
         run: bash tools/db/rollback/run.sh
+      # Every package at once, on synthetic old accounts at the state of production: no row lost, old apps still served, nothing opened by mistake.
+      - name: Repetition generale sur une replique de la production
+        if: ${{ !cancelled() }}
+        run: bash tools/db/v2-replica-rehearsal.sh
