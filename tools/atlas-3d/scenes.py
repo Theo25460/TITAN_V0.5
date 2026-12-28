@@ -240,7 +240,7 @@ def belvedere():
     loin = relief('vigie', 282, 190, (.60, .51, .46), 24000, 6)
     s = Sol(graine=11)
     pre_devant(s)
-    importer('solenne', s.p(.30, .10), 152)
+    importer('solenne', s.p(.26, .10), 134)
     from roc import pierre_brute
     ga = pierre_brute(mat('cairn', (.23, .21, .18), .95, bump=None, var=.16), .35, .6)
     x, y, z = -1.12, .35, s.h(-1.12, .35)
