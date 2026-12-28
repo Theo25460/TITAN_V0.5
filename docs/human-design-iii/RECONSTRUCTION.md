@@ -613,4 +613,16 @@ de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soi
 - À décider par le propriétaire : « Parcours », « Créer un parcours » et « Mes points » sont ouverts dans l'application sans fond de carte, car
   aucun fournisseur de cartes n'est branché en production.
 - Une semaine du Planning changée dans un onglet ne se voit dans l'autre qu'après rechargement. Présent aussi dans `main`.
+- Beaucoup de petits scripts par page, constat du 28/12/2026, rien de commencé. Première visite, cache vide, Chrome 161, processeur ralenti quatre fois,
+  « 4G lente » (150 ms, 1,6 Mbit/s), HTTP/2 et brotli sur un serveur local, médiane de sept ouvertures. « Réunis » : les mêmes scripts en un fichier par suite.
+
+  | Page | Scripts | Poids envoyé | Premier affichage, séparés puis réunis | Page prête, séparés puis réunis |
+  |---|---|---|---|---|
+  | `/journal` | 72 | 638 Ko, puis 552 | 3,6 s, puis 1,3 s | 4,4 s, puis 4,0 s |
+  | `/adventure` | 68 | 510 Ko, puis 441 | 3,0 s, puis 1,3 s | 3,8 s, puis 3,4 s |
+  | `/training` | 55 | 531 Ko, puis 482 | 3,0 s, puis 1,5 s | 3,8 s, puis 3,6 s |
+  | `/profile` | 53 | 433 Ko, puis 389 | 2,6 s, puis 1,3 s | 3,3 s, puis 3,2 s |
+
+  Sans limite de réseau, réunir gagne 70 à 110 ms avant que la page soit prête. L'accueil public n'a que 4 scripts : rien à y gagner. À vérifier avant d'en
+  faire une mission : l'ordre d'envoi du vrai serveur, qui pèse sur le premier affichage, et les visites suivantes, où le cache garde déjà ces fichiers.
 - Vrais téléphones : aucun n'a été utilisé jusqu'ici, seulement des émulateurs et des simulateurs.
