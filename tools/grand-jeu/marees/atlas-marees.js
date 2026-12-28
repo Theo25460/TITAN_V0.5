@@ -89,7 +89,7 @@
     // Les quatre gestes de l'Aube, sans règle nouvelle ; textes.mjs leur donne des mots de mer (vague, étale, regard, algues).
     epreuves: {
       derive: { tours: 9, pas: 7, confiance: 2, appui: 3, depart: 3, souffle: 6, suite: ["calme", "rafale", "rafale", "regard"] },
-      nuee: { tours: 10, pas: 7, confiance: 3, appui: 3, depart: 3, souffle: 6, suite: ["rafale", "regard", "calme", "rafale"], donne: ["sterne"] },
+      nuee: { tours: 10, pas: 7, confiance: 3, appui: 3, depart: 3, souffle: 6, suite: ["rafale", "regard", "calme", "rafale"] },
       homard: { tours: 10, pas: 8, confiance: 2, appui: 6, depart: 3, souffle: 6, suite: ["regard", "ronces", "calme", "rafale", "regard"] },
       gardienneHaute: { gardien: true, tours: 13, pas: 11, confiance: 4, appui: 4, depart: 3, souffle: 6, suite: ["rafale", "calme", "rafale", "regard", "calme", "regard"] },
       gardienneBasse: { gardien: true, tours: 13, pas: 12, confiance: 4, appui: 3, depart: 3, souffle: 6, suite: ["ronces", "regard", "calme", "calme", "regard", "rafale"] },
@@ -149,7 +149,7 @@
       trait: { lieu: "nez", image: "nez", auto: true, reponses: { suivre: {}, compter: {} } },
       crabe: { lieu: "couche", image: "couche", auto: true, reponses: { priorite: {}, marches: {} } },
       plumes: { lieu: "tourelle", image: "tourelle", auto: true, si: ["!epreuve.tourelle"], reponses: { lanterne: {}, silence: {} } },
-      sternes: { lieu: "tourelle", image: "tourelle", si: ["epreuve.tourelle"], reponses: { compter: {}, poisson: {} } },
+      sternes: { lieu: "tourelle", image: "tourelle", si: ["epreuve.tourelle"], donne: ["sterne"], reponses: { compter: {}, poisson: {} } },
       coups: { lieu: "bouee", image: "bouee", auto: true, donne: ["cloche"], reponses: { compter: {}, sonner: {} } },
       verres: { lieu: "feu", image: "feu", auto: true, si: ["!ouvrage.feu"],
         reponses: { rouge: { construire: ["feu", "rouge"] }, vert: { construire: ["feu", "vert"] }, eclats: { construire: ["feu", "eclats"] }, attendre: { attendre: true } } },
@@ -231,8 +231,9 @@
         banc: [900, 760], epave: [1120, 830], couche: [880, 560], phare: [960, 360], tourelle: [1180, 250], grotte: [1350, 400],
         bouee: [1230, 1200], feu: [1480, 1000], chenal: [1620, 840], seche: [1730, 650], passe: [1850, 430],
       },
-      traces: {},
-      eau: {},
+      // batir.mjs écrit les deux lignes qui suivent.
+      traces: {"port~cale":[[470,1040],[457,1059],[443,1075],[428,1090],[411,1102],[393,1112],[373,1120],[352,1126],[330,1130]],"port~jetee":[[470,1040],[498,1044],[525,1051],[550,1061],[573,1073],[595,1089],[615,1106],[633,1127],[650,1150]],"port~maison":[[470,1040],[454,1026],[440,1011],[428,995],[418,978],[411,960],[405,941],[401,921],[400,900]],"maison~salines":[[400,900],[374,892],[351,881],[329,868],[309,853],[292,836],[276,816],[262,794],[250,770]],"salines~grand":[[250,770],[245,743],[238,718],[228,694],[215,672],[200,651],[183,633],[163,615],[140,600]],"grand~nez":[[140,600],[166,584],[189,567],[209,547],[227,526],[242,502],[254,477],[263,449],[270,420]],"maison~nez":[[400,900],[369,844],[343,787],[320,728],[302,669],[288,608],[278,547],[272,484],[270,420]],"gouter~mouillage":[[830,1050],[840,1072],[852,1092],[865,1110],[881,1126],[898,1140],[917,1152],[937,1162],[960,1170]],"phare~tourelle":[[960,360],[982,335],[1005,313],[1030,294],[1057,279],[1085,267],[1115,258],[1147,252],[1180,250]],"tourelle~grotte":[[1180,250],[1193,278],[1209,303],[1227,325],[1247,345],[1269,363],[1294,378],[1321,390],[1350,400]],"feu~chenal":[[1480,1000],[1506,987],[1529,973],[1551,956],[1569,937],[1586,916],[1599,893],[1611,867],[1620,840]],"chenal~seche":[[1620,840],[1644,822],[1665,802],[1683,781],[1698,758],[1710,734],[1720,707],[1726,680],[1730,650]],"seche~passe":[[1730,650],[1733,616],[1740,584],[1750,554],[1764,526],[1780,499],[1800,474],[1823,451],[1850,430]],"port~estran":[[470,1040],[491,1010],[515,984],[541,962],[568,942],[598,927],[630,914],[664,905],[700,900]],"salines~bouchots":[[250,770],[279,752],[309,738],[339,727],[370,720],[402,717],[434,718],[467,722],[500,730]],"bouchots~estran":[[500,730],[534,741],[565,755],[594,771],[620,791],[644,814],[665,840],[684,868],[700,900]],"estran~gouter":[[700,900],[708,926],[719,949],[732,971],[747,991],[764,1008],[784,1024],[806,1038],[830,1050]],"estran~banc":[[700,900],[732,893],[763,883],[791,870],[817,854],[841,835],[863,813],[882,788],[900,760]],"banc~epave":[[900,760],[924,780],[949,797],[975,811],[1002,821],[1030,829],[1059,832],[1089,833],[1120,830]],"banc~couche":[[900,760],[908,734],[913,708],[915,683],[914,658],[910,633],[903,608],[893,584],[880,560]],"couche~phare":[[880,560],[901,539],[918,517],[933,494],[944,470],[953,444],[958,417],[961,389],[960,360]],"epave~feu":[[1120,830],[1159,865],[1199,896],[1241,923],[1285,946],[1331,965],[1379,981],[1429,992],[1480,1000]],"cale~gouter":[[330,1130],[395,1135],[459,1135],[523,1131],[585,1124],[648,1111],[709,1095],[770,1075],[830,1050]],"jetee~bouee":[[650,1150],[721,1171],[793,1188],[865,1201],[937,1209],[1010,1213],[1083,1213],[1156,1209],[1230,1200]],"bouee~feu":[[1230,1200],[1252,1163],[1277,1130],[1304,1100],[1334,1073],[1366,1050],[1402,1030],[1439,1013],[1480,1000]],"mouillage~phare":[[960,1170],[975,1069],[986,968],[992,866],[994,765],[992,664],[986,563],[975,461],[960,360]],"epave~grotte":[[1120,830],[1136,769],[1155,710],[1178,654],[1205,599],[1236,546],[1270,495],[1308,447],[1350,400]]},
+      eau: {"cale~gouter":[1,8],"jetee~bouee":[1,8],"bouee~feu":[1,8],"mouillage~phare":[1,8],"epave~grotte":[1,8]},
     },
   };
 
