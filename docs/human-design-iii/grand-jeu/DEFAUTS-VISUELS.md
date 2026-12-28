@@ -13,18 +13,23 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | Élément | Défauts de l'image d'avant | État | Reste à corriger | Commit |
 |---|---|---|---|---|
 | Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat ; puis, vus dans le jeu : cape en panneau raide sous le bras levé, bottes fendues, bâton caché, assise immobile ; vus de près : cheveux éclairés en bleu, trou noir sous la boucle, mèche qui perce la nuque | repris | épaules larges et tête petite de face ; main presque avalée par la manche au feu ; bosse anguleuse derrière la capuche ; pan de cape qui se retourne vite quand Isaure se penche ; assise, le bâton semble partir du poignet ; pointe de cape à gauche quand Isaure se penche | b438cb8c7 |
-| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent ; puis coude et doigts qui perçaient la cape, sac décollé du dos | repris | visage peu lisible de trois quarts ; capuche en bloc de profil ; main du dialogue sans but ; bretelle qui ressort en pointe quand il se penche ; bord de cape froissé en marche | d2a7a2fa3 |
+| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent ; puis coude et doigts qui perçaient la cape, sac décollé du dos ; manche coupée net à l'épaule en marchant | repris | visage peu lisible de trois quarts ; capuche en bloc de profil ; main du dialogue sans but ; bretelle qui ressort en pointe quand il se penche ; bord de cape froissé en marche | d2a7a2fa3 |
 | Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau ; puis manche tordue en marche d'escalier, vue de dos ; plaques claires sur le cuir, trou dans le pan de chemise (vus par l'œil neuf) | repris | pan de chemise au bord irrégulier ; bonnet lisse, sans maille ; accroupi, les mains ne tiennent rien | d2a7a2fa3 |
 | Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée ; pan de chemise dressé dans le dos ; fil blanc à la taille | repris | cheveux coupés droit sur la tempe, sans oreille ; barbe à bord net ; main du dialogue raide ; gilet et pantalon presque du même gris | d2a7a2fa3 |
 | Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse ; manche coupée en deux ; assise ou penchée, les genoux traversaient la robe ; châle remonté jusqu'au menton, chignon en boule grise (vus par l'œil neuf et de près) | repris | encolure du châle qui bâille derrière la nuque ; ourlet de robe déchiqueté quand Odile se penche ; visage sombre sous la frange | d2a7a2fa3 |
-| Lison | jupe en cloche rigide, tablier en tôle ; tablier déchiré par la jupe à chaque pas ; mains cachées sous le tablier quand Lison s'assoit | repris | en course, la jupe longue reste la pièce la plus fragile ; passe neuve à faire | d2a7a2fa3 |
+| Lison | jupe en cloche rigide, tablier en tôle ; tablier déchiré par la jupe à chaque pas ; mains cachées sous le tablier quand Lison s'assoit ; penchée, tablier en planche et bras qui paraît plié à l'envers | repris | en course, la jupe longue reste la pièce la plus fragile ; passe neuve à faire ; bord du tablier un peu denté à la taille, vu de très près | d2a7a2fa3 |
 | Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque ; trou noir à la taille, manche accrochée à la main, boule de tissu sous le bras ; penché, l'autre avant-bras se lisait comme une déchirure de la manche (vu par l'œil neuf) | repris | poignet gauche un peu cassé ; pull sans maille ni pli à la taille ; épaules très rondes | d2a7a2fa3 |
 | Héron | images et relief très lourds, plumes en écailles sur le cou | à faire | à juger en mouvement | |
 | Feu du village | flamme plate, calculée par une formule | repris (dans le jeu) | base très claire, à revoir de nuit ; braise du début à juger | 2655db94b |
-| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac, grande falaise de droite noire | repris | la falaise de droite reste un grand aplat le soir ; à juger derrière le village en mouvement | ca7213b46 |
+| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac, grande falaise de droite noire ; jour copié sur le matin, falaise de droite noire de jour, plis répétés et creux ronds dans la roche proche (vus dans le jeu) | en cours | le jour a maintenant son propre soleil (rendu en cours) ; soir et nuit à refaire avec la même roche ; ligne horizontale au ras du lac : à départager avec la brume du jeu | ca7213b46 |
 | Barque, cairns, bancs, charrette, camp | à juger de près | à faire | | |
 | Bottes de tous les personnages (source commune) | bout fendu comme un sabot, semelle trop relevée, lacets qui percent la tige | repris | bas de pantalon bouffant, cranté au genou ; mollets étroits dessous | d2a7a2fa3 |
-| Ombre au sol dans le jeu | même ovale flou pour tous, sans contact sous les semelles | autre atelier | c'est le jeu qui la dessine : signalé à F29 | |
+| Ombre au sol dans le jeu | même ovale flou pour tous, sans contact sous les semelles | autre atelier | corrigé par F29 : une ombre sous chaque semelle | b48e5556 (F29) |
+| Visages de tous, à la taille du jeu | yeux, sourcils et bouche effacés : un œil fait quatre points | en cours | traits appuyés pour ces petites images ; à juger sur un vrai téléphone | |
+| Bords de tous, à la taille du jeu | marches d'escalier sur les jambes quand le téléphone agrandit l'image | en cours | bord adouci d'un demi-point dans `ranger` | |
+| Herbe du premier plan, dans le jeu | bande coupée net, comme collée en bas | autre atelier | pose du jeu : signalé à F29 | |
+| Gens près du feu, la nuit, dans le jeu | trois ou quatre personnages se chevauchent | autre atelier | placement : signalé à F29 | |
+| Maison en chantier, dans le jeu | murs et volets flous derrière un échafaudage net | à faire | image plus petite que sa taille à l'écran : à mesurer | |
 
 ## 2. L'ouverture : `docs/human-design-iii/grand-jeu/ouverture`
 
@@ -55,8 +60,9 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | bivouac | corps illisible, feu en autocollant, renard trop petit ; bas de l'image vide et noir | en cours | le pré descend maintenant jusqu'à nous, rendu final en attente ; flamme haute pour trois bûches, base brûlée en blanc ; bras et genou se confondent ; renard trop lisse | 256b0c25b |
 | refuge | cape en cloche, neige sans poids | repris | sac très grand, ourlet trop régulier, pieds peu ancrés, fenêtres blanches, bas vide | 9def2edba |
 | halte | cape en plastique avec un double col en l'air, main fondue dans le bâton, roche en pâte | repris | bas de l'image flou ; passe neuve à faire | d2a7a2fa3 |
-| belvedere | coussin sur les épaules, cape en sac sans pieds, roche en pâte | repris | cape sage, sans usure ; tas de pierres taillé au couteau ; passe neuve à faire |  |
-| cercle, ouvert, clairiere, atelier | cape en plastique, roche en pâte, feu plat | en cours | calcul prêt, en attente derrière le jeu | |
+| belvedere | coussin sur les épaules, cape en sac sans pieds, roche en pâte | repris | cape sage, sans usure ; tas de pierres taillé au couteau ; passe neuve à faire | 9782f4214 |
+| cercle | cape en plastique, pierres dressées en pâte lisse, roche en pâte | repris | sol du premier plan vide et un peu flou ; passe neuve à faire | efb9943dd |
+| ouvert, clairiere, atelier | cape en plastique, roche en pâte, feu plat ; ouvert : le ciel passait entre les pierres de la porte, bas presque noir | en cours | calcul prêt, en attente derrière le jeu | |
 | debut, pont, porte | id. | en cours | source reprise, première épreuve à voir | |
 | epreuves : cerf, pierres, renard, veilleur et leurs regards | roche molle, renard trop loin | en cours | | |
 

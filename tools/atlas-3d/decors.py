@@ -1065,6 +1065,14 @@ def anneau_de_pierre(R=3.2, larg=.85, ep=1.3, n=26, m=None, bz=None, graine=0):
         t = bpy.data.textures.get('pierre-porte') or bpy.data.textures.new('pierre-porte', 'CLOUDS')
         t.noise_scale, t.noise_depth = .32, 6
         d.texture, d.strength, d.texture_coords = t, .075, 'GLOBAL'
+    # le mortier : les joints sont pleins, un peu en retrait ; le ciel ne passe plus entre les blocs
+    t, y = np.linspace(0, PI2, 361), np.array([-ep / 2 + .055, -ep / 2 + .055, ep / 2 - .055, ep / 2 - .055])
+    q = np.array([R + .055, R + larg - .085, R + larg - .085, R + .055])
+    q = q[None, :] + .012 * np.sin(t * 61)[:, None] + .008 * np.sin(t * 143 + 1)[:, None]
+    q[-1] = q[0]
+    M = np.stack([q * np.cos(t)[:, None], np.broadcast_to(y, q.shape), q * np.sin(t)[:, None]], 2)
+    M = np.concatenate([M, M[:, :1]], 1)
+    grid('mortier', M, bpy.data.materials.get('mortier') or mat('mortier', (.105, .096, .082), .97, bump=1, scale=60, var=.22))
     if bz:
         for q, w in ((R - .02, .045), (R + larg * .5, .030)):
             for y in (-ep / 2 - .015,) if q > R else (-ep / 2 + .03,):

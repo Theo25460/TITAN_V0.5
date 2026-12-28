@@ -130,6 +130,19 @@ def gamelle():
     tube('anse', [(.1 * math.cos(a), .0, .13 + .11 * math.sin(a)) for a in np.linspace(0, math.pi, 14)], .003, fe)
 
 
+def pre_devant(s):
+    """Devant la saillie, le pré descend jusqu'à nous : le bas de l'image vit au lieu de se boucher."""
+    te = mat('pre', (.050, .046, .026), .95, bump=1, scale=10, var=.38)
+    k = (s.Y < -1.4) & (s.Y > -3.2) & (np.abs(s.X) < 2.2)
+    z0 = float(np.percentile(s.Z[k & (s.Y > -2.2)], 92)) + .02
+    f = lambda X, Y: z0 + .05 * bruit2(X, Y, .8, 4) + .015 * bruit2(X, Y, 4, 3) - .05 * np.clip(-1.9 - Y, 0, 9) - .5 * np.clip(Y + 1.2, 0, 9)
+    _, X, Y, Z = terrain(f, -4, 4, -6, -.6, 300, te, 'pre')
+    b = bruit2(X, Y, 1.3, 4)
+    semer(touffes('herbe-haute', (.100, .105, .040), .10, .34, 26, 4, 1), X, Y, Z, np.clip(b + 1.1, .45, 2) * (Y > -5.2) * (Y < -.95), 13000, .55, 1.35, 5)
+    b = bruit2(s.X, s.Y, 1.3, 4)
+    semer(touffes('herbe-pres', (.100, .105, .040), .10, .34, 26, 4, 2), s.X, s.Y, s.Z, np.clip(b + .75, .04, 2) * (s.Y < -.55) * (s.Y > -1.7) * (np.abs(s.X) < 3) * (np.hypot(s.X - .36, s.Y - .22) > .75), 1500, .55, 1.3, 6)
+
+
 def bivouac():
     """Nuit : petit feu, porteur assis de dos sur une souche couchée, renard en rond, voie lactée."""
     relief('clairiere', 315, 110, (.016, .030, .044), 7500)
@@ -141,16 +154,7 @@ def bivouac():
     o.rotation_euler = (0, math.radians(-90), 0)
     o.parent = a
     groupe(feu, 1.0, 58, loc=s.p(.36, .22, -.01))
-    # devant le feu, le pré descend jusqu'à nous : le bas de l'image vit, la lueur s'y éteint peu à peu
-    te = mat('pre', (.050, .046, .026), .95, bump=1, scale=10, var=.38)
-    k = (s.Y < -1.4) & (s.Y > -3.2) & (np.abs(s.X) < 2.2)
-    z0 = float(np.percentile(s.Z[k & (s.Y > -2.2)], 92)) + .02
-    f = lambda X, Y: z0 + .05 * bruit2(X, Y, .8, 4) + .015 * bruit2(X, Y, 4, 3) - .05 * np.clip(-1.9 - Y, 0, 9) - .5 * np.clip(Y + 1.2, 0, 9)
-    _, X, Y, Z = terrain(f, -4, 4, -6, -.6, 300, te, 'pre')
-    b = bruit2(X, Y, 1.3, 4)
-    semer(touffes('herbe-haute', (.100, .105, .040), .10, .34, 26, 4, 1), X, Y, Z, np.clip(b + 1.1, .45, 2) * (Y > -5.2) * (Y < -.95), 13000, .55, 1.35, 5)
-    b = bruit2(s.X, s.Y, 1.3, 4)
-    semer(touffes('herbe-pres', (.100, .105, .040), .10, .34, 26, 4, 2), s.X, s.Y, s.Z, np.clip(b + .75, .04, 2) * (s.Y < -.55) * (s.Y > -1.7) * (np.abs(s.X) < 3) * (np.hypot(s.X - .36, s.Y - .22) > .75), 1500, .55, 1.3, 6)
+    pre_devant(s)
     importer('renard-couche', s.p(1.10, .50, .005), 2, 1.60)
     ciel_degrade([(0, (.050, .085, .115)), (.10, (.026, .052, .080)), (.45, (.0065, .015, .032)), (1, (.0025, .0060, .015))], 1.0, etoiles=9.0, dens=120, voie=.16)
     sun(38, -52, .75, (.60, .78, 1), .01)
@@ -303,14 +307,16 @@ def ouvert():
     st = pierre_brute(mat('pierre-taille', (.27, .245, .21), .92, bump=None, var=.12), .55, .6)
     bz = mat('bronze', (.42, .245, .085), .34, 1, bump=.35, scale=26, var=.22)
     groupe(anneau_de_pierre, 1.72, .56, .95, 26, st, bz, loc=(0, 1.55, 1.50))
+    pre_devant(s)
     importer('porteur-aucune', s.p(-.36, .05), 176)
     importer('renard-dos', s.p(.62, .02, -.005), 172, 1.80)
     ciel_degrade([(0, (.86, .44, .20)), (.05, (.84, .48, .27)), (.16, (.58, .45, .42)), (.38, (.28, .36, .48)), (1, (.12, .20, .35))], .80, soleil=(6, 3.2, (1.7, .75, .22), 9))
     loin.add('mer')
     soleils(loin, 6.5, 7, 5.5, (1, .60, .32), .02, .45, 8, 6)
     panneau((-2.8, -4.6, 3.0), (0, 1.0, 1.4), 42, (.60, .74, 1), 2.6)
+    panneau((2.4, -5.8, 3.4), (0, -3.0, -.1), 105, (.74, .76, .88), 2.8)          # le ciel derrière nous, sur l'herbe
     cam((.02, -6.0, 1.60), (0, 0, 1.10), 24, (L, H))
-    return dict(exposition=.35, bloom=.45, seuil=.80, force=.60)
+    return dict(exposition=.35, bloom=.45, seuil=.80, force=.40, bas=.72)
 
 
 def refuge():

@@ -249,12 +249,21 @@ def pencher(c, t, al, qui=''):
         p[f'genou.{k}'] = melange((sg * .14, -1, 0), (sg * .42, -1, .2), q)
         p[f'pied_vers.{k}'], p[f'pied.{k}'] = b[f'pied_vers.{k}'], b[f'pied.{k}']
     lb, la = (np.linalg.norm(c.tete[f'wrist.{k}'] - c.tete[f'lowerarm01.{k}']) + np.linalg.norm(c.tete[f'lowerarm01.{k}'] - c.tete[f'upperarm01.{k}']) for k in 'RL')
-    bas = np.array([-.10 + .035 * o, -.46 if qui != 'lison' else -.60, .24 + .012 * abs(o)])      # Lison passe la main devant son tablier
+    bas = np.array([-.10 + .035 * o, -.46, .24 + .012 * abs(o)])
     p['main_vers.R'] = melange((-.225, -.045, haut - lb * .955), bas, q)
-    p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.185, -.29, .57 if qui != 'lison' else .695), q)
+    p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.185, -.29, .57), q)
+    if qui == 'lison':                                                         # ses bras sont courts et sa jupe épaisse : elle plie moins les genoux et reste au-dessus de son tablier
+        p['bassin'] = rot(X, 34 * q) @ rot(Y, 3.6 * (1 - q)) @ rot(Z, 5 * (1 - q))
+        p['thorax'] = rot(X, 2 + 40 * q) @ rot(Z, -4 + 12 * q) @ rot(Y, -3 * (1 - q))
+        p['tete'] = rot(X, 2 + 30 * q) @ rot(Z, 4 * q)
+        p['origine'] = melange((-.022, 0, -.017), (0, .17, -.20), q)
+        for k, sg in (('L', 1), ('R', -1)):
+            p[f'genou.{k}'] = melange((sg * .14, -1, 0), (sg * .30, -1, .1), q)
+        p['main_vers.R'] = melange((-.225, -.045, haut - lb * .955), (-.09 + .035 * o, -.62, .46 + .012 * abs(o)), q)
+        p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.200, -.30, .765), q)
     if qui == 'sacha':                                                         # les avant-bras nus : de profil, le bras du fond ne longe pas la manche du premier
         p['main_vers.L'] = melange((.225, -.02, haut - la * .955), (.215, -.155, .575), q)
-    p['coude.R'], p['coude.L'] = melange((-.35, 1, -.2), (-.9, .5, .1), q), melange((.35, 1, -.2), (.95, .2, .1), q)
+    p['coude.R'], p['coude.L'] = melange((-.35, 1, -.2), (-.9, .5, .1), q), melange((.35, 1, -.2), (.95, .2, .1) if qui != 'lison' else (.75, .9, -.1), q)
     p['doigts.R'], p['doigts.L'] = melange(REPOS, POING * .62, q), melange(REPOS, REPOS + 6, q)
     if q > .02:
         p['paume.L'] = (melange((.05, -.25, -1), (-.10, -.80, -.62), q), melange((-1, 0, 0), (-.15, .55, -.8), q))
@@ -1258,7 +1267,80 @@ def coiffe(v):
         N.remove(u)
 
 
-def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
+def traits(v, dose=1.12):
+    """Un visage de trente pixels : les sourcils, les cils et la bouche s'y perdent. On les appuie, comme un maquillage de scène, pour ces petites images seulement."""
+    import bpy
+    o = v.O['corps']
+    V = v.liens['corps'][0]
+    yeux = sorted((v.liens[k][0].mean(0) for k in v.liens if k.split('.')[0] == 'oeil'), key=lambda q: -q[0])
+    if len(yeux) != 2:
+        return
+    g_, d_ = yeux
+    ze, yf = (g_[2] + d_[2]) / 2, min(g_[1], d_[1])
+    ec = np.linalg.norm(g_ - d_) / .062
+    m = (np.abs(V[:, 0]) < .004) & (V[:, 1] < yf + .02)
+    P = V[m][:, 1:]
+    zz = np.arange(ze - .055 * ec, ze - .085 * ec, -.0015)                     # la bouche : le creux entre les deux lèvres, sous le nez
+    prof = np.array([np.interp(z, *P[np.argsort(P[:, 1])].T[::-1]) for z in zz])
+    lisse_ = prof - np.linspace(prof[0], prof[-1], len(prof))
+    zb = zz[np.argmax(lisse_)]
+    if v.nom == 'odile':                                                       # sa frange s'arrête aux sourcils : on lui voit les yeux
+        for h in v.tetes:
+            r = h.data.attributes.get('radius')
+            if not h.name.startswith('cheveux') or r is None:
+                continue
+            q, k = np.zeros(len(h.data.points) * 3, np.float32), np.zeros(len(h.data.points), np.float32)
+            h.data.points.foreach_get('position', q)
+            r.data.foreach_get('value', k)
+            q = q.reshape(-1, 3)
+            k[(np.abs(q[:, 0]) < .047 * ec) & (q[:, 1] < yf + .045) & (q[:, 2] < ze + .026 * ec + .25 * np.abs(q[:, 0]) * np.sin(q[:, 0] * 900))] = 0
+            r.data.foreach_set('value', k)
+    face = np.clip((yf + .035 - V[:, 1]) / .02, 0, 1)
+    t = np.zeros(len(V))
+    for e, sg in ((g_, 1), (d_, -1)):
+        x, z = (V[:, 0] - e[0]) * sg / ec, (V[:, 2] - e[2]) / ec
+        arc = z - .0205 + .9 * np.clip(np.abs(x - .003), 0, 1) ** 2 * 10
+        t = np.maximum(t, (.62 if v.nom not in ('isaure', 'lison', 'odile') else .40) * np.exp(-(np.abs((x - .001) / .021) ** 4 + (arc / .0050) ** 2)))                        # le sourcil
+        t = np.maximum(t, .70 * np.exp(-(np.abs(x / .0165) ** 4 + ((z - .0065 + 9 * x * x) / .0035) ** 2)))             # la paupière du haut et ses cils
+        t = np.maximum(t, .26 * np.exp(-((x / .020) ** 4 + ((z + .008) / .005) ** 2)))                                # l'ombre sous l'œil
+    x, z = V[:, 0] / ec, (V[:, 2] - zb) / ec
+    t = np.maximum(t, .30 * np.exp(-(np.abs(x / .021) ** 4 + ((z - 6 * x * x) / .0028) ** 2)))                          # la fente de la bouche
+    t = np.maximum(t, .05 * np.exp(-((x / .018) ** 4 + ((z + .0075) / .006) ** 2)))
+    t = np.maximum(t, .26 * np.exp(-(((np.abs(x) - .008) / .005) ** 2 + ((V[:, 2] - ze + .046 * ec) / .005) ** 2)))    # les narines
+    t = (t * face * dose).astype(np.float32)
+    np.save(dossier(f'traits-{v.nom}.npy'), t)
+    maquiller(o, t, [v.O[k] for k in v.O if k.split('.')[0] == 'oeil'], dose)
+
+
+def maquiller(o, t, yeux, dose=1.12):
+    a = o.data.attributes.get('traits') or o.data.attributes.new('traits', 'FLOAT', 'POINT')
+    a.data.foreach_set('value', t)
+    for m in {q.material for q in o.material_slots if q.material}:
+        N, L = m.node_tree.nodes, m.node_tree.links
+        if N.get('traits'):
+            continue
+        b = N['Principled BSDF']
+        at, x = N.new('ShaderNodeAttribute'), N.new('ShaderNodeMix')
+        at.name = 'traits'
+        at.attribute_name, x.data_type = 'traits', 'RGBA'
+        avant = b.inputs['Base Color'].links[0].from_socket
+        L.new(at.outputs['Fac'], x.inputs[0])
+        L.new(avant, x.inputs[6])
+        x.inputs[7].default_value = (.030, .014, .010, 1)
+        L.new(x.outputs[2], b.inputs['Base Color'])
+    for m in {q.material for k in yeux for q in k.material_slots if q.material}:         # l'œil : l'iris sombre l'emporte sur le blanc
+        N, L = m.node_tree.nodes, m.node_tree.links
+        b = N['Principled BSDF']
+        if N.get('traits') or not b.inputs['Base Color'].links:
+            continue
+        x = N.new('ShaderNodeVectorMath')
+        x.name, x.operation = 'traits', 'SCALE'
+        L.new(b.inputs['Base Color'].links[0].from_socket, x.inputs[0])
+        x.inputs[3].default_value = 1 - .50 * dose
+        L.new(x.outputs[0], b.inputs['Base Color'])
+
+
+def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=(), maquille=None):
     import bpy
     from communs import reglages_rendu
     CEL = LARGE.get(nom, globals()['CEL'])
@@ -1275,6 +1357,8 @@ def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
     bpy.context.scene.collection.objects.link(v.racine)
     for o in list(v.O.values()) + v.tetes:
         o.parent = v.racine
+    if maquille if maquille is not None else loupe == 1:
+        traits(v)
     def plateau():
         ciel()
         camera(CEL)
@@ -1305,6 +1389,11 @@ def rendre(nom, spp=40, gestes=(), essai=False, loupe=1, images=()):
         print(nom, geste, k, 'images', round(time.time() - t0, 1), 's', flush=True)
     if nom == 'isaure' and (not gestes or set(gestes) & set(ASSISE)):
         v = Assise(ech)
+        if loupe == 1:                                                         # le même corps, point pour point : les traits calculés debout
+            q = Vivant('isaure')
+            traits(q)
+            v = Assise(ech)
+            maquiller(bpy.data.objects['corps'], np.load(dossier('traits-isaure.npy')), [o for o in bpy.data.objects if o.name.split('.')[0] == 'oeil'])
         sc = plateau()
         for geste, n in ASSISE.items():
             if gestes and geste not in gestes:
@@ -1365,11 +1454,14 @@ def deborder(x, a):
 
 RELIEF = dict(isaure=116528, joueur=237080, joren=79934, tomaz=87662, odile=66572, lison=75966, sacha=65420)
 
+COULEUR = dict(isaure=340962, joueur=706058, joren=291492, tomaz=312486, odile=232638, lison=248352, sacha=233632)      # les planches remplacées, en octets
+
 
 def ranger(nom, qualite=86):
     """Le même rangement que etalonner.py : une planche par étagères, le relief à demi-taille, et où trouver chaque image."""
     import glob
     from PIL import Image
+    from scipy.ndimage import gaussian_filter
     D = dossier(f'p-{nom}')
     IMG = os.path.normpath(os.path.join(ICI, '..', 'images', 'gens'))
     os.makedirs(IMG, exist_ok=True)
@@ -1382,6 +1474,7 @@ def ranger(nom, qualite=86):
         x1 += (x1 - x0) % 2
         y1 += (y1 - y0) % 2
         c, n = deborder(A[..., :3] / np.maximum(a, 1e-3)[..., None], a), deborder(N, a)
+        a = gaussian_filter(a, .65)                                            # agrandi par le téléphone, un bord d'un seul pixel fait des marches
         pad = lambda q: np.pad(q, [(0, max(0, y1 - q.shape[0])), (0, max(0, x1 - q.shape[1]))] + [(0, 0)] * (q.ndim - 2), mode='edge')[y0:y1, x0:x1]
         L.append((os.path.basename(f)[:-4], x0, y0, pad(c), pad(n), pad(a)))
     W, X_, Y_, etage, R = 2048, 0, 0, 0, {}
@@ -1403,7 +1496,12 @@ def ranger(nom, qualite=86):
         cy, vue, _ = n.rsplit('-', 2)
         T.setdefault(cy, {}).setdefault(vue, []).append([x, y, w, h, int(x0), int(y0)])
     f = os.path.join(IMG, nom)
-    Image.fromarray((np.dstack([np.clip(C, 0, 1), np.clip(A_, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA').save(f + '.webp', quality=int(qualite), method=6, alpha_quality=88)
+    im = Image.fromarray((np.dstack([np.clip(C, 0, 1), np.clip(A_, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA')
+    for q in range(int(qualite), 50, -2):                                      # la couleur suit la même règle de poids que le relief
+        im.save(f + '.webp', quality=q, method=6, alpha_quality=80)
+        if os.path.getsize(f + '.webp') <= COULEUR.get(nom, 1e9) * 1.10:
+            break
+    print('couleur, qualité', q)
     rel = Image.fromarray((np.clip(N_, 0, 1) * 255).astype(np.uint8)).resize((W // 2, H // 2), 4)
     for q in range(80, 50, -3):                                                # le relief ne pèse jamais plus d'un dixième de plus que celui qu'il remplace
         rel.save(f + '-relief.webp', quality=q, method=6)

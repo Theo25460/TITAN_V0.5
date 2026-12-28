@@ -34,17 +34,23 @@ def escarper(m, force=1.0):
     roc = entre(pente, .86, .70)                                             # 1 sur la paroi, 0 sur le replat
 
     # la pierre : piliers et couloirs verticaux, strates presque plates, puis fissures en dalles
-    gauchi = n('VectorMath', {0: etire(1, 1, .30), 1: n('VectorMath', {0: n('TexNoise', {'Vector': pos, 'Scale': 1.6, 'Detail': 4.}).outputs['Color'], 1: (.55, .55, .40)}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0]
-    couloir = calc('ABSOLUTE', calc('SUBTRACT', bruit(gauchi, 2.4, 7, .54), .5))
+    # une paroi casse droit : des fissures presque verticales, à peine gauchies ; trop tordues, elles faisaient des plis de peau
+    tord = lambda *e: n('VectorMath', {0: n('TexNoise', {'Vector': pos, 'Scale': 1.6, 'Detail': 3.}).outputs['Color'], 1: e}, operation='MULTIPLY').outputs[0]
+    gauchi = n('VectorMath', {0: etire(1, 1, .16), 1: tord(.30, .30, .08)}, operation='ADD').outputs[0]
+    couloir = calc('ABSOLUTE', calc('SUBTRACT', bruit(gauchi, 2.6, 4, .48), .5))
     couloir = entre(couloir, 0, .20)                                         # creux étroits, piliers larges
+    droit = n('VectorMath', {0: etire(1, 1, .42), 1: tord(.10, .10, .06)}, operation='ADD').outputs[0]
+    pan = n('TexVoronoi', {'Vector': droit, 'Scale': 5.5, 'Randomness': .9}, feature='F1', distance='CHEBYCHEV')
+    pan = n('SeparateXYZ', {0: pan.outputs['Color']}).outputs[0]              # chaque pan avance ou recule d'un bloc
     couche = bruit(etire(.35, .35, 7.5), 1.5, 8, .62)
-    dalle = n('TexVoronoi', {'Vector': gauchi, 'Scale': 9., 'Randomness': 1.}, feature='DISTANCE_TO_EDGE').outputs['Distance']
+    dalle = n('TexVoronoi', {'Vector': droit, 'Scale': 9., 'Randomness': .9}, feature='DISTANCE_TO_EDGE').outputs['Distance']
     fente = calc('MAXIMUM', entre(dalle, 0, .055), entre(bruit(pos, 7., 5), .40, .54))      # une fissure s'interrompt : fermée partout, on dirait de la boue sèche
+    fente = calc('SUBTRACT', 1., calc('MULTIPLY', calc('SUBTRACT', 1., fente), calc('POWER', roc, 4.)))      # et jamais dans l'herbe
     grain = bruit(etire(1, 1, 1.8), 26., 8, .66)
 
-    h1 = calc('MULTIPLY', couloir, 17.)
+    h1 = calc('MULTIPLY_ADD', pan, 3.2, calc('MULTIPLY', couloir, 14.))
     h1 = calc('MULTIPLY_ADD', couche, 13., h1)
-    h1 = calc('MULTIPLY_ADD', fente, 2.6, h1)
+    h1 = calc('MULTIPLY_ADD', fente, 1.7, h1)
     h1 = calc('MULTIPLY_ADD', grain, 5.5, h1)
     h2 = calc('MULTIPLY', bruit(pos, 11., 8, .6), 5.)
     haut = n('Mix', {0: roc, 2: h2, 3: h1}, data_type='FLOAT').outputs[0]
