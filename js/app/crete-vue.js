@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI, C = root.TitanCretePlan, F = () => root.TitanFormat, D = () => root.TitanData;
-  const { ecrire, texte } = UI;
+  const { texte } = UI;
   const T = (cle, v) => texte(`crete.${cle}`, v);
   const phrase = ([cle, v]) => T(cle, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? phrase(x) : x])));
   const jourCourt = (k) => new Date(`${k}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er ");
@@ -28,7 +28,7 @@
     const d = root.TitanChaine.dessin(c.semaines, largeur), mots = C.dire(c, lu?.noms), position = (k) => (d.cimes[k].x / d.largeur) * 100;
     const figure = UI.cadreGraphique({ forme: "chaine", phrase: phrase(mots.titre), detail: phrase(mots.detail), niveau, dessin: dessiner(d), position, reperes: reperes({ ...c, ...bornes }, position),
       libelles: c.semaines.map((s) => T("dates", { n: s.n, debut: jourCourt(s.lundi), fin: jourCourt(s.dimanche) })), valeurs: mots.semaines.map(phrase), lu: true, depart: c.ici >= 0 ? c.ici : c.reste ? 0 : c.semaines.length - 1 });
-    return `<section class="oj-crete" data-crete="${c.source}">${figure}<p class="t-legende">${ecrire(T("legende"))}</p></section>`;
+    return `<section class="oj-crete" data-crete="${c.source}">${figure}</section>`;
   }
 
   /** Les séances du coach, lues maintenant. Un visiteur n'a pas de coach. */

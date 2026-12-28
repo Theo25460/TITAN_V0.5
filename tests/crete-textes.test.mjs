@@ -27,10 +27,13 @@ test("chaque phrase que le calcul demande existe", () => {
   for (const cle of voulues) for (const langue of ["fr", "en", "de"]) assert.ok(`crete.${cle}` in langues[langue], `${langue} ${cle}`);
 });
 
-test("la légende dit que la hauteur compte des séances, pas des kilomètres", () => {
-  assert.match(langues.fr["crete.legende"], /Plus il y a de séances, plus le sommet est haut/);
-  assert.match(langues.en["crete.legende"], /The more sessions, the higher the peak/);
-  assert.match(langues.de["crete.legende"], /Je mehr Einheiten, desto höher der Gipfel/);
+test("un sommet touché dit que sa hauteur compte des séances, pas des kilomètres, et que sa neige est une semaine complète", () => {
+  for (const [langue, seances, complete] of [["fr", /séances? faites?$/, /semaine complète$/], ["en", /sessions? done$/, /full week$/], ["de", /Einheit(en)? gemacht$/, /volle Woche$/]]) {
+    for (const x of tous(langues[langue]["crete.faites"])) assert.match(x, seances, langue);
+    assert.match(langues[langue]["crete.complete"], complete);
+    assert.ok(!("crete.legende" in langues[langue]), "aucune légende à décoder : le sommet le dit lui-même");
+    for (const t of Object.values(langues[langue])) for (const x of tous(t)) assert.doesNotMatch(x, /\bkm\b/i);
+  }
 });
 
 test("aucune phrase ne reproche, ne presse, ni ne parle du corps", () => {

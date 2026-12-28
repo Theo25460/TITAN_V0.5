@@ -23,8 +23,7 @@
     allegee: "{quoi}, semaine allégée",
     allegeeComplete: "{faites}, semaine allégée complète",
     aucune: "Aucune séance",
-    rien: "Rien de prévu",
-    legende: "Plus il y a de séances, plus le sommet est haut. La neige marque une semaine complète."
+    rien: "Rien de prévu"
   };
   if (root.TITAN_TEXTES) root.TITAN_TEXTES.crete = CRETE;
   if (typeof module !== "undefined") module.exports = CRETE;

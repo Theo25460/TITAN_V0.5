@@ -117,7 +117,6 @@ export function CretePlan({ crete: { vue } }: { crete: CreteLue }) {
           }) : null}
         </View>
       </View>
-      <Txt as="legend">{t("crete.legende")}</Txt>
     </View>
   );
 }
