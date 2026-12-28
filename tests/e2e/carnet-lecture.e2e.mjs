@@ -141,6 +141,17 @@ test("en avion : la page déjà ouverte lit un carnet, dans les trois langues", 
   assert.equal(await p.getByRole("button", { name: "Français" }).getAttribute("aria-pressed"), "true");
 });
 
+test("en avion, sans l'avoir jamais ouverte : la page de lecture est déjà sur l'appareil", async (t) => {
+  const context = await navigateur().newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", serviceWorkers: "allow" }), sorties = []; t.after(() => context.close());
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { sorties.push(r.request().url()); return r.abort("internetdisconnected"); });
+  const p = await context.newPage(); await p.goto(`${etat.base}/network-error.html`);
+  await p.evaluate(() => navigator.serviceWorker.register("/sw.js?dev=1").then(() => navigator.serviceWorker.ready).then(() => null));
+  await p.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true); await p.goto(`${etat.base}/lire-mon-carnet`);
+  await donner(p, fichier(C.ecrire({ ...(await bon()), sceau: null })));
+  assert.equal(await p.locator("#etat").innerText(), "Carnet non scellé"); assert.match(plat(await p.locator("main").innerText()), /Alix 3 séances/); assert.deepEqual(sorties, []);
+});
+
 test("la copie autonome s'ouvre depuis le disque, sans réseau, et vérifie le sceau", async (t) => {
   const dossier = mkdtempSync(join(tmpdir(), "carnet-")), chemin = join(dossier, "lire-mon-carnet-titan.html");
   const publiee = await fetch(`${etat.base}/assets/carnet/lire-mon-carnet-titan.html`);

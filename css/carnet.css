@@ -53,5 +53,7 @@ dd { margin: 0; text-align: right; white-space: pre-wrap; }
 .chronique li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
 .chronique .second { flex: none; }
 .exos > li + li { margin-top: 8px; }
+/* The review drawer Netlify adds to deploy previews must never cover the page. */
+[data-netlify-deploy-id] { display: none !important; }
 @media (min-width: 720px) { .bouton { display: inline-flex; width: auto; } .depot-aide { display: block; } .cachet { width: 128px; height: 128px; } h1 { font-size: var(--t-44); } }
 @media print { body { background: #fff; color: #000; } .langues, .depot, .garder, .bouton { display: none; } }

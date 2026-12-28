@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-cgYWsFZd99A+Otoq4igQZaSkBKVXkNGcDHgeu9pg/w8=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-WkEcy12eRxcxIKaPnAxa9qOInHz0p+gkyTowPzYv1tA=' 'sha256-Pra0fk8AEGVy5+U8xzwgHSVkNkCErA2XYlAFw1SKWno='; style-src 'sha256-Trx8guHmS2UTlwiDNWcywJneEoHm5E36F8jjg++EUpg='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-cgYWsFZd99A+Otoq4igQZaSkBKVXkNGcDHgeu9pg/w8=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-WkEcy12eRxcxIKaPnAxa9qOInHz0p+gkyTowPzYv1tA=' 'sha256-Pra0fk8AEGVy5+U8xzwgHSVkNkCErA2XYlAFw1SKWno='; style-src 'sha256-wVG8h5SE2AkOlp5I9z2nz6yHMxIgAHa5lsQP2SpFw3A='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -267,6 +267,8 @@ dd { margin: 0; text-align: right; white-space: pre-wrap; }
 .chronique li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
 .chronique .second { flex: none; }
 .exos > li + li { margin-top: 8px; }
+/* The review drawer Netlify adds to deploy previews must never cover the page. */
+[data-netlify-deploy-id] { display: none !important; }
 @media (min-width: 720px) { .bouton { display: inline-flex; width: auto; } .depot-aide { display: block; } .cachet { width: 128px; height: 128px; } h1 { font-size: var(--t-44); } }
 @media print { body { background: #fff; color: #000; } .langues, .depot, .garder, .bouton { display: none; } }
 </style>

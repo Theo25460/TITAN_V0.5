@@ -210,7 +210,7 @@ if (brokenImages.size) throw new Error(`Image address missing from dist: ${[...b
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.
 // Public help and its assets are available offline even before the first help visit.
-const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'reglages', 'notifications', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service'];
+const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'reglages', 'notifications', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service', 'lire-mon-carnet'];
 const precache = new Set(['/', '/network-error.html', '/manifest.json', '/favicon.ico', '/image/logo-192.png', '/css/fonts/archivo-latin-variable.woff2', '/js/vendor/qrcode-generator-1.4.4.js', '/js/vendor/tz-lookup-11.8.0.js']);
 // The GPX worker is started by code (js/app/seance.js), so no page names it. It is precached under the stamped address that code now
 // requests, together with what it loads itself (its importScripts, stamped above), so a GPX import also works offline.
@@ -221,6 +221,8 @@ const withReferences = (url, into = new Set()) => {
   return into;
 };
 for (const url of withReferences(versionScriptUrl('/js/core/gpx-worker.js'))) precache.add(url);
+// F21 : « Mon carnet » se charge à l'ouverture (js/app/migration.js), avec ce qu'il demande lui-même : l'enregistrer et le relire marchent en avion.
+for (const url of withReferences(versionScriptUrl('/js/app/carnet.js?v=1'))) precache.add(url);
 // The offline page is the one shown when nothing else is there: everything it names must be there too.
 for (const page of [...APP_PAGES, 'network-error']) {
   if (page !== 'network-error') precache.add(`/${page}`);

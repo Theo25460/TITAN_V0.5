@@ -22,8 +22,8 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_restore_session(uuid,text,text,timestamp with time zone,numeric,numeric,jsonb)', '63313012b1e11565ce12f9cd79fe295b'),
     ('private.titan_week_moved(uuid)', 'e8837e9d73da45543c491670b79165ac'),
     ('public.titan_carnet_mark_v1()', '9cb09452041111a2bc929db7f63c8a31'),
-    ('public.titan_carnet_open_v1(text,integer,text)', '6264b0ef1758763168264fa0a95f0708'),
-    ('public.titan_carnet_rows_v1(uuid,jsonb,text)', '858a76b44d0c2b97d92d5ad6c4407468'),
+    ('public.titan_carnet_open_v1(text,integer,text)', '0ee4a85f183a8c62e969fcc6a3afb994'),
+    ('public.titan_carnet_rows_v1(uuid,jsonb,text)', 'fb0a9fe4ed17018f9dc707cf889cb12f'),
     ('public.titan_get_my_guild()', '67b4b9dba5e1f762352210454a653cb1'),
     ('public.titan_guard_training_log()', 'ac4bacc4ba27bdbd66e6c0c33527e4b6'),
     ('public.titan_social_overview()', 'b5bd0c49e4395251774aa56bd09700ff')
