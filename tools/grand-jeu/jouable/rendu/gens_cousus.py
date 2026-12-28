@@ -717,6 +717,12 @@ def bouger(nom, *gestes):
             b = f.split('.')[0]
             V, W = v.liens[f]
             F = [list(p.vertices) for p in v.O[f].data.polygons]
+            if b in ('jupe', 'tablier') and geste in ('marcher', 'courir', 'debout', 'parler', 'frapper', 'sonner'):      # debout, l'étoffe pend du bassin : les jambes la poussent sans l'emmener
+                W = W.tolil()
+                js = [i for i, q in enumerate(v.c.os) if q.startswith(('upperleg', 'lowerleg', 'foot', 'toe', 'upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'))]
+                W[:, v.c.os.index('spine05')] = W[:, v.c.os.index('spine05')] + W[:, js].sum(1)
+                W[:, js] = 0
+                W = W.tocsr()
             A = np.stack([suivre(V, W, ailleurs(M, v.M0)) for M in Ms])
             P_, N_ = OP, ON
             if b == 'tablier':                                                 # il repose sur la jupe, déjà tombée
@@ -727,6 +733,9 @@ def bouger(nom, *gestes):
             if b == 'cape':
                 z = V[v.D['T:' + f] > .3][:, 2].min()
                 k['large'] = .03 + (.42 if geste == 'courir' else .30) * np.clip((z - V[:, 2]) / (z - V[:, 2].min()), 0, 1)
+            else:
+                h = V[:, 2].max()
+                k['large'] = .02 + dict(marcher=.24, courir=.36, assis=.16, pencher=.20).get(geste, .10) * np.clip((h - V[:, 2]) / (h - V[:, 2].min()), 0, 1) + (.01 if b == 'tablier' else 0)
             R = tomber(V, F, A, v.D['T:' + f], (P_, N_), duree / N, vent=AIR.get(geste, (0, 0, 0)), air=1.0 if va else 1.6, **k)
             S[f] = R
             fin = entree - 1 + (tours - 1) * N                                 # la dernière boucle, fondue avec la précédente : le raccord ne se voit pas
