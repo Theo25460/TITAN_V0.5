@@ -46,7 +46,7 @@
     return vus.length ? h("ul", { class: "exos" }, vus.map((x) => {
       const series = liste(x.setRows).slice(0, 60).map(objet).map((r, i) => {
         const dit = [typeof r.weight === "number" || typeof r.weight === "string" && r.weight ? `${valeur(r.weight)} kg` : "", r.reps !== undefined && r.reps !== null && r.reps !== "" ? T("reps", { n: valeur(r.reps) }) : ""].filter(Boolean).join(" × ");
-        const reste = Object.entries(r).filter(([k, v]) => !["weight", "reps"].includes(k) && v !== "" && v !== null && v !== false).slice(0, 12).map(([k, v]) => `${k} ${valeur(v)}`).join(", ");
+        const reste = Object.entries(r).filter(([k, v]) => !["weight", "reps"].includes(k) && v !== "" && v !== null && v !== false).slice(0, 12).map(([k, v]) => `${k.length < 4 ? k.toUpperCase() : k} ${valeur(v)}`).join(", ");
         return h("li", {}, `${T("serie", { n: i + 1 })} : ${[dit, reste].filter(Boolean).join(", ") || T("rien")}`);
       });
       return h("li", {}, h("strong", {}, texte(x.name || x.id || "?")), series.length ? h("ul", {}, series) : null);
@@ -62,16 +62,25 @@
     }
     return h("div", { class: "avant" }, p(T("avant", { le: jour(objet(c).le) }), "second"), h("dl", {}, lignes));
   }
-  const CONNUS = ["bio", "extras", "exercises", "timezone", "zoneSource", "deviceZone", "performedAt", "schemaVersion", "val1", "val2", "gpxFingerprint", "hasGpx", "unitOverride"];
+  const CONNUS = ["bio", "extras", "exercises", "timezone", "zoneSource", "deviceZone", "performedAt", "schemaVersion", "val1", "val2", "gpxFingerprint", "hasGpx", "unitOverride", "elevation", "summary", "tags", "gpxStats"];
+  const UNITES = { elevation: "m", ascent: "m", descent: "m", distanceKm: "km", movingMinutes: "min", pauseMinutes: "min" };
+  const nomme = (o, cles) => cles.filter((k) => (typeof o[k] === "number" ? o[k] > 0 : typeof o[k] === "string" || Array.isArray(o[k]))).map((k) => paire(T(`autre_champ.${k}`), `${typeof o[k] === "number" ? nb(Math.round(o[k] * 10) / 10) : valeur(o[k])}${UNITES[k] ? ` ${UNITES[k]}` : ""}`));
+  /** Les chiffres du tracé, et ses kilomètres. Le chemin lui-même n'est pas dans un carnet. */
+  function trace(g) {
+    const kilometres = liste(g.splits).slice(0, 200).map(objet).filter((x) => typeof x.durationSeconds === "number" && x.durationSeconds > 0), lignes = nomme(g, ["distanceKm", "movingMinutes", "pauseMinutes", "ascent", "descent"]);
+    const temps = (n) => `${Math.floor(Math.round(n) / 60)}:${String(Math.round(n) % 60).padStart(2, "0")}`;
+    return lignes.length || kilometres.length ? h("section", {}, h("h4", {}, T("trace")), h("dl", {}, lignes, kilometres.map((x, i) => paire(T("km", { n: i + 1 }), temps(x.durationSeconds))))) : null;
+  }
   function detail(s) {
-    const d = objet(s.details), mesures = Object.entries(objet(d.extras)).slice(0, 80), exos = exercices(d.exercises), rpe = objet(d.bio).rpe, reste = Object.entries(d).filter(([k]) => !CONNUS.includes(k)).slice(0, 30), corrections = liste(s.corrections).slice(0, 50);
+    const d = objet(s.details), mesures = Object.entries(objet(d.extras)).slice(0, 80), exos = exercices(d.exercises), rpe = objet(d.bio).rpe, reste = Object.keys(d).some((k) => !CONNUS.includes(k)), corrections = liste(s.corrections).slice(0, 50);
     return h("div", { class: "detail" },
       p(s.archivee ? T("archivee") : "", "second"), p(s.ecartee ? T("ecartee") : "", "second"), p(s.historique ? T("historique") : "", "second"),
       h("dl", {}, paire(T("duree"), typeof s.minutes === "number" ? T("min", { n: nb(s.minutes) }) : ""), paire(T("ressenti"), typeof rpe === "number" ? T("sur10", { n: nb(rpe) }) : ""),
-        paire(T("gagne"), typeof s.xp === "number" && s.xp > 0 ? nb(s.xp) : ""), paire(T("note"), s.note), mesures.map(([k, v]) => paire(...mesureDe(s.sport, k, v)))),
+        paire(T("gagne"), typeof s.xp === "number" && s.xp > 0 ? nb(s.xp) : ""), paire(T("note"), s.note), mesures.map(([k, v]) => paire(...mesureDe(s.sport, k, v))), nomme(d, ["elevation", "summary", "tags"])),
+      trace(objet(d.gpxStats)),
       exos && h("section", {}, h("h4", {}, T("exercices")), exos),
       corrections.length ? h("section", {}, h("h4", {}, T("corrections")), corrections.map((c) => correction(c, s))) : null,
-      reste.length ? h("section", {}, h("h4", {}, T("reste")), h("dl", {}, reste.map(([k, v]) => paire(k, valeur(v))))) : null);
+      reste ? p(T("reste"), "second") : null);
   }
   /** Un volet dont le contenu ne se dessine qu'à la première ouverture. */
   function volet(classe, tete, dessiner) {

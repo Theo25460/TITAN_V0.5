@@ -47,7 +47,7 @@ test("un carnet intact : son état, la personne, l'aventure, les séances et leu
   assert.match(plat(await course.innerText()), /10,2 km.*Durée 52 min.*Ressenti 6 sur 10.*Note Sortie du matin.*Fréquence cardiaque moyenne 148.*Corrections Le 3 janvier 2025, avant correction.*Valeur 9/);
   const muscu = p.locator(".seance", { hasText: /4\s?250 kg/ });
   await muscu.locator("summary").first().click(); await muscu.locator(".detail").waitFor();
-  assert.match(plat(await muscu.innerText()), /Squat Série 1 : 100 kg × 5 répétitions, rir 2/);
+  assert.match(plat(await muscu.innerText()), /Squat Série 1 : 100 kg × 5 répétitions, RIR 2/);
   assert.deepEqual(recues, [], "ouvrir un carnet ne demande rien à personne"); assert.deepEqual(demandes, []);
   await p.evaluate(AXE);
   const violations = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target).join(" ")}`));
