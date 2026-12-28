@@ -92,12 +92,12 @@
     // Sans personne encore : inviter, et l'Aventure, qui se joue en entier seul.
     if (seul && premiere.lue() && !fil.liste.length) return f.sansAmi(`${aDeuxHtml()}<div class="cm-liste">${UI.rangee({ visuel: C.icone("compass"), titre: T("aventure"), detail: T("aventureSeul"), href: "/adventure" })}</div>`);
     const haut = `<div class="cv-haut">${ligneHtml()}${root.TitanSorties?.prochaineHtml?.() || ""}${root.TitanSorties?.propositionsHtml?.() || ""}</div>`;
-    if (!premiere.lue()) return `${haut}${premiere.panne() ? C.enPanne(C.T("etats.erreur"), "fil") : UI.squelette({ nombre: 3 })}`;
-    if (!fil.liste.length) return `${haut}${f.vide()}`;
-    return `${haut}<section class="cm-fil" aria-label="${esc(C.T("fil.nom"))}">${fil.liste.slice(0, visibles()).map(partageHtml).join("")}</section>${fil.suite || fil.liste.length > visibles() ? bouton(C.T("fil.precedents"), "cv-precedents", { genre: "second" }) : ""}`;
+    if (!premiere.lue()) return `${f.semaine}${haut}${premiere.panne() ? C.enPanne(C.T("etats.erreur"), "fil") : UI.squelette({ nombre: 3 })}`;
+    if (!fil.liste.length) return `${f.semaine}${haut}${f.vide()}`;
+    return `${f.semaine}${haut}<section class="cm-fil" aria-label="${esc(C.T("fil.nom"))}">${fil.liste.slice(0, visibles()).map(partageHtml).join("")}</section>${fil.suite || fil.liste.length > visibles() ? bouton(C.T("fil.precedents"), "cv-precedents", { genre: "second" }) : ""}`;
   }
-  /** Sur un téléphone, une sortie ou une proposition au-dessus prend la place d'un partage. */
-  const visibles = () => Math.max(montres, C.grand.matches ? 5 : root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() ? 2 : 3);
+  /** Sur un téléphone, une sortie ou une proposition au-dessus prend la place d'un partage, et la semaine des amis (F11) celle d'un autre. */
+  const visibles = () => Math.max(montres, C.grand.matches ? 5 : 3 - (root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() ? 1 : 0) - (C.semaine?.la() ? 1 : 0));
   const moment = (id) => fil.liste.find((m) => m.id === id) || null;
   const signales = (id) => fil.liste.flatMap((m) => (m.replies || []).map((r) => ({ m, r }))).find((x) => x.r.id === id);
   C.signalables.reponse = (id) => { const x = signales(id); return x && !x.r.who?.me ? [{ type: "reply", id }, { type: "profile", id: x.r.who.id, nom: x.r.who.name }] : []; };
@@ -351,7 +351,7 @@
   /** Quelqu'un vient d'être bloqué ou retiré : ses partages, ses réponses et ses jours partent de l'écran tout de suite. */
   const gensChanges = () => { if (!ouverte()) return; fil = { liste: [], suite: null }; montres = 0; void premiere.demander(true).then(() => C.dessiner()); void lireTout(true); };
   const vues = {
-    "": { html: (_, f) => filHtml(f), lire: (force) => { premiere.demander(force); lireTout(force); }, veiller: (force) => lu.demander(force), oublier },
+    "": { html: (_, f) => filHtml(f), lire: (force) => { premiere.demander(force); C.semaine?.lire(force); lireTout(force); }, veiller: (force) => lu.demander(force), oublier },
     equipe: {
       titre: ({ id }) => (id === "discussion" ? T("discussion") : cordee()?.name || T("nom")),
       outils: ({ id }) => (cordee() && !id ? UI.boutonIcone({ icone: "settings", nom: T("reglages"), attrs: { "data-geste": "cv-reglages", ...DIALOGUE } }) : ""),

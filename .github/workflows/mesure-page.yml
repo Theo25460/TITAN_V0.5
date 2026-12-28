@@ -1,0 +1,44 @@
+name: Mesure page figée (expérience, branche jetable)
+on:
+  push:
+    branches: ["design/hd3-mesure-chrome"]
+permissions:
+  contents: read
+jobs:
+  mesure:
+    name: Mesure ${{ matrix.variante }} ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variante: comme, n: 1 }
+          - { variante: comme, n: 2 }
+          - { variante: comme, n: 3 }
+          - { variante: debogueur, n: 1 }
+          - { variante: debogueur, n: 2 }
+          - { variante: sans-route, n: 1 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.19.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install chromium
+      - run: sudo apt-get install -y gdb > /dev/null || true
+      - run: node tools/build-public.mjs > /dev/null
+      - name: Ouvrir la page en boucle, à trois en même temps
+        env:
+          DEBUG: pw:protocol
+          DEBUG_COLORS: "0"
+          GDB: "1"
+        run: |
+          for i in 1 2 3; do node --import ./tests/e2e/_no-consent-banner.mjs tests/mesure/page-figee.mjs 20 ${{ matrix.variante }} > sortie-$i.txt 2>&1 & done
+          wait
+          for i in 1 2 3; do echo "##### processus $i"; cat sortie-$i.txt; done

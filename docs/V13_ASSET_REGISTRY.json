@@ -410,6 +410,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -434,6 +441,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -1356,7 +1364,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -2589,6 +2598,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             58
@@ -2612,6 +2628,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -6155,6 +6172,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -6179,6 +6203,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -15764,7 +15789,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -16269,7 +16294,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -16572,7 +16597,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -18644,7 +18669,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -26866,6 +26891,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -26929,6 +26955,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -28211,6 +28238,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -28290,6 +28318,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -28684,7 +28713,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            66
+            65
           ],
           "evidence": "literal"
         }
@@ -28753,6 +28782,431 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/offre.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 46814,
+      "sha256": "b86c07a06b54a508b940a184fa77dc1d16aa39b7c43c5f911c7bbb4230a6a3c7",
+      "version": "sha256:b86c07a06b54a508b940a184fa77dc1d16aa39b7c43c5f911c7bbb4230a6a3c7",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 46814,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 20374,
+      "sha256": "a42678029da6766d411b86207c625e77c8a280be6d3033accfe1f2c019d3a7aa",
+      "version": "sha256:a42678029da6766d411b86207c625e77c8a280be6d3033accfe1f2c019d3a7aa",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 20374,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25384,
+      "sha256": "53284c5a7a21791a35da6a09cc9beb6de57014129dd2f4d1548638bb9332beb6",
+      "version": "sha256:53284c5a7a21791a35da6a09cc9beb6de57014129dd2f4d1548638bb9332beb6",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            15,
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25384,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 48348,
+      "sha256": "f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "version": "sha256:f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 48348,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 22418,
+      "sha256": "bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
+      "version": "sha256:bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22418,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 24748,
+      "sha256": "820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
+      "version": "sha256:820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 24748,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 41590,
+      "sha256": "0da9d54ea49691832d1630e76d44c809d2df561b61fae875dab909b7ded5456c",
+      "version": "sha256:0da9d54ea49691832d1630e76d44c809d2df561b61fae875dab909b7ded5456c",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 41590,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 17110,
+      "sha256": "ba490c92132a81f169ac6aa647450d1fe6d9c3ee47ddc7df483be9badc5eb282",
+      "version": "sha256:ba490c92132a81f169ac6aa647450d1fe6d9c3ee47ddc7df483be9badc5eb282",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 17110,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25388,
+      "sha256": "bdf1e71003fca80b369d1d7fca2322bda99003894c8934db81ee6c1c1b9285f1",
+      "version": "sha256:bdf1e71003fca80b369d1d7fca2322bda99003894c8934db81ee6c1c1b9285f1",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            15,
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25388,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
         ]
       },
       "rpgUsage": false,
@@ -29106,6 +29560,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -29130,6 +29591,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -30052,7 +30514,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -31285,6 +31748,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             58
@@ -31308,6 +31778,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -34851,6 +35322,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -34875,6 +35353,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -43826,8 +44305,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 54596,
-      "version": "sha256:4760db295f93740daa6c30e7f95d658e7a14c8f617eada91db5f43cfddae8813",
+      "bytes": 54310,
+      "version": "sha256:21fa07547aa13b20aa2adaf6eb6900dc5bcef5e125cfc26045154981eef17a22",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -43888,7 +44367,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:fa36987557f18321612c0e1aedc4036618cb557d7302ee3f602e5b458c7070b6",
+      "version": "sha256:62aa5b77548ab1e3d7da8af7e87db9c3e54c347201a025d05476c8d371420e6c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -43994,8 +44473,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 26039,
-      "version": "sha256:3af67d297a57ce67e6e76b150af51f9b33c5ce7102c2059110e652842254b03f",
+      "bytes": 25491,
+      "version": "sha256:3aeda7ff5c9747920cd0067cf8d9ba88a1d59ef39b300c00e62de5f620a3b147",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -44013,8 +44492,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 39062,
-      "version": "sha256:3a2e60a547db8072fb9f95f73ed30a57fa76f1b0c2381c314198662efa5b9461",
+      "bytes": 39508,
+      "version": "sha256:d0f0647d3a93382286222c7a8d9df40c2a1fae2d8c6f0f97e169fde2fc96f5c8",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -48975,6 +49454,11 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-inviter.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-lectures.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -48995,7 +49479,22 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-rapports.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-reponses.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-reprise.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-serie.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49011,6 +49510,11 @@
     },
     {
       "source": "js/app/coach-tools.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-traiter.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49036,6 +49540,11 @@
     },
     {
       "source": "js/app/communaute-equipe.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/communaute-semaine.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49555,6 +50064,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/atlas/Vallee.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/auth/AgeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -49660,6 +50174,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/CoachAdjust.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CoachAgain.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -49721,6 +50240,11 @@
     },
     {
       "source": "mobile/src/screens/community/CoachTasks.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachToDo.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -49806,6 +50330,11 @@
     },
     {
       "source": "mobile/src/screens/community/TogetherSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/WeekOfFriends.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -50271,6 +50800,11 @@
     },
     {
       "source": "mobile/src/screens/settings/Arret.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/Changement.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

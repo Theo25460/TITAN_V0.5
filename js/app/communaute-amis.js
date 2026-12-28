@@ -72,7 +72,8 @@
     titre: () => T("amis"),
     outils: () => `${UI.bouton({ libelle: T("amiPage.inviter"), genre: enAttente() ? "second" : "principal", petit: true, attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}${UI.boutonIcone({ icone: "more", nom: T("options"), attrs: { "data-geste": "options-amis", "aria-haspopup": "dialog" } })}`,
     html: amisHtml,
-    cote: () => `<section class="cm-vues" aria-labelledby="cm-tes-amis"><h2 class="t-section" id="cm-tes-amis">${ecrire(T("amiPage.tes"))}</h2>${amis().length ? vuesHtml(4) : `<p class="t-secondaire">${ecrire(T("amiPage.vide"))}</p>`}${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}</section>`,
+    // À côté du Fil, les mêmes amis ne se rangent pas une seconde fois par nombre de jours : la page Amis garde ses vues.
+    cote: () => `<section class="cm-vues" aria-labelledby="cm-tes-amis"><h2 class="t-section" id="cm-tes-amis">${ecrire(T("amiPage.tes"))}</h2>${C.ici().vue === "" && (C.semaine?.la() || C.semaine?.aVenir()) ? UI.bouton({ libelle: T("amiPage.tous", { n: amis().length }), genre: "texte", petit: true, href: "/social?vue=amis" }) : amis().length ? vuesHtml(4) : `<p class="t-secondaire">${ecrire(T("amiPage.vide"))}</p>`}${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}</section>`,
     oublier: () => { tableau = "semaine"; },
     ouvrir: (quoi, code) => (quoi === "code" ? chercher(code) : quoi === "inviter" ? inviter() : null),
     lire: (force) => { if (tableau === "classement") lireClassement(force); },
