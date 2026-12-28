@@ -214,7 +214,7 @@ def cheveux_tires(s, ton, n, but, graine=2):
     return s
 
 
-def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1.):
+def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1., touffe=260, pres=0.):
     """Une vraie coupe : courte sur les côtés et la nuque, plus longue dessus, des touffes qui partent chacune un peu de leur côté."""
     from scipy.spatial import cKDTree
     Q_, M, r = I.racines(s, n, graine)
@@ -223,7 +223,7 @@ def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., t
     h = np.clip((Q_[:, 2] - (haut - .155)) / .15, 0, 1)
     dessus = np.clip((h - .42) / .38, 0, 1)
     dessus = dessus * dessus * (3 - 2 * dessus)
-    g = r.choice(n, max(80, n // 260), replace=False)
+    g = r.choice(n, max(80, n // touffe), replace=False)
     pr = g[cKDTree(Q_[g]).query(Q_)[1]]
     d = np.c_[np.sign(Q_[:, 0]) * .30 - .25 * dessus, .55 - .55 * dessus * (Q_[:, 1] < te[1] - .03), -.75 + .45 * dessus]
     d += arriere * dessus[:, None] * [.05, 1.35, .55]                           # relevés du front vers l'arrière
@@ -231,10 +231,10 @@ def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., t
     d -= (d * M).sum(1, keepdims=True) * M
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     ctr, ray = np.array([te[0], te[1] + .004, haut - .098]), np.array([.0785, .0995, .1055])
-    L_ = (long * (.26 + .74 * dessus) * r.uniform(.75, 1.1, n) * r.uniform(.72, 1.22, n)[pr])[:, None]
+    L_ = (long * (.26 - .08 * pres + (.74 + .08 * pres) * dessus) * r.uniform(.75, 1.1, n) * r.uniform(.72, 1.22, n)[pr])[:, None]
     tour = np.cross(M, d)
     ph = r.uniform(0, 6.28, n)[pr][:, None]
-    C, x, v = [Q_], Q_, d * (.75 + .25 * h[:, None]) + M * (.35 + .75 * dessus[:, None])
+    C, x, v = [Q_], Q_, d * (.75 + .25 * h[:, None]) + M * (.35 - .27 * pres + (.75 + .10 * pres) * dessus[:, None])
     for i in range(1, m):
         t = i / (m - 1)
         v = v * .82 + (np.array([0, .02, -.26]) + d * .10 + tour * boucle * np.sin(ph + t * 5) + M * (.02 + .30 * arriere * dessus[:, None])) * (.3 + t)
