@@ -447,7 +447,7 @@
   window.addEventListener("offline", annoncerAttente);
   // Le site ne relit pas le journal seul quand le réseau revient : un écran qui l'attend le demande.
   window.addEventListener("online", () => { if (document.querySelector("[data-journal]")) relireJournal(); });
-  document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-journal-relire]")) relireJournal(); });
+  window.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-journal-relire]")) relireJournal(); });
 
   window.TitanData = { attenteJournal, owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, goalsFailed: () => goalFailed, premieres, repondrePremiere, vientDeNoter, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
 })();
