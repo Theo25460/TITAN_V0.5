@@ -1,6 +1,9 @@
 /* Data contracts shared with the website and the Supabase production schema (v300). */
 import type { Structuree } from "./structureTypes";
 
+/** F27: read in the file or given by the watch, read from the place of the track, chosen by the athlete, or only supposed. */
+export type ZoneSource = "file" | "track" | "chosen" | "device";
+
 export type Exercise = {
   name: string;
   variant?: string;
@@ -19,6 +22,10 @@ export type SessionDetails = {
   client_event_id?: string;
   schemaVersion?: number;
   timezone?: string;
+  /** F27: how `timezone` is known (js/core/fuseau.js); « account »: written by the server. Absent: a session typed on this device. */
+  zoneSource?: ZoneSource | "account";
+  /** The zone of the device, when the session took place in another one. */
+  deviceZone?: string;
   val1?: number;
   val2?: number;
   duration?: number;

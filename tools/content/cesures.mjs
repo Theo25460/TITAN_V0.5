@@ -7,8 +7,8 @@ export const CESURES = {
     "Analyse|ansichten", "Auf|bewahrungs|fristen", "Beispiel|formulierungen", "Besuchs|messung", "Datenbank|anbieter", "Datenschutz|behörde",
     "Datenschutz|entscheidungen", "Datenschutz|erklärung", "Daten|übertrag|barkeit", "Einwilligungs|entscheidung", "Einwilligungs|formular", "Fehler|meldungen", "Finger|abdruck",
     "Gesundheits|daten", "Gesundheits|zustand", "Heraus|forderungen", "Kontakt|nachrichten", "Nutzungs|bedingungen", "Nutzungs|statistiken",
-    "Orientierungs|punkte", "Reichweiten|messung", "Routen|berechnung", "Selbst|einschätzung", "Server|funktionen", "Sicherheits|garantien", "Sicherheits|gründen",
-    "Standard|vertrags|klauseln", "Synchro|nisierungen", "Trainings|tagebuch", "Verant|wortlicher", "Werbe|einstellungen", "Werbe|entscheidung", "Wochen|obergrenze",
+    "Orientierungs|punkte", "Reichweiten|messung", "Routen|berechnung", "Selbst|einschätzung", "Server|funktionen", "Sicherungs|kopie", "Sicherheits|garantien", "Sicherheits|gründen",
+    "Standard|vertrags|klauseln", "Synchro|nisierungen", "Trainings|tagebuch", "Verant|wortlicher", "Verschlüs|selte", "Werbe|einstellungen", "Werbe|entscheidung", "Wochen|obergrenze",
     "Wieder|verwendbar", "Zahlungs|anbieter", "zusammen|gefasst",
   ],
 };

@@ -8,6 +8,8 @@ with client as (select oid, rolname as role from pg_roles where rolname in ('ano
 schemas as (select oid, nspname from pg_namespace where nspname in ('public', 'private', 'auth', 'storage')),
 relation as (select c.oid, s.nspname, c.relname, c.relkind, c.relrowsecurity from pg_class c join schemas s on s.oid = c.relnamespace
   where c.relkind in ('r', 'p', 'v', 'm')
+    -- Supabase internals that backup.sh leaves out of the dump.
+    and not (s.nspname = 'storage' and c.relname in ('buckets_vectors', 'vector_indexes', 'vectors'))
     and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e'))
 select json_build_object('rights', coalesce(json_agg(line order by line), '[]'::json)) from (
   select format('schema %s %s %s', client.role, p, s.nspname) as line from schemas s, client, unnest(array['USAGE', 'CREATE']) p
@@ -31,7 +33,8 @@ select json_build_object('rights', coalesce(json_agg(line order by line), '[]'::
   union all
   select format('policy %I.%I %I %s %s {%s} %s', r.nspname, r.relname, p.polname, p.polcmd,
       case when p.polpermissive then 'permissive' else 'restrictive' end,
-      (select string_agg(case when o = 0 then 'public' else o::regrole::text end, ',' order by 1) from unnest(p.polroles) o),
+      -- Sorted by name: inside an aggregate, « order by 1 » is a constant and sorts nothing.
+      (select string_agg(n, ',' order by n) from (select case when o = 0 then 'public' else o::regrole::text end as n from unnest(p.polroles) o) named),
       -- PostgreSQL rewrites casts and brackets when it reads its own text back: they are left out of the comparison.
       md5(regexp_replace(regexp_replace(coalesce(pg_get_expr(p.polqual, p.polrelid), '') || '|' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''),
         '::(character varying|[a-z_]+)(\[\])?', '', 'g'), '[()\s]', '', 'g')))

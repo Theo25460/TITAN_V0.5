@@ -39,6 +39,8 @@ test("what athletes wrote is only erased by a line the owner has to open", () =>
 
 test("the migrations, the READMEs and the guide all send to these files, and nowhere else", () => {
   const guide = read("docs/human-design-iii/PUBLICATION.md");
+  const counts = guide.match(/\*\*(\d+) migrations, non appliquées\*\*, en (\d+) paquets/);
+  assert.deepEqual(counts?.slice(1).map(Number), [pending.flatMap((b) => b.migrations).length, pending.length], "« Base de données » of PUBLICATION.md counts the migrations and the packages not applied");
   for (const b of pending) {
     for (const m of b.migrations) {
       const said = read(`supabase/migrations/${fileOf(m)}`).split("\n").filter((l) => /^-- *(Rollback|Retour arrière)\b/i.test(l));

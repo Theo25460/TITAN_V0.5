@@ -179,6 +179,15 @@ begin
     perform rollback_test.be('1');
     perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-37' then
+    -- A year of history from a journey, then a session of a watch: each one with the zone of its place.
+    perform rollback_test.be('1');
+    r := public.titan_import_batch_open_v1('strava_csv', '00000000000000a1', 1, 'essai.csv');
+    r := public.titan_import_batch_rows_v1((r ->> 'id')::uuid, jsonb_build_array(jsonb_build_object('row', 2, 'id', 'strava-retour', 'sport', 'running', 'startedAt', now() - interval '80 days',
+      'minutes', 40, 'km', 8, 'timezone', 'Pacific/Tahiti', 'zoneSource', 'chosen', 'deviceZone', 'Europe/Paris')));
+    assert (r -> 'counts' ->> 'added')::int = 1, 'v2-37: the history: ' || r;
+    r := public.titan_import_activity_v2('health_connect', 'hc-retour', 'cycling', now() - interval '60 days', 50, 20, '{"timezone": "Indian/Reunion", "zoneSource": "file", "deviceZone": "Europe/Paris"}');
+    assert r ->> 'status' = 'imported', 'v2-37: the watch: ' || r;
   end if;
 end $f$;
 
@@ -213,6 +222,9 @@ begin
   assert jsonb_array_length(r -> 'trainingLogs') >= 3, p || ': the export answers';
   assert p <> 'v2-27' or (r::text || public.titan_social_overview()::text) !~ 'Ecrit1 ', p || ': nothing kept is answered to an application';
   perform public.titan_social_overview(), public.titan_expedition_board(null), public.titan_season_v1(), public.titan_ranking_v1(), public.titan_cadence_week_status_v1(), public.titan_adventure_snapshot();
+  -- The zones already written stay with their sessions, and an import still works without them.
+  assert p <> 'v2-37' or (select array_agg(x.details ->> 'timezone' order by x.date) = array['Pacific/Tahiti', 'Indian/Reunion'] from public.training_logs x
+    where x.user_id = rollback_test.who('1') and x.details ? 'zoneSource'), 'v2-37: the sessions keep their zone';
   r := public.titan_coach_portal('snapshot');
   assert jsonb_array_length(r -> 'links') = 1, p || ': the athlete still sees the coach';
   perform private.titan_purge_expired_data_v1(), public.delete_inactive_users();

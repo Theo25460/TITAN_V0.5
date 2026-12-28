@@ -17,14 +17,17 @@ import { Screen } from "../../components/Screen";
 import { Segmented } from "../../ui/Controls";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
+import { Format, Fuseau, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useLogs } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
 import { deuxParLigne } from "../../lib/lignes";
 import { useOnline } from "../../lib/network";
+import { onClock, placeOf, zoneChoices } from "../../lib/zones";
 import { space } from "../../theme/tokens";
+import { ListRow } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
 import { getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 
@@ -57,11 +60,15 @@ const withdrawLines = (p: Record<string, unknown> | null | undefined): string[] 
   const out = WITHDRAW_EFFECTS.filter((k) => Number(p[k]) || 0).map((k) => t(`settings.history.withdraw.${k}`, { count: Number(p[k]) || 0 }));
   return out.length ? out : [t("settings.history.withdraw.nothing")];
 };
-const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"; } catch { return "Europe/Paris"; } };
+const placeName = (zone: string) => placeOf(zone) || zone;
+/** F27: the rows that say nothing of their place. Their zone is this phone's, only supposed until it is chosen, and that is said. */
+const placeless = (parsed: MigrationParsed) => parsed.rows.filter((r) => r.status === "ready" && !r.zoneWritten).length;
+const zoneTitle = (parsed: MigrationParsed) => t(placeless(parsed) < parsed.rows.filter((r) => r.status === "ready").length ? "settings.history.zoneOthers" : "settings.history.zone");
 const n = (v: number) => Format.number(v);
 const minutesText = (m: number) => (getLocale() === "fr" ? `${m} min` : Format.duration(m));
 const kmText = (km: number) => (getLocale() === "fr" ? `${km} km` : Format.distance(km));
-const when = (iso: string) => { const v = Date.parse(iso); return Number.isFinite(v) ? new Date(v).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
+/** A session reads on the clock of the place where it happened when it is known, on this phone's otherwise. */
+const when = (iso: string, zone?: string | null) => { const v = Date.parse(iso); return Number.isFinite(v) ? onClock(iso, zone).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
 const serverMessage = (e: unknown) => {
   const m = String((e as { message?: string })?.message || "");
   if (m === "RATE_LIMITED") return t("settings.history.rateLimited");
@@ -78,6 +85,8 @@ export function HistoryImportScreen() {
   const { logs } = useLogs();
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [sportMap, setSportMap] = useState<Record<string, string>>({});
+  const [zone, setZone] = useState<string | null>(null);
+  const [zones, setZones] = useState(false);
   const [batch, setBatch] = useState<ImportBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState<"" | "limited" | "busy">("");
@@ -93,12 +102,12 @@ export function HistoryImportScreen() {
   const { parsed, parseError } = useMemo((): { parsed: MigrationParsed | null; parseError: string } => {
     if (!file) return { parsed: null, parseError: "" };
     try {
-      return { parsed: Migration.parse(file.text, { name: file.name, tz: deviceTz(), sportMap }), parseError: "" };
+      return { parsed: Migration.parse(file.text, { name: file.name, tz: zone ?? Fuseau.appareil(), tzSource: zone ? "chosen" : "device", appareil: Fuseau.appareil(), sportMap }), parseError: "" };
     } catch (e) {
       // A layout the profile does not recognise: the website lets the athlete map the columns; here the message names them.
       return { parsed: null, parseError: t("settings.history.parseHint", { error: e instanceof Error ? e.message : t("settings.history.unreadable") }) };
     }
-  }, [file, sportMap]);
+  }, [file, sportMap, zone]);
   const preview: MigrationPreview | null = useMemo(() => (parsed ? Migration.preview(parsed, logs.filter((l) => !l.archived_at)) : null), [parsed, logs]);
 
   async function pick() {
@@ -190,7 +199,12 @@ export function HistoryImportScreen() {
       {parsed && preview && !report ? (
         <Card style={{ gap: 6 }} testID="history-summary">
           <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
-          <T variant="small">{parsed.format === "csv_profile" ? t("settings.history.tzPhone", { tz: deviceTz() }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
+          <T variant="small">{parsed.format === "csv_profile" ? zone ? t("settings.history.tzChosen", { place: placeName(zone) }) : t("settings.history.tzPhone", { tz: placeName(parsed.tz) }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
+          {placeless(parsed) && !zone ? <T variant="small" tone="muted" testID="history-zone-note">{t("settings.history.zoneSupposed")}</T> : null}
+          {placeless(parsed) ? <ListRow title={zoneTitle(parsed)} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" /> : null}
+          <LocalSheet tall visible={zones} onClose={() => setZones(false)} title={zoneTitle(parsed)}>
+            {zoneChoices(parsed.tz).map((z, i, all) => <ListRow key={z} testID={`zone-${z}`} title={placeName(z)} selected={z === parsed.tz} last={i === all.length - 1} onPress={() => { setZone(z); setZones(false); }} />)}
+          </LocalSheet>
           <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>
           {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k), count: n(v) })}</T>)}
           {unknown.map(([raw, count]) => (
@@ -210,7 +224,7 @@ export function HistoryImportScreen() {
                 <T variant="bodyStrong">{t("settings.history.labelCount", { label: PLAN(plan), count: n(rows.length) })}</T>
                 {rows.slice(0, 20).map((r) => (
                   <T key={r.row} variant="small" tone="muted">
-                    {deuxParLigne(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")])}
+                    {deuxParLigne(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt, r.zone), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")])}
                   </T>
                 ))}
                 {rows.length > 20 ? <T variant="small" tone="muted">{t("settings.history.more", { count: rows.length - 20 })}</T> : null}
@@ -244,7 +258,7 @@ export function HistoryImportScreen() {
           <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} label={t("settings.history.reportRows")} />
           {report.rows.slice(0, 200).map((r) => (
             <T key={r.row} variant="small" tone="muted">
-              {deuxParLigne([t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])])}
+              {deuxParLigne([t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])])}
             </T>
           ))}
           <View style={{ flexDirection: "row", gap: space.s2 }}>

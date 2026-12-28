@@ -117,6 +117,8 @@ function compactLocalTrainingDetails(details = {}) {
         client_event_id: details.client_event_id,
         schemaVersion: details.schemaVersion,
         timezone: details.timezone,
+        zoneSource: details.zoneSource,
+        deviceZone: details.deviceZone,
         val1: Number(details.val1 || 0),
         val2: Number(details.val2 || 0),
         elevation: Number(details.elevation || 0),
