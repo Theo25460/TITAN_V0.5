@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   lecture: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 8 },
   mesure: { minWidth: 72 },
   gestes: { flexDirection: "row", alignItems: "center", gap: 12 },
-  lire: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: colors.tx },
+  lire: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: colors.cy },
   barre: { flex: 1, height: 48, justifyContent: "center" },
   piste: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
   rail: { position: "absolute", left: BOUTON / 2, right: BOUTON / 2, top: (48 - BOUTON) / 2, height: BOUTON },

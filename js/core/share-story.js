@@ -4,7 +4,7 @@
    (js/app/story.js on a canvas, mobile/src/components/StoryCard.tsx with views and SVG). Pure: no DOM, no network, no storage.
 
    Three styles, chosen by the athlete: « Champ » (the flat colour field of the app, the route or the figure in its ink, the week
-   under it), « Feuille » (a results sheet on the night ground) and « Carnet » (a ruled training notebook in chalk).
+   under it), « Feuille » (a results sheet on the night ground) and « Carnet » (a ruled training notebook, dark since F39).
 
    The card is a picture the athlete chooses to send. It shows only values the client already displays, in plain units. The
    route is a shape: the client trims its first and last 300 m and hands over planar offsets, never coordinates, and no map is
@@ -342,7 +342,7 @@
   }
 
   const C = {
-    ground: "#090C10", panel: "#131920", chalk: "#E9EDE8", chalkInk: "#0E1216", tx: "#F1F3EF", tx2: "#AEB7BD", tx3: "#96A4AD",
+    ground: "#090C10", panel: "#131920", tx: "#F1F3EF", tx2: "#AEB7BD", tx3: "#96A4AD",
     line: "rgba(226,234,236,0.17)", lime: "#3DD9E8", limeInk: "#02181B", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#3DD9E8", cyanInk: "#02181B",
   };
   const TONES = { lime: [C.lime, C.limeInk], amber: [C.amber, C.amberInk], cyan: [C.cyan, C.cyanInk] };
@@ -547,11 +547,11 @@
       text({ x: L, y: footer, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
       text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: accent, align: "right", fit: false });
     } else {
-      // Carnet: a chalk page ruled every 80 px with a margin; text sits on the rules.
-      const ink = C.chalkInk, soft = alpha(C.chalkInk, 0.72), pitch = 80, left = 186, room = R - left;
-      ops.push({ t: "fill", color: C.chalk });
+      // Carnet: a dark page ruled every 80 px with a margin; text sits on the rules.
+      const ink = C.tx, soft = C.tx2, pitch = 80, left = 186, room = R - left;
+      ops.push({ t: "fill", color: C.panel });
       for (let ry = pitch; ry < SIZE.height; ry += pitch) ops.push({ t: "line", x1: 0, y1: ry, x2: SIZE.width, y2: ry, color: alpha(ink, 0.1), width: 2 });
-      ops.push({ t: "line", x1: 150, y1: 0, x2: 150, y2: SIZE.height, color: alpha(ink, 0.28), width: 3 });
+      ops.push({ t: "line", x1: 150, y1: 0, x2: 150, y2: SIZE.height, color: alpha(C.cyan, 0.5), width: 3 });
       floor(ink, alpha(ink, 0.1));
       const on = (/** @type {number} */ rule, /** @type {number} */ size) => rule * pitch - Math.round(size * 1.02) + Math.round(size * 0.2);
       let rule = 4; // first written rule: y = 320
@@ -571,7 +571,7 @@
       const rest = (model.hero ? 2 : 0) + Math.min(model.facts.length, 4) + (model.record ? 1 : 0) + (model.progress ? 1 : 0);
       const routeRules = model.route ? Math.min(6, lastRule - rule - rest - 1) : 0;
       if (model.route && routeRules >= 3) {
-        route(model.route, left, rule * pitch + 20, room, routeRules * pitch - 40, ink, 6);
+        route(model.route, left, rule * pitch + 20, room, routeRules * pitch - 40, C.cyan, 6);
         rule += routeRules;
       }
       rule += 1;
@@ -600,7 +600,7 @@
         text({ x: left, y: on(rule, 40), w: room, text: model.progress, font: "text", size: 40, lh: 41, color: ink, min: 26 });
       }
       const fy = (lastRule + 1) * pitch;
-      ops.push({ t: "mark", x: left, y: fy - 64 - 8, size: 56, bg: ink, fg: C.chalk });
+      ops.push({ t: "mark", x: left, y: fy - 64 - 8, size: 56, bg: C.ground, fg: C.cyan });
       text({ x: left + 74, y: fy - 64, w: 220, text: "TITAN", font: "display", size: 42, lh: 48, color: ink, tracking: 6, fit: false });
       text({ x: left + 300, y: fy - 61, w: room - 300, text: model.url, font: "semi", size: 36, lh: 42, color: ink, align: "right", fit: false });
     }

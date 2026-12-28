@@ -168,7 +168,7 @@ dialog.sv[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .sv-lecture > div { display: flex; flex-direction: column; }
 .sv-lecture dd { margin: 0; white-space: nowrap; }
 .sv-gestes { display: flex; align-items: center; gap: 16px; }
-.titan .sv-lire { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--encre); color: var(--fond); }
+.titan .sv-lire { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--cyan); color: var(--sur-cyan); }
 .sv-lire:disabled { opacity: .4; }
 .sv-lire > .i { width: 24px; height: 24px; }
 .sv .curseur { --bouton: 28px; --plein: var(--cyan); }
