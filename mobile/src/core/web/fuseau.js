@@ -17,7 +17,7 @@
     ["Pacific/Noumea", "Nouvelle-Calédonie"], ["Pacific/Tahiti", "Tahiti"], ["Pacific/Marquesas", "Îles Marquises"], ["America/Miquelon", "Saint-Pierre-et-Miquelon"], ["Pacific/Wallis", "Wallis-et-Futuna"],
     ["Europe/London", "Londres"], ["Europe/Lisbon", "Lisbonne"], ["Europe/Brussels", "Bruxelles"], ["Europe/Zurich", "Zurich"], ["Europe/Berlin", "Berlin"], ["Europe/Athens", "Athènes"], ["Africa/Casablanca", "Maroc"],
     ["Africa/Tunis", "Tunis"], ["Africa/Dakar", "Dakar"], ["Africa/Abidjan", "Abidjan"], ["America/Montreal", "Montréal"], ["America/New_York", "New York"], ["America/Chicago", "Chicago"], ["America/Denver", "Denver"],
-    ["America/Los_Angeles", "Los Angeles"], ["America/Sao_Paulo", "São Paulo"], ["Asia/Dubai", "Dubaï"], ["Asia/Kolkata", "Inde"], ["Asia/Bangkok", "Bangkok"], ["Asia/Shanghai", "Chine"], ["Asia/Tokyo", "Tokyo"],
+    ["America/Los_Angeles", "Los Angeles"], ["America/Sao_Paulo", "São Paulo (Brésil)"], ["Asia/Dubai", "Dubaï"], ["Asia/Kolkata", "Inde"], ["Asia/Bangkok", "Bangkok"], ["Asia/Shanghai", "Chine"], ["Asia/Tokyo", "Tokyo"],
     ["Australia/Sydney", "Sydney"], ["Pacific/Auckland", "Auckland"], ["UTC", "UTC"],
   ];
   /** Un décalage qui n'est pas d'une heure ronde n'a pas de nom « Etc/GMT » : le premier fuseau qui le porte à cet instant. */

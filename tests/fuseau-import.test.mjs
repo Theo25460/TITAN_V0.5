@@ -90,6 +90,14 @@ test("un appareil au fuseau illisible ne donne pas un nom que le serveur refuser
   for (const appareil of ["UTC+5", "", undefined, "Mars/Phobos"]) assert.deepEqual(Z.choisir({ ms: 0, appareil }), { zone: "Europe/Paris", source: "device" });
 });
 
+test("un décalage écrit donne le même fuseau ici et sur le serveur (Garmin)", () => {
+  assert.ok(table.offsets.length >= 15);
+  for (const c of table.offsets) {
+    const r = Z.choisir({ ms: Date.parse(c.at), decalage: c.minutes, appareil: c.home });
+    assert.deepEqual(r, c.zone ? { zone: c.zone, source: "file" } : { zone: c.home, source: "device" }, JSON.stringify(c));
+  }
+});
+
 test("l'heure d'une horloge et son instant se retrouvent, changements d'heure et minuit compris", () => {
   for (const c of table.sessions) {
     const h = Z.horloge(Date.parse(c.at), c.zone);

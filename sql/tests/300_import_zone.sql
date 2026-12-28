@@ -246,4 +246,52 @@ begin
   perform public.delete_own_account();
   assert not exists (select 1 from private.titan_imported_activities i where i.user_id = u) and not exists (select 1 from public.training_logs l where l.user_id = u), 'erased';
 end $$;
+
+-- 9. Every counter follows: the same week in Martinique, three evenings at 20:30 (Tuesday, Thursday, Sunday), typed there by hand, brought by Health
+--    Connect or by Garmin. Active days, held week, last thirty days, score, goal, analysis, Atlas and the week a friend sees are the same. The same
+--    sessions without a zone (as before) give something else: the comparison sees the defect.
+create or replace function pg_temp.counters(u uuid, friend uuid, monday date) returns jsonb language plpgsql as $f$
+declare c uuid; r jsonb;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.titan_challenges(creator_id, title, metric, target, starts_at, ends_at) values (u, 'Essai jours', 'active_days', 3, monday::timestamptz, now() + interval '1 day') returning id into c;
+  r := jsonb_build_object('days', (select jsonb_agg(jsonb_build_array(d.day, d.active, d.minutes) order by d.day) from private.titan_day_totals(u, monday - 1, monday + 14) d),
+    'held', private.titan_cadence_week(u, monday), 'next', private.titan_cadence_week(u, monday + 7), 'thirty', private.titan_practice_30d(u),
+    'score', (select to_jsonb(f) from private.titan_fair_score(u) f), 'goal', private.titan_challenge_progress(c, u));
+  perform pg_temp.as_user(u);
+  r := r || jsonb_build_object('atlas', public.titan_atlas_v1() - 'now' - 'user', 'report', public.titan_practice_report('month', 0, 'America/Martinique') - 'generated_at' - 'owner');
+  r := jsonb_set(r, '{report,sources}', (select jsonb_agg(x - 'id' order by x ->> 'date') from jsonb_array_elements(r -> 'report' -> 'sources') x)); -- the same sessions, each with its own id
+  perform pg_temp.as_user(friend);
+  return r || jsonb_build_object('friend', (select f -> 'week_days' from jsonb_array_elements(public.titan_social_overview() -> 'friends') f where f ->> 'id' = u::text));
+end $f$;
+do $$
+declare who uuid[] := array[]::uuid[]; u uuid; friend uuid := pg_temp.player('America/Martinique'); k text; d integer; at timestamptz; got jsonb[] := array[]::jsonb[]; one jsonb;
+  monday constant date := date_trunc('week', (now() at time zone 'America/Martinique')::date - 14)::date; zone constant jsonb := pg_temp.zones('America/Martinique', 'file');
+begin
+  insert into private.titan_feature_flags(key, enabled) values ('screens.atlas', true) on conflict (key) do update set enabled = true;
+  foreach k in array array['typed', 'watch', 'garmin', 'before'] loop
+    u := pg_temp.player('America/Martinique');
+    perform set_config('request.jwt.claims', '', true);
+    update public.profiles set privacy = coalesce(privacy, '{}') || '{"showStats": true}', is_elite = true, game_state = jsonb_build_object('user', jsonb_build_object('weeklyGoalSessions', 3)) where id = u;
+    perform set_config('titan.friendship_insert', 'invite', true), pg_temp.as_user(friend);
+    insert into public.friendships(user_id_1, user_id_2, status) values (friend, u, 'accepted');
+    foreach d in array array[1, 3, 6, 99] loop
+      at := case d when 99 then now() - interval '3 hours' else ((monday + d)::timestamp + interval '20 hours 30 minutes') at time zone 'America/Martinique' end;
+      if k = 'garmin' then perform pg_temp.garmin(u, 'c' || d, at, 40, '{"startTimeOffsetInSeconds": -14400}');
+      elsif k = 'typed' then perform pg_temp.as_user(u); perform public.titan_submit_training_session('running', 'cardio', 8, 'km', jsonb_build_object('duration', 40, 'timezone', 'America/Martinique', 'client_event_id', gen_random_uuid()), at);
+      else perform pg_temp.as_user(u); perform public.titan_import_activity_v2('health_connect', 'c' || d, 'running', at, 40, 8, zone); end if;
+    end loop;
+    if k = 'before' then
+      perform set_config('request.jwt.claims', '', true);
+      update public.training_logs l set details = l.details - 'timezone' - 'zoneSource' where l.user_id = u and l.sport = 'running';
+    end if;
+    one := pg_temp.counters(u, friend, monday); got := got || one;
+  end loop;
+  assert (got[1] -> 'held' ->> 'days')::int = 3 and (got[1] -> 'next' ->> 'days')::int in (0, 1), 'three evenings, one week: ' || (got[1] -> 'held')::text;
+  for k in select jsonb_object_keys(got[1]) loop
+    assert got[1] -> k = got[2] -> k, 'Health Connect, ' || k || ': ' || (got[2] -> k)::text || ' instead of ' || (got[1] -> k)::text;
+    assert got[1] -> k = got[3] -> k, 'Garmin, ' || k || ': ' || (got[3] -> k)::text || ' instead of ' || (got[1] -> k)::text;
+  end loop;
+  assert (got[4] -> 'held' ->> 'days')::int = 2 and got[4] -> 'days' <> got[1] -> 'days', 'without a zone, Sunday evening leaves the week: ' || (got[4] -> 'held')::text;
+end $$;
 rollback;
