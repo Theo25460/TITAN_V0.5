@@ -74,6 +74,11 @@ test("the offline shell holds the stamped addresses the code requests, and every
   assert.ok(precache.includes(parser), "what the worker imports is precached under the address it requests");
   // Le lecteur de montre aussi, et le lecteur FIT que le travailleur ne demande qu'à l'ouverture d'un tel fichier : hors ligne, il doit être là.
   for (const [, demande] of readFileSync(ROOT + "dist/js/core/gpx-worker.js", "utf8").matchAll(/importScripts\('([^']+)'\)/g)) assert.ok(precache.includes(demande), `${demande} is precached`);
+  // F21 : la page de lecture, et ce que Réglages charge en ouvrant « Mon carnet ».
+  assert.ok(precache.includes("/lire-mon-carnet"), "the reading page opens offline");
+  const lanceur = readFileSync(ROOT + "dist/js/app/migration.js", "utf8").match(/s\.src = "([^"]+)"/)[1];
+  assert.ok(precache.includes(lanceur), `${lanceur} is precached`);
+  for (const [, demande] of readFileSync(ROOT + "dist/js/app/carnet.js", "utf8").matchAll(/script\("([^"]+)"\)/g)) assert.ok(precache.includes(demande), `${demande} is precached`);
   for (const url of precache) {
     const path = url.split("?")[0];
     const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
@@ -90,7 +95,7 @@ test("the cache policy that makes the digest necessary is the one this test assu
 
 test("the review drawer Netlify adds to deploy previews cannot cover the navigation", () => {
   // The public site and the entry have their own sheets since HUMAN DESIGN III (L9): every page loads one sheet that hides the drawer.
-  const sheets = ["css/ascension.css", "css/design-system.css", "css/titan/public.css", "css/titan/entree.css"];
+  const sheets = ["css/ascension.css", "css/design-system.css", "css/titan/public.css", "css/titan/entree.css", "css/carnet.css"];
   for (const sheet of sheets) assert.match(readFileSync(ROOT + sheet, "utf8"), /\[data-netlify-deploy-id\]\s*\{\s*display:\s*none\s*!important;?\s*\}/, sheet);
   const every = [...pages, ...["en", "de"].flatMap(l => readdirSync(ROOT + "dist/" + l).filter(f => f.endsWith(".html")).map(f => `${l}/${f}`))];
   for (const page of every.filter(p => !/^google/.test(p))) { const html = readFileSync(ROOT + "dist/" + page, "utf8"); assert.ok(sheets.some(sheet => html.includes(sheet + "?")), `${page} loads one of the base sheets`); }

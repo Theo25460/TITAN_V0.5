@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const PAGES = ["aujourdhui", "training", "journal", "stats", "records", "objectifs", "prevoir", "sortie", "adventure", "profile", "reglages", "notifications", "social", "coaching", "boutique", "onboarding", "login", "service"];
+const PAGES = ["aujourdhui", "training", "journal", "stats", "records", "objectifs", "prevoir", "sortie", "adventure", "profile", "reglages", "notifications", "social", "coaching", "boutique", "onboarding", "login", "service", "lire-mon-carnet"];
 
 /** Construit un petit site avec le vrai outil, dans un dossier à part. */
 function construire(plus = {}) {
@@ -15,7 +15,7 @@ function construire(plus = {}) {
   const fichiers = {
     "tools/build-public.mjs": outil, "tools/lib/build-context.mjs": lire("tools/lib/build-context.mjs"),
     "index.html": "<h1>TITAN</h1>", "sw.js": "const PRECACHE = [/* PRECACHE */];", "network-error.html": "hors ligne", "manifest.json": "{}", "favicon.ico": "x",
-    "image/logo-192.png": "x", "css/fonts/archivo-latin-variable.woff2": "x", "js/vendor/qrcode-generator-1.4.4.js": "/* */", "js/vendor/tz-lookup-11.8.0.js": "/* */", "js/core/gpx-worker.js": "/* */",
+    "image/logo-192.png": "x", "css/fonts/archivo-latin-variable.woff2": "x", "js/vendor/qrcode-generator-1.4.4.js": "/* */", "js/vendor/tz-lookup-11.8.0.js": "/* */", "js/core/gpx-worker.js": "/* */", "js/app/carnet.js": "/* */",
     ...Object.fromEntries(PAGES.map((p) => [`${p}.html`, "<h1>Page</h1>"])),
     // Les images que l'outil met de côté pour le hors-ligne : ses propres listes.
     ...Object.fromEntries([...outil.matchAll(/for \(const (img|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [genre === "img" ? `assets/renaissance/${n}.webp` : `assets/insignes/grade-${n}-256.webp`, "x"]))),

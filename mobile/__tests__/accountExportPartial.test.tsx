@@ -11,6 +11,8 @@ jest.mock("../src/components/Dialog", () => ({ Alert: { alert: (...a: unknown[])
 jest.mock("../src/components/Toast", () => ({ useToast: () => jest.fn() }));
 jest.mock("../src/data/auth", () => ({ useAuth: () => ({ owner: "o1", email: "a@titan.test", updatePassword: jest.fn() }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
+// F21: the row « Mon carnet » waits for its flag, closed here.
+jest.mock("../src/data/flags", () => ({ useServerFlag: () => false }));
 jest.mock("../src/lib/exportFile", () => ({ ...jest.requireActual("../src/lib/exportFile"), shareTextFile: (...a: unknown[]) => mockShare(...(a as [])) }));
 jest.mock("../src/data/hooks", () => ({
   useLogs: () => mockLogs,
