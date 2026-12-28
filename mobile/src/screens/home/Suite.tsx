@@ -142,6 +142,12 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
 }
 
 /** Une conversation du coaching attend (F3) : un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
+/** La séance d'un coach acceptée pour aujourd'hui, quand le bloc en propose une autre : une rangée la dit et mène au Planning. */
+export function RangeesCoach({ seances }: { seances: readonly { titre: string; sport: string; coach: string }[] }) {
+  const navigation = useNavigation();
+  return seances.length ? <View testID="accueil-du-coach">{seances.map((s, i) => <ListRow key={i} visual={<Sport icon={Sports.iconOf(s.sport)} family={Sports.familyOf(s.sport)} />} title={s.titre} detail={s.coach ? t("accueil.prevuePar", { nom: s.coach }) : t("accueil.prevue")} onPress={() => navigation.navigate("Plan", undefined)} last={i === seances.length - 1} testID={`accueil-du-coach-${i}`} />)}</View> : null;
+}
+
 export function RangeesMessages({ lire }: { lire: boolean }) {
   const navigation = useNavigation(), owner = useOwner(), { coaches, athletes } = useWaitingMessages(owner, lire);
   // Ce que la Cordée attend (N8) se lit au même moment : la cloche le montre, et sa liste y répond.

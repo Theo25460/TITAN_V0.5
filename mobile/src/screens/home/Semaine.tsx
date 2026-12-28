@@ -7,8 +7,8 @@ import { Tap } from "../../components/Pressable";
 import { Format, Sports } from "../../core";
 import { Accueil, type SemaineLue, type Tete as DonneesTete } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
+import type { FromCoach } from "../../data/coachMemory";
 import { formatDate, t } from "../../i18n";
-import type { MessageKey } from "../../i18n/messages";
 import { dateDe } from "../../lib/prevoir";
 import { colors, layout } from "../../theme/tokens";
 import { RidgeDrawing } from "../../ui/Charts";
@@ -19,7 +19,7 @@ const LARGEUR = 720;
 const largeurUtile = (fenetre: number) => Math.min(fenetre, LARGEUR) - 2 * layout.margin;
 
 /** Le grand chiffre ouvre les jours visés ; à côté, le temps de la semaine. Avec une seule séance, il dit que c'est la première. */
-export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitude: { minutes: number; sur: "an" | "mois" } | null; premier: boolean }) {
+export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitude: { minutes: number } | null; premier: boolean }) {
   const navigation = useNavigation();
   // Côte à côte quand la place existe ; sinon le temps passe dessous, sur une seule ligne.
   const { fontScale, width } = useWindowDimensions(), etroit = fontScale > LARGE || width < 360;
@@ -30,7 +30,6 @@ export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitu
     : d.etat === "pause" ? <Txt as="section">{t("accueil.pause")}</Txt> : null;
   if (!dedans) return null;
   const dit = d.etat === "jours" ? `${d.jours} ${unite}` : d.etat === "cible" ? t("accueil.objectif", { count: d.cible ?? 0 }) : t("accueil.pause");
-  // i18n-dynamic: "accueil.habitude."
   return (
     <View>
       <View style={[styles.tete, etroit && styles.empile]}>
@@ -38,7 +37,7 @@ export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitu
         {premier ? <View style={etroit ? styles.dessous : styles.temps}><Txt as="section">{t("accueil.premier")}</Txt></View>
           : d.minutes ? <View style={etroit ? styles.dessous : styles.temps} accessible><Txt as="section" accessibilityRole="text">{Format.duration(d.minutes)}</Txt><Txt as="secondary" color={colors.tx}>{t("accueil.cetteSemaine")}</Txt></View> : null}
       </View>
-      {habitude ? <Txt as="secondary" color={colors.tx} testID="accueil-habitude">{t(`accueil.habitude.${habitude.sur}` as MessageKey, { duree: Format.duration(habitude.minutes) })}</Txt> : null}
+      {habitude ? <Txt as="secondary" color={colors.tx} testID="accueil-habitude">{t("accueil.habitude", { duree: Format.duration(habitude.minutes) })}</Txt> : null}
     </View>
   );
 }
@@ -68,10 +67,10 @@ export function Crete({ logs, maintenant, pousse }: { logs: TrainingLog[]; maint
 }
 
 /** Les sept jours, chacun vers le Planning. Une séance manquée ne se montre pas ici : la case reste vide. */
-export function SeptJours({ semaine }: { semaine: SemaineLue }) {
+export function SeptJours({ semaine, coach }: { semaine: SemaineLue; /** le jour, puis les séances d'un coach qui n'ont pas de ligne au planning */ coach?: ReadonlyMap<string, readonly FromCoach[]> }) {
   const navigation = useNavigation();
   const jours = semaine.jours.map((j): WeekDay => {
-    const d = dateDe(j.jour), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => p.etat === "avenir" || p.etat === "aujourdhui"), sport = faite?.log.sport ?? prevue?.sport;
+    const d = dateDe(j.jour), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => p.etat === "avenir" || p.etat === "aujourdhui") ?? coach?.get(j.jour)?.find((s) => s.state === "accepted"), sport = faite?.log.sport ?? prevue?.sport;
     return {
       key: j.jour, name: formatDate(d, { weekday: "long", day: "numeric" }), letter: formatDate(d, { weekday: "narrow" }).toLocaleUpperCase(), number: d.getDate(), today: j.aujourdhui, state: faite ? "done" : prevue ? "planned" : undefined,
       ...(sport ? { icon: Sports.iconOf(sport), family: Sports.familyOf(sport), detail: Sports.label(sport) } : null),
