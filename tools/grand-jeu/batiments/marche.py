@@ -280,7 +280,7 @@ def marche(M, A, n, etat=None):
     for k, v in FRUITS.items():
         M.setdefault(k, mat('gj-' + k, v, .55, bump=.25, scale=30, var=.35))
     M.setdefault('eau-b', mat('gj-eau-bassin', (.020, .045, .048), .05))
-    M.setdefault('vitre-h', mat('gj-vitre-halle', (.10, .09, .07), .18, emit=((1, .50, .18), .30 * M['nuit'] + (1.5 if M['nuit'] > 1 else 0)), var=.3))
+    M.setdefault('vitre-h', mat('gj-vitre-halle', (.10, .09, .07), .18, emit=((1, .50, .18), .30 * M['nuit'] + (.15 if M['nuit'] > 1 else 0)), var=.3))
     c = Chantier(M, A, 550)
     ocre, sar = ('toile-ocre', 'toile-ecrue'), ('toile-sarcelle', 'toile-ecrue')
     if n == 1:

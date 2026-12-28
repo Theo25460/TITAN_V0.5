@@ -51,8 +51,13 @@ def pieux(c, P, H=2.75, graine=0, sauf=None, m='ecorce-b', debut=0.0):
         s += L
 
 
-def mur_long(c, P, H, ep, m='moellon', creneaux=False, breche=None, neuf=None, couv=True, **k):
-    s0 = 0
+def reprise(graine):
+    """Des pans remontés il y a longtemps, avec la pierre d'une autre carrière : quatre à cinq taches par aile."""
+    return lambda s, q: bool(bruit2(np.array([[s * .32 + graine]]), np.array([[q * .55]]), 1.0, 77 + graine)[0, 0] > .42)
+
+
+def mur_long(c, P, H, ep, m='moellon-r', creneaux=False, breche=None, neuf=None, couv=True, **k):
+    s0, vieux = 0, reprise(1 if P[1][0] < 0 else 2)
     for i, (a, b) in enumerate(segments(P, 3.0)):
         L = np.linalg.norm(b - a)
         zz = min(z(*a), z(*b))
@@ -73,7 +78,8 @@ def mur_long(c, P, H, ep, m='moellon', creneaux=False, breche=None, neuf=None, c
             ne = (lambda s, q, ne0=ne0, L_=L_: ne0(L_ - s, q)) if ne0 else None
         # les tronçons se chevauchent d'une demi-pierre : pas de joint droit de haut en bas
         w_ = uni(np.r_[np.asarray(q_) - np.asarray(p), 0])[:2] * .16
-        c.mur(np.asarray(p) - w_, np.asarray(q_) + w_, zz, f, haut + (.65 if creneaux else 0), ep, m, pied=.6, chaines=False, neuf=ne, **k)
+        c.mur(np.asarray(p) - w_, np.asarray(q_) + w_, zz, f, haut + (.65 if creneaux else 0), ep, m, pied=.6, chaines=False, neuf=ne, mort='mortier-r', rang=(.13, .44), lg=(.18, .95), varie=.38, creux=-.03, taillee=True,
+              autre=lambda s, q, s0=s0: vieux(s0 + s, q), **k)
         if couv and not creneaux:
             d = uni(np.r_[np.asarray(q_) - np.asarray(p), 0])
             x = .0
@@ -119,15 +125,18 @@ def linteau_ancien(c, y, zz, L=4.6):
     c.tube([(-.28, y - .225, zz - .055), (.28, y - .225, zz - .055)], .010, 'charbon')
 
 
+PIERRE = dict(m='moellon-r', mort='mortier-r', rang=(.15, .42), lg=(.20, .85), varie=.35, creux=-.03, taillee=True)
+
+
 def fortin(c):
     """La porte du niveau 3 : deux piles, un arc, une chambre de garde en bois et ardoise, une herse."""
     M = c.M
     for g in (-1, 1):
         x = g * 2.72
-        c.mur((x - 1.12, -1.15), (x + 1.12, -1.15), 0, droit(5.0), 5.0, .56)
-        c.mur((x + 1.12, 1.75), (x - 1.12, 1.75), 0, droit(5.0), 5.0, .56)
-        c.mur((x + 1.12 - .28, -1.4), (x + 1.12 - .28, 2.0), 0, droit(5.0), 5.0, .56)
-        c.mur((x - 1.12 + .28, 2.0), (x - 1.12 + .28, -1.4), 0, droit(5.0), 5.0, .56)
+        c.mur((x - 1.12, -1.15), (x + 1.12, -1.15), 0, droit(5.0), 5.0, .56, **PIERRE)
+        c.mur((x + 1.12, 1.75), (x - 1.12, 1.75), 0, droit(5.0), 5.0, .56, **PIERRE)
+        c.mur((x + 1.12 - .28, -1.4), (x + 1.12 - .28, 2.0), 0, droit(5.0), 5.0, .56, **PIERRE)
+        c.mur((x - 1.12 + .28, 2.0), (x - 1.12 + .28, -1.4), 0, droit(5.0), 5.0, .56, **PIERRE)
         # contreforts en glacis, ceinturés de fer
         for k in range(8):
             t = .38
@@ -138,7 +147,7 @@ def fortin(c):
                 c.bois((x + q, -1.50, zz - .22), (x + q, -1.50, zz + .22), .05, .03, 'fer', V3(1, 0, 0), .1, 9, 0)
     # le passage voûté
     for y in (-1.15, 1.75):
-        c.mur((-1.75, y), (1.75, y), 0, perce(droit(5.0), (.12, 3.38, -1, 2.0, 1.35)), 5.0, .60, chaines=False)
+        c.mur((-1.75, y), (1.75, y), 0, perce(droit(5.0), (.12, 3.38, -1, 2.0, 1.35)), 5.0, .60, chaines=False, **PIERRE)
         c.arc((-1.75, y), (1.75, y), 0, 1.75, 3.26, 2.0, 1.35, .60, n=13, haut=.38)
     boite((0, .3, 3.62), (3.4, 2.6, .2), M['noirci'], biseau=0)
     # la herse, relevée aux deux tiers

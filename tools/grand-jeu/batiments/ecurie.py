@@ -334,6 +334,12 @@ def chariot(c, p, rot=0, bache=True):
     d.poser_en(p, rot)
 
 
+# les chevaux (cheval.py) : le bai dans la stalle de gauche, la tête dehors ; le gris broute, dans l'enclos puis dans le pré. (nom, x, y, sens)
+CHEVAUX = {1: [('cheval-bai', AXE - AL / 4, 1.15, 6), ('cheval-gris', 1.7, .9, -62)],
+           2: [('cheval-bai', AXE - AL / 4, 1.15, 6), ('cheval-gris', -1.3, -5.7, -70)],
+           3: [('cheval-bai', AXE - AL / 4, 1.15, 6), ('cheval-gris', -5.2, -6.6, 68)]}
+
+
 def ecurie(M, A, n, etat=None):
     M.setdefault('eau-b', mat('gj-eau-bassin', (.020, .045, .048), .05))
     c = Chantier(M, A, 500)

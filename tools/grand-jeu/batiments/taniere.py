@@ -49,12 +49,22 @@ def porte_ronde(c, p, r_, m='planche-verte', ouvert=0, etat=None):
     d, o = V3(math.cos(q), -math.sin(q), 0), p + V3(-r_, 0, 0)
     n = V3(-math.sin(q), -math.cos(q), 0)
     for i in range(k):
-        x = -r_ + (i + .5) * 2 * r_ / k
-        hh = math.sqrt(max(0, (r_ - .02) ** 2 - x ** 2))
-        w = o + d * (x + r_)
-        c.bois(w - V3(0, 0, hh), w + V3(0, 0, hh), .05, 2 * r_ / k - .008, m if etat != 'repare' or i > 2 else 'bois-neuf', d)
+        # chaque planche est sciée au rond : ses bouts suivent le cercle
+        xs = np.linspace(-r_ + i * 2 * r_ / k + .004, -r_ + (i + 1) * 2 * r_ / k - .004, 9)
+        hh = np.sqrt(np.maximum(1e-4, (r_ - .012) ** 2 - xs ** 2))
+        V, F, fil, j9 = [], [], [], 9
+        for e in (.025, -.025):
+            for s_ in (-1, 1):
+                for x, q_ in zip(xs, hh):
+                    V.append(o + d * (x + r_) + n * e + V3(0, 0, s_ * q_))
+                    fil.append((s_ * q_ + i * 3.1, x, e))
+        A0, A1, B0, B1 = 0, j9, 2 * j9, 3 * j9                       # devant bas, devant haut, derrière bas, derrière haut
+        for j in range(j9 - 1):
+            F += [(A0 + j, A0 + j + 1, A1 + j + 1, A1 + j), (B0 + j + 1, B0 + j, B1 + j, B1 + j + 1), (A1 + j, A1 + j + 1, B1 + j + 1, B1 + j), (A0 + j + 1, A0 + j, B0 + j, B0 + j + 1)]
+        F += [(A0, A1, B1, B0), (A0 + j9 - 1, B0 + j9 - 1, B1 + j9 - 1, A1 + j9 - 1)]
+        c.ajoute(m if etat != 'repare' or i > 2 else 'bois-neuf', V, F, fil, c.r.random())
     for t in (-.42, 0, .42):
-        c.bois(o + n * .04 + V3(0, 0, t * r_ * .5), o + n * .04 + d * r_ * 1.35 + V3(0, 0, t * r_ * 1.3), .016, .055, 'fer', n, .05, 9, 0, bout=.4)
+        c.bois(o + n * .04 + V3(0, 0, t * r_ * .5), o + n * .04 + d * r_ * 1.35 + V3(0, 0, t * r_ * 1.05), .016, .055, 'fer', n, .05, 9, 0, bout=.4)
     g = o + n * .05 + d * r_ * 1.55
     boules(c, [g], .035, 'laiton')
     v = o + n * .032 + d * r_ + V3(0, 0, r_ * .38)
@@ -77,7 +87,7 @@ def facade(c, n, etat):
         f = lambda s, z: g(s, z) & ~br(np.asarray(s, float), z)
     br2 = tache(L / 2 + 1.05, 1.35, .80, .95, 2)
     c.mur((u0, vf + .2), (u0 + L, vf + .2), 0, f, float(zt(np.linspace(0, L, 30)).max()) + .1, .5, chaines=False, neuf=(lambda s, z: bool(br2(np.array(float(s)), np.array(float(z))))) if etat == 'repare' else None)
-    porte_ronde(c, (C0[0], vf - .02, rp + .06), rp, 'planche-verte', 0 if etat else 26, etat)
+    porte_ronde(c, (C0[0], vf - .02, rp + .06), rp, 'planche-verte', 0, etat)
     # la petite fenêtre ronde, à gauche
     p = V3(C0[0] - wf - .02, vf - .07, 1.05)
     c.tour([(0, 0), (0, .17)], p, 'oculus', 18, np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]]))

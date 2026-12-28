@@ -54,10 +54,13 @@ def hameau_vitrail(c, p, r_):
     p = np.asarray(p, float)
     A_ = np.linspace(0, PI2, 25)
     c.ajoute('oculus', [p + V3(r_ * math.cos(a), 0, r_ * math.sin(a)) for a in A_[:-1]] + [p], [(i, (i + 1) % 24, 24) for i in range(24)])
-    c.tube([p + V3(r_ * .5 * math.cos(a), -.02, r_ * .5 * math.sin(a)) for a in A_], .012)
-    for i in range(6):
-        a = i / 6 * PI2
-        c.tube([p + V3(0, -.02, 0), p + V3(r_ * math.cos(a), -.02, r_ * math.sin(a))], .012)
+    # une fleur à huit pétales ronds, sans aucun rayon droit : une étoile y prendrait un sens religieux
+    c.tube([p + V3(r_ * .20 * math.cos(a), -.02, r_ * .20 * math.sin(a)) for a in A_], .012)
+    for i in range(8):
+        a, u = i / 8 * PI2 + .2, np.linspace(0, math.pi, 13)
+        lo, la = r_ * (.20 + .76 * np.sin(u / 2) ** 1.0 * np.sin(u / 2)), r_ * .27 * np.sin(u) * (1 + .35 * (1 - np.cos(u)) / 2)
+        G = [(q, s) for q, s in zip(lo, la)] + [(q, -s) for q, s in zip(lo[::-1], la[::-1])]
+        c.tube([p + V3(q * math.cos(a) - s * math.sin(a), -.02, q * math.sin(a) + s * math.cos(a)) for q, s in G], .010)
 
 
 def toit(c, n):

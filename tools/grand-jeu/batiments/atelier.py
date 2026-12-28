@@ -222,6 +222,9 @@ def matieres(A):
     M['moellon-neuf'] = matiere_pierre('gj-moellon-neuf', ((.400, .355, .275), (.480, .430, .340), (.430, .400, .340)), 0, .08)
     M['taille'] = matiere_pierre('gj-taille', ((.290, .262, .218), (.375, .340, .280), (.330, .310, .272)), .35, .30, .7)
     M['taille-neuve'] = matiere_pierre('gj-taille-neuve', ((.460, .420, .340), (.540, .490, .400)), 0, .05, .7)
+    M['moellon-r'] = matiere_pierre('gj-moellon-r', ((.120, .108, .094), (.300, .262, .208), (.190, .186, .178), (.250, .226, .186), (.395, .350, .275), (.165, .158, .150)), .95, .55)      # les remparts : dehors toute l'année, plus de mousse
+    M['moellon-b'] = matiere_pierre('gj-moellon-b', ((.300, .225, .155), (.385, .320, .240), (.250, .205, .160)), .8, .4)                       # une reprise, tirée d'une autre carrière
+    M['mortier-r'] = mat('gj-mortier-r', (.285, .255, .205), .97, bump=1, scale=30, var=.35)
     M['suie'] = matiere_pierre('gj-suie', P, 0, 0, suie=.80)
     M['ardoise'] = matiere_pierre('gj-ardoise', ((.070, .078, .086), (.115, .122, .128), (.088, .096, .112), (.150, .148, .140)), .45, .35, .6)
     M['mortier'] = mat('gj-mortier', (.165, .145, .115), .97, bump=1, scale=30, var=.25)
@@ -261,24 +264,26 @@ def _pave_arrondi(n=4, p=5.0):
                         f.append(v(tuple(q)))
                     F.append(f if s else f[::-1])
     P = np.array(V, float) / n * 2 - 1
+    if n == 3:
+        P = np.where(np.abs(P) < .5, np.sign(P) * .80, P)                      # peu de points : on les met près des arêtes, sinon l'ombrage lissé fait un tonneau
     P = np.sign(P) * np.abs(P) ** .8
     R = P / (np.abs(P) ** p).sum(1, keepdims=True) ** (1 / p)
     return R, np.array(F)
 
 
 GABARIT, GAB_F = _pave_arrondi()
-GAB_VIF, _ = _pave_arrondi(4, 14.0)
+GAB_VIF, GAB_VF = _pave_arrondi(4, 14.0)
 
 
 def pierres_de_loin(n=2):
     """Le village entier se regarde à quarante mètres : une pierre y fait six pixels, vingt-six points lui suffisent au lieu de quatre-vingt-dix-huit. Sans cela, le niveau 3 demande quatorze gigaoctets."""
-    global GABARIT, GAB_VIF, GAB_F
-    GABARIT, GAB_F = _pave_arrondi(n)
-    GAB_VIF, _ = _pave_arrondi(n, 14.0)
+    global GABARIT, GAB_VIF, GAB_F, GAB_VF
+    GABARIT, GAB_F = _pave_arrondi(n, 9.0)                                      # si peu de points arrondissent trop : la pierre aurait l'air d'un galet
+    GAB_VIF, GAB_VF = _pave_arrondi(3, 14.0)
 
 
 class Chantier:
-    LISSES = ('moellon', 'moellon-neuf', 'taille', 'taille-neuve', 'suie', 'ardoise', 'chaux', 'chaux-ocre', 'chaux-rose', 'chaux-neuve', 'cuir', 'sac', 'fer', 'fer-neuf', 'laiton', 'charbon', 'braise')
+    LISSES = ('moellon', 'moellon-r', 'moellon-b', 'moellon-neuf', 'taille', 'taille-neuve', 'suie', 'ardoise', 'chaux', 'chaux-ocre', 'chaux-rose', 'chaux-neuve', 'cuir', 'sac', 'fer', 'fer-neuf', 'laiton', 'charbon', 'braise')
 
     def __init__(s, M, A, graine=0):
         s.M, s.A, s.r, s.lots = M, A, np.random.default_rng(graine), {}
@@ -419,15 +424,16 @@ class Chantier:
         b = np.sin(np.einsum('nkd,vd->nkv', w, G) + ph).sum(1) * bosse * (.35 if vif else 1)
         P = P * (1 + b[..., None] * .5)
         V = C[:, None] + np.einsum('nij,nvj->nvi', X, P * T[:, None] / 2)
-        F = (GAB_F[None] + (np.arange(N) * len(G))[:, None, None]).reshape(-1, 4)
+        F = ((GAB_VF if vif else GAB_F)[None] + (np.arange(N) * len(G))[:, None, None]).reshape(-1, 4)
         s.ajoute(m, V.reshape(-1, 3), F, None, np.repeat(r.random(N), len(G)), True)
 
     def pave(s, p, t, m, rot=0.0, jeu=.03, incl=(0, 0)):
         """Une pierre taillée seule : seuil, dalle, corbeau."""
         s.blocs([p], [rotation(rot, *incl)], [t], m, True, jeu)
 
-    def mur(s, p0, p1, z0, plein, hmax, ep=.5, m='moellon', mort='mortier', rang=(.17, .30), lg=(.24, .60), neuf=None, pied=.35, faces=(True, True), chaines=True):
-        """Un mur de moellons, assise par assise, de p0 à p1. plein(s, z) dit où il y a de la pierre : pignons, baies, brèches. neuf(s, z) : ce qui a été remonté."""
+    def mur(s, p0, p1, z0, plein, hmax, ep=.5, m='moellon', mort='mortier', rang=(.17, .30), lg=(.24, .60), neuf=None, pied=.35, faces=(True, True), chaines=True, varie=0.0, autre=None, creux=.07, taillee=False):
+        """Un mur de moellons, assise par assise, de p0 à p1. plein(s, z) dit où il y a de la pierre : pignons, baies, brèches. neuf(s, z) : ce qui a été remonté.
+        varie : part des places tenues par deux petites pierres au lieu d'une ; autre(s, z) : une reprise ancienne, d'une autre pierre ; creux : retrait du mortier ; taillee : des pierres dégrossies au marteau, arêtes vives, au lieu de galets."""
         r = s.r
         p0, p1 = np.asarray(p0, float)[:2], np.asarray(p1, float)[:2]
         L = np.linalg.norm(p1 - p0)
@@ -448,7 +454,7 @@ class Chantier:
                     continue
                 q = p0 + d * (sa + sb) / 2
                 g = 'n' if neuf is not None and neuf((sa + sb) / 2, z + hr / 2) else 'v'
-                B.setdefault(g, []).append((q[0], q[1], z0 + z + hr / 2, sb - sa - .05, ep - .07, hr + .01))
+                B.setdefault(g, []).append((q[0], q[1], z0 + z + hr / 2, sb - sa - .05, ep - creux, hr + .01))
                 bouts = []
                 t0 = min(r.uniform(.24, .50), (sb - sa) / 2) if chaines else 0
                 t1 = min(r.uniform(.24, .50), (sb - sa) / 2) if chaines else 0
@@ -468,12 +474,18 @@ class Chantier:
                     sa_ = r.uniform(.015, .055)
                     e = ep + 2 * sa_ if f == 0 else .22
                     c = p0 + d * (a_ + b_) / 2 + n * (0 if f == 0 else f * (ep / 2 + sa_ - .11))
-                    g = 'n' if neuf is not None and neuf((a_ + b_) / 2, z + hr / 2) else 'v'
+                    g = 'n' if neuf is not None and neuf((a_ + b_) / 2, z + hr / 2) else 'a' if autre is not None and autre((a_ + b_) / 2, z + hr / 2) else 'v'
+                    if f and hr > .22 and r.random() < varie:
+                        t = r.uniform(.35, .65)
+                        u = (b_ - a_) * r.uniform(-.12, .12)                     # deux pierres plates l'une sur l'autre, joints décalés
+                        G.setdefault(g, []).append((c[0], c[1], z0 + z + hr * t / 2, b_ - a_ - .02, e, hr * t - .02))
+                        G[g].append((c[0] + d[0] * u, c[1] + d[1] * u, z0 + z + hr * (1 + t) / 2, b_ - a_ - .02, e - .02, hr * (1 - t) - .02))
+                        continue
                     G.setdefault(g, []).append((c[0], c[1], z0 + z + hr / 2, b_ - a_ - r.uniform(.006, .022), e, hr - r.uniform(.006, .020)))
             z += hr
         for g, Q in G.items():
             Q = np.array(Q)
-            s.blocs(Q[:, :3], X, Q[:, 3:], m if g == 'v' else m + '-neuf')
+            s.blocs(Q[:, :3], X, Q[:, 3:], {'v': m, 'n': 'moellon-neuf', 'a': 'moellon-b'}[g], taillee, .15 if taillee else .10, .11 if taillee else .05)
         for g, Q in B.items():
             s.paves_plats(np.array(Q), X, mort if g == 'v' else 'mortier-neuf')
 

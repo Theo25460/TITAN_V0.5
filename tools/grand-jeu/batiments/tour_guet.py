@@ -184,9 +184,8 @@ def deux(c, etat):
                 c.bride((x, y, h_ + .12), (0, 1, 0), .31, .23, 'fer-neuf')
         c.echelle((3.35, -3.3, 0), (2.62, -3.15, z + .4), .46, 'bois-neuf')
     # la cloche, sous l'avant-toit, et sa corde
-    c.bois((-1.5, -2.2, z + 2.1), (-1.5, -3.30, z + 2.1), .12, .13)
-    cloche(c, (-1.5, -2.98, z + 2.02), .26)
-    c.corde((-1.5, -2.98, z + 1.55), (-1.45, -3.0, z + .5), 0)
+    potence(c, -1.5, -2.15, -2.98, z + 1.92, z + 1.15, .26)
+    c.corde((-1.5, -2.98, z + 1.28), (-1.45, -3.0, z + .5), 0)
     c.lanterne((1.5, -2.70, z + 2.05), 26, 1.0)
     lampe((0, 0, z + 1.5), 70 * c.M['nuit'], (1, .55, .24), .2, 'guet')
     c.lanterne((-.85, -2.30, 2.15), 14, .9)
@@ -200,9 +199,35 @@ def deux(c, etat):
 
 def etais(c, n):
     """Les troncs du mirador n'ont pas été jetés : ils étayent la chambre."""
-    for x in (-1, 1) if n == 2 else (-1, 1):
-        c.rond([(x * 3.0, -3.0 if n == 2 else -3.3, -.3), (x * 2.2, -2.6 if n == 2 else -2.75, 4.1 if n == 2 else 6.5)], .125, .09, 'ecorce-b', 11)
-        c.pave((x * 3.0, -3.0 if n == 2 else -3.3, .02), (.6, .52, .30), 'moellon', 20)
+    if n == 3:
+        # au niveau 3 ils portent les deux coins de la galerie : tête dans la sablière, chapeau de chêne, colliers de fer, et une moise qui les tient au mur
+        y, zs = -3.10, 6.80
+        for x in (-1, 1):
+            c.rond([(x * 2.95, y, -.3), (x * 2.95, y, 3.2), (x * 2.95, y, zs)], .155, .130, 'ecorce-b', 13)
+            c.pave((x * 2.95, y, .06), (.62, .62, .34), 'taille', 0)
+            c.bois((x * 2.95 - .42, y, zs + .02), (x * 2.95 + .42, y, zs + .02), .24, .16, 'bois')
+            for s_ in (-1, 1):
+                c.bois((x * 2.95, y, zs - .85), (x * 2.95 + s_ * .52, y, zs - .04), .12, .12, 'bois')
+            for zz in (zs - .95, 3.55, 1.1):
+                c.tour([(-.05, .168), (.05, .165)], (x * 2.95, y, zz), 'fer', 16)
+            c.bois((x * 2.95, y + .1, 3.55), (x * 1.80, -1.9, 3.55), .15, .13, 'bois')
+        c.bois((-3.05, y - .02, 3.72), (3.05, y - .02, 3.72), .13, .17, 'bois')
+        return
+    for x in (-1, 1):
+        c.rond([(x * 3.0, -3.0, -.3), (x * 2.2, -2.6, 4.1)], .125, .09, 'ecorce-b', 11)
+        c.pave((x * 3.0, -3.0, .02), (.6, .52, .30), 'moellon', 20)
+
+
+def potence(c, x, y0, y1, z, zb, t, m='bois'):
+    """La cloche pend à une potence qu'on voit : un bras qui sort du poteau, une jambe dessous, un étrier de fer. zb : le pied de la jambe."""
+    c.bois((x, y0 + .25, z), (x, y1 - .22, z), .14, .15, m)
+    c.bois((x, y0, zb), (x, y1 + .22, z - .05), .10, .11, m)
+    c.bois((x, y0, zb - .15), (x, y0, z + .12), .13, .15, m)
+    for d in (-.05, .05):
+        c.bois((x + d * 1.7, y1, z + .10), (x + d * .6, y1, z - .20), .02, .05, 'fer', V3(1, 0, 0), .05, 9, 0)
+    c.bois((x - .10, y1, z + .10), (x + .10, y1, z + .10), .06, .02, 'fer', None, .05, 9, 0)
+    c.pave((x, y1, z - .19), (.09, .08, .10), 'fer')
+    cloche(c, (x, y1, z - .22), t)
 
 
 def casser(c, z):
@@ -300,8 +325,7 @@ def trois(c, etat):
     A_ = np.linspace(0, PI2, 29)
     c.ajoute('laiton', np.array([[(.62 * q * math.cos(t), .55 - .28 * q * q, zl + .98 + .62 * q * math.sin(t)) for t in A_] for q in r_]).reshape(-1, 3), [(i * 29 + j, (i + 1) * 29 + j, (i + 1) * 29 + j + 1, i * 29 + j + 1) for i in range(8) for j in range(28)], lisse=True)
     # la cloche, la longue-vue, les lanternes
-    c.bois((-1.6, -g_ + .3, z + 2.45), (-1.6, -g_ - .75, z + 2.45), .13, .15)
-    cloche(c, (-1.6, -g_ - .48, z + 2.36), .32)
+    potence(c, -g_ / 2, -g_, -g_ - .72, z + 1.86, z + 1.0, .34)
     c.tour([(0, .035), (.42, .042), (.43, .050), (.88, .058), (.90, .066), (.98, .066), (.98, .05)], (1.05, -g_ + .25, z + 1.18), 'laiton', 14, rotation(8, 82, 0))
     c.lanterne((1.9, -g_ + .35, z + 2.35), 30, 1.1)
     c.lanterne((-1.9, g_ - .5, z + 2.35), 24, 1.1)

@@ -18,18 +18,18 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 
 # ------------------------------------------------------------------ le plan : place, sens (0 : la façade nous regarde), rayon aplani, hauteur du sol
 SITES = {
-    'auberge': (-13.6, 17.5, 26, 8.6, 1.05),
-    'marche': (12.6, 13.2, 8, 7.6, 1.35),
-    'ecurie': (-21.0, 30.5, 38, 9.0, .95),
-    'forge': (17.0, 28.0, 4, 7.4, .55),
-    'infirmerie': (-15.6, 42.0, 30, 7.6, -.35),
+    'auberge': (-14.7, 13.5, 22, 8.6, 1.25),
+    'marche': (15.0, 9.2, 6, 7.6, 1.50),
+    'ecurie': (-25.6, 30.6, 38, 9.0, .95),
+    'forge': (18.2, 30.4, 4, 7.4, .55),
+    'infirmerie': (-14.6, 42.4, 28, 7.6, -.35),
     'taniere': (22.5, 42.5, 6, 5.4, .55),
     'tour': (-25.0, 52.0, 24, 6.8, 2.0),
-    'remparts': (1.9, 4.6, 0, 0, 0),
+    'remparts': (1.9, .6, 0, 0, 0),
 }
 CHEMIN = [(3.4, -40), (2.4, -14), (1.9, -2), (1.9, 5), (1.5, 11), (-.4, 16), (-.7, 20), (.2, 26), (.5, 31), (-.4, 38), (-.9, 46), (-6.2, 52.5), (-12.6, 57.4)]
-BRANCHES = hameau.BRANCHES + [[(.4, 12.5), (-4.0, 13.0), (-9.0, 11.6), (-11.0, 10.4)], [(1.2, 11.5), (6.0, 9.6), (11.2, 8.2)], [(.2, 25.0), (6, 24.4), (12, 23.6), (15.6, 23.2)],
-                              [(-.6, 20), (-8, 23.4), (-14, 25.5), (-17.6, 26.0)], [(-.4, 37.5), (-7, 38.2), (-12.6, 37.2)], [(-12.6, 37.2), (-19, 45), (-23.4, 48)], [(.4, 33.5), (9, 36.5), (16, 37.6), (20.4, 38.0)]]
+BRANCHES = hameau.BRANCHES + [[(.4, 12.5), (-4.0, 13.0), (-8.0, 9.4), (-11.4, 6.6)], [(1.2, 11.5), (6.6, 7.4), (12.4, 5.4)], [(.2, 25.0), (6, 24.4), (12, 23.6), (15.6, 23.2)],
+                              [(-.6, 20), (-8, 23.4), (-14, 25.8), (-20.4, 27.0)], [(-.4, 37.5), (-7, 38.2), (-12.6, 37.2)], [(-12.6, 37.2), (-19, 45), (-23.4, 48)], [(.4, 33.5), (9, 36.5), (16, 37.6), (20.4, 38.0)]]
 RUISSEAU = [(46, 15), (36, 20.5), (29.0, 23.4), (25.6, 26.6), (25.0, 30.5), (26.8, 35.5), (27.6, 41), (26.0, 48), (22.5, 55), (19.0, 61), (17, 70)]
 TERTRES = list(hameau.TERTRES) + [(x, y, r_, z) for x, y, _, r_, z in SITES.values() if r_]
 
@@ -76,7 +76,7 @@ VUES = {
 VUES_ETAT = {'auberge': dict(oeil=(14.0, -18.8, 6.2), vers=(4.6, -.6, 3.1), mm=31)}      # le toit percé de l'aile se voit de la droite
 FORMAT = {k: (1200, 960) for k in VUES}
 FORMAT['tour'] = (1200, 960)
-VILLAGE = dict(oeil=(-10.0, -34.5, 27.0), vers=(.6, 25.0, 4.6), mm=29, taille=(1600, 1200))
+VILLAGE = dict(oeil=(-1.0, -37.0, 38.0), vers=(.4, 25.0, 10.0), mm=29, taille=(1600, 1200))
 
 
 def pente(nom):
@@ -123,9 +123,47 @@ def ruisseau(M):
 
 
 # ------------------------------------------------------------------ l'herbe, les arbres
-ARBRES = [(-31, 21, 1.1), (-34, 27, 1.2), (-29.5, 36.5, .95), (-32, 41, 1.2), (-35, 47, 1.1), (-31, 56, 1.05), (-37, 35, 1.3), (-36, 53, 1.2), (-40, 42, 1.3), (-41, 28, 1.2), (-28.5, 13, 1.0),
+ARBRES = [(-38.5, 21.0, 1.1), (-39.5, 27, 1.2), (-29.5, 36.5, .95), (-32, 41, 1.2), (-35, 47, 1.1), (-31, 56, 1.05), (-37, 35, 1.3), (-36, 53, 1.2), (-40, 42, 1.3), (-41, 28, 1.2), (-28.5, 13, 1.0),
           (31, 47, 1.0), (33.5, 50.5, 1.2), (30, 56.5, .95), (41, 50, 1.3),
-          (28.5, 50, .85), (-27.5, 24.5, .85), (-38, 18, 1.25), (-33, 9, 1.1), (18.6, 52.5, .9)]
+          (28.5, 50, .85), (-36.5, 14.5, .85), (-38, 18, 1.25), (-33, 9, 1.1), (18.6, 52.5, .9)]
+
+
+def paver_la_rue(M, A, niveaux):
+    """De la porte au puits, la terre battue, puis une traînée de dalles, puis une vraie rue qui s'ouvre sur la place : on voit par où l'on passe."""
+    from pieces import pavage
+    n = max(niveaux.values(), default=0)
+    if n < 2:
+        return
+    c = Chantier(M, A, 77)
+    larg, place = (.75, 4.2) if n == 2 else (1.35, 5.6)
+
+    def f(x, y):
+        d = float(hameau.distance(np.array([x]), np.array([y]), CHEMIN[3:9])[0])
+        q = math.hypot(x - hameau.PLACE[0], (y - hameau.PLACE[1]) * 1.15)
+        if q < 3.2 or math.hypot(x - 2.0, y - 27.0) < 1.15 or any(abs(u) < 3.9 and abs(v) < 3.2 for u, v in (local(x, y, *p, s) for p, s in (((-6.1, 25.8), 36), ((6.9, 31.2), -40)))):        # la place du hameau a déjà ses pierres ; le puits ; les maisons
+            return 0
+        return max(math.exp(-(d / larg) ** 6) * (.45 if n == 2 else .94), math.exp(-(q / place) ** 10) * (.5 if n == 2 else .92))
+    pavage(c, f, -6.5, 7.5, 5.5, 36, pas=.44, h=h)
+    c.poser()
+
+
+def rive_d_en_face(c):
+    """Vue de haut, l'eau s'arrêtait sur un trait droit, celui du panorama. Ici, une vraie berge : des anses, deux pointes, un bois qui monte derrière."""
+    X, Y = np.meshgrid(np.linspace(-330, 330, 420), np.linspace(120, 420, 190))
+    bord = 168 + 26 * np.sin(X * .021 + 1.1) + 13 * np.sin(X * .057 + .4) + 5 * np.sin(X * .15 + 2) + 5 * bruit2(X, Y, .08, 91) - 22 * np.exp(-((X + 62) / 26) ** 2) - 30 * np.exp(-((X - 74) / 30) ** 2)
+    d = Y - bord
+    Z = hameau.LAC + np.where(d < 0, d * .12, 1.1 * (1 - np.exp(-np.clip(d, 0, None) / 3)) + np.clip(d - 6, 0, None) * .20 + 5 * bruit2(X, Y, .035, 92) * np.clip(d / 40, 0, 1))
+    m = mat('rive-loin', tuple(q * k for q, k in zip(c['pre'], (.62, .82, .62))), .97, bump=1, scale=3, var=.4)
+    o = grid('rive-loin', np.dstack([X, Y, Z]), m)
+    hameau.salir(o, [(np.clip(1 - np.abs(d - .2) / 1.5, 0, 1) * .8, (.200, .185, .155)), (np.clip(bruit2(X, Y, .05, 93) - .1, 0, .8) * (d > 5), tuple(q * .70 for q in c['pre']))])
+    r = np.random.default_rng(94)
+    w = np.clip((d - 5) / 12, 0, 1) * np.clip(bruit2(X, Y, .045, 95) + .8, .06, 1.2)
+    ce = collection_cachee('sapins-loin', [conifere(11, 60 + i, (.040, .064, .034), .04, .5, .23, .28) for i in range(3)])
+    semer(ce, X, Y, Z, w, 4200, .45, 1.2, 96, .02)
+    fe = collection_cachee('feuillus-loin', [hameau.feuillus(7.5, 70 + i, c['feuilles'], .5, 1.0, f'arbre-loin{i}') for i in range(2)])
+    semer(fe, X, Y, Z, np.clip((d - 1.5) / 3, 0, 1) * np.exp(-np.clip(d - 6, 0, None) / 30) * np.clip(bruit2(X, Y, .06, 98) + .4, .02, 1), 420, .5, 1.1, 99, .03)
+    ro = cailloux('roches-rive', (.30, .28, .24))
+    semer(ro, X, Y, Z, np.exp(-((d - .3) / 1.6) ** 2), 500, .3, 1.5, 97, .3)
 
 
 def semer(co, X, Y, Z, w, n, smin, smax, graine=0, tilt=.12):
@@ -206,7 +244,7 @@ def libre(oeil, vise):
     return g
 
 
-def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, seul=None, visible=lambda p: True):
+def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, loin=False, seul=None, visible=lambda p: True):
     """niveaux : {bâtiment: 0 à 3}. etats : {bâtiment: 'abime' ou 'repare'}. seul : ne poser que ce bâtiment (essais)."""
     A = AMB[amb]
     c = hameau.TEINTES[A['saison']]
@@ -232,7 +270,7 @@ def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitant
     dc = dist(CHEMIN) + .16 * b1 + .07 * b2
     db = np.min([dist(q) for q in BRANCHES], 0) + .12 * b1 + .08 * b2
     ch = np.maximum(np.exp(-(np.clip(dc, 0, 99) / (1.0 + .08 * n)) ** 4), np.exp(-(np.clip(db, 0, 99) / (.60 + .08 * n)) ** 4) * .94)
-    place = np.exp(-((np.hypot((X - .5) * .92, Y - 29.5) + .28 * b1) / 3.9) ** 6) * .95
+    place = np.exp(-((np.hypot((X - .5) * .92, Y - 29.5) + .28 * b1) / (3.9 + .55 * n)) ** 6) * .95
     pieds = np.zeros_like(X)
     maisons = [((-6.1, 25.8), 36, (7, 5)), ((6.9, 31.2), -40, (7.6, 5.4)), ((-4.7, 45.2), 20, (6.2, 4.7)), ((9.6, 46.8), -24, (6.6, 5.2))]
     for (x, y), s, (L_, l_) in maisons:
@@ -256,13 +294,17 @@ def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitant
     ea = mat('eau', (.010, .034, .040), .05)
     q = Noeuds(ea)
     ea.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .55
-    q.relief((q.bruit(q.n('TexCoord').outputs['Object'], 1.15, 7, .5, (.35, 1.1, 1)), .16, .05),)
+    # vu de haut, le même clapot étire le reflet en longues coulures : l'eau y est plus calme
+    q.relief((q.bruit(q.n('TexCoord').outputs['Object'], 1.15, 7, .5, (.35, 1.1, 1)), .16 if not loin else .05, .05),)
     mesh('lac', [(-900, 54, hameau.LAC), (900, 54, hameau.LAC), (2600, 3600, hameau.LAC), (-2600, 3600, hameau.LAC)], [(0, 1, 2, 3)], ea, smooth=False)
+    if loin:
+        rive_d_en_face(c)
     ruisseau(M)
     # le hameau déjà livré
     if not seul:
         E = dict(tour=1, four=1)
         hameau.paver(M, E)
+        paver_la_rue(M, A, niveaux)
         groupe_ = lambda f, *a, loc, **k: groupe(f, *a, loc=loc, **k) if visible(loc) else None
         groupe_(hameau.maison_a, M, 3, A, loc=(*hameau.A_, .27), rot=36)
         groupe_(hameau.maison_b, M, 2, A, loc=(*hameau.B_, .12), rot=-40)
@@ -340,6 +382,11 @@ def peupler(niveaux, amb, seul):
         import taniere
         q, x, y, z, s = taniere.RENARD[niveaux['taniere']]
         importer(q, tuple(dans_le_monde('taniere', (x, y, z))), s + SITES['taniere'][2], 1.0)
+    if niveaux.get('ecurie') and not (seul and seul != 'ecurie'):
+        import ecurie
+        for q, x, y, s in ecurie.CHEVAUX[niveaux['ecurie']]:
+            if os.path.exists(travail(f'blend/{q}.blend')):                    # cheval.py les écrit
+                importer(q, tuple(dans_le_monde('ecurie', (x, y, pente('ecurie')(x, y)))), s + SITES['ecurie'][2], 1.0)
 
 
 def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=False, vue=None):
@@ -363,7 +410,7 @@ def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=Fa
     elif quoi.startswith('remparts-3'):                                # sept mille pierres : un cran de moins, sinon la mémoire ne suffit pas
         import atelier
         atelier.pierres_de_loin(3)
-    A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None, visible=lambda p: True if nom == 'village' else libre(oeil, vers)(p))
+    A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, loin=nom == 'village', seul=nom if seul else None, visible=lambda p: True if nom == 'village' else libre(oeil, vers)(p))
     sc = reglages_rendu(round(taille[0] * echelle), round(taille[1] * echelle), spp or 64, exposition=A['expo'], rebonds=6)
     if nom == 'village':
         import json
