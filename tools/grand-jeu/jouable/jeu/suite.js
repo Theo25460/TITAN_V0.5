@@ -17,6 +17,9 @@ const jusque = (f) => Vie.jusque(f);
 const noir = (a, d = .6) => glisser(d, (q) => { const v = Rendu.etat.voile, s = v[3]; Rendu.etat.voile = [.012, .016, .024, s + (a - s) * q]; });
 function cible(o) { monde.cibles = monde.cibles.filter((c) => c.id !== o.id); if (o.toucher) monde.cibles.push({ actif: () => true, ...o }); }
 const ote = (id) => { monde.cibles = monde.cibles.filter((c) => c.id !== id); };
+/* le joueur n'est ni sur un chantier ni devant un prix : l'histoire peut reprendre la parole */
+const calme = () => jusque(() => !monde.chantier && !monde.songe && monde.mode === 'libre');
+const apres = (s, f) => glisser(s, () => {}).then(f);
 const dansVillage = () => monde.scene.nom === 'village';
 
 /* ============ les pièces : l'activité du jour, simulée ============ */
@@ -43,6 +46,10 @@ function songer(n) {
   if (Etat().pieces < O.prix) proposerBouger(.9, O.prix);
 }
 async function batirOuvrage(n) {
+  if (monde.chantier) return; monde.chantier = n;
+  try { await construire(n); } finally { monde.chantier = null; if (Etat().etape !== 'village') Histoire.libre(); }   // au premier chantier, la scène des arrivées prend la suite
+}
+async function construire(n) {
   const O = OUVRAGES[n], s = monde.scene, k = `${n}-1`, E = Etat(), j = monde.joueur;
   monde.songe = null; O.j = {}; etiquette(null); guider(null); $('#bouge').hidden = true; monde.mode = 'scene';
   const [bx, by] = Rendu.versEcran(O.haut[0], O.haut[1], O.haut[2] * .45);
@@ -57,9 +64,9 @@ async function batirOuvrage(n) {
   const c = `${n}-chantier`; s.montre[c] = true; s.bati[c] = 0; await glisser(1.5, (q) => { s.bati[c] = q; if (Math.random() < .3) poussiere(O.x + alea(-O.l / 2, O.l / 2), O.y - .6, .1, 1, .3); }); s.bati[c] = 1;
   /* le chantier avance seul ; chaque coup de marteau du joueur l'aide */
   let q = 0, aide = 0;
-  monde.mode = 'geste'; monde.geste = { debut() { if (parole) finirParole(); aide = Math.min(.3, aide + .085); j.geste('frapper', 'debout'); j.phase = .55; j.regarder(O.x, O.y + 2); poussiere(O.x + alea(-O.l / 3, O.l / 3), O.y - .4, alea(.5, 3), 5, .4); etincelles(j.x + .4, j.y, 1, 3, .6); }, fin() {} };
-  guider({ x: O.x - O.l * .15, y: O.y - .4, z: 1.2 }, true); setTimeout(() => guider(null), 2600);
-  const T = monde.qui('tomaz'); if (T) setTimeout(() => murmurer(T, un(['Droit, c’est droit.', 'Tiens. Tape là.']), 2.4), 1400);
+  monde.mode = 'geste'; monde.geste = { debut() { if (parole) finirParole(); aide = Math.min(.3, aide + .085); if (!j.chemin.length) { j.geste('frapper', 'debout'); j.phase = .55; j.regarder(O.x, O.y + 2); } poussiere(O.x + alea(-O.l / 3, O.l / 3), O.y - .4, alea(.5, 3), 5, .4); etincelles(j.x + .4, j.y, 1, 3, .6); }, fin() {} };
+  guider({ x: O.x - O.l * .15, y: O.y - .4, z: 1.2 }, true); apres(2.6, () => guider(null));
+  const T = monde.qui('tomaz'); if (T) apres(1.4, () => murmurer(T, un(['Droit, c’est droit.', 'Tiens. Tape là.']), 2.4));
   await new Promise((ok) => { monde.surImage = (dt) => {
     const d = dt * (.055 + aide); aide = Math.max(0, aide - dt * .22); q = Math.min(1, q + d);
     s.bati[k] = q; s.alpha[`${n}-0`] = 1 - doux(borne((q - .35) / .4, 0, 1)); s.montre[`ombre-${n}-1`] = true; s.alpha[`ombre-${n}-1`] = q;
@@ -74,7 +81,7 @@ async function batirOuvrage(n) {
   await attendre(1);
   for (const p of ouvriers) { p.geste('debout'); p.regarder(j.x, j.y); }
   if (T) await dire(T, un(['Il passera l’hiver. Le suivant aussi.', 'Ça se tient. Moi aussi, presque.']));
-  ouvriers.forEach((p) => Vie.mener(p));
+  ouvriers.forEach((p) => { if (p.id === 'odile' && E.etape === 'sentier') p.aller(18.4, 1.3); else Vie.mener(p); });
 }
 
 /* deux personnes de plus : le village attire parce qu'il a un toit */
@@ -127,10 +134,18 @@ async function vallee() {
   noir(0, .9); j.aller(-16.8, .1); O.aller(-18.2, -.6);
   await dire(O, 'Il est tout gris, ce chemin.', { muet: 1 });
   Histoire.libre(); guider({ x: -13.4, y: -.4 });
-  const suivre = (dt) => { passage_(dt); if (!O.occupe && !O.chemin.length && Math.hypot(O.x - j.x, O.y - j.y) > 2.7) O.aller(j.x - 1.5, j.y - .5, { allure: Math.abs(O.x - j.x) > 5 && O.at.cycles.courir ? 'courir' : 'marcher' }); else if (O.chemin.length && O.allure === 'marcher') O.pressee = Math.abs(O.x - j.x) > 4 ? 1.7 : 1; };
+  /* Odile suit ; passé le cairn, elle ouvre la marche et attend */
+  let devant = false;
+  const suivre = (dt) => {
+    passage_(dt); if (O.occupe || monde.mode !== 'libre') return;
+    if (devant) { const but = Math.min(Math.max(j.x + 2.3, -5.9), 9.6); if (but - O.x > .8) O.aller(but, -.1, { allure: O.at.cycles.courir && but - O.x > 4 ? 'courir' : 'marcher' }).then((ok) => { if (ok && devant) O.regarder(j.x, j.y); }); return; }
+    if (!O.chemin.length && Math.hypot(O.x - j.x, O.y - j.y) > 2.7) O.aller(j.x - 1.5, j.y - .5, { allure: Math.abs(O.x - j.x) > 5 && O.at.cycles.courir ? 'courir' : 'marcher' }); else if (O.chemin.length && O.allure === 'marcher') O.pressee = Math.abs(O.x - j.x) > 4 ? 1.7 : 1;
+  };
   monde.surImage = suivre;
   await jusque(() => j.x > -14.6); guider(null);
   murmurer(O, 'Oh. Ça revient. Derrière toi.', 3);
+  const mener_ = () => { if (devant || j.x > 7.5) return; devant = true; O.pressee = 1.15; murmurer(O, 'Viens. J’entends de l’eau.', 3); monde.but = { get x() { return Math.min(j.x + 2.7, 8.4); }, y: -1.5, fin: { x: 8.4, y: .3 } }; monde.butT = 3; monde.butD = 0; };   // le chemin se montre deux secondes après Odile
+  jusque(() => j.x > -4 || monde.scene !== val).then(() => { if (monde.scene === val && !pris) mener_(); });
   /* le cairn : relever ce qui montrait le chemin */
   let n = 0, pris = false;
   cible({ id: 'cairn', nom: 'Relever les pierres', x: -7.6, y: 2.8, l: 2.2, h: 1.5, async toucher() {
@@ -141,10 +156,10 @@ async function vallee() {
     ote('cairn'); val.montre['cairn-0'] = false; Son.joie(); etincelles(-7.6, 2.8, 1, 14, .7);
     const c = couleur(-7.6, 3.4, .1); glisser(2, (q) => { c.r = 9 * q; }, sort);
     const [px, py] = Rendu.versEcran(-7.6, 2.8, .3); await verser(20, [px, py]);
-    O.occupe = true; O.regarder(-7.6, 3.4); await dire(O, 'Vingt pièces, sous la dernière. Pour qui passerait.'); O.occupe = false;
+    O.occupe = true; O.regarder(-7.6, 3.4); await dire(O, 'Vingt pièces, sous la dernière. Pour qui passerait.'); O.occupe = false; mener_();
   } });
-  jusque(() => j.x > -11 && j.x < 0).then(() => { if (n < 1) guider({ x: -7.6, y: 2.8, z: .4 }); });
-  await jusque(() => j.x > 7.5); ote('cairn'); guider(null);
+  apres(1.6, () => { if (monde.scene === val && n < 1 && !pris && !devant) guider({ x: -7.6, y: 2.8, z: .4 }); });
+  await jusque(() => j.x > 7.5 && !pris && monde.mode === 'libre'); ote('cairn'); monde.but = null; guider(null); devant = false; O.pressee = 1;
   /* la barque */
   monde.mode = 'scene'; j.stop(); O.occupe = true;
   await Histoire.scene(async () => {
@@ -243,7 +258,7 @@ async function nuit() {
     for (const p of aRentrer()) rentrer(p); await jusque(() => !H.chemin.length || H.y < 14.5); H.stop(); await casser(); await attendre(.5);
   }
   murmurer(I, 'La cloche ! Celle du pêcheur !', 4);
-  if (E.bati.tour) { const S = monde.gens.find((p) => p.id === 'sacha'); if (S) setTimeout(() => dire(null, 'La cloche ! Il l’écoute !', { ou: [16.6, 8, 7.5], reste: 2 }), 2600); }
+  if (E.bati.tour) { const S = monde.gens.find((p) => p.id === 'sacha'); if (S) apres(2.6, () => dire(null, 'La cloche ! Il l’écoute !', { ou: [16.6, 8, 7.5], reste: 2 })); }
   /* au joueur : traverser la nuit jusqu'à la cloche */
   await attendre(.4); monde.mode = 'libre'; camera({ suivre: j, zoom: 1.12, y: 0 }, 1.1);
   guider({ x: CLOCHE[0] - .35, y: CLOCHE[1] - .2, z: 1.7 }, true);
@@ -302,7 +317,7 @@ async function lendemain() {
   const O = E.casse && OUVRAGES[E.casse], T = monde.qui('tomaz'), S = monde.qui('sacha'), I = monde.qui('isaure');
   monde.cam.suivre = null; monde.cam.x = 5.6; monde.cam.zoom = 1; monde.cam.y = .04;
   noir(0, 1.4);
-  const sortent = monde.gens.filter((p) => p !== j && p.id !== 'isaure' && VIE[p.id]); sortent.forEach((p, i) => { p.visible = false; setTimeout(() => { p.visible = true; p.alpha = 0; glisser(.4, (q) => { p.alpha = q; }); p.aller(p.id === 'tomaz' ? (O ? O.acces[0] - .4 : 4.4) : 5.4 + i * 1.5, p.id === 'tomaz' ? (O ? O.acces[1] - .9 : 1) : -.9 - (i % 2) * .9).then((ok) => ok && p.regarder(j.x, j.y)); }, 500 + i * 650); });
+  const sortent = monde.gens.filter((p) => p !== j && p.id !== 'isaure' && VIE[p.id]); sortent.forEach((p, i) => { p.visible = false; apres(.5 + i * .65, () => { p.visible = true; p.alpha = 0; glisser(.4, (q) => { p.alpha = q; }); p.aller(p.id === 'tomaz' ? (O ? O.acces[0] - .4 : 4.4) : 5.4 + i * 1.5, p.id === 'tomaz' ? (O ? O.acces[1] - .9 : 1) : -.9 - (i % 2) * .9).then((ok) => ok && p.regarder(j.x, j.y)); }); });
   await attendre(3.4);
   if (O) {
     if (T) { T.regarder(O.x, O.y + 3); camera({ x: O.voir.x - .6, zoom: 1.08, y: O.voir.y }, 1.6); await dire(T, 'Ça se répare.'); }
@@ -310,7 +325,7 @@ async function lendemain() {
     const ouvrir = () => { Son.toucher(); guider(null); camera({ x: O.voir.x, zoom: O.voir.zoom, y: O.voir.y }, 1); proposerBouger(.7, REPARER); monde.songe = { id: 'toit', fermer() { etiquette(null); if (monde.mode === 'libre') camera({ suivre: j, zoom: monde.plan, y: 0 }, 1); if (E.casse) guider({ x: O.toit[0], y: O.y - .3, z: O.toit[1] }); } };
       etiquette({ nom: 'Réparer le toit', prix: REPARER, x: O.toit[0], y: O.y - .3, z: O.toit[1] + .9, manque: () => proposerBouger(0, REPARER), payer: () => reparer(E.casse) }); };
     cible({ id: 'toit', nom: 'Réparer le toit', x: O.x, y: O.y - .1, l: O.l, h: O.h, couche: `${E.casse}-1`, toucher: ouvrir });
-    await jusque(() => !E.casse); guider(null);
+    await jusque(() => !E.casse && !monde.chantier); guider(null);
   } else {
     /* rien n'est cassé : seulement des traces */
     if (S) { camera({ x: 6, zoom: 1.12, y: 0 }, 1.4); await dire(S, 'Il a marché là ! Regarde ! Là aussi !'); }
@@ -337,6 +352,10 @@ async function lendemain() {
   E.etape = 'libre'; garder();
 }
 async function reparer(n) {
+  if (monde.chantier) return; monde.chantier = n;
+  try { await refaireToit(n); } finally { monde.chantier = null; }
+}
+async function refaireToit(n) {
   const O = OUVRAGES[n], s = monde.scene, k = `${n}-1`, E = Etat(), T = monde.qui('tomaz'), j = monde.joueur;
   monde.songe = null; etiquette(null); guider(null); $('#bouge').hidden = true; ote('toit'); monde.mode = 'scene';
   await verser(-REPARER, null, Rendu.versEcran(O.toit[0], O.y - .3, O.toit[1]));
@@ -359,6 +378,7 @@ function ciblesDuVillage() {
 async function profiter(n) {
   const O = OUVRAGES[n], j = monde.joueur;
   if (!await j.aller(...O.acces)) return;
+  if (monde.mode !== 'libre') return;
   if (n === 'tour') { monde.mode = 'scene'; Son.jouer('piece', .2); await camera({ x: 19.5, zoom: .80, y: .22 }, 2.2); await attendre(1.4); Histoire.libre(); } else { const L = monde.qui('lison'); j.regarder(O.x, O.y + 2); poussiere(j.x, j.y, 1.2, 4, .2, [.9, .9, .88]); if (L) murmurer(L, un(['Tiens. Le bout. C’est le meilleur.', 'Doucement. C’est chaud.', 'Il en reste. Il en reste toujours.']), 2.6); j.clair = 1; Son.joie(); }
 }
 monde.jeuxFumee = null;
@@ -369,19 +389,19 @@ Histoire.suite = async () => {
     if (E.etape === 'village') {
       ciblesDuVillage(); await attendre(1.5);
       if (!E.bati.auberge && !E.bati.tour) {
-        const T = monde.qui('tomaz'); jusqueOu(() => monde.songe || E.pieces, 5).then(() => { if (!monde.songe && !E.bati.auberge && !E.bati.tour && !monde.guide) guider({ x: 5.4, y: 4.6, z: .6 }); });
-        await jusque(() => (E.bati.auberge || E.bati.tour) && monde.mode === 'scene' && !monde.surImage && !monde.scene.montre['auberge-chantier'] && !monde.scene.montre['tour-chantier'] && !parole);
+        const T = monde.qui('tomaz'); monde.but = { x: 5.4, y: 4.6, z: .6 };
+        await jusque(() => (E.bati.auberge || E.bati.tour) && !monde.chantier); monde.but = null;
         guider(null); await attendre(.4);
       }
       await arrivees(); ciblesDuVillage(); Histoire.libre(); Vie.tout(true); E.etape = 'sentier'; garder();
     } else if (E.etape === 'sentier') {
-      ciblesDuVillage(); Histoire.libre(); Vie.tout(true); await attendre(2.5);
+      ciblesDuVillage(); Histoire.libre(); Vie.tout(true); await attendre(2.5); await calme();
       const O = monde.qui('odile'); Vie.arreter(O); if (Math.hypot(O.x - 18.2, O.y - 1) > 6) { O.x = 14.8; O.y = -.6; } O.aller(18.4, 1.3).then(() => O.regarder(monde.joueur.x, monde.joueur.y));
-      camera({ x: 17, zoom: 1.12, y: 0 }, 1.6); await attendre(1.2); await dire(O, 'Ma lettre est pour le pêcheur. Tu viens ?', { muet: 1 }); Histoire.libre();
-      guider({ x: 19.6, y: 2.4, z: 1.7 }, true); let part = false;
-      cible({ id: 'panneau', nom: 'Partir dans la vallée', x: 19.6, y: 2.2, l: 2.2, h: 2.9, couche: 'panneau', async toucher() { if (part) return; guider(null); if (await monde.joueur.aller(19.2, .4)) part = true; else guider({ x: 19.6, y: 2.4, z: 1.7 }, true); } });
+      camera({ x: 17, zoom: 1.12, y: 0 }, 1.6); await attendre(1.2); await dire(O, 'Ma lettre est pour le pêcheur. Tu viens ?', { muet: 1 }); await calme(); Histoire.libre();
+      let part = false; const montrer = () => { if (!part) guider({ x: 19.6, y: 2.4, z: 1.7 }, true); }; montrer(); monde.but = { x: 19.6, y: 2.4, z: 1.7 };
+      cible({ id: 'panneau', nom: 'Partir dans la vallée', x: 19.6, y: 2.2, l: 2.2, h: 2.9, couche: 'panneau', async toucher() { if (part) return; guider(null); if (await monde.joueur.aller(19.2, .4)) part = true; else montrer(); } });
       const p0 = Histoire.parle; Histoire.parle = (p) => (p.id === 'odile' ? async () => { part = true; } : null);
-      await jusque(() => part); Histoire.parle = p0; guider(null); monde.mode = 'scene'; monde.joueur.aller(23, .4, { libre: 1 }); O.aller(23, -.2, { libre: 1 }); await attendre(.7);
+      await jusque(() => part && !monde.chantier); Histoire.parle = p0; monde.but = null; fermerSonge(); $('#bouge').hidden = true; guider(null); monde.mode = 'scene'; monde.joueur.aller(23, .4, { libre: 1 }); O.aller(23, -.2, { libre: 1 }); await attendre(.7);
       E.etape = 'vallee'; garder();
     } else if (E.etape === 'vallee') await vallee();
     else if (E.etape === 'nuit') await nuit();

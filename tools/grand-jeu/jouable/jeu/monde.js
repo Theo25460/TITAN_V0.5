@@ -109,6 +109,15 @@ function suivreMurmures(dt) { for (const p of monde.gens) if (p.mot) { const m =
 /* une cible : { id, nom, x, y, h (hauteur), l (largeur), acces:[x,y], actif(), toucher() } */
 function boiteCible(c) { const [x, y, k] = Rendu.versEcran(c.x, c.y, c.z || 0), w = Math.max((c.l || 1.2) * k, 52), h = Math.max((c.h || 1.6) * k, 52); return [x - w / 2, y - h, x + w / 2, y + 10]; }
 function guider(quoi, tenir) { const g = $('#guide'); g.hidden = !quoi; g.classList.toggle('tenir', !!tenir); monde.guide = quoi || null; suivreGuide(); }
+/* cinq secondes sans se rapprocher du but : le chemin se remontre. Il s'efface dès qu'on avance de nouveau. */
+let relance = null;
+function relancer(dt) {
+  const b = monde.but, j = monde.joueur, taire = () => { if (relance && relance === monde.guide) guider(null); relance = null; };
+  if (!b || monde.mode !== 'libre' || monde.songe || (monde.guide && monde.guide !== relance)) { taire(); monde.butT = 0; monde.butD = 1e9; return; }
+  const f = b.fin || b, d = Math.hypot(f.x - j.x, f.y - j.y); monde.butT = (monde.butT || 0) + dt;
+  if (d < (monde.butD ?? 1e9) - 1.2) { monde.butD = d; monde.butT = 0; taire(); }
+  if (!relance && monde.butT > 5) { monde.butD = d; relance = { get x() { return b.x; }, get y() { return b.y; }, z: b.z }; guider(relance); }
+}
 function suivreGuide() { const q = monde.guide; if (!q) return; const [x, y] = Rendu.versEcran(q.x, q.y, q.z ?? monde.scene.hauteur(q.x, q.y)); $('#guide').style.translate = `${x}px ${y}px`; }
 function etiquette(o) { const e = $('#etiquette'); monde.prix = o || null; e.hidden = !o; if (!o) return; e.lastElementChild.textContent = o.prix; e.setAttribute('aria-label', `${o.nom} : ${o.prix} pièces`); e.classList.toggle('cher', monde.etat.pieces < o.prix); suivreEtiquette(); }
 function suivreEtiquette() { const o = monde.prix; if (!o) return; const e = $('#etiquette'), [x, y] = Rendu.versEcran(o.x, o.y, o.z); placer(e, x, y, e.offsetWidth, e.offsetHeight); }

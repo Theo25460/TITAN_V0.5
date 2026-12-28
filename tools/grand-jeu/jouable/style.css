@@ -93,7 +93,11 @@ button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
 .enseigne { pointer-events: auto; min-height: 50px; padding: .5em 1.05em; border-radius: 1.05em; background: var(--papier); color: var(--encre); font-weight: 680; white-space: nowrap; box-shadow: 0 .4em 1.4em rgb(0 0 0 / .4), 0 0 0 4px rgb(240 185 90 / .35); }
 .enseigne:active { background: #ffe7b4; }
 /* ce qu'il faut atteindre est hors de l'image : une lueur au bord, du bon côté */
-#cap { position: absolute; top: 58%; width: 26px; height: 120px; margin-top: -60px; border-radius: 50%; background: radial-gradient(closest-side, #ffd98a, rgb(255 180 70 / 0)); animation: guide 1.1s ease-in-out infinite; pointer-events: none; }
-#cap.g { left: -6px; } #cap.d { right: -6px; }
+/* ce qu'il faut atteindre est hors de l'image : un chevron au bord, à hauteur du chemin */
+#cap { position: absolute; top: 74%; width: 24px; height: 42px; pointer-events: none; filter: drop-shadow(0 1px 3px rgb(8 12 18 / .8)); animation: cap 1.5s ease-in-out infinite; }
+#cap::before { content: ''; position: absolute; inset: 0; background: #ffd98a; clip-path: polygon(0 0, 30% 0, 100% 50%, 30% 100%, 0 100%, 66% 50%); }
+#cap.d { right: 14px; } #cap.g { left: 14px; scale: -1 1; }
+@keyframes cap { 0%, 100% { transform: translateX(-3px); opacity: .7; } 50% { transform: translateX(4px); opacity: 1; } }
+.calme #cap { animation: none; }
 #jeu.film #murmures { opacity: 0; }
 #demain { position: absolute; inset: 30% 0 auto; padding: .9em 0; margin: 0; text-align: center; font-size: 2.3em; font-weight: 760; font-stretch: 112%; text-shadow: 0 2px 22px rgb(0 0 0 / .75); animation: dire 1.2s both; pointer-events: none; }

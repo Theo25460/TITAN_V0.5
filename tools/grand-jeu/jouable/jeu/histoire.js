@@ -127,6 +127,7 @@ async function puits() {
   const I = qui('isaure'), j = J(), P = [2.6, 3.6];
   await dire(I, 'Le puits, maintenant. Il est là, sous les pierres.');
   Histoire.libre(); guider({ x: 1.1, y: 1.6 });
+  const pas1 = monde.guide; Vie.jusque(() => monde.guide !== pas1 || Math.hypot(j.x - 1.1, j.y - 1.6) < .7).then(() => { if (monde.guide === pas1) guider({ x: P[0], y: P[1] - 1, z: .3 }); });
   await new Promise((ok) => {
     let n = 0, enCours = false;
     monde.cibles.push({

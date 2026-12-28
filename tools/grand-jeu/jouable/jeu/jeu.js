@@ -81,7 +81,7 @@ function avance(dt) {
   if (monde.scene.nom === 'village' && monde.etat.bati.auberge && monde.scene.bati['auberge-1'] === 1 && Math.random() < dt * (monde.calme ? 1.5 : 4)) grain({ x: 4.62 + alea(-.12, .12), y: 9.6, z: 7.5, vx: alea(.10, .34), vz: alea(.5, .85), duree: alea(4, 6.5), nait: 1, r: .20, gonfle: 1.1, a: .13, c: Rendu.etat.nuit > .5 ? [.22, .24, .30] : [.80, .80, .80] });
   if (Rendu.etat.nuit > .6 && monde.scene.nom === 'village' && monde.etat.bati.puits && !monde.vers && Rendu.etat.effroi < .05 && Math.random() < dt * 1.2) grain({ x: monde.cam.x + alea(-6, 6), y: alea(-6, 9), z: alea(.3, 1.4), vx: alea(-.15, .15), vz: alea(-.03, .05), duree: 7, nait: 1, r: .022, a: .7, c: [.78, 1, .42], plus: 1, luciole: alea(1, 9), danse: .12 });
   if (Rendu.etat.gris > .5 && Rendu.etat.nuit > .5 && !monde.calme && Math.random() < dt * 5) grain({ x: monde.cam.x + alea(-6, 6), y: alea(-6, 6), z: alea(0, 5), vx: alea(-.3, .05), vz: alea(-.05, .14), duree: 6, nait: 1.5, r: alea(.010, .024), a: .28, c: [.62, .66, .70], danse: .1 });
-  vivreGrains(dt); tenirCamera(dt); suivreParole(dt); suivreMurmures(dt); suivreGuide(); suivreEtiquette(); suivreEnseignes(); suivreCap();
+  vivreGrains(dt); tenirCamera(dt); suivreParole(dt); suivreMurmures(dt); relancer(dt); suivreGuide(); suivreEtiquette(); suivreEnseignes(); suivreCap();
   for (const n in monde.scene.clair) monde.scene.clair[n] = Math.max(0, monde.scene.clair[n] - dt * 1.8);
 }
 

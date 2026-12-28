@@ -66,7 +66,7 @@ const Vie = {
     for (const [a, b, m1, m2] of CROISEES) {
       if (p.id !== a && p.id !== b) continue;
       const A = monde.qui(a), B = monde.qui(b); if (!A || !B || A.occupe || B.occupe || A.mot || B.mot || Math.hypot(A.x - B.x, A.y - B.y) > 4.5 || (A.cr && A.cr > monde.t)) continue;
-      A.cr = monde.t + 60; A.regarder(B.x, B.y); B.regarder(A.x, A.y); murmurer(A, m1, 2.6); setTimeout(() => B.visible && murmurer(B, m2, 2.6), 1700); return;
+      A.cr = monde.t + 60; A.regarder(B.x, B.y); B.regarder(A.x, A.y); murmurer(A, m1, 2.6); glisser(1.7, () => {}).then(() => B.visible && murmurer(B, m2, 2.6)); return;
     }
   },
   /* on touche quelqu'un : il s'arrête, se tourne, répond */
