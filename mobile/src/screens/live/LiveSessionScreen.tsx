@@ -27,5 +27,7 @@ export function LiveSessionGate(props: Props) {
 export { CONTROL_MIN as LIVE_CONTROL_MIN } from "./Controls";
 
 export function LiveSessionScreen({ navigation, route }: Props) {
-  return <EffortScreen navigation={navigation as unknown as EffortNavigation} sport={route.params.sport} start={route.params.start} engine />;
+  // The settings of « Démarrer » are an object; a text here comes from a link, and a link starts nothing.
+  const { sport, start } = route.params;
+  return <EffortScreen navigation={navigation as unknown as EffortNavigation} sport={sport} start={typeof start?.intent === "string" ? start : undefined} engine />;
 }

@@ -80,6 +80,14 @@ function serveur() {
   return { appareil, sorties, ouvertes, couper: (oui) => { panne = oui; } };
 }
 const memoire = (page) => page.evaluate(() => ({ ...localStorage }));
+/** Ce que la base du navigateur garde du journal : son en-tête et ses blocs. */
+const journalGarde = (page) => page.evaluate(async () => {
+  const db = await new Promise((ok, non) => { const r = indexedDB.open("titan-training"); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+  const lire = (nom) => new Promise((ok, non) => { const r = db.transaction(nom).objectStore(nom).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+  const tout = [...await lire("history"), ...await lire("historyChunks")];
+  db.close();
+  return tout;
+});
 const surConnexion = (page) => page.waitForFunction(() => location.pathname === "/login" && document.readyState === "complete");
 const confirmer = (page, nom) => page.locator("dialog[open]").last().getByRole("button", { name: nom, exact: true }).click();
 /** Une heure plus tard : le jeton de cet appareil a expiré, le client en redemande un à l'ouverture de la page. */
@@ -106,6 +114,8 @@ test("trois onglets, une séance en direct, une sortie GPS : se déconnecter dan
     const graine = JSON.parse((await memoire(direct))[live]).state.seed;
 
     const reglages = await poste.onglet("/reglages#compte");
+    await reglages.evaluate((id) => window.TitanQueue.saveHistory(id, [{ id: "s1", sport: "running", val: 5, date: "2026-12-01", note: "à moi seul" }], { complete: true }), COMPTE);
+    assert.equal((await journalGarde(reglages)).length, 2, "la copie du journal est dans ce navigateur");
     await reglages.locator('[data-reglage="deconnexion"]').click();
     const question = await reglages.locator("dialog[open]").last().innerText();
     await confirmer(reglages, "Se déconnecter");
@@ -116,6 +126,7 @@ test("trois onglets, une séance en direct, une sortie GPS : se déconnecter dan
     assert.equal(reste[CLE], undefined, "la session est fermée ici");
     assert.equal(JSON.parse(reste[live]).state.seed, graine);
     assert.ok(reste[repere]);
+    assert.deepEqual(await journalGarde(reglages), [], "la copie du journal est partie avec la session");
 
     assert.match(question, /Tes autres appareils restent connectés/);
 

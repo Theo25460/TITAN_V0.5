@@ -1,10 +1,10 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "2a2ccced27afd8fa3d4e87328900b0eef100aba0",
+  "sha": "9da4efe313da954bace7b2057ae22a87bec5685e",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
-    "training-store.js": "d2d30697de5d8e2e86296e1331d4d7c98f612eabd8d9d39b6c05b16281cc2582",
+    "training-store.js": "5770f5e0d5562906c6ac0f5e4df217f35a0a593d0ad2065c807e163666239bcd",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "7ce1d58f76b039d44694dda4ae2c150a34d700509fce20b0cdb8f6356a85e0d6",
     "sports.js": "0e2fa42511aaf87d87659e5e3e2851ecb5b21bc89ef6ffa04a2d209c0cd27499",
@@ -26,7 +26,7 @@
     "campaign-quests.js": "31ade116d74e8dfcc0fdb2239b406850e19da62ad667b4cb2d71f6fa8150cc83",
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
-    "gpx.js": "3719911d5b4f4a2a1b056e5f3d203c1241fd06fd54d97a6cdb71d31bd2887627",
+    "gpx.js": "559501acc2f253907289f0e75883495c526842e47a702cc8c70aa2a80a3b22fa",
     "fuseau.js": "4f35bc02e98239328a7340d56e24fabfb660cfdc378b09f9d20a4850058c30ee",
     "tz-lookup-11.8.0.js": "a08388e1ee9286a80f5d00614f8bdd2024e8399e114559d3d2611e2eee6499a0",
     "fit.js": "3c02cfa4e13796de2fdbcf42e3cceb6c9139a8c2e13cde15e3664a0efe21e0a8",

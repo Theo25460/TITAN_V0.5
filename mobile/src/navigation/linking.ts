@@ -30,6 +30,9 @@ const avecAccueil = (state: Etat | undefined): Etat | undefined => {
 const chemin: typeof getStateFromPath = (path, options) => {
   // A live notification posted by an older version carries no sport: the record tab, where the live session is one tap away.
   if (/^\/?seance-live\/?(?:[?#].*)?$/.test(path)) return getStateFromPath("/seance", options);
+  // With a sport, the screen shows the session in progress on this phone: the link says nothing else, only « Démarrer » starts one.
+  const live = /^\/*seance-live\/+([^/?#]+)/.exec(path);
+  if (live) return getStateFromPath(`/seance-live/${live[1]}`, options);
   // The launcher shortcut « Séances »: the view of the Progrès tab, with its menu and the sport already chosen.
   if (/^\/?journal\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=sessions", options);
   // The launcher shortcut « Progrès » has always opened the statistics.

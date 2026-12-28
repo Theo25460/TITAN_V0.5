@@ -32,6 +32,12 @@
     return Date.parse(m[7]?value:value+'Z');
   }
 
+  /** What an opening tag says after its name, without the bar of an empty element. @param {string} token @param {string} name */
+  function attributesOf(token,name) {
+    const text=token.slice(1+name.length,-1), end=text.trimEnd();
+    return end.endsWith('/')?end.slice(0,-1):text;
+  }
+
   /** Validate nesting of supported XML without evaluating entities or embedding source markup.
       GPX with constructs we cannot interpret safely is rejected, not silently repaired. The same check reads a TCX, under its own root.
       @param {string} xml @param {string} [rootTag] */
@@ -45,35 +51,49 @@
       if(between.includes('<')||between.includes(']]>')||(!stack.length&&between.trim()))return false;
       offset=match.index+token.length;
       if (/^<\?xml\s[\s\S]*\?>$/.test(token)) continue;
-      const m=/^<(\/)?([A-Za-z_][\w.:-]*)(?:\s[^<>]*?)?\s*(\/?)>$/.exec(token);
+      const m=/^<(\/)?([A-Za-z_][\w.:-]*)(?:\s[^<>]*|\/)?>$/.exec(token);
       if(!m || !m[2])return false;
       if(m[1]) {if(token.slice(2,-1).trim()!==m[2]||stack.pop()!==m[2])return false;}
       else {
-        const attributes=token.slice(1+m[2].length,-1).replace(/\/\s*$/,'');
+        const attributes=attributesOf(token,m[2]), end=attributes.trimEnd().length;
         const attr=/\s+([A-Za-z_][\w.:-]*)\s*=\s*("[^"<>]*"|'[^'<>]*')/y;
         const names=new Set();let pos=0;
-        while(pos<attributes.length&&attributes.slice(pos).trim()) {
+        while(pos<end) {
           attr.lastIndex=pos;const value=attr.exec(attributes);
           if(!value||names.has(value[1]))return false;
           names.add(value[1]);pos=attr.lastIndex;
         }
         if(!stack.length) {roots++;if(m[2].split(':').pop()!==rootTag)return false;}
-        if(!m[3])stack.push(m[2]);
+        if(!token.endsWith('/>'))stack.push(m[2]);
       }
     }
     return roots===1 && stack.length===0 && !xml.slice(offset).trim();
   }
 
-  /** @param {string} source */
-  const withoutAsides=source=>source.replace(/<!--[\s\S]*?-->/g,'').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g,'');
+  /** The file without its comments and raw texts, read once from start to end: the first one opened hides whatever it contains. One that
+      is never closed makes the file unreadable: nothing is left of it, and validXml refuses it. @param {string} source */
+  function withoutAsides(source) {
+    /** @type {string[]} */ const kept=[];
+    let from=0, comment=source.indexOf('<!--'), raw=source.indexOf('<![CDATA[');
+    while(comment>=0||raw>=0) {
+      const isComment=raw<0||(comment>=0&&comment<raw), start=isComment?comment:raw;
+      const end=isComment?source.indexOf('-->',start+4):source.indexOf(']]>',start+9);
+      if(end<0)return '';
+      kept.push(source.slice(from,start));
+      from=end+3;
+      if(comment>=0&&comment<from)comment=source.indexOf('<!--',from);
+      if(raw>=0&&raw<from)raw=source.indexOf('<![CDATA[',from);
+    }
+    return kept.join('')+source.slice(from);
+  }
 
   /** Read only direct GPX children. Vendor-extension descendants never become GPX data.
       @param {string} body @param {string} prefix @param {string[]} names */
   function directElements(body,prefix,names) {
     let depth=0,start=-1,attributes='';
     /** @type {{name:string,attributes:string,body:string}[]} */ const result=[];
-    for(const match of body.matchAll(/<(\/)?([A-Za-z_][\w.:-]*)(?:\s[^<>]*?)?\s*(\/?)>/g)) {
-      const closing=!!match[1],tag=match[2],selfClosing=!!match[3];
+    for(const match of body.matchAll(/<(\/)?([A-Za-z_][\w.:-]*)(?:\s[^<>]*|\/)?>/g)) {
+      const closing=!!match[1],tag=match[2],selfClosing=match[0].endsWith('/>');
       if(!tag)continue;
       const wanted=names.some(name=>tag===prefix+name);
       if(closing) {
@@ -83,7 +103,7 @@
         }
       } else {
         if(depth===0&&wanted) {
-          attributes=match[0].slice(1+tag.length,-1).replace(/\/\s*$/,'');
+          attributes=attributesOf(match[0],tag);
           if(selfClosing)result.push({name:tag,attributes,body:''});
           else start=match.index+match[0].length;
         }
