@@ -130,6 +130,13 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-34` (F11) | En tête du Fil, « Encourager » pour la semaine d'un ami, même s'il n'a rien publié. Seulement un ami qui montre déjà ses jours actifs, et qui a bougé. Ni XP, ni avis, ni classement ; effacé après deux semaines | La semaine des amis s'affiche quand même. Un visage ouvre la fiche de la personne, et « Encourager » n'apparaît pas. À appliquer après `v2-27`. Aucun drapeau : le bouton apparaît le jour où le paquet passe |
 | `v2-37` (F27) | Une séance importée compte pour le jour du lieu où elle a eu lieu : historique, Santé Connect et Garmin. Une course du dimanche à 20 h 30 en Martinique ne passe plus au lundi, donc à la semaine d'après. Seulement les nouvelles séances : aucune séance déjà enregistrée ne change de jour, d'XP, de série ni de crédits, et le même fichier envoyé deux fois ne crée ni doublon ni récompense | Un fichier GPX, TCX ou FIT ajouté à la main est déjà juste, sans ce paquet. Un historique, Santé Connect et Garmin restent à l'heure de Paris, comme aujourd'hui. À appliquer après `v2-11`, et le même jour si possible : entre les deux, un fichier rapporté d'un voyage décale « aujourd'hui » pour la personne jusqu'à sa séance suivante. Aucun drapeau |
 
+**Une ancienne séance importée au mauvais jour (`v2-37`).** Rien ne change tout seul : elle garde son jour, son XP et ses crédits.
+
+- **Historique importé d'un fichier** : la personne ouvre « Importer un historique », puis « Mes imports », retire le lot et réimporte le même fichier en
+  choisissant le bon fuseau. Les séances reviennent au bon jour. Cela ne donne ni XP, ni crédits, ni avancée dans l'Atlas.
+- **Séance de montre déjà enregistrée** (Santé Connect, Garmin) : son fuseau ne peut plus être ajouté. La renvoyer ne fait rien, elle est déjà là.
+  La personne peut seulement déplacer sa date dans « Corriger ». Cela ne donne rien non plus.
+
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
 signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
 
