@@ -23,7 +23,6 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | Feu du village | flamme plate, calculée par une formule | repris (dans le jeu) | base très claire, à revoir de nuit ; braise du début à juger | 2655db94b |
 | Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac | en cours | grande falaise de droite très sombre ; la garder sans les sapins couchés que F29 a effacés | |
 | Barque, cairns, bancs, charrette, camp | à juger de près | à faire | | |
-
 | Bottes de tous les personnages (source commune) | bout fendu comme un sabot, semelle trop relevée, lacets qui percent la tige | en cours | corrigées à la source : chaque personnage doit être recousu | |
 
 ## 2. L'ouverture : `docs/human-design-iii/grand-jeu/ouverture`

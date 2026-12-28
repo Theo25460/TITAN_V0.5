@@ -155,7 +155,7 @@ def ailleurs(M, M0):
 
 
 def suivre(V, W, D):
-    A = np.einsum('vk,kab->vab', W, D)
+    A = (np.asarray(W, np.float32) @ D.reshape(len(D), -1).astype(np.float32)).reshape(-1, 3, 4)
     return np.einsum('vab,vb->va', A[:, :, :3], V) + A[:, :, 3]
 
 

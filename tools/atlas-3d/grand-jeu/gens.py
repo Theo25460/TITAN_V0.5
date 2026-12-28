@@ -375,12 +375,12 @@ def vetir_lison():
     return s
 
 
-def rentrer(s, o, z):
+def rentrer(s, o, z, tout=False):
     """Le bas de la chemise est rentré dans la ceinture : il s'arrête là."""
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    bras = np.array([.10 * (abs(v.co.x - s.c.T['spine04'][0]) > .24) for v in bm.verts])
+    bras = np.array([.10 * (not tout and abs(v.co.x - s.c.T['spine04'][0]) > .24) for v in bm.verts])      # tout : les manches finissent plus haut, rien à épargner
     bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, bras) if v.co.z < z and not q], context='VERTS')
     bm.to_mesh(o.data)
     bm.free()
@@ -397,7 +397,7 @@ def dans_le_pantalon(s, o):
     bord = np.array([np.hypot(P_[k, 0] - cx, P_[k, 1] - cy).min() if (k := (i == q) & (P_[:, 2] > z0[q] - .030)).any() else np.nan for q in range(n)])
     lisse = lambda u: gaussian_filter(np.interp(np.arange(n), np.flatnonzero(np.isfinite(u)), u[np.isfinite(u)], period=n), 1.5, mode='wrap')
     z0, bord = lisse(z0), lisse(bord)
-    rentrer(s, o, float(z0.min()) - .055)
+    rentrer(s, o, float(z0.min()) - .055, True)
     V = np.array([v.co[:] for v in o.data.vertices])
     u = (np.arctan2(V[:, 0] - cx, V[:, 1] - cy) + math.pi) / (2 * math.pi) * n - .5
     r, zt, b = np.hypot(V[:, 0] - cx, V[:, 1] - cy), np.interp(u, np.arange(n), z0, period=n), np.interp(u, np.arange(n), bord, period=n)

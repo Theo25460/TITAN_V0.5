@@ -350,6 +350,8 @@ def modeles():
         G.cousu = V.cousu
         G.finir = lambda s, n: pris.update(s=s)
         getattr(G, nom)()
+        if nom in ('tomaz', 'joren'):
+            rentrer_chemise(pris['s'])
         return pris['s']
     return dict(joueur=joueur, isaure=isaure), village
 
@@ -748,6 +750,8 @@ def bouger(nom, *gestes):
                 P_, N_ = np.concatenate([OP, S[j]], 1), np.concatenate([ON, np.stack([normales(q.astype(float), T) for q in S[j]])], 1)
             k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.009, pli=.16))[b]
             if b == 'cape':
+                if geste == 'courir':                                          # le coude part vite en arrière : le drap reste plus loin, il ne passe pas au travers
+                    k['jeu'], k['sous'] = .030, 18
                 z = V[v.D['T:' + f] > .3][:, 2].min()
                 k['large'] = .03 + (.42 if geste == 'courir' else .30) * np.clip((z - V[:, 2]) / (z - V[:, 2].min()), 0, 1)
             else:
