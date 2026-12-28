@@ -125,7 +125,10 @@ test("a community that could not be read says so and offers to try again: never 
 
 test("DES-10: an old share keeps its « · » in the database, never on the screen", async () => {
   community();
-  expect(within(await screen.findByTestId("moment-m1", undefined, slow)).getByText(/^Course à pied, 10.km$/)).toBeTruthy();
+  // F39 : le titre d'un côté, la mesure de l'autre, avec son nom.
+  const partage = within(await screen.findByTestId("moment-m1", undefined, slow));
+  expect(partage.getByText("Course à pied")).toBeTruthy();
+  expect(partage.getByLabelText(/^Distance, 10.km$/)).toBeTruthy();
   expect(screen.queryByText(/ · /)).toBeNull();
 });
 

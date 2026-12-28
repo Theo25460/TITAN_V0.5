@@ -7,6 +7,7 @@ import { formatNumber, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import type { EncodedTrack, Track } from "./gpsTrack";
 import { isOnline, useOnline } from "./network";
+import { modeActuel, type Mode } from "../theme/mode";
 import { trace } from "./trace";
 
 export type Mesure = "allure" | "pente" | "altitude" | "cardio" | "puissance";
@@ -176,22 +177,23 @@ export const CARTE_URL = "https://carte.titan-app.fr";
 /** `style` : le dessin, tel que MapLibre le lit. `avant` : la première couche de noms ; le tracé passe dessous. */
 export type Fond = { style: string; avant?: string };
 const PATIENCE_MS = 12000, ATTENTE_MS = 5 * 60000, UNE_HEURE = 3600000;
-let garde: { langue: string; quand: number; lu: Promise<Fond> } | null = null, refus = 0;
+let garde: { langue: string; mode: Mode; quand: number; lu: Promise<Fond> } | null = null, refus = 0;
 async function json<R>(url: string): Promise<R> {
   const c = new AbortController(), minuteur = setTimeout(() => c.abort(), PATIENCE_MS);
   try { const r = await fetch(url, { signal: c.signal, credentials: "omit" }); if (!r.ok) throw new Error(`carte ${r.status}`); return await r.json() as R; } finally { clearTimeout(minuteur); }
 }
-/** carte.json dit quelle carte est en service ; ses fichiers portent leur date et ne changent plus. */
-export function lireFond(langue: string = getLocale(), base = CARTE_URL): Promise<Fond> {
-  if (garde && garde.langue === langue && Date.now() - garde.quand < UNE_HEURE) return garde.lu;
-  const lu = json<{ applications?: Record<string, string> }>(`${base}/carte.json`).then(async (m) => {
-    const url = String(m?.applications?.[langue] ?? "");
+/** carte.json dit quelle carte est en service ; ses fichiers portent leur date et ne changent plus. De jour, le dessin clair ; une carte publiée
+    avant lui garde sa nuit. */
+export function lireFond(langue: string = getLocale(), base = CARTE_URL, mode: Mode = modeActuel()): Promise<Fond> {
+  if (garde && garde.langue === langue && garde.mode === mode && Date.now() - garde.quand < UNE_HEURE) return garde.lu;
+  const lu = json<{ applications?: Record<string, string>; applicationsClaires?: Record<string, string> }>(`${base}/carte.json`).then(async (m) => {
+    const url = String((mode === "clair" && m?.applicationsClaires?.[langue]) || m?.applications?.[langue] || "");
     if (!url.startsWith(`${base}/`)) throw new Error("style"); // jamais un autre hôte, même si le fichier le demandait
     const s = await json<{ layers?: { id: string; type: string }[] }>(url);
     if (!Array.isArray(s?.layers)) throw new Error("style");
     return { style: JSON.stringify(s), avant: s.layers.find((l) => l.type === "symbol")?.id };
   });
-  garde = { langue, quand: Date.now(), lu };
+  garde = { langue, mode, quand: Date.now(), lu };
   lu.catch(() => { garde = null; });
   return lu;
 }

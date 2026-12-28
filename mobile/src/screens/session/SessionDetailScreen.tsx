@@ -1,5 +1,5 @@
-/* La page d'une séance (L3, PRO-16 à PRO-23) : le tracé s'il existe, le nom, six mesures au plus, une phrase ou rien, le découpage, la
-   note, « Refaire ». Corriger, archiver, les sources et l'assistance sont dans le menu. Rien ne parle de serveur, de règle ni d'identifiant. */
+/* La page d'une séance (L3, PRO-16 à PRO-23, F39) : sa carte en grand, ou le dessin de ses mesures ; le nom, la note, six mesures au plus, une
+   phrase ou rien, le relief et le cardio, le découpage, « Refaire ». Corriger, archiver, les sources et l'assistance sont dans le menu. Rien ne parle de serveur, de règle ni d'identifiant. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
@@ -31,6 +31,12 @@ import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recor
 import { modeleDe, nomPartie, nomSeance } from "../../lib/structure";
 import { resultXp } from "../../lib/result";
 import { CarteApercu, useSuite } from "../../components/CarteApercu";
+import { ImageSeance, useDessin } from "../../components/ImageSeance";
+import { LARGEUR_MAX, useLargeur } from "../../components/Publication";
+import { ReliefSeance } from "../../components/ReliefSeance";
+import { BoutonSurvol, Survol } from "../../components/Survol";
+import { suiteDe } from "../../lib/carte";
+import { montees, pointsRelief } from "../../lib/relief";
 import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
@@ -109,7 +115,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const { isDiscovery } = useAuth();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { height, width, fontScale } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions(), largeur = useLargeur();
   const username = useProfile().data?.username ?? null;
   const envoi = useSyncView(log).view.state;
   const sources = useMatches(log), modifications = useChanges(log);
@@ -119,7 +125,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const eventId = log.client_event_id ?? null;
   const trace = useQuery({ queryKey: [...routeKey(owner), "event", eventId], queryFn: () => sessionRoute(owner, eventId), enabled: !!eventId, staleTime: 60_000 });
   const track = trace.data?.track ?? null, parcours = trace.data?.id ?? null;
-  const suite = useSuite(useCarte(), trace.data), hautTrace = Math.max(insets.top + 160, Math.min(270, Math.round(height * 0.32))), ouvrir = parcours ? () => navigation.navigate("Route", { id: parcours }) : undefined;
+  const avecCarte = useCarte(), suite = useSuite(avecCarte, trace.data), hautTrace = insets.top + Math.max(200, Math.min(400, Math.round(height * 0.4))), ouvrir = parcours ? () => navigation.navigate("Route", { id: parcours }) : undefined;
   // Une séance qui annonce une trace lui garde sa place pendant la lecture.
   const dessine = !!track || (trace.isLoading && Boolean(d.gpxStats || (d as { gps?: unknown }).gps));
 
@@ -128,6 +134,10 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const phrase = useMemo(() => (archivee ? null : phraseSeance(Reponses.seance(log, logs), log)), [archivee, log, logs, langue]);
   const comparables = useMemo(() => (archivee ? [] : Progression.comparables(log, logs)?.retained ?? []), [archivee, log, logs]);
   const km = useMemo(() => kilometres(log, track), [log, track, langue]);
+  const lue = useMemo(() => suite ?? (trace.data ? suiteDe(trace.data.doc, trace.data.track) : null), [suite, trace.data]), points = useMemo(() => pointsRelief(log, lue), [log, lue]);
+  const monte = useMemo(() => montees(points, km.length)?.map((n) => t("progres.fiche.monte", { n })) ?? null, [points, km, langue]);
+  const dessin = useDessin(log, largeur, { track });
+  const [survol, setSurvol] = useState(false);
   const parties = useMemo(() => partiesSeance(log), [log, langue]), series = useMemo(() => (parties ? [] : exercices(log)), [parties, log, langue]);
   const structureOuverte = useStructure(), modele = useModeles()?.templates.find((m) => m.id === d.structure?.from);
   const lieu = lieuEscalade(log), famille = Sports.familyOf(log.sport);
@@ -167,20 +177,25 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   ];
   const partageable = !archivee && log.syncStatus !== "error" && envoi !== "refused";
   const partager = () => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) });
-  const rond = dessine ? styles.rond : undefined, longue = grille.some((m) => (m.valeur + m.unite).length > 11), colonnes = fontScale > 1.3 || width < 340 || longue ? 2 : 3;
+  const rond = dessine ? styles.rond : undefined, longue = grille.some((m) => (m.valeur + m.unite).length > 11), colonnes = width / fontScale < 200 ? 1 : fontScale > 1.3 || width < 340 || longue ? 2 : 3;
 
   return (
     <Cadre navigation={navigation} dessus={dessine} actions={<>
       {partageable ? <View style={rond}><IconButton icon="share" label={t("session.detail.share")} onPress={partager} testID="detail-share" /></View> : null}
       <View style={rond}><IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="detail-menu" /></View>
     </>}>
-      {suite ? <CarteApercu suite={suite} height={hautTrace} top={insets.top + 48} onOuvrir={ouvrir} /> : dessine ? (
+      {suite ? (
+        <View>
+          <CarteApercu suite={suite} height={hautTrace} top={insets.top + 48} uni onOuvrir={ouvrir} />
+          <BoutonSurvol suite={suite} onPress={() => setSurvol(true)} />
+        </View>
+      ) : dessine ? (
         <Tap testID="detail-trace" onPress={ouvrir} disabled={!parcours} accessibilityLabel={parcours ? t("progres.fiche.voirParcours") : t("entry.result.route")} style={{ alignItems: "stretch" }}>
           <RouteTrace track={track} height={hautTrace} top={insets.top + 48} />
         </Tap>
-      ) : null}
+      ) : dessin ? <View style={styles.image} testID="detail-image"><ImageSeance dessin={dessin} width={largeur} /></View> : null}
       <View style={styles.colonne}>
-        {dessine ? null : <View testID="detail-sport" style={{ marginBottom: 12 }}><Sport icon={Sports.iconOf(log.sport)} family={famille} framed /></View>}
+        {dessine || dessin ? null : <View testID="detail-sport" style={{ marginBottom: 12 }}><Sport icon={Sports.iconOf(log.sport)} family={famille} framed /></View>}
         <View style={{ gap: 4 }} testID="detail-titre">
           <Txt as="screen" accessibilityRole="header">{nomSeance(log)}</Txt>
           <Txt as="secondary">{`${dateDite(Training.shown(log))}, ${Format.time(Training.shown(log))}`}</Txt>
@@ -188,6 +203,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
           {archivee ? <Txt as="secondary" color={colors.warn}>{t("progres.fiche.archivee")}</Txt> : null}
           <Xp log={log} confirmed={confirmed} refusee={envoi === "refused"} online={online} visiteur={isDiscovery} />
         </View>
+        {d.note ? <View testID="detail-note" style={{ marginTop: 12 }}><Txt accessibilityLabel={`${t("progres.fiche.note")}, ${d.note}`}>{d.note}</Txt></View> : null}
         <View style={styles.grille} testID="detail-mesures">
           {grille.map((m) => (
             <View key={m.id} testID={`mesure-${m.id}`} accessible accessibilityLabel={[m.nom, m.unite ? `${m.valeur} ${m.unite}` : m.valeur, m.dit].filter(Boolean).join(", ")} style={{ width: `${100 / colonnes}%`, paddingRight: 8 }}>
@@ -208,10 +224,11 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
           </View>
         ) : null}
         {phrase ? <Txt style={styles.bloc} testID="detail-phrase"><Txt as="row">{phrase.strong}</Txt>{phrase.rest}</Txt> : null}
+        <ReliefSeance points={points} />
         {km.length ? (
           <View testID="detail-km">
             <Section title={t("live.sum.splits")}>
-              <Kilometres rows={km.slice(0, KM_VISIBLES)} family={famille} />
+              <Kilometres rows={km.slice(0, KM_VISIBLES)} montees={monte} />
               {km.length > KM_VISIBLES ? <Button kind="text" style={styles.serre} label={t("progres.fiche.tousKm", { n: km.length })} onPress={() => setFeuille("km")} /> : null}
             </Section>
           </View>
@@ -233,17 +250,17 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
           </View>
         ) : null}
         {autres.length ? <Section title={t("progres.autres")}><View>{autres.map((m, k) => <ListRow key={m.id} title={m.nom} note={m.valeur} last={k === autres.length - 1} testID={`autre-${m.id}`} />)}</View></Section> : null}
-        {d.note ? <View testID="detail-note"><Section title={t("progres.fiche.note")}><Txt>{d.note}</Txt></Section></View> : null}
         {/* Le retour du coach sur cette séance ; rien si son drapeau est fermé ou s'il n'a rien écrit. */}
         {confirmed && /^[0-9a-f-]{36}$/i.test(log.id) ? <CoachFeedbackList owner={owner} online={online} sessionId={log.id} /> : null}
         <Button kind="secondary" style={[styles.serre, { marginTop: 20 }]} label={t("session.detail.redo")} onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })} testID="detail-refaire" />
         {structureOuverte && modeleDe(log) ? <View style={styles.serre}><GarderModele structure={() => modeleDe(log)} titre={modele?.title} origine={modele?.id} /></View> : null}
       </View>
 
+      {survol && suite ? <Survol suite={suite} sport={log.sport} nom={nomSeance(log)} onFermer={() => setSurvol(false)} /> : null}
       <LocalSheet visible={feuille === "menu"} onClose={() => setFeuille(null)} title={t("progres.menu")}>
         {menu.map((m, k) => <ListRow key={m.id} visual={<Icon name={m.icon} size={24} color={m.faire ? colors.tx : colors.tx4} />} title={m.titre} detail={m.detail} note={m.note} chevron={false} last={k === menu.length - 1} onPress={m.faire} testID={`menu-${m.id}`} />)}
       </LocalSheet>
-      <LocalSheet visible={feuille === "km"} onClose={() => setFeuille(null)} tall title={t("live.sum.splits")}><Kilometres rows={km} family={famille} /></LocalSheet>
+      <LocalSheet visible={feuille === "km"} onClose={() => setFeuille(null)} tall title={t("live.sum.splits")}><Kilometres rows={km} montees={monte} /></LocalSheet>
       <LocalSheet visible={feuille === "comparables"} onClose={() => setFeuille(null)} tall title={t("progres.fiche.comparables")}>
         {comparables.map((c, k) => { const m = mesureSeance(c.log); return <ListRow key={c.id} title={jourLong(Training.at(c.log))} detail={m.duree || undefined} value={m.valeur} under={m.sous} last={k === comparables.length - 1} onPress={aller(() => navigation.push("SessionDetail", { id: c.log.id }))} testID={`comparable-${k + 1}`} />; })}
       </LocalSheet>
@@ -292,4 +309,5 @@ const styles = feuille(() => ({
   bloc: { marginTop: 20 },
   exercice: { flexDirection: "row", alignItems: "baseline", gap: 12 },
   serre: { alignSelf: "flex-start" },
+  image: { width: "100%", maxWidth: LARGEUR_MAX, alignSelf: "center", marginTop: 8 },
 }));

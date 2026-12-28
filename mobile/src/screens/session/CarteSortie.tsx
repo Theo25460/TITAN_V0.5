@@ -206,7 +206,7 @@ function Legende({ mesure, bas, haut: fin, r }: { mesure: Mesure; bas: number; h
   return (
     <View style={styles.legende} testID="carte-legende">
       {bout("bas", bas)}
-      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{couleursEffort().map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>
+      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{couleursEffort().map((c, k) => <View key={k} style={{ flex: 1, backgroundColor: c }} />)}</View>
       {bout("haut", fin)}
     </View>
   );

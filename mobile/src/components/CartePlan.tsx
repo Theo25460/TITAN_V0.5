@@ -55,7 +55,7 @@ export function CartePlan({ nom, reperes, curseur = null, fond, marge = MARGE, l
         {M && fond && taille ? <Fonds ref={fonds} M={M} fond={fond} cadre={cadre} marge={marge} libre={libre} relief={relief} rendue={rendue} reperes={reperes} curseur={curseur} onPoint={onPoint} onRendu={vient} onPanne={manque} {...lui} /> : null}
         {rendue || !proj || !taille ? null : (
           <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => !!onPoint} onResponderRelease={toucher} testID="carte-toucher">
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg1 }]}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.ground }]}>
               <Svg width={taille[0]} height={taille[1]}>
                 <Dessin proj={proj} {...lui} />
                 {reperes.map((r, i) => { const [x, y] = proj.vers(r.lat, r.lon); return <Marque key={i} x={x} y={y} r={r} />; })}
@@ -162,7 +162,7 @@ function Fonds({ ref, M, fond, cadre, marge, libre, relief, rendue, suite, trait
 }
 
 const styles = feuille(() => ({
-  plan: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg1 },
+  plan: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.ground },
   borne: { position: "absolute", width: 80, height: 24, alignItems: "center", justifyContent: "center" },
   mot: { minWidth: 24, height: 24, lineHeight: 20, paddingHorizontal: 5, borderWidth: 2, borderRadius: 12, borderColor: colors.tx, backgroundColor: colors.bg, textAlign: "center", overflow: "hidden" },
   motPause: { borderColor: colors.line4, borderRadius: radius.r1 },

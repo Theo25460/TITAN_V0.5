@@ -345,7 +345,8 @@ const haut = page => ecran(page).evaluate(d => ({
   reussite: d.dataset.reussite || "", fond: getComputedStyle(d.querySelector(".resultat-haut")).backgroundColor, chiffre: Math.round(parseFloat(getComputedStyle(d.querySelector('[data-zone="mesure"] :is(.t-grand-chiffre, .t-tres-grand-chiffre)')).fontSize)),
   sommets: d.querySelectorAll('[data-zone="sommets"] svg > g').length, derniers: d.querySelectorAll('[data-zone="sommets"] .dernier').length, deborde: d.querySelector(".resultat-corps").scrollHeight - d.querySelector(".resultat-corps").clientHeight,
 }));
-const AMBRE = "rgb(244, 187, 84)";
+// F39 (changé exprès) : de jour, le fond ambre est clair, et l’encre reste lisible dessus.
+const AMBRE = "rgb(249, 240, 222)";
 
 test("F7 : un record prend le fond ambre, un très grand chiffre et un sommet de plus ; une séance ordinaire et une première, rien", async () => {
   for (const [width, height] of [[360, 740], [390, 844], [1440, 900]]) {

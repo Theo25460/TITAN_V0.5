@@ -4,10 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { FilAVenir } from "../../components/AVenir";
+import { ImageDepart } from "../../components/ImageSeance";
+import { Bande, CorpsPartage, Recus, SignePartage } from "../../components/Partage";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
+import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
-import { Format, Sports } from "../../core";
+import { Format } from "../../core";
 import { Commune } from "../../core/commune";
 import * as api from "../../data/api";
 import { communeKey, type Fil, filAvant, type Partage, type Reponse, type useCordeeCommune, useFil, useGeste, usePropositions, useSorties } from "../../data/commune";
@@ -15,7 +18,7 @@ import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, TextField } from "../../ui/Controls";
-import { Empty, ListRow, Section, Sport } from "../../ui/Rows";
+import { Empty, ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
@@ -36,7 +39,7 @@ type Props = { owner: string; social: api.SocialOverview; lue: ReturnType<typeof
 export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigation, onPerson, onInvite, onClubs }: Props) {
   const qc = useQueryClient(), cle = communeKey(owner, "fil"), fil = useFil(owner), bloques = useBlocked(owner);
   const { geste, act, busy } = useGeste(owner), sorties = useSorties(owner), propositions = usePropositions(owner);
-  const [montres, setMontres] = useState(0), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
+  const largeur = useLargeur(), [montres, setMontres] = useState(0), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
   const liste = (fil.data?.moments ?? []).filter((m) => m.mine || !m.author.id || !bloques.has(m.author.id));
   const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
   // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil reste court.
@@ -64,14 +67,13 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
     const nom = m.mine ? t("community.common.you") : m.author.name, date = when(m.created_at), dit = plain(m.title), rep = reponses(m), ami = !m.mine && social.friends.some((f) => f.id === m.author.id), beside = (m.sport ? 46 : 0) + 58 + (m.mine ? 0 : 44);
     const qui = <><Visage p={{ id: m.author.id, name: m.author.name, me: m.mine }} /><View style={styles.main}><Txt as="row" beside={beside}>{nom}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View></>;
     return (
-      <View key={m.id} style={styles.partage} testID={`partage-${m.id}`}>
+      <Bande key={m.id} testID={`partage-${m.id}`}>
         <View style={styles.tete}>
           {m.mine || m.author.id ? <Tap style={styles.qui} accessibilityLabel={`${nom}, ${date}`} testID={`partage-qui-${m.id}`} onPress={() => (m.mine ? setSien(m.id) : onPerson({ id: m.author.id, name: m.author.name, avatar: m.author.avatar, about: { kind: "moment", targetId: m.id, where: "moment" } }))}>{qui}</Tap> : <View style={styles.qui}>{qui}</View>}
-          {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
+          <SignePartage m={m} />
           {m.mine ? null : <PlayerSafetyButton target={{ userId: m.author.id, name: m.author.name, kind: "moment", targetId: m.id, where: "moment" }} testID={`safety-partage-${m.id}`} />}
         </View>
-        <View style={styles.dit}><Txt as="section">{dit}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
-        {m.mine && m.cheers ? <Txt as="secondary" testID={`recus-${m.id}`}>{t("commune.fil.recus", { count: m.cheers })}</Txt> : null}
+        <CorpsPartage m={m} geste={m.mine && m.cheers ? <Recus mot={t("commune.fil.recus", { count: m.cheers })} testID={`recus-${m.id}`} /> : null} />
         {rep.length > 2 ? <Button kind="text" label={t("commune.reponse.toutes", { count: rep.length })} onPress={() => setRepondre(m.id)} style={styles.debut} testID={`reponses-toutes-${m.id}`} /> : null}
         {rep.slice(-2).map((r) => <LigneReponse key={r.id} r={r} onRetirer={() => { void retirer(m, r); }} />)}
         <View style={styles.actions}>
@@ -79,7 +81,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
           {m.mine ? null : <Chip label={m.cheers ? t("commune.fil.encourages", { n: Format.number(m.cheers) }) : t("commune.fil.encourager")} accessibilityLabel={`${t("commune.fil.encourager")}, ${dit}`} selected={m.cheered} onPress={busy ? undefined : () => { void encourager(m); }} testID={`encourager-${m.id}`} />}
           {ami ? <Chip label={t("commune.fil.proposer")} accessibilityLabel={`${t("commune.fil.proposer")}, ${nom}`} onPress={() => setProposer({ id: m.author.id, name: m.author.name, sport: m.sport })} testID={`proposer-${m.id}`} /> : null}
         </View>
-      </View>
+      </Bande>
     );
   };
   const relire = () => { onRefresh(); void lue.relire(); void fil.relire(); void sorties.relire(); void propositions.relire(); };
@@ -88,6 +90,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
       <View style={styles.body}>
         {seul ? (
           <>
+            <View style={styles.image}><ImageDepart width={largeur} amis /></View>
             <Section title={t("community.shares.title")} first>
               <Txt>{t("community.shares.invite")}</Txt>
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
@@ -107,7 +110,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
               <CircleDigestCard owner={owner} navigation={navigation} />
             </View>
             {!fil.lue ? (fil.panne ? <Failed text={t("community.error")} onRetry={() => { void fil.relire(); }} /> : <Skeleton rows={3} />)
-              : liste.length ? liste.slice(0, visibles).map(partage)
+              : liste.length ? <View>{liste.slice(0, visibles).map(partage)}</View>
               : <><Empty sentence={emptyFeed(bouge, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><ShowMyWeek owner={owner} navigation={navigation} />{bouge.length ? null : <FilAVenir moi={owner} />}</>}
             {fil.data?.next || liste.length > visibles ? <Button kind="secondary" label={t("community.shares.earlier")} loading={busy === "fil"} onPress={precedents} style={styles.suite} testID="moments-more" /> : null}
           </>
@@ -155,13 +158,12 @@ function ReponsesSheet({ owner, moment, liste, onRetirer, onClose, onReponses }:
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 28 },
+  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
   haut: { gap: 20 },
-  partage: { gap: 8 },
+  image: { marginHorizontal: -layout.margin, marginTop: -8 },
   tete: { flexDirection: "row", alignItems: "center", gap: 2 },
   qui: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
   main: { flex: 1, gap: 2 },
-  dit: { gap: 4 },
   actions: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
   reponse: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   debut: { alignSelf: "flex-start", paddingHorizontal: 0 },

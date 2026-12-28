@@ -1,5 +1,5 @@
-/* Le bas de l'Accueil (ACC-06 à ACC-09, ACC-18) : une rangée par sujet, jamais deux. L'objectif, la mission de l'aventure, les deux dernières
-   séances, un ami. Une séance d'il y a un an et une séance trouvée par la montre prennent une rangée, les jours où elles existent. */
+/* Le bas de l'Accueil (ACC-06 à ACC-09, ACC-18) : une rangée par sujet, jamais deux. L'objectif, la mission de l'aventure, une séance
+   d'avant, un ami. Une séance d'il y a un an et une séance trouvée par la montre prennent une rangée, les jours où elles existent. */
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -72,18 +72,18 @@ function RangeeMission() {
   );
 }
 
+/** Les séances d'avant : la plus récente est racontée au-dessus (F39). Une seule suffit, « Tout voir » mène aux autres. */
 export function Dernieres({ logs }: { logs: TrainingLog[] }) {
   const navigation = useNavigation();
   const ouvrir = (id: string) => navigation.navigate("SessionDetail", { id });
   if (!logs.length) return null;
-  if (logs.length === 1) return <View testID="accueil-dernieres" accessibilityLabel={t("accueil.dernieres")}><RangeeSeance log={logs[0]!} last onOpen={ouvrir} /></View>;
   return (
     <View>
       <View style={styles.titre}>
         <Txt as="section" style={{ flexShrink: 1 }}>{t("accueil.dernieres")}</Txt>
         <Button kind="text" label={t("accueil.tout")} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} testID="accueil-tout" />
       </View>
-      <View testID="accueil-dernieres">{logs.slice(0, 2).map((l, i) => <RangeeSeance key={l.id} log={l} last={i === 1} onOpen={ouvrir} />)}</View>
+      <View testID="accueil-dernieres"><RangeeSeance log={logs[0]!} last onOpen={ouvrir} /></View>
     </View>
   );
 }

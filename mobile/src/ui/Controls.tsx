@@ -21,13 +21,13 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
   // each view is as wide as its word, on a second line if it must.
   const natural = !stacked && (fontScale > 1 || width < 360 || options.length > 3);
   return (
-    <View style={[styles.segments, tabs && styles.tabs, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={[styles.segments, tabs ? styles.tabs : styles.bloc, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Tap key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { if (!on) { haptic("selection"); onChange(o.value); } }}
-            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, tabs ? [styles.tab, on && styles.tabOn] : on && styles.segmentOn]}>
+            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, tabs ? [styles.tab, on && styles.tabOn] : [styles.arrondi, on && styles.segmentOn]]}>
             <Txt as="label" color={on ? colors.tx : colors.tx2} center style={on ? undefined : styles.quiet}>{o.label}</Txt>
           </Tap>
         );
@@ -302,12 +302,14 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
 }
 
 const styles = feuille(() => ({
-  segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4 },
+  bloc: { borderRadius: radius.r2, backgroundColor: colors.bg2 },
   natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
-  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderWidth: 1, borderColor: "transparent", overflow: "hidden" },
+  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent", overflow: "hidden" },
+  arrondi: { borderRadius: radius.r1 },
   segmentOn: { backgroundColor: colors.bg, borderColor: colors.line4 },
-  tabs: { padding: 0, gap: 0, borderRadius: undefined, backgroundColor: "transparent", borderBottomWidth: 1, borderBottomColor: colors.line2 },
-  tab: { borderRadius: undefined, borderWidth: 0, borderBottomWidth: 2, marginBottom: -1 },
+  tabs: { padding: 0, gap: 0, borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  tab: { borderWidth: 0, borderBottomWidth: 2, marginBottom: -1 },
   tabOn: { borderBottomColor: colors.tx },
   quiet: { fontFamily: fonts.textMedium },
   /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */

@@ -279,19 +279,21 @@ export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: {
 }
 
 export type KilometreRow = { n: number; nom: string; dit: string; temps: string; vitesse: number; rapide: boolean };
-/** « Kilomètre par kilomètre » : un point par kilomètre, plus à droite quand il est plus rapide, et son temps écrit. Le plus rapide est blanc, et dit. */
-export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: string }) {
+/** « Kilomètre par kilomètre » : une barre par kilomètre, plus longue quand il est plus rapide, son temps et ce qu'il a fait monter. Le plus rapide
+    prend l'accent, et le dit. */
+export function Kilometres({ rows, montees = null }: { rows: KilometreRow[]; montees?: string[] | null }) {
   const { fontScale } = useWindowDimensions();
   const vitesses = rows.map((r) => r.vitesse), bas = Math.min(...vitesses), haut = Math.max(...vitesses);
   const nom = Math.max(20, Math.max(...rows.map((r) => r.nom.length)) * 8) * Math.min(fontScale, 2);
   return (
     <View accessibilityRole="list">
       {rows.map((r) => {
-        const x = haut > bas ? r1(Math.min(1, (r.vitesse - bas) / (haut - bas)) * 100) : 50;
+        const x = haut > bas ? r1(28 + Math.min(1, (r.vitesse - bas) / (haut - bas)) * 72) : 72;
         return (
-          <View key={r.n} accessible accessibilityLabel={r.dit} style={styles.kilometre} testID={`km-${r.n}`}>
+          <View key={r.n} accessible accessibilityLabel={[r.dit, montees?.[r.n - 1]].filter(Boolean).join(", ")} style={styles.kilometre} testID={`km-${r.n}`}>
             <Txt as="secondary" style={{ minWidth: nom }}>{r.nom}</Txt>
-            <View style={styles.piste}><View testID="km-point" style={[styles.point, { left: `${x}%`, backgroundColor: r.rapide ? colors.tx : tint(family) }]} /></View>
+            <View style={styles.piste}><View testID="km-barre" style={[styles.allure, { width: `${x}%`, backgroundColor: r.rapide ? colors.cy : colors.bg4 }]} /></View>
+            {montees ? <Txt as="secondary" style={styles.temps}>{montees[r.n - 1]}</Txt> : null}
             <Txt as="label" style={styles.temps}>{r.temps}</Txt>
           </View>
         );
@@ -300,13 +302,13 @@ export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: st
   );
 }
 
-const POINT = 14, NOM = 100, ECART = 12;
+const NOM = 100, ECART = 12;
 /** L'icône d'un bouton est centrée dans sa cible : ce bord la remet sur la marge, et la cible n'agrandit pas la ligne. */
 const BORD = (24 - TARGET) / 2;
 const styles = feuille(() => ({
   kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
-  piste: { flex: 1, height: 2, marginRight: POINT, backgroundColor: colors.line2 },
-  point: { position: "absolute", top: (2 - POINT) / 2, width: POINT, height: POINT, borderRadius: POINT / 2 },
+  piste: { flex: 1, height: 14 },
+  allure: { height: 14, borderRadius: radius.r1 },
   temps: { minWidth: 44, textAlign: "right" },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   action: { marginVertical: BORD, marginRight: BORD },

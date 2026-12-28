@@ -51,7 +51,7 @@ const PORTES: Porte[] = [
   // Progrès
   ["Séances", ["tab-progress"], "Progress", "seances-menu"],
   ["Séances en attente d’envoi", [...REGLAGES, "set-pending"], "Pending", undefined, undefined, enAttente],
-  ["Statistiques", ["accueil-crete"], "Progress"],
+  ["Statistiques", ["tab-progress", "progress-view-stats"], "Progress"],
   ["Records", ["tab-progress", "progress-view-records"], "Progress"],
   ["Depuis le début", ["tab-progress", "progress-view-stats", "progres-periode", "progres-periode-tout"], "Progress"],
   ["Objectifs", ["accueil-objectif"], "Goals"],
@@ -91,7 +91,7 @@ const PORTES: Porte[] = [
 /* « Où va chaque fonction » (docs/human-design-iii/FONCTIONS.md) : les lignes de la mission que l'annuaire ne nommait pas. Mêmes règles : depuis
    l'Accueil, on touche ce qui se voit, et le nombre de touchers est celui du tableau. */
 type Suite = NonNullable<Parameters<typeof ouvrirAppli>[0]> & { absent?: Cible[] };
-const HIER = "seance-p0000000-0000-4000-8000-000000000034", CARNET = ["tab-adventure", "map-carnet"], STATS = ["tab-progress", "progress-view-stats"], COURSE = ["tab-record", "sport-running"];
+const HIER = "publication-p0000000-0000-4000-8000-000000000034", CARNET = ["tab-adventure", "map-carnet"], STATS = ["tab-progress", "progress-view-stats"], COURSE = ["tab-record", "sport-running"];
 const DEFIS = ["tab-community", "community-view-defis"], CLUBS = ["tab-community", "community-view-clubs"], AVENTURE = { lieu: "Adventure" };
 const donne = (data: unknown) => () => ({ data });
 const saison = { current: { id: "s1", name: "Saison des neiges", rules: "Chaque jour de sport compte.", startsOn: "2026-12-01", endsOn: "2026-12-31", state: "running", participants: 12, joined: false, myMinutes: 0, myDays: 0 }, archive: [] };

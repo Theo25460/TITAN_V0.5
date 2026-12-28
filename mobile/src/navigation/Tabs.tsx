@@ -11,7 +11,6 @@ import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { AdventureScreen } from "../screens/adventure/AdventureScreen";
 import { HomeScreen } from "../screens/home/HomeScreen";
-import { Paysage } from "../screens/home/Paysage";
 import { CommunityScreen } from "../screens/community/CommunityScreen";
 import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
@@ -30,7 +29,7 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 
 // The screens keep their own props; the frame passes them through.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen", { Behind: Paysage });
+const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen");
 const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab-record-screen");
 const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", { Action: FriendsButton });
 /* eslint-enable @typescript-eslint/no-explicit-any */
