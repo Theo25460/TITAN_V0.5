@@ -37,7 +37,7 @@ Haute, étroite en bas, large en haut. On la voit de tout le village.
 
 1. Quatre troncs, une plate-forme, un toit d’écorce. Une semaine de travail.
 2. Une vieille souche de pierre, trouvée dans l’herbe, porte une chambre de bois et une cloche.
-3. La pierre monte, la galerie fait le tour, un grand feu brûle sous une lanterne. Les troncs du début servent d’étais.
+3. La pierre monte, la galerie fait le tour, un grand feu brûle sous une lanterne. Les troncs du début portent les coins de la galerie.
 
 Abîmé (dessiné au niveau 2) : La rambarde a cédé et le toit est crevé. Réparé : Garde-corps en bois clair, solives doublées et bridées de fer.
 
@@ -53,7 +53,7 @@ Abîmé (dessiné au niveau 2) : Une brèche. Les pierres ont roulé dehors. Ré
 
 ### L’écurie
 
-Un fenil, une poulie, des portes coupées en deux. Les stalles vides disent qui est en route.
+Un fenil, une poulie, des portes coupées en deux. Le bai passe la tête, le gris broute devant.
 
 1. Deux stalles sous des planches, un enclos, une meule de foin.
 2. Une vraie grange. Le foin monte par la poulie. L’abri du début est resté contre elle.
@@ -106,6 +106,7 @@ Tout est dans `tools/grand-jeu/batiments/`. Il faut Python avec `bpy`, et les fo
 |---|---|
 | `atelier.py`, `pieces.py` | Matières, pierres, charpentes, toits, objets |
 | `auberge.py`, `forge.py`, `tour_guet.py`, `remparts.py`, `ecurie.py`, `infirmerie.py`, `taniere.py`, `marche.py` | Un bâtiment chacun |
+| `cheval.py` | Les deux chevaux de l'écurie, à lancer une fois avant le reste |
 | `monde.py` | Le terrain, les places (`SITES`), les vues, le rendu |
 | `lointain.py` | Les montagnes et le lac |
 | `poids.py`, `page.py` | La mesure du poids, la page |
@@ -120,4 +121,55 @@ Tout est dans `tools/grand-jeu/batiments/`. Il faut Python avec `bpy`, et les fo
 
 ## Le poids dans le téléphone
 
-À mesurer sur les images finales avec `poids.py`.
+Mesuré avec `poids.py` sur les images finales, en WebP. Les morceaux et les états sont une **estimation** : le script garde ce qui diffère
+entre deux images. Un vrai détourage donnera un poids proche, pas identique.
+
+| Quoi | Taille | Poids |
+|---|---|---|
+| Le fond du village, sans aucun bâtiment | 1600 × 1200, qualité 74 | jour 163 Ko, nuit 59 Ko |
+| Un bâtiment posé sur ce fond, à un niveau | 104 à 622 px de large | 2 à 48 Ko de jour, 2 à 35 Ko de nuit |
+| Les remparts, qui traversent toute la vue | environ 1590 × 420 | 70 à 103 Ko de jour, 32 à 40 Ko de nuit |
+| La fiche d'un bâtiment à un niveau | 1080 × 864, qualité 76 | 80 à 174 Ko |
+| Un état abîmé ou réparé, posé sur la fiche | la partie qui change | 15 à 63 Ko (auberge réparée : image entière, 132 Ko, car l'angle est différent) |
+
+| Total | Poids |
+|---|---|
+| Tout le village : deux fonds, 48 morceaux | 1,2 Mo |
+| Les 24 fiches | 2,8 Mo |
+| Les 16 états | 0,8 Mo |
+| **Tout** | **4,8 Mo** |
+
+**Une visite.** Au niveau 1, le village demande 334 Ko de jour et 142 Ko de nuit ; au niveau 3, 421 et 217 Ko. La règle du hameau est de rester sous
+450 Ko par visite. Elle tient à chaque niveau. Le pire mélange de niveaux, de jour, arrive à 454 Ko, soit 4 de trop : il suffit de
+baisser un peu la qualité des remparts du niveau 1, le morceau le plus lourd.
+
+**Proposition.** Embarquer le village dans l'application (1,2 Mo). Télécharger une fiche quand on l'ouvre, puis la garder. Tout embarquer
+pèserait 4,8 Mo, contre 2,2 Mo pour le hameau actuel et une limite de 2,5 Mo.
+
+**Ce qui se partage.** Un seul fond par lumière pour tous les niveaux et tous les joueurs. Un morceau par bâtiment et par niveau : monter de niveau ne
+change qu'un morceau. Un état ne contient que ce qui a changé. Les morceaux se posent du fond vers l'avant, dans l'ordre du terrain.
+
+Le format AVIF pèserait sans doute moins. Il n'a pas été mesuré, et sa lecture sur les vieux téléphones reste à vérifier.
+
+
+## Toucher un bâtiment du doigt
+
+Sur un écran de 390 points de large, tous ne sont pas assez grands pour le doigt : au niveau 1, la tanière mesure 30 × 20 points et la tour
+25 × 39 ; au niveau 3, 47 × 38 et 43 × 67. Prévoir autour des petits une zone invisible d'au moins 44 × 44 points. Au niveau 3, la forge
+cache la moitié de la porte de la tanière : la zone de la tanière passe donc devant celle de la forge.
+
+## Les défauts qui restent
+
+Vus à taille réelle, à 200 % et à la taille du téléphone. Aucun n'empêche de choisir un style ; tous sont à reprendre avant une mise en ligne.
+
+1. **Le flanc droit de la vallée** (`lointain.py`), derrière les remparts, le marché et la tanière : à l'ombre, la roche et l'herbe
+   s'étirent en traînées floues. C'est le défaut le plus visible. Le corriger demande de recalculer presque toutes les vues rapprochées.
+2. **Les reflets du lac** ont des rayures verticales derrière la tanière, la forge et la serre. La vue du village n'en a plus.
+3. **Une ombre à bord trop net** traverse le premier plan de l'écurie, de l'infirmerie et de l'auberge abîmée. Elle vient d'un relief
+   hors du cadre, qu'on ne devine pas.
+4. **Les personnages** (repris du hameau) ont un visage et des mains très simples. Cela se voit à 200 %, pas à la taille du téléphone.
+5. **Le cheval gris** : robe un peu lisse de près. Au niveau 3, l'auberge le cache dans la vue du village.
+6. **La cloche de la tour**, au niveau 2, est à demi cachée par la rambarde.
+7. **La forge, niveau 3** : le petit toit de la roue entre dans le grand toit sans bavette ni solin.
+8. **Le marché, niveau 1** : l'herbe pousse jusque sous les étals. Un sol battu dirait mieux qu'on y passe tous les jours.
+9. **Les états abîmé et réparé** n'existent qu'à un niveau par bâtiment, et seulement le matin.
