@@ -10,7 +10,7 @@ La lumière, le relief et les matières de base viennent de `tools/atlas-3d`, do
 | `renard.py` | Le compagnon à ses quatre âges : `renard.py assis --age hiver --angle 26 --sol --focale 60 --taille 800 --spp 56` |
 | `trouvailles.py` | Les trouvailles, une fonction par objet : `trouvailles.py machaon fer` (`--essai` : petit et rapide) |
 | `aube.py` | Le relief de l'aube. `--loin` : le fond seul, que `renard.py --sol` laisse transparent |
-| `exporter.py` | Cadre, pose sur le paysage et écrit les `.webp` |
+| `exporter.py` | Cadre les rendus et écrit les `.webp` du site, à leurs tailles définitives |
 
 ## Ce qu'il faut savoir avant d'y toucher
 
@@ -20,5 +20,5 @@ La lumière, le relief et les matières de base viennent de `tools/atlas-3d`, do
   s'allonge peu à peu jusqu'au cou. `roux` et `blanc` se mêlent poil à poil : une limite nette donne un masque peint.
 - La cornée est un peu mate exprès : parfaitement lisse, elle reflète l'horizon et coupe l'œil en deux.
 - Un membre de renard est sec. La cuisse gonflée et la patte ronde sont les deux erreurs qui font une peluche.
-- Une trouvaille se juge à 64 pixels sur le papier du carnet, puis en grand. `exporter.py` écrit les deux.
+- Une trouvaille se juge à 64 pixels sur le papier du carnet, puis en grand. `exporter.py planche` les réunit aux deux tailles.
 - Temps sur quatre processeurs : une trouvaille, moins d'une minute ; un âge du renard à 800 pixels, environ cinq minutes.

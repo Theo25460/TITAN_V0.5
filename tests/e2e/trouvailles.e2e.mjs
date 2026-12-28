@@ -72,7 +72,8 @@ test("avant la première séance : le renardeau attend, et chaque silhouette dit
 test("quatorze jours : ce qui est trouvé a sa phrase, ce qui ne l'est pas a tous ses chemins", async (t) => {
   const { page } = await compte(t, { jours: 14 });
   await page_(page).waitFor();
-  assert.equal(await onglet(page, "chemin").getAttribute("aria-selected"), "true", "la page que l'on pratique s'ouvre");
+  assert.equal(await onglet(page, "clairiere").getAttribute("aria-selected"), "true", "la page pratiquée est finie : celle de la prochaine trouvaille s'ouvre");
+  await onglet(page, "chemin").click();
   await page.locator('.tr-grille [data-id="fer"]').click();
   assert.match(await texte(feuille(page)), /Un cheval de trait l’a perdu au tournant\./);
   await page.keyboard.press("Escape");
@@ -80,6 +81,13 @@ test("quatorze jours : ce qui est trouvé a sa phrase, ce qui ne l'est pas a tou
   await onglet(page, "rive").click();
   await page.locator('.tr-grille [data-id="nenuphar"]').click();
   assert.match(await texte(feuille(page)), /Encore 1 journée active : natation, kayak, aviron… Ou \d+ journées actives : course à pied, marche, vélo…/, "un seul sport mène aussi partout");
+});
+
+test("cinq jours : la page que l'on pratique s'ouvre", async (t) => {
+  const { page } = await compte(t, { jours: 5 });
+  await page_(page).waitFor();
+  assert.equal(await onglet(page, "chemin").getAttribute("aria-selected"), "true");
+  assert.equal(await texte(page.locator(".tr-compte")), "5 sur 10");
 });
 
 test("ce qui est annoncé arrive : une journée de plus donne la trouvaille promise", async (t) => {
@@ -98,7 +106,8 @@ test("après soixante jours sans séance : rien n'est perdu, et rien ne le repro
   await page_(page).waitFor();
   assert.equal(await compagnon(page).getAttribute("data-geste"), "assis");
   assert.equal(await texte(page.locator("[data-phrase]")), "Ton renard regarde la vallée.");
-  assert.match(await texte(page.locator(".tr-compte")), /^(9|10) sur 10$/);
+  await onglet(page, "chemin").click();
+  assert.equal(await texte(page.locator(".tr-compte")), "10 sur 10");
   assert.doesNotMatch(await texte(page_(page)), /absen|manqu|perd|depuis|retour/i);
 });
 
@@ -201,7 +210,7 @@ test("sans compte, le carnet marche aussi", async (t) => {
 });
 
 test("une image qui ne vient pas laisse son cadre et son nom", async (t) => {
-  const { page } = await compte(t, { jours: 14, chemin: "/adventure" });
+  const { page } = await compte(t, { jours: 5, chemin: "/adventure" });
   await page.route(/assets\/atlas\/(trouvailles|compagnon)\//, (r) => r.abort());
   await page.evaluate(() => { location.hash = "trouvailles"; });
   await page_(page).waitFor();
