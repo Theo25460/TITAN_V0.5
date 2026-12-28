@@ -214,6 +214,7 @@
     return `${enTete(m)}
       <form class="saisie" data-saisie novalidate autocomplete="off">
         ${onglets(m)}
+        ${S.ensembleDit ? `<p class="t-secondaire" data-ensemble>${ecrire(S.ensembleDit)}</p>` : ""}
         ${m.correction ? UI.bandeau({ texte: m.correction, ton: "erreur", attrs: { "data-correction": true } }) : ""}
         ${m.reprise ? UI.bandeau({ texte: t("reprise", { quand: m.reprise }), action: t("recommencer"), attrs: { "data-resume": true } }) : ""}
         ${fichier(m.fichier)}

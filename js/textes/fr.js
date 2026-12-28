@@ -474,6 +474,7 @@ direct: {
       sortie: "{nom} te propose une sortie",
       proposition: "{nom} te propose une séance",
       defiDe: "{nom} te propose un défi",
+      meme: "{nom} te propose de faire la même séance",
       quelquun: "Quelqu’un",
       defi: "Défi reçu : {nom}",
       relever: "Relever",

@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { StoryRequest } from "../core/shareStory";
 import type { MesureId, Periode } from "../core/reponses";
+import type { Structuree } from "../core/structureTypes";
 import type { TrainingPayload } from "../core/types";
 import type { DirectSettings } from "../lib/direct";
 import type { SharedFile } from "../lib/sharedFile";
@@ -49,7 +50,7 @@ export type RootParams = {
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
       `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait »; `cible`: they stay what was planned, the fields are empty (N2).
       `modele`: a template of « Mes modèles » (N2). */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; /** F18 : la séance commune que l'on fait, sa forme dite et ses cibles dans ce sport. */ ensemble?: { id: string; dit: string; structure: Structuree }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
