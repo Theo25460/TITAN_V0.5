@@ -23,7 +23,7 @@ Q = 82
 # lumière du ciel, lumière du soleil ou de la lune, brume (couleur, distance où elle prend), fond (force)
 ETATS = {
     'matin': dict(ciel=(.40, .52, .76), astre='matin', soleil=(7.0, 4.5, 2.4), brume=(.46, .52, .60), loin=420, fond=1.0),
-    'jour': dict(ciel=(.50, .64, .86), astre='matin', soleil=(6.4, 5.7, 4.6), brume=(.50, .62, .74), loin=700, fond=1.0),
+    'jour': dict(ciel=(.46, .57, .74), astre='jour', soleil=(6.6, 5.6, 4.1), brume=(.54, .62, .68), loin=900, fond=1.0),
     'soir': dict(ciel=(.42, .40, .58), astre='soir', soleil=(6.4, 2.75, .95), brume=(.60, .36, .27), loin=190, fond=1.0),
     'nuit': dict(ciel=(.085, .135, .245), astre='lune', soleil=(.80, 1.12, 1.80), brume=(.036, .060, .104), loin=150, fond=1.0),
 }
@@ -108,9 +108,48 @@ def relief(P, a, nx, ny):
     return G[k[0], k[1]]
 
 
+def bord_inegal():
+    """Le long du chemin, l'herbe s'arrêtait en ligne droite : des touffes avancent, d'autres reculent. Rend, pour tout le sol, de combien descendre chercher chaque pixel."""
+    f = os.path.join(EXR, 'sol@ciel.json')
+    if not os.path.exists(f):
+        return None
+    A = morceau(f)[0]
+    j = json.load(open(f))
+    e, y0 = j['echelle'], j['cadre'][1]
+    H, L = A.shape[:2]
+    terre = ndimage.gaussian_filter(A[..., 0] - A[..., 1], (1.2, 5)) > 0
+    h0, h1 = round((1255 - y0) * e), round((1330 - y0) * e)
+    bord = np.full(L, np.nan)
+    for x in range(L):
+        v = np.flatnonzero(terre[h0:h1, x])
+        if len(v) > 4 and v[-1] < h1 - h0 - 6:
+            bord[x] = h0 + v[-1]
+    bon = np.isfinite(bord)
+    if bon.sum() < L * .3:
+        return None
+    ligne = ndimage.gaussian_filter1d(ndimage.median_filter(np.interp(np.arange(L), np.flatnonzero(bon), bord[bon]), 41), 5)
+    alea = np.random.default_rng(12)
+    n = lambda r: (lambda q: q / q.std())(ndimage.gaussian_filter1d(alea.normal(size=L), r))
+    monte = np.clip(2.2 * n(34) + 2.0 * n(9) + 1.6 * n(1.6) * np.clip(1 + .8 * n(14), 0, 2.4), -4, 11) * ndimage.gaussian_filter1d(bon.astype(float), 12)
+    Y = np.arange(H)[:, None] - ligne[None]
+    return monte[None] * np.clip(1 - np.maximum(-Y - monte[None], 0) / 7, 0, 1) * np.clip(1 - np.maximum(Y, 0) / 34, 0, 1), j
+
+
+def onduler(im, D, cadre):
+    d, j = D
+    e = j['echelle']
+    x, y = round((cadre[0] - j['cadre'][0]) * e), round((cadre[1] - j['cadre'][1]) * e)
+    q = d[y:y + im.shape[0], x:x + im.shape[1]]
+    if q.shape != im.shape[:2]:
+        q = np.pad(q, ((0, im.shape[0] - q.shape[0]), (0, im.shape[1] - q.shape[1])), mode='edge')
+    Y, X = np.mgrid[:im.shape[0], :im.shape[1]].astype(np.float32)
+    return np.stack([ndimage.map_coordinates(im[..., c], [Y + q, X], order=1, mode='nearest') for c in range(im.shape[2])], 2)
+
+
 def scene(nom, module, prefixe='', seules=None, moments=None):
     """Toutes les couches d'une scène."""
     J, B, pos = dict(base=BASE, couches={}), [], 0
+    BORD = bord_inegal() if nom == 'village' else None
     F = sorted(f for f in glob.glob(os.path.join(EXR, f'{prefixe}*@ciel.json')) if (prefixe or '~' not in f) and not os.path.basename(f).startswith('groupe-'))
     S2 = os.environ.get('JEU_SECOURS')                                      # les couches pas encore recalculées se prennent dans un essai plus petit
     if S2:
@@ -153,6 +192,8 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
                 S = morceau(p2)[0]
                 x = A[..., :3] * E['ciel'] + S[..., :3] * E['soleil']
                 x = x / np.maximum(a, 1e-3)[..., None]
+                if BORD and (n == 'sol' or n.startswith('ombre-')):
+                    x = onduler(x, BORD, j['cadre'])
                 k = 1 - np.exp(-np.clip(d - 37, 0, 400) / E['loin'])
                 x = x * (1 - k[..., None]) + np.array(E['brume']) * k[..., None]
                 ecrire(tone(deborder(x, a)), a if flou is None else a * flou, os.path.join(IMG, nom, f'{n}-{etat}.webp'))
@@ -168,6 +209,8 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
                     x = S[..., :3] if x is None else x + S[..., :3]
                     e.setdefault('lueur', k)
             if x is not None:
+                if BORD and (n == 'sol' or n.startswith('ombre-')):
+                    x = onduler(x, BORD, e['lueur'])
                 ecrire(tone(x * FEU), None, os.path.join(IMG, nom, f'{n}-feu.webp'), 78)
                 e['feu'] = True
         J['couches'][n] = e

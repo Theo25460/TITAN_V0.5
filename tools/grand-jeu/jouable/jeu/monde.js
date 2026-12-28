@@ -6,7 +6,7 @@ const doux = (q) => q * q * (3 - 2 * q), sort = (q) => 1 - (1 - q) ** 3;
 const PARTAGE = 'titan-grand-jeu';
 
 /* le soleil de chaque moment : hauteur, direction (0 devant nous, 90 à droite), force des ombres, nuit */
-const ASTRES = { matin: [17, 112, .34, 0], jour: [34, 112, .36, 0], soir: [12, 262, .34, .28], nuit: [36, 236, .26, 1] };
+const ASTRES = { matin: [18, 112, .34, 0], jour: [50, 212, .36, 0], soir: [25, 252, .34, .28], nuit: [36, 236, .26, 1] };
 
 const BRUME = { nuit: .42, matin: .15, jour: .06, soir: .22 };
 

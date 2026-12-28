@@ -190,7 +190,7 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser()
     a.add_argument('--echelle', type=float, default=.7)
     a.add_argument('--spp', type=int, default=14)
-    a.add_argument('--passes', default='ciel,matin,soir')
+    a.add_argument('--passes', default='ciel,jour,soir')
     a.add_argument('--seul')
     o = a.parse_args()
     K = construire()

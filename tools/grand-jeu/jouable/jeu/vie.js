@@ -10,12 +10,12 @@ const VIE = {
   tomaz: {
     nom: 'Tomaz', grave: 1, touche: ['Hm. Ça tiendra.', 'Droit, c’est droit. Presque, ce n’est rien.', 'Ne t’appuie pas là-dessus.', 'J’écoute le bois. Il se plaint moins que les gens.', 'Un clou de moins, c’est un clou de gagné.'],
     matin: [['frapper', 8, 14, [4.0, 4.9, 45], []], ['pencher', 6, 9, [6.2, 4.6, 90], ['Du beau travail. Avant.']], ['debout', 5, 8, [2.2, 1.4, 45], ['Presque.']], ['frapper', 7, 12, [10.6, .9, 80], []], ['debout', 4, 7, [9.2, 3.9, 135], ['Toi, tu es la prochaine.']]],
-    nuit: [['assis', 9, 16, 'siege2', ['Du frêne. Il parle trop.']], ['debout', 5, 8, [-.4, 1.3, -60], []]],
+    nuit: [['assis', 9, 16, 'siege2', ['Du frêne. Il parle trop.']], ['debout', 5, 8, [1.7, 1.2, -75], []]],
   },
   odile: {
     nom: 'Odile', touche: ['Une lettre. Elle sent le poisson, elle est pour toi.', 'Quarante et un pas. Hier, elle était plus petite, cette place.', 'Tu veux une pomme ? Elles viennent de loin. Moi aussi.', 'J’ai une adresse mangée par la pluie. « Au bout, à gauche ».'],
     matin: [['debout', 4, 7, [18.4, 1.7, 45], ['« Au bout, à gauche ». Ça me va.']], ['pencher', 5, 7, [-14.0, -1.4, 45], []], ['debout', 5, 8, [-16.4, 5.4, 135], ['L’eau est basse. Ou alors c’est moi qui suis grande.']], ['pencher', 4, 6, [13.2, -2.6, -45], ['Celle-là a marché plus que moi.']], ['debout', 4, 7, [.6, -2.4, 30], []]],
-    nuit: [['debout', 6, 12, [-1.4, .5, -100], ['Tout est livré. Sauf la tache.']], ['pencher', 5, 7, [-1.6, .9, -45], []]],
+    nuit: [['debout', 6, 12, [-6.7, .7, 70], ['Tout est livré. Sauf la tache.']], ['pencher', 5, 7, [-6.4, .2, 60], []]],
   },
   lison: {
     nom: 'Lison', touche: ['Prends le bout. C’est le meilleur, le bout.', 'Raté, raté… Il est penché, c’est tout.', 'Entre ! Enfin, attends. Ça sèche.', 'Tu maigris. Je ne juge pas. Je note.'],
@@ -25,15 +25,15 @@ const VIE = {
   sacha: {
     nom: 'Sacha', touche: ['Regarde ! Non. Raté. Attends.', 'Je suis monté tout en haut. Presque.', 'Tu cours vite ? Moi oui. Enfin, sur du plat.'],
     matin: [['pencher', 4, 6, [-9.4, -2.6, 60], ['Elle a bougé. Je crois.']], ['debout', 3, 5, [1.4, -3.6, 45], []], ['debout', 3, 5, [14.6, -1.8, 135], ['D’ici, on voit tout. Sauf derrière.']], ['pencher', 4, 6, [-2.4, -4.2, -45], []]],
-    nuit: [['assis', 8, 14, [-1.2, .2, -60], ['Pas fatigué.']]],
+    nuit: [['assis', 8, 14, [-1.4, 2.42, -45], ['Pas fatigué.']]],
   },
   joren: {
     nom: 'Joren', grave: 1, touche: ['Hm.', 'L’eau est bonne. Elle est froide, donc elle est bonne.', 'Je porte. C’est ce que je fais.'],
     matin: [['sonner', 7, 10, [1.5, 2.5, 90], []], ['pencher', 5, 8, [-6.8, 1.9, 140], []], ['debout', 5, 8, [3.0, -.2, 45], ['Hm.']], ['debout', 5, 8, [16.4, 4.0, 135], []]],
-    nuit: [['debout', 8, 14, [-.9, 2.9, -80], []]],
+    nuit: [['debout', 8, 14, [.5, 3.2, -80], []]],
   },
 };
-const SIEGES = { siege: [-4.95, 2.22, 45], siege2: [-1.95, 2.42, -45] };
+const SIEGES = { siege: [-4.95, 2.22, 45], siege2: [-2.2, 2.42, -45] };
 /* quand deux personnes se croisent */
 const CROISEES = [['tomaz', 'joren', 'Prêt ?', 'Hm.'], ['tomaz', 'sacha', 'Elle est de travers.', 'Oui ! Merci !'], ['isaure', 'joren', 'Il manque de l’eau.', 'Elle est derrière toi.'], ['isaure', 'lison', 'Ça va très bien sans.', 'Goûte. Voilà. Tu vois.'],
   ['isaure', 'odile', 'Alors ?', 'Deux ponts, un âne, pas de pluie.'], ['odile', 'tomaz', 'C’est un nom ou une tache ?', 'Une tache.'], ['lison', 'sacha', 'Tu as mangé ?', 'Deux fois !']];
@@ -66,7 +66,7 @@ const Vie = {
     for (const [a, b, m1, m2] of CROISEES) {
       if (p.id !== a && p.id !== b) continue;
       const A = monde.qui(a), B = monde.qui(b); if (!A || !B || A.occupe || B.occupe || A.mot || B.mot || Math.hypot(A.x - B.x, A.y - B.y) > 4.5 || (A.cr && A.cr > monde.t)) continue;
-      A.cr = monde.t + 60; A.regarder(B.x, B.y); B.regarder(A.x, A.y); murmurer(A, m1, 2.6); glisser(1.7, () => {}).then(() => B.visible && murmurer(B, m2, 2.6)); return;
+      A.cr = monde.t + 60; A.regarder(B.x, B.y); B.regarder(A.x, A.y); murmurer(A, m1, 1.8); glisser(2.1, () => {}).then(() => B.visible && murmurer(B, m2, 2.6)); return;
     }
   },
   /* on touche quelqu'un : il s'arrête, se tourne, répond */

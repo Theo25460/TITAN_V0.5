@@ -11,8 +11,8 @@ SORTIE_EXR = os.environ.get('JEU_EXR', os.path.join(TRAVAIL, 'jeu'))
 os.makedirs(SORTIE_EXR, exist_ok=True)
 
 # les lumières calculées à part : élévation, azimut (0 devant nous, 90 à droite, 180 dans le dos), diamètre. Leur couleur se choisit après (etalonner.py).
-SOLEILS = {'matin': (17, 112, .035), 'jour': (46, 150, .02), 'soir': (12, 262, .035), 'lune': (36, 236, .03)}
-PASSES = ('ciel', 'matin', 'soir', 'lune')                    # le plein jour se tire du matin, avec une lumière plus blanche
+SOLEILS = {'matin': (17, 112, .035), 'jour': (50, 212, .02), 'soir': (12, 262, .035), 'lune': (36, 236, .03)}
+PASSES = ('ciel', 'matin', 'jour', 'soir', 'lune')
 
 
 def ciel_neutre():
