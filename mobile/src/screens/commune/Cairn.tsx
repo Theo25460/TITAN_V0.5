@@ -12,7 +12,7 @@ import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { Cairn, CairnImage, type LeCairn, type MesureCairn, type MienneCairn, type PersonneCairn, type PlanCairn, uniteCairn } from "../../core/cairn";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
-import { agirCairn, type LuCairn, suiviCairn, useCairn, useEnvoiCairn } from "../../data/cairn";
+import { agirCairn, type LuCairn, suiviCairn, useCairn, useEnvoiCairn, useRetenirCairn } from "../../data/cairn";
 import { useGeste } from "../../data/commune";
 import { useLogs, usePrefs } from "../../data/hooks";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -230,10 +230,10 @@ function ChoixSheet({ owner, lu, logs, nouveau, visible, onClose }: { owner: str
 }
 
 /* ---------- Depuis la Cordée et les Défis ---------- */
-/** La rangée du cairn. `enCours` : ma mesure est choisie et les quatre semaines courent ; sinon elle se lit avec ce qui se lance. */
+/** La rangée du cairn, sans lire le journal : ce qui manque au serveur part ailleurs. `enCours` : ma mesure est choisie et les quatre semaines courent ; sinon elle se lit avec ce qui se lance. */
 export function useRangCairn(owner: string, navigation: Nav) {
-  const lu = useCairn(owner), { logs } = useLogs(), c = lu.cairn;
-  useEnvoiCairn(owner, lu.data, logs);
+  const lu = useCairn(owner), c = lu.cairn;
+  useRetenirCairn(owner, lu.data);
   if (!lu.ouverte) return null;
   const detail = c ? t(c.over ? "cairn.rangee.fini" : "cairn.rangee.detail", { count: c.stones, jour: jourMois(c.endsOn) }) : t("cairn.rangee.rien");
   const el = (last: boolean, ouvrir: (next: () => void) => void = (next) => next()) => <ListRow key="cairn" visual={<Mark icon="cairn" framed={!!c} />} title={t("cairn.titre")} detail={detail} onPress={() => ouvrir(() => navigation.navigate("Cairn"))} last={last} testID="cairn-rangee" />;

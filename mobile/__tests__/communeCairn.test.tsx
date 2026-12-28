@@ -215,6 +215,19 @@ test("la Cordée et les Défis mènent au cairn : parmi les défis en cours une 
   expect(within(await trouver("cordee-page")).getByTestId("cairn-rangee")).toBeTruthy();
 });
 
+test("la rangée ne lit pas le journal et n'envoie rien : elle retient la date, et le suivi de l'application pose les pierres", async () => {
+  const u = monter(CommunityScreen, { cairn: cairn({ mine: null }) }, { params: { vue: "defis" } }); // aucune mesure choisie encore sur ce téléphone
+  await trouver("cairn-rangee");
+  u.unmount();
+  const v = monter(CommunityScreen, {}, { params: { vue: "defis" }, journal: [nage(41, 0, 20.1), ...AVANT] });
+  await trouver("cairn-rangee");
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem("titan.cairn.v1:owner-a"))!)).toBe(cle(15)), lent);
+  expect(envois()).toHaveLength(0);
+  v.unmount();
+  monter(SyncManager, {}, { journal: [nage(41, 0, 20.1), ...AVANT] });
+  await waitFor(() => expect(envois()).toHaveLength(1), lent);
+});
+
 test("drapeau fermé, ou serveur sans la migration : aucune rangée, aucune question en trop, et la page le dit simplement", async () => {
   const v = monter(CommunityScreen, { drapeaux: { "screens.cairn": false } }, { params: { vue: "defis" } });
   await trouver("lancer-jours");

@@ -42,6 +42,11 @@ export function useCairnCourt(owner: string | null): boolean {
   return jour >= new Date().toISOString().slice(0, 10);
 }
 
+/** Une page qui montre seulement le cairn retient sa date ; le suivi de l'application (SyncManager) lit alors le journal et envoie. */
+export function useRetenirCairn(owner: string, vue: VueCairn | null) {
+  useEffect(() => { if (vue) retenir(owner, vue); }, [owner, vue]);
+}
+
 /* ---------- L'envoi ---------- */
 let vol: { owner: string; suite: Promise<VueCairn | null> } | null = null, refuse = "";
 /** Rend la réponse du serveur, ou null : rien à dire, hors ligne, ou refusé. Un envoi que le serveur n'a pas pris ne repart pas à l'identique. */
