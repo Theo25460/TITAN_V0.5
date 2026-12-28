@@ -74,7 +74,7 @@
         un: "{n} séance attend le réseau. Sa pierre se posera ensuite.",
         plusieurs: "{n} séances attendent le réseau. Leurs pierres se poseront ensuite."
       },
-      mots: "Notée, égalée ou améliorée : les autres lisent le meilleur mot de tes quatre semaines."
+      mots: "Les autres lisent un mot : notée, égalée ou améliorée. C’est le meilleur des quatre semaines."
     },
     montrer: {
       titre: "Montrer mon chiffre",
