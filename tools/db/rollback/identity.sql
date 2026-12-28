@@ -89,10 +89,16 @@ begin
       declare cols text[]; pool text[]; n integer; begin
         select array_agg(t.attname::text order by t.attnum) into cols from pg_constraint c join pg_attribute t on t.attrelid = c.conrelid and t.attnum = any (c.conkey) and not given ? t.attname::text
           where c.conrelid = p_table and c.conname = con and t.attname <> p_column and not exists (select 1 from rollback_test.people p where p.attrelid = p_table and p.attname = t.attname);
-        if cols is null then return said; end if;
+        if cols is null then
+          -- A rule between people only (« never the same one twice »): somebody else is in the row the first person depends on.
+          select t.attname::text into w from pg_constraint c join pg_attribute t on t.attrelid = c.conrelid and t.attnum = any (c.conkey) join rollback_test.people p on p.attrelid = p_table and p.attname = t.attname
+            where c.conrelid = p_table and c.conname = con and t.attname <> p_column and given ->> t.attname::text = quote_literal(rollback_test.who('1')) limit 1;
+          if w is null then return said; end if;
+          given := given - w; continue;
+        end if;
         n := coalesce((tries ->> con)::integer, 0); tries := tries || jsonb_build_object(con, n + 1); w := cols[1 + n % cardinality(cols)];
         select array_agg(quote_literal(x) order by o) into pool from (select m[1] x, min(o) o from regexp_matches(def, '''([^'']+)''::', 'g') with ordinality r(m, o) where m[1] !~ '[\^\\$]' group by 1) q;
-        select coalesce(pool, '{}') || array(select quote_literal(s) from unnest(shapes) s) || array['''[]''', '''{}''', '''{"v": 1}''', '''["Ecrit1"]''', '0', '3', '7', '10', '30', '1000', '2000', '3000', 'date_trunc(''week'', now())::date', 'now()', 'now() + interval ''7 days''', 'now() + interval ''28 days''', 'current_date', 'current_date + 7', 'decode(repeat(''ab'', 32), ''hex'')', 'null'] into pool;
+        select coalesce(pool, '{}') || array(select quote_literal(s) from unnest(shapes) s) || array['''[]''', '''{}''', '''{"v": 1}''', '''["Ecrit1"]''', '0', '3', '7', '10', '30', '1000', '2000', '3000', 'date_trunc(''week'', now())::date', 'now()', 'now() + interval ''7 days''', 'now() + interval ''28 days''', 'current_date + 27', 'current_date', 'current_date + 7', 'decode(repeat(''ab'', 32), ''hex'')', 'null'] into pool;
         if exists (select 1 from pg_attribute o where o.attrelid = p_table and o.attname = w and (o.atthasdef or not o.attnotnull)) then pool := array['default'] || pool; end if;
         n := n / cardinality(cols) + 1; if n > cardinality(pool) then return said; end if;
         ideas := ideas || jsonb_build_object(w, pool[n]);

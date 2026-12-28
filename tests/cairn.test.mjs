@@ -212,6 +212,41 @@ test("une petite différence, ou l'écart ordinaire entre ses propres séances, 
   assert.deepEqual(etats(bilan(NAGE, [...varie, nage("2027-02-03", 36.5), nage("2027-02-05", 35.5)])), ["egalee", "amelioree"]);
 });
 
+/** Ce que rend titan_cairn_v1 à la personne (sql/tests/300_shared_cairn.sql en fixe la forme). */
+const vue = (mine = {}, c = {}) => ({ crew: { id: uuid(900), name: "Cordée" }, cairn: { id: uuid(901), alone: false, startsOn: DEPUIS, endsOn: "2027-02-28", over: false, stones: 5, people: [],
+  mine: { sport: "swimming", measure: "nage", exercise: null, since: DEPUIS, word: null, days: [], shows: [], figure: null, ...mine }, ...c } });
+
+test("la réponse du serveur en face du journal : l'envoi part dans ses mots, puis plus rien", () => {
+  const logs = [...TROIS_NAGES(), nage("2027-02-03", 37.5), nage("2027-02-10", 35.4)];
+  const s = K.suivi(vue(), logs, { now: NOW });
+  assert.deepEqual(s.choix, NAGE);
+  assert.deepEqual(s.envoi, { cairn: uuid(901), logs: [logs[3].id, logs[4].id], word: "amelioree" }, "sans personne à qui le montrer, le chiffre reste sur l'appareil");
+  assert.equal(K.suivi(vue({ days: s.bilan.jours, word: "amelioree" }), logs, { now: NOW }).envoi, null, "une seconde lecture n'envoie rien");
+  const montre = K.suivi(vue({ days: s.bilan.jours, word: "amelioree", shows: [uuid(77)] }), logs, { now: NOW }).envoi;
+  assert.deepEqual(montre, { cairn: uuid(901), logs: [], word: "amelioree", figure: { log: logs[4].id, v: 2.36 } });
+  assert.equal(K.suivi(vue({ days: s.bilan.jours, word: "amelioree", shows: [uuid(77)], figure: { log: logs[4].id, v: 2.36 } }), logs, { now: NOW }).envoi, null);
+  const cotation = [voie("2027-02-03", "6a")];
+  assert.equal(K.suivi(vue({ sport: "climbing_route", measure: "cotation", shows: [uuid(77)] }), cotation, { now: NOW }).envoi.figure.text, "6a");
+});
+
+test("sans mesure choisie, sans cairn ou sans réponse, rien n'est lu ni envoyé", () => {
+  for (const v of [null, undefined, {}, { crew: null, cairn: null }, vue({}, { mine: null })]) assert.equal(K.suivi(v, [nage("2027-02-03", 37)], { now: NOW }), null);
+});
+
+test("après les quatre semaines, une séance envoyée en retard compte encore sept jours, puis plus rien ne part", () => {
+  const logs = [nage("2027-02-27", 37.5), nage("2027-03-02", 36)];
+  const s = K.suivi(vue({}, { over: true }), logs, { now: new Date("2027-03-07T12:00:00Z") });
+  assert.deepEqual([s.bilan.jours, s.envoi?.logs], [["2027-02-27"], [logs[0].id]], "la séance d'après la fin ne pose rien");
+  assert.equal(K.suivi(vue({}, { over: true }), logs, { now: new Date("2027-03-08T12:00:00Z") }).envoi, null);
+});
+
+test("un journal qui ne remonte pas assez loin pose ses pierres sans donner de mot", () => {
+  const logs = [...TROIS_NAGES(), nage("2027-02-03", 35)], bornes = [];
+  const s = K.suivi(vue({ word: "amelioree" }), logs, { now: NOW, couvre: (t) => { bornes.push(new Date(t).toISOString().slice(0, 10)); return false; } });
+  assert.deepEqual(bornes, ["2026-12-18"], "le départ peut tenir à quarante-cinq jours avant le choix");
+  assert.deepEqual([s.envoi.logs, s.envoi.word, s.bilan.depart], [[logs[3].id], "amelioree", null]);
+});
+
 test("les règles du cairn sont celles de la fiche", () => {
   assert.deepEqual({ ...K.REGLES }, { seances: 3, semaines: 4, jours: 28, membresMax: 10, retardJours: 7 });
   assert.equal(K.ouvert({ debut: "2027-02-01", fin: "2027-02-28" }, "2027-02-28"), true);

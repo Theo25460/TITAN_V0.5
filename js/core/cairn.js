@@ -16,6 +16,8 @@
   const mieux = (a, b) => (ETATS.indexOf(b) > ETATS.indexOf(a) ? b : a);
   const quand = (l) => new Date(l?.date).getTime();
   const plusJours = (jour, n) => new Date(Date.parse(`${jour}T00:00:00Z`) + n * JOUR).toISOString().slice(0, 10);
+  /** Le jour qu'il est sur cet appareil. */
+  const jourDe = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const fenetre = (debut) => ({ debut, fin: plusJours(debut, REGLES.jours - 1) });
   const ouvert = ({ debut, fin }, jour) => debut <= jour && jour <= fin;
   /** Les séances de ce sport qui comptent, de la plus ancienne à la plus récente. */
@@ -116,7 +118,20 @@
     return { logs, etat, ...(valeur ? { valeur } : {}) };
   }
 
-  const api = { REGLES, ETATS, SEANCE, mesures, manque, bilan, envoi, fenetre, ouvert };
+  /** La réponse du serveur (titan_cairn_v1) mise en face du journal du compte : { choix, bilan, envoi }, ou null sans mesure choisie. envoi : ce que
+      titan_cairn_note_v1 attend, ou null s'il sait déjà tout. Rejouer ne pose rien deux fois : aucune file à part n'est tenue, une séance faite hors
+      ligne pose sa pierre quand le serveur l'a reçue. couvre(t) : le journal de l'appareil remonte jusqu'à cet instant.
+      @param {any} vue @param {any[]} logs @param {{ now?: Date | number, couvre?: (t: number) => boolean }} [o] */
+  function suivi(vue, logs, { now, couvre = () => true } = {}) {
+    const c = vue?.cairn, m = c?.mine;
+    if (!m) return null;
+    const choix = { sport: m.sport, mesure: m.measure, ...(m.exercise ? { exercice: m.exercise } : {}), depuis: m.since }, t = instant(now);
+    const b = bilan(choix, logs, { debut: c.startsOn, fin: c.endsOn, now: t, entier: couvre(Date.parse(`${plusJours(m.since, -R().SEUILS.actif)}T00:00:00Z`)) });
+    const e = jourDe(t) > plusJours(c.endsOn, REGLES.retardJours) ? null : envoi(b, { jours: m.days || [], etat: m.word || null, montre: m.shows || [], valeur: m.figure || null });
+    return { choix, bilan: b, envoi: e && { cairn: c.id, logs: e.logs, word: e.etat, ...(e.valeur ? { figure: { log: e.valeur.log, v: e.valeur.v, ...(e.valeur.texte ? { text: e.valeur.texte } : {}) } } : {}) } };
+  }
+
+  const api = { REGLES, ETATS, SEANCE, mesures, manque, bilan, envoi, suivi, fenetre, ouvert };
   root.TitanCairn = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);
