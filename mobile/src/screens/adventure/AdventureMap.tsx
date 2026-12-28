@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { OfflineBanner } from "../../components/OfflineBanner";
+import { MessagePlace } from "../../components/Toast";
 import { AdventureRules, Carte, Progress } from "../../core";
 import { useOwner } from "../../data/auth";
 import { atOpening, type Departure } from "../../data/depart";
@@ -24,6 +25,7 @@ import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
+import { useHameau } from "../../data/hameau";
 import { BoutonHameau } from "../hameau/Rappels";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
@@ -119,9 +121,9 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);
   const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= WIDE.from;
-  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0;
+  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0, hamlet = useHameau() ? TARGET + 4 : 0;
   /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
-  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside;
+  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside - hamlet;
   const large = fontScale > LARGE || !room(textStyles.section.fontSize), title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
   const size = (change: Partial<Frame>) => setFrame((f) => (Object.entries(change).every(([k, v]) => Math.abs(f[k as keyof Frame] - v) < 1) ? f : { ...f, ...change }));
   const session = () => navigation.navigate("NewSession");
@@ -149,6 +151,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
         <View style={[styles.mission, wide && [styles.aside, { width: WIDE.aside(width) }], { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
           {/* The card is narrower than the screen: its words grow to its own width. */}
           <InsetContext.Provider value={wide ? width - WIDE.aside(width) : 24}>
+            <MessagePlace active={focused} />
             <ScrollView bounces={false} contentContainerStyle={styles.panel}>
               {s ? (
                 <>

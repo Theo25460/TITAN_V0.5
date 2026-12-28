@@ -1,9 +1,11 @@
 // F36 : les défauts trouvés en rejouant le produit le 28/12/2026, avec un compte. Comptes de démonstration, réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { carte as carteAtlas, demarrer as demarrerAtlas, ouvrir as ouvrirAtlas, partie } from "./_atlas.mjs";
 import { chezLeCoach, feuilleAvec, trente } from "./_coaching.mjs";
-import { demarrer, ouvrir, plat } from "./_progres.mjs";
+import { demarrer, etat, ouvrir, plat } from "./_progres.mjs";
 demarrer();
+demarrerAtlas();
 const tient = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 /** Un lundi à 11 h : toute la semaine est à venir. */
@@ -77,4 +79,70 @@ test("6. une séance du coach dont le jour est passé n'est plus « Prévue » :
       assert.deepEqual(s.erreurs, []);
     } finally { await s.context.close(); }
   }
+});
+
+const DEPART = () => partie([{ v: "parler", scene: "debut", choix: "commencer" }], { elan: 14 });
+for (const width of [320, 390, 1280]) test(`5. « Quête gagnée » à ${width} px : le titre, la consigne et le bouton de la mission se lisent sous le message, dans l'Aventure et dans l'Atlas`, async () => {
+  for (const atlas of [false, true]) {
+    const f = atlas ? await ouvrirAtlas("regulier", "/adventure", { width, height: 844, depart: DEPART() }) : await ouvrir("regulier", "/adventure", { width, height: 844 });
+    try {
+      if (atlas) await carteAtlas(f.page);
+      await f.page.locator(".cr-mission .bt").first().waitFor();
+      await f.page.evaluate(() => { window.TitanUI.message({ texte: "Quête gagnée : Garder ton rythme", duree: 60000 }); });
+      await f.page.locator(".messages > .toast").filter({ hasText: "Garder ton rythme" }).waitFor();
+      const { message, feuille, titre, consigne, bouton } = await f.page.evaluate(() => {
+        const mission = document.querySelector(".cr-mission:not([hidden])"), cadre = (e) => { const { y, height } = e.getBoundingClientRect(); return { y, height }; };
+        return { message: cadre(document.querySelector(".messages > .toast")), feuille: cadre(mission), titre: cadre(mission.querySelector("h2")), consigne: cadre(mission.querySelector("p:not(.hors-ecran)")), bouton: cadre(mission.querySelector(".bt")) };
+      });
+      const lieu = `${atlas ? "Atlas" : "Aventure"} : ${JSON.stringify({ message, feuille, titre, consigne, bouton })}`;
+      assert.ok(message.y >= feuille.y - 1 && message.y + message.height <= titre.y, lieu);
+      assert.ok(consigne.y >= titre.y && bouton.y >= consigne.y + consigne.height - 1 && bouton.y + bouton.height <= feuille.y + feuille.height + 1, lieu);
+      // Le message parti, la feuille reprend sa taille.
+      await f.page.evaluate(() => { document.querySelector(".messages > .toast").remove(); });
+      await f.page.waitForFunction((h) => document.querySelector(".cr-mission:not([hidden])").offsetHeight < h, Math.round(feuille.height));
+    } finally { await f.context.close(); }
+  }
+});
+
+for (const width of [320, 360, 390]) test(`8. l'Atlas et le hameau ouverts ensemble à ${width} px : le nom tient sur une ligne, sa phrase aussi, et la carte garde sa place`, async () => {
+  const f = await ouvrirAtlas("regulier", "/adventure", { width, height: 844, hameau: true, depart: DEPART(), changer: (d) => { d.flags["screens.hameau"] = d.rpc.titan_feature_flags_v1.flags["screens.hameau"] = true; } });
+  try {
+    await carteAtlas(f.page);
+    await f.page.locator('.cr-outils [data-vers="hameau"]').waitFor();
+    const m = await f.page.evaluate(() => {
+      const tete = document.querySelector(".asc-page-head"), lignes = (e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+      return { tete: tete.offsetHeight, titre: lignes(tete.querySelector("h1")), phrase: lignes(tete.querySelector(".cr-nom > p")), deborde: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(m.tete <= 140 && m.titre === 1 && m.phrase === 1 && m.deborde === 0, JSON.stringify(m));
+    assert.deepEqual(f.erreurs ?? [], []);
+  } finally { await f.context.close(); }
+});
+
+test("9. /titan-plus : une personne connectée ouvre TITAN et son offre ; seule une personne sans compte lit « Se connecter » et « Commencer »", async () => {
+  const visibles = (page) => page.evaluate(() => [...document.querySelectorAll("body > header a, main a, summary")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.replace(/\s+/g, " ").trim(), e.getAttribute("href")]));
+  const INCONNU = /Se connecter|Commencer|J’ai un compte|Google Play/;
+  for (const nom of ["abonne", "regulier"]) for (const width of [390, 1280]) {
+    const { page, context, erreurs } = await ouvrir(nom, "/aujourdhui", { width });
+    try {
+      await page.goto(`${etat.base}/titan-plus`);
+      const liens = await visibles(page);
+      assert.deepEqual(liens.filter(([t]) => INCONNU.test(t)), [], `${nom}, ${width}`);
+      assert.ok(liens.some(([t, h]) => t === "Ouvrir TITAN" && h === "/aujourdhui"));
+      assert.doesNotMatch(plat(await page.locator("main").innerText()), /Essaie sans compte|Connecte-toi/);
+      if (width < 700) { await page.locator(".pub-menu summary").click(); assert.deepEqual((await visibles(page)).filter(([t]) => INCONNU.test(t)), [], "le menu aussi"); await page.keyboard.press("Escape"); await page.reload(); }
+      await page.getByRole("link", { name: "Voir mon offre" }).click();
+      await page.waitForURL("**/profile#titan-plus");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+  // Le compte est parti de cet appareil : la page redevient celle de tous.
+  const { page, context } = await ouvrir("regulier", "/aujourdhui", { width: 1280 });
+  try {
+    await page.evaluate(() => localStorage.removeItem("titan_shell_nav_v1"));
+    await page.route("**/js/app/shell-nav.js*", (r) => r.abort());
+    await page.goto(`${etat.base}/titan-plus`);
+    const liens = await visibles(page);
+    for (const t of ["Se connecter", "Commencer", "Commencer gratuitement", "J’ai un compte"]) assert.ok(liens.some(([x]) => x === t), t);
+    assert.equal(liens.some(([t]) => /Ouvrir TITAN|Voir mon offre/.test(t)), false);
+  } finally { await context.close(); }
 });

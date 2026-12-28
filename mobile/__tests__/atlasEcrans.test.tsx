@@ -53,6 +53,7 @@ const faits = () => mockServer.etat.regions.aube!.faits;
 async function show(ui: ReactElement, flag = true, others: Record<string, boolean> = {}) {
   const qc = freshClient();
   queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag, ...others } });
+  if (others["screens.hameau"]) qc.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag, ...others } });
   const view = render(around(qc, <ToastProvider>{ui}</ToastProvider>));
   return { ...view, rerender: (next: ReactElement) => view.rerender(around(qc, <ToastProvider>{next}</ToastProvider>)) };
 }
@@ -303,6 +304,20 @@ async function entrer() {
   await screen.findByTestId("atlas-creation");
   await touch("atlas-fin");
 }
+
+test("F36: with the hamlet beside the tools, the title of the Atlas goes under them when its two lines no longer fit beside", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  const dansLaBarre = (outil: string, titre: string) => { let barre = screen.getByTestId(outil).parent; while (barre && StyleSheet.flatten(barre.props.style)?.minHeight !== 56) barre = barre.parent; return barre!.findAllByProps({ testID: titre }).length > 0; };
+  for (const [width, hameau, aCote] of [[390, false, true], [390, true, false], [430, true, true], [360, true, false], [834, true, true]] as const) {
+    phone.mockReturnValue({ width, height: 844, scale: 3, fontScale: 1 });
+    mockServer = serveurAtlas(partie(DEBUT, 14));
+    const v = await carte({ width, height: 760 }, { "screens.hameau": hameau });
+    if (hameau) await screen.findByTestId("carte-hameau"); else expect(screen.queryByTestId("carte-hameau")).toBeNull();
+    expect([width, hameau, dansLaBarre("atlas-carnet", "atlas-titre")]).toEqual([width, hameau, aCote]);
+    v.unmount();
+  }
+  phone.mockRestore();
+});
 
 test("under the title of the map, no name and no path: a solid ground, and a place that slides under it leaves whole", async () => {
   const phone = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });

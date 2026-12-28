@@ -4,7 +4,7 @@
 import { tools, hub } from "./lib/sports-catalogue.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
+import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, header, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
 import { ecran } from "./lib/public-images.mjs";
 import { scene, annee } from "./lib/vitrine.mjs";
@@ -334,6 +334,8 @@ const lignesOffre = (groupe) => OFFRES.lignes(groupe).map(({ id, acces }) => {
   if (acces.coach !== acces.coach_pro && !dit.coach) throw new Error(`offres: ${id} differs between the two coach offers`);
   return [nom, ...["gratuit", "titan_plus", "coach"].map((o) => dit[o] ?? (acces[o] === true ? "Inclus" : acces[o] ? String(acces[o]) : "—"))];
 });
+/** Ce qui ne s'adresse qu'à une personne sans compte sur cet appareil : js/passage.js le retire aux autres. */
+const inconnu = (html) => html.replace(/<(a|article|section|div|p)\b/, "<$1 data-sans-compte");
 writeFileSync(
   "titan-plus.html",
   page({
@@ -343,23 +345,24 @@ writeFileSync(
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/titan/offre.css?v=1"],
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p><p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></header>
+    header: header("/titan-plus", { attrs: " data-sans-compte", connu: "Ouvrir TITAN" }),
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${inconnu(playLink)}<a data-avec-compte class="asc-btn asc-btn-primary" href="/profile#titan-plus">Voir mon offre ${icon("arrow")}</a><a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free" data-sans-compte><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine" data-avec-compte>Ton profil montre si TITAN+ est actif, et jusqu’à quand.</p><p class="pub-fine" data-sans-compte>Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p><p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
         <div class="pub-head"><h2>Classique ou TITAN+</h2></div>
-        <div class="tp-plans">${planFree(true)}${planPlus(true)}</div>
+        <div class="tp-plans">${planFree(true).replace(/<a class="asc-btn/, '<a data-sans-compte class="asc-btn')}${planPlus(true)}</div>
         <aside class="tp-never" aria-label="Ce que TITAN+ ne change jamais">${icon("shield")}<div><h3>Ce que TITAN+ ne change jamais</h3><p>${neverChanges}</p></div></aside>
         <div class="pub-head tp-sub"><h2>Coach ou Coach Ultra</h2><p class="pub-lead">La même suite d’outils : seule la capacité change.</p></div>
         <div class="tp-plans is-coach">${planCoach}${planUltra}</div>
         <p class="pub-fine tp-seat">${seatRule}</p>
-        <div class="pub-head tp-sub"><h2>Accès sur le Web</h2></div>
-        <div class="tp-avail">${availNow}${availAndroid}</div>
+        <div class="pub-head tp-sub" data-sans-compte><h2>Accès sur le Web</h2></div>
+        <div class="tp-avail" data-sans-compte>${availNow}${availAndroid}</div>
       </div></section>
       ${concreteBenefits}
       <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><h2>Les offres en détail</h2><p class="pub-lead">D’abord ce qu’un abonnement ajoute, ensuite tout ce qui reste identique.</p></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach, Coach Ultra</th></tr></thead>${[
         ["Ce qu’un abonnement ajoute", "is-added", lignesOffre("ajoute")],
         ["Ce qui reste identique, avec ou sans abonnement", "is-same", lignesOffre("identique")],
       ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : b.length > 30 ? ' class="tp-long"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
-      ${tarifsFaq.html}${finalCta({ discret: true })}`,
+      ${tarifsFaq.html}${inconnu(finalCta({ discret: true }))}`,
   }),
 );
 

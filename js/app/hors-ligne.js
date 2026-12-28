@@ -5,5 +5,10 @@
   if (phrase && window.titanShellNav?.remembered().guest) phrase.textContent = "Hors ligne, tes séances restent sur cet appareil.";
   const rouvrir = () => location.reload();
   document.querySelector("[data-reessayer]")?.addEventListener("click", (e) => { e.preventDefault(); rouvrir(); });
-  addEventListener("online", rouvrir);
+  // Une personne qui vient de toucher un lien s'en va : recharger au retour du réseau annulerait son choix. Et un réseau qui clignote
+  // annonce son retour alors qu'il est déjà reparti.
+  let enPartance = false;
+  addEventListener("click", (e) => { if (!e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.target instanceof Element && e.target.closest("a[href]")) enPartance = true; });
+  addEventListener("pageshow", () => { enPartance = false; });
+  addEventListener("online", () => { if (navigator.onLine && !enPartance) rouvrir(); });
 })();
