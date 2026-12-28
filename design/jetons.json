@@ -28,7 +28,12 @@
     "eau": { "clair": "#B5DBEA", "sombre": "#1B5468", "natif": "water", "usage": "Image d’une séance : le bassin" },
     "bois": { "clair": "#CFE1CC", "sombre": "#1D4A43", "natif": "wood", "usage": "Image d’une séance : le relief, le calme" },
     "roche": { "clair": "#E9E6DD", "sombre": "#2B3D42", "natif": "rock", "usage": "Image d’une séance : les séries, les voies" },
-    "foret": { "clair": "#246B4A", "sombre": "#8AD9AE", "natif": "forest", "usage": "Courbes et pétales de l’image d’une séance" }
+    "foret": { "clair": "#246B4A", "sombre": "#8AD9AE", "natif": "forest", "usage": "Courbes et pétales de l’image d’une séance" },
+    "teinte-endurance": { "clair": "#CFE4ED", "sombre": "#1F4955", "natif": "tintEndurance", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
+    "teinte-force": { "clair": "#E1DCF2", "sombre": "#2E405A", "natif": "tintForce", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
+    "teinte-technique": { "clair": "#EAD9C4", "sombre": "#454B3B", "natif": "tintTechnique", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
+    "teinte-jeu": { "clair": "#D0E4D8", "sombre": "#235048", "natif": "tintJeu", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
+    "teinte-mobilite": { "clair": "#DFE2E3", "sombre": "#304950", "natif": "tintMobilite", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" }
   },
   "espaces": {
     "qg": {

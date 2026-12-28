@@ -71,7 +71,6 @@
   let hote = null;
   let demande = ""; // le réglage que l'adresse demande et qui n'a pas encore pu s'ouvrir (voir satisfaire)
   let feuille = null; // { id, corps, dessiner } : la feuille ouverte, redessinée quand ce qu'elle montre change
-  let rubrique = "sport";
 
   /* ---------- Compte, session, époque : la même garde que le Profil ---------- */
   let bitsContext = null;
@@ -721,12 +720,10 @@
       prive: !PRIVACY.some(([k]) => privacy[k] === true), nom: root.state.user.name || "",
       plus: s && !s.local && s.owner === root.state.user.id && typeof s.plus === "boolean" ? s.plus : null,
     });
-    poser(hote, `<nav class="rg-rubriques" aria-label="${esc(t("rubriques"))}">${plan.map((g) => `<a href="#${g.id}" data-rubrique="${g.id}"${g.id === rubrique ? ' aria-current="true"' : ""}>${ecrire(g.titre)}</a>`).join("")}</nav>
-      <div class="rg-groupes">${plan.map((g) => `<section id="${g.id}" class="rg-groupe" data-groupe="${g.id}"${g.id === rubrique ? " data-ouvert" : ""} aria-labelledby="rg-${g.id}"><h2 class="t-section" id="rg-${g.id}">${ecrire(g.titre)}</h2>${g.id === "compte" && invite ? `<p class="t-secondaire">${ecrire(t("decouverte"))}</p>` : ""}${g.lignes.map(ligneHtml).join("")}</section>`).join("")}</div>`);
+    poser(hote, `<div class="rg-groupes">${plan.map((g) => `<section id="${g.id}" class="rg-groupe" data-groupe="${g.id}" aria-labelledby="rg-${g.id}"><h2 class="t-section" id="rg-${g.id}">${ecrire(g.titre)}</h2>${g.id === "compte" && invite ? `<p class="t-secondaire">${ecrire(t("decouverte"))}</p>` : ""}${g.lignes.map(ligneHtml).join("")}</section>`).join("")}</div>`);
     hote.setAttribute("aria-busy", "false");
     if (feuille && !feuille.fixe) poser(feuille.corps, feuille.dessiner());
   }
-  const montrer = (id) => { rubrique = id; render(); };
 
   /* ---------- Les gestes ---------- */
   function onSource(b) {
@@ -743,12 +740,6 @@
     }).catch(() => dire("Cette action n’a pas abouti. Réessaie."));
   }
   function onClick(e) {
-    const lien = e.target.closest("a[data-rubrique]");
-    if (lien) {
-      e.preventDefault();
-      history.replaceState(history.state, "", `#${lien.dataset.rubrique}`);
-      return montrer(lien.dataset.rubrique);
-    }
     const ici = e.target.closest("a[href^='/']");
     if (ici && feuille?.corps.contains(ici) && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) {
       e.preventDefault();
@@ -899,7 +890,6 @@
     if (id === "zones-privees") { zonesVoulues = true; return void satisfaire(); }
     const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", apparence: "application", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
-    montrer(groupe);
     demande = FEUILLES[id] ? id : "";
     if (!satisfaire()) document.getElementById(groupe)?.scrollIntoView();
   }

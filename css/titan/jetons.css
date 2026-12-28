@@ -30,6 +30,11 @@
   --bois: #CFE1CC;
   --roche: #E9E6DD;
   --foret: #246B4A;
+  --teinte-endurance: #CFE4ED;
+  --teinte-force: #E1DCF2;
+  --teinte-technique: #EAD9C4;
+  --teinte-jeu: #D0E4D8;
+  --teinte-mobilite: #DFE2E3;
   --endurance: #0E78A3;
   --force: #6A4FC0;
   --technique: #A8600A;
@@ -73,6 +78,11 @@
     --bois: #1D4A43;
     --roche: #2B3D42;
     --foret: #8AD9AE;
+    --teinte-endurance: #1F4955;
+    --teinte-force: #2E405A;
+    --teinte-technique: #454B3B;
+    --teinte-jeu: #235048;
+    --teinte-mobilite: #304950;
     --endurance: #5FC4E3;
     --force: #AC97FF;
     --technique: #F0B45C;
@@ -117,6 +127,11 @@
   --bois: #1D4A43;
   --roche: #2B3D42;
   --foret: #8AD9AE;
+  --teinte-endurance: #1F4955;
+  --teinte-force: #2E405A;
+  --teinte-technique: #454B3B;
+  --teinte-jeu: #235048;
+  --teinte-mobilite: #304950;
   --endurance: #5FC4E3;
   --force: #AC97FF;
   --technique: #F0B45C;

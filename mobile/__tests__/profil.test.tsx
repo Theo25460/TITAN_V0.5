@@ -21,7 +21,7 @@ let mockOwner = "owner-a", mockOnline = true, mockVend = false;
 const mockTitresLus: boolean[] = [];
 const mockQ = (nom: string) => ({ isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: mockRelire, data: undefined, ...(mockEtat[nom] as Lu) });
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate, setOptions: mockSetOptions }) }));
-jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline }));
+jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline }));
 const mockLire = jest.fn(async (_o: string, _n: string, _p: { p_action?: string }): Promise<unknown> => { throw new Error("AUTH_REQUIRED"); });
 jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), ownerRpc: (o: string, n: string, p: object) => mockLire(o, n, p) }));
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
@@ -132,14 +132,21 @@ test("PRF-01, 02, 03, 05 : portrait, année, vitrine, puis une rangée par endro
   expect(mockNavigate).toHaveBeenLastCalledWith("Settings");
 });
 
-test("L8, COA-06 : sans coach, la rangée invite ; avec un coach, « Mon coach » ; l'Espace coach pour qui en a un ; cinquante-cinq mots et onze commandes au plus", async () => {
-  const mots = () => { const lire = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : lire(c as never))).join(" "); return (plat(lire(screen.UNSAFE_root as never)).match(/[\p{L}\p{N}]+(?:[’',.][\p{L}\p{N}]+)*/gu) ?? []).length; };
+test("L8, COA-06 : sans coach, la rangée invite ; avec un coach, « Mon coach » ; l'Espace coach pour qui en a un ; cinquante-cinq mots et onze commandes au plus, sans compter les séances en images", async () => {
+  // F39 : la grille des dernières séances est un contenu, comme les images d'un fil. Ses cases et leurs mesures se comptent à part, plus bas.
+  type Noeud = { children: unknown[]; props?: { testID?: string } };
+  const mots = () => { const lire = (n: Noeud): string => (n.props?.testID === "profile-sessions" ? "" : n.children.map((c) => (typeof c === "string" ? c : lire(c as Noeud))).join(" ")); return (plat(lire(screen.UNSAFE_root as never)).match(/[\p{L}\p{N}]+(?:[’',.][\p{L}\p{N}]+)*/gu) ?? []).length; };
   // Les rangées, le titre, le niveau et la vitrine ; puis le partage et la roue de l'en-tête.
-  const commandes = () => screen.getAllByRole("button").length + 2;
+  const cases = () => within(screen.getByTestId("profile-sessions")).getAllByRole("button");
+  const commandes = () => screen.getAllByRole("button").length - cases().length + 2;
   const suivi = { id: "l1", coach_name: "Hélène Marchetti" }, dit = () => screen.getByTestId("profile-coach").props.accessibilityLabel;
   // Le cas le plus long : l'offre est là aussi.
   mockVend = true;
   const v = await ouvrir();
+  expect(cases()).toHaveLength(9);
+  expect(plat(cases()[0]!.props.accessibilityLabel)).toMatch(/^Course à pied, 9 km, 50 min, Hier$/);
+  fireEvent.press(cases()[0]!);
+  expect(mockNavigate).toHaveBeenLastCalledWith("SessionDetail", { id: "c1" });
   expect(dit()).toBe("Mon coach"); // ce téléphone ne sait pas encore
   expect(screen.queryByTestId("profile-coach-space")).toBeNull();
   for (const [liens, espace, phrase] of [[[], false, "Inviter mon coach"], [[suivi], false, "Mon coach"], [[suivi], true, "Mon coach"], [[], true, "Inviter mon coach"]] as const) {
@@ -246,6 +253,8 @@ test("sans séance : une phrase au futur et un bouton ; une lecture ratée propo
   mockLogs = [];
   const v = await ouvrir();
   expect(screen.getByText("Ton année se dessine séance après séance.")).toBeTruthy();
+  expect(screen.queryByTestId("profile-sessions")).toBeNull();
+  expect(screen.getByTestId("couverture-dessin", { includeHiddenElements: true })).toBeTruthy();
   fireEvent.press(screen.getByText("Noter une séance"));
   expect(mockNavigate).toHaveBeenLastCalledWith("NewSession");
   mockEtat.logs = { data: undefined, error: new Error("NETWORK") };

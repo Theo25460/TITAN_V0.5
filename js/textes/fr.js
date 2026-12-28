@@ -226,6 +226,7 @@
     },
     saisie: {
       changer: "Changer",
+      apercu: { avant: "La dernière fois", maintenant: "Ta séance", vide: "Ta séance se dessine ici à mesure que tu la notes." },
       modes: "Façon de noter",
       fait: "Déjà faite",
       direct: "En direct",
@@ -532,7 +533,6 @@ direct: {
       },
     },
     reglages: {
-      rubriques: "Rubriques des réglages",
       sport: "Sport",
       application: "Application",
       donnees: "Mes données",
@@ -628,6 +628,7 @@ direct: {
       moins: "{recent} {par}, contre {avant} avant",
       pareil: "Toujours {recent} {par}",
       moyenne: "{valeur} {par} en moyenne",
+      moyenneCourte: "Moyenne : {valeur}",
       enCours: { semaine: "{valeur} cette semaine", mois: "{valeur} ce mois-ci", annee: "{valeur} cette année" },
       allure: { mieux: "Et plus vite : {recent}, contre {avant} avant", moins: "Ton allure : {recent}, contre {avant} avant", pareil: "Allure stable : {recent}", seule: "Ton allure : {recent}" },
       vitesse: { mieux: "Et plus vite : {recent}, contre {avant} avant", moins: "Ta vitesse : {recent}, contre {avant} avant", pareil: "Vitesse stable : {recent}", seule: "Ta vitesse : {recent}" },
@@ -3944,6 +3945,8 @@ direct: {
       exemple: "Exemple",
       partager: "Partager mon année",
       anneeImage: "Mes 52 dernières semaines",
+      couverture: "La carte de tes dernières sorties",
+      dernieres: "Tes dernières séances",
       imageRatee: "L’image n’a pas pu se créer.",
       semaineDu: "Semaine du {jour}",
       seances: { un: "séance", plusieurs: "séances" },

@@ -170,3 +170,7 @@ dialog.sv[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .sv-lire > .i { width: 24px; height: 24px; }
 .sv .curseur { --bouton: 28px; --plein: var(--cyan); }
 @media (min-width: 1000px) { .sv-bas { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 48px; padding-inline: 32px; } .sv-lecture { grid-template-columns: repeat(3, minmax(7rem, auto)); gap: 32px; } }
+
+/* Les photos se prennent hors de l’écran (js/app/carte.js, album). */
+.ct-album { position: fixed; top: 0; inset-inline-start: -200vw; overflow: hidden; pointer-events: none; }
+.ct-album > div { position: absolute; inset: 0; }

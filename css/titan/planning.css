@@ -10,7 +10,7 @@
 .pl-tete:empty { display: none; }
 /* « Semaine » et « Mois » prennent la même place : le titre reste au même pixel d'une vue à l'autre, à toute taille de texte. */
 @media (max-width: 699.98px) { .pl-main > .asc-page-head > .pl-tete:has(> [data-vers]) { min-width: calc(92px + 3.68rem); justify-content: flex-end; } }
-.pl [data-partie="lundi"] .lig { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.pl [data-partie="lundi"] .lig { min-height: 52px; padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
 
 /* ---------- La barre : la semaine ou le mois, et ses flèches ---------- */
 .pl-barre { display: flex; align-items: center; gap: 8px; margin-bottom: -12px; }
@@ -48,6 +48,8 @@
 div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 @media (max-width: 22.4em) { div.pl-seance.prevue { flex-wrap: wrap; padding-block-end: 12px; } div.pl-seance.prevue > .pl-quoi { flex-basis: 100%; } div.pl-seance.prevue > .bt { margin-inline-start: auto; } }
 .pl-seance.faite > .fin { color: var(--espace); }
+/* Une séance faite est une case pleine, comme sur le Profil ; une séance prévue, un contour. */
+.pl-seance.prevue .sp.cadre { background: none; box-shadow: inset 0 0 0 1px var(--trait-ctl); }
 .pl-seance.manquee { color: var(--encre-2); }
 /* Le portrait d'un coach sur la séance qu'il a proposée : son initiale, comme dans l'espace coach. */
 .pl-coach { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--encre); font: 600 var(--t-14)/1 var(--police); }
@@ -95,7 +97,8 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-mois a.pl-case { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 64px; padding: 8px 0; color: inherit; }
 .pl-mois .pl-num { margin: 0; font: 500 var(--t-14)/1.4 var(--police); font-variant-numeric: tabular-nums; }
 .pl-mois .dehors .pl-num { color: var(--encre-2); }
-.pl-mois .dehors .pl-case > :not(.pl-num, .ib) { opacity: .6; }
+.pl-mois .dehors .pl-puce { background: none; color: var(--encre-2); }
+.pl-mois .dehors .pl-puce .sp { color: inherit; }
 .pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: max(24px, 1.7em); height: max(24px, 1.7em); margin-block: -2px; border-radius: 50%; background: var(--espace); color: var(--sur-espace); font-weight: 600; }
 .pl-signes { display: flex; gap: 2px; }
 .pl-signes .carre { width: 22px; height: 22px; border-radius: var(--r-petit); }
@@ -116,7 +119,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-puce > span:nth-of-type(2) { flex: 1; min-width: min-content; overflow-wrap: normal; hyphens: auto; hyphenate-limit-chars: 14 5 5; }
 .pl-puce > .pl-coach { margin-inline-start: auto; }
 .pl-puce .sp, .pl-puce .sp .i { width: 18px; height: 18px; flex: none; }
-.pl-puce.faite { background: var(--creux); }
+.pl-puce.faite { background: var(--teinte, var(--creux)); }
 .pl-puce.prevue { box-shadow: inset 0 0 0 1px var(--trait-ctl); cursor: grab; }
 .pl-puce.prevue.auj:not(.auj ~ .auj), .pl-puce.prevue.auj:not(.auj ~ .auj) .sp { background: var(--espace); color: var(--sur-espace); box-shadow: none; }
 .pl-puce.manquee, .pl-puce.manquee .sp { color: var(--encre-2); }

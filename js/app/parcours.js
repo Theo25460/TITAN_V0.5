@@ -612,6 +612,12 @@
     if (!hote || !doc || !carteOuverte()) return null;
     try { const T = await outilsCarte(); return hote.isConnected ? T.apercu(hote, { doc, ...o }) : null; } catch { return null; }
   }
+  /** F39: several outings on one map, then each one small. One map opens for all the pictures (js/app/profil-seances.js). */
+  async function album(o) {
+    if (!carteOuverte()) return false;
+    const T = await outilsCarte();
+    return o.encore() ? T.album(o) : false;
+  }
   /** F39: the outing flown over in 3D. Loads its screen (and the relief tiles) only when someone asks for it. */
   async function revoir(doc, o) {
     if (!doc || !carteOuverte()) return null;
@@ -1211,5 +1217,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { trace, dessin, apercu, revoir, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, apercu, album, revoir, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);

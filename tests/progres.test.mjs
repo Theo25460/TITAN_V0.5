@@ -185,7 +185,7 @@ test("les courbes de l'écran ne cachent pas un second tableau : leur nom et leu
   assert.doesNotMatch(html, /class="hors-ecran">/);
   assert.equal((html.match(/class="hors-ecran" hidden><table/g) || []).length, 3, "la bulle du graphique y lit toujours ses valeurs");
   assert.equal((html.match(/type="range"/g) || []).length, 2, "la barre et la ligne se lisent au curseur");
-  assert.match(html, /<span class="t-etiquette">Course<\/span><div[^>]* role="img" aria-label="12 semaines sur 12"/, "chaque ligne du programme se lit");
+  assert.match(html, /<span class="sp"[^>]*>(?:(?!<\/span>).)*<\/span><div[^>]* role="img" aria-label="Course, 12 semaines sur 12"/, "chaque ligne du programme se lit : le signe du sport, et son nom pour l'oreille");
   const tous = V.courbes(faits(REGULIER, {}), { tableau: false });
   assert.match(tous, /class="parts"(?! aria-hidden)/, "le nom et la valeur de chaque sport sont écrits, donc lus");
 });

@@ -185,11 +185,17 @@
       return UI.bilan({ phrase: titre, detail, sens: n > 1 ? T("repere.dernierMatch") : "", famille: f.famille || "", resultats: r.resultats.map((g, k) => ({ genre: g, lettre: T(`repere.lettres.${g}`), dit: k === n - 1 && n > 1 ? T("repere.dernier", { dit: dit(g, k) }) : dit(g, k) })) });
     }
     if (r.forme === "barres") return UI.barres({ ...commun, moyenne: r.mesure === "min" && r.moyenne ? r.moyenne / diviseur(r.valeurs) : r.moyenne, ...(r.mesure === "min" ? enHeures(r.valeurs) : { valeurs: r.valeurs, format: (v) => valeur(r.mesure, v) }) });
-    if (r.forme === "crete") return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v) });
-    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
+    if (r.forme === "crete") {
+      // La moyenne des périodes finies : la semaine en cours ne la tire pas vers le bas.
+      const finies = r.valeurs.slice(0, -1).slice(r.valeurs.findIndex((v) => v > 0)), moyenne = finies.length > 1 ? Math.round(finies.reduce((a, b) => a + b, 0) / finies.length) : 0;
+      return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v), moyenne, detail: moyenne ? T("moyenneCourte", { valeur: valeur("min", moyenne) }) : detail });
+    }
+    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, icone: S().iconOf(p.sport), valeur: p.minutes, texte: valeur("min", p.minutes) })) });
     if (r.forme === "programme") {
       const debuts = r.debuts.map(jourDe);
-      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
+      // Deux sports voisins (la musculation en salle et à la maison) ont presque le même signe : leurs noms restent.
+      const signes = r.lignes.map((l) => S().iconOf(l.sport)), distincts = [signes, r.lignes.map((l) => nomCourt(l.sport))].every((x) => new Set(x).size === x.length);
+      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l, k) => ({ ...l, icone: distincts ? signes[k] : "", dit: `${l.nom}, ${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
     }
     const dates = r.dates;
     return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, sens: r.inverse && r.id === "repere" ? T("repere.plusHaut") : "", format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|\/500 m|km\/h|coups|lancers|points|cibles|sauts|W|m\/min)$/, "") });

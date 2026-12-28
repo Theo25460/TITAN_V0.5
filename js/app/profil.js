@@ -1,7 +1,8 @@
-/* TITAN · Le Profil (L7 : PRF-01, 02, 03, 05, AVE-16). Un écran : la personne, son année, sa vitrine, puis quatre rangées.
+/* TITAN · Le Profil (L7 : PRF-01, 02, 03, 05, AVE-16 ; F39). La carte de ses sorties, la personne, son année en trois chiffres, ses séances
+   en images (js/app/profil-seances.js), son niveau, sa vitrine, puis quatre rangées.
    Le niveau, le titre et la vitrine s'ouvrent dans une feuille. La Carte publique (js/app/carte-publique.js) et TITAN+
    (js/app/titan-plus.js) sont deux vues de la même page, à leur ancienne adresse : /profile#public et /profile#titan-plus.
-   Les réglages sont derrière la roue (/reglages). Rien n'est lu en plus : le journal est sur la page, le reste vient de profil-serveur.js. */
+   Les réglages sont derrière la roue (/reglages). Le journal est sur la page, le reste vient de profil-serveur.js. */
 (function (root) {
   "use strict";
   const SEMAINES = 52;
@@ -57,10 +58,20 @@
     const titre = !guest() && e.porte && (porte || gagnes().length)
       ? `<button type="button" class="pf-porte" data-titre aria-haspopup="dialog"${porte ? ` aria-label="${esc(T("porte", { titre: porte }))}"` : ""}${S.occupe("porte") ? " disabled" : ""}><span>${ecrire(porte || T("porterTitre"))}</span>${icone("chevronDown")}</button>` : "";
     const pionnier = e.pionnier?.cohort ? `<p class="t-secondaire" data-pionnier>${ecrire(T("pionnier", { cohorte: e.pionnier.cohort }))}</p>` : "";
-    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88, guest() ? null : u.id)}
-      <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>
-      <button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.grade(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
+    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 104, guest() ? null : u.id)}
+      <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>`;
   }
+  const niveauLigne = (p) => `<button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.grade(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
+
+  /* ---------- Ses séances en images : js/app/profil-seances.js et ce qu'il lit, après l'écran ---------- */
+  const IMAGES = { TitanMoment: "/js/app/moment.js?v=400", TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1", TitanProfilSeances: "/js/app/profil-seances.js?v=1" };
+  const G = () => root.TitanProfilSeances;
+  let images = null;
+  const chargerImages = () => { images ||= Promise.all([root.TitanNouvelle.charger(IMAGES), root.TitanNouvelle.style("/css/titan/publication.css?v=1")]).then(() => plusTard(), () => { images = null; }); };
+  const couvertureHtml = () => (G() ? G().couverture(logs()) : `<div class="pf-couv" data-couverture="attente"></div>`);
+  /** La place des cases est gardée dès la première image : rien ne descend quand elles arrivent. */
+  const tuilesHtml = () => { const n = Math.min(12, P().activeLogs(logs()).length); return !n ? "" : G() ? G().html(logs()) : `<section class="pf-tuiles" aria-hidden="true"><ul>${"<li><span></span></li>".repeat(n)}</ul></section>`; };
+  const preparerImages = () => { const el = /** @type {HTMLElement | null} */ (zone.querySelector(".pf-couv")); if (el && G()) void G().preparer({ logs: logs(), el, encore: () => zone.isConnected && !vue(), dire: plusTard }); };
 
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
   const mois = (d) => d.toLocaleDateString("fr-FR", { month: "short" });
@@ -83,8 +94,13 @@
     if (!a.seances) return cadre(UI.vide({ image: UI.crete({ nom: T("exemple"), minutes: EXEMPLE, tableau: false }), phrase: T("anneeVide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } }), logs().length > 0);
     const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(root.state?.user?.id || ""), { online: navigator.onLine, loading: root.titanHistoryLoading === true });
     const partielle = c && c.state !== "complete" ? `<p class="t-secondaire" data-coverage="${esc(c.state)}">${ecrire(texte("progres.partielle"))}</p>` : "";
-    return cadre(`<ul class="pf-chiffres">${chiffres(a).map(([id, v, nom]) => `<li data-chiffre="${id}">${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>${partielle}
-      ${UI.crete({ nom: T("anneeNom"), minutes: a.minutes, libelles: a.debuts.map((d) => T("semaineDu", { jour: d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) })), reperes: reperes(a.debuts), format: (m) => (m ? F().duration(m) : "0 min"), tableau: false })}`, true);
+    return cadre(`${partielle}${UI.crete({ nom: T("anneeNom"), minutes: a.minutes, libelles: a.debuts.map((d) => T("semaineDu", { jour: d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) })), reperes: reperes(a.debuts), format: (m) => (m ? F().duration(m) : "0 min"), tableau: false })}`, true);
+  }
+
+  /** L'année en trois chiffres, sous le nom. */
+  function chiffresHtml() {
+    const a = annee(logs());
+    return a.seances ? `<ul class="pf-chiffres" aria-label="${esc(T("anneeImage"))}">${chiffres(a).map(([id, v, nom]) => `<li data-chiffre="${id}">${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>` : "";
   }
 
   const { insigne, medaille, trio, portrait } = root.TitanCarteAthlete;
@@ -120,7 +136,8 @@
     if (!perso || root.titanFlags?.enabled?.("screens.personnage", false) !== true) { void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; plusTard(); } }); return ""; }
     return perso.profil(root.state.user.id, logs());
   }
-  const profilHtml = () => `${personnageHtml()}${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}`;
+  /** À gauche d'un ordinateur, ce qui se regarde ; à droite, ce qui s'ouvre. Au téléphone, l'un après l'autre. */
+  const profilHtml = () => { const p = D().progression(); return `${couvertureHtml()}${moiHtml(p)}<div class="pf-vu">${chiffresHtml()}${tuilesHtml()}${anneeHtml()}</div><div class="pf-ouvre">${compteHtml()}${personnageHtml()}${niveauLigne(p)}${vitrineHtml()}${rangeesHtml()}</div>`; };
 
   /* ---------- Redessiner sans rien déplacer ----------
      Le Profil se redessine à chaque nouvelle du compte, une dizaine de fois pendant qu'il se charge. Seul ce qui diffère change : un
@@ -187,6 +204,7 @@
     if (dessine !== cle) { zone.replaceChildren(); }
     poser(zone, v ? v.html() : profilHtml());
     zone.setAttribute("aria-busy", "false");
+    if (!v) { if (G()) preparerImages(); else if (logs().length || guest() || root.titanCloudHistoryLoadedAt) chargerImages(); }
     if (dessine !== cle) { dessine = cle; v?.ouvrir?.(); }
     feuille?.dessiner();
   }

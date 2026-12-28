@@ -46,11 +46,12 @@
   const aCarte = (log) => Boolean(log?.details?.gps || log?.details?.gpxStats) && !invite() && ouvert("screens.routes");
   const placeCarte = (log) => `<div class="im carte" data-image="carte" data-carte-de="${esc(K().idOf(log))}"></div>`;
 
-  /* Les photos gardées. Une adresse par compte, séance, mode et forme ; douze au plus. */
-  const BOITE_PHOTOS = "titan-photos-carte-v1", MAX = 12;
+  /* Les photos gardées. Une adresse par compte, séance, mode et forme ; quarante au plus. */
+  const BOITE_PHOTOS = "titan-photos-carte-v1", MAX = 40;
   const boite = async () => { try { return root.caches ? await root.caches.open(BOITE_PHOTOS) : null; } catch { return null; } };
   const mode = (el) => { const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(el).getPropertyValue("--fond").trim()); return h && parseInt(h[1].slice(0, 2), 16) > 127 ? "jour" : "nuit"; };
-  const cle = (compte, id, el) => `/__photo-carte/${encodeURIComponent(compte)}/${encodeURIComponent(id)}/${mode(el)}-${el.clientWidth > 520 ? "large" : "petit"}`;
+  const adressePhoto = (compte, id, clarte, forme) => `/__photo-carte/${encodeURIComponent(compte)}/${encodeURIComponent(id)}/${clarte}-${forme}`;
+  const cle = (compte, id, el) => adressePhoto(compte, id, mode(el), el.clientWidth > 520 ? "large" : "petit");
   async function gardee(adresse) {
     try {
       const r = await (await boite())?.match(adresse);
@@ -151,7 +152,8 @@
   /** Le signe d'un partage : son sport, ou ce qu'il fête. */
   const signe = (m) => (m.sport && SP()?.iconOf && !(m.kind in GENRES) ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : m.kind in GENRES ? `<span class="cm-genre" data-genre="${esc(m.kind)}">${UI.icone(GENRES[m.kind])}</span>` : "");
 
-  const api = { html, partage, signe, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer };
+  const photos = { lire: gardee, garder, mode, adresse: adressePhoto };
+  const api = { html, partage, signe, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme };
   root.TitanPublication = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

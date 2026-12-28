@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line as SvgLine, Path, Polyline, Rect } from "react-native-svg";
+import { Icon, type IconName } from "../components/Icon";
 import { Format } from "../core";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
@@ -38,6 +39,23 @@ export function ridge(minutes: number[], width: number, height: number, recent =
 export const ridgeAt = (k: number, n: number) => (k + 0.5) / Math.max(1, n);
 /** 48 % of the place of a week, 2 to 14 points. */
 const thick = (width: number, n: number) => Math.min(14, Math.max(2, (0.48 * width) / Math.max(1, n)));
+
+/** 74 % of the place of a period, flat at the top: the great course of « Statistiques », in the colour of water. */
+const LargeBars = ({ minutes, width, height, average, format }: { minutes: number[]; width: number; height: number; average: number; format: (m: number) => string }) => {
+  const scale = Math.min(1.6, useWindowDimensions().fontScale), n = minutes.length, top = Math.max(0, ...minutes), high = minutes.indexOf(top), low = height - r1((average / top) * height * 0.94);
+  const x = ridgeAt(high, n) * width, side = x < 48 ? { left: 0 } : x > width - 48 ? { right: 0 } : { left: x - 60, width: 120 };
+  return (
+    <>
+      <Svg width={width} height={height}>
+        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.water} strokeWidth={m.rest ? 3 : Math.min(72, Math.max(3, (0.74 * width) / n))} strokeLinecap={m.rest ? "round" : "butt"} />)}
+        <SvgLine x1={0} x2={width} y1={low} y2={low} stroke={colors.tx2} strokeWidth={1.5} strokeDasharray="4 4" />
+        <SvgLine x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} stroke={colors.line2} strokeWidth={1} />
+      </Svg>
+      {/* The value of the highest bar gives the scale. */}
+      <Txt as="label" maxFontSizeMultiplier={1.6} numberOfLines={1} center={x >= 48 && x <= width - 48} style={[styles.told, side, { top: height * 0.06 - 24 * scale }]}>{format(top)}</Txt>
+    </>
+  );
+};
 
 /** The bars, inside a drawing: `recent` periods in the accent, the others in the grey of the past, a week of rest as a dot. */
 export const RidgeBars = ({ minutes, width, height, recent = 1 }: { minutes: number[]; width: number; height: number; recent?: number }) => (
@@ -134,10 +152,11 @@ export function RidgeDrawing({ minutes, width, height = 96, grow = false }: { mi
 }
 
 /** « Do I train regularly? » One bar per week, its height is the time spent. The current week takes the accent. */
-export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean }) {
+export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false, average = 0 }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean; /** The mean of a finished period: the course takes the full height, with this mark and the value of its highest bar. */ average?: number }) {
+  const { width: window } = useWindowDimensions(), large = average > 0 && minutes.some((m) => m > 0);
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
-      {(width) => <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />}
+    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={large ? chartHeight(window) : height}>
+      {(width) => (large ? <LargeBars minutes={minutes} width={width} height={chartHeight(window)} average={average} format={format} /> : <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />)}
     </Frame>
   );
 }
@@ -231,7 +250,7 @@ export function Outcomes({ sentence, detail, sense, action, rows, family }: Titl
 }
 
 const STRENGTH = [0, 0.34, 0.56, 0.78, 1];
-export type ProgrammeRow = { name: string; family: string; strengths: number[] };
+export type ProgrammeRow = { name: string; family: string; /** The sport, in place of its name. */ icon?: IconName; strengths: number[] };
 /** « Which sports, which weeks? » One line per sport, one column per week, four strengths of colour. Once only, in Statistiques. */
 export function Programme({ sentence, detail, action, rows, labels, marks = [] }: Title & { rows: ProgrammeRow[]; labels: string[]; marks?: Mark[] }) {
   const [width, setWidth] = useState(0);
@@ -242,9 +261,9 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
     <View style={{ gap: 8 }}>
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
-        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names ? { gap: 4 } : styles.programme}>
-          <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>
-          <View style={names ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names && !r.icon ? { gap: 4 } : styles.programme}>
+          {r.icon ? <View style={styles.programmeIcon}><Icon name={r.icon} size={24} color={familyColors[r.family] ?? colors.tx2} /></View> : <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>}
+          <View style={names && !r.icon ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {size > 0 ? (
               <Svg width={width} height={18}>
                 {r.strengths.map((v, k) => strength(v)
@@ -255,23 +274,26 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
           </View>
         </View>
       ))}
-      <View testID="programme-axe" style={names ? undefined : { marginLeft: NOM + ECART }}><Axis marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
+      <View testID="programme-axe" style={rows[0]?.icon ? { marginLeft: 24 + ECART } : names ? undefined : { marginLeft: NOM + ECART }}><Axis marks={marks.length > 2 && rows[0]?.icon ? [marks[0]!, marks.at(-1)!] : marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
     </View>
   );
 }
 
 /** « À quoi va ton temps ? » Une barre couchée par sport, depuis zéro : la plus longue prend toute la place. Le nom et la valeur sont écrits. */
-export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: { name: string; family?: string; value: number; text: string; /** What is read, when it says more. */ said?: string }[]; ink?: string }) {
+export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: { name: string; family?: string; /** The sport, before its name. */ icon?: IconName; value: number; text: string; /** What is read, when it says more. */ said?: string }[]; ink?: string }) {
   const under = useWindowDimensions().fontScale > 1.3;
   const top = Math.max(0, ...rows.map((r) => r.value));
   return (
     <View style={{ gap: layout.titleGap }}>
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
-        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={under ? { gap: 4 } : styles.part}>
-          <Txt as="label" style={under ? undefined : styles.programmeName}>{r.name}</Txt>
-          <View style={{ flexGrow: 1, flexShrink: 1, height: 20 }}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
-          <Txt as="label" style={under ? undefined : styles.partValue}>{r.text}</Txt>
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={{ gap: 4 }}>
+          <View style={[styles.part, under && { flexWrap: "wrap" }]}>
+            {r.icon ? <Icon name={r.icon} size={22} color={colors.tx} /> : null}
+            <Txt as="row" style={{ flexGrow: 1, flexShrink: 1 }}>{r.name}</Txt>
+            <Txt as="row">{r.text}</Txt>
+          </View>
+          <View style={{ height: 8 }}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
         </View>
       ))}
     </View>
@@ -313,7 +335,7 @@ const styles = feuille(() => ({
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   action: { marginVertical: BORD, marginRight: BORD },
   part: { flexDirection: "row", alignItems: "center", gap: ECART },
-  partValue: { minWidth: 64, textAlign: "right" },
+  told: { position: "absolute" },
   /** Zero has no bar: a sliver would read as a little. */
   none: { minWidth: 0 },
   length: { height: "100%", minWidth: 4, borderTopRightRadius: radius.r1, borderBottomRightRadius: radius.r1 },
@@ -323,6 +345,7 @@ const styles = feuille(() => ({
   scale: { position: "absolute", textAlign: "right" },
   programme: { flexDirection: "row", alignItems: "center", gap: ECART },
   programmeName: { width: NOM },
+  programmeIcon: { width: 24 },
   outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
   draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },

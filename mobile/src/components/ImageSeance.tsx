@@ -41,7 +41,7 @@ const Series = ({ r }: { r: Dessin }) => (
 );
 
 /** `width` : d'un bord à l'autre de la colonne. */
-function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit: string; montre: boolean }) {
+export function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit: string; montre: boolean }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={dit} style={{ width, height: Math.round((width * r.H) / r.L), backgroundColor: ton(r.fond), overflow: "hidden" }} testID={`image-${r.genre}`}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${r.L} ${r.H}`}>

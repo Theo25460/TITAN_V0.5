@@ -18,15 +18,56 @@
 }
 .pf-main > :not(header) { max-inline-size: var(--lecture); }
 
-/* ---------- La personne et son niveau ---------- */
-.pf-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
-.pf-moi > div { flex: 1; min-inline-size: min(100%, 8rem); overflow-wrap: anywhere; }
-.pf-portrait { flex: none; margin: 6px; border-radius: 50%; }
-.pf-portrait > img { border-radius: 50%; object-fit: cover; background: var(--creux-2); box-shadow: var(--fr, none); }
+/* ---------- La couverture, la personne et son niveau ----------
+   La carte de ses sorties va d'un bord à l'autre ; les trois outils et le portrait se posent dessus. */
+.asc .asc-main.pf-main[data-vue=""] > header { position: absolute; z-index: 2; inset-block-start: calc(var(--safe-t) + 6px); inset-inline: 0; margin: 0; padding: 0 8px; pointer-events: none; }
+.titan.asc .asc-main.pf-main[data-vue=""] > header.fille > .coq-retour { position: static; margin: 0; }
+@media (max-width: 999.98px) { .asc .asc-main.pf-main[data-vue=""] > header > .pg-outils { margin-inline-end: calc(2 * var(--m-cible) + 12px); } }
+.asc .asc-main.pf-main[data-vue=""] > header > h1 { position: absolute; flex: none; min-inline-size: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.asc .asc-main.pf-main[data-vue=""] > header > * { pointer-events: auto; }
+.asc-main.pf-main { position: relative; }
+.asc-main.pf-main[data-vue=""] { padding-top: var(--safe-t); }
+body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); gap: 6px; }
+.titan .pf-main[data-vue=""] > header :is(.coq-retour, .ib), body:has(.pf-main[data-vue=""]) .asc-topbar > a { background: var(--fond); border-radius: 50%; }
+.pf-couv { position: relative; height: clamp(180px, 27dvh, 280px); margin-inline: calc(-1 * var(--pad)); overflow: hidden; background: var(--terrain); }
+.titan .pf-couv > :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.titan .pf-couv > .im-credit { position: absolute; inset-inline-end: 0; bottom: 0; padding: 2px 6px; background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); text-decoration: underline; }
+.pf-moi { position: relative; display: flex; flex-wrap: wrap; align-items: end; gap: 0 16px; margin-top: -52px; }
+.pf-moi > div { flex: 1; min-inline-size: min(100%, 8.4rem); padding-top: clamp(4px, (20px - 1rem) * 999, 60px); overflow-wrap: anywhere; }
+.pf-portrait { flex: none; padding: 4px; border-radius: 50%; background: var(--fond); }
+.pf-carte .pf-moi { align-items: center; margin-top: 0; }
+.pf-carte .pf-moi > div { padding-top: 0; }
+.pf-portrait > img { display: block; border-radius: 50%; object-fit: cover; background: var(--creux-2); box-shadow: var(--fr, none); }
+
+/* L'attente tient la même place : la couverture, le portrait, les chiffres, les cases. */
+.pf-sq { padding-top: 0; }
+.pf-sq > .sq-visage { align-items: end; margin-top: -72px; }
+.sq .pf-sq > .sq-visage > i { width: 112px; height: 112px; border: 4px solid var(--fond); }
+.pf-sq > .sq-visage > span { min-height: 60px; align-content: start; }
+.pf-sq-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-inline: calc(-1 * var(--pad)); }
+.sq .pf-sq-tuiles > i { aspect-ratio: 1; border-radius: 0; }
+
+/* ---------- Ses séances en images ---------- */
+.pf-tuiles { margin-inline: calc(-1 * var(--pad)); }
+.pf-tuiles > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 4px) / 3), min(6.4rem, 100%)), 1fr)); gap: 2px; }
+.asc .asc-main .pf-tuiles li { max-inline-size: none; aspect-ratio: 1; }
+.pf-tuiles li > span { display: block; height: 100%; background: var(--creux); }
+.titan .pf-tuiles a { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; height: 100%; padding: 8px; overflow: hidden; background: var(--terrain); color: var(--encre); text-align: center; text-decoration: none; }
+.titan .pf-tuiles a:focus-visible { z-index: 1; outline-offset: -3px; }
+.titan .pf-tuiles img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.titan .pf-tuiles [data-famille] { background: var(--teinte); }
+.pf-tuiles .v { position: absolute; inset-inline-start: 6px; bottom: 6px; padding: 1px 6px; border-radius: var(--r-petit); background: var(--fond); font: 600 var(--t-14)/1.4 var(--police); }
+.pf-tuiles .g { font: 600 var(--t-20)/1.2 var(--police); overflow-wrap: anywhere; }
+.pf-tuiles a > .i { width: 26px; height: 26px; }
+.titan .pf-tuiles .t-secondaire { color: var(--encre); }
+/* Au téléphone, trois par ligne ; un texte agrandi en met deux, puis une, et la case garde sa hauteur. */
+@media (max-width: 699.98px) { .pf-tuiles li:nth-child(n + 10) { display: none; } .asc .asc-main .pf-tuiles li { width: 100%; max-block-size: max(34vw, 5rem); } }
+@media (min-width: 700px) { .pf-tuiles > ul { grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 9px) / 4), 7.5rem), 1fr)); gap: 3px; } }
+
 .titan .pf-porte { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: var(--m-cible); color: var(--encre-2); font-size: var(--t-14); font-weight: 500; }
 .pf-porte > .i { width: 18px; height: 18px; }
 .pf-porte + .t-secondaire { margin-top: -8px; }
-.titan .pf-niveau { margin-top: 4px; padding-block: 8px; min-height: 0; }
+.titan .pf-niveau { padding-block: 12px; min-height: 0; }
 .pf-niveau .bar { margin-top: 6px; }
 .pf-compte { margin-top: 20px; }
 
@@ -35,9 +76,9 @@
 .pf-sec > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .pf-sec > h2 { margin-bottom: 8px; }
 .titan .pf-lien { position: relative; display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 600; }
-.pf-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 6px; }
-.pf-chiffres > li { white-space: nowrap; }
-.pf-carte.bloc .pf-chiffres > li > span { display: block; }
+.pf-chiffres { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 6px; }
+.pf-chiffres > li { display: grid; white-space: nowrap; }
+.pf-vu > .pf-chiffres { margin-block: 12px 16px; }
 .pf-sec .gr-cadre { margin-top: 4px; }
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
 .pf-sec > .bt { margin-top: 12px; }
@@ -102,15 +143,27 @@
 .pf-arret-liens > .bt { width: auto; }
 .titan .pf-prix { display: grid; gap: 2px; justify-self: center; margin-bottom: 4px; text-align: center; text-wrap: balance; }
 
-/* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */
-@media (min-width: 700px) {
-  .pf-chiffres { justify-content: flex-start; column-gap: 32px; }
-  .pf-sec .gr-crete .gr-dessin { height: 92px; }
-}
+/* ---------- Sur un grand écran : ce qui se regarde à gauche, ce qui s'ouvre à droite ---------- */
+@media (min-width: 700px) and (max-width: 999.98px) { .asc .asc-main.pf-main[data-vue=""] > header > .pg-outils { margin-inline-end: calc(var(--pad) + 2 * var(--m-cible) - 10px); } }
+@media (min-width: 700px) { .pf-sec .gr-crete .gr-dessin { height: 92px; } }
+@media (max-width: 999.98px) { .pf-ouvre { margin-top: 16px; margin-inline: calc(-1 * var(--pad)); padding: 8px var(--pad) 0; border-top: 8px solid var(--creux); } }
 @media (min-width: 1000px) {
   .asc-main.pf-main > :not(header) { max-inline-size: none; }
-  #profil[aria-busy="false"]:has(> .pf-rangees), #profil[aria-busy="false"]:has(> .pf-apercu) { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 64px; align-content: start; }
-  #profil > .pf-rangees { grid-area: 1 / 2 / span 8; align-self: start; margin-top: 0; }
+  .asc .asc-main.pf-main[data-vue=""] > header { inset-block-start: 16px; padding: 0; }
+  body:has(.pf-main[data-vue=""]) .asc-topbar { top: 16px; }
+  .asc .asc-main.pf-main[data-vue=""] > header > .pg-outils { margin-inline-end: calc(var(--pad) + var(--m-cible) - 2px); }
+  .pf-moi { gap: 0 24px; margin-top: -72px; }
+  .pf-moi > div { padding-top: clamp(76px, (20px - 1rem) * 999, 84px); }
+  .pf-moi > .pf-portrait > img { width: 140px; height: 140px; }
+  .pf-carte .pf-moi > .pf-portrait > img { width: 88px; height: 88px; }
+  .titan .pf-moi h2 { font-size: var(--t-28); }
+  #profil[aria-busy="false"]:has(> .pf-vu), #profil[aria-busy="false"]:has(> .pf-apercu) { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 48px; align-content: start; }
+  #profil > :is(.pf-couv, .pf-moi) { grid-column: 1 / -1; }
+  .pf-vu > .pf-chiffres { margin-block: 20px; }
+  .pf-vu > .pf-tuiles { margin-inline: calc(-1 * var(--pad)) 0; }
+  .pf-ouvre { display: grid; gap: 16px; align-content: start; padding-top: 12px; }
+  .pf-ouvre > * { margin-top: 0; }
+  .pf-vu > .pf-sec { margin-top: 28px; }
   #profil > .pf-apercu { grid-area: 1 / 1 / span 8; align-self: start; }
   #profil:has(> .pf-apercu) > :not(.pf-apercu) { grid-column: 2; }
   .pf-offre { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-content: start; }

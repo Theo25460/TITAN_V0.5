@@ -609,7 +609,28 @@
     root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
+    apercu();
   }
+
+  /* ---------- À côté, sur un ordinateur : la séance telle qu'elle se lira (F39, js/app/saisie-apercu.js) ---------- */
+  const large = window.matchMedia("(min-width: 1100px)");
+  const APERCU = { TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1", TitanApercu: "/js/app/saisie-apercu.js?v=1" };
+  let aDessiner = 0;
+  const avecApercu = () => Boolean(root && S && large.matches && S.step === "form" && !terminer && !D()?.ouverte());
+  function apercu() {
+    if (!avecApercu()) return void window.TitanApercu?.retirer();
+    document.body.toggleAttribute("data-apercu", true);
+    if (aDessiner) return;
+    aDessiner = requestAnimationFrame(async () => {
+      try { await Promise.all([N().charger(APERCU), N().style("/css/titan/publication.css?v=1")]); } catch { aDessiner = 0; document.body.removeAttribute("data-apercu"); return; }
+      aDessiner = 0;
+      if (!avecApercu()) return void window.TitanApercu.retirer();
+      let brouillon = null;
+      try { brouillon = direct ? null : build(); } catch { /* une mesure à moitié tapée */ }
+      window.TitanApercu.montrer(root.parentElement, { brouillon, avant: S.replaces ? null : lastOfSport(), qui: { nom: UI.texte("image.moi"), avatar: window.titanShell?.user?.().avatar, id: window.TitanData.isGuest() ? null : window.state?.user?.id } });
+    });
+  }
+  large.addEventListener("change", () => apercu());
   /** De quoi retrouver un champ ou un bouton après un nouveau dessin. */
   function repere(el) {
     if (!(el instanceof HTMLElement) || !(root?.contains(el) || terminer?.contains(el))) return null;
@@ -621,6 +642,7 @@
     if (S?.step === "pick" && root && choixHtml() !== dessine) render();
   }
   function updateDerived() {
+    apercu();
     const d = zone?.querySelector("#derived");
     if (d) d.innerHTML = V.allure(lireAllure());
     const total = S.parties && zone?.querySelector("[data-total-parties]");
@@ -1633,7 +1655,7 @@
     if (saving || !S || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
     commencee = true;
     direct = false; // écrire dans la saisie, c'est noter une séance déjà faite
-    if (el.dataset.rpe !== undefined) { S.rpe = Number(el.value) || null; return persist(); }
+    if (el.dataset.rpe !== undefined) { S.rpe = Number(el.value) || null; apercu(); return persist(); }
     const k = el.dataset.k;
     if (!k) return;
     if (el.getAttribute("aria-invalid") === "true") { effacerErreurs(); status(""); }

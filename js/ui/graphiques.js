@@ -40,7 +40,7 @@
   /** La crête : une barre fine par semaine, sa hauteur est le temps passé. La semaine en cours prend l'accent. Une semaine sans sport garde un
       point au sol : on lit le rythme, trous compris. La barre est un trait de largeur fixe : il ne se déforme pas quand le dessin s'étire. */
   /** recentes : combien de semaines, depuis la fin, prennent cette couleur. seul : le dessin et ses repères, sans curseur ni valeurs. Un lien qui l'entoure le nomme (l'Accueil). */
-  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false, recentes = 1 }) {
+  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false, recentes = 1, moyenne = 0 }) {
     const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, L = 1000, H = 100;
     const pas = L / Math.max(1, n), max = Math.max(0, ...v);
     const barre = (m, k) => {
@@ -49,8 +49,11 @@
     };
     const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false" style="--n:${n}">${v.map(barre).join("")}</svg>`;
     const lib = legendes(libelles, n), position = (k) => ((k + 0.5) * pas) / (L / 100);
+    // La grande crête (les Statistiques) : la moyenne en pointillé, puis la plus haute période porte sa valeur : elle donne l'échelle.
+    const haut = v.indexOf(max), dits = moyenne && max ? [haut] : [];
+    const plus = moyenne && max ? `<i class="gr-moyenne" style="bottom:${r1((nb(moyenne) / max) * 94)}%"></i>${dits.map((k) => `<span class="gr-dit t-etiquette n${position(k) < 14 ? " debut" : position(k) > 86 ? " fin" : ""}" style="left:${r1(position(k))}%;bottom:${r1((v[k] / max) * 94)}%" aria-hidden="true">${ecrire(format(v[k]))}</span>`).join("")}` : "";
     if (seul) return `<span class="gr gr-crete${pousse ? " pousse" : ""}"><span class="gr-dessin">${dessin}</span>${axe(reperes, position).replace(/^<div|<\/div>$/g, (b) => b.replace("div", "span"))}</span>`;
-    return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
+    return cadre({ lu, forme: `crete${moyenne ? " gr-large" : ""}${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin: dessin + plus, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
   /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. dits : la lecture de chaque barre, quand un nombre ne suffit pas. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
@@ -78,19 +81,20 @@
     return cadre({ lu, forme: "ligne", phrase, niveau, detail, sens, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
-  /** Le programme : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques. */
+  /** Le programme : une ligne par sport, une colonne par semaine, quatre forces de couleur. Sous des signes, deux repères suffisent :
+      le premier et le dernier. Une seule fois, dans les Statistiques. */
   function programme({ phrase, detail = "", lignes, libelles, valeurs = null, reperes = [], niveau = 2, tableau: lu = true }) {
     const force = (f) => Math.min(4, Math.max(0, Math.round(nb(f))));
     const n = libelles?.length || Math.max(0, ...lignes.map((l) => l.forces.length));
-    const grille = `<div class="prog"${lu ? ' aria-hidden="true"' : ""}>${lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><div data-famille="${UI.famille(l.famille)}"${lu ? "" : ` role="img" aria-label="${esc(l.dit || "")}"`}>${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
+    const grille = `<div class="prog"${lu ? ' aria-hidden="true"' : ""}>${lignes.map((l) => `${l.icone ? UI.sport({ icone: l.icone, famille: l.famille }) : `<span class="t-etiquette">${ecrire(l.nom)}</span>`}<div data-famille="${UI.famille(l.famille)}"${lu ? "" : ` role="img" aria-label="${esc(l.dit || "")}"`}>${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes.length > 2 && lignes[0]?.icone ? [reperes[0], reperes.at(-1)] : reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
     const lib = legendes(libelles, n);
     return `<figure class="gr gr-programme">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${grille}<div class="hors-ecran"${lu ? "" : " hidden"}><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
   }
 
-  /** Les parts : une barre couchée par sport, depuis zéro, la plus longue prend toute la place. Le nom et la valeur sont écrits. */
+  /** Les parts : le signe du sport, son nom, sa valeur, et sa barre dessous, depuis zéro ; la plus longue prend toute la place. */
   function parts({ phrase, detail = "", lignes, niveau = 2, tableau: lu = true }) {
     const haut = Math.max(0, ...lignes.map((l) => nb(l.valeur)));
-    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}">${nb(l.valeur) > 0 ? `<b style="width:${r1((nb(l.valeur) / haut) * 100)}%"></b>` : ""}</i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
+    const rangs = lignes.map((l) => `<div data-famille="${UI.famille(l.famille)}">${l.icone ? UI.icone(l.icone) : ""}<span class="t-ligne">${ecrire(l.nom)}</span><span class="t-ligne n">${ecrire(l.texte)}</span><i>${nb(l.valeur) > 0 ? `<b style="width:${r1((nb(l.valeur) / haut) * 100)}%"></b>` : ""}</i></div>`).join("");
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
 

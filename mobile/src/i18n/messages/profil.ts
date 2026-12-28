@@ -4,6 +4,8 @@ import { defineMessages } from "../define";
    y sont les mêmes : __tests__/profil.test.tsx le vérifie. Douze mots par phrase au plus. */
 export default defineMessages({
   fr: {
+    "profil.couverture": "La carte de tes dernières sorties",
+    "profil.dernieres": "Tes dernières séances",
     "profil.nomVide": "Athlète",
     "profil.porte": "Titre porté : {titre}. Le changer",
     "profil.porterTitre": "Porter un titre",
@@ -155,6 +157,8 @@ export default defineMessages({
     "profil.offre.arret.conditions": "Conditions",
   },
   en: {
+    "profil.couverture": "The map of your latest outings",
+    "profil.dernieres": "Your latest sessions",
     "profil.nomVide": "Athlete",
     "profil.porte": "Title worn: {titre}. Change it",
     "profil.porterTitre": "Wear a title",
@@ -306,6 +310,8 @@ export default defineMessages({
     "profil.offre.arret.conditions": "Terms",
   },
   de: {
+    "profil.couverture": "Die Karte deiner letzten Touren",
+    "profil.dernieres": "Deine letzten Einheiten",
     "profil.nomVide": "Sportler",
     "profil.porte": "Getragener Titel: {titre}. Ändern",
     "profil.porterTitre": "Einen Titel tragen",

@@ -67,8 +67,8 @@ export function ProgressScreen() {
             <CoverageNote coverage={q.coverage} loading={q.isFetching} />
             {pleine ? (
               <>
-                <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
                 <Totaux f={faits} face={avant} owner={owner} />
+                <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
             {q.active.length ? <Suite faits={faits} logs={q.active} /> : null}
@@ -93,7 +93,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
   return (
-    <Section>
+    <Section first>
       <View style={styles.tete}>
         <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
         <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
@@ -169,7 +169,7 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
-  reponses: { gap: layout.section, paddingTop: 20 },
+  reponses: { gap: layout.section, paddingTop: layout.section },
   tete: { flexDirection: "row", alignItems: "center" },
   titre: { flex: 1 },
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },

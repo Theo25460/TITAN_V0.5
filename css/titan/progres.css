@@ -15,6 +15,8 @@
 .puces + .pg-courbes > .reponse:first-child, .reponse + .bt { margin-top: 20px; }
 [data-analyse] > .puces + p { margin-top: 12px; }
 .reponse > .gr > :is(.gr-cadre, .prog, .parts, .bilan) { margin-top: 12px; }
+/* La plus haute barre porte sa valeur : elle a sa place sous la moyenne, à toute taille de texte. */
+.reponse > .gr-large > .gr-cadre { margin-top: calc(1.4rem - 6px); }
 .reponse[data-mot] > .gr > p { margin-top: 4px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
@@ -22,7 +24,7 @@
 .valeurs td { text-align: end; }
 
 /* ---------- Totaux et suite ---------- */
-.pg-totaux { margin-top: var(--m-section); }
+.pg-totaux { margin-top: 24px; }
 .pg-totaux { display: flex; align-items: flex-start; }
 .pg-totaux > .ib { margin: -8px -10px 0 0; color: var(--encre-2); }
 .totaux { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 16px 8px; margin: 0; }
@@ -32,9 +34,13 @@
 :is(.pg-totaux, [data-corps]) { container-type: inline-size; }
 @container (max-width: 21.2rem) { .totaux { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 40%)), 1fr)); } }
 .vide:not(:first-child) { margin-top: 20px; }
-.pg-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.25rem, 40%)), 1fr)); gap: 10px; margin-top: 20px; }
+/* Les trois tiennent sur une ligne quand leurs mots le permettent. */
+.pg-suite { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.titan .pg-suite > .bt { flex: 1 1 auto; width: auto; }
 .pg-suite > .bt { padding-inline: 10px; }
-.pg-suite > :last-child { grid-column: 1 / -1; }
+/* Statistiques : des parties séparées par une bande au téléphone, par un trait sur un ordinateur. */
+#statistiques .pg-courbes > .reponse { margin: 16px calc(-1 * var(--pad)) 0; padding: 14px var(--pad) 0; border-top: 8px solid var(--creux); }
+#statistiques .pg-courbes > .reponse > .ib { inset-block-start: 4px; inset-inline-end: calc(var(--pad) - 10px); }
 .pg-totaux[data-avant] { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
 .pg-totaux[data-avant] > h2 { text-wrap: balance; }
 .pg-totaux[data-avant] > .totaux { grid-column: 1 / -1; grid-row: 2; }
@@ -43,17 +49,21 @@
 
 @media (min-width: 1000px) {
   .pg-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  #statistiques .pg-courbes > .reponse { margin: 32px 0 0; padding: 24px 0 0; border-top: 1px solid var(--trait); }
+  #statistiques .pg-courbes > .reponse > .ib { inset-block-start: 14px; inset-inline-end: -10px; }
   .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) { grid-column: 1 / -1; }
   .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) .gr-dessin { height: var(--m-graphique-large); }
   /* Quatre réponses : la dernière prend la ligne entière, aucune ne reste seule à gauche. */
   .pg-courbes > .reponse:last-child:nth-child(even):not([data-mot] ~ .reponse) { grid-column: 1 / -1; }
-  .pg-suite { display: flex; }
+  .pg-suite { margin-top: 32px; }
+  .titan .pg-suite > .bt { flex: 0 0 auto; }
 }
 
 /* ---------- La page d'une mesure ou d'une marque ---------- */
 .pg-main > header.fille > .asc-subnav { display: none; }
 /* Au téléphone, une page ouverte depuis une autre garde son retour et ses actions ; la cloche et le portrait restent sur les vues. */
 @media (max-width: 699.98px) {
+  .asc-main.pg-main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 16px); }
   body[data-fille] .asc-topbar { display: none; }
   body[data-fille] .pg-main > header > .pg-outils { margin-inline-end: -8px; }
 }
@@ -86,8 +96,7 @@
 /* ---------- Comparer, Bilan, Mes vues ---------- */
 [data-corps] { margin-top: 20px; }
 [data-corps] > * + *, [data-liste] > p + .bt { margin-top: 20px; }
-[data-suite] > .pg-suite { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
-[data-suite] > .pg-suite > :last-child { grid-column: auto; }
+[data-suite] > .pg-suite { flex-flow: column; margin-top: 20px; }
 .feuille form { display: grid; gap: 20px; }
 .feuille form > :empty { display: none; }
 [data-corps] > .lig, [data-corps] > .lig + .lig { margin-top: 0; }

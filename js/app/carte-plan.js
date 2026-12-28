@@ -177,6 +177,15 @@
         const [x, y] = place(p.lat, p.lon); /** @type {any} */ (la).style.translate = `${r1(x)}px ${r1(y)}px`;
       },
       cadrer(points = null) { if (prete) carte.fitBounds(points ? C.emprise(points) : cadre, { padding: marge, maxZoom: 16, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 }); },
+      /** Ne montre que ces morceaux, cadrés, à la taille du moment. Vrai quand la carte a fini de se dessiner. @returns {Promise<boolean>} */
+      isoler({ points, tronc }) {
+        if (!prete) return Promise.resolve(false);
+        carte.resize();
+        e.traits = C.traits(suite, tronc.map(([de, a]) => ({ de, a, niveau: 7 })), couleurs, encre2);
+        carte.getSource("ct-tout")?.setData(lignes(tronc.map(([a, b]) => suite.points.slice(a, b + 1)))); verser();
+        carte.fitBounds(C.emprise(points), { padding: marge, maxZoom: 15, duration: 0 });
+        return new Promise((ok) => { const t = setTimeout(() => ok(true), 4000); carte.once("idle", () => { clearTimeout(t); ok(!fini); }); });
+      },
       relief(oui) { relief = oui; if (prete) montrerRelief(); },
       /** Dans la page, un doigt fait défiler l'écran et deux déplacent la carte ; en plein écran, un doigt suffit. */
       gesteLibre(oui) { geste = !oui; if (carte?.cooperativeGestures) carte.cooperativeGestures[oui ? "disable" : "enable"](); },

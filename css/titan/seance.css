@@ -102,6 +102,33 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
   .saisie-pied { position: static; margin: 0; padding: 0; border: 0; }
 }
 
+/* Un ordinateur : la saisie à gauche, la séance telle qu'elle se lira à droite, jusqu'au bord et sur toute la hauteur. */
+.apercu { display: none; }
+@media (min-width: 1100px) {
+  body[data-apercu] .asc-main { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 11fr); padding-block: 0; padding-inline-end: 0; max-width: none; }
+  body[data-apercu] #seance { padding-block: 0 40px; padding-inline-end: 40px; max-width: 640px; }
+  body[data-apercu] :is(.saisie, .asc-page-head.fille) { max-width: none; }
+  .apercu { display: grid; align-content: start; gap: 12px; position: sticky; top: 0; box-sizing: border-box; height: 100dvh; padding: 24px 40px; overflow: hidden; background: var(--creux); }
+  .ap-quoi { margin: 0; color: var(--encre-2); }
+  .ap-carte { padding: 20px 20px 0; border-radius: var(--r-grand); background: var(--fond); overflow: hidden; }
+  .ap-carte .im { margin-inline: -20px; border-radius: 0; }
+  .ap-vide { display: grid; gap: 20px; }
+
+  /* Choisir son sport : de grands boutons à gauche, ce qu'on refait souvent à droite. */
+  #seance > .nouvelle-page:has(> .grille4) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 16px 40px; max-width: none; align-items: start; }
+  #seance > .nouvelle-page:has(> .grille4) > * { grid-column: 1; margin-block: 0; }
+  #seance > .nouvelle-page:has(> .grille4) > .refaire { grid-column: 2; grid-row: 1 / span 8; grid-auto-flow: row; gap: 12px; margin-inline: 0; padding: 20px; border-radius: var(--r-grand); background: var(--creux); overflow: visible; }
+  #seance > .nouvelle-page:not(:has(> .refaire)):has(> .grille4) { grid-template-columns: minmax(0, 1fr); }
+  .titan #seance > .nouvelle-page > .refaire a { grid-template-columns: 40px minmax(0, 1fr); align-content: center; align-items: center; min-height: 96px; background: var(--fond); }
+  #seance > .nouvelle-page > .grille4 { grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 36.5px) / 4), 8.4rem), 1fr)); gap: 12px; }
+  .titan #seance > .nouvelle-page > .grille4 a { align-content: center; gap: 14px; min-height: clamp(148px, 27dvh, 260px); border-radius: var(--r-grand); background: var(--creux); }
+  .titan #seance > .nouvelle-page > .grille4 a:hover { background: var(--creux-2); }
+  .titan #seance > .nouvelle-page > .grille4 .sp.cadre { background: none; }
+  .titan #seance > .nouvelle-page > .grille4 .sp > .i { width: 48px; height: 48px; }
+  .titan #seance > .nouvelle-page > .grille4 .t-etiquette { font-size: var(--t-16); }
+}
+@media (min-width: 1100px) { body[data-apercu] .principales { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); } }
+
 /* ---------- Les exercices ---------- */
 .ex > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-inline-end: -10px; }
 .ex + .ex { margin-top: 8px; }
