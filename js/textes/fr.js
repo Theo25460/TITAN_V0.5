@@ -1304,9 +1304,10 @@ direct: {
     },
     objectifs: {
       reste: "{fait}, encore {reste} en {jours}",
-      resteDernier: "{fait}, encore {reste} aujourd’hui",
       resteSeul: "Encore {reste} en {jours}",
-      resteSeulDernier: "Encore {reste} aujourd’hui",
+      dernierJour: "Dernier jour",
+      joursRestants: { un: "Encore {n} jour", plusieurs: "Encore {n} jours" },
+      faits: { distance: { un: "{v} parcouru", plusieurs: "{v} parcourus" }, minutes: "{v} de sport", days: { un: "{n} jour actif", plusieurs: "{n} jours actifs" }, sessions: { un: "{n} séance faite", plusieurs: "{n} séances faites" } },
       concret: "{reste} : {seances} comme d’habitude.",
       jours: { un: "{n} jour", plusieurs: "{n} jours" },
       seances: { un: "{n} séance", plusieurs: "{n} séances" },
