@@ -7,7 +7,8 @@ import { buildRetro, compareWithPrevious, periodBounds, retroMonth, retroYear } 
 
 const mockShare = jest.fn(async (_ref: unknown, _t?: string) => undefined);
 jest.mock("../src/lib/shareImage", () => ({ shareCardImage: (r: unknown, t?: string) => mockShare(r, t) }));
-const year = new Date().getFullYear();
+// A year that is over: with the current one, on 1 January the sessions below would still be to come, and the story rightly shows none.
+const year = 2025;
 const at = (month: number, day: number) => new Date(year, month, day, 18).toISOString();
 const log = (id: string, sport: string, date: string, minutes: number, extra: Partial<TrainingLog> = {}): TrainingLog =>
   ({ id, client_event_id: id, sport, cat: "training", date, val: minutes, unit: "min", xp: 300, details: { duration: minutes }, ...extra }) as TrainingLog;

@@ -61,9 +61,10 @@ const kept = () => (mockStore.get(LIVE) as { state: import("../src/core/live").L
 let lastSeen = 0;
 /** A session of this sport started `minutes` ago, as this phone keeps it; seen for the last time `away` minutes ago. */
 const seedLive = async (sport: string, minutes: number, away = 0, over: object = {}) => {
-  lastSeen = Date.now() - away * 60000;
+  const now = Date.now(); // read once: one millisecond more between two readings, and twenty minutes become 19:59
+  lastSeen = now - away * 60000;
   let s = LiveEngine.create({ sportId: sport, seed: `seed-${sport}`, intent: "atteindre", owner: "owner-a", ...over });
-  s = LiveEngine.step(s, { type: "start" }, Date.now() - minutes * 60000).state;
+  s = LiveEngine.step(s, { type: "start" }, now - minutes * 60000).state;
   if (away < minutes) s = LiveEngine.step(s, { type: "tick" }, lastSeen).state;
   await saveLive("owner-a", s);
   return s;
