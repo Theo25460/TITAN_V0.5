@@ -1,4 +1,4 @@
-"""Le renard du carnet (tools/trouvailles-3d/renard.py), posé dans les scènes de l'atlas : un seul renard partout, le vrai.
+"""Le Renard de brume des scènes : le corps, le poil et le visage du renard du carnet (tools/trouvailles-3d/renard.py), dans son gris bleuté d'origine.
 
 usage : renard_scenes.py renard-couche renard-dos…      enregistre travail/blend/<nom>.blend, à la place des renards d'animaux.py
         renard_scenes.py essai [spp] nom…               un rendu de contrôle
@@ -17,6 +17,9 @@ import renard as R
 from formes import camera, lampe, monde, vider
 
 ECH = 1.12 / 1.42                                                           # les scènes agrandissent leur renard d'autant
+# le gris de brume d'animaux.py, réparti comme la robe du carnet
+BRUME = dict(R.ROUX, queue=(.150, .178, .210), roux=(.215, .245, .275), dos=(.140, .166, .198), flanc=(.240, .268, .296), clair=(.68, .70, .70), noir=(.020, .023, .028), brun=(.085, .098, .115),
+             gris=(.26, .28, .30), larme=(.045, .054, .066))
 #                geste    lacet, tangage, roulis de la tête, ce qu'il regarde
 POSES = {'renard-couche': ('couche', 0, 0, 0, (0, -3, .4)),
          'renard-face': ('assis', -14, 2, 0, (0, -4, .5)),
@@ -27,7 +30,7 @@ POSES = {'renard-couche': ('couche', 0, 0, 0, (0, -3, .4)),
 def faire(nom, dense=.8):
     geste, la, ta, ro, vu = POSES[nom]
     vider()
-    R.animal(dict(R.AGES['adulte'], regard=vu), geste, R.TEINTES['adulte'], la, ta, ro, dense=dense)
+    R.animal(dict(R.AGES['adulte'], regard=vu), geste, BRUME, la, ta, ro, dense=dense)
     return [o for o in bpy.data.objects if o.parent is None]
 
 

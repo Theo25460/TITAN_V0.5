@@ -104,6 +104,21 @@ def garance_sourde(p):
     Image.fromarray((I * 255 + .5).astype(np.uint8)).save(p)
 
 
+def ciel_uni(p, haut=.062):
+    """Le bord du voile de brume traçait un arc net en haut du ciel : au-dessus des montagnes, un simple dégradé le remplace."""
+    from PIL import Image
+    I = np.asarray(Image.open(p).convert('RGB')).astype(np.float32)
+    n = int(I.shape[0] * haut)
+    a, b = I[:4].mean((0, 1)), I[n:n + 4].mean(0, keepdims=True)
+    from scipy.ndimage import gaussian_filter1d
+    b = gaussian_filter1d(b, 40, axis=1, mode='nearest')
+    t = (np.linspace(0, 1, n) ** .8)[:, None, None]
+    f = lisse(np.clip((n - np.arange(n)) / (n * .15), 0, 1))[:, None, None]
+    grain = np.random.default_rng(1).normal(0, .55, (n, I.shape[1], 1))       # sans lui, le dégradé ferait des marches
+    I[:n] = (a * (1 - t) + b * t + grain) * f + I[:n] * (1 - f)
+    Image.fromarray((np.clip(I, 0, 255) + .5).astype(np.uint8)).save(p)
+
+
 def effacer(essai=False):
     """Du pays vivant à la ruine : la couleur s'en va, puis la matière, par plaques, comme une encre qui pâlit."""
     from PIL import Image
@@ -146,6 +161,7 @@ if __name__ == '__main__':
         finir(p, **fin).save(p[:-4] + '-fini.png')
         if n == '6':
             garance_sourde(p[:-4] + '-fini.png')
+            ciel_uni(p[:-4] + '-fini.png')
         print('rendu', n, round(time.time() - t, 1), 's', flush=True)
     if 'effacer' in a:
         effacer(ess)

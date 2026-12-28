@@ -462,13 +462,18 @@ def lacer(s, o, fil, laiton):
 
 def ceinture(s, cuir_, laiton):
     """Une ceinture de cuir sur la taille, sa boucle, et le bout qui dépasse."""
-    ar = P.arbre([s.che, s.pan, s.gil])
+    ar, gi = P.arbre([s.che, s.pan, s.gil]), P.arbre([s.gil])
     M, ctr = s.c.L['spine04'], s.c.T['spine04'] + s.c.L['spine04'] @ np.array([0, -.02, .082])
     pts, nn = [], []
+    large = np.abs(np.array([v.co for v in s.gil.data.vertices])[:, 0] - ctr[0]).max() * .96
     for a in np.linspace(0, 2 * math.pi, 73)[:-1]:
         d = M @ np.array([math.sin(a), -math.cos(a), 0])
-        h = ar.ray_cast(Vector(ctr + d * .5), Vector(-d), .5)
-        pts.append(np.array(h[0]) if h[0] else ctr + d * .14)
+        h, g = ar.ray_cast(Vector(ctr + d * .5), Vector(-d), .5), gi.ray_cast(Vector(ctr + d * .5), Vector(-d), .5)
+        while h[0] and np.linalg.norm(np.array(h[0]) - ctr) > large:                # une manche passe devant : on regarde derrière elle
+            q = np.linalg.norm(np.array(h[0]) - ctr) - .003
+            h = ar.ray_cast(Vector(ctr + d * q), Vector(-d), q)
+        g = g if g[0] else h
+        pts.append(np.array(g[0]) if g[0] else ctr + d * .14)
         nn.append(d)
     pts = np.array(pts)
     r = np.linalg.norm(pts - ctr, axis=1)

@@ -80,7 +80,7 @@ def clairiere():
     semer(touffes('herbe', (.085, .095, .030), .08, .26, 26, 4, 1), X, Y, Z, np.clip(b + .9, .05, 2) * (Y > -4.6) * (Y < 14) * (.25 + .75 * vide_perso) * np.exp(-np.clip(Y - 2, 0, 99) / 7), 9000, .5, 1.25, 1)
     semer(fougeres(), X, Y, Z, np.clip(-b + .3, 0, 2) * (np.abs(X - .2) > 1.0 + .06 * Y) * (Y > -3) * (Y < 13), 190, .5, 1.05, 2, .15)
     semer(cailloux('cailloux', (.13, .125, .115)), X, Y, Z, (np.abs(X) > .5) * (Y > -4.5) * (Y < 8) * 1.0, 70, .05, .22, 3, .4)
-    importer('porteur-aucune', (-.62, -.35, h(-.62, -.35)), 163)
+    importer('porteur-aucune', (-.62, -.35, h(-.62, -.35)), 163, 1.07)
     importer('renard-clairiere', (.62, .35, h(.62, .35) - .005), 8, 1.42)
     # lucioles
     lu = mat('luciole', (1, .8, .3), 1, emit=((1.0, .80, .12), 5), var=0)
@@ -108,7 +108,7 @@ def halte():
     loin = relief('halte', 225, 80, (.50, .50, .52), 21000)
     s = Sol(graine=5)
     groupe(tente, loc=s.p(.72, 1.55, -.03), rot=24)
-    importer('osmin', s.p(-.68, .10), 160, .98)
+    importer('osmin', s.p(-.68, .10), 160, 1.05)
     groupe(caisse, loc=s.p(.46, -.95, -.02), rot=-9)
     z = s.h(.46, -.95) + .36
     e = groupe(carnet, loc=(.44, -.98, z + .062), rot=-5, ech=1.45)
@@ -141,7 +141,7 @@ def bivouac():
     o.rotation_euler = (0, math.radians(-90), 0)
     o.parent = a
     groupe(feu, 1.0, 58, loc=s.p(.36, .22, -.01))
-    importer('renard-couche', s.p(1.10, .50, .005), 2, 1.42)
+    importer('renard-couche', s.p(1.10, .50, .005), 2, 1.60)
     ciel_degrade([(0, (.050, .085, .115)), (.10, (.026, .052, .080)), (.45, (.0065, .015, .032)), (1, (.0025, .0060, .015))], 1.0, etoiles=9.0, dens=120, voie=.16)
     sun(38, -52, .75, (.60, .78, 1), .01)
     panneau((-2.6, 2.2, 2.7), (-.5, -.2, .8), 70, (.50, .72, 1), 1.0)
@@ -319,7 +319,7 @@ def refuge():
     inst(np.array([(x, y, h(x, y) - .05) for x, y, _ in P]), np.array([q for *_, q in P]), ce, .015)
     semer(touffes('herbe', (.100, .096, .038), .07, .20, 26, 4, 1), X, Y, Z, (np.abs(X - sen(Y)) > .30) * (Y > -3.6) * np.exp(-np.clip(Y - 1, 0, 99) / 6) * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)), 11000, .5, 1.2, 1)
     semer(cailloux('cailloux', (.20, .185, .165)), X, Y, Z, np.exp(-((np.abs(X - sen(Y)) - .36) / .10) ** 2) * (Y > -3.2) * (Y < 9), 150, .04, .16, 3, .4)
-    importer('porteur-aucune', (-.60, -.20, h(-.60, -.20)), 158)
+    importer('porteur-aucune', (-.60, -.20, h(-.60, -.20)), 158, 1.07)
     ciel_degrade([(0, (.78, .42, .26)), (.08, (.66, .40, .30)), (.25, (.34, .31, .38)), (.55, (.135, .175, .275)), (1, (.055, .085, .155))], .80, etoiles=.25, dens=120, soleil=(38, 3, (.8, .34, .12), 22))
     soleils(loin, 13, -112, 4.6, (1, .55, .29), .03, 4.6, 17, -100, (1, .49, .29))
     panneau((-4.2, -4.5, 3.6), (0, 2, 1), 110, (.52, .70, 1), 3)

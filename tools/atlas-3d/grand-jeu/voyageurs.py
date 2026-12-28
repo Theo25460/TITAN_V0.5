@@ -198,16 +198,16 @@ def solenne():
     Q.cape(s, 1.10, [], graine=12, evase=.46, ouvert=58)
     P.chausser(s)
     Q.matieres(s)
-    sans_capuche(s)
+    sans_capuche(s, 3)
     Q.finir_cape(s)
     c = s.c
-    ton = (.085, .060, .045)
-    cheveux_dos(s, ton, 60000, .085, .10, .8)
+    ton = (.016, .010, .007)
+    cheveux_dos(s, ton, 60000, .070, 0, .8)
     # le chignon : des mèches enroulées autour d'une petite boule, à l'arrière du crâne
     r = np.random.default_rng(5)
     te, haut = c.T['head'], s.pose[:, 2].max()
     arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
-    ctr = np.array([te[0], arriere + .016, haut - .125])
+    ctr = np.array([te[0], arriere + .018, haut - .098])
     n, m = 5200, 22
     u = np.linspace(0, 1, m)
     ax = r.normal(0, .34, (n, 3)) + [0, 1, .15]

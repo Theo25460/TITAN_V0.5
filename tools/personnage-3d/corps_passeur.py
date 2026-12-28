@@ -291,7 +291,7 @@ def pantalon(s, mat, bottes):
                 d = .006 + (d - .006) * np.clip((z - zh - .004) / .05, 0, 1)
             e = e * (1 - k) + d * k
         return e
-    o = s.coupe('pantalon', [((0, 0, zt), (0, .10, 1)), ((0, 0, zb), (0, 0, -1))], ecart, mat, sub=1, garde=lambda p: abs(p[0]) < ha[0] + .13)
+    o = s.coupe('pantalon', [((0, 0, zt), (0, .10, 1)), ((0, 0, zb), (0, 0, -1))], ecart, mat, sub=1, garde=lambda p: abs(p[0]) < ha[0] + .13 or p[2] < ge[2])      # sous le genou, tout est à la jambe, même chez une personne large
     tenu = lambda p: max(np.clip((p[2] - (zt - .05)) / .02, 0, 1), .92 * (p[2] < zh + .004) if bottes else 0)
     s.tombe(o, tenu, masse=.22, raideur=22, pli=.22, q=8, serre=-.05 if bottes else -.02, suivi=.035)
     return o

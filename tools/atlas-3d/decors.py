@@ -678,7 +678,7 @@ def matiere_flamme(force=2.1):
     return m
 
 
-def feu(taille=1.0, puissance=60, gaz=True, vers=(0, -10)):
+def feu(taille=1.0, puissance=60, gaz=True, vers=(0, -10), instant=.25):
     """Petit feu de camp : cercle de pierres, bûches, braises, flammes et leur lumière. gaz : les flammes calculées de grand-jeu/feu_vif.py, tournées vers « vers »."""
     r = np.random.default_rng(6)
     pi = mat('pierre-feu', (.115, .105, .095), .95, bump=1, scale=26, var=.35)
@@ -703,7 +703,9 @@ def feu(taille=1.0, puissance=60, gaz=True, vers=(0, -10)):
     if gaz:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grand-jeu'))
         from feu_vif import Brasier
-        Brasier((0, 0, .04 * s), .68 * s, vers)
+        b = Brasier((0, 0, .04 * s), .72 * s, vers)
+        b.garde = True
+        b.poser(instant)                                                    # de toute la boucle, l'instant où les langues sont réunies
     # étincelles
     et = mat('etincelle', (1, .5, .1), 1, emit=((1, .36, .05), 14), var=0)
     for i in range(17):
