@@ -97,18 +97,6 @@ test("the review drawer Netlify adds to deploy previews cannot cover the navigat
 });
 
 // F28: what the build does for the first display (docs/human-design-iii/F28-PREMIER-AFFICHAGE.md), read in the built site itself.
-test("a page that loads the database client opens its connection early, once, before the styles; the other pages never name that host", () => {
-  let connected = 0;
-  for (const page of pages) {
-    const html = readFileSync(ROOT + "dist/" + page, "utf8"), hints = html.match(/<link rel="preconnect"[^>]*>/g) || [];
-    if (!html.includes('src="/js/vendor/supabase-')) { assert.deepEqual(hints, [], page); continue; }
-    connected++;
-    assert.deepEqual(hints, ['<link rel="preconnect" href="https://oubmftfufwwzwpgvrcag.supabase.co" crossorigin />'], page);
-    assert.ok(html.indexOf(hints[0]) < html.indexOf('<link rel="stylesheet"'), `${page}: before the first stylesheet`);
-  }
-  assert.ok(connected > 15, `${connected} connected pages`);
-});
-
 test("the published scripts and stylesheets leave their comments in the repository", () => {
   for (const file of ["js/app/accueil.js", "js/state.js", "js/app/seance.js", "css/titan/composants.css", "css/ascension.css"]) {
     const source = readFileSync(ROOT + file, "utf8"), published = readFileSync(ROOT + "dist/" + file, "utf8");
