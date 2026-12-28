@@ -12,6 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..'), os.path.join(ICI, '..', '..', 'personnage-3d'), os.path.join(ICI, '..', '..', 'vitrine-3d')]
 import numpy as np
 import bpy
+from scipy.ndimage import median_filter
 import bmesh
 from mathutils import Vector
 from scipy.spatial import cKDTree
@@ -462,24 +463,27 @@ def lacer(s, o, fil, laiton):
 
 def ceinture(s, cuir_, laiton):
     """Une ceinture de cuir sur la taille, sa boucle, et le bout qui dépasse."""
-    ar, gi = P.arbre([s.che, s.pan, s.gil]), P.arbre([s.gil])
+    gi = P.arbre([s.gil])
     M, ctr = s.c.L['spine04'], s.c.T['spine04'] + s.c.L['spine04'] @ np.array([0, -.02, .082])
-    pts, nn = [], []
-    large = np.abs(np.array([v.co for v in s.gil.data.vertices])[:, 0] - ctr[0]).max() * .96
+    r, nn = [], []
     for a in np.linspace(0, 2 * math.pi, 73)[:-1]:
         d = M @ np.array([math.sin(a), -math.cos(a), 0])
-        h, g = ar.ray_cast(Vector(ctr + d * .5), Vector(-d), .5), gi.ray_cast(Vector(ctr + d * .5), Vector(-d), .5)
-        while h[0] and np.linalg.norm(np.array(h[0]) - ctr) > large:                # une manche passe devant : on regarde derrière elle
-            q = np.linalg.norm(np.array(h[0]) - ctr) - .003
-            h = ar.ray_cast(Vector(ctr + d * q), Vector(-d), q)
-        g = g if g[0] else h
-        pts.append(np.array(g[0]) if g[0] else ctr + d * .14)
+        q = [np.nan]
+        for e in np.linspace(-.014, .014, 5):                                  # le gilet seul, sur la hauteur de la ceinture : jamais une manche
+            g = gi.ray_cast(Vector(ctr + M @ np.array([0, 0, e]) + d * .40), Vector(-d), .36)
+            if g[0]:
+                q.append(.40 - g[3])
+        r.append(np.nanmin(q) + .004 if len(q) > 1 else np.nan)
         nn.append(d)
-    pts = np.array(pts)
-    r = np.linalg.norm(pts - ctr, axis=1)
+    r, k = np.array(r), np.arange(72)
+    v = np.isfinite(r)
+    v &= np.abs(r - np.nanmedian(r)) < .09
+    r = np.interp(k, k[v], r[v], period=72)                                    # devant, entre les deux bords du gilet, elle passe tout droit
+    r = np.minimum(r, median_filter(r, 9, mode='wrap') + .006)
     for _ in range(14):
         r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2) * .5 + (np.roll(r, 1) + np.roll(r, -1)) / 4
     pts = ctr + np.array(nn) * (r + .0045)[:, None]
+    print('ceinture', np.round(r[::6], 3), int(v.sum()), flush=True)
     q = np.r_[pts, pts[:2]]
     P.ruban('ceinture', q, np.r_[nn, nn[:2]], .034, cuir_, .0036)
     i = 2

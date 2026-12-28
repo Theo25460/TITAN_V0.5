@@ -200,6 +200,17 @@ def corps_lison():
     return C.charger(sexe='female', muscle=.48, poids=.78, vieux=.40, taille=.46, origines={'caucasian': 1.}, plus=I.existe(t))
 
 
+def boucher(o):
+    """Ferme les trous d'une découpe : un volume ouvert disparaît du calcul des chocs."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
 def tronc(*objs):
     """Les mêmes volumes sans les bras : une jupe se taille autour des hanches, pas autour des manches."""
     r = []
@@ -208,7 +219,7 @@ def tronc(*objs):
         q = np.array([sum(g.weight for g in v.groups if g.group in bras) for v in o.data.vertices])
         P_ = [tuple(v.co) for v in o.data.vertices]
         F = [tuple(p.vertices) for p in o.data.polygons if q[list(p.vertices)].max() < .5]
-        t = maille('tronc', P_, F)
+        t = boucher(maille('tronc', P_, F))
         t.hide_render = True
         r.append(t)
     return r
@@ -247,9 +258,10 @@ def jupe(s, mat, long, ampleur=1.75, images=70):
         V[i] = np.c_[ctr[0] + np.sin(a) * R, ctr[1] - np.cos(a) * R, np.full(n, zt - long * t)]
     o = maille('jupe', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)], mat)
     F = [list(p.vertices) for p in o.data.polygons]
-    tr.append(maille('jupon', J[8:].reshape(-1, 3), F[:(m - 9) * n]))          # le jupon : la jupe ne colle pas aux jambes
+    jp = maille('jupon', J[4:].reshape(-1, 3), F[:(m - 5) * n] + [list(range(n))[::-1], list(range((m - 5) * n, (m - 4) * n))])      # fermé en haut et en bas. le jupon : la jupe tombe dessus, jamais sur les jambes
+    tr.append(jp)
     P.drape(o, [(i, 1) for i in range(n)] + [(i, .55) for i in range(n, 2 * n)], images, masse=.26, raideur=16, pli=.45, q=6, auto=False, ecart=.004)
-    ob = P.choc(tr, .014, .005)
+    ob = P.choc([tr[1], jp], .012, .005)
     P.derouler(images)
     P.fige(o)
     for q in [ob] + tr:
@@ -264,7 +276,7 @@ def tablier(s, mat, zt, long):
     ctr = c.T['spine04']
     n = 90
     tr = tronc(s.corps, s.che, s.pan) + [s.jupe]
-    o = pan_devant(s, tr, mat, zt, long, .235, 66, 30, .20, 18, .8)
+    o = pan_devant(s, tr, mat, zt, long, .235, 78, 30, .24, 30, 2.0)
     s.dessus(o, s.jupe, .006, 8)
     s.dessus(o, s.che, .005, 4)
     s.ourlet(o, .0016)

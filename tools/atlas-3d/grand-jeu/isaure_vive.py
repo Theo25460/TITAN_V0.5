@@ -14,6 +14,7 @@ import time
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..')]
 import numpy as np
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from scipy.spatial import cKDTree
@@ -407,6 +408,22 @@ def tailler_cape(longueur=1.02, images=130, cotes=.66, ouvert=OUVERT, evase=.27,
     par = {o['cle'].split('.')[0]: o for o, *_ in s.lies}
     s.corps, s.che, s.pan, s.gil = (par[k] for k in ('corps', 'tee', 'pantalon', 'gilet'))
     corps, W = next((suit(A_, B_, W), W) for o, A_, B_, W in s.lies if o is s.corps)
+    if True:                                                                      # les avant-bras passent devant la cape : le tissu ne les heurte pas
+        av = [i for i, k in enumerate(s.c.os) if k.startswith(('lowerarm', 'wrist', 'finger', 'metacarpal'))]
+        for o, A_, B_, W_ in s.lies:
+            if o in (s.corps, s.che):
+                n = np.array(W_[:, av].sum(1) < .4)
+                q = I.maille('sans-bras', pts(o), [list(f.vertices) for f in o.data.polygons if n[list(f.vertices)].all()], P.matiere((.1, .1, .1), 'obs'))
+                q.hide_render = True
+                bm = bmesh.new()                                               # refermé au coude : un volume ouvert disparaît du calcul des chocs
+                bm.from_mesh(q.data)
+                bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+                bm.to_mesh(q.data)
+                bm.free()
+                if o is s.corps:
+                    s.corps = q
+                else:
+                    s.che = q
     s.pose = np.concatenate([suit(A_, B_, W_) for o, A_, B_, W_ in s.lies])
     s.aide = 'aucune'
     # des volumes d'essai : le sol, le tronc, le gilet et le crâne coiffé
