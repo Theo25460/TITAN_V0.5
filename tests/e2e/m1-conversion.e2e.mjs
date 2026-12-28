@@ -27,7 +27,9 @@ before(async () => {
   let ready = false;
   for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(ready);
-  browser = await chromium.launch();
+  // A normal network. Chrome asks for a lazy image from further away when it takes the network for a slow one, which a busy machine makes it do:
+  // the closing picture of /sports was then asked for before anybody scrolled.
+  browser = await chromium.launch({ args: ["--force-effective-connection-type=4G"] });
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
