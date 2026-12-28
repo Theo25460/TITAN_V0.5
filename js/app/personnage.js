@@ -115,18 +115,28 @@
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
 
-  /** Une figure paraît quand ses calques sont là ; une image qui manque (hors ligne, jamais vue) ne la cache pas pour toujours. */
+  /** Une figure paraît quand ses calques sont là ; une image qui manque (hors ligne, jamais vue) ne la cache pas pour toujours. La cape se pose
+      sur le corps, le calque juste avant elle : sans lui, elle serait un aplat, elle attend qu'il arrive. */
+  function paraitre(f) {
+    const cape = f.querySelector("[data-forme]");
+    if (cape) cape.style.visibility = cape.previousElementSibling.naturalWidth ? "" : "hidden";
+    f.removeAttribute("data-attend");
+  }
   function couches(ev) {
-    const f = ev.target instanceof Element ? ev.target.closest(".pn-figure[data-attend]") : null;
+    if (!(ev.target instanceof Element)) return;
+    const apres = ev.target.nextElementSibling, f = ev.target.closest(".pn-figure[data-attend]");
+    if (ev.type === "load" && apres?.matches("[data-forme]")) apres.style.visibility = "";
     if (!f || f.dataset.attend) return;
     f.dataset.attend = "lit";
     const images = [...f.querySelectorAll("img")], forme = f.querySelector("[data-forme]")?.getAttribute("data-forme");
     if (forme) { const cape = new Image(); cape.src = forme; images.push(cape); }
     // Décodées, et pas seulement arrivées : une image différée se dit « complète » avant d'être peinte.
-    void Promise.allSettled(images.map((i) => i.decode())).then(() => f.removeAttribute("data-attend"));
+    void Promise.allSettled(images.map((i) => i.decode())).then(() => paraitre(f));
   }
   document.addEventListener("load", couches, true);
   document.addEventListener("error", couches, true);
+  // Un réseau muet n'envoie ni image ni erreur : au bout de trois secondes (css/titan/personnage.css), la figure paraît avec ce qu'elle a.
+  document.addEventListener("animationend", (ev) => { if (ev.animationName === "patienter") { const f = ev.target.closest(".pn-figure[data-attend]"); if (f) paraitre(f); } });
 
   /* ---------- La grande scène ---------- */
   /** Trois secondes au plus, une fois. Le premier geste, où qu'il soit, la pose ; « Continuer » s'en va. suite() n'est appelée que par lui. */

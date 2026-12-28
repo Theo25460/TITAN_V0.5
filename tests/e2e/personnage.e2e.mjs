@@ -159,12 +159,32 @@ test("les calques restent à leur place, quelle que soit la forme du cadre : la 
 
 test("la figure paraît d'un coup, tous ses calques ensemble ; une image qui manque ne la cache pas pour toujours", async (t) => {
   const { page } = await compte(t, { jours: 12, chemin: "/profile" });
-  const figure = page.locator("#profil .pn-figure").first();
-  await page.locator("#profil .pn-figure:not([data-attend])").first().waitFor();
-  assert.ok(await figure.locator("img").evaluateAll((l) => l.every((i) => i.naturalWidth > 0)));
+  // Le Profil se redessine quand ses lectures arrivent : la figure et ses images se lisent d'un même coup.
+  const lue = await page.waitForFunction(() => { const f = document.querySelector("#profil .pn-figure:not([data-attend])"); return f && { images: [...f.querySelectorAll("img")].map((i) => i.naturalWidth) }; });
+  const { images } = await lue.jsonValue();
+  assert.ok(images.length >= 3 && images.every((n) => n > 0), `${images}`);
   await page.route(/personnage\/aucune-\d+\.webp/, (r) => r.abort());
-  await figure.evaluate((f) => { const c = f.cloneNode(true); c.setAttribute("data-attend", ""); c.id = "seconde"; c.querySelectorAll("img").forEach((i) => { i.src += "?bis"; }); f.after(c); });
+  // La copie se pose hors du Profil : posée dedans, un redessin l'effaçait, et l'essai attendait une figure qui n'existait plus.
+  await page.evaluate(() => {
+    const c = document.querySelector("#profil .pn-figure").cloneNode(true);
+    c.setAttribute("data-attend", ""); c.id = "seconde"; c.style.cssText += ";position:fixed;top:0;left:0;width:150px;z-index:99";
+    c.querySelectorAll("img").forEach((i) => { i.src += "?bis"; });
+    document.body.append(c);
+  });
   await page.locator("#seconde:not([data-attend])").waitFor();
+});
+
+test("un réseau qui ne répond jamais, sans une erreur : la figure paraît quand même, sans cape seule, puis se complète", async (t) => {
+  const { page } = await compte(t, { jours: 12, chemin: "/profile" }), retenues = [];
+  // La cape seule arrive ; toutes les autres images attendent une réponse qui ne vient pas.
+  await page.route(/atlas\/personnage\//, (r) => (/-cape\.webp/.test(r.request().url()) ? r.continue() : void retenues.push(r)));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const figure = page.locator("#profil .pn-figure").first(), cape = figure.locator("[data-forme]");
+  await page.locator("#profil .pn-figure[data-attend]").first().waitFor({ state: "attached" });
+  await page.locator("#profil .pn-figure:not([data-attend])").first().waitFor({ timeout: 10000 });
+  assert.equal(await cape.evaluate((c) => getComputedStyle(c).visibility), "hidden", "la cape seule serait un aplat");
+  for (const r of retenues) await r.continue().catch(() => {});
+  await page.waitForFunction(() => { const c = document.querySelector("#profil .pn-figure [data-forme]"); return c && getComputedStyle(c).visibility === "visible" && c.previousElementSibling.naturalWidth > 0; });
 });
 
 test("le mouvement : deux secondes, un geste la pose, et le mouvement réduit la montre posée", async (t) => {
