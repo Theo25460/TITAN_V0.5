@@ -3,7 +3,7 @@
    only gathers the inputs the page already holds, draws the operations on a canvas, and runs the preview sheet. The athlete
    picks a style (Champ, Feuille, Carnet) and what the picture shows (route, week, date, name), then shares the file where the
    browser really supports it, or downloads it. Nothing is uploaded or published by TITAN; no session, reward, visibility or
-   profile setting changes here. The route is a shape without map or coordinates, its first and last 300 m removed. */
+   profile setting changes here. The route is a shape without map or coordinates, both ends removed (300 m at least). */
 (function () {
   "use strict";
   const UI = () => window.TitanUI;
@@ -73,7 +73,7 @@
   }
 
   /** The route of a session, when the account has one (recorded with the Android GPS), as a shape: planar offsets in metres from
-      the south-west corner, first and last 300 m removed. Null otherwise. */
+      the south-west corner, both ends removed (300 m at least). Null otherwise. */
   async function routeOf(log) {
     try { return (await window.TitanRoutes?.shapeForSession?.(log)) || null; } catch { return null; }
   }

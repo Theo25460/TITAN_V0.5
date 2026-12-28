@@ -11,7 +11,7 @@ avant la V2.0, sans dépendre de la V1.8.
 - Déjà présent sur `main` et réutilisé :
   - Android : `ShareCard` + `shareCardImage` (AUD-21) ouvraient le sélecteur **sans aperçu ni choix** (fin de séance, jalon du QG) ;
     `react-native-view-shot`, `expo-sharing` déjà installés ; `sessionMetrics`, `sessionRecords` ; bibliothèque de parcours GPS
-    (`lib/gpsTrack.ts` : `decodeTrack`, `trimEnds` 300 m ; `lib/routeSync.ts` : file d'envoi locale) ; invitations par code, lien
+    (`lib/gpsTrack.ts` : `decodeTrack` ; `lib/coupeTrace.ts` ; `lib/routeSync.ts` : file d'envoi locale) ; invitations par code, lien
     personnel et défi.
   - Web : `TitanCard` (images 4:5, sans carte de séance) ; `TitanMoment.metrics/reward` ; `TitanShare` (Moments entre amis) ;
     `TitanRoutes` (parcours, garde `screens.routes`) ; `TitanProgram` (« le programme ») ; collecteur `TitanAnalytics`.
@@ -37,7 +37,7 @@ sur la carte.
 | Règles et mise en page partagées | `js/core/share-story.js` (copie identique `mobile/src/core/web/share-story.js`) | Contenu (liste blanche des mesures, mesures propres à chaque discipline du catalogue, score et sets regroupés, record, tracé normalisé, semaine), options, et `layout()` : la liste des opérations de dessin des trois styles sur la grille 1080 × 1920, textes coupés et ajustés à partir des largeurs mesurées d'Archivo. Les deux plateformes dessinent les mêmes opérations |
 | Rendu Android | `mobile/src/components/StoryCard.tsx` | Opérations en SVG et en `Text` aux coupes Archivo de l'app, relief teinté (`assets/brand/relief.png`, rendu depuis le SVG de la marque), sans mise à l'échelle des polices système |
 | Aperçu Android | `mobile/src/screens/share/ShareStoryScreen.tsx` (route modale `ShareStory`) | Choix du style, options selon le style, tracé chargé puis redessiné, « Partager » / « Enregistrer » fixés en bas, erreur et réessai, lien titan-app.fr à part, « Inviter un ami » |
-| Tracé Android | `mobile/src/lib/storyRoute.ts` | File d'envoi locale puis bibliothèque du compte ; `trimEnds` 300 m (aucun tracé si trop court pour masquer les deux bouts) ; seulement des décalages en mètres depuis le coin sud-ouest |
+| Tracé Android | `mobile/src/lib/storyRoute.ts` | File d'envoi locale puis bibliothèque du compte ; `lib/partage.ts`, qui retire 300 m au moins à chaque bout (aucun tracé si trop court pour les masquer) ; seulement des décalages en mètres depuis le coin sud-ouest |
 | Export Android | `mobile/src/lib/storyExport.ts` | PNG 1080 × 1920, `expo-sharing` en `image/png` ; enregistrement par le sélecteur de dossier (SAF) : **aucune permission** ajoutée |
 | Rendu et aperçu Web | `js/app/story.js`, `TitanRoutes.shapeForSession` (`js/app/parcours.js`) | Mêmes opérations sur canvas ; `navigator.share({ files })` seulement si `canShare` l'accepte, sinon téléchargement ; annulation ≠ erreur |
 | Entrées | Android : fin de séance, détail du journal, Records, jalon du QG. Web : fin de séance, feuille du journal, détail d'un record | « Partager » / « Partager en story » |
@@ -51,7 +51,7 @@ Choix de contenu :
 - Jamais : coordonnées, fond de carte, lieu (« Salle », plan d'eau en texte libre), adresse, note, fréquence cardiaque, douleur,
   poids du corps, auto-évaluations (qualité, intensité), ressenti, heure, XP ou niveau. Nom de fichier neutre.
 - Tracé : affiché par défaut (décision du propriétaire, 26 novembre 2026, contraire à la première consigne), désactivable avant
-  partage ; 300 m retirés au départ et à l'arrivée ; aucun tracé si la sortie fait moins de 750 m.
+  partage ; 300 m au moins retirés au départ et à l'arrivée ; aucun tracé s'il reste moins d'un kilomètre à montrer.
 - Nom : désactivé par défaut. Date : affichée, désactivable. Semaine : Champ et Feuille, désactivable ; quand la place manque à
   côté d'un tracé, elle se réduit à la ligne du sport de la séance, puis disparaît.
 - Marges : haut 250 px, bas 340 px, côtés 96 px ; un test vérifie pour chaque style et chaque cas qu'aucun texte n'en sort, ne
@@ -80,7 +80,7 @@ n'est revendiquée.** Recette (build interne de `.github/workflows/android-nativ
 
 1. Séance manuelle (Yoga 45 min, avec style et postures) → « Partager » : discipline, durée, mesures du yoga ; essayer les trois styles.
 2. Sortie GPS enregistrée dans l'app (≥ 1 km) → « Partager » juste après, en mode avion puis en ligne : le tracé apparaît (file
-   locale puis serveur), sans fond de carte ; vérifier que le départ et l'arrivée (300 m) ne sont pas dessinés ; décocher « Afficher
+   locale puis serveur), sans fond de carte ; vérifier que le départ et l'arrivée (300 m au moins) ne sont pas dessinés ; décocher « Afficher
    le tracé ».
 3. Match de football ou de tennis avec score : le score est la valeur vedette ; aucune fréquence cardiaque.
 4. Records → « Partager » ; QG → jalon « Partager ce moment ».
@@ -106,7 +106,7 @@ télécharge `titan-seance.png` ; le tracé n'apparaît que si la fonction `scre
 | Chantier | Zone commune | Risque / action |
 | --- | --- | --- |
 | V1.6.1 / V1.6.2 (journal, sources) | `SessionDetailScreen.tsx` (bloc d'actions) ; `js/app/journal.js` (`detailHtml`, clics) | Conflits textuels probables : garder « Partager » à côté du bloc « Sources ». Si V1.6 fusionne des séances importées, revoir `routeEventId` / `client_event_id` utilisé pour retrouver le tracé |
-| Parcours GPS (tout lot qui touche `routeSync`, `gpsTrack`, `parcours.js`) | `storyRoute.ts`, `TitanRoutes.shapeForSession` | Garder `trimEnds` 300 m et la sortie en décalages planaires |
+| Parcours GPS (tout lot qui touche `routeSync`, `gpsTrack`, `parcours.js`) | `storyRoute.ts`, `TitanRoutes.shapeForSession` | Garder la coupe commune (`js/core/coupe-trace.js`) et la sortie en décalages planaires |
 | V1.8 (coopération, récap social, `/defi?t=`) | `CommunityScreen.tsx` (paramètre `sheet: "invite"`), `navigation/types.ts` | Conserver le paramètre |
 | V1.9.5 (bilans de cycle partageables) | Sélecteur Android (`exportFile.ts`, non modifié) | Pas de conflit de code |
 | Paquets SQL V1.9.x (v191 → v195) | `tools/db/build-production-bundle.mjs`, `private.titan_analytics_payload_valid_v300` | Réenchaîner les paquets, remesurer `before` ; fusionner les listes de noms si un autre lot touche le validateur |

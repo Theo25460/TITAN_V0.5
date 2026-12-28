@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { demarrer, ouvrir } from "./_carte.mjs";
+import { demarrer, IDENTITE, ouvrir } from "./_carte.mjs";
 import M from "../fixtures/fichiers-montre.cjs";
 import { feuille, plat } from "./_progres.mjs";
 import { RESULTAT } from "./_seance.mjs";
 demarrer();
+const Coupe = createRequire(import.meta.url)("../../js/core/coupe-trace.js"), Parcours = createRequire(import.meta.url)("../../js/app/parcours.js");
 
 const explorer = async (page) => {
   await page.locator("[data-trace]").first().click();
@@ -177,7 +178,7 @@ test("sans la migration : la carte marche, la comparaison et le suivi disent ce 
 });
 
 test("un partage porte ce que le serveur laisse sortir, rien d'autre ; sans réponse, rien ne part", async () => {
-  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120, zone: true };
+  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120 };
   const o = await ouvrir("seance", { fond: "absente", partage }), { page } = o; await explorer(page);
   const recevoir = async () => { const [t] = await Promise.all([page.waitForEvent("download"), page.locator("dialog[open] [data-rt-share]").click()]); return lire(t); };
   const points = (gpx) => [...gpx.matchAll(/<trkpt lat="([\d.]+)" lon="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
@@ -199,13 +200,28 @@ test("un partage porte ce que le serveur laisse sortir, rien d'autre ; sans rép
   etatPropre(o); await o.fermer();
 });
 
-test("sans zones sur ce serveur, le navigateur retire lui-même 300 m à chaque bout, drapeau fermé compris", async () => {
+test("sans zones sur ce serveur, le navigateur coupe lui-même, avec la règle commune et le secret du compte, drapeau fermé compris", async () => {
   const o = await ouvrir("seance", { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"] }), { page } = o;
   await page.locator("[data-trace]").first().click();
   const [t] = await Promise.all([page.waitForEvent("download"), page.locator("dialog[open] [data-rt-share]").click()]);
   const lats = [...(await lire(t)).matchAll(/lat="([\d.]+)"/g)].map((m) => Number(m[1])), tout = o.lignes.at(-1).track.segs.flat().map((p) => p[0] / 1e5);
   const metres = (a, b) => Math.abs(a - b) * 111195;
-  assert.ok(metres(lats[0], tout[0]) >= 295 && metres(lats.at(-1), tout.at(-1)) >= 295);
+  assert.ok(metres(lats[0], tout[0]) >= 299 && metres(lats.at(-1), tout.at(-1)) >= 299);
+  assert.deepEqual(lats, Coupe.coupe(Parcours.decode(o.lignes.at(-1).track), IDENTITE).flat().map((p) => Number(p.lat.toFixed(6))));
+  // L'image à partager suit la même coupe.
+  const forme = await page.evaluate(() => window.TitanRoutes.shapeForSession(window.state.history.find((l) => l.sport === "trail")));
+  assert.equal(forme.segs.flat().length, lats.length);
+  etatPropre(o); await o.fermer();
+});
+
+test("un compte dont l'identité n'est pas lisible ne partage rien : le numéro du compte ne la remplace pas", async () => {
+  const o = await ouvrir("seance", { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"], identites: [] }), { page } = o;
+  await page.locator("[data-trace]").first().click();
+  let parti = 0; page.on("download", () => { parti++; });
+  await page.locator("dialog[open] [data-rt-share]").click();
+  await page.waitForFunction(() => /Le partage n’a pas abouti\. Rien n’est parti\./.test(document.querySelector("dialog[open]").innerText));
+  assert.equal(await page.evaluate(() => window.TitanRoutes.shapeForSession(window.state.history.find((l) => l.sport === "trail"))), null);
+  assert.equal(parti, 0);
   etatPropre(o); await o.fermer();
 });
 

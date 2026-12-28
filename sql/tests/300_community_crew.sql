@@ -244,10 +244,10 @@ end $$;
 
 -- 6. An outing: the exact place after « j'y vais », the seats, a change told, a session linked, a block.
 do $$
-declare h uuid := pg_temp.player('Hôte'); a uuid := pg_temp.player('Ana'); b uuid := pg_temp.player('Bo'); s uuid := pg_temp.player('Étranger'); r jsonb; o uuid; base jsonb; rt uuid; l uuid;
+declare h uuid := pg_temp.player('Hôte'); a uuid := pg_temp.player('Ana'); b uuid := pg_temp.player('Bo'); s uuid := pg_temp.player('Étranger'); r jsonb; o uuid; base jsonb; rt uuid; l uuid; cut jsonb;
 begin
   perform pg_temp.friends(h, a), pg_temp.friends(h, b);
-  insert into private.titan_routes(client_route_id, user_id, sport, started_at, distance_m, duration_s, points, track) select gen_random_uuid(), h, 'course', now() - interval '2 days', 5000, 1800, 60, jsonb_build_object('segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4500000 + i * 80, 600000 + i * 10)) from generate_series(1, 60) i))) returning id into rt;
+  insert into private.titan_routes(client_route_id, user_id, sport, started_at, distance_m, duration_s, points, track) select gen_random_uuid(), h, 'course', now() - interval '2 days', 5437, 1800, 60, jsonb_build_object('segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4500000 + i * 80, 600000 + i * 10)) from generate_series(1, 60) i))) returning id into rt;
   perform pg_temp.as_user(h);
   base := jsonb_build_object('sport', 'course', 'area', 'Lac d''Aiguebelette', 'place', 'Parking du port, 9 h', 'startsAt', now() + interval '2 days', 'minutes', 90, 'pace', 'tranquille', 'seats', 1, 'note', 'Prends de l''eau', 'guests', jsonb_build_array(a, b, s), 'route', rt);
   assert pg_temp.err(format('select public.titan_outing_save_v1(%L)', base || jsonb_build_object('startsAt', now() + interval '90 days'))) = 'OUTING_INVALID', 'sixty days ahead at most';
@@ -261,8 +261,13 @@ begin
   assert public.titan_waiting_v1() #>> '{outings,0,id}' = o::text and not (public.titan_waiting_v1())::text ~ 'Parking', 'the outing waits, without its exact place';
   r := public.titan_outing_act_v1(o, 'going'); assert public.titan_waiting_v1() -> 'outings' = '[]', 'answered';
   assert r #>> '{0,place}' = 'Parking du port, 9 h' and (r #>> '{0,left}')::int = 0, 'after, the exact place';
+  -- The route: what the common cut shows, and a distance counted from that.
+  select private.titan_trace_cut_v1(h, track) into cut from private.titan_routes where id = rt;
+  assert jsonb_array_length(cut) = 1 and r #> '{0,line}' = jsonb_build_object('segs', cut), 'the line of the outing is the cut one, and nothing else: ' || (r #> '{0,line}')::text;
+  assert (r #>> '{0,distanceM}')::int = 1000 * private.titan_trace_km_v1(cut) and not (r)::text ~ '5437', 'and its distance is that of what is shown: ' || (r #>> '{0,distanceM}');
   perform pg_temp.as_user(b); assert pg_temp.err(format('select public.titan_outing_act_v1(%L, ''going'')', o)) = 'OUTING_FULL' and public.titan_waiting_v1() -> 'outings' = '[]', 'one seat, one person: a full outing asks nothing';
   perform pg_temp.as_user(h); r := public.titan_outing_save_v1(base || jsonb_build_object('id', o, 'place', 'Plage du Sougey', 'seats', 3));
+  assert r #> '{0,line}' = jsonb_build_object('segs', cut) and (r #>> '{0,distanceM}')::int = 1000 * private.titan_trace_km_v1(cut), 'changed, the outing carries the same route';
   assert r #> '{0,changed}' = '["lieu"]', 'what moved is said: ' || ((r -> 0))::text;
   perform pg_temp.as_user(b); r := public.titan_outing_act_v1(o, 'going'); assert r #> '{0,people}' = '[]', 'two guests who do not know each other are not named to each other';
   perform public.titan_outing_act_v1(o, 'declined'); assert public.titan_outings_v1() = '[]', 'declined, it leaves the list';
@@ -392,12 +397,13 @@ begin
   assert not (public.titan_social_overview() -> 'challenges')::text ~ d::text, 'an older application never receives a format it does not know';
   perform public.titan_challenge_respond(d, 'leave');
   -- The same route.
-  insert into private.titan_routes(client_route_id, user_id, sport, started_at, distance_m, duration_s, points, track) select gen_random_uuid(), a, 'course', now() - interval '2 days', 5000, 1800, 60, jsonb_build_object('segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4500000 + q * 80, 600000 + q * 10)) from generate_series(1, 60) q))) returning id into rt;
+  insert into private.titan_routes(client_route_id, user_id, sport, started_at, distance_m, duration_s, points, track) select gen_random_uuid(), a, 'course', now() - interval '2 days', 5437, 1800, 60, jsonb_build_object('segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4500000 + q * 80, 600000 + q * 10)) from generate_series(1, 60) q))) returning id into rt;
   perform pg_temp.as_user(a); r := public.titan_defi_create_v1(jsonb_build_object('format', 'parcours', 'weeks', 1, 'route', rt, 'friends', jsonb_build_array(b)));
   select (x ->> 'id')::uuid into d from jsonb_array_elements(r) x where x ->> 'format' = 'parcours';
-  perform pg_temp.as_user(b); assert (select x -> 'line' = 'null' and (x ->> 'distanceM')::int = 5000 from jsonb_array_elements(public.titan_defis_v1()) x where x ->> 'id' = d::text), 'the route after accepting';
+  perform pg_temp.as_user(b); assert (select x -> 'line' = 'null' and (x ->> 'distanceM')::int = (select 1000 * private.titan_trace_km_v1(private.titan_trace_cut_v1(a, t.track)) from private.titan_routes t where t.id = rt) from jsonb_array_elements(public.titan_defis_v1()) x where x ->> 'id' = d::text), 'the route after accepting';
   assert pg_temp.err(format('select public.titan_defi_result_v1(%L, ''{}'')', d)) = 'DEFI_NOT_FOUND', 'members only';
   perform public.titan_challenge_respond(d, 'join'); update public.titan_challenges set starts_at = starts_at - interval '1 day' where id = d;
+  assert (select x -> 'line' = jsonb_build_object('segs', private.titan_trace_cut_v1(a, (select t.track from private.titan_routes t where t.id = rt))) from jsonb_array_elements(public.titan_defis_v1()) x where x ->> 'id' = d::text), 'the line is the cut one, and nothing else';
   l := pg_temp.session(b, t, 41, null, now() - interval '1 hour'); perform public.titan_defi_result_v1(d, jsonb_build_object('log', l));
   perform pg_temp.as_user(a);
   assert (select m -> 'minutes' = 'null' and (m ->> 'progress')::int = 1 from jsonb_array_elements(public.titan_defis_v1()) x, jsonb_array_elements(x -> 'members') m where x ->> 'id' = d::text and m ->> 'id' = b::text), 'the time stays private unless its owner shows it';

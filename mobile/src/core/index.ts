@@ -845,13 +845,13 @@ export type NavFollow = { edge: number; alongM: number; offM: number | null; mar
 export type NavEta = { seconds: number; lowS: number; highS: number; speedMs: number; basis: string; note: string };
 export type NavEffort = { id: string; date?: string; movingS: number; elapsedS?: number; missingS?: number; distanceM: number; direction?: "same" | "reverse" | "unknown" | null };
 export const GpsNav = g.TitanGpsNav as {
-  MAX_ROUTE_POINTS: number; SHARE_TRIM_M: number; SAME: { corridorM: number; stepM: number; coverage: number; length: number; text: string };
+  MAX_ROUTE_POINTS: number; SAME: { corridorM: number; stepM: number; coverage: number; length: number; text: string };
   bearing(a: NavPoint, b: NavPoint): number; cardinal(deg: number): string; simplify<T extends NavPoint>(points: T[], tolM: number): T[]; lengthOf(points: NavPoint[]): number;
   makeRoute(segs: NavPoint[][], meta?: { name?: string; sport?: string | null; origin?: NavRoute["origin"] }): NavRoute | null;
   importGpx(text: string, gpx: unknown, meta?: { name?: string; sport?: string | null }): { ok: false; error: string } | { ok: true; route: NavRoute; facts: { points: number; ignoredPoints: number; segments: number; kind: string; hasTime: boolean; hasAltitude: boolean; cut: number } };
   fit(route: NavRoute, max?: number): NavRoute; encode(route: NavRoute, t0?: number): NavEncoded; decode(doc: NavEncoded, meta?: { name?: string; sport?: string | null; origin?: NavRoute["origin"] }): NavRoute | null;
   fromFixes(segs: GpsFix[][], meta?: { name?: string; sport?: string | null }): NavRoute | null;
-  toGpx(segs: (NavPoint | GpsFix)[][], name: string, opts?: { time?: boolean; ele?: boolean }): string; trimEnds<T extends NavPoint>(segs: T[][], meters?: number): T[][] | null;
+  toGpx(segs: (NavPoint | GpsFix)[][], name: string, opts?: { time?: boolean; ele?: boolean }): string;
   course(route: NavRoute): NavCourse; startFollow(): NavFollow; follow(c: NavCourse, state: NavFollow | null, fix: { lat: number; lon: number; acc?: number | null; t: number }, opts?: { sport?: string; family?: GpsFamily }): NavFollow;
   backtrack(segs: GpsFix[][], opts?: { sport?: string; toleranceM?: number }): { route: NavRoute; start: { lat: number; lon: number } | null; holes: number; holesStraightM: number } | null;
   straight(from: NavPoint, to: NavPoint): { distanceM: number; bearing: number; cardinal: string };

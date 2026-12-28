@@ -1,6 +1,6 @@
 /* « Partager » (before V2): the preview of a story card before anything leaves the phone. The person picks a style (Champ, Feuille,
    Carnet), sees the exact picture, chooses what it shows (route, week, date; the name is off by default), then shares it through
-   the system share sheet or saves it in a folder. The route is a shape: first and last 300 m removed, no map, no coordinates. Never
+   the system share sheet or saves it in a folder. The route is a shape: both ends removed, no map, no coordinates. Never
    on the picture: a place, a note, a body signal. Nothing is published by TITAN, no session, reward, visibility or profile setting
    changes here. Inviting someone is a separate, explicit action. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";

@@ -681,14 +681,14 @@ begin
      or coalesce(char_length(n.area), 0) < 2 or coalesce(char_length(n.place), 0) < 2 or cardinality(v_guests) > 40 then
     raise exception 'OUTING_INVALID' using errcode = '22023';
   end if;
-  -- The route is cut as everywhere it leaves the account: private zones and both ends removed (mission N4).
+  -- The route is cut as everywhere it leaves the account (mission N4), and its distance is counted from what is shown.
   if p ->> 'route' is not null then
     begin
-      select r.track, r.distance_m into v_track, n.distance_m from private.titan_routes r where r.id = (p ->> 'route')::uuid and r.user_id = auth.uid();
+      select r.track into v_track from private.titan_routes r where r.id = (p ->> 'route')::uuid and r.user_id = auth.uid();
     exception when others then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end;
     if v_track is null then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end if;
-    n.line := private.titan_trace_shared_v1(u, v_track);
-    if n.line is null or jsonb_typeof(n.line -> 'segs') is distinct from 'array' then n.line := null; n.distance_m := null; end if;
+    v_track := private.titan_trace_cut_v1(u, v_track);
+    if v_track is not null then n.line := jsonb_build_object('segs', v_track); n.distance_m := 1000 * private.titan_trace_km_v1(v_track); end if;
   end if;
   if v_id is not null then
     select * into o from private.titan_outings where id = v_id and host_id = u and cancelled_at is null for update;
@@ -910,11 +910,13 @@ begin
     v_target := v_target * v_weeks;
   elsif v_format = 'parcours' then
     v_target := 1;
-    begin select r.track, r.distance_m, r.sport into v_track, v_m, v_sport from private.titan_routes r where r.id = (p ->> 'route')::uuid and r.user_id = auth.uid();
+    begin select r.track, r.sport into v_track, v_sport from private.titan_routes r where r.id = (p ->> 'route')::uuid and r.user_id = auth.uid();
     exception when others then v_track := null; end;
     if v_track is null then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end if;
-    v_line := private.titan_trace_shared_v1(u, v_track);
-    if v_line is null or jsonb_typeof(v_line -> 'segs') is distinct from 'array' then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end if;
+    -- As for an outing: the common cut, and a distance counted from what it shows.
+    v_track := private.titan_trace_cut_v1(u, v_track);
+    if v_track is null then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end if;
+    v_line := jsonb_build_object('segs', v_track); v_m := 1000 * private.titan_trace_km_v1(v_track);
   else
     v_target := 1; v_trial := p ->> 'trial';
     if v_trial is null or not private.titan_flag_on('screens.atlas') or not exists (select 1 from private.atlas_packs k where k.region = 'aube' and k.pack -> 'epreuves' ? v_trial) then

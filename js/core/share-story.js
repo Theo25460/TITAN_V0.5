@@ -7,7 +7,7 @@
    under it), « Feuille » (a results sheet on the night ground) and « Carnet » (a ruled training notebook in chalk).
 
    The card is a picture the athlete chooses to send. It shows only values the client already displays, in plain units. The
-   route is a shape: the client trims its first and last 300 m and hands over planar offsets, never coordinates, and no map is
+   route is a shape: both ends are cut (300 m at least) and the client hands over planar offsets, never coordinates, and no map is
    drawn under it. Never drawn: a place, an address, a note, a body signal (perceived effort, heart rate, pain, body weight), the
    time of day. The name is off until the athlete ticks it. Building a card changes nothing on the server. */
 (function (root) {
@@ -24,7 +24,7 @@
   /** The athlete's choices, and their defaults. The route is shown when there is one (the owner's decision of 26 November 2026). */
   const DEFAULTS = Object.freeze({ style: "champ", name: false, date: true, route: true, week: true });
   const OPTION_LABELS = Object.freeze({ route: "Afficher le tracé", week: "Afficher ma semaine", date: "Afficher la date", name: "Afficher mon nom" });
-  const OPTION_HINTS = Object.freeze({ route: "Sans fond de carte ni coordonnées ; 300 m masqués au départ et à l’arrivée." });
+  const OPTION_HINTS = Object.freeze({ route: "Sans fond de carte ni coordonnées ; 300 m au moins masqués au départ et à l’arrivée." });
 
   /** Product analytics of the flow (consent applies on each client). Never a sport, a value or a name: only `kind`. */
   const EVENTS = Object.freeze({ preview: "share_preview_opened", exported: "share_export_succeeded", failed: "share_export_failed", sheet: "share_sheet_opened" });

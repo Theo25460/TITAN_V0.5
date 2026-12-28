@@ -1,6 +1,6 @@
 /* « Partager » (before V2): the route of a session as a shape for its story card. The track comes from the phone's route outbox
    (a route just recorded may not be on the server yet) or from the account's own route library; what may leave is decided by
-   lib/partage.ts, as for a shared GPX (the private zones and the first and last 300 m are gone, no card when nothing can hide them), and only
+   lib/partage.ts, as for a shared GPX (the private zones and both ends are gone, no card when nothing can hide them), and only
    planar offsets in metres from the south-west corner leave this module: no coordinate reaches the card, no map server is contacted. */
 import * as api from "../data/api";
 import { decodeTrack, type EncodedTrack, type Track } from "./gpsTrack";

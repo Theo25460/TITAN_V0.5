@@ -56,8 +56,11 @@ export const hebergeur = (contexte, { presente = true, carte = [] } = {}) => con
   return r.fulfill({ status: m ? 206 : 200, headers: { ...entetes, "content-type": "application/octet-stream", "content-range": `bytes ${a}-${b}/${tout.length}` }, body: tout.subarray(a, b + 1) });
 });
 
+/** L'identité de connexion du compte simulé, telle que la session la porte. */
+export const IDENTITE = "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915";
+
 /** Ouvre une page avec un compte simulé. sorties : (id de la séance) → lignes de la bibliothèque. carte : l'hébergeur répond, ou « absente ». */
-export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = {}, sorties = null, abonne = false, fond = "presente", manquent = [], zones = [], suivies = [], partage = undefined, trace = null, echelle = 1, avant = null, heure = null } = {}) {
+export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = {}, sorties = null, abonne = false, fond = "presente", manquent = [], zones = [], suivies = [], partage = undefined, trace = null, echelle = 1, avant = null, heure = null, identites = [{ identity_id: IDENTITE, id: "camille", provider: "email", created_at: "2026-05-01T08:00:00.5Z" }] } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: largeur < 700, isMobile: largeur < 700, acceptDownloads: true });
   const dehors = [], carte = [], erreurs = [];
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { dehors.push(r.request().url()); return r.abort("internetdisconnected"); });
@@ -68,6 +71,7 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
   if (avant) await contexte.addInitScript(avant);
   if (heure) await contexte.clock.install({ time: heure });
   const donnees = profil(abonne ? "abonne" : "regulier", { flags: "production" });
+  donnees.authUser.identities = identites;
   Object.assign(donnees.flags, { "screens.activityhub": true, "screens.routes": true, "screens.traces": true, "screens.carte": true, ...drapeaux });
   donnees.rpc.titan_submit_training_session = { log_id: "00000000-0000-4000-8000-00000000a001", xp: 312, credits: 31, requested_xp: 312, level_after: 14, xp_after: 4797, leveled_up: 0 };
   const seance = donnees.history.find((l) => l.unit === "km"), eventId = seance.details.client_event_id || seance.client_event_id;
@@ -87,7 +91,7 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
       if (nom === "titan_route_for_event_v1") { const x = lignes.find((y) => y.eventId === a.p_event_id); return oui(x ? forme(x) : null); }
       if (nom === "titan_route_get_v1" || nom === "titan_route_get_v2") return r ? oui(r) : non("ROUTE_NOT_FOUND");
       if (nom === "titan_routes_near_v1") return oui(lignes.filter((x) => x.origin === "recorded").map(({ id, sport, startedAt }) => ({ id, sport, startedAt })));
-      if (nom === "titan_route_shared_v1") { if (!r) return non("ROUTE_NOT_FOUND"); if (srv.partage) return oui(srv.partage); return oui({ segs: r.track.segs.map((s) => s.slice(40, -40).map(([lat, lon]) => [lat, lon])), distanceM: 1, zone: false }); }
+      if (nom === "titan_route_shared_v1") { if (!r) return non("ROUTE_NOT_FOUND"); if (srv.partage) return oui(srv.partage); return oui({ segs: r.track.segs.map((s) => s.slice(40, -40).map(([lat, lon]) => [lat, lon])), distanceM: 1 }); }
       if (nom === "titan_stretches_v1") return oui(srv.suivies);
       if (nom === "titan_stretch_save_v1") { const id = "00000000-0000-4000-8000-0000000e" + String(srv.suivies.length + 1).padStart(4, "0"); srv.suivies.push({ id, name: a.p_name, sport: a.p_sport, line: a.p_line }); return oui({ id, created: true }); }
       if (nom === "titan_stretch_delete_v1") { srv.suivies = srv.suivies.filter((x) => x.id !== a.p_id); return oui(true); }

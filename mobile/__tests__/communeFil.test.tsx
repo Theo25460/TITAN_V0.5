@@ -139,7 +139,7 @@ test("le lieu et le parcours ne se lisent qu'après avoir dit « J'y vais »", a
   expect(await dit("sortie-lieu")).toContain("Devant le ponton des pédalos");
   await trouver("parcours-dessin");
   // Le départ, le sens et la distance ; ce tour de lac revient à son point de départ.
-  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ Sens du parcours");
+  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("≈ 38 km, en boucle Départ Sens du parcours");
   expect(screen.queryByTestId("parcours-carte")).toBeNull();
   await trouver("sortie-moi");
   expect(s.vers("titan_outing_act_v1")).toEqual([{ p_outing: "s1", p_action: "going", p_log: null }]);
@@ -150,7 +150,7 @@ test("le parcours se pose sur la carte de N4 quand elle est ouverte, avec ses ki
     uneSortie({ outings: [sortie({ me: "going" })] });
     await trouver("parcours-carte");
     expect(screen.queryByTestId("parcours-dessin")).toBeNull();
-    expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ");
+    expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("≈ 38 km, en boucle Départ");
     screen.unmount();
   } finally { act(() => openCarte(false)); }
   // Un aller simple, presque droit vers le nord : le dessin est étroit, les mots se posent à côté.
@@ -280,6 +280,7 @@ test("une épreuve se joue dans l'Aventure, et n'est proposée que si l'Aventure
 test("un parcours commun : j'associe ma séance, et mon temps ne se montre que si je le demande", async () => {
   mockLogs.logs = mockLogs.active = [{ id: SEANCE, sport: "running", date: jour(-1), duration: 40, details: {} }];
   vue("defis", { defis: [defi({ id: "d3", format: "parcours", target: 0, sport: "running", distanceM: 8000, members: [membre(moi, 0), membre(ami(0), 0, { day: cle(-2) })] })] });
+  expect((await dit("defi-d3")).replace(/\s+/g, " ")).toMatch(/Même parcours, ≈ 8 km/);
   await toucher("defi-d3");
   await toucher(`defi-seance-${SEANCE}`);
   await waitFor(() => expect(s.vers("titan_defi_result_v1")).toEqual([{ p_challenge: "d3", p: { log: SEANCE, showTime: false } }]));

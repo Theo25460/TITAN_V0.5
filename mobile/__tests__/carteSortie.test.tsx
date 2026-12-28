@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CATALOGS } from "../src/i18n/messages";
 
-const mockApi: Record<string, jest.Mock> = Object.fromEntries(["routesLibrary", "routeGet", "routeGetV2", "routeForEvent", "routesList", "routesNear", "routeShared", "stretches", "stretchSave", "stretchDelete", "privateZones", "privateZoneSave", "privateZoneDelete", "routeDelete", "routeRename", "siteFunction"].map((n) => [n, jest.fn()]));
+const mockApi: Record<string, jest.Mock> = Object.fromEntries(["routesLibrary", "routeGet", "routeGetV2", "routeForEvent", "routesList", "routesNear", "routeShared", "cleDeCoupe", "stretches", "stretchSave", "stretchDelete", "privateZones", "privateZoneSave", "privateZoneDelete", "routeDelete", "routeRename", "siteFunction"].map((n) => [n, jest.fn()]));
 jest.mock("../src/data/api", () => new Proxy({ __esModule: true } as Record<string, unknown>, { get: (o, n: string) => (n in o ? o[n] : mockApi[n] ? (...a: unknown[]) => mockApi[n]!(...a) : undefined) }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "o1", useAuth: () => ({ owner: "o1" }) }));
 let mockOffre = true;
@@ -42,6 +42,7 @@ const Carte = require("../src/lib/carte") as typeof import("../src/lib/carte");
 const { trace } = require("../src/lib/trace") as typeof import("../src/lib/trace");
 const { decodeTrack } = require("../src/lib/gpsTrack") as typeof import("../src/lib/gpsTrack");
 const { aPartager } = require("../src/lib/partage") as typeof import("../src/lib/partage");
+const { coupeTrace } = require("../src/lib/coupeTrace") as typeof import("../src/lib/coupeTrace");
 const { storyRoute } = require("../src/lib/storyRoute") as typeof import("../src/lib/storyRoute");
 const { openCarte } = require("../src/data/carte") as typeof import("../src/data/carte");
 const { _resetLibraryForTests } = require("../src/lib/routeLibrary");
@@ -66,6 +67,7 @@ beforeEach(async () => {
   jest.clearAllMocks(); Object.values(mockApi).forEach((m) => m.mockReset());
   mockElite = false; mockLigne = true; mockOffre = true; resetDialogs(); _resetLibraryForTests(); Carte._oublierFond(); await AsyncStorage.clear();
   reseau = jest.spyOn(globalThis, "fetch").mockImplementation(async () => { throw new TypeError("Network request failed"); });
+  mockApi.cleDeCoupe!.mockResolvedValue("0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915");
   mockApi.privateZones!.mockResolvedValue([]); mockApi.stretches!.mockResolvedValue([]);
   act(() => openCarte(true));
 });
@@ -131,15 +133,24 @@ test("un partage montre ce que le serveur a coupé, et rien d'autre", async () =
 test("le téléphone ne coupe lui-même que là où aucune zone ne peut exister", async () => {
   const track = decodeTrack(doc(montee())), premier = track.segs[0]![0]!;
   const loin = (r: Awaited<ReturnType<typeof aPartager>>) => { const p = r.track!.segs[0]![0]!; return Math.hypot((p.lat - premier.lat) * 111195, (p.lon - premier.lon) * 77000); };
-  // Un serveur d'avant la migration : la règle d'aujourd'hui, 300 m à chaque bout.
+  // Un serveur d'avant la migration : la même règle, 300 m au moins à chaque bout.
   mockApi.routeShared!.mockResolvedValue(null);
-  expect(loin(await aPartager("o1", id(9), track))).toBeGreaterThan(280);
+  expect(loin(await aPartager("o1", id(9), track))).toBeGreaterThanOrEqual(299);
   // Un parcours encore sur le téléphone : seulement si le compte dit n'avoir aucune zone.
-  expect(loin(await aPartager("o1", null, track))).toBeGreaterThan(280);
+  expect(loin(await aPartager("o1", null, track))).toBeGreaterThanOrEqual(299);
   mockApi.privateZones!.mockResolvedValue([{ id: "z", name: "Maison", lat: 45.85, lon: 6.11, radiusM: 400 }]);
   expect(await aPartager("o1", null, track)).toEqual({ track: null, raison: "panne" });
   mockApi.privateZones!.mockRejectedValue(new Error("Network request failed"));
   expect((await aPartager("o1", null, track)).track).toBeNull();
+  // La même coupe que celle du site et du serveur, avec le secret du compte ; sans lui, rien ne part.
+  mockApi.privateZones!.mockResolvedValue([]);
+  const attendu = coupeTrace().coupe(track.segs, "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915");
+  expect((await aPartager("o1", null, track)).track!.segs).toEqual(attendu);
+  expect(mockApi.cleDeCoupe).toHaveBeenCalledWith("o1");
+  mockApi.cleDeCoupe!.mockResolvedValue(null);
+  expect(await aPartager("o1", null, track)).toEqual({ track: null, raison: "panne" });
+  mockApi.routeShared!.mockResolvedValue(null);
+  expect(await aPartager("o1", id(9), track)).toEqual({ track: null, raison: "panne" });
 });
 test("la carte à partager d'une séance suit la même coupe ; sans réponse, elle n'a pas de tracé", async () => {
   mockApi.routeForEvent!.mockResolvedValue({ id: id(9) }); mockApi.routeGet!.mockResolvedValue({ track: doc(montee()) });

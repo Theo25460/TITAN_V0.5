@@ -221,9 +221,9 @@ export const BUNDLES = [
   },
   {
     name: "v2-21", title: "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)", by: "N4 (carte des sorties, 26/12/2026)",
-    requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+    requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil coupe lui-même, avec la même règle, 300 m au moins au départ et à l'arrivée. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
     migrations: [{ lot: "N4", old: null, version: "20270105150100", name: "outing_map", oldPackage: null,
-      note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
+      note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (private zones, then 300 m at least around the start, the end and every long stop, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
   },
   {
     name: "v2-22", title: "Le laboratoire de performances suit le compte (mission N7)", by: "N7 (laboratoire de performances, 26/12/2026)",
