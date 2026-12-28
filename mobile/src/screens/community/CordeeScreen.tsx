@@ -16,6 +16,7 @@ import { COMMUNE_FLAG } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
+import { memberName } from "../../i18n/cordee";
 import { challengeInviteUrl } from "../../lib/invite";
 import type { RootParams } from "../../navigation/types";
 import { useSpace } from "../../theme/space";
@@ -195,7 +196,7 @@ function Members({ c, owner }: { c: CordeeState; owner: string }) {
   return (
     <View testID="cordee-members">
       {c.members.map((m, i) => {
-        const name = m.me ? t("community.common.you") : m.name || t("community.cordee.somebody"), known = m.status === "joined" && m.pitches !== null && m.pitches !== undefined;
+        const name = m.me ? t("community.common.you") : memberName(m.name, t("community.cordee.somebody")), known = m.status === "joined" && m.pitches !== null && m.pitches !== undefined;
         return <PartRow key={m.id ?? `someone-${i}`} face={<Face id={m.me ? mine : portraitOf(m.id, friends)} who={m.me ? owner : m.id} name={name} />} name={name} detail={m.status === "invited" ? t("community.challenge.invited") : undefined}
           value={known ? m.pitches : null} max={Math.max(1, c.share)} amount={known ? Format.number(m.pitches!) : undefined} label={t("community.challenge.progressOf", { name })} mine={m.me} last={i === c.members.length - 1}
           control={!m.me && m.id ? <PlayerSafetyButton target={{ userId: m.id, name: m.name, where: "cordee" }} testID={`safety-cordee-${m.id}`} /> : undefined} />;

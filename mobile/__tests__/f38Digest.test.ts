@@ -1,5 +1,5 @@
 /* F38: « Depuis ta dernière visite » in the language of the phone. In French the sentences are the website's, to the letter; in English and in
-   German not one of them stays in French. The names of the four routes are the same in the three languages, as on the cards they lead to. */
+   German not one of them stays in French, the names of the routes included, as on the cards they lead to. */
 import { SocialDigestWords, type SocialDigest } from "../src/core/cordee";
 import { setLocaleForTests } from "../src/i18n";
 import { digestLines } from "../src/lib/digest";
@@ -47,4 +47,7 @@ test("in English and in German, the same lines in the same order, none left in F
   expect(seen.en).toContain("Nora has been active since your last visit.");
   expect(seen.en).toContain("Léa shared 1 thing, including “Premier 10 km”.");
   expect(seen.de).toContain("Nora war seit deinem letzten Besuch aktiv.");
+  expect(seen.en!.join(" ")).toContain("Vault of Auroras");
+  expect(seen.de!.join(" ")).toContain("Gewölbe der Polarlichter");
+  for (const l of Object.values(seen).flat()) expect(l).not.toMatch(/Aube|Marées|Obsidienne|Aurores\b/);
 });
