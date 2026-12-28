@@ -211,6 +211,43 @@ def paroi_nue(im):
     return Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8))
 
 
+def rive_douce(im):
+    """La rive d'en face, dans la vallée : une berge mouillée au bord inégal, au lieu d'une bande de sable claire et droite."""
+    A = np.asarray(im.convert('RGBA')).astype(np.float32)
+    H, L = A.shape[:2]
+    vide = A[..., 3] < 90
+    h0, h1 = round(H * .69), round(H * .80)
+    bord = np.full(L, np.nan)
+    for x in range(L):
+        for y in np.flatnonzero(vide[h0:h1, x])[:60] + h0:
+            if vide[y:y + 5, x].all() and not vide[y - 12:y, x].any():
+                bord[x] = y
+                break
+    bon = np.isfinite(bord)
+    if bon.sum() < L * .3:
+        return im
+    g, d = np.flatnonzero(bon)[[0, -1]]
+    ligne = ndimage.median_filter(np.interp(np.arange(L), np.flatnonzero(bon), bord[bon]), 61)
+    ligne = ndimage.gaussian_filter1d(ligne, 6)
+    alea = np.random.default_rng(4)
+    bruit = lambda r, k: (lambda n: n / n.std() * k)(ndimage.gaussian_filter1d(alea.normal(size=L), r))
+    Y = np.arange(H)[:, None]
+    haut = ligne[None] + (bruit(22, 1.6) + bruit(5, .9))[None] - 3 - Y            # distance au bord de l'eau, vers le haut
+    zone = ((Y > ligne[None] - 60) & (Y < ligne[None] + 4) & (np.arange(L)[None] >= g) & (np.arange(L)[None] <= d))
+    mouille = np.clip(1 - (haut - 3 + bruit(40, 3)[None]) / 24, 0, 1) ** 1.3 * zone
+    herbe = np.stack([ndimage.gaussian_filter1d(A[np.clip(np.round(ligne - 46).astype(int), 0, H - 1), np.arange(L), i], 25) for i in range(3)], 1)[None]
+    grain = ndimage.gaussian_filter(alea.normal(size=(H, L)), (.8, 2.6)); grain = 1 + grain / grain.std() * .09
+    sable = np.stack([ndimage.median_filter(A[np.clip(np.round(ligne - 6).astype(int), 0, H - 1), np.arange(L), i], 41) for i in range(3)], 1)[None]
+    roseau = ((Y > ligne[None] - 10) & (np.abs(A[..., :3] - sable).sum(2) > 55)) | (Y > ligne[None] + 1)      # devant l'eau, les tiges restent entières
+    pale = (A[..., :3].sum(2) > .80 * sable.sum(2)) & (Y > ligne[None] - 10) & (Y < ligne[None] + 8)           # du sable resté collé aux tiges
+    roseau &= ~pale
+    A[..., 3] *= ~(pale & (haut < 2))
+    mouille = mouille * ~roseau
+    A[..., :3] = A[..., :3] * (1 - mouille[..., None]) + herbe * (.40 + .25 * np.clip(haut / 20, 0, 1))[..., None] * grain[..., None] * mouille[..., None]
+    A[..., 3] *= np.where(zone & ~roseau & (haut < 5), np.clip((haut + 1) / 6, 0, 1), 1)
+    return Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8))
+
+
 def fonds():
     """Les montagnes. Le soir et le plein jour se tirent du matin si leur calcul manque : même relief, autre lumière."""
     for etat in ('nuit', 'matin', 'jour', 'soir'):
@@ -329,3 +366,6 @@ if __name__ == '__main__':
         scene('village', village, '', seules)
     if 'vallee' in q:                                                      # JEU_EXR doit montrer le dossier de vallee.py
         scene('vallee', vallee, '', seules, ('jour', 'soir'))
+        for etat in ('jour', 'soir'):
+            f = os.path.join(IMG, 'vallee', f'sol-{etat}.webp')
+            rive_douce(Image.open(f)).save(f, quality=90, method=5)

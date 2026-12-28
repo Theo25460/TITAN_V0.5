@@ -121,7 +121,12 @@ const Rendu = (() => {
       float ond=(n1-.5)*1.0+(n2-.5)*.7;
       float dl=dv*uVue.z;
       float pres=smoothstep(0.,60.*uVue.z,dl); vec2 e=vec2(vE.x+ond*uFond.y*.9*pr, uVue.w-dl*1.1-(ond+.3)*uFond.y*2.2*(.03+pr)*(.15+.85*pres));
+      /* plus près de nous, le regard plonge : le reflet s'éteint dans une eau profonde, de la couleur du bois d'en face, avec les mêmes rides */
+      float haut=(uVue.w-e.y)/uFond.y, fond=smoothstep(4.5,12.5,haut+(n2-.5)*2.5);
+      vec3 creux=ciel(vec2(uFond.x,uVue.w-2.2*uFond.y))*(.72+ond*.9)+.0015;
+      e.y=uVue.w-uFond.y*min(haut,9.+3.*(1.-exp(-max(haut-9.,0.)/3.)));
       c=ciel(e)*mix(.86,.58,pr)*vec3(.90,.98,1.02);
+      c=mix(c,max(creux,0.),fond*.94);
       c+=uLune.rgb*uLune.w*exp(-pow((vE.x-uFond.x-uTaille.x*.16)/(uTaille.x*.15),2.))*smoothstep(.62,.80,n2+pr*.12)*.35;
       float bord=smoothstep(0.,1.,dl/(3.*uVue.z+1.)); c=mix(c*1.25+.004,c,bord);
       if(uNappe.x>0.) c=mix(c,uNappe.yzw,uNappe.x*.55*smoothstep(.35,.8,fbm(vec2(X*.05-uT*.02,d*.03))));
