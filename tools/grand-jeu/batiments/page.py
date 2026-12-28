@@ -140,10 +140,10 @@ def main(dossier):
     V = [(k, a, image(f'village-{k}-{a}', dossier, 1600)) for k in (1, 3) for a in ('jour', 'nuit')]
     vues = ''
     if all(s for *_, s in V):
-        vues = '<div class="vue" data-niveau="3">' + ''.join(f'<img id="v-{k}-{a}" src="{s}" width="1600" height="1200" alt="Le village au niveau {k}, {"le jour" if a == "jour" else "la nuit"}">' for k, a, s in V) + '</div>'
+        vues = '<div class="vue" data-niveau="3">' + ''.join(f'<img id="v-{k}-{a}"{" class=on" if (k, a) == (3, "jour") else ""} src="{s}" width="1600" height="1200" alt="Le village au niveau {k}, {"le jour" if a == "jour" else "la nuit"}">' for k, a, s in V) + '</div>'
         vues += '<div class="choix"><div role="group" aria-label="Niveau"><button data-k="niveau" data-v="1">Niveau 1</button><button data-k="niveau" data-v="3">Niveau 3</button></div><div role="group" aria-label="Heure"><button data-k="heure" data-v="jour">Le jour</button><button data-k="heure" data-v="nuit">La nuit</button></div></div>'
     S = []
-    pret = [b for b in B if os.path.exists(travail(f'gj-{b[0]}-1-matin-fini.png'))]
+    pret = [b for b in B if all(os.path.exists(travail(f'gj-{b[0]}-{i}-matin-fini.png')) for i in (1, 2, 3))]
     for nom, titre, quoi, niv, (k, casse, repare) in pret:
         n = titre.replace('L’', 'l’').replace('La ', 'la ').replace('Le ', 'le ').replace('Les ', 'les ')
         S.append(f'<section class="b e" id="{nom}"><h2>{titre}</h2><p>{quoi}</p><div class="trois">'
@@ -151,7 +151,7 @@ def main(dossier):
                  + '</div><div class="duo">' + figure(f'{nom}-{k}-abime-matin', dossier, 'Abîmé', casse, f'{titre}, niveau {k}, abîmé') + figure(f'{nom}-{k}-repare-matin', dossier, 'Réparé', repare, f'{titre}, niveau {k}, réparé') + '</div></section>')
     p = poids()
     reste = [b[1].lower() for b in B if b not in pret]
-    suite = f'<section class="b e"><h2>La suite se calcule</h2><p>Il manque encore : {", ".join(reste)}, les états abîmés et réparés, et le village entier de jour et de nuit.</p></section>' if reste else ''
+    suite = f'<section class="b e"><h2>La suite se calcule</h2><p>Il manque encore : {", ".join(reste)}, et les états abîmés et réparés.</p></section>' if reste else ''
     nav = '<nav class="b" style="padding-block:6px" aria-label="Bâtiments">' + ''.join(f'<a href="#{b[0]}">{b[1]}</a>' for b in pret) + ('<a href="#poids">Le poids</a>' if p else '') + '</nav>'
     page = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
