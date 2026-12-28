@@ -178,6 +178,7 @@ for (const file of [...listFiles(join(dist, 'js')), ...listFiles(join(dist, 'css
   if (OWN_SCRIPT.test(path) || OWN_SHEET.test(path)) versionScriptUrl(path);
 }
 
+const databaseHost = readFileSync(join(root, 'js/config.js'), 'utf8').match(/TITAN_SUPABASE_URL = '(https:\/\/[a-z0-9.-]+)'/)[1];
 for (const entry of readdirSync(root)) {
   if (!entry.endsWith('.html') || excludedHtml.has(basename(entry))) continue;
   const target = join(dist, entry);
@@ -185,6 +186,11 @@ for (const entry of readdirSync(root)) {
   // The deferred manager only contacts Google after explicit consent. The offline page has no network to ask for: no banner there (AID-04).
   if (entry !== 'network-error.html' && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
+  }
+  // F28: a page that loads the database client asks the server something as soon as its scripts have run. Opening that connection (address,
+  // TCP, encryption: three round trips) while they arrive costs nothing and saves the wait. Same host, same calls: nothing new is contacted.
+  if (html.includes('src="/js/vendor/supabase-') && !html.includes('rel="preconnect"')) {
+    html = html.replace('<link rel="stylesheet"', `<link rel="preconnect" href="${databaseHost}" crossorigin />\n    <link rel="stylesheet"`);
   }
   writeFileSync(target, versionScripts(html));
 }
