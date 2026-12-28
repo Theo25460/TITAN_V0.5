@@ -6,7 +6,7 @@ create temporary table qa_who (n text primary key, id uuid not null default gen_
 create temporary table qa_is (k text primary key, id uuid);
 create function pg_temp.w(p text) returns uuid language sql as $f$ select id from qa_who where n = p $f$;
 create function pg_temp.be(p text) returns void language sql as $f$ select set_config('request.jwt.claims', case when p = '' then '' else json_build_object('sub', pg_temp.w(p), 'role', 'authenticated')::text end, true) $f$;
-insert into qa_who(n) values ('a'), ('b'), ('c'), ('d'), ('e'), ('f');
+insert into qa_who(n) values ('a'), ('b'), ('c'), ('d'), ('e'), ('f'), ('g');
 insert into auth.users(id, raw_user_meta_data) select id, '{}' from qa_who;
 update public.profiles p set username = 'Qa ' || q.n from qa_who q where q.id = p.id;
 insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'essai') on conflict (key) do update set enabled = true, rollout = 100;
@@ -38,6 +38,9 @@ begin
   insert into public.titan_moments(user_id, kind, title, visibility) values (pg_temp.w('a'), 'session', 'Sortie', 'friends') returning id into v;
   perform pg_temp.be('b'); r := public.titan_reply_v1(v, 'Une phrase de trop'); insert into qa_is values ('reply', (r #>> '{0,id}')::uuid);
   perform pg_temp.be('a'); perform public.titan_content_report_v1('reply', null, (r #>> '{0,id}')::uuid, 'other', null);
+  perform pg_temp.be('c'), set_config('titan.friendship_insert', 'invite', true);
+  insert into public.friendships(user_id_1, user_id_2, status) values (pg_temp.w('c'), pg_temp.w('g'), 'accepted');
+  perform public.titan_crew_act_v1('invite', jsonb_build_object('user', pg_temp.w('g')));
   perform pg_temp.be('');
 end $$;
 
@@ -71,6 +74,7 @@ declare v_work uuid := (select id from qa_is where k = 'work'); v_outing uuid :=
 begin
   assert (select array_agg(q.n order by q.n) from private.titan_outing_guests g join qa_who q on q.id = g.user_id where g.outing_id = v_outing) = array['a', 'b'], 'someone who blocked, or who is no longer a relation, does not keep the place of an outing';
   assert not exists (select 1 from private.titan_crew_invites where user_id in (pg_temp.w('d'), pg_temp.w('e'), pg_temp.w('f'))), 'nor an invitation; who joined is no longer invited';
+  assert not exists (select 1 from private.titan_crew_invites where user_id = pg_temp.w('g')), 'nor the invitation of somebody who left the group';
   assert not exists (select 1 from private.titan_session_proposals where to_id in (pg_temp.w('d'), pg_temp.w('e'))), 'nor a proposal';
   assert (select array_agg(q.n order by q.n) from private.titan_crew_workers k join qa_who q on q.id = k.user_id where k.work_id = v_work and k.left_day is null) = array['a', 'b', 'e', 'f'], 'who left no longer builds, who joined does';
   assert (select left_day is not null from private.titan_crew_workers where work_id = v_work and user_id = pg_temp.w('c')), 'the part of someone who left is closed, not erased';
