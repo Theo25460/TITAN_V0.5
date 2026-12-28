@@ -92,14 +92,14 @@
     const d = nue || !entier ? null : depart(seances, choix.depuis), parJour = new Map();
     for (const s of seances.filter((x) => x.jour >= choix.depuis && x.jour >= debut && x.jour <= fin)) {
       const m = motDe(s, d), avant = parJour.get(s.jour), envoyable = [avant?.log, confirmee(s.l) ? numero(s.l) : null].find(Boolean) || null;
-      parJour.set(s.jour, { jour: s.jour, etat: avant ? mieux(avant.etat, m.etat) : m.etat, log: envoyable, v: m.e.v === null ? null : R().arrondi(m.e.v), ...(m.e.texte ? { texte: m.e.texte } : {}) });
+      parJour.set(s.jour, { jour: s.jour, etat: avant ? mieux(avant.etat, m.etat) : m.etat, log: envoyable, de: confirmee(s.l) ? numero(s.l) : null, v: m.e.v === null ? null : R().arrondi(m.e.v), ...(m.e.texte ? { texte: m.e.texte } : {}) });
     }
     const notes = [...parJour.values()].sort((a, b) => (a.jour < b.jour ? -1 : 1)), fin_ = notes.at(-1);
     const publics = d ? { pret: d.pret, n: d.n, ...(d.pret ? { v: d.v, ...(d.texte ? { texte: d.texte } : {}) } : {}) } : null;
     const derniereSeance = siens.filter((l) => { const j = T().dayOf(l); return j >= choix.depuis && j >= debut && j <= fin; }).at(-1);
     return {
       pierres: notes.length, jours: notes.map((n) => n.jour), etat: notes.reduce((e, n) => mieux(e, n.etat), notes.length ? "notee" : null), depart: publics,
-      notes: notes.map(({ log, ...n }) => n), derniere: fin_ ? { jour: fin_.jour, v: fin_.v, ...(fin_.texte ? { texte: fin_.texte } : {}) } : null,
+      notes: notes.map(({ log, de, ...n }) => n), derniere: fin_ ? { jour: fin_.jour, log: fin_.de, v: fin_.v, ...(fin_.texte ? { texte: fin_.texte } : {}) } : null,
       manque: derniereSeance ? manque(choix, derniereSeance) : [], enAttente: notes.filter((n) => !n.log).map((n) => n.jour), aEnvoyer: notes.filter((n) => n.log).map((n) => ({ jour: n.jour, log: n.log, etat: n.etat })), entier,
     };
   }
@@ -110,8 +110,8 @@
     if (!b.aEnvoyer.length) return null;
     const logs = b.aEnvoyer.filter((n) => !la.jours.includes(n.jour)).map((n) => n.log), su = b.aEnvoyer.reduce((e, n) => mieux(e, n.etat), "notee");
     const etat = b.entier ? su : mieux(la.etat || "notee", su);
-    const valeur = la.montre?.length && b.derniere && b.derniere.v !== null && !b.enAttente.includes(b.derniere.jour) ? { v: b.derniere.v, jour: b.derniere.jour, ...(b.derniere.texte ? { texte: b.derniere.texte } : {}) } : null;
-    const pareille = !valeur || (la.valeur && la.valeur.v === valeur.v && la.valeur.jour === valeur.jour);
+    const valeur = la.montre?.length && b.derniere && b.derniere.v !== null && b.derniere.log ? { v: b.derniere.v, log: b.derniere.log, ...(b.derniere.texte ? { texte: b.derniere.texte } : {}) } : null;
+    const pareille = !valeur || (la.valeur && la.valeur.v === valeur.v && la.valeur.log === valeur.log);
     if (!logs.length && etat === la.etat && pareille) return null;
     return { logs, etat, ...(valeur ? { valeur } : {}) };
   }

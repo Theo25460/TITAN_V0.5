@@ -4,7 +4,7 @@
 -- Kept: the sessions and their structure, which the database no longer checks; the templates and the exercises written by the athletes, found again
 --   when the package comes back. Meanwhile no screen shows them and « Exporter toutes mes données » does not list them: add them by hand to the
 --   export of a person who asks. The deletion of the account still removes them.
--- Undo first: v2-34, v2-31, v2-27, v2-22, v2-21, v2-17. Refused as long as one of them is applied.
+-- Undo first: v2-38, v2-34, v2-31, v2-27, v2-22, v2-21, v2-17. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-15/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

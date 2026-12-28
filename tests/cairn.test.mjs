@@ -175,9 +175,11 @@ test("ce qui part au serveur : les jours qu'il n'a pas, le mot, et le chiffre se
   assert.equal(K.envoi(b, { jours: b.jours, etat: "amelioree", montre: [] }), null, "rien de neuf : rien ne part");
   assert.deepEqual(K.envoi(b, { jours: ["2027-02-03"], etat: "egalee", montre: [] }), { logs: [logs[4].id], etat: "amelioree" });
   const montre = K.envoi(b, { jours: b.jours, etat: "amelioree", montre: ["amie"], valeur: null });
-  assert.deepEqual(montre, { logs: [], etat: "amelioree", valeur: { v: 2.36, jour: "2027-02-10" } });
-  assert.equal(K.envoi(b, { jours: b.jours, etat: "amelioree", montre: ["amie"], valeur: { v: 2.36, jour: "2027-02-10" } }), null);
+  assert.deepEqual(montre, { logs: [], etat: "amelioree", valeur: { v: 2.36, log: logs[4].id } });
+  assert.equal(K.envoi(b, { jours: b.jours, etat: "amelioree", montre: ["amie"], valeur: { v: 2.36, log: logs[4].id } }), null);
   assert.deepEqual(K.envoi(bilan(VOIE, [voie("2027-02-03", "6a")]), { jours: ["2027-02-03"], etat: "notee", montre: ["ami"] }).valeur.texte, "6a", "une cotation part avec son nom");
+  const locale = { ...nage("2027-02-11", 35), id: "local-2", synced: false }, attente = K.envoi(bilan(NAGE, [...logs, locale]), { jours: b.jours, etat: "amelioree", montre: ["amie"], valeur: null });
+  assert.equal(attente, null, "le chiffre d'une séance pas encore enregistrée ne part pas");
 });
 
 test("hors ligne et double envoi : une séance qui attend n'est pas envoyée, puis part une fois", () => {
