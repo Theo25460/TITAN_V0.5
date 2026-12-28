@@ -2,7 +2,7 @@
 from formes import *
 from membres import patte, queue
 
-BLANC = dict(blanc=(.80, .755, .665), roux=(.80, .755, .665), dos=(.77, .715, .610), flanc=(.80, .755, .665), clair=(.84, .80, .72), queue=(.80, .755, .665), noir=(.014, .012, .011), larme=(.16, .11, .085), gris=(.5, .47, .42), rose=(.46, .235, .180))
+BLANC = dict(blanc=(.64, .60, .525), roux=(.64, .60, .525), dos=(.58, .535, .455), flanc=(.63, .59, .515), clair=(.68, .645, .58), queue=(.63, .59, .515), noir=(.004, .0035, .003), larme=(.16, .11, .085), gris=(.5, .47, .42), rose=(.46, .235, .180))
 BRUN = dict(roux=(.120, .066, .032), dos=(.082, .045, .023), flanc=(.112, .063, .032), clair=(.470, .375, .265), queue=(.078, .043, .022), noir=(.030, .020, .014), larme=(.030, .020, .014), gris=(.3, .26, .2), rose=(.10, .06, .045))
 TEINTES = dict(hermine=BLANC, loutre=BRUN)
 
@@ -88,7 +88,7 @@ def echine(f, pts, poil, teinte='dos', k=.05):
 
 
 def bout_noir(f, pts):
-    queue(f, pts, .017, blanc=.36, teintes=('queue', 'noir'))
+    queue(f, pts, .017, blanc=.44, teintes=('queue', 'noir'))
 
 
 # ------------------------------------------------------------------ l'hermine
@@ -222,7 +222,7 @@ def loutre_couche(a):
 POSES = {'hermine-assis': hermine_assis, 'hermine-guette': hermine_guette, 'hermine-bondit': hermine_bondit, 'loutre-assis': loutre_assis, 'loutre-couche': loutre_couche, 'loutre-etire': loutre_etire}
 # où regarde la caméra, son recul, de combien l'animal se tourne, de combien sa tête revient vers nous
 VUES = {'hermine-assis': ((0, .10, .20), 2.35, 46, 24), 'hermine-guette': ((0, .02, .27), 2.35, 24, 0), 'hermine-bondit': ((0, .08, .26), 2.5, 52, 18), 'loutre-assis': ((0, .02, .26), 2.35, 26, 0), 'loutre-couche': ((0, .02, .14), 2.05, 8, 0),
-        'loutre-etire': ((0, .12, .14), 2.9, 48, 26)}
+        'loutre-etire': ((0, .02, .17), 2.45, 40, 20)}
 
 
 # ------------------------------------------------------------------ la chouette effraie : un cœur blanc, un manteau d'or perlé de gris
@@ -269,7 +269,7 @@ AILE = [((.0340, .000, .0150), (.0400, .014, -.0350), .0170, .0180), ((.0400, .0
 def chouette(tourne=0, dense=1.0):
     from outils import boite, champ_objet, melanger, oeil_noir, plumage, remige, segment, teinter, toucher, volume
     r = np.random.default_rng(52)
-    T = dict(or_=(.440, .235, .070), blanc=(.820, .770, .670), face=(.850, .810, .730), aile=(.400, .210, .062), patte=(.800, .740, .630))
+    T = dict(or_=(.360, .178, .048), blanc=(.560, .515, .435), face=(.590, .550, .480), aile=(.320, .155, .042), patte=(.540, .490, .405))
     f = Champ()
     f.oeuf((0, .012, -.022), (.0420, .0390, .0640), k=.024, poil=.0130, teinte='or_', sens=(0, .25, -1), rot=Matrix.Rotation(.16, 3, 'X'))
     f.oeuf((0, .000, .054), (.0410, .0350, .0350), k=.022, poil=.0080, teinte='or_', sens=(0, .8, -.4))
@@ -288,7 +288,7 @@ def chouette(tourne=0, dense=1.0):
         dos = np.maximum(y > -.012, w)
         C = melanger(C, (.225, .200, .185), g * .60 * dos)
         go = np.clip(bruit(P * [1, 1, .6], 230, 8) * 4.2 - 2.1, 0, 1) * np.maximum(y > -.010, w)
-        C = melanger(C, (.82, .78, .70), go * .9)
+        C = melanger(C, (.55, .51, .44), go * .8)
         dev = np.clip((-y - .002) / .010, 0, 1) * (z < .026) * (1 - w)                     # le ventre blanc, semé de points
         C = melanger(C, T['blanc'], dev * .96)
         pt = np.clip(bruit(P, 270, 5) * 4.6 - 2.95, 0, 1)
@@ -326,8 +326,9 @@ def chouette(tourne=0, dense=1.0):
     be = mat('bec', (.640, .480, .370), .34, var=.12)
     nz = toucher(f, (0, -.034, .0455), (0, -1, 0))
     champ_objet('bec', Champ().cone(nz + [0, .004, .0030], nz + [0, -.0052, -.0014], .0040, .0030, k=.002).cone(nz + [0, -.0052, -.0014], nz + [0, -.0058, -.0094], .0028, .0006, k=.002), .0005, be)
+    noir = mat('oeil', (.006, .004, .003), .16, var=0)                      # un peu mat, comme chez le renard : poli, il reflète l'horizon et l'œil se coupe en deux
     for s, e in zip((1, -1), yeux):
-        oeil_noir(e + np.array([-s * .0004, .0032, 0]), .0068)
+        oeil_noir(e + np.array([-s * .0004, .0032, 0]), .0068, noir)
     vriller([o for o in bpy.data.objects if o.type != 'EMPTY'], .006, .040, tourne)
     pa = mat('doigt', (.400, .300, .220), .5, bump=.6, scale=350, var=.2)
     for s in (1, -1):
@@ -347,7 +348,7 @@ def chouette(tourne=0, dense=1.0):
         return boite([np.hypot(x, y) - R + fente, z + .1125 + .0016 * np.sin(np.hypot(x - .006, y) * 700) * .35 + .06 * x * .5, -.240 - z], .003) + .0009 * bruit(P * [1, 1, .15], 240, 6)
     V, F = volume(piquet, (-.058, -.060, -.224), (.058, .056, -.106), .0018)
     t = np.arctan2(V[:, 1], V[:, 0])
-    C = melanger((.105, .088, .072), (.330, .300, .262), .5 + .5 * bruit(np.stack([np.cos(t) * .05, np.sin(t) * .05, V[:, 2] * .05], 1), 330, 3))
+    C = melanger((.080, .064, .050), (.250, .215, .175), .5 + .5 * bruit(np.stack([np.cos(t) * .05, np.sin(t) * .05, V[:, 2] * .05], 1), 330, 3))
     C = melanger(C, (.300, .315, .170), np.clip(bruit(V, 150, 9) * 3.0 - 1.35, 0, .55))                     # le lichen
     objet('piquet', V, F, bois, C)
     v = bpy.data.objects.new('echelle', None)

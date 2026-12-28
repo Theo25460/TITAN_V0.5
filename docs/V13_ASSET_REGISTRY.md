@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 2133 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 2215 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1634 | 27700389 | 27700389 |
+| brand | 1716 | 31585209 | 31585209 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -118,11 +118,52 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
 | `assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `assets/atlas/compagnon/attend.webp` | brand | 65102 | 640×824 | retain |
+| `assets/atlas/compagnon/chouette-assis.webp` | brand | 62130 | 640×824 | retain |
+| `assets/atlas/compagnon/chouette-guette.webp` | brand | 56342 | 640×824 | retain |
+| `assets/atlas/compagnon/hermine-assis.webp` | brand | 59710 | 640×824 | retain |
+| `assets/atlas/compagnon/hermine-bondit.webp` | brand | 56272 | 640×824 | retain |
+| `assets/atlas/compagnon/hermine-guette.webp` | brand | 58564 | 640×824 | retain |
+| `assets/atlas/compagnon/loutre-assis.webp` | brand | 58606 | 640×824 | retain |
+| `assets/atlas/compagnon/loutre-couche.webp` | brand | 52868 | 640×824 | retain |
+| `assets/atlas/compagnon/loutre-etire.webp` | brand | 46378 | 640×824 | retain |
 | `assets/atlas/compagnon/paysage-aube.webp` | brand | 10104 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-chemin.webp` | brand | 21762 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-clairiere.webp` | brand | 11366 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-cretes.webp` | brand | 15386 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-forge.webp` | brand | 24526 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-place.webp` | brand | 23356 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-pre.webp` | brand | 35484 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-rive.webp` | brand | 19092 | 640×824 | retain |
+| `assets/atlas/compagnon/paysage-ruines.webp` | brand | 23808 | 640×824 | retain |
 | `assets/atlas/compagnon/renard-adulte-assis.webp` | brand | 49948 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-bondit.webp` | brand | 55684 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-couche.webp` | brand | 51384 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-etire.webp` | brand | 46226 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-guette.webp` | brand | 36268 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-porte.webp` | brand | 56930 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-adulte-trotte.webp` | brand | 52920 | 640×824 | retain |
 | `assets/atlas/compagnon/renard-hiver-assis.webp` | brand | 63130 | 640×824 | retain |
-| `assets/atlas/compagnon/renard-jeune-assis.webp` | brand | 69542 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-bondit.webp` | brand | 54580 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-couche.webp` | brand | 43936 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-etire.webp` | brand | 47184 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-guette.webp` | brand | 34742 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-porte.webp` | brand | 55036 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-hiver-trotte.webp` | brand | 48538 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-assis.webp` | brand | 65848 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-bondit.webp` | brand | 59848 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-couche.webp` | brand | 59964 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-etire.webp` | brand | 49760 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-guette.webp` | brand | 41014 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-porte.webp` | brand | 66004 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-jeune-trotte.webp` | brand | 59922 | 640×824 | retain |
 | `assets/atlas/compagnon/renard-renardeau-assis.webp` | brand | 69806 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-bondit.webp` | brand | 52770 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-couche.webp` | brand | 62046 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-etire.webp` | brand | 59460 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-guette.webp` | brand | 53048 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-porte.webp` | brand | 53364 | 640×824 | retain |
+| `assets/atlas/compagnon/renard-renardeau-trotte.webp` | brand | 54926 | 640×824 | retain |
 | `assets/atlas/epreuves/cerf-regard.webp` | brand | 42322 | 780×1688 | retain |
 | `assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
 | `assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
@@ -821,8 +862,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/trouvailles/geode.webp` | brand | 20954 | 480×480 | retain |
 | `assets/atlas/trouvailles/gland-p.webp` | brand | 11454 | 240×240 | fix |
 | `assets/atlas/trouvailles/gland.webp` | brand | 24950 | 480×480 | retain |
-| `assets/atlas/trouvailles/grenouille-p.webp` | brand | 5802 | 240×240 | fix |
-| `assets/atlas/trouvailles/grenouille.webp` | brand | 13112 | 480×480 | retain |
+| `assets/atlas/trouvailles/grenouille-p.webp` | brand | 5742 | 240×240 | fix |
+| `assets/atlas/trouvailles/grenouille.webp` | brand | 12940 | 480×480 | retain |
 | `assets/atlas/trouvailles/herisson-p.webp` | brand | 11548 | 240×240 | fix |
 | `assets/atlas/trouvailles/herisson.webp` | brand | 39154 | 480×480 | retain |
 | `assets/atlas/trouvailles/hirondelle-p.webp` | brand | 4674 | 240×240 | fix |
@@ -1333,11 +1374,52 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
 | `mobile/assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `mobile/assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `mobile/assets/atlas/compagnon/attend.webp` | brand | 65102 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/chouette-assis.webp` | brand | 62130 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/chouette-guette.webp` | brand | 56342 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/hermine-assis.webp` | brand | 59710 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/hermine-bondit.webp` | brand | 56272 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/hermine-guette.webp` | brand | 58564 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/loutre-assis.webp` | brand | 58606 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/loutre-couche.webp` | brand | 52868 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/loutre-etire.webp` | brand | 46378 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/paysage-aube.webp` | brand | 10104 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-chemin.webp` | brand | 21762 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-clairiere.webp` | brand | 11366 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-cretes.webp` | brand | 15386 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-forge.webp` | brand | 24526 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-place.webp` | brand | 23356 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-pre.webp` | brand | 35484 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-rive.webp` | brand | 19092 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/paysage-ruines.webp` | brand | 23808 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/renard-adulte-assis.webp` | brand | 49948 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-bondit.webp` | brand | 55684 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-couche.webp` | brand | 51384 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-etire.webp` | brand | 46226 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-guette.webp` | brand | 36268 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-porte.webp` | brand | 56930 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-adulte-trotte.webp` | brand | 52920 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/renard-hiver-assis.webp` | brand | 63130 | 640×824 | retain |
-| `mobile/assets/atlas/compagnon/renard-jeune-assis.webp` | brand | 69542 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-bondit.webp` | brand | 54580 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-couche.webp` | brand | 43936 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-etire.webp` | brand | 47184 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-guette.webp` | brand | 34742 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-porte.webp` | brand | 55036 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-hiver-trotte.webp` | brand | 48538 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-assis.webp` | brand | 65848 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-bondit.webp` | brand | 59848 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-couche.webp` | brand | 59964 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-etire.webp` | brand | 49760 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-guette.webp` | brand | 41014 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-porte.webp` | brand | 66004 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-jeune-trotte.webp` | brand | 59922 | 640×824 | retain |
 | `mobile/assets/atlas/compagnon/renard-renardeau-assis.webp` | brand | 69806 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-bondit.webp` | brand | 52770 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-couche.webp` | brand | 62046 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-etire.webp` | brand | 59460 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-guette.webp` | brand | 53048 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-porte.webp` | brand | 53364 | 640×824 | retain |
+| `mobile/assets/atlas/compagnon/renard-renardeau-trotte.webp` | brand | 54926 | 640×824 | retain |
 | `mobile/assets/atlas/epreuves/cerf-regard.webp` | brand | 42322 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
@@ -1994,7 +2076,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/trouvailles/gentiane.webp` | brand | 22774 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/geode.webp` | brand | 20954 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/gland.webp` | brand | 24950 | 480×480 | retain |
-| `mobile/assets/atlas/trouvailles/grenouille.webp` | brand | 13112 | 480×480 | retain |
+| `mobile/assets/atlas/trouvailles/grenouille.webp` | brand | 12940 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/herisson.webp` | brand | 39154 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/hirondelle.webp` | brand | 11004 | 480×480 | retain |
 | `mobile/assets/atlas/trouvailles/houille.webp` | brand | 17668 | 480×480 | retain |
