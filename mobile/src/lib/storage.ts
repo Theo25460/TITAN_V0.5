@@ -55,6 +55,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.lab-pending.",
   // R7: the answer on health data, until the account has received it.
   "titan.accords.",
+  // F24: the name of the village, what the person placed there and whom they met.
+  "titan.hameau.",
 ];
 
 type ErasureListener = (owner: string) => void;

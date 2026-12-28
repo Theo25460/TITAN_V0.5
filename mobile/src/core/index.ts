@@ -552,6 +552,7 @@ export const HistoryWindow = g.TitanHistoryWindow as {
   reconcile<L extends Partial<TrainingLog>>(current: L[], refreshed: L[], removed?: string[], startedFrom?: L[]): L[];
   coverageOf(rows: Partial<TrainingLog>[], opts?: { complete?: boolean; total?: number | null; checkedAt?: number | string | null; mode?: string }): HistoryCoverage;
   covers(coverage: HistoryCoverage | null | undefined, since?: number): boolean;
+  waiting(o: { complete: boolean; kept?: boolean; online?: boolean; failed?: boolean }): "encore" | "horsLigne" | "panne" | null;
   describe(coverage: HistoryCoverage | null | undefined, opts?: { online?: boolean; loading?: boolean }): { state: "complete" | "partial" | "none"; tone: "info" | "warn"; short: string; text: string } | null;
   refresh(client: unknown, owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, opts?: { onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown; timeout?: <T>(p: PromiseLike<T>) => Promise<T>; now?: () => number; stamp?: HistoryStamp | null }): Promise<HistoryRefresh>;
 };

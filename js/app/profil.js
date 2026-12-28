@@ -118,7 +118,7 @@
   let perso = null;
   function personnageHtml() {
     if (!perso || root.titanFlags?.enabled?.("screens.personnage", false) !== true) { void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; plusTard(); } }); return ""; }
-    return logs().length || guest() || root.titanCloudHistoryLoadedAt ? perso.profil(root.state.user.id, logs()) : "";
+    return perso.profil(root.state.user.id, logs());
   }
   const profilHtml = () => `${personnageHtml()}${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}`;
 
@@ -343,7 +343,7 @@
     dessine = null;
   }
   root.addEventListener("titan:account-changing", effacer);
-  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "titan:flags-updated", "online", "offline"]) root.addEventListener(ev, plusTard);
+  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "titan:flags-updated", "titan:journal-attente", "online", "offline"]) root.addEventListener(ev, plusTard);
   root.addEventListener("titan:history-updated", () => { panne = false; plusTard(); });
   root.addEventListener("titan:history-error", () => { panne = true; plusTard(); });
   root.addEventListener("popstate", () => { if (parti) changeVue(false); });

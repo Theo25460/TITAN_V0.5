@@ -90,7 +90,7 @@
 
   function outilsHtml(etat) {
     return `<button type="button" class="at-elan" data-at="elan" aria-label="${esc(T("carte.elan", { n: etat.elan }))}"><span class="n t-chiffre" aria-hidden="true">${F().number(etat.elan)}</span><span class="t-etiquette" aria-hidden="true">${ecrire(T("carte.elan", { n: "" }).trim())}</span></button>`
-      + boutonIcone({ icone: "map", nom: T("carte.monde"), href: "#monde" }) + boutonIcone({ icone: "journal", nom: T("carte.carnet"), href: "#carnet", point: A().rangsLibres(etat) > 0 });
+      + (root.TitanHameauLien?.() || "") + boutonIcone({ icone: "map", nom: T("carte.monde"), href: "#monde" }) + boutonIcone({ icone: "journal", nom: T("carte.carnet"), href: "#carnet", point: A().rangsLibres(etat) > 0 });
   }
   const avancee = ({ pack, etat }) => (A().vrai(pack, etat, `balise.${pack.porte}`) ? T("carte.finie") : A().balises(pack, etat) >= pack.balisesPorte ? T("carte.porteOuverte") : T("carte.balises", { n: A().balises(pack, etat) }));
 

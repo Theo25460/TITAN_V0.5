@@ -87,6 +87,10 @@
   const aVenir = ({ rangs, titre = 0, classe = "" }) =>
     `<div class="a-venir${classe ? ` ${classe}` : ""}" inert aria-hidden="true">${titre ? `<div class="av-titre">${trace(titre, "h")}${trace(titre * 0.8)}</div>` : ""}${rangs.map((r) => `<div class="lig">${r.visuel || ""}<span class="c">${trace(r.nom)}${trace(r.detail)}</span>${r.valeur ? `<span class="d">${trace(r.valeur, "n")}</span>` : ""}</div>`).join("")}</div>`;
 
+  /** Un écran attend le journal entier (TitanData.attenteJournal) : la raison, ce qui rassure, et « Réessayer » si la lecture a échoué. */
+  const attenteJournal = ({ raison, suite }) =>
+    `<div class="attente-journal" data-journal="${esc(raison)}"><div role="status"><p class="t-texte">${ecrire(texte(`commun.journal.${raison}`))}</p><p class="t-secondaire">${ecrire(suite)}</p></div>${raison === "panne" ? bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-journal-relire": true } }) : ""}</div>`;
+
   /** Le squelette : les formes du contenu, sans texte. La feuille de style ne le montre qu'après 300 ms. */
   function squelette({ forme = "rangees", nombre = 3 } = {}) {
     const n = Math.max(1, Math.min(12, Math.round(nombre)));
@@ -122,6 +126,6 @@
     for (const f of fichiers) if (donnee(f)) el.querySelector(`input[type="file"][${donnee(f)}]`)?.replaceWith(f);
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, trace, aVenir, squelette, ouverture, poser, redessiner });
+  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, trace, aVenir, attenteJournal, squelette, ouverture, poser, redessiner });
   if (typeof module !== "undefined") module.exports = root.TitanUI;
 })(typeof window === "undefined" ? globalThis : window);

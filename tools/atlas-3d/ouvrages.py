@@ -36,7 +36,7 @@ def noeuds(m, *kinds):
     return [N.new(f'ShaderNode{k}') for k in kinds]
 
 
-def matiere_fenetre():
+def matiere_fenetre(eclat=1.0):
     """Une fenêtre habitée : une lampe à droite, le mur du fond qui s'assombrit, un rideau de chaque côté, une étagère et ses pots, une poutre.
     Jamais plus claire que le jour : au-delà, le rendu la blanchit et elle redevient un carré vide."""
     m = bpy.data.materials.new('fenetre-habitee')
@@ -93,7 +93,7 @@ def matiere_fenetre():
     K.new(calc('MAXIMUM', force, calc('MULTIPLY', lampe_, 1.0)), r.inputs[0])
     em = N.new('ShaderNodeEmission')
     K.new(r.outputs['Color'], em.inputs['Color'])
-    K.new(calc('ADD', calc('MULTIPLY_ADD', force, .95, .22), calc('MULTIPLY', lampe_, 1.5)), em.inputs['Strength'])
+    K.new(calc('MULTIPLY', calc('ADD', calc('MULTIPLY_ADD', force, .95, .22), calc('MULTIPLY', lampe_, 1.5)), eclat), em.inputs['Strength'])
     K.new(em.outputs[0], out.inputs[0])
     return m
 

@@ -55,6 +55,11 @@
     };
     return `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-rang="${e.rang}" data-attend${muet ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt(e))}"`} style="--cape:${C().teinte(look.cape)}"><span class="pn-toile">${C().calques(e.rang, look.aide, e.objets).map(couche).join("")}</span></span>`;
   }
+  /** Un appareil neuf ne connaît pas encore le personnage : la raison de l'attente, ou null. */
+  const attente = (compte) => root.TitanData.attenteJournal(Number.isInteger(garde(compte).memoire?.acquis));
+  /** La place de la figure, à sa taille, sans rien suggérer. « data-attend » : elle n'est pas dessinée. */
+  const placeHtml = (classe = "") => `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-attend="journal" aria-hidden="true"></span>`;
+  const attenteHtml = (raison) => UI().attenteJournal({ raison, suite: T("telQuel") });
   /** La prochaine pièce, en ombre. Son nom est écrit à côté : l'image se tait. */
   const silhouette = (id) => `<img class="pn-ombre" src="${src(C().piece(id))}" alt="" width="160" height="160" loading="lazy" decoding="async">`;
   function suivanteHtml(e, { grand = false } = {}) {
@@ -65,18 +70,19 @@
   }
 
   /* ---------- La fin d'une séance ---------- */
-  /** Ce que la séance a changé. { etat, genre: "attente" | "gagne" | "rapproche" | "compte" | "incomplet", scene } */
+  /** Ce que la séance a changé. { etat, genre: "attente" | "gagne" | "rapproche" | "compte" | "incomplet", scene } ; raison : un appareil neuf attend le journal */
   function bilan(log, logs, compte) {
     const o = options(compte), e = R().etat(logs, o), confirmee = o.visiteur || log.syncStatus === "confirmed";
-    if (!confirmee) return { etat: e, genre: "attente", scene: null };
-    if (!o.entier) return { etat: e, genre: "incomplet", scene: null };
+    if (!confirmee || !o.entier) return { etat: e, genre: confirmee ? "incomplet" : "attente", raison: attente(compte), scene: null };
     const scene = R().scene(log, logs, o);
     return { etat: e, scene, genre: scene ? "gagne" : R().rapproche(log, logs, o) ? "rapproche" : "compte" };
   }
   /** Le nom de ce qui vient d'être gagné : la pièce d'abord, sinon l'objet du nouveau sport. */
   const gain = (s) => (s.piece ? T("gagnee", { piece: pieceDite(s.piece) }) : T("nouvelObjet", { objet: T(`objet.${s.objets[0]}`) }));
   function blocHtml(b, look) {
-    const { ecrire, esc } = UI(), dit = b.genre === "attente" ? T("attente") : b.genre === "gagne" ? gain(b.scene) : b.genre === "rapproche" ? T("rapproche") : b.genre === "compte" ? T("dejaCompte") : "";
+    const { ecrire, esc } = UI();
+    if (b.raison) return `<section class="pn-bloc" data-personnage="journal" aria-label="${esc(T("titre"))}">${placeHtml()}<div class="pn-dit">${attenteHtml(b.raison)}</div></section>`;
+    const dit = b.genre === "attente" ? T("attente") : b.genre === "gagne" ? gain(b.scene) : b.genre === "rapproche" ? T("rapproche") : b.genre === "compte" ? T("dejaCompte") : "";
     return `<section class="pn-bloc" data-personnage="${b.genre}" aria-label="${esc(T("titre"))}">${figure(b.genre === "gagne" ? b.scene.etat : b.etat, look)}<div class="pn-dit">${dit ? `<p class="${b.genre === "gagne" ? "t-titre" : "t-secondaire"}">${ecrire(dit)}</p>` : ""}${b.genre === "attente" ? "" : suivanteHtml(b.etat, { grand: b.genre !== "gagne" })}</div></section>`;
   }
   function sceneHtml(s, look) {
@@ -86,7 +92,8 @@
   }
 
   /* ---------- L'Accueil et le Profil ---------- */
-  function ligneHtml(e, look, neuve = null) {
+  function ligneHtml(e, look, neuve = null, raison = null) {
+    if (raison) return UI().rangee({ visuel: placeHtml("pn-mini"), titre: T("titre"), detail: UI().texte(`commun.journal.${raison}`), href: "/profile#personnage", attrs: { "data-personnage": "journal", "data-journal": raison } });
     return UI().rangee({ visuel: figure(e, look, { classe: "pn-mini", muet: true }), titre: neuve ? T("gagnee", { piece: pieceDite(neuve) }) : T("titre"), detail: !e.rang && e.entier ? T("vide") : e.suivante ? T("reste", { n: e.suivante.reste }) : e.entier ? T("toutes") : "", href: "/profile#personnage", attrs: { "data-personnage": neuve ? "nouvelle" : "ligne" } });
   }
   const nomDate = (x) => (x.id === "premier" ? T("premierJour") : T("ilYA", { n: x.mois }));
@@ -110,7 +117,7 @@
       <section><h3 class="t-section">${ecrire(T("apparence"))}</h3>${atlas ? `<p class="t-secondaire">${ecrire(T("apparenceAtlas"))}</p>` : `<p class="t-etiquette">${ecrire(T("cape"))}</p>${capes}<p class="t-etiquette">${ecrire(T("aide"))}</p>${u.choix({ nom: T("aide"), options: AIDES.map((a) => ({ id: a, libelle: T(`aides.${a}`) })), actif: look.aide, liste: true, attrs: { "data-pn-aides": true } })}`}</section>`;
   }
 
-  const api = { DRAPEAU, ouvert, apparence, options, lireEtat, nouvelle, bilan, blocHtml, sceneHtml, ligneHtml, profilHtml, feuilleHtml, garder, garde };
+  const api = { DRAPEAU, ouvert, attente, apparence, options, lireEtat, nouvelle, bilan, blocHtml, sceneHtml, ligneHtml, profilHtml, feuilleHtml, garder, garde };
   root.TitanPersonnageVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -218,6 +225,8 @@
   let compare = "", montree = { compte: "", piece: null };
   const passeDe = (logs, compte) => { const o = options(compte), choix = R().comparaisons(logs, o), x = choix.find((y) => y.id === compare); return { choix, passe: x ? { x, etat: R().etatAu(logs, x.jour, o) } : null }; };
   function profil(compte, logs) {
+    const raison = attente(compte);
+    if (raison) return `<section class="pn-profil" id="personnage" data-personnage="journal" data-compare="" aria-label="${UI().esc(T("titre"))}">${placeHtml("pn-grand")}<div class="pn-cote">${attenteHtml(raison)}</div></section>`;
     const e = lireEtat(compte, logs), neuve = nouvelle(compte, e);
     if (montree.compte !== compte) { montree = { compte, piece: null }; compare = ""; }
     // Regardée ici, elle n'est plus annoncée à l'Accueil ; elle reste dite tant que cette page est ouverte.
@@ -244,5 +253,10 @@
     compare = /** @type {CustomEvent} */ (e).detail?.choix || ""; redessiner();
     return true;
   }
+  // La fin d'une séance reste ouverte : la raison de l'attente y change sur place. L'Accueil et le Profil se redessinent eux-mêmes.
+  root.addEventListener("titan:journal-attente", () => {
+    const raison = attente(root.state?.user?.id);
+    if (raison) for (const dit of document.querySelectorAll('.pn-bloc[data-personnage="journal"] .pn-dit')) if (!dit.querySelector(`[data-journal="${raison}"]`)) dit.innerHTML = attenteHtml(raison); // même raison : le bouton garde le focus
+  });
   Object.assign(api, { montrer, profil, toucherProfil, choisirDate, dessiner });
 })(typeof window === "undefined" ? globalThis : window);
