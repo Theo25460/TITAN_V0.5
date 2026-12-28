@@ -48,8 +48,8 @@ export const hebergeur = (contexte, { presente = true, carte = [] } = {}) => con
   const nom = new URL(r.request().url()).pathname.slice(1); carte.push(nom);
   if (!presente) return r.abort("namenotresolved");
   const entetes = { "access-control-allow-origin": "*", "access-control-expose-headers": "ETag, Content-Range, Content-Length", etag: '"essai"' };
-  if (nom === "carte.json") return r.fulfill({ headers: entetes, json: { version: "essai", styles: { fr: `${HOTE}/style-essai-fr.json` } } });
-  if (nom.startsWith("style-")) return r.fulfill({ headers: entetes, json: style({ base: HOTE, fichiers: { fond: "fond.pmtiles", courbes: "courbes.pmtiles", relief: "relief.pmtiles" } }) });
+  if (nom === "carte.json") return r.fulfill({ headers: entetes, json: { version: "essai", styles: { fr: `${HOTE}/style-essai-fr.json` }, clairs: { fr: `${HOTE}/style-essai-clair-fr.json` } } });
+  if (nom.startsWith("style-")) return r.fulfill({ headers: entetes, json: style({ mode: nom.includes("-clair-") ? "clair" : "sombre", base: HOTE, fichiers: { fond: "fond.pmtiles", courbes: "courbes.pmtiles", relief: "relief.pmtiles" } }) });
   const f = `${ROOT}tests/fixtures/carte/${nom}`;
   if (!/^[a-z]+\.pmtiles$/.test(nom) || !existsSync(f)) return r.fulfill({ status: 404, headers: entetes });
   const tout = readFileSync(f), m = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range || ""), a = m ? +m[1] : 0, b = m ? Math.min(+m[2], tout.length - 1) : tout.length - 1;

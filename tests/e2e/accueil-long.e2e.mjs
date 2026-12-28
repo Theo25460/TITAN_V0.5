@@ -47,13 +47,13 @@ for (const width of [390, 1440]) test(`5 000 séances, ${width} pixels : aucun b
     const page = await context.newPage(), erreurs = [];
     page.on("pageerror", (e) => erreurs.push(e.message));
     await page.goto(`${BASE}/aujourdhui`, { waitUntil: "load" });
-    await page.waitForFunction(() => window.state?.history?.length === 5000 && document.querySelector("#qg[data-pret]")?.getAttribute("aria-busy") === "false" && document.querySelector('[data-partie="crete"]')?.firstElementChild);
+    await page.waitForFunction(() => window.state?.history?.length === 5000 && document.querySelector("#qg[data-pret]")?.getAttribute("aria-busy") === "false" && document.querySelector('[data-partie="pub"]')?.firstElementChild);
     const dessins = await page.evaluate(async () => {
-      const image = () => new Promise((suite) => requestAnimationFrame(() => setTimeout(suite, 0))), A = window.TitanAccueil, sommets = A.sommets;
+      const image = () => new Promise((suite) => requestAnimationFrame(() => setTimeout(suite, 0))), A = window.TitanAccueil, tete = A.tete;
       let n = 0;
-      A.sommets = (...a) => { n++; return sommets(...a); };
+      A.tete = (...a) => { n++; return tete(...a); };
       for (let i = 0; i < 5; i++) { dispatchEvent(new CustomEvent("titan:history-updated")); await image(); await image(); }
-      A.sommets = sommets;
+      A.tete = tete;
       return n;
     });
     assert.ok(dessins >= 5, `la page s'est redessinée ${dessins} fois`);

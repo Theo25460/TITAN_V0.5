@@ -162,16 +162,16 @@ test("ACC-02, ACC-03, ACC-04, ACC-12, ACC-15 : l'ordre, les plafonds et une seul
       const haut = sel => main.querySelector(sel)?.getBoundingClientRect().top + scrollY;
       main.querySelectorAll('.hors-ecran').forEach(e => { e.style.display = 'none'; }); // les mots dits seulement au lecteur d'écran ne se voient pas
       return { mots: (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length, // la règle de l'audit, celle de plafonds.e2e.mjs
-        ecrans: document.documentElement.scrollHeight / innerHeight, commandes: vus.length, chiffre: haut(".ac-jours"), ordre: ["tete", "crete", "jours", "aujourdhui", "objectif", "aventure", "dernieres", "ami"].map(n => haut(`[data-partie="${n}"]`)), crete: main.querySelectorAll(".gr-crete").length, jours: main.querySelectorAll(".jours").length, objectifs: main.querySelectorAll("[data-objectif]").length, volets: main.querySelectorAll("details").length, seances: main.querySelectorAll("[data-open]").length, large: document.documentElement.scrollWidth };
+        ecrans: document.documentElement.scrollHeight / innerHeight, commandes: vus.length, chiffre: haut(".ac-jours"), ordre: ["tete", "jours", "aujourdhui", "pub", "objectif", "aventure", "dernieres", "ami"].map(n => haut(`[data-partie="${n}"]`)), crete: main.querySelectorAll(".gr-crete").length, jours: main.querySelectorAll(".jours").length, objectifs: main.querySelectorAll("[data-objectif]").length, volets: main.querySelectorAll("details").length, seances: main.querySelectorAll("[data-open]").length, large: document.documentElement.scrollWidth };
     });
     assert.ok(m.mots <= 120, `${m.mots} mots`);
     assert.ok(m.ecrans <= 1.5, `${m.ecrans} écrans`);
     assert.ok(m.commandes <= 22, `${m.commandes} commandes`);
     assert.ok(m.chiffre < 150, `premier chiffre à ${m.chiffre} px`);
     assert.deepEqual(m.ordre, [...m.ordre].sort((a, b) => a - b));
-    assert.deepEqual([m.crete, m.jours, m.objectifs, m.volets, m.seances, m.large], [1, 1, 1, 0, 2, 390]);
+    assert.deepEqual([m.crete, m.jours, m.objectifs, m.volets, m.seances, m.large], [0, 1, 1, 0, 2, 390]);
     assert.doesNotMatch(await page.locator("main").innerText(), /Pourquoi|XP|Niveau|Record|\b0 (jour|séance|min)/);
-    await page.locator(".ac-crete").tap();
+    await page.locator(".ac-temps").tap(); // au téléphone, le temps de la semaine mène aux Statistiques, où vit la crête (F39)
     await page.waitForURL(/\/stats$/);
     await page.goBack();
     await page.locator(".jours a").first().tap();
@@ -180,15 +180,18 @@ test("ACC-02, ACC-03, ACC-04, ACC-12, ACC-15 : l'ordre, les plafonds et une seul
   } finally { await context.close(); }
 });
 
-test("ACC-08 : sur un ordinateur, tout tient dans 1440 × 900, en deux colonnes, avec un vrai tableau", async () => {
+test("ACC-08 : sur un ordinateur, la semaine en travers, la séance racontée et la petite colonne tiennent dans 1440 × 900, puis un vrai tableau", async () => {
   const { page, context, erreurs } = await ouvrir({ width: 1440, height: 900, preparer: d => { for (const v of Object.values(d.rpc)) if (Array.isArray(v?.moments)) recents(v.moments, JOUR / 2); } });
   try {
     await page.locator("[data-bravo]").waitFor();
-    assert.ok(await page.evaluate(() => [...document.querySelectorAll("#qg [data-partie]")].every(e => e.getBoundingClientRect().bottom <= innerHeight)), "rien sous la ligne de 900 px");
+    // Le dessin choisi pour F39 déroule la page comme un fil : le tableau et les amis commencent sur l'écran et finissent dessous.
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll("#qg [data-partie]")].filter(e => !["dernieres", "ami"].includes(e.dataset.partie)).every(e => e.getBoundingClientRect().bottom <= innerHeight)), "la semaine, la séance, les chiffres, le jour, l'objectif et l'aventure au-dessus de 900 px");
+    assert.ok(await page.evaluate(() => ["dernieres", "ami"].every(n => document.querySelector(`[data-partie="${n}"] h2`).getBoundingClientRect().bottom <= innerHeight) && document.documentElement.scrollHeight <= innerHeight * 1.35), "le tableau commence sur l'écran, la page reste courte");
     const x = n => partie(page, n).boundingBox().then(b => b.x);
-    const gauche = await x("crete");
+    const gauche = await x("pub");
     assert.equal(await x("dernieres"), gauche);
-    for (const n of ["aujourdhui", "jours", "objectif", "aventure", "ami"]) assert.ok(await x(n) > gauche + 600, `${n} à droite`);
+    assert.ok((await partie(page, "jours").boundingBox()).width > 1050, "la semaine traverse la page");
+    for (const n of ["tete", "crete", "objectif", "aventure", "ami"]) assert.ok(await x(n) > gauche + 600, `${n} à droite`);
     assert.equal(await page.getByRole("table").getByRole("row").count(), 5);
     assert.equal(await page.locator(".gr-crete path").count() > 12, true);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -231,7 +234,9 @@ test("ACC-09 : une séance, « Ton premier sommet », un écran, aucun chiffre r
   try {
     assert.match(await texte(page), /Ton premier sommet/);
     assert.equal(await page.locator("[data-suite]").getAttribute("href"), "/prevoir");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), "un écran");
+    // La séance racontée prend l'écran (F39) : elle et la suite proposée se voient sans défiler, l'objectif suit juste dessous.
+    assert.ok(await page.evaluate(() => document.querySelector("[data-suite]").getBoundingClientRect().bottom <= document.querySelector(".asc-bar, .asc-tabbar, nav.bas, .asc-tab").getBoundingClientRect().top), "la séance et la suite, sans défiler");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight * 1.2), "à peine plus d'un écran");
     const nombres = (await texte(page)).match(/\d+(?:,\d+)? ?(?:km|h|min)/g) || [];
     assert.equal(new Set(nombres).size, nombres.length, nombres.join(" / "));
     assert.deepEqual(erreurs, []);
@@ -384,7 +389,8 @@ test("Le carnet ne se lit pas : une phrase, « Réessayer », et le reste de l'A
       await page.getByText("Impossible de charger tes séances.").waitFor();
       assert.equal(await page.locator("#qg .sq").count(), 0, "plus de squelette");
       assert.equal(await page.locator("#qg").getAttribute("aria-busy"), "false");
-      assert.doesNotMatch(await texte(page), /Commence par|jours? sur|0 km|encore|Dernières séances|Objectif/);
+      // Le partage d'un ami peut dire « Objectif atteint » : ce sont ses mots, pas un chiffre inventé pour soi.
+      assert.doesNotMatch((await texte(page)).replace(await partie(page, "ami").count() ? await texte(page, '[data-partie="ami"]') : "", ""), /Commence par|jours? sur|0 km|encore|Dernières séances|Objectif/);
       assert.equal(await page.getByRole("link", { name: "Démarrer" }).count(), 1, "la séance prévue se lance quand même");
       assert.equal(await page.locator("[data-aventure]").count(), 1);
       // Un second refus : la phrase reste, le clavier est toujours sur le bouton.

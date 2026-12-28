@@ -1,0 +1,146 @@
+/* TITAN · Une séance racontée (mission F39) : qui, quand, quoi, trois mesures, puis son image. Une sortie montre sa carte ; les autres séances,
+   le dessin de leurs mesures (js/core/image-seance.js). L'Accueil et la Communauté s'en servent.
+   LA CARTE COÛTE CHER (415 Ko) : elle ne se charge qu'une fois par sortie, après l'écran, puis sa photo reste sur cet appareil. La photo
+   appartient au compte ouvert ; un autre compte, ou une déconnexion, l'efface. Sans réseau, la photo, ou le dessin des mesures. */
+(function (root) {
+  "use strict";
+  const UI = root.TitanUI, { esc, ecrire, texte } = UI;
+  const T = (cle, v) => texte(`image.${cle}`, v);
+  const F = () => root.TitanFormat, SP = () => root.TitanSports, K = () => root.TitanFiche, I = () => root.TitanImage;
+  const TONS = { trace: "--cyan" };
+  const ton = (t) => `var(${TONS[t] || `--${t}`})`;
+  const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
+  /** La boîte du dessin : plus haute au téléphone, plus large sur un ordinateur. */
+  const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 380 } };
+
+  const forme = (f) => `<path d="${f.d}" style="fill:${f.plein ? ton(f.plein) : "none"}${f.trait ? `;stroke:${ton(f.trait)};stroke-width:${f.large}` : ""}${f.opacite ? `;${f.plein ? "fill-" : ""}opacity:${f.opacite}` : ""}"${f.tirets ? ` stroke-dasharray="${f.tirets.join(" ")}"` : ""}/>`;
+  const svg = (r, dit) => `<svg viewBox="0 0 ${r.L} ${r.H}" role="img" aria-label="${esc(dit)}" focusable="false" stroke-linecap="round" stroke-linejoin="round">${r.formes.map(forme).join("")}</svg>`;
+  /** Ce que vaut le dessin, en quelques mots. */
+  function legende(r) {
+    if (r.genre === "piste") return r.unite < 1 ? T("pisteCourte") : T("piste", { n: r.unite, km: F().number(r.unite) });
+    if (r.genre === "bassin") return T("bassin", { n: r.compte, m: r.unite });
+    if (r.genre === "sommet") return T("sommet", { m: F().number(r.unite) });
+    if (r.genre === "voies") return T(r.compte ? "voies" : "essais", { n: r.compte });
+    return r.genre === "cadran" ? T("cadran", { n: r.compte }) : T(r.genre);
+  }
+  const poids = (e) => (e.kg ? `${F().number(e.kg, 2)} kg` : e.reps ? texte("image.reps", { n: e.reps }) : `${e.secondes} s`);
+  /** Musculation : le nom, la charge, les séries. C'est du texte : il grandit avec les réglages de la personne. */
+  const seriesHtml = (r) => `<ul class="im-series">${r.lignes.map((e) => `<li class="im-l"><span class="n">${ecrire(e.nom)}</span><span class="v">${ecrire(poids(e))}</span><span class="hors-ecran">, ${esc(texte("progres.series", { n: e.blocs.length }))}</span><span class="b" aria-hidden="true" style="--part:${Math.round(e.part * 100)}%">${e.blocs.map((b) => `<i style="flex:${Math.round(b * 1000)}"></i>`).join("")}</span></li>`).join("")}</ul>${r.reste ? `<p class="im-dit">${ecrire(T("reste", { n: r.reste }))}</p>` : ""}`;
+
+  /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any }} [o] */
+  function imageHtml(log, { large = false, points = null } = {}) {
+    const minutes = root.TitanProgress?.minutesOf?.(log)?.minutes || 0, km = K()?.kilometres?.(log, points)?.map((x) => ({ v: x.vitesse })) || [];
+    const r = I()?.dessin(log, { ...BOITE[large ? "large" : "petit"], minutes, km, max: large ? 5 : 4 });
+    if (!r) return "";
+    if (r.genre === "series") return `<div class="im" data-image="series" style="background:${ton(r.fond)}">${seriesHtml(r)}</div>`;
+    const dit = legende(r), montre = ["piste", "bassin", "sommet"].includes(r.genre);
+    return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
+  }
+  /** Le premier jour. */
+  const departHtml = ({ large = false } = {}) => { const r = I().depart(BOITE[large ? "large" : "petit"]); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
+
+  /* ---------- La carte ---------- */
+  const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
+  const invite = () => String(root.state?.user?.id || "").startsWith("guest_");
+  /** Cette séance a-t-elle un tracé à montrer ? Dit sans rien demander au serveur. */
+  const aCarte = (log) => Boolean(log?.details?.gps || log?.details?.gpxStats) && !invite() && ouvert("screens.routes");
+  const placeCarte = (log) => `<div class="im carte" data-image="carte" data-carte-de="${esc(K().idOf(log))}"></div>`;
+
+  /* Les photos gardées. Une adresse par compte, séance, mode et forme ; douze au plus. */
+  const BOITE_PHOTOS = "titan-photos-carte-v1", MAX = 12;
+  const boite = async () => { try { return root.caches ? await root.caches.open(BOITE_PHOTOS) : null; } catch { return null; } };
+  const mode = (el) => { const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(el).getPropertyValue("--fond").trim()); return h && parseInt(h[1].slice(0, 2), 16) > 127 ? "jour" : "nuit"; };
+  const cle = (compte, id, el) => `/__photo-carte/${encodeURIComponent(compte)}/${encodeURIComponent(id)}/${mode(el)}-${el.clientWidth > 520 ? "large" : "petit"}`;
+  async function gardee(adresse) {
+    try {
+      const r = await (await boite())?.match(adresse);
+      if (!r) return null;
+      return { blob: await r.blob(), bouts: JSON.parse(decodeURIComponent(r.headers.get("x-bouts") || "[]")) };
+    } catch { return null; }
+  }
+  async function garder(adresse, { blob, bouts }) {
+    try {
+      const b = await boite();
+      if (!b) return;
+      await b.put(adresse, new Response(blob, { headers: { "content-type": blob.type || "image/webp", "x-bouts": encodeURIComponent(JSON.stringify(bouts)) } }));
+      const toutes = await b.keys();
+      for (const r of toutes.slice(0, Math.max(0, toutes.length - MAX))) await b.delete(r);
+    } catch { /* sans place, la carte se redessinera */ }
+  }
+  /** Ce qui n'appartient pas au compte ouvert s'efface. Sans compte, tout. */
+  async function effacer(compte = "") {
+    try {
+      const b = await boite(), debut = compte ? `/__photo-carte/${encodeURIComponent(compte)}/` : "";
+      for (const r of (await b?.keys()) || []) if (!debut || !new URL(r.url).pathname.startsWith(debut)) await b.delete(r);
+    } catch { /* rien n'était gardé */ }
+  }
+
+  const script = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = () => ok(null); s.onerror = () => { s.remove(); non(new Error("fichier")); }; document.head.append(s); });
+  let itineraires = null;
+  const parcours = () => (root.TitanRoutes?.apercu ? Promise.resolve(root.TitanRoutes) : (itineraires ||= script("/js/app/parcours.js?v=302.0").then(() => root.TitanRoutes, (e) => { itineraires = null; throw e; })));
+  const calme = () => new Promise((ok) => (root.requestIdleCallback ? root.requestIdleCallback(ok, { timeout: 2500 }) : setTimeout(ok, 400)));
+
+  function montrerPhoto(el, { blob, bouts }, nom) {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.alt = nom; img.className = "im-photo"; img.decoding = "async";
+    img.onload = () => URL.revokeObjectURL(url);
+    img.src = url;
+    const points = bouts.map(([x, y, fin]) => `<i class="im-bout${fin ? " fin" : ""}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%"></i>`).join("");
+    const pose = document.createElement("div");
+    pose.className = "im-pose";
+    pose.innerHTML = `${points}<a class="im-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${esc(T("credit"))}</a>`;
+    pose.prepend(img);
+    el.replaceChildren(pose);
+    el.dataset.etat = "photo";
+  }
+  /** Remplit la place d'une carte : la photo gardée, sinon le tracé puis la carte, sinon le dessin des mesures.
+      @param {HTMLElement} el @param {any} log @param {{ compte: string, vivant: () => boolean, large?: boolean }} o */
+  async function poserCarte(el, log, { compte, vivant, large = false }) {
+    const id = K().idOf(log), la = () => el.isConnected && vivant(), nom = T("carte"), adresse = cle(compte, id, el);
+    const sinon = () => { if (la()) el.outerHTML = imageHtml(log, { large }) || ""; };
+    const photo = await gardee(adresse);
+    if (!la()) return;
+    if (photo) return montrerPhoto(el, photo, nom);
+    if (navigator.onLine === false) return sinon();
+    let plan = null;
+    try {
+      await calme();
+      if (!la()) return;
+      const R = await parcours(), t = await R.trace(log);
+      if (!la()) return;
+      if (!t?.doc) return sinon();
+      const hote = document.createElement("div");
+      el.replaceChildren(hote);
+      const m = large ? 44 : 30;
+      plan = await R.apercu(hote, t.doc, { sport: log.sport, nom, uni: true, marge: { top: m, right: m, bottom: m + 6, left: m } });
+      // La carte est fermée : le tracé seul, sur le fond de la carte.
+      if (!plan) { el.innerHTML = `<div class="im-trace">${R.dessin(t.segs, nom)}</div>`; el.dataset.etat = "trace"; return; }
+      el.dataset.etat = "trace";
+      if (!(await plan.fond) || !la()) { if (!la()) plan.detruire(); return; }
+      const blob = await plan.plan.photo(), bouts = plan.bouts.map((b) => [...plan.plan.part(b.lat, b.lon), /fin/.test(b.genre)]);
+      if (!blob || !la()) return;
+      montrerPhoto(el, { blob, bouts }, nom);
+      plan.detruire();
+      if (vivant()) await garder(adresse, { blob, bouts });
+    } catch { if (!plan) sinon(); }
+  }
+
+  /** Trois mesures. En montagne, le dénivelé dit plus que l'allure. */
+  const trois = (grille) => { const i = grille.findIndex((m) => /^D\+$|[Dd]énivelé/.test(m.nom)), n = Number(String(grille[i]?.valeur || "").replace(/\D/g, "")); return i > 1 && n >= 300 ? [grille[0], grille[i], grille[1]] : grille.slice(0, 3); };
+  /** « Aujourd’hui, 7 h 10 », puis le jour seul : l'heure d'avant-hier se lit sur la page de la séance. */
+  const jour = (log, quand, now) => { const j = majuscule(F().relativeDay(quand, now)); return new Date(quand).toDateString() === new Date(now).toDateString() ? `${j}, ${F().time(root.TitanTraining.shown?.(log) || quand)}` : j; };
+  /** La publication entière. qui : { nom, avatar, id }. @param {any} log @param {any} o */
+  function html(log, { qui, large = false, now = new Date(), niveau = 2 } = /** @type {any} */ ({})) {
+    const id = K().idOf(log), quand = root.TitanTraining.at(log), note = String(log.details?.note || "").trim(), mesures = trois(K().mesures(log).grille);
+    return `<article class="pub" data-pub="${esc(id)}"><header class="pub-tete"><img class="av" src="${root.TitanCime.adresse(qui.avatar, qui.id)}" alt="" width="40" height="40" decoding="async"><p class="c"><span class="t-ligne">${ecrire(qui.nom)}</span><span class="t-secondaire">${ecrire(jour(log, quand, now))}</span></p>${UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) })}</header>
+      <h${niveau} class="t-section pub-titre"><a href="${esc(K().adresse(id))}" data-open="${esc(id)}">${ecrire(root.TitanNouvelle?.titre(log) ?? SP().label(log.sport))}</a></h${niveau}>${note ? `<p class="t-secondaire pub-note">${esc(note)}</p>` : ""}
+      <dl class="pub-mesures">${mesures.map((m) => `<div><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite, taille: "moyen" })}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>
+      ${aCarte(log) ? placeCarte(log) : imageHtml(log, { large })}</article>`;
+  }
+
+  const api = { html, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer };
+  root.TitanPublication = api;
+  if (typeof module !== "undefined") module.exports = api;
+  if (typeof document === "undefined") return;
+  root.addEventListener("titan:account-changing", () => { void effacer(); });
+})(typeof window === "undefined" ? globalThis : window);

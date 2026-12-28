@@ -26,6 +26,10 @@
   --signe: #D7F25A;
   --lac: #2A6F92;
   --terrain: #E4EAE4;
+  --eau: #B5DBEA;
+  --bois: #CFE1CC;
+  --roche: #E9E6DD;
+  --foret: #246B4A;
   --endurance: #0E78A3;
   --force: #6A4FC0;
   --technique: #A8600A;
@@ -65,6 +69,10 @@
     --signe: #17230A;
     --lac: #8FC3CF;
     --terrain: #1B3F49;
+    --eau: #1B5468;
+    --bois: #1D4A43;
+    --roche: #2B3D42;
+    --foret: #8AD9AE;
     --endurance: #5FC4E3;
     --force: #AC97FF;
     --technique: #F0B45C;
@@ -105,6 +113,10 @@
   --signe: #17230A;
   --lac: #8FC3CF;
   --terrain: #1B3F49;
+  --eau: #1B5468;
+  --bois: #1D4A43;
+  --roche: #2B3D42;
+  --foret: #8AD9AE;
   --endurance: #5FC4E3;
   --force: #AC97FF;
   --technique: #F0B45C;

@@ -24,7 +24,11 @@
     "erreur-douce": { "clair": "rgba(179,38,30,0.08)", "sombre": "rgba(255,159,152,0.13)", "natif": "errSoft", "usage": "Fond d’un bouton de suppression" },
     "signe": { "clair": "#D7F25A", "sombre": "#17230A", "natif": "mark", "usage": "L’icône posée sur le bouton « J’enregistre »" },
     "lac": { "clair": "#2A6F92", "sombre": "#8FC3CF", "natif": "lake", "usage": "Seconde couleur d’un graphique : le profil d’altitude, une période comparée" },
-    "terrain": { "clair": "#E4EAE4", "sombre": "#1B3F49", "natif": "ground", "usage": "Fond d’une carte, avant ses images ou sans réseau" }
+    "terrain": { "clair": "#E4EAE4", "sombre": "#1B3F49", "natif": "ground", "usage": "Fond d’une carte, avant ses images ou sans réseau" },
+    "eau": { "clair": "#B5DBEA", "sombre": "#1B5468", "natif": "water", "usage": "Image d’une séance : le bassin" },
+    "bois": { "clair": "#CFE1CC", "sombre": "#1D4A43", "natif": "wood", "usage": "Image d’une séance : le relief, le calme" },
+    "roche": { "clair": "#E9E6DD", "sombre": "#2B3D42", "natif": "rock", "usage": "Image d’une séance : les séries, les voies" },
+    "foret": { "clair": "#246B4A", "sombre": "#8AD9AE", "natif": "forest", "usage": "Courbes et pétales de l’image d’une séance" }
   },
   "espaces": {
     "qg": {

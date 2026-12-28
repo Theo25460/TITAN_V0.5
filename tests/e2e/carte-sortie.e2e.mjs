@@ -35,7 +35,7 @@ test("drapeau fermé : le dessin d'avant, aucun fichier de la carte, aucun appel
   await feuille(page).locator("[data-rt-gpx]").waitFor();
   assert.equal(await titre(page), `Trail, 14 septembre${AN}`, "la feuille porte le nom de la sortie");
   assert.equal(await page.locator("[data-carte]").count(), 0);
-  assert.equal(await page.evaluate(() => [window.TitanPlan, window.TitanCarte, window.TitanCarteSortie].filter(Boolean).length), 0);
+  assert.equal(await page.evaluate(() => [window.TitanPlan, window.TitanCarteTrace, window.TitanCarteSortie].filter(Boolean).length), 0);
   assert.deepEqual(o.carte, []);
   assert.deepEqual((await page.evaluate(() => window.__carte.appels.map(([n]) => n))).filter((n) => /near|stretch|zone|shared/.test(n)), []);
   etatPropre(o); await o.fermer();

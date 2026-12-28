@@ -587,8 +587,8 @@
     if (!NAV()) await fichier("/js/core/gps-nav.js?v=1");
     if (!window.TitanCarteSortie) await fichier("/js/core/carte-sortie.js?v=1");
     if (!window.TitanPlan) await fichier("/js/app/carte-plan.js?v=1");
-    if (!window.TitanCarte) await fichier("/js/app/carte.js?v=1");
-    return window.TitanCarte;
+    if (!window.TitanCarteTrace) await fichier("/js/app/carte.js?v=1");
+    return window.TitanCarteTrace;
   })().catch((e) => { outils = null; throw e; }));
   /** N4: the private zones of the account in front of the screen (js/app/zones-privees.js). */
   async function zonesPrivees() {

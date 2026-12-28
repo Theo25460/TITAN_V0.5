@@ -33,16 +33,17 @@
   /* ---------- L'aperçu : le résultat et la page d'une séance ---------- */
   /** Le tracé coloré, sur le fond de carte s'il existe. Rien ne s'y touche : le bouton posé dessus ouvre l'explorateur.
       @returns {any} null quand la trace ne se lit pas */
-  function apercu(hote, { doc, sport = "", nom = "", marge = undefined }) {
+  function apercu(hote, { doc, sport = "", nom = "", marge = undefined, uni = false }) {
     const s = lire(doc);
     if (!s) return null;
     hote.classList.add("ct-hote"); hote.dataset.space = "progres"; hote.replaceChildren();
     const boite = document.createElement("div"); hote.append(boite);
     const mesure = C.disponibles(s)[0] || "altitude", e = C.echelle(s, mesure), plan = P.creer(boite, { suite: s, nom, interactif: false, ...(marge ? { marge } : {}) });
-    plan.peindre(e ? C.morceaux(s, e) : s.tronc.map(([de, a]) => ({ de, a, niveau: 6 })));
+    // `uni` : une seule couleur, l'accent. Dans un fil, la forme compte ; l'effort se lit sur la page de la séance.
+    plan.peindre(e && !uni ? C.morceaux(s, e) : s.tronc.map(([de, a]) => ({ de, a, niveau: uni ? 7 : 6 })));
     plan.reperes(bouts(s));
-    void plan.fond();
-    return { plan, mesure, sport, detruire: () => plan.detruire() };
+    const fond = plan.fond();
+    return { plan, mesure, sport, fond, bouts: bouts(s), detruire: () => plan.detruire() };
   }
   /** Le départ et l'arrivée : un seul repère quand la sortie revient à son point de départ. */
   function bouts(s) {
@@ -442,5 +443,5 @@
     return mieux ? mieux.m : s.total / 2;
   }
 
-  /** @type {any} */ (root).TitanCarte = { apercu, monter, profil, rythme };
+  /** @type {any} */ (root).TitanCarteTrace = { apercu, monter, profil, rythme };
 })(window);

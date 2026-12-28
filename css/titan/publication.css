@@ -1,0 +1,51 @@
+/* TITAN · Une séance racontée (mission F39) : js/app/publication.js. Le portrait, le nom, trois mesures, puis l'image d'un bord à l'autre au
+   téléphone. Les valeurs viennent de jetons.css. */
+
+.pub { position: relative; display: grid; gap: 4px; }
+.pub > * { margin: 0; min-width: 0; }
+.pub-tete { display: flex; align-items: center; gap: 12px; }
+.pub-tete > .av { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; }
+.titan .pub-tete > .c { flex: 1; min-width: 0; max-inline-size: none; margin: 0; display: grid; }
+.pub-tete > .sp { background: none; color: var(--encre); }
+.pub-titre { padding-top: 8px; }
+.titan .pub-titre > a { display: block; margin-block: -10px; padding-block: 10px; color: inherit; text-decoration: none; }
+/* Toute la publication se touche ; le crédit de la carte et les gestes restent au-dessus. */
+.pub-titre > a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.pub-titre > a:focus-visible { outline: none; }
+.pub:has(.pub-titre > a:focus-visible) { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
+.pub-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.pub-mesures { display: flex; flex-wrap: wrap; gap: 8px 36px; padding-block: 8px 12px; }
+.pub-mesures > div { display: flex; flex-direction: column; min-width: 0; }
+.pub-mesures :is(dd, dt) { margin: 0; }
+
+/* ---------- L'image ---------- */
+.im { position: relative; overflow: hidden; margin-inline: calc(-1 * var(--pad)); isolation: isolate; }
+.im > svg { width: 100%; height: 100%; }
+.im.carte { aspect-ratio: 390 / 300; background: var(--terrain); }
+.im-dit { position: absolute; inset-inline-start: 10px; bottom: 8px; margin: 0; padding: 2px 8px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); }
+.titan .im > .ct-hote.trace, .im > .ct-hote { position: absolute; inset: 0; height: auto; margin: 0; border-radius: 0; }
+.im-trace { position: absolute; inset: 24px; }
+.im-trace svg { width: 100%; height: 100%; overflow: visible; }
+.im-trace polyline { fill: none; stroke: var(--cyan); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.im-trace circle { fill: var(--fond); stroke: var(--encre); stroke-width: 3; }
+.im-pose { position: absolute; inset: 0; }
+.titan .im-photo { width: 100%; height: 100%; object-fit: cover; }
+.im-bout { position: absolute; box-sizing: border-box; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 4px solid var(--encre); border-radius: 50%; background: var(--fond); }
+.im-bout.fin { border-radius: var(--r-petit); }
+.titan .im-credit { position: absolute; z-index: 2; inset-inline-end: 0; bottom: 0; padding: 2px 6px; background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); text-decoration: underline; }
+
+.im-series { list-style: none; margin: 0; padding: 20px var(--pad) 22px; display: grid; gap: 16px; }
+.asc .asc-main .im-series > li.im-l { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; max-inline-size: none; }
+.im-series .n { flex: 1 1 auto; max-inline-size: 100%; font: 600 var(--t-16)/1.3 var(--police); overflow-wrap: anywhere; }
+.im-series .v { font: 600 var(--t-16)/1.3 var(--police); font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+.im-series .b { flex: 1 0 100%; box-sizing: border-box; padding-inline-end: calc(100% - var(--part, 100%)); display: flex; gap: 3px; height: 14px; }
+.im-series .b > i { min-width: 3px; border-radius: var(--r-petit); background: var(--encre); }
+.im-series + .im-dit { position: static; padding: 0 var(--pad) 16px; background: none; font-size: var(--t-14); }
+
+@media (min-width: 1000px) {
+  .im { margin-inline: 0; border-radius: var(--r-grand); }
+  .im.carte { aspect-ratio: 720 / 400; }
+  .im-series { padding: 28px 28px 30px; gap: 20px; }
+  .im-series .b { height: 18px; }
+  .im-series + .im-dit { padding: 0 28px 20px; }
+}

@@ -1,5 +1,5 @@
 /* TITAN · La carte d'une sortie (mission N4). Le plan, ses repères, le profil et ses trois curseurs, la portion choisie, les listes.
-   Se charge avec js/app/carte.js. Les couleurs du tracé partent de --espace, la couleur de Progrès, dans js/core/carte-sortie.js (rampe). */
+   Se charge avec js/app/carte.js. Les couleurs du tracé partent de l'accent de la charte, dans js/core/carte-sortie.js (rampe). */
 .ct, .ct-hote { --ct-haut: 132px; }
 /* Le plan */
 .ct-plan { position: absolute; inset: 0; overflow: hidden; background: var(--creux); }
@@ -20,7 +20,7 @@
 .ct-repere.bout { min-width: 16px; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border-width: 4px; }
 .ct-repere.bout.fin { border-radius: var(--r-petit); }
 .ct-repere.pause { border-color: var(--trait-ctl); border-radius: var(--r-petit); }
-.ct-repere.ici { min-width: 22px; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 4px solid var(--encre); background: var(--espace); box-shadow: 0 0 0 3px var(--fond); }
+.ct-repere.ici { min-width: 22px; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 4px solid var(--encre); background: var(--cyan); box-shadow: 0 0 0 3px var(--fond); }
 /* Le crédit de la carte : toujours lisible, jamais recouvert. */
 .ct-plan.ct-plan .maplibregl-ctrl-attrib { margin: 0; padding: 2px 6px; background: var(--fond); color: var(--encre-2); font: 500 var(--t-12)/1.5 var(--police); }
 .ct-plan.ct-plan .maplibregl-ctrl-attrib a { color: var(--encre); text-decoration: underline; }

@@ -169,9 +169,14 @@
 .carre { display: grid; place-items: center; width: var(--m-jour); height: var(--m-jour); max-width: calc(100% - 4px); border-radius: var(--r-moyen); font-size: var(--t-14); font-weight: 600; color: var(--encre-2); }
 .carre .i { width: 22px; height: 22px; }
 .carre.fait { background: var(--famille); color: var(--fond); }
-.carre.prevu { border: 1.5px dashed var(--trait-ctl); color: var(--encre); }
+.carre.prevu { border: 1.5px solid var(--trait-ctl); color: var(--encre); }
 .carre.auj { outline: 2px solid var(--espace); outline-offset: -2px; color: var(--encre); }
 .carre.fait.auj { outline-offset: 2px; color: var(--fond); }
+
+/* Une semaine est une suite de ronds, comme les portraits : pleins quand c'est fait, un anneau quand c'est prévu. */
+.jours .carre { height: auto; aspect-ratio: 1; border-radius: 50%; }
+.jours .carre.fait { background: var(--encre); }
+.jours .carre.auj { outline-color: var(--cyan); }
 
 /* Barre d'avancement */
 .bar { height: var(--m-barre); border-radius: var(--r-petit); background: var(--creux-2); overflow: hidden; }
@@ -329,9 +334,11 @@
 /* La crête : une ligne de sommets, comme celle du graphique. */
 .sq .sq-mont { height: 64px; border-radius: 0; clip-path: polygon(0 100%, 7% 12%, 14% 88%, 21% 52%, 28% 92%, 36% 40%, 44% 90%, 52% 48%, 59% 88%, 67% 24%, 75% 90%, 82% 44%, 89% 88%, 95% 56%, 100% 100%); }
 .sq-chiffre + .sq-mont { margin-top: 24px; }
+.sq .sq-image { height: auto; aspect-ratio: 390 / 200; border-radius: 0; margin-inline: calc(-1 * var(--pad, 0px)); background: var(--terrain); }
 .sq-cases { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 .sq-cases > i { aspect-ratio: 1; max-height: 40px; }
 .sq-cases.jours { margin-bottom: 16px; }
+.sq-cases.jours > i { width: 40px; justify-self: center; border-radius: 50%; }
 .sq-cartes { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 8px; overflow: hidden; }
 .sq-cartes > i { height: 88px; }
 .sq-tetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
@@ -363,6 +370,7 @@
   .sq-deux.scene { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .sq-deux.fiche > div + div { display: block; }
   .sq .sq-mont { height: 120px; }
+  .sq .sq-image { aspect-ratio: 720 / 380; margin-inline: 0; border-radius: var(--r-grand); }
   .sq-scene { height: 480px; }
   .sq-jour { display: none; }
   .sq-cases.mois { display: grid; gap: 1px; }
