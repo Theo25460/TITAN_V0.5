@@ -72,6 +72,8 @@ l'appareil avant tout envoi.
 - Appels (paquet `v2-39`, **non appliqué**) : `titan_carnet_mark_v1`, `titan_carnet_open_v1`, `titan_carnet_rows_v1`. 50 séances par appel, 5 000 séances
   et 40 Mo par jour. Sans le paquet, un carnet passe par les appels ci-dessous, comme un ancien export.
 - Toute séance rendue est historique : 0 XP, 0 crédit, comptée par aucune règle du serveur.
+- Le même effort est déjà au journal, venu d'une montre ? Au-delà de 30 jours, le lien est celui de tout import. Plus récent, la réponse est « déjà là »,
+  sans lien.
 - Les mesures de santé ne partent qu'avec l'accord de la personne.
 - Des séances attendent encore ? L'empreinte du lot les compte à part : rouvrir le même fichier plus tard ouvre un nouveau lot.
 

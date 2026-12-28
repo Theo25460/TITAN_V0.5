@@ -437,7 +437,7 @@
     return Cs().seancesDe(f).map((s) => {
       const d = s.details || {};
       return {
-        ref: String(s.ref || "").slice(0, 8), ms: Date.parse(s.debut), sport: s.sport, value: s.valeur, unit: s.unite, duration: s.minutes ?? "", durationUnit: "min",
+        ref: String(s.ref || "").slice(0, 8), ms: Date.parse(Cs().instant(s.debut)), sport: s.sport, value: s.valeur, unit: s.unite, duration: s.minutes ?? "", durationUnit: "min",
         rpe: d.bio?.rpe, note: s.note, state: s.archivee ? "Archivée" : "", timezone: d.timezone, zoneSource: d.zoneSource, valeur: s.valeur ?? null, seance: s,
       };
     });
@@ -532,13 +532,16 @@
     // A carnet names the session each line was written from: one that was put away here stays away.
     const numero = (l) => String(l.client_event_id).toLowerCase(), connues = (logs || []).filter((l) => l?.client_event_id);
     const rangees = new Set(parsed.carnet?.rendre ? connues.filter((l) => l.archived_at).map(numero) : []), presentes = new Map(parsed.carnet ? connues.filter((l) => !l.archived_at).map((l) => [numero(l), l]) : []);
+    // Une séance revenue d'un carnet, puis rangée ici : même sport, même instant.
+    const revenues = new Set(parsed.carnet?.rendre ? (logs || []).filter((l) => l?.archived_at && l.details?.restored).map((l) => `${l.sport}|${Date.parse(l.date)}`) : []);
     let derniere = 0;
     const counts = { add: 0, link: 0, review: 0, skip: 0, total: parsed.rows.length };
     const reasons = {};
     const out = parsed.rows.map((r0) => {
-      const ref = String(r0.rendu?.ref ?? r0.attente?.ref ?? "").toLowerCase(), r = ref && rangees.has(ref) ? { ...r0, status: "skip", reason: "server_archived" } : r0;
-      if (r.reason === "recent" && r.attente) {
-        const ici = presentes.get(ref);
+      const ref = String(r0.rendu?.ref ?? r0.attente?.ref ?? "").toLowerCase(), ici = ref && (r0.rendu || r0.attente) ? presentes.get(ref) : null;
+      const r = ref && rangees.has(ref) || !ici && r0.rendu && revenues.has(`${r0.item.sport}|${Date.parse(r0.item.startedAt)}`) ? { ...r0, status: "skip", reason: "server_archived" } : r0;
+      // Le serveur la reconnaît à sa référence, même corrigée depuis.
+      if (r.status === "ready" && ici || r.reason === "recent" && r.attente) {
         if (ici) { counts.link++; return { ...r, plan: "link", with: { id: ici.id, date: ici.date, zone: ici.details?.timezone || null, sport: ici.sport, inFile: false } }; }
         derniere = Math.max(derniere, r.attente.ms);
       }
