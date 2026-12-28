@@ -15,11 +15,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 PORT="${PGPORT_TEST:-54329}"; DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"
-if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
-  [[ -e "$DIR/data" ]] || { mkdir -p "$DIR"; id postgres >/dev/null 2>&1 || useradd -m postgres; chown postgres:postgres "$DIR"
-    su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null"; }
-  su postgres -c "$PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR' -l $DIR/log.txt start >/dev/null"; sleep 2
-fi
+source "$ROOT/tools/db/throwaway-postgres.sh"
+throwaway_postgres "$DIR" "$PORT" keep
 WORK="$(mktemp -d)"; DB="titan_test_$$_there"; FULL="titan_test_$$_full"; ONE=""
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,denied,erase,identity}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
@@ -60,6 +57,7 @@ announced() {
     v2-22) own+='|private.titan_lab_summaries' ;; v2-24) own+='|coach_links' ;; v2-26) own+='|sports|private.titan_catalog_versions' ;;
     v2-27) own+='|private.titan_push_devices|private.titan_notices|private.titan_common_results|private.titan_common_challenges|titan_challenges|titan_challenge_members|private.titan_retention_rules|private.atlas_works|private.titan_crew_workers' ;;
     v2-28) own+='|cron.job' ;;
+    v2-38) own+='|private.titan_retention_rules' ;;
     v2-30) own+='|private.titan_retention_rules' ;;
     v2-39) own+='|private.titan_import_batches' ;;
     v2-23) own+='|private.titan_health_hourly|private.titan_shared_totals|private.titan_shared_state|private.titan_risk_state|private.titan_receipt_rule|private.titan_capacity|cron.job' ;;
@@ -124,7 +122,7 @@ way() {
   rows "$DB" > "$WORK/again.rows"
   for t in titan_shield_erasures titan_session_templates titan_custom_exercises atlas_state atlas_events atlas_elan titan_private_zones titan_followed_stretches titan_zone_key titan_lab_layouts titan_routes \
     titan_crew_workers titan_crew_invites titan_outings titan_outing_guests titan_session_proposals titan_moment_replies titan_sport_profiles titan_notice_prefs titan_content_reports atlas_works atlas_marks \
-    titan_coach_series titan_coach_series_items titan_coach_replies titan_coach_board_seen titan_week_cheers titan_imported_activities titan_carnet_accounts; do
+    titan_coach_series titan_coach_series_items titan_coach_replies titan_coach_board_seen titan_week_cheers titan_imported_activities titan_cairns titan_cairn_members titan_cairn_stones titan_cairn_shares titan_carnet_accounts; do
     [[ "$(grep "^private.$t|" "$STATES/full.rows")" == "$(grep "^private.$t|" "$WORK/again.rows")" ]] || fail "applied again, $t is not what people had written"
   done
   echo "again: applied a second time, same database, and what people had written is back"

@@ -174,6 +174,11 @@ begin
     perform rollback_test.be('1');
     r := public.titan_week_cheer_v1(rollback_test.who('2'));
     assert jsonb_array_length(r -> 'given') = 1 and jsonb_array_length(r -> 'received') = 1, 'v2-34: one each way: ' || r;
+  elsif p = 'v2-35' then
+    update private.titan_feature_flags set enabled = true where key = 'screens.atlas';
+    perform rollback_test.be('1');
+    perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
+    update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
   elsif p = 'v2-37' then
     -- A year of history from a journey, then a session of a watch: each one with the zone of its place.
     perform rollback_test.be('1');
@@ -183,6 +188,21 @@ begin
     assert (r -> 'counts' ->> 'added')::int = 1, 'v2-37: the history: ' || r;
     r := public.titan_import_activity_v2('health_connect', 'hc-retour', 'cycling', now() - interval '60 days', 50, 20, '{"timezone": "Indian/Reunion", "zoneSource": "file", "deviceZone": "Europe/Paris"}');
     assert r ->> 'status' = 'imported', 'v2-37: the watch: ' || r;
+  elsif p = 'v2-38' then
+    -- The two people of the group each note their measure; each shows a figure to the other.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cairn', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update private.titan_feature_flags set enabled = true where key = 'screens.cordee_commune';
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('choose', jsonb_build_object('sport', 'yoga', 'measure', 'seance') || case k when '1' then '{"exercise": "Ecrit1"}' else '{}'::jsonb end);
+    end loop;
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('show', jsonb_build_object('person', rollback_test.who(case k when '1' then '2' else '1' end)));
+      v := rollback_test.session('yoga', 'autre', 9, 'min', '{"duration": 9}', now() - interval '1 minute');
+      r := public.titan_cairn_note_v1(jsonb_build_object('cairn', public.titan_cairn_v1() #> '{cairn,id}', 'logs', jsonb_build_array(v), 'word', 'notee', 'figure', jsonb_build_object('log', v, 'v', 9)));
+    end loop;
+    assert (r #>> '{cairn,stones}')::int = 2 and (select count(*) from jsonb_array_elements(r #> '{cairn,people}') m where m ? 'figure') = 1, 'v2-38: two stones, one figure shown: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.cairn';
+    update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
   elsif p = 'v2-39' then
     -- A carnet gives back a strength session with its exercises, and one of this week.
     insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.carnet', true, 100, 'essai') on conflict (key) do update set enabled = true;
@@ -203,14 +223,15 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-39": ["titan_carnet_accounts"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
     assert n > 0, p || ': ' || t || ' keeps what was written';
     -- Kept, but out of reach: no right for an application, and no function left that speaks of it (the works, the marks and the journeys belong to the Atlas, v2-17).
     assert not has_any_column_privilege('anon', 'private.' || t, 'select, insert, update') and not has_any_column_privilege('authenticated', 'private.' || t, 'select, insert, update'), p || ': ' || t || ' is closed';
-    if t not in ('atlas_works', 'atlas_marks') and not (p = 'v2-31' and t like 'atlas%') then
+    if t not in ('atlas_works', 'atlas_marks') and not (p in ('v2-31', 'v2-35') and t like 'atlas%') then
       select string_agg(f.oid::regprocedure::text, ', ') into u from pg_proc f join pg_namespace s on s.oid = f.pronamespace where s.nspname in ('public', 'private') and f.prosrc ~ ('\m' || t || '\M');
       assert u is null, p || ': ' || t || ' is still read by ' || u;
     end if;

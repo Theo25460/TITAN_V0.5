@@ -51,7 +51,7 @@
     {
       "ref": "Informations éditeur et crédits",
       "updated": "28 décembre 2026",
-      "sha256": "a4ff2ab8a5e1c90d24a94ac4c42eeb9564be3c940d31ab2210bc91755a8ca6de"
+      "sha256": "7f2ee2fb0d662783cfd67c1089e7db178efe6812c9ae9eb3c8549868160dbe80"
     }
   ],
   "legal_privacy": [
@@ -148,7 +148,17 @@
     {
       "ref": "Version 32",
       "updated": "28 décembre 2026",
-      "sha256": "e26f3185bfd7076062451c8c76b1e63df682c13fa9647a4fb5c0762ed2c1fad3"
+      "sha256": "fd1fbe81ae666972a135ee611a204fe00919c970654b5e9ed0f5c4634607bfc0"
+    },
+    {
+      "ref": "Version 33",
+      "updated": "28 décembre 2026",
+      "sha256": "c68bcebf9f93116b27fdc9266599742913e2faba825d9b1bb2ca52864348cb9e"
+    },
+    {
+      "ref": "Version 34",
+      "updated": "28 décembre 2026",
+      "sha256": "dbe7e7d56f1ea2f629d469dafe9b444e0b6b44ff4248db5a4d3a7042aba9a106"
     }
   ],
   "regles-communaute": [
@@ -212,7 +222,17 @@
     {
       "ref": "Version 12",
       "updated": "28 décembre 2026",
-      "sha256": "a9af5fc1c2a14bc396d5e9921d493f7b467a68f36f994b1b912fde9c3e233a70"
+      "sha256": "6a142b76d87a652869853f00aa18a5af0e73e280f255f41bb8d43de175e6ba3e"
+    },
+    {
+      "ref": "Version 13",
+      "updated": "28 décembre 2026",
+      "sha256": "593a134fd8f2c8a67cbc0d6cf45366d02a2552cc5e4a324233dd366e9bc77750"
+    },
+    {
+      "ref": "Version 14",
+      "updated": "28 décembre 2026",
+      "sha256": "74faef5872361ef9e18dd44bf63728eb1d714bc0e492f5d0d6760fddaab75243"
     }
   ]
 }

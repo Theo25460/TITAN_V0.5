@@ -37,10 +37,10 @@
   }
   /** Un état que cet écran sait montrer : sa région est connue ici, et la partie y est. */
   const lisible = (etat) => Boolean(etat && typeof etat === "object" && etat.regions?.[etat.region] && paquet(etat));
-  /** La réponse du serveur devient la base ; null si elle n'est pas lisible. */
+  /** La réponse du serveur devient la base ; null si elle n'est pas lisible. « hameau » (F24) : ce serveur sait garder le village arrangé. */
   function lireServeur(vue) {
     if (!lisible(vue?.state)) return null;
-    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [], ...(vue.passage === undefined ? {} : { passage: vue.passage }) };
+    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [], ...(vue.passage === undefined ? {} : { passage: vue.passage }), ...(vue.hameau === true ? { hameau: true } : {}) };
   }
 
   const paquet = (etat) => A().paquets[A().nomRegion(etat.region)];

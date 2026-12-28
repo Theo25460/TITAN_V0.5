@@ -32,6 +32,9 @@ export default defineMessages({
     "ui.week.planned": "prévu",
     "ui.week.rest": "repos",
     "ui.state.loading": "Chargement",
+    "ui.journal.encore": "Ton journal arrive encore.",
+    "ui.journal.horsLigne": "Hors ligne. Ton journal n’est pas encore sur cet appareil.",
+    "ui.journal.panne": "Ton journal n’a pas pu être lu.",
   },
   en: {
     "ui.effort.title": "Effort",
@@ -63,6 +66,9 @@ export default defineMessages({
     "ui.week.planned": "planned",
     "ui.week.rest": "rest",
     "ui.state.loading": "Loading",
+    "ui.journal.encore": "Your log is still loading.",
+    "ui.journal.horsLigne": "You are offline. Your log is not on this device yet.",
+    "ui.journal.panne": "Your log could not be read.",
   },
   de: {
     "ui.effort.title": "Gefühl",
@@ -94,5 +100,8 @@ export default defineMessages({
     "ui.week.planned": "geplant",
     "ui.week.rest": "Ruhe",
     "ui.state.loading": "Wird geladen",
+    "ui.journal.encore": "Dein Tagebuch lädt noch.",
+    "ui.journal.horsLigne": "Du bist offline. Dein Tagebuch ist noch nicht auf diesem Gerät.",
+    "ui.journal.panne": "Dein Tagebuch konnte nicht gelesen werden.",
   },
 });

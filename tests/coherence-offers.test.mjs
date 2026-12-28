@@ -407,6 +407,10 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_lab_summaries: ["Résumés chiffrés de tes traces : distances, durées, pentes, puissance et, seulement avec ton accord pour les données de santé, fréquence cardiaque ; aucune position", "les résumés de tes traces"],
     // N8: the Cordée, the outings, the common challenges, the sport profile and the notices. What a person laid stays on the work as three totals.
     titan_crew_workers: ["tes jours actifs de la semaine, tes pierres posées sur l’ouvrage, tes semaines de pause", "Ta place dans une Cordée"],
+    // F15: the figure is there only while it is shown to somebody. An erased account leaves a number of stones, nobody's.
+    titan_cairn_members: ["Le sport et la mesure que tu choisis de noter pendant quatre semaines, les jours où tu l’as notée et un mot", "Tes mesures choisies pour un cairn"],
+    titan_cairn_stones: ["les jours où tu l’as notée", "les jours où tu les as notées"],
+    titan_cairn_shares: ["montré qu’aux personnes que tu choisis, une par une", "les personnes à qui tu montrais ton chiffre"],
     titan_crew_invites: ["les invitations à une Cordée que tu envoies ou reçois", "tes invitations à une Cordée"],
     titan_outing_guests: ["Ta réponse à une sortie et la séance que tu choisis d’y relier", "tes réponses aux sorties et les séances que tu y as reliées"],
     titan_common_results: ["ton résultat et la séance qui le donne", "tes résultats de défis communs"],
@@ -446,9 +450,14 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
   assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
   assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
+  // F15: whoever was shown a figure goes with either account, and the whole cairn after the four months the policy says.
+  const cairn = sql("20270105320100_shared_cairn.sql");
+  assert.match(cairn, /viewer_id uuid not null references auth\.users\(id\) on delete cascade/);
+  assert.match(cairn, /'cairns', 'private\.titan_cairn_members', 'created_at', interval '120 days'/);
+  assert.ok(privacy.includes("Quatre mois après ton choix"), "privacy policy: titan_cairns");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "cairns"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

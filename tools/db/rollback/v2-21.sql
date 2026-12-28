@@ -6,7 +6,7 @@
 --   person who asks. The deletion of the account still removes them.
 -- Note: private.titan_zone_key stays, even after ERASE. A new key would shift the same home another way, and two shifts of one home narrow the
 --   search.
--- Undo first: v2-39, v2-34, v2-27, v2-22. Refused as long as one of them is applied.
+-- Undo first: v2-39, v2-38, v2-34, v2-27, v2-22. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-21/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

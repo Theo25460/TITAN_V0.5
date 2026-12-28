@@ -25,7 +25,7 @@ import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { atlas } from "./atlas";
 import { aventure } from "./aventure";
-import { COMMUNE } from "./commune";
+import { CAIRN, COMMUNE } from "./commune";
 import { memoryKey } from "../src/data/coachMemory";
 import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
@@ -35,7 +35,7 @@ import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
 import { CARTE, id, traceApercu } from "./carte";
 import { traceInventee } from "./trace";
-import { ANALYSE, OWNER, previewState, REPERES } from "./state";
+import { ANALYSE, JOURNAL, OWNER, previewState, REPERES } from "./state";
 import { choisirFiltre } from "../src/lib/progresFiltre";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
@@ -66,7 +66,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...(CAIRN ? { "screens.cairn": true } : {}), ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
@@ -98,6 +98,7 @@ if (parcours && typeof window !== "undefined") {
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
   client.setQueryData(["routes", "owner-a", "library"], { legacy: false, routes: gardes.map((c) => ({ ...c, title: c.name, startedAt: new Date(c.savedAt).toISOString(), durationS: 0, nameOnPhone: false })) });
 }
+if (JOURNAL) client.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.hameau": true, "screens.personnage": true } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.

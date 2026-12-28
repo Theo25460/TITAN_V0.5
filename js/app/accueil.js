@@ -165,12 +165,12 @@
   const inconnu = () => !D().logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* Chaque partie garde sa place : un dessin identique ne touche à rien, et le clavier retrouve le même bouton. */
-  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "personnage", "aventure", "dernieres", "ami"];
+  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "personnage", "hameau", "aventure", "dernieres", "ami"];
   const ecrits = new WeakMap(), partie = (nom) => /** @type {HTMLElement} */ (zone.querySelector(`[data-partie="${nom}"]`));
   function charpente() {
     if (zone.hasAttribute("data-pret")) return;
     const p = (nom) => `<div data-partie="${nom}"></div>`;
-    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "personnage", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
+    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "personnage", "hameau", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
     zone.setAttribute("data-pret", "");
   }
   /** Sur un ordinateur, l'ami est dans la colonne de droite ; au téléphone, après les séances. */
@@ -178,7 +178,7 @@
     const a = partie("ami"), cote = zone.querySelector(".ac-cote");
     if (grand.matches ? a.parentElement !== cote : a.parentElement !== zone) (grand.matches ? cote : zone).append(a);
   }
-  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
+  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
   function poser(nom, html) {
     const el = partie(nom);
     if (ecrits.get(el) === html) return;
@@ -227,22 +227,31 @@
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
     poser("messages", messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
+    poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
     poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av));
     poser("personnage", perdu ? "" : personnageHtml(logs));
     poser("dernieres", dernieresHtml(siennes, { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
-    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !["objectif", "personnage", "aventure"].some((nom) => partie(nom).firstChild));
+    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !["objectif", "personnage", "hameau", "aventure"].some((nom) => partie(nom).firstChild));
     zone.querySelector(".ac-cote").toggleAttribute("data-sans-bloc", !partie("aujourdhui").firstChild);
     zone.setAttribute("aria-busy", "false");
+  }
+  /** F24 : ce qui a changé au hameau. La ligne arrive après l'écran, et rien n'est demandé drapeau fermé. */
+  let hameau = null;
+  function hameauHtml(logs) {
+    if (!ouvert("screens.hameau")) return "";
+    if (!hameau) { void root.titanHameau?.().then((v) => { if (v && !hameau) { hameau = v; redessiner(); } }); return ""; }
+    const compte = root.state.user.id, e = hameau.lireEtat(compte, logs);
+    return hameau.ligneHtml(e, hameau.nouveau(compte, e), hameau.attente(compte));
   }
   /** F23 : une ligne qui mène au personnage, sur le Profil. Elle arrive après l'écran, et rien n'est demandé drapeau fermé. */
   let perso = null;
   function personnageHtml(logs) {
     if (!perso || !ouvert("screens.personnage")) { if (ouvert("screens.personnage")) void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; redessiner(); } }); return ""; }
     const compte = D().owner(), e = perso.lireEtat(compte, logs);
-    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e));
+    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e), perso.attente(compte));
   }
   /** Une séance vient d'être faite : la prochaine, quand elle est prévue, ou la question. Rien si une autre séance attend déjà ici. */
   function apresSeance({ propose, perdu, premier, logs, now }) {
@@ -444,7 +453,7 @@
   });
 
   /* ---------- Ce qui réveille l'écran ---------- */
-  for (const ev of ["titan:pending-changed", "titan:flags-updated", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
+  for (const ev of ["titan:pending-changed", "titan:flags-updated", "titan:journal-attente", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
   root.addEventListener("titan:flags-updated", rattraper);
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };

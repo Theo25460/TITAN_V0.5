@@ -50,10 +50,11 @@ def run_file(path):
     return r.returncode, r.stdout.strip(), r.stderr.strip()
 
 
-def check(name, ok, detail=''):
+def check(name, ok, detail='', todo=''):
+    """todo: what the next person does when a package changes this on purpose. Printed with the failure, so nobody has to know this file."""
     print(('  ok   ' if ok else '  FAIL ') + name + (f' — {detail}' if detail and not ok else ''))
     if not ok:
-        FAIL.append(f'{name}: {detail}')
+        FAIL.append(f'{name}: {detail}' + (f'\n    What to do: {todo}' if todo else ''))
 
 
 if not q('select current_database()').startswith('titan_test_'):
@@ -210,6 +211,19 @@ def exports():
     for k, uid in ACCOUNTS.items():
         out[k] = json.loads(as_user(uid, 'select public.export_own_data()::text'))
     return out
+# Columns a package rewrites on purpose. They are left out of the comparison below, and each one has its own check just after.
+REWRITTEN = {
+    # F6 (v2-26): the measures a sport was missing.
+    'public.sports': ['extra_fields', 'updated_at'],
+}
+KEPT = {rel: [c for c in cols if c not in REWRITTEN.get(rel, [])] for rel, cols in COLUMNS.items()}
+MEASURES = "select jsonb_object_agg(id, jsonb_build_object('fields', coalesce(extra_fields, '[]'::jsonb), 'at', updated_at)) from public.sports"
+before_kept = photograph(KEPT); measures_before = qjson(MEASURES)
+def rows_of(rel):
+    """The identifier and the fingerprint of each row, to name what moved. Only the columns that existed before."""
+    proj = ', '.join(f'"{c}"' for c in KEPT[rel])
+    return qjson(f"select coalesce(jsonb_object_agg(x.id::text, md5(row({proj})::text)), '{{}}') from {rel} x")
+rows_before = {rel: rows_of(rel) for rel in KEPT if 'id' in KEPT[rel]}
 before = photograph(); funcs_before = qjson(FUNCS_SQL); export_before = exports()
 priv_before = qjson(r"""select coalesce(jsonb_object_agg(p.oid::regprocedure::text, true), '{}') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private'""")
 tables_before = set(tables)
@@ -248,13 +262,37 @@ check('a refused replay changes nothing', photograph(COLUMNS) == after_once)
 # an older rule lost or altered, or another row added, is still a failure.
 ADDED = {
     # N2 (v2-15): the daily purge forgets a removed template or exercise after 90 days (sql/tests/300_retention_purge.sql).
-    'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed'],
+    # F7 (v2-27): notices. N9 (v2-30): handled reports. v2-34: the cheers of a week. Same table, same test.
+    'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed', 'notices', 'notices_waiting', 'content_reports',
+                                      'guild_message_reports', 'club_reports', 'week_cheers'],
 }
 present = {rel: q(f"select count(*) from {rel} where id in ({', '.join(repr(i) for i in ids)})") == str(len(ids)) for rel, ids in ADDED.items()}
-check('every row declared in ADDED is there', all(present.values()), ', '.join(rel for rel, ok in present.items() if not ok))
-after = photograph(COLUMNS, {rel: f" where id not in ({', '.join(repr(i) for i in ids)})" for rel, ids in ADDED.items()})
-changed = [r for r in before if before[r] != after[r]]
-check('no row lost or altered in any pre-existing table (pre-existing columns)', not changed, ', '.join(changed)[:800])
+check('every row declared in ADDED is there', all(present.values()), ', '.join(rel for rel, ok in present.items() if not ok),
+      todo='a package no longer adds one of these rows. Correct its list in ADDED, in this file, or the package.')
+after = photograph(KEPT, {rel: f" where id not in ({', '.join(repr(i) for i in ids)})" for rel, ids in ADDED.items()})
+changed = [r for r in before if (before_kept if r in REWRITTEN else before)[r] != after[r]]
+def moves(rel):
+    if rel not in rows_before:
+        return rel
+    old, new, declared = rows_before[rel], rows_of(rel), ADDED.get(rel, [])
+    said = {'added': sorted(set(new) - set(old) - set(declared)), 'lost': sorted(set(old) - set(new)), 'altered': sorted(i for i in old if i in new and old[i] != new[i])}
+    return f'{rel} (' + '; '.join(f"{word}: {', '.join(ids[:12])}{' …' if len(ids) > 12 else ''}" for word, ids in said.items() if ids) + ')'
+check('no row lost or altered in any pre-existing table (pre-existing columns)', not changed, ', '.join(moves(r) for r in changed)[:1600],
+      todo='find the migration that writes in this table. « added », and it is meant (a retention rule, a setting): write the identifiers in ADDED, in this file, with the package '
+           'they come from. « altered », and the package rewrites a whole column on purpose: write the column in REWRITTEN and add a check of its own, as public.sports has. '
+           'Anything else, « lost » above all, is a defect of the package: correct the package, not this list.')
+def measure_kept(old, new):
+    """An old measure is still there, word for word. A racket match may gain one last answer, « Nul »."""
+    if new is None or new == old:
+        return new == old
+    return old['id'] == 'match_result' and new == {**old, 'options': old['options'] + ['Nul']}
+measures_after = qjson(MEASURES)
+lost = [f"{s}.{f['id']}" for s, v in measures_before.items() for f in v['fields']
+        if not measure_kept(f, next((n for n in measures_after[s]['fields'] if n['id'] == f['id']), None))]
+moved = [s for s, v in measures_before.items() if (v['fields'] == measures_after[s]['fields']) != (v['at'] == measures_after[s]['at'])]
+gained = sum(len(measures_after[s]['fields']) - len(v['fields']) for s, v in measures_before.items())
+check(f'public.sports: every old measure is still there, {gained} added, and a sport is only dated when its measures moved', not lost and not moved and gained > 0, ', '.join(lost + moved)[:800],
+      todo='a sport lost or changed a measure people already filled in: correct the package. A change decided for every sport goes in measure_kept, in this file.')
 
 def subset(old, new, path='$'):
     if isinstance(old, dict):
@@ -289,14 +327,16 @@ kept = [f for f, v in funcs_before.items() if funcs_after.get(f) != v and intend
 if kept:
     print('  ·    changes decided, see INTENDED:', ', '.join(sorted(kept)))
 broken = [f for f, v in funcs_before.items() if funcs_after.get(f) != v and f not in kept]
-check('old client / new server: every public function keeps its arguments, result, security and grants', not broken, ', '.join(broken)[:800])
+check('old client / new server: every public function keeps its arguments, result, security and grants', not broken, ', '.join(broken)[:800],
+      todo='the apps already installed still call these functions. Keep the old one and add a new name (_v2). A right taken away on purpose goes in INTENDED, in this file, with the reason.')
 new_funcs = sorted(set(funcs_after) - set(funcs_before))
 # D1 (v2-09b): the version of the public sports catalogue, read before signing in. No argument, no personal data.
 # R6 (v2-12): the hourly health summary, read by the probe of GitHub with the public key. No argument, a state and codes, no count, no
 # account (sql/tests/300_health_summary.sql).
 ANON_ON_PURPOSE = {'titan_catalog_version_v1()', 'titan_health_v1()'}
 anon_new = [f for f in new_funcs if funcs_after[f]['anon'] and f.split('.')[-1] not in ANON_ON_PURPOSE]
-check('new public functions are closed to anon', not anon_new, ', '.join(anon_new))
+check('new public functions are closed to anon', not anon_new, ', '.join(anon_new),
+      todo='revoke execute from public and anon in the migration. Only a function read before signing in, without personal data, goes in ANON_ON_PURPOSE, in this file.')
 nosp = q(r"""select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public','private') and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')""")
 check('every security definer function pins its search_path', nosp == '', nosp)
@@ -312,7 +352,8 @@ new_priv = {f: v for f, v in priv_after.items() if f not in priv_before}
 # call them: security definer would give them rights they do not need.
 RULES_OF_R4 = {'titan_session_zone', 'titan_session_day', 'titan_declared_minutes', 'titan_session_effort', 'titan_session_minutes', 'titan_day_is_active'}
 bad = [f for f, v in new_priv.items() if not v['trigger'] and (v['anon'] or (v['auth'] and not v['secdef'] and f.split('(')[0].split('.')[-1] not in RULES_OF_R4))]
-check(f'{len(new_priv)} new private functions: none open to anon, those open to authenticated are security definer', not bad, ', '.join(bad))
+check(f'{len(new_priv)} new private functions: none open to anon, those open to authenticated are security definer', not bad, ', '.join(bad),
+      todo='close the function to anon, or make it security definer with its own auth.uid() check. A rule computed from its arguments alone goes in RULES_OF_R4, in this file.')
 open_trig = [f for f, v in new_priv.items() if v['trigger'] and (v['anon'] or v['auth'])]
 check('new private trigger functions carry no EXECUTE grant to API roles', not open_trig, ', '.join(open_trig))
 print('  ·    new private functions callable by authenticated (security definer, own auth.uid() check):',

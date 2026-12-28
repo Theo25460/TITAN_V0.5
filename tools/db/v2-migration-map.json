@@ -394,6 +394,16 @@
       ]
     },
     {
+      "name": "v2-35",
+      "applied": null,
+      "title": "Le village arrangé suit la personne (mission F24)",
+      "requires": "v2-17 (l'Atlas) et v2-31 (le passage). Les applications marchent avec et sans ce paquet : sans lui, le nom du village et les décors restent sur l'appareil. Aucun drapeau créé ni ouvert ; il ne sert que lorsque `screens.hameau` et `screens.atlas` sont ouverts",
+      "out": "supabase/release-v2-35",
+      "versions": [
+        "20270105290100"
+      ]
+    },
+    {
       "name": "v2-37",
       "applied": null,
       "title": "Le bon jour pour les séances importées",
@@ -404,13 +414,13 @@
       ]
     },
     {
-      "name": "v2-39",
+      "name": "v2-38",
       "applied": null,
-      "title": "Un carnet rend les séances qui manquent",
-      "requires": "v2-37 (F27), qui garde le fuseau d'une séance importée. Les applications marchent avec et sans ce paquet : sans lui, un carnet se relit et se réimporte comme un ancien export, sans exercices ni trente derniers jours. Drapeau : `screens.carnet`, fermé",
-      "out": "supabase/release-v2-39",
+      "title": "La mesure choisie et le cairn",
+      "requires": "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+      "out": "supabase/release-v2-38",
       "versions": [
-        "20270105330100"
+        "20270105320100"
       ]
     }
   ],
@@ -2026,6 +2036,29 @@
       "edit": null
     },
     {
+      "lot": "F24",
+      "bundle": "v2-35",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105290100_atlas_hameau.sql",
+        "version": "20270105290100",
+        "package": "supabase/release-v2-35",
+        "present": true,
+        "sha256": "7ce8d010d54be2be810bed948f568bc1de7d3395f96d7d8bb6af67f627d6c18c"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state.",
+      "edit": null
+    },
+    {
       "lot": "F27",
       "bundle": "v2-37",
       "old": {
@@ -2049,8 +2082,8 @@
       "edit": null
     },
     {
-      "lot": "F21",
-      "bundle": "v2-39",
+      "lot": "F15",
+      "bundle": "v2-38",
       "old": {
         "file": null,
         "version": null,
@@ -2060,15 +2093,15 @@
         "sha256": null
       },
       "new": {
-        "file": "20270105330100_carnet_scelle.sql",
-        "version": "20270105330100",
-        "package": "supabase/release-v2-39",
+        "file": "20270105320100_shared_cairn.sql",
+        "version": "20270105320100",
+        "package": "supabase/release-v2-38",
         "present": true,
-        "sha256": "2962c478861b44c4336e27a8d3cee974979a0e9502db1f867e924a15a43c3c88"
+        "sha256": "a17f02508af9be620c29c2227d756f91c4e9f1d696c15bb537f1aa553360903e"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Written by F21: three functions bring back, whole, the sessions of a carnet that are missing from the journal. Worth nothing whatever the client sends: xp 0, historical, never counted by a quest, a rank, a challenge, a club or a guild. No double (the file, the session it came from, the same effort). 5 000 sessions and 40 MB a day, by packets, resumed after a cut. One private table: a random mark for each account, deleted with it, and a counter of the day. The two guards of a new session let these through with their own limit; three weekly reads other people see leave historical sessions out. PostgreSQL does not check the seal: the applications do, and the seal gives nothing.",
+      "note": "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself.",
       "edit": null
     }
   ]

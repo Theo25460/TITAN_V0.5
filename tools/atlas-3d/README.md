@@ -59,6 +59,23 @@ change : même terrain, même lumière, même caméra. Une image prend 3 à 5 mi
 recopier dans `js/core/cordee-commune.js` (`GAUCHE`, `DROITE`). Les sapins semés au loin par le socle changent à chaque calcul : la passerelle n'en a pas.
 Après un calcul : copier les webp dans `assets/atlas/ouvrages/`, puis `node mobile/scripts/sync-atlas-images.mjs` et `node tools/v13-asset-registry.mjs`.
 
+## Le hameau vivant
+
+`hameau.py` modèle le village de la mission F24 : même lieu, même caméra, dix états et six lumières (`matin`, `jour`, `soir`, `nuit`, `hiver`, `neige` : la nuit d'hiver).
+`habitants.py` modèle ceux qui y vivent, `amenager.py` les six décors que la personne place elle-même (places lues dans `js/core/hameau.js`).
+
+```
+python habitants.py              # travail/blend/h-*.blend, une à deux secondes chacun ; --voir : planche de contrôle
+python hameau.py fond matin …    # la montagne et le lac, vus du village : quatre à cinq minutes par lumière, un seul à la fois (mémoire)
+python hameau.py village 7-soir --echelle .75 --spp 36     # un état, une lumière ; --vide : sans habitants, --decor banc : ce décor à toutes les places, --zone x0,y0,x1,y1 : un détail
+python calques.py ete-jour=jour  # le fond et les seuls morceaux qui changent (assets/atlas/hameau), leur place (js/core/hameau-calques.js), leur poids
+```
+
+Pour une lumière, `calques.py` lit les dix états `--vide`, l'état 5 `--vide` avec chaque décor, et l'état 9 avec ses habitants, et l'état 10 (la fête) avec les siens, qui ont une autre place. Il en tire dix couches, les décors place par
+place et les habitants un par un. Ensuite : `node mobile/scripts/sync-atlas-images.mjs`, `node tools/v13-asset-registry.mjs`, puis `node --test tests/hameau-images.test.mjs`.
+
+Une image à trois quarts de la taille prend un peu moins de deux minutes avec 4 fils. Vus de près, les habitants ne tiennent pas : ils se montrent petits, dans le décor.
+
 ## Le pont
 
 `pont.py` refait la carte de `r-releve` (même caméra, même état), ne calcule que le rectangle du pont et ne remplace que ce qui a changé. Il recalcule d'abord le
@@ -105,3 +122,17 @@ le fichier d'origine reste à relire avant l'ouverture du drapeau. La carte du m
 qu'elles y restent. La région 1 est en Autriche ; les autres mentions servent aux blocs des autres régions.
 
 **Formes, matières et lumières** : écrites dans ces scripts.
+
+## Le cairn au bord du sentier (F15)
+
+```
+python hameau.py fond jour soir hiver     # les lointains du hameau (F24), un à la fois : 5,8 Go de mémoire chacun
+python cairn.py serie                     # 140 images par lumière dans ATLAS_TRAVAIL/cairn, environ 50 minutes par lumière avec 3 fils ; reprend seul
+python cairn_planches.py                  # assets/atlas/cairn/*.webp et js/core/cairn-calques.js
+```
+
+`cairn_empiler.py` monte le cairn : un petit cône complet, puis des manteaux de pierres plates, de bas en haut. Les 31 pierres du premier cône se
+comptent toutes, l'œil passe au-dessus ; ensuite seules celles de la face se comptent, le dos se remplit seul. Le pied suit le sol. Le lieu vide est un fond ; une planche porte le cairn de dix en dix et les neuf pierres suivantes, découpées par différence. Une
+visite charge deux images. `cairn.py essai soir 7,38` donne un aperçu. Le hameau est lu tel quel, rien n'y est modifié : seules les lumières du soir et de
+l'hiver sont reprises pour que le soleil éclaire la face des pierres. Après un calcul : `node mobile/scripts/sync-atlas-images.mjs`, la copie des modules
+communs (`mobile/scripts/sync-web-core.mjs`), puis `node tools/v13-asset-registry.mjs`.

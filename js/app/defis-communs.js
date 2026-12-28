@@ -67,7 +67,9 @@
   const repondre = (d, premier) => `<div class="duo">${bouton(C.T("defis.relever"), "dc-repondre", { genre: premier ? "principal" : "second", petit: true, attrs: { "data-id": d.id, "data-action": "join" } })}${bouton(C.T("defis.refuser"), "dc-repondre", { genre: "second", petit: true, attrs: { "data-id": d.id, "data-action": "decline" } })}</div>`;
   const recusHtml = () => recus().map((d, i) => `<div class="cm-demande" data-defi-recu="${esc(d.id)}"><div class="lig">${portrait(G.visage(d.from))}<span class="c"><span class="t-ligne">${ecrire(T("recu", { nom: C.prenom(d.from?.name) }))}</span><span class="t-secondaire">${ecrire(`${nom(d)}, ${T("semaines", { n: d.weeks })}`)}</span></span></div>${repondre(d, i === 0)}</div>`).join("");
   const formats = () => K.FORMATS.filter((f) => f !== "epreuve" || atlas());
-  const lancerHtml = () => `<section aria-labelledby="dc-lancer"><h2 class="t-section" id="dc-lancer">${ecrire(C.T("defis.lancer"))}</h2><div class="cm-liste">${formats().map((f) => UI.rangee({ visuel: C.icone(icone[f]), titre: T(`format.${f}`), detail: T(`formatDetail.${f}`), action: true, attrs: { "data-geste": "dc-nouveau", "data-format": f, ...DIALOGUE } })).join("")}</div></section>`;
+  /** « Pierre après pierre » (F15) : avec les défis en cours une fois sa mesure choisie, sinon avec ceux qui se lancent. */
+  const cairn = (enCours) => (Boolean(root.TitanCairnVue?.enCours()) === enCours && root.TitanCairnVue?.rangHtml()) || "";
+  const lancerHtml = () => `<section aria-labelledby="dc-lancer"><h2 class="t-section" id="dc-lancer">${ecrire(C.T("defis.lancer"))}</h2><div class="cm-liste">${cairn(false)}${formats().map((f) => UI.rangee({ visuel: C.icone(icone[f]), titre: T(`format.${f}`), detail: T(`formatDetail.${f}`), action: true, attrs: { "data-geste": "dc-nouveau", "data-format": f, ...DIALOGUE } })).join("")}</div></section>`;
   const carte = (d) => `<button type="button" class="bloc cm-bloc cv-duel" data-geste="dc-ouvrir" data-id="${esc(d.id)}" aria-haspopup="dialog"><span class="cm-bloc-tete"><span class="t-section">${ecrire(nom(d))}</span><span class="t-secondaire">${ecrire(fin(d))}</span></span>${montagneHtml(d)}</button>`;
   const anciens = () => vues.defis.anciens;
   function html() {
@@ -75,16 +77,16 @@
     const attente = `${recusHtml()}${anciens().recus()}`, liste = enCours(), vieux = anciens().courants();
     // Un duo commencé avant la Cordée garde sa place jusqu'à sa fin : un nouveau défi se lit alors avec les autres.
     const devant = !attente && !vieux.bloc ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant);
-    const rangs = [...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !liste.length && !vieux.bloc && !vieux.rangees.length && !attente;
+    const rangs = [cairn(true), ...autres.map(rang), ...vieux.rangees].filter(Boolean), finis = termines(), rien = !cairn(true) && !liste.length && !vieux.bloc && !vieux.rangees.length && !attente;
     const amis = (C.donnees()?.friends || []).length;
     const passe = finis.length || anciens().finis().length || anciens().archives().length;
     return `${attente ? `<section class="cm-demandes" aria-label="${esc(C.T("defis.recus"))}">${attente}</section>` : ""}
       ${lu.panne() ? C.enPanne(T("erreur"), "defisCommuns") : ""}
       ${rien ? `<p class="t-texte">${ecrire(T(amis ? "vide" : "videSeul"))}</p>` : `<section class="cm-encours" aria-label="${esc(C.T("defis.encours"))}" data-ancre="defis">${devant ? carte(devant) : ""}${vieux.bloc}${rangs.length ? `<div class="cm-liste">${rangs.slice(0, 4).join("")}</div>` : ""}${rangs.length > 4 ? bouton(C.T("defis.voirTous", { n: rangs.length }), "dc-tous", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</section>`}
-      ${amis ? lancerHtml() : bouton(C.T("amiPage.inviterQuelquun"), "inviter", { attrs: DIALOGUE })}
+      ${amis ? lancerHtml() : bouton(C.T("amiPage.inviterQuelquun"), "inviter", { attrs: DIALOGUE })}${amis || !cairn(false) ? "" : `<div class="cm-liste">${cairn(false)}</div>`}
       ${passe ? `<div class="cm-liste">${UI.rangee({ visuel: C.icone("trophy"), titre: C.T("defis.termines"), action: true, attrs: { "data-geste": "dc-termines", ...DIALOGUE } })}</div>` : ""}`;
   }
-  gestes["dc-tous"] = () => C.feuille({ titre: C.T("defis.tes"), html: () => `<div class="cm-liste">${[...enCours().map(rang), ...anciens().courants().rangees].join("")}</div>` });
+  gestes["dc-tous"] = () => C.feuille({ titre: C.T("defis.tes"), html: () => `<div class="cm-liste">${[cairn(true), ...enCours().map(rang), ...anciens().courants().rangees].join("")}</div>` });
   /** Les défis finis, puis les résultats gardés de la quête commune et de l'objectif mondial, que l'ouvrage de la Cordée remplace. */
   gestes["dc-termines"] = () => { root.TitanDuels?.demander?.(); C.feuille({ titre: C.T("defis.termines"), attrs: { "data-termines": "" }, html: () => {
     const archives = anciens().archives(), liste = [...termines().map(rang), ...anciens().finis().map((x) => x.html)];

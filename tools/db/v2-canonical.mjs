@@ -306,10 +306,22 @@ export const BUNDLES = [
       note: "Written by F11: one private table (two accounts and a Monday), deleted after two weeks and with either account, and two functions. A friend can be encouraged only for a week their own privacy choice already shows, with at least one active day; one refusal for every reason. No text, no number, no notice, no XP, no rank. The account export gets one more section, weekCheers. No existing row read or changed by the file itself." }],
   },
   {
+    name: "v2-35", title: "Le village arrangé suit la personne (mission F24)", by: "F24 (le hameau prend vie, 27/12/2026)",
+    requires: "v2-17 (l'Atlas) et v2-31 (le passage). Les applications marchent avec et sans ce paquet : sans lui, le nom du village et les décors restent sur l'appareil. Aucun drapeau créé ni ouvert ; il ne sert que lorsque `screens.hameau` et `screens.atlas` sont ouverts",
+    migrations: [{ lot: "F24", old: null, version: "20270105290100", name: "atlas_hameau", oldPackage: null,
+      note: "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state." }],
+  },
+  {
     name: "v2-37", title: "Le bon jour pour les séances importées", by: "F27 (le fuseau des séances importées, 28/12/2026)",
     requires: "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
     migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,
       note: "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate." }],
+  },
+  {
+    name: "v2-38", title: "La mesure choisie et le cairn", by: "F15 (le défi à égalité, 28/12/2026)",
+    requires: "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+    migrations: [{ lot: "F15", old: null, version: "20270105320100", name: "shared_cairn", oldPackage: null,
+      note: "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself." }],
   },
   {
     name: "v2-39", title: "Un carnet rend les séances qui manquent", by: "F21 (le Carnet scellé, 28/12/2026)",

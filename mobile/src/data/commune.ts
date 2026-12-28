@@ -52,10 +52,10 @@ export type Attente = { invites: { crew: string; name: string; from: Qui }[]; ou
 export type CairnAmi = { place: string; kind: string; word: Mot | null; who: Qui };
 
 /* ---------- Les lectures ---------- */
-export type Part = "cordee" | "fil" | "sorties" | "propositions" | "defis" | "profil" | "regularite" | "avis" | "attente" | "refuge" | "cairns" | "parcours";
+export type Part = "cordee" | "fil" | "sorties" | "propositions" | "defis" | "profil" | "regularite" | "avis" | "attente" | "refuge" | "cairns" | "parcours" | "cairn";
 export const communeKey = (owner: string, part?: Part, ...reste: string[]) => (part ? ["commune", owner, part, ...reste] : ["commune", owner]) as unknown as QueryKey;
 /** null : ce serveur ne connaît pas encore la fonction. Ce n'est pas une panne, l'écran d'avant reste. */
-const ouRien = <V,>(owner: string, nom: string, params: Record<string, unknown> = {}) => ownerRpc<V>(owner, nom, params).then((v) => v ?? null).catch((e) => { if (rpcMissing(e)) return null; throw e; });
+export const ouRien = <V,>(owner: string, nom: string, params: Record<string, unknown> = {}) => ownerRpc<V>(owner, nom, params).then((v) => v ?? null).catch((e) => { if (rpcMissing(e)) return null; throw e; });
 const TENUE = { retry: false, staleTime: 60_000, gcTime: 10 * 60_000 } as const;
 const tableau = <V,>(v: V[] | null) => (v === null ? null : Array.isArray(v) ? v : []);
 
@@ -63,7 +63,7 @@ export const cordeeCommuneQuery = (owner: string) => queryOptions({ queryKey: co
 export const attenteQuery = (owner: string) => queryOptions({ queryKey: communeKey(owner, "attente"), queryFn: () => ouRien<Attente>(owner, "titan_waiting_v1"), ...TENUE });
 
 /** Une lecture, son attente et sa panne. Hors ligne, ce qui n'a jamais été lu manque : ce n'est pas « rien ». */
-function useLecture<V>(owner: string, cle: QueryKey, lire: () => Promise<V | null>, active = true) {
+export function useLecture<V>(owner: string, cle: QueryKey, lire: () => Promise<V | null>, active = true) {
   const online = useOnline(), open = useServerFlag(COMMUNE_FLAG) && active;
   const q = useQuery({ queryKey: cle, queryFn: lire, enabled: open && online, ...TENUE });
   return { data: open ? q.data ?? null : null, lue: open && q.data !== undefined, attend: open && online && q.isPending, panne: open && q.data === undefined && (q.isError || !online), relire: q.refetch };
@@ -107,8 +107,11 @@ export type MonParcours = { id: string; name?: string | null; sport: string; sta
 export const useMesParcours = (owner: string, active = true) => useLecture(owner, communeKey(owner, "parcours"), () => ouRien<MonParcours[]>(owner, "titan_routes_v1", { p_limit: 100 }).then(tableau), active);
 
 /* ---------- Les gestes ---------- */
-// i18n-dynamic: "commune.refus." (une phrase par refus du serveur)
+// i18n-dynamic: "commune.refus." i18n-dynamic: "cairn.refus." (une phrase par refus du serveur)
+const REFUS_CAIRN = ["CAIRN_PERSON_GONE", "CAIRN_GONE", "CAIRN_CLOSED", "CAIRN_INVALID"] as const;
 export function refusCommune(e: unknown): string {
+  const cairn = REFUS_CAIRN.find((c) => String((e as { message?: string } | null)?.message ?? e).includes(c));
+  if (cairn) return t(`cairn.refus.${cairn}`);
   const code = Commune.refus(e);
   return code ? t(`commune.refus.${code}` as "commune.refus.CREW_FULL") : refusal(e);
 }

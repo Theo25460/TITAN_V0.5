@@ -157,7 +157,7 @@
  },
  "/changelog": {
   "date": "2026-12-28",
-  "hash": "15a718751cc6af38"
+  "hash": "ff1830faeaa319f3"
  },
  "/service": {
   "date": "2026-12-27",
@@ -169,7 +169,7 @@
  },
  "/legal_privacy": {
   "date": "2026-12-28",
-  "hash": "337600f6d6928338"
+  "hash": "a4a2d6f4649bd9cc"
  },
  "/legal_cgu": {
   "date": "2026-12-27",
@@ -189,7 +189,7 @@
  },
  "/supprimer-mon-compte": {
   "date": "2026-12-28",
-  "hash": "ed848415a65daf16"
+  "hash": "3634993f947d9055"
  },
  "/en/": {
   "date": "2026-12-27",
@@ -205,11 +205,11 @@
  },
  "/en/delete-account": {
   "date": "2026-12-28",
-  "hash": "3d4ea16261066f0f"
+  "hash": "d1c7b389f8e7df14"
  },
  "/en/privacy": {
   "date": "2026-12-28",
-  "hash": "8b4c656132ebdea8"
+  "hash": "514e2b5e33ddb91c"
  },
  "/de/": {
   "date": "2026-12-27",
@@ -225,10 +225,10 @@
  },
  "/de/konto-loeschen": {
   "date": "2026-12-28",
-  "hash": "6e0279e93c80b057"
+  "hash": "0635c0f90d0f15ee"
  },
  "/de/datenschutz": {
   "date": "2026-12-28",
-  "hash": "0d706450ee64ae1f"
+  "hash": "678c86fa36b3eff5"
  }
 }

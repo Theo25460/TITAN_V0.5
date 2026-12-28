@@ -15,6 +15,11 @@
       valeur: "Valeur",
       aucuneMesure: "Aucune mesure",
       sport: "Sport",
+      journal: {
+        encore: "Ton journal arrive encore.",
+        horsLigne: "Hors ligne. Ton journal n’est pas encore sur cet appareil.",
+        panne: "Ton journal n’a pas pu être lu.",
+      },
     },
     completer: {
       noms: { distance: "distance", elevation: "dénivelé", avg_hr: "cardio moyen" },
@@ -1994,6 +1999,7 @@ direct: {
       etats: {
         erreur: "Impossible de charger la communauté.",
         bientot: "La communauté arrive bientôt.",
+        pasEncore: "Cette page n’est pas encore ouverte.",
         horsLigne: "La communauté revient avec le réseau.",
         session: "Le compte change. La communauté revient dans un instant.",
         aide: "Aide",

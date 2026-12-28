@@ -23,6 +23,7 @@ import { InsetContext, LARGE, lineOf, Txt, wordOf } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { WIDE } from "../adventure/WorldMap";
 import { type DefiEpreuve, useSurCarte } from "../commune/SurCarte";
+import { BoutonHameau } from "../hameau/Rappels";
 import { AtlasCarte, type CarteRef } from "./Carte";
 import { choixDe, Feuille, Semaine, type Geste } from "./Feuille";
 import { avancee, elan, useJeu, useRefus } from "./jeu";
@@ -63,6 +64,7 @@ export function AtlasAventure({ after, defi = null, onDefi }: { after?: ReactNod
           <View style={styles.barre} pointerEvents="box-none">
             {large ? <View style={{ flex: 1 }} /> : titre}
             {vue ? <Outils vue={vue} /> : null}
+            <BoutonHameau />
             {after}
           </View>
           {/* Under the tools: the sentence has the whole width, and the title keeps its two lines. */}

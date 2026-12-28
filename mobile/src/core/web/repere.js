@@ -354,7 +354,7 @@
   /** La durée de ce sport se compare à la seconde : sa saisie en demande (rameur, hyrox, montée de marches). Une course ou une nage en ont déjà. */
   const secondes = (sport) => regles(sport).some((r) => r.besoins.includes("temps"));
 
-  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, resultat, suivre, confirme, marquesDe, nom, NOMS };
+  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, connu, lire, manquants, comparables, milieu, arrondi, resultat, suivre, confirme, marquesDe, nom, NOMS };
   root.TitanRepere = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

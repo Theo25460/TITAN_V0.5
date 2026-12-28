@@ -99,7 +99,10 @@ test("une trace est lue une fois ; une séance sans trace n'est pas redemandée"
   assert.deepEqual(vues, [[1, 2], [2, 2]]);
   assert.equal(L.aLire(ctx()).length, 0);
   assert.ok(M.resumes().s1.coeur && M.resumes().s2 === null);
-  assert.doesNotMatch(memoire.get(`titan_labo_traces_v1:${A}`), /45\.\d|4500|lat|lon/, "aucune position ne reste");
+  // L'heure de « sans trace » est à part : ses millisecondes contiennent parfois 4500 (vu : 1798445001698).
+  const garde = JSON.parse(memoire.get(`titan_labo_traces_v1:${A}`));
+  assert.ok(Math.abs(Date.now() - garde.sans.s2) < 60000, "l'heure, rien d'autre"); garde.sans.s2 = 0;
+  assert.doesNotMatch(JSON.stringify(garde), /45\.\d|4500|lat|lon/, "aucune position ne reste");
   assert.deepEqual(await M.preparer(ctx()), []);
   assert.equal(demandes("titan_route_get_v1"), 2);
   assert.equal(demandes("titan_routes_v1"), 1);

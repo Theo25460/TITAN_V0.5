@@ -74,6 +74,7 @@ function Views({ owner, params, navigation }: { owner: string; params?: Communit
     else if (vue === "equipe") { setView("clubs"); navigation.navigate("Team"); }
     else if (vue === "club") { setView("clubs"); if (id) navigation.navigate("Club", { id }); }
     else if (vue === "cordee") { setView("defis"); if (id) navigation.navigate("Cordee", { id }); }
+    else if (vue === "cairn") { setView("defis"); navigation.navigate("Cairn"); }
     else if (vue === "sortie") { setView("clubs"); if (id) navigation.navigate("Outing", { id }); }
     else if (isPlace(vue)) setView(vue);
     navigation.setParams?.(DONE);
