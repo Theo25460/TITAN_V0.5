@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Ledger, Migration } from "../src/core";
+import { Fuseau, Ledger, Migration } from "../src/core";
 import * as Dialog from "../src/components/Dialog";
 import type { TrainingLog } from "../src/core/types";
 
@@ -134,4 +134,33 @@ test("the screen previews, classifies a sport, stops on the daily budget, resume
   expect(ask.mock.calls[0][1]).toMatch(/2 séances ajoutées par ce lot retirées du journal\.\n1 lien vers des séances déjà au journal défait/);
   expect(mockApi.importBatchWithdraw.mock.calls.map((c) => c[2])).toEqual([false, true]);
   ask.mockRestore();
+});
+
+test("F27: the zone of a Strava archive is supposed, said and chosen; each row and the report read the clock of its place", async () => {
+  jest.spyOn(Fuseau, "appareil").mockReturnValue("Europe/Paris");
+  mockFile.text = 'Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance\n77,"Oct 19, 2025, 12:30:00 AM",Dimanche soir,Run,1800,5.0';
+  mockApi.fetchAllLogs.mockResolvedValue([]);
+  mockApi.importBatches.mockResolvedValue([]);
+  mockApi.importBatchOpen.mockResolvedValue(batch({ format: "strava_csv", total_rows: 1, resumed: false }));
+  mockApi.importBatchRows.mockReset();
+  mockApi.importBatchRows.mockResolvedValue(batch({ format: "strava_csv", status: "done", total_rows: 1, done_rows: 1, next_row: 3, counts: { added: 1, linked: 0, duplicate: 0, skipped: 0, review: 0 }, processed: 1, limited: false }));
+  mockApi.importBatchReport.mockResolvedValue({ ...batch({ format: "strava_csv", status: "done", total_rows: 1, done_rows: 1, counts: { added: 1, linked: 0, duplicate: 0, skipped: 0, review: 0 }, reasons: {} }), rows: [
+    { row: 2, outcome: "added", reason: null, external_id: "strava-77", log_id: "x", needs_review: false, withdrawn: null, session: { date: "2025-10-19T00:30:00.000Z", sport: "running", val: 5, unit: "km", archived: false, corrected: false, timezone: "America/Martinique" } }] });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SafeAreaProvider initialMetrics={metrics}><ToastProvider><HistoryImportScreen /></ToastProvider></SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Aucun import pour le moment.");
+  await act(async () => { fireEvent.press(screen.getByTestId("history-pick")); });
+  expect(await screen.findByTestId("history-zone-note")).toHaveTextContent("Strava ne dit pas où tu étais. Fuseau supposé : celui de ce téléphone.");
+  expect(screen.getByTestId("history-plan-add")).toHaveTextContent(/19 oct\. 2025.*02:30/);
+  fireEvent.press(screen.getByTestId("history-zone"));
+  await act(async () => { fireEvent.press(await screen.findByTestId("zone-America/Martinique")); });
+  expect(screen.getByTestId("history-plan-add")).toHaveTextContent(/18 oct\. 2025.*20:30/);
+  expect(screen.queryByText(/supposé/)).toBeNull();
+  await act(async () => { fireEvent.press(screen.getByTestId("history-run")); });
+  expect(mockApi.importBatchRows.mock.calls[0][2]).toEqual([expect.objectContaining({ row: 2, id: "strava-77", startedAt: "2025-10-19T00:30:00.000Z", timezone: "America/Martinique", zoneSource: "chosen", deviceZone: "Europe/Paris" })]);
+  expect(await screen.findByTestId("history-report")).toHaveTextContent(/18 oct\. 2025.*20:30/);
+  jest.restoreAllMocks();
 });

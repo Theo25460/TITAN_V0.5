@@ -1,9 +1,9 @@
 /* Session form → server payload. Port of js/app/seance.js build() and titanSanitizeSessionDetails() from the website,
    so a session recorded on Android has exactly the same shape as one recorded on titan-app.fr: same units, same
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
-import { Insights, SessionMatch, SportContracts, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
+import { Fuseau, Insights, SessionMatch, SportContracts, Sports, Structure, Training, type GpxResult, type PlaceLookup, type SportForm } from "./index";
 import type { Bloc, ExerciceSaisi, Mesures, PartieSaisie, Serie } from "./structureTypes";
-import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
+import type { Exercise, SessionDetails, TrainingLog, TrainingPayload, ZoneSource } from "./types";
 import { catalogSlug, entryMetricFields, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
 import { formatNumber, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -30,13 +30,17 @@ type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" 
   format?: "gpx" | "tcx" | "fit"; meters?: number; ignoredPoints?: number; filledAltitudes?: number; skippedSets?: number; damaged?: boolean; kept?: boolean; filled?: Record<string, string>;
 };
 /** One session read in a watch file (src/lib/activityFile.ts). `sport` is empty when the file does not say it. */
-export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean; /** N3: only when it was asked for, null for a session without positions. */ trace?: import("../lib/gpsTrack").EncodedTrack | null };
+export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean; /** N3: only when it was asked for, null for a session without positions. */ trace?: import("../lib/gpsTrack").EncodedTrack | null; /** F27: the minutes ahead of UTC the file or the watch wrote. */ decalage?: number | null };
+/** F27: where the session took place, how that is known, and the instant its day and hour were read from (to the minute). */
+export type DraftZone = { name: string; source: ZoneSource; ms: number };
 
 export type SessionDraft = {
   sport: string;
   when: "now" | "yesterday" | "other";
-  date: string; // YYYY-MM-DD (local)
-  time: string; // HH:MM (local)
+  date: string; // YYYY-MM-DD (local, or on the clock of `zone`)
+  time: string; // HH:MM (local, or on the clock of `zone`)
+  /** F27: only for a day read in a file, or the one of a session that is corrected. Absent: this device's zone. */
+  zone?: DraftZone | null;
   distance: string;
   meters: string;
   value: string;
@@ -160,12 +164,17 @@ function hasDerivedDuration(draft: SessionDraft) {
   return draft.durH === previous.durH && draft.durM === previous.durM && draft.durS === previous.durS;
 }
 
-function gpxDate(start: string | null | undefined, now: Date) {
-  if (!start) return null;
-  const date = new Date(start);
-  if (!(date.getTime() <= now.getTime())) return null;
-  return { date: localDateKey(date), time: `${pad(date.getHours())}:${pad(date.getMinutes())}` };
+/** The day and the hour of an instant, on the clock of the place where it happened. */
+export function dated(ms: number, zone: string, source: ZoneSource): Pick<SessionDraft, "when" | "date" | "time" | "zone"> {
+  const { date, heure } = Fuseau.horloge(ms, zone);
+  return { when: "other", date, time: heure, zone: { name: zone, source, ms: Math.floor(ms / 60000) * 60000 } };
 }
+/** The zone that travels with the session: only for a day that carries one. */
+export const zoneOf = (d: Pick<SessionDraft, "when" | "zone">): DraftZone | null => (d.when === "other" && d.zone && Fuseau.valide(d.zone.name) ? d.zone : null);
+/** The same, when it is not the one of this device. */
+export const awayZone = (d: Pick<SessionDraft, "when" | "zone">): DraftZone | null => { const z = zoneOf(d); return z && z.name !== Fuseau.appareil() ? z : null; };
+
+const readBy = (start: string | null | undefined, now: Date) => { const ms = start ? Date.parse(start) : NaN; return ms <= now.getTime() ? ms : null; };
 
 const written = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
 const sameValue = (a: unknown, b: unknown) => { const [x, y] = [num(a), num(b)]; return x !== null && y !== null ? x === y : String(a ?? "") === String(b ?? ""); };
@@ -173,8 +182,9 @@ const sameValue = (a: unknown, b: unknown) => { const [x, y] = [num(a), num(b)];
 const filledBy = (gpx: SessionDraft["gpx"]): Record<string, string> => gpx?.filled ?? (gpx ? { distance: String(gpx.fileKm ?? ""), elevation: String(gpx.ascent ?? "") } : {});
 
 /** Copy only measured values. A file fills what is empty and what an earlier file wrote; a typed value always stays, and `gpx.kept`
-    says so. Same rule as the website (js/app/seance.js, applyGpx). `fields`: the other measures of the file this sport can keep. */
-export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new Date(), fields: Record<string, string> = {}): SessionDraft {
+    says so. Same rule as the website (js/app/seance.js, applyGpx). `fields`: the other measures of the file this sport can keep.
+    `lookup`: the table of places, when the file needs it (src/lib/activityFile.ts, placeTable). */
+export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new Date(), fields: Record<string, string> = {}, lookup: PlaceLookup | null = null): SessionDraft {
   const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps } = result;
   const fileKm = Number.isFinite(result.distanceKm) ? result.distanceKm : null;
   const form = Sports.formOf(draft.sport);
@@ -211,11 +221,13 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
   for (const [id, value] of Object.entries(before)) if (id.startsWith("extras.") && !(id.slice(7) in fields) && sameValue(extras[id.slice(7)], value)) delete extras[id.slice(7)];
   for (const [id, value] of Object.entries(fields)) extras[id] = pick(`extras.${id}`, extras[id], value);
   if (Object.keys(extras).length || draft.extras) next.extras = extras;
-  const measuredDate = gpxDate(start, now);
-  const previousDate = gpxDate(draft.gpx?.start, now);
-  const datedByFile = previousDate && draft.when === "other" && draft.date === previousDate.date && draft.time === previousDate.time;
-  if (measuredDate && (draft.when === "now" || datedByFile)) Object.assign(next, measuredDate, { when: "other" });
-  else if (!measuredDate && datedByFile) next.when = "now";
+  const measured = readBy(start, now), previous = readBy(draft.gpx?.start, now), device = Fuseau.appareil();
+  const read = previous === null ? null : Fuseau.horloge(previous, zoneOf(draft)?.name ?? device);
+  const datedByFile = read && draft.when === "other" && draft.date === read.date && draft.time === read.heure;
+  if (measured !== null && (draft.when === "now" || datedByFile)) {
+    const { zone, source } = Fuseau.choisir({ ms: measured, decalage: result.decalage, depart: Fuseau.depart(result), chercher: lookup, appareil: device });
+    Object.assign(next, dated(measured, zone, source));
+  } else if (measured === null && datedByFile) Object.assign(next, { when: "now", zone: null });
   next.gpx = {
     movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps, fileKm, filled,
     ...(result.format ? { format: result.format } : {}), ...(result.meters ? { meters: result.meters } : {}), ...(result.ignoredPoints ? { ignoredPoints: result.ignoredPoints } : {}),
@@ -224,8 +236,11 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
   return next;
 }
 
+/** The day read in the file stays when the file is taken away, on the clock of this phone when its place was only known by the file. */
+const removedDay = (d: SessionDraft): Partial<SessionDraft> => { const z = zoneOf(d); return z && z.source !== "chosen" ? { ...dated(z.ms, Fuseau.appareil(), "device"), zone: null } : {}; };
+
 export function removeGpxImport(draft: SessionDraft): SessionDraft {
-  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), gpx: null, gpsRouteId: undefined, gps: undefined, keepTrace: undefined };
+  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), ...removedDay(draft), gpx: null, gpsRouteId: undefined, gps: undefined, keepTrace: undefined };
 }
 
 export function performedAt(d: SessionDraft, now = new Date()): Date | null {
@@ -240,6 +255,13 @@ export function performedAt(d: SessionDraft, now = new Date()): Date | null {
     const [hh, mm] = (d.time || "18:00").split(":").map(Number);
     y.setHours(Number.isFinite(hh) ? hh : 18, Number.isFinite(mm) ? mm : 0, 0, 0);
     return y;
+  }
+  const zone = zoneOf(d);
+  if (zone) {
+    // The instant of the file stays exact, even in the hour that happens twice in October, until the day or the hour is changed.
+    const read = Fuseau.horloge(zone.ms, zone.name);
+    const ms = read.date === d.date && read.heure === (d.time || "12:00") ? zone.ms : Fuseau.instant(d.date, d.time, zone.name);
+    return ms === null ? null : new Date(ms);
   }
   const at = new Date(`${d.date}T${d.time || "12:00"}:00`);
   return Number.isNaN(at.getTime()) ? null : at;
@@ -394,7 +416,11 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   }
   if (!at) fail(t("session.error.date"), "date");
   else if (at.getTime() > now.getTime() + 60000) fail(t("session.error.future"), d.when === "other" ? "date" : "time");
-  else data.performedAt = at.toISOString();
+  else {
+    data.performedAt = at.toISOString();
+    const zone = zoneOf(d);
+    if (zone) Object.assign(data, { timezone: zone.name, zoneSource: zone.source }, awayZone(d) ? { deviceZone: Fuseau.appareil() } : {});
+  }
   const parties = d.structure?.parties;
   if (parties) return buildCombined(d, parties, { details: data, errors, unit: "min", val: 0, at, form }, now);
   if (dur !== null) {
@@ -696,7 +722,8 @@ export function toPayload(build: BuildResult, chosen: string, clientEventId: str
   if (!Number.isFinite(value) || value <= 0) throw new Error(t("session.error.positive"));
   details.client_event_id = clientEventId;
   details.schemaVersion = 2;
-  details.timezone = timezone;
+  // F27: a session read in a file comes with the zone of its place. Any other one is written here, now, in this device's.
+  if (!details.zoneSource || !details.timezone) details.timezone = timezone;
   if (build.details.unitOverride) details.unitOverride = build.details.unitOverride;
   if (!details.unitOverride && details.exercises?.length && !details.exercises.some((e) => Number(e.volume) > 0)) details.unitOverride = "reps";
   const conf = Sports.conf(sport);

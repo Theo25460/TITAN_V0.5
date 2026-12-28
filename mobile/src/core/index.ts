@@ -2,7 +2,7 @@
    original order and exposes them with types. The server remains the authority for XP, credits and rewards: these
    modules only explain, preview and summarise, exactly as on titan-app.fr. */
 import type { ExercicesApi, ModelesApi, SchemasApi, StructureApi } from "./structureTypes";
-import type { AdventureSnapshot, Goal, TrainingLog } from "./types";
+import type { AdventureSnapshot, Goal, TrainingLog, ZoneSource } from "./types";
 import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -192,18 +192,19 @@ export const Ledger = g.TitanLedger as {
 /** V1.6.4 — Migration de l’historique: the same reader of history files as the website (src/core/web/history-migration.js). */
 export type MigrationFormat = "titan_csv" | "titan_json" | "csv_profile" | "strava_csv";
 export type MigrationItem = { id: string; sport: string; startedAt: string; minutes: number; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
-export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null };
+export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null;
+  /** F27: the zone the row is counted in, how it is known, and whether the file wrote it. */ zone?: string; zoneSource?: ZoneSource; zoneWritten?: boolean; deviceZone?: string | null };
 export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null };
-export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; sport: string; inFile: boolean } | null; reasons?: string[] };
+export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; zone?: string | null; sport: string; inFile: boolean } | null; reasons?: string[] };
 export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[] };
-export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number };
+export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number; tzSource?: "device" | "chosen"; appareil?: string };
 export type ImportBatch = {
   id: string; format: MigrationFormat; file_name: string | null; total_rows: number; status: "open" | "done" | "withdrawn"; created_at: string; finished_at: string | null;
   withdrawn_at: string | null; withdraw_report: Record<string, number> | null; done_rows: number; next_row: number;
   counts: { added: number; linked: number; duplicate: number; skipped: number; review: number }; reasons: Record<string, number>;
   resumed?: boolean; processed?: number; replayed?: number; limited?: boolean; busy?: boolean;
 };
-export type ImportBatchRow = { row: number; outcome: "added" | "linked" | "duplicate" | "skipped"; reason: string | null; external_id: string | null; log_id: string | null; needs_review: boolean; withdrawn: string | null; session: { date: string; sport: string; val: number; unit: string; archived: boolean; corrected: boolean } | null };
+export type ImportBatchRow = { row: number; outcome: "added" | "linked" | "duplicate" | "skipped"; reason: string | null; external_id: string | null; log_id: string | null; needs_review: boolean; withdrawn: string | null; session: { date: string; sport: string; val: number; unit: string; archived: boolean; corrected: boolean; /** Since migration 20270105310100. */ timezone?: string | null } | null };
 export const Migration = g.TitanMigration as {
   LIMITS: { historyDays: number; batchSize: number; maxRows: number; maxBytes: number };
   FORMATS: Record<MigrationFormat, string>;
@@ -473,6 +474,25 @@ export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unk
 export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
 export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null; filledAltitudes?: number } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
+/** Mission F27: the zone a session read in a file is counted in, and how it is known. The website's module (src/core/web/fuseau.js). */
+export type PlaceLookup = (lat: number, lon: number) => string;
+export const Fuseau = g.TitanFuseau as {
+  LIEUX: [zone: string, french: string][];
+  valide(zone: unknown): zone is string;
+  /** The zone of this device, under a name the server accepts. */
+  appareil(): string;
+  /** The first point of a part of a file. */
+  depart(part: unknown): [number, number] | null;
+  choisir(o: { ms: number; decalage?: number | null; depart?: [number, number] | null; chercher?: PlaceLookup | null; appareil: string }): { zone: string; source: ZoneSource };
+  /** Is the table of places needed for this file? */
+  lieuUtile(o: { ms: number; decalage?: number | null; depart?: [number, number] | null; appareil: string }): boolean;
+  /** The clock of a place at an instant, and back. */
+  horloge(ms: number, zone: string): { date: string; heure: string };
+  instant(date: string, time: string, zone: string): number | null;
+  /** « Martinique (UTC−4) »; empty place when the zone is only an offset. `name`: the place in another language. */
+  libelle(zone: string, ms: number, name?: (zone: string) => string | undefined): string;
+  lieu(zone: string, name?: (zone: string) => string | undefined): string;
+};
 
 export type CareerRange = "7d" | "30d" | "year" | "all";
 export type CareerLens = "run" | "hike" | "bike" | "swim" | "strength" | "multi";

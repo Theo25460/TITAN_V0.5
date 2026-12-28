@@ -526,7 +526,7 @@
     if (Number.isNaN(d.getTime())) return {};
     const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || "") };
     // La séance garde le fuseau où elle a été notée : corrigée de retour de voyage, elle ne change pas de jour.
-    if (Z()?.valide(zone) && (log.details.zoneSource || zone !== Z().appareil())) dater(sortie, d.getTime(), { zone, source: log.details.zoneSource || "chosen" });
+    if (Z()?.valide(zone) && (log.details.zoneSource || zone !== Z().appareil())) dater(sortie, d.getTime(), { zone, source: Z().SOURCES.includes(log.details.zoneSource) ? log.details.zoneSource : "chosen" });
     if (S_().formOf(log.sport) !== "climbing") return sortie;
     // Une séance d'escalade corrigée garde ses réussites : l'ancien formulaire les laissait vides.
     const cotes = Object.fromEntries(String(x.grades || "").split(",").map((p) => p.split("×").map((v) => v.trim())).filter(([c, n]) => c && Number(n) > 0).map(([c, n]) => [c, Number(n)]));
