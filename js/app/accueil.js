@@ -199,7 +199,7 @@
     const nom = IMAGE.test(monde?.image || "") ? monde.image : "";
     if (!image || !nom || image.dataset.world === nom) return;
     image.dataset.world = nom;
-    image.srcset = `/assets/renaissance/${nom}-small.webp 800w, /assets/renaissance/${nom}.webp 1600w`;
+    image.srcset = `/assets/renaissance/${nom}-small.webp 800w, /assets/renaissance/${nom}-1200.webp 1200w, /assets/renaissance/${nom}.webp 1600w`;
     image.src = `/assets/renaissance/${nom}-small.webp`;
   }
 
