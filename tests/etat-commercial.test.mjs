@@ -114,7 +114,7 @@ test("chaque événement de mesure est nommé dans la politique, et le partage d
 
 test("les composants libres et les marques cités sont ceux qui servent, avec leur licence dans le dépôt", () => {
   const mentions = texte(lire("legal_mentions.html")), licences = readdirSync(new URL("../licenses/", import.meta.url));
-  for (const [nom, fichier] of [["Archivo", "archivo-OFL.txt"], ["supabase-js", "supabase-MIT.txt"], ["qrcode-generator", "qrcode-generator-MIT.txt"], ["Remix Icon", "remixicon-Apache-2.txt"], ["MapLibre GL JS", "maplibre-gl-BSD-3.txt"], ["PMTiles", "pmtiles-BSD-3.txt"]]) {
+  for (const [nom, fichier] of [["Archivo", "archivo-OFL.txt"], ["supabase-js", "supabase-MIT.txt"], ["qrcode-generator", "qrcode-generator-MIT.txt"], ["Remix Icon", "remixicon-Apache-2.txt"], ["MapLibre GL JS", "maplibre-gl-BSD-3.txt"], ["PMTiles", "pmtiles-BSD-3.txt"], ["tz-lookup", "tz-lookup-CC0-1.0.txt"]]) {
     assert.ok(mentions.includes(nom), nom);
     assert.ok(licences.includes(fichier), fichier);
   }

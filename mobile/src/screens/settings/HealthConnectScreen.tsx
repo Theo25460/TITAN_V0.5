@@ -15,11 +15,12 @@ import { invalidateAfterSession } from "../../data/hooks";
 import { invalidateAfterSteps } from "../../data/steps";
 import { errorMessage } from "../../lib/errors";
 import { DISTANCE_BUILD, healthConnect, type Access, type Availability, type DaySteps, type SessionCandidate } from "../../lib/healthConnect";
+import { onClock, sourceZone, zoneNote } from "../../lib/zones";
 import { useOnline } from "../../lib/network";
 import { formatNumber, getLocaleTag, t } from "../../i18n";
 
 const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(getLocaleTag(), { weekday: "short", day: "numeric", month: "short" });
-const timeLabel = (iso: string) => new Date(iso).toLocaleString(getLocaleTag(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const timeLabel = (r: SessionCandidate) => onClock(r.startedAt, sourceZone(r).name).toLocaleString(getLocaleTag(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 type Row = SessionCandidate & { minutesText: string; state: "idle" | "busy" | "imported" | "linked" | "duplicate" | "error" };
 
 /** Android Health Connect: explicit consent, a reading only when the user taps, the last seven days, steps and exercise sessions only. Steps never create a session or a reward. */
@@ -122,7 +123,7 @@ export function HealthConnectScreen() {
     if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) { setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: "error" } : r))); return; }
     setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: "busy" } : r)));
     try {
-      const res = await api.importActivity(asked, { externalId, sport: row.sport, startedAt: row.startedAt, minutes, ...(row.km ? { km: row.km } : {}) }, current);
+      const res = await api.importActivity(asked, { externalId, sport: row.sport, startedAt: row.startedAt, minutes, ...(row.km ? { km: row.km } : {}), ...(row.offset !== undefined ? { offset: row.offset } : {}) }, current);
       if (!current()) return;
       setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: res.status } : r)));
       invalidateAfterSession(qc, asked);
@@ -185,7 +186,8 @@ export function HealthConnectScreen() {
             {rows ? (rows.length ? rows.map((r) => (
               <Card key={r.externalId} style={{ gap: 8 }} testID={`hc-row-${r.externalId}`}>
                 <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? `, ${r.title}` : ""}`}</T>
-                <T variant="small">{[timeLabel(r.startedAt), r.km ? Format.distance(r.km) : null].filter(Boolean).join(", ")}</T>
+                <T variant="small">{[timeLabel(r), r.km ? Format.distance(r.km) : null].filter(Boolean).join(", ")}</T>
+                {zoneNote({ when: "other", zone: sourceZone(r) }) ? <T variant="small" tone="muted">{zoneNote({ when: "other", zone: sourceZone(r) })}</T> : null}
                 {r.state === "imported" || r.state === "linked" || r.state === "duplicate" ? (
                   <T variant="small" tone="ok">{r.state === "imported" ? t("settings.healthConnect.imported") : r.state === "linked" ? t("settings.healthConnect.linked") : t("settings.healthConnect.duplicate")}</T>
                 ) : (

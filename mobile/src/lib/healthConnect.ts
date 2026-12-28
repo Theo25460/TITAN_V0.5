@@ -41,7 +41,7 @@ export type HcLib = {
     o: { timeRangeFilter: { operator: "between"; startTime: string; endTime: string }; pageSize?: number; pageToken?: string },
   ) => Promise<{ records: HcExercise[]; pageToken?: string }>;
 };
-export type HcExercise = { startTime: string; endTime: string; exerciseType: number; title?: string; metadata?: { id?: string; dataOrigin?: string } };
+export type HcExercise = { startTime: string; endTime: string; exerciseType: number; title?: string; metadata?: { id?: string; dataOrigin?: string }; /** What the clock of the source showed, when it wrote it. */ startZoneOffset?: { id: string; totalSeconds: number } | null };
 
 export const SDK_UNAVAILABLE = 1;
 export const SDK_UPDATE_REQUIRED = 2;
@@ -50,7 +50,7 @@ export const SDK_AVAILABLE = 3;
 export type Availability = "unsupported" | "unavailable" | "update_required" | "ready";
 export type Access = { steps: boolean; exercise: boolean; /** Only in a build that reads it. */ distance?: boolean };
 export type DaySteps = { day: string; steps: number };
-export type SessionCandidate = { externalId: string; sport: string; startedAt: string; minutes: number; title: string | null; /** Kilometres of the session, when the source gives them. */ km?: number };
+export type SessionCandidate = { externalId: string; sport: string; startedAt: string; minutes: number; title: string | null; /** Kilometres of the session, when the source gives them. */ km?: number; /** F27: the minutes ahead of UTC the source wrote. */ offset?: number };
 
 /** Android Health Connect exercise types (react-native-health-connect ExerciseType) recognised as a TITAN sport. Only an
     unambiguous type is mapped: « martial arts », « skiing », « paddling » or « frisbee » could each be several sports, so they are
@@ -95,7 +95,8 @@ export function classify(r: HcExercise): { candidate: SessionCandidate } | { exc
   const minutes = Math.round((end - start) / 60000);
   if (minutes < 1) return { excluded: "too_short" };
   if (minutes > MAX_SESSION_MINUTES) return { excluded: "too_long" };
-  return { candidate: { externalId: id, sport, startedAt: new Date(start).toISOString(), minutes, title: r.title?.trim() ? r.title.trim().slice(0, 80) : null } };
+  const offset = Number(r.startZoneOffset?.totalSeconds ?? NaN) / 60;
+  return { candidate: { externalId: id, sport, startedAt: new Date(start).toISOString(), minutes, title: r.title?.trim() ? r.title.trim().slice(0, 80) : null, ...(Number.isFinite(offset) ? { offset } : {}) } };
 }
 export function toCandidate(r: HcExercise): SessionCandidate | null {
   const c = classify(r);

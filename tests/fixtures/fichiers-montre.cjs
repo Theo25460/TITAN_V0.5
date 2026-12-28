@@ -10,6 +10,7 @@ const MESSAGES = {
   record: [20, { time: [253, "date"], lat: [0, "s32", 2 ** 31 / 180], lon: [1, "s32", 2 ** 31 / 180], altitude: [2, "u16", 5, 500], hr: [3, "u8"], cadence: [4, "u8"], distance: [5, "u32", 100], power: [7, "u16"] }],
   lap: [19, { time: [253, "date"], start: [2, "date"], elapsed: [7, "u32", 1000], timer: [8, "u32", 1000], distance: [9, "u32", 100], trigger: [24, "enum"] }],
   event: [21, { time: [253, "date"], event: [0, "enum"], kind: [1, "enum"] }],
+  activity: [34, { time: [253, "date"], local: [5, "date"] }],
   length: [101, { time: [253, "date"], start: [2, "date"], elapsed: [3, "u32", 1000], timer: [4, "u32", 1000], strokes: [5, "u16"], stroke: [7, "enum"], kind: [12, "enum"] }],
   set: [225, { time: [254, "date"], duration: [0, "u32", 1000], reps: [3, "u16"], weight: [4, "u16", 16], kind: [5, "u8"], start: [6, "date"], category: [7, "u16"], exercise: [8, "u16"] }],
 };
@@ -45,8 +46,8 @@ function fit(messages, { gros = false, crcFaux = false } = {}) {
 const T0 = Date.UTC(2026, 9, 29, 7);
 const PAS = 3 / 111195;
 /** Des relevés d'un par seconde vers le nord, à 3 m par seconde. */
-const releves = (n, { debut = T0, base = 0, gps = true, hr = 150, cadence = 84, power, vitesse = 3 } = {}) =>
-  Array.from({ length: n }, (_, i) => ["record", { time: debut + i * 1000, ...(gps ? { lat: 45 + (i * vitesse) / 111195, lon: 6 } : {}), altitude: 100 + i * 0.02, hr, cadence, power, distance: base + i * vitesse }]);
+const releves = (n, { debut = T0, base = 0, gps = true, hr = 150, cadence = 84, power, vitesse = 3, lat = 45, lon = 6 } = {}) =>
+  Array.from({ length: n }, (_, i) => ["record", { time: debut + i * 1000, ...(gps ? { lat: lat + (i * vitesse) / 111195, lon } : {}), altitude: 100 + i * 0.02, hr, cadence, power, distance: base + i * vitesse }]);
 const entete = ["file", { type: 4, manufacturer: 1, created: T0 }];
 const bilan = (o) => ["session", { time: (o.start ?? T0) + (o.elapsed ?? o.timer) * 1000, start: T0, elapsed: o.timer, ...o }];
 
@@ -98,4 +99,14 @@ function tcx({ sport = "Running", tours = [600, 600], gps = true, vitesse = 3, h
 /** GPX : le même effort que course(). */
 const gpx = (n = 1201, { type = "running", ext = "" } = {}) => `<?xml version="1.0"?><gpx version="1.1"><trk><type>${type}</type><trkseg>${Array.from({ length: n }, (_, i) => `<trkpt lat="${45 + i * PAS}" lon="6"><ele>${100 + i * 0.02}</ele><time>${iso(T0 + i * 1000)}</time>${ext}</trkpt>`).join("")}</trkseg></trk></gpx>`;
 
-module.exports = { T0, fit, releves, entete, bilan, serie, course, tapis, piscine, muscu, triathlon, parcours, tcx, gpx };
+/* Mission F27 : la même course de dix minutes, à une heure et en un lieu choisis, dans les trois formats. decalage : les minutes d'avance sur
+   UTC que le fichier écrit lui-même ; sans lui, le fichier ne donne que l'heure UTC. ici : [latitude, longitude], ou rien pour un tapis. */
+const local = (ms, decalage) => (decalage === undefined ? iso(ms) : `${iso(ms + decalage * 60000).slice(0, 19)}${decalage < 0 ? "-" : "+"}${String(Math.floor(Math.abs(decalage) / 60)).padStart(2, "0")}:${String(Math.abs(decalage) % 60).padStart(2, "0")}`);
+const ailleurs = {
+  gpx: ({ debut, ici, decalage }) => `<?xml version="1.0"?><gpx version="1.1"><metadata><time>${iso(debut - 60000)}</time></metadata><trk><type>running</type><trkseg>${Array.from({ length: 601 }, (_, i) => `<trkpt lat="${ici[0] + i * PAS}" lon="${ici[1]}"><ele>10</ele><time>${local(debut + i * 1000, decalage)}</time></trkpt>`).join("")}</trkseg></trk></gpx>`,
+  tcx: ({ debut, ici, decalage }) => `<?xml version="1.0"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Running"><Id>${local(debut, decalage)}</Id><Lap StartTime="${local(debut, decalage)}"><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1800</DistanceMeters><TriggerMethod>Manual</TriggerMethod><Track>${Array.from({ length: 601 }, (_, i) => `<Trackpoint><Time>${local(debut + i * 1000, decalage)}</Time>${ici ? `<Position><LatitudeDegrees>${ici[0] + i * PAS}</LatitudeDegrees><LongitudeDegrees>${ici[1]}</LongitudeDegrees></Position>` : ""}<DistanceMeters>${i * 3}</DistanceMeters></Trackpoint>`).join("")}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`,
+  fit: ({ debut, ici, decalage }) => fit([["file", { type: 4, manufacturer: 1, created: debut }], ...releves(601, { debut, gps: Boolean(ici), lat: ici?.[0], lon: ici?.[1] }), ["session", { time: debut + 600000, start: debut, elapsed: 600, timer: 600, sport: 1, sub: ici ? 0 : 1, distance: 1800 }],
+    ...(decalage === undefined ? [] : [["activity", { time: debut + 600000, local: debut + 600000 + decalage * 60000 }]])]),
+};
+
+module.exports = { ailleurs, T0, fit, releves, entete, bilan, serie, course, tapis, piscine, muscu, triathlon, parcours, tcx, gpx };

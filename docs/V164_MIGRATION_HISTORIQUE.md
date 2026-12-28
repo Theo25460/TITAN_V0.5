@@ -15,7 +15,8 @@ manifeste de hachages vérifié par les tests). Serveur : `supabase/migrations/2
 
 | Colonne exportée | Champ JSON | Réimporté ? | Ce que devient la valeur |
 |---|---|---|---|
-| Date | `date` | oui | début de la séance, à la seconde, avec le fuseau de l’export |
+| Date | `date` | oui | début de la séance, à la seconde |
+| — | `details.timezone` | oui | fuseau de la séance (F27) : celui du JSON ; pour le CSV, qui ne le dit pas, celui choisi à l’écran, sinon celui de l’appareil |
 | Sport | `sport` | oui | identifiant du catalogue (libellé, alias ou identifiant) |
 | Valeur | `val` | oui | km et m : distance ; kg et répétitions : valeur gardée ; min : durée |
 | Unité | `unit` | oui | km et m gardés tels quels (une nage reste en m) ; mi converti en km |
@@ -47,6 +48,8 @@ deux comptes isolés ; 239 recréées (1 archivée et 1 de moins de 30 jours éc
 Ordre des colonnes libre, séparateur « ; », « , » ou tabulation. Les heures sans fuseau sont lues dans le fuseau choisi (celui de
 l’appareil par défaut) : une heure sautée au passage à l’heure d’été est avancée d’une heure, une heure répétée en octobre prend
 sa première occurrence. Le site permet de choisir chaque colonne ; Android lit les en-têtes reconnus et renvoie vers le site sinon.
+Chaque séance part avec son fuseau et son origine (F27, `js/core/fuseau.js`) : un décalage écrit dans la date (`-04:00`) est su, le fuseau
+choisi à l’écran l’est aussi ; celui de l’appareil est supposé, et l’aperçu le dit. « Z » ne dit pas où la séance a eu lieu.
 Préréglage **Strava** (`activities.csv` de l’archive) : dates UTC, temps en mouvement (sinon temps écoulé), colonne « Distance » en
 mètres quand elle existe.
 L’archive d’un compte en français est lue aussi (R9) : titres (« Date de l’activité », « Type d’activité »…), dates
