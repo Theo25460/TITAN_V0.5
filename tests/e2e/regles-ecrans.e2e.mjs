@@ -26,7 +26,6 @@ const EXCEPTIONS = [
   ["aide", "NAV-20", /./, "page publique : l'en-tête et la largeur du site public"],
   ["aventure", "NAV-20", /^le texte va à/, "la carte va d'un bord à l'autre de l'écran, ses lieux portent leur nom"],
   ["quetes", "NAV-20", /^le texte va à/, "la même carte, la feuille des quêtes ouverte"],
-  ["fil", "DES-01", /^accent hors .* texte : span « Bravo, \d+ »/, "un bravo donné prend l'accent : c'est le seul mot qui le porte, et son signe change aussi"],
   ["profil", "NAV-20", /^aucun titre visible/, "le nom de la personne est le titre, sur la couverture faite de ses sorties (F39)"],
   ["detail", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],
   ["detailmuscu", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],

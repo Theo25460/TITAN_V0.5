@@ -1,4 +1,4 @@
-/* F39 : la page suit la charte du produit (css/titan/jetons.css), dans les deux modes. */
+/* F39 : la page suit la charte du produit (css/titan/jetons.css). */
 :root {
     --bg: var(--fond);
     --panel: var(--fond-feuille);

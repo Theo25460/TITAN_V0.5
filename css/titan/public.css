@@ -1,5 +1,5 @@
 /* TITAN · Le site public (HUMAN DESIGN III, lot L9, PUB-02 à PUB-09, NAV-25, NAV-26) : le cadre commun, puis trois gabarits.
-   pub-vitrine : une image du produit, un bouton citron. pub-guide : lire, avec l'écran dont on parle à côté. pub-legal : lire et retrouver.
+   pub-vitrine : une image du produit, un bouton cyan. pub-guide : lire, avec l'écran dont on parle à côté. pub-legal : lire et retrouver.
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 @font-face {
   font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
@@ -101,7 +101,6 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 .pub a.pub-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-cible); color: var(--encre); font-weight: 600; }
 .asc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--m-bouton); padding: 6px 24px; border: 0; border-radius: var(--r-moyen); font-size: min(var(--t-16), 7vw); line-height: 1.375; font-weight: 600; text-align: center; cursor: pointer; }
 .asc-btn-primary { background: var(--citron); color: var(--sur-citron); }
-/* Citron : ce bouton mène à une séance. */
 main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: var(--sur-citron); }
 .asc-btn-secondary { background: var(--creux-2); color: var(--encre); }
 .asc-btn-ghost { background: none; color: var(--encre); }
@@ -205,7 +204,7 @@ a.pub-card:hover h3 { color: var(--encre); }
 /* ---------- Gabarit 1 · Vitrine ---------- */
 .pub-accueil .pub-footer { margin-top: 0; }
 /* F39 : la page est blanche ou bleu nuit selon le mode, et l'image est une image, nette et entière, comme une photo. Plus aucun texte posé dessus ni
-   aucun fondu : l'aube (tools/vitrine-3d) garde ses couleurs dans les deux modes. */
+   aucun fondu : l'aube (tools/vitrine-3d) garde ses couleurs. */
 .pub-hero .pub-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px; }
 .pub-hero-copy { display: grid; gap: 12px; }
 .pub-hero .pub-lead { max-width: 34em; color: var(--encre); }
@@ -227,7 +226,7 @@ a.pub-card:hover h3 { color: var(--encre); }
 .pub-annee svg { display: block; width: 100%; height: auto; }
 .pub-crete-loin { fill: none; stroke: var(--lac); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .pub-crete { fill: var(--creux-2); }
-.pub-crete-trait { fill: none; stroke: var(--encre); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pub-crete-trait { fill: none; stroke: var(--cyan); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .pub-crete-fin { fill: var(--cyan); }
 .pub-annee div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 0 0; }
 .pub-annee span:not(:nth-child(3n + 1)) { display: none; }

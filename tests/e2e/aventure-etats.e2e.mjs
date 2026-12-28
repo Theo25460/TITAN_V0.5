@@ -179,8 +179,7 @@ test("un texte posé sur une image a son voile ; le portrait du gardien est cent
       await page.locator('[data-ouvrir="mondes"]').click();
       const voiles = await feuille(page).locator(".cr-monde").evaluateAll((l) => l.map((e) => getComputedStyle(e, "::after").backgroundImage));
       assert.equal(voiles.length, 4);
-      // La nuit de la charte a changé de teinte (F39, 28/12/2026) : le voile est celui de css/titan/jetons.css, toujours sombre au pied.
-      for (const v of voiles) assert.match(v, /^linear-gradient\(rgba\(0, 0, 0, 0\) 20%, rgba\(4, 16, 20, 0\.7\)\)$/);
+      for (const v of voiles) assert.match(v, /^linear-gradient\(rgba\(0, 0, 0, 0\) 20%, rgba\(2, 4, 6, 0\.72\)\)$/);
       await page.keyboard.press("Escape");
       await refermee(page);
       await page.locator('[data-balise="9"]').click();

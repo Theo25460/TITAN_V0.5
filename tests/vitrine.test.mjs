@@ -26,7 +26,7 @@ test("l'année d'exemple dit qu'elle est un exemple, dans la langue de la page, 
   for (const [langue, mot] of [["fr", "Une année d’exemple"], ["en", "A sample year"], ["de", "Ein Beispieljahr"]]) {
     const html = principal(lire(ACCUEILS[langue])), bloc = html.match(/<figure class="pub-annee">[\s\S]*?<\/figure>/)?.[0];
     assert.ok(bloc?.match(/<figcaption>([^<]+)</)[1].startsWith(mot), langue); assert.equal(bloc.match(/<span>/g).length, 12, `${langue} : douze mois`);
-    // F39 : la rangée de pics orange devient une crête d'un seul trait, dessinée dans la page, aux couleurs des deux modes. La règle ne change pas :
+    // F39 : la rangée de pics orange devient une crête d'un seul trait, dessinée dans la page, au cyan de la charte. La règle ne change pas :
     // décrite, légère, sans requête.
     assert.ok(bloc.match(/role="img" aria-label="([^"]+)"/)[1].length > 40, `${langue} : l'image est décrite`);
     assert.ok(bloc.match(/<svg[\s\S]*<\/svg>/)[0].length <= 8 * 1024, `${langue} : l'image reste légère dans la page`);

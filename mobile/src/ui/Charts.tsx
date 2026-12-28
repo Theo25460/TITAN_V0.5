@@ -58,7 +58,7 @@ const LargeBars = ({ minutes, width, height, average, format }: { minutes: numbe
 
 /** The bars, inside a drawing: the current period in the accent, several `recent` ones in ink, the others in the grey of the past, a week of rest as a dot. */
 export const RidgeBars = ({ minutes, width, height, recent = 1 }: { minutes: number[]; width: number; height: number; recent?: number }) => (
-  <>{ridge(minutes, width, height, recent).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? (recent > 1 ? colors.tx : colors.cy) : colors.massif} strokeWidth={m.rest ? 3 : thick(width, minutes.length)} strokeLinecap="round" />)}</>
+  <>{ridge(minutes, width, height, recent).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.massif} strokeWidth={m.rest ? 3 : thick(width, minutes.length)} strokeLinecap="round" />)}</>
 );
 
 /** La phrase d'un graphique, la mesure dont elle parle, et à droite le bouton qui ouvre ses valeurs (ACS-02). */

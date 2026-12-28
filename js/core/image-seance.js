@@ -83,7 +83,7 @@
     const part = (v) => .42 + .58 * (haut > bas ? (v - bas) / (haut - bas) : 1), rapide = vit.indexOf(haut);
     const cime = (i) => [a + (i + .5) * large, base - plein * part(vit[i])], [px, py] = cime(rapide);
     return { genre: "colonnes", fond: "terrain", compte: n, unite: 1, formes: [...km.map((_, i) => { const [x, y] = cime(i), w = (large - e) / 2, r = Math.min(4, w);
-      return { d: `M${r1(x - w)} ${base}V${r1(y + r)}Q${r1(x - w)} ${r1(y)} ${r1(x - w + r)} ${r1(y)}H${r1(x + w - r)}Q${r1(x + w)} ${r1(y)} ${r1(x + w)} ${r1(y + r)}V${base}Z`, plein: "encre", opacite: i === rapide ? 1 : .42 }; }), { d: rond(px, py - 14, 6), plein: "trace" }] };
+      return { d: `M${r1(x - w)} ${base}V${r1(y + r)}Q${r1(x - w)} ${r1(y)} ${r1(x - w + r)} ${r1(y)}H${r1(x + w - r)}Q${r1(x + w)} ${r1(y)} ${r1(x + w)} ${r1(y + r)}V${base}Z`, plein: i === rapide ? "trace" : "encre", opacite: i === rapide ? 1 : .42 }; }), { d: rond(px, py - 14, 6), plein: "trace" }] };
   }
 
   /** Le profil : l'altitude au fil de la distance. @param {{ x: number, y: number }[]} points */

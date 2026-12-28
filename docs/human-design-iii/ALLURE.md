@@ -1,12 +1,13 @@
 # F39 : redonner une vraie allure
 
-Choix du propriétaire, le 28/12/2026 : le style « Grand air » (clair), un mode sombre aux couleurs de « Relief », la vue 3D des sorties. Le code
+Choix du propriétaire, le 28/12/2026 : la mise en page « Grand air », la vue 3D des sorties, et un seul mode, sombre, au cyan
+de TITAN (« on garde le cyan, j'ai jamais validé un mode clair »). Le code
 vit sur `claude/f39-allure`. Les règles de dessin sont dans `DESIGN.md`, parties 1 à 4 ; les valeurs dans `design/jetons.json`.
 
 ## La liste des écrans
 
-« Socle » : couleurs des deux modes, lettres, navigation, listes, chiffres et graphiques. « Refait » : l'écran a été recomposé, regardé dans les deux
-modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste au socle à la fin.
+« Socle » : couleurs, lettres, navigation, listes, chiffres et graphiques. « Refait » : l'écran a été recomposé, regardé
+à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste au socle à la fin.
 
 | Écran | Site | Application | Socle | Refait |
 |---|---|---|---|---|
@@ -57,10 +58,8 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
 | Résultat : distance dans un coin d'un écran vide | La couleur et le signe du sport remplissent l'écran, le chiffre en grand |
 | Image d'année : « Tous tes sports. Une seule progression. » | Le nom et l'adresse suffisent ; la phrase reste sur l'image d'une séance |
-| Aucun choix de couleur | Réglages, Apparence : Automatique, Claire, Sombre |
 
-Le logo garde ses couleurs d'origine partout (décision du propriétaire, 28/12) : deux chevrons cyan sur leur plaque sombre, jeton `marque`. En clair, l'écran de
-lancement montre la plaque entière, car le cyan seul se perdrait sur le blanc. Le citron reste la couleur d'action du mode sombre, jamais celle du logo.
+Le logo garde ses couleurs d'origine partout (décision du propriétaire, 28/12) : deux chevrons cyan sur leur plaque sombre, jeton `marque`.
 
 ## La vue 3D des sorties
 

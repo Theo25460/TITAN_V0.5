@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   arrow: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center" },
   week: { flexDirection: "row", gap: 4 },
   cell: { flex: 1, height: CELL, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
-  cellOn: { backgroundColor: colors.tx },
+  cellOn: { backgroundColor: colors.cy },
   cellToday: { borderWidth: 1, borderColor: colors.line3 },
   wheels: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s4, paddingVertical: space.s2 },
   wheelBox: { width: 112, height: ITEM * VISIBLE, borderRadius: radius.r3, backgroundColor: colors.bg1, overflow: "hidden" },

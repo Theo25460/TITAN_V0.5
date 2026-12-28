@@ -11,7 +11,7 @@ const TEXTES = {
 /** Le fond du héros : l'aube, une coureuse, un grimpeur. Sur un téléphone, un cadrage en hauteur. */
 export const scene = () => `<picture><source media="(max-width: 599px)" srcset="/image/vitrine/aube-haut-780.webp" width="780" height="1521"><img class="pub-hero-bg" src="/image/vitrine/aube-1600.webp" srcset="/image/vitrine/aube-800.webp 800w, /image/vitrine/aube-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async"></picture>`;
 
-// Les minutes de l'exemple vivent dans tools/vitrine-3d/annee.py ; l'image est un dessin de la page, sans requête et aux couleurs des deux modes.
+// Les minutes de l'exemple vivent dans tools/vitrine-3d/annee.py ; l'image est un dessin de la page, sans requête, au cyan de la charte.
 const minutes = (nom) => readFileSync(new URL("../vitrine-3d/annee.py", import.meta.url), "utf8").match(new RegExp(`^${nom} = \\[([^\\]]+)\\]`, "m"))[1].split(",").map(Number);
 /** Une crête d'un seul trait : une semaine, un point ; la courbe passe par chacun, sans jamais descendre sous le sol. */
 function crete(valeurs, { l, bas, haut, max }) {

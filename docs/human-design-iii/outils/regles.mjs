@@ -50,9 +50,10 @@ export function mesurer({ echelle, couleurs }) {
       const porteur = dessin && !e.closest("button,a") ? dessin.parentElement : e.closest("button,a") || e;
       if (dessin?.matches(".asc-brand-mark, .pub-mark, .marque svg")) continue; // le logo a sa propre couleur, le jeton « marque »
       // F39 : le cyan est l'accent de tous les espaces et du bouton de la séance. Il dit un geste ou un avancement : une phrase ordinaire ne le
-      // porte pas, une surface qui ne se touche pas non plus.
+      // porte pas, une surface qui ne se touche pas non plus. Le jour même et la case d'un graphique sont des repères.
       if (c === J.cyan) {
-        const b = e.getBoundingClientRect(), geste = e.closest("button,a,label,summary,input,[role=button],[role=tab],[role=radio]");
+        const b = e.getBoundingClientRect(), geste = e.closest("button,a,label,summary,input,[role=button],[role=tab],[role=radio]"), repere = e.closest(".auj,[aria-current=date],i[data-force]");
+        if (repere) continue;
         if (ou === "fond" && !geste && !sport(e) && Math.min(b.width, b.height) > 24) dire("DES-01", `accent en aplat de ${Math.round(b.width)} × ${Math.round(b.height)} px : ${nom(porteur)}`);
         else if (dit(e) && !geste && !dessin && !sport(e)) dire("DES-01", `accent hors d'un geste ou d'un avancement, ${ou} : ${nom(e)}`);
         continue;

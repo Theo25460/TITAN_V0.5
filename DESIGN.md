@@ -3,35 +3,36 @@
 For current web app conventions see [§11](#11-web-app-conventions--18-december-2026).
 
 One TITAN on Android, iPhone and the web. Sections 1 to 4 describe the charter chosen by the owner on 28 December 2026 (mission F39):
-« Grand air » by day, « Relief » by night. Every value lives in `design/jetons.json`; `node tools/build-jetons.mjs` writes
+the layout of « Grand air », the dark grounds and the cyan of TITAN. Every value lives in `design/jetons.json`; `node tools/build-jetons.mjs` writes
 `css/titan/jetons.css` and `mobile/src/theme/tokens.ts`. Nobody edits those two files. Product intent lives in `PRODUCT.md`; the screens
 already redrawn are ticked in `docs/human-design-iii/ALLURE.md`.
 
-The idea in one sentence: **a clear ground where the outing of the person is the picture, ink for the words and the actions, and one accent
-for the trace**. Cards are not the structure of a page.
+The idea in one sentence: **a dark ground where the outing of the person is the picture, ink for the words, and one cyan
+for the action and the trace**. Cards are not the structure of a page.
 
 ## 1. Colour
 
-Two modes, the same names. The phone or the browser decides; Réglages, Apparence forces one (`data-theme` on `<html>`, key `titan_theme_v1`;
-`mobile/src/theme/apparence.ts`). The game keeps its night: `data-theme-fixe` on a page, `.nuit` on a block.
+TITAN is dark, and only dark (decision of the owner, 28 December 2026): site, application, public pages, shared images. The setting of the
+phone changes nothing and there is no appearance setting; `js/passage.js` forgets the choice an early trial may have kept.
 
-| Token (web / native) | Light | Dark | Use |
-|---|---|---|---|
-| `--fond` / `bg` | `#FFFFFF` | `#0F2A31` | The ground of every page |
-| `--creux` / `bg2` | `#EEF2EF` | `#173841` | What is touched or filled |
-| `--creux-2` / `bg4` | `#DDE4E1` | `#234A55` | Pressed, the track of a bar |
-| `--encre` / `tx` | `#13242A` | `#F0F5F1` | Text, filled buttons, the active entry |
-| `--encre-2` / `tx2` | `#3E4E54` | `#C8D8D7` | Every secondary text: 6.5:1 at least on every ground |
-| `--cyan` / `cy` | magenta `#B8107A` | lime `#D7F25A` | The accent: the trace, the current week, what moves on, what waits |
-| `--citron` / `signal` | ink | lime | « I record », the plus of the navigation |
-| `--ambre`, `--ambre-creux` / `am`, `amBg` | `#835300` on `#F9F0DE` | `#F4C25E` on `#2B3A34` | A record: a veil, never a flat block |
+| Token (web / native) | Value | Use |
+|---|---|---|
+| `--fond` / `bg` | `#090C10` | The ground of every page |
+| `--creux` / `bg2` | `#131920` | What is touched or filled |
+| `--creux-2` / `bg4` | `#232D39` | Pressed, the track of a bar |
+| `--encre` / `tx` | `#F1F3EF` | Text and figures |
+| `--encre-2` / `tx2` | `#AEB7BD` | Every secondary text: 6.5:1 at least on every ground |
+| `--cyan` / `cy` | `#3DD9E8` | The accent: main button, trace, bars, progress, active tab, what waits |
+| `--massif` / `massif` | `#5F6E7B` | The past, next to the current bar |
+| `--ambre`, `--ambre-creux` / `am`, `amBg` | `#F4BB54` on `#251D0F` | A record: a veil, never a flat block |
 
-`cyan` and `citron` keep the names of the former charter: their value changed, not the files that read them.
+`citron` / `signal` keeps the name of a former charter and now holds the same cyan. Text on cyan is `#02181B`.
 
-- **The accent is a line, never a surface.** One thing at a time wears it. No row of red peaks, no large red or coral area.
-- Four spaces share the ink; only Aventure keeps its moss (`--e-aventure`).
+- **The accent fills one main button; elsewhere it is a line, a bar or a dot.** It never colours an ordinary sentence. No row of red peaks, no large
+  red or coral area.
+- Every space shares the cyan; only Aventure keeps its moss (`--e-aventure`).
 - The colours of the sport families are for data only: an icon, a bar, a cell.
-- Text on a colour is that colour's ink. `tests/jetons.test.mjs` measures every pair in both modes.
+- Text on a colour is that colour's ink. `tests/jetons.test.mjs` measures every pair.
 
 ## 2. Type
 
@@ -97,7 +98,7 @@ and transitions. Selection, caret, scrollbars and the focus ring come from the p
 
 ## 8. Accessibility floor
 
-Text contrast at least 4.5:1 in both modes, controls at 3:1, visible focus, 44 px targets (48 dp on Android), headings in order, no information by
+Text contrast at least 4.5:1, controls at 3:1, visible focus, 44 px targets (48 dp on Android), headings in order, no information by
 colour alone, text at 200 % and 320 px without overlap.
 
 ## 9. Do / Don't
@@ -106,7 +107,7 @@ Do
 
 - Put what people did first: the track, the drawing of the measures, the figures. One strong action per screen.
 - Set words at width 100 and figures at width 92, both from `design/jetons.json`. The pictures that are shared use the same two (`js/core/share-story.js`).
-- Keep the accent (magenta by day, lime by night) for the track and the current thing, amber for a record.
+- Keep cyan for the action, the track and the current thing, amber for a record.
 
 Don't
 

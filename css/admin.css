@@ -1,4 +1,4 @@
-/* F39 : la console suit la charte du produit (css/titan/jetons.css), dans les deux modes. */
+/* F39 : la console suit la charte du produit (css/titan/jetons.css). */
 :root {
     --admin-bg: var(--fond);
     --admin-bg-2: var(--creux);
