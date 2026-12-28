@@ -3,7 +3,8 @@
 -- 1. PRIVATE ZONES. private.titan_private_zones: at most five places of an athlete (home, work…), a centre and a radius of 200 to 1,000 m.
 -- 2. THE CUT IS MADE HERE. public.titan_route_shared_v1(route) is the only trace meant to leave the account: private.titan_trace_shared_v1 removes
 --    the private zones, then a wide circle around the start, the end and every stop of five minutes, each time the outing passes there, and gives
---    positions only: no time, no altitude, no name. Where nothing long enough remains, nothing is shared.
+--    positions only, with the length and the time of that part: no hour, no altitude, no name. Where nothing long enough remains, nothing is shared.
+--    The athlete may ask for the whole trace (p_hide_start false); the private zones stay hidden all the same.
 --    A circle is never centred on the place it hides: its centre is up to 200 m away, always the same for one place and one account
 --    (private.titan_place_shift_v1). Its radius counts those 200 m, so that 300 m at least are hidden in every direction. A zone hides its own radius
 --    and 300 m more. The secret of an account (private.titan_place_key_v1) is known to this server and to the account's own devices, so that both
@@ -166,20 +167,25 @@ returns integer language sql immutable set search_path = '' as $$
           window w as (order by p.seg, p.i)) q;
 $$;
 
--- What leaves the account: { segs, distanceM: the length of what is shown }, or null when nothing long enough remains.
-create or replace function private.titan_trace_shared_v1(p_uid uuid, p_track jsonb)
-returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('segs', c.v, 'distanceM', (
-           select round(sum(sqrt(power((q.lon - q.lon0) * 1.1119508 * cos(radians(q.lat / 1e5)), 2) + power((q.lat - q.lat0) * 1.1119508, 2))))::integer
-             from (select p.lat, p.lon, lag(p.lat) over w as lat0, lag(p.lon) over w as lon0
-                     from (select s.n as seg, x.n as i, (x.v ->> 0)::double precision as lat, (x.v ->> 1)::double precision as lon from jsonb_array_elements(c.v) with ordinality s(v, n), jsonb_array_elements(s.v) with ordinality x(v, n)) p
-                   window w as (partition by p.seg order by p.i)) q))
-    from (select private.titan_trace_cut_v1(p_uid, p_track) as v) c where c.v is not null;
+-- What leaves the account: { segs, distanceM, seconds, cut }, or null when nothing long enough remains. The length and the time are those of what is shown:
+-- a shared trace is told with its own figures. seconds: without the pauses, null for a trace without times. cut: something is hidden.
+create or replace function private.titan_trace_shared_v1(p_uid uuid, p_track jsonb, p_ends boolean default true)
+returns jsonb language sql stable security definer set search_path = '' set jit = off as $$
+  with l as materialized (select * from private.titan_trace_lines_v1(p_uid, p_track, p_ends)),
+  q as (select row_number() over w as n, o.seg, o.t, lag(o.seg) over w as seg0, lag(o.t) over w as t0
+          from (select s.n as seg, x.n as i, (x.v ->> 2)::double precision as t from jsonb_array_elements(p_track -> 'segs') with ordinality s(v, n), jsonb_array_elements(s.v) with ordinality x(v, n)) o window w as (order by o.seg, o.i)),
+  off as (select (p.v ->> 0)::double precision as a, (p.v ->> 1)::double precision as b from jsonb_array_elements(case when jsonb_typeof(p_track -> 'pauses') = 'array' then p_track -> 'pauses' else '[]' end) p(v)),
+  moved as (
+    select sum(greatest(0, q.t - q.t0 - coalesce((select sum(greatest(0, least(off.b, q.t) - greatest(off.a, q.t0))) from off where off.a < q.t and off.b > q.t0), 0))) as s
+      from l join q on q.n > l.first and q.n <= l.last where q.seg = q.seg0 and q.t > q.t0)
+  select jsonb_build_object('segs', a.lines, 'distanceM', round(a.metres)::integer, 'seconds', nullif(round(moved.s)::integer, 0), 'cut', a.cut)
+    from (select jsonb_agg(l.points order by l.first) as lines, sum(l.metres) as metres, bool_or(l.cut) as cut from l) a, moved where a.lines is not null;
 $$;
 revoke all on function private.titan_place_key_v1(uuid), private.titan_place_shift_v1(uuid, double precision, double precision), private.titan_trace_lines_v1(uuid, jsonb, boolean),
-  private.titan_trace_cut_v1(uuid, jsonb), private.titan_trace_km_v1(jsonb), private.titan_trace_shared_v1(uuid, jsonb) from public, anon, authenticated;
+  private.titan_trace_cut_v1(uuid, jsonb), private.titan_trace_km_v1(jsonb), private.titan_trace_shared_v1(uuid, jsonb, boolean) from public, anon, authenticated;
 
-create or replace function public.titan_route_shared_v1(p_id uuid)
+-- p_hide_start: hide the start, the end and the long stops, unless the athlete asks for the whole trace. The private zones are hidden in every case.
+create or replace function public.titan_route_shared_v1(p_id uuid, p_hide_start boolean default true)
 returns jsonb
 language plpgsql
 security definer
@@ -191,7 +197,7 @@ begin
   select track into v_track from private.titan_routes where id = p_id and user_id = v_uid;
   if not found then raise exception 'ROUTE_NOT_FOUND' using errcode = '22023'; end if;
   perform private.titan_rate_limit(v_uid, 'route_shared', 240);
-  return coalesce(private.titan_trace_shared_v1(v_uid, v_track), jsonb_build_object('segs', null));
+  return coalesce(private.titan_trace_shared_v1(v_uid, v_track, coalesce(p_hide_start, true)), jsonb_build_object('segs', null));
 end;
 $function$;
 
@@ -344,10 +350,10 @@ begin
 end;
 $function$;
 
-revoke all on function public.titan_route_shared_v1(uuid), public.titan_private_zones_v1(), public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer),
+revoke all on function public.titan_route_shared_v1(uuid, boolean), public.titan_private_zones_v1(), public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer),
   public.titan_private_zone_delete_v1(uuid), public.titan_stretches_v1(), public.titan_stretch_save_v1(text, text, text, jsonb), public.titan_stretch_delete_v1(uuid),
   public.titan_routes_near_v1(integer, integer, integer, integer) from public, anon;
-grant execute on function public.titan_route_shared_v1(uuid), public.titan_private_zones_v1(), public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer),
+grant execute on function public.titan_route_shared_v1(uuid, boolean), public.titan_private_zones_v1(), public.titan_private_zone_save_v1(uuid, text, double precision, double precision, integer),
   public.titan_private_zone_delete_v1(uuid), public.titan_stretches_v1(), public.titan_stretch_save_v1(text, text, text, jsonb), public.titan_stretch_delete_v1(uuid),
   public.titan_routes_near_v1(integer, integer, integer, integer) to authenticated;
 

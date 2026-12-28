@@ -696,8 +696,10 @@ export async function cleDeCoupe(owner: string): Promise<string | null> {
   const { data } = await supabase.auth.getUser();
   return data.user?.id === owner ? coupeTrace().cleDe(data.user) : null;
 }
-/** A route as the server lets it out: without the private zones, then without both ends. null: this server does not cut yet. */
-export const routeShared = (owner: string, id: string) => orNull(newerRpc<{ segs: [number, number][][] | null }>(owner, "titan_route_shared_v1", { p_id: id }));
+/** A route as the server lets it out: without the private zones, then without both ends unless `whole`; `distanceM`, `seconds`: of that part; `cut`:
+    something is hidden. null: this server does not cut yet, or does not know the choice. */
+export const routeShared = (owner: string, id: string, whole = false) =>
+  orNull(newerRpc<{ segs: [number, number][][] | null; distanceM?: number; seconds?: number | null; cut?: boolean }>(owner, "titan_route_shared_v1", { p_id: id, ...(whole ? { p_hide_start: false } : {}) }));
 
 /** "server": renamed on the account. "local": the server cannot rename yet, the caller keeps the name on the phone. */
 export async function routeRename(owner: string, id: string, name: string): Promise<"server" | "local"> {

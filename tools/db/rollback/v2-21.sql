@@ -24,11 +24,11 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_trace_cut_v1(uuid,jsonb)', '0a8862804f2c0430545cb2608b5926a8'),
     ('private.titan_trace_km_v1(jsonb)', 'c16d5454ebc91ac8c6d73825e31b5228'),
     ('private.titan_trace_lines_v1(uuid,jsonb,boolean)', '95d787db708ad0b0abbc5cb71e75fc93'),
-    ('private.titan_trace_shared_v1(uuid,jsonb)', '0c94e4e3687e6e489f3104b41a3a8ad8'),
+    ('private.titan_trace_shared_v1(uuid,jsonb,boolean)', 'dc3708a78dd1ad627db48657c0e68861'),
     ('public.titan_private_zone_delete_v1(uuid)', '08172ab2c24091133d759f44edb026cc'),
     ('public.titan_private_zone_save_v1(uuid,text,double precision,double precision,integer)', 'f74a707fc01c939ee53ec72062386813'),
     ('public.titan_private_zones_v1()', '71335d25868c820bb93dd69ef236066d'),
-    ('public.titan_route_shared_v1(uuid)', '6fcc224f3a5310af85f4d4e470d80e83'),
+    ('public.titan_route_shared_v1(uuid,boolean)', '97fc9a4efdf7a3a7809a57b069aadc1b'),
     ('public.titan_routes_near_v1(integer,integer,integer,integer)', 'f44a6ffa3d42cee2285b16e6db7cb98a'),
     ('public.titan_stretch_delete_v1(uuid)', '9a25e3129061486d4fe559cf149aaa5b'),
     ('public.titan_stretch_save_v1(text,text,text,jsonb)', '247732f40ca44b28041e470dfce2a7ad'),
@@ -50,11 +50,11 @@ end $titan_guard$;
 drop function private.titan_export_extras_v1(uuid);
 alter function private.titan_export_extras_before_outing_map_v1(uuid) rename to titan_export_extras_v1;
 
-drop function private.titan_edge_distance_v1(double precision,double precision,double precision,double precision), private.titan_trace_shared_v1(uuid,jsonb),
+drop function private.titan_edge_distance_v1(double precision,double precision,double precision,double precision), private.titan_trace_shared_v1(uuid,jsonb,boolean),
   private.titan_trace_cut_v1(uuid,jsonb), private.titan_trace_lines_v1(uuid,jsonb,boolean), private.titan_trace_km_v1(jsonb), private.titan_place_shift_v1(uuid,double precision,double precision),
   private.titan_place_key_v1(uuid),
   public.titan_private_zone_delete_v1(uuid), public.titan_private_zone_save_v1(uuid,text,double precision,double precision,integer),
-  public.titan_private_zones_v1(), public.titan_route_shared_v1(uuid), public.titan_routes_near_v1(integer,integer,integer,integer),
+  public.titan_private_zones_v1(), public.titan_route_shared_v1(uuid,boolean), public.titan_routes_near_v1(integer,integer,integer,integer),
   public.titan_stretch_delete_v1(uuid), public.titan_stretch_save_v1(text,text,text,jsonb), public.titan_stretches_v1();
 
 -- Only if the owner accepts, in writing, to lose what the athletes wrote: take away « --ERASE » and the space.

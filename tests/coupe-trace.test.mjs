@@ -39,6 +39,18 @@ test("les mêmes points montrés que par le serveur, dans chaque cas de référe
   }
 });
 
+test("la partie visible a sa longueur et son temps, ceux que dit le serveur", () => {
+  const t0 = 1793600000000, cas = reference.cas.filter((c) => !c.zones.length);
+  assert.ok(cas.some((c) => c.pauses) && cas.some((c) => !c.partie), "une pause, un tracé trop court");
+  for (const { nom, segs, partie, pauses } of cas) {
+    const avant = points(segs), p = C.partie(avant, reference.cle, (pauses || []).map(([a, b]) => [t0 + a * 1000, t0 + b * 1000]));
+    assert.deepEqual(p && [p.m, p.s], partie, nom);
+    assert.deepEqual(p && p.segs, C.coupe(avant, reference.cle), nom + " : les mêmes points");
+    const sans = C.partie(avant.map((s) => s.map(({ lat, lon }) => ({ lat, lon }))), reference.cle);
+    if (sans) assert.equal(sans.s, null, nom + " : sans heure, pas de temps");
+  }
+});
+
 test("rien ne part sans clé, sans tracé, ou quand trop peu reste", () => {
   const bon = points(reference.cas[0].segs);
   assert.ok(C.coupe(bon, reference.cle));

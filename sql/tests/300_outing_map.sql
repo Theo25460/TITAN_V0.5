@@ -105,7 +105,7 @@ begin
   assert abs((v ->> 'distanceM')::integer - 20 * (jsonb_array_length(v #> '{segs,0}') - 1)) <= 3 and jsonb_array_length(v -> 'segs') = 1, 'the distance is that of what is shared';
   assert private.titan_trace_shared_v1(a, public.zz_line(45.9, 6.12, 0, 0, 76)) is null, '1,500 m: too short, whatever the place';
   assert private.titan_trace_shared_v1(a, public.zz_line(45.9, 6.12, 0, 0, 126)) is not null, '2,500 m: long enough, whatever the place';
-  assert (select array_agg(k order by k) from jsonb_object_keys(v) k) = array['distanceM', 'segs'], 'nothing else';
+  assert (select array_agg(k order by k) from jsonb_object_keys(v) k) = array['cut', 'distanceM', 'seconds', 'segs'] and jsonb_typeof(v -> 'cut') = 'boolean' and jsonb_typeof(v -> 'distanceM') = 'number' and jsonb_typeof(v -> 'seconds') in ('number', 'null'), 'nothing else';
   assert not exists (select 1 from jsonb_array_elements(v -> 'segs') s, jsonb_array_elements(s) p where jsonb_array_length(p) <> 2), 'a latitude and a longitude';
   -- Two stretches of a paused outing are never joined, and the distance between them is not counted.
   v := private.titan_trace_shared_v1(a, jsonb_build_object('segs', jsonb_build_array(public.zz_line(45.9, 6.12, 0, 0, 151) #> '{segs,0}', public.zz_line(45.9, 6.12, 0, 6000, 151) #> '{segs,0}')));
@@ -125,7 +125,7 @@ begin
   for f in select p.oid::regprocedure from pg_proc p where p.proname in ('titan_route_shared_v1', 'titan_private_zones_v1', 'titan_private_zone_save_v1', 'titan_private_zone_delete_v1', 'titan_stretches_v1', 'titan_stretch_save_v1', 'titan_stretch_delete_v1', 'titan_routes_near_v1') loop
     assert not has_function_privilege('anon', f, 'execute') and has_function_privilege('authenticated', f, 'execute'), 'accounts only: ' || f;
   end loop;
-  assert not has_function_privilege('authenticated', 'private.titan_trace_shared_v1(uuid,jsonb)', 'execute'), 'the cut is not called for somebody else';
+  assert not has_function_privilege('authenticated', 'private.titan_trace_shared_v1(uuid,jsonb,boolean)', 'execute'), 'the cut is not called for somebody else';
   perform set_config('request.jwt.claims', '{}', true);
   assert public.zz_code($q$select public.titan_private_zones_v1()$q$) = 'AUTH_REQUIRED' and public.zz_code($q$select public.titan_route_shared_v1(gen_random_uuid())$q$) = 'AUTH_REQUIRED'
      and public.zz_code($q$select public.titan_stretches_v1()$q$) = 'AUTH_REQUIRED' and public.zz_code($q$select public.titan_routes_near_v1(0, 0, 0, 0)$q$) = 'AUTH_REQUIRED', 'a visitor gets nothing';

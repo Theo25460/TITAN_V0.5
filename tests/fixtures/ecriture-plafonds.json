@@ -155,7 +155,7 @@
   "longues": 9
  },
  "js/core/share-story.js": {
-  "longues": 2
+  "longues": 1
  },
  "js/core/social-digest.js": {
   "longues": 3
@@ -198,7 +198,7 @@
   "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 11
+  "longues": 10
  },
  "mobile/src/i18n/messages/settings.ts": {
   "longues": 83

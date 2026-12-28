@@ -82,16 +82,18 @@
     return [...lieux.values()].map((l) => ({ la: l.la / l.n, lo: pts[0].lo + l.dx / l.n }));
   }
 
-  /** La part d'un tracé qui peut être montrée : les mêmes points, en une ou plusieurs lignes. Null quand il ne reste pas assez, ou sans clé.
+  /** La part d'un tracé qui peut être montrée, avec ses propres chiffres : `segs`, les mêmes points en une ou plusieurs lignes ; `m`, leur longueur en
+      mètres ; `s`, leur temps en secondes sans les pauses, null sans heure. Null quand il ne reste pas assez, ou sans clé.
       @template {{ lat: number, lon: number, t?: number | null }} P
-      @param {P[][] | null | undefined} segs @param {string | null | undefined} cle @returns {P[][] | null} */
-  function coupe(segs, cle) {
+      @param {P[][] | null | undefined} segs @param {string | null | undefined} cle le secret du compte (cleDe, ou un tirage au hasard pour un compte de découverte)
+      @param {number[][]} [pauses] débuts et fins, dans l'unité des heures des points @returns {{ segs: P[][], m: number, s: number | null } | null} */
+  function partie(segs, cle, pauses = []) {
     if (!cle || !Array.isArray(segs)) return null;
     /** @type {any[]} */
     const pts = [];
     segs.forEach((s, seg) => s.forEach((p) => pts.push({ p, seg, la: p.lat * 1e5, lo: p.lon * 1e5, t: Number(p.t) || 0 })));
     if (pts.length < 2) return null;
-    const depart = pts[0].t, dernier = pts.length - 1;
+    const depart = pts[0].t, dernier = pts.length - 1, arrets = pauses.map(([a, b]) => [(a - depart) / 1000, (b - depart) / 1000]);
     pts.forEach((q, i) => {
       const avant = pts[i - 1];
       q.t = (q.t - depart) / 1000; q.dx = court(q.lo - pts[0].lo);
@@ -106,7 +108,7 @@
       if (q.arret) lieux.push(pts[i - 1]);
     });
     const cercles = lieux.map(({ la, lo }) => { const d = decalage(cle, la / 1e5, lo / 1e5), mx = M * Math.cos(rad(la / 1e5)); return { la: la + d.nord / M, lo: lo + d.est / mx, mx }; });
-    /** @type {{ long: number, points: P[] }[]} */
+    /** @type {{ long: number, temps: number, points: P[] }[]} */
     const lignes = [];
     let cacheAvant = true;
     pts.forEach((q, i) => {
@@ -117,13 +119,20 @@
         if (i && !cacheAvant && !traverse) traverse = auSegment(court(pts[i - 1].lo - c.lo) * c.mx, (pts[i - 1].la - c.la) * M, x, y) < CERCLE;
       }
       if (!cache) {
-        if (!cacheAvant && !traverse && !q.arret) { const l = lignes[lignes.length - 1]; l.long += q.pas; l.points.push(q.p); } else lignes.push({ long: 0, points: [q.p] });
+        if (!cacheAvant && !traverse && !q.arret) {
+          const l = lignes[lignes.length - 1], avant = pts[i - 1];
+          l.long += q.pas; l.points.push(q.p);
+          if (q.seg === avant.seg && q.t > avant.t) l.temps += Math.max(0, q.t - avant.t - arrets.reduce((n, [a, b]) => n + Math.max(0, Math.min(b, q.t) - Math.max(a, avant.t)), 0));
+        } else lignes.push({ long: 0, temps: 0, points: [q.p] });
       }
       cacheAvant = cache;
     });
-    const gardees = lignes.filter((l) => l.long >= LIGNE);
-    return gardees.reduce((n, l) => n + l.long, 0) >= EN_TOUT ? gardees.map((l) => l.points) : null;
+    const gardees = lignes.filter((l) => l.long >= LIGNE), m = gardees.reduce((n, l) => n + l.long, 0);
+    return m >= EN_TOUT ? { segs: gardees.map((l) => l.points), m: Math.round(m), s: Math.round(gardees.reduce((n, l) => n + l.temps, 0)) || null } : null;
   }
+  /** Les points seuls. @template {{ lat: number, lon: number, t?: number | null }} P
+      @param {P[][] | null | undefined} segs @param {string | null | undefined} cle @returns {P[][] | null} */
+  const coupe = (segs, cle) => partie(segs, cle)?.segs ?? null;
 
   /** La clé d'un compte : sa première identité de connexion, celle que le serveur lit aussi. Le numéro du compte, que d'autres connaissent, ne la remplace
       jamais : sans identité, null. @param {any} user l'utilisateur de la session @returns {string | null} */
@@ -133,7 +142,7 @@
     return l.length ? l.sort((a, b) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? -1 : 1))[0][1] : null;
   }
 
-  const api = { coupe, decalage, empreinte, cleDe };
+  const api = { coupe, partie, decalage, empreinte, cleDe };
   root.TitanCoupeTrace = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

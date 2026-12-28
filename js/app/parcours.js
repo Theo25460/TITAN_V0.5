@@ -414,15 +414,18 @@
 
   /** N4: what may leave the account. The server cuts: the private zones first, then both ends. The browser only cuts, with the same rule, when
       no zone can exist: a server without the function, a discovery account, a route that never left this device. Anything else (no network,
-      a refusal) shares nothing. Resolves { segs } or { segs: null, court } or { segs: null, panne }. */
-  async function aPartager(ctx, id, segs) {
+      a refusal) shares nothing. `entier`: the athlete asked for the whole trace; the private zones stay hidden all the same. `pauses`: as the
+      route keeps them, in the unit of the points' times. Resolves { segs, partie, ici } or { segs: null, court } or { segs: null, panne }.
+      `partie`: { m, s }, the length and the time of what is shown; null when nothing is hidden. `ici`: the browser decided. */
+  async function aPartager(ctx, id, segs, { entier = false, pauses = [] } = {}) {
     const rien = () => ({ segs: null, panne: online() ? "panne" : "horsLigne" });
     const ici = async () => {
+      if (entier) return { segs, partie: null, ici: true };
       try { if (!window.TitanCoupeTrace) await fichier("/js/core/coupe-trace.js?v=1"); } catch { return rien(); }
       const cle = await cleDeCoupe(ctx);
       if (!cle || !alive(ctx)) return rien();
-      const t = window.TitanCoupeTrace.coupe(segs, cle);
-      return t ? { segs: t } : { segs: null, court: true };
+      const t = window.TitanCoupeTrace.partie(segs, cle, pauses);
+      return t ? { segs: t.segs, partie: { m: t.m, s: t.s }, ici: true } : { segs: null, court: true };
     };
     if (isGuest(ctx.owner)) return ici();
     if (!same(ctx, context())) return { segs: null, panne: "panne" };
@@ -432,11 +435,12 @@
     }
     if (!online()) return { segs: null, panne: "horsLigne" };
     try {
-      const p = await call(ctx, "titan_route_shared_v1", { p_id: id });
+      const p = await call(ctx, "titan_route_shared_v1", { p_id: id, ...(entier ? { p_hide_start: false } : {}) });
       const coupe = (p?.segs || []).map((s) => s.map(([lat, lon]) => ({ lat: lat / 1e5, lon: lon / 1e5, ele: null, t: 0 }))).filter((s) => s.length > 1);
-      return coupe.length ? { segs: coupe } : { segs: null, court: true };
+      return coupe.length ? { segs: coupe, partie: p.cut === false ? null : { m: Number(p.distanceM) || 0, s: Number(p.seconds) || null } } : { segs: null, court: true };
     } catch (e) {
-      if (e.missing) return ici();
+      // The whole trace without the server: only shapeForSession knows whether zones can exist.
+      if (e.missing) return entier ? { segs: null, manque: true } : ici();
       return { segs: null, panne: e.unreachable ? "horsLigne" : "panne" };
     }
   }
@@ -445,9 +449,15 @@
     try { return ((await call(ctx, "titan_private_zones_v1", {})) || []).length > 0; } catch (e) { return e.missing ? false : null; }
   }
 
+  /** Positions → { segs }: planar offsets in metres from the south-west corner. */
+  function enMetres(segs) {
+    const pts = segs.flat(), lats = pts.map((p) => p.lat), lat0 = Math.min(...lats), lon0 = Math.min(...pts.map((p) => p.lon)), k = Math.cos(rad((lat0 + Math.max(...lats)) / 2));
+    return { segs: segs.map((seg) => seg.map((p) => [Math.round((p.lon - lon0) * k * 111320), Math.round((p.lat - lat0) * 110574)])) };
+  }
   /** « Partager » (before V2): the route of a session as a shape for its story card. What the server lets out (aPartager): the private zones
       and both ends are gone (null when too little is left), and only planar offsets in metres from the south-west corner leave
-      this function: no coordinate reaches the card. Null when the account has no route for the session or the feature is off. */
+      this function: no coordinate reaches the card. `partie`: { m, s } of what is shown, when something is hidden; `entier`: the same
+      route when the athlete shows its start, or null. Null when the account has no route for the session or the feature is off. */
   async function shapeForSession(log) {
     if (!enabled() || !log?.client_event_id) return null;
     const ctx = context();
@@ -456,12 +466,11 @@
       const meta = await call(ctx, "titan_route_for_event_v1", { p_event_id: log.client_event_id });
       if (!meta) return null;
       const full = await call(ctx, "titan_route_get_v1", { p_id: meta.id });
-      const trimmed = (await aPartager(ctx, meta.id, decode(full?.track))).segs;
-      if (!trimmed || !same(ctx, context())) return null;
-      const pts = trimmed.flat();
-      const lat0 = Math.min(...pts.map((p) => p.lat)), lon0 = Math.min(...pts.map((p) => p.lon));
-      const k = Math.cos(rad((lat0 + Math.max(...pts.map((p) => p.lat))) / 2));
-      return { segs: trimmed.map((seg) => seg.map((p) => [Math.round((p.lon - lon0) * k * 111320), Math.round((p.lat - lat0) * 110574)])) };
+      const doc = full?.track, points = decode(doc), pauses = (Array.isArray(doc?.pauses) ? doc.pauses : []).map(([a, b]) => [(Number(doc.t0) || 0) + a * 1000, (Number(doc.t0) || 0) + b * 1000]);
+      const [cache, demande] = await Promise.all([aPartager(ctx, meta.id, points, { pauses }), aPartager(ctx, meta.id, points, { entier: true })]);
+      if (!cache.segs || !same(ctx, context())) return null;
+      const tout = demande.manque && cache.ici ? { segs: points, partie: null } : demande;
+      return { ...enMetres(cache.segs), partie: cache.partie, entier: tout.segs ? { ...enMetres(tout.segs), partie: tout.partie } : null };
     } catch { return null; }
   }
 

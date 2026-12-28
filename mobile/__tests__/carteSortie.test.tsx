@@ -160,6 +160,35 @@ test("la carte à partager d'une séance suit la même coupe ; sans réponse, el
   mockApi.routeShared!.mockRejectedValue(new Error("x"));
   expect(await storyRoute("o1", "seance")).toBeNull();
 });
+test("la carte à partager a aussi le tracé entier, avec les chiffres de ce que chacun montre", async () => {
+  mockApi.routeForEvent!.mockResolvedValue({ id: id(9) }); mockApi.routeGet!.mockResolvedValue({ track: doc(montee()) });
+  const entier = [[[4584500, 611000], ...parti[0]!, [4586500, 611300]]];
+  const serveur = (tout: object | null | Error) => mockApi.routeShared!.mockImplementation(async (_o: string, _i: string, whole?: boolean) => { if (!whole) return { segs: parti, distanceM: 1012, seconds: 400, cut: true }; if (tout instanceof Error) throw tout; return tout; });
+  serveur({ segs: entier, distanceM: 2222, seconds: 900, cut: false });
+  const r = (await storyRoute("o1", "seance"))!;
+  expect([r.segs[0]!.length, r.part, r.whole!.segs[0]!.length, r.whole!.part]).toEqual([3, { m: 1012, s: 400 }, 5, null]);
+  expect(mockApi.routeShared!.mock.calls).toEqual([["o1", id(9)], ["o1", id(9), true]]);
+  // Une zone privée cache encore quelque chose : les chiffres restent ceux de cette partie.
+  serveur({ segs: entier, distanceM: 2222, seconds: null, cut: true });
+  expect((await storyRoute("o1", "seance"))!.whole!.part).toEqual({ m: 2222, s: null });
+  // Le tracé entier n'arrive pas, ou le serveur ne connaît pas ce choix : il n'est pas proposé, et rien ne le remplace.
+  for (const x of [new Error("x"), null]) { serveur(x); const seul = (await storyRoute("o1", "seance"))!; expect([seul.segs[0]!.length, seul.whole]).toEqual([3, null]); }
+  // Un serveur sans la fonction n'a aucune zone : le téléphone coupe, et connaît le tracé entier.
+  mockApi.routeShared!.mockResolvedValue(null);
+  mockApi.cleDeCoupe!.mockResolvedValue("0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915");
+  const track = decodeTrack(doc(montee())), ici = (await storyRoute("o1", "seance"))!, attendu = coupeTrace().partie(track.segs, "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915")!;
+  expect(ici.part).toEqual({ m: attendu.m, s: attendu.s });
+  expect([ici.segs.flat().length, ici.whole!.segs.flat().length, ici.whole!.part]).toEqual([attendu.segs.flat().length, track.segs.flat().length, null]);
+});
+test("les pauses de la montre ne comptent pas dans la partie visible", async () => {
+  const d = doc(montee()), t = d.segs[0]!, milieu = t[Math.floor(t.length / 2)]![2] as number;
+  mockApi.routeForEvent!.mockResolvedValue({ id: id(9) }); mockApi.routeShared!.mockResolvedValue(null);
+  mockApi.cleDeCoupe!.mockResolvedValue("0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915");
+  mockApi.routeGet!.mockResolvedValue({ track: d });
+  const sans = (await storyRoute("o1", "seance"))!.part!;
+  mockApi.routeGet!.mockResolvedValue({ track: { ...d, v: 2, pauses: [[0, 1], [milieu, milieu + 5]] } });
+  expect((await storyRoute("o1", "seance"))!.part).toEqual({ m: sans.m, s: sans.s! - 5 });
+});
 
 /* ---------- L'écran du parcours ---------- */
 const nav = { navigate: jest.fn(), goBack: jest.fn(), push: jest.fn(), setOptions: jest.fn() };

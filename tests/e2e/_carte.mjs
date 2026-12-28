@@ -91,7 +91,7 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
       if (nom === "titan_route_for_event_v1") { const x = lignes.find((y) => y.eventId === a.p_event_id); return oui(x ? forme(x) : null); }
       if (nom === "titan_route_get_v1" || nom === "titan_route_get_v2") return r ? oui(r) : non("ROUTE_NOT_FOUND");
       if (nom === "titan_routes_near_v1") return oui(lignes.filter((x) => x.origin === "recorded").map(({ id, sport, startedAt }) => ({ id, sport, startedAt })));
-      if (nom === "titan_route_shared_v1") { if (!r) return non("ROUTE_NOT_FOUND"); if (srv.partage) return oui(srv.partage); return oui({ segs: r.track.segs.map((s) => s.slice(40, -40).map(([lat, lon]) => [lat, lon])), distanceM: 1 }); }
+      if (nom === "titan_route_shared_v1") { if (!r) return non("ROUTE_NOT_FOUND"); const tout = a.p_hide_start === false, points = r.track.segs.map((s) => s.map(([lat, lon]) => [lat, lon])); if (tout) return oui(srv.partageEntier || { segs: points, distanceM: r.distanceM, seconds: r.durationS || null, cut: false }); if (srv.partage) return oui(srv.partage); return oui({ segs: points.map((s) => s.slice(40, -40)), distanceM: 1, seconds: null, cut: true }); }
       if (nom === "titan_stretches_v1") return oui(srv.suivies);
       if (nom === "titan_stretch_save_v1") { const id = "00000000-0000-4000-8000-0000000e" + String(srv.suivies.length + 1).padStart(4, "0"); srv.suivies.push({ id, name: a.p_name, sport: a.p_sport, line: a.p_line }); return oui({ id, created: true }); }
       if (nom === "titan_stretch_delete_v1") { srv.suivies = srv.suivies.filter((x) => x.id !== a.p_id); return oui(true); }

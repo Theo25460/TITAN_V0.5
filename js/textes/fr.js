@@ -1119,7 +1119,7 @@ direct: {
       prevuPanne: "Cet itinéraire ne s’est pas ouvert.",
       prevuEcart: "{distance} hors de l’itinéraire prévu, en pointillé",
       prevuSuivi: "Tu as suivi l’itinéraire prévu",
-      prive: "Toi seul vois ce tracé entier. Un partage retire tes zones privées. Chaque bout perd au moins 300 m.",
+      prive: "Toi seul vois ce tracé entier. Un partage retire tes zones privées. Chaque bout perd au moins 300 m, sauf si tu les montres.",
       priveLien: "Mes zones privées",
       refus: {
         STRETCH_LIMIT: "Tu suis déjà 30 portions. Retire-en une pour ajouter celle-ci.",
@@ -1140,7 +1140,7 @@ direct: {
         titre: "Zones privées",
         rangee: "Ce qu’un tracé partagé ne montre jamais",
         aide: "Chez toi, ton travail. TITAN retire ces endroits de tes tracés partagés, et un peu autour. Toi seul vois cette liste.",
-        aucune: "Aucune zone. Un tracé partagé perd déjà 300 m au moins à chaque bout.",
+        aucune: "Aucune zone. D’office, un tracé partagé perd 300 m au moins à chaque bout.",
         autour: "{n} m autour",
         metres: "{n} m",
         ajouter: "Ajouter une zone",
