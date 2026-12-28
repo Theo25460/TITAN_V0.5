@@ -231,7 +231,7 @@ def cils(s, mat, n=170):
     return s.meches('cils', np.array(C_), mat, r0=.00011, r1=.00003)
 
 
-def sourcils(s, mat, n=1150):
+def sourcils(s, mat, n=1150, gros=1.):
     """Poil par poil sur l'arcade : plus dense au milieu, une tête relevée, une queue fine. Jamais un arc dessiné."""
     V, Nn, B = s.c.V, s.c.N, s.c.grp['body']
     t = cKDTree(V[B][:, [0, 2]])
@@ -245,7 +245,7 @@ def sourcils(s, mat, n=1150):
         W, M = V[B][av], Nn[B][av]
         for _ in range(n):
             u = r.beta(1.5, 1.35)
-            larg = .0036 * (1 - .72 * u ** 1.5) * (.35 + .65 * min(1, u / .22))
+            larg = .0036 * gros * (1 - .72 * u ** 1.5) * (.35 + .65 * min(1, u / .22))
             q = np.array([o[0] + sg * (-.0165 + .043 * u), o[2] + .0170 + (.0030 if sg > 0 else .0036) * math.sin(min(1, u / .68) * math.pi / 2) - .0052 * max(0, (u - .62) / .38) ** 1.4 + np.clip(r.normal(0, .5), -1, 1) * larg])
             d, i = t.query(q, 5)
             w = 1 / (d + 3e-4) ** 2
@@ -254,9 +254,9 @@ def sourcils(s, mat, n=1150):
             nn = unit((M[i] * w[:, None]).sum(0))
             dr = unit([sg * (.40 + .75 * u), 0, .95 - 1.55 * u + r.normal(0, .26)])
             dr = unit(dr - (dr @ nn) * nn)
-            lg = .0052 * r.uniform(.45, 1.15) * (1 - .25 * u)
+            lg = .0052 * gros ** .5 * r.uniform(.45, 1.15) * (1 - .25 * u)
             C_.append([p + dr * lg * v + nn * (.0002 + .0008 * math.sin(v * 2.6)) for v in np.linspace(0, 1, 6)])
-    return s.meches('sourcils', np.array(C_), mat, r0=.00007, r1=.00002)
+    return s.meches('sourcils', np.array(C_), mat, r0=.00007 * gros ** .5, r1=.00002)
 
 
 # ------------------------------------------------------------------ cheveux
@@ -356,7 +356,7 @@ def tete(s, vers):
 
 # ------------------------------------------------------------------ geste
 TRONC = .215
-BRAISE = np.array([-.42, -.86, .10])
+BRAISE = np.array([-.57, -.84, .10])                                       # la main ne passe pas dans la flamme
 
 
 def souple(t, a, b):

@@ -66,7 +66,7 @@ def renard():
     V = np.array([v.co[:] for v in ro.data.vertices]) + np.array(ro.location)
     haut = np.median(V[(np.abs(V[:, 0]) < .30) & (np.abs(V[:, 1] - .10) < .30) & (V[:, 2] > .02), 2])
     print('sommet de la pierre', round(float(haut), 3))
-    importer('renard-face', (0, .16, float(haut) - .015), 0, 2.05)
+    importer('renard-face', (0, .16, float(haut) - .015), 0, 2.70)
     ciel_degrade(NUIT, 1.0, etoiles=3.0, dens=120)
     # lune derrière à gauche : liseré froid ; peu de lumière de face
     panneau((-2.6, 2.6, 3.4), (0, .1, 1.2), 150, (.52, .74, 1), 1.1)
@@ -74,14 +74,16 @@ def renard():
     panneau((-1.2, -4.6, 3.6), (0, 0, 1.0), 40, (.52, .70, 1), 2.6)
     cam((0, -5.0, 1.42), (0, 0, .93), 30, (L, H))
     # lumière des yeux
-    g = [lampe((sg * .13, -.42, 1.80), 0, (1, .60, .20), .10, 'regard') for sg in (-1, 1)] + [lampe((0, -1.5, 1.45), 0, (1, .58, .22), .30, 'regard')]
+    g = [lampe((sg * .12, -.50, 2.02), 0, (1, .60, .20), .10, 'regard') for sg in (-1, 1)] + [lampe((0, -1.5, 1.45), 0, (1, .58, .22), .30, 'regard')]
 
     def lumiere(on):
-        emission('oeil-renard', (1, .47, .07) if on else (.040, .046, .052), 2.4 if on else 0)
-        if not on:
-            emission('pupille', (.034, .040, .046), 0)
-        else:
-            emission('pupille', (.004, .004, .004), 0)
+        for m in bpy.data.materials:                                          # l'iris s'allume par sa propre couleur : la pupille reste noire
+            if m.name.split('.')[0] == 'iris':
+                N, K = m.node_tree.nodes, m.node_tree.links
+                b = N['Principled BSDF']
+                if b.inputs['Base Color'].links:
+                    K.new(b.inputs['Base Color'].links[0].from_socket, b.inputs['Emission Color'])
+                b.inputs['Emission Strength'].default_value = 16 if on else 0
         for o, e in zip(g, (1.5, 1.5, 12)):
             o.data.energy = e if on else 0
     return lumiere, dict(exposition=.45, bloom=.8, seuil=.62, force=.55, rayon=11)
@@ -92,7 +94,7 @@ def cerf():
     FOG = (.040, .064, .076)
     h = sous_bois(FOG, 34, 33, .11, [(-2.3, .8, .30), (2.45, 1.6, .32), (-3.6, 5.0, .32), (3.9, 6.0, .32)])
     e = importer('cerf', (.72, 5.2, h(.5, 5.2) - .03), -50, 1.0)
-    importer('porteur-baton', (-.68, -.15, h(-.68, -.15)), 176)
+    importer('porteur-tient', (-.68, -.15, h(-.68, -.15)), 176, 1.07)
     ciel_degrade([(0, (.110, .150, .165)), (.12, (.070, .105, .130)), (.45, (.014, .028, .046)), (1, (.004, .009, .020))], 1.15, etoiles=2.0, dens=120)
     # la lune cerne le cerf et le porteur, pas les troncs voisins, qui brûleraient
     for p, v, w, c, t in (((-3.4, 9.0, 6.6), (.3, 5, 2.4), 620, (.55, .76, 1), 2.4), ((4.2, 8.0, 5.0), (.3, 5, 2.6), 300, (.60, .78, 1), 2.0)):
@@ -165,7 +167,7 @@ def attenuer_joue(im, force=.40):
     return Image.fromarray((a + .5).clip(0, 255).astype(np.uint8))
 
 
-RETOUCHE = {'renard': attenuer_joue}
+RETOUCHE = {}                    # attenuer_joue visait la joue de l'ancien renard, en pixels : le nouveau n'en a pas besoin
 
 
 def eclaircir_ombres(im, gamma=1.35, plein=.35, nul=.70):

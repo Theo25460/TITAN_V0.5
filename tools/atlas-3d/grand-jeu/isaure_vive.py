@@ -22,6 +22,7 @@ from isaure_corps import BRAISE, C, P, T, TRONC, X, Y, Z, rot, unit
 from communs import travail
 
 FICHIER = 'blend/isaure-vive.blend'
+CAPE = os.environ.get('ISAURE_CAPE', 'isaure-cape.npz')                       # un autre nom pour essayer une coupe sans toucher à la bonne
 OUVERT = 46                                                                  # degrés libres devant, sous le cou : la cape tient sur les épaules et encadre les bras
 GARANCE = (.105, .016, .012)
 TAU = math.tau
@@ -230,7 +231,7 @@ class Isaure:
         s.tour = s.d['M1'][s.it, :, :3] @ s.d['M0'][s.it, :, :3].T
         s.cape = None
         s.t = 0
-        q = travail('isaure-cape.npz')
+        q = travail(CAPE)
         if cape and os.path.exists(q):
             s._cape(dict(np.load(q)))
             s.coiffer()
@@ -302,8 +303,8 @@ class Isaure:
 
     def coiffer(s):
         """Sous la capuche, les cheveux restent dessous : une mèche qui sortirait du drap est ramenée à l'intérieur."""
-        f = travail('isaure-coiffe.npz')                                       # un million de rayons : une fois suffit par cape
-        if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(travail('isaure-cape.npz')):
+        f = travail(CAPE.replace('cape', 'coiffe'))                                       # un million de rayons : une fois suffit par cape
+        if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(travail(CAPE)):
             d = np.load(f)
             for o in s.tetes:
                 if o.name.startswith('cheveux'):
@@ -385,27 +386,28 @@ class Isaure:
 
 
 # ------------------------------------------------------------------ la cape
-def tailler_cape(longueur=1.02, images=130):
+def tailler_cape(longueur=1.02, images=130, cotes=.66, ouvert=OUVERT, evase=.27, salue=0):
     """La cape tombe une fois, tête droite et mains sur les genoux ; elle passe derrière le tronc et se pose sur l'herbe."""
     import equipement as E
     from human import cyl
+    longueur, images, sal = float(longueur), int(images), float(salue)          # salue=1 : pour une image fixe, la cape tombe avec le bras déjà levé
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = Isaure(cape=False)
-    g = dict(leve=1, oeil=1, salue=0, onde=0, pique=0, souffle=0, ferme=0)
+    g = dict(leve=1, oeil=1, salue=sal, onde=0, pique=0, souffle=0, ferme=0)
     s.poser(0, g)
     p = {}
-    I.posture(s.c, 1, 0)
-    droite = I.posture(s.c, 1, 0)[0]
+    droite = I.posture(s.c, 1, sal)[0]
     droite['tete'] = rot(X, 4)
     s.c.poser(droite)
-    D0 = ailleurs(s.os(), s.d['M0'])
+    D0, D1 = ailleurs(s.os(), s.d['M0']), ailleurs(s.os(), s.d['M1'])
+    suit = lambda A_, B_, W_: suivre(A_, W_, D0) * (1 - sal) + suivre(B_, W_, D1) * sal
     for o, A_, B_, W in s.lies:
-        o.data.vertices.foreach_set('co', suivre(A_, W, D0).astype(np.float32).ravel())
+        o.data.vertices.foreach_set('co', suit(A_, B_, W).astype(np.float32).ravel())
         o.data.update()
     par = {o['cle'].split('.')[0]: o for o, *_ in s.lies}
     s.corps, s.che, s.pan, s.gil = (par[k] for k in ('corps', 'tee', 'pantalon', 'gilet'))
-    corps, W = next((suivre(A_, W, D0), W) for o, A_, B_, W in s.lies if o is s.corps)
-    s.pose = np.concatenate([suivre(A_, W_, D0) for o, A_, B_, W_ in s.lies])
+    corps, W = next((suit(A_, B_, W), W) for o, A_, B_, W in s.lies if o is s.corps)
+    s.pose = np.concatenate([suit(A_, B_, W_) for o, A_, B_, W_ in s.lies])
     s.aide = 'aucune'
     # des volumes d'essai : le sol, le tronc, le gilet et le crâne coiffé
     m = P.matiere((.1, .1, .1), 'obs')
@@ -427,7 +429,7 @@ def tailler_cape(longueur=1.02, images=130):
     cr.scale = (.098, .122, .124)
     bpy.ops.object.transform_apply(scale=True, location=True, rotation=True)
     s.pose = np.r_[s.pose, pts(cr)]
-    o = E.cape(s, longueur, [*ob, sol, cr], graine=4, images=images, ouvert=60, evase=.27, cotes=.66, cols=132, vent=(.05, .35, 0), force=0, ouvert_bas=OUVERT)      # les côtés s'arrêtent au-dessus du tronc : posés dessus, ils faisaient deux ailes raides
+    o = E.cape(s, longueur, [*ob, sol, cr], graine=4, images=images, ouvert=60, evase=float(evase), cotes=float(cotes), cols=132, vent=(.05, .35, 0), force=0, ouvert_bas=float(ouvert))      # les côtés s'arrêtent au-dessus du tronc : posés dessus, ils faisaient deux ailes raides
     V = pts(o)
     # les os qui portent la cape : le buste et les épaules, la tête pour la capuche ; le bas ne suit presque pas
     Wb = np.concatenate([W])
@@ -458,7 +460,7 @@ def tailler_cape(longueur=1.02, images=130):
     racine = np.zeros_like(Wc)
     racine[:, s.c.os.index('root')] = 1
     Wc = Wc * (1 - fixe) + racine * fixe
-    np.savez(travail('isaure-cape.npz'), V=V, F=F, W=Wc.astype(np.float16), M=s.os(), cols=n, rangs=r, cou=o['cou'])
+    np.savez(travail(CAPE), V=V, F=F, W=Wc.astype(np.float16), M=s.os(), cols=n, rangs=r, cou=o['cou'])
 
 
 def essai(n=2, spp=14, ts=None, vues=((.5, -3.6, .45),), nom='vive'):
@@ -481,7 +483,7 @@ def essai(n=2, spp=14, ts=None, vues=((.5, -3.6, .45),), nom='vive'):
         for j, q in enumerate(vues):
             m = o.c.T['head'] + np.array([0, -.03, .045]) if nom == 'gros' else k
             cam(tuple(m + q), tuple(m), 80 if nom == 'gros' else 52, (520, 680))
-            rendre(travail(f'isa-{nom}-{i}{j}.png'))
+            rendre(travail(f'isa{CAPE[11:-4]}-{nom}-{i}{j}.png'))
 
 
 if __name__ == '__main__':

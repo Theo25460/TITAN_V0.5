@@ -1,7 +1,7 @@
-"""Ceux du village, cousus comme Isaure : un corps ordinaire, des étoffes simulées, un visage. Joren qui puise, Lison qui cuit le pain.
+"""Ceux du village, cousus comme Isaure : un corps ordinaire, des étoffes simulées, un visage. Joren qui puise, Lison qui cuit le pain, Balt qui tient l'atelier.
 
 Mêmes personnes, mêmes habits et mêmes couleurs que dans habitants.py ; seule la main-d'œuvre change.
-usage : gens.py joren | lison                 enregistre travail/blend/<nom>.blend, debout, bras le long du corps, museau vers -Y
+usage : gens.py joren | lison | balt                 enregistre travail/blend/<nom>.blend, debout, bras le long du corps, museau vers -Y
         gens.py essai [spp] nom…              planche de contrôle : de face, de trois quarts, de dos, puis le visage
 """
 import math
@@ -126,7 +126,7 @@ def visage(s, ton, vers, fort=1):
     m = poil(tuple(q * .7 for q in ton), 'poil-visage')
     I.yeux(s, vers)
     I.cils(s, m)
-    I.sourcils(s, m, int(1500 * fort))
+    I.sourcils(s, poil(ton, 'sourcil'), int(1500 * fort), .6 + .4 * fort)
     mater(ton)
 
 
@@ -186,7 +186,7 @@ def joren():
         R.append(q + d / np.linalg.norm(d, axis=1, keepdims=True) * (e + .0013 * np.cos(np.arange(len(q)) / len(q) * 2 * math.pi * 36))[:, None])
     A.subdiv(loft('revers', np.array(R), m), 1)
     ton = (.070, .030, .012)
-    nuque(s, ton, lambda a: BORD_BONNET(a) if abs(a) > 1.85 else -1, 9000, .024)
+    nuque(s, ton, lambda a: BORD_BONNET(a) if abs(a) > 1.85 else -1, 9000, .015)
     T.barbe(s, ton, 26000, .026, .04)
     k = s.c.T['head']
     visage(s, ton, k + [.5, -4, .02], 2.2)
@@ -229,12 +229,12 @@ def jupe(s, mat, long, ampleur=1.75, images=70):
     """Une jupe froncée à la taille : trop de tissu, réuni par la ceinture ; les plis tombent d'eux-mêmes."""
     c = s.c
     zt, ctr = c.T['spine04'][2] + .075, c.T['spine04']
-    tr = tronc(s.corps, s.che)
+    tr = tronc(s.corps, s.che, s.pan)                                        # le corps est creux sous le pantalon : c'est lui qui porte la jupe
     ar = P.arbre(tr)
     n, m = 260, 58
     a, r0 = tour(ar, ctr, zt, n)
     r0 = gaussian_filter(r0, 4, mode='wrap') + .006
-    V = np.zeros((m, n, 3))
+    V, J = np.zeros((m, n, 3)), np.zeros((m, n, 3))
     g = np.random.default_rng(7)
     ph = np.cumsum(g.uniform(.7, 1.3, n))
     ph = ph / ph[-1] * 2 * math.pi * 30                                      # une trentaine de fronces, jamais égales
@@ -242,9 +242,12 @@ def jupe(s, mat, long, ampleur=1.75, images=70):
     for i in range(m):
         t = i / (m - 1)
         R = np.maximum(rm[i] + .010, r0) + (.105 * t + .035 * min(1, t * 5))
+        J[i] = np.c_[ctr[0] + np.sin(a) * (R - .022 - .045 * t), ctr[1] - np.cos(a) * (R - .022 - .045 * t), np.full(n, zt - long * t)]
         R = R + np.sin(ph) * (.0045 + .020 * t) * min(1, .35 + t * 4)
         V[i] = np.c_[ctr[0] + np.sin(a) * R, ctr[1] - np.cos(a) * R, np.full(n, zt - long * t)]
     o = maille('jupe', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)], mat)
+    F = [list(p.vertices) for p in o.data.polygons]
+    tr.append(maille('jupon', J[8:].reshape(-1, 3), F[:(m - 9) * n]))          # le jupon : la jupe ne colle pas aux jambes
     P.drape(o, [(i, 1) for i in range(n)] + [(i, .55) for i in range(n, 2 * n)], images, masse=.26, raideur=16, pli=.45, q=6, auto=False, ecart=.004)
     ob = P.choc(tr, .014, .005)
     P.derouler(images)
@@ -255,37 +258,15 @@ def jupe(s, mat, long, ampleur=1.75, images=70):
     return o, zt
 
 
-def tablier(s, mat, zt, long, images=54):
-    """Le tablier : la bavette sur la poitrine, le grand pan sur la jupe, d'une seule pièce."""
+def tablier(s, mat, zt, long):
+    """Le tablier de toile : la bavette sur la poitrine, le grand pan sur la jupe, d'une seule pièce."""
     c = s.c
     ctr = c.T['spine04']
-    tr = tronc(s.corps, s.che) + [s.jupe]
-    ar = P.arbre(tr)
-    n, mh, mb = 57, 17, 46
-    hb = .235
-    V = []
-    for i in range(mh + mb):
-        haut = i < mh
-        z = zt + hb * (1 - i / mh) if haut else zt - long * (i - mh) / (mb - 1)
-        t = 0 if haut else (i - mh) / (mb - 1)
-        l = .105 + .012 * (i / mh) if haut else .117 + (.235 - .117) * min(1, t * 7) ** .6 + .03 * t
-        rg = []
-        for j in range(n):
-            u = (j / (n - 1) * 2 - 1) * l
-            h = ar.ray_cast(Vector((ctr[0] + u, ctr[1] - .8, z)), Vector((0, 1, 0)), 1.4)
-            y = h[0][1] if h[0] is not None else ctr[1] - .02
-            rg.append((ctr[0] + u, y - .010, z))
-        V.append(rg)
-    V = np.array(V)
-    V[..., 1] = np.minimum(gaussian_filter(V[..., 1], (1.2, 1.6)), V[..., 1])
-    o = maille('tablier', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1] for i in range(mh + mb - 1) for j in range(n - 1)], mat)
-    P.drape(o, [(j, 1) for j in range(n)] + [((mh + d) * n + j, 1) for d in (0, 1) for j in range(n)], images, masse=.20, raideur=18, pli=.35, q=6, auto=False, ecart=.004)
-    ob = P.choc(tr, .012, .005)
-    P.derouler(images)
-    P.fige(o)
-    bpy.data.objects.remove(ob)
-    s.dessus(o, s.jupe, .005, 5)
-    s.dessus(o, s.che, .004, 4)
+    n = 90
+    tr = tronc(s.corps, s.che, s.pan) + [s.jupe]
+    o = pan_devant(s, tr, mat, zt, long, .235, 66, 30, .20, 18, .8)
+    s.dessus(o, s.jupe, .006, 8)
+    s.dessus(o, s.che, .005, 4)
     s.ourlet(o, .0016)
     # les liens : le tour de taille, le nœud dans le dos, les bretelles qui passent derrière le cou
     ar = P.arbre(tr)
@@ -328,17 +309,28 @@ def vetir_lison():
     s.simule(vent=((1, .2, .1), .4, .3))
     I.teinter(s)
     s.r, s.bottes, s.aide, s.assis, s.fini, s.tissus = T.reperes(c), True, 'aucune', False, [], []
-    bpy.data.objects.remove(s.pan)
-    s.ourlet(s.che, .0017)
     s.laine = P.etoffe((.200, .088, .046), 'jupe', .95, 900, .26, (.10, .70, .35), .30, .010)
     s.coton = P.etoffe((.56, .525, .455), 'tablier', .92, 1000, .12, None, .16, .006)
     zt = 0
+    rentrer(s, s.che, c.T['spine04'][2] + .045)
     s.jupe, zt = jupe(s, s.laine, zt_long(s))
     s.tab = tablier(s, s.coton, zt, zt_long(s) - .11)
+    bpy.data.objects.remove(s.pan)
     epaissir(s.jupe, .0022)
     epaissir(s.tab, .0018)
     s.ourlet(s.jupe, .0022)
     return s
+
+
+def rentrer(s, o, z):
+    """Le bas de la chemise est rentré dans la ceinture : il s'arrête là."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bras = np.array([.10 * (abs(v.co.x - s.c.T['spine04'][0]) > .24) for v in bm.verts])
+    bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, bras) if v.co.z < z and not q], context='VERTS')
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 def zt_long(s):
@@ -368,8 +360,167 @@ def lison():
     ton = (.070, .038, .020)
     nuque(s, ton, lambda a: BORD_FOULARD(a) + .010, 7000, .022, .10)
     te = s.c.T['head']
-    visage(s, ton, te + [-.5, -4, .05])
+    visage(s, ton, te + [-.5, -4, .05], .9)
     finir(s, 'lison')
+
+
+# ------------------------------------------------------------------ Balt
+def corps_balt():
+    return C.charger(sexe='male', muscle=.80, poids=.50, vieux=.30, taille=.58, origines={'caucasian': .72, 'african': .28})
+
+
+def contre(ar, axe, b, off):
+    """Le point b plaqué sur l'habit, vu depuis l'axe du corps."""
+    v = unit(np.asarray(b) - axe)
+    h = ar.ray_cast(Vector(axe + v * .6), Vector(-v), .6)
+    return (np.array(h[0]) if h[0] is not None else np.asarray(b)) + v * off, v
+
+
+def pan_devant(s, tr, mat, zt, long, hb, tour_, bavette, masse, raideur, pli, images=50):
+    """La pièce du tablier, taillée autour du corps puis tombée : tour_ et bavette, en degrés de chaque côté."""
+    c = s.c
+    ctr = c.T['spine04']
+    ar = P.arbre(tr)
+    n, mh, mb = 90, 16, 40
+    V, tours = [], {}
+    rm = None
+    for i in range(mh + mb):
+        bas = i >= mh
+        t = (i - mh) / (mb - 1) if bas else 0
+        z = zt - long * t if bas else zt + hb * (1 - i / mh)
+        _, r = tour(ar, ctr, z, 180)
+        r = gaussian_filter(np.minimum(r, .30), 4, mode='wrap')
+        if bas:                                                                 # sous les hanches, le cuir garde leur tour au lieu de suivre chaque jambe
+            rm = r if rm is None else np.maximum(rm, r)
+            r = gaussian_filter(rm, 6, mode='wrap') + .02 * t
+        am = math.radians(tour_) if bas else math.radians(bavette + (tour_ - bavette) * (i / mh) ** 2.2)
+        a = np.linspace(-am, am, n)
+        q = np.interp(np.mod(a, 2 * math.pi), np.linspace(0, 2 * math.pi, 181), np.r_[r, r[0]]) + .012
+        V.append(np.c_[ctr[0] + np.sin(a) * q, ctr[1] - np.cos(a) * q, np.full(n, z)])
+    V = np.array(V)
+    o = maille('tablier', V.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1] for i in range(mh + mb - 1) for j in range(n - 1)], mat)
+    P.drape(o, [(j, 1) for j in range(n)] + [((mh + d) * n + j, 1) for d in (0, 1) for j in range(n)], images, masse=masse, raideur=raideur, pli=pli, q=6, auto=False, ecart=.004)
+    ob = P.choc(tr, .013, .006)
+    P.derouler(images)
+    P.fige(o)
+    bpy.data.objects.remove(ob)
+    return o
+
+
+def tablier_cuir(s, mat, lien, laiton, zt, long=.62, hb=.30):
+    """Le tablier de forge : du cuir lourd qui enveloppe les côtés, tenu par deux bretelles croisées dans le dos et une ceinture nouée."""
+    c = s.c
+    ctr = c.T['spine04']
+    tr = tronc(s.corps, s.che, s.pan)
+    ar = P.arbre(tr)
+    n = 90
+    o = pan_devant(s, tr, mat, zt, long, hb, 112, 32, .45, 30, 3.0)
+    s.dessus(o, s.che, .006, 4)
+    s.ourlet(o, .0022, lien)
+    a, r = tour(ar, ctr, zt, 90)
+    r = gaussian_filter(r, 2, mode='wrap') + .016
+    D = np.c_[np.sin(a), -np.cos(a), 0 * a]
+    q = ctr * [1, 1, 0] + D * r[:, None] + [0, 0, zt]
+    P.ruban('lien', np.r_[q, q[:2]], np.r_[D, D[:2]], .036, lien, .0045)
+    d = q[45]
+    for sg in (1, -1):
+        P.ruban('lien', [d, d + [sg * .030, .020, .022], d + [sg * .062, .026, .006], d + [sg * .064, .022, -.014], d + [sg * .032, .016, -.012], d + [0, .008, 0]], [Y] * 6, .018, lien, .004)
+        P.ruban('lien', [d + [0, .006, 0], d + [sg * .016, .020, -.05], d + [sg * .030, .026, -.12], d + [sg * .030, .034, -.18]], [Y] * 4, .018, lien, .004)
+    W = np.array([v.co for v in o.data.vertices])[:n]
+    haut = c.T['neck01'][2]
+    B0 = []
+    for sg in (1, -1):
+        K = np.array([W[0 if sg < 0 else -1] + [0, .004, -.012], [sg * .105, -.10, haut - .10], [sg * .100, -.055, haut - .030], [sg * .096, .01, haut + .01], [sg * .092, .07, haut - .03],
+                      [sg * .070, .14, haut - .10], [0, .16, haut - .205], [-sg * .085, .16, haut - .33], [-sg * .128, .13, zt + .012]])
+        K[1:, 0] += ctr[0]
+        from scipy.interpolate import CubicSpline
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]
+        k = CubicSpline(t, K)(np.linspace(0, t[-1], 34))
+        L_ = [contre(ar, np.array([ctr[0] + (b[0] - ctr[0]) * .45, ctr[1] - .01, min(b[2], haut - .10)]), b, .0042 + (.0045 if sg > 0 else 0)) for b in k]
+        Q_ = np.array([a_ for a_, _ in L_])
+        for _ in range(3):
+            Q_[1:-1] = (Q_[:-2] + 2 * Q_[1:-1] + Q_[2:]) / 4
+        P.ruban('bretelle', Q_, [b_ for _, b_ in L_], .036, mat, .0042)
+        B0.append(Q_)
+    g = np.linalg.norm(B0[0][:, None] - B0[1][None], axis=-1)
+    i, j = np.unravel_index(np.where(B0[0][:, None, 1] > ctr[1] + .03, g, 9).argmin(), g.shape)
+    x = (B0[0][i] + B0[1][j]) / 2
+    bpy.ops.mesh.primitive_torus_add(major_radius=.021, minor_radius=.0036, major_segments=40, minor_segments=12, location=tuple(x + [0, .010, 0]), rotation=(math.radians(84), 0, 0))
+    bpy.context.object.data.materials.append(laiton)
+    bpy.context.object.data.shade_smooth()
+    for q_ in tr:
+        bpy.data.objects.remove(q_)
+    return o
+
+
+def revers(s, mat):
+    """Les manches retroussées : deux bourrelets de toile au-dessus du coude, jamais ronds."""
+    V = np.array([v.co for v in s.che.data.vertices])
+    r = np.random.default_rng(3)
+    for k, sg in (('L', 1), ('R', -1)):
+        e, w = s.c.T[f'lowerarm01.{k}'], s.c.T[f'wrist.{k}']
+        d = unit(w - e)
+        x = (V - e) @ d
+        fin = x[(np.linalg.norm(np.cross(V - e, d), axis=1) < .10) & (V[:, 0] * sg > 0)].max()
+        u = unit(np.cross(d, [0, 1, 0]))
+        v = np.cross(d, u)
+        q = V[(np.abs(x - fin + .012) < .012) & (np.linalg.norm(np.cross(V - e, d), axis=1) < .10)]
+        c0 = q.mean(0)
+        ray = np.linalg.norm(np.cross(q - c0, d), axis=1).mean()
+        for h, g, ep in ((-.004, .003, .0085), (-.018, .005, .0095), (-.033, .004, .0085)):
+            a = np.linspace(0, 2 * math.pi, 40, endpoint=False)
+            f = r.uniform(0, 6.28, 3)
+            rr = ray + g + .0022 * np.sin(2 * a + f[0]) + .0016 * np.sin(5 * a + f[1])
+            hh = h + .0035 * np.sin(a + f[2])
+            tube('revers', [tuple(c0 + d * (.012 + hh[i]) + (u * math.cos(a[i]) + v * math.sin(a[i])) * rr[i]) for i in range(40)], ep, mat, cyc=True, res=3)
+
+
+def vetir_balt():
+    c = corps_balt()
+    p = aplomb(c, .30, 10)
+    poing = ((18, 20, 16), (42, 54, 30), (46, 58, 32), (48, 60, 32), (50, 58, 32))
+    p['doigts.R'], p['avant.R'] = poing, (-.02, -.34, -1)
+    c.poser(p)
+    s = A.Personne(c, I.peau((.27, .145, .092)))
+    s.toile = P.etoffe((.070, .062, .054), 'pantalon', .93, 1200, .28, (0., .55, .40), .25, .008)
+    s.lin = P.etoffe((.42, .375, .29), 'chemise', .90, 1300, .16, None, .20, .007, .10)
+    s.pan = P.pantalon(s, s.toile, True)
+    s.che = T.tee(s, s.lin, 1.14, -.040, .034, .012, 11, .26)
+    s.che.modifiers['tissu'].settings.shrink_min = -.04
+    s.simule(vent=((1, .2, .1), .5, .3))
+    s.r, s.bottes, s.aide, s.assis, s.fini, s.tissus = T.reperes(c), True, 'aucune', False, [], []
+    P.plis_porte(s)
+    s.dessus(s.che, s.pan, .004, 5)
+    s.ourlet(s.che, .0017)
+    s.peausserie = P.cuir((.135, .074, .036), 'tablier', .58, .8)
+    s.ganse = P.cuir((.060, .032, .018), 'ganse', .55, .6)
+    s.laiton = P.laiton()
+    s.tab = tablier_cuir(s, s.peausserie, s.ganse, s.laiton, c.T['spine04'][2] + .045)
+    epaissir(s.tab, .0032)
+    return s
+
+
+def balt():
+    s = cousu('balt', vetir_balt)
+    s.cuir, s.sombre = P.cuir((.090, .046, .024)), P.cuir((.034, .022, .015), 'cuir-sombre', .55, .35)
+    P.chausser(s)
+    revers(s, s.lin)
+    from voyageurs import cheveux_dos
+    ton = (.014, .009, .007)
+    cheveux_dos(s, ton, 60000, .017, 0, .30)
+    # le marteau : le manche passe au creux des doigts, la tête pend devant le genou
+    h, d = I.poignee(s.c, 'R'), unit([-.04, -.42, -.90])
+    bois, fer = P.etoffe((.20, .115, .055), 'manche', .6, 300, .3), P.matiere((.11, .11, .115), 'fer', .42, 1., grain=(60, .4, .001))
+    tube('manche', [h - d * .11, h - d * .02, h + d * .12, h + d * .27], .0135, bois, rayons=[1.12, 1, .92, 1.0])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(h + d * .275))
+    b = bpy.context.object
+    b.name, b.dimensions = 'fer', (.046, .118, .046)
+    b.rotation_mode, b.rotation_quaternion = 'QUATERNION', Vector(tuple(unit(np.cross(d, X)))).to_track_quat('Y', 'Z')
+    e = b.modifiers.new('b', 'BEVEL')
+    e.width, e.segments = .007, 3
+    b.data.materials.append(fer)
+    visage(s, ton, s.c.T['head'] + [.6, -4, 0], 1.8)
+    finir(s, 'balt')
 
 
 # ------------------------------------------------------------------ sortie
@@ -411,5 +562,5 @@ if __name__ == '__main__':
     t = time.time()
     if sys.argv[1] != 'essai':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(joren=joren, lison=lison, essai=essai)[sys.argv[1]](*sys.argv[2:])
+    dict(joren=joren, lison=lison, balt=balt, essai=essai)[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)

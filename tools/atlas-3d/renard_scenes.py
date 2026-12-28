@@ -18,7 +18,7 @@ from formes import camera, lampe, monde, vider
 
 ECH = 1.12 / 1.42                                                           # les scènes agrandissent leur renard d'autant
 # le gris de brume d'animaux.py, réparti comme la robe du carnet
-BRUME = dict(R.ROUX, queue=(.150, .178, .210), roux=(.215, .245, .275), dos=(.140, .166, .198), flanc=(.240, .268, .296), clair=(.68, .70, .70), noir=(.020, .023, .028), brun=(.085, .098, .115),
+BRUME = dict(R.ROUX, queue=(.150, .178, .210), roux=(.215, .245, .275), dos=(.140, .166, .198), flanc=(.240, .268, .296), clair=(.43, .455, .475), noir=(.020, .023, .028), brun=(.085, .098, .115),
              gris=(.26, .28, .30), larme=(.045, .054, .066))
 #                geste    lacet, tangage, roulis de la tête, ce qu'il regarde
 POSES = {'renard-couche': ('couche', 0, 0, 0, (0, -3, .4)),
