@@ -125,3 +125,32 @@ test('la limite du site est de 40 Mo', () => {
   assert.match(G.analyse('x'.repeat(G.WEB_MAX_CHARS + 1), { maxChars: G.WEB_MAX_CHARS }).error, /40 Mo/);
   assert.match(G.analyse('x'.repeat(15 * 1024 * 1024 + 1)).error, /15 Mo/);
 });
+
+/* F37 : le temps de lecture suit la taille du fichier, même abîmé. Une lecture ordinaire de cette taille prend quelques millièmes de seconde. */
+const A = require('../js/core/activity-file.js');
+const remplir = (motif, gros = 600000) => motif.repeat(Math.ceil(gros / motif.length));
+const dansUnPoint = (texte) => fichier((points) => { points[1].ext = texte; }, 60);
+for (const [nom, contenu] of [
+  ['un commentaire ouvert et jamais fermé', dansUnPoint(remplir('<!-- '))],
+  ['un texte brut ouvert et jamais fermé', dansUnPoint(remplir('<![CDATA[ '))],
+  ['une balise remplie d’espaces', dansUnPoint(`<extensions${remplir(' ', 200000)}x></extensions>`)],
+]) {
+  for (const [format, lire] of [['GPX', (t) => G.analyse(t)], ['TCX', (t) => A.lire(t.replace('<gpx version="1.1">', '<TrainingCenterDatabase>').replace('</gpx>', '</TrainingCenterDatabase>'))]]) {
+    test(`${format} : un fichier abîmé par ${nom} est refusé tout de suite`, () => {
+      const debut = performance.now(), lu = lire(contenu), duree = performance.now() - debut;
+      assert.equal(lu.ok, false);
+      assert.ok(duree < 1000, `lu en ${Math.round(duree)} ms`);
+    });
+  }
+}
+test('beaucoup d’attributs dans une balise se lisent sans attendre', () => {
+  const debut = performance.now();
+  const lu = G.analyse(dansUnPoint(`<extensions ${Array.from({ length: 20000 }, (_, i) => `a${i}="1"`).join(' ')}></extensions>`));
+  assert.equal(lu.ok, true);
+  assert.ok(performance.now() - debut < 1000);
+});
+test('les commentaires et les textes bruts bien fermés restent sans effet, l’un dans l’autre compris', () => {
+  const lu = G.analyse(fichier((p) => { p[1].ext = '<!-- <trkpt> --><extensions><note><![CDATA[ a <!-- b ]]></note></extensions><!-- <![CDATA[ -->'; }));
+  assert.equal(lu.ok, true);
+  assert.equal(lu.distanceKm, sain.distanceKm);
+});
