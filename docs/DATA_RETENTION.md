@@ -54,7 +54,7 @@ Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a
 l'identifiant, ni l'e-mail, ni le nom n'y sont. Il sert à une chose : qu'une copie de sauvegarde remise en place ne fasse pas revenir un compte effacé.
 Aucune application ne peut le lire.
 
-## Copies de sauvegarde chiffrées (TITAN Shield, en service depuis le 28/12/2026)
+## Copies de sauvegarde chiffrées (TITAN Shield, premières copies le 28/12/2026)
 
 Chaque nuit, et avant une migration, GitHub Actions lit la base, essaie la copie dans un Postgres jetable, la chiffre et l'envoie chez Cloudflare R2, dans
 l'Union européenne. TITAN retire les copies de plus de 30 jours ; la règle de Cloudflare les efface à 31 jours même si GitHub s'arrête. Un compte effacé en

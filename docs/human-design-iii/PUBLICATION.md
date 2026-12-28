@@ -197,7 +197,7 @@ select private.titan_club_successor(c.id) as fait, count(*) from private.titan_c
 ```
 
 **Avant chaque paquet, une sauvegarde de la base.** GitHub › Actions › « TITAN Shield — sauvegarde » › Run workflow, type `premigration`. Attendre
-qu'elle soit verte avant d'appliquer. Elle marche depuis le 28/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
+qu'elle soit verte avant d'appliquer. Premières copies réussies le 28/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
 sans copie, ne rien appliquer. La fusion dans `main` (étape 3) en lance une toute seule, mais elle ne remplace pas celle du jour où un paquet passe.
 
 Avant le premier paquet, deux choses obligatoires en plus :
