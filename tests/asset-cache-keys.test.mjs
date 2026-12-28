@@ -95,3 +95,11 @@ test("the review drawer Netlify adds to deploy previews cannot cover the navigat
   const every = [...pages, ...["en", "de"].flatMap(l => readdirSync(ROOT + "dist/" + l).filter(f => f.endsWith(".html")).map(f => `${l}/${f}`))];
   for (const page of every.filter(p => !/^google/.test(p))) { const html = readFileSync(ROOT + "dist/" + page, "utf8"); assert.ok(sheets.some(sheet => html.includes(sheet + "?")), `${page} loads one of the base sheets`); }
 });
+
+// F28: what the build does for the first display (docs/human-design-iii/F28-PREMIER-AFFICHAGE.md), read in the built site itself.
+test("the published scripts and stylesheets leave their comments in the repository", () => {
+  for (const file of ["js/app/accueil.js", "js/state.js", "js/app/seance.js", "css/titan/composants.css", "css/ascension.css"]) {
+    const source = readFileSync(ROOT + file, "utf8"), published = readFileSync(ROOT + "dist/" + file, "utf8");
+    assert.ok(published.length < source.length * 0.95, `${file}: ${published.length} bytes published for ${source.length} written`);
+  }
+});
