@@ -150,9 +150,7 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
 }
 
 /* Le lac calculé (tools/relief), pour la page introuvable : la même vue qu'à l'entrée, chargée seulement ici. */
-.pub-vue { height: clamp(0px, calc(100svh - 410px - var(--ga4-h, 0px)), 46svh); background: url(/image/relief/accueil-large-jour.webp) center 62% / cover no-repeat; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) .pub-vue { background-image: url(/image/relief/accueil-large-nuit.webp); } }
-[data-theme="dark"] .pub-vue { background-image: url(/image/relief/accueil-large-nuit.webp); }
+.pub-vue { height: clamp(0px, calc(100svh - 410px - var(--ga4-h, 0px)), 46svh); background: url(/image/relief/accueil-large.webp) center 62% / cover no-repeat; }
 
 /* Listes : des lignes et un filet, pas de cartes. */
 .pub-grid { display: grid; gap: 0 40px; }

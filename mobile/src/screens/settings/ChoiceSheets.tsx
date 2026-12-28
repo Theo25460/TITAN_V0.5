@@ -8,8 +8,6 @@ import { getDeviceLocale, getLocalePreference, LOCALES, setLocalePreference, t, 
 import { haptic } from "../../lib/haptics";
 import { useOnline } from "../../lib/network";
 import { usePremieres } from "../../lib/premiereSemaine";
-import { APPARENCES, setApparence } from "../../theme/apparence";
-import { apparenceChoisie, type Apparence } from "../../theme/mode";
 import { SpaceProvider } from "../../theme/space";
 import { ListRow } from "../../ui/Rows";
 import { SheetBody } from "../../ui/Sheet";
@@ -36,28 +34,6 @@ export function LanguageSheet({ navigation }: Props) {
         {options.map((p, i) => (
           <ListRow key={p} testID={`language-${p}`} title={t(`language.${p}`)} detail={p === "system" ? t("language.systemHint", { language: t(`language.${getDeviceLocale()}`) }) : undefined}
             selected={chosen === p} onPress={() => choose(p)} last={i === options.length - 1} />
-        ))}
-      </SheetBody>
-    </SpaceProvider>
-  );
-}
-
-/** Claire, sombre, ou comme le téléphone. Le choix redessine l'application : la feuille part d'abord. */
-export function AppearanceSheet({ navigation }: Props) {
-  useLocale();
-  const chosen = apparenceChoisie();
-  const choose = (p: Apparence) => {
-    haptic("selection");
-    navigation.goBack();
-    if (p !== chosen) setTimeout(() => { setApparence(p).catch(() => {}); }, SHEET_OUT_MS);
-  };
-  return (
-    <SpaceProvider space="profil">
-      <SheetBody short title={t("common.nav.appearance")} onClose={navigation.goBack}>
-        {/* i18n-dynamic: "settings.appearance." (auto, clair, sombre) */}
-        {APPARENCES.map((p, i) => (
-          <ListRow key={p} testID={`appearance-${p}`} title={t(`settings.appearance.${p}`)} detail={p === "auto" ? t("settings.appearance.autoHint") : undefined}
-            selected={chosen === p} onPress={() => choose(p)} last={i === APPARENCES.length - 1} />
         ))}
       </SheetBody>
     </SpaceProvider>

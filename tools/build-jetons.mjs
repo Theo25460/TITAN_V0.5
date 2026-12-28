@@ -1,6 +1,6 @@
 // HUMAN DESIGN III : design/jetons.json est la source unique de la charte. Ce script en tire la feuille du Web
-// (css/titan/jetons.css) et le thème des applications (mobile/src/theme/tokens.ts). Deux modes, clair et sombre : ils suivent
-// l'appareil, sauf si la personne a choisi dans Réglages (js/passage.js pose alors data-theme avant la première image).
+// (css/titan/jetons.css) et le thème des applications (mobile/src/theme/tokens.ts). Un seul mode, sombre et cyan : décision du
+// propriétaire du 28/12/2026. Le réglage de l'appareil n'y change rien.
 //   node tools/build-jetons.mjs            écrit les deux fichiers
 //   node tools/build-jetons.mjs --check    échoue si l'un d'eux n'est pas à jour
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,23 +14,19 @@ const cle = (k) => (/^[a-z_$][\w$]*$/i.test(k) ? k : js(k));
 /** Un espace qui n'a pas sa couleur prend celles d'un autre (« comme »). */
 const espace = (j, id) => ({ ...j.espaces[j.espaces[id].comme || id], territoires: j.espaces[id].territoires });
 
-function couleursCss(j, mode) {
-  const l = [`color-scheme: ${mode === "clair" ? "light" : "dark"};`];
-  for (const [nom, c] of Object.entries(j.couleurs)) l.push(`--${nom}: ${c[mode]};`);
-  for (const [nom, f] of Object.entries(j.familles)) l.push(`--${nom}: ${f[mode]};`);
-  for (const [id, e] of Object.entries(j.espaces)) if (!e.comme) l.push(`--e-${id}: ${e[mode].accent};`, `--e-${id}-sur: ${e[mode].encre};`, `--e-${id}-doux: ${e[mode].doux};`);
+function couleursCss(j) {
+  const l = ["color-scheme: dark;"];
+  for (const [nom, c] of Object.entries(j.couleurs)) l.push(`--${nom}: ${c.valeur};`);
+  for (const [nom, f] of Object.entries(j.familles)) l.push(`--${nom}: ${f};`);
+  for (const [id, e] of Object.entries(j.espaces)) if (!e.comme) l.push(`--e-${id}: ${e.accent};`, `--e-${id}-sur: ${e.encre};`, `--e-${id}-doux: ${e.doux};`);
   return l;
 }
 
 export function feuilleCss(j) {
   const l = [];
   const bloc = (selecteur, lignes, marge = "") => l.push(`${marge}${selecteur} {`, ...lignes.map((x) => `${marge}  ${x}`), `${marge}}`);
-  l.push("/* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier. */", "/* Le mode clair, puis le mode sombre : celui de l'appareil, celui que la personne a choisi, ou celui d'un décor de nuit (le jeu). */");
-  bloc(":root", couleursCss(j, "clair"));
-  l.push("@media (prefers-color-scheme: dark) {");
-  bloc(":root:not([data-theme])", couleursCss(j, "sombre"), "  ");
-  l.push("}");
-  bloc(':root[data-theme="dark"],\n.nuit', couleursCss(j, "sombre"));
+  l.push("/* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier. */");
+  bloc(":root", couleursCss(j));
   l.push("", ":root {");
   const plafond = Object.fromEntries(Object.values(j.textes).filter((t) => t.plafond).map((t) => [t.taille, t.plafond]));
   // Les tailles suivent le réglage de l'appareil (rem) ; les très grands chiffres grandissent au plus de 30 %.
@@ -39,10 +35,10 @@ export function feuilleCss(j) {
   for (const [nom, m] of Object.entries(j.mesures)) l.push(`  --m-${nom}: ${m.valeur}px;`);
   for (const [nom, d] of Object.entries(j.durees)) l.push(`  --d-${nom}: ${d.valeur}ms;`);
   l.push('  --police: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;', "}", "");
-  l.push("/* L'encre dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */");
+  l.push("/* Le cyan dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */");
   for (const source of Object.keys(j.espaces).filter((id) => !j.espaces[id].comme)) {
     const ids = Object.keys(j.espaces).filter((id) => id === source || j.espaces[id].comme === source);
-    const cibles = [...(source === "qg" ? [":root", ".nuit"] : []), ...ids.flatMap((id) => [...j.espaces[id].territoires.map((t) => `body[data-territory="${t}"]`), `[data-space="${id}"]`])];
+    const cibles = [...(source === "qg" ? [":root"] : []), ...ids.flatMap((id) => [...j.espaces[id].territoires.map((t) => `body[data-territory="${t}"]`), `[data-space="${id}"]`])];
     bloc(cibles.join(",\n"), [`--espace: var(--e-${source});`, `--sur-espace: var(--e-${source}-sur);`, `--espace-doux: var(--e-${source}-doux);`]);
   }
   l.push("", "/* Les styles de texte : une famille, deux largeurs. */");
@@ -59,28 +55,20 @@ export function feuilleCss(j) {
 export function themeNatif(j) {
   const l = [];
   const objet = (nom, paires, suite = " as const") => { l.push(`export const ${nom} = {`); for (const [k, v] of paires) l.push(`  ${cle(k)}: ${v},`); l.push(`}${suite};`, ""); };
-  const modes = ["clair", "sombre"];
-  /** Une table par mode, puis l'objet que lisent les écrans : il répond dans le mode du moment (theme/mode.ts). */
-  const vivant = (nom, type, paires) => {
-    for (const mode of modes) { l.push(`const ${nom}_${mode} = {`); for (const [k, v] of paires(mode)) l.push(`  ${cle(k)}: ${v},`); l.push(`}${type ? ` satisfies ${type}` : ""};`); }
-    l.push(`export const ${nom}${type ? `: ${type}` : ""} = vivant({ clair: ${nom}_clair, sombre: ${nom}_sombre });`, "");
-  };
   l.push(
     "/* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier.",
-    "   Deux modes, clair et sombre, une famille de caractères en deux largeurs. Le Web lit les mêmes valeurs dans css/titan/jetons.css.",
-    "   Une couleur se lit au moment de dessiner : dans un composant, ou dans feuille(() => ({ … })) (theme/mode.ts). */",
-    'import { vivant } from "./mode";',
+    "   Sombre et cyan, une famille de caractères en deux largeurs. Le Web lit les mêmes valeurs dans css/titan/jetons.css. */",
     "",
   );
-  vivant("colors", "", (m) => [...Object.values(j.couleurs).map((c) => [c.natif, js(c[m])]), ...Object.entries(j.heritage.couleurs).map(([k, v]) => [k, js(v[m])])]);
+  objet("colors", [...Object.values(j.couleurs).map((c) => [c.natif, js(c.valeur)]), ...Object.entries(j.heritage.couleurs).map(([k, v]) => [k, js(v)])]);
   l.push(
     "/** A space of the app: its colour, the ink that sits on it, a soft wash and a hairline of it, and the field behind an old header. */",
     `export type SpaceId = ${Object.keys(j.espaces).map(js).join(" | ")};`,
     "export type SpaceTheme = { id: SpaceId; accent: string; ink: string; soft: string; line: string; field: string };",
   );
-  vivant("spaces", "Record<SpaceId, SpaceTheme>", (m) => Object.keys(j.espaces).map((id) => { const e = espace(j, id)[m]; return [id, `{ id: ${js(id)}, accent: ${js(e.accent)}, ink: ${js(e.encre)}, soft: ${js(e.doux)}, line: ${js(e.contour)}, field: ${js(e.champ)} }`]; }));
+  objet("spaces: Record<SpaceId, SpaceTheme>", Object.keys(j.espaces).map((id) => { const e = espace(j, id); return [id, `{ id: ${js(id)}, accent: ${js(e.accent)}, ink: ${js(e.encre)}, soft: ${js(e.doux)}, line: ${js(e.contour)}, field: ${js(e.champ)} }`]; }), "");
   l.push("/** Sport families: data visualisation only, never decoration. */");
-  vivant("familyColors", "Record<string, string>", (m) => Object.entries(j.familles).map(([k, v]) => [k, js(v[m])]));
+  objet("familyColors: Record<string, string>", Object.entries(j.familles).map(([k, v]) => [k, js(v)]), "");
   l.push("/** 4 px grid. */");
   objet("space", Object.entries(j.heritage.espace));
   l.push("/** Small radii everywhere; only portraits, beacons and counters are round. */");

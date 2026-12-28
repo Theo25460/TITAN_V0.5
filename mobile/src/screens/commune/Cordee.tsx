@@ -2,7 +2,7 @@
    sortie et la discussion. Un jour actif vaut une pierre, trois au plus par semaine et par personne. On lit des jours, jamais des minutes. */
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Commune, type OuvrageId } from "../../core/commune";
@@ -10,7 +10,6 @@ import { maPause, agirCordee, type Cordee, type Membre, type useCordeeCommune, u
 import { t } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Empty, ListRow, Progress } from "../../ui/Rows";
@@ -185,7 +184,7 @@ export function LigneOuvrage({ lue, navigation, onClubs, onInviter }: { lue: Lue
   return rang(t("commune.ligne.sans"), t("commune.ligne.lien"), image("salle", 3), onInviter);
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   section: { gap: 12 },
   page: { paddingHorizontal: layout.margin, paddingTop: 16, gap: 24 },
   tete: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 12 },
@@ -197,4 +196,4 @@ const styles = feuille(() => ({
   points: { flexDirection: "row", gap: 6 },
   point: { width: 10, height: 10, borderRadius: 5 },
   boutons: { gap: 8 },
-}));
+});

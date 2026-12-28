@@ -67,7 +67,7 @@ test("four groups, in the order of the mission", async () => {
   await show();
   expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual(["Sport", "Application", "Mes données", "Compte"]);
   expect(rows("sport")).toEqual(["sports", "week-goal", "sources"]);
-  expect(rows("app")).toEqual(["notifications", "language", "appearance", "animations", "haptics"]);
+  expect(rows("app")).toEqual(["notifications", "language", "animations", "haptics"]);
   expect(rows("data")).toEqual(["import", "export", "privacy", "refresh"]);
   expect(rows("account")).toEqual(["account", "password", "subscription", "help", "legal", "logout", "delete"]);
 });
@@ -251,8 +251,5 @@ test("NAV-14: a row and the screen it opens carry the same words", async () => {
   const root = fs.readFileSync(path.join(__dirname, "../src/navigation/RootNavigator.tsx"), "utf8");
   const pairs = [...settings.matchAll(/title=\{t\("(common\.nav\.\w+)"\)\}[^\n]*?navigate\("(\w+)"\)/g)].map((m) => [m[2], m[1]]);
   expect(pairs.length).toBeGreaterThan(8);
-  // These three open as a sheet, which writes its own title.
-  const sheets = fs.readFileSync(path.join(__dirname, "../src/screens/settings/ChoiceSheets.tsx"), "utf8");
-  expect(sheets).toMatch(/AppearanceSheet[\s\S]*title=\{t\("common\.nav\.appearance"\)\}/);
-  for (const [route, key] of pairs) if (!["Language", "Appearance", "WeekGoal"].includes(route!)) expect(root).toMatch(new RegExp(`name="${route}"[^\\n]*t\\("${key}"\\)`));
+  for (const [route, key] of pairs) if (!["Language", "WeekGoal"].includes(route!)) expect(root).toMatch(new RegExp(`name="${route}"[^\\n]*t\\("${key}"\\)`));
 });

@@ -5,7 +5,6 @@ import { Linking, StyleSheet, View } from "react-native";
 import { t } from "../i18n";
 import { metresParPoint, refuserFond, type Fond, type Lieu } from "../lib/carte";
 import { reducedMotion } from "../lib/motion";
-import { feuille } from "../theme/mode";
 import { colors, radius, spaces } from "../theme/tokens";
 import { IconButton } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -79,7 +78,7 @@ export function CarteVisee({ fond, lieu, rayon, nom, aide, onLieu, onPret, onPan
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   plan: { height: HAUTE, overflow: "hidden", borderRadius: radius.r2, backgroundColor: colors.bg1 },
   milieu: { alignItems: "center", justifyContent: "center" },
   rond: { position: "absolute", borderWidth: 3, borderColor: colors.tx, backgroundColor: spaces.profil.soft },
@@ -87,4 +86,4 @@ const styles = feuille(() => ({
   boutons: { position: "absolute", top: 12, right: 12, gap: 8 },
   bouton: { borderRadius: radius.pill, backgroundColor: colors.bg },
   credit: { position: "absolute", right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: colors.bg },
-}));
+});

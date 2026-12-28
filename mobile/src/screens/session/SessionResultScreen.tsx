@@ -2,7 +2,7 @@
    most, one useful sentence or nothing, the XP, the beacon if it moved, « Terminer ». Nothing is shown as gained before the server's answer. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionInterstitial } from "../../ads/useSessionInterstitial";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
@@ -44,7 +44,6 @@ import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { teinte } from "../../theme/teintes";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, FillContext, IconButton } from "../../ui/Button";
@@ -354,7 +353,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   /** The colour of the sport takes the room nothing else asks for. */
   top: { flexGrow: 1, paddingBottom: 20 },
@@ -367,4 +366,4 @@ const styles = feuille(() => ({
   measures: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 14, marginTop: 14 },
   after: { gap: 12, marginTop: 14 },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
-}));
+});

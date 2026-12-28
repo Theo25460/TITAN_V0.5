@@ -24,7 +24,6 @@ import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { recordLabel } from "../../lib/recordBook";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Segmented } from "../../ui/Controls";
@@ -271,7 +270,7 @@ function Geste({ o, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   solde: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 8 },
   entete: { backgroundColor: colors.bg },
   scene: { height: 212, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: colors.bg2 },
@@ -287,4 +286,4 @@ const styles = feuille(() => ({
   tuile: { width: 92, height: 72, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radius.r2 },
   mention: { flexDirection: "row", alignItems: "center", gap: 4 },
   geste: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingBottom: 12 },
-}));
+});

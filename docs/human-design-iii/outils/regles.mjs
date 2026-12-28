@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** La charte elle-même (design/jetons.json) : ses tailles et les noms de ses couleurs. Leur valeur se lit dans la page, dans son mode. */
+/** La charte elle-même (design/jetons.json) : ses tailles et les noms de ses couleurs. Leur valeur se lit dans la page. */
 const JETONS = JSON.parse(readFileSync(new URL("../../../design/jetons.json", import.meta.url), "utf8"));
 export const ECHELLE = JETONS.tailles;
 const COULEURS = [...Object.keys(JETONS.couleurs), ...Object.keys(JETONS.familles), ...Object.keys(JETONS.espaces).flatMap((n) => [`e-${n}`, `e-${n}-sur`, `e-${n}-doux`])];
@@ -29,16 +29,11 @@ export function mesurer({ echelle, couleurs }) {
   const tous = [...document.querySelectorAll("header, header *, main, main *")].filter((e) => !e.closest("nav[aria-label*='principale' i],dialog:not([open]),noscript,template") && vu(e));
   const dedans = tous.filter((e) => main.contains(e) && e !== main);
 
-  /* Les couleurs, par leur jeton. Un bloc de nuit (le jeu) a les siennes : elles se lisent là où est l'élément. */
+  /* Les couleurs, par leur jeton. */
   const rgb = (v) => { const h = v.trim(); return /^#[\da-f]{6}$/i.test(h) ? h.match(/\w\w/g).map((x) => parseInt(x, 16)).join() : (h.match(/[\d.]+/g) || []).length >= 3 ? h.match(/[\d.]+/g).slice(0, 3).map(Number).join() : null; };
-  const lus = new Map();
-  const jetons = (e) => {
-    const de = e.closest(".nuit,[data-theme],[data-theme-fixe]") || document.body;
-    if (!lus.has(de)) { const s = getComputedStyle(de), m = Object.fromEntries(couleurs.map((n) => [n, rgb(s.getPropertyValue(`--${n}`))])); lus.set(de, { ...m, tous: new Set(Object.values(m).filter(Boolean)) }); }
-    return lus.get(de);
-  };
+  const lues = getComputedStyle(document.body), J = Object.fromEntries(couleurs.map((n) => [n, rgb(lues.getPropertyValue(`--${n}`))])), toutes = new Set(Object.values(J).filter(Boolean));
   const espaceDe = (e) => rgb(getComputedStyle(e).getPropertyValue("--espace"));
-  const { cyan, citron, ambre } = jetons(main), espace = espaceDe(document.body);
+  const { cyan, ambre } = J, espace = espaceDe(document.body);
   const vive = (c) => { const [a, b, d] = c.split(",").map(Number); return Math.max(a, b, d) - Math.min(a, b, d) > 48; };
   const sport = (e) => e.closest("svg,canvas") || e.querySelector(":scope > svg");
   const lireRgb = (v) => { const c = (v || "").match(/[\d.]+/g)?.map(Number); return !c || c.length < 3 || (c.length === 4 && c[3] < 0.3) ? null : c.slice(0, 3).join(); };
@@ -51,24 +46,22 @@ export function mesurer({ echelle, couleurs }) {
       for (const c of ["Top", "Right", "Bottom", "Left"]) if (parseFloat(s[`border${c}Width`]) > 0 && s[`border${c}Style`] !== "none") vues.push(["bord", lireRgb(s[`border${c}Color`])]);
     }
     for (const [ou, c] of vues) {
-      if (!c || !vive(c) || c === espaceDe(e)) continue;
-      const J = jetons(e);
+      if (!c || !vive(c)) continue;
       const porteur = dessin && !e.closest("button,a") ? dessin.parentElement : e.closest("button,a") || e;
-      const deSeance = /^(?:Noter|Enregistrer|Démarrer|Commencer|Reprendre|Refaire|Continuer|Ajouter|Nouvelle séance|Séance|Faire)/.test(dit(porteur));
       if (dessin?.matches(".asc-brand-mark, .pub-mark, .marque svg")) continue; // le logo a sa propre couleur, le jeton « marque »
-      if ((c === J.signe || c === J.citron) && deSeance) continue; // la nuit, le citron est aussi l'accent
-      // L'accent est un trait, jamais une surface : le tracé, l'avancement, ce qui attend. Il n'écrit rien et ne remplit pas un bouton.
+      // F39 : le cyan est l'accent de tous les espaces et du bouton de la séance. Il dit un geste ou un avancement : une phrase ordinaire ne le
+      // porte pas, une surface qui ne se touche pas non plus.
       if (c === J.cyan) {
-        const b = e.getBoundingClientRect();
-        if (dit(e) && !dessin && !sport(e)) dire("DES-01", `accent hors d'un tracé ou d'un avancement, ${ou} : ${nom(e)}`);
-        else if (ou === "fond" && Math.min(b.width, b.height) > 24) dire("DES-01", `accent en aplat de ${Math.round(b.width)} × ${Math.round(b.height)} px : ${nom(porteur)}`);
+        const b = e.getBoundingClientRect(), geste = e.closest("button,a,label,summary,input,[role=button],[role=tab],[role=radio]");
+        if (ou === "fond" && !geste && !sport(e) && Math.min(b.width, b.height) > 24) dire("DES-01", `accent en aplat de ${Math.round(b.width)} × ${Math.round(b.height)} px : ${nom(porteur)}`);
+        else if (dit(e) && !geste && !dessin && !sport(e)) dire("DES-01", `accent hors d'un geste ou d'un avancement, ${ou} : ${nom(e)}`);
         continue;
       }
-      if (c === J.signe || c === J.citron) { dire("DES-01", `citron hors d'une séance, ${ou} : ${nom(porteur)}`); continue; }
+      if (c === espaceDe(e)) continue;
       // Une barre, un point ou une icône n'écrit rien : la couleur y dit la famille du sport. Un texte coloré, lui, promet un geste.
       if ([J.endurance, J.force, J.technique, J.jeu, J.mobilite].includes(c)) { if (dit(e) && !dessin && !sport(e)) dire("DES-01", `couleur de famille hors d'un sport, ${ou} : ${nom(e)}`); continue; }
       if (c === J.ambre) { if (!porteur.closest("[data-record],[data-dernier],[data-records],#records") && !/record|balise|rare|allum/i.test(dit(porteur.closest("section,article,li,a,button") || porteur))) dire("DES-01", `ambre hors d'un record ou d'un moment rare, ${ou} : ${nom(porteur)}`); continue; }
-      if (!J.tous.has(c)) dire("DES-01", `couleur sans jeton ${c}, ${ou} : ${nom(porteur)}`);
+      if (!toutes.has(c)) dire("DES-01", `couleur sans jeton ${c}, ${ou} : ${nom(porteur)}`);
     }
   }
 
@@ -102,7 +95,7 @@ export function mesurer({ echelle, couleurs }) {
 
   /* Un seul bouton plein dans le contenu. */
   const actif = (e) => e.matches("[aria-checked],[aria-pressed],[aria-current],[aria-selected],[role=radio],[role=tab]");
-  const pleins = dedans.filter((e) => e.matches("button,a[href],[role=button]") && !actif(e) && e.getBoundingClientRect().height >= 32 && e.getBoundingClientRect().width >= 48 && [espace, citron, cyan, ambre].includes(lireRgb(getComputedStyle(e).backgroundColor)));
+  const pleins = dedans.filter((e) => e.matches("button,a[href],[role=button]") && !actif(e) && e.getBoundingClientRect().height >= 32 && e.getBoundingClientRect().width >= 48 && [espace, cyan, ambre].includes(lireRgb(getComputedStyle(e).backgroundColor)));
   for (const e of dedans) if (e.matches("button") && getComputedStyle(e).borderTopStyle === "outset") dire("DES-08", `bouton sans style, celui du navigateur : ${nom(e)}`);
   if (pleins.length > 1) dire("DES-08", `${pleins.length} boutons pleins : ${pleins.map((e) => dit(e).slice(0, 30)).join(" / ")}`);
 
@@ -118,7 +111,7 @@ export function mesurer({ echelle, couleurs }) {
      a le fond de la page sur le « creux » du groupe ; une réponse courte est pleine ; une réponse en liste a une coche ; une rangée ouverte à
      droite a le fond « creux ». Un jour (aria-current="date") n'est pas un choix. */
   for (const e of dedans) if (e.matches("[aria-checked=true]:not([role=switch]),[aria-selected=true],[aria-pressed=true],[aria-current]:not([aria-current=false],[aria-current=date])")) {
-    const { fond: FOND, creux: CREUX, "creux-2": CREUX2 } = jetons(e), espace = espaceDe(e);
+    const { fond: FOND, creux: CREUX, "creux-2": CREUX2 } = J, espace = espaceDe(e);
     const s = getComputedStyle(e), f = lireRgb(s.backgroundColor), trait = /inset/.test(s.boxShadow) && s.boxShadow.includes(`rgb(${(espace || "").split(",").join(", ")})`);
     const socle = lireRgb(getComputedStyle(e.parentElement).backgroundColor), sousVue = trait || (parseFloat(s.borderBottomWidth) >= 2 && lireRgb(s.borderBottomColor) === espace);
     const style = !f && sousVue ? "vue" : f === FOND && (socle === CREUX || socle === CREUX2) ? "choix" : f === espace ? "réponse" : f === CREUX && e.matches("a,[role=row]") && parseFloat(s.borderLeftWidth) === 0 ? "rangée" : !f && e.querySelector(":scope > svg:last-child") && lireRgb(getComputedStyle(e.querySelector(":scope > svg:last-child")).color) === espace ? "coche" : "";

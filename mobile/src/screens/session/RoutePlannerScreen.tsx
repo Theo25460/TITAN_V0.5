@@ -5,7 +5,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DrawMap, openingView, viewOf } from "../../components/DrawMap";
 import { OfflineBanner } from "../../components/OfflineBanner";
@@ -25,7 +25,6 @@ import { readJSON } from "../../lib/storage";
 import { tilesConfigured, type View as MapView } from "../../lib/tiles";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, ButtonRow, IconButton } from "../../ui/Button";
 import { Chip, MeasureField, TextField } from "../../ui/Controls";
@@ -312,11 +311,11 @@ function Beside({ from, onPick }: { from: DrawnPoint; onPick: (p: DrawnPoint) =>
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   context: { position: "absolute", right: layout.margin, bottom: 12, maxWidth: "60%" },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12, gap: 12, backgroundColor: colors.bg },
   beside: { width: 320, justifyContent: "center" },
   // One height whatever it says, so that the map never moves under the finger.
   reading: { minHeight: 64, justifyContent: "center" },
-}));
+});

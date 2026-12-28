@@ -3,7 +3,7 @@
    le site (js/app/accueil.js, core/planning.ts). */
 import { useQuery } from "@tanstack/react-query";
 import { Children, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { AdBanner } from "../../components/AdBanner";
 import { ImageDepart } from "../../components/ImageSeance";
@@ -23,7 +23,6 @@ import { useOnline } from "../../lib/network";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import { usePremieres } from "../../lib/premiereSemaine";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { useCoachLearning } from "../community/coachPlaces";
 import { cadenceQuery } from "../community/reads";
@@ -129,10 +128,10 @@ export function HomeScreen() {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
   semaine: { gap: 12 },
   partie: { marginHorizontal: -layout.margin, paddingHorizontal: layout.margin, borderTopWidth: 8, borderTopColor: colors.bg2, paddingTop: 12 },
   depart: { marginHorizontal: -layout.margin },
   attente: { paddingTop: 160 },
-}));
+});

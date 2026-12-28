@@ -2,13 +2,12 @@
    « Bravo » au bout de la même ligne, puis le dessin de la séance d'un bord à l'autre. Le serveur ne donne ni exercices ni tracé : rien n'en
    est inventé. */
 import { useMemo, type ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Sports } from "../core";
 import { Partages } from "../core/image";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { layout, colors } from "../theme/tokens";
-import { feuille } from "../theme/mode";
 import { Sport } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
 import { Icon, type IconName } from "./Icon";
@@ -46,11 +45,11 @@ export function Bravo({ nombre, donne, onPress, titre, testID }: { nombre: strin
 }
 export const Recus = ({ mot, testID }: { mot: string; testID: string }) => <View style={styles.bravo} testID={testID}><Icon name="bravo" size={22} color={colors.tx} /><Txt as="label">{mot}</Txt></View>;
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   partage: { gap: 8, paddingBottom: 14 },
   bande: { height: 8, marginHorizontal: -layout.margin, marginBottom: 6, backgroundColor: colors.bg2 },
   signe: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   geste: { marginLeft: "auto", marginRight: -8 },
   bravo: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, minWidth: 48, paddingHorizontal: 8 },
   image: { marginHorizontal: -layout.margin, marginTop: 4 },
-}));
+});

@@ -12,7 +12,6 @@ import { formatDate, t } from "../../i18n";
 import { localWorld, worldAccess } from "../../lib/adventureAccess";
 import type { JourneyModel } from "../../lib/journey";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Block, ListRow, Progress, Section, Sport } from "../../ui/Rows";
@@ -155,10 +154,10 @@ export function PlacesSheet({ model, loading, onRetry, onSources, onClose }: Shu
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   mark: { width: 32, alignItems: "center", justifyContent: "center" },
   world: { minHeight: 112, padding: 14, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, borderRadius: radius.r2, overflow: "hidden", backgroundColor: colors.bg },
   here: { borderWidth: 2, borderColor: spaces.aventure.accent },
   art: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   portrait: { width: "100%", height: 180, borderRadius: radius.r2 },
-}));
+});

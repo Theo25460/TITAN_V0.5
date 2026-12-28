@@ -1,8 +1,7 @@
 /* AUD-21: the picture a proud moment becomes — a 9:16 story card (rendered at 360×640, captured at 1080×1920). The lake,
    one dominant number in ink, the week in notches and the site address. Amber for a record alone (F39). */
 import { forwardRef } from "react";
-import { View } from "react-native";
-import { feuille } from "../theme/mode";
+import { StyleSheet, View } from "react-native";
 import { colors, space, textStyles } from "../theme/tokens";
 import { Lac } from "../ui/Lac";
 import { Brand } from "./Brand";
@@ -71,7 +70,7 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
   );
 });
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   card: { width: SHARE_CARD_SIZE.width, height: SHARE_CARD_SIZE.height, backgroundColor: colors.bg, overflow: "hidden" },
   // Le lac prend toute la place que le texte laisse ; le titre se lit dans son ciel. Aucun vide entre les deux.
   sky: { position: "absolute", top: 0, left: 0, right: 0, padding: space.s6, gap: space.s2 },
@@ -81,4 +80,4 @@ const styles = feuille(() => ({
   value: { ...textStyles.figureHuge },
   facts: { flexDirection: "row", gap: space.s3, paddingTop: space.s3, borderTopWidth: 1, borderTopColor: colors.line },
   notch: { flex: 1, height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg3 },
-}));
+});

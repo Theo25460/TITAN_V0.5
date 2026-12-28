@@ -1,12 +1,11 @@
 /* « Avec tout TITAN »: the quest of the week, the shared goal, the challenge of the moment. One row says the essential; its sheet joins,
    leaves, and says one's own part: nobody sees another's. */
 import { useEffect } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Format } from "../../core";
 import { SemaineAmis } from "../../core/semaineAmis";
 import * as api from "../../data/api";
 import { t } from "../../i18n";
-import { feuille } from "../../theme/mode";
 import { colors } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { ListRow, Progress } from "../../ui/Rows";
@@ -93,9 +92,9 @@ export function TogetherSheet({ owner, all, failed, onRetry, visible, onClose }:
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   one: { gap: 10, paddingVertical: 20 },
   line: { borderTopWidth: 1, borderTopColor: colors.line2 },
   notice: { paddingBottom: 12 },
   notes: { paddingTop: 4 },
-}));
+});

@@ -102,7 +102,7 @@ const stored = (page) => page.evaluate(() => new Promise((resolve) => {
   open.onerror = () => resolve(null);
 }));
 /** How many pixels of the map canvas have (about) this colour. */
-/** Les points de la carte peints dans une couleur de la charte, lue sur la page : elle suit le mode clair ou sombre. */
+/** Les points de la carte peints dans une couleur de la charte, lue sur la page. */
 const pixels = (page, jeton, scope = "") => page.evaluate(({ jeton, scope }) => {
   const lu = /^#(..)(..)(..)$/.exec(getComputedStyle(document.querySelector(`${scope} [data-map]`)).getPropertyValue(jeton).trim()), [r, g, b] = lu.slice(1).map((x) => parseInt(x, 16));
   const c = document.querySelector(`${scope} [data-map] canvas`), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;

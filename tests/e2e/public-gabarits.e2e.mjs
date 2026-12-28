@@ -135,11 +135,10 @@ test("PUB-02 : « Noter ma première séance » a la couleur de la séance et m�
   t.after(() => context.close());
   const boutons = page.locator("#produit .pub-cta a:visible");
   assert.deepEqual(await boutons.allInnerTexts(), ["Noter ma première séance", "Google Play"]);
-  // F39 : la charte a deux modes. L'action de la séance est à l'encre le jour et citron la nuit (design/jetons.json, « citron ») ; rien d'autre
-  // dans la page n'a le droit à cette couleur en aplat, ce que l'essai « un seul bouton plein » garde.
-  for (const [mode, fond] of [["light", "rgb(19, 36, 42)"], ["dark", "rgb(215, 242, 90)"]]) {
-    await page.emulateMedia({ colorScheme: mode });
-    assert.equal(await boutons.first().evaluate((b) => getComputedStyle(b).backgroundColor), fond, mode);
+  // F39 (28/12/2026) : le cyan de la marque remplace le citron ; le réglage du téléphone n'y change rien.
+  for (const colorScheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme });
+    assert.deepEqual(await boutons.first().evaluate((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(document.body).backgroundColor]), ["rgb(61, 217, 232)", "rgb(9, 12, 16)"], colorScheme);
   }
   assert.match(await boutons.nth(1).getAttribute("href"), /^https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
   await boutons.first().click();

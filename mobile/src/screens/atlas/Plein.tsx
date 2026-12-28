@@ -13,7 +13,6 @@ import { t } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { useReducedMotion } from "../../lib/motion";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, fonts, layout, motion, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
@@ -264,7 +263,7 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin, defi, cordee }: Suite & { 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, justifyContent: "flex-end" },
   fond: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   cadre: { position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" },
@@ -294,4 +293,4 @@ const styles = feuille(() => ({
   coup: { flexGrow: 1, flexBasis: "45%", minHeight: 64, justifyContent: "center", gap: 2, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.r2, backgroundColor: colors.bg2, overflow: "hidden" },
   seul: { flexBasis: "100%" },
   interdit: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.line2 },
-}));
+});

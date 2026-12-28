@@ -8,7 +8,7 @@ import { Platform } from "react-native";
 import { t } from "../i18n";
 
 /** The accent of the charter, the same as in app.config.ts: Android tints the small icon with it. */
-export const ACCENT = "#B8107A";
+export const ACCENT = "#3DD9E8";
 export const GROUP = "titan";
 
 export type ChannelDef = { id: string; name: string; description: string; importance: "DEFAULT" | "LOW"; sound: boolean; vibrate: boolean };

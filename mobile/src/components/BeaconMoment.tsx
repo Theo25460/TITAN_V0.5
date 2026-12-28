@@ -11,7 +11,6 @@ import { localWorld } from "../lib/adventureAccess";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { SpaceProvider } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, layout, motion } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -82,7 +81,7 @@ export function BeaconMoment({ beacon, onContinue, onClose }: { beacon: Beacon; 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   art: { position: "absolute", top: 0, left: 0, right: 0, width: "100%" },
   shade: { position: "absolute", top: 0, left: 0, right: 0 },
@@ -90,4 +89,4 @@ const styles = feuille(() => ({
   stage: { flexGrow: 1, minHeight: 236, alignItems: "center", justifyContent: "center" },
   disc: { position: "absolute", backgroundColor: colors.am },
   sign: { position: "absolute" },
-}));
+});

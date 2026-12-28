@@ -1,12 +1,11 @@
 import { Children, useRef, useState, type ReactNode, type Ref } from "react";
-import { Platform, Pressable, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
+import { type GestureResponderEvent, Platform, Pressable, StyleSheet, TextInput, type TextInputProps, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { haptic } from "../lib/haptics";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, familyColors, fonts, layout, radius, textStyles } from "../theme/tokens";
 import { TARGET } from "./Button";
 import { LARGE, Txt } from "./Txt";
@@ -303,7 +302,7 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4 },
   bloc: { borderRadius: radius.r2, backgroundColor: colors.bg2 },
   natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
@@ -312,7 +311,7 @@ const styles = feuille(() => ({
   segmentOn: { backgroundColor: colors.bg, borderColor: colors.line4 },
   tabs: { padding: 0, gap: 0, borderBottomWidth: 1, borderBottomColor: colors.line2 },
   tab: { borderWidth: 0, borderBottomWidth: 2, marginBottom: -1 },
-  tabOn: { borderBottomColor: colors.tx },
+  tabOn: { borderBottomColor: colors.cy },
   quiet: { fontFamily: fonts.textMedium },
   /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */
   // What opens a choice is a filled label, as on the site; what is a choice keeps its outline.
@@ -345,4 +344,4 @@ const styles = feuille(() => ({
   dayTarget: { flexGrow: 1, flexBasis: 0, minHeight: TARGET, alignItems: "center", gap: 8 },
   day: { width: "88%", maxWidth: layout.day, aspectRatio: 1, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
   planned: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4 },
-}));
+});

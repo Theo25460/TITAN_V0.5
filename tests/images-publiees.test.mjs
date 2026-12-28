@@ -20,9 +20,7 @@ function construire(plus = {}) {
     // Les images que l'outil met de côté pour le hors-ligne : ses propres listes.
     ...Object.fromEntries([...outil.matchAll(/for \(const (img|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [genre === "img" ? `assets/renaissance/${n}.webp` : `assets/insignes/grade-${n}-256.webp`, "x"]))),
     "assets/insignes/plats.svg": "<svg/>",
-    "image/relief/entree-jour.webp": "relief", "image/relief/entree-nuit.webp": "relief",
-    "image/relief/accueil-large-jour.webp": "relief", "image/relief/accueil-large-nuit.webp": "relief",
-    "image/relief/lac-jour.webp": "relief", "image/relief/lac-nuit.webp": "relief",
+    "image/relief/entree.webp": "relief", "image/relief/accueil-large.webp": "relief", "image/relief/lac.webp": "relief",
     ...plus,
   };
   for (const [nom, contenu] of Object.entries(fichiers)) { mkdirSync(dirname(join(dir, nom)), { recursive: true }); writeFileSync(join(dir, nom), contenu); }

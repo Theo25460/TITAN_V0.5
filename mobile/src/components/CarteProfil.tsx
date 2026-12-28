@@ -7,7 +7,6 @@ import Svg, { G, Line, Path } from "react-native-svg";
 import { t } from "../i18n";
 import { dist, joint, profil, PROFIL_AXE, type Echelle, type Mesure, type Suite } from "../lib/carte";
 import { haptic } from "../lib/haptics";
-import { feuille } from "../theme/mode";
 import { colors, layout } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
 import { couleursEffort, neutre } from "./CartePlan";
@@ -89,7 +88,7 @@ const Courbe = memo(function Courbe({ suite, mesure, echelle, large, hauteur }: 
   );
 });
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   // La réglette déborde d'une demi-poignée de chaque côté : la zone qui sent le doigt prend les marges de la page.
   zone: { marginHorizontal: -BORD, paddingHorizontal: BORD },
   dedans: { flex: 1 },
@@ -102,4 +101,4 @@ const styles = feuille(() => ({
   tige: { position: "absolute", left: 10, width: 2, backgroundColor: colors.tx },
   bouton: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.tx, borderWidth: 3, borderColor: colors.bg },
   mot: { position: "absolute" },
-}));
+});

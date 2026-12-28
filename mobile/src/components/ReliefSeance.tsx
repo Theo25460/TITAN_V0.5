@@ -1,11 +1,10 @@
 /* Le relief d'une séance en aplat, son cardio en ligne par-dessus (F39) : deux échelles séparées, chacune dite par ses bornes. */
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { t } from "../i18n";
 import { nb } from "../lib/carte";
 import { relief, type PointRelief } from "../lib/relief";
-import { feuille } from "../theme/mode";
 import { colors, radius } from "../theme/tokens";
 import { Section } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
@@ -39,9 +38,9 @@ export function ReliefSeance({ points }: { points: PointRelief[] }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   cles: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   cle: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
   trait: { width: 14, height: 3, borderRadius: radius.r1 },
   axe: { flexDirection: "row", justifyContent: "space-between" },
-}));
+});

@@ -8,7 +8,6 @@ import { Image, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
 import { GpsEngine, type GpsLive } from "../core";
 import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, worldPx, zoomBy, type View as MapView } from "../lib/tiles";
-import { feuille } from "../theme/mode";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -214,7 +213,7 @@ export function MapButton({ label, hint, onPress, disabled, testID }: { label: s
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   box: { borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.line },
   empty: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: space.s5 },
   right: { position: "absolute", right: space.s2, top: space.s2, gap: space.s2 },
@@ -223,4 +222,4 @@ const styles = feuille(() => ({
   bottomLeft: { position: "absolute", left: space.s2, bottom: space.s2, right: 132, gap: 4 },
   scale: { height: 4, borderLeftWidth: 2, borderRightWidth: 2, borderBottomWidth: 2, borderColor: colors.tx, marginTop: 2 },
   note: { backgroundColor: colors.bg, alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.r1 },
-}));
+});

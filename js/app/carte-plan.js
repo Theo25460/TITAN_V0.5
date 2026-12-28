@@ -15,7 +15,7 @@
   const adresse = () => String(root.TITAN_CARTE?.base || "").replace(/\/$/, "");
   const script = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = () => ok(null); s.onerror = () => { s.remove(); non(new Error("fichier")); }; document.head.append(s); });
   const feuille = (href) => new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = () => ok(null); l.onerror = () => { l.remove(); non(new Error("feuille")); }; document.head.append(l); });
-  let moteur = null, refus = 0; const dessins = new Map();
+  let moteur = null, dessin = null, refus = 0;
   const lireMoteur = () => (moteur ||= Promise.all([import(MOTEUR), root.pmtiles ? null : script(LECTEUR), feuille(FEUILLE)]).then(([M]) => {
     M.setWorkerUrl(OUVRIER);
     M.addProtocol("pmtiles", new root.pmtiles.Protocol().tile);
@@ -27,14 +27,11 @@
     return r.json();
   }
   /** carte.json dit quelle carte est en service ; ses fichiers portent leur date et ne changent plus. */
-  /** Le jour ou la nuit : la carte prend le mode de l'endroit où elle se pose. Une carte publiée avant n'a que celui de nuit. */
-  const lireDessin = (clair) => dessins.get(clair) || dessins.set(clair, json(`${adresse()}/carte.json`).then((m) => {
-    const url = String((clair && m?.clairs?.fr) || m?.styles?.fr || "");
+  const lireDessin = () => (dessin ||= json(`${adresse()}/carte.json`).then((m) => {
+    const url = String(m?.styles?.fr || "");
     if (!url.startsWith(`${adresse()}/`)) throw new Error("style"); // jamais un autre hôte, même si le fichier le demandait
     return json(url);
-  }).catch((e) => { dessins.delete(clair); throw e; })).get(clair);
-  /** Le fond de la charte à cet endroit est-il clair ? Un bloc de nuit posé sur un écran de jour garde sa nuit. */
-  const deJour = (el) => { const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(el).getPropertyValue("--fond").trim()); return Boolean(h) && [0, 2, 4].reduce((n, i) => n + parseInt(h[1].slice(i, i + 2), 16), 0) > 382; };
+  }).catch((e) => { dessin = null; throw e; }));
   function webgl() {
     try { const c = document.createElement("canvas").getContext("webgl2"); c?.getExtension("WEBGL_lose_context")?.loseContext(); return Boolean(c); } catch { return false; }
   }
@@ -45,7 +42,7 @@
   /** Une carte prête à dessiner. naissance(carte) la donne dès sa création : fermer l'écran pendant le chargement l'arrête. vivant() dit si
       l'écran est encore là. Rend null s'il ne l'est plus, et une erreur quand le fond ne vient pas. */
   async function naitre(boite, vivant, naissance, options) {
-    const [M, style] = await Promise.all([lireMoteur(), lireDessin(deJour(boite))]);
+    const [M, style] = await Promise.all([lireMoteur(), lireDessin()]);
     if (!vivant()) return null;
     const textes = Object.fromEntries(Object.entries({ "Map.Title": "nom", "AttributionControl.ToggleAttribution": "sources", "CooperativeGesturesHandler.WindowsHelpText": "gesteCtrl", "CooperativeGesturesHandler.MacHelpText": "gesteCmd", "CooperativeGesturesHandler.MobileHelpText": "gesteDoigts" }).map(([k, v]) => [k, T(`plan.${v}`)]));
     const carte = new M.Map({ container: boite, style, maxZoom: 17, minZoom: 4, attributionControl: { compact: false }, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, locale: textes, refreshExpiredTiles: false, ...options });

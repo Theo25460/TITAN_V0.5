@@ -6,16 +6,10 @@ export const worldImages: Record<string, number> = {
   forge: require("../../assets/rpg/forge-small.webp"),
   aurora: require("../../assets/rpg/aurora-small.webp"),
 };
-/** L'entrée : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py à la racine), de jour et de nuit. */
-export const vueEntree: Record<"clair" | "sombre", number> = {
-  clair: require("../../assets/relief/jour.webp"),
-  sombre: require("../../assets/relief/nuit.webp"),
-};
+/** L'entrée : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py à la racine). */
+export const vueEntree: number = require("../../assets/relief/entree.webp");
 /** Le même lac, sans parcours : sur une fiche ou une image envoyée, un tracé passerait pour celui de la personne. */
-export const vueLac: Record<"clair" | "sombre", number> = {
-  clair: require("../../assets/relief/lac-jour.webp"),
-  sombre: require("../../assets/relief/lac-nuit.webp"),
-};
+export const vueLac: number = require("../../assets/relief/lac.webp");
 export const guardianImages: Record<string, number> = {
   aube: require("../../assets/rpg/guardian-aube-s.webp"),
   marees: require("../../assets/rpg/guardian-marees-s.webp"),

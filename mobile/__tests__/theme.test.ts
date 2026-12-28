@@ -1,7 +1,6 @@
 /* Visual accessibility guard: every colour used for TEXT keeps WCAG AA contrast (4.5:1) on every surface, and the very dim tone is never used as text. */
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-import { type Mode, poserApparence } from "../src/theme/mode";
 import { colors, TOUCH } from "../src/theme/tokens";
 
 const lum = (hex: string) => {
@@ -12,26 +11,16 @@ const ratio = (a: string, b: string) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x! + 0.05) / (y! + 0.05);
 };
-const surfaces = () => [colors.bg, colors.bg1, colors.bg2, colors.bg3];
-const MODES: Mode[] = ["clair", "sombre"];
-afterEach(() => { poserApparence("auto"); });
+const surfaces = [colors.bg, colors.bg1, colors.bg2, colors.bg3];
 
-test("the two modes are two grounds, one light and one dark", () => {
-  const [clair, sombre] = MODES.map((m) => { poserApparence(m); return lum(colors.bg); });
-  expect(clair).toBeGreaterThan(0.9); expect(sombre).toBeLessThan(0.05);
-});
-
-describe.each(MODES)("mode %s", (mode) => {
-beforeEach(() => { poserApparence(mode); });
 test.each(["tx", "tx2", "tx3", "cy", "cy2", "am", "ok", "warn", "err"] as const)("text colour %s keeps AA contrast on every surface", (name) => {
-  for (const s of surfaces()) expect(ratio(colors[name], s)).toBeGreaterThanOrEqual(4.5);
+  for (const s of surfaces) expect(ratio(colors[name], s)).toBeGreaterThanOrEqual(4.5);
 });
-test("the ink of the filled buttons keeps AA contrast, and a record stays readable on its veil", () => {
+test("dark ink on the cyan and amber buttons keeps AA contrast, and a record stays readable on its veil", () => {
   expect(ratio(colors.cyInk, colors.cy)).toBeGreaterThanOrEqual(4.5);
   expect(ratio(colors.amInk, colors.am)).toBeGreaterThanOrEqual(4.5);
   expect(ratio(colors.signalInk, colors.signal)).toBeGreaterThanOrEqual(4.5);
   for (const ink of [colors.tx, colors.tx2, colors.am]) expect(ratio(ink, colors.amBg)).toBeGreaterThanOrEqual(4.5);
-});
 });
 test("the dimmest tone (decorative only) is never a text or placeholder colour", () => {
   const files: string[] = [];

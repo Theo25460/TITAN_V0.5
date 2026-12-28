@@ -16,7 +16,6 @@ import { useGoals, useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
@@ -224,7 +223,7 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, overflow: "hidden" },
   tete: { position: "absolute", left: 0, right: 0, top: 0 },
   fond: { backgroundColor: colors.bg },
@@ -238,4 +237,4 @@ const styles = feuille(() => ({
   aside: { left: 24, right: "auto", bottom: 24, borderRadius: radius.r3 },
   vide: { padding: layout.margin },
   panneau: { padding: layout.margin, paddingBottom: 16 },
-}));
+});

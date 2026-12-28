@@ -2,10 +2,9 @@
    Ce qui est déjà lu se montre d'abord ; le serveur ne donne une page de plus que si on descend, une à la fois, jamais quand l'application est
    derrière. « Voir la suite » reste au bout pour un lecteur d'écran, et le Fil a une vraie fin. */
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { AppState, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { AppState, type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from "react-native";
 import { t } from "../i18n";
 import { isOnline, useOnline } from "../lib/network";
-import { feuille } from "../theme/mode";
 import { colors } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -52,7 +51,7 @@ export function useFilContinu({ lus, premiers, suite = false, demander }: Source
   return { montres, pied, defiler: { onScroll: descendre, onScrollBeginDrag: descendre, scrollEventThrottle: 64 } };
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   pied: { alignItems: "center", gap: 8, paddingTop: 12 },
   fin: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, paddingTop: 8 },
-}));
+});

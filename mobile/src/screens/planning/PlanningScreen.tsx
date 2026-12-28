@@ -2,7 +2,7 @@
    deux lignes. Un seul écran à la place des sept cartes d'avant ; ce que chaque geste écrit est décidé par le module commun. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { BlockScenario, Format, HistoryWindow, Progress as Regles, TrainingBlock, WeekPlan, WeekReview } from "../../core";
 import { Accueil, Prevision, Programmes, type Prevue } from "../../core/planning";
@@ -12,7 +12,6 @@ import { useDemarrer } from "../../lib/demarrer";
 import { reste, valeur } from "../../lib/objectifPhrases";
 import { jourLong, dateDe } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
-import { feuille } from "../../theme/mode";
 import { layout, colors, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
@@ -176,10 +175,10 @@ function RangeeProgramme({ b, last, onPress }: { b: ReturnType<typeof TrainingBl
     detail={ici ? (n ? t("planning.programmeSeances", { count: n }) : undefined) : t("planning.programmeAvenir", { jour: jourLong(b.start) })} />;
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   vue: { minHeight: TARGET, paddingHorizontal: 14, paddingVertical: 4, marginRight: 4 },
   barre: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56 },
   fleches: { flexDirection: "row", marginRight: -12 },
   pause: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   bas: { borderTopWidth: 1, borderTopColor: colors.line2, marginTop: layout.margin - 12 },
-}));
+});

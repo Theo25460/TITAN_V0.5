@@ -1,12 +1,11 @@
 /* The rest between two sets (SEA-09): it starts when a set is ticked and stays at the bottom of the screen, whatever is scrolled.
    The phone says its end even when it is locked (AUD-28). Nothing of it is stored. */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { t } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { cancelRestEnd, scheduleRestEnd } from "../../lib/restNotify";
 import { adjustRest, restDone, restLabel, restLeft, startRest, type RestState } from "../../lib/restTimer";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
@@ -55,7 +54,7 @@ export function RestBar({ rest }: { rest: Rest }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", minHeight: layout.tableRow, paddingLeft: 16, paddingRight: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   time: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10 },
-}));
+});

@@ -2,13 +2,12 @@
    family. Offline: the catalogue is in the application. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
-import { SectionList, View } from "react-native";
+import { SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Sports } from "../../core";
 import { getLocale, t, useLocale } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { SearchField } from "../../ui/Controls";
 import { ListRow, Sport } from "../../ui/Rows";
@@ -58,8 +57,8 @@ export function AllSportsScreen({ navigation, route }: NativeStackScreenProps<Ro
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { flex: 1, width: "100%", maxWidth: 720, alignSelf: "center", backgroundColor: colors.bg },
   search: { paddingHorizontal: layout.margin, paddingVertical: 8 },
   title: { paddingTop: 20, paddingBottom: 8 },
-}));
+});

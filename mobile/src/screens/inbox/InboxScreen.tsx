@@ -3,7 +3,7 @@
    a known coach suggests are read again on opening; the rest is what the phone already holds. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon, type IconName } from "../../components/Icon";
@@ -19,7 +19,6 @@ import { formatDate, t, useLocale } from "../../i18n";
 import { localWorlds } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -145,7 +144,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: layout.row, paddingVertical: 10 },
   rule: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   // The sentence keeps at least half a small screen: with a large text the button goes under it instead of squeezing it.
@@ -156,4 +155,4 @@ const styles = feuille(() => ({
   words: { flex: 1, minWidth: 0, gap: 2 },
   unread: { gap: 16, alignItems: "flex-start" },
   action: { minHeight: TARGET, paddingHorizontal: 14 },
-}));
+});

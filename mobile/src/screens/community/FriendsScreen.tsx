@@ -2,7 +2,7 @@
    somebody. A friendship always takes both agreements; what a friend did not choose to show is not mentioned, not even as empty. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Linking, Platform, Switch, View } from "react-native";
+import { Linking, Platform, StyleSheet, Switch, View } from "react-native";
 import { ChoisirNom, useNomAvant } from "../../components/ChoisirNom";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
@@ -21,7 +21,6 @@ import { parseInvite } from "../../lib/invite";
 import { COMMUNITY_RULES_URL } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { AmisAVenir } from "../../components/AVenir";
@@ -230,7 +229,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 12 },
   tools: { flexDirection: "row", alignItems: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10 },
@@ -240,4 +239,4 @@ const styles = feuille(() => ({
   empty: { gap: 16 },
   said: { paddingVertical: 12 },
   after: { gap: 4, marginTop: 12 },
-}));
+});

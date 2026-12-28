@@ -267,7 +267,8 @@ test("F7 : la semaine tenue pose son sommet, sans prendre les couleurs d'un reco
   const m = modele(log, logs, { semaine: { target: 3, pauses: [] } });
   assert.equal(m.reussite, "semaine");
   assert.equal(plat(`${m.phrase.fort}${m.phrase.suite}`), "Semaine tenue : 3 jours sur 3.");
-  assert.match(m.sommets, /#D7F25A/);
+  assert.match(m.sommets, /#3DD9E8/);
+  assert.doesNotMatch(m.sommets, /#F4BB54/i, "l'ambre reste au record");
   assert.doesNotMatch(M.ecran(m), /tres-grand/);
   assert.equal(modele(log, logs, { semaine: { target: 4, pauses: [] } }).reussite, "", "pas encore atteinte");
   const record = course("2026-12-23", 21, 125);

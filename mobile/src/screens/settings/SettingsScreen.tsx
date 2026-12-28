@@ -17,7 +17,6 @@ import { useQueue } from "../../data/queue";
 import { getLocale, t, useLocale } from "../../i18n";
 import { readGarmin } from "../../lib/nativeConnections";
 import { useReducedMotion } from "../../lib/motion";
-import { apparenceChoisie } from "../../theme/mode";
 import { useOnline } from "../../lib/network";
 import { loadDevicePrefs, saveDevicePrefs } from "../../lib/prefsLocal";
 import type { ReminderSettings } from "../../lib/reminders";
@@ -108,8 +107,6 @@ export function SettingsScreen() {
         <ListRow visual={mark("bell")} title={t("common.nav.notifications")} note={known ? t(known.reminders ? "settings.row.on" : "settings.row.off") : undefined} onPress={() => navigation.navigate("Notifications")} testID="set-notifications" />
         {/* i18n-dynamic: "language." (the name of each supported language) */}
         <ListRow visual={mark("globe")} title={t("common.nav.language")} note={t(`language.${getLocale()}`)} onPress={() => navigation.navigate("Language")} testID="set-language" />
-        {/* i18n-dynamic: "settings.appearance." (auto, clair, sombre) */}
-        <ListRow visual={mark("contrast")} title={t("common.nav.appearance")} note={t(`settings.appearance.${apparenceChoisie()}`)} onPress={() => navigation.navigate("Appearance")} testID="set-appearance" />
         <ListRow visual={mark("play")} title={t("settings.main.animations")} note={t(reduced ? "settings.row.animationsReduced" : "settings.row.animationsOn")} testID="set-animations"
           detail={t(ios ? (reduced ? "settings.main.animationsReducedIos" : "settings.main.animationsFollowIos") : reduced ? "settings.main.animationsReducedAndroid" : "settings.main.animationsFollowAndroid")} />
         <ListRow visual={mark("bolt")} title={t("settings.main.haptics")} testID="set-haptics" last

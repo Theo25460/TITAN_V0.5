@@ -1,6 +1,5 @@
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -27,8 +26,8 @@ export function Section({ title, action, onAction, children, rule = true }: { ti
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", minHeight: 36 },
   rule: { marginTop: space.s5 },
   action: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 8 },
-}));
+});

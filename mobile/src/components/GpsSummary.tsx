@@ -3,11 +3,10 @@
    the structured session and the goal when there were any, and how every figure is computed. All of it is the shared engine's
    reading (core/web/gps-engine.js): the same sentences and thresholds as the website. */
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GpsEngine, GpsNav, GpsSession, type GpsAnalysis, type GpsGoal, type GpsTimeKind } from "../core";
 import { formatNumber, getLocale, t } from "../i18n";
 import type { Recording } from "../lib/gpsRecorder";
-import { feuille } from "../theme/mode";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Figure, Txt } from "../ui/Txt";
 import { GpsText } from "./GpsDashboard";
@@ -208,7 +207,7 @@ export function GpsSummary({ rec, analysis: a, basemap, places }: { rec: Recordi
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   group: { gap: 4 },
   bar: { flexDirection: "row", height: 14, borderRadius: radius.r1, overflow: "hidden", backgroundColor: colors.bg3 },
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: space.s3, rowGap: 4 },
@@ -217,4 +216,4 @@ const styles = feuille(() => ({
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: 40, paddingVertical: 4 },
   split: { flexDirection: "row", alignItems: "center", gap: space.s2, minHeight: 32 },
   howHead: { flexDirection: "row", alignItems: "center", minHeight: TOUCH + 4 },
-}));
+});

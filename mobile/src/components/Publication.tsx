@@ -2,7 +2,7 @@
    Une sortie montre sa carte ; les autres séances, le dessin de leurs mesures. Un toucher ouvre la page de la séance. */
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Format, Sports, Training } from "../core";
 import type { TrainingLog } from "../core/types";
 import { useCarte } from "../data/carte";
@@ -13,7 +13,6 @@ import { resultMeasures, type Measure } from "../lib/result";
 import { routeKey } from "../lib/routeKey";
 import { sessionRoute } from "../lib/storyRoute";
 import { nomSeance } from "../lib/structure";
-import { feuille } from "../theme/mode";
 import { colors, layout } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Figure, LARGE, Txt } from "../ui/Txt";
@@ -77,9 +76,9 @@ export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: Tr
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   pub: { marginHorizontal: -layout.margin },
   texte: { paddingHorizontal: layout.margin, paddingBottom: 14, gap: 8 },
   tete: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
   mesures: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: 32, rowGap: 8 },
-}));
+});

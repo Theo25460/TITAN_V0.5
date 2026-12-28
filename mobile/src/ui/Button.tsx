@@ -1,9 +1,8 @@
 import { createContext, useContext, useRef, type ComponentProps } from "react";
-import { ActivityIndicator, Platform, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, layout, radius, spaces } from "../theme/tokens";
 import { LARGE, Txt } from "./Txt";
 
@@ -73,10 +72,10 @@ export function IconButton({ icon, label, onPress, dot = false, disabled = false
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   button: { minHeight: layout.button, borderRadius: radius.r2, paddingHorizontal: 18, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
   text: { minHeight: TARGET, paddingHorizontal: 12, paddingVertical: 4 },
   label: { flexShrink: 1 },
   icon: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 8, right: 8, width: 12, height: 12, borderRadius: 12 / 2, borderWidth: 2, borderColor: colors.bg },
-}));
+});

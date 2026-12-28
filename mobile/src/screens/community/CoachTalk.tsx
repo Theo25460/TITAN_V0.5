@@ -3,12 +3,11 @@
    conversation for good. */
 import { useQueryClient } from "@tanstack/react-query";
 import { type Ref, useState } from "react";
-import { type TextInput, View } from "react-native";
+import { StyleSheet, type TextInput, View } from "react-native";
 import { Accords } from "../../core";
 import { ownerRpc } from "../../data/api";
 import { t } from "../../i18n";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { TextField } from "../../ui/Controls";
@@ -85,7 +84,7 @@ export function Reply({ owner, link, side, text, onChange, inputRef, onSent }: {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   talk: { gap: 4 },
   start: { marginTop: 12 },
   line: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
@@ -96,4 +95,4 @@ const styles = feuille(() => ({
   bubble: { backgroundColor: colors.bg2, borderRadius: radius.r3, paddingHorizontal: 14, paddingVertical: 10 },
   write: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   field: { flex: 1 },
-}));
+});

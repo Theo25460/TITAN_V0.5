@@ -2,7 +2,7 @@
    counts (titan_cordees_v1); somebody I do not know is « Membre de la cordée », without a figure. One full button on the page. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect, useState } from "react";
-import { Share, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
@@ -19,7 +19,6 @@ import { t, useLocale } from "../../i18n";
 import { challengeInviteUrl } from "../../lib/invite";
 import type { RootParams } from "../../navigation/types";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -206,7 +205,7 @@ function Members({ c, owner }: { c: CordeeState; owner: string }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin, paddingTop: 8 },
   sections: { gap: 24 },
   group: { gap: 12 },
@@ -216,4 +215,4 @@ const styles = feuille(() => ({
   camp: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40 },
   mark: { width: 28, height: 28, borderRadius: radius.r1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg2 },
   start: { alignSelf: "flex-start", paddingHorizontal: 0 },
-}));
+});

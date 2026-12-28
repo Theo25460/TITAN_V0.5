@@ -10,12 +10,12 @@
   const H = 1350;
   const PAD = 88;
   const STYLES = {
-    default: { bg: ["#0f2a31", "#0f2a31"], glow: "rgba(0,0,0,0)", tx: "#f0f5f1", tx2: "#bdd0d2", ac: "#d7f25a", line: "rgba(240,245,241,0.20)", track: "rgba(240,245,241,0.12)" },
+    default: { bg: ["#090c10", "#090c10"], glow: "rgba(0,0,0,0)", tx: "#f1f3ef", tx2: "#aeb7bd", ac: "#3dd9e8", line: "rgba(226,234,236,0.20)", track: "rgba(226,234,236,0.12)" },
     "card-chalk": { bg: ["#eceee9", "#dfe3dd"], glow: "rgba(42,111,122,0.10)", tx: "#1b2228", tx2: "#4a5560", ac: "#2a6f7a", line: "rgba(27,34,40,0.18)", track: "rgba(27,34,40,0.10)" },
     "card-ember": { bg: ["#2a120a", "#7a3418"], glow: "rgba(244,187,84,0.18)", tx: "#fff3e6", tx2: "#f1cdb0", ac: "#f4bb54", line: "rgba(244,187,84,0.3)", track: "rgba(255,243,230,0.14)" },
     "card-obsidian": { bg: ["#07060b", "#1d1530"], glow: "rgba(182,147,255,0.18)", tx: "#efeaff", tx2: "#bdb2dc", ac: "#b693ff", line: "rgba(182,147,255,0.3)", track: "rgba(239,234,255,0.12)" },
   };
-  const FAMILY = { endurance: "#5fc4e3", force: "#ac97ff", technique: "#f0b45c", jeu: "#6bd69a", mobilite: "#a5b8bc" };
+  const FAMILY = { endurance: "#3dd9e8", force: "#7c93ff", technique: "#b693ff", jeu: "#57d39b", mobilite: "#8ea2b3" };
   const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
 
   /** The QR encoder (vendored, MIT) is only fetched when a QR is actually drawn. */

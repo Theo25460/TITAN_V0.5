@@ -3,7 +3,7 @@
    both behind the server flag guild_report_v1: closed, the iPhone shows no message at all. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect, useRef, useState } from "react";
-import { type ScrollView, View } from "react-native";
+import { type ScrollView, StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
@@ -16,7 +16,6 @@ import { blockGuildAuthor, GUILD_REPORT_REASONS, reportGuildMessage, type GuildR
 import { type GuildMessage, postGuildMessage } from "../../lib/nativeConnections";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, TextField } from "../../ui/Controls";
@@ -207,7 +206,7 @@ function ReportSheet({ owner, message, onClose }: { owner: string; message: Guil
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
   list: { gap: 4 },
   start: { marginTop: 12 },
@@ -222,4 +221,4 @@ const styles = feuille(() => ({
   field: { flex: 1 },
   sheet: { gap: 16, paddingTop: 8 },
   foot: { gap: 8 },
-}));
+});

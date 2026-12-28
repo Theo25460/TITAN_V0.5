@@ -6,7 +6,6 @@ import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { Hameau, type HameauEtat, type HameauLumiere } from "../../core/hameau";
 import { ditHameau as dit, existeHameau } from "../../i18n/hameau";
 import { useReducedMotion } from "../../lib/motion";
-import { feuille } from "../../theme/mode";
 import { colors, spaces } from "../../theme/tokens";
 
 const VOILES = { matin: "rgba(255,206,150,0.14)", soir: "rgba(96,44,48,0.3)", nuit: "rgba(14,24,54,0.62)" } as const;
@@ -56,7 +55,7 @@ export function Village({ etat, lumiere, depuis = etat.stade, geste = null, arri
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   cadre: { width: "100%", aspectRatio: 4 / 5, overflow: "hidden", backgroundColor: colors.bg2 },
   place: { alignItems: "center", justifyContent: "center" },
   couche: { position: "absolute" },
@@ -64,4 +63,4 @@ const styles = feuille(() => ({
   image: { width: "100%", height: "100%" },
   decor: { position: "absolute", width: 32, height: 32, marginLeft: -16, marginTop: -16, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg1 },
   lueur: { position: "absolute", width: 72, height: 72, marginLeft: -36, marginTop: -36, borderRadius: 36, backgroundColor: spaces.aventure.accent },
-}));
+});

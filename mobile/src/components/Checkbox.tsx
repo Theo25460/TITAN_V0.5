@@ -1,6 +1,5 @@
 import { useContext } from "react";
-import { View } from "react-native";
-import { feuille } from "../theme/mode";
+import { StyleSheet, View } from "react-native";
 import { colors, TOUCH } from "../theme/tokens";
 import { InsetContext } from "../ui/Txt";
 import { Icon } from "./Icon";
@@ -15,8 +14,8 @@ export function Checkbox({ checked, onChange, children, accessibilityLabel, erro
     </Tap>
   );
 }
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12, alignItems: "center", minHeight: TOUCH, paddingVertical: 6 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.line3, alignItems: "center", justifyContent: "center" },
   on: { backgroundColor: colors.tx, borderColor: colors.tx },
-}));
+});

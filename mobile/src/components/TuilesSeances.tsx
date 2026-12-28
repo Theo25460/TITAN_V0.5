@@ -3,7 +3,7 @@
    voit son Profil. Les cases ne chargent aucune carte ; une seule s'ouvre, pour la couverture. */
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Sports, Training } from "../core";
 import { Images } from "../core/image";
@@ -16,7 +16,6 @@ import { jourSeance, mesureSeance } from "../lib/ligneSeance";
 import { routeKey } from "../lib/routeKey";
 import { sessionRoute } from "../lib/storyRoute";
 import { nomSeance } from "../lib/structure";
-import { feuille } from "../theme/mode";
 import { teinte } from "../theme/teintes";
 import { colors, radius } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
@@ -99,8 +98,8 @@ export function Tuiles({ dernieres, traces, width, onOuvrir }: { dernieres: Trai
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   grille: { flexDirection: "row", flexWrap: "wrap", gap: ECART },
   tuile: { alignItems: "center", justifyContent: "center", gap: 2, padding: 6, overflow: "hidden", borderRadius: 0 },
   dit: { position: "absolute", left: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.r1, backgroundColor: colors.bg },
-}));
+});

@@ -3509,22 +3509,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/titan/public.css",
-          "lines": [
-            154,
-            155
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atlas-carte.js",
           "lines": [
             22,
@@ -3536,14 +3520,6 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             77
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            12,
-            17
           ],
           "evidence": "literal"
         }
@@ -3564,11 +3540,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/titan/composants.css",
-          "css/titan/public.css",
           "js/app/atlas-carte.js",
-          "mobile/src/core/atlasImages.generated.ts",
-          "mobile/src/core/images.ts"
+          "mobile/src/core/atlasImages.generated.ts"
         ]
       },
       "rpgUsage": false,
@@ -41320,8 +41293,8 @@
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            29,
-            47
+            28,
+            46
           ],
           "evidence": "literal"
         }
@@ -42460,7 +42433,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
@@ -42512,7 +42485,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -42702,7 +42675,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            29
+            23
           ],
           "evidence": "literal"
         },
@@ -42965,7 +42938,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
@@ -43017,7 +42990,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -43268,7 +43241,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
@@ -43320,7 +43293,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -43510,7 +43483,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            20
+            14
           ],
           "evidence": "literal"
         },
@@ -43704,7 +43677,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            17
           ],
           "evidence": "literal"
         },
@@ -43898,7 +43871,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            16
           ],
           "evidence": "literal"
         },
@@ -44092,7 +44065,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            15
           ],
           "evidence": "literal"
         },
@@ -44286,7 +44259,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            22
           ],
           "evidence": "literal"
         },
@@ -44480,7 +44453,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            30
+            24
           ],
           "evidence": "literal"
         },
@@ -44674,7 +44647,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            27
+            21
           ],
           "evidence": "literal"
         },
@@ -44868,7 +44841,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            20
           ],
           "evidence": "literal"
         },
@@ -45070,7 +45043,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            31
+            25
           ],
           "evidence": "literal"
         },
@@ -45325,7 +45298,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
@@ -45377,7 +45350,7 @@
         {
           "source": "titan-plus.html",
           "lines": [
-            44
+            43
           ],
           "evidence": "literal"
         }
@@ -45527,7 +45500,7 @@
         {
           "source": "404.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
@@ -45541,147 +45514,147 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "athlete.html",
           "lines": [
-            18
+            17
           ],
           "evidence": "literal"
         },
         {
           "source": "aujourdhui.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "boutique.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "coaching.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
@@ -45716,63 +45689,63 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            17
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "defi.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            17
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "journal.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
@@ -45786,273 +45759,273 @@
         {
           "source": "legal_cgu.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            17
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "login.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "notifications.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "objectifs.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "onboarding.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "prevoir.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "profile.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "records.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "recours.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "reglages.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "seance-live.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            17
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "social.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "sortie.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "stats.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            17
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "training.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "update-password.html",
           "lines": [
-            14
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         }
@@ -46295,14 +46268,14 @@
         {
           "source": "404.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "admin.html",
           "lines": [
-            36
+            35
           ],
           "evidence": "literal"
         },
@@ -46316,504 +46289,504 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "athlete.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "aujourdhui.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "boutique.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "coaching.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "debuter-titan.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "defi.html",
           "lines": [
-            18
+            17
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            36
+            35
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "journal.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "login.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "network-error.html",
           "lines": [
-            11
+            10
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "notifications.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "objectifs.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "onboarding.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "prevoir.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "profile.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "records.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "recours.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "reglages.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "seance-live.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "social.html",
           "lines": [
-            18
+            17
           ],
           "evidence": "literal"
         },
         {
           "source": "sortie.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "stats.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "sys_core_override_99.html",
           "lines": [
-            489
+            488
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "training.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "update-password.html",
           "lines": [
-            12
+            11
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         }
@@ -46934,357 +46907,357 @@
         {
           "source": "404.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "admin.html",
           "lines": [
-            38
+            37
           ],
           "evidence": "literal"
         },
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "debuter-titan.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            38
+            37
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         }
@@ -49971,7 +49944,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            33
+            27
           ],
           "evidence": "literal"
         }
@@ -50129,226 +50102,226 @@
         {
           "source": "404.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "admin.html",
           "lines": [
-            37,
-            70
+            36,
+            69
           ],
           "evidence": "literal"
         },
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "debuter-titan.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            37,
-            70
+            36,
+            69
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
@@ -50365,142 +50338,142 @@
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            22
+            21
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "sys_core_override_99.html",
           "lines": [
+            489,
             490,
-            491,
-            537
+            536
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            19
+            18
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         }
@@ -50740,17 +50713,17 @@
         {
           "source": "admin.html",
           "lines": [
-            57,
-            113,
-            125
+            56,
+            112,
+            124
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            57,
-            114
+            56,
+            113
           ],
           "evidence": "literal"
         },
@@ -50771,8 +50744,8 @@
         {
           "source": "sys_core_override_99.html",
           "lines": [
-            510,
-            655
+            509,
+            654
           ],
           "evidence": "literal"
         }
@@ -51932,13 +51905,13 @@
         {
           "source": "sys_core_override_99.html",
           "lines": [
-            485,
+            484,
+            498,
             499,
-            500,
-            508,
+            507,
+            573,
             574,
-            575,
-            617
+            616
           ],
           "evidence": "literal"
         }
@@ -51985,170 +51958,170 @@
         {
           "source": "404.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "admin.html",
           "lines": [
-            32,
+            31,
+            45,
             46,
-            47,
-            55,
-            100
+            54,
+            99
           ],
           "evidence": "literal"
         },
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "athlete.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "debuter-titan.html",
           "lines": [
-            14,
-            15
+            13,
+            14
           ],
           "evidence": "literal"
         },
@@ -52163,171 +52136,171 @@
         {
           "source": "defis-sportifs.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            32,
+            31,
+            45,
             46,
-            47,
-            55,
-            100
+            54,
+            99
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            14,
-            15
+            13,
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            14,
-            15
+            13,
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            14,
-            15
+            13,
+            14
           ],
           "evidence": "literal"
         },
@@ -52342,80 +52315,80 @@
         {
           "source": "sports.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            14,
-            15
+            13,
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            13,
-            14
+            12,
+            13
           ],
           "evidence": "literal"
         }
@@ -52515,7 +52488,7 @@
         {
           "source": "index.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -52562,7 +52535,7 @@
         {
           "source": "index.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -52757,14 +52730,14 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         }
@@ -52812,14 +52785,14 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         }
@@ -52867,14 +52840,14 @@
         {
           "source": "partenariats.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         }
@@ -52922,14 +52895,14 @@
         {
           "source": "partenariats.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         }
@@ -52977,7 +52950,7 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            32
+            31
           ],
           "evidence": "literal"
         }
@@ -53024,7 +52997,7 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            32
+            31
           ],
           "evidence": "literal"
         }
@@ -53071,49 +53044,49 @@
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -53166,49 +53139,49 @@
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -53261,7 +53234,7 @@
         {
           "source": "defis-sportifs.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -53308,7 +53281,7 @@
         {
           "source": "defis-sportifs.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -53355,14 +53328,14 @@
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         }
@@ -53410,14 +53383,14 @@
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         }
@@ -53465,7 +53438,7 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -53512,7 +53485,7 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -53559,22 +53532,22 @@
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         }
@@ -53623,22 +53596,22 @@
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         }
@@ -53687,14 +53660,14 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -53742,14 +53715,14 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -53797,7 +53770,7 @@
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         }
@@ -53844,7 +53817,7 @@
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         }
@@ -53891,49 +53864,49 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            34
+            33
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            50
+            49
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            32
+            31
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            67
+            66
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            47
+            46
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -53986,49 +53959,49 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            34
+            33
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            50
+            49
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            32
+            31
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            39
+            38
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            67
+            66
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            47
+            46
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -54229,21 +54202,21 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            46
+            45
           ],
           "evidence": "literal"
         }
@@ -54292,21 +54265,21 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            30
+            29
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            46
+            45
           ],
           "evidence": "literal"
         }
@@ -54503,77 +54476,77 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -54630,77 +54603,77 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            31
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -54757,28 +54730,28 @@
         {
           "source": "changelog.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -54828,28 +54801,28 @@
         {
           "source": "changelog.html",
           "lines": [
-            28
+            27
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            29
+            28
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -54899,36 +54872,36 @@
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -54979,36 +54952,36 @@
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            42
+            41
           ],
           "evidence": "literal"
         }
@@ -55044,48 +55017,11 @@
       "capture": null
     },
     {
-      "path": "image/relief/accueil-jour.webp",
+      "path": "image/relief/accueil-large.webp",
       "family": "brand",
-      "bytes": 33544,
-      "sha256": "44e686cd4be6a1792c20b15268d901faf7fce20215e19133009caaf95b074238",
-      "version": "sha256:44e686cd4be6a1792c20b15268d901faf7fce20215e19133009caaf95b074238",
-      "format": "webp",
-      "width": 780,
-      "height": 900,
-      "ratio": 0.8667,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 33544,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/accueil-large-jour.webp",
-      "family": "brand",
-      "bytes": 98154,
-      "sha256": "d6414c4c2d12e0c7f42fd5de2594916c4358b01c72ec838f202d7b6cd887c9ca",
-      "version": "sha256:d6414c4c2d12e0c7f42fd5de2594916c4358b01c72ec838f202d7b6cd887c9ca",
+      "bytes": 57812,
+      "sha256": "063b6c75a8673bad1bb9df298b2f34d57f38cf6c4dc345ded0a7a74d9e49786d",
+      "version": "sha256:063b6c75a8673bad1bb9df298b2f34d57f38cf6c4dc345ded0a7a74d9e49786d",
       "format": "webp",
       "width": 2400,
       "height": 1350,
@@ -55110,7 +55046,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 98154,
+      "expectedDeliveredBytes": 57812,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -55136,152 +55072,11 @@
       "capture": null
     },
     {
-      "path": "image/relief/accueil-large-nuit.webp",
+      "path": "image/relief/entree-large.webp",
       "family": "brand",
-      "bytes": 64828,
-      "sha256": "0e61263d607111c05765e39841d05508e1ba4b17d302df881053b73e989f1cd5",
-      "version": "sha256:0e61263d607111c05765e39841d05508e1ba4b17d302df881053b73e989f1cd5",
-      "format": "webp",
-      "width": 2400,
-      "height": 1350,
-      "ratio": 1.7778,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/titan/public.css",
-          "lines": [
-            154,
-            155
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 64828,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css",
-          "css/titan/public.css"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/accueil-nuit.webp",
-      "family": "brand",
-      "bytes": 22998,
-      "sha256": "1df6f608f9e0695fe1fbd34f7a6be81481528d5b19f55b7e25316f803133528a",
-      "version": "sha256:1df6f608f9e0695fe1fbd34f7a6be81481528d5b19f55b7e25316f803133528a",
-      "format": "webp",
-      "width": 780,
-      "height": 900,
-      "ratio": 0.8667,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 22998,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/entree-jour.webp",
-      "family": "brand",
-      "bytes": 27954,
-      "sha256": "2e4539a43ecc995634d8f50cdb398b2736da4b86856e5864aad9d19216e629eb",
-      "version": "sha256:2e4539a43ecc995634d8f50cdb398b2736da4b86856e5864aad9d19216e629eb",
-      "format": "webp",
-      "width": 780,
-      "height": 560,
-      "ratio": 1.3929,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            297
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 27954,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/entree-large-jour.webp",
-      "family": "brand",
-      "bytes": 78590,
-      "sha256": "33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
-      "version": "sha256:33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "bytes": 49434,
+      "sha256": "b4386f9ec7b52b0670031777efadb35572b15ef808c4c32b9e119e3e2cb08f28",
+      "version": "sha256:b4386f9ec7b52b0670031777efadb35572b15ef808c4c32b9e119e3e2cb08f28",
       "format": "webp",
       "width": 1440,
       "height": 1800,
@@ -55299,7 +55094,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 78590,
+      "expectedDeliveredBytes": 49434,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -55324,111 +55119,15 @@
       "capture": null
     },
     {
-      "path": "image/relief/entree-large-nuit.webp",
+      "path": "image/relief/entree.webp",
       "family": "brand",
-      "bytes": 55608,
-      "sha256": "ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
-      "version": "sha256:ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
-      "format": "webp",
-      "width": 1440,
-      "height": 1800,
-      "ratio": 0.8,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 55608,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/entree-nuit.webp",
-      "family": "brand",
-      "bytes": 18778,
-      "sha256": "a557f337b483dd2a3f8dfff9e8a9c4edc4b510e3aed71cf0cb63fcd34bfe10b6",
-      "version": "sha256:a557f337b483dd2a3f8dfff9e8a9c4edc4b510e3aed71cf0cb63fcd34bfe10b6",
+      "bytes": 16902,
+      "sha256": "8f4ecde39395660e226ef182da2a75cc6848ae263b1d8540b721d53a1e023f69",
+      "version": "sha256:8f4ecde39395660e226ef182da2a75cc6848ae263b1d8540b721d53a1e023f69",
       "format": "webp",
       "width": 780,
       "height": 560,
       "ratio": 1.3929,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "web",
-      "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 18778,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "image/relief/lac-jour.webp",
-      "family": "brand",
-      "bytes": 30438,
-      "sha256": "0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
-      "version": "sha256:0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
-      "format": "webp",
-      "width": 1200,
-      "height": 640,
-      "ratio": 1.875,
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
@@ -55442,14 +55141,14 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            10
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 30438,
+      "expectedDeliveredBytes": 16902,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -55475,11 +55174,11 @@
       "capture": null
     },
     {
-      "path": "image/relief/lac-nuit.webp",
+      "path": "image/relief/lac.webp",
       "family": "brand",
-      "bytes": 19574,
-      "sha256": "ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
-      "version": "sha256:ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
+      "bytes": 16982,
+      "sha256": "c222da487977cf2512cf175edd321ce423f2bc1c53cb0ff7798ac10e0529fbf2",
+      "version": "sha256:c222da487977cf2512cf175edd321ce423f2bc1c53cb0ff7798ac10e0529fbf2",
       "format": "webp",
       "width": 1200,
       "height": 640,
@@ -55490,22 +55189,21 @@
         {
           "source": "css/titan/composants.css",
           "lines": [
-            298,
-            299
+            297
           ],
           "evidence": "literal"
         },
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            17
+            12
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19574,
+      "expectedDeliveredBytes": 16982,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -55741,7 +55439,7 @@
         {
           "source": "index.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -55788,7 +55486,7 @@
         {
           "source": "index.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -55835,7 +55533,7 @@
         {
           "source": "index.html",
           "lines": [
-            33
+            32
           ],
           "evidence": "literal"
         }
@@ -55882,7 +55580,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -55929,7 +55627,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -55976,8 +55674,8 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         }
@@ -56024,7 +55722,7 @@
         {
           "source": "sports.html",
           "lines": [
-            46
+            45
           ],
           "evidence": "literal"
         }
@@ -56071,7 +55769,7 @@
         {
           "source": "sports.html",
           "lines": [
-            46
+            45
           ],
           "evidence": "literal"
         }
@@ -56118,7 +55816,7 @@
         {
           "source": "sports.html",
           "lines": [
-            46
+            45
           ],
           "evidence": "literal"
         }
@@ -56165,7 +55863,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -56212,7 +55910,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
-            27
+            26
           ],
           "evidence": "literal"
         }
@@ -56259,8 +55957,8 @@
         {
           "source": "suivi-velo.html",
           "lines": [
-            16,
-            27
+            15,
+            26
           ],
           "evidence": "literal"
         }
@@ -59734,22 +59432,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/titan/public.css",
-          "lines": [
-            154,
-            155
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atlas-carte.js",
           "lines": [
             22,
@@ -59761,14 +59443,6 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             77
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            12,
-            17
           ],
           "evidence": "literal"
         }
@@ -59789,11 +59463,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/titan/composants.css",
-          "css/titan/public.css",
           "js/app/atlas-carte.js",
-          "mobile/src/core/atlasImages.generated.ts",
-          "mobile/src/core/images.ts"
+          "mobile/src/core/atlasImages.generated.ts"
         ]
       },
       "rpgUsage": false,
@@ -89701,224 +89372,224 @@
         {
           "source": "404.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "admin.html",
           "lines": [
-            38
+            37
           ],
           "evidence": "literal"
         },
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "alternative-strava.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "aventures-sportives.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-allure-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-ftp-watts-kg.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-pente-pourcentage.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-seance-fractionne.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-temps-triathlon.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "calcul-volume-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "carnet-musculation.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "changelog.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "comparer-chronos.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "cotations-voies-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "debuter-titan.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "dynamic-page.html",
           "lines": [
-            38
+            37
           ],
           "evidence": "literal"
         },
         {
           "source": "fonctionnalites.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "index.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_cgu.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_hub.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_mentions.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
@@ -89932,133 +89603,133 @@
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "outils-sport.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "partenariats.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "progression-sportive.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "service.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-sportif.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-velo.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            16
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-passage-course.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-ascensionnelle.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         },
         {
           "source": "vitesse-moyenne-pauses.html",
           "lines": [
-            15
+            14
           ],
           "evidence": "literal"
         }
@@ -90157,7 +89828,7 @@
           "source": "mobile/app.config.ts",
           "lines": [
             233,
-            270
+            269
           ],
           "evidence": "literal"
         }
@@ -90244,53 +89915,6 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/brand/splash-mark-clair.png",
-      "family": "brand",
-      "bytes": 17957,
-      "sha256": "42dcbf59f2a1560fa6051873c4e3c8dbfdf13b42029ee784152ad206fb82ca0f",
-      "version": "sha256:42dcbf59f2a1560fa6051873c4e3c8dbfdf13b42029ee784152ad206fb82ca0f",
-      "format": "png",
-      "width": 1024,
-      "height": 1024,
-      "ratio": 1,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/app.config.ts",
-          "lines": [
-            250
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 17957,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/app.config.ts"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "path": "mobile/assets/brand/splash-mark.png",
       "family": "brand",
       "bytes": 18018,
@@ -90306,7 +89930,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            251
+            250
           ],
           "evidence": "literal"
         }
@@ -90353,7 +89977,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            263
+            262
           ],
           "evidence": "literal"
         }
@@ -90400,7 +90024,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            261
+            260
           ],
           "evidence": "literal"
         }
@@ -90447,7 +90071,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            260
+            259
           ],
           "evidence": "literal"
         }
@@ -90494,7 +90118,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            262
+            261
           ],
           "evidence": "literal"
         }
@@ -96861,11 +96485,11 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/relief/jour.webp",
+      "path": "mobile/assets/relief/entree.webp",
       "family": "brand",
-      "bytes": 78590,
-      "sha256": "33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
-      "version": "sha256:33991dd749c2067aa14a1013ba5d917293d91805ced8651b5729b6bff3cbb773",
+      "bytes": 49434,
+      "sha256": "b4386f9ec7b52b0670031777efadb35572b15ef808c4c32b9e119e3e2cb08f28",
+      "version": "sha256:b4386f9ec7b52b0670031777efadb35572b15ef808c4c32b9e119e3e2cb08f28",
       "format": "webp",
       "width": 1440,
       "height": 1800,
@@ -96881,24 +96505,16 @@
           "evidence": "literal"
         },
         {
-          "source": "css/titan/public.css",
-          "lines": [
-            153
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            11,
-            16
+            10
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 78590,
+      "expectedDeliveredBytes": 49434,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -96913,7 +96529,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/composants.css",
-          "css/titan/public.css",
           "mobile/src/core/images.ts"
         ]
       },
@@ -96925,11 +96540,11 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/relief/lac-jour.webp",
+      "path": "mobile/assets/relief/lac.webp",
       "family": "brand",
-      "bytes": 30438,
-      "sha256": "0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
-      "version": "sha256:0797cea6e4ae0014b5809355b34f05ea4667ed4d8ad763f1da2a8953b5c7eb1f",
+      "bytes": 16982,
+      "sha256": "c222da487977cf2512cf175edd321ce423f2bc1c53cb0ff7798ac10e0529fbf2",
+      "version": "sha256:c222da487977cf2512cf175edd321ce423f2bc1c53cb0ff7798ac10e0529fbf2",
       "format": "webp",
       "width": 1200,
       "height": 640,
@@ -96947,14 +96562,14 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            16
+            12
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 30438,
+      "expectedDeliveredBytes": 16982,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -96969,145 +96584,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/composants.css",
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/relief/lac-nuit.webp",
-      "family": "brand",
-      "bytes": 19574,
-      "sha256": "ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
-      "version": "sha256:ae24c79219a4e99d7ad83d802b181b9fc1e7821bf25411886d04092374edcb31",
-      "format": "webp",
-      "width": 1200,
-      "height": 640,
-      "ratio": 1.875,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            17
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 19574,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css",
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/relief/nuit.webp",
-      "family": "brand",
-      "bytes": 55608,
-      "sha256": "ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
-      "version": "sha256:ba6a19b9999e446295dfe567dbfcd813c4e3fa79f208936512b013af3ae0ec15",
-      "format": "webp",
-      "width": 1440,
-      "height": 1800,
-      "ratio": 0.8,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "css/titan/composants.css",
-          "lines": [
-            298,
-            299
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/titan/public.css",
-          "lines": [
-            154,
-            155
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "js/app/atlas-carte.js",
-          "lines": [
-            22,
-            200
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/atlasImages.generated.ts",
-          "lines": [
-            77
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            12,
-            17
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 55608,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "css/titan/composants.css",
-          "css/titan/public.css",
-          "js/app/atlas-carte.js",
-          "mobile/src/core/atlasImages.generated.ts",
           "mobile/src/core/images.ts"
         ]
       },
@@ -97181,7 +96657,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            29
+            23
           ],
           "evidence": "literal"
         }
@@ -97330,7 +96806,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            20
+            14
           ],
           "evidence": "literal"
         }
@@ -97377,7 +96853,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            17
           ],
           "evidence": "literal"
         }
@@ -97424,7 +96900,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            16
           ],
           "evidence": "literal"
         }
@@ -97471,7 +96947,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            21
+            15
           ],
           "evidence": "literal"
         }
@@ -97518,7 +96994,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            33
+            27
           ],
           "evidence": "literal"
         }
@@ -97565,7 +97041,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            22
           ],
           "evidence": "literal"
         }
@@ -97612,7 +97088,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            30
+            24
           ],
           "evidence": "literal"
         }
@@ -97659,7 +97135,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            27
+            21
           ],
           "evidence": "literal"
         }
@@ -97706,7 +97182,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            20
           ],
           "evidence": "literal"
         }
@@ -97753,7 +97229,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            31
+            25
           ],
           "evidence": "literal"
         }
@@ -98102,8 +97578,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 49838,
-      "version": "sha256:104ed5c74cdd0d2d6f7367f33144f24867598ce8502af60688d9b587b78003ba",
+      "bytes": 49719,
+      "version": "sha256:a100a3f5aa64c3086b85f6c5396b4fcd1182d612199c406be3d406f7a158dfc2",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -98164,7 +97640,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98002,
-      "version": "sha256:4c6ac37b723bc03048acb73bbb67c98ff12c41086a179940ae6c2b26f8132ae3",
+      "version": "sha256:91218a9e9addd78e4297b00076b99360b4cfaa3fdf903603f432e24bdd49b790",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -98326,7 +97802,7 @@
       "source": "mobile/src/lib/notificationChannels.ts",
       "description": "System channels and monochrome mark",
       "bytes": 3774,
-      "version": "sha256:372ffed9de987ed87f33aa16489491e311699be98fc055b7755941d7381bf2ea",
+      "version": "sha256:282b0fb27cdb10f393d2856393f026ff5fa7c1d06efbaa98a8b8a903ee737ce7",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

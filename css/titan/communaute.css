@@ -89,7 +89,7 @@
 .titan .cm-montrer > .bt { padding-inline: 0; }
 .titan .cm-bouge { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: var(--m-cible); padding-top: 4px; color: var(--encre); text-align: center; }
 .cm-bouge > .av { width: 60px; height: 60px; margin-bottom: 6px; }
-.cm-bouge > img.av { padding: 3px; border: 2px solid var(--encre); box-sizing: border-box; }
+.cm-bouge > img.av { padding: 3px; border: 2px solid var(--cyan); box-sizing: border-box; }
 @media (max-width: 699.98px) { .cm-bouge > :is(.t-etiquette, .t-secondaire) { font-size: var(--t-12); } }
 .cm-bouge > .t-etiquette { max-width: 100%; overflow-wrap: break-word; }
 .cm-bouge > .av.libre { display: grid; place-items: center; color: var(--encre-2); font-weight: 600; }

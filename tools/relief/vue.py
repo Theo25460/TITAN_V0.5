@@ -141,21 +141,15 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     pil.resize((W, HT), Image.LANCZOS).save(f"{SORTIE}/{nom}.webp", quality=qualite, method=6)
     print(nom, W, HT, os.path.getsize(f"{SORTIE}/{nom}.webp") // 1024, "Ko")
 
-JOUR = dict(pre="#DAE6CC", foret="#6E9C80", alpage="#CDDCBE", roche="#CFCDC6", neige="#F4F7F6", ombre="#4F7F94", courbe="#1E4B3A", eau="#9FD0E4", ciel="#FFFFFF", horizon="#D3E8EE", voile="#E3F0F2",
-            force=0.9, bleu=0.36, brume=0.62, relief=1.6, accent="#B8107A", bord="#FFFFFF", trait=7)
-NUIT = dict(pre="#245461", foret="#17404A", alpage="#2F6470", roche="#4C7E8A", neige="#A9CBD0", ombre="#0B2329", courbe="#8FC3CC", eau="#0A1F25", ciel="#0F2A31", horizon="#1D4A56", voile="#1D4752",
-            force=1.0, bleu=0.25, brume=0.55, relief=1.6, accent="#D7F25A", bord="#0F2A31", trait=7)
+NUIT = dict(pre="#22333B", foret="#141F26", alpage="#33454E", roche="#53646E", neige="#B4C2C8", ombre="#05080B", courbe="#9DB2BA", eau="#0A1419", ciel="#090C10", horizon="#16262E", voile="#18272F",
+            force=1.0, bleu=0.25, brume=0.55, relief=1.6, accent="#3DD9E8", bord="#090C10", trait=7)
 POINTS = [(45.8890, 6.1690), (45.8640, 6.1900), (45.8330, 6.2560), (45.8300, 6.2868)]   # le bord du lac, Talloires, la Tournette
-VUES = [("entree-large", 1440, 1800, 44, 0.40), ("entree", 780, 560, 50, 0.42), ("accueil-large", 2400, 1350, 62, 0.56), ("accueil", 780, 900, 50, 0.42)]
+VUES = [("entree-large", 1440, 1800, 44, 0.40), ("entree", 780, 560, 50, 0.42), ("accueil-large", 2400, 1350, 62, 0.56)]
 SANS_TRAIT = [("lac", 1200, 640, 62, 0.52)]                        # une fiche publique, une image d'année : aucun parcours, il passerait pour celui de la personne
 CAMERA = ((45.8850, 6.1350), (45.8350, 6.2450), 1600)
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
     trait = chemin(POINTS)
-    for mode, c in (("jour", JOUR), ("nuit", NUIT)):
-        sol = peindre(c)
-        if os.environ.get("ESSAIS"):
-            for k, cam in enumerate(eval(os.environ["ESSAIS"])): vue(f"essai{k}-{mode}", sol, trait, *cam, 50, 0.36, 700, 620, c, 80)
-            break
-        for nom, W, HT, ouv, hz in VUES: vue(f"{nom}-{mode}", sol, trait, *CAMERA, ouv, hz, W, HT, c, 82)
-        for nom, W, HT, ouv, hz in SANS_TRAIT: vue(f"{nom}-{mode}", sol, None, *CAMERA, ouv, hz, W, HT, c, 80)
+    sol = peindre(NUIT)
+    for nom, W, HT, ouv, hz in VUES: vue(nom, sol, trait, *CAMERA, ouv, hz, W, HT, NUIT, 82)
+    for nom, W, HT, ouv, hz in SANS_TRAIT: vue(nom, sol, None, *CAMERA, ouv, hz, W, HT, NUIT, 80)

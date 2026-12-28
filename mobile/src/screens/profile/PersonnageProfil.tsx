@@ -1,7 +1,7 @@
 /* F23 — the character at the top of the Profil: what it wears, the next piece, « Avant / maintenant », its picture to share, and its look while the
    Atlas does not set it. The same as profilHtml in js/app/personnage.js on the website. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { AttenteJournal } from "../../components/AttenteJournal";
 import { Icon } from "../../components/Icon";
 import { Figurine, pieceDite, PlaceFigurine, Suivante } from "../../components/Personnage";
@@ -12,7 +12,6 @@ import { AIDES, CAPES, usePersonnage, type Cape, type Look, type Vue } from "../
 import { t } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { sharePersonnage } from "../../lib/shareImage";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { ButtonRow } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
@@ -111,7 +110,7 @@ function Pieces({ vue, large }: { vue: Vue; large: boolean }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   tout: { gap: 14, marginBottom: 8 },
   deux: { flexDirection: "row", gap: 8 },
   dates: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -120,4 +119,4 @@ const styles = feuille(() => ({
   pastille: { width: 32, height: 32, borderRadius: 16 },
   dehors: { position: "absolute", left: -5000, top: 0 },
   image: { width: 288, height: 360, backgroundColor: colors.bg },
-}));
+});

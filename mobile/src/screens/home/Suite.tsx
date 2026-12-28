@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { Image, useWindowDimensions, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Atlas, dit } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { worldImages } from "../../core/images";
@@ -23,7 +23,6 @@ import { mesureSeance } from "../../lib/ligneSeance";
 import { memoryOfTheDay } from "../../lib/memories";
 import { reste } from "../../lib/objectifPhrases";
 import { majuscule } from "../../lib/prevoir";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -161,7 +160,7 @@ export function RangeeCompte() {
   return <ListRow visual={signe("shield")} title={t("accueil.visiteur")} detail={t("accueil.visiteurPhrase")} onPress={() => navigation.navigate("SaveAccount")} last testID="accueil-compte" />;
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   signe: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   objectif: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 12, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.line },
   monde: { width: 56, height: 56, borderRadius: radius.r1 },
@@ -172,4 +171,4 @@ const styles = feuille(() => ({
   bravo: { minHeight: 48, paddingHorizontal: 14 },
   // Un grand texte : le bouton passe sous le nom, qui n'est jamais coupé.
   dessous: { flexDirection: "column", alignItems: "stretch", paddingBottom: 12 },
-}));
+});

@@ -1,11 +1,10 @@
 /* The mission (L5, AVE-01, AVE-05): a name, one sentence, one counter, one button. What it says is decided by the website's own module
    (core/web/aventure-carte.js); what lights a beacon is decided by the server. */
-import { Image, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Carte, Format, type Mission as MissionState, type World } from "../../core";
 import type { Campaign } from "../../core/types";
 import { guardianImages } from "../../core/images";
 import { t } from "../../i18n";
-import { feuille } from "../../theme/mode";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Progress } from "../../ui/Rows";
@@ -90,11 +89,11 @@ export function Mission({ world, part, access, started, waiting, restart, asked,
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   box: { gap: 16 },
   gestures: { gap: 4 },
   said: { flexDirection: "row", alignItems: "center", gap: 14 },
   portrait: { width: 64, height: 64, borderRadius: radius.r2 },
   segments: { flexDirection: "row", gap: 6, height: 10 },
   segment: { flex: 1, borderRadius: radius.r1, backgroundColor: colors.bg4 },
-}));
+});

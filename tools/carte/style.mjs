@@ -17,14 +17,11 @@ export function contraste(a, b) { const [x, y] = [clarte(a), clarte(b)].sort((m,
 export const LANGUES = ['fr', 'en', 'de'];
 const parZoom = (...paires) => ['interpolate', ['exponential', 1.5], ['zoom'], ...paires];
 
-export const MODES = ['clair', 'sombre'];
-
-/** `mode` : la carte claire ou la carte de nuit, avec les mêmes couches. `fichiers` : les noms sous `base`. `polices` : un dossier de glyphes, obligatoire dans l'application, inutile sur le site. */
-export function style({ base, fichiers, langue = 'fr', polices = null, police = ['Archivo'], jetons = CHARTE, mode = 'sombre' }) {
+/** `fichiers` : les noms sous `base`. `polices` : un dossier de glyphes, obligatoire dans l'application, inutile sur le site. */
+export function style({ base, fichiers, langue = 'fr', polices = null, police = ['Archivo'], jetons = CHARTE }) {
   if (!LANGUES.includes(langue)) throw new Error(`langue inconnue : ${langue}`);
-  if (!MODES.includes(mode)) throw new Error(`mode inconnu : ${mode}`);
-  const c = Object.fromEntries(Object.entries(jetons.couleurs).map(([k, v]) => [k, v[mode]])), azur = c.lac, jour = mode === 'clair';
-  const sol = jour ? mele(c.fond, c.roche, .7) : mele(c.fond, c.roche, .45), eau = c.eau, bois = jour ? c.bois : mele(sol, c.bois, .6), route = mele(sol, c['encre-2'], .30), voie = mele(sol, c['encre-2'], .48);
+  const c = Object.fromEntries(Object.entries(jetons.couleurs).map(([k, v]) => [k, v.valeur])), azur = c.lac, mousse = jetons.espaces.aventure.accent;
+  const sol = mele(c.fond, c.massif, .16), eau = mele(c.fond, azur, .20), bois = mele(sol, mousse, .10), route = mele(sol, c['encre-2'], .30), voie = mele(sol, c['encre-2'], .48);
   const halo = c.fond, texte = c.encre, second = c['encre-2'], bleu = mele(azur, c.encre, .2), nom = ['coalesce', ['get', `name:${langue}`], ['get', 'name']], rang = ['-', 0, ['coalesce', ['get', 'population_rank'], 0]];
   const est = (...k) => ['in', ['get', 'kind'], ['literal', k]], detail = (...k) => ['in', ['get', 'kind_detail'], ['literal', k]], forme = (f) => ['==', ['geometry-type'], f];
   const trait = (id, filtre, couleur, largeur, plus = {}) => ({ id, type: 'line', source: 'fond', 'source-layer': 'roads', filter: filtre, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': couleur, 'line-width': largeur, ...plus.paint }, ...(plus.minzoom ? { minzoom: plus.minzoom } : {}) });
@@ -44,10 +41,10 @@ export function style({ base, fichiers, langue = 'fr', polices = null, police = 
       { id: 'sol', type: 'background', paint: { 'background-color': sol } },
       { id: 'bois', type: 'fill', source: 'fond', 'source-layer': 'landuse', filter: est('forest', 'wood', 'park', 'nature_reserve', 'national_park', 'garden', 'golf_course'), paint: { 'fill-color': bois } },
       { id: 'glace', type: 'fill', source: 'fond', 'source-layer': 'landuse', filter: est('glacier'), paint: { 'fill-color': mele(sol, c.encre, .22) } },
-      { id: 'relief', type: 'hillshade', source: 'relief', minzoom: 8, paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 8, .3, 12, .55, 15, .35], 'hillshade-shadow-color': jour ? mele(bois, c.encre, .5) : c.fond, 'hillshade-highlight-color': jour ? c.fond : mele(c.massif, c.encre, .25), 'hillshade-accent-color': jour ? mele(bois, c.encre, .3) : c.fond } },
+      { id: 'relief', type: 'hillshade', source: 'relief', minzoom: 8, paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 8, .3, 12, .55, 15, .35], 'hillshade-shadow-color': c.fond, 'hillshade-highlight-color': mele(c.massif, c.encre, .25), 'hillshade-accent-color': c.fond } },
       { id: 'eau', type: 'fill', source: 'fond', 'source-layer': 'water', filter: forme('Polygon'), paint: { 'fill-color': eau } },
       { id: 'cours-eau', type: 'line', source: 'fond', 'source-layer': 'water', filter: ['all', forme('LineString'), est('river', 'canal', 'stream')], paint: { 'line-color': mele(eau, azur, .22), 'line-width': parZoom(9, ['match', ['get', 'kind'], 'river', .8, .3], 15, ['match', ['get', 'kind'], 'river', 4, 1.4]) } },
-      { id: 'courbes', type: 'line', source: 'courbes', 'source-layer': 'courbes', minzoom: 11, paint: { 'line-color': jour ? mele(c.foret, c.encre, .25) : c.massif, 'line-opacity': ['case', ['has', 'm'], .6, .32], 'line-width': ['case', ['has', 'm'], 1, .6] } },
+      { id: 'courbes', type: 'line', source: 'courbes', 'source-layer': 'courbes', minzoom: 11, paint: { 'line-color': c.massif, 'line-opacity': ['case', ['has', 'm'], .6, .32], 'line-width': ['case', ['has', 'm'], 1, .6] } },
       { id: 'batiments', type: 'fill', source: 'fond', 'source-layer': 'buildings', minzoom: 14, paint: { 'fill-color': mele(sol, c['encre-2'], .16) } },
       trait('rail', est('rail'), voie, .8, { minzoom: 11, paint: { 'line-dasharray': [4, 2] } }),
       trait('sentiers', ['all', est('path'), ['!', detail('track', 'cycleway', 'sidewalk', 'crossing', 'corridor', 'pier')]], mele(c['encre-2'], c.fond, .15), parZoom(12, .7, 17, 2), { minzoom: 12, paint: { 'line-dasharray': [2, 1.4] } }),

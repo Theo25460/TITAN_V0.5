@@ -1,8 +1,7 @@
 /* R7: the age at sign-up. A band, never a date of birth, and nothing chosen beforehand (js/core/accords.js). */
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Accords, type AgeBand } from "../core";
 import { t } from "../i18n";
-import { feuille } from "../theme/mode";
 import { colors, radius, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -28,8 +27,8 @@ export function AgeChoice({ value, onChange, error, titled = true }: { value: Ag
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { flexGrow: 1, flexBasis: 136, minHeight: TOUCH, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, alignItems: "center", justifyContent: "center" },
   on: { borderColor: colors.tx, backgroundColor: colors.bg3 },
-}));
+});

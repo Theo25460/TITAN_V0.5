@@ -3,7 +3,7 @@
    portrait only read what this phone already holds: a tab never costs a call because of them. */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { AppState, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/Avatar";
 import { Tap } from "../components/Pressable";
@@ -11,7 +11,6 @@ import { useOwner } from "../data/auth";
 import { adventureQuery, profileQuery } from "../data/hooks";
 import { useInbox } from "../data/inbox";
 import { formatDate, t, useLocale } from "../i18n";
-import { feuille } from "../theme/mode";
 import { colors } from "../theme/tokens";
 import { IconButton, TARGET } from "../ui/Button";
 import { ScreenHead } from "../ui/Rows";
@@ -83,9 +82,9 @@ export function framed(Screen: ComponentType<TabProps>, title: () => string, tes
   return Framed;
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: colors.bg },
   // On a tablet the title and the content share one column (components/Screen.tsx).
   width: { width: "100%", maxWidth: 720, alignSelf: "center" },
   portrait: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
-}));
+});

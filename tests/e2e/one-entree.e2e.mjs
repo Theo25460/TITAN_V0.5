@@ -94,7 +94,7 @@ test("onboarding and sign-in open on the lake view, usable at 320 px and on a wi
       // taille d'écran, servie par le site, qui ne couvre rien. L9 (ENT-03) : les neuf sports se touchent dessous, ou à côté sur ordinateur.
       await ob.page.locator(".ob-start").waitFor();
       const valley = await ob.page.evaluate(() => getComputedStyle(document.querySelector(".auth-image")).backgroundImage.match(/relief\/([\w-]*\.webp)/)?.[1]);
-      assert.equal(valley, width >= 1000 ? "entree-large-jour.webp" : "entree-jour.webp");
+      assert.equal(valley, width >= 1000 ? "entree-large.webp" : "entree.webp");
       assert.equal(await ob.page.evaluate(async (f) => (await fetch("/image/relief/" + f)).ok, valley), true);
       assert.ok(await overflow(ob.page) <= 0, `onboarding ${width}`);
       const art = await ob.page.locator(".auth-image").boundingBox(), sports = await ob.page.locator(".entree-sports").boundingBox();

@@ -1,7 +1,7 @@
 /* « Le point de la semaine » (L8): four notes out of five and a word, kept for oneself unless shown to the coach. One row on « Mon coach »,
    one sheet. The week is the one of the person's own clock, as on the website. */
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Format } from "../../core";
@@ -11,7 +11,6 @@ import { t } from "../../i18n";
 import { askHealth } from "../../lib/askHealth";
 import { haptic } from "../../lib/haptics";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { TextField } from "../../ui/Controls";
@@ -104,8 +103,8 @@ function Score({ id, name, value, onChange }: { id: string; name: string; value:
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   body: { gap: 16, paddingBottom: 8 }, foot: { gap: 8 },
   scores: { flexDirection: "row", gap: 8 },
   score: { flex: 1, minHeight: TARGET, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, alignItems: "center", justifyContent: "center" },
-}));
+});

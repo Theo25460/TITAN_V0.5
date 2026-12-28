@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { useQueue } from "../data/queue";
 import { t } from "../i18n";
 import { useOnline } from "../lib/network";
-import { feuille } from "../theme/mode";
 import { colors, radius } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { T } from "./Text";
@@ -49,7 +48,7 @@ export function OfflineVoice() {
   return null;
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   bar: { flexDirection: "row", gap: 8, alignItems: "center", paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.warnSoft },
   chip: { flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.r1, backgroundColor: colors.warnSoft, flexShrink: 0 },
-}));
+});

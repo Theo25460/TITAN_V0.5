@@ -1,6 +1,6 @@
 import { BottomTabBar, createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useEffect, useState } from "react";
-import { Keyboard, Platform, Text, useWindowDimensions, View } from "react-native";
+import { Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tap } from "../components/Pressable";
 import { Icon, type IconName } from "../components/Icon";
@@ -16,7 +16,6 @@ import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, fonts, spaces } from "../theme/tokens";
 import { dayTitle, framed, TabBell, TabPortrait } from "./TabTop";
 import type { TabParams } from "./types";
@@ -136,7 +135,7 @@ export function Tabs() {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   adaptiveBar: { flexDirection: "row", flexWrap: "wrap", paddingTop: 6, backgroundColor: bar(), borderTopWidth: 1, borderTopColor: colors.line2 },
   // Each place is as wide as its word, then shares what its row has left: no width is given to the word, so nothing can cut it.
   adaptiveTab: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: AROUND, paddingVertical: 6 },
@@ -149,4 +148,4 @@ const styles = feuille(() => ({
   // The library centres the icon in a 28 dp slot with the label right under it: the plate (30 dp) is lifted so that it ends
   // 2 dp above the slot's lower edge and never touches the « Séance » label or its accent.
   record: { width: 52, height: 30, borderRadius: 30 / 2, backgroundColor: colors.signal, alignItems: "center", justifyContent: "center", transform: [{ translateY: -3 }] },
-}));
+});

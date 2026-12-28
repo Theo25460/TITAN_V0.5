@@ -1,12 +1,11 @@
 import { useNavigation } from "@react-navigation/native";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSteps } from "../data/steps";
 import { Format } from "../core";
 import { formatNumber, formatTime, getLocale, t } from "../i18n";
 import { useOnline } from "../lib/network";
 import { approxKm } from "../lib/stepLedger";
 import { freshness, stepsText } from "../lib/steps";
-import { feuille } from "../theme/mode";
 import { colors, space, TOUCH } from "../theme/tokens";
 import { PERMISSION_COPY } from "../lib/permissionCopy";
 import { Button } from "./Button";
@@ -182,11 +181,11 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   invite: { flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s2, minHeight: TOUCH + space.s4 },
   row: { flexDirection: "row", alignItems: "center", gap: space.s4 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s2 },
   live: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.cy },
   badge: { width: TOUCH, height: TOUCH, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
-}));
+});

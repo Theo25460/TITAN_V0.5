@@ -9,7 +9,6 @@ import { Format } from "../core";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, familyColors, layout, motion, radius } from "../theme/tokens";
 import { TARGET } from "./Button";
 import { Txt } from "./Txt";
@@ -40,14 +39,14 @@ export const ridgeAt = (k: number, n: number) => (k + 0.5) / Math.max(1, n);
 /** 48 % of the place of a week, 2 to 14 points. */
 const thick = (width: number, n: number) => Math.min(14, Math.max(2, (0.48 * width) / Math.max(1, n)));
 
-/** 74 % of the place of a period, flat at the top: the great course of « Statistiques », in the colour of water. */
+/** 74 % of the place of a period, flat at the top: the great course of « Statistiques », the current period in the accent. */
 const LargeBars = ({ minutes, width, height, average, format }: { minutes: number[]; width: number; height: number; average: number; format: (m: number) => string }) => {
   const scale = Math.min(1.6, useWindowDimensions().fontScale), n = minutes.length, top = Math.max(0, ...minutes), high = minutes.indexOf(top), low = height - r1((average / top) * height * 0.94);
   const x = ridgeAt(high, n) * width, side = x < 48 ? { left: 0 } : x > width - 48 ? { right: 0 } : { left: x - 60, width: 120 };
   return (
     <>
       <Svg width={width} height={height}>
-        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.water} strokeWidth={m.rest ? 3 : Math.min(72, Math.max(3, (0.74 * width) / n))} strokeLinecap={m.rest ? "round" : "butt"} />)}
+        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.massif} strokeWidth={m.rest ? 3 : Math.min(72, Math.max(3, (0.74 * width) / n))} strokeLinecap={m.rest ? "round" : "butt"} />)}
         <SvgLine x1={0} x2={width} y1={low} y2={low} stroke={colors.tx2} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgLine x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} stroke={colors.line2} strokeWidth={1} />
       </Svg>
@@ -327,7 +326,7 @@ export function Kilometres({ rows, montees = null }: { rows: KilometreRow[]; mon
 const NOM = 100, ECART = 12;
 /** L'icône d'un bouton est centrée dans sa cible : ce bord la remet sur la marge, et la cible n'agrandit pas la ligne. */
 const BORD = (24 - TARGET) / 2;
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
   piste: { flex: 1, height: 14 },
   allure: { height: 14, borderRadius: radius.r1 },
@@ -350,4 +349,4 @@ const styles = feuille(() => ({
   outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
   draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },
-}));
+});

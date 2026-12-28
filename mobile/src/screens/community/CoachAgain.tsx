@@ -1,12 +1,11 @@
 /* « Reprendre sa semaine » (F9), for the coach: the sessions they suggested one week, seven days later, each one editable, sent together and never
    twice. The rules are core/coachReprise.ts; the same sheet as the website (js/app/coach-reprise.js). */
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Format, Sports } from "../../core";
 import { type Again, CoachAgain, type Suggested, type WeekName } from "../../core/coachReprise";
 import { t } from "../../i18n";
 import { dateDe, jourLong, majuscule } from "../../lib/prevoir";
-import { feuille } from "../../theme/mode";
 import { colors } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip, TextField } from "../../ui/Controls";
@@ -143,9 +142,9 @@ export function SessionFields({ v, error, onChange }: { v: Suggested; error: str
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   body: { gap: 16, paddingBottom: 8 },
   foot: { gap: 8 },
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   edit: { alignSelf: "flex-start", marginLeft: -12, marginTop: -8 },
-}));
+});

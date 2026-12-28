@@ -12,7 +12,6 @@ import type { Campaign } from "../../core/types";
 import { worldImages } from "../../core/images";
 import { t } from "../../i18n";
 import type { Discovery, JourneyModel } from "../../lib/journey";
-import { feuille } from "../../theme/mode";
 import { colors, spaces } from "../../theme/tokens";
 import { TARGET } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
@@ -109,11 +108,11 @@ function Beacon({ n, name, state, at, onPress }: { n: number; name: string; stat
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   // A bundled image carries its own pixel size: its place is always written.
   art: { position: "absolute" },
   veil: { position: "absolute", left: 0, right: 0, top: 0 },
   disc: { alignItems: "center", justifyContent: "center", borderWidth: 2.5 },
   pin: { alignItems: "center", justifyContent: "center", backgroundColor: colors.scrim },
   found: { backgroundColor: colors.tx, borderWidth: 2, borderColor: colors.bg },
-}));
+});

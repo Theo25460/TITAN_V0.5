@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
-import { feuille } from "../theme/mode";
 import { colors, space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -55,10 +54,10 @@ export function ToggleRow({ label, hint, value, onChange, disabled, last, testID
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: TOUCH + 16, paddingVertical: space.s3 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
   hit: { minWidth: TOUCH + 8, minHeight: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: 24 },
   track: { width: W, height: H, borderRadius: H / 2, borderWidth: 1, justifyContent: "center" },
   knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2 },
-}));
+});

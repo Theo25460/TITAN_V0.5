@@ -1,7 +1,7 @@
 /* L'image d'une séance sans carte (F39) : un dessin fait de ses propres mesures, peint avec les couleurs de la charte. Les formes viennent de
    core/image.ts, les mêmes que sur le site. En musculation, les exercices sont du texte : ils grandissent avec les réglages du téléphone. */
 import { useMemo } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Format, Progress } from "../core";
 import { Images, type Dessin, type LigneSerie } from "../core/image";
@@ -10,7 +10,6 @@ import type { TrainingLog } from "../core/types";
 import { t } from "../i18n";
 import { kilometres } from "../lib/detailSeance";
 import type { Track } from "../lib/gpsTrack";
-import { feuille } from "../theme/mode";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
 
@@ -80,10 +79,10 @@ export function ImageDepart({ width, amis = false, bas = amis }: { width: number
   return <Peint r={r} width={width} dit={t(amis ? "image.rencontre" : "image.depart")} montre={false} />;
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   series: { paddingHorizontal: layout.margin, paddingTop: 20, paddingBottom: 22, gap: 16 },
   nom: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 },
   barre: { flexDirection: "row", gap: 3, height: 14 },
   km: { position: "absolute", width: 80, textAlign: "center" },
   dit: { position: "absolute", left: 10, bottom: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.r1, backgroundColor: colors.bg },
-}));
+});

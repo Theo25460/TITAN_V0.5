@@ -1,7 +1,7 @@
 /* La semaine en sept lignes (PLA-01, PLA-03) : la date à gauche, à droite ce qui est fait, prévu ou libre. Le mois en tableau : un jour
    montre ses sports et ouvre sa semaine. Rien n'est calculé ici : core/planning.ts lit la semaine et le mois. */
 import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Sports, WeekPlan } from "../../core";
@@ -12,7 +12,6 @@ import { formatDate, getLocale, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { dateDe, detailPrevue, jourLong, majuscule, mesureDite, nomPrevue } from "../../lib/prevoir";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { teinte } from "../../theme/teintes";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
@@ -154,7 +153,7 @@ export function Mois({ m, onSemaine, coachs }: { m: MoisLu; onSemaine: (jour: st
 }
 
 const DATE = 44;
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   jour: { flexDirection: "row", alignItems: "flex-start" },
   dessous: { flexDirection: "column", alignItems: "stretch" },
   trait: { borderTopWidth: 1, borderTopColor: colors.line2 },
@@ -178,4 +177,4 @@ const styles = feuille(() => ({
   num: { minWidth: 26, height: 26, borderRadius: 26 / 2, alignItems: "center", justifyContent: "center" },
   signes: { flexDirection: "row", gap: 2 },
   carre: { width: 22, height: 22, borderRadius: radius.r1, alignItems: "center", justifyContent: "center" },
-}));
+});

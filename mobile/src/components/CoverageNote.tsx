@@ -1,10 +1,9 @@
 /* V1.6.6 — what this phone holds of the account history, when it is offline or while the history is still arriving (the same
    sentence as the website, src/core/web/history-window.js describe). Nothing when the copy is complete and the phone online. */
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Format, HistoryWindow, type HistoryCoverage } from "../core";
 import { formatDate, getLocale, t, useLocale } from "../i18n";
 import { useOnline } from "../lib/network";
-import { feuille } from "../theme/mode";
 import { colors } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { T } from "./Text";
@@ -40,7 +39,7 @@ export function CoverageNote({ coverage, loading = false }: { coverage: HistoryC
     </View>
   );
 }
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   note: { flexDirection: "row", gap: 8, alignItems: "flex-start", padding: 10, borderRadius: 10, backgroundColor: colors.bg3 },
   warn: { backgroundColor: colors.warnSoft },
-}));
+});

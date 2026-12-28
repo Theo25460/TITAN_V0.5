@@ -9,7 +9,6 @@ import { Tap } from "../../components/Pressable";
 import { Atlas, AtlasPartie, dit, type AtlasChemin, type AtlasEtatJeu, type AtlasPack, type AtlasPoint } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { useReducedMotion } from "../../lib/motion";
-import { feuille } from "../../theme/mode";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Txt } from "../../ui/Txt";
 import type { Signe } from "../commune/SurCarte";
@@ -261,7 +260,7 @@ const Lieu = memo(function Lieu({ pack, q, choisi, haut, x, y, z, onPress }: { p
 });
 
 const LARGE = 168;
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   carte: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg },
   plan: { position: "absolute", left: 0, top: 0, transformOrigin: "0px 0px" },
   pion: { position: "absolute", left: -30, top: -76, zIndex: 1 },
@@ -279,4 +278,4 @@ const styles = feuille(() => ({
   // A name is read on any part of the valley: it carries its own ground.
   nom: { marginTop: -6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.r1, backgroundColor: colors.scrim },
   nomIci: { marginTop: 0, backgroundColor: colors.bg },
-}));
+});

@@ -3,7 +3,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
-import { Share, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 import { ClubReportButton } from "../../components/PlayerSafety";
 import { Screen } from "../../components/Screen";
 import * as api from "../../data/api";
@@ -11,7 +11,6 @@ import { useOwner } from "../../data/auth";
 import { t, useLocale } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { Lac } from "../../ui/Lac";
@@ -102,7 +101,7 @@ function ClubWeek({ owner, club }: { owner: string; club: string }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin, paddingTop: 8 },
   sections: { gap: 24 },
   lines: { gap: 8 },
@@ -112,4 +111,4 @@ const styles = feuille(() => ({
   said: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   told: { flex: 1, gap: 4 },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-}));
+});

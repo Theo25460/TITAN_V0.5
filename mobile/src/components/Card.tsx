@@ -1,7 +1,6 @@
 import { useContext } from "react";
-import { View, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewProps, type ViewStyle } from "react-native";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
 import { InsetContext } from "../ui/Txt";
 import { Tap } from "./Pressable";
@@ -27,10 +26,10 @@ export function Card({ children, style, tone = "default", onPress, accessibility
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   card: { backgroundColor: colors.bg2, borderRadius: radius.r3, padding: space.s4, overflow: "hidden" },
   amber: { backgroundColor: colors.amBg },
   flat: { backgroundColor: colors.bg1 },
   plain: { backgroundColor: "transparent", borderRadius: 0, padding: 0, overflow: "visible" },
   ruled: { backgroundColor: "transparent", borderRadius: 0, padding: 0, paddingTop: space.s4, overflow: "visible", borderTopWidth: 1, borderTopColor: colors.line2 },
-}));
+});

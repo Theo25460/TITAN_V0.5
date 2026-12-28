@@ -1,154 +1,52 @@
 /* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier. */
-/* Le mode clair, puis le mode sombre : celui de l'appareil, celui que la personne a choisi, ou celui d'un décor de nuit (le jeu). */
 :root {
-  color-scheme: light;
-  --fond: #FFFFFF;
-  --fond-feuille: #FFFFFF;
-  --creux: #EEF2EF;
-  --creux-2: #DDE4E1;
-  --encre: #13242A;
-  --encre-2: #3E4E54;
-  --massif: #6B8B96;
-  --trait: rgba(19,36,42,0.13);
-  --trait-ctl: rgba(19,36,42,0.50);
-  --voile: rgba(12,27,32,0.48);
-  --cyan: #B8107A;
-  --sur-cyan: #FFFFFF;
-  --citron: #13242A;
-  --sur-citron: #FFFFFF;
-  --ambre: #835300;
-  --sur-ambre: #FFFFFF;
-  --ambre-creux: #F9F0DE;
-  --ok: #18724A;
-  --attention: #8F5000;
-  --erreur: #B3261E;
-  --erreur-douce: rgba(179,38,30,0.08);
-  --signe: #D7F25A;
-  --marque: #3DD9E8;
-  --marque-fond: #0B1117;
-  --lac: #2A6F92;
-  --terrain: #E4EAE4;
-  --eau: #B5DBEA;
-  --bois: #CFE1CC;
-  --roche: #E9E6DD;
-  --foret: #246B4A;
-  --teinte-endurance: #CFE4ED;
-  --teinte-force: #E1DCF2;
-  --teinte-technique: #EAD9C4;
-  --teinte-jeu: #D0E4D8;
-  --teinte-mobilite: #DFE2E3;
-  --endurance: #0E78A3;
-  --force: #6A4FC0;
-  --technique: #A8600A;
-  --jeu: #2B8250;
-  --mobilite: #6E7C80;
-  --e-qg: #13242A;
-  --e-qg-sur: #FFFFFF;
-  --e-qg-doux: #EEF2EF;
-  --e-aventure: #1E7050;
-  --e-aventure-sur: #FFFFFF;
-  --e-aventure-doux: #E6F1EB;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --fond: #0F2A31;
-    --fond-feuille: #14323A;
-    --creux: #173841;
-    --creux-2: #234A55;
-    --encre: #F0F5F1;
-    --encre-2: #C8D8D7;
-    --massif: #7AA7B3;
-    --trait: rgba(240,245,241,0.14);
-    --trait-ctl: rgba(240,245,241,0.46);
-    --voile: rgba(4,16,20,0.70);
-    --cyan: #D7F25A;
-    --sur-cyan: #17230A;
-    --citron: #D7F25A;
-    --sur-citron: #17230A;
-    --ambre: #F4C25E;
-    --sur-ambre: #241703;
-    --ambre-creux: #2B3A34;
-    --ok: #6FDDA8;
-    --attention: #F4B06A;
-    --erreur: #FF9F98;
-    --erreur-douce: rgba(255,159,152,0.13);
-    --signe: #17230A;
-    --marque: #3DD9E8;
-    --marque-fond: #0B1117;
-    --lac: #8FC3CF;
-    --terrain: #1B3F49;
-    --eau: #1B5468;
-    --bois: #1D4A43;
-    --roche: #2B3D42;
-    --foret: #8AD9AE;
-    --teinte-endurance: #1F4955;
-    --teinte-force: #2E405A;
-    --teinte-technique: #454B3B;
-    --teinte-jeu: #235048;
-    --teinte-mobilite: #304950;
-    --endurance: #5FC4E3;
-    --force: #AC97FF;
-    --technique: #F0B45C;
-    --jeu: #6BD69A;
-    --mobilite: #A5B8BC;
-    --e-qg: #F0F5F1;
-    --e-qg-sur: #0F2A31;
-    --e-qg-doux: #234A55;
-    --e-aventure: #8CE3BA;
-    --e-aventure-sur: #062417;
-    --e-aventure-doux: #1D4A44;
-  }
-}
-:root[data-theme="dark"],
-.nuit {
   color-scheme: dark;
-  --fond: #0F2A31;
-  --fond-feuille: #14323A;
-  --creux: #173841;
-  --creux-2: #234A55;
-  --encre: #F0F5F1;
-  --encre-2: #C8D8D7;
-  --massif: #7AA7B3;
-  --trait: rgba(240,245,241,0.14);
-  --trait-ctl: rgba(240,245,241,0.46);
-  --voile: rgba(4,16,20,0.70);
-  --cyan: #D7F25A;
-  --sur-cyan: #17230A;
-  --citron: #D7F25A;
-  --sur-citron: #17230A;
-  --ambre: #F4C25E;
-  --sur-ambre: #241703;
-  --ambre-creux: #2B3A34;
-  --ok: #6FDDA8;
-  --attention: #F4B06A;
-  --erreur: #FF9F98;
-  --erreur-douce: rgba(255,159,152,0.13);
-  --signe: #17230A;
+  --fond: #090C10;
+  --fond-feuille: #0D1116;
+  --creux: #131920;
+  --creux-2: #232D39;
+  --encre: #F1F3EF;
+  --encre-2: #AEB7BD;
+  --massif: #5F6E7B;
+  --trait: rgba(226,234,236,0.17);
+  --trait-ctl: rgba(226,234,236,0.42);
+  --voile: rgba(2,4,6,0.72);
+  --cyan: #3DD9E8;
+  --sur-cyan: #02181B;
+  --citron: #3DD9E8;
+  --sur-citron: #02181B;
+  --ambre: #F4BB54;
+  --sur-ambre: #1D1302;
+  --ambre-creux: #251D0F;
+  --ok: #57D39B;
+  --attention: #F0A24A;
+  --erreur: #F2665F;
+  --erreur-douce: rgba(242,102,95,0.12);
+  --signe: #02181B;
   --marque: #3DD9E8;
   --marque-fond: #0B1117;
-  --lac: #8FC3CF;
-  --terrain: #1B3F49;
-  --eau: #1B5468;
-  --bois: #1D4A43;
-  --roche: #2B3D42;
-  --foret: #8AD9AE;
-  --teinte-endurance: #1F4955;
-  --teinte-force: #2E405A;
-  --teinte-technique: #454B3B;
-  --teinte-jeu: #235048;
-  --teinte-mobilite: #304950;
-  --endurance: #5FC4E3;
-  --force: #AC97FF;
-  --technique: #F0B45C;
-  --jeu: #6BD69A;
-  --mobilite: #A5B8BC;
-  --e-qg: #F0F5F1;
-  --e-qg-sur: #0F2A31;
-  --e-qg-doux: #234A55;
-  --e-aventure: #8CE3BA;
-  --e-aventure-sur: #062417;
-  --e-aventure-doux: #1D4A44;
+  --lac: #9CC3FF;
+  --terrain: #121A20;
+  --eau: #0D2D3A;
+  --bois: #0F242A;
+  --roche: #1C232B;
+  --foret: #6FA9B3;
+  --teinte-endurance: #0F2C35;
+  --teinte-force: #1D2444;
+  --teinte-technique: #2A2142;
+  --teinte-jeu: #12301F;
+  --teinte-mobilite: #222B34;
+  --endurance: #3DD9E8;
+  --force: #7C93FF;
+  --technique: #B693FF;
+  --jeu: #57D39B;
+  --mobilite: #8EA2B3;
+  --e-qg: #3DD9E8;
+  --e-qg-sur: #02181B;
+  --e-qg-doux: rgba(61,217,232,0.12);
+  --e-aventure: #7FE0B0;
+  --e-aventure-sur: #032012;
+  --e-aventure-doux: rgba(127,224,176,0.12);
 }
 
 :root {
@@ -187,9 +85,8 @@
   --police: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* L'encre dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */
+/* Le cyan dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */
 :root,
-.nuit,
 body[data-territory="qg"],
 [data-space="qg"],
 body[data-territory="seance"],

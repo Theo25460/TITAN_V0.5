@@ -486,8 +486,6 @@
   root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); void lireMessages(); redessiner(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redessiner(); });
   grand.addEventListener("change", redessiner);
-  // Le jour ou la nuit : la carte a deux dessins.
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { const el = partie("pub"); if (el?.querySelector("[data-carte-de]")) { ecrits.delete(el); redessiner(); } });
   async function partir() {
     const c = adopter();
     SP()?.ensure?.();

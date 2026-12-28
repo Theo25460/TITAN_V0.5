@@ -75,7 +75,7 @@ import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
 import { DataExportScreen } from "../screens/settings/DataExportScreen";
-import { AppearanceSheet, LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
+import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
@@ -235,7 +235,6 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
       <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
       <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
-      <Stack.Screen name="Appearance" component={AppearanceSheet} options={sheetOptions(true)} />
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />

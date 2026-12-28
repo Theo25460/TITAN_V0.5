@@ -1,10 +1,9 @@
 /* Un écran vide montre la forme de ce qu'il contiendra (F5) : les mêmes rangées que l'écran plein, avec leur vrai visuel (sport, portrait) et
    la place des mots. Rien ne bouge, rien ne se touche, rien ne se lit à voix haute : la phrase et le bouton de l'écran disent quoi faire. */
 import { Children, type ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Icon } from "./Icon";
 import { Sports } from "../core";
-import { feuille } from "../theme/mode";
 import { colors, layout, radius } from "../theme/tokens";
 import { Steps } from "../screens/community/parts";
 import { Cime } from "./Cime";
@@ -72,7 +71,7 @@ export const AmisAVenir = ({ moi }: { moi: string }) => (
 /** Le socle du premier record, vide, avec ce qui le remplit. */
 export const Socle = ({ children }: { children: ReactNode }) => <View style={styles.socle}><Icon name="trophy" size={32} color={colors.am} />{children}</View>;
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.bg3 },
   mots: { flex: 1, gap: 9 },
   valeur: { width: 72, alignItems: "flex-end" },
@@ -84,4 +83,4 @@ const styles = feuille(() => ({
   tete: { flexDirection: "row", alignItems: "center", gap: 14 },
   semaine: { maxWidth: 168 },
   socle: { gap: 16, padding: 20, borderRadius: radius.r3, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.am, backgroundColor: colors.bg2 },
-}));
+});

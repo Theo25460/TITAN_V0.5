@@ -10,7 +10,7 @@
 .marque svg { flex: none; width: 32px; height: 32px; color: var(--marque); }
 
 /* ---------- La page : une image, une colonne ----------
-   Le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py) : le jour ou la nuit, selon le mode. Le ciel est le fond de
+   Le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py). Le ciel est le fond de
    la page, le nom s'y lit sans voile. */
 .auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue) center 15% / cover no-repeat var(--fond); }
 .auth-layout:has(> #onboarding) .auth-image { height: clamp(60px, calc(100dvh - 584px - var(--ga4-h, 0px)), 260px); }

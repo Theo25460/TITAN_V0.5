@@ -3,7 +3,7 @@
    coach. How hard a session felt is never here, and no line is a medical opinion. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Format } from "../../core";
 import { CoachBoard } from "../../core/coachTableau";
 import { CoachToDo, type Kind, type Known, type Reason, type ReasonName } from "../../core/coachTraiter";
@@ -11,7 +11,6 @@ import { t } from "../../i18n";
 import { jourLong, jourNom } from "../../lib/prevoir";
 import { enListe } from "../../lib/programmePhrases";
 import { minuscule } from "../../lib/progresPhrases";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
@@ -138,10 +137,10 @@ function Sources({ visible, onClose }: { visible: boolean; onClose: () => void }
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   acts: { marginLeft: 46, marginTop: -8, paddingBottom: 4 },
   more: { alignItems: "flex-start", marginLeft: -12 },
   example: { gap: 4, padding: 16, borderWidth: 1, borderStyle: "dashed", borderColor: colors.line2, borderRadius: radius.r3 },
   rules: { gap: 12, paddingBottom: 8 },
-}));
+});

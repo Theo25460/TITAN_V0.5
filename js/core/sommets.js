@@ -16,8 +16,8 @@
     /* gravures : fin */];
   /** [en lumière, dans une ravine, à l'ombre, dans la nuit]. Tirées des couleurs de design/jetons.json (tests/sommets.test.mjs le vérifie). */
   const TEINTES = {
-    record: { autres: ["#E3AA47", "#D69D3C", "#CB9334", "#B37F28"], dernier: ["#FFD98C", "#D59A3A", "#6E4B0F", "#241703"] },
-    semaine: { autres: ["#6B8B96", "#587681", "#47616B", "#2E434B"], dernier: ["#D7F25A", "#A3BB3C", "#6F7F22", "#17230A"] },
+    record: { autres: ["#E3AA47", "#D69D3C", "#CB9334", "#B37F28"], dernier: ["#FFD98C", "#D59A3A", "#6E4B0F", "#1D1302"] },
+    semaine: { autres: ["#5F6E7B", "#4D5A66", "#3E4A55", "#28313A"], dernier: ["#3DD9E8", "#2AA3B0", "#145F69", "#02181B"] },
   };
   /** Le nombre de sommets avant le dernier. */
   const AVANT = 5;

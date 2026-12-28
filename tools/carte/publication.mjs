@@ -4,11 +4,10 @@ import { POLICE } from './polices.mjs';
 import { CREDITS, LANGUES, style } from './style.mjs';
 
 /** Un dossier de lettres (0,1 Mo) ne s'efface jamais : il ne change de nom que si la police change. */
-const NOTRE = /^(?:(?:fond|courbes|relief)-\d{8,12}\.pmtiles|style-\d{8,12}-(?:clair-)?(?:app-)?[a-z]{2}\.json)$/;
-/** `app` : le dessin de l'application, le même, avec les lettres que MapLibre y demande (polices.mjs). `clair` : la carte de jour (F39). La carte
-    de nuit garde son nom et sa place : c'est la seule que connaît une application installée avant. */
-export const nomStyle = (version, langue, app = false, clair = false) => `style-${version}-${clair ? 'clair-' : ''}${app ? 'app-' : ''}${langue}.json`;
-const nomsStyles = (m) => [false, ...(m.clair ? [true] : [])].flatMap((clair) => [false, ...(m.polices ? [true] : [])].flatMap((app) => LANGUES.map((l) => nomStyle(m.version, l, app, clair))));
+const NOTRE = /^(?:(?:fond|courbes|relief)-\d{8,12}\.pmtiles|style-\d{8,12}-(?:app-)?[a-z]{2}\.json)$/;
+/** `app` : le dessin de l'application, le même, avec les lettres que MapLibre y demande (polices.mjs). */
+export const nomStyle = (version, langue, app = false) => `style-${version}-${app ? 'app-' : ''}${langue}.json`;
+const nomsStyles = (m) => [false, ...(m.polices ? [true] : [])].flatMap((app) => LANGUES.map((l) => nomStyle(m.version, l, app)));
 
 /** Null tant que rien n'est réglé : le travail s'arrête là, sans erreur. Un réglage à moitié fait est dit par son nom. */
 export function configuration(env = process.env) {
@@ -21,16 +20,13 @@ export function configuration(env = process.env) {
   return { compte: env.CARTE_R2_ACCOUNT_ID.trim(), compartiment, base };
 }
 
-const styles = (version, base, app, clair) => Object.fromEntries(LANGUES.map((l) => [l, `${base}/${nomStyle(version, l, app, clair)}`]));
-/** Ce qu'une carte sait faire et que les plus anciennes n'ont pas : ses lettres, son dessin de jour. */
-const lettres = (m) => ({ ...(m.polices ? { polices: m.polices } : {}), ...(m.clair ? { clair: true } : {}) });
+const styles = (version, base, app) => Object.fromEntries(LANGUES.map((l) => [l, `${base}/${nomStyle(version, l, app)}`]));
+const lettres = (m) => (m.polices ? { polices: m.polices } : {});
 const carte = (m) => m && { version: m.version, zone: m.zone, fichiers: m.fichiers, poids: m.poids, ...lettres(m) };
 
-/** `styles` : pour le site. `applications` : pour l'application, absent d'une carte produite sans lettres. `clairs` et `applicationsClaires` : les
-    mêmes, de jour. */
-export const manifeste = ({ version, zone, fichiers, poids, polices = null, clair = false, avant = null, base }) => ({
-  version, zone, fichiers, poids, ...lettres({ polices, clair }), styles: styles(version, base), ...(polices ? { applications: styles(version, base, true) } : {}),
-  ...(clair ? { clairs: styles(version, base, false, true), ...(polices ? { applicationsClaires: styles(version, base, true, true) } : {}) } : {}), credits: CREDITS, precedente: carte(avant),
+/** `styles` : pour le site. `applications` : pour l'application, absent d'une carte produite sans lettres. */
+export const manifeste = ({ version, zone, fichiers, poids, polices = null, avant = null, base }) => ({
+  version, zone, fichiers, poids, ...lettres({ polices }), styles: styles(version, base), ...(polices ? { applications: styles(version, base, true) } : {}), credits: CREDITS, precedente: carte(avant),
 });
 
 export function retour(actuel, base) {
@@ -57,11 +53,11 @@ export async function publier({ config, rapport: r, stockage: s, contenu, dire =
   if (r.zone === 'france' && /\.r2\.dev$/.test(config.base)) throw new Error('une adresse r2.dev est limitée en débit par Cloudflare : relier un sous-domaine avant de publier la France');
   const avant = await s.enService();
   if (avant?.zone === 'france' && r.zone !== 'france') throw new Error('la carte en service couvre la France : une zone plus petite ne la remplace pas');
-  const m = manifeste({ ...r, clair: true, avant: avant?.version === r.version ? avant.precedente : avant, base: config.base }), { envoyer, effacer } = plan({ manifeste: m, existants: await s.lister() });
+  const m = manifeste({ ...r, avant: avant?.version === r.version ? avant.precedente : avant, base: config.base }), { envoyer, effacer } = plan({ manifeste: m, existants: await s.lister() });
   if (m.polices) { await s.envoyerDossier(m.polices, contenu(m.polices), POUR_TOUJOURS); dire(`envoyé : ${m.polices}`); }
   for (const nom of envoyer.slice(0, -1)) {
-    const [, clair, app, langue] = /^style-\d{8,12}-(clair-)?(app-)?([a-z]{2})\.json$/.exec(nom) ?? [];
-    await s.envoyer(nom, langue ? JSON.stringify(style({ base: config.base, fichiers: m.fichiers, langue, polices: app ? m.polices : null, mode: clair ? 'clair' : 'sombre' })) : contenu(nom), langue ? UN_MOMENT : POUR_TOUJOURS);
+    const [, app, langue] = /^style-\d{8,12}-(app-)?([a-z]{2})\.json$/.exec(nom) ?? [];
+    await s.envoyer(nom, langue ? JSON.stringify(style({ base: config.base, fichiers: m.fichiers, langue, polices: app ? m.polices : null })) : contenu(nom), langue ? UN_MOMENT : POUR_TOUJOURS);
     dire(`envoyé : ${nom}`);
   }
   for (const f of Object.values(m.fichiers)) await s.verifier(f);

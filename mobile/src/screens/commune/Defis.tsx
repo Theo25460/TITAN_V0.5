@@ -15,7 +15,6 @@ import { useServerFlag } from "../../data/flags";
 import { useLogs, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
@@ -219,7 +218,7 @@ export function LancerSheet({ owner, quoi, onClose }: { owner: string; quoi: ALa
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   tap: { borderRadius: radius.r3 },
   tete: { flexDirection: "row", alignItems: "center", gap: 8 },
   grandit: { flex: 1 },
@@ -234,4 +233,4 @@ const styles = feuille(() => ({
   chemins: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   chemin: { flexGrow: 1, flexBasis: "40%", gap: 2 },
   pied: { gap: 8 },
-}));
+});

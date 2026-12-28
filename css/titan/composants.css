@@ -175,8 +175,8 @@
 
 /* Une semaine est une suite de ronds, comme les portraits : pleins quand c'est fait, un anneau quand c'est prévu. */
 .jours .carre { height: auto; aspect-ratio: 1; border-radius: 50%; }
-.jours .carre.fait { background: var(--encre); }
-.jours .carre.auj { outline-color: var(--cyan); }
+.jours .carre.fait { background: var(--cyan); color: var(--sur-cyan); }
+.jours .carre.fait.auj { outline-color: var(--encre); }
 
 /* Barre d'avancement */
 .bar { height: var(--m-barre); border-radius: var(--r-petit); background: var(--creux-2); overflow: hidden; }
@@ -197,7 +197,7 @@
 .gr .m.ici { stroke: var(--cyan); }
 /* La grande crête : des barres larges et claires, la dernière dans l'accent. Les valeurs sont écrites, elles ne reposent pas sur la teinte. */
 .gr-large .gr-dessin { height: var(--m-graphique); border-bottom: 1px solid var(--trait); }
-.gr-large .m { --large: clamp(3px, 74cqi / var(--n), 72px); stroke: var(--eau); stroke-linecap: butt; }
+.gr-large .m { --large: clamp(3px, 74cqi / var(--n), 72px); stroke: var(--massif); stroke-linecap: butt; }
 .gr-dit { position: absolute; margin-bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
 /* Au bord, la valeur s'aligne sur le cadre : elle ne sort pas de l'écran. */
 .titan .gr-dit.debut { left: 0 !important; transform: none; }
@@ -292,11 +292,9 @@
 .bandeau > span:first-child { position: relative; padding-block: 10px; padding-inline-start: 18px; }
 .bandeau > span:first-child::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
 .bandeau.e > span:first-child::before { background: var(--erreur); }
-/* La vue : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py), de jour ou de nuit. Elle ouvre l'entrée, et
+/* La vue : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py). Elle ouvre l'entrée, et
    les écrans qui n'ont rien d'autre à montrer : sans réseau, sortie GPS fermée, recours fermé. Chargée seulement là. */
-:root { --vue: url(/image/relief/entree-jour.webp); --vue-large: url(/image/relief/entree-large-jour.webp); --vue-bande: url(/image/relief/accueil-large-jour.webp); --lac: url(/image/relief/lac-jour.webp); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); --lac: url(/image/relief/lac-nuit.webp); } }
-[data-theme="dark"] { --vue: url(/image/relief/entree-nuit.webp); --vue-large: url(/image/relief/entree-large-nuit.webp); --vue-bande: url(/image/relief/accueil-large-nuit.webp); --lac: url(/image/relief/lac-nuit.webp); }
+:root { --vue: url(/image/relief/entree.webp); --vue-large: url(/image/relief/entree-large.webp); --vue-bande: url(/image/relief/accueil-large.webp); --lac: url(/image/relief/lac.webp); }
 .vue-lac { justify-self: stretch; height: clamp(120px, 30dvh, 280px); margin: calc(-1 * var(--haut)) calc(-1 * var(--m-marge)) 20px; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--lac) center / cover no-repeat; }
 @media (min-width: 1000px) { .vue-lac { height: 320px; margin: 0 0 24px; border-radius: var(--r-grand); background: var(--lac) center / cover no-repeat; } }
 .vide { display: grid; gap: 16px; }

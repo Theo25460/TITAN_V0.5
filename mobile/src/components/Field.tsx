@@ -1,6 +1,5 @@
 import { forwardRef, useState } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
-import { feuille } from "../theme/mode";
+import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import { colors, fonts, radius, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
@@ -63,11 +62,11 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, hint, 
   );
 });
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   box: { flexDirection: "row", alignItems: "center", minHeight: TOUCH + 4, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.bg1 },
   focused: { borderColor: colors.tx },
   error: { borderColor: colors.err },
   input: { flex: 1, minWidth: 0, color: colors.tx, fontFamily: fonts.textSemi, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
   inputCompact: { paddingHorizontal: 10 },
   eye: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: TOUCH },
-}));
+});

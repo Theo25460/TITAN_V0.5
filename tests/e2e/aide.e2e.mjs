@@ -870,7 +870,7 @@ test("assistance: installed PWA can reach help offline before its first visit", 
   assert.equal(new URL(page.url()).pathname, '/service');
   assert.equal(await page.locator('[data-questions] > details').count(), 10);
   // Offline help uses an open list. Check the actual theme and typography, not an old card fill.
-  assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)'); // the light ground of design/jetons.json (F39)
+  assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(9, 12, 16)');
   assert.match(await page.locator('[data-questions] summary').first().evaluate(el => getComputedStyle(el).fontFamily), /Archivo/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole('searchbox').fill('attente');

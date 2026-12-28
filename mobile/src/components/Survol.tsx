@@ -9,7 +9,6 @@ import type { MessageKey } from "../i18n/messages";
 import { carte, dist, dire, joint, nomDe, refuserFond, rythme, useFond, type Dit, type Fond, type Suite } from "../lib/carte";
 import { reducedMotion } from "../lib/motion";
 import { cap, lever, PENCHE, survolPossible, temps, versCap, zoomDe } from "../lib/survol";
-import { feuille } from "../theme/mode";
 import { colors, layout, radius } from "../theme/tokens";
 import { IconButton } from "../ui/Button";
 import { Figure, Txt } from "../ui/Txt";
@@ -137,7 +136,7 @@ function Vue({ M, fond, suite: s, m, joue, onPrete, onPanne }: { M: NonNullable<
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   revoir: { position: "absolute", left: 12, bottom: 12, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 16, borderRadius: radius.r2, backgroundColor: colors.bg },
   ecran: { flex: 1, backgroundColor: colors.bg },
   attente: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg2 },
@@ -152,4 +151,4 @@ const styles = feuille(() => ({
   piste: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
   rail: { position: "absolute", left: BOUTON / 2, right: BOUTON / 2, top: (48 - BOUTON) / 2, height: BOUTON },
   bouton: { position: "absolute", width: BOUTON, height: BOUTON, marginLeft: -BOUTON / 2, borderRadius: BOUTON / 2, borderWidth: 3, borderColor: colors.cy, backgroundColor: colors.bg },
-}));
+});

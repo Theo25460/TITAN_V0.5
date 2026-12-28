@@ -2,7 +2,7 @@
    le jour, la phrase d'un refus. */
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/Icon";
 import { DateSheet } from "../../components/Picker";
@@ -14,7 +14,6 @@ import { getLocale, t, useLocale } from "../../i18n";
 import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { teinte } from "../../theme/teintes";
 import { colors, fonts, layout, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
@@ -159,7 +158,7 @@ export const nombre = (s: string): number | null => { const net = s.replace(/[\s
 /** Le même nombre, tel qu'on l'écrit dans un champ. */
 export const ecrit = (v: number | null | undefined): string => (v ? String(v).replace(".", getLocale() === "en" ? "." : ",") : "");
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   colonne: { width: "100%", maxWidth: 720, alignSelf: "center" },
   signe: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
@@ -169,4 +168,4 @@ const styles = feuille(() => ({
   choisi: { borderColor: colors.tx },
   plein: { fontFamily: fonts.textSemi },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
-}));
+});

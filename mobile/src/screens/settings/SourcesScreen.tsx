@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
@@ -28,7 +28,6 @@ import { importRead, readForResume, summaryText, type ReadResult, type SyncDeps 
 import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, remove } from "../../lib/storage";
 import { garminStatus, healthConnectStatus, type SourceStatus } from "../../lib/sources";
-import { feuille } from "../../theme/mode";
 import { colors, space } from "../../theme/tokens";
 import { CompteurPas } from "./CompteurPas";
 
@@ -275,11 +274,11 @@ export function SourcesScreen() {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   note: { gap: 6, paddingVertical: space.s4 },
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, minHeight: 64 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
   icon: { width: 28, height: 36, alignItems: "flex-start", justifyContent: "center" },
   titleLine: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-}));
+});

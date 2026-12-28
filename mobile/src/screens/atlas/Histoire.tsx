@@ -2,7 +2,7 @@
    holds the days and the sentences of the Atlas, never a session nor a measure. */
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useRef, useState } from "react";
-import { Image, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
 import { Insights, Sports, Training } from "../../core";
@@ -14,7 +14,6 @@ import { formatDate } from "../../i18n";
 import { localWorlds } from "../../lib/adventureAccess";
 import { toAppError } from "../../lib/errors";
 import { shareAtlasImage } from "../../lib/shareImage";
-import { feuille } from "../../theme/mode";
 import { colors, layout, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -90,10 +89,10 @@ function Avant({ vue }: { vue: AtlasVue }) {
   );
 }
 const Marque = ({ name }: { name: IconName }) => <View style={styles.marque}><Icon name={name} size={24} color={colors.tx2} /></View>;
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   chronique: { gap: 14, paddingLeft: 16, borderLeftWidth: 2, borderLeftColor: colors.line4 },
   marque: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   region: { width: 56, height: 43 },
   dehors: { position: "absolute", left: -10000, top: 0 },
   carte: { width: 400, padding: 32, backgroundColor: colors.bg },
-}));
+});

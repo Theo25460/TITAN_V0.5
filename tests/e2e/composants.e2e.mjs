@@ -34,8 +34,8 @@ async function ouvrir(hash, { largeur = 390, ...options } = {}) {
   await page.waitForSelector("html[data-pret]");
   return { page, contexte, erreurs, dehors };
 }
-/** La couleur d'un espace, en clair ; plusieurs espaces partagent celle d'un autre (« comme »). */
-const accent = (espace) => { const e = jetons.espaces[espace]; return (e.comme ? jetons.espaces[e.comme] : e).clair.accent; };
+/** La couleur d'un espace ; plusieurs espaces partagent celle d'un autre (« comme »). */
+const accent = (espace) => { const e = jetons.espaces[espace]; return (e.comme ? jetons.espaces[e.comme] : e).accent; };
 const couleur = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 for (const espace of ESPACES) test(`${espace} : axe ne trouve rien, la couleur est celle de l'espace, un seul bouton plein, sept tailles au plus`, async () => {

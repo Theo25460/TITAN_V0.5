@@ -8,7 +8,6 @@ import { Tap } from "../../components/Pressable";
 import { t } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { useReducedMotion } from "../../lib/motion";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
@@ -61,9 +60,9 @@ export function EffortControls({ running, busy, onStop, onToggle, action }: { ru
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "stretch", gap: 12 },
   main: { flex: 1, minHeight: CONTROL_MIN, borderRadius: radius.r3 },
   side: { width: 84, minHeight: CONTROL_MIN, borderRadius: radius.r3, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4, overflow: "hidden" },
   fill: { backgroundColor: colors.bg4, transformOrigin: "left" },
-}));
+});

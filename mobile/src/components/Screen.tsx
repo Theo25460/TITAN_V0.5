@@ -1,10 +1,9 @@
 import { useHeaderHeight } from "@react-navigation/elements";
 import { forwardRef, useEffect, useState, type ReactElement, type ReactNode, type Ref } from "react";
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, useWindowDimensions, View, type ScrollViewProps } from "react-native";
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, type ScrollViewProps, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
 import { SpaceProvider, spaceOfRoute } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, space, type SpaceId } from "../theme/tokens";
 import { OfflineBanner } from "./OfflineBanner";
 
@@ -110,7 +109,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
   );
 });
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   // A readable maximum width prevents giant forms and cards on tablets and unfolded phones.
   // It remains 100% on compact devices and in Android split-screen mode.
@@ -120,4 +119,4 @@ const styles = feuille(() => ({
   padded: { paddingHorizontal: space.s5, paddingTop: space.s4, gap: space.s5 },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
   footerInline: { paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
-}));
+});

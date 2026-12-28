@@ -214,8 +214,7 @@ function renderAcquisitionPage(file, page) {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${escapeHtml(page.title)}</title>
   <meta name="description" content="${escapeHtml(page.description)}">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F2A31">
+  <meta name="theme-color" content="#090c10">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./css/style.css?v=${version}">

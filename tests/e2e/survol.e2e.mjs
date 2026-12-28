@@ -19,7 +19,7 @@ test("rien n'est chargé avant le toucher ; puis le relief, le crédit et trois 
     assert.deepEqual(await survol(page).locator("dt").allInnerTexts().then((l) => l.slice(0, 2)), ["Distance", "Altitude"]);
     assert.ok(await survol(page).locator("dl > div").count() <= 3);
     for (const b of await survol(page).locator("button:visible").all()) { const r = await b.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44); }
-    for (const nom of o.carte) assert.match(nom, /^(carte\.json|style-essai(-clair)?-fr\.json|(fond|courbes|relief)\.pmtiles)$/, "l'hébergeur ne reçoit rien de la sortie");
+    for (const nom of o.carte) assert.match(nom, /^(carte\.json|style-essai-fr\.json|(fond|courbes|relief)\.pmtiles)$/, "l'hébergeur ne reçoit rien de la sortie");
     await page.getByRole("button", { name: "Fermer la vue en 3D" }).click();
     await page.locator("dialog.sv").waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-revoir")), true, "le clavier revient sur le bouton");

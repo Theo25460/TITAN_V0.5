@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { useNomAvant } from "../../components/ChoisirNom";
 import { Alert } from "../../components/Dialog";
@@ -22,7 +22,6 @@ import { SITE_URL } from "../../lib/config";
 import { errorMessage } from "../../lib/errors";
 import { dessiner } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
-import { feuille } from "../../theme/mode";
 import { colors, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -149,10 +148,10 @@ function Apercu({ c }: { c: CardSettings }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   carte: { gap: 16, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2, overflow: "hidden" },
   couverture: { margin: -16, marginBottom: 0 },
   moi: { flexDirection: "row", alignItems: "center", gap: 16 },
   totaux: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   sports: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-}));
+});

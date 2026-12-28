@@ -3,7 +3,7 @@
    lui donnent leurs prix et leurs gestes. Les offres pour les coachs tiennent dans une feuille. */
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SHOWS_ADS } from "../../ads/iosAdIds";
 import { Icon, type IconName } from "../../components/Icon";
@@ -17,7 +17,6 @@ import type { MessageKey } from "../../i18n/messages";
 import { minuscule } from "../../lib/progresPhrases";
 import type { PLANS } from "../../lib/playBilling";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { RidgeBars as Bars } from "../../ui/Charts";
@@ -181,7 +180,7 @@ function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   periodes: { flexDirection: "row", gap: 6 },
   periode: { flex: 1, gap: 2, paddingTop: 6, borderTopWidth: 2, borderTopColor: colors.line4 },
-}));
+});

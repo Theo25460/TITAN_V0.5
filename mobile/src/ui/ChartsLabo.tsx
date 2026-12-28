@@ -2,12 +2,11 @@
    Même contrat que Charts.tsx : une phrase, trois repères d'axe au plus, la valeur sous le doigt, et chaque séance lue une par une. Une seule
    teinte par dessin ; la période d'avant se reconnaît à sa forme, jamais à sa seule couleur. */
 import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Line as SvgLine, Path, Polygon, Polyline, Rect } from "react-native-svg";
 import { Laboratoire, type Annee, type Charge, type Courbes, type Croise, type Groupes, type Modele, type Nuage } from "../core/laboratoire";
 import { t } from "../i18n";
 import { useSpace } from "../theme/space";
-import { feuille } from "../theme/mode";
 import { colors, layout, radius } from "../theme/tokens";
 import { Bars, chartHeight, Frame, Heading, LineChart, Parts, type Mark, type Title } from "./Charts";
 import { Txt } from "./Txt";
@@ -242,7 +241,7 @@ export function DessinLabo({ m, ...titre }: Title & { m: Modele }) {
 
 /** Une séance, sur la ligne de son groupe. */
 const GRAIN = 6;
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   gradue: { position: "absolute", right: 0, textAlign: "right" },
   note: { position: "absolute" },
   niveau: { paddingHorizontal: 3, borderRadius: radius.r1, backgroundColor: colors.bg },
@@ -255,4 +254,4 @@ const styles = feuille(() => ({
   milieu: { position: "absolute", top: 4, bottom: 4, borderRadius: radius.r1 },
   point: { position: "absolute", top: (24 - GRAIN) / 2, width: GRAIN, height: GRAIN, marginLeft: -GRAIN / 2, borderRadius: GRAIN / 2, opacity: 0.6 },
   mediane: { position: "absolute", top: 2, bottom: 2, width: 3, marginLeft: -1.5, borderRadius: radius.r1, backgroundColor: colors.tx },
-}));
+});

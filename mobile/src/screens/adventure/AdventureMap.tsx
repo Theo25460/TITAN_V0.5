@@ -4,7 +4,7 @@
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { OfflineBanner } from "../../components/OfflineBanner";
@@ -19,7 +19,6 @@ import { localWorlds, worldAccess } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { SpaceProvider } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -184,7 +183,7 @@ const Title = ({ name, small, count }: { name: string; small: boolean; count: nu
   </View>
 );
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, overflow: "hidden" },
   head: { position: "absolute", left: 0, right: 0, top: 0 },
   // The first line of the title, the bell and the portrait stand where they stand on the other tabs (ui/Rows.tsx ScreenHead).
@@ -193,4 +192,4 @@ const styles = feuille(() => ({
   mission: { position: "absolute", left: 12, right: 12, bottom: 12, borderRadius: radius.r3, backgroundColor: colors.bg, overflow: "hidden" },
   aside: { left: "auto", right: 24, bottom: 24 },
   panel: { padding: 20, paddingBottom: 12 },
-}));
+});

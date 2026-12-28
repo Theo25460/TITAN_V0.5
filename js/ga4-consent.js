@@ -270,7 +270,7 @@
       ".titan-ga4-settings{display:block;min-height:44px;padding:0;border:0;background:none;color:var(--encre-2,#3E4E54);font-size:.875rem;font-weight:500;text-align:start;cursor:pointer}",
       "@media(hover:hover){.titan-ga4-controls button:hover{opacity:.82}.titan-ga4-settings:hover{color:var(--encre,#13242A);text-decoration:underline;text-underline-offset:3px}}",
       ".titan-ga4-settings.is-floating{position:fixed;z-index:10000;left:16px;bottom:env(safe-area-inset-bottom,0px)}",
-      ".titan-ga4-settings:focus-visible,.titan-ga4-banner :focus-visible{outline:3px solid var(--cyan,#B8107A);outline-offset:2px}",
+      ".titan-ga4-settings:focus-visible,.titan-ga4-banner :focus-visible{outline:3px solid var(--cyan,#3DD9E8);outline-offset:2px}",
       "html.titan-ga4-open body{padding-bottom:var(--ga4-h,0px)}",
       // Not over the side rail of the app, nor over its tab bar; the choice reopens from Réglages.
       "@media(min-width:700px){body[data-territory] .titan-ga4-banner{left:var(--rail,88px)}}",

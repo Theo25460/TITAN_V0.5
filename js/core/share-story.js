@@ -153,7 +153,7 @@
 
   /* ---------- Week (TitanProgram.week, reduced to what the card draws) ---------- */
 
-  const FAMILY_COLORS = { endurance: "#5FC4E3", force: "#AC97FF", technique: "#F0B45C", jeu: "#6BD69A", mobilite: "#A5B8BC" };
+  const FAMILY_COLORS = { endurance: "#3DD9E8", force: "#7C93FF", technique: "#B693FF", jeu: "#57D39B", mobilite: "#8EA2B3" };
   /** @param {any} week */
   function weekGrid(week) {
     if (!week || !Array.isArray(week.rows) || !week.rows.length) return null;
@@ -342,8 +342,8 @@
   }
 
   const C = {
-    ground: "#0F2A31", panel: "#173841", chalk: "#EEF2EF", chalkInk: "#13242A", tx: "#F0F5F1", tx2: "#BDD0D2", tx3: "#A9C0C2",
-    line: "rgba(226,234,236,0.17)", lime: "#D7F25A", limeInk: "#161C00", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#9FD0E4", cyanInk: "#0F2A31",
+    ground: "#090C10", panel: "#131920", chalk: "#E9EDE8", chalkInk: "#0E1216", tx: "#F1F3EF", tx2: "#AEB7BD", tx3: "#96A4AD",
+    line: "rgba(226,234,236,0.17)", lime: "#3DD9E8", limeInk: "#02181B", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#3DD9E8", cyanInk: "#02181B",
   };
   const TONES = { lime: [C.lime, C.limeInk], amber: [C.amber, C.amberInk], cyan: [C.cyan, C.cyanInk] };
   /** A colour of the ink at a strength (text on a colour is its ink at 100 % or about 80 %, never grey). */

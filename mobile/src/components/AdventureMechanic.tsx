@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { t } from "../i18n";
-import { feuille } from "../theme/mode";
 import { colors, radius, spaces } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
@@ -62,8 +61,8 @@ export function AdventureMechanic({ action, busy, online, onSolve, resetKey }: {
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   tokens: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   token: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line3, overflow: "hidden" },
   on: { borderColor: spaces.aventure.accent, backgroundColor: spaces.aventure.soft },
-}));
+});

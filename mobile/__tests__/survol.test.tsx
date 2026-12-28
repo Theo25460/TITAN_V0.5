@@ -72,8 +72,8 @@ test("la sortie se rejoue : la caméra suit, la partie faite se colore, la barre
   const s = suite(montee()), fermer = jest.fn();
   monter(<Survol suite={s} sport="trail" nom="Trail" onFermer={fermer} />);
   await passer(20);
-  // De jour, le dessin clair ; les noms trop fins n'y sont plus.
-  expect(reseau.mock.calls.map((c) => c[0])).toEqual(["https://carte.titan-app.fr/carte.json", "https://carte.titan-app.fr/style-clair-app-fr.json"]);
+  // Un seul dessin, le sombre ; les noms trop fins n'y sont plus.
+  expect(reseau.mock.calls.map((c) => c[0])).toEqual(["https://carte.titan-app.fr/carte.json", "https://carte.titan-app.fr/style-app-fr.json"]);
   expect(JSON.parse(screen.getByTestId("maplibre").props.mapStyle).layers.map((l: { id: string }) => l.id)).toEqual(["eau", "villes"]);
   expect(screen.getByTestId("survol-lire").props.accessibilityState).toEqual({ disabled: true });
   await act(async () => { screen.getByTestId("maplibre").props.onDidFinishLoadingStyle(); });

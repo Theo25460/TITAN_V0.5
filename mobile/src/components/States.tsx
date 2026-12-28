@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Animated, View, type DimensionValue } from "react-native";
+import { Animated, type DimensionValue, StyleSheet, View } from "react-native";
 import { errorMessage } from "../lib/errors";
 import { useReducedMotion } from "../lib/motion";
-import { feuille } from "../theme/mode";
 import { colors, radius, space } from "../theme/tokens";
 import { Mark } from "./Brand";
 import { Button } from "./Button";
@@ -69,7 +68,7 @@ export function LoadingCards({ count = 3, label = t("common.loadingLabel") }: { 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   box: { alignItems: "flex-start", gap: space.s2, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   card: { gap: 10, padding: space.s4, borderRadius: radius.r3, backgroundColor: colors.bg2 },
-}));
+});

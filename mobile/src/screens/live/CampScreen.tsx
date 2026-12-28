@@ -3,7 +3,7 @@
    Nothing here gives XP or credits, and nothing expires. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { consequences } from "../../components/AdventureConsequence";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
@@ -14,7 +14,6 @@ import { useOwner } from "../../data/auth";
 import { flushSettlements, useLiveBuild, useLiveWorld } from "../../data/live";
 import { getLocale, t, useLocale } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
@@ -144,7 +143,7 @@ export function CampScreen({ navigation }: Partial<NativeStackScreenProps<RootPa
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   art: { width: "100%", height: 150, borderRadius: radius.r3, marginBottom: 8 },
   building: { gap: 6, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 },
@@ -152,4 +151,4 @@ const styles = feuille(() => ({
   inside: { marginTop: 4, backgroundColor: colors.bg4 },
   steps: { flexDirection: "row", gap: 4, marginVertical: 4 },
   step: { flex: 1, height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4 },
-}));
+});

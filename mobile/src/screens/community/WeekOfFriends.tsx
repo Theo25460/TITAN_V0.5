@@ -3,7 +3,7 @@
    titan_week_cheers_v1, a face opens the person. Same rules and same words as js/app/communaute-semaine.js. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Format } from "../../core";
@@ -13,7 +13,6 @@ import { useSansCompte } from "../../data/commune";
 import { keys } from "../../data/hooks";
 import { t } from "../../i18n";
 import { useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout } from "../../theme/tokens";
 import { TARGET } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
@@ -98,7 +97,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   section: { gap: 12 },
   grow: { flex: 1 },
   faces: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, rowGap: 8 },
@@ -109,4 +108,4 @@ const styles = feuille(() => ({
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64 },
   line: { borderTopWidth: 1, borderTopColor: colors.line2 },
   person: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
-}));
+});

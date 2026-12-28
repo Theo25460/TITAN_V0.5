@@ -33,7 +33,7 @@ const EXCEPTIONS = [
   ["detailbloc", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],
 ];
 const REGLES = {
-  "DES-01": "les seules couleurs de la charte ; accent, citron et ambre dans leur seul sens",
+  "DES-01": "les seules couleurs de la charte ; le cyan pour un geste ou un avancement, l'ambre pour un record",
   "DES-03": "aucun paysage derrière un formulaire, une mesure, une statistique ou un record",
   "DES-04": "les tailles de l'échelle, sept au plus par écran",
   "DES-07": "aucune carte dans une carte",

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CREDIT, CREDITS, MODES, style, contraste } from '../tools/carte/style.mjs';
+import { CREDIT, CREDITS, style, contraste } from '../tools/carte/style.mjs';
 import { dansZone, TEMOINS, ZONES } from '../tools/carte/zones.mjs';
 import { juger } from '../tools/carte/controles.mjs';
 import { dossierPolices, polices } from '../tools/carte/polices.mjs';
@@ -48,20 +48,11 @@ test('chaque couche a une source, un identifiant à elle, et des couleurs tirée
     if (l.type === 'hillshade') { assert.equal(l.source, 'relief'); continue; }
     assert.ok(connues[l.source].includes(l['source-layer']), `${l.id} : ${l.source}/${l['source-layer']}`);
   }
-  const autre = structuredClone(jetons); autre.couleurs.fond.sombre = '#FFFFFF';
+  const autre = structuredClone(jetons); autre.couleurs.fond.valeur = '#FFFFFF';
   assert.notDeepEqual(style({ base: 'https://carte.example', fichiers, jetons: autre }).layers[0].paint, s.layers[0].paint);
 });
 
-test('la carte claire et la carte de nuit ont les mêmes couches, chacune avec les couleurs de son mode', () => {
-  assert.deepEqual(MODES, ['clair', 'sombre']);
-  const jour = style({ base: 'https://carte.example', fichiers, mode: 'clair' });
-  assert.deepEqual(jour.layers.map((l) => l.id), s.layers.map((l) => l.id));
-  assert.notEqual(jour.layers[0].paint['background-color'], s.layers[0].paint['background-color']);
-  assert.throws(() => style({ base: 'https://carte.example', fichiers, mode: 'gris' }), /mode/);
-});
-
-for (const mode of MODES) test(`les noms se lisent, carte en mode ${mode} : contraste d’au moins 4,5 sur le sol, l’eau et la forêt`, () => {
-  const s = style({ base: 'https://carte.example', fichiers, mode });
+test('les noms se lisent : contraste d’au moins 4,5 sur le sol, l’eau et la forêt', () => {
   const fond = (id) => { const p = s.layers.find((l) => l.id === id).paint; return p['background-color'] ?? p['fill-color']; };
   for (const l of s.layers.filter((x) => x.type === 'symbol')) for (const sur of ['sol', 'bois', 'eau']) {
     const c = contraste(l.paint['text-color'], fond(sur));
@@ -233,12 +224,6 @@ test('le site et l’application reçoivent le même dessin ; seul celui de l’
   const m = await s.enService(), noms = s.gestes.map(([g, n]) => `${g} ${n}`);
   assert.equal(m.applications.de, 'https://carte.example/style-20270104-app-de.json'); assert.equal(m.polices, p);
   assert.ok(noms.indexOf(`envoyer ${p}`) >= 0 && noms.indexOf(`verifier ${p}/Archivo/0-255.pbf`) < noms.indexOf('envoyer carte.json') && noms.includes('envoyer style-20270104-app-fr.json'));
-  // F39 : la carte de jour a ses propres fichiers. L'ancien nom reste celui de la nuit : une application installée avant ne connaît que lui.
-  assert.equal(m.clairs.en, 'https://carte.example/style-20270104-clair-en.json'); assert.equal(m.applicationsClaires.fr, 'https://carte.example/style-20270104-clair-app-fr.json');
-  assert.equal(m.styles.en, 'https://carte.example/style-20270104-en.json');
-  assert.equal(noms.filter((n) => /^envoyer style-20270104-/.test(n)).length, 12, 'trois langues, le site et l’application, le jour et la nuit');
-  assert.equal(retour(manifeste({ ...rapport, clair: true, avant: ancien, base: config.base }), config.base).clairs, undefined, 'la carte d’avant n’a pas de dessin de jour : elle n’en promet pas');
-  assert.deepEqual(plan({ manifeste: m, existants: ['style-20260706-clair-app-fr.json', 'style-20270104-clair-fr.json'] }).effacer, ['style-20260706-clair-app-fr.json']);
   const site = style({ base: config.base, fichiers }), { glyphs, ...app } = style({ base: config.base, fichiers, polices: p });
   assert.deepEqual(app, site); assert.equal(glyphs, `https://carte.example/${p}/{fontstack}/{range}.pbf`);
   // Revenir à une carte sans lettres : l'application n'a plus de fond, elle garde le tracé. Un dossier de lettres ne s'efface jamais.

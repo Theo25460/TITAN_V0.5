@@ -1,7 +1,7 @@
 /* The small pieces « Mon coach » and « Espace coach » share (L8): what is written in two columns, a list of shared sessions on a period,
    the end of a follow. */
 import { type ReactNode, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Format, Sports } from "../../core";
 import { CoachAgain } from "../../core/coachReprise";
@@ -9,7 +9,6 @@ import { rememberCoach } from "../../data/coachMemory";
 import { useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
 import { jourLong, majuscule } from "../../lib/prevoir";
-import { feuille } from "../../theme/mode";
 import { colors } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
@@ -119,9 +118,9 @@ export function useStop(owner: string, side: Side) {
   return { ask, busy: busy === "revoke" };
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   list: { gap: 12 },
   piece: { gap: 8, paddingVertical: 16 },
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-}));
+});

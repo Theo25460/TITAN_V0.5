@@ -139,7 +139,7 @@ button.coq-retour { cursor: pointer; }
   color: var(--encre-2);
   font: 500 var(--t-16)/1.3 var(--police);
 }
-.asc-subnav a[aria-current="page"] { color: var(--encre); font-weight: 600; box-shadow: inset 0 -2px var(--encre); }
+.asc-subnav a[aria-current="page"] { color: var(--encre); font-weight: 600; box-shadow: inset 0 -2px var(--cyan); }
 @media (min-width: 700px) { .asc-subnav { flex: none; box-shadow: none; } }
 /* La colonne complète porte déjà ces vues : la page ne les répète pas (F39). */
 @media (min-width: 1100px) { body:has(.coq-groupes) .asc-subnav { display: none; } }
@@ -206,6 +206,7 @@ button.coq-retour { cursor: pointer; }
    alors la place que les autres n'utilisent pas. */
 .asc-tab { justify-content: flex-start; padding: 10px clamp(0px, (1rem - 17px) * 999, 4px) 0; font-size: min(var(--t-12), 4.1vw); line-height: 1.2; white-space: nowrap; }
 :is(.asc-tab, .asc-rail-link)[aria-current] { color: var(--encre); font-weight: 600; }
+.asc-tab[aria-current] { color: var(--cyan); }
 :is(.asc-tab, .asc-rail-link)[aria-current] > .t-icon { stroke-width: 2.4; }
 /* Le bouton plein dit « j'enregistre », partout pareil. */
 :is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-grand); background: var(--citron); color: var(--signe); stroke-width: 2.4; }

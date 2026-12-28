@@ -3,7 +3,7 @@
    portion que la personne demande de suivre et les deux bouts d'une portion, pour que son propre compte retrouve ses sorties proches. */
 import { randomUUID } from "expo-crypto";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Modal, ScrollView, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { CartePlan, couleursEffort, neutre, type PlanRef } from "../../components/CartePlan";
@@ -22,7 +22,6 @@ import type { EncodedTrack } from "../../lib/gpsTrack";
 import { isOnline } from "../../lib/network";
 import { offreVisible } from "../../lib/offreVisible";
 import { SpaceProvider, useSpace } from "../../theme/space";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Segmented, TextField } from "../../ui/Controls";
@@ -429,7 +428,7 @@ function Suivre({ owner, s, de, a, sport, propose, onFin }: { owner: string; s: 
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   // La carte va d'un bord à l'autre de l'écran, comme sur le site.
   cadre: { marginHorizontal: -layout.margin, overflow: "hidden" },
   grand: { flex: 1, overflow: "hidden" },
@@ -450,4 +449,4 @@ const styles = feuille(() => ({
   quoi: { width: 78 },
   gain: { minWidth: 56, textAlign: "right" },
   prive: { flexDirection: "row", gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line2 },
-}));
+});

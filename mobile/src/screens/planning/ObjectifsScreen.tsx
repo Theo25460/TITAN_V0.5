@@ -2,7 +2,7 @@
    « Annuler ». Les nombres viennent de core/web/insights.js, ce qu'il reste de core/planning.ts ; les phrases sont celles du site. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
@@ -18,7 +18,6 @@ import { reste, resteConcret, valeur } from "../../lib/objectifPhrases";
 import { modeles, type Modele } from "../../lib/objectifsRegles";
 import { jourMois } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
-import { feuille } from "../../theme/mode";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
@@ -196,7 +195,7 @@ function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele
   );
 }
 
-const styles = feuille(() => ({
+const styles = StyleSheet.create({
   nombre: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   grand: { gap: 10, paddingVertical: 20 },
   titre: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -205,4 +204,4 @@ const styles = feuille(() => ({
   tuile: { flexGrow: 1, gap: 6, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 12 },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-}));
+});
