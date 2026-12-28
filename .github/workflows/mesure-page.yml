@@ -8,19 +8,19 @@ jobs:
   mesure:
     name: Mesure ${{ matrix.variante }} ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { variante: nomme, n: 1 }
-          - { variante: nomme, n: 2 }
-          - { variante: nomme, n: 3 }
-          - { variante: nomme, n: 4 }
-          - { variante: nomme, n: 5 }
-          - { variante: recent, n: 1 }
-          - { variante: recent, n: 2 }
-          - { variante: recent, n: 3 }
+          - { variante: neuf, n: 1 }
+          - { variante: neuf, n: 2 }
+          - { variante: neuf, n: 3 }
+          - { variante: neuf, n: 4 }
+          - { variante: neuf, n: 5 }
+          - { variante: neuf, n: 6 }
+          - { variante: neuf, n: 7 }
+          - { variante: neuf, n: 8 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -34,24 +34,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - run: sudo apt-get update > /dev/null && sudo apt-get install -y gdb > /dev/null && gdb --version | head -1
-      - name: Chrome, depuis le stockage officiel de Google
-        run: |
-          if [ "${{ matrix.variante }}" = nomme ]; then U=https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1509326/headless-shell.zip; B=headless-shell/headless_shell
-          else U=https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip; B=chrome-headless-shell-linux64/chrome-headless-shell; fi
-          mkdir -p "$RUNNER_TEMP/nav" && cd "$RUNNER_TEMP/nav" && curl -sSf -o c.zip "$U" && unzip -q c.zip
-          if [ "${{ matrix.variante }}" = nomme ]; then
-            curl -sSf -o d.zip https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1509326/chrome-linux.zip && unzip -q d.zip
-            for f in icudtl.dat v8_context_snapshot.bin libEGL.so libGLESv2.so libvk_swiftshader.so vk_swiftshader_icd.json; do cp chrome-linux/$f headless-shell/; done
-          fi
-          "./$B" --version && echo "PW_CHROMIUM=$RUNNER_TEMP/nav/$B" >> "$GITHUB_ENV"
       - run: node tools/build-public.mjs > /dev/null
       - name: Ouvrir la page en boucle, à trois en même temps
         env:
           DEBUG: pw:protocol
           DEBUG_COLORS: "0"
           GDB: "1"
-          ARRET: ${{ matrix.variante == 'nomme' && '1' || '' }}
+          ARRET: ""
         run: |
-          for i in 1 2 3; do node --import ./tests/e2e/_no-consent-banner.mjs tests/mesure/page-figee.mjs 35 ${{ matrix.variante }} > sortie-$i.txt 2>&1 & done
+          for i in 1 2 3; do node --import ./tests/e2e/_no-consent-banner.mjs tests/mesure/page-figee.mjs 58 ${{ matrix.variante }} > sortie-$i.txt 2>&1 & done
           wait
           for i in 1 2 3; do echo "##### processus $i"; cat sortie-$i.txt; done

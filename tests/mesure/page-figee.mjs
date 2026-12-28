@@ -16,7 +16,7 @@ for (let i = 0; i < 100; i++) { try { if ((await fetch(base + "/")).ok) break; }
 const anneau = [], court = (m) => String(m).replace(/"(body|source|expression|data|postData|headers|requestHeaders|responseHeaders)":("(?:[^"\\]|\\.)*"|\{[^{}]*\}|\[[^\]]*\])/g, '"$1":…').slice(0, 330);
 // DEBUG=pw:protocol écrit chaque message sur la sortie d'erreur : il est gardé ici, et montré seulement au blocage.
 process.stderr.write = (m) => { for (const l of String(m).split("\n")) if (l) anneau.push(`${reel().toFixed(0)} ${court(l)}`); if (anneau.length > 1600) anneau.splice(0, 600); return true; };
-const args = variante === "un-seul-compositeur" ? ["--disable-gpu-compositing"] : [];
+const args = process.env.OPTIONS ? process.env.OPTIONS.split(";") : [];
 let navigateur = await chromium.launch({ args });
 const script = connectedScript(profil("regulier", { flags: "production" }));
 const lire = (f) => { try { return readFileSync(f, "utf8").trim(); } catch { return "?"; } };
