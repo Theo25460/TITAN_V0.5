@@ -108,6 +108,11 @@ def halte():
     loin = relief('halte', 225, 80, (.50, .50, .52), 21000)
     s = Sol(graine=5)
     groupe(tente, loc=s.p(.72, 1.55, -.03), rot=24)
+    de = bpy.data.lights.new('dans-la-tente', 'POINT')                         # le jour traverse la toile : dedans il fait sombre, pas noir
+    de.color, de.energy, de.shadow_soft_size = (1, .74, .48), 7, .35
+    dd = bpy.data.objects.new('dans-la-tente', de)
+    dd.location = Vector(s.p(.72, 1.55)) + Vector((0, 0, .95))
+    bpy.context.scene.collection.objects.link(dd)
     importer('osmin', s.p(-.68, .10), 160, 1.05)
     groupe(caisse, loc=s.p(.46, -.95, -.02), rot=-9)
     z = s.h(.46, -.95) + .36
@@ -115,7 +120,7 @@ def halte():
     e.rotation_euler[0] = math.radians(17)
     cu = mat('cale', (.12, .07, .04), .8, bump=.6, scale=30)
     boite((.44, -.83, z + .045), (.36, .07, .07), cu, (0, 0, -5), .01)
-    pre_devant(s, ((.46, -1.05, .46), (-.06, -1.08, .24)))
+    pre_devant(s, ((.46, -1.05, .46), (-.06, -1.08, .34), (-.03, -1.45, .30), (.02, -1.80, .24)))
     groupe(gamelle, loc=s.p(-.06, -1.02))
     sky(24, -112, .23)
     soleils(loin, 24, -112, 5.6, (1, .74, .50), .02, 5.0, 26, -120)
@@ -236,10 +241,13 @@ def belvedere():
     s = Sol(graine=11)
     pre_devant(s)
     importer('solenne', s.p(.30, .10), 152)
-    ga = mat('cairn', (.21, .195, .17), .95, bump=1, scale=14, var=.32)
+    from roc import pierre_brute
+    ga = pierre_brute(mat('cairn', (.23, .21, .18), .95, bump=None, var=.16), .35, .6)
     x, y, z = -1.12, .35, s.h(-1.12, .35)
     for i, (w, q) in enumerate(((.62, .20), (.52, .18), (.44, .17), (.35, .14), (.27, .13), (.19, .12), (.12, .12))):
-        roche((x + .02 * math.sin(i * 2), y, z + q * .42), (w, w * .8, q * 1.25), ga, 40 + i, 5, .12)
+        o = roche((0, 0, 0), (w * (1 + .16 * math.sin(i * 5.1)), w * (.84 + .12 * math.cos(i * 3.7)), q * 1.22), ga, 40 + i, 5, .15)
+        o.location = (x + .035 * math.sin(i * 2.3), y + .02 * math.cos(i * 1.9), z + q * .42)
+        o.rotation_euler = (.07 * math.sin(i * 4.1), .08 * math.cos(i * 2.7), i * 2.4)
         z += q * .84
     sky(13, 66, .25)
     soleils(loin, 16, 74, 6.2, (1, .60, .34), .02, 5.6, 22, 128)
@@ -370,9 +378,9 @@ def debut():
     s = Sol()
     pre_devant(s)
     importer('porteur-aucune', s.p(-.52, .1), 160, 1.07)
-    importer('isaure-debout', s.p(.50, .05), 200)
+    importer('isaure-sac', s.p(.50, .05), 200)
     sky(7, -60, .22)
-    soleils(loin, 16, -72, 5.2, (1, .60, .42), .02, 5.2, 24, -84)
+    soleils(loin, 16, -72, 5.2, (1, .60, .42), .02, 6.4, 27, -122)
     panneau((2.4, -5.8, 3.4), (0, -3.0, -.1), 70, (.80, .80, .90), 2.8)
     cam((.1, -6.0, 1.75), (0, 0, .98), 27, (L, H))
     return dict(exposition=.10, bloom=.25, seuil=.85, force=.42, bas=.70)
@@ -384,7 +392,7 @@ def pont():
     s = Sol()
     pre_devant(s)
     importer('porteur-aucune', s.p(-.50, .15), 174, 1.07)
-    importer('osmin', s.p(.55, .0), 188, 1.05)
+    importer('osmin', s.p(.52, .0), 172, 1.05)
     importer('renard-dos', s.p(-1.06, -.25), 158, 1.80)
     sky(14, 72, .27)
     soleils(loin, 21, 72, 6.0, (1, .66, .40), .02, 6.0, 24, 84)
@@ -395,14 +403,13 @@ def pont():
 
 def oeil_de_roche(q, n=512):
     """Une fente dans la paroi, avec le feu derrière : coeur clair, bords rougis et rongés par la pierre, quelques fissures qui luisent. q : -1 l'oeil gauche, 1 le droit."""
-    from scipy.ndimage import gaussian_filter
     r = np.random.default_rng(7 + q)
     bruit = lambda k: (lambda g: g / g.std())(gaussian_filter(r.standard_normal((n, n)), k))
     v, u = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]
     u = u * q                                                                 # le coin extérieur est du côté de q
     u, v = u + .010 * bruit(9), v + .009 * bruit(9) + .004 * bruit(3)
     e = np.clip(1 - (u / .62) ** 2, 0, 1)
-    haut, bas = .055 * e ** .55 + .045 * u, -.135 * e ** .8 + .045 * u         # paupière lourde et presque droite, dessous arrondi, coin externe un peu relevé
+    haut, bas = .055 * e ** .55 + .045 * u, -.185 * e ** .8 + .045 * u         # paupière lourde et presque droite, dessous arrondi, coin externe un peu relevé
     dedans = np.minimum(haut - v, v - bas) * (e > 0) + np.where(e > 0, 0, -.2)
     a = np.clip(dedans / .030 + .35, 0, 1)
     c = np.clip(dedans / .075, 0, 1)
@@ -413,10 +420,15 @@ def oeil_de_roche(q, n=512):
         g = np.zeros((n, n))
         ii, jj = ((y + 1) * n / 2).astype(int), ((x * q + 1) * n / 2).astype(int)
         g[ii, jj] = (1 - t) ** 1.3
-        a = np.maximum(a, np.clip(gaussian_filter(g, 1.3) * 5, 0, .85))
+        a = np.maximum(a, np.clip(gaussian_filter(g, 2.2) * 9, 0, .85))
     c, a = c[..., None], np.clip(a, 0, 1)
-    f = np.array([.95, .16, .025]) * (1 - c) + np.array([1, .60, .22]) * c
-    f = f * (1 + 11 * c ** 1.5)
+    f = np.array([.80, .27, .05]) * (1 - c) + np.array([1, .58, .20]) * c
+    f = f * (1 + 5 * c ** 1.3)
+    creux = np.where(e > 0, np.clip(1 + dedans / (.10 + .05 * (v > haut)), 0, 1), np.clip(1 - np.hypot(np.abs(u) - .62, v - .045 * u) / .10, 0, 1))
+    creux = gaussian_filter(creux, 6) ** 1.2 * .86                              # l'orbite : la roche s'enfonce et noircit autour de la fente
+    A_ = np.maximum(a, creux)
+    f = (f * a[..., None] + np.array([.012, .006, .003]) * (1 - a[..., None])) / 1.0
+    a = A_
     im = bpy.data.images.new(f'oeil{q}', n, n, alpha=True, float_buffer=True)
     im.pixels.foreach_set(np.dstack([f, a]).astype(np.float32).ravel())
     im.pack()
@@ -440,7 +452,7 @@ def porte():
     s = Sol()
     pre_devant(s)
     importer('porteur-tient', s.p(-.05, .25), 180, 1.07)
-    ciel_degrade([(0, (.030, .062, .085)), (.12, (.020, .044, .066)), (.45, (.0065, .015, .032)), (1, (.0030, .0065, .015))], 1.0, etoiles=7.0, dens=190)
+    ciel_degrade([(0, (.030, .062, .085)), (.12, (.020, .044, .066)), (.45, (.0065, .015, .032)), (1, (.0030, .0065, .015))], 1.0, etoiles=7.0, dens=135)
     sun(34, -38, .55, (.62, .80, 1), .01)
     panneau((-2.6, 2.4, 2.9), (-.05, .25, 1.0), 210, (.50, .74, 1), .8)
     panneau((2.4, 1.9, 2.2), (-.05, .25, 1.0), 70, (1, .62, .30), .6)
@@ -456,7 +468,7 @@ def porte():
         bpy.ops.mesh.primitive_plane_add(size=2, location=cd + d * (D0 * .985))
         o = bpy.context.object
         o.rotation_euler = ((cd - o.location).to_track_quat('Z', 'Y')).to_euler()
-        o.scale = (D0 * .021, D0 * .021, 1)
+        o.scale = (D0 * .025, D0 * .025, 1)
         o.data.materials.append(oeil_de_roche(q))
         o.visible_shadow = False
         for dz, e in ((-.0015, .30), (.0045, .10)):                            # la lueur sort de la fente : elle lèche surtout la roche en dessous

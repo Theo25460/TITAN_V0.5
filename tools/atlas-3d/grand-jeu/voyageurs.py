@@ -109,11 +109,19 @@ def vetir_isaure():
     return s
 
 
-def isaure():
+def isaure(sac=''):
     s = cousu('isaure', vetir_isaure)
     Q.cape(s, .93, [], graine=8, evase=.40, vent=(.30, .45, 0), force=7, ouvert=60, ouvert_bas=66)
     P.chausser(s)
     Q.matieres(s)
+    if sac:                                                                      # pour le départ : elle porte son sac, comme au premier jour
+        Q.sac(s)
+        Q.presser(s, s.boite)
+        Q.bretelles(s)
+        Q.finir_cape(s)
+        Q.couverture(s)
+        Q.corde(s)
+        return enregistrer(s, 'isaure-sac', TEINTES['isaure'])
     Q.finir_cape(s)
     enregistrer(s, 'isaure-debout', TEINTES['isaure'])
 
@@ -139,6 +147,7 @@ def sans_capuche(s, garde=4):
 
 def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
     """Des cheveux couchés vers l'arrière et le bas, qui suivent le crâne. gris : la part de mèches blanches."""
+    from scipy.spatial import cKDTree
     Q_, M, r = I.racines(s, n, graine)
     n, m = len(Q_), 9
     d = np.c_[np.sign(Q_[:, 0]) * .18, np.full(n, .62), np.full(n, -.55)] + r.normal(0, .16, (n, 3))
@@ -146,7 +155,9 @@ def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     te, haut = s.c.T['head'], s.pose[:, 2].max()
     ctr, ray = np.array([te[0], te[1] + .004, haut - .098]), np.array([.0790, .1000, .1060])
-    L_ = (long * r.uniform(.70, 1.1, n))[:, None]
+    g = r.choice(n, max(60, n // 130), replace=False)                         # les mèches se rejoignent vers la pointe
+    pr = g[cKDTree(Q_[g]).query(Q_)[1]]
+    L_ = (long * r.uniform(.70, 1.1, n) * r.uniform(.62, 1.22, n)[pr])[:, None]      # chaque mèche a sa longueur : pas de coupe au carré
     C, x, v = [Q_], Q_, d + M * .5
     for i in range(1, m):
         v = v * .8 + np.array([0, .06, -.40]) * (.4 + i / m)
@@ -157,9 +168,6 @@ def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
         x = np.where(k < 1, ctr + q / np.maximum(k, 1e-6) * ray, x)
         C.append(x)
     C = np.stack(C, 1)
-    from scipy.spatial import cKDTree
-    g = r.choice(n, max(60, n // 130), replace=False)                         # les mèches se rejoignent vers la pointe
-    pr = g[cKDTree(Q_[g]).query(Q_)[1]]
     t = np.linspace(0, 1, m)[None, :, None] * serre
     C = C * (1 - t) + (C[pr] + (C[:, :1] - C[pr][:, :1]) * .30) * t
     k = r.random(n) < gris
@@ -167,6 +175,42 @@ def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
         s.meches('cheveux', C[~k], A.poil(ton, 'cheveux', .46), r0=.00008, r1=.00004)
     if k.any():
         s.meches('cheveux-gris', C[k], A.poil((.55, .53, .50), 'gris', .46), r0=.00008, r1=.00004)
+    return s
+
+
+def cheveux_tires(s, ton, n, but, graine=2):
+    """Des cheveux tirés vers un chignon : chaque mèche part du front ou de la nuque, épouse le crâne et finit sous le noeud ; quelques-unes s'échappent."""
+    from scipy.spatial import cKDTree
+    Q_, M, r = I.racines(s, n, graine)
+    n, m = len(Q_), 12
+    te, haut = s.c.T['head'], s.pose[:, 2].max()
+    ctr, ray = np.array([te[0], te[1] + .004, haut - .098]), np.array([.0785, .0995, .1055])
+    g = r.choice(n, max(60, n // 420), replace=False)                         # des mèches : les cheveux voisins vont au même endroit
+    pr = g[cKDTree(Q_[g]).query(Q_)[1]]
+    fin = np.asarray(but) + (r.normal(0, .010, (n, 3)) * .35 + r.normal(0, .010, (n, 3))[pr]) * [1, .3, 1]
+    ecart = np.linalg.norm(Q_ - Q_[pr], axis=1)
+    gonfle = (.007 + .012 * r.random(n)[pr] + .003 * r.random(n) - .010 * np.clip(ecart / .016, 0, 1) ** 2)[:, None]      # bombée au milieu, creuse au bord : on voit les mèches
+    cuir = cKDTree(Q_)
+    C = []
+    for t in np.linspace(0, 1, m):
+        x = Q_ * (1 - t) + fin * t - np.array([0, 0, .016]) * np.sin(np.pi * t)      # le poids des cheveux creuse un peu la ligne
+        for _ in range(3):                                                    # jamais sous la peau : on remonte au-dessus du vrai crâne
+            _, k = cuir.query(x, 6)
+            N_ = M[k].mean(1)
+            N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
+            creux = gonfle[:, 0] * (np.sin(np.pi * min(1, .06 + t)) ** .7) - ((x - Q_[k].mean(1)) * N_).sum(1)
+            x = x + N_ * np.clip(creux, 0, .15)[:, None]
+        C.append(x)
+    s.meches('cheveux', np.stack(C, 1), A.poil(ton, 'cheveux', .50), r0=.00009, r1=.00006)
+    f = r.choice(n, 260, replace=False)                                        # les cheveux fous : la nuque et les tempes
+    f = f[(Q_[f][:, 2] < haut - .07)]
+    F = [Q_[f]]
+    v = M[f] * .7 + [0, .2, -.6]
+    for i in range(1, m):
+        v = v * .85 + r.normal(0, .10, v.shape) + [0, .02, -.16]
+        v /= np.linalg.norm(v, axis=1, keepdims=True)
+        F.append(F[-1] + v * (r.uniform(.02, .06, len(f)) / (m - 1))[:, None])
+    s.meches('cheveux-fous', np.stack(F, 1), A.poil(ton, 'cheveux', .50), r0=.00006, r1=.00003)
     return s
 
 
@@ -213,15 +257,15 @@ def osmin():
     """Le vieux passeur : la même main sur le bâton, la cape ocre sans capuche, le chapeau de feutre et les cheveux gris."""
     from types import SimpleNamespace
     import personnages as W
-    s = cousu('porteur', lambda: P.vetir('baton', True))
-    Q.cape(s, 1.02, P.aider(s), graine=6, evase=.44)
+    s = cousu('porteur-main', lambda: vetir_porteur('baton'))                    # le bras s'écarte : de dos, on voit la main tenir le bâton, loin du chapeau
+    Q.cape(s, 1.02, P.aider(s), graine=6, evase=.40, ouvert=64, ouvert_bas=90, vent=(.10, .35, 0), force=5)
     P.chausser(s)
     Q.matieres(s)
     sans_capuche(s)
     Q.finir_cape(s)
     c = s.c
     te, haut = c.T['head'], s.pose[:, 2].max()
-    cheveux_dos(s, (.045, .036, .028), 34000, .085, .72)
+    cheveux_dos(s, (.060, .048, .038), 40000, .110, .30, .80)
     W.Personne.chapeau(SimpleNamespace(tete=lambda: (te[0], te[1] - .006, haut + .012), noir=s.sombre))
     enregistrer(s, 'osmin', TEINTES['osmin'])
 
@@ -264,12 +308,12 @@ def solenne():
     Q.finir_cape(s)
     c = s.c
     ton = (.016, .010, .007)
-    cheveux_dos(s, ton, 60000, .070, 0, .8)
     # le chignon : des mèches enroulées autour d'une petite boule, à l'arrière du crâne
     r = np.random.default_rng(5)
     te, haut = c.T['head'], s.pose[:, 2].max()
     arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
     ctr = np.array([te[0], arriere + .018, haut - .098])
+    cheveux_tires(s, ton, 60000, ctr - [0, .012, 0])
     n, m = 5200, 22
     u = np.linspace(0, 1, m)
     ax = r.normal(0, .34, (n, 3)) + [0, 1, .15]

@@ -70,13 +70,30 @@ def tube(name,pts,r,m,cyc=False):
     s.use_endpoint_u=True;s.order_u=3;s.use_cyclic_u=cyc;o=bpy.data.objects.new(name,c);bpy.context.collection.objects.link(o);c.materials.append(m);return o
 def cyl(name,p,r,h,m,seg=48,r2=None,bev=.002):
     bpy.ops.mesh.primitive_cone_add(vertices=seg,radius1=r,radius2=r if r2 is None else r2,depth=h,location=p);o=bpy.context.object;o.name=name;o.data.materials.append(m);o.data.shade_smooth();x=o.modifiers.new('b','BEVEL');x.width=bev;x.segments=3;x.limit_method='ANGLE';return o
+def _verre():
+    """Un verre mince : on voit à travers, il ne prend que les reflets des bords."""
+    m=bpy.data.materials.new('verre');m.use_nodes=True;N,K=m.node_tree.nodes,m.node_tree.links;N.clear()
+    t,g,f,x,o=(N.new('ShaderNode'+k) for k in ('BsdfTransparent','BsdfGlossy','LayerWeight','MixShader','OutputMaterial'))
+    t.inputs[0].default_value=(1,.95,.86,1);g.inputs['Roughness'].default_value=.05;f.inputs[0].default_value=.22
+    K.new(f.outputs['Facing'],x.inputs[0]);K.new(t.outputs[0],x.inputs[1]);K.new(g.outputs[0],x.inputs[2]);K.new(x.outputs[0],o.inputs[0]);return m
+def _flamme():
+    """Du bas vers la pointe : bleu sombre, jaune clair, orange."""
+    m=bpy.data.materials.new('flamme');m.use_nodes=True;N,K=m.node_tree.nodes,m.node_tree.links;N.clear()
+    c,s,r,e,o=(N.new('ShaderNode'+k) for k in ('TexCoord','SeparateXYZ','ValToRGB','Emission','OutputMaterial'))
+    R=r.color_ramp.elements;R[0].position,R[0].color=0,(.12,.10,.22,1);R[1].position,R[1].color=1,(.75,.18,.02,1)
+    for p,k in ((.22,(1,.62,.20,1)),(.55,(1,.56,.15,1))):R.new(p).color=k
+    e.inputs[1].default_value=9;K.new(c.outputs['Generated'],s.inputs[0]);K.new(s.outputs[2],r.inputs[0]);K.new(r.outputs[0],e.inputs[0]);K.new(e.outputs[0],o.inputs[0]);return m
 def lantern(p,s=1):
-    br=mat('laiton',(.35,.22,.09),.34,1,bump=.25,scale=60,var=.3);gl=bpy.data.materials.new('verre');gl.use_nodes=True;b=gl.node_tree.nodes['Principled BSDF'];b.inputs['Transmission Weight'].default_value=1;b.inputs['Roughness'].default_value=.12;b.inputs['Base Color'].default_value=(1,.93,.8,1);fl=mat('flamme',(1,.6,.2),1,emit=((1,.50,.15),16),var=0)
+    br=mat('laiton',(.35,.22,.09),.34,1,bump=.25,scale=60,var=.3);gl=_verre();fl=_flamme()
     x,y,z=p;A=[cyl('l0',(x,y,z-.235*s),.052*s,.018*s,br),cyl('l1',(x,y,z-.105*s),.05*s,.012*s,br),cyl('l2',(x,y,z-.078*s),.044*s,.045*s,br,r2=.014*s),cyl('l3',(x,y,z-.05*s),.012*s,.02*s,br),cyl('lv',(x,y,z-.168*s),.037*s,.115*s,gl)]
     for k in range(4):
         a=k*math.pi/2+.6;A.append(cyl('lb',(x+.044*s*math.cos(a),y+.044*s*math.sin(a),z-.17*s),.0032*s,.12*s,br,seg=12,bev=0))
     tube('anse',[(x+.050*s*math.cos(t),y,z-.092*s+.092*s*math.sin(t)) for t in np.linspace(-.2,math.pi+.2,14)],.0026*s,br)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=.011*s,location=(x,y,z-.165*s));o=bpy.context.object;o.scale.z=2;o.data.materials.append(fl)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=24,radius=1);o=bpy.context.object;o.name='flamme'      # une vraie flamme : ventrue en bas, effilée en haut, sur sa mèche
+    for v in o.data.vertices:
+        t=(v.co.z+1)/2;k=(1.15-.95*t)*.0100*s;v.co=(v.co.x*k+.0022*s*math.sin(4*t),v.co.y*k,(-.031+.062*t)*s)
+    o.location=(x,y,z-.165*s);o.data.materials.append(fl)
+    cyl('meche',(x,y,z-.204*s),.0022*s,.018*s,mat('meche',(.02,.015,.01),.9,var=0),seg=10,bev=0)
     li=bpy.data.lights.new('lum','POINT');li.energy=3.2*s*s;li.color=(1,.58,.24);li.shadow_soft_size=.02;q=bpy.data.objects.new('lum',li);q.location=(x,y,z-.165*s);bpy.context.collection.objects.link(q);return A
 def cloth(o,pin,cols,frames=48,q=5,mass=.35,bend=.6,tens=18,thick=.006,selfc=False):
     vg=o.vertex_groups.new(name='pin')
