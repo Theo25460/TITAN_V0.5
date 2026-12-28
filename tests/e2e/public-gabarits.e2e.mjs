@@ -419,6 +419,7 @@ test("PUB-04 : le tableau des offres se lit ligne par ligne à 320 px et 200 %, 
 });
 
 // Google compte tout ce qui bouge pendant le chargement. Le script du catalogue arrive ici en retard, comme sur un réseau lent.
+// « document.fonts.ready » ne convient pas ici : Chrome le garde parfois jusqu'à la fin du chargement, que ce script retenu empêche. L'essai attendait alors sans fin.
 for (const taille of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) test(`le catalogue des sports ne bouge pas quand son script arrive, à ${taille.join(" × ")}`, async (t) => {
   const context = await browser.newContext({ viewport: { width: taille[0], height: taille[1] }, serviceWorkers: "block" }); t.after(() => context.close());
   let livrer; const attente = new Promise((r) => { livrer = r; });
@@ -426,7 +427,7 @@ for (const taille of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) test(`l
   await context.addInitScript(() => { localStorage.setItem("titan_ga4_consent_v1", "denied"); window.decalage = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.decalage += e.value; }).observe({ type: "layout-shift", buffered: true }); });
   const page = await context.newPage(), duBas = []; page.on("request", (r) => { if (/\/image\/produit\/saisie/.test(r.url())) duBas.push(r.url()); });
   await page.goto(BASE + "/sports", { waitUntil: "commit" });
-  const premier = page.locator("#list-endurance a").first(); await premier.waitFor(); await page.evaluate(() => document.fonts.ready); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));
+  const premier = page.locator("#list-endurance a").first(); await premier.waitFor(); await page.waitForFunction(() => [...document.fonts].some((p) => p.status === "loaded")); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));
   assert.equal(await page.locator(".catalog-family .pub-prose a:visible").count(), 20, "quatre sports par famille dès le premier affichage");
   assert.deepEqual(duBas, [], "listes repliées, l'image du bas est plus près : elle attend pourtant le défilement, avant comme après le script"); const avant = await premier.boundingBox();
   livrer(); await page.locator("#catalog-q").waitFor(); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));

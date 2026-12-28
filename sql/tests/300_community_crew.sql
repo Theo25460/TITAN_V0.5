@@ -198,7 +198,8 @@ begin
   assert pg_temp.member(r, p[2]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and not (r #> '{crew,members}')::text ~ 'null, "name"|"name": null' and r #> '{crew,messages}' = '[]', 'a block takes the line, the days and the words away: ' || (r #> '{crew,members}')::text;
   assert r #>> '{crew,work,inscription}' is not null, 'one''s own inscription stays';
   perform pg_temp.as_user(p[2]); r := public.titan_crew_v1();
-  assert pg_temp.member(r, p[4]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and r #>> '{crew,work,inscription}' is null and not r::text ~ 'Q4', 'on both sides, the inscription of a blocked person too: ' || (r)::text;
+  -- A whole word: the invitation code of the group is in the answer, drawn at random, and may hold « Q4 » (seen: G-KQ4KW6).
+  assert pg_temp.member(r, p[4]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and r #>> '{crew,work,inscription}' is null and not r::text ~ '\mQ4\M', 'on both sides, the inscription of a blocked person too: ' || (r)::text;
   perform pg_temp.as_user(p[4]);
   -- Only the person who opened the group removes somebody; the old code then opens nothing.
   assert pg_temp.err(format('select public.titan_crew_act_v1(''remove'', ''{"user":"%s"}'')', p[2])) = 'CREW_OWNER_REQUIRED', 'owner only';
