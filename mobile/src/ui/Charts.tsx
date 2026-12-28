@@ -289,11 +289,11 @@ export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: {
       {rows.map((r) => (
         <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={{ gap: 4 }}>
           <View style={[styles.part, under && { flexWrap: "wrap" }]}>
-            {r.icon ? <Icon name={r.icon} size={22} color={colors.tx} /> : null}
+            {r.icon ? <Icon name={r.icon} size={22} color={ink ?? tint(r.family)} /> : null}
             <Txt as="row" style={{ flexGrow: 1, flexShrink: 1 }}>{r.name}</Txt>
             <Txt as="row">{r.text}</Txt>
           </View>
-          <View style={{ height: 8 }}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
+          <View style={styles.rail}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
         </View>
       ))}
     </View>
@@ -334,6 +334,7 @@ const styles = feuille(() => ({
   temps: { minWidth: 44, textAlign: "right" },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   action: { marginVertical: BORD, marginRight: BORD },
+  rail: { height: 8, borderRadius: radius.r1, backgroundColor: colors.bg2, overflow: "hidden" },
   part: { flexDirection: "row", alignItems: "center", gap: ECART },
   told: { position: "absolute" },
   /** Zero has no bar: a sliver would read as a little. */

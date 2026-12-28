@@ -19,6 +19,7 @@ import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
 import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux, TOTAUX_IDS, totauxMontres } from "../../lib/progresPhrases";
 import { useTotauxChoisis } from "../../lib/totauxChoisis";
+import { Coupure } from "../../ui/Coupure";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge } from "../../ui/Charts";
@@ -68,7 +69,7 @@ export function ProgressScreen() {
             {pleine ? (
               <>
                 <Totaux f={faits} face={avant} owner={owner} />
-                <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
+                <View>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Coupure /><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
             {q.active.length ? <Suite faits={faits} logs={q.active} /> : null}
@@ -130,8 +131,8 @@ function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
   useEffect(() => setOuvert(false), [owner]);
   return (
     <View style={styles.suite}>
-      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
-      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} testID="progres-autres" />
+      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} style={styles.moitie} testID="mesure-comparer" />
+      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} style={styles.moitie} testID="progres-autres" />
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} tall title={t("progres.autres")}>{ouvert ? <AutresMesures faits={faits} logs={logs} onFermer={() => setOuvert(false)} /> : null}</LocalSheet>
     </View>
   );
@@ -172,14 +173,14 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
-  reponses: { gap: layout.section, paddingTop: layout.section },
-  tete: { flexDirection: "row", alignItems: "flex-start" },
+  tete: { flexDirection: "row", alignItems: "flex-start", marginTop: 8 },
   titre: { flex: 1 },
   grille: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   ligne: { flexWrap: "nowrap", justifyContent: "space-between", columnGap: 8 },
   un: { flexShrink: 1 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
-  suite: { marginTop: layout.section, gap: 12 },
+  suite: { flexDirection: "row", flexWrap: "wrap", marginTop: layout.section, gap: 12 },
+  moitie: { flexGrow: 1, flexBasis: 140 },
   pub: { marginTop: layout.section },
   vide: { gap: 16, paddingTop: 8 },
 });

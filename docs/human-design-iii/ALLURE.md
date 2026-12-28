@@ -51,7 +51,10 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Profil : « Mon année », nombres en bas de page | Les nombres sous le nom, la rangée de semaines sous les séances |
 | Réglages : une seconde liste de rubriques à côté de la première | Retirée : les titres des groupes suffisent |
 | Objectifs vides : quatre lignes | Quatre tuiles, même geste |
-| En direct, avant de partir : mesures à zéro en gris | Le sport en grand, le temps à zéro, et ce qu'a donné la dernière fois |
+| En direct, avant de partir : mesures à zéro en gris | Le sport et le temps à zéro, puis la dernière séance du sport : trois mesures et son dessin ; sur ordinateur, elle est à côté |
+| Distance sans tracé : barres et légende « 1 trait : 1 km » | Un ruban droit, ses kilomètres écrits dessous ; plus de légende |
+| TITAN+ (page publique) : « Commencer gratuitement » en tête | Dans l'offre Classique, juste dessous, et en bas de page ; la tête garde Google Play et la comparaison |
+| Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
 | Résultat : distance dans un coin d'un écran vide | La couleur et le signe du sport remplissent l'écran, le chiffre en grand |
 | Image d'année : « Tous tes sports. Une seule progression. » | Le nom et l'adresse suffisent ; la phrase reste sur l'image d'une séance |
 | Aucun choix de couleur | Réglages, Apparence : Automatique, Claire, Sombre |

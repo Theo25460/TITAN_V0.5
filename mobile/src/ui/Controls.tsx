@@ -42,7 +42,7 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, ac
   const ink = selected ? space.accent : colors.tx;
   return (
     <Tap testID={testID} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityState={{ selected }} style={styles.chipTarget}>
-      <View style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
+      <View style={[styles.chip, opens && styles.chipOpens, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
         {icon ? <Icon name={icon} size={18} color={ink} /> : null}
         <Txt as="label" beside={2 * styles.chip.paddingHorizontal + (icon ? 24 : 0) + (opens ? 24 : 0)} color={ink} style={styles.chipWord}>{label}</Txt>
         {opens ? <Icon name="chevronDown" size={18} color={ink} /> : null}
@@ -315,6 +315,8 @@ const styles = feuille(() => ({
   tabOn: { borderBottomColor: colors.tx },
   quiet: { fontFamily: fonts.textMedium },
   /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */
+  // What opens a choice is a filled label, as on the site; what is a choice keeps its outline.
+  chipOpens: { backgroundColor: colors.bg2, borderColor: colors.bg2 },
   chipWord: { flexShrink: 1 },
   chipTarget: { maxWidth: "100%", minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },

@@ -26,6 +26,7 @@ import { errorMessage } from "../../lib/errors";
 import { dessiner, gagnes, type Gagne } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
 import { feuille } from "../../theme/mode";
+import { Coupure } from "../../ui/Coupure";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge, Ridge } from "../../ui/Charts";
@@ -122,6 +123,7 @@ export function ProfileScreen() {
                 )}
           </View>
 
+          {lues ? <Coupure /> : null}
           <PersonnageProfil />
           {level !== undefined ? (
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
@@ -148,11 +150,11 @@ export function ProfileScreen() {
 
           <View style={styles.rangees} testID="profile-rows">
             {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
-            <ListRow visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
-            {coaching?.space ? <ListRow visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
-            <ListRow visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
-            <ListRow visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
-            {offre ? <ListRow visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
+            <ListRow dense visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+            {coaching?.space ? <ListRow dense visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
+            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
+            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
           </View>
         </View>
       </Screen>
@@ -283,7 +285,7 @@ const styles = feuille(() => ({
   // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
   dessous: { flexDirection: "column", alignItems: "flex-start" },
   porte: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, alignSelf: "flex-start" },
-  niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, marginTop: 16 },
+  niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row },
   annee: { marginTop: 16, gap: 4 },
   chiffres: { flexDirection: "row", flexWrap: "wrap", columnGap: 32, rowGap: 8, marginTop: 12 },
   vitrine: { marginTop: 16, gap: 8 },

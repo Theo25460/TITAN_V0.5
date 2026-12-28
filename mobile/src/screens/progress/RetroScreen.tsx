@@ -38,7 +38,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
   }, [active, prefs, profile?.level, period, locale]);
   const refs = useMemo(() => cards.map(() => createRef<View>()), [cards]);
   // La carte et son bouton tiennent ensemble dans l'écran : on voit ce qu'on partage au moment de le partager.
-  const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width, Math.max(0.6, (height - 330) / SHARE_CARD_SIZE.height));
+  const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width, Math.max(0.5, (height - 352) / SHARE_CARD_SIZE.height));
 
   async function share(i: number) {
     setBusy(i);
