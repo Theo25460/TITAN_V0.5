@@ -93475,7 +93475,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:e5279b8614c6fb24b81675b2d5aa2a7a1d1ef2d8798875b2ce964bbf68636cea",
+      "version": "sha256:75c3b8e4536c188d6a87bcd0ae7d5f91b5b1ef8624e1f62861b3becd02f1e6d0",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
