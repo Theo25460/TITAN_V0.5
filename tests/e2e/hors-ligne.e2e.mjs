@@ -121,6 +121,16 @@ test("AID-04 : page de secours : si le réseau revient pendant que l'on part, le
     await revenir();
     await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
     assert.equal(page.url(), secours);
+    // Un départ qui n'aboutit pas (réponse vide : le navigateur reste sur la page) : « Réessayer » la rouvre toujours.
+    await page.route("**/service", (r) => r.fulfill({ status: 204 }));
+    const vide = page.waitForResponse("**/service");
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click();
+    await vide;
+    await page.evaluate(() => { window.memePage = true; });
+    assert.equal(page.url(), secours);
+    await page.getByRole("link", { name: "Réessayer" }).click();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
   } finally { await site.fermer(); }
 });
 
