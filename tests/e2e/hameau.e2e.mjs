@@ -309,14 +309,22 @@ test("une vraie séance, un petit changement : sa ligne, aucune grande scène ni
 test("une vraie séance, personnage et hameau ouverts : le personnage en grand, le village en une ligne et encore à découvrir", async (t) => {
   // Le centième jour actif apporte une pièce au personnage et un état au village.
   const { page } = await saisir(t, 99, { personnage: true });
-  assert.deepEqual(await page.evaluate(async () => { const v = await window.titanHameau(); return v.lireEtat(window.state.user.id, window.TitanData.logs()).stade; }), 8);
+  // La personne connaît déjà son village d'avant : l'état 8 est vu.
+  assert.equal(await page.evaluate(async () => {
+    const v = await window.titanHameau(), id = window.state.user.id, e = v.lireEtat(id, window.TitanData.logs());
+    v.garder(id, { memoire: window.TitanHameau.retenir(null, e, { vu: true }) });
+    return e.stade;
+  }), 8);
   await noter(page);
   await fin(page).locator('[data-personnage="gagne"]').waitFor();
   await terminer(page);
   await page.locator('[data-test="personnage"][open] [data-continuer]').waitFor();
   assert.equal(await scene(page).count(), 0);
+  // La tour reste à annoncer. Demandé ici : le serveur simulé oublie la séance quand la page change.
+  assert.deepEqual(await page.evaluate(async () => { const v = await window.titanHameau(), id = window.state.user.id; return v.nouveau(id, v.lireEtat(id, window.TitanData.logs())); }), { genre: "stade", id: "tour" });
   await page.locator('[data-test="personnage"][open] [data-continuer]').click();
   await page.waitForURL(/aujourdhui/);
-  await page.locator('[data-hameau="neuf"]').waitFor();
-  assert.equal(await page.locator('[data-personnage="ligne"]').count(), 1);
+  await page.locator('[data-hameau]').waitFor();
+  await page.locator('[data-personnage="ligne"]').waitFor();
+  assert.equal((await memoire(page)).memoire.vu, 8);
 });
