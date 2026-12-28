@@ -140,10 +140,14 @@ function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: Training
     const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
     return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
   }, [logs, faits]);
+  // F38 : avec TITAN+, les totaux d'à côté laissent la semaine en cours ; ici elle compte, et c'est écrit.
+  const { pas, tranches } = Reponses.mesure(logs, "seances", { sport: faits.sport, periode: faits.periode })!;
+  const compte = faits.periode === "tout" ? t("progres.periodes.tout") : pas === "mois" ? t("progres.compte.mois", { count: tranches.length }) : t("progres.compte.semaine", { count: tranches.length });
   // i18n-dynamic: "progres.mesure."
   const nom = (id: string) => t(`progres.mesure.${id}` as MessageKey);
   return (
     <>
+      <Txt as="secondary" testID="autres-periode">{compte}</Txt>
       {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => { onFermer(); navigation.navigate("Measure", { id }); }} testID={`mesure-${id}`} />)}
       {labo ? <ListRow title={t("laboratoire.titre")} onPress={() => { onFermer(); navigation.navigate("Laboratoire"); }} testID="mesure-laboratoire" /> : null}
       <ListRow title={nom("pas")} onPress={() => { onFermer(); navigation.navigate("Steps"); }} testID="mesure-pas" />

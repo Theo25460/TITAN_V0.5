@@ -27,7 +27,7 @@
       porte: "La porte de l’Aube"
     },
     vue: {
-      hameau: "Quatre maisons, un puits, une balise éteinte.",
+      hameau: "À l’entrée, un vieux puits et une balise éteinte.",
       pont: "Le torrent a gardé la troisième arche.",
       halte: "Une tente, un carnet, quelqu’un qui attend.",
       clairiere: "Les troncs laissent passer une lumière qui bouge.",
@@ -86,7 +86,7 @@
       "lettres-bruler": "Sur la place, il reste un rond de cendres tièdes."
     },
     ouvrage: {
-      puits: "Relever le puits",
+      puits: "Relever le vieux puits",
       salle: "Rouvrir la salle commune",
       forge: "Rallumer la forge",
       pont: "Refaire le pont",
@@ -97,7 +97,7 @@
       archive: "Couvrir l’archive"
     },
     ouvrageFait: {
-      puits: "Le puits est relevé",
+      puits: "Le vieux puits est relevé",
       salle: "La salle commune est rouverte",
       forge: "La forge est rallumée",
       pont: "Le pont est refait",
@@ -144,7 +144,7 @@
         l2: "Les passeurs dessinaient les chemins que l’on parcourait. Plus personne n’est passé. Les pages se sont effacées.",
         l3: "Chaque jour où tu bouges te donne de l’Élan. Dépense-le ici, et la page revient.",
         commencer: "Par où commencer ?",
-        commencerSuite: "Par le puits. Rallume ensuite la balise du hameau. Il en faut six pour la porte.",
+        commencerSuite: "Par le vieux puits. Rallume ensuite la balise du hameau. Il en faut six pour la porte.",
         passeurs: "Où sont les autres passeurs ?",
         passeursSuite: "Ils ont tracé un chemin sans haltes jusqu’à la Cime. Personne n’en est redescendu."
       },
@@ -564,8 +564,8 @@
       frere: "Le frère d’Isaure"
     },
     etape: {
-      "signal-puits": "Relever le puits du hameau",
-      "signal-hameau": "Allumer la balise du hameau",
+      "signal-puits": "Relever le vieux puits du hameau",
+      "signal-hameau": "Allumer la balise à l’entrée du hameau",
       "signal-deux": "Allumer une deuxième balise",
       "pages-trois": "Allumer trois balises",
       "pages-quatre": "Allumer quatre balises",
@@ -756,7 +756,7 @@
       }
     },
     ancien: {
-      debut: "Par le puits. Tes balises brûlent encore : il reste un hameau à relever.",
+      debut: "Par le vieux puits. Tes balises brûlent encore : il reste un hameau à relever.",
       pont: "Ton vieux pont tient bon. Dis-moi comment tu le voudrais."
     },
     avant: {

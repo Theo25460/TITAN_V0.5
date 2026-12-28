@@ -195,6 +195,18 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   for (const x of ["mesure-pas", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
 });
 
+test("F38 : « Autres mesures » dit sur quelles semaines elle compte ; avec TITAN+, les totaux d'à côté laissent celle en cours", async () => {
+  mockState.logs = REGULIER();
+  for (const [langue, dit] of [["fr", "12 semaines, celle en cours comprise"], ["en", "12 weeks, the current one included"], ["de", "12 Wochen, die laufende mitgezählt"]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir(ProgressScreen);
+    fireEvent.press(screen.getByTestId("progres-autres"));
+    expect(plat(screen.getByTestId("autres-periode").props.children)).toBe(dit);
+    screen.unmount();
+  }
+  setLocaleForTests("fr");
+});
+
 test("une durée estimée se dit, comme sur le site", async () => {
   const sansDuree = (r: number) => ({ ...course(r), id: `sd${r}`, details: {} }) as TrainingLog;
   mockState.logs = [sansDuree(1), sansDuree(2)];

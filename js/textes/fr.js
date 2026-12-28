@@ -729,6 +729,7 @@ direct: {
       },
       nomTotal: { seances: "Séances", temps: "Temps de sport", jours: "Jours actifs", distance: "Distance", denivele: "Dénivelé", longue: "Plus longue sortie", souleve: "Poids soulevé", series: "Séries", sports: "Sports pratiqués" },
       autres: "Autres mesures",
+      compteAvec: { semaine: "{n} semaines, celle en cours comprise", mois: "{n} mois, celui en cours compris" },
       mesure: { seances: "Séances", temps: "Temps de sport", distance: "Distance", denivele: "Dénivelé", charge: "Charge d’entraînement", series: "Séries", pas: "Pas", discipline: "Analyse par discipline", moments: "Grands moments", laboratoire: "Laboratoire" },
       laboFerme: "Le laboratoire n’est pas ouvert pour le moment.",
       laboRate: "Le laboratoire n’est pas arrivé.",

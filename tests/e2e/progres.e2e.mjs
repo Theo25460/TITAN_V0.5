@@ -138,6 +138,8 @@ test("PRO-37 : les autres mesures, les pas compris, sont à deux touchers ; chaq
   const { page, context, erreurs } = await ouvrir("regulier", "/stats?sport=running");
   try {
     await page.getByRole("button", { name: "Autres mesures" }).click();
+    // F38 : avec TITAN+, les totaux d'à côté laissent la semaine en cours ; ici elle compte, et c'est écrit.
+    assert.equal(plat(await feuille(page).locator("[data-compte]").innerText()), "12 semaines, celle en cours comprise");
     await feuille(page).getByRole("link", { name: /^Pas/ }).click();
     await page.waitForURL(/mesure=pas/); await pret(page);
     assert.equal(await page.locator("h1").innerText(), "Pas");
