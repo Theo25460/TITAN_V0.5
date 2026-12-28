@@ -402,6 +402,16 @@
       "versions": [
         "20270105290100"
       ]
+    },
+    {
+      "name": "v2-37",
+      "applied": null,
+      "title": "Le bon jour pour les séances importées",
+      "requires": "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
+      "out": "supabase/release-v2-37",
+      "versions": [
+        "20270105310100"
+      ]
     }
   ],
   "migrations": [
@@ -2036,6 +2046,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state.",
+      "edit": null
+    },
+    {
+      "lot": "F27",
+      "bundle": "v2-37",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105310100_import_zone.sql",
+        "version": "20270105310100",
+        "package": "supabase/release-v2-37",
+        "present": true,
+        "sha256": "1a10815a1df8b989a97018b125fae4ce5d4a145afdeae159f5de189429548ef4"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate.",
       "edit": null
     }
   ]

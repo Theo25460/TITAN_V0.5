@@ -8,10 +8,11 @@ suppressions massives.
 Tout tourne dans GitHub Actions avec des scripts Bash et Node. Aucun service d'IA n'intervient, aucun jeton n'est consommé et
 aucune intervention quotidienne n'est demandée.
 
-> **État au 26/12/2026 (mission R6).** Les scripts, workflows et tests sont livrés. **Rien n'est encore actif** : tant que les secrets du §3
-> manquent, les deux workflows s'arrêtent sans erreur et sans ticket. En attendant, la copie manuelle est au §3.0. La garde SQL (§6) est une
-> migration **préparée**, non appliquée ; son application demande l'accord écrit du propriétaire. Aucune connexion à la production ni à
-> Cloudflare n'a été faite pendant la préparation : tout a été testé sur une base locale jetable et un émulateur S3 (§9).
+> **État au 28/12/2026.** Les secrets du §3 sont en place. Les premières copies de la production, lancées à la main, ont été restaurées et relues sans erreur
+> dans un Postgres jetable, puis chiffrées et envoyées chez Cloudflare, dans l'Union européenne. **Deux choses restent à voir passer :** la première sauvegarde
+> de nuit, qui part de `main`, et l'ouverture d'une archive chiffrée avec la vraie clé. Celle-ci est l'exercice de restauration (§2, « Chaque mois »), qui n'a
+> pas encore tourné sur GitHub. La copie manuelle (§3.0) reste le secours si une sauvegarde échoue.
+> La garde SQL (§6) est une migration **préparée**, non appliquée ; son application demande l'accord écrit du propriétaire.
 
 ## 1. Ce qui est protégé
 

@@ -44,8 +44,9 @@ const attendreLaFin = (page) => {
     for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([this.page().evaluate(seFerme).catch(() => false), pause(300, false)])) break;
   };
 };
-// Une page qui ne finit pas de s'ouvrir (GitHub seulement, cause inconnue) : page.goto échoue au même délai, avec la même erreur, et son message
-// dit en plus ce que la page attendait. Aucune nouvelle tentative. Preuve : modeles-trace.e2e.mjs.
+// Une page qui ne finit pas de s'ouvrir : page.goto échoue au même délai, avec la même erreur, et son message dit en plus ce que la page
+// attendait. Aucune nouvelle tentative. Preuve : modeles-trace.e2e.mjs. « Page muette », sans requête en attente : Chrome 141 se bloquait ainsi
+// tout seul, une ouverture sur 27 000 environ (docs/human-design-iii/RECONSTRUCTION.md, « Ce que font les navigateurs seuls »).
 const suivreNavigation = (page) => {
   const attente = new Map(), suite = [], court = (url) => String(url).replace(/^https?:\/\/127\.0\.0\.1:\d+(?=\/)/, "").slice(0, 160), heure = (t) => new Date(t).toISOString().slice(11, 23);
   const noter = (quoi) => { suite.push([Date.now(), quoi]); if (suite.length > 40) suite.shift(); };

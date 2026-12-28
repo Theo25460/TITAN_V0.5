@@ -13,6 +13,7 @@
   const Sp = () => root.TitanSports || (typeof require === "function" ? require("./sports.js") : null);
   const Mt = () => root.TitanSessionMatch || (typeof require === "function" ? require("./session-match.js") : null);
   const Lg = () => root.TitanLedger || (typeof require === "function" ? require("./history-ledger.js") : null);
+  const Fu = () => root.TitanFuseau || (typeof require === "function" ? require("./fuseau.js") : null);
 
   const DAY = 86400000;
   const LIMITS = Object.freeze({ historyDays: 30, minMinutes: 1, maxMinutes: 1440, maxKm: 1000, minYear: 1990, noteMax: 500, batchSize: 100, maxRows: 20000, maxBytes: 20 * 1024 * 1024 });
@@ -45,7 +46,7 @@
 
   /** What the TITAN export carries, and what a reimport reproduces (the proof compares exactly these). */
   const FIELDS = Object.freeze([
-    { column: "Date", json: "date", reimport: true, to: "date (à la seconde, fuseau de l’export)" },
+    { column: "Date", json: "date", reimport: true, to: "date (à la seconde), avec le fuseau de la séance (JSON)" },
     { column: "Sport", json: "sport", reimport: true, to: "sport (libellé ou identifiant du catalogue)" },
     { column: "Valeur", json: "val", reimport: true, to: "valeur (km, m, kg, répétitions ou minutes selon l’unité)" },
     { column: "Unité", json: "unit", reimport: true, to: "unité (km et m gardés ; mi converti en km)" },
@@ -189,7 +190,8 @@
       const [year, month, day] = s.slice(0, 10).split("-").map(Number);
       if (!validDay(year, month - 1, day)) return { error: "invalid_date" };
       const t = Date.parse(s.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
-      return Number.isFinite(t) ? { ms: t, zone: "file" } : { error: "invalid_date" };
+      const o = /([+-])(\d{2}):?(\d{2})$/.exec(s);
+      return Number.isFinite(t) ? { ms: t, zone: "file", decalage: o ? (o[1] === "-" ? -1 : 1) * (Number(o[2]) * 60 + Number(o[3])) : null } : { error: "invalid_date" };
     }
     // Strava « Nov 1, 2025, 7:42:13 AM » (UTC in the archive).
     let m = /^([A-Za-zéû]{3,5})\.? (\d{1,2}),? (\d{4}),? (\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AP]M)?)$/i.exec(s);
@@ -320,6 +322,15 @@
 
   const safeId = (s) => String(s).replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 100);
 
+  /** Mission F27 — the zone a row is counted in, and how it is known: the one an export wrote for the session, the offset written in its date,
+      else the one of the screen (`tzSource`: « chosen » by the athlete, « device » when it is only supposed). */
+  function zoneOf(src, when, ctx) {
+    const Z = Fu();
+    if (Z.valide(src.timezone)) return { zone: src.timezone, zoneSource: Z.SOURCES.includes(src.zoneSource) ? src.zoneSource : "file", zoneWritten: true };
+    const { zone, source } = Z.choisir({ ms: when.ms, decalage: when.decalage, appareil: ctx.tz });
+    return { zone, zoneSource: source === "device" ? ctx.tzSource : source, zoneWritten: source === "file" };
+  }
+
   /* ---------- one row to one item ---------- */
   function buildItem(src, ctx) {
     const { now, sportMap } = ctx;
@@ -357,7 +368,7 @@
     if (rpe !== null && Number.isInteger(rpe) && rpe >= 1 && rpe <= 10) item.rpe = rpe;
     const note = String(src.note ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
     if (note) item.note = note.slice(0, LIMITS.noteMax);
-    return { item, sport: sp.id, dst: when.dst || null, chosen: !!sp.chosen };
+    return { item, sport: sp.id, dst: when.dst || null, chosen: !!sp.chosen, ...zoneOf(src, when, ctx) };
   }
 
   function rowsFromJson(text) {
@@ -372,13 +383,13 @@
       return {
         ref, ms: Number.isFinite(ms) ? ms : undefined, date: l?.date, sport: l?.sport, value: l?.val, unit: l?.unit,
         duration: d.duration ?? d.val2 ?? (l?.unit === "min" ? l?.val : ""), durationUnit: "min", rpe: d.bio?.rpe, note: d.note,
-        state: l?.archived_at ? "Archivée" : "",
+        state: l?.archived_at ? "Archivée" : "", timezone: d.timezone, zoneSource: d.zoneSource,
       };
     });
   }
 
   /** Read a whole file. Returns the rows in file order (row = line number in the file, header = line 1) and the sports to classify. */
-  function parse(text, { format = null, name = "", mapping = null, tz = "Europe/Paris", order = null, allowDateOnly = false, sportMap = {}, distanceUnit = null, now = Date.now() } = {}) {
+  function parse(text, { format = null, name = "", mapping = null, tz = "Europe/Paris", order = null, allowDateOnly = false, sportMap = {}, distanceUnit = null, now = Date.now(), tzSource = "device", appareil = Fu().appareil() } = {}) {
     const fmt = format || detect(text, name);
     let sources = [], head = [], map = null, lineOf = (i) => i + 2;
     if (fmt === "titan_json") {
@@ -418,7 +429,7 @@
       }));
     }
     if (sources.length > LIMITS.maxRows) throw new Error(`Ce fichier a ${sources.length} lignes : TITAN en importe ${LIMITS.maxRows} au plus par lot. Découpe-le en plusieurs fichiers.`);
-    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit, strava: fmt === "strava_csv" };
+    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit, strava: fmt === "strava_csv", tzSource };
     const seen = new Set();
     const unknownSports = {};
     const rows = sources.map((src, i) => {
@@ -437,7 +448,7 @@
         : `csv-${ref || `${t}-${it.sport}`}`;
       if (seen.has(it.id)) return { row, status: "skip", reason: "duplicate_in_file", sport: it.sport };
       seen.add(it.id);
-      return { row, status: "ready", item: it, dst: r.dst };
+      return { row, status: "ready", item: it, dst: r.dst, zone: r.zone, zoneSource: r.zoneSource, zoneWritten: r.zoneWritten, deviceZone: r.zone === appareil ? null : appareil };
     });
     return { format: fmt, head, mapping: map, order: ctx.order, tz, rows, unknownSports, total: rows.length };
   }
@@ -488,7 +499,7 @@
           details: { duration: it.minutes }, created_at: new Date(start + 2 * DAY).toISOString() };
         put(M.facts(pseudo));
       }
-      return { ...r, plan, with: match?.b?.raw ? { id: match.b.logId, date: match.b.raw.date, sport: match.b.sport, inFile: String(match.b.id).startsWith("file:") } : null, reasons: match?.reasons || [] };
+      return { ...r, plan, with: match?.b?.raw ? { id: match.b.logId, date: match.b.raw.date, zone: match.b.raw.details?.timezone || null, sport: match.b.sport, inFile: String(match.b.id).startsWith("file:") } : null, reasons: match?.reasons || [] };
     });
     return { counts, reasons, rows: out };
   }
@@ -509,7 +520,7 @@
 
   /** What is sent for each row: the item, or the reason it is left out (so the server report explains every line). */
   function payload(r) {
-    if (r.status === "ready") return { row: r.row, ...r.item };
+    if (r.status === "ready") return { row: r.row, ...r.item, timezone: r.zone, zoneSource: r.zoneSource, ...(r.deviceZone ? { deviceZone: r.deviceZone } : {}) };
     return { row: r.row, skip: r.reason };
   }
   /** The rows still to send after `nextRow` (rows are sent in file order; the server returns the next row it expects). */
