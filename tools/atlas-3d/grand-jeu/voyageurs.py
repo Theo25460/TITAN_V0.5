@@ -45,10 +45,33 @@ def cousu(nom, f):
     return P.reprendre(q)
 
 
+def vetir_porteur(aide):
+    """La posture de l'application ; avec le bâton, la main se pose plus loin sur le côté, à hauteur de ceinture : elle dépasse de la cape."""
+    pose = P.posture
+
+    def ecartee(c, a):
+        pose(c, a)
+        poser = c.poser
+        p = {}
+        c.poser = p.update
+        pose(c, a)
+        c.poser = poser
+        p['main_vers.R'], p['coude.R'] = (-.465, -.150, 1.090), (-.75, .60, -.75)
+        c.poser(p)
+        return p
+    if aide == 'baton':
+        P.posture = ecartee
+    try:
+        return P.vetir(aide, True)
+    finally:
+        P.posture = pose
+
+
 def porteur(nom='porteur-tient', aide='baton', teinte='porteur', graine='3'):
     """Le voyageur chargé : le corps, la cape et le sac du personnage de l'application."""
-    s = cousu('porteur' if aide == 'baton' else f'porteur-{aide}', lambda: P.vetir(aide, True))
-    Q.cape(s, 1.12, P.aider(s), graine=int(graine))
+    s = cousu('porteur-main' if aide == 'baton' else f'porteur-{aide}', lambda: vetir_porteur(aide))
+    k = dict(ouvert=64, ouvert_bas=93, evase=.34, vent=(.10, .35, 0), force=5) if aide == 'baton' else {}      # la cape s'arrête au bras : de dos, on voit la main tenir le bâton
+    Q.cape(s, 1.12, P.aider(s), graine=int(graine), **k)
     P.chausser(s)
     Q.matieres(s)
     Q.sac(s)
