@@ -1,0 +1,53 @@
+/* F25 — the notebook of finds (js/core/trouvailles.js) and the companion (js/core/compagnon.js): the website's rules, typed. */
+import "./index";
+import type { Family } from "./index";
+import type { TrainingLog } from "./types";
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+require("./web/trouvailles.js");
+require("./web/compagnon.js");
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+export type Milieu = "chemin" | "clairiere" | "rive" | "pre" | "cretes" | "forge" | "place" | "ruines";
+export type ConditionGenre = "familles" | "familles-mois" | "mois" | "repos" | "saisons" | "sports" | "sports-mois";
+export type TrouvailleCondition = { genre: ConditionGenre; sur: number };
+export type TrouvaillePage = {
+  id: Milieu; /** Only with a complete journal. */ journees?: number; eues: number; sur: number; complete: boolean;
+  trouvailles: { id: string; eue: boolean; condition: TrouvailleCondition | null; fait?: number }[];
+};
+export type CarnetMemoire = { eues: string[]; vues: string[] };
+export type CarnetAnnonce = { dans: number; page: Milieu; id: string };
+/** jours is null and annonces is empty while the journal is not complete: no number is announced. */
+export type CarnetEtat = { entier: boolean; jours: number | null; total: number; sur: number; pages: TrouvaillePage[]; annonces: Partial<Record<Milieu, CarnetAnnonce | null>> };
+export type CarnetOptions = { visiteur?: boolean; now?: Date; entier?: boolean; memoire?: CarnetMemoire | null };
+export type CarnetScene = { trouvailles: string[]; page: Milieu | null; etat: CarnetEtat };
+
+export const Trouvailles = (globalThis as unknown as { TitanTrouvailles: unknown }).TitanTrouvailles as {
+  PAGES: { id: Milieu; trouvailles: { id: string; condition: TrouvailleCondition | null }[] }[];
+  milieuDe(sport: string): Milieu;
+  trouvaille(id: string): { id: string; page: Milieu; condition: TrouvailleCondition | null } | null;
+  etat(logs: TrainingLog[], o?: CarnetOptions): CarnetEtat;
+  /** How to move this page forward, with its own sports (ici) or through a full page (ailleurs); null once it is complete. */
+  versLaPage(e: CarnetEtat, id: Milieu): { ici: { dans: number; id: string } | null; ailleurs: { milieu: Milieu; dans: number; id: string } | null } | null;
+  scene(log: TrainingLog, logs: TrainingLog[], o?: CarnetOptions): CarnetScene | null;
+  retenir(memoire: CarnetMemoire | null | undefined, e: CarnetEtat, o?: { vue?: boolean }): CarnetMemoire;
+};
+
+export type CompagnonAge = "renardeau" | "jeune" | "adulte" | "hiver";
+export type CompagnonGeste = "assis" | "couche" | "trotte" | "etire" | "guette" | "bondit" | "porte";
+export type CompagnonAutre = "hermine" | "loutre" | "chouette";
+export type CompagnonMemoire = { age: number; gestes: string[]; venus: string[]; vuAge: number; vusGestes: string[]; vusVenus: string[] };
+export type CompagnonEtat = {
+  jours: number | null; rang: number; /** null before the first active day. */ age: CompagnonAge | null; qui: "renard" | CompagnonAutre; geste: CompagnonGeste;
+  gestes: CompagnonGeste[]; venus: CompagnonAutre[]; suivant: { id: CompagnonAge; jours: number; reste: number } | null; prochain: { id: CompagnonAutre; jours: number; reste: number } | null;
+};
+export type CompagnonOptions = { visiteur?: boolean; now?: Date; entier?: boolean; memoire?: CompagnonMemoire | null; choix?: string };
+
+export const Compagnon = (globalThis as unknown as { TitanCompagnon: unknown }).TitanCompagnon as {
+  AGES: { id: CompagnonAge; jours: number }[];
+  GESTES: { id: CompagnonGeste; tard: number; famille?: Family }[];
+  AUTRES: { id: CompagnonAutre; jours: number }[];
+  etat(logs: TrainingLog[], o?: CompagnonOptions): CompagnonEtat;
+  nouveau(log: TrainingLog, logs: TrainingLog[], o?: CompagnonOptions): { age: CompagnonAge | null; gestes: CompagnonGeste[]; venus: CompagnonAutre[]; etat: CompagnonEtat } | null;
+  retenir(memoire: CompagnonMemoire | null | undefined, e: CompagnonEtat, o?: { vu?: boolean }): CompagnonMemoire;
+};
