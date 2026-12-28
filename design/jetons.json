@@ -80,7 +80,8 @@
     "chiffre-rangee": { "taille": 24, "ligne": 28, "graisse": 560, "largeur": 92, "natif": "figureRow", "usage": "Distance d’une séance, record" },
     "chiffre": { "taille": 28, "ligne": 32, "graisse": 560, "largeur": 92, "natif": "figureMid", "usage": "Mesure secondaire" },
     "grand-chiffre": { "taille": 44, "ligne": 46, "graisse": 560, "largeur": 92, "natif": "figureBig", "plafond": 1.3, "usage": "Accueil, résultat, dernier record" },
-    "tres-grand-chiffre": { "taille": 72, "ligne": 74, "graisse": 560, "largeur": 92, "natif": "figureHuge", "plafond": 1.3, "usage": "Séance en direct, objectif" }
+    "tres-grand-chiffre": { "taille": 72, "ligne": 74, "graisse": 560, "largeur": 92, "natif": "figureHuge", "plafond": 1.3, "usage": "Séance en direct, objectif, résultat" },
+    "chiffre-geant": { "taille": 104, "ligne": 104, "graisse": 560, "largeur": 92, "natif": "figureGiant", "plafond": 1, "usage": "Un record, sur l’écran du résultat" }
   },
   "rayons": { "petit": 6, "moyen": 12, "grand": 16 },
   "mesures": {

@@ -160,7 +160,7 @@
   --t-28: 1.75rem;
   --t-44: min(2.75rem, 57.2px);
   --t-72: min(4.5rem, 93.6px);
-  --t-104: 6.5rem;
+  --t-104: min(6.5rem, 104px);
   --r-petit: 6px;
   --r-moyen: 12px;
   --r-grand: 16px;
@@ -308,6 +308,14 @@ body[data-territory="aventure"],
   font-family: var(--police);
   font-size: var(--t-72);
   line-height: 1.028;
+  font-weight: 560;
+  font-stretch: 92%;
+  font-variant-numeric: tabular-nums;
+}
+.t-chiffre-geant {
+  font-family: var(--police);
+  font-size: var(--t-104);
+  line-height: 1;
   font-weight: 560;
   font-stretch: 92%;
   font-variant-numeric: tabular-nums;
