@@ -31,7 +31,8 @@ select json_build_object('rights', coalesce(json_agg(line order by line), '[]'::
   union all
   select format('policy %I.%I %I %s %s {%s} %s', r.nspname, r.relname, p.polname, p.polcmd,
       case when p.polpermissive then 'permissive' else 'restrictive' end,
-      (select string_agg(case when o = 0 then 'public' else o::regrole::text end, ',' order by 1) from unnest(p.polroles) o),
+      -- Sorted by name: inside an aggregate, « order by 1 » is a constant and sorts nothing.
+      (select string_agg(n, ',' order by n) from (select case when o = 0 then 'public' else o::regrole::text end as n from unnest(p.polroles) o) named),
       -- PostgreSQL rewrites casts and brackets when it reads its own text back: they are left out of the comparison.
       md5(regexp_replace(regexp_replace(coalesce(pg_get_expr(p.polqual, p.polrelid), '') || '|' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''),
         '::(character varying|[a-z_]+)(\[\])?', '', 'g'), '[()\s]', '', 'g')))
