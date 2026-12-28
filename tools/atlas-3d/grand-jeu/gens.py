@@ -152,6 +152,16 @@ def egaliser(s, o, haut=.07):
     k = np.clip(1 - d / haut, 0, 1)
     k = k * k * (3 - 2 * k)
     V[:, 2] += (y - z)[j] * k
+    m = (np.clip(np.abs(y - z)[j] / .018 - .25, 0, 1) * np.clip(1.6 - d / haut, 0, 1))[:, None]      # là où l'étoffe a été tirée ou tassée, un coup de fer
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    deg = np.bincount(E.ravel(), minlength=len(V))[:, None]
+    fixe = np.zeros(len(V), bool)
+    fixe[bas] = True
+    for _ in range(60):
+        M = np.stack([np.bincount(E[:, 0], V[E[:, 1], q], len(V)) + np.bincount(E[:, 1], V[E[:, 0], q], len(V)) for q in range(3)], 1) / np.maximum(deg, 1)
+        P_ = V + (M - V) * m * .6
+        P_[fixe, 2] = V[fixe, 2]
+        V = P_
     o.data.vertices.foreach_set('co', V.astype(np.float32).ravel())
     o.data.update()
 
@@ -374,6 +384,35 @@ def rentrer(s, o, z):
     bmesh.ops.delete(bm, geom=[v for v, q in zip(bm.verts, bras) if v.co.z < z and not q], context='VERTS')
     bm.to_mesh(o.data)
     bm.free()
+
+
+def dans_le_pantalon(s, o):
+    """La chemise entre dans le pantalon et blouse un peu au-dessus. Rend la hauteur de la taille."""
+    P_ = np.array([(s.pan.matrix_world @ v.co)[:] for v in s.pan.data.vertices])
+    cx, cy = P_[P_[:, 2] > P_[:, 2].max() - .03][:, :2].mean(0)
+    a = np.arctan2(P_[:, 0] - cx, P_[:, 1] - cy)
+    n = 72
+    i = np.floor((a + math.pi) / (2 * math.pi) * n).astype(int) % n
+    z0 = np.array([P_[i == q, 2].max() for q in range(n)])
+    bord = np.array([np.hypot(P_[k, 0] - cx, P_[k, 1] - cy).min() if (k := (i == q) & (P_[:, 2] > z0[q] - .030)).any() else np.nan for q in range(n)])
+    lisse = lambda u: gaussian_filter(np.interp(np.arange(n), np.flatnonzero(np.isfinite(u)), u[np.isfinite(u)], period=n), 1.5, mode='wrap')
+    z0, bord = lisse(z0), lisse(bord)
+    rentrer(s, o, float(z0.min()) - .055)
+    V = np.array([v.co[:] for v in o.data.vertices])
+    u = (np.arctan2(V[:, 0] - cx, V[:, 1] - cy) + math.pi) / (2 * math.pi) * n - .5
+    r, zt, b = np.hypot(V[:, 0] - cx, V[:, 1] - cy), np.interp(u, np.arange(n), z0, period=n), np.interp(u, np.arange(n), bord, period=n)
+    h = V[:, 2] - zt
+    but = np.minimum(r, b - .008 + np.where(h > .004, .034 * np.sqrt(np.clip((h - .004) / .05, 0, 1)) + np.clip(h - .054, 0, 1) * 3, 0))
+    k = (but / np.maximum(r, 1e-6))[:, None]
+    k = np.where((h < .11)[:, None], k, 1)
+    V[:, :2] = [cx, cy] + (V[:, :2] - [cx, cy]) * k
+    o.data.vertices.foreach_set('co', V.astype(np.float32).ravel())
+    o.data.update()
+    for q in [q for q in bpy.data.objects if q.type == 'CURVE' and q.name.startswith(('tee-ourlet', 'ourlet'))]:      # son ourlet du bas est caché
+        c = np.array([p.co[:3] for sp in q.data.splines for p in (sp.points if len(sp.points) else sp.bezier_points)])
+        if len(c) and abs(c[:, 0].mean() - cx) < .10 and abs(np.median(c[:, 2]) - z0.mean()) < .12:
+            bpy.data.objects.remove(q)
+    return float(z0.mean())
 
 
 def zt_long(s):
@@ -614,13 +653,14 @@ def vetir_tomaz():
 def tomaz():
     s = cousu('tomaz', vetir_tomaz)
     cuirs_(s)
+    dans_le_pantalon(s, s.che)                                                 # un pan qui sort se dresse dans le dos dès qu'il marche
     I.lacer(s, s.gil, P.matiere((.16, .12, .075), 'fil', .9), s.laiton)
     I.ceinture(s, s.cuir, s.laiton)
     P.chausser(s)
     revers(s, s.lin)
-    from voyageurs import cheveux_dos
+    from voyageurs import cheveux_courts
     ton = (.036, .020, .011)
-    cheveux_dos(s, ton, 60000, .034, 0, .45)
+    cheveux_courts(s, ton, 70000, .046, .45)
     T.barbe(s, ton, 22000, .016, 0)
     visage(s, ton, s.c.T['head'] + [.3, -4, 0], 2.0)
     finir(s, 'tomaz')
@@ -643,14 +683,14 @@ def vetir_sacha():
 def sacha():
     s = cousu('sacha', vetir_sacha)
     cuirs_(s, (.105, .052, .026))
-    rentrer(s, s.che, s.c.T['spine04'][2] + .066)
+    taille = dans_le_pantalon(s, s.che)
     s.gil = s.che
-    I.ceinture(s, s.cuir, s.laiton)
+    I.ceinture(s, s.cuir, s.laiton, taille - .006 - s.c.T['spine04'][2], [s.pan, s.che])
     P.chausser(s)
     revers(s, s.lin)
-    from voyageurs import cheveux_dos
+    from voyageurs import cheveux_courts
     ton = (.012, .009, .008)
-    cheveux_dos(s, ton, 70000, .046, 0, .60)
+    cheveux_courts(s, ton, 70000, .062, .55, 5)
     visage(s, ton, s.c.T['head'] + [-.3, -4, .1], 1.5)
     finir(s, 'sacha')
 

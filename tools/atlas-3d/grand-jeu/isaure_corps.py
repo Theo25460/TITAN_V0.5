@@ -461,10 +461,41 @@ def lacer(s, o, fil, laiton):
         tube('lacet', [h, h + M @ np.array([g * .008, -.004, -.018]), h + M @ np.array([g * .013, -.003, -.045])], .0014, fil, res=2)
 
 
-def ceinture(s, cuir_, laiton):
+def sans_lambeaux(o, sol=.45):
+    """Un morceau détaché par la coupe tombe au sol pendant la simulation, à côté du pied : il s'en va, avec son ourlet."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    vus, partis = set(), []
+    for v in bm.verts:
+        if v in vus:
+            continue
+        lot, pile = [], [v]
+        vus.add(v)
+        while pile:
+            q = pile.pop()
+            lot.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w not in vus:
+                    vus.add(w)
+                    pile.append(w)
+        if max(q.co.z for q in lot) < sol or len(lot) < 12:
+            partis += lot
+    bmesh.ops.delete(bm, geom=partis, context='VERTS')
+    bm.to_mesh(o.data)
+    bm.free()
+    for q in [q for q in bpy.data.objects if q.type == 'CURVE' and q.name.startswith(o.name.split('.')[0] + '-ourlet')]:
+        if max(p.co[2] for sp in q.data.splines for p in (sp.points if len(sp.points) else sp.bezier_points)) < sol:
+            bpy.data.objects.remove(q)
+    if partis:
+        print('lambeaux retirés', o.name, len(partis), flush=True)
+
+
+def ceinture(s, cuir_, laiton, haut=.082, sur=None):
     """Une ceinture de cuir sur la taille, sa boucle, et le bout qui dépasse."""
-    gi = P.arbre([s.gil])
-    M, ctr = s.c.L['spine04'], s.c.T['spine04'] + s.c.L['spine04'] @ np.array([0, -.02, .082])
+    gi = P.arbre(sur or [s.gil])
+    M, ctr = s.c.L['spine04'], s.c.T['spine04'] + s.c.L['spine04'] @ np.array([0, -.02, haut])
     r, nn = [], []
     for a in np.linspace(0, 2 * math.pi, 73)[:-1]:
         d = M @ np.array([math.sin(a), -math.cos(a), 0])
@@ -575,6 +606,7 @@ def coudre(leve, salue, vers=(.4, -4., 1.1), images=52):
     affiner(s.pan)
     plis_assis(s)
     s.dessus(s.che, s.pan, .003, 4)
+    sans_lambeaux(s.gil)
     s.dessus(s.gil, s.che, .005, 8)
     s.repasse(s.gil, 8)
     s.ourlet(s.gil, .0026, ganse)

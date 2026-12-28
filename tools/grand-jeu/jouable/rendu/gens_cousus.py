@@ -43,9 +43,9 @@ ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, o
               lison=dict(ecart=.085, bras=17, roulis=5.0, rebond=.016, dos=2, ouvre=11, coude=30), sacha=dict(ecart=.060, bras=27, roulis=3.0, rebond=.030, dos=4, ouvre=5, coude=16),
               joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18))
 TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74)      # la hauteur de chacun dans le jeu, coiffe comprise
-REPOS = np.array(((12, 12, 8), (22, 26, 15), (26, 30, 17), (29, 32, 17), (32, 32, 17.)))
+REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
-LIBRE = np.array(((8, 8, 6), (6, 12, 7), (9, 15, 9), (13, 19, 11), (17, 22, 12.)))
+LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))
 X, Y, Z = np.eye(3)
 
 
@@ -216,7 +216,7 @@ def parler(c, t, al, qui=''):
     p['main_vers.R'] = (-.215 - .05 * g + .02 * g2, -.300 - .06 * g, ep - .40 + .10 * g + .025 * g2)
     p['coude.R'] = (-.75, .55, -1)
     p['paume.R'] = (np.array([.12 - .30 * g, -.95, .10 + .30 * g]), np.array([.65 - .35 * g, .10, .55 + .4 * g]))
-    p['doigts.R'] = melange(REPOS, LIBRE, .35 + .65 * g)
+    p['doigts.R'] = melange(REPOS, LIBRE, .25 + .75 * g) + np.array([[3.], [7], [6], [5], [4]]) * np.sin(2 * a - np.arange(5) * .55)[:, None] * np.array([1, .8, .5])      # chaque doigt a son moment
     p['ecart.R'] = 4 * g
     return p
 
@@ -328,6 +328,7 @@ def modeles():
         s = cousu0('isaure-gilet-droit', lambda: I.coudre(0, 0))
         I.simuler, I.affiner = simuler, affiner
         s.assis = False
+        I.sans_lambeaux(s.gil)
         s.cuir, s.sombre, s.laiton = P.cuir((.105, .050, .024)), P.cuir((.036, .022, .014), 'cuir-sombre', .55, .35), P.laiton()
         rentrer_chemise(s)
         g = s.gil.copy()                                                       # la cape tombe aussi sur le gilet
@@ -447,6 +448,18 @@ def coudre(nom):
             W[vide] = W[~vide][j].mean(1)
         if vide.all():
             continue
+        if o in (getattr(s, 'che', None), getattr(s, 'gil', None)):            # sous l'aisselle, le tronc du vêtement ne suit jamais la main qui pend à côté
+            from scipy.sparse import coo_matrix
+            from scipy.sparse.csgraph import connected_components
+            E = np.array([e.vertices[:] for e in o.data.edges])
+            sous = V[:, 2] < c.T['upperarm01.R'][2] - .15
+            E = E[sous[E].all(1)]
+            _, lot = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))), False)
+            for q in np.unique(lot[sous]):
+                k = lot == q
+                if k.sum() > 40 and np.abs(np.median(V[k, 0])) < .06 and np.ptp(V[k, 0]) > .2:
+                    W[np.ix_(k, bras)] = 0
+                    W[k & (W.sum(1) < 1e-4), rang['spine04']] = 1
         refs[o.name] = (cKDTree(V), W / np.maximum(W.sum(1, keepdims=True), 1e-9))
     cou = c.T['neck01'][2]
     D, noms = {}, []
@@ -696,6 +709,10 @@ def bouger(nom, *gestes):
     from isaure_vive import ailleurs
     from etoffe import tomber, normales
     v = Vivant(nom)
+    if nom == 'isaure' and (not gestes or 'assis' in gestes):
+        Assise(v.c.ech, True).draper()
+        v = Vivant(nom)
+        gestes = gestes and [g for g in gestes if g != 'assis'] or gestes
     flot = [n for n, o in v.O.items() if o.get('flotte')]
     flot.sort(key=lambda n: FLOTTE.index(n.split('.')[0]))
     if not flot:
@@ -820,13 +837,16 @@ def camera(CEL=CEL):
     bpy.context.scene.camera = o
 
 
-ASSISE = {'assis': 8, 'tisonner': 10, 'lever': 14}
+ASSISE = {'assis': 12, 'tisonner': 12, 'lever': 14}
+
+
+PRISE = (-.150, -.560, .665)
 
 
 class Assise:
     """Isaure sur son tronc : le modèle, la cape et la couture de la planche de l'ouverture (isaure_vive.py), tournée vers le feu du village."""
 
-    def __init__(s, ech):
+    def __init__(s, ech, draper=False):
         import bpy
         import corps as C
         import isaure_corps as I
@@ -838,11 +858,11 @@ class Assise:
         def posture(c, leve=0., salue=0., onde=0., pique=0., souffle=0.):
             p, _ = base(c, leve, salue, onde, pique, souffle)
             m = lambda a, b: a + (b - a) * leve
-            p['thorax'] = rot(Z, m(3, 5)) @ rot(Y, m(2, 4 - 5 * salue)) @ rot(X, m(24, 11) + .8 * souffle + 1.6 * pique)
+            p['thorax'] = rot(Z, m(3, 5)) @ rot(Y, m(2, 4 - 5 * salue)) @ rot(X, m(24, 11) - 2.0 * souffle + 3.2 * pique)
             p['tete'] = rot(Z, m(13, 2) + s.tour) @ rot(Y, m(2, 4) - 2 * onde * salue) @ rot(X, m(30, 3) + s.nez)
-            p['main_vers.R'] = np.array([-.215, -.440, .690]) + np.array([.020, -.050, -.022]) * pique + np.array([-.02, .02, -.01]) * leve
-            p['coude.R'] = (-1, .30, -.25)
-            bout = np.array([.215, -.970, .150]) + np.array([.035, -.045, -.030]) * pique + np.array([s.va, 0, 0]) + np.array([-.02, .02, .02]) * leve
+            p['main_vers.R'] = np.array(PRISE) + np.array([.018, -.040, -.026]) * pique + np.array([0, 0, .006]) * souffle + np.array([-.02, .02, -.01]) * leve
+            p['coude.R'] = (-1, .45, -.10)                                    # l'avant-bras repose sur la cuisse, la main dépasse du genou
+            bout = np.array([.235, -.985, .135]) + np.array([.035, -.045, -.030]) * pique + np.array([s.va, 0, 0]) + np.array([-.02, .02, .02]) * leve
             d = C.unit(bout - p['main_vers.R'])
             n = np.array([1., .25, .25])                                       # le dos de la main vers le ciel, le poignet droit
             n = C.unit(n - (n @ d) * d)
@@ -860,13 +880,74 @@ class Assise:
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.232, depth=2.6, location=(0, .06, .20), rotation=(0, math.radians(90), 0))
         o = bpy.context.object
         o.is_holdout, o.parent = True, s.racine
+        s.cape = s.i.cape
+        f = dossier('isaure-assise.npz')
+        s.drap = dict(np.load(f)) if os.path.exists(f) and not draper else {}
+        s.i.cape = None if s.drap or draper else s.cape
+
+    def draper(s):
+        """La cape tombe pour de vrai pendant chaque geste : sur le dos, sur le tronc, et sous le bras levé."""
+        from isaure_vive import ailleurs
+        from etoffe import tomber
+        I_ = s.i
+        o, V = s.cape, I_.capeV.astype(float)
+        F = [list(p.vertices) for p in o.data.polygons]
+        F = [f if len(f) == 4 else f + f[-1:] for f in F if len(f) in (3, 4)]
+        W = I_.capeW.copy()
+        bras = np.array([q.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal', 'clavicle', 'shoulder')) for q in I_.c.os])
+        n, cou = int(o['cols']), int(o['cou'])
+        r = np.repeat(np.arange(int(o['rangs'])), n)[:len(V)]
+        W[:, I_.c.os.index('spine01')] += W[:, bras].sum(1)
+        W[:, bras] = 0
+        tenue = np.clip(1 - (r - cou - 1) / 4, 0, 1) ** 2
+        z = V[r == cou][:, 2].mean()
+        large = .02 + .75 * np.clip((r - cou - 1) / 10, 0, 1)
+        a = np.linspace(0, TAU, 40, endpoint=False)
+        TR = np.array([(x, .06 + .232 * math.sin(q), .20 + .232 * math.cos(q)) for q in a for x in np.linspace(-1.2, 1.2, 81)])
+        TN = np.array([(0, math.sin(q), math.cos(q)) for q in a for x in range(81)])
+        rg, choix = np.random.default_rng(1), {}
+
+        def instant(geste, t):
+            s.poser(geste, t)
+            P_, N_ = [TR], [TN]
+            for q, *_ in I_.lies:
+                b = q['cle'].split('.')[0]
+                if b in ('corps', 'tee', 'pantalon', 'gilet'):
+                    m = len(q.data.vertices)
+                    k = choix.setdefault(q.name, np.sort(rg.choice(m, min(m, 4000), False)))
+                    A, B = np.zeros(m * 3, np.float32), np.zeros(m * 3, np.float32)
+                    q.data.vertices.foreach_get('co', A)
+                    q.data.vertices.foreach_get('normal', B)
+                    P_.append(A.reshape(-1, 3)[k])
+                    N_.append(B.reshape(-1, 3)[k])
+            return np.concatenate(P_), np.concatenate(N_), suivre(V, W, ailleurs(I_.os(), I_.capeM))
+        R0, S = None, {}
+        for geste in ('assis', 'tisonner', 'lever'):
+            t0, N = time.time(), int(round(DUREE[geste] * 24))
+            boucle = geste != 'lever'
+            T_ = ([0.] * 45 if R0 is None else []) + [i / N for i in range(N + 1)] + ([i / N for i in range(1, N + 1)] if boucle else [])
+            L = [instant(geste, t) for t in T_]
+            A = np.stack([q[2] for q in L])
+            if R0 is None:
+                A[0] = V + (A[0][r <= cou].mean(0) - V[r <= cou].mean(0))
+            else:
+                A[0] = R0
+            R = tomber(V, F, A, tenue, (np.stack([q[0] for q in L]).astype(float), np.stack([q[1] for q in L]).astype(float)), 1 / 24, jeu=.014, large=large, pli=.10, air=1.8, sol=(s.sol or 0) + .006)
+            R = R[-(N + 1):]
+            if R0 is None:
+                R0 = R[0].astype(float)
+            w = np.clip(np.minimum(np.arange(N + 1), np.arange(N + 1)[::-1]) / 10, 0, 1)[:, None, None]
+            w = w * w * (3 - 2 * w)
+            S[geste] = (R * w + R0 * (1 - w)).astype(np.float32)               # les trois gestes partent de la même cape et y reviennent
+            print('drap', geste, len(T_), 'instants', round(time.time() - t0, 1), 's · bouge de', round(float(np.linalg.norm(S[geste] - R0, axis=2).max()), 3), 'm · écart au raccord', round(float(np.abs(R[0] - R0).max()), 3), round(float(np.abs(R[-1] - R0).max()), 3), flush=True)
+        np.savez(dossier('isaure-assise.npz'), **S)
 
     def poser(s, geste, t):
         a, r = TAU * t, s.ra
         g = dict(leve=0, oeil=0, salue=0, onde=0, pique=0, souffle=math.sin(a), ferme=math.exp(-((t - .62) / .05) ** 2))
-        s.tour, s.nez, s.va = 5 * math.sin(a) if geste == 'assis' else 0, 0, 0
-        if geste == 'assis':
-            g['leve'] = .30 - .30 * math.cos(a)
+        s.tour, s.nez, s.va = (6 * math.sin(a), 0, 0) if geste == 'assis' else (0, 0, 0)
+        if geste == 'assis':                                                   # elle respire, relève un peu la tête, la pointe du bâton suit
+            g['leve'], g['souffle'], s.nez, s.va = .22 - .22 * math.cos(a), math.sin(a - .4) + math.sin(.4), -3.5 * math.sin(a - .8) - 3.5 * math.sin(.8), .018 * math.sin(a)
         elif geste == 'tisonner':
             g['pique'], s.va, g['ferme'] = .5 - .5 * math.cos(2 * a), .045 * math.sin(a), 0
         else:
@@ -875,6 +956,13 @@ class Assise:
             g['onde'] = math.sin(TAU * (t - .28) / .15) * (r(t, .24, .34) - r(t, .64, .74))
             g['souffle'], g['ferme'] = 0, math.exp(-((t - .08) / .03) ** 2)
         s.i.poser(t, g)
+        if geste in s.drap:                                                    # la cape tombée d'avance (draper), à la place de celle qui suit le squelette
+            D = s.drap[geste]
+            x = t * (len(D) - 1)
+            i = min(int(x), len(D) - 2)
+            o = s.i.cape or s.cape
+            o.data.vertices.foreach_set('co', (D[i] * (1 - x + i) + D[i + 1] * (x - i)).astype(np.float32).ravel())
+            o.data.update()
         if s.sol is None:
             s.sol = min(min(v.co[2] for v in o.data.vertices) for o, *_ in s.i.lies if o['cle'].startswith('chaussure'))
             s.racine.location[2] = -s.sol * s.ech

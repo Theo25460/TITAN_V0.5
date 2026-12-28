@@ -65,8 +65,10 @@ def fond(amb):
     Wi = np.linalg.inv(W)
     bord = [v for v in bm.verts if v.is_boundary and math.hypot(*(np.array(v.co) @ W[:2, :3].T + W[:2, 3])) < 460]
     Q = {v: np.array(v.co) @ W[:3, :3].T + W[:3, 3] for v in bord}
+    eau = float(bpy.data.objects['eau'].matrix_world.translation.z + bpy.data.objects['eau'].data.vertices[0].co.z * bpy.data.objects['eau'].matrix_world[2][2])
     for v, q in Q.items():
         q[:2] *= 330 / math.hypot(q[0], q[1])
+        q[2] = max(q[2], eau - 14)
     for _ in range(12):
         N = {v: np.mean([Q[e.other_vert(v)] for e in v.link_edges if e.is_boundary and e.other_vert(v) in Q] or [Q[v]], 0) for v in bord}
         for v in bord:
@@ -77,8 +79,8 @@ def fond(amb):
     for v in bas['geom']:
         if isinstance(v, bmesh.types.BMVert):
             q = np.array(v.co) @ W[:3, :3].T + W[:3, 3]
-            q[:2] *= .93
-            q[2] = -6
+            q[:2] *= 1 - min(.22, .05 + max(0, q[2] - eau) / 700)
+            q[2] = eau - 25
             v.co = q @ Wi[:3, :3].T + Wi[:3, 3]
     bm.to_mesh(o.data)
     bm.free()
@@ -94,7 +96,6 @@ def fond(amb):
         D = P @ W[:3, :3].T + W[:3, 3]
         S[np.hypot(D[:, 0], D[:, 1]) < 420] = 0
         me.attributes['sc'].data.foreach_set('value', S)
-    detailler(bpy.data.materials['sol'])
     if neige:
         enneiger(['sol', 'sapin'], {'sapin': .35}, force=.95)
     ciel_degrade(A['ciel'], 1.0, etoiles=A.get('etoiles', 0), voie=.10 if A.get('etoiles') else 0)
@@ -108,11 +109,11 @@ def fond(amb):
     ob.rotation_euler = (math.radians(90), 0, 0)
     bpy.context.scene.collection.objects.link(ob)
     bpy.context.scene.camera = ob
-    k = 30
+    k = int(os.environ.get('FOND_FINESSE', 30))                                # 8 pour un essai
     sc = reglages_rendu((LON[1] - LON[0]) * k, (LAT[1] - LAT[0]) * k, 24)
     sc.render.image_settings.file_format = 'OPEN_EXR'
     sc.render.image_settings.color_depth = '16'
-    rendre(travail(f'hameau-fond-{amb}.exr'))
+    rendre(travail(f'hameau-fond-{amb}{"" if k == 30 else "-essai"}.exr'))
 
 
 def detailler(m):

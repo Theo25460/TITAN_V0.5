@@ -484,7 +484,7 @@ def botte(s, k):
     sg = 1 if k == 'L' else -1
     g = 11 if sg > 0 else 5
     rg = np.random.default_rng(g)
-    s.chaussure(k, s.cuir, s.gomme, tube_lacet(), h=(.034, .023), marge=.0070, tige=.088, renfort=s.sombre)
+    s.chaussure(k, s.cuir, s.gomme, None, h=(.034, .023), marge=.0070, tige=.088, renfort=s.sombre)           # une sangle, pas de lacets
     F = np.array([f for f in c.F if len(f) == 4 and max(f) < 13380 and all(c.V[i][0] * sg > 0 and c.V[i][2] < c.tete['lowerleg01.L'][2] for i in f)])
     a0, a1 = c.V[F.ravel()], c.V[np.roll(F, -1, 1).ravel()]            # les arêtes de la jambe, coupées à chaque hauteur
     ch = c.tete[f'foot.{k}']

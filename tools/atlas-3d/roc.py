@@ -39,7 +39,7 @@ def escarper(m, force=1.0):
     couloir = entre(couloir, 0, .20)                                         # creux étroits, piliers larges
     couche = bruit(etire(.35, .35, 7.5), 1.5, 8, .62)
     dalle = n('TexVoronoi', {'Vector': gauchi, 'Scale': 9., 'Randomness': 1.}, feature='DISTANCE_TO_EDGE').outputs['Distance']
-    fente = entre(dalle, 0, .055)
+    fente = calc('MAXIMUM', entre(dalle, 0, .055), entre(bruit(pos, 7., 5), .40, .54))      # une fissure s'interrompt : fermée partout, on dirait de la boue sèche
     grain = bruit(etire(1, 1, 1.8), 26., 8, .66)
 
     h1 = calc('MULTIPLY', couloir, 17.)

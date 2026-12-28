@@ -12,17 +12,19 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 
 | Élément | Défauts de l'image d'avant | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat | en cours | | |
-| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | | |
+| Isaure | capuche en pointe raide, cape en plastique, moignon qui traverse la manche, mains en crochet, pas qui glisse, visage plat | repris (dans le jeu : 4c4d456b de F29) | bras levé : cape en panneau raide ; bottes de face : bout fendu et copeau de gilet au sol ; bâton caché par la manche ; repos presque immobile ; doigts raides ; visage bleuté sous la capuche en plein jour. Corrections écrites, rendu à refaire | e4a72bc13 |
+| Joueur | cape fendue en deux ailes raides, main posée hors du bras, sac collé, pieds qui glissent | en cours | trois bouts de doigts percent la cape quand le bras recule | |
 | Joren | épaules en ballon, barbe en bloc noir, trous dans le pantalon, bottes en tuyau | en cours | encoche à l'ourlet du dos | |
-| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée | en cours | | |
+| Tomaz | cheveux et barbe en casque, chemise et gilet fondus l'un dans l'autre, taille étranglée | en cours | pan de chemise dressé dans le dos en marche : il est maintenant rentré | |
 | Odile | cheveux en bonnet, châle en carton dentelé, tunique qui coupe la cuisse | en cours | | |
 | Lison | jupe en cloche rigide, tablier en tôle, assise : jupe déchirée en pointes | en cours | | |
-| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque | en cours | | |
+| Sacha | pantalon d'une pièce, ceinture brisée, cheveux en casque | en cours | trou noir entre ceinture et pantalon, manche accrochée à la main en se penchant : corrigés à la source, à revoir | |
 | Héron | images et relief très lourds, plumes en écailles sur le cou | à faire | à juger en mouvement | |
-| Feu du village | à juger à la taille du jeu | à faire | | |
-| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse | à faire | la garder sans les sapins couchés que F29 a effacés | |
+| Feu du village | flamme plate, calculée par une formule | repris (dans le jeu) | base très claire, à revoir de nuit ; braise du début à juger | 2655db94b |
+| Roche de la vallée et des fonds | rangées de pics semblables, matière lisse, bord en dents de scie au ras du lac | en cours | grande falaise de droite très sombre ; la garder sans les sapins couchés que F29 a effacés | |
 | Barque, cairns, bancs, charrette, camp | à juger de près | à faire | | |
+
+| Bottes de tous les personnages (source commune) | bout fendu comme un sabot, semelle trop relevée, lacets qui percent la tige | en cours | corrigées à la source : chaque personnage doit être recousu | |
 
 ## 2. L'ouverture : `docs/human-design-iii/grand-jeu/ouverture`
 

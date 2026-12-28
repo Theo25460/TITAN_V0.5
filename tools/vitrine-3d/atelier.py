@@ -291,7 +291,10 @@ class Personne:
             k = (y - y1) / .045; av = math.sqrt(max(0, 1 - (1 - np.clip((y - (y1 - bout)) / (.034 + bout), 0, 1)) ** 2)); ar = math.sqrt(max(0, 1 - (1 - np.clip((y0 + marge - y) / .026, 0, 1)) ** 2)); f = max(.05, av * max(.35, ar)); lz = []
             for a in th:
                 d = np.array([math.sin(a), math.cos(a)]); r = np.max((H - (cx, min(cz, hz * .5))) @ d) + marge; r = r if not plate else np.min([-(e_[:2] @ o0 + e_[2]) / (e_[:2] @ d) for e_ in hu.equations if e_[:2] @ d > 1e-3]) + marge; lz.append(r)
-            lz = np.array(lz); pt = np.array([[cx + math.sin(a) * r * f, y, max(min(cz, hz * .5) + math.cos(a) * r * (f if y < chev[1] else max(f, .8)), -.001)] for a, r in zip(th, lz)]); pt[:, 2] = np.minimum(pt[:, 2], col + marge); S.append(pt)
+            lz = np.array(lz); pt = np.array([[cx + math.sin(a) * r * f, y, max(min(cz, hz * .5) + math.cos(a) * r * (f if y < chev[1] else max(f, .8)), -.001)] for a, r in zip(th, lz)]); pt[:, 2] = np.minimum(pt[:, 2], col + marge)
+            if renfort and f > .06:                                      # le bout est bombé, jamais fendu : la tranche est son enveloppe convexe
+                e2 = ConvexHull(pt[:, [0, 2]] + np.random.default_rng(0).normal(0, 1e-6, (m, 2))).equations; o2 = np.array([cx, (pt[:, 2].max() + pt[:, 2].min()) / 2]); D2 = np.c_[np.sin(th), np.cos(th)]; q2 = D2 @ e2[:, :2].T; r2 = np.where(q2 > 1e-6, -(e2[:, :2] @ o2 + e2[:, 2])[None] / np.maximum(q2, 1e-6), 9).min(1); pt[:, 0], pt[:, 2] = o2[0] + D2[:, 0] * r2, o2[1] + D2[:, 1] * r2
+            S.append(pt)
         S = np.array(S); S[1:-1] = (S[:-2] + 2 * S[1:-1] + S[2:]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S = (np.roll(S, 1, 1) + 2 * S + np.roll(S, -1, 1)) / 4
         zz, uu = S[:, :, 2], (y0 - S[:, :, 1]) / (y0 - y1)
         if renfort: S[:, :, 1] += np.clip(1 - uu / .22, 0, 1) * (.0065 * np.exp(-((zz - .036) / .015) ** 2) - .0050 * np.exp(-((zz - .064) / .013) ** 2))  # le talon galbé : plein en bas, serré sous la cheville
@@ -316,7 +319,7 @@ class Personne:
         g = S[:, :, 0]; xa, xb = [np.array([S[i][S[i][:, 2] < .032][:, 0].__getattribute__(f)() for i in range(n)]) for f in ("min", "max")]; yy = ys; k = np.linspace(0, 1, 70); Yk = np.interp(k, np.linspace(0, 1, n), yy); A = np.interp(k, np.linspace(0, 1, n), xa); Bx = np.interp(k, np.linspace(0, 1, n), xb)
         L_ = abs(yy[-1] - yy[0]); u = (yy[0] - Yk) / L_; prof = []
         for dz, dx in ((1.0, .0005), (.86, .0035), (.55, .0048), (.25, .0030), (.06, .0020), (0, -.003)):
-            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = (.023 if renfort else .016) * np.clip((u - .68) / .32, 0, 1) ** 1.8 + (.017 if renfort else .010) * np.clip((.19 - u) / .19, 0, 1) ** 1.6; leve = leve * (.35 if plate else 1); haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
+            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = (.012 if renfort else .016) * np.clip((u - .68) / .32, 0, 1) ** 1.8 + (.017 if renfort else .010) * np.clip((.19 - u) / .19, 0, 1) ** 1.6; leve = leve * (.35 if plate else 1); haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
             w2 = np.maximum((w + dx + (.0035 * (1 - dz) - .0050 * np.exp(-((u - .42) / .13) ** 2) * (1 - dz) if renfort and not plate else 0)) * np.maximum(ell, .12), .003); y2 = Yk + np.where(u > .5, -1, 1) * dx * (np.abs(u - .5) > .4); prof.append(np.r_[np.c_[cx + w2, y2, z], np.c_[cx - w2, y2, z][::-1]])
         so = loft(nom + "-semelle", np.array(prof), semelle, bouts=True); subdiv(so, 2); R.append(so)
         if gomme:

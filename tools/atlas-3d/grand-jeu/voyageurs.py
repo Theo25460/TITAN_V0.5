@@ -170,6 +170,45 @@ def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
     return s
 
 
+def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0.):
+    """Une vraie coupe : courte sur les côtés et la nuque, plus longue dessus, des touffes qui partent chacune un peu de leur côté."""
+    from scipy.spatial import cKDTree
+    Q_, M, r = I.racines(s, n, graine)
+    n, m = len(Q_), 9
+    te, haut = s.c.T['head'], s.pose[:, 2].max()
+    h = np.clip((Q_[:, 2] - (haut - .155)) / .15, 0, 1)
+    dessus = np.clip((h - .42) / .38, 0, 1)
+    dessus = dessus * dessus * (3 - 2 * dessus)
+    g = r.choice(n, max(80, n // 260), replace=False)
+    pr = g[cKDTree(Q_[g]).query(Q_)[1]]
+    d = np.c_[np.sign(Q_[:, 0]) * .30 - .25 * dessus, .55 - .55 * dessus * (Q_[:, 1] < te[1] - .03), -.75 + .45 * dessus]
+    d += r.normal(0, .42, (n, 3))[pr] * (.35 + dessus[:, None]) + r.normal(0, .14, (n, 3))
+    d -= (d * M).sum(1, keepdims=True) * M
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    ctr, ray = np.array([te[0], te[1] + .004, haut - .098]), np.array([.0785, .0995, .1055])
+    L_ = (long * (.26 + .74 * dessus) * r.uniform(.75, 1.1, n) * r.uniform(.72, 1.22, n)[pr])[:, None]
+    tour = np.cross(M, d)
+    ph = r.uniform(0, 6.28, n)[pr][:, None]
+    C, x, v = [Q_], Q_, d * (.75 + .25 * h[:, None]) + M * (.35 + .75 * dessus[:, None])
+    for i in range(1, m):
+        t = i / (m - 1)
+        v = v * .82 + (np.array([0, .02, -.26]) + d * .10 + tour * boucle * np.sin(ph + t * 5) + M * .02) * (.3 + t)
+        v /= np.linalg.norm(v, axis=1, keepdims=True)
+        x = x + v * L_ / (m - 1)
+        q = (x - ctr) / ray
+        k = np.linalg.norm(q, axis=1, keepdims=True)
+        x = np.where(k < 1, ctr + q / np.maximum(k, 1e-6) * ray, x)
+        C.append(x)
+    C = np.stack(C, 1)
+    t = np.linspace(0, 1, m)[None, :, None] ** 1.3 * .62
+    C = C * (1 - t) + (C[pr] + (C[:, :1] - C[pr][:, :1]) * .34) * t
+    k = r.random(n) < gris
+    s.meches('cheveux', C[~k], A.poil(ton, 'cheveux', .50), r0=.00009, r1=.00004)
+    if k.any():
+        s.meches('cheveux-gris', C[k], A.poil((.55, .53, .50), 'gris', .50), r0=.00009, r1=.00004)
+    return s
+
+
 def osmin():
     """Le vieux passeur : la même main sur le bâton, la cape ocre sans capuche, le chapeau de feutre et les cheveux gris."""
     from types import SimpleNamespace
