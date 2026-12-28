@@ -340,7 +340,7 @@ ${table("Table", ["Data", "Period"], [
   ["Performance laboratory", "As long as the account exists; the figures of a track are deleted with it, and its heart rate as soon as you withdraw your consent"],
   ["Letters to yourself, life chapters, claimed kept weeks, optional ads watched, TITAN LIVE world, Atlas", "As long as the account exists; a life chapter can be deleted individually"],
   ["Crew, outings, replies, suggested sessions, shared challenges and sport profile", "As long as the account exists. You can delete a reply, cancel an outing and empty your sport profile whenever you want. After the account is deleted, only the total number of stones of a build stays, with nothing that points to you"],
-  ["Cairn: chosen measure, days noted, word and figure shown", "Four months after the cairn begins. After the account is deleted, only a number of stones stays, with nothing that points to you"],
+  ["Cairn: chosen measure, days noted, word and figure shown", "Four months after your choice. Then, or as soon as you delete your account, only a number of stones stays, with nothing that points to you"],
   ["Alerts on your phone: reason and date", "30 days at most"],
   ["Sending identifier of your phone", "Until you sign out or delete the account"],
   ["Game balance ledger (amounts, types of operation)", "Kept without identity or text after the account is deleted"],

@@ -451,8 +451,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   // F15: whoever was shown a figure goes with either account, and the whole cairn after the four months the policy says.
   const cairn = sql("20270105320100_shared_cairn.sql");
   assert.match(cairn, /viewer_id uuid not null references auth\.users\(id\) on delete cascade/);
-  assert.match(cairn, /'cairns', 'private\.titan_cairns', 'created_at', interval '120 days'/);
-  assert.ok(privacy.includes("Quatre mois après le début du cairn"), "privacy policy: titan_cairns");
+  assert.match(cairn, /'cairns', 'private\.titan_cairn_members', 'created_at', interval '120 days'/);
+  assert.ok(privacy.includes("Quatre mois après ton choix"), "privacy policy: titan_cairns");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
   for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "cairns"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);

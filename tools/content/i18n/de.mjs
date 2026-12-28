@@ -340,7 +340,7 @@ ${table("Tabelle", ["Daten", "Dauer"], [
   ["Leistungslabor", "Solange das Konto besteht; die Kennzahlen einer Aufzeichnung werden mit ihr gelöscht, ihre Herzfrequenz, sobald du deine Einwilligung widerrufst"],
   ["Briefe an dich selbst, Lebenskapitel, beanspruchte gehaltene Wochen, angesehene freiwillige Anzeigen, TITAN-LIVE-Welt, Atlas", "Solange das Konto besteht; ein Lebenskapitel lässt sich einzeln löschen"],
   ["Seilschaft, Ausflüge, Antworten, vorgeschlagene Einheiten, gemeinsame Herausforderungen und Sportprofil", "Solange das Konto besteht. Du kannst jederzeit eine Antwort löschen, einen Ausflug absagen und dein Sportprofil leeren. Nach der Löschung des Kontos bleibt nur die Gesamtzahl der Steine eines Baus, ohne etwas, das auf dich hinweist"],
-  ["Steinmann: gewählter Messwert, notierte Tage, Wort und gezeigte Zahl", "Vier Monate nach Beginn des Steinmanns. Nach der Löschung des Kontos bleibt nur eine Zahl von Steinen, ohne etwas, das auf dich hinweist"],
+  ["Steinmann: gewählter Messwert, notierte Tage, Wort und gezeigte Zahl", "Vier Monate nach deiner Wahl. Danach, oder sobald du dein Konto löschst, bleibt nur eine Zahl von Steinen, ohne etwas, das auf dich hinweist"],
   ["Hinweise auf dem Handy: Anlass und Datum", "Höchstens 30 Tage"],
   ["Sendekennung deines Handys", "Bis zur Abmeldung oder zur Löschung des Kontos"],
   ["Protokoll des Spielgleichgewichts (Beträge, Arten von Vorgängen)", "Nach der Löschung des Kontos ohne Identität und ohne Text aufbewahrt"],

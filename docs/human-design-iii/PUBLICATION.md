@@ -240,7 +240,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-31` | rien | `screens.atlas` | rien | L'ancienne Aventure revient, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas reste dans la base et revient avec le paquet, sans être compté deux fois |
 | `v2-32` | rien | aucun | rien. Les lignes retirées des guildes ne reviennent pas | Rien. Les personnes qui ont repris un club le gèrent encore. L'ancienne règle, qui en fait moins, revient pour les prochains départs : le réappliquer vite |
 | `v2-34` | rien | aucun | rien. Les encouragements des deux dernières semaines restent dans la base, illisibles, puis s'effacent comme prévu | « Encourager » quitte la tête du Fil. La semaine des amis reste affichée |
-| `v2-38` | fermer `screens.cairn` | aucun | rien. Les cairns des quatre derniers mois restent dans la base, illisibles, puis s'effacent comme prévu ; un départ ou un blocage survenu entre-temps est pris en compte si le paquet revient | Le cairn quitte la Communauté. Les séances ne changent pas |
+| `v2-38` | fermer `screens.cairn` | aucun | rien. Les cairns restent dans la base, illisibles ; quatre mois après chaque choix, la mesure, les jours et le mot s'effacent comme prévu, le nombre de pierres reste ; un départ ou un blocage survenu entre-temps est pris en compte si le paquet revient | Le cairn quitte la Communauté. Les séances ne changent pas |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.

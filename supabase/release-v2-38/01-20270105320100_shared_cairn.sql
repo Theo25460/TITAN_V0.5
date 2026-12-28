@@ -19,6 +19,7 @@ end $titan_guard$;
 --   3. private.titan_cairn_stones: one line per person and day. A rest, an injury or a departure takes no stone back; an erased account leaves its
 --      number of stones, and nothing else.
 --   4. private.titan_cairn_shares: « I show my figure to this person ». Nobody else reads it, and who shows to whom stays between the two.
+--      Four months after a choice, the night takes the line, its days and its word. The cairn stays with its number of stones, for as long as the group.
 --   5. Leaving the group, blocking somebody or erasing an account takes back what was shown, by the tables themselves.
 --   6. titan_cairn_v1(), titan_cairn_act_v1(), titan_cairn_note_v1(): read; choose, leave, show, hide; lay the stones of one's own sessions.
 -- No goal, no count per person, no order but the names: nothing says who is last. No XP, no credit, no rank, no notice.
@@ -34,14 +35,13 @@ create table if not exists private.titan_cairns (
   solo_of uuid references auth.users(id) on delete cascade,
   starts_on date not null,
   ends_on date not null check (ends_on = starts_on + 27),
-  -- The stones of erased accounts: a number, nobody's.
+  -- The stones whose person is gone or whose line is four months old: a number, nobody's.
   kept_stones integer not null default 0 check (kept_stones >= 0),
   created_at timestamptz not null default now(),
   check (num_nonnulls(crew_id, solo_of) = 1)
 );
 create index if not exists titan_cairns_crew_idx on private.titan_cairns (crew_id, starts_on desc) where crew_id is not null;
 create index if not exists titan_cairns_solo_idx on private.titan_cairns (solo_of, starts_on desc) where solo_of is not null;
-create index if not exists titan_cairns_created_idx on private.titan_cairns (created_at);
 
 create table if not exists private.titan_cairn_members (
   cairn_id uuid not null references private.titan_cairns(id) on delete cascade,
@@ -56,10 +56,12 @@ create table if not exists private.titan_cairn_members (
   figure numeric check (figure between 0 and 1000000),
   figure_text text check (figure_text ~ '^[0-9A-Za-z+/ .-]{1,12}$'),
   figure_log uuid references public.training_logs(id) on delete set null,
+  created_at timestamptz not null default now(),
   primary key (cairn_id, user_id),
   check (left_on is null or (word is null and figure is null))
 );
 create index if not exists titan_cairn_members_user_idx on private.titan_cairn_members (user_id);
+create index if not exists titan_cairn_members_created_idx on private.titan_cairn_members (created_at);
 create index if not exists titan_cairn_members_log_idx on private.titan_cairn_members (figure_log) where figure_log is not null;
 
 create table if not exists private.titan_cairn_stones (
@@ -96,11 +98,12 @@ begin
 end $$;
 
 insert into private.titan_retention_rules (id, relation, time_column, keep, extra_where, purpose) values
-  ('cairns', 'private.titan_cairns', 'created_at', interval '120 days', null, 'cairns de quatre semaines : sport, mesure, mot, jours notés, et le chiffre tant qu''il est montré')
+  ('cairns', 'private.titan_cairn_members', 'created_at', interval '120 days', null, 'mesures choisies pour un cairn : sport, mesure, mot, jours notés, et le chiffre tant qu''il est montré ; le nombre de pierres reste')
 on conflict (id) do update
   set relation = excluded.relation, time_column = excluded.time_column, keep = excluded.keep, extra_where = excluded.extra_where, purpose = excluded.purpose;
 
--- Stones leave with an erased account only: their number stays in the cairn. (When the cairn itself goes, there is no line left to update.)
+-- A stone leaves with an erased account, or with a line four months old: its number stays in the cairn. (When the cairn itself goes, with its group,
+-- there is no line left to update.)
 create or replace function private.titan_cairn_stones_kept()
 returns trigger language plpgsql security definer set search_path = '' as $function$
 begin
@@ -186,6 +189,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('crew', (select jsonb_build_object('id', g.id, 'name', g.name) from public.guilds g where g.id = private.titan_cairn_crew(u)),
     'cairn', (select jsonb_build_object('id', c.id, 'alone', c.solo_of is not null, 'startsOn', c.starts_on, 'endsOn', c.ends_on, 'over', private.titan_user_today(u) > c.ends_on,
       'stones', c.kept_stones + (select count(*) from private.titan_cairn_stones s where s.cairn_id = c.id),
+      -- The finished ones of the same people, the latest first: a last day and a number. A new cairn never replaces an old one.
+      'before', (select coalesce(jsonb_agg(jsonb_build_object('endsOn', o.ends_on, 'stones', o.n) order by o.ends_on desc), '[]'::jsonb) from (
+          select b.ends_on, b.kept_stones + (select count(*) from private.titan_cairn_stones s where s.cairn_id = b.id) as n from private.titan_cairns b
+           where b.id <> c.id and b.ends_on < private.titan_user_today(u) and (b.crew_id = c.crew_id or b.solo_of = c.solo_of) order by b.ends_on desc limit 24) o where o.n > 0),
       -- One's own line: what the application needs to send nothing twice.
       'mine', (select jsonb_build_object('sport', m.sport, 'measure', m.measure, 'exercise', m.exercise, 'since', m.since, 'word', m.word,
           'days', (select coalesce(jsonb_agg(s.day order by s.day), '[]'::jsonb) from private.titan_cairn_stones s where s.cairn_id = c.id and s.user_id = u and s.day >= m.since),
@@ -241,7 +248,7 @@ begin
       delete from private.titan_cairn_shares h where h.cairn_id = c.id and h.user_id = u;
       insert into private.titan_cairn_members (cairn_id, user_id, sport, measure, exercise, since) values (c.id, u, v_sport, v_measure, v_exercise, greatest(v_day, c.starts_on))
         on conflict (cairn_id, user_id) do update set sport = excluded.sport, measure = excluded.measure, exercise = excluded.exercise, since = excluded.since,
-          left_on = null, word = null, figure = null, figure_text = null, figure_log = null;
+          left_on = null, word = null, figure = null, figure_text = null, figure_log = null, created_at = now();
     end if;
   elsif p_action = 'leave' then
     if not coalesce(private.titan_cairn_part(c.id, u), false) then raise exception 'CAIRN_GONE' using errcode = '22023'; end if;

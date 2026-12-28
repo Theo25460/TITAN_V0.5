@@ -117,7 +117,7 @@ begin
   assert pg_temp.view(g) #> '{cairn,mine,shows}' = '[]' and pg_temp.line(pg_temp.view(n), g) ? 'word' and not pg_temp.line(pg_temp.view(n), g) ? 'figure', 'showing asks nothing in return';
   assert pg_temp.view(n) #> '{cairn,mine,figure}' = jsonb_build_object('log', a, 'v', 98.7654) and pg_temp.view(n) #> '{cairn,mine,shows}' = jsonb_build_array(g), 'the person sees what they show, and to whom';
   assert not exists (select 1 from jsonb_array_elements(pg_temp.view(g) #> '{cairn,people}') m, jsonb_object_keys(m) k where k not in ('id', 'name', 'me', 'sport', 'measure', 'word', 'figure', 'resting')), 'nothing else about anybody: no day, no count, no start, no exercise';
-  assert not exists (select 1 from jsonb_object_keys(pg_temp.view(g) -> 'cairn') k where k not in ('id', 'alone', 'startsOn', 'endsOn', 'over', 'stones', 'mine', 'people')), 'one number: the stones of all';
+  assert not exists (select 1 from jsonb_object_keys(pg_temp.view(g) -> 'cairn') k where k not in ('id', 'alone', 'startsOn', 'endsOn', 'over', 'stones', 'before', 'mine', 'people')) and pg_temp.view(g) #> '{cairn,before}' = '[]', 'one number: the stones of all';
   -- 3c. Taken back while the cairn stands: gone from the answer and from the base.
   assert pg_temp.act(n, 'hide', jsonb_build_object('person', g)) = 'ok' and not pg_temp.line(pg_temp.view(g), n) ? 'figure', 'taken back';
   assert not exists (select 1 from private.titan_cairn_members where user_id = n and figure is not null), 'and forgotten';
@@ -228,8 +228,15 @@ begin
   perform public.delete_own_account();
   assert not exists (select 1 from private.titan_cairn_members where user_id = n) and not exists (select 1 from private.titan_cairn_stones where user_id = n) and not exists (select 1 from private.titan_cairn_shares where n in (user_id, viewer_id)), 'erased';
   assert (pg_temp.view(g) #>> '{cairn,stones}')::int = stones and pg_temp.view(g)::text not like '%' || n || '%', 'the others keep a number, nobody''s: ' || pg_temp.view(g)::text;
-  update private.titan_cairns set created_at = now() - interval '119 days' where id = c; perform private.titan_purge_expired_data_v1(); assert exists (select 1 from private.titan_cairns where id = c), 'kept four months';
-  update private.titan_cairns set created_at = now() - interval '121 days' where id = c; perform private.titan_purge_expired_data_v1(); assert not exists (select 1 from private.titan_cairns where id = c) and not exists (select 1 from private.titan_cairn_members where cairn_id = c), 'then cleaned';
+  -- Four weeks later the cairn is still there. The next one begins beside it, and four months later only what people chose is gone: no stone is ever taken back.
+  update private.titan_cairns set starts_on = starts_on - 60, ends_on = ends_on - 60 where id = c;
+  perform pg_temp.choose(g, 'escalade', 'cotation'); r := pg_temp.view(g);
+  assert r #>> '{cairn,id}' <> c::text and (r #>> '{cairn,stones}')::int = 0 and (r #>> '{cairn,before,0,stones}')::int = stones and jsonb_array_length(r #> '{cairn,before}') = 1, 'a new cairn, the old one beside it: ' || (r -> 'cairn')::text;
+  assert (select array_agg(k order by k) from jsonb_object_keys(r #> '{cairn,before,0}') k) = array['endsOn', 'stones'], 'a finished cairn names nobody';
+  update private.titan_cairn_members set created_at = now() - interval '119 days' where cairn_id = c; perform private.titan_purge_expired_data_v1(); assert exists (select 1 from private.titan_cairn_members where cairn_id = c), 'kept four months';
+  update private.titan_cairn_members set created_at = now() - interval '121 days' where cairn_id = c; perform private.titan_purge_expired_data_v1();
+  assert not exists (select 1 from private.titan_cairn_members where cairn_id = c) and not exists (select 1 from private.titan_cairn_stones where cairn_id = c) and not exists (select 1 from private.titan_cairn_shares where cairn_id = c), 'then cleaned';
+  assert (pg_temp.view(g) #>> '{cairn,before,0,stones}')::int = stones, 'and the cairn keeps every stone: ' || (pg_temp.view(g) -> 'cairn')::text;
   -- Nothing is won: no experience, credit, Élan, item or notice comes from a cairn.
   assert (select bool_and(p.prosrc !~* 'xp|credit|elan|titan_notice|inventory|rank|league') from pg_proc p where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace) and p.proname ~ '^titan_cairn'), 'no gain of any kind';
 end $$;
