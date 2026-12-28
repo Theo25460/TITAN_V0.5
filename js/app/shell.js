@@ -430,6 +430,8 @@
     try {
       const client = window.titanClient || (typeof window.waitForTitanSupabase === "function" ? await window.waitForTitanSupabase() : null);
       if (!client || typeof client.rpc !== "function") return retryLater();
+      // Without this account's session (the sign-in service is down), the client would ask as a visitor: that answer is not the account's.
+      if (id && client.auth?.getSession && (await client.auth.getSession()).data?.session?.user?.id !== id) return retryLater();
       const { data, error } = await client.rpc("titan_feature_flags_v1");
       if (run !== flagsRun || flagsIdentity() !== id) return;
       // An older server without the function keeps what the device already has; the caller's default applies otherwise.
@@ -485,7 +487,8 @@
   else render();
   // The first read waits until the page knows who is here (js/main.js restores the account on DOMContentLoaded): read earlier, a signed-in
   // person was served the visitor's flags, or none, until the journal had arrived. The client itself waits for the session before it asks.
-  const firstFlags = () => setTimeout(() => refreshFlags(false, true), 0);
+  // Read in that same event, not after it: the screens that draw next find the flags in place.
+  const firstFlags = () => void refreshFlags(false, true);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstFlags);
   else firstFlags();
 })();

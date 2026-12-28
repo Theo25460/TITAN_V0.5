@@ -8,10 +8,12 @@ demarrer();
 
 const CLE = "screens.personnage";
 /** Ce que l'appareil a gardé en s'ouvrant sur le Profil (compte, visiteur : ouvert, fermé, ou rien), et comment le serveur répond aux drapeaux.
-    window.demandes : pour qui chaque demande est partie. « tarde » : la réponse n'arrive qu'une fois le compte connu. « panne » : la première échoue ; « absent » : toutes. */
+    window.demandes : pour qui chaque demande est partie. « tarde » : la réponse n'arrive qu'une fois le compte connu. « panne » : la première échoue ; « absent » : toutes.
+    « sans session » : le service de connexion est en panne, la base répond ; le client demanderait alors comme un visiteur. vieille : la copie date. */
 const APPAREIL = (o) => `;(() => { if (location.pathname !== "/profile") return;
   const o = ${JSON.stringify(o)}, c = window.titanClient, rpc = c.rpc.bind(c), compte = window.__connected.fx.owner, connu = () => window.state?.user?.id === compte;
-  for (const [qui, v] of [[compte, o.compte], ["anon", o.visiteur]]) { if (v === undefined) localStorage.removeItem("titan_flags_v1:" + qui); else localStorage.setItem("titan_flags_v1:" + qui, JSON.stringify({ at: Date.now(), flags: { "${CLE}": v } })); }
+  for (const [qui, v] of [[compte, o.compte], ["anon", o.visiteur]]) { if (v === undefined) localStorage.removeItem("titan_flags_v1:" + qui); else localStorage.setItem("titan_flags_v1:" + qui, JSON.stringify({ at: o.vieille ? 1 : Date.now(), flags: { "${CLE}": v } })); }
+  if (o.serveur === "sans session") c.auth.getSession = async () => ({ data: { session: null }, error: { name: "AuthRetryableFetchError", status: 503, message: "indisponible" } });
   window.demandes = [];
   c.rpc = (nom, a) => { if (nom !== "titan_feature_flags_v1") return rpc(nom, a); window.demandes.push(connu() ? "compte" : "visiteur");
     if (o.serveur === "absent" || (o.serveur === "panne" && window.demandes.length === 1)) return Promise.resolve({ data: null, error: { message: "TypeError: Failed to fetch" } });
@@ -51,4 +53,12 @@ test("un serveur qui échoue toujours n'est demandé que deux fois : à l'ouvert
   await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && window.demandes.length === 2);
   await page.evaluate(async () => { for (let i = 0; i < 4; i++) { window.dispatchEvent(new Event("titan:history-updated")); await new Promise((f) => setTimeout(f, 20)); } });
   assert.deepEqual(await page.evaluate(() => window.demandes), ["compte", "compte"]);
+});
+
+test("le service de connexion est en panne : rien n'est demandé comme un visiteur, et la copie du compte reste", async (t) => {
+  const page = await profil(t, { compte: true, vieille: true, serveur: "sans session" });
+  await attend(page).waitFor({ timeout: 8000 });
+  await page.evaluate(() => window.titanFlags.refresh());
+  assert.deepEqual(await page.evaluate(() => window.demandes), []);
+  assert.deepEqual(await page.evaluate((cle) => [window.titanFlags.enabled(cle, false), JSON.parse(localStorage.getItem("titan_flags_v1:" + window.__connected.fx.owner))], CLE), [true, { at: 1, flags: { [CLE]: true } }]);
 });
