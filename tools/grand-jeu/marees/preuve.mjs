@@ -7,10 +7,11 @@
 //   4. toutes les suites de gestes des épreuves, aux deux marées, avec chaque outil ;
 //   5. tous les états des trois visites.
 import { fileURLToPath } from "node:url";
-import { PROFILS, STYLES, explorer, gagner, hasard, reactions } from "../../atlas/robot.mjs";
+import { PROFILS, STYLES, gagner, hasard } from "../../atlas/robot.mjs";
 import { MAREES, Atlas, aCetteMaree, agir, maree, neuf, sorties } from "./maree.mjs";
 import { INTERIEURS } from "./interieurs.mjs";
 import { visites as toutesLesVisites } from "../commun/visites.mjs";
+import { bonnes, epreuves as toutesLesEpreuves, tableau } from "../commun/epreuves.mjs";
 import { ETAPES_MAREES } from "./passage.mjs";
 
 const clone = (x) => JSON.parse(JSON.stringify(x)), P = MAREES;
@@ -163,15 +164,7 @@ export function robot(profil, style, { semaines = 120, depart = neuf() } = {}) {
 export const profils = () => PROFILS.map((p) => { const direct = robot(p, { ...STYLES.DIRECT, choix: 0 }), complets = [0, 1, 2].map((choix) => robot(p, { ...STYLES.COMPLET, choix })); return { profil: p.nom, porte: direct.fin, tout: complets[0].fin, complets, attentes: complets[0].attentes, voyages: complets[0].voyages }; });
 
 /* ------------------------------------------------------------------ 4. les épreuves */
-export function epreuves(pack = P) {
-  return Object.entries(pack.epreuves).map(([id, ep]) => {
-    const lit = (g) => { let e = Atlas.epreuveDebut(ep), fin = null; while (!(fin = Atlas.issue(ep, e))) { const geste = g[Atlas.annonce(ep, e.tour)]; e = Atlas.epreuveTour(ep, e, Atlas.permis(ep, e, geste) ? geste : "souffler"); } return fin; };
-    const x = explorer(ep);
-    return { id, franchi: x.franchi, reconnu: x.reconnu, court: x.court.length, hasard: x.chance, reactions: reactions().filter((r) => r.jouer(ep) !== "rate").map((r) => r.nom),
-      presse: lit({ rafale: "avancer", calme: "avancer", regard: "avancer", ronces: "avancer" }), immobile: lit({ rafale: "tenir", calme: "tenir", regard: "tenir", ronces: "tenir" }),
-      outils: ["corde", "gourde", "cloche"].map((o) => { const y = explorer(ep, o); return { outil: o, franchi: y.franchi, reconnu: y.reconnu }; }) };
-  });
-}
+export const epreuves = (pack = P) => toutesLesEpreuves(pack);
 
 /* ------------------------------------------------------------------ 5. les visites */
 export const visites = () => toutesLesVisites(INTERIEURS);
@@ -190,8 +183,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   dire(p.every((x) => x.porte && x.complets.every((c) => c.fin && c.depense === total)), "Les huit profils ouvrent la passe et finissent tout, avec chacun des choix.");
   console.table(p.map(({ complets, ...x }) => ({ profil: x.profil, "semaine de la passe": x.porte, "semaine où tout est fait": x.tout, voyages: x.voyages, attentes: x.attentes })));
   const e = epreuves();
-  dire(e.every((x) => x.franchi && x.reconnu && x.presse === "rate" && x.immobile === "rate" && x.outils.every((o) => o.franchi && o.reconnu)), "Chaque épreuve se gagne de deux façons, avec ou sans outil. Courir échoue, ne pas bouger aussi.");
-  console.table(e.map((x) => ({ epreuve: x.id, franchi: x.franchi, reconnu: x.reconnu, "tours au plus court": x.court, "au hasard": `${(x.hasard * 100).toFixed(1)} %` })));
+  dire(bonnes(e), "Chaque épreuve se gagne de deux façons, avec ou sans outil. Courir échoue, ne pas bouger aussi.");
+  console.table(tableau(e));
   const v = visites();
   dire(v.every((x) => !x.impasses), `Trois visites, ${v.reduce((n, x) => n + x.etats, 0)} états : aucun ne bloque.`);
   console.table(v);

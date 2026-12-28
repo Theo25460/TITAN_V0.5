@@ -134,7 +134,7 @@ Les trois Effacés sont ceux de la planche dessinée sur `claude/grand-jeu-planc
 
 Il pêchait au ponton, chaque matin. Le ponton s’est effacé. Dans la brume, il a grandi avec son ombre. La nuit, il traverse le lac vers les fenêtres allumées. Il cherche où se poser.
 
-- Taille : Plus haut que les toits. Point faible : le bruit.
+- Taille : Trois fois la taille d’une personne. Point faible : le bruit.
 - Deux jours avant : Ce matin, plus une grenouille ne chante. / Il y a une plume sur le puits. Longue comme une rame.
 - Tour de guet, niveaux 1 à 3 : Quelque chose marche dans le lac. Le lac lui arrive aux genoux. / Un héron. Il vient vers les fenêtres, pas vers les gens. / Sonne la cloche au ponton. Il a toujours détesté le vacarme.
 - Il arrive : Une patte sort de l’eau. Il faut lever la tête longtemps pour voir la suite.

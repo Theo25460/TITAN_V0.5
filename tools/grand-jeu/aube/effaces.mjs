@@ -3,7 +3,7 @@
 // « apaise » : la condition du paquet qui le calme. Le ponton n'a pas de balise dans l'Atlas, c'est la barque réparée qui le rallume.
 export const EFFACES = {
   heron: {
-    nom: "Le Grand Héron", lieu: "ponton", apaise: "ouvrage.barque", faible: "bruit", taille: "Plus haut que les toits",
+    nom: "Le Grand Héron", lieu: "ponton", apaise: "ouvrage.barque", faible: "bruit", taille: "Trois fois la taille d’une personne",
     origine: "Il pêchait au ponton, chaque matin. Le ponton s’est effacé. Dans la brume, il a grandi avec son ombre.",
     geste: "La nuit, il traverse le lac vers les fenêtres allumées. Il cherche où se poser.",
     guet: ["Quelque chose marche dans le lac. Le lac lui arrive aux genoux.", "Un héron. Il vient vers les fenêtres, pas vers les gens.", "Sonne la cloche au ponton. Il a toujours détesté le vacarme."],
