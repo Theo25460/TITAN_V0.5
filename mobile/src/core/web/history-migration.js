@@ -371,11 +371,17 @@
     return { item, sport: sp.id, dst: when.dst || null, chosen: !!sp.chosen, ...zoneOf(src, when, ctx) };
   }
 
+  /** The sessions of an export: the account's answer alone (the app), under « cloud » (the website), or what a device kept without an account. */
+  function logsOf(data) {
+    if (Array.isArray(data)) return data;
+    const local = data?.localState, device = [local?.history, local?.archivedHistory].filter(Array.isArray).flat();
+    return [data?.trainingLogs, data?.data?.trainingLogs, data?.cloud?.trainingLogs].find(Array.isArray) || (device.length ? device : null);
+  }
   function rowsFromJson(text) {
     let data;
     try { data = JSON.parse(String(text).replace(/^﻿/, "")); } catch { throw new Error("Ce fichier JSON est illisible."); }
-    const list = Array.isArray(data) ? data : data?.trainingLogs || data?.data?.trainingLogs;
-    if (!Array.isArray(list)) throw new Error("Ce JSON ne contient pas de séances (trainingLogs) d’un export TITAN.");
+    const list = logsOf(data);
+    if (!list) throw new Error("Ce JSON ne contient pas de séances (trainingLogs) d’un export TITAN.");
     return list.map((l) => {
       const d = l?.details || {};
       const { ms } = parseDate(l?.date, null, { tz: "UTC", utc: true });
