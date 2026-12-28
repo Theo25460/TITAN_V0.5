@@ -150,8 +150,8 @@ def limbe(forme, nu=7, nv=13, creux=0.18, dents=0):
 def feuille_lierre(r=None, anneaux=5, nth=44):
     """Feuille de lierre à cinq lobes, nervures palmées claires. Pétiole à l'origine, pointe vers +x."""
     th = np.linspace(0, 2 * np.pi, nth, endpoint=False)
-    lobes = [(0, 1.0, 0.36), (0.95, 0.80, 0.33), (-0.95, 0.80, 0.33), (1.95, 0.58, 0.42), (-1.95, 0.58, 0.42)]
-    rr = np.full(nth, 0.30)
+    lobes = [(0, 1.0, 0.44), (0.92, 0.80, 0.42), (-0.92, 0.80, 0.42), (1.95, 0.60, 0.55), (-1.95, 0.60, 0.55)]
+    rr = np.full(nth, 0.42)
     for a, l, w in lobes:
         d = np.angle(np.exp(1j * (th - a)))
         rr = np.maximum(rr, l * np.exp(-np.abs(d / w) ** 1.45 * 0.75))
@@ -218,7 +218,7 @@ def lianes_lierre(am, r, tiges, pas, tmin, tmax, epais=0.0016, face_ecart=0.42, 
         cl.append(c)
     pos, dx, fc, ta, cl = map(np.concatenate, (pos, dx, fc, ta, cl))
     m = len(pos)
-    C = cl[:, None] * (1 - 0.18 * (uu[None, :, None] > 0.95) + 0.10 * r.normal(size=(m, 1, 1)))
+    C = cl[:, None] * (0.80 + 0.30 * uu[None, :, None] - 0.20 * (uu[None, :, None] > 0.95) + 0.10 * r.normal(size=(m, 1, 1)) + 0.09 * r.normal(size=(m, len(uu), 1)))
     C = C + (np.array([.075, .090, .050]) * 0.75)[None, None] * (vein * (1 - 0.35 * uu))[None, :, None]
     poser_limbes(am, M, pos, dx, unit(fc), ta, C, tris=tri)
 
@@ -386,12 +386,12 @@ def liane(r, p, d, L, s, ondul, gravite, plan=0.4):
 def lierre_retombant(am, r, W, H):
     T = []
     for k in range(17):
-        x = r.uniform(-0.40, 0.40) * W * 0.8
-        L = H * (0.94 - 1.7 * abs(x / W) ** 1.3) * r.uniform(0.35, 1.0)
-        T.append(liane(r, (x, r.uniform(-0.05, 0.05), H + 0.03), (r.normal(0, 0.3), 0, -1), L, 24, 0.12, (0, 0, -0.10)))
+        x = r.uniform(-0.31, 0.31) * W
+        L = H * (0.97 - 1.5 * abs(x / W) ** 1.3) * r.uniform(0.35, 1.0)
+        T.append(liane(r, (x, r.uniform(-0.05, 0.05), H + 0.03), (r.normal(0, 0.12) - 0.15 * x / W, 0, -1), L, 24, 0.10, (0, 0, -0.14)))
         if L > 0.4:
             j = r.integers(6, 14)
-            T.append(liane(r, T[-1][j], (r.choice([-1, 1]), -0.2, -0.8), L * 0.35, 12, 0.14, (0, 0, -0.12)))
+            T.append(liane(r, T[-1][j], (r.choice([-1, 1]) * 0.6, -0.2, -0.8), L * 0.32, 12, 0.12, (0, 0, -0.16)))
     lianes_lierre(am, r, T, 0.030, 0.026, 0.050)
 
 
@@ -417,13 +417,13 @@ def saule(am, r, W, H, n, vert, jaune):
     M, tt, ss, Q = limbe("lance", 5, 11, 0.25)
     pos, dx, fc, ta, cl = [], [], [], [], []
     for k in range(n):
-        x = r.uniform(-0.40, 0.40) * W
-        L = H * r.uniform(0.45, 0.97) * (1 - 0.45 * abs(x / W) ** 1.5)
-        P = liane(r, (x, r.uniform(-0.12, 0.12), H + 0.03), (r.normal(0, 0.35), 0, -1), L, 30, 0.055, (0, 0, -0.10))
+        x = r.uniform(-0.355, 0.355) * W
+        L = H * r.uniform(0.45, 0.99) * (1 - 0.45 * abs(x / W) ** 1.5)
+        P = liane(r, (x, r.uniform(-0.12, 0.12), H + 0.03), (r.normal(0, 0.22) - 0.3 * x / W, 0, -1), L, 30, 0.050, (0, 0, -0.12))
         rams = [P]
         for _ in range(r.integers(1, 4)):
             j = r.integers(4, 18)
-            rams.append(liane(r, P[j], (r.choice([-1, 1]) * 0.7, r.normal(0, 0.4), -0.8), L * r.uniform(0.2, 0.4), 14, 0.06, (0, 0, -0.10)))
+            rams.append(liane(r, P[j], (r.choice([-1, 1]) * 0.5, r.normal(0, 0.4), -0.8), L * r.uniform(0.2, 0.4), 14, 0.06, (0, 0, -0.10)))
         for q in rams:
             tige(am, q, np.linspace(0.0021, 0.0006, len(q)), np.array([.135, .105, .050]) * r.uniform(0.8, 1.1), 5, 0.08, r)
             lon = np.linalg.norm(q[1] - q[0]) * (len(q) - 1)
@@ -605,17 +605,25 @@ def fleur_2(am, r, W, H):
 GRAINES = {n: 1000 + 17 * i for i, n in enumerate(CASES)}
 
 
-def serrer(am, W, H, ancre):
+def serrer(am, W, H, ancre, feuillu=False):
     """Ramène en douceur ce qui déborde de la case : aucun brin coupé net au bord."""
     def pli(v, d, m):
         a = np.abs(v)
         return np.where(a > d, np.sign(v) * (d + (m - d) * np.tanh((a - d) / (m - d))), v)
+    # plantes à limbes : réduction d'ensemble d'abord, pour ne pas écraser les feuilles du bord
+    if feuillu:
+        e = max(1.0, max(float(np.percentile(np.abs(v[:, 0]), 99.7 if len(v) > 5000 else 100)) for v in am.v) / (0.478 * W))
+        o = H if ancre == "haut" else 0.0
+        for v in am.v:
+            v[:, 0] /= e
+            v[:, 1] /= e
+            v[:, 2] = o + (v[:, 2] - o) / e
     for v in am.v:
         if ancre == "gauche":
             v[:, 0] = np.where(v[:, 0] > 0, pli(v[:, 0], 0.40 * W, 0.488 * W), v[:, 0])
             v[:, 2] = pli(v[:, 2] - H / 2, 0.38 * H, 0.485 * H) + H / 2
         else:
-            v[:, 0] = pli(v[:, 0], 0.36 * W, 0.485 * W)
+            v[:, 0] = pli(v[:, 0], (0.45 if feuillu else 0.36) * W, 0.487 * W)
             if ancre == "bas":
                 v[:, 2] = np.where(v[:, 2] > 0, pli(v[:, 2], 0.80 * H, 0.985 * H), v[:, 2])
             else:
@@ -628,7 +636,7 @@ def une(nom, ech=36):
     am = Amas()
     r = np.random.default_rng(GRAINES[nom])
     globals()[nom.replace("-", "_")](am, r, larg, H)
-    serrer(am, larg, H, ancre)
+    serrer(am, larg, H, ancre, nom.split('-')[0] in ('lierre', 'saule', 'ronce', 'fougere'))
     a, al, nor, z = rendre(am, larg, H, w, h, ech, centre=(0, H / 2), axe="y")
     dire(nom, am.n, "sommets")
     np.savez(f"{TEMP}/plante-{nom}.npz", a=a, al=al, nor=nor, z=z)

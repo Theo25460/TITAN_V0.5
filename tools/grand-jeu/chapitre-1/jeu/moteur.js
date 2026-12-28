@@ -2,8 +2,8 @@
 import * as T from "../lib/three.js";
 import { U, profondeur, qualiteMatieres } from "./lumiere.js";
 
-const Q = new URLSearchParams(location.search);
-export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("qualite") : null, pas: Q.has("pas"), aller: Q.get("aller"), vite: +(Q.get("vite") || 1) };
+const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : ""));   // l'adresse d'une page privée ne garde que ce qui suit le #
+export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("qualite") : null, pas: Q.has("pas"), aller: Q.get("aller") || Q.get("acte"), vite: +(Q.get("vite") || 1) };
 
 // du plus léger au plus beau : on démarre en bas, on ne monte que si le téléphone suit
 export const NIVEAUX = [

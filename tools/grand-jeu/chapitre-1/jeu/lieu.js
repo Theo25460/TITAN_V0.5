@@ -7,19 +7,21 @@ const { U } = L;
 const hasard = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0) >>> 0) / 4294967296;
 const doux = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+const NOMS = ["mur", "boue", "herbe", "chemin", "bois", "roche", "ecorce"];
+
 export class Lieu {
   async charger(moteur) {
     this.m = moteur; const s = moteur.scene;
-    const noms = ["mur", "boue", "herbe", "chemin", "bois", "roche", "ecorce"], t = {};
-    const [glb, d, plantes, cases, m1, m2, feu, ...im] = await Promise.all([
-      modele("donnees/lieu.glb"), texte("donnees/lieu.json"), image("plantes-c", { net: 2 }), texte("donnees/plantes.json"), image("montagnes-1"), image("montagnes-2"), image("feu", { net: 1 }),
-      image("lum-sol-1", { net: 1 }), image("lum-sol-2", { net: 1 }), image("lum-decor-1", { net: 1 }), image("lum-decor-2", { net: 1 }), ...noms.flatMap((n) => [image(n + "-c", { boucle: true }), image(n + "-r", { boucle: true, net: 2 })]),
+    const noms = NOMS, t = {}, plat = new T.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); plat.needsUpdate = true;
+    const [glb, d, plantes, cases, m1, m2, feu, cime, ...im] = await Promise.all([
+      modele("donnees/lieu.glb"), texte("donnees/lieu.json"), image("plantes-c", { net: 2 }), texte("donnees/plantes.json"), image("montagnes-1"), image("montagnes-2"), image("feu", { net: 1 }), texte("donnees/cime.json"),
+      image("lum-sol-1", { net: 1 }), image("lum-sol-2", { net: 1 }), image("lum-decor-1", { net: 1 }), image("lum-decor-2", { net: 1 }), ...noms.map((n) => image(n + "-c", { boucle: true })),
     ]);
-    const [s1, s2, d1, d2] = im.splice(0, 4); noms.forEach((n, i) => { t[n + "C"] = im[i * 2]; t[n + "R"] = im[i * 2 + 1]; });
-    this.t = t; this.cases = cases; this.feuImage = feu; this.plantes = plantes; this.lireSol(d);
+    const [s1, s2, d1, d2] = im.splice(0, 4); noms.forEach((n, i) => { t[n + "C"] = im[i]; t[n + "R"] = plat; });
+    this.t = t; this.cime = cime; this.cases = cases; this.feuImage = feu; this.plantes = plantes; this.lireSol(d);
     U.uSol1.value = s1; U.uSol2.value = s2;
     // [tuiles par mètre, brillance]
-    const P = { mur: [1 / 3, 0.35], bois: [1 / 1.6, 0.35], roche: [1 / 3, 0.5], ecorce: [1, 0.12] };
+    const P = { mur: [1 / 3, 0.16], bois: [1 / 1.6, 0.22], roche: [1 / 3, 0.5], ecorce: [1, 0.12] };
     const mats = { sol: L.sol(t), rameaux: L.feuilles(plantes) };
     for (const n in P) { mats["decor:" + n] = L.decor(t[n + "C"], t[n + "R"], ...P[n], d1, d2); mats["pierres:" + n] = L.parSommet(t[n + "C"], t[n + "R"], ...P[n]); }
     this.mats = mats; this.objets = {};
@@ -33,14 +35,20 @@ export class Lieu {
       o.matrixAutoUpdate = false; o.updateMatrix();
     }
     this.planterHerbe(); this.poserEau(m1, m2); this.poserCiel(m1, m2);
-    moteur.surNiveau.push((q) => this.touffes?.forEach((h) => (h.count = Math.round(h.userData.n * q.herbe)))); moteur.appliquer();
+    moteur.surNiveau.push((q) => this.touffes?.forEach((h) => (h.geometry.instanceCount = Math.round(h.userData.n * q.herbe)))); moteur.appliquer();
     return this;
+  }
+
+  // le relief des matières arrive après la première image, et seulement si la qualité monte
+  async relief(m) {
+    if (this.reliefPret) return; if (m.niveau === 0 && !this.attendu) { this.attendu = true; m.surNiveau.push((q) => { if (q.relief) this.relief(m); }); return; } this.reliefPret = true;
+    const r = await Promise.all(NOMS.map((n) => image(n + "-r", { boucle: true, net: 2 }))); NOMS.forEach((n, i) => (this.t[n + "R"] = r[i])); for (const n of ["mur", "bois", "roche", "ecorce"]) for (const g of ["decor:", "pierres:"]) if (this.mats[g + n]) this.mats[g + n].uniforms.uR.value = this.t[n + "R"]; const s = this.mats.sol.uniforms; s.uHr.value = this.t.herbeR; s.uBr.value = this.t.boueR; s.uGr.value = this.t.cheminR;
   }
 
   // ---------------------------------------------------------------- sol
   lireSol(d) {
     this.d = d; const b = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-    this.h16 = new Uint16Array(b(d.sol).buffer); this.couches = b(d.couches); this.eau = d.eau;
+    this.h16 = new Uint16Array(b(d.sol).buffer); this.couches = b(d.couches); this.eau = d.eau; [2.7, 2.4, 1.25, 1.5, 0.9, 0.45, 0.5, 0.7, 1.5, 1.7, 0.8, 0.55, 0.9, 0.9, 0.9].forEach((h, i) => { if (d.segments[i]) d.segments[i][5] = h; });
   }
   sol(x, z) {
     const d = this.d, n = d.n, u = Math.max(0, Math.min(n - 1.001, ((x - d.x0) / (d.x1 - d.x0)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - d.z0) / (d.z1 - d.z0)) * (n - 1)));
@@ -70,7 +78,7 @@ export class Lieu {
   // ---------------------------------------------------------------- herbe
   planterHerbe() {
     const g = hasard(11), C = this.cases, noms = Object.keys(C), prend = (k) => noms.filter((n) => n.startsWith(k)).map((n) => C[n]);
-    const haute = prend("herbe"), seche = prend("seche").concat(prend("herbe_seche")), jonc = prend("jonc").concat(prend("roseau")), foug = prend("fougere"), fleur = prend("fleur"), ronce = prend("ronce");
+    const haute = prend("herbe-").filter((c) => c !== C["herbe-seche"]), seche = prend("herbe-seche"), jonc = prend("jonc"), foug = prend("fougere"), fleur = prend("fleur"), ronce = prend("ronce");
     // une touffe : trois plans croisés, le pied au sol
     const pos = [], uv = [], ix = [];
     for (let k = 0; k < 2; k++) { const a = (k * Math.PI) / 2 + 0.3, c = Math.cos(a) / 2, s = Math.sin(a) / 2, b = pos.length / 3; pos.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); uv.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
@@ -85,7 +93,7 @@ export class Lieu {
       const dedans = Math.abs(x) < 3.2 && Math.abs(z) < 2.8; if (dedans && g() < 0.7) continue;
       const q = g(), h = (0.26 + g() * 0.34) * (1 - use * 0.4) * (dedans ? 0.6 : 1);
       if (q < 0.05 && foug.length) pose(x, z, 0.8 + g() * 0.4, 0.5 + g() * 0.3, foug[(g() * foug.length) | 0], 0.9);
-      else if (q < 0.075 && fleur.length) pose(x, z, 0.3, 0.32, fleur[0], 1.1);
+      else if (q < 0.075 && fleur.length) pose(x, z, 0.3, 0.32, fleur[(g() * fleur.length) | 0], 1.1);
       else if (q < 0.2 && seche.length) pose(x, z, h * 1.5, h * 1.25, seche[0], 0.9);
       else pose(x, z, h * 1.7, h, haute[(g() * haute.length) | 0], 0.8 + g() * 0.45);
       n++;
@@ -98,7 +106,7 @@ export class Lieu {
       const geo = new T.InstancedBufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); geo.setIndex(ix);
       const f = (o, k) => new T.InstancedBufferAttribute(new Float32Array(l.flatMap((q) => q.slice(o, o + k))), k); geo.setAttribute("aLieu", f(0, 4)); geo.setAttribute("aForme", f(4, 4)); geo.setAttribute("aCase", f(8, 4));
       geo.instanceCount = l.length; const b = new T.Box3(); for (const q of l) b.expandByPoint(new T.Vector3(q[0], q[1], q[2])); b.expandByScalar(1.2); geo.boundingSphere = b.getBoundingSphere(new T.Sphere());
-      const m = new T.Mesh(geo, (this.matHerbe ||= L.herbe(this.plantes))); m.userData.n = l.length; Object.defineProperty(m, "count", { set(v) { geo.instanceCount = v; }, get() { return geo.instanceCount; } }); delete m.count; Object.defineProperty(m, "count", { set(v) { geo.instanceCount = v; } });
+      const m = new T.Mesh(geo, (this.matHerbe ||= L.herbe(this.plantes))); m.userData.n = l.length;
       this.m.scene.add(m); this.touffes.push(m);
     }
     this.nHerbe = n;
@@ -131,7 +139,7 @@ export class Lieu {
         // le feu, la lanterne et la lune s'étirent dans l'eau
         vec3 f = uFeu + vec3(0., .5, 0.) - vP; float d2 = dot(f, f); c += uFeuC * pow(max(dot(R, f * inversesqrt(d2)), 0.), 90.) * .10 / (1. + d2 * .012) * fr * 6.;
         vec3 l = uLant - vP; d2 = dot(l, l); c += uLantC * pow(max(dot(R, l * inversesqrt(d2)), 0.), 60.) * .9 / (1. + d2 * .3);
-        c += uLuneC * pow(max(dot(R, uLuneD), 0.), 260.) * 26. + uAubeC * pow(max(dot(R, uAubeD), 0.), 200.) * 9.;
+        vec3 Nl = normalize(vec3(n.x * 2.6, 1., n.y * 2.6)); c += uLuneC * pow(max(dot(reflect(-V, Nl), uLuneD), 0.), 220.) * 5.5 * min(1., vF * 3.) + uAubeC * pow(max(dot(R, uAubeD), 0.), 200.) * 9.;
         c += vec3(.010, .017, .018) * (uCielC * 1.4 + uAubeC * .7 + uLuneC * .3);
         float g = uGris.w * (1. - smoothstep(uGris.z * .6, uGris.z, distance(p, uGris.xy))); c = mix(c, vec3(dot(c, GRIS)) * 1.25 + .004, g);
         float a = max(1. - exp(-max(vF, 0.) * 2.6), fr); gl_FragColor = vec4(finir(c), clamp(a, 0., 1.));
@@ -149,8 +157,8 @@ export class Lieu {
     // les étoiles : de vrais points, qui tremblent un peu près de l'horizon
     const g = hasard(3), P = [], S = []; for (let i = 0; i < 900; i++) { const a = g() * 6.283, y = 0.08 + Math.pow(g(), 0.8) * 0.92, r = Math.sqrt(1 - y * y); P.push(Math.cos(a) * r * 590, y * 590, Math.sin(a) * r * 590); S.push(Math.pow(g(), 7) * 2.2 + 0.5, g() * 6.28); }
     const e = new T.BufferGeometry(); e.setAttribute("position", new T.Float32BufferAttribute(P, 3)); e.setAttribute("aE", new T.Float32BufferAttribute(S, 2));
-    this.etoiles = new T.Points(e, new T.ShaderMaterial({ uniforms: { uTemps: U.uTemps, uF: { value: 1 }, uPx: { value: 1.5 } }, vertexShader: `attribute vec2 aE; varying float vA; uniform float uTemps, uPx; void main(){ vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; float y = position.y / 590.; vA = min(aE.x, 1.6) * (.75 + .25 * sin(uTemps * (1.5 + aE.y) + aE.y * 9.)) * smoothstep(.10, .34, y); gl_PointSize = (1. + aE.x * .55) * uPx; }`,
-      fragmentShader: `precision mediump float; varying float vA; uniform float uF; void main(){ vec2 p = gl_PointCoord - .5; gl_FragColor = vec4(vec3(.80, .88, 1.) * vA * uF * smoothstep(.5, .1, length(p)), 1.); }`, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+    this.etoiles = new T.Points(e, new T.ShaderMaterial({ uniforms: { uTemps: U.uTemps, uF: { value: 1 }, uPx: { value: 1.5 }, uM1: this.uCiel.uM1 }, vertexShader: `attribute vec2 aE; varying float vA; uniform float uTemps, uPx; uniform sampler2D uM1; void main(){ vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; float y = position.y / 590.; vA = min(aE.x, 1.6) * (.75 + .25 * sin(uTemps * (1.5 + aE.y) + aE.y * 9.)) * smoothstep(.04, .26, y); vec3 d = normalize(position); vec2 u = vec2(atan(d.z, d.x) * .159155 + .5, 1. - (d.y + .02) / .52); if (u.y > 0.) vA *= 1. - smoothstep(.02, .2, textureLod(uM1, u, 1.).a); gl_PointSize = (1.2 + aE.x * .8) * uPx; }`,
+      fragmentShader: `precision mediump float; varying float vA; uniform float uF; void main(){ vec2 p = gl_PointCoord - .5; gl_FragColor = vec4(vec3(.80, .90, 1.) * vA * 1.3 * uF * smoothstep(.5, .1, length(p)), 1.); }`, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
     this.etoiles.frustumCulled = false; this.etoiles.renderOrder = 2; this.m.scene.add(this.etoiles);
   }
 }
@@ -160,7 +168,7 @@ const CIEL = /* glsl */ `
 uniform sampler2D uM1, uM2; uniform vec3 uZen, uHor; uniform float uLuneV;
 vec3 ciel(vec3 d, float flou){
   float y = max(d.y, 0.); vec3 c = mix(uHor, uZen, 1. - exp(-y * 4.2));
-  float ml = max(dot(d, uLuneD), 0.); c += uLuneC * (pow(ml, 9.) * .020 + pow(ml, 90.) * .10 + smoothstep(.99955, .99975, ml) * 7. * uLuneV);
+  float ml = max(dot(d, uLuneD), 0.); c += uLuneC * (pow(ml, 9.) * .020 + pow(ml, 90.) * .06 + pow(ml, 900.) * .22 + smoothstep(.99987, .99991, ml) * 5. * uLuneV);
   float ma = max(dot(d, uAubeD), 0.); c += uAubeC * (pow(ma, 3.) * .10 + pow(ma, 24.) * .35);
   vec2 q = vec2(atan(d.z, d.x) * .159155 + .5, (d.y + .02) / .52);
   if (q.y < 1.) { q.y = 1. - q.y; vec4 a = texture2D(uM1, q, flou), b = texture2D(uM2, q, flou); a.rgb *= a.rgb; b *= b;

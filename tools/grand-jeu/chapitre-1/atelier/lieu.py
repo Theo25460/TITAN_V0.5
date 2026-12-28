@@ -487,7 +487,7 @@ def case(nom, defaut=(0, 0, .25, .25)):
 
 def lierre(p, g):
     """Le lierre des murs : des plaques contre la pierre et des grappes qui retombent de la crête."""
-    plaque, grappe = case('lierre_grimpant', None) if CASES else [(0, 0, .25, .25)], case('lierre')
+    plaque, grappe = case('lierre-grimpant'), case('lierre-retombant')
     for (x, y, z, nx, nz, s) in [(-2.9, 1.9, -2.78, 0, 1, 1.5), (-2.2, 2.5, -2.78, 0, 1, 1.3), (-3.12, 1.6, -1.9, 1, 0, 1.4), (-3.12, 1.9, -.9, 1, 0, 1.1), (-1.4, 2.95, -2.78, 0, 1, 1.0), (-2.6, 1.0, -2.79, 0, 1, 1.1),
                                  (-3.75, 1.5, 1.0, -1, 0, 1.6), (-3.78, 1.1, -.6, -1, 0, 1.5), (2.4, 1.6, -2.78, 0, 1, .9), (-2.7, .9, 3.42, 0, 1, 1.0), (-13.0, 2.6, -4.35, 0, 1, 1.6), (-12.6, 1.4, -4.35, 0, 1, 1.4)]:
         d = np.array([nz, 0, -nx], float)

@@ -2,6 +2,7 @@
 import numpy as np
 
 from matieres_commun import *
+from matieres_surfaces import pans
 
 TAILLE = 3.0
 N = 2048
@@ -54,7 +55,12 @@ def mur(graine=11):
     gros = spectre(n, 3, 30, 1.9, 7)
     eclat = 1 - np.abs(spectre(n, 14, 200, 1.6, 8))
     couche = spectre(n, 10, 300, 1.5, 9, etire=(9, 1))
-    grain = spectre(n, 250, 1000, 0.3, 10)
+    grain = spectre(n, 90, 1000, 0.75, 10)
+    # éclats de taille : petites facettes à arêtes vives, dosées pierre par pierre
+    b1_, b2_ = spectre(n, 12, 140, 1.7, 91) * 0.0011, spectre(n, 12, 140, 1.7, 92) * 0.0011
+    ecl1, ar1 = pans(n, 1300, 93, (1.35, 1.0), 270, 1.6, b1_, b2_, 5200)
+    ecl2, ar2 = pans(n, 14000, 94, (1.2, 1.0), 250, 0.45, b1_, b2_, 15000)
+    ecl1, ecl2 = ecl1 - ecl1.mean(), ecl2 - ecl2.mean()
     tache = spectre(n, 6, 90, 1.5, 12)
 
     H = np.full((n, n), -1e3, F)       # hauteur en mm
@@ -115,7 +121,8 @@ def mur(graine=11):
         bombe = r.uniform(2, 9) * (1 - np.clip((px / (W / 2)) ** 2, 0, 1.4) * 0.5 - np.clip((py / (Hh / 2)) ** 2, 0, 1.4) * 0.5)
         s_c = r.random()
         rug = 2.6 * gros[jx] + 1.7 * moyen[jx] + 0.62 * fin[jx] + 0.26 * grain[jx]
-        if s_c < 0.35:
+        rug = rug * 0.75 + ecl1[jx] * r.uniform(0.25, 1.35) + ecl2[jx] * r.uniform(0.3, 1.2)
+        if s_c < 0.30:
             rug = rug * 0.7 + couche[jx] * r.uniform(0.9, 2.0)
         rug = rug - 1.3 * np.clip(eclat[jx] - 0.86, 0, 1) / 0.14 * doux(0.7, 1.4, tache[jx])
         sortie_ = float(np.clip(r.normal(1, 13), -22, 26)) if not cale else r.uniform(-24, -10)
@@ -155,7 +162,7 @@ def mur(graine=11):
     gr = np.random.default_rng(3).random(26000)
     lit = -47 + 7.5 * gros + 3.0 * moyen + 1.3 * fin + 8 * np.sqrt(grav) * (gr[gid] > 0.62) * gr[gid]
     reste = doux(0.7, 1.6, spectre(n, 3, 20, 1.6, 31) + 0.25 * moyen)  # mortier resté en place par endroits
-    lit = lit + 20 * reste
+    lit = lit + 15 * reste
     pierre = doux(-1.5, 1.5, H - lit)
     rel = np.where(H > lit, H, lit)
 
@@ -167,9 +174,22 @@ def mur(graine=11):
     gran = r.random(nb)
     t = doux(-0.9, 1.4, tache + 0.5 * moyen)
     alb = c1[ID] * (1 - t[..., None] * 0.65) + c2[ID] * (t[..., None] * 0.65)
-    # cristaux : quartz clair, mica sombre
+    # cristaux : quartz clair, feldspath, mica sombre ; plus ou moins gros selon la pierre
     g = gran[ID]
-    alb = alb * (1 + (0.09 + 0.13 * g) * np.clip(grain, -2, 2) + 0.10 * np.clip(fin, -2, 2))[..., None]
+    rs = np.random.default_rng(95)
+    _, k1, _ = cellules(n, 330000, 96)
+    _, k2, _ = cellules(n, 90000, 97)
+    tons = np.array([1.45, 1.22, 1.0, 1.0, 0.86, 0.46], F)
+    v1, v2 = tons[rs.choice(6, 330000, p=[.10, .20, .26, .18, .16, .10])][k1], tons[rs.choice(6, 90000, p=[.06, .20, .30, .22, .16, .06])][k2]
+    f1_, f2_ = np.clip(g * 1.3 - 0.15, 0, 1) * 0.62, np.clip(g - 0.55, 0, 1) * 1.1
+    alb = alb * ((1 + f1_ * (v1 - 1)) * (1 + f2_ * (v2 - 1)) * (1 + 0.10 * np.clip(grain, -2.5, 2.5) + 0.08 * np.clip(fin, -2, 2)))[..., None]
+    alb = alb * (1 + 0.20 * doux(1.3, 0.1, ar1) * doux(-0.5, 1.0, tache) - 0.05)[..., None]      # arêtes d'éclats plus fraîches
+    # piqûres
+    d3, k3, _ = cellules(n, 22000, 98, k=1)
+    pq = rs.random(22000)
+    piq = np.clip(1 - d3 * np.sqrt(22000) / (0.42 * pq[k3] + 0.02), 0, 1) * (pq[k3] > 0.62) * doux(0.45, 0.75, g)
+    alb = alb * (1 - 0.55 * piq)[..., None]
+    rel = rel - 2.6 * piq * pierre
     # veines ferrugineuses
     fer = doux(0.9, 2.0, spectre(n, 4, 60, 1.5, 41, etire=(2.2, 1))) * (g > 0.35)
     alb = melange(alb, alb * np.array([1.25, 0.88, 0.58], F), fer * 0.8)

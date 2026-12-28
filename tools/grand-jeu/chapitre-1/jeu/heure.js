@@ -1,0 +1,19 @@
+// L'heure : de la nuit à l'aube, sans rien recalculer que des couleurs.
+import * as T from "../lib/three.js";
+import { U } from "./lumiere.js";
+
+const H = {
+  nuit: { lune: [0.46, 0.72, 1.06], ciel: [0.052, 0.092, 0.142], aube: [0, 0, 0], zen: [0.006, 0.016, 0.040], hor: [0.036, 0.082, 0.125], air: [0.017, 0.040, 0.062], brume: [0.012, 0.62, 1.6], expo: 1.0, etoiles: 1, luneV: 1 },
+  bleue: { lune: [0.10, 0.15, 0.24], ciel: [0.13, 0.19, 0.28], aube: [0.10, 0.055, 0.04], zen: [0.022, 0.048, 0.105], hor: [0.20, 0.19, 0.22], air: [0.075, 0.095, 0.13], brume: [0.014, 0.9, 1.8], expo: 1.0, etoiles: 0.25, luneV: 0.35 },
+  aube: { lune: [0.0, 0.0, 0.0], ciel: [0.20, 0.26, 0.35], aube: [1.65, 0.98, 0.55], zen: [0.07, 0.14, 0.27], hor: [0.62, 0.44, 0.33], air: [0.21, 0.19, 0.19], brume: [0.013, 0.8, 1.7], expo: 0.92, etoiles: 0, luneV: 0 },
+};
+export const ORDRE = ["nuit", "bleue", "aube"];
+export class Heure {
+  constructor(moteur, lieu) { this.l = lieu; this.h = 0; this.vise = 0; this.vite = 0.1; this.poser(0); moteur.boucles.push((dt) => { if (this.h !== this.vise) { const d = this.vise - this.h; this.h = Math.abs(d) < this.vite * dt ? this.vise : this.h + Math.sign(d) * this.vite * dt; this.poser(this.h); } }); }
+  poser(h) {
+    this.h = h; const i = Math.min(ORDRE.length - 2, Math.floor(h)), k = h - i, a = H[ORDRE[i]], b = H[ORDRE[i + 1]], m = (c, v) => v.set(...a[c].map((x, j) => x + (b[c][j] - x) * k)), n = (c) => a[c] + (b[c] - a[c]) * k;
+    m("lune", U.uLuneC.value); m("ciel", U.uCielC.value); m("aube", U.uAubeC.value); m("air", U.uAirC.value); U.uExpo.value = n("expo");
+    const q = a.brume.map((x, j) => x + (b.brume[j] - x) * k); U.uAir.value.set(q[0], q[1], q[2], -1.25);
+    const c = this.l.uCiel; m("zen", c.uZen.value); m("hor", c.uHor.value); c.uLuneV.value = n("luneV"); this.l.etoiles.material.uniforms.uF.value = n("etoiles"); this.l.etoiles.visible = n("etoiles") > 0.02;
+  }
+}

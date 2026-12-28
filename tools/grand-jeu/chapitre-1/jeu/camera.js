@@ -1,0 +1,38 @@
+// La caméra. Dans l'histoire, des plans posés comme au cinéma, avec une main qui les tient. Dans le jeu, elle suit de près et ne traverse pas les murs.
+import * as T from "../lib/three.js";
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lire = (p, t) => (typeof p === "function" ? p(t) : p.isVector3 ? p : V(...p));
+export const aise = { net: (k) => k, doux: (k) => k * k * (3 - 2 * k), part: (k) => 1 - Math.pow(1 - k, 3), sort: (k) => k * k };
+
+export class Camera {
+  constructor(moteur, lieu) {
+    this.c = moteur.camera; this.l = lieu; this.m = moteur; this.P = V(0, 1.6, 5); this.R = V(0, 1, 0); this.F = 50; this.t = 0;
+    this.plan = null; this.fondu = 0; this.avant = null; this.lacet = 2.6; this.pente = 0.16; this.dist = 3.3; this.reel = 3.3; this.main = 1; this.secousse = 0; this.suivi = null; this.repos = 9; this.biais = 0;
+  }
+  // un plan : de [position, regard, focale] vers [position, regard, focale] en `s` secondes. `fondu` : on glisse depuis l'image d'avant au lieu de couper.
+  poser(de, vers = null, s = 6, { fondu = 0, courbe = "doux", main = 1 } = {}) { this.plan = { de, vers: vers || de, s, courbe: aise[courbe], t: 0 }; this.main = main; if (fondu) this.glisser(fondu); else this.fondu = 0; }
+  glisser(s) { this.avant = { P: this.P.clone(), R: this.R.clone(), F: this.F }; this.fondu = s; this.fonduT = 0; }
+  suivre(p, { fondu = 1.6, lacet = null } = {}) { this.suivi = p; if (lacet !== null) this.lacet = lacet; if (fondu) this.glisser(fondu); else this.fondu = 0; this.plan = null; this.reel = this.dist; }
+  tourner(dx, dy) { this.lacet -= dx * 0.0062; this.pente = Math.max(-0.28, Math.min(0.75, this.pente + dy * 0.0045)); this.repos = 0; }
+
+  libre(dt, P, R) {
+    const j = this.suivi, p = j.pos, et = this.m.format < 0.8; this.repos += dt;
+    // elle revient doucement derrière celui qui marche
+    if (this.repos > 1.4 && j.allure > 0.1) { let d = j.cap + Math.PI - this.lacet; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) this.lacet += d * Math.min(1, dt * (0.35 + 1.15 * Math.abs(Math.sin(d)))) * Math.min(1, j.allure); this.pente += (0.15 - this.pente) * dt * 0.5; }
+    const h = V(p.x, j.y + 1.38, p.z), cp = Math.cos(this.pente), d = V(Math.sin(this.lacet) * cp, Math.sin(this.pente), Math.cos(this.lacet) * cp); let D = this.dist * (et ? 1 : 1.1);
+    // les murs : on s'approche au lieu de traverser
+    for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -0.05 && v < 1.05) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
+    this.reel += (D - this.reel) * Math.min(1, dt * (D < this.reel ? 12 : 1.8));
+    P.copy(h).addScaledVector(d, this.reel); const s = Math.max(this.l.sol(P.x, P.z), this.l.eau) + 0.32; if (P.y < s) P.y = s;
+    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12; return et ? 57 : 46;
+  }
+  avance(dt) {
+    this.t += dt; const P = V(), R = V(); let F;
+    if (this.plan) { const q = this.plan; q.t += dt; const k = q.courbe(Math.min(1, q.t / q.s)); P.copy(lire(q.de[0], q.t)).lerp(lire(q.vers[0], q.t), k); R.copy(lire(q.de[1], q.t)).lerp(lire(q.vers[1], q.t), k); F = q.de[2] + (q.vers[2] - q.de[2]) * k; if (this.m.format > 0.8) F *= 0.72; }
+    else if (this.suivi) F = this.libre(dt, P, R); else return;
+    if (this.fondu > 0) { this.fonduT += dt; const k = aise.doux(Math.min(1, this.fonduT / this.fondu)), a = this.avant; P.lerpVectors(a.P, P, k); R.lerpVectors(a.R, R, k); F = a.F + (F - a.F) * k; if (k >= 1) this.fondu = 0; }
+    this.P.copy(P); this.R.copy(R); this.F = F; const t = this.t, m = this.main * (this.plan ? 1 : 0.35), e = P.distanceTo(R) * 0.0042 * m, s = this.secousse; this.secousse = Math.max(0, s - dt * 0.9);
+    this.c.position.copy(P); this.c.position.x += Math.sin(t * 0.83) * 0.006 * m; this.c.position.y += Math.sin(t * 1.07 + 1) * 0.006 * m + Math.sin(t * 31) * 0.02 * s * s;
+    this.c.lookAt(R.x + (Math.sin(t * 0.61) + Math.sin(t * 1.37 + 2) * 0.5) * e, R.y + (Math.sin(t * 0.73 + 4) + Math.sin(t * 1.61) * 0.5) * e + Math.sin(t * 37) * 0.03 * s * s, R.z + Math.sin(t * 0.67 + 1) * e); this.c.rotateZ(Math.sin(t * 0.37) * 0.004 * m);
+    if (Math.abs(this.c.fov - F) > 0.01) { this.c.fov = F; this.c.updateProjectionMatrix(); }
+  }
+}

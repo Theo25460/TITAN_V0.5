@@ -140,6 +140,29 @@ def ranger(p, nom, k):
     dire(nom, p.reshape(-1, 3).max(0).round(2), [round(float(np.percentile(p[..., i], 99)), 3) for i in range(3)], '')
 
 
+def recto_verso(o, sens):
+    """La lumière reçue par un côté des feuilles. On mesure sur un double opaque, invisible pour les autres, un doigt devant : les vraies feuilles découpées gardent leur ombre."""
+    import bpy
+    d = o.copy(); d.data = o.data.copy(); s.collection.objects.link(d)
+    me = d.data
+    if sens < 0:
+        me.flip_normals()
+    N_ = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('normal', N_)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); me.vertices.foreach_set('co', co + N_ * .015); me.update()
+    m = bpy.data.materials.get('mesure') or bpy.data.materials.new('mesure'); m.use_nodes = True
+    me.materials.clear(); me.materials.append(m)
+    b_ = m.node_tree.nodes.get('Principled BSDF')
+    if b_:
+        b_.inputs['Base Color'].default_value = (.5, .5, .5, 1); b_.inputs['Specular IOR Level'].default_value = 0; b_.inputs['Roughness'].default_value = 1
+    d.visible_shadow = d.visible_diffuse = d.visible_glossy = d.visible_transmission = False
+    c = me.color_attributes.new('mesure', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = c
+    seul(d)
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
+    v = np.empty(len(me.vertices) * 4, np.float32); me.color_attributes['mesure'].data.foreach_get('color', v)
+    bpy.data.objects.remove(d)
+    return v.reshape(-1, 4)
+
+
 os.makedirs(D, exist_ok=True)
 for k, lettre in enumerate('ab'):
     regler(k)
@@ -156,8 +179,13 @@ for k, lettre in enumerate('ab'):
             if n != 'pierres':
                 for f in me.polygons:
                     f.use_smooth = True
-            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
-            v = np.empty(len(me.vertices) * 4, np.float32); c.data.foreach_get('color', v); v = v.reshape(-1, 4)
+            if n == 'rameaux':                                                 # une feuille prend la lumière des deux côtés
+                v = np.zeros((len(me.vertices), 4), np.float32)
+                deux = [recto_verso(O[n], s_) for s_ in (1, -1)]
+                v[:] = np.maximum(*deux) * .65 + np.minimum(*deux) * .35
+            else:
+                bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
+                v = np.empty(len(me.vertices) * 4, np.float32); c.data.foreach_get('color', v); v = v.reshape(-1, 4)
             v[:, :3] = np.sqrt(np.clip(v[:, :3] / np.array(MAXI[k]), 0, 1)); v[:, 3] = 1
             c.data.foreach_set('color', v.ravel())
             dire(n, lettre, v.mean(0).round(3))

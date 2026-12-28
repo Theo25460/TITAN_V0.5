@@ -112,13 +112,13 @@ def bois():
     rel = decal + tuil * (lv * 2) ** 2 * 1.2 + 1.2 * lent + 0.95 * dur + 0.50 * fib * (1 - 0.5 * dedans) + 0.55 * lar + 0.15 * fin
     rel = rel + dedans * (1.3 + 0.35 * kn) - 0.9 * np.exp(-((ndist - 1.08) / 0.10) ** 2) - 6.5 * fente
     # chants et jours entre planches
-    onde = 1.6 * spectre(n, 3, 40, 1.4, 17, etire=(5, 1)) + 0.5 * fib
-    jour = r.uniform(2.2, 5.2, 5)
+    onde = 2.3 * spectre(n, 3, 40, 1.4, 17, etire=(5, 1)) + 0.7 * fib - 9 * doux(1.6, 2.6, spectre(n, 6, 60, 1.4, 37, etire=(3, 1)))
+    jour = r.uniform(3.0, 7.5, 5)
     bh = (lv + 0.5) * larg - jour[k] + onde          # distance au chant haut
     bb = (0.5 - lv) * larg - jour[(k + 1) % 5] + onde
     bord = np.minimum(bh, bb)
     # abouts : un joint par planche, décalé
-    da = np.abs((u - ab[k] + 0.5) % 1 - 0.5) * 1600 - 2.0 + 0.9 * spectre(n, 20, 400, 1.0, 18, etire=(1, 6))
+    da = np.abs((u - ab[k] + 0.5) % 1 - 0.5) * 1600 - 3.4 + 1.9 * spectre(n, 20, 400, 1.0, 18, etire=(1, 6))
     bord = np.minimum(bord, da * 1.2)
     chant = np.clip(bord / 6.0, 0, 1)
     rel = rel - 4.5 * (1 - np.sqrt(1 - (1 - chant) ** 2 + 1e-6))
@@ -126,9 +126,9 @@ def bois():
     rel = rel * (1 - vide) + (-19 + 1.5 * moyen) * vide
 
     gris, brun = np.array([.225, .205, .178], F), np.array([.150, .112, .078], F)
-    use = np.clip(0.60 + 0.20 * lent + 0.16 * moyen + r.normal(0, 0.16, 5)[k] + 0.10 * lar, 0, 1)
+    use = np.clip(0.66 + 0.20 * lent + 0.16 * moyen + r.normal(0, 0.16, 5)[k] + 0.10 * lar, 0, 1)
     alb = melange(brun, gris, use)
-    alb = alb * (1 - 0.46 * dur + 0.20 * np.clip(fib, -2.2, 2.2) + 0.10 * lar + 0.05 * fin)[..., None] * r.uniform(0.80, 1.12, 5)[k][..., None]
+    alb = alb * (1 - 0.46 * dur + 0.25 * np.clip(fib, -2.2, 2.4) + 0.10 * lar + 0.05 * fin)[..., None] * r.uniform(0.80, 1.12, 5)[k][..., None]
     nb = np.array([.092, .058, .036], F) * (0.80 + 0.42 * kn)[..., None]
     alb = melange(alb, nb, dedans * 0.82)
     alb = alb * (1 - 0.28 * np.exp(-np.maximum(ndist - 1, 0) / 0.55) * (1 - dedans))[..., None]
@@ -140,15 +140,21 @@ def bois():
     tache = doux(0.7, 1.8, spectre(n, 3, 30, 1.6, 20, etire=(3, 1)))
     alb = alb * (1 - 0.34 * tache)[..., None]
 
+    # quelques lichens gris et un peu de mousse le long des jours
+    alb, rel = lichens(alb, rel, doux(2, 9, bord) * (1 - np.clip(2 * fente, 0, 1)), moyen, fin, (
+        (420, 0.0110, (.255, .262, .215), 0.35, 0.5), (700, 0.0058, (.225, .235, .185), 0.1, 0.4), (260, 0.0065, (.240, .170, .060), 1.0, 0.4)), 81, 60000)
+    mq = doux(0.0, 1.0, 0.9 * spectre(n, 2, 12, 1.4, 38) + 1.1 * doux(20, 0, bord) + 0.3 * moyen - 1.75)
+    alb, rel = mousse(alb, rel, mq, 39, 0.30, 26000, 110000)
+
     # clous forgés rouillés et coulures le long du fil
     clous = []
     for b in range(5):
         for lu in (0.18, 0.68):
             for s in (-1, 1):
-                clous.append((b, (lu + r.normal(0, 0.006)) * 1600, s * r.uniform(82, 118), r.uniform(4.6, 6.4)))
+                clous.append((b, (lu + r.normal(0, 0.006)) * 1600, s * r.uniform(82, 118), r.uniform(5.8, 8.2)))
         for s in (-1, 1):
             for e in (-26, 26):
-                clous.append((b, (ab[b] * 1600 + e + r.normal(0, 4)) % 1600, s * r.uniform(75, 120), r.uniform(4.4, 5.8)))
+                clous.append((b, (ab[b] * 1600 + e + r.normal(0, 4)) % 1600, s * r.uniform(75, 120), r.uniform(5.4, 7.2)))
     for b, cu, cv, a in clous:
         cy, cx = (b + 0.5) * 320 + cv, cu
         R = 150
@@ -221,7 +227,7 @@ def roche():
     C, ec = pans(n, 900, 12, (1.7, 1.0), 380, 5.0, w1 + v1 * 1.3, w2 + v2 * 1.3 + X, 1500)
     D, ed = pans(n, 9000, 13, (1.2, 1.0), 330, 1.5, v1 + Y, v2, 4000)
     gros, moyen, fin = spectre(n, 2, 20, 1.8, 5), spectre(n, 12, 140, 1.5, 6), spectre(n, 60, 700, 1.1, 7)
-    grain = spectre(n, 250, 1000, 0.3, 8)
+    grain = spectre(n, 90, 1000, 0.75, 8)
     casse = doux(-0.6, 0.8, spectre(n, 2, 10, 1.5, 9))        # zones fraîchement cassées, zones polies par l'eau
     rel = 0.85 * A + B * (0.75 + 0.45 * casse) + C * (0.35 + 0.85 * casse) + D * (0.25 + 0.75 * casse) + 5 * gros + 1.5 * moyen + 0.62 * fin + 0.26 * grain
     # ressauts : dalles décalées le long de cassures presque droites, ouvertes par endroits seulement
@@ -266,19 +272,19 @@ def roche():
 
 def ecorce():
     n, T = N, 1.0
-    w1 = spectre(n, 2, 24, 1.6, 1) * 0.0115 + spectre(n, 16, 160, 1.4, 2) * 0.0022
+    w1 = spectre(n, 2, 14, 1.8, 1) * 0.0075 + spectre(n, 14, 200, 1.5, 2, etire=(1, 2.2)) * 0.0024
     w2 = spectre(n, 2, 24, 1.6, 3) * 0.016
-    [f1, f2], ci, _ = cellules(n, 230, 4, etire=(1.0, 6.0), wx=w1, wy=w2)
+    [f1, f2], ci, _ = cellules(n, 190, 4, etire=(1.0, 5.2), wx=w1, wy=w2)
     d = 1.55 * (f2 - f1) / (f2 + f1 + 1e-6)      # rapport : chaque cellule a son sillon, petite ou grande
     r = np.random.default_rng(5)
     fil = spectre(n, 20, 900, 0.85, 6, etire=(1, 16))
     larg = spectre(n, 6, 120, 1.2, 7, etire=(1, 9))
     moyen, fin = spectre(n, 6, 90, 1.5, 8), spectre(n, 60, 800, 1.0, 9)
     d = d + 0.055 * larg + 0.030 * fil
-    lar = r.uniform(0.20, 0.42, 230)[ci]
+    lar = r.uniform(0.30, 0.56, 190)[ci]
     # sillon en fuseau au coeur de la cellule, crêtes entrelacées sur les bords
-    cre = 1 - doux(lar * 0.25, lar * 2.1, d)
-    prof = r.uniform(15, 25, 230)[ci]
+    cre = 1 - doux(lar * 0.35, lar * 1.9, d)
+    prof = r.uniform(13, 25, 190)[ci]
     rel = -prof * (1 - cre) ** 0.75 - 3.5 * doux(0.75, 1.0, 1 - cre)
     # la crête : liège feuilleté, plaques décollées, fentes en travers
     [p1, p2], pi, _ = cellules(n, 2600, 10, etire=(1.0, 3.4), wx=w1 * 1.2 + 0.0016 * fil, wy=w2 + 0.0030 * larg)
@@ -291,7 +297,7 @@ def ecorce():
     rel = rel - 3.4 * ft * cre + 0.55 * fil * (0.7 + 0.4 * cre) + 1.1 * larg + 0.32 * fin + 1.8 * spectre(n, 1.5, 8, 1.6, 13)
 
     gris = melange(np.array([.150, .132, .110], F), np.array([.205, .190, .165], F), doux(-1.2, 1.2, moyen + 0.5 * larg))
-    fond = melange(np.array([.044, .031, .022], F), np.array([.092, .063, .042], F), doux(-1.2, 1.2, fil + 0.6 * larg))
+    fond = melange(np.array([.042, .032, .024], F), np.array([.086, .065, .047], F), doux(-1.2, 1.2, fil + 0.6 * larg))
     alb = melange(fond, gris, doux(0.18, 0.95, cre + 0.12 * fil + 0.06 * niv))
     alb = alb * (1 + 0.15 * fil + 0.11 * fin + 0.10 * niv * cre)[..., None]
     fl = flou(rel, 5)

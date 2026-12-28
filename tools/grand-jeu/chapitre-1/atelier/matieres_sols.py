@@ -273,7 +273,7 @@ def trefles(am, r, h, x, y, taille_f):
     am.lot(V, np.concatenate(Cs).astype(F)[i], quads=grille_quads(nu, nv))
 
 
-def livrer(nom, am, h, alb, ech=14, lisser=0.0):
+def livrer(nom, am, h, alb, ech=14, touffes=0.0):
     v, c, q = sol(h, alb, TAILLE)
     am.ajoute(v, c, quads=q)
     dire(nom, "sommets", am.n)
@@ -281,6 +281,12 @@ def livrer(nom, am, h, alb, ech=14, lisser=0.0):
     dire(nom, "rendu")
     hp = z * N / TAILLE
     ao = 0.6 * occlusion(hp, 48, 12) + 0.4 * occlusion(hp, 8, 8)
+    if touffes:    # l'herbe : au brin s'ajoute le volume des touffes, sinon l'éclairage scintille sans modelé
+        g = normales(flou(hp, 4.0))
+        nor = nor.copy()
+        nor[..., :2] = 0.72 * nor[..., :2] + touffes * g[..., :2]
+        nor[..., 2] = np.sqrt(np.clip(1 - (nor[..., :2] ** 2).sum(-1), 0.04, 1))
+        ao = np.clip(ao * 1.25, 0, 1)
     return finir(nom, a, nor, z, TAILLE, ao)
 
 
@@ -369,7 +375,7 @@ def herbe():
     poser_feuilles(am, r, h + 0.020, 70, 0.038, 0.072, ["hetre", "aulne", "saule", "chene"], 0.006, 0.95)
     poser_brindilles(am, r, h + 0.008, 16, 0.06, 0.25, 0.0012, 0.003)
     poser_cailloux(am, r, h, alb, 60, 0.008, 0.026, 3, 0.6, (0.35, 0.6), clair=0.85)
-    return livrer("herbe", am, h, alb)
+    return livrer("herbe", am, h, alb, touffes=0.8)
 
 
 def chemin():
