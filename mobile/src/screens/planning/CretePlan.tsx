@@ -87,7 +87,8 @@ export function CretePlan({ crete: { vue } }: { crete: CreteLue }) {
         <Txt as="section" accessibilityRole="header">{titre}</Txt>
         <Txt as="secondary" testID="crete-detail">{direPhrase(mots.detail)}</Txt>
       </View>
-      <View style={styles.lecture} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{lu === null ? null : <Txt as="label" center testID="crete-lue">{direPhrase(mots.semaines[k]!)} <Txt as="secondary">{nom(k)}</Txt></Txt>}</View>
+      {/* Deux lignes gardées d'avance : lire une semaine ne fait pas bouger le dessin. */}
+      <View style={[styles.lecture, { minHeight: 40 * echelle }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{lu === null ? null : <><Txt as="label" center maxFontSizeMultiplier={1.6} testID="crete-lue">{direPhrase(mots.semaines[k]!)}</Txt><Txt as="secondary" center maxFontSizeMultiplier={1.6}>{nom(k)}</Txt></>}</View>
       <View>
         <View
           testID="crete-dessin" style={{ height: d?.hauteur ?? layout.chart }} onLayout={(e) => setLargeur(Math.round(e.nativeEvent.layout.width))}
@@ -122,6 +123,6 @@ export function CretePlan({ crete: { vue } }: { crete: CreteLue }) {
 
 const styles = StyleSheet.create({
   place: { minHeight: 240, justifyContent: "center" },
-  lecture: { minHeight: 22, justifyContent: "flex-end" },
+  lecture: { justifyContent: "flex-end", marginVertical: -8 },
   legende: { flexDirection: "row", flexWrap: "wrap", columnGap: 4 },
 });

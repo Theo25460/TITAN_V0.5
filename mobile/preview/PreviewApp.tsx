@@ -28,6 +28,7 @@ import { aventure } from "./aventure";
 import { COMMUNE } from "./commune";
 import { memoryKey } from "../src/data/coachMemory";
 import { coaching, drapeauxCoach, memoire } from "./coach";
+import { CRETE, drapeauxCrete } from "./crete";
 import { adventure, logs, profile, social } from "./fixtures";
 import { LABO } from "./laboServeur";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
@@ -66,7 +67,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...drapeauxCoach, ...drapeauxCrete } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
@@ -92,7 +93,7 @@ const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
 // The routes and the points read this browser's storage; the account answers with the routes this browser keeps, nothing else.
 const parcours = ["Routes", "Places", "RoutePlanner"].includes(previewState.route);
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || COMMUNE || parcours || coaching || ANALYSE || CARTE } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || COMMUNE || parcours || coaching || ANALYSE || CARTE || CRETE } } });
 if (parcours && typeof window !== "undefined") {
   const gardes = JSON.parse(window.localStorage.getItem("titan.route-offline-index.v1:owner-a") ?? "[]") as OfflineRouteMeta[];
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
