@@ -20,7 +20,7 @@ import isaure_corps as I
 from isaure_corps import A, T, X, Y, Z, rot
 from communs import travail
 
-TEINTES = dict(porteur=(.030, .074, .078), isaure=(.105, .017, .013))
+TEINTES = dict(porteur=(.030, .074, .078), isaure=(.105, .017, .013), osmin=(.255, .137, .035), solenne=(.105, .145, .200))
 
 
 def enregistrer(s, nom, teinte):
@@ -95,12 +95,143 @@ def isaure():
     enregistrer(s, 'isaure-debout', TEINTES['isaure'])
 
 
-def essai(spp=14):
+def sans_capuche(s, garde=4):
+    """La cape s'arrête au col : les rangs de la capuche s'en vont, ce qui reste au-dessus du cou forme un petit col debout, un peu évasé."""
+    o, n, r = s.cape, s.cape['cols'], s.cape['rangs']
+    P_ = np.array([q.co for q in o.data.vertices]).reshape(r, n, 3)
+    d = max(0, s.cape['cou'] - garde)
+    V = P_[d:].copy()
+    ctr = V[garde].mean(0)
+    for i in range(garde):
+        V[i] = V[garde] + (V[garde] - ctr) * [1, 1, 0] * .10 * ((garde - i) / garde) ** 1.4 + [0, 0, .0125 * (garde - i)]
+    me = bpy.data.meshes.new('cape')
+    k = len(V)
+    me.from_pydata(V.reshape(-1, 3).tolist(), [], [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(k - 1) for j in range(n - 1)])
+    me.materials.append(o.data.materials[0])
+    me.shade_smooth()
+    o.data = me
+    o['rangs'], o['cou'] = k, garde
+    return s
+
+
+def osmin():
+    """Le vieux passeur : la même main sur le bâton, la cape ocre sans capuche, le chapeau de feutre et les cheveux gris."""
+    from types import SimpleNamespace
+    import personnages as W
+    s = cousu('porteur', lambda: P.vetir('baton', True))
+    Q.cape(s, 1.02, P.aider(s), graine=6, evase=.44)
+    P.chausser(s)
+    Q.matieres(s)
+    sans_capuche(s)
+    Q.finir_cape(s)
+    c = s.c
+    te, haut = c.T['head'], s.pose[:, 2].max()
+    T.courts(s, (.045, .036, .028), 34000, .055, gris=.72, couche=.86, nuque=.02)
+    W.Personne.chapeau(SimpleNamespace(tete=lambda: (te[0], te[1] - .006, haut + .012), noir=s.sombre))
+    enregistrer(s, 'osmin', TEINTES['osmin'])
+
+
+def vetir_solenne():
+    c = I.charger()
+    ch = c.tete['foot.L'][2]
+    p = {'bassin': rot(Y, 3.5), 'thorax': rot(Y, -3) @ rot(X, 2), 'tete': rot(Z, 16) @ rot(X, 2), 'origine': (-.012, 0, -.014)}
+    repos = ((10, 10, 8), (20, 24, 14), (24, 28, 16), (27, 30, 16), (30, 30, 16))
+    for k, sg in (('L', 1), ('R', -1)):
+        p[f'bras.{k}'], p[f'avant.{k}'], p[f'doigts.{k}'], p[f'genou.{k}'] = (sg * .18, .05, -1), (sg * .02, -.26, -1), repos, (sg * .14, -1, 0)
+    p['main_vers.R'], p['coude.R'], p['doigts.R'] = (-.345, -.265, 1.030), (-.60, .75, -.55), ((18, 20, 16), (38, 58, 34), (42, 62, 36), (44, 64, 36), (46, 62, 36))
+    p['paume.R'] = ((-.15, -.95, .10), (.10, .10, -1))
+    p['pied_vers.R'], p['pied.R'] = (-.085, .025, ch), ((-.18, -1, 0), Z)
+    p['pied_vers.L'], p['pied.L'] = (.115, -.090, ch), ((.26, -1, 0), Z)
+    c.poser(p)
+    s = A.Personne(c, I.peau())
+    s.toile = P.etoffe((.050, .055, .065), 'pantalon', .92, 1500, .30, (0., .42, .45))
+    s.lin = P.etoffe((.34, .33, .30), 'chemise', .88, 1700, .14, None, .18, .006)
+    s.pan = P.pantalon(s, s.toile, True)
+    s.che = T.tee(s, s.lin, 1.86, -.055, .026, .012, 13, .30)
+    s.che.modifiers['tissu'].settings.shrink_min = -.02
+    s.simule(vent=((1, .2, .1), .5, .3))
+    s.dessus(s.che, s.pan)
+    s.ourlet(s.che, .0016)
+    s.r, s.bottes, s.aide, s.assis, s.fini, s.tissus = T.reperes(c), True, 'aucune', False, [], []
+    P.plis_porte(s)
+    s.cuir = P.cuir((.075, .045, .028))
+    return s
+
+
+def solenne():
+    """La veilleuse du belvédère : cape gris-bleu, chignon bas, la lanterne tenue par son anse."""
+    from human import lantern
+    s = cousu('solenne', vetir_solenne)
+    Q.cape(s, 1.10, [], graine=12, evase=.46, ouvert=58)
+    P.chausser(s)
+    Q.matieres(s)
+    sans_capuche(s)
+    Q.finir_cape(s)
+    c = s.c
+    ton = (.085, .060, .045)
+    T.courts(s, ton, 60000, .075, gris=.12, couche=.97)
+    # le chignon : des mèches enroulées autour d'une petite boule, à l'arrière du crâne
+    r = np.random.default_rng(5)
+    te, haut = c.T['head'], s.pose[:, 2].max()
+    arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
+    ctr = np.array([te[0], arriere + .016, haut - .125])
+    n, m = 5200, 22
+    u = np.linspace(0, 1, m)
+    ax = r.normal(0, .34, (n, 3)) + [0, 1, .15]
+    ax /= np.linalg.norm(ax, axis=1, keepdims=True)
+    e1 = np.cross(ax, [0, 0, 1.])
+    e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
+    e2 = np.cross(ax, e1)
+    f0, tour, ray = r.uniform(0, 6.28, n), r.uniform(1.6, 3.4, n), .037 * (.80 + .22 * r.random(n) ** .5)
+    h_ = r.uniform(-.85, .85, n)
+    f = f0[:, None] + tour[:, None] * u
+    C = ctr + (e1[:, None] * np.cos(f)[..., None] + e2[:, None] * np.sin(f)[..., None]) * (ray * np.sqrt(1 - .75 * h_ ** 2))[:, None, None] + (ax * (h_ * .024)[:, None])[:, None]
+    s.meches('chignon', C, A.poil(ton, 'chignon'), r0=.00009, r1=.00006)
+    h = (c.T['finger3-1.R'] + c.T['finger3-2.R']) / 2
+    lantern((h[0], h[1], h[2] - .008), 1.30)
+    enregistrer(s, 'solenne', TEINTES['solenne'])
+
+
+def posture_assise(c, aide=''):
+    """Assis sur un tronc, penché vers le feu, les avant-bras sur les cuisses, les mains qui se rejoignent."""
+    ch = c.tete['foot.L'][2]
+    p = {'bassin': rot(X, 4), 'thorax': rot(X, 19) @ rot(Y, -2), 'tete': rot(Z, -17) @ rot(X, -7), 'origine': (0, .02, .515 - c.tete['upperleg01.L'][2])}
+    repos = ((14, 14, 10), (24, 30, 18), (28, 34, 20), (31, 36, 20), (34, 36, 20))
+    for k, sg, y in (('L', 1, -.43), ('R', -1, -.49)):
+        p[f'pied_vers.{k}'], p[f'pied.{k}'], p[f'genou.{k}'] = (sg * .185, y, ch), ((sg * .22, -1, 0), Z), (sg * .30, -1, .8)
+        p[f'main_vers.{k}'], p[f'coude.{k}'], p[f'doigts.{k}'] = (sg * .055, -.50 + .03 * sg, .585 + .012 * sg), (sg * .90, .55, -.25), repos
+        p[f'paume.{k}'] = ((-sg * .75, -.62, -.10), (-sg * .10, .15, -1))
+    c.poser(p)
+    return p
+
+
+def assis():
+    """Le porteur au bivouac : la cape tombe sur le tronc et traîne derrière lui."""
+    from human import cyl, grid, mat
+    def f():
+        P.posture = posture_assise
+        return P.vetir('aucune', True)
+    s = cousu('assis', f)
+    m = mat('obs', (.1, .1, .1))
+    sol = grid('obs', np.array([[(x, y, .0) for x in np.linspace(-1.6, 1.6, 30)] for y in np.linspace(-1.6, 1.6, 30)]), m)
+    tr = cyl('obs', (0, .04, .20), .215, 1.7, m, seg=40, bev=0)
+    tr.rotation_euler = (0, math.radians(90), 0)
+    bpy.context.view_layer.update()
+    Q.cape(s, .96, [sol, tr], graine=4, images=78, evase=.42)
+    P.chausser(s)
+    Q.matieres(s)
+    Q.finir_cape(s)
+    enregistrer(s, 'assis', TEINTES['porteur'])
+
+
+def essai(spp=14, *qui):
     from communs import reglages_rendu, rendre
     from scene import cam
     from decors import vide
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for n, x, a in (('porteur-tient', -.62, 176), ('isaure-debout', .62, 190)):
+    qui = qui or ('porteur-tient', 'isaure-debout')
+    for i, n in enumerate(qui):
+        x, a = (i - (len(qui) - 1) / 2) * 1.24, 176 + 12 * (i % 2)
         f = travail(f'blend/{n}.blend')
         if not os.path.exists(f):
             continue
@@ -114,7 +245,7 @@ def essai(spp=14):
     k = np.array([0, 0, .88])
     I.aire(k + [-2.6, -2.4, 2.4], k, 260, (1, .9, .78), 1.2)
     I.aire(k + [2.6, 2.0, 1.6], k, 200, (.66, .82, 1), 1.0)
-    for i, d in enumerate(((0, -5.4, .5), (3.8, -3.6, .5))):
+    for i, d in enumerate(((0, -5.4, .5), (3.8, -3.6, .5))[:1]):
         cam(tuple(k + d), tuple(k), 52, (760, 640))
         reglages_rendu(760, 640, int(spp))
         rendre(travail(f'voy-{i}.png'))
@@ -124,5 +255,5 @@ if __name__ == '__main__':
     t = time.time()
     if sys.argv[1] != 'essai':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(porteur=porteur, isaure=isaure, essai=essai)[sys.argv[1]](*sys.argv[2:])
+    dict(porteur=porteur, isaure=isaure, osmin=osmin, solenne=solenne, assis=assis, essai=essai)[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)
