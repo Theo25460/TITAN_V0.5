@@ -144,13 +144,13 @@
       apprentie: { lieu: "clouterie", qui: "brune", image: "clouterie", si: ["objet.tablier"], reponses: { taire: {}, minute: {} } },
       verdict: { lieu: "clouterie", qui: "brune", image: "clouterie", si: ["scene.apprentie", "scene.basile"], reponses: { monter: { cout: 4 }, ici: { cout: 4 } } },
       crochet: { lieu: "marmite", qui: "brune", image: "marmite", si: ["scene.verdict"], reponses: { poser: {} } },
-      // Odile et Marceau
-      tuyau: { lieu: "treuil", qui: "odile", image: "treuil", auto: true, reponses: { qui: {}, coup: {} } },
+      // Sidonie et Marceau
+      tuyau: { lieu: "treuil", qui: "sidonie", image: "treuil", auto: true, reponses: { qui: {}, coup: {} } },
       bobine: { lieu: "treuil", image: "treuil", discret: true, donne: ["fil"], reponses: { couper: {} } },
       cordier: { lieu: "treuil", image: "treuil", auto: true, si: ["aube:ouvrage.pont=cordes"], reponses: { oui: {}, osmin: {} } },
       damier: { lieu: "fond", qui: "marceau", image: "fond", auto: true, reponses: { voix: {}, demander: {} } },
       galerie: { lieu: "galerie", image: "galerie", interieur: "galerie", donne: ["pion"], reponses: { un: {}, ajouter: {} } },
-      tricheur: { lieu: "treuil", qui: "odile", image: "treuil", si: ["objet.pion"], reponses: { rendre: {}, score: {} } },
+      tricheur: { lieu: "treuil", qui: "sidonie", image: "treuil", si: ["objet.pion"], reponses: { rendre: {}, score: {} } },
       nulle: { lieu: "fond", qui: "marceau", image: "fond", si: ["scene.damier", "scene.tricheur", "ouvrage.benne"], reponses: { panne: { cout: 4 }, palier: { cout: 4 } } },
       // Balt
       colonnes: { lieu: "orgues", qui: "balt", image: "orgues", auto: true, donne: ["diapason"], reponses: { roue: { si: ["aube:ouvrage.roue"] }, laquelle: {}, ecouter: {} } },
@@ -197,7 +197,7 @@
       { id: "forges", genre: "principale", si: ["balises.2"], etapes: [{ id: "autre", si: [["vu.genets", "vu.four", "vu.fond"]] }, { id: "cinq", si: ["balises.5"] }] },
       { id: "gueule", genre: "principale", si: ["balises.5"], etapes: [{ id: "air", si: ["ouvrage.soufflerie"] }, { id: "six", si: ["balises.6"] }, { id: "artisan", si: ["epreuve.gueule"] }, { id: "balise", si: ["balise.gueule"] }] },
       { id: "nuits", genre: "secondaire", si: ["scene.fonderie"], etapes: [{ id: "tablier", si: ["scene.apprentie"] }, { id: "nom", si: ["scene.basile"] }, { id: "verdict", si: ["scene.verdict"] }] },
-      { id: "dames", genre: "secondaire", si: ["scene.tuyau"], etapes: [{ id: "fond", si: ["scene.damier"] }, { id: "boite", si: ["scene.galerie"] }, { id: "odile", si: ["scene.tricheur"] }, { id: "benne", si: ["scene.nulle"] }] },
+      { id: "dames", genre: "secondaire", si: ["scene.tuyau"], etapes: [{ id: "fond", si: ["scene.damier"] }, { id: "boite", si: ["scene.galerie"] }, { id: "sidonie", si: ["scene.tricheur"] }, { id: "benne", si: ["scene.nulle"] }] },
       { id: "septieme", genre: "secondaire", si: ["scene.colonnes"], etapes: [{ id: "colonnes", si: ["ouvrage.accord"] }, { id: "note", si: ["scene.fausse"] }] },
       { id: "troupeau", genre: "secondaire", si: ["scene.laine"], etapes: [{ id: "belier", si: ["epreuve.bergerie"] }, { id: "enclos", si: ["ouvrage.enclos"] }, { id: "cor", si: ["objet.cor"] }, { id: "appel", si: ["scene.troupeau"] }] },
       { id: "semelle", genre: "secondaire", si: ["scene.traverse"], etapes: [{ id: "feu", si: ["scene.seul"] }, { id: "lit", si: ["scene.four"] }, { id: "tours", si: ["scene.tours"] }] },

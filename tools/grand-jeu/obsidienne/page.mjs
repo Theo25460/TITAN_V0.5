@@ -4,7 +4,7 @@ import T from "./textes.mjs";
 import { INTERIEURS } from "./interieurs.mjs";
 import { EFFACES } from "./effaces.mjs";
 import { effacesALire, lieuxALire, quetesALire, sportALire, visitesALire } from "../commun/page.mjs";
-import { OTTILIE, QUETES } from "./quetes-sport.mjs";
+import { ZELIE, QUETES } from "./quetes-sport.mjs";
 const P = createRequire(import.meta.url)("./atlas-obsidienne.js");
 
 const recettes = () => ["", "## Combiner deux trouvailles", "", "| Deux trouvailles | Donnent | La recette, telle qu’elle est notée | Où on la lit |", "|---|---|---|---|",
@@ -16,6 +16,6 @@ const recettes = () => ["", "## Combiner deux trouvailles", "", "| Deux trouvail
 export function page() {
   const l = ["# Les textes d’Obsidienne", "", "Page écrite par `node tools/grand-jeu/obsidienne/batir.mjs`. Pour changer un mot, change `textes.mjs`, `interieurs.mjs`, `effaces.mjs` ou `quetes-sport.mjs`, puis relance."];
   l.push(...lieuxALire(P, T), ...recettes(), ...visitesALire(INTERIEURS), ...effacesALire(EFFACES, (e) => `la balise « ${T.lieu[e.lieu]} » brûle`));
-  l.push(...sportALire("Ottilie", OTTILIE, QUETES), ...quetesALire(P, T), "");
+  l.push(...sportALire("Zélie", ZELIE, QUETES), ...quetesALire(P, T), "");
   return l.join("\n");
 }

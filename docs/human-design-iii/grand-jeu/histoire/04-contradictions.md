@@ -48,5 +48,6 @@ Réponses données le 28/12/2026 par la session qui suit les missions, pas par T
 26. **L'ancienne Aventure réparait un soufflet** avec trois pièces, dans l'ordre. Ici, on choisit ce qui le pousse. L'enclume et le chant des artisans sont devenus un marteau qui attend qu'on lui réponde.
 27. **La chaîne des Puys est verte et endormie.** Son relief donne les cratères, le lac rond et les dômes. La coulée encore tiède et la montagne ouverte sont inventées : à dessiner par-dessus. N11.
 28. **Balt a trois scènes dans l'Aube et deux ici.** Le plan en demandait quatre sur deux régions. Edda n'apparaît pas dans Obsidienne : ses scènes restent à écrire dans les Aurores.
-29. **Deux aventuriers pour une auberge.** Fantin et Ottilie proposent chacun cinq quêtes. Un seul des deux est là à la fois, et une seule quête est en cours. À régler quand on codera l'auberge.
+29. **Deux aventuriers pour une auberge.** Fantin et Zélie proposent chacun cinq quêtes. Un seul des deux est là à la fois, et une seule quête est en cours. À régler quand on codera l'auberge.
 30. **Trois gardiens et trois noms.** Dans l'Aube et les Marées, on rapporte au gardien le nom qu'il a perdu. L'Artisan, lui, se souvient d'abord de celui de son apprentie. Pour la Sentinelle du ciel, il faudra encore une autre façon.
+31. **Deux Odile.** Le Hameau a déjà une messagère de ce nom. Celle du treuil s'appelle donc Sidonie, et la courrière Zélie. Un essai commun refuse maintenant un prénom, un titre ou une phrase déjà pris ailleurs : `tools/grand-jeu/commun/repetitions.mjs`.

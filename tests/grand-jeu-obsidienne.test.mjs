@@ -7,14 +7,13 @@ import { sansSuite } from "../tools/atlas/controle.mjs";
 import { enigmes, fautes, plat } from "../tools/grand-jeu/commun/ton.mjs";
 import { MAREES, neuf as neufMarees } from "../tools/grand-jeu/marees/maree.mjs";
 import TEXTES_MAREES from "../tools/grand-jeu/marees/textes.mjs";
-import { INTERIEURS as VISITES_MAREES } from "../tools/grand-jeu/marees/interieurs.mjs";
-import { INTERIEURS as VISITES_AUBE, TEXTES as TEXTES_AUBE } from "../tools/grand-jeu/aube/interieurs.mjs";
+import { REGIONS, repetees } from "../tools/grand-jeu/commun/repetitions.mjs";
 import { OBSIDIENNE as P, Atlas, agir, alliage, avecSac, entrer, neuf, possibles, recettes } from "../tools/grand-jeu/obsidienne/alliage.mjs";
 import T from "../tools/grand-jeu/obsidienne/textes.mjs";
 import { INTERIEURS } from "../tools/grand-jeu/obsidienne/interieurs.mjs";
 import { debut, jouer } from "../tools/grand-jeu/commun/visites.mjs";
 import { DEFENSES, DEFENSES_FABRIQUEES, EFFACES } from "../tools/grand-jeu/obsidienne/effaces.mjs";
-import { MINUTES, OTTILIE, QUETES, demande, etat, proposables } from "../tools/grand-jeu/obsidienne/quetes-sport.mjs";
+import { MINUTES, ZELIE, QUETES, demande, etat, proposables } from "../tools/grand-jeu/obsidienne/quetes-sport.mjs";
 import { ETAPES_OBSIDIENNE } from "../tools/grand-jeu/obsidienne/passage.mjs";
 import { epreuves, parties, profils, reprise, sansRecette, situations, visites } from "../tools/grand-jeu/obsidienne/preuve.mjs";
 import { fichiers } from "../tools/grand-jeu/obsidienne/batir.mjs";
@@ -170,7 +169,7 @@ test("trois Effacés : une origine, un point faible, trois niveaux de guet, un l
 test("les personnages : quatre scènes chacun, seul, à deux, ou sur deux régions", () => {
   const n = {};
   for (const s of [...Object.values(P.scenes), ...Object.values(AUBE.scenes).filter((x) => x.qui === "balt")]) if (s.qui) n[s.qui] = (n[s.qui] || 0) + 1;
-  assert.deepEqual([n.brune, n.odile + n.marceau, n.artisan], [4, 4, 4]);
+  assert.deepEqual([n.brune, n.sidonie + n.marceau, n.artisan], [4, 4, 4]);
   assert.ok(n.balt >= 4, `Balt : ${n.balt}`);
 });
 
@@ -227,20 +226,14 @@ test("chaque élément a son texte, et aucun texte n'est de trop", () => {
 });
 
 test("le ton : douze mots par phrase, pas de tiret long, aucun genre supposé, personne n'est pressé ni jugé", () => {
-  const textes = [...plat(T), ...plat(INTERIEURS), ...plat(EFFACES), ...plat(OTTILIE), ...plat(QUETES), ...enigmes(INTERIEURS)];
+  const textes = [...plat(T), ...plat(INTERIEURS), ...plat(EFFACES), ...plat(ZELIE), ...plat(QUETES), ...enigmes(INTERIEURS)];
   assert.ok(textes.length > 700);
   assert.deepEqual(fautes(textes), []);
 });
 
-test("rien n'est recopié d'une région à l'autre : ni une phrase, ni un titre", () => {
-  // Les mots des règles et des quêtes se répètent exprès : on ne réapprend pas un geste à chaque région.
-  const phrases = (o) => plat(o).flatMap(([c, t]) => (/^(geste|gesteAide|etape|carte|ferme|type|parler|qui)\./.test(c) ? [] : t.split(/(?<=[.!?…])\s+/).map((x) => x.replace(/[«»\s]+/g, " ").trim()).filter((x) => x.split(" ").length >= 4)));
-  const deja = new Set([...phrases(ATLAS), ...phrases(TEXTES_MAREES), ...phrases(VISITES_MAREES), ...phrases(VISITES_AUBE), ...phrases(TEXTES_AUBE)]), ici = [...phrases(T), ...phrases(INTERIEURS), ...phrases(EFFACES), ...phrases(QUETES)];
-  // Le refrain du Premier Passeur revient exprès dans chaque région.
-  assert.deepEqual([...new Set(ici.filter((x) => deja.has(x)))].filter((x) => !/C’est encore loin/.test(x)), []);
-  const titres = (x) => Object.values(x.scene).map((s) => s.titre).filter(Boolean), avant = new Set([...titres(ATLAS), ...titres(TEXTES_MAREES)]);
-  assert.deepEqual(titres(T).filter((t) => avant.has(t)), []);
-  assert.equal(new Set(titres(T)).size, titres(T).length);
+test("rien n'est recopié d'une région à l'autre : ni une phrase, ni un titre, ni un prénom", () => {
+  for (const [id, r] of Object.entries(REGIONS)) assert.deepEqual(repetees(r, id), [], id);
+  assert.deepEqual(repetees({ textes: [["Tu l’as déjà fait. Il est dans ton sac."]], scenes: { a: { titre: "La troisième arche" } }, gens: { a: "Odile, au treuil" } }, "essai").length, 3, "le contrôle sait refuser");
 });
 
 test("les fichiers dessinés sont à jour, et la région a la forme de celle de l'Aube", () => {

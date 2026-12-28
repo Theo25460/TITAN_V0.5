@@ -1,13 +1,13 @@
-// Ottilie, courrière, et ses cinq quêtes de sport. Mêmes règles que Fantin (marees/quetes-sport.mjs) : des JOURS actifs de dix minutes, jamais un sport, une
+// Zélie, courrière, et ses cinq quêtes de sport. Mêmes règles que Fantin (marees/quetes-sport.mjs) : des JOURS actifs de dix minutes, jamais un sport, une
 // distance ou une vitesse ; au plus le rythme habituel ; aucune date limite ; une pause la fige ; quelques pièces et un signe, jamais d'Élan.
 import { MINUTES, demande } from "../marees/quetes-sport.mjs";
 export { MINUTES, demande };
 
-export const OTTILIE = {
-  nom: "Ottilie, courrière", nuit: "Elle dort à l’auberge les semaines où Fantin n’y est pas.",
+export const ZELIE = {
+  nom: "Zélie, courrière", nuit: "Elle dort à l’auberge les semaines où Fantin n’y est pas.",
   manie: "Elle pèse une lettre dans la main, et devine ce qu’elle dit.",
   manque: "Une lettre n’a pas d’adresse. Elle la porte depuis le début.",
-  bonjour: ["Ton courrier a trois ans de retard.", "C’est une carte d’anniversaire. Elle est encore juste, une fois par an."],
+  bonjour: ["Odile porte les lettres de la vallée. Moi, celles des autres.", "Ton courrier a trois ans de retard.", "C’est une carte d’anniversaire. Elle est encore juste, une fois par an."],
   refus: "Bien. Les lettres ne s’abîment pas.", pause: "Je garde le sac. J’en profite pour trier.",
 };
 
@@ -30,7 +30,7 @@ export const QUETES = {
     fait: (jours) => [Math.min(2, compter(jours.map(semaine))), 2],
   },
   tournee: {
-    nom: "Le courrier du lundi", pour: () => true, pieces: "petit", signe: "Le sac de cuir d’Ottilie, accroché à l’auberge",
+    nom: "Le courrier du lundi", pour: () => true, pieces: "petit", signe: "Le sac de cuir de Zélie, accroché à l’auberge",
     offre: ["Trois villages, une fois par semaine chacun.", "Le lundi, ou le jour que tu appelles lundi."],
     aide: "Un jour actif dans trois semaines différentes. Elles n’ont pas à se suivre.",
     chaque: ["Premier village. On m’a donné des prunes.", "Deuxième village. Les prunes ont voyagé avec moi. Il ne faut pas faire ça."],
@@ -55,7 +55,7 @@ export const QUETES = {
     fait: (jours, n) => [Math.min(n, jours.length), n],
   },
 };
-/** Les quêtes qu'Ottilie peut proposer à cette personne. Une à la fois, jamais deux fois la même de suite. */
+/** Les quêtes que Zélie peut proposer à cette personne. Une à la fois, jamais deux fois la même de suite. */
 export const proposables = (habitude) => Object.keys(QUETES).filter((id) => QUETES[id].pour(habitude));
 /** Où en est une quête : la même lecture des séances que Fantin. */
 export function etat(id, accepte, seances, n = 1) {

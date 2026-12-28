@@ -180,11 +180,11 @@ Un lac parfaitement rond. Personne ne l’a creusé, paraît-il.
 - Lui demander ce qu’il cherche → « L’endroit parfait. J’y étais hier. »
 - Tremper la main au bord → Trop chaud. Un pas plus loin, trop froid.
 
-### Le treuil d’Odile
+### Le treuil de Sidonie
 
 Une grande roue, un câble, un tuyau qui sort du sol.
 
-**Odile crie dans un tuyau** · Odile, au treuil
+**Sidonie crie dans un tuyau** · Sidonie, au treuil
 
 > « Je te prends deux pions ! »  
 > Le tuyau réfléchit. « Lesquels ? »  
@@ -196,7 +196,7 @@ Une grande roue, un câble, un tuyau qui sort du sol.
 
 > « Pour lampes, tuyaux et lunettes noires. Verre non fourni. »  
 
-- En couper un morceau → Odile te tend la pince sans quitter le damier des yeux.
+- En couper un morceau → Sidonie te tend la pince sans quitter le damier des yeux.
 
 **Un nœud de la vallée** · *si le pont de l’Aube est en cordes*
 
@@ -206,7 +206,7 @@ Une grande roue, un câble, un tuyau qui sort du sol.
 - C’est le mien → « J’y suis passé avec deux chèvres. Elles y sont retournées seules. »
 - C’est une idée d’Osmin → « Osmin ? Il est donc sorti de sa tente. »
 
-**Un pion de trop** · Odile, au treuil · *avec Pion en bouchon*
+**Un pion de trop** · Sidonie, au treuil · *avec Pion en bouchon*
 
 > Montre. Ah oui, c’est un des siens.  
 > Il en ajoute un tous les hivers. Il croit que je dors.  
@@ -295,7 +295,7 @@ Une lampe, une table, un tuyau.
 **Chez Marceau** · Marceau, au fond
 
 > Entre, c’est à elle de jouer. On a le temps.  
-> Dis. Elle est comment, Odile ? Je ne connais que sa voix.  
+> Dis. Elle est comment, Sidonie ? Je ne connais que sa voix.  
 
 - Elle te ressemble un peu → « La pauvre. » Il se recoiffe.
 - Tu ne lui as jamais demandé ? → « Par le tuyau, on parle de dames. C’est la règle. »
@@ -304,7 +304,7 @@ Une lampe, une table, un tuyau.
 
 > « Alors elle roule. On pourrait se voir. »  
 > « Écoute. Dis-lui qu’elle est encore en panne. »  
-> Un mot d’Odile traîne dans la benne : « Dis-lui qu’elle est en panne. »  
+> Un mot de Sidonie traîne dans la benne : « Dis-lui qu’elle est en panne. »  
 
 - Dire qu’elle est en panne (4 Élan) → Un soupir en haut, un soupir en bas. « Bon. C’est à qui ? »
 - Les attendre à mi-hauteur (4 Élan) → Ils se serrent la main. Ils parlent du temps. Puis chacun rentre jouer.
@@ -517,7 +517,7 @@ Une fois relevé : Le feu est bas et régulier. Derrière, il neige.
 |---|---|---|---|
 | Semelle brûlée + Pierre qui flotte | **Semelles de pierre** | Cuir qui brûle, pierre qui flotte. | La coulée tiède |
 | Laine noire + Charbon | **Cache-nez au charbon** | Respirer par la laine. Le charbon fait le reste. | Le pré qui fume |
-| Éclat de verre noir + Fil de cuivre | **Lunettes noires** | Du fil de cuivre. Verre non fourni. | Le treuil d’Odile |
+| Éclat de verre noir + Fil de cuivre | **Lunettes noires** | Du fil de cuivre. Verre non fourni. | Le treuil de Sidonie |
 | Couvercle + Bocal de cendre | **Couvre-feu** | La cendre d’abord, le couvercle ensuite. | Le tunnel de lave |
 | Corne creuse + Poignée de clous | **Cor de berger** | Une corne creuse. Il lui manque un trou. | La bergerie noire |
 | Poignée de clous + Fil de cuivre | **Carillon de clous** | Des clous, avec du fil, chantent. | La clouterie de Brune |
@@ -681,10 +681,11 @@ Chaque soir, chacun rapportait une braise du grand feu. Le grand feu s’est ét
 - Apaisé, quand la balise « La combe aux braises » brûle : Chacune a trouvé un pot, un couvercle, et quelqu’un pour dire bonsoir. Le soir, la plus petite fait le tour avant de rentrer. Personne n’a perdu ses clés depuis. Elles éclairent par terre.
 - Son : Un crépitement doux, juste derrière la porte.
 
-## Ottilie et ses cinq quêtes de sport
+## Zélie et ses cinq quêtes de sport
 
 Elle pèse une lettre dans la main, et devine ce qu’elle dit. Une lettre n’a pas d’adresse. Elle la porte depuis le début.
 
+> Odile porte les lettres de la vallée. Moi, celles des autres.  
 > Ton courrier a trois ans de retard.  
 > C’est une carte d’anniversaire. Elle est encore juste, une fois par an.  
 
@@ -718,7 +719,7 @@ Elle pèse une lettre dans la main, et devine ce qu’elle dit. Une lettre n’a
 - Affiché : Un jour actif dans trois semaines différentes. Elles n’ont pas à se suivre.
 - En route : Premier village. On m’a donné des prunes. / Deuxième village. Les prunes ont voyagé avec moi. Il ne faut pas faire ça.
 - À la fin : Troisième village. Le chien a mis dix minutes à aboyer. On devient des habitués.
-- À la clé : quelques pièces. Le sac de cuir d’Ottilie, accroché à l’auberge.
+- À la clé : quelques pièces. Le sac de cuir de Zélie, accroché à l’auberge.
 
 ### Le même jour
 
@@ -746,7 +747,7 @@ Elle pèse une lettre dans la main, et devine ce qu’elle dit. Une lettre n’a
 - **De l’autre côté** (principale) : Passer la coulée, la fumée ou le puits → Allumer cinq balises
 - **La gueule de braise** (principale) : Relancer le grand soufflet → Allumer six balises → Passer l’épreuve de l’Artisan → Allumer la balise de la gueule
 - **Trois nuits** (secondaire) : Montrer le tablier à Brune → Rendre un nom à l’Artisan → Raconter à Brune ce qu’il a dit
-- **Une partie de dames** (secondaire) : Descendre chez Marceau → Aller au bout de la galerie rouge → Montrer le pion à Odile → Retourner chez Marceau
+- **Une partie de dames** (secondaire) : Descendre chez Marceau → Aller au bout de la galerie rouge → Montrer le pion à Sidonie → Retourner chez Marceau
 - **La note fausse** (secondaire) : Redresser les colonnes → Décider pour la septième
 - **Cent brebis** (secondaire) : Arrêter le bélier → Relever l’enclos → Percer la corne → Appeler le troupeau
 - **Celui qui ne s’arrête pas** (secondaire) : Fouiller l’île aux genêts → Entrer dans le four éteint → Atteindre le dernier palier

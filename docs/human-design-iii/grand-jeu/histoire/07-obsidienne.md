@@ -74,13 +74,13 @@ Vingt toits au fond d'un cratère endormi. Le sol est tiède, les chats aussi. O
 | Qui | Métier | Manie | Manque | Ses scènes |
 |---|---|---|---|---|
 | **Brune** | Cloutière | Elle parle entre deux coups | Elle a dormi la quatrième nuit | Entre deux coups, Le tablier, Ce que dit l'Artisan, Pas un clou |
-| **Odile et Marceau** | Elle au treuil, lui au fond | Ils jouent aux dames par un tuyau, depuis onze ans | Se voir. Ou pas | Odile crie dans un tuyau, Chez Marceau, Un pion de trop, La benne remarche |
+| **Sidonie et Marceau** | Elle au treuil, lui au fond | Ils jouent aux dames par un tuyau, depuis onze ans | Se voir. Ou pas | Sidonie crie dans un tuyau, Chez Marceau, Un pion de trop, La benne remarche |
 | **Balt** | Réparateur | Il répare sans finir | Quelque chose à réparer | Trois scènes dans l'Aube, puis Balt dans le vent, La septième colonne |
 | **L'Artisan de braise** | Garde un feu | « J'en ai pour une minute » | Son nom | Devant l'Artisan, Le feu baisse, Celui qu'il a gardé, Le récit de l'Artisan |
 
 **Brune** avait quinze ans. Son maître est sorti pour une minute. Elle a gardé le feu trois nuits, puis elle a dormi, et tout était froid. Depuis, elle fait des clous. Il était parti sans couvrir le feu : elle n'y pouvait rien. Personne ne le lui dit, elle le calcule.
 
-**Odile et Marceau** ne se sont jamais vus. Ils trichent tous les deux. Quand la benne remarche, chacun te demande de dire qu'elle est en panne.
+**Sidonie et Marceau** ne se sont jamais vus. Ils trichent tous les deux. Quand la benne remarche, chacun te demande de dire qu'elle est en panne.
 
 ## Trois lieux où l'on entre
 
@@ -117,7 +117,7 @@ On le voit deux fois. Sur la coulée, il perd une semelle et vouvoie tout le mon
 
 Son foyer s'est allumé tout seul, le sol était assez chaud. Il n'a rien vu. On peut le nourrir ou le couvrir, et la Cime s'en souvient.
 
-## Ottilie, la courrière
+## Zélie, la courrière
 
 Elle remplace Fantin à l'auberge. Mêmes règles : des jours actifs de dix minutes, aucun sport imposé, aucune date limite, jamais plus que le rythme habituel, jamais d'Élan. Mais d'autres formes : deux jours dans la même semaine, trois semaines différentes, ou deux fois le même jour.
 

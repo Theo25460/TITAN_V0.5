@@ -3,7 +3,7 @@
 export default {
   lieu: {
     marmite: "La Marmite", source: "La source qui cuit", clouterie: "La clouterie de Brune", terril: "Le tas rouge", bergerie: "La bergerie noire", orgues: "Les orgues de pierre",
-    crete: "Le bord du cratère", maar: "Le lac rond", treuil: "Le treuil d’Odile", enclume: "L’enclume du carrefour", coulee: "La coulée tiède", fumerolles: "Le pré qui fume",
+    crete: "Le bord du cratère", maar: "Le lac rond", treuil: "Le treuil de Sidonie", enclume: "L’enclume du carrefour", coulee: "La coulée tiède", fumerolles: "Le pré qui fume",
     fond: "Le fond du puits", galerie: "La galerie rouge", tunnel: "Le tunnel de lave", genets: "L’île aux genêts", four: "Le four éteint", combe: "La combe aux braises",
     verrerie: "Le champ de verre", fonderie: "La grande forge", haute: "Le grand soufflet", palier: "Le dernier palier", gueule: "La gueule de braise",
   },
@@ -93,8 +93,8 @@ export default {
     "enclos-murets": "En pierre noire", "enclos-claies": "En bois tressé", "enclos-haie": "En haie de genêts",
     "soufflerie-ailes": "Des ailes au vent", "soufflerie-bief": "L’eau de la source", "soufflerie-pedales": "Des pédales",
   },
-  qui: { brune: "Brune, cloutière", odile: "Odile, au treuil", marceau: "Marceau, au fond", balt: "Balt, réparateur", artisan: "L’Artisan de braise" },
-  parler: { brune: "Parler à Brune", odile: "Parler à Odile", marceau: "Parler à Marceau", balt: "Parler à Balt", artisan: "Parler à l’Artisan" },
+  qui: { brune: "Brune, cloutière", sidonie: "Sidonie, au treuil", marceau: "Marceau, au fond", balt: "Balt, réparateur", artisan: "L’Artisan de braise" },
+  parler: { brune: "Parler à Brune", sidonie: "Parler à Sidonie", marceau: "Parler à Marceau", balt: "Parler à Balt", artisan: "Parler à l’Artisan" },
   scene: {
     panneau: {
       titre: "Bienvenue",
@@ -207,7 +207,7 @@ export default {
       poserSuite: "Il tient. Elle vérifie deux fois.",
     },
     tuyau: {
-      titre: "Odile crie dans un tuyau",
+      titre: "Sidonie crie dans un tuyau",
       l1: "« Je te prends deux pions ! »",
       l2: "Le tuyau réfléchit. « Lesquels ? »",
       qui: "Qui est en bas ?",
@@ -219,7 +219,7 @@ export default {
       titre: "Fil de cuivre",
       l1: "« Pour lampes, tuyaux et lunettes noires. Verre non fourni. »",
       couper: "En couper un morceau",
-      couperSuite: "Odile te tend la pince sans quitter le damier des yeux.",
+      couperSuite: "Sidonie te tend la pince sans quitter le damier des yeux.",
     },
     cordier: {
       titre: "Un nœud de la vallée",
@@ -233,7 +233,7 @@ export default {
     damier: {
       titre: "Chez Marceau",
       l1: "Entre, c’est à elle de jouer. On a le temps.",
-      l2: "Dis. Elle est comment, Odile ? Je ne connais que sa voix.",
+      l2: "Dis. Elle est comment, Sidonie ? Je ne connais que sa voix.",
       voix: "Elle te ressemble un peu",
       voixSuite: "« La pauvre. » Il se recoiffe.",
       demander: "Tu ne lui as jamais demandé ?",
@@ -262,7 +262,7 @@ export default {
       titre: "La benne remarche",
       l1: "« Alors elle roule. On pourrait se voir. »",
       l2: "« Écoute. Dis-lui qu’elle est encore en panne. »",
-      l3: "Un mot d’Odile traîne dans la benne : « Dis-lui qu’elle est en panne. »",
+      l3: "Un mot de Sidonie traîne dans la benne : « Dis-lui qu’elle est en panne. »",
       panne: "Dire qu’elle est en panne",
       panneSuite: "Un soupir en haut, un soupir en bas. « Bon. C’est à qui ? »",
       palier: "Les attendre à mi-hauteur",
@@ -580,7 +580,7 @@ export default {
     "forges-autre": "Passer la coulée, la fumée ou le puits", "forges-cinq": "Allumer cinq balises",
     "gueule-air": "Relancer le grand soufflet", "gueule-six": "Allumer six balises", "gueule-artisan": "Passer l’épreuve de l’Artisan", "gueule-balise": "Allumer la balise de la gueule",
     "nuits-tablier": "Montrer le tablier à Brune", "nuits-nom": "Rendre un nom à l’Artisan", "nuits-verdict": "Raconter à Brune ce qu’il a dit",
-    "dames-fond": "Descendre chez Marceau", "dames-boite": "Aller au bout de la galerie rouge", "dames-odile": "Montrer le pion à Odile", "dames-benne": "Retourner chez Marceau",
+    "dames-fond": "Descendre chez Marceau", "dames-boite": "Aller au bout de la galerie rouge", "dames-sidonie": "Montrer le pion à Sidonie", "dames-benne": "Retourner chez Marceau",
     "septieme-colonnes": "Redresser les colonnes", "septieme-note": "Décider pour la septième",
     "troupeau-belier": "Arrêter le bélier", "troupeau-enclos": "Relever l’enclos", "troupeau-cor": "Percer la corne", "troupeau-appel": "Appeler le troupeau",
     "semelle-feu": "Fouiller l’île aux genêts", "semelle-lit": "Entrer dans le four éteint", "semelle-tours": "Atteindre le dernier palier",
