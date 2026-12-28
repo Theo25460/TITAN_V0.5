@@ -2,7 +2,7 @@
    jours. On voit qui l'a faite et dans quel sport, jamais une allure, une charge, un lieu ni un retard. Le même écran que js/app/meme-seance.js,
    derrière le drapeau « screens.meme_seance » ; un serveur qui ne connaît pas titan_meme_seance_v1 ne montre rien. */
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, Stop } from "react-native-svg";
 import { Alert } from "../../components/Dialog";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
@@ -20,7 +20,7 @@ import { sheetsClosed } from "../../ui/modalTurn";
 import { Block, ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { SportGrid } from "../../ui/Tiles";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import { TousSports } from "../planning/Commun";
 import { Mark, PartRow, type Received, useLast } from "../community/parts";
 import { capital, firstName } from "../community/words";
@@ -56,21 +56,26 @@ export function Sentier({ f, haut = 148, fond = colors.bg2, bord = 0, fini = fal
     <View style={[{ height: haut, marginHorizontal: -bord }, bord ? null : styles.cadre]} onLayout={(e) => setLarge(Math.round(e.nativeEvent.layout.width) || 350)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="sentier">
       <Svg width={large} height={haut}>
         <Defs>
-          <Teinte id="ciel" arrets={[[0, ciel[0], 0], [0.3, ciel[0]], [0.62, ciel[1]], [0.82, ciel[2]]]} />
-          <Teinte id="loin" arrets={[[0.1, loin[0]], [0.62, loin[1]], [1, loin[2]]]} />
-          <Teinte id="milieu" arrets={[[0, milieu[0]], [0.7, milieu[1]], [1, milieu[2]]]} />
-          <Teinte id="pres" arrets={[[0, colline[0]], [0.55, colline[1]], [0.96, fond]]} />
+          <Teinte id="ms-ciel" arrets={[[0, ciel[0], 0], [0.3, ciel[0]], [0.62, ciel[1]], [0.82, ciel[2]]]} />
+          <Teinte id="ms-loin" arrets={[[0.1, loin[0]], [0.62, loin[1]], [1, loin[2]]]} />
+          <Teinte id="ms-milieu" arrets={[[0, milieu[0]], [0.7, milieu[1]], [1, milieu[2]]]} />
+          <Teinte id={`ms-pres-${fond.slice(1)}`} arrets={[[0, colline[0]], [0.55, colline[1]], [0.96, fond]]} />
         </Defs>
-        <Path d={`M0 0H${large}V${haut * 0.96}H0Z`} fill="url(#ciel)" />
-        <Path d={s.loin} fill="url(#loin)" />
-        <Path d={s.milieu} fill="url(#milieu)" />
-        <Path d={s.pres} fill="url(#pres)" />
+        <Path d={`M0 0H${large}V${haut * 0.96}H0Z`} fill="url(#ms-ciel)" />
+        <Path d={s.loin} fill="url(#ms-loin)" />
+        <Path d={s.milieu} fill="url(#ms-milieu)" />
+        <Path d={s.pres} fill={`url(#ms-pres-${fond.slice(1)})`} />
         <Path d={s.chemin} fill="none" stroke={colors.tx} strokeOpacity={0.62} strokeWidth={1.75} strokeLinecap="round" />
         {s.durs.map((d) => <Path key={d} d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" testID="sentier-dur" />)}
         {fini ? <G testID="sentier-cairn" fill={colors.tx}><Ellipse cx={x} cy={y - 2.6} rx={9} ry={3.5} /><Ellipse cx={x + 0.6} cy={y - 9.5} rx={6.2} ry={3.1} /><Ellipse cx={x - 0.4} cy={y - 15.7} rx={3.7} ry={2.6} /></G> : null}
       </Svg>
     </View>
   );
+}
+/** Un titre et ce qui l'accompagne à droite ; avec un grand texte, dessous : les mots restent entiers. */
+function Tete({ gauche, droite, testID }: { gauche: ReactNode; droite?: ReactNode; testID?: string }) {
+  const grand = useWindowDimensions().fontScale > LARGE;
+  return <View style={grand ? styles.dessous : styles.tete} testID={testID}><View style={grand ? null : styles.grandit}>{gauche}</View>{droite}</View>;
 }
 /** Tout le monde l'a faite, à deux au moins. */
 const finie = (d: MemeSeance) => d.me !== "invited" && d.done > 1 && d.done === d.total;
@@ -111,7 +116,7 @@ export function useVueMemes(owner: string, navigation: Nav) {
     <View testID={`meme-carte-${d.id}`}>
       <Block>
         <Tap onPress={() => setOuverte(d.id)} accessibilityLabel={`${t("commune.meme.titre")}, ${direForme(d)}, ${temps(d)}`} style={styles.ouvrir} testID={`meme-ouvrir-${d.id}`}>
-          <View style={styles.tete}><Txt as="section" style={styles.grandit}>{t("commune.meme.titre")}</Txt><Txt as="secondary">{temps(d)}</Txt></View>
+          <Tete testID="meme-tete" gauche={<Txt as="section">{t("commune.meme.titre")}</Txt>} droite={<Txt as="secondary">{temps(d)}</Txt>} />
           <Txt as="secondary">{direForme(d)}</Txt>
           <View style={styles.crete}><Sentier f={d} bord={layout.margin} fini={finie(d)} /></View>
         </Tap>
@@ -168,7 +173,7 @@ function MemeSheet({ owner, seance, onClose, onSport }: { owner: string; seance:
         ) : (
           <>
             <View>
-              <View style={styles.tete}><Txt as="row" style={styles.grandit}>{compte(d)}</Txt>{passee ? null : <Txt as="secondary">{temps(d)}</Txt>}</View>
+              <Tete gauche={<Txt as="row">{compte(d)}</Txt>} droite={passee ? null : <Txt as="secondary">{temps(d)}</Txt>} />
               {d.people.map((q, i) => <PartRow key={q.id ?? i} face={<Visage p={q} />} name={nomDe(q)} detail={q.sport ? Sports.label(q.sport) : undefined} control={q.sport ? <Icone sport={q.sport} /> : undefined} mine={q.me} last={i === d.people.length - 1} testID={`meme-fait-${q.id ?? i}`} />)}
               {autres > 0 && d.people.length ? <Txt as="secondary">{t("commune.meme.inconnus", { count: autres })}</Txt> : null}
               {!d.done && d.total > 1 ? <Txt as="secondary">{t("commune.meme.vous", { count: d.total })}</Txt> : null}
@@ -244,10 +249,8 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
     <LocalSheet visible={visible} tall onClose={onClose} title={t("commune.meme.titre")} footer={<View style={styles.pied}><Refus>{notice || refus}</Refus><Button label={t("commune.meme.envoyer")} loading={!!busy} onPress={envoyer} testID="meme-envoyer" /></View>}>
       <View style={styles.feuille} testID="meme-nouvelle">
         <Sentier f={f} bord={layout.margin} fond={colors.bg1} />
-        <View style={styles.dite}>
-          <View style={styles.grandit}><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></View>
-          <Button kind="secondary" label={regle ? t("commune.meme.fini") : t("commune.meme.modifier")} expanded={regle} onPress={() => setRegle(!regle)} testID="meme-modifier" />
-        </View>
+        <Tete testID="meme-dite" gauche={<><Txt as="section" accessibilityLiveRegion="polite" testID="meme-forme">{direForme(f)}</Txt><Txt as="secondary">{entre(f)}</Txt></>}
+          droite={<Button kind="secondary" label={regle ? t("commune.meme.fini") : t("commune.meme.modifier")} expanded={regle} onPress={() => setRegle(!regle)} testID="meme-modifier" />} />
         {/* Le dessin, sa phrase, avec qui : les réglages attendent « Modifier ». */}
         {regle ? (
           <>
@@ -264,9 +267,9 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
 }
 
 const styles = StyleSheet.create({
-  tete: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tete: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   grandit: { flex: 1 },
-  dite: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  dessous: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
   ouvrir: { gap: 4, borderRadius: radius.r2 },
   crete: { marginTop: 8 },
   cadre: { borderRadius: radius.r2, overflow: "hidden" },

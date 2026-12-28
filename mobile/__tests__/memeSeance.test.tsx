@@ -69,11 +69,33 @@ test("personne n'a commencé : « Qui commence ? », et jamais un zéro", async 
   expect(texte).not.toMatch(/\b0\b/);
   expect(screen.queryByTestId("meme-gens")).toBeNull();
 });
+test("le sentier dit la séance : un trait épais par moment difficile, aucun quand tout est tranquille, et les mots le disent aussi", async () => {
+  for (const [m, n, mots] of [[meme(), 5, /5 fois 4 min difficiles/], [meme({ min: 30, times: 0, seconds: 0, rest: 0 }), 0, /30 min tranquilles/], [meme({ min: 90, times: 8 }), 8, /8 fois 4 min difficiles/]] as const) {
+    vue({ memes: [m] });
+    expect(await screen.findByText(mots)).toBeTruthy();
+    expect(screen.queryAllByTestId("sentier-dur", { includeHiddenElements: true })).toHaveLength(n);
+    expect(screen.queryAllByTestId("sentier-dur")).toHaveLength(0);
+    screen.unmount();
+  }
+});
+test("un grand texte : la date passe sous le titre et « Modifier » sous la phrase, sans rien serrer", async () => {
+  const natif = jest.requireActual<typeof import("react-native")>("react-native");
+  for (const [fontScale, sens] of [[2, "column"], [1, "row"]] as const) {
+    const taille = jest.spyOn(natif, "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+    vue({ memes: [meme()] });
+    expect(await trouver("meme-tete")).toHaveStyle({ flexDirection: sens });
+    await toucher("lancer-meme");
+    expect(await trouver("meme-dite")).toHaveStyle({ flexDirection: sens });
+    screen.unmount(); taille.mockRestore();
+  }
+});
 test("tout le monde l'a faite : la carte le dit simplement, à deux aussi ; seul dans la séance, elle dit « Tu l'as faite »", async () => {
   const moi = { id: "owner-a", name: "Camille", me: true, sport: "running" }, [lina, noe] = meme().people;
   for (const [people, mots] of [[[lina, noe, moi], "Vous l’avez tous faite"], [[lina, moi], "Vous l’avez tous les deux faite"], [[moi], "Tu l’as faite"]] as const) {
     vue({ memes: [meme({ iDid: "running", done: people.length, total: people.length, people: [...people] as never })] });
     expect(await dit("meme-compte")).toBe(mots);
+    // Le cairn au sommet : tout le monde l'a faite, à deux au moins.
+    expect(screen.queryAllByTestId("sentier-cairn", { includeHiddenElements: true })).toHaveLength(people.length > 1 ? 1 : 0);
     screen.unmount();
   }
 });

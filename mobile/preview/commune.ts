@@ -30,7 +30,8 @@ const jeux: Record<string, () => Partial<Modele>> = {
   amiscoupe: () => ({ ...sansCordee, amis: semaine(5), moments: [], refus: { titan_week_cheer_v1: "Network request failed" } }),
   // F18, la même séance : la carte, reçue, faite, après la date, à envoyer.
   meme: () => memes(meme()), memerecue: () => memes(memeRecue()), memefaite: () => memes(meme({ iDid: "running", linked: true, done: 5, people: [{ id: moi.id!, name: "Camille", me: true, sport: "running" }, ...meme().people] })),
-  memetard: () => memes(meme({ startsAt: cle(-5), endsAt: cle(-2) })), memedebut: () => memes(meme({ done: 0, people: [], total: 3 })), memevide: () => memes(),
+  memetard: () => memes(meme({ startsAt: cle(-5), endsAt: cle(-2) })), memedebut: () => memes(meme({ done: 0, people: [], total: 3 })), memevide: () => memes(), memesans: () => memes(meme({ min: 30, times: 0, seconds: 0, rest: 0 })), memelongue: () => memes(meme({ min: 90, times: 8 })),
+  memetous: () => memes(meme({ iDid: "running", linked: true, done: 3, total: 3, people: [...meme().people.slice(0, 2), { id: moi.id!, name: "Camille", me: true, sport: "running" }] })),
   aller: () => ({ outings: [sortie({ me: "going", left: 3 })] }),
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);
