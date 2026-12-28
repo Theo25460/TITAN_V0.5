@@ -15,11 +15,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 PORT="${PGPORT_TEST:-54329}"; DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"
-if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
-  [[ -e "$DIR/data" ]] || { mkdir -p "$DIR"; id postgres >/dev/null 2>&1 || useradd -m postgres; chown postgres:postgres "$DIR"
-    su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null"; }
-  su postgres -c "$PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR -c fsync=off' -l $DIR/log.txt start >/dev/null"; sleep 2
-fi
+source "$ROOT/tools/db/throwaway-postgres.sh"
+throwaway_postgres "$DIR" "$PORT" keep
 WORK="$(mktemp -d)"; DB="titan_test_$$_there"; FULL="titan_test_$$_full"; ONE=""
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,denied,erase,identity}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }

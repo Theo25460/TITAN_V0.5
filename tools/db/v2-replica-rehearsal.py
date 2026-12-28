@@ -210,6 +210,14 @@ def exports():
     for k, uid in ACCOUNTS.items():
         out[k] = json.loads(as_user(uid, 'select public.export_own_data()::text'))
     return out
+# Columns a package rewrites on purpose. They are left out of the comparison below, and each one has its own check just after.
+REWRITTEN = {
+    # F6 (v2-26): the measures a sport was missing.
+    'public.sports': ['extra_fields', 'updated_at'],
+}
+KEPT = {rel: [c for c in cols if c not in REWRITTEN.get(rel, [])] for rel, cols in COLUMNS.items()}
+MEASURES = "select jsonb_object_agg(id, jsonb_build_object('fields', coalesce(extra_fields, '[]'::jsonb), 'at', updated_at)) from public.sports"
+before_kept = photograph(KEPT); measures_before = qjson(MEASURES)
 before = photograph(); funcs_before = qjson(FUNCS_SQL); export_before = exports()
 priv_before = qjson(r"""select coalesce(jsonb_object_agg(p.oid::regprocedure::text, true), '{}') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private'""")
 tables_before = set(tables)
@@ -248,13 +256,26 @@ check('a refused replay changes nothing', photograph(COLUMNS) == after_once)
 # an older rule lost or altered, or another row added, is still a failure.
 ADDED = {
     # N2 (v2-15): the daily purge forgets a removed template or exercise after 90 days (sql/tests/300_retention_purge.sql).
-    'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed'],
+    # F7 (v2-27): notices. N9 (v2-30): handled reports. v2-34: the cheers of a week. Same table, same test.
+    'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed', 'notices', 'notices_waiting', 'content_reports',
+                                      'guild_message_reports', 'club_reports', 'week_cheers'],
 }
 present = {rel: q(f"select count(*) from {rel} where id in ({', '.join(repr(i) for i in ids)})") == str(len(ids)) for rel, ids in ADDED.items()}
 check('every row declared in ADDED is there', all(present.values()), ', '.join(rel for rel, ok in present.items() if not ok))
-after = photograph(COLUMNS, {rel: f" where id not in ({', '.join(repr(i) for i in ids)})" for rel, ids in ADDED.items()})
-changed = [r for r in before if before[r] != after[r]]
+after = photograph(KEPT, {rel: f" where id not in ({', '.join(repr(i) for i in ids)})" for rel, ids in ADDED.items()})
+changed = [r for r in before if (before_kept if r in REWRITTEN else before)[r] != after[r]]
 check('no row lost or altered in any pre-existing table (pre-existing columns)', not changed, ', '.join(changed)[:800])
+def measure_kept(old, new):
+    """An old measure is still there, word for word. A racket match may gain one last answer, « Nul »."""
+    if new is None or new == old:
+        return new == old
+    return old['id'] == 'match_result' and new == {**old, 'options': old['options'] + ['Nul']}
+measures_after = qjson(MEASURES)
+lost = [f"{s}.{f['id']}" for s, v in measures_before.items() for f in v['fields']
+        if not measure_kept(f, next((n for n in measures_after[s]['fields'] if n['id'] == f['id']), None))]
+moved = [s for s, v in measures_before.items() if (v['fields'] == measures_after[s]['fields']) != (v['at'] == measures_after[s]['at'])]
+gained = sum(len(measures_after[s]['fields']) - len(v['fields']) for s, v in measures_before.items())
+check(f'public.sports: every old measure is still there, {gained} added, and a sport is only dated when its measures moved', not lost and not moved and gained > 0, ', '.join(lost + moved)[:800])
 
 def subset(old, new, path='$'):
     if isinstance(old, dict):

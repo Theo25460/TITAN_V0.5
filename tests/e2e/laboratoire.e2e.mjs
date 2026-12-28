@@ -217,7 +217,7 @@ test("composer : un croisement impossible est expliqué ; gardée, l'analyse rev
     await feuille(page).locator("button[type=submit]").click();
     await rangee(page);
     await page.waitForURL(/analyse=[0-9a-f-]{36}$/);
-    assert.equal(plat(await page.locator("h1").innerText()), "Mes jours longs");
+    await page.locator("h1", { hasText: /^Mes jours longs$/ }).waitFor(); // l'adresse change un instant avant l'écran
     await aller(`${LABO}&sport=running`);
     await page.locator(".lab-liste").getByText("Mes jours longs").click();
     await page.locator(".gr-groupes").waitFor();

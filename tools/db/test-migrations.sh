@@ -10,15 +10,8 @@ DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"
 FROM="${1:-20261005150000}"
 DB="titan_test_$$"
 
-# fsync=off: this base is thrown away, nobody reads it after a crash. With it on, a commit waits for the disk and nothing can interrupt that wait:
-# a disk stopped for some ten seconds gives exactly the failure seen on GitHub on 28/12/2026 in test-support-concurrency.py, whose rule is sound.
-if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
-  rm -rf "$DIR"; mkdir -p "$DIR"
-  id postgres >/dev/null 2>&1 || useradd -m postgres
-  chown postgres:postgres "$DIR"
-  su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null && $PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR -c fsync=off' -l $DIR/log.txt start >/dev/null"
-  sleep 2
-fi
+source "$ROOT/tools/db/throwaway-postgres.sh"
+throwaway_postgres "$DIR" "$PORT"
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 "${PSQL[@]}" -d postgres -c "create database $DB" >/dev/null
 # E3 (E3-09): production (Supabase) runs in UTC and several canonical date tests assume it; a developer machine may not
