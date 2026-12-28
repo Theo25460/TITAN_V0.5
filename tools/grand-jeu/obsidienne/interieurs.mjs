@@ -63,7 +63,7 @@ export const INTERIEURS = {
     salles: {
       rails: {
         nom: "Les rails", vue: "Deux rails partent dans le rouge. Le tuyau court au plafond.",
-        voir: [{ id: "tuyau", nom: "Le tuyau", dit: "« À toi. — Je sais. — Je dis ça comme ça. »".replaceAll(" — ", " » « ") }],
+        voir: [{ id: "tuyau", nom: "Le tuyau", dit: "« À toi. » « Je sais. » « Je dis ça comme ça. »" }],
         vers: { garage: {} },
       },
       garage: {

@@ -41,7 +41,7 @@ L’eau sort de terre en bouillant. Elle sent l’œuf.
 > Une poule garde un panier d’œufs, à côté de l’eau bouillante.  
 > Une étiquette pend à l’anse. « L’eau les cuit. La cendre les réussit. »  
 
-- Demander la permission → La poule regarde ailleurs. Tu en prends un.
+- Demander la permission → La poule regarde ailleurs. Cela veut dire oui.
 - Laisser quelque chose en échange → Un bouton. Elle le retourne, puis s’assoit dessus.
 
 **Les bains** · *« Refaire les bains » fait*
@@ -49,7 +49,7 @@ L’eau sort de terre en bouillant. Elle sent l’œuf.
 > Huit personnes dans l’eau chaude. Personne ne parle.  
 > On se pousse pour te faire une place.  
 
-- Prendre la place → Au bout d’une heure, quelqu’un dit : « Voilà. »
+- Prendre la place → Au bout d’une heure, quelqu’un soupire. Tout le monde approuve.
 
 Une fois relevé : Les bains sont pleins. Il y a des serviettes.
 
@@ -72,14 +72,14 @@ Une enclume, une chaise, des tonneaux de clous.
 > J’ai tenu trois nuits. La quatrième, j’ai dormi.  
 > Au matin, tout était froid. J’ai pris des clous et je suis partie.  
 
-- Ne rien dire → Son marteau est levé. Il ne redescend pas.
+- Lui laisser le temps → Son marteau est levé. Il ne redescend pas.
 - Une minute ? → « Oui. J’avais quinze ans, j’ai compté. »
 
-**Ce que dit l’Artisan** · Brune, cloutière · *« Le tablier » vue, « Un nom brodé » vue*
+**Ce que dit l’Artisan** · Brune, cloutière · *« Le tablier » vue, « Celui qu’il a gardé » vue*
 
 > Tu lui racontes. Il était parti sans couvrir le feu.  
 > Brune compte sur ses doigts, deux fois.  
-> « Alors il serait mort la première nuit, sans moi. »  
+> « Alors, sans moi, le feu mourait la première nuit. »  
 
 - Monter avec elle à la grande forge (4 Élan) → Elle va droit à l’enclume du fond. Elle passe la main dessus.
 - Allumer un feu derrière la clouterie (4 Élan) → Un petit. Le soir, elle le couvre, et va se coucher.
@@ -122,7 +122,7 @@ Des murets pour cent bêtes. Pas une bête.
 > Il revient avec cent brebis.  
 > La plus petite se met à te suivre.  
 
-- Les compter → Tu t’endors à soixante.
+- Les compter → À soixante, tu dors.
 - Tenir la barrière → Elles entrent une par une. Le bélier attend la dernière.
 
 Une fois relevé : Le mur noir garde la chaleur. Les brebis s’y collent. / L’enclos est en bois tressé. Une brebis en mange un coin. / Une haie de genêts ferme l’enclos. Elle bourdonne.
@@ -226,7 +226,7 @@ Une enclume au milieu de quatre chemins.
 > Un marteau frappe l’enclume. Il n’y a personne au bout du manche.  
 > Après chaque coup, il attend.  
 
-- Compter le silence → Juste la place d’un autre coup.
+- Attendre avec lui → C’est long comme la place d’un autre coup.
 - Faire sonner le carillon *(avec Carillon de clous)* → Il se tourne vers toi, d’un seul bloc.
 
 **Un sac de charbon**
@@ -302,9 +302,9 @@ Une lampe, une table, un tuyau.
 
 **La benne remarche** · Marceau, au fond · *« Chez Marceau » vue, « Un pion de trop » vue, « Réparer la benne » fait*
 
-> Alors elle roule. On pourrait se voir.  
-> Écoute. Dis-lui qu’elle est encore en panne.  
-> En haut, tout à l’heure, Odile t’a demandé la même chose.  
+> « Alors elle roule. On pourrait se voir. »  
+> « Écoute. Dis-lui qu’elle est encore en panne. »  
+> Un mot d’Odile traîne dans la benne : « Dis-lui qu’elle est en panne. »  
 
 - Dire qu’elle est en panne (4 Élan) → Un soupir en haut, un soupir en bas. « Bon. C’est à qui ? »
 - Les attendre à mi-hauteur (4 Élan) → Ils se serrent la main. Ils parlent du temps. Puis chacun rentre jouer.
@@ -396,7 +396,7 @@ Des lueurs bougent au fond, sans personne pour les porter.
 > Celles-ci n’ont plus de maison. Elles attendent en rang.  
 
 - Les porter dans les maisons (4 Élan) → Ce soir-là, personne n’allume de lampe.
-- Les porter dans la galerie rouge (4 Élan) → Marceau leur donne des noms. Au matin, il s’est trompé partout.
+- Les porter dans la galerie rouge (4 Élan) → Marceau voit enfin ses pions. Il en retire deux, sans rien dire.
 
 Une fois relevé : La balise éclaire la combe. Plus rien ne s’y promène.
 
@@ -409,7 +409,7 @@ Un champ de verre noir. Le soleil tape dessus de partout.
 > Le verre noir te montre cent fois, sous tous les angles.  
 > Au milieu, trois fours et un mur. On soufflait du verre, ici.  
 
-- Faire un signe → Cent mains répondent. Tu en comptes une de moins.
+- Faire un signe → Cent mains répondent. L’une d’elles est en retard.
 - Chercher tes traces → Le verre n’en garde aucune.
 
 **Vingt carreaux** · *« Remettre un four en marche » fait*
@@ -468,7 +468,7 @@ Un rocher, un replat, puis la montée.
 > Il est là. Il tourne autour d’un rocher, pour ne pas s’arrêter.  
 > « Vous m’excuserez. Si je m’arrête, je ne repartirai pas. »  
 
-- Faire un tour avec lui → « C’est encore loin ? » Vous regardez la montagne. Aucun de vous ne répond.
+- Faire un tour avec lui → « C’est encore loin ? » Vous regardez la montagne. Elle non plus ne dit rien.
 - Lui tendre l’œuf cuit *(avec Œuf sous la cendre)* → Il l’épluche en marchant. Il doit ralentir pour le sel.
 - Lui parler d’Aurel *(selon un choix fait dans l’Aube)* → « Il dort trop. » Un demi-tour plus loin : « Il a mangé ? »
 
@@ -487,19 +487,19 @@ La montagne est ouverte. Quelqu’un est assis devant le feu.
 
 > Tu l’as laissé baisser. D’habitude, les gens rajoutent du bois.  
 > Un feu qu’on ne couvre pas meurt au matin. Je l’ai appris tard.  
-> Derrière, il neige. Prends cette perle, elle reste tiède.  
+> Tends la main. J’ai pris ça au bord du feu.  
 
-- Regarder la neige → Au bout de la pente, une lumière verte bouge dans le ciel.
+- Passer la tête derrière → Il neige. Au bout de la pente, le ciel est vert et il bouge.
 - Te réchauffer d’abord → Il se décale. La montagne se décale aussi.
 
-**Un nom brodé** · L’Artisan de braise · *« Le feu baisse » vue, avec Tablier d’artisan*
+**Celui qu’il a gardé** · L’Artisan de braise · *« Le feu baisse » vue, avec Tablier d’artisan*
 
 > C’est minuscule. J’entrais là-dedans ?  
-> J’avais une apprentie. Je suis parti sans couvrir le feu.  
-> Il y a un nom, sur la poche. Lis-le-moi, j’ai de la fumée dans les yeux.  
+> J’avais une apprentie. Brune. Ce nom-là, je ne l’ai pas perdu.  
+> J’ai laissé le feu ouvert, et je ne lui ai rien dit.  
 
-- Lire : Basile (4 Élan) → « Basile. » Il goûte le mot, comme une soupe. « Oui. Il manque de sel, mais oui. »
-- Le lui nouer (4 Élan) → Il tient autour d’un doigt. Basile ne bouge plus ce doigt.
+- Lire le nom sur la poche : Basile (4 Élan) → « Basile. » Il goûte le mot, comme une soupe. « Il manque de sel, mais oui. »
+- Le lui nouer (4 Élan) → Il tient autour d’un doigt. « Basile », lit-il. Il ne bouge plus ce doigt.
 
 **Le récit de l’Artisan** · L’Artisan de braise · *Parole, rang 3, « Le feu baisse » vue*
 
@@ -529,8 +529,8 @@ Quand ça marche :
 - Cache-nez au charbon : Un cache-nez noir. Tu respires, et ça sent le mouton. *Pour traverser le pré qui fume.*
 - Lunettes noires : Deux ronds noirs, un peu de travers. Le soleil devient poli. *Pour traverser le champ de verre en plein jour.*
 - Couvre-feu : Un couvercle plein de cendre. Il fait dormir les feux. *Change l’épreuve de l’Artisan. Garde un feu jusqu’au matin.*
-- Cor de berger : Un clou, un trou. La corne pousse un son grave, et toutes les têtes se tournent. *Appelle un troupeau. S’entend de très loin.*
-- Carillon de clous : Onze clous au bout d’un fil. Au moindre pas, ça tinte. *Prévient quand quelque chose arrive.*
+- Cor de berger : Un clou, un trou. La corne pousse un son grave, et toutes les têtes se tournent. *Appelle un troupeau. Au village, c’est une défense : le bruit.*
+- Carillon de clous : Onze clous au bout d’un fil. Au moindre pas, ça tinte. *Accroché à une porte, il devient une défense : le bruit.*
 - Œuf sous la cendre : Dix minutes sous la cendre. Il est parfait, et un peu gris. *Se mange même en marchant.*
 
 Quand ça ne marche pas :
@@ -552,7 +552,7 @@ Quand c’était presque ça, ou pas du tout :
 - Éclat de verre noir + Laine noire : Un petit coussin qui coupe.
 - Couvercle + Poignée de clous : Tu as inventé le bruit.
 - Charbon + Bocal de cendre : Le même, avant et après.
-- Couvercle + Charbon : On dirait presque un feu. Il manque l’étape du soir.
+- Couvercle + Charbon : Trop tôt. Il faut d’abord que ça brûle.
 - Corne creuse + Fil de cuivre : La corne est très élégante. Elle ne sonne toujours pas.
 - Pierre qui flotte + Œuf : Deux choses légères. Une seule rebondit.
 

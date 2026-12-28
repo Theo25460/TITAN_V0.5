@@ -159,7 +159,7 @@
       laine: { lieu: "bergerie", image: "bergerie", auto: true, donne: ["laine"], reponses: { suivre: {}, ramasser: {} } },
       corne: { lieu: "bergerie", image: "bergerie", si: ["epreuve.bergerie"], donne: ["corne"], reponses: { prendre: {} } },
       troupeau: { lieu: "bergerie", image: "bergerie", si: ["ouvrage.enclos", "objet.cor"], donne: ["agnelle"], reponses: { compter: {}, barriere: {} } },
-      frappe: { lieu: "enclume", image: "enclume", auto: true, si: ["!epreuve.enclume"], reponses: { compter: {}, carillon: { si: ["objet.carillon"] } } },
+      frappe: { lieu: "enclume", image: "enclume", auto: true, si: ["!epreuve.enclume"], reponses: { attendre: {}, carillon: { si: ["objet.carillon"] } } },
       sac: { lieu: "enclume", image: "enclume", discret: true, donne: ["charbon"], reponses: { prendre: {} } },
       repond: { lieu: "enclume", image: "enclume", si: ["epreuve.enclume"], reponses: { brune: { cout: 5 }, village: { cout: 5 }, passage: { cout: 5 } } },
       veilleuses: { lieu: "combe", image: "combe", auto: true, si: ["!epreuve.combe"], reponses: { main: {}, passer: {} } },

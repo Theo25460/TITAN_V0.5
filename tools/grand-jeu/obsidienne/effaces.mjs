@@ -1,5 +1,7 @@
 // Les trois Effacés d'Obsidienne. Même forme que ceux des Marées. Un Effacé s'apaise quand la balise de son lieu brûle. Personne n'est vaincu ni blessé.
 export { DEFENSES } from "../marees/effaces.mjs";
+/** Les alliages qui servent aussi de défense au village, dès qu'on les a. */
+export const DEFENSES_FABRIQUEES = { carillon: "bruit", cor: "bruit" };
 
 export const EFFACES = {
   belier: {

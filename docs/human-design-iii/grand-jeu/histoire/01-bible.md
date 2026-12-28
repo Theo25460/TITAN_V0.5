@@ -76,7 +76,7 @@ lieu lui-même. Le Veilleur l'a dit : « Je suis devenu la halte. »
 |---|---|---|---|
 | Le Veilleur de pierre | À la première porte. Tout le monde a ri. | Ses jambes savaient avant lui. | Firmin, sous le cercle de pierre |
 | La Gardienne des courants | Au milieu de la passe, entre deux marées. | La mer aussi redescend. | Armande, dans le registre du Grand Merci |
-| L'Artisan de braise | Devant un four, juste pour une minute. | Un feu qu'on ne couvre pas meurt au matin. | À trouver dans la grande forge |
+| L'Artisan de braise | Devant un four, juste pour une minute. | Un feu qu'on ne couvre pas meurt au matin. | Basile, sur un tablier de la grande forge |
 | La Sentinelle du ciel | À la dernière pente, en regardant derrière elle. | De là-haut, on voyait déjà que c'était trop loin. | À trouver dans la bibliothèque gelée |
 
 Un gardien ne se bat pas. Il vérifie une seule chose : est-ce que tu sais t'arrêter. On peut le franchir, ou être reconnu par lui. Les deux ouvrent la porte.
