@@ -4,41 +4,157 @@
   "animation": {
     "secondes": 40,
     "plans": [
-      { "id": "nuit", "secondes": 3, "image": "La nuit. Quatre murs sans toit, du lierre, une braise au milieu.", "dit": [] },
-      { "id": "isaure", "secondes": 4, "image": "Une femme de dos, un manteau trop grand, une gamelle à la main. Elle ne se retourne pas.", "dit": ["Quatre murs, une braise et moi. C’est tout le village."] },
-      { "id": "passeurs", "secondes": 9, "image": "Au loin, une file de lanternes monte vers la Cime. Elles s’éteignent une à une.", "dit": ["Avant, il y avait les passeurs. Ils tenaient les chemins.", "Les meilleurs sont partis vers la Cime. Sans une halte."] },
-      { "id": "efface", "secondes": 9, "image": "Les couleurs quittent le pré, puis le chemin, puis le mur le plus proche.", "dit": ["Personne n’est revenu. Alors plus personne n’a marché.", "Un chemin vide s’efface. Les couleurs partent en premier."] },
-      { "id": "bete", "secondes": 7, "image": "Une grande bête grise passe sur la crête. Elle s’arrête, regarde la braise, puis repart.", "dit": ["Ne bouge pas. Celle-là ne fait que passer.", "On l’a oubliée. Elle cherche qui s’en souvient."] },
-      { "id": "atlas", "secondes": 8, "image": "Isaure se retourne enfin. Dans tes mains, une page de l’Atlas a encore un coin de couleur.", "dit": ["Tu as l’Atlas. Alors il en reste un.", "Pose ton sac. On va commencer petit."] }
+      {
+        "id": "nuit",
+        "secondes": 3,
+        "image": "La nuit. Quatre murs sans toit, du lierre, une braise au milieu.",
+        "dit": []
+      },
+      {
+        "id": "isaure",
+        "secondes": 4,
+        "image": "Une femme de dos, un manteau trop grand, une gamelle à la main. Elle ne se retourne pas.",
+        "dit": [
+          "Quatre murs, une braise et moi. C’est tout le village."
+        ]
+      },
+      {
+        "id": "passeurs",
+        "secondes": 9,
+        "image": "Au loin, une file de lanternes monte vers la Cime. Elles s’éteignent une à une.",
+        "dit": [
+          "Avant, il y avait les passeurs. Ils tenaient les chemins.",
+          "Les meilleurs sont partis vers la Cime. Sans une halte."
+        ]
+      },
+      {
+        "id": "efface",
+        "secondes": 9,
+        "image": "Les couleurs quittent le pré, puis le chemin, puis le mur le plus proche.",
+        "dit": [
+          "Personne n’est revenu. Alors plus personne n’a marché.",
+          "Un chemin vide s’efface. Les couleurs partent en premier."
+        ]
+      },
+      {
+        "id": "bete",
+        "secondes": 7,
+        "image": "Une grande bête grise passe sur la crête. Elle s’arrête, regarde la braise, puis repart.",
+        "dit": [
+          "Ne bouge pas. Celle-là ne fait que passer.",
+          "On l’a oubliée. Elle cherche qui s’en souvient."
+        ]
+      },
+      {
+        "id": "atlas",
+        "secondes": 8,
+        "image": "Isaure se retourne enfin. Dans tes mains, une page de l’Atlas a encore un coin de couleur.",
+        "dit": [
+          "Tu as l’Atlas. Alors il en reste un.",
+          "Pose ton sac. On va commencer petit."
+        ]
+      }
     ]
+  },
+  "don": {
+    "elan": 4,
+    "quand": "une seule fois, avant le puits",
+    "note": "Isaure donne ses quatre derniers Élan : 3 pour le puits, 1 pour le chemin. Attend l'accord de Théo, voir 04-contradictions.md."
   },
   "gestes": [
     {
-      "id": "feu", "cout": 0, "bouton": "Ranimer le feu",
-      "avant": ["Le feu, d’abord. On souffle, mais pas trop fort."],
-      "apres": ["Voilà. On nous verra de loin.", "J’espère que c’est une bonne nouvelle."]
+      "id": "feu",
+      "cout": 0,
+      "bouton": "Ranimer le feu",
+      "avant": [
+        "Le feu, d’abord. On souffle, mais pas trop fort."
+      ],
+      "apres": [
+        "Voilà. On nous verra de loin.",
+        "J’espère que c’est une bonne nouvelle."
+      ]
     },
     {
-      "id": "puits", "cout": 3, "bouton": "Relever le puits",
-      "avant": ["Le puits, maintenant. Il te faut trois Élan.", "L’Élan vient des jours où tu bouges. Dix minutes suffisent."],
-      "apres": ["De l’eau. J’avais oublié le bruit que ça fait."],
-      "sansElan": ["Il te manque de l’Élan. Bouge dix minutes, comme tu veux.", "Le puits ne va pas s’envoler. Il a déjà essayé de s’enfoncer."]
+      "id": "puits",
+      "cout": 3,
+      "bouton": "Relever le puits",
+      "avant": [
+        "Le puits, maintenant. Pour bâtir, il faut de l’Élan.",
+        "Tiens, quatre. C’est tout ce qui me restait."
+      ],
+      "apres": [
+        "De l’eau. J’avais oublié le bruit que ça fait."
+      ]
     },
     {
-      "id": "chemin", "cout": 1, "bouton": "Ouvrir le chemin du pont",
-      "avant": ["Le chemin du pont est encore là, sous les ronces.", "Une fois ouvert, il reste ouvert. Même si tu dors un mois."],
-      "apres": ["Va voir Osmin, au pont. Il grogne, c’est normal.", "Ensuite, rallume des balises. Il en faut six pour la porte.", "Moi, je garde le feu. Quelqu’un doit surveiller la soupe."]
+      "id": "chemin",
+      "cout": 1,
+      "bouton": "Ouvrir le chemin du pont",
+      "avant": [
+        "Le chemin du pont est encore là, sous les ronces.",
+        "Une fois ouvert, il reste ouvert. Même si tu dors un mois."
+      ],
+      "apres": [
+        "Voilà, plus d’Élan. On a tout dépensé.",
+        "Il revient les jours où tu bouges. Dix minutes suffisent.",
+        "Va voir Osmin, au pont. Il grogne, c’est normal.",
+        "Moi, je garde le feu. Quelqu’un doit surveiller la soupe."
+      ]
     }
   ],
+  "ensuite": {
+    "id": "balise",
+    "cout": 3,
+    "bouton": "Allumer la balise",
+    "avant": [
+      "Rallume la balise du village. Il en faut six pour la porte."
+    ],
+    "apres": [
+      "On la voit du pont. Osmin va encore grogner."
+    ],
+    "sansElan": [
+      "Il te manque de l’Élan. Bouge dix minutes, comme tu veux.",
+      "La balise ne va pas s’envoler."
+    ]
+  },
   "courte": {
     "secondes": 24,
     "plans": [
-      { "id": "banc", "secondes": 8, "image": "Ton village, tel qu’il est aujourd’hui. Isaure est assise près du feu.", "dit": ["Assieds-toi. On n’a jamais pris le temps.", "Avant toi, ici, il y avait quatre murs et une braise."] },
-      { "id": "avant", "secondes": 8, "image": "Le même endroit, avant : la nuit, les quatre murs, la braise. Puis les lumières reviennent, une par une.", "dit": ["Le soir, je comptais les fenêtres éclairées. C’était vite fait.", "Maintenant, je perds le compte. Je ne me plains pas."] },
-      { "id": "bete", "secondes": 8, "image": "Une grande bête grise passe sur la crête. Elle s’arrête, regarde les lumières, puis repart.", "dit": ["Tu l’as vue ? On l’a oubliée. Elle cherche qui s’en souvient.", "On les appelle les Effacés. Ta lumière les intrigue."] }
+      {
+        "id": "banc",
+        "secondes": 8,
+        "image": "Ton village, tel qu’il est aujourd’hui. Isaure est assise près du feu.",
+        "dit": [
+          "Assieds-toi. On n’a jamais pris le temps.",
+          "Avant toi, ici, il y avait quatre murs et une braise."
+        ]
+      },
+      {
+        "id": "avant",
+        "secondes": 8,
+        "image": "Le même endroit, avant : la nuit, les quatre murs, la braise. Puis les lumières reviennent, une par une.",
+        "dit": [
+          "Le soir, je comptais les fenêtres éclairées. C’était vite fait.",
+          "Maintenant, je perds le compte. Je ne me plains pas."
+        ]
+      },
+      {
+        "id": "bete",
+        "secondes": 8,
+        "image": "Une grande bête grise passe sur la crête. Elle s’arrête, regarde les lumières, puis repart.",
+        "dit": [
+          "Tu l’as vue ? On l’a oubliée. Elle cherche qui s’en souvient.",
+          "On les appelle les Effacés. Ta lumière les intrigue."
+        ]
+      }
     ],
     "bouton": "Je garde l’œil ouvert",
-    "apres": ["Moi aussi. Et la soupe est prête, si tu passes."]
+    "apres": [
+      "Moi aussi. Et la soupe est prête, si tu passes."
+    ]
   },
-  "boutons": { "passer": "Passer", "revoir": "Revoir le début" }
+  "boutons": {
+    "passer": "Passer",
+    "revoir": "Revoir le début"
+  }
 }

@@ -40,32 +40,39 @@ Bouton : **Ranimer le feu**. Un appui suffit. La braise prend, le mur du fond re
 
 ### 2. Le puits (3 Élan)
 
-> « Le puits, maintenant. Il te faut trois Élan. »
-> « L’Élan vient des jours où tu bouges. Dix minutes suffisent. »
+> « Le puits, maintenant. Pour bâtir, il faut de l’Élan. »
+> « Tiens, quatre. C’est tout ce qui me restait. »
 
-Bouton : **Relever le puits**.
+Le compteur d'Élan apparaît, et passe de 0 à 4. C'est un cadeau d'Isaure, une seule fois. Bouton : **Relever le puits**.
 
 > « De l’eau. J’avais oublié le bruit que ça fait. »
-
-**Si la personne n'a encore aucune séance**, elle n'a pas d'Élan. Le bouton devient « Noter une séance », et Isaure dit à la place :
-
-> « Il te manque de l’Élan. Bouge dix minutes, comme tu veux. »
-> « Le puits ne va pas s’envoler. Il a déjà essayé de s’enfoncer. »
-
-Le jeu reste ouvert, la carte se regarde. La suite reprend ici, au même endroit, après la première séance.
 
 ### 3. Le chemin (1 Élan)
 
 > « Le chemin du pont est encore là, sous les ronces. »
 > « Une fois ouvert, il reste ouvert. Même si tu dors un mois. »
 
-Bouton : **Ouvrir le chemin du pont**. Le personnage part, la nuit se lève sur le torrent.
+Bouton : **Ouvrir le chemin du pont**. La nuit se lève sur le torrent, et le compteur arrive à zéro. C'est là que la règle se dit.
 
+> « Voilà, plus d’Élan. On a tout dépensé. »
+> « Il revient les jours où tu bouges. Dix minutes suffisent. »
 > « Va voir Osmin, au pont. Il grogne, c’est normal. »
-> « Ensuite, rallume des balises. Il en faut six pour la porte. »
 > « Moi, je garde le feu. Quelqu’un doit surveiller la soupe. »
 
-La première séance donne 6 Élan. Il en reste donc 2 : de quoi ouvrir un autre chemin, pas encore de quoi allumer la balise du hameau, qui en coûte 3.
+Le personnage part. L'ouverture est finie, et personne n'a été arrêté en route.
+
+## Ensuite, au retour près d'Isaure : la balise (3 Élan)
+
+> « Rallume la balise du village. Il en faut six pour la porte. »
+
+Bouton : **Allumer la balise**.
+
+> « On la voit du pont. Osmin va encore grogner. »
+
+**Si l'Élan manque**, le bouton devient « Noter une séance », et Isaure dit à la place :
+
+> « Il te manque de l’Élan. Bouge dix minutes, comme tu veux. »
+> « La balise ne va pas s’envoler. »
 
 ## La version courte, 24 secondes
 
@@ -84,6 +91,7 @@ Bouton : **Je garde l’œil ouvert**.
 ## Pour le code (F29)
 
 - La fin de l'ouverture répond toute seule à la scène `debut` de l'Aube, avec le choix `commencer` : elle est gratuite et dit la même chose. Sans cela, Isaure se présenterait deux fois.
+- Les quatre Élan d'Isaure sont un gain unique par compte, à écrire dans le livre d'Élan côté serveur. Une personne qui a déjà des séances les reçoit aussi : la scène est la même pour tous.
 - Le feu n'est pas un ouvrage. C'est un geste d'écran, gardé sur l'appareil avec « ouverture vue ».
 - La bête n'a pas de nom dans le texte. La planche des Effacés de l'Aube peut en faire un cerf ou autre chose, sans changer une réplique, tant que c'est une bête.
-- Le puits relevé vaut cinq jours actifs dans le village. Avec la première séance, cela fait six points : le village montre son puits le jour même. Le texte tombe juste.
+- Le puits relevé vaut cinq jours actifs dans le village. Il en faut six pour que le village le montre : sans séance, il manque un point. Pendant l'ouverture, l'écran doit montrer le puits relevé quand même.

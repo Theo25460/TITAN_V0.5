@@ -6,7 +6,7 @@ import { BANNIES, MOTS_PAR_PHRASE } from "../tools/ecriture.mjs";
 
 const DOSSIER = new URL("../docs/human-design-iii/grand-jeu/histoire/", import.meta.url), lire = (f) => readFileSync(new URL(f, DOSSIER), "utf8");
 const O = JSON.parse(lire("ouverture.json"));
-const scenes = [O.animation, O.courte], repliques = [...scenes.flatMap((s) => s.plans.flatMap((p) => p.dit)), ...O.gestes.flatMap((g) => [...g.avant, ...g.apres, ...(g.sansElan || [])]), ...O.courte.apres];
+const scenes = [O.animation, O.courte], repliques = [...scenes.flatMap((s) => s.plans.flatMap((p) => p.dit)), ...[...O.gestes, O.ensuite].flatMap((g) => [...g.avant, ...g.apres, ...(g.sansElan || [])]), ...O.courte.apres];
 
 /** Combien de lignes prend un texte coupé aux espaces, comme sur un téléphone. */
 const lignes = (t, large) => t.split(" ").reduce((l, mot) => { const fin = l.at(-1); if (fin && fin.length + 1 + mot.length <= large) l[l.length - 1] = `${fin} ${mot}`; else l.push(mot); return l; }, []).length;
@@ -29,15 +29,16 @@ test("chaque réplique tient en deux lignes de téléphone et ses phrases en dou
   }
 });
 
-test("les trois premiers gestes tiennent dans les 6 Élan de la première séance", () => {
+test("les trois premiers gestes se font sans aucune séance : le cadeau d'Isaure les paie, au point près", () => {
   assert.deepEqual(O.gestes.map((g) => [g.id, g.cout]), [["feu", 0], ["puits", 3], ["chemin", 1]]);
-  assert.ok(O.gestes.reduce((t, g) => t + g.cout, 0) <= 6);
-  assert.ok(O.gestes[1].sansElan.length, "une personne sans séance a une réponse");
+  assert.equal(O.gestes.reduce((t, g) => t + g.cout, 0), O.don.elan);
+  assert.ok(O.gestes.every((g) => !g.sansElan), "rien n'arrête l'ouverture");
+  assert.ok(O.ensuite.cout > 0 && O.ensuite.sansElan.length, "la suite prévoit une personne sans séance");
 });
 
 test("la mise en scène cite chaque réplique, chaque image et chaque bouton, au mot près", () => {
   const page = lire("02-ouverture.md");
-  for (const t of [...repliques, ...scenes.flatMap((s) => s.plans.map((p) => p.image)), ...O.gestes.map((g) => g.bouton), O.courte.bouton, ...Object.values(O.boutons)]) assert.ok(page.includes(t), t);
+  for (const t of [...repliques, ...scenes.flatMap((s) => s.plans.map((p) => p.image)), ...[...O.gestes, O.ensuite].map((g) => g.bouton), O.courte.bouton, ...Object.values(O.boutons)]) assert.ok(page.includes(t), t);
 });
 
 test("aucun tiret long, aucun mot banni ; dans les répliques, aucun genre supposé et aucune pression", () => {
