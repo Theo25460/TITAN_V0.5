@@ -137,9 +137,10 @@
     const sinon = autre && !distance && (!trouves.length || trouves[0].approximate)
       ? `<ul>${`<li>${UI.rangee({ visuel: visuel(S().OTHER), titre: S().label(S().OTHER), detail: texte("nouvelle.autreSport", { mot: q }), href: `${adresse(S().OTHER)}&note=${encodeURIComponent(q)}`, chevron: false, attrs: { "data-sport": S().OTHER, "data-autre": q } })}</li>`}</ul>` : "";
     if (!trouves.length) return `${etat(texte("nouvelle.aucun"))}${sinon}`;
-    const cherche = plier(q);
+    // Un nom écrit avec ou sans trait d'union reste le même nom : « krav maga » ne se répète pas sous « Krav-maga ».
+    const cherche = S().norm(q), dedans = (t) => S().norm(t).includes(cherche);
     return `${etat(trouves[0].approximate ? texte("nouvelle.proches") : texte("nouvelle.trouves", { n: trouves.length }))}<ul>${trouves.map((r) =>
-      rang(r.id, plier(S().label(r.id)).includes(cherche) ? "" : (S().aliasesOf(r.id) || []).find((a) => plier(a).includes(cherche)) || "")).join("")}</ul>${sinon}`;
+      rang(r.id, dedans(S().label(r.id)) ? "" : (S().aliasesOf(r.id) || []).find(dedans) || "")).join("")}</ul>${sinon}`;
   }
 
   /** La recherche plein écran. choisir(sport, mot) : la page garde la main ; sans elle, chaque ligne est un lien. Le mot n'accompagne que
