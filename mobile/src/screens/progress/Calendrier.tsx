@@ -9,7 +9,7 @@ import type { TrainingLog } from "../../core/types";
 import { formatDate, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { feuille } from "../../theme/mode";
-import { colors, familyColors, radius } from "../../theme/tokens";
+import { colors, radius } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -57,7 +57,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
           const dedans = (
             <>
               <Txt as="legend" tone={duJour.length ? "default" : undefined} maxFontSizeMultiplier={1.3}>{duJour.length > 1 ? `${k + 1} (${duJour.length})` : k + 1}</Txt>
-              {duJour.length ? <Icon name={Sports.iconOf(duJour[0].sport)} size={20} color={familyColors[Sports.familyOf(duJour[0].sport)] ?? colors.tx2} /> : null}
+              {duJour.length ? <Icon name={Sports.iconOf(duJour[0].sport)} size={20} color={colors.tx} /> : null}
             </>
           );
           return duJour.length

@@ -8,7 +8,8 @@ const I = require("../js/core/image-seance.js"), A = require("../js/core/accueil
 const sorties = {
   muscu: { sport: "musculation", unit: "kg", details: { exercises: [{ name: "Développé couché", setRows: [{ weight: 60, reps: 10 }, { weight: 80, reps: 5 }] }, { name: "Tractions", setRows: [{ reps: 8 }] }] } },
   bassin: { sport: "swimming", unit: "m", val: 1400, details: { extras: { pool: "25" } } },
-  piste: { sport: "running", unit: "km", val: 11.3, details: {} },
+  route: { sport: "running", unit: "km", val: 11.3, details: {} },
+  piste: { sport: "running", unit: "km", val: 11.3, details: { extras: { surface: "Piste" } } },
   sommet: { sport: "trail", unit: "km", val: 10.8, details: { elevation: 964 } },
   voies: { sport: "climbing", unit: "min", val: 90, details: { extras: { successful_routes: 11, attempts: 20 } } },
   yoga: { sport: "yoga", unit: "min", val: 53, details: {} },
@@ -16,8 +17,19 @@ const sorties = {
 
 test("chaque séance a le dessin de ce qu'elle a mesuré", () => {
   const genre = (nom, o) => I.dessin(sorties[nom], o)?.genre;
-  assert.deepEqual(["muscu", "bassin", "piste", "sommet", "voies", "yoga"].map((n) => genre(n)), ["series", "bassin", "piste", "sommet", "voies", "cadran"]);
-  assert.equal(genre("piste", { km: [{ v: 3 }, { v: 3.2 }, { v: 3.1 }] }), "colonnes", "des kilomètres connus passent avant la piste");
+  assert.deepEqual(["muscu", "bassin", "route", "piste", "sommet", "voies", "yoga"].map((n) => genre(n)), ["series", "bassin", "distance", "piste", "sommet", "voies", "cadran"]);
+  assert.equal(I.dessin({ sport: "athletics", unit: "m", val: 3000, details: {} }).genre, "piste");
+  assert.equal(genre("route", { km: [{ v: 3 }, { v: 3.2 }, { v: 3.1 }] }), "colonnes", "des kilomètres connus passent avant la règle");
+});
+
+test("sans tracé, une distance est une règle droite, jamais un parcours ni des tours de piste", () => {
+  for (const km of [1.2, 5, 11.3, 21.3, 42.2, 164]) {
+    const r = I.dessin({ sport: "running", unit: "km", val: km, details: {} }), traits = r.formes.filter((f) => f.trait === "encre").flatMap((f) => f.d.match(/M[^M]+/g));
+    assert.equal(r.genre, "distance");
+    assert.ok(traits.every((d) => /^M[\d.]+ [\d.]+[HV][\d.]+$/.test(d)), "des traits droits seulement");
+    assert.ok(traits.length <= 52 && traits.length >= 5, `${km} km : ${traits.length} traits`);
+  }
+  assert.deepEqual([5, 21.3, 87].map((val) => I.dessin({ sport: "running", unit: "km", val, details: {} }).unite), [1, 1, 2]);
 });
 
 test("les comptes dits sont ceux de la séance", () => {

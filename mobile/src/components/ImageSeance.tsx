@@ -20,6 +20,7 @@ const ton = (nom: string): string => ({ trace: colors.cy, fond: colors.bg, encre
 /** Ce que vaut le dessin, en quelques mots. */
 export function legende(r: Dessin): string {
   if (r.genre === "piste") return r.unite < 1 ? t("image.pisteCourte") : t("image.piste", { km: Format.number(r.unite) });
+  if (r.genre === "distance") return t("image.distance", { km: Format.number(r.unite) });
   if (r.genre === "bassin") return t("image.bassin", { count: r.compte, m: r.unite });
   if (r.genre === "sommet") return t("image.sommet", { m: Format.number(r.unite) });
   if (r.genre === "voies") return t(r.compte ? "image.voies" : "image.essais", { count: r.compte });
@@ -41,7 +42,7 @@ const Series = ({ r }: { r: Dessin }) => (
 );
 
 /** `width` : d'un bord à l'autre de la colonne. */
-export function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit: string; montre: boolean }) {
+export function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit: string; montre: boolean; }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={dit} style={{ width, height: Math.round((width * r.H) / r.L), backgroundColor: ton(r.fond), overflow: "hidden" }} testID={`image-${r.genre}`}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${r.L} ${r.H}`}>
@@ -58,17 +59,18 @@ const BOITE = { petit: { L: 390, H: 200 }, fil: { L: 390, H: 160 }, /** Le premi
 const boiteDe = (width: number, fil: boolean) => (width >= 600 ? BOITE.large : fil ? BOITE.fil : BOITE.petit);
 
 /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. */
-export function useDessin(log: (Partial<TrainingLog> & { sport: string }) | null, width: number, { fil = false, track = null }: { fil?: boolean; track?: Track | null } = {}): Dessin | null {
+export function useDessin(log: (Partial<TrainingLog> & { sport: string }) | null, width: number, { fil = false, track = null, moins = 0 }: { fil?: boolean; track?: Track | null; moins?: number } = {}): Dessin | null {
   return useMemo(() => {
     if (!log) return null;
     const entier = log as TrainingLog, minutes = Progress.minutesOf(entier)?.minutes || 0, km = log.date ? kilometres(entier, track).map((x) => ({ v: x.vitesse })) : [];
-    return Images.dessin(log, { ...boiteDe(width, fil), minutes, km });
-  }, [log, width, fil, track]);
+    const boite = boiteDe(width, fil);
+    return Images.dessin(log, { ...boite, H: boite.H - Math.round((moins * boite.L) / width), minutes, km });
+  }, [log, width, fil, track, moins]);
 }
 export function ImageSeance({ dessin: r, width }: { dessin: Dessin | null; width: number }) {
   if (!r) return null;
   if (r.genre === "series") return <Series r={r} />;
-  return <Peint r={r} width={width} dit={legende(r)} montre={["piste", "bassin", "sommet"].includes(r.genre)} />;
+  return <Peint r={r} width={width} dit={legende(r)} montre={["distance", "piste", "bassin", "sommet"].includes(r.genre)} />;
 }
 /** Le premier jour ; `amis` : personne encore dans le Fil. */
 export function ImageDepart({ width, amis = false }: { width: number; amis?: boolean }) {

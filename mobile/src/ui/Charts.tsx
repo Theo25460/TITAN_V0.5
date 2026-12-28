@@ -262,7 +262,7 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
         <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names && !r.icon ? { gap: 4 } : styles.programme}>
-          {r.icon ? <View style={styles.programmeIcon}><Icon name={r.icon} size={24} color={familyColors[r.family] ?? colors.tx2} /></View> : <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>}
+          {r.icon ? <View style={styles.programmeIcon}><Icon name={r.icon} size={24} color={colors.tx} /></View> : <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>}
           <View style={names && !r.icon ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {size > 0 ? (
               <Svg width={width} height={18}>

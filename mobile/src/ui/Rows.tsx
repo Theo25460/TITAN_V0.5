@@ -4,17 +4,17 @@ import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { feuille } from "../theme/mode";
-import { colors, familyColors, layout, radius } from "../theme/tokens";
+import { teinte } from "../theme/teintes";
+import { colors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
 
-/** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
-    `framed`: the hollow square used when a sport is being chosen. */
+/** The mark of a sport, in ink. `framed`: on the pale ground of its family. The colour never speaks alone: the name of the sport is always beside it. */
 export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
   const fill = useContext(FillContext) ?? colors.bg2;
   return (
-    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
-      <Icon name={icon} size={24} color={ink ?? familyColors[family] ?? colors.tx2} />
+    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: teinte(family) ?? fill }]]}>
+      <Icon name={icon} size={24} color={ink ?? colors.tx} />
     </View>
   );
 }

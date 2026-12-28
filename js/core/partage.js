@@ -45,6 +45,9 @@
     if (compris) lus.forEach(poser);
     const [nom, ...suite] = titre.split(/, (?=\S)/), dansTitre = suite.map(mesure);
     if (m?.kind === "session" && suite.length && dansTitre.every(Boolean)) { titre = nom; dansTitre.forEach(poser); }
+    // « 12 km de trail », « Trail de 12 km » : la distance est dans le nom. Il reste entier, et le chiffre se voit aussi.
+    const nommee = m?.kind === "session" && !mesures.some((x) => x.cle === "distance") && /^(\d[\d.,]*) ?km\b|\bde (\d[\d.,]*) ?km$/i.exec(titre.replace(ESPACE, " "));
+    if (nommee) mesures.unshift({ cle: "distance", valeur: nommee[1] || nommee[2], unite: "km", n: nombre(nommee[1] || nommee[2], true) });
     const de = (cle) => mesures.find((x) => x.cle === cle), dist = de("distance"), duree = de("duree")?.minutes || 0;
     const log = m?.kind === "session" && m?.sport && (dist || duree)
       ? { sport: String(m.sport), unit: dist ? dist.unite : "min", val: dist ? dist.n : duree, details: { duration: duree, ...(de("denivele") ? { elevation: de("denivele").n } : {}) } } : null;

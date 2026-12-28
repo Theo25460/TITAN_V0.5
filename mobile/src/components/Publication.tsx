@@ -43,16 +43,16 @@ export function Mesures({ liste, children }: { liste: { cle: string; valeur: str
 /** Le début d'une longue note, coupé entre deux mots ; elle se lit en entier dans la séance. */
 const debut = (note: string, max = 110) => (note.length > max ? `${note.slice(0, max).replace(/\s+\S*$/, "")}…` : note);
 
-export function Publication({ log, owner, lire, onOuvrir }: { log: TrainingLog; owner: string; /** Après le premier affichage : la carte ne retarde pas l'écran. */ lire: boolean; onOuvrir: (id: string) => void }) {
+export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: TrainingLog; owner: string; /** Après le premier affichage : la carte ne retarde pas l'écran. */ lire: boolean; /** Ce que l'image rend pour qu'aucune rangée ne soit coupée par la barre. */ moins?: number; onOuvrir: (id: string) => void }) {
   const width = useLargeur(), { fontScale } = useWindowDimensions(), carte = useCarte(), d = log.details ?? {};
   const aventure = useQuery({ ...adventureQuery(owner), enabled: false }).data, cadre = (useQuery({ ...profileQuery(owner), enabled: false }).data?.appearance as Record<string, unknown> | undefined)?.frame;
   const eventId = log.client_event_id ?? null, promis = carte && Boolean(d.gpxStats || (d as { gps?: unknown }).gps);
   const trace = useQuery({ queryKey: [...routeKey(owner), "event", eventId], queryFn: () => sessionRoute(owner, eventId), enabled: lire && promis && !!eventId, staleTime: 60_000 });
-  const suite = useSuite(carte, trace.data), dessin = useDessin(log, width, { track: trace.data?.track ?? null });
+  const suite = useSuite(carte, trace.data), dessin = useDessin(log, width, { track: trace.data?.track ?? null, moins });
   const mesures = useMemo(() => troisMesures(log), [log]), note = debut(String(d.note ?? "").trim()), quand = Training.at(log), jour = jourSeance(quand);
   const dit = [jour, Format.startOfDay(quand).getTime() === Format.startOfDay(new Date()).getTime() ? Format.time(Training.shown(log)) : ""].filter(Boolean).join(", ");
   // Une séance qui annonce un tracé lui garde sa place pendant la lecture.
-  const attend = promis && !suite && (!lire || trace.isLoading), haut = Math.round(width * (width >= 600 ? 0.5 : 0.72));
+  const attend = promis && !suite && (!lire || trace.isLoading), haut = Math.round(width * (width >= 600 ? 0.5 : 0.72)) - moins;
   const ouvrir = () => onOuvrir(log.id);
   const texte = (
     <View style={styles.texte}>

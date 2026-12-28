@@ -87,7 +87,7 @@
 .lig > .d + .fin { position: absolute; inset-inline-end: 0; top: calc(50% - 10px); }
 .lig .bt { width: auto; flex: none; }
 .oj-rangee > .c { gap: 6px; }
-.sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--famille, var(--encre)); }
+.sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--encre); }
 .sp .i { width: 28px; height: 28px; }
 .sp.cadre { width: 44px; height: 44px; background: var(--teinte, var(--creux)); border-radius: var(--r-moyen); }
 [data-famille="endurance"] { --famille: var(--endurance); --teinte: var(--teinte-endurance); }

@@ -11,13 +11,14 @@
   const ton = (t) => `var(${TONS[t] || `--${t}`})`;
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
   /** La boîte du dessin : plus haute au téléphone, plus large sur un ordinateur. */
-  const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 380 }, fil: { L: 720, H: 280 }, filPetit: { L: 390, H: 160 } };
+  const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 300 }, fil: { L: 720, H: 220 }, filPetit: { L: 390, H: 160 } };
 
   const forme = (f) => `<path d="${f.d}" style="fill:${f.plein ? ton(f.plein) : "none"}${f.trait ? `;stroke:${ton(f.trait)};stroke-width:${f.large}` : ""}${f.opacite ? `;${f.plein ? "fill-" : ""}opacity:${f.opacite}` : ""}"${f.tirets ? ` stroke-dasharray="${f.tirets.join(" ")}"` : ""}/>`;
   const svg = (r, dit) => `<svg viewBox="0 0 ${r.L} ${r.H}" role="img" aria-label="${esc(dit)}" focusable="false" stroke-linecap="round" stroke-linejoin="round">${r.formes.map(forme).join("")}</svg>`;
   /** Ce que vaut le dessin, en quelques mots. */
   function legende(r) {
     if (r.genre === "piste") return r.unite < 1 ? T("pisteCourte") : T("piste", { n: r.unite, km: F().number(r.unite) });
+    if (r.genre === "distance") return T("distance", { n: r.unite, km: F().number(r.unite) });
     if (r.genre === "bassin") return T("bassin", { n: r.compte, m: r.unite });
     if (r.genre === "sommet") return T("sommet", { m: F().number(r.unite) });
     if (r.genre === "voies") return T(r.compte ? "voies" : "essais", { n: r.compte });
@@ -27,13 +28,13 @@
   /** Musculation : le nom, la charge, les séries. C'est du texte : il grandit avec les réglages de la personne. */
   const seriesHtml = (r) => `<ul class="im-series">${r.lignes.map((e) => `<li class="im-l"><span class="n">${ecrire(e.nom)}</span><span class="v">${ecrire(poids(e))}</span><span class="hors-ecran">, ${esc(texte("progres.series", { n: e.blocs.length }))}</span><span class="b" aria-hidden="true" style="--part:${Math.round(e.part * 100)}%">${e.blocs.map((b) => `<i style="flex:${Math.round(b * 1000)}"></i>`).join("")}</span></li>`).join("")}</ul>${r.reste ? `<p class="im-dit">${ecrire(T("reste", { n: r.reste }))}</p>` : ""}`;
 
-  /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any, boite?: string }} [o] */
-  function imageHtml(log, { large = false, points = null, boite = large ? "large" : "petit" } = {}) {
+  /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any, boite?: string, H?: number }} [o] */
+  function imageHtml(log, { large = false, points = null, boite = large ? "large" : "petit", H = BOITE[boite].H } = {}) {
     const minutes = root.TitanProgress?.minutesOf?.(log)?.minutes || 0, km = K()?.kilometres?.(log, points)?.map((x) => ({ v: x.vitesse })) || [];
-    const r = I()?.dessin(log, { ...BOITE[boite], minutes, km, max: large ? 5 : 4 });
+    const r = I()?.dessin(log, { ...BOITE[boite], H, minutes, km, max: large ? 5 : 4 });
     if (!r) return "";
     if (r.genre === "series") return `<div class="im" data-image="series" style="background:${ton(r.fond)}">${seriesHtml(r)}</div>`;
-    const dit = legende(r), montre = ["piste", "bassin", "sommet"].includes(r.genre);
+    const dit = legende(r), montre = ["distance", "piste", "bassin", "sommet"].includes(r.genre);
     return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
   }
   /** Le premier jour. */
@@ -152,8 +153,26 @@
   /** Le signe d'un partage : son sport, ou ce qu'il fête. */
   const signe = (m) => (m.sport && SP()?.iconOf && !(m.kind in GENRES) ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : m.kind in GENRES ? `<span class="cm-genre" data-genre="${esc(m.kind)}">${UI.icone(GENRES[m.kind])}</span>` : "");
 
+  /** La barre du bas ne coupe pas une rangée en deux : l'image rend, ou prend, les quelques points qu'il faut. Au-delà d'un léger resserrement, rien ne
+      bouge. @param {HTMLElement|null} im @param {Iterable<Element>} rangees @param {any} log pour refaire le dessin à sa nouvelle taille */
+  function cadrer(im, rangees, log) {
+    if (!im || root.scrollY > 0) return;
+    im.dataset.boite ??= im.style.aspectRatio;
+    im.style.aspectRatio = im.dataset.boite;
+    const barre = document.querySelector(".asc-tabbar")?.getBoundingClientRect(), bas = barre?.height ? barre.top : 0, boite = im.getBoundingClientRect();
+    if (!bas || boite.bottom > bas) return;
+    const coupee = [...rangees].map((x) => x.getBoundingClientRect()).find((r) => r.height && r.top < bas && r.bottom > bas - 4);
+    if (!coupee) return;
+    const moins = coupee.bottom + 8 - bas, plus = bas - coupee.top + 1;
+    const haut = moins <= boite.height * .3 ? boite.height - moins : plus <= boite.height * .16 ? boite.height + plus : 0;
+    if (!haut) return;
+    const neuf = im.querySelector(":scope > svg") && log ? imageHtml(log, { H: Math.round(BOITE.petit.L * haut / boite.width) }) : "";
+    if (neuf) { const d = document.createElement("div"); d.innerHTML = neuf; im.replaceChildren(...d.firstElementChild.childNodes); }
+    im.style.aspectRatio = `${boite.width} / ${Math.round(haut)}`;
+  }
+
   const photos = { lire: gardee, garder, mode, adresse: adressePhoto };
-  const api = { html, partage, signe, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme };
+  const api = { html, partage, signe, imageHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme, cadrer };
   root.TitanPublication = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

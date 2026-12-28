@@ -6,7 +6,7 @@
   "use strict";
   const UI = root.TitanUI, C = root.TitanCarteSortie, P = root.TitanPlan, F = () => root.TitanFormat, RAD = Math.PI / 180;
   const T = (cle, v) => UI.texte(`carte.survol.${cle}`, v), { esc, ecrire } = UI;
-  const RELIEF = "survol-relief", PENCHE = 62, EXAGERE = 1.35, MAX_TRAITS = 1200;
+  const RELIEF = "survol-relief", PENCHE = 62, EXAGERE = 1.35, MAX_TRAITS = 1200, MAX_DEVINE = 260;
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Vers où l'on va à cette distance : la direction du tracé un peu plus loin, pas celle du dernier point. */
@@ -26,7 +26,7 @@
     if (!s) return null;
     const d = document.createElement("dialog"), actif = /** @type {HTMLElement|null} */ (document.activeElement);
     d.className = "titan sv"; d.dataset.space = "progres"; d.setAttribute("aria-label", T("titre", { nom }));
-    d.innerHTML = `<div class="sv-carte ct-plan"><div class="ct-fond" data-sv-carte></div></div>
+    d.innerHTML = `<div class="sv-carte ct-plan"><div class="ct-fond" data-sv-carte></div><svg class="sv-devine" data-sv-devine aria-hidden="true" focusable="false"><path class="reste"/><path class="fait"/></svg></div>
       <div class="sv-haut">${UI.boutonIcone({ icone: "close", nom: T("fermer"), attrs: { "data-sv-fermer": true } })}</div>
       <p class="sv-attente t-texte" role="status" data-sv-dit>${ecrire(T("attente"))}</p>
       <div class="sv-bas"><dl class="sv-lecture" data-sv-lecture></dl><div class="sv-gestes"><button type="button" class="sv-lire" data-sv-lire disabled>${UI.icone("play")}<span class="hors-ecran">${ecrire(T("lire"))}</span></button><input type="range" class="curseur" min="0" max="1000" value="0" disabled aria-label="${esc(T("curseur"))}" data-sv-curseur></div></div>`;
@@ -62,6 +62,23 @@
       carte.getSource("sv-fait")?.setData(C.collection(lignes));
       carte.getSource("sv-ici")?.setData({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [ici.lon, ici.lat] } });
       return ici;
+    }
+    /* Une pente cache des bouts du tracé, qui semble alors coupé. Le même tracé, atténué, se pose par-dessus : on suit toujours le fil. */
+    const devine = $("[data-sv-devine]"), traits = [".reste", ".fait"].map((q) => devine.querySelector(q)), saut = Math.max(1, Math.ceil(s.points.length / MAX_DEVINE));
+    function deviner() {
+      if (!carte) return;
+      const vise = carte.getCenter(), b = carte.getBearing() * RAD, p = carte.getPitch() * RAD, cosLat = Math.cos(vise.lat * RAD), sol = C.au(s, m).ele || 0, d_ = ["", ""];
+      const loin = boite.clientHeight / 2 / Math.tan((carte.getVerticalFieldOfView?.() || 36.87) / 2 * RAD) * 40075017 * cosLat / (512 * 2 ** carte.getZoom());
+      // Derrière la caméra, un point se projette n'importe où : le trait s'interrompt là, hors de l'écran.
+      const devant = (q) => loin + ((q.lon - vise.lng) * cosLat * Math.sin(b) + (q.lat - vise.lat) * Math.cos(b)) * 111195 * Math.sin(p) - ((q.ele || 0) - sol) * EXAGERE * Math.cos(p) > loin * .06;
+      const ici = C.au(s, m);
+      for (const [a, z] of s.tronc) {
+        const l = []; for (let i = a; i < z; i += saut) l.push(s.points[i]);
+        l.push(s.points[z]);
+        const k = l.findIndex((q) => q.m > m), parts = k < 0 ? [[], l] : [k ? [ici, ...l.slice(k)] : l, k ? [...l.slice(0, k), ici] : []];
+        parts.forEach((ligne, n) => { let leve = true; for (const q of ligne) { if (!devant(q)) { leve = true; continue; } const { x, y } = carte.project([q.lon, q.lat]); d_[n] += `${leve ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`; leve = false; } });
+      }
+      traits.forEach((x, n) => x.setAttribute("d", d_[n]));
     }
     function montrer(part = 1) {
       dire();
@@ -110,6 +127,7 @@
       for (const g of ["rotatestart", "pitchstart", "zoomstart"]) carte.on(g, (e) => { if (e.originalEvent) libre = true; });
       carte.on("dragstart", (e) => { if (e.originalEvent) { libre = true; if (joue) jouer(false); } });
       boite.parentElement.classList.add("avec-fond");
+      carte.on("render", deviner);
       montrer();
       await new Promise((ok) => { const t = setTimeout(ok, 5000); carte.once("idle", () => { clearTimeout(t); ok(null); }); });
       if (!vivant()) return;

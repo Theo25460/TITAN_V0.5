@@ -15,7 +15,8 @@ import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { SpaceProvider } from "../../theme/space";
 import { feuille } from "../../theme/mode";
-import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
+import { teinte } from "../../theme/teintes";
+import { colors, fonts, layout, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { Chip, SearchField } from "../../ui/Controls";
 import { ListRow, ScreenHead, Sport } from "../../ui/Rows";
@@ -128,7 +129,7 @@ export function TuilesSports({ choisi, logs, favoris, onChoisir }: { choisi: str
     <View accessibilityRole="radiogroup" accessibilityLabel={t("planning.sport")} style={styles.tuiles} testID="pv-sports">
       {sept.map((id) => (
         <Tap key={id} onPress={() => onChoisir(id)} accessibilityRole="radio" accessibilityState={{ checked: id === choisi }} accessibilityLabel={Sports.label(id)} style={[styles.tuile, large]} testID={`pv-sport-${id}`}>
-          <View style={[styles.carre, id === choisi && styles.choisi]}><Icon name={Sports.iconOf(id)} size={26} color={familyColors[Sports.familyOf(id)] ?? colors.tx2} /></View>
+          <View style={[styles.carre, { backgroundColor: teinte(Sports.familyOf(id)) ?? colors.bg2 }, id === choisi && styles.choisi]}><Icon name={Sports.iconOf(id)} size={26} color={colors.tx} /></View>
           {nom(shortSport(id), id === choisi)}
         </Tap>
       ))}
@@ -165,7 +166,7 @@ const styles = feuille(() => ({
   signe: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   tuiles: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
   tuile: { minHeight: layout.targetAndroid, alignItems: "center", gap: 6, paddingVertical: 4, borderRadius: radius.r2 },
-  carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: colors.bg2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
+  carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
   choisi: { borderColor: colors.tx },
   plein: { fontFamily: fonts.textSemi },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },

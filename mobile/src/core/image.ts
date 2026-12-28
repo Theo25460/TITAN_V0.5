@@ -12,7 +12,7 @@ const g = globalThis as any;
 
 export type Forme = { d: string; plein?: string; trait?: string; large?: number; opacite?: number; tirets?: number[] };
 export type LigneSerie = { nom: string; kg: number; reps: number; secondes: number; part: number; blocs: number[] };
-export type Dessin = { L: number; H: number; genre: "bassin" | "piste" | "sommet" | "colonnes" | "profil" | "voies" | "cadran" | "series" | "depart"; fond: string; formes: Forme[]; compte: number; unite: number; reste?: number; lignes?: LigneSerie[] };
+export type Dessin = { L: number; H: number; genre: "bassin" | "distance" | "piste" | "sommet" | "colonnes" | "profil" | "voies" | "cadran" | "series" | "depart"; fond: string; formes: Forme[]; compte: number; unite: number; reste?: number; lignes?: LigneSerie[] };
 type Boite = { L: number; H: number };
 export const Images = g.TitanImage as {
   /** Rend null sans mesure utile. */

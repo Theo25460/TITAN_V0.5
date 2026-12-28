@@ -1,5 +1,5 @@
 /* TITAN · L'image d'une séance (mission F39). Une sortie a sa carte ; les autres séances ont un dessin fait de leurs propres mesures, jamais
-   d'une photo ni d'un décor. Rien n'est inventé : une longueur nagée est un aller, un tour est un kilomètre, un pétale est une minute.
+   d'une photo ni d'un décor. Rien n'est inventé : une longueur nagée est un aller, un trait est un kilomètre, un pétale est une minute.
    Le module calcule des formes ; le site et l'application les peignent avec les couleurs de la charte. Sans mesure utile, il rend null. */
 (function (root) {
   "use strict";
@@ -8,6 +8,7 @@
   const r1 = (x) => Math.round(x * 10) / 10;
   const NAGE = new Set(["swimming", "open_water", "natation"]);
   const HAUT = new Set(["trail", "hiking", "alpinism", "ski_touring", "snowshoeing", "via_ferrata", "mountaineering"]);
+  const PISTE = new Set(["athletics", "para_athletics", "cycling_track", "short_track_speed_skating"]);
   /** Une forme : un chemin SVG, tracé (`trait`, `large`) ou rempli (`plein`), dans une couleur nommée. */
   const trace = (d, trait, large, plus = {}) => ({ d, trait, large, ...plus });
   const demi = (r, vers) => `a${r1(r)} ${r1(r)} 0 1 0 ${r1(vers)} 0`, rond = (x, y, r) => `M${r1(x - r)} ${r1(y)}${demi(r, r * 2)}${demi(r, -r * 2)}Z`;
@@ -32,7 +33,18 @@
     return { genre: "bassin", fond: "eau", formes, compte: Math.round(total), unite };
   }
 
-  /** La piste : un ruban qui s'enroule. Un tour vaut 1, 2, 5, 10 kilomètres ou plus ; un point marque chaque kilomètre, ou chaque tour. */
+  /** La distance : une règle, un trait par kilomètre fini, plus haut tous les cinq ; le point est l'arrivée, à sa place exacte. Une règle droite ne se
+      prend pas pour un parcours : sans tracé, on n'en montre aucun. */
+  function distance(km, L, H) {
+    const unite = pas(km, km < 3 ? [.1, .2] : [1, 2, 5, 10, 20, 50, 100], km < 3 ? 15 : 50), n = km / unite, a = 30, b = L - 38, y = H - 46, large = (b - a) / n, e = Math.min(12, large * .4), courts = [], longs = [];
+    for (let k = 1; k <= n + 1e-6; k++) { const x = a + k * large, plus = k % 5 === 0; if (n - k > .3 || n - k < .02) (plus ? longs : courts).push(`M${r1(x)} ${r1(y - e / 2 - 8)}V${r1(plus ? 24 + e / 2 : y - (y - 24) * .55)}`); }
+    const formes = [trace(`M${a} ${r1(y)}H${b}`, "encre", 4)];
+    if (courts.length) formes.push(trace(courts.join(""), "encre", r1(e), { opacite: .42 }));
+    if (longs.length) formes.push(trace(longs.join(""), "encre", r1(e)));
+    return { genre: "distance", fond: "terrain", compte: r1(n), unite, formes: [...formes, { d: rond(b, y, 8), plein: "trace", trait: "fond", large: 3 }] };
+  }
+
+  /** La piste, pour ce qui se court et se roule sur une piste : un ruban qui s'enroule. Un tour vaut 1, 2, 5, 10 kilomètres ou plus ; un point marque chaque kilomètre, ou chaque tour. */
   function piste(km, L, H) {
     const tour = pas(km, [.4, 1, 2, 5, 10, 20, 50, 100, 200], 8.6), n = km / tour, R = H / 2 - 20, ecart = Math.min(17, (R - 22) / Math.max(1, n)), droit = Math.min(L - 2 * R - 44, H * .95), cx = L / 2, cy = H / 2;
     /** Un point de la piste : `t` tours depuis le départ, en bas, dans le sens de la course. */
@@ -160,7 +172,7 @@
     if (p.length > 7) { const v = profil(p, L, H); if (v) return fini(v); }
     if (km.length >= 2 && km.length <= 60) return fini(colonnes(km, L, H));
     if (HAUT.has(sport) && nombre(d.elevation) >= 60) return fini(sommet(nombre(d.elevation), L, H));
-    if (metres >= 300 && metres <= 1.7e6) return fini(piste(metres / 1000, L, H));
+    if (metres >= 300 && metres <= 1.7e6) return fini((PISTE.has(sport) || x.surface === "Piste" ? piste : distance)(metres / 1000, L, H));
     const faites = nombre(x.successful_routes), essais = nombre(x.attempts);
     if (faites || essais) return fini(voies(faites, Math.max(faites, essais), L, H));
     const m = nombre(minutes) || (u === "min" ? val : nombre(d.duration));

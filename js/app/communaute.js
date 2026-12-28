@@ -553,7 +553,7 @@
     }
     // Un lien vers une autre vue de la Communauté ne recharge pas la page.
     const a = cible?.closest("a[href]");
-    if (!a || !page.contains(a) || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!a || !(page.contains(a) || a.closest(".coq-groupes")) || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const vers = new URL(a.href, location.href);
     if (vers.origin !== location.origin || vers.pathname !== "/social" || vers.hash) return;
     const q = vers.searchParams, vue = q.get("vue") || "";

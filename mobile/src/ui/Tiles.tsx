@@ -3,7 +3,8 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { feuille } from "../theme/mode";
-import { colors, familyColors, layout, radius } from "../theme/tokens";
+import { teinte } from "../theme/teintes";
+import { colors, layout, radius } from "../theme/tokens";
 import { fits, LARGE, Txt } from "./Txt";
 
 const TILE_GAP = 10;
@@ -23,7 +24,7 @@ export function Tile({ icon, family, title, detail, onPress, accessibilityLabel,
   const { fontScale, width } = useWindowDimensions();
   return (
     <Tap onPress={onPress} testID={testID} accessibilityLabel={accessibilityLabel ?? `${title}, ${detail}`} style={[styles.tile, { width: Math.min(158 * Math.max(1, Math.min(fontScale, 1.6)), width - 2 * layout.margin, fontScale > LARGE ? Infinity : (width - layout.margin - 2 * TILE_GAP - PEEK) / 2) }]}>
-      <Icon name={icon} size={24} color={familyColors[family] ?? colors.tx2} />
+      <Icon name={icon} size={24} color={colors.tx} />
       <View style={{ gap: 2 }}>
         <Txt as="row" beside={2 * styles.tile.padding}>{title}</Txt>
         <Txt as="secondary" beside={2 * styles.tile.padding}>{detail}</Txt>
@@ -41,7 +42,7 @@ export function SportGrid({ sports, onPress, line = 4 }: { line?: 3 | 4; sports:
     <View style={styles.grid}>
       {sports.map((s) => (
         <Tap key={s.id} onPress={() => onPress(s.id)} accessibilityLabel={s.label} testID={`sport-${s.id}`} style={[styles.sport, { width: `${100 / columns}%` }]}>
-          <View style={styles.square}><Icon name={s.icon} size={28} color={familyColors[s.family] ?? colors.tx2} /></View>
+          <View style={[styles.square, { backgroundColor: teinte(s.family) ?? colors.bg2 }]}><Icon name={s.icon} size={28} color={colors.tx} /></View>
           <Txt as={fits("label", s.name, room) < 1 ? "legend" : "label"} tone="default" center maxFontSizeMultiplier={Math.max(1, fits("label", s.name, room))}>{s.name}</Txt>
         </Tap>
       ))}

@@ -17,6 +17,7 @@ import { useAdventure, useGoals, useLogs, usePrefs, useProfile } from "../../dat
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useSteps } from "../../data/steps";
 import { t, useLocale } from "../../i18n";
+import { useCadrer } from "../../lib/cadrer";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useGpsRecording } from "../../lib/useGpsRecording";
@@ -97,7 +98,9 @@ export function HomeScreen() {
   const derniere = siennes[0], bloc = premiere ? <PremiereSemaine suite={premiere} logs={active} repondre={repondre} onPosee={setPosee} /> : (panne && propose?.etat === "premiere") || !propose ? null : <Aujourdhui propose={propose} />;
   // Une séance prévue ou commencée passe avant l'image ; « Refaire », une question ou rien viennent après elle.
   const attendue = !premiere && Boolean(propose) && !["refaire", "premiere"].includes(propose!.etat);
-  const image = panne ? null : derniere ? <Publication log={derniere} owner={owner ?? ""} lire={apres} onOuvrir={(id) => navigation.navigate("SessionDetail", { id })} /> : <View style={styles.depart}><ImageDepart width={largeur} /></View>;
+  // Au téléphone, la barre ne coupe pas la rangée qui suit l'image.
+  const { ref: rangees, moins } = useCadrer(attend || !derniere ? "" : [derniere.id, attendue, Boolean(bloc), Boolean(objectif)].join(), objectif ? 82 : undefined);
+  const image = panne ? null : derniere ? <Publication log={derniere} owner={owner ?? ""} lire={apres} moins={moins} onOuvrir={(id) => navigation.navigate("SessionDetail", { id })} /> : <View style={styles.depart}><ImageDepart width={largeur} /></View>;
   return (
     <Screen tab padded={false} refreshing={q.isRefetching} onRefresh={relire}>
       <View style={styles.corps}>
@@ -114,7 +117,7 @@ export function HomeScreen() {
             {bloc && !attendue ? derniere ? <Partie>{bloc}</Partie> : bloc : null}
             {visiteur ? null : <RangeesMessages lire={apres} />}
             {panne ? null : <RangeeMontre logs={active} />}
-            <View style={siennes.length ? styles.partie : undefined}>{suite}</View>
+            <View style={siennes.length ? styles.partie : undefined}><View ref={rangees} collapsable={false}>{suite}</View></View>
             <Dernieres logs={siennes.slice(1)} />
             <RangeeEcho logs={active} jour={jour} />
             {visiteur ? (siennes.length ? <RangeeCompte /> : null) : <RangeeAmi lire={apres && online} />}

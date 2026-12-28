@@ -17,6 +17,7 @@ import { routeKey } from "../lib/routeKey";
 import { sessionRoute } from "../lib/storyRoute";
 import { nomSeance } from "../lib/structure";
 import { feuille } from "../theme/mode";
+import { teinte } from "../theme/teintes";
 import { colors, radius } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
 import { CartePlan } from "./CartePlan";
@@ -27,7 +28,6 @@ import { Tap } from "./Pressable";
 export const CASES = 9;
 const COIN_M = 40_000, ECART = 2;
 type Route = NonNullable<Awaited<ReturnType<typeof sessionRoute>>>;
-const teinte = (famille: string): string => ({ endurance: colors.tintEndurance, force: colors.tintForce, technique: colors.tintTechnique, jeu: colors.tintJeu, mobilite: colors.tintMobilite })[famille] ?? colors.bg1;
 
 /** Les dernières séances et le tracé de celles qui en ont un, lus après l'écran. */
 export function useDernieres(owner: string, logs: TrainingLog[], lire: boolean) {
@@ -79,7 +79,7 @@ export function Tuiles({ dernieres, traces, width, onOuvrir }: { dernieres: Trai
       {dernieres.map((l, i) => {
         const m = mesureSeance(l), track = traces[i]?.track ?? null, nom = [nomSeance(l), m.valeur, m.duree, jourSeance(Training.at(l))].filter(Boolean).join(", ");
         return (
-          <Tap key={l.id} onPress={() => onOuvrir(l.id)} accessibilityLabel={nom} testID={`tuile-${l.id}`} style={[styles.tuile, { width: cote, height: cote, backgroundColor: track ? colors.ground : teinte(Sports.familyOf(l.sport)) }]}>
+          <Tap key={l.id} onPress={() => onOuvrir(l.id)} accessibilityLabel={nom} testID={`tuile-${l.id}`} style={[styles.tuile, { width: cote, height: cote, backgroundColor: track ? colors.ground : (teinte(Sports.familyOf(l.sport)) ?? colors.bg1) }]}>
             {track ? (
               <>
                 <Trace track={track} cote={cote} />

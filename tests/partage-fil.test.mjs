@@ -34,3 +34,9 @@ test("un record ou un objectif garde ses chiffres, sans dessin de séance", () =
   assert.equal(lu({ kind: "goal", title: "Objectif atteint : 100 km en octobre", detail: "104,6 km" }).titre, "Objectif atteint : 100 km en octobre");
   assert.deepEqual(P.lire(null), { titre: "", mesures: [], reste: "", log: null });
 });
+test("une distance dans le nom de la séance se voit en chiffres, et le nom reste entier", () => {
+  assert.deepEqual(lu({ title: "12 km de trail", sport: "trail", detail: "1 h 24" }), { titre: "12 km de trail", mesures: ["distance|12|km", "duree|1 h 24|"], reste: "", log: { sport: "trail", unit: "km", val: 12, details: { duration: 84 } } });
+  assert.deepEqual(lu({ title: "Trail de 21,3 km", detail: "2 h 04" }).mesures, ["distance|21,3|km", "duree|2 h 04|"]);
+  assert.deepEqual(lu({ title: "10 km de Lyon", detail: "9,8 km · 50 min" }).mesures, ["distance|9,8|km", "duree|50|min"], "la mesure passe avant le nom");
+  assert.equal(lu({ kind: "record", title: "Record sur 10 km", detail: "49 min" }).log, null);
+});

@@ -3,9 +3,9 @@
 export type FrameStyle = { rings: { color: string; width: number }[]; glow?: string };
 export const FRAMES: Record<string, FrameStyle> = {
   "frame-standard": { rings: [] },
-  "frame-neon": { rings: [{ color: "#3dd9e8", width: 3 }], glow: "rgba(61,217,232,0.45)" },
+  "frame-neon": { rings: [{ color: "#d63f9c", width: 3 }], glow: "rgba(214,63,156,0.4)" },
   "frame-crimson": { rings: [{ color: "#d9734a", width: 3 }], glow: "rgba(217,115,74,0.42)" },
-  "frame-tide": { rings: [{ color: "#3dd9e8", width: 2 }, { color: "#2f6fc4", width: 2 }] },
+  "frame-tide": { rings: [{ color: "#7fb0c6", width: 2 }, { color: "#2f6fc4", width: 2 }] },
   "frame-summit": { rings: [{ color: "#2a3440", width: 3 }, { color: "#e8eef3", width: 2.5 }] },
   "frame-sentinel": { rings: [{ color: "#8ea2b3", width: 3 }] },
   "frame-guardian": { rings: [{ color: "rgba(87,211,155,0.22)", width: 3 }, { color: "#57d39b", width: 3 }] },

@@ -157,6 +157,9 @@ fieldset.ct-forme { margin: 0; padding: 0; border: 0; }
 dialog.sv { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--creux); color: var(--encre); font-family: var(--police); }
 dialog.sv[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .sv > .sv-carte { position: relative; inset: auto; grid-area: 1 / 1; }
+.sv-devine { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: hidden; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.sv-devine > .reste { stroke: var(--encre); stroke-width: 3; opacity: .3; }
+.sv-devine > .fait { stroke: var(--cyan); stroke-width: 5; opacity: .45; }
 .sv-haut { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t, 0px) + 12px); inset-inline-start: 12px; }
 .titan.sv .sv-haut > .ib { border-radius: 50%; background: var(--fond); }
 .sv-attente { position: absolute; z-index: 2; inset-block-start: 38%; inset-inline: 0; margin: 0 auto; width: fit-content; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--fond); }

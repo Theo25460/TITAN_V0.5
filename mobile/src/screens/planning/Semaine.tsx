@@ -13,7 +13,8 @@ import { mesureSeance } from "../../lib/ligneSeance";
 import { dateDe, detailPrevue, jourLong, majuscule, mesureDite, nomPrevue } from "../../lib/prevoir";
 import { useSpace } from "../../theme/space";
 import { feuille } from "../../theme/mode";
-import { colors, familyColors, layout, radius } from "../../theme/tokens";
+import { teinte } from "../../theme/teintes";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { fits, LARGE, Txt } from "../../ui/Txt";
 import { Face } from "../community/parts";
@@ -47,11 +48,11 @@ export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Pre
 const Coach = ({ nom }: { nom?: string }) => (nom ? <Face name={nom} size={28} /> : null);
 const duCoach = (nom?: string) => (nom ? t("coach.planning.duCoach", { nom }) : "");
 
-/** Le signe d'un sport : seul quand c'est fait, dans un cadre quand c'est prévu, au trait de l'espace quand c'est aujourd'hui. */
+/** Le signe d'un sport : sur la teinte de sa famille quand c'est fait, dans un cadre quand c'est prévu, au trait de l'espace quand c'est aujourd'hui. */
 function Marque({ sport, etat }: { sport: string; etat: "faite" | Prevue["etat"] }) {
   const space = useSpace();
-  const couleur = etat === "manquee" ? colors.tx2 : familyColors[Sports.familyOf(sport)] ?? colors.tx2;
-  return <View style={[styles.marque, etat === "faite" || etat === "manquee" ? null : etat === "aujourdhui" ? { borderWidth: 2, borderColor: space.accent } : styles.prevue]}><Icon name={Sports.iconOf(sport)} size={24} color={couleur} /></View>;
+  const couleur = etat === "manquee" ? colors.tx2 : colors.tx;
+  return <View style={[styles.marque, etat === "faite" ? { backgroundColor: teinte(Sports.familyOf(sport)) ?? colors.bg2 } : etat === "manquee" ? null : etat === "aujourdhui" ? { borderWidth: 2, borderColor: space.accent } : styles.prevue]}><Icon name={Sports.iconOf(sport)} size={24} color={couleur} /></View>;
 }
 /** Ce qui se passe un jour : un signe, un nom, un détail, et un petit signe à droite. */
 function Evenement({ sport, etat, titre, detail, dit, fin, serre = false, onPress, testID }: { sport: string; etat: "faite" | Prevue["etat"]; titre: string; detail: string; dit: string; fin?: ReactNode; serre?: boolean; onPress: () => void; testID: string }) {
@@ -140,8 +141,8 @@ export function Mois({ m, onSemaine, coachs }: { m: MoisLu; onSemaine: (jour: st
               <Tap key={j.jour} onPress={() => onSemaine(j.jour)} style={styles.case} testID={`mois-${j.jour}`}
                 accessibilityLabel={[jourLong(j.jour), ...tout.map((x) => `${Sports.label(x.sport)} ${t(x.faite ? "planning.faite" : "planning.prevue")}`)].join(", ")}>
                 <View style={[styles.num, j.aujourdhui && { backgroundColor: space.accent }]}><Txt as="legend" color={j.aujourdhui ? space.ink : j.dehors ? colors.tx2 : colors.tx} maxFontSizeMultiplier={1.3}>{dateDe(j.jour).getDate()}</Txt></View>
-                <View style={[styles.signes, j.dehors && { opacity: 0.6 }]}>
-                  {tout.slice(0, PLACES).map((x, k) => <View key={k} style={[styles.carre, x.faite ? { backgroundColor: colors.bg3 } : { borderWidth: 1, borderColor: colors.line4 }]}><Icon name={Sports.iconOf(x.sport)} size={16} color={familyColors[Sports.familyOf(x.sport)] ?? colors.tx2} /></View>)}
+                <View style={styles.signes}>
+                  {tout.slice(0, PLACES).map((x, k) => <View key={k} style={[styles.carre, x.faite ? { backgroundColor: teinte(Sports.familyOf(x.sport)) ?? colors.bg3 } : { borderWidth: 1, borderColor: colors.line4 }]}><Icon name={Sports.iconOf(x.sport)} size={16} color={j.dehors ? colors.tx2 : colors.tx} /></View>)}
                 </View>
               </Tap>
             );

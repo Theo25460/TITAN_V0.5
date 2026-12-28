@@ -43,10 +43,10 @@
     return large ? bandeHtml(jours) : UI.semaine({ jours });
   }
 
-  /** La semaine d'un bord à l'autre d'un ordinateur : chaque jour dit son sport et sa mesure. Les mêmes mots pour un lecteur d'écran. */
+  /** La semaine d'un bord à l'autre d'un ordinateur : le signe du sport et sa mesure. Un lecteur d'écran entend le sport en toutes lettres. */
   const bandeHtml = (jours) => `<ol class="jours ac-bande" aria-label="${esc(texte("semaine.nom"))}">${jours.map((j) => {
     const dit = `${j.nom}${j.aujourdhui ? `, ${texte("semaine.aujourdhui")}` : ""}, ${j.etat ? `${texte(`semaine.${j.etat}`)} : ${j.detail}` : texte("semaine.repos")}`;
-    return `<li${j.etat ? ` data-etat="${j.etat}"` : ""}${j.aujourdhui ? " data-auj" : ""}><a href="${j.href}"><span aria-hidden="true"><b>${ecrire(majuscule(j.nom))}</b>${j.etat ? `<span class="ac-fait">${UI.icone(j.sport)}<span><strong>${ecrire(j.detail)}</strong>${j.mesure ? `<small>${ecrire(j.mesure)}</small>` : ""}</span></span>` : ""}</span><span class="hors-ecran">${esc(dit)}</span></a></li>`;
+    return `<li${j.etat ? ` data-etat="${j.etat}"` : ""}${j.aujourdhui ? " data-auj" : ""}><a href="${j.href}"><span aria-hidden="true"><b>${ecrire(majuscule(j.nom.split(" ")[0]))}</b>${j.etat ? `<span class="ac-fait">${UI.icone(j.sport)}<strong>${ecrire(j.mesure || j.detail)}</strong></span>` : ""}</span><span class="hors-ecran">${esc(dit)}</span></a></li>`;
   }).join("")}</ol>`;
 
   /** Le bloc d'aujourd'hui : un titre, un détail, deux boutons au plus. */
@@ -86,12 +86,12 @@
   const poseeHtml = (p, today) => `<div class="lig ac-posee" data-posee="${esc(p.id)}">${visuel(p.sport)}<button type="button" class="c" data-changer="${esc(p.id)}" aria-haspopup="dialog"><span class="t-ligne">${ecrire(p.note || SP().label(p.sport))}</span><span class="t-secondaire">${ecrire(T("quand.prevue", { jour: V().jourDit(p.jour, today) }))}</span></button>${UI.bouton({ libelle: T("quand.calendrier"), genre: "second", petit: true, attrs: { "data-calendrier": p.id, "aria-haspopup": "dialog" } })}</div>`;
 
   /** La mission de l'aventure : la même que sur son écran (js/app/aventure-carte.js), avec le tableau du monde. */
-  function aventureHtml(a) {
+  function aventureHtml(a, large = false) {
     if (!a) return "";
     const { monde, mission: m } = a, image = IMAGE.test(monde.image || "") ? monde.image : "valley";
     const titre = m.titre || monde.name, detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
     if (m.etat === "ferme") return "";
-    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
+    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail: large ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
   /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */
@@ -105,7 +105,7 @@
   const atlasHtml = ({ balises: n }) => UI.rangee({ visuel: '<img class="ac-monde atlas" src="/assets/atlas/monde/aube.webp" alt="" width="640" height="486" loading="lazy" decoding="async">',
     titre: texte(n ? "aventure.atlas.vallee" : "aventure.titre"), detail: n ? texte("aventure.atlas.balises", { n }) : texte("aventure.atlas.ouvrir"), href: "/adventure", attrs: { "data-aventure": "atlas" } });
 
-  /** Les séances d'avant : deux rangées au téléphone, un tableau de quatre lignes sur un ordinateur. */
+  /** Les séances d'avant : deux rangées au téléphone, un tableau de trois lignes sur un ordinateur. */
   function dernieresHtml(liste, { large = false } = {}) {
     if (!liste.length) return "";
     // Au téléphone, la dernière séance est racontée au-dessus : une seule d'avant suffit, « Tout voir » mène aux autres.
@@ -114,19 +114,20 @@
     const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(texte("commun.toutVoir"))}</a></header>`;
     if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${K().rangee(liste[0])}</div></section>`;
     const c = (cle) => `<th scope="col">${ecrire(T(`colonnes.${cle}`))}</th>`;
-    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
-    return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
+    const lignes = liste.slice(0, 3).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td class="t-ligne">${ecrire(m.valeur)}</td></tr>`; }).join("");
+    return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "mesure"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 
-  function rangeeAmi(m, bravo) {
-    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at));
-    return `<div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${bravo ? UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } }) : ""}</div>`;
+  /** `court` : à côté du menu, qui mène au Fil, un prénom et une mesure suffisent. */
+  function rangeeAmi(m, bravo, court = false) {
+    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at)), titre = String(m.title || "").replace(/ · /g, ", "), detail = String(m.detail || "").replace(/ · /g, ", ");
+    return `<div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire(court && nom ? nom.split(" ")[0] : [nom, titre].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, detail || (court ? titre : "")].filter(Boolean).join(", "))}</span></a>${bravo ? UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } }) : ""}</div>`;
   }
   const amiHtml = (m) => (m ? `<section class="ac-ami" aria-label="${esc(T("ami"))}">${rangeeAmi(m, true)}</section>` : "");
   /** Un ordinateur a la place de trois amis, de deux quand une séance est prévue. Un seul bravo se propose à la fois, comme au téléphone. */
   function amisHtml(liste, m, max = 3) {
     const tous = [...(m ? [m] : []), ...liste.filter((x) => x.id !== m?.id && (x.author?.id || x.author?.name) !== (m?.author?.id || m?.author?.name))].slice(0, max);
-    return tous.length ? `<section class="ac-ami" aria-labelledby="ac-amis"><header><h2 class="t-section" id="ac-amis">${ecrire(T("amis"))}</h2><a class="ac-tout" href="/social">${ecrire(T("fil"))}</a></header>${tous.map((x) => rangeeAmi(x, x === m)).join("")}</section>` : "";
+    return tous.length ? `<section class="ac-ami" aria-labelledby="ac-amis"><header><h2 class="t-section" id="ac-amis">${ecrire(T("amis"))}</h2><a class="ac-tout" href="/social">${ecrire(T("fil"))}</a></header>${tous.map((x) => rangeeAmi(x, x === m, true)).join("")}</section>` : "";
   }
   /** Les séances notées avant le compte : la question se pose une fois, en haut. */
   const reunirHtml = (n, enCours) => (n ? `<section class="bloc ac-reunir" aria-labelledby="ac-reunir"><h2 class="t-ligne" id="ac-reunir">${ecrire(T("reunir.titre", { n }))}</h2><p class="t-secondaire">${ecrire(T("reunir.phrase"))}</p>${UI.bouton({ libelle: T("reunir.oui"), genre: "second", petit: true, inactif: enCours, attrs: { "data-reunir": true, "aria-busy": enCours ? "true" : null } })}</section>` : "");
@@ -214,7 +215,7 @@
   function dessiner() {
     if (!adopter() || !root.state?.user || !P()) return;
     const now = new Date();
-    if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.innerHTML = `${ecrire(j)}<span class="coq-large">&nbsp;${ecrire(now.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</span>`; }
+    if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.textContent = j; }
     const la = atlasOuvert(), av = la ? null : aventure(root.TitanAdventure?.snapshot);
     const perdu = inconnu();
     if (perdu && !panne && navigator.onLine) return;
@@ -226,25 +227,26 @@
     const attend = !suite && propose && !["refaire", "premiere"].includes(propose.etat);
     charpente(large ? (perdu || siennes.length ? "large" : "premier") : attend || perdu ? "petit" : "apres");
     poser("reunir", visiteur ? "" : reunirHtml(aReunir, Boolean(reunion)));
-    poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
-    poser("crete", perdu || !large ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: mois(sommets), pousse }));
+    poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length && !large ? A().comparaison(logs, { now }) : null, { premier }));
+    poser("crete", perdu || !large ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: [], pousse }));
     if (siennes.length) pousse = false;
     poser("jours", !perdu && (siennes.length || semaine.prevues) ? joursHtml(semaine, { large: large && siennes.length > 0 }) : "");
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
     poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now }) : Y().departHtml({ large }));
-    carte(siennes[0], large);
     poser("messages", messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
-    poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av));
+    poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av, large));
     poser("personnage", perdu ? "" : personnageHtml(logs));
     poser("dernieres", dernieresHtml(siennes.slice(1), { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : large ? amisHtml(A().amis(ami?.moments, { now }), A().ami(ami?.moments, { now }), partie("aujourdhui").firstChild ? 2 : 3) : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
     for (const g of zone.querySelectorAll(".ac-semaine, .ac-suite, .ac-cote")) g.toggleAttribute("data-vide", ![...g.querySelectorAll("[data-partie]")].some((x) => x.firstChild));
     zone.setAttribute("aria-busy", "false");
+    if (!large) Y().cadrer(partie("pub").querySelector(".im"), zone.querySelectorAll('[data-partie]:not([data-partie="pub"]) :is(.lig, h2, .bt)'), siennes[0]);
+    carte(siennes[0], large);
   }
   /** Le même portrait que dans la colonne et en haut de l'écran. */
   const moi = (visiteur) => ({ nom: texte("image.moi"), avatar: root.titanShell?.user?.().avatar, id: visiteur ? null : root.state.user.id });

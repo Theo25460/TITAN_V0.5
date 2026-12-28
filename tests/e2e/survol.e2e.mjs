@@ -39,6 +39,9 @@ test("mouvement réduit : rien n'avance seul ; le curseur se conduit au clavier 
     const depart = await ou(); assert.match(depart, /^Distance 0,0 km, Altitude /);
     await curseur.focus(); await page.keyboard.press("End");
     assert.equal(await curseur.inputValue(), "1000"); assert.notEqual(await ou(), depart);
+    // Le relief cache des bouts du tracé : le même, atténué, reste d'un seul tenant par-dessus.
+    await page.waitForFunction(() => (document.querySelector(".sv-devine .fait")?.getAttribute("d") || "").length > 200);
+    assert.ok(await survol(page).locator(".sv-devine .fait").evaluate((x) => x.getAttribute("d").split("M").length - 1) <= 2, "le tracé atténué ne se coupe pas");
     await page.keyboard.press("Escape"); await page.locator("dialog.sv").waitFor({ state: "detached" });
     etatPropre(o);
   } finally { await o.fermer(); }

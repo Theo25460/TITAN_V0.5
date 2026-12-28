@@ -244,3 +244,8 @@
 .cm-a-venir { display: grid; gap: 16px; }
 .cm-a-venir .cm-partage { justify-items: stretch; }
 .cm-a-venir + * { margin-top: var(--m-section); }
+/* Les cercles des amis sont en haut du Fil et « Amis » est dans la colonne complète : le côté ne garde que la recherche (F39). */
+@media (min-width: 1100px) {
+  body:has(.coq-groupes) #cm-cote .cm-vues > a[href="/social?vue=amis"] { display: none; }
+  body:has(.coq-groupes) #cm-cote .cm-vues > h2:has(+ a[href="/social?vue=amis"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
