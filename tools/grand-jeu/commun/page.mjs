@@ -2,11 +2,19 @@
 export const DEFENSES = { lumiere: "la lumière", bruit: "le bruit", eau: "l’eau", corde: "la corde" };
 
 const SAVOIRS = { "savoir.parole.1": "avec le savoir Parole", "savoir.parole.3": "Parole, rang 3", "savoir.traversee.3": "Traversée, rang 3", "savoir.ouvrage.1": "avec le savoir Ouvrage" };
-const AILLEURS = { "aube:ouvrage.pont=pierre": "si le pont de l’Aube est en pierre", "aube:ouvrage.pont=cordes": "si le pont de l’Aube est en cordes" };
+const AILLEURS = { "aube:ouvrage.pont=pierre": "si le pont de l’Aube est en pierre", "aube:ouvrage.pont=cordes": "si le pont de l’Aube est en cordes",
+  "aube:scene.lettres=donner": "si Isaure a reçu les lettres", "!aube:scene.lettres=donner": "si Isaure n’a pas reçu les lettres", "aube:scene.lettres=bruler": "si les lettres ont été brûlées", "!aube:scene.lettres": "si les lettres n’ont pas été trouvées toutes les trois",
+  "aube:scene.cave=garder": "si l’autre moufle est restée dans le sac", "!aube:scene.cave=garder": "si l’autre moufle n’est pas dans le sac",
+  "aube:scene.firmin": "si on a trouvé son nom", "!aube:scene.firmin": "si on n’a pas trouvé son nom", "marees:scene.armande": "si on a trouvé son nom", "!marees:scene.armande": "si on n’a pas trouvé son nom",
+  "obsidienne:scene.basile": "si on a trouvé son nom", "!obsidienne:scene.basile": "si on n’a pas trouvé son nom", "aurores:scene.sentinelle": "si on a trouvé son nom", "!aurores:scene.sentinelle": "si on n’a pas trouvé son nom",
+  "obsidienne:scene.four=soupe": "si on a écrit sous son mot, dans le four", "obsidienne:scene.four=bois": "si on a rentré du bois dans le four",
+  "marees:scene.veille=solenne": "si Solenne garde la lampe", "marees:scene.veille=yuna": "si Yuna garde la lampe", "!marees:scene.veille": "si on n’a pas choisi qui garde la lampe",
+  "marees:scene.foyer=allumer": "si on a allumé son feu derrière le phare", "obsidienne:scene.seul=nourrir": "si on a nourri son feu dans l’île", "aurores:scene.cercleneige=allumer": "si on a allumé son septième feu",
+  "marees:scene.foyer=couvrir": "si son bois attend derrière le phare", "obsidienne:scene.seul=couvrir": "si son feu dort sous la cendre", "aurores:scene.cercleneige=laisser": "si ses tas de bois attendent dans la neige" };
 const dire = (T) => function lire(j) {
   if (Array.isArray(j)) return j.map(lire).join(" ou ");
   if (SAVOIRS[j]) return SAVOIRS[j];
-  if (j.startsWith("aube:")) return AILLEURS[j] || "selon un choix fait dans l’Aube";
+  if (/^!?\w+:/.test(j)) return AILLEURS[j] || (j.startsWith("aube:") ? "selon un choix fait dans l’Aube" : "selon un choix fait ailleurs");
   const non = j.startsWith("!"), [famille, reste] = j.replace("!", "").split("."), [nom, valeur] = reste.split("=");
   const t = { ouvrage: () => (valeur ? `« ${T.maniere[`${nom}-${valeur}`]} »` : `« ${T.ouvrage[nom]} » fait`), scene: () => `« ${T.scene[nom].titre} » vue`, epreuve: () => "épreuve passée", balise: () => `balise « ${T.lieu[nom]} » allumée`, objet: () => (T.objet[nom] ? `avec ${T.objet[nom]}` : `avec : ${nom}`) }[famille]?.() || j;
   return non ? `avant : ${t}` : t;

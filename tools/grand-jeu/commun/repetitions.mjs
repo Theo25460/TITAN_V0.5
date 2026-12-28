@@ -11,15 +11,20 @@ import { FANTIN } from "../marees/quetes-sport.mjs";
 import OBSIDIENNE from "../obsidienne/textes.mjs";
 import { INTERIEURS as VISITES_OBSIDIENNE } from "../obsidienne/interieurs.mjs";
 import { ZELIE } from "../obsidienne/quetes-sport.mjs";
+import CIME from "../cime/textes.mjs";
+import { INTERIEURS as VISITES_CIME } from "../cime/interieurs.mjs";
+import * as nuit from "../cime/fin.mjs";
+import * as apres from "../cime/apres.mjs";
 
 export const REGIONS = {
   hameau: { textes: [HAMEAU.habitant], scenes: {}, gens: Object.fromEntries(Object.entries(HAMEAU.habitant).map(([id, h]) => [id, h.nom])), plus: [] },
   aube: { textes: [ATLAS, aube.INTERIEURS, aube.TEXTES], scenes: ATLAS.scene, gens: ATLAS.qui, plus: ["Aurel", "Firmin"] },
   marees: { textes: [MAREES, VISITES_MAREES], scenes: MAREES.scene, gens: MAREES.qui, plus: [FANTIN.nom, "Armande", "Gérard"] },
   obsidienne: { textes: [OBSIDIENNE, VISITES_OBSIDIENNE], scenes: OBSIDIENNE.scene, gens: OBSIDIENNE.qui, plus: [ZELIE.nom, "Basile"] },
+  cime: { textes: [CIME, VISITES_CIME, nuit.APAISES, nuit.FOYERS, nuit.GARDIENS, nuit.MONTENT, nuit.AUTRES, apres.HABITANTS, apres.LES_NOTRES, apres.VOISINS, apres.SAISONS, apres.CE_QUI_RESTE, apres.APRES_COUP], scenes: CIME.scene, gens: CIME.qui, plus: ["Constant"] },
 };
 /** Qui a le droit de revenir : son histoire est écrite sur deux régions, ou il traverse tout le pays. */
-export const REVIENNENT = ["Solenne", "Balt", "Isaure", "Aurel", "Edda", "Yuna"];
+export const REVIENNENT = ["Solenne", "Balt", "Isaure", "Aurel", "Edda", "Yuna", "Hermine"];
 /** Deux refrains reviennent exprès : la question du Premier Passeur et le rythme du phare. Les mots des règles et des quêtes aussi : on ne réapprend pas un geste à chaque région. */
 const EXPRES = /C’est encore loin|Sept secondes de nuit/, REGLES = /^(geste|gesteAide|etape|carte|ferme|type|parler|qui|duel|coup)\./;
 export const phrases = (o) => plat(o).flatMap(([c, t]) => (REGLES.test(c) ? [] : t.split(/(?<=[.!?…])\s+/).map((x) => x.replace(/[«»\s]+/g, " ").trim()).filter((x) => x.split(" ").length >= 4 && !EXPRES.test(x))));
