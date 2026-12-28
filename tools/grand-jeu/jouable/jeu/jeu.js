@@ -41,11 +41,15 @@ function dessiner() {
   for (const n in s.couches) if (s.montre[n] !== false && (s.alpha[n] ?? 1) > .003) L.push({ y: s.couches[n].y, c: s.couches[n], n });
   for (const p of monde.gens) if (p.visible) L.push({ y: p.y, p });
   L.sort((a, b) => b.y - a.y);
-  let ombres = false;
+  /* ce qui cache le héros le laisse deviner : on le redessine par-dessus, en transparence, avant les herbes du premier plan */
+  const h = monde.joueur, deviner = () => { if (h.visible && h.alpha > .5 ) h.dessiner(.34); };
+  let ombres = false, devine = false;
   for (const p of monde.gens) if (p.visible && p.lointain) p.dessiner();
   for (const e of L) {
+    /* les ombres se posent sur le sol, sous tout ce qui s'y dresse */
+    if (!ombres && !(e.n && /^(sol|ombre-)/.test(e.n))) { ombres = true; for (const p of monde.gens) if (!p.lointain) p.ombrer(); }
+    if (e.n === 'avant' && !devine) { devine = true; deviner(); }
     if (e.c) { const n = e.n; Rendu.couche(e.c, { feu: /^(auberge|tour)-1$/.test(n) ? Math.max(soirs * .95, 0) : lueur, alpha: s.alpha[n] ?? 1, bati: s.bati[n] ?? 1, songe: s.songe[n] || 0, clair: s.clair[n] || 0, trou: s.trous && s.trous[n] }); } else if (!e.p.lointain) {
-      if (!ombres) { ombres = true; for (const p of monde.gens) if (!p.lointain) p.ombrer(); }
       e.p.dessiner();
     }
     if (e.n === 'foyer' && F > .02) { const v = monde.souffle; Rendu.feu([FOYER[0], FOYER[1] - .1, .1], 1.15 + v * .25, .70 + .62 * F, F * vac * (1 + v * .35)); Rendu.feu([FOYER[0], FOYER[1] - .12, -1.6], 4.6, 4.6, F * vac * .30 * (.25 + .75 * R.nuit), 1); }
@@ -89,6 +93,8 @@ function avance(dt) {
 function suivreCap() { const c = $('#cap'), q = monde.mode === 'libre' && monde.guide; if (!q) { c.hidden = true; return; } const [x] = Rendu.versEcran(q.x, q.y, 0), g = x < 8, d = x > innerWidth - 8; c.hidden = !(g || d); c.className = g ? 'g' : 'd'; }
 
 /* ---------- le doigt ---------- */
+/* tout toucher se voit tout de suite, là où le doigt se pose */
+function marquer(px, py) { const e = $('#trace'); e.hidden = false; e.style.translate = `${px}px ${py}px`; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); }
 function touche(px, py) {
   if (parole && parole.age > .22) { finirParole(); if (monde.mode === 'scene') return; }
   if (monde.mode !== 'libre') return;
@@ -105,14 +111,14 @@ function touche(px, py) {
   if (!q || (q[1] > fond && !(monde.scene.nom === 'village' && q[0] < -13))) { const j = monde.joueur, [jx, , k] = Rendu.versEcran(j.x, j.y, 0); q = [j.x + (px - jx) / k, j.y]; }   // le lac, la montagne, le ciel : on va de ce côté, sans quitter le chemin
   monde.jeton = {};
   const x = borne(q[0], -20.8, 20.8), y = borne(q[1], -7.4, 18.8);
-  const e = $('#trace'); e.hidden = false; e.style.translate = `${px}px ${py}px`; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); Son.toucher();
+  Son.toucher();
   if (monde.guide && !$('#guide').classList.contains('tenir') && monde.premierPas === undefined) monde.premierPas = 1;
   monde.joueur.aller(x, y);
 }
 function fermerSonge() { if (monde.songe) { const s = monde.songe; monde.songe = null; s.fermer && s.fermer(); } }
 const ecran = $('#ecran');
 let appui = null;
-ecran.addEventListener('pointerdown', (e) => { appui = { x: e.clientX, y: e.clientY }; try { ecran.setPointerCapture(e.pointerId); } catch { /* sans gravité */ } if (monde.mode === 'geste' && monde.geste) { if (parole) finirParole(); monde.geste.debut(e.clientX, e.clientY); } else touche(e.clientX, e.clientY); });
+ecran.addEventListener('pointerdown', (e) => { marquer(e.clientX, e.clientY); appui = { x: e.clientX, y: e.clientY }; try { ecran.setPointerCapture(e.pointerId); } catch { /* sans gravité */ } if (monde.mode === 'geste' && monde.geste) { if (parole) finirParole(); monde.geste.debut(e.clientX, e.clientY); } else touche(e.clientX, e.clientY); });
 ecran.addEventListener('pointermove', (e) => { if (appui && monde.mode === 'geste' && monde.geste && monde.geste.bouge) monde.geste.bouge(e.clientX - appui.x, e.clientY - appui.y); });
 for (const n of ['pointerup', 'pointercancel']) ecran.addEventListener(n, () => { appui = null; if (monde.geste && monde.geste.fin) monde.geste.fin(); });
 addEventListener('keydown', (e) => { if (e.repeat) return; if ((e.key === ' ' || e.key === 'Enter') && document.activeElement === document.body) { if (monde.mode === 'geste' && monde.geste) monde.geste.debut(); else if (parole) finirParole(); } if (e.key === 'Escape') pauser(!monde.pause); if (monde.mode === 'libre') { const d = { ArrowLeft: [-2.5, 0], ArrowRight: [2.5, 0], ArrowUp: [0, 2], ArrowDown: [0, -2] }[e.key]; if (d) monde.joueur.aller(monde.joueur.x + d[0], monde.joueur.y + d[1]); } });

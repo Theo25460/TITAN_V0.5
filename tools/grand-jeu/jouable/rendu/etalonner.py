@@ -184,6 +184,33 @@ def scene(nom, module, prefixe='', seules=None, moments=None):
     json.dump(J, open(os.path.join(IMG, nom + '.json'), 'w'), separators=(',', ':'))
 
 
+def paroi_nue(im):
+    """Les sapins isolés de la falaise, vus de loin avec leur ombre, ressemblent à un vol d'oiseaux : la roche voisine les recouvre."""
+    A = np.asarray(im.convert('RGB')).astype(np.float32)
+    x0, x1, y0, y1 = 1020, 1290, 872, 1034
+    b = 40
+    Z = A[y0 - b:y1 + b, x0 - b:x1 + b]
+    g = Z @ np.array([.3, .59, .11], np.float32)
+    lisse = ndimage.gaussian_filter(g, .8)
+    clair = ndimage.grey_closing(lisse, footprint=np.hypot(*np.mgrid[-8:9, -8:9]) < 8.5)
+    creux = (clair - lisse) / np.maximum(clair, 1)
+    m = ndimage.binary_propagation(creux > .24, mask=creux > .10)          # un sapin est bien plus sombre que la roche ; son ombre le prolonge
+    m = ndimage.binary_dilation(m, iterations=2)
+    H, L = np.mgrid[:Z.shape[0], :Z.shape[1]]
+    pres = np.clip(np.minimum.reduce([L - b, Z.shape[1] - b - L, H - b, Z.shape[0] - b - H]) / 6, 0, 1)
+    vrai = (~m).astype(np.float32)
+    P = np.zeros_like(Z); k = np.zeros_like(g)
+    for r in (3, 6, 12, 24):                                            # du plus proche au plus large, la roche visible remplit le trou
+        n = ndimage.gaussian_filter(vrai, r)
+        c = np.stack([ndimage.gaussian_filter(Z[..., i] * vrai, r) for i in range(3)], 2) / np.maximum(n, 1e-4)[..., None]
+        q = np.clip(n / .25, 0, 1) * (1 - k); P += c * q[..., None]; k += q
+    fin = Z - np.stack([ndimage.gaussian_filter(Z[..., i], 5) for i in range(3)], 2)
+    P = P / np.maximum(k, 1e-3)[..., None] + np.roll(fin * vrai[..., None], (-31, 47), (0, 1)) * .8        # le grain de la roche d'à côté
+    a = (ndimage.gaussian_filter(m.astype(np.float32), 1.2) * pres)[..., None]
+    A[y0 - b:y1 + b, x0 - b:x1 + b] = Z * (1 - a) + P * a
+    return Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8))
+
+
 def fonds():
     """Les montagnes. Le soir et le plein jour se tirent du matin si leur calcul manque : même relief, autre lumière."""
     for etat in ('nuit', 'matin', 'jour', 'soir'):
@@ -219,6 +246,7 @@ def fonds():
         im = Image.fromarray(np.clip(tone(A * FOND[etat]) * 255 + .5 + grain, 0, 255).astype(np.uint8))
         w = 2560
         im = im.resize((w, round(im.height * w / im.width)), 1)
+        im = paroi_nue(im)
         os.makedirs(os.path.join(IMG, 'fonds'), exist_ok=True)
         im.save(os.path.join(IMG, 'fonds', f'{etat}.webp'), quality=90, method=5)
 

@@ -12,7 +12,7 @@ const BRUME = { nuit: .42, matin: .15, jour: .06, soir: .22 };
 
 const monde = {
   scene: null, gens: [], joueur: null, grains: [], cibles: [], t: 0, calme: false, mode: 'scene', pause: false, dernier: null,
-  plan: 1.2, feu: 0, souffle: 0, moment: 'nuit', etat: null, cam: { x: 0, zoom: 1, y: 0, suivre: null, decale: 0 }, tweens: [], attentes: new Set(),
+  plan: 1.5, feu: 0, souffle: 0, moment: 'nuit', etat: null, cam: { x: 0, zoom: 1, y: 0, suivre: null, decale: 0 }, tweens: [], attentes: new Set(),
 };
 
 /* ---------- le temps : tout ce qui attend peut être sauté d'un geste ---------- */

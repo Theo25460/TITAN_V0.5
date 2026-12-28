@@ -138,13 +138,13 @@ async function vallee() {
   let devant = false;
   const suivre = (dt) => {
     passage_(dt); if (O.occupe || monde.mode !== 'libre') return;
-    if (devant) { const but = Math.min(Math.max(j.x + 2.3, -5.9), 9.6); if (but - O.x > .8) O.aller(but, -.1, { allure: O.at.cycles.courir && but - O.x > 4 ? 'courir' : 'marcher' }).then((ok) => { if (ok && devant) O.regarder(j.x, j.y); }); return; }
+    if (devant) { const but = Math.min(Math.max(j.x + 1.9, -6.5), 9.6); if (but - O.x > .8) O.aller(but, -.1, { allure: O.at.cycles.courir && but - O.x > 4 ? 'courir' : 'marcher' }).then((ok) => { if (ok && devant) O.regarder(j.x, j.y); }); return; }
     if (!O.chemin.length && Math.hypot(O.x - j.x, O.y - j.y) > 2.7) O.aller(j.x - 1.5, j.y - .5, { allure: Math.abs(O.x - j.x) > 5 && O.at.cycles.courir ? 'courir' : 'marcher' }); else if (O.chemin.length && O.allure === 'marcher') O.pressee = Math.abs(O.x - j.x) > 4 ? 1.7 : 1;
   };
   monde.surImage = suivre;
   await jusque(() => j.x > -14.6); guider(null);
   murmurer(O, 'Oh. Ça revient. Derrière toi.', 3);
-  const mener_ = () => { if (devant || j.x > 7.5) return; devant = true; O.pressee = 1.15; murmurer(O, 'Viens. J’entends de l’eau.', 3); monde.but = { get x() { return Math.min(j.x + 2.7, 8.4); }, y: -1.5, fin: { x: 8.4, y: .3 } }; monde.butT = 3; monde.butD = 0; };   // le chemin se montre deux secondes après Odile
+  const mener_ = () => { if (devant || j.x > 7.5) return; devant = true; O.pressee = 1.15; murmurer(O, 'Viens. J’entends de l’eau.', 3); monde.but = { get x() { return Math.min(j.x + 2, 8.4); }, y: -1.5, fin: { x: 8.4, y: .3 } }; monde.butT = 3; monde.butD = 0; };   // le chemin se montre deux secondes après Odile
   jusque(() => j.x > -4 || monde.scene !== val).then(() => { if (monde.scene === val && !pris) mener_(); });
   /* le cairn : relever ce qui montrait le chemin */
   let n = 0, pris = false;
@@ -217,7 +217,7 @@ async function nuit() {
   let H;
   if (!tard) {
     /* on a le temps : chacun se met à l'abri d'un geste */
-    j.aller(8.6, -1.2, { allure: 'courir' }); camera({ suivre: j, zoom: 1.12, y: 0 }, 1.2);
+    j.aller(8.6, -1.2, { allure: 'courir' }); camera({ suivre: j, zoom: 1.3, y: 0 }, 1.2);
     await dire(I, 'Il arrive. Fais-les rentrer.', { muet: 1, reste: 2.6 });
     monde.mode = 'libre'; monde.tri = true;
     const clignote = (dt) => { lampe(); const L = aRentrer(); if (L.length) { L.sort((a, b) => Math.abs(a.x - monde.cam.x) - Math.abs(b.x - monde.cam.x)); const q = L[0]; if (!monde.guide || monde.guide.p !== q) guider({ p: q, get x() { return q.x; }, get y() { return q.y; }, get z() { return q.z + .1; } }); } else if (monde.guide) guider(null); };
@@ -260,7 +260,7 @@ async function nuit() {
   murmurer(I, 'La cloche ! Celle du pêcheur !', 4);
   if (E.bati.tour) { const S = monde.gens.find((p) => p.id === 'sacha'); if (S) apres(2.6, () => dire(null, 'La cloche ! Il l’écoute !', { ou: [16.6, 8, 7.5], reste: 2 })); }
   /* au joueur : traverser la nuit jusqu'à la cloche */
-  await attendre(.4); monde.mode = 'libre'; camera({ suivre: j, zoom: 1.12, y: 0 }, 1.1);
+  await attendre(.4); monde.mode = 'libre'; camera({ suivre: j, zoom: 1.4, y: 0 }, 1.1);
   guider({ x: CLOCHE[0] - .35, y: CLOCHE[1] - .2, z: 1.7 }, true);
   const fleche = $('#cap'); monde.vers = CLOCHE[0];
   let sonne = false;
@@ -277,7 +277,7 @@ async function nuit() {
     }
     await glisser(coups < 3 ? .75 : .4, () => {}); sonne = false; if (coups < 3) guider({ x: CLOCHE[0] - .35, y: CLOCHE[1] - .2, z: 1.7 }, true);
   };
-  cible({ id: 'cloche', nom: 'Sonner la cloche', x: CLOCHE[0] - .3, y: CLOCHE[1] - .5, l: 2.8, h: 3.4, toucher: sonner });
+  cible({ id: 'cloche', couche: 'cloche', nom: 'Sonner la cloche', x: CLOCHE[0] - .3, y: CLOCHE[1] - .5, l: 2.8, h: 3.4, toucher: sonner });
   /* tant qu'il n'entend rien, il tape au carreau */
   (async () => { await jusque(() => fini || (!H.chemin.length && !tard)); for (;;) { await jusqueOu(() => coups > 0 || fini, tard ? 9 : 5); if (coups > 0 || fini) return; await casser(); } })();
   await jusque(() => coups >= 3); fini = true; monde.geste = null; guider(null); ote('cloche'); monde.vers = null;
@@ -372,7 +372,7 @@ async function refaireToit(n) {
 function ciblesDuVillage() {
   const E = Etat();
   for (const n of ['auberge', 'tour']) { const O = OUVRAGES[n]; if (!E.bati[n]) cible({ id: n, nom: `${O.nom}, à relever`, x: O.x, y: O.y, l: O.l, h: O.h * .62, couche: `${n}-0`, toucher: () => songer(n) }); else cible({ id: n, nom: O.nom, x: O.x, y: O.y, l: O.l, h: O.h, couche: `${n}-1`, toucher: () => profiter(n) }); }
-  if (E.etape !== 'nuit' && E.etape !== 'lendemain') cible({ id: 'cloche', nom: 'La cloche du ponton', x: -18.2, y: 8.1, l: 2.4, h: 3.2, async toucher() { const j = monde.joueur; if (!await j.aller(-18.25, 7.5)) return; j.regarder(-18.2, 9.5); j.geste('sonner', 'debout'); Son.jouer('cloche', .7); monde.scene.clair.cloche = 1; glisser(1.8, (q) => { Rendu.etat.onde = [-17.9, 8.6, q * 14, .5 * (1 - q)]; }, sort); } });
+  if (E.etape !== 'nuit' && E.etape !== 'lendemain') cible({ id: 'cloche', couche: 'cloche', nom: 'La cloche du ponton', x: -18.2, y: 8.1, l: 2.4, h: 3.2, async toucher() { const j = monde.joueur; if (!await j.aller(-18.25, 7.5)) return; j.regarder(-18.2, 9.5); j.geste('sonner', 'debout'); Son.jouer('cloche', .7); monde.scene.clair.cloche = 1; glisser(1.8, (q) => { Rendu.etat.onde = [-17.9, 8.6, q * 14, .5 * (1 - q)]; }, sort); } });
 }
 /* un bâtiment debout sert à quelque chose : l'auberge nourrit, la tour montre loin */
 async function profiter(n) {

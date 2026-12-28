@@ -41,3 +41,7 @@ Moins de mouvement, texte agrandi, son coupé au départ, clavier et lecteur d'�
 
 Bâtiments, Héron et décors : ateliers Blender de TITAN. Corps : MPFB2 (modèles CC0). Sons : `tools/grand-jeu/son` (branche `claude/grand-jeu-son`).
 Police : Archivo (licence OFL). Histoire et répliques : branches `claude/grand-jeu-histoire` et `claude/grand-jeu-vie`.
+
+## Vérifier
+
+`node tools/run-tests.mjs parcours tests/e2e/grand-jeu-jouable.e2e.mjs` joue cinq parties au doigt, en temps accéléré, et reprend la partie à chaque étape. À lancer après tout changement de l’histoire ou de la caméra.

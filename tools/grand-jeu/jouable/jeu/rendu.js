@@ -146,7 +146,8 @@ const Rendu = (() => {
   in vec2 aP; uniform vec3 uPied; uniform vec4 uCase; uniform vec4 uTex; uniform float uMiroir; uniform vec2 uPente; out vec2 vUV; out float vH;
   void main(){ float x=mix(uCase.x,uCase.z,aP.x), z=max(mix(uCase.w,uCase.y,aP.y),0.); vH=z; vUV=vec2(mix(uTex.x,uTex.z,uMiroir>0.?1.-aP.x:aP.x),mix(uTex.y,uTex.w,aP.y));
     gl_Position=clip(ecran(uPied+vec3(x+uPente.x*z,uPente.y*z,.01))); }`,
-  `in vec2 vUV; in float vH; out vec4 o; uniform sampler2D uA; uniform float uAlpha; void main(){ float a=textureLod(uA,vUV,1.5+vH*.7).a*uAlpha*exp(-vH*.45); o=vec4(0.,0.,0.,a); }`, 'ombre');
+  `in vec2 vUV; in float vH; out vec4 o; uniform sampler2D uA; uniform float uAlpha; void main(){ float r=2.2+vH*1.5; vec2 e=vec2(exp2(r))/vec2(textureSize(uA,0))*.45;
+    float a=(textureLod(uA,vUV,r).a*2.+textureLod(uA,vUV+e*vec2(1.,0.),r).a+textureLod(uA,vUV-e*vec2(1.,0.),r).a+textureLod(uA,vUV+e*vec2(0.,1.),r).a+textureLod(uA,vUV-e*vec2(0.,1.),r).a)/6.*uAlpha*exp(-vH*.8); o=vec4(0.,0.,0.,a); }`, 'ombre');
 
   /* ---------- le feu, les étincelles, la poussière ---------- */
   const PX = compiler(COMMUN + `
@@ -158,7 +159,7 @@ const Rendu = (() => {
     float t=uT*.95, y=p.y/mix(.45,1.,uForce); p.x+=(bruit(vec2(y*2.6-t*2.3,t*.6))-.5)*.30*y;
     float n=fbm(vec2(p.x*4.6,y*2.3-t*2.2)), m=fbm(vec2(p.x*10.+4.,y*5.-t*3.7)), la=fbm(vec2(p.x*7.+t*.35,3.+t*.55));   // la : plusieurs langues côte à côte
     float l=mix(.36,.10,smoothstep(0.,1.,y)); float f=1.-smoothstep(.15,1.,abs(p.x)/l); f=f*1.35-y*(1.05+1.5*(1.-la))+(n-.5)*1.15+(m-.5)*.55+.12; f*=smoothstep(0.,.09,p.y+.03);
-    float a=smoothstep(.0,.55,f); vec3 c=mix(vec3(.85,.13,.015),vec3(1.,.42,.07),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.80,.36),smoothstep(.40,.95,f)); c=mix(c,vec3(1.,.96,.78),smoothstep(.95,1.5,f));
+    float a=smoothstep(.0,.55,f)*smoothstep(.5,.38,abs(q.x-.5)); vec3 c=mix(vec3(.85,.13,.015),vec3(1.,.42,.07),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.80,.36),smoothstep(.40,.95,f)); c=mix(c,vec3(1.,.96,.78),smoothstep(.95,1.5,f));
     o=vec4(c*a*min(1.,uForce*2.),a*.35*min(1.,uForce*2.)); }`, 'feu');
   const PP = compiler(COMMUN + `
   in vec3 aP; in vec4 aC; in float aR; out vec4 vC; void main(){ float d=aP.y-uOeilY; vC=aC; gl_Position=clip(ecran(aP)); gl_PointSize=max(1.,aR*2.*uBase.x/d*uVue.z); }`,
@@ -303,14 +304,16 @@ const Rendu = (() => {
   }
   const tex = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t || vide); };
 
-  const centreFond = () => W / 2 - (V.x * .36 / 42 * scene.base.focale - (scene.fondX || 0) * 40) * V.s / Math.max(1, vue.zoom * .8 + .2);
+  /* quand on s'approche des gens, la montagne grossit moins vite qu'eux : elle est loin */
+  const loin = () => Math.max(1, vue.zoom) ** -.6;
+  const centreFond = () => W / 2 - (V.x * .36 / 42 * scene.base.focale - (scene.fondX || 0) * 40) * loin() * V.s / Math.max(1, vue.zoom * .8 + .2);
   /* un point du ciel ou des montagnes (degrés), posé à 200 m pour les grains */
-  function duFond(lon, lat) { const b = scene.base, ex = centreFond() + lon * 40 * V.s, ey = V.hy - lat * 40 * V.s, d = 200; return [((ex - W / 2) / V.s + V.du) / b.focale * d + V.ex, d + b.oeil[1], b.oeil[2] - (ey - V.hy) / V.s / b.focale * d]; }
+  function duFond(lon, lat) { const b = scene.base, k = 40 * loin() * V.s, ex = centreFond() + lon * k, ey = V.hy - lat * k, d = 200; return [((ex - W / 2) / V.s + V.du) / b.focale * d + V.ex, d + b.oeil[1], b.oeil[2] - (ey - V.hy) / V.s / b.focale * d]; }
   function fond(zone, eau) {
     avec(PF);
     const u = P.u, F = scene.fonds;
     tex(0, F[etat.a] || F[etat.b]); tex(1, F[etat.b] || F[etat.a]);
-    const parDeg = 40 * V.s;
+    const parDeg = 40 * loin() * V.s;
     gl.uniform1f(u.uMix, etat.mix); gl.uniform1f(u.uExpo, etat.expo); gl.uniform1f(u.uGrisCiel, etat.grisCiel); gl.uniform1f(u.uEau, eau ? 1 : 0); gl.uniform1f(u.uCourant, scene.courant || 0);
     gl.uniform4f(u.uFond, centreFond(), parDeg, scene.lat[0], scene.lat[1]);
     gl.uniform4f(u.uLune, .5, .62, .9, etat.nuit); gl.uniform1f(u.uEtoiles, etat.nuit * .8); gl.uniform4f(u.uZone, ...zone);
@@ -357,7 +360,7 @@ const Rendu = (() => {
     const u = PO.u, un = (px, py, a) => { gl.uniform2f(u.uPente, px, py); gl.uniform1f(u.uAlpha, a * (o.alpha ?? 1)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     gl.uniform3fv(u.uPied, pied); gl.uniform4fv(u.uCase, q.c); gl.uniform4fv(u.uTex, q.t); gl.uniform1f(u.uMiroir, o.miroir ? 1 : 0);
     un(.02, .10, .30);                                         // le contact avec le sol, toujours
-    const h = Math.max(.22, L.dir[2]), kx = -L.dir[0] / h; let ky = -L.dir[1] / h; if (Math.abs(ky) < Math.abs(kx) * .95) ky = (ky < 0 ? -1 : 1) * Math.abs(kx) * .95; const n = Math.hypot(kx, ky), m = Math.min(n, 1.5) / (n || 1);
+    const h = Math.max(.22, L.dir[2]), kx = -L.dir[0] / h; let ky = -L.dir[1] / h; if (Math.abs(ky) < Math.abs(kx) * .95) ky = (ky < 0 ? -1 : 1) * Math.abs(kx) * .95; const n = Math.hypot(kx, ky), m = Math.min(n, .85) / (n || 1);
     un(kx * m, ky * m, L.ombre);
     const F = etat.foyer, dx = pied[0] - F.x, dy = pied[1] - F.y, r = Math.hypot(dx, dy);
     if (F.f > .05 && r < 8) un(dx / r * Math.min(2.2, .5 + r * .5), dy / r * Math.min(1.6, .5 + r * .5), Math.min(.6, F.f * .7) * (1 - r / 8) * etat.nuit);

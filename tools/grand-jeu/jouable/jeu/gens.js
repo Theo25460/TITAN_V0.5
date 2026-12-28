@@ -69,7 +69,7 @@ class Personne {
     const F = C[k];
     return { f: F[Math.min(F.length - 1, Math.floor(this.phase * F.length))], miroir };
   }
-  dessiner() { const q = this.visible && this.alpha > .01 && this.image(); if (q) Rendu.personne(this.at, q.f, [this.x, this.y, this.z + (this.dz || 0)], { miroir: q.miroir, alpha: this.alpha, ech: this.ech, clair: this.clair, spectre: this.spectre }); }
+  dessiner(part = 1) { const q = this.visible && this.alpha > .01 && this.image(); if (q) Rendu.personne(this.at, q.f, [this.x, this.y, this.z + (this.dz || 0)], { miroir: q.miroir, alpha: this.alpha * part, ech: this.ech, clair: this.clair, spectre: this.spectre }); }
   ombrer() { const q = this.visible && this.alpha > .3 && !this.sansOmbre && this.image(); if (q) Rendu.ombre(this.at, q.f, [this.x, this.y, this.z], { miroir: q.miroir, alpha: this.alpha, ech: this.ech }); }
   boite() { const q = this.image(); if (!q) return null; const [x, y, k] = Rendu.versEcran(this.x, this.y, this.z), e = k * this.ech / this.at.ppm, sol = this.at.cel[1] - this.at.pied; const h = (sol - q.f[5]) * e, w = Math.max(q.f[2] * e, 34); return [x - w / 2, y - h, x + w / 2, y + 6]; }
 }
