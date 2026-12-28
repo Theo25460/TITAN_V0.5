@@ -217,7 +217,7 @@ test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
 });
 
-test("ACC-08 : deux séances et « Tout voir »", async () => {
+test("ACC-08 : deux séances et « Toutes »", async () => {
   await ouvrir();
   const bloc = screen.getByTestId("accueil-dernieres");
   // La plus récente a son image ; celle d'avant, une rangée. Deux séances en tout, jamais la même deux fois.

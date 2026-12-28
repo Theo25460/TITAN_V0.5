@@ -1334,6 +1334,7 @@ direct: {
       quand: { question: "Ta prochaine séance, c’est quand ?", demain: "Demain", deuxJours: "Dans 2 jours", autre: "Autre jour", saisPas: "Je ne sais pas", daccord: "D’accord. Le Planning est là quand tu veux.", prevue: "Prévue {jour}", calendrier: "Mon calendrier" },
       combien: { question: "Combien de jours par semaine te conviennent ?", jours: { un: "{n} jour", plusieurs: "{n} jours" }, autre: "Autre", tard: "Plus tard", tenue: "Semaine tenue", visee: "C’est noté. Tu peux changer ici, sur le chiffre." },
       dernieres: "Dernières séances",
+      toutes: "Toutes",
       colonnes: { seance: "Séance", date: "Date", duree: "Durée", mesure: "Mesure", detail: "Détail" },
       ami: "Un ami",
       amis: "Tes amis",

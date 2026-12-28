@@ -125,7 +125,7 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .titan .cr-choix > button:disabled { opacity: .45; }
 .cr-erreur { margin-top: 12px; color: var(--erreur); }
 @media (min-width: 700px) { .cr-mission { inset: auto 24px 24px auto; width: 380px; max-height: calc(100% - 120px); } }
-@media (min-width: 1100px) { .cr-mission { inset: auto 32px 32px auto; width: 400px; padding: 24px 24px 16px; } }
+@media (min-width: 1100px) { .cr-mission { inset: auto 32px 32px auto; width: min(400px, 35vw); padding: 24px 24px 16px; } }
 @media (hover: hover) { .titan .cr-choix > button:hover { background: var(--creux-2); } }
 
 /* ---------- Les feuilles ---------- */

@@ -108,10 +108,10 @@
   /** Les séances d'avant : deux rangées au téléphone, un tableau de trois lignes sur un ordinateur. */
   function dernieresHtml(liste, { large = false } = {}) {
     if (!liste.length) return "";
-    // Au téléphone, la dernière séance est racontée au-dessus : une seule d'avant suffit, « Tout voir » mène aux autres.
-    // Une seule séance au téléphone : sa rangée se suffit, sans titre ni « Tout voir ».
+    // Au téléphone, la dernière séance est racontée au-dessus : une seule d'avant suffit, « Toutes » mène aux autres.
+    // Une seule séance au téléphone : sa rangée se suffit, sans titre ni « Toutes ».
     if (!large && liste.length === 1) return `<section class="ac-dernieres seule" aria-label="${esc(T("dernieres"))}">${K().rangee(liste[0])}</section>`;
-    const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(texte("commun.toutVoir"))}</a></header>`;
+    const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(T("toutes"))}</a></header>`;
     if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${K().rangee(liste[0])}</div></section>`;
     const c = (cle) => `<th scope="col">${ecrire(T(`colonnes.${cle}`))}</th>`;
     const lignes = liste.slice(0, 3).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td class="t-ligne">${ecrire(m.valeur)}</td></tr>`; }).join("");

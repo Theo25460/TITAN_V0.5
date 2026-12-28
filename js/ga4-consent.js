@@ -261,16 +261,16 @@
     // same (ENT-04). The page keeps a bottom margin of the banner's height, and the button that saves a session rises above it.
     style.textContent = [
       ".titan-ga4-banner,.titan-ga4-settings{font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}",
-      ".titan-ga4-banner{position:fixed;z-index:10001;inset:auto 0 0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 24px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(226,234,236,.17);background:#131920;color:#F1F3EF}",
+      ".titan-ga4-banner{position:fixed;z-index:10001;inset:auto 0 0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 24px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--trait,rgba(19,36,42,.13));background:var(--fond-feuille,#FFFFFF);color:var(--encre,#13242A)}",
       ".titan-ga4-banner p{flex:0 1 auto;margin:0;max-width:none;font-size:.875rem;line-height:1.43;color:inherit;text-wrap:pretty}",
       ".titan-ga4-controls{display:flex;flex:0 1 420px;gap:8px}",
       ".titan-ga4-controls>*{flex:1 1 0;min-width:0;min-height:44px;box-sizing:border-box;padding:4px 8px;border:0;border-radius:8px;font:700 .875rem/1.3 Archivo,system-ui,sans-serif}",
-      ".titan-ga4-controls a{flex:0 1 auto;display:flex;align-items:center;padding-inline:0 8px;color:#AEB7BD;font-weight:500;text-decoration:underline;text-underline-offset:3px}",
-      ".titan-ga4-controls button{background:#232D39;color:#F1F3EF;text-align:center;cursor:pointer}",
-      ".titan-ga4-settings{display:block;min-height:44px;padding:0;border:0;background:none;color:#AEB7BD;font-size:.875rem;font-weight:500;text-align:start;cursor:pointer}",
-      "@media(hover:hover){.titan-ga4-controls button:hover{opacity:.82}.titan-ga4-settings:hover{color:#F1F3EF;text-decoration:underline;text-underline-offset:3px}}",
+      ".titan-ga4-controls a{flex:0 1 auto;display:flex;align-items:center;padding-inline:0 8px;color:var(--encre-2,#3E4E54);font-weight:500;text-decoration:underline;text-underline-offset:3px}",
+      ".titan-ga4-controls button{background:var(--creux-2,#DDE4E1);color:var(--encre,#13242A);text-align:center;cursor:pointer}",
+      ".titan-ga4-settings{display:block;min-height:44px;padding:0;border:0;background:none;color:var(--encre-2,#3E4E54);font-size:.875rem;font-weight:500;text-align:start;cursor:pointer}",
+      "@media(hover:hover){.titan-ga4-controls button:hover{opacity:.82}.titan-ga4-settings:hover{color:var(--encre,#13242A);text-decoration:underline;text-underline-offset:3px}}",
       ".titan-ga4-settings.is-floating{position:fixed;z-index:10000;left:16px;bottom:env(safe-area-inset-bottom,0px)}",
-      ".titan-ga4-settings:focus-visible,.titan-ga4-banner :focus-visible{outline:3px solid #3DD9E8;outline-offset:2px}",
+      ".titan-ga4-settings:focus-visible,.titan-ga4-banner :focus-visible{outline:3px solid var(--cyan,#B8107A);outline-offset:2px}",
       "html.titan-ga4-open body{padding-bottom:var(--ga4-h,0px)}",
       // Not over the side rail of the app, nor over its tab bar; the choice reopens from Réglages.
       "@media(min-width:700px){body[data-territory] .titan-ga4-banner{left:var(--rail,88px)}}",

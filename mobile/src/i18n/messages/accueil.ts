@@ -17,7 +17,7 @@ export default defineMessages({
     "accueil.le": "le {jour}",
     "accueil.demarrer": "Démarrer",
     "accueil.refaire": "Refaire",
-    "accueil.tout": "Tout voir",
+    "accueil.tout": "Toutes",
     "accueil.dejaFait": "Déjà fait",
     "accueil.courtNom": "10 minutes, {sport}",
     "accueil.reprendre": "Reprendre",

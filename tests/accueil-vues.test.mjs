@@ -124,12 +124,12 @@ test("ACC-08 : au téléphone, la dernière séance racontée puis une rangée (
   const liste = Array.from({ length: 6 }, (_, i) => course({ id: `c${i}`, client_event_id: `c${i}` }));
   // La page donne ici les séances d'avant : la plus récente a déjà sa publication, avec sa carte ou son dessin. Deux séances en tout, comme avant.
   assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 1);
-  assert.match(V.dernieresHtml(liste), /href="\/journal"[^>]*>Tout voir/);
+  assert.match(V.dernieresHtml(liste), /href="\/journal"[^>]*>Toutes</);
   const h = V.dernieresHtml(liste, { large: true });
   assert.equal((h.match(/<tr>/g) || []).length, 4);
   assert.equal((h.match(/<th scope="col">/g) || []).length, 3);
   assert.equal(V.dernieresHtml([]), "");
-  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Tout voir/, "une seule séance : sa rangée se suffit");
+  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Toutes/, "une seule séance : sa rangée se suffit");
 });
 
 test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () => {

@@ -349,7 +349,8 @@ test("l'Accueil suit : « Ouvrir la carte » avant la première visite, puis les
   try {
     await ligne.waitFor();
     assert.equal(plat(await ligne.innerText()), "Aventure Ouvrir la carte");
-    assert.equal(await page.locator("#qg-art").getAttribute("data-world"), "atlas");
+    // F39 : l'image peinte de l'Accueil est partie ; le monde se lit sur la rangée de l'Aventure.
+    assert.equal(await ligne.getAttribute("data-aventure"), "atlas");
     await axe(page, "accueil");
     await ligne.click();
     await quitterScene(page, await (await ecran(page).waitFor(), entrer(page)));
@@ -358,7 +359,8 @@ test("l'Accueil suit : « Ouvrir la carte » avant la première visite, puis les
     assert.equal(plat(await ligne.innerText()), "La vallée de l’Aube 9 balises allumées");
     await page.evaluate(() => { const v = window.titanFlags, lire = v.enabled.bind(v); v.enabled = (cle, d) => (cle === "screens.atlas" ? false : lire(cle, d)); dispatchEvent(new CustomEvent("titan:flags-updated")); });
     await page.waitForFunction(() => !["", "atlas"].includes(document.querySelector("#qg [data-aventure]")?.dataset.aventure || ""));
-    assert.notEqual(await page.locator("#qg-art").getAttribute("data-world"), "atlas");
+    assert.notEqual(await ligne.getAttribute("data-aventure"), "atlas");
+    assert.equal(await page.locator("#qg-art").count(), 0);
     assert.deepEqual(f.erreurs, []);
   } finally { await f.context.close(); }
 });

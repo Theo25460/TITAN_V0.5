@@ -72,7 +72,7 @@ function RangeeMission() {
   );
 }
 
-/** Les séances d'avant : la plus récente est racontée au-dessus (F39). Une seule suffit, « Tout voir » mène aux autres. */
+/** Les séances d'avant : la plus récente est racontée au-dessus (F39). Une seule suffit, « Toutes » mène aux autres. */
 export function Dernieres({ logs }: { logs: TrainingLog[] }) {
   const navigation = useNavigation();
   const ouvrir = (id: string) => navigation.navigate("SessionDetail", { id });

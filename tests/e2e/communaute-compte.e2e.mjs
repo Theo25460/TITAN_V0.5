@@ -329,8 +329,8 @@ test("ajouter un ami, le défier, le retirer et écrire à son équipe marchent 
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await appele(page, "titan_social_remove");
   await fermee(page);
-  await page.locator("header nav").getByRole("link", { name: "Clubs", exact: true }).or(page.getByRole("link", { name: "Retour", exact: true })).first().click();
-  await page.locator("header nav").getByRole("link", { name: "Clubs", exact: true }).click();
+  // F39 : sur un ordinateur, les vues de la Communauté vivent dans la colonne du menu.
+  await page.locator(".coq-groupes").getByRole("link", { name: "Clubs", exact: true }).click();
   await page.locator("[data-dernier]").click();
   await champMessage(page).fill("Bravo l’équipe");
   await champMessage(page).press("Enter");

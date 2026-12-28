@@ -192,7 +192,7 @@ test("ACC-08 : sur un ordinateur, la semaine en travers, la séance racontée et
     assert.equal(await x("dernieres"), gauche);
     assert.ok((await partie(page, "jours").boundingBox()).width > 1050, "la semaine traverse la page");
     for (const n of ["tete", "crete", "objectif", "aventure", "ami"]) assert.ok(await x(n) > gauche + 600, `${n} à droite`);
-    assert.equal(await page.getByRole("table").getByRole("row").count(), 5);
+    assert.equal(await page.getByRole("table").getByRole("row").count(), 4); // trois séances et l'en-tête : la dernière est racontée au-dessus (F39)
     assert.equal(await page.locator(".gr-crete path").count() > 12, true);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => !document.querySelector("#qg table") && document.querySelector('[data-partie="ami"]').previousElementSibling?.dataset.partie === "dernieres");
