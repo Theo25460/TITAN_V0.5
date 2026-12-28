@@ -284,6 +284,10 @@ describe("controls", () => {
       expect(picked).toHaveBeenCalledTimes(1);
     } finally { Platform.OS = os; }
   });
+  it("F38: what was done last time is fainter than a typed value and than a secondary text, as on the website", () => {
+    render(<><MeasureField label="Distance" unit="km" value="" placeholder="15,8" testID="km" /><DurationField label="Durée" value={{ h: "", m: "", s: "" }} last={{ h: "1", m: "22", s: "" }} onChange={() => {}} /></>);
+    for (const id of ["km", "duration-h", "duration-m"]) expect(screen.getByTestId(id).props.placeholderTextColor).toBe(`${colors.tx2}8C`); // 55 %
+  });
   it("elsewhere the system selects the minutes by itself", () => {
     render(<DurationField label="Durée" value={{ h: "", m: "45", s: "" }} onChange={() => {}} />);
     expect(screen.getByTestId("duration-m").props.selectTextOnFocus).toBe(true);

@@ -431,7 +431,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   let unit = Sports.unitOf(sport);
   if (form === "distance") {
     const km = num(d.distance);
-    if (km === null && dur !== null && !d.gpx) {
+    if (km === null && dur !== null) {
       // Same contract as the website (V11-11): an unknown distance is not 0 km; the session is recorded by its duration alone.
       data.unitOverride = "min";
       data.val1 = dur;

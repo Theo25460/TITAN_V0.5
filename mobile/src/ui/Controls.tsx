@@ -50,6 +50,8 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, ac
   );
 }
 
+/** What was done last time, not typed yet: the secondary ink at 55 %, as on the website (css/titan/seance.css). */
+const LAST_TIME = `${colors.tx2}8C`;
 /** A measure: a large underlined figure, its unit on the right, the keyboard of numbers. `placeholder`: what was done last time, in grey. */
 export function MeasureField({ label, unit, size = "mid", error, inputRef, onFocus, onBlur, ...input }: Omit<TextInputProps, "style"> & { label: string; unit?: string; size?: "mid" | "big"; error?: string; inputRef?: Ref<TextInput> }) {
   const space = useSpace();
@@ -62,7 +64,7 @@ export function MeasureField({ label, unit, size = "mid", error, inputRef, onFoc
       <Txt as="secondary">{label}</Txt>
       <View style={[styles.measure, { borderBottomColor: error ? colors.err : focused ? space.accent : colors.line4 }]}>
         <TextInput
-          ref={inputRef} keyboardType="decimal-pad" selectTextOnFocus maxFontSizeMultiplier={maxScale ?? 2} placeholderTextColor={colors.tx2} selectionColor={space.accent} cursorColor={space.accent}
+          ref={inputRef} keyboardType="decimal-pad" selectTextOnFocus maxFontSizeMultiplier={maxScale ?? 2} placeholderTextColor={LAST_TIME} selectionColor={space.accent} cursorColor={space.accent}
           {...input}
           accessibilityLabel={[label, unit].filter(Boolean).join(", ")} accessibilityHint={error}
           onFocus={(e) => { setFocused(true); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
@@ -100,7 +102,7 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
         <TextInput
           ref={(node) => { fields.current[key] = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; }}
           testID={`${testID}-${key}`} editable={shown} value={value[key]} onChangeText={(v) => onChange({ [key]: v })} keyboardType="number-pad" maxLength={key === "m" ? 4 : 2} selectTextOnFocus={!android}
-          placeholder={grey} placeholderTextColor={colors.tx2} maxFontSizeMultiplier={cap} selectionColor={space.accent} cursorColor={space.accent}
+          placeholder={grey} placeholderTextColor={LAST_TIME} maxFontSizeMultiplier={cap} selectionColor={space.accent} cursorColor={space.accent}
           accessibilityLabel={`${label}, ${name}`} accessibilityHint={error} onFocus={() => { setFocused(true); if (android && value[key]) fields.current[key]?.setSelection(0, value[key].length); onFocus?.(); }} onBlur={() => setFocused(false)}
           style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * 0.41) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
         />
