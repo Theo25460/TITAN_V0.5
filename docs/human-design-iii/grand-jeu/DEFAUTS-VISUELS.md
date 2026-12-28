@@ -55,7 +55,8 @@ Source d'avant : `rendu/personnes.py` (branche `claude/f29-jouable`, 3eb1016b). 
 | bivouac | corps illisible, feu en autocollant, renard trop petit ; bas de l'image vide et noir | en cours | le pré descend maintenant jusqu'à nous, rendu final en attente ; flamme haute pour trois bûches, base brûlée en blanc ; bras et genou se confondent ; renard trop lisse | 256b0c25b |
 | refuge | cape en cloche, neige sans poids | repris | sac très grand, ourlet trop régulier, pieds peu ancrés, fenêtres blanches, bas vide | 9def2edba |
 | halte | cape en plastique avec un double col en l'air, main fondue dans le bâton, roche en pâte | repris | bas de l'image flou ; passe neuve à faire | d2a7a2fa3 |
-| belvedere, cercle, ouvert, clairiere, atelier | cape en plastique, roche en pâte, feu plat | en cours | calcul prêt, en attente derrière le jeu | |
+| belvedere | coussin sur les épaules, cape en sac sans pieds, roche en pâte | repris | cape sage, sans usure ; tas de pierres taillé au couteau ; passe neuve à faire |  |
+| cercle, ouvert, clairiere, atelier | cape en plastique, roche en pâte, feu plat | en cours | calcul prêt, en attente derrière le jeu | |
 | debut, pont, porte | id. | en cours | source reprise, première épreuve à voir | |
 | epreuves : cerf, pierres, renard, veilleur et leurs regards | roche molle, renard trop loin | en cours | | |
 
