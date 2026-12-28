@@ -4,7 +4,7 @@
 -- Kept: the zones already written in the sessions, where the day rule (v2-11) reads them: no session changes day, no XP and no credit moves. An import made
 --   afterwards has no zone again: it is counted on Paris time. A session imported from a journey counts again for « today » until the next one is recorded.
 --   private.titan_imported_activities.zone keeps what each import said; no function reads it any more, the account export still shows it.
--- Undo first: nothing.
+-- Undo first: v2-39. Refused as long as it is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-37/00-check-before.sql says ok = true once every later package is undone too.
 -- The line that starts with --ERASE also deletes what each import said of its zone. Only the owner decides that.

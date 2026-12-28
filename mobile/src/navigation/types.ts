@@ -136,6 +136,8 @@ export type RootParams = {
   Account: undefined;
   Password: undefined;
   DataExport: undefined;
+  /** F21: the Carnet scellé. */
+  MonCarnet: undefined;
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;

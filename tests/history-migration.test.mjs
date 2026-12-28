@@ -216,3 +216,17 @@ test("the reasons the client sends are exactly the ones the server accepts; the 
   ]);
   assert.match(M.withdrawText({})[0], /rien ajouté/);
 });
+
+test("F21: the website's own « Exporter mes données » file is read back, from the account and from the device alone", () => {
+  const log = (n, extra = {}) => ({ id: `${n}0000000-0000-4000-8000-000000000001`, client_event_id: `${n}1111111-0000-4000-8000-000000000001`, sport: "running", val: 10, unit: "km", xp: 120, date: `2026-03-0${n}T06:00:00Z`, details: { duration: 50 }, ...extra });
+  const logs = [log(1), log(2), log(3, { archived_at: "2026-04-01T00:00:00Z" })];
+  const commun = { exportedAt: "2026-11-20T10:00:00.000Z", pendingSessions: [] };
+  // js/app/reglages.js, exportJson: the account's answer sits under « cloud », what the device keeps under « localState ».
+  const compte = M.parse(JSON.stringify({ ...commun, source: "account", localState: { history: [log(1)] }, cloud: { userId: "u", trainingLogs: logs } }), { now: NOW });
+  assert.equal(compte.format, "titan_json");
+  assert.deepEqual(compte.rows.map((r) => r.item?.id || r.reason), ["titan-11111111-1772344800", "titan-21111111-1772431200", "archived_in_export"], "the account is complete: the device copy adds nothing");
+  const appareil = M.parse(JSON.stringify({ ...commun, source: "device", localState: { history: [log(1), log(2)], archivedHistory: [logs[2]] } }), { now: NOW });
+  assert.deepEqual(appareil.rows.map((r) => r.item?.id || r.reason), compte.rows.map((r) => r.item?.id || r.reason), "the same ids: one file after the other creates nothing twice");
+  assert.throws(() => M.parse(JSON.stringify({ ...commun, source: "device", localState: {} }), { now: NOW }), /ne contient pas de séances/);
+  assert.throws(() => M.parse(JSON.stringify({ cloud: null, localState: "x" }), { now: NOW }), /ne contient pas de séances/);
+});

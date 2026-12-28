@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "a1d1f10d1f390995c0f83b588be73a9847ef2642",
+  "sha": "e668a404ff99a5a8bbf49e755bcc9f37517b8d31",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -29,6 +29,10 @@
     "gpx.js": "559501acc2f253907289f0e75883495c526842e47a702cc8c70aa2a80a3b22fa",
     "fuseau.js": "4f35bc02e98239328a7340d56e24fabfb660cfdc378b09f9d20a4850058c30ee",
     "tz-lookup-11.8.0.js": "a08388e1ee9286a80f5d00614f8bdd2024e8399e114559d3d2611e2eee6499a0",
+    "tweetnacl-1.0.3.js": "49b25f29f6eae7323833b9c8417b7aac7878b4da26613cf222ab181a32e2fb7b",
+    "carnet-cles.js": "ad6d201a792a5d7e4578b0326592033b9c76781b9cef29d5b5e4c78f1e718667",
+    "carnet-scelle.js": "34ae649a2220bddde326e28c6976505ef0c690d8014576eb9943570c5aa8705d",
+    "carnet-cachet.js": "cefafb53c2f2081d5fd6b887aa12a857fdf8cd359e988807e2bc42c0dc822aa4",
     "fit.js": "3c02cfa4e13796de2fdbcf42e3cceb6c9139a8c2e13cde15e3664a0efe21e0a8",
     "trace.js": "41c75998abd97ecb6d24ad8d65a7d98d1e4c3f8228ab70eeee3d4779f185a360",
     "activity-file.js": "87d95a327369aa332a4051605d7b418081222f9bd337fe8d795f33c73a8c6ab6",
@@ -67,7 +71,7 @@
     "accords.js": "566b2c942457012439300e52f608dada20d1d4aa939f6f1eb91f2e18b9a16a75",
     "session-match.js": "52476a8e99d55651c3e025d6a9377659583bfcd5fe80c3ec1234fdaf1414a13f",
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
-    "history-migration.js": "9945c9f64ed87a25535fd342d52adf9df71695892082a72d67c9972dd23b6e25",
+    "history-migration.js": "8e20f916f422ae09c7f9bbd66cb564af8dc2c80c3814cdd6b4174af3c0a29629",
     "history-window.js": "7b487150a0141a95ef8848c6358e88dd8bb77c43f5efdba3f88d3dc25d841ce6",
     "serveur-calme.js": "f03a69c367ee8e4bd5325963ac00cc8e84acfdea7494d181aceefcbdeb01520e",
     "week-plan.js": "b7f2ca63ac6f0a4f74c77bb9052575560360ea88179c62a041e2985607f0c528",
