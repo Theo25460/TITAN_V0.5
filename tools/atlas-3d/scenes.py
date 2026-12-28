@@ -141,13 +141,25 @@ def bivouac():
     o.rotation_euler = (0, math.radians(-90), 0)
     o.parent = a
     groupe(feu, 1.0, 58, loc=s.p(.36, .22, -.01))
+    # devant le feu, le pré descend jusqu'à nous : le bas de l'image vit, la lueur s'y éteint peu à peu
+    te = mat('pre', (.050, .046, .026), .95, bump=1, scale=10, var=.38)
+    k = (s.Y < -1.4) & (s.Y > -3.2) & (np.abs(s.X) < 2.2)
+    z0 = float(np.percentile(s.Z[k & (s.Y > -2.2)], 92)) + .02
+    print('saillie', s.h(.1, -.8), s.h(.1, -1.5), z0, s.Z[k].max())
+    f = lambda X, Y: z0 + .05 * bruit2(X, Y, .8, 4) + .015 * bruit2(X, Y, 4, 3) - .05 * np.clip(-1.9 - Y, 0, 9) - .5 * np.clip(Y + 1.2, 0, 9)
+    _, X, Y, Z = terrain(f, -4, 4, -6, -.6, 300, te, 'pre')
+    b = bruit2(X, Y, 1.3, 4)
+    semer(touffes('herbe-haute', (.100, .105, .040), .10, .34, 26, 4, 1), X, Y, Z, np.clip(b + .8, .06, 2) * (Y > -5.2) * (Y < -1.2), 9000, .55, 1.35, 5)
+    b = bruit2(s.X, s.Y, 1.3, 4)
+    semer(touffes('herbe-pres', (.100, .105, .040), .10, .34, 26, 4, 2), s.X, s.Y, s.Z, np.clip(b + .75, .04, 2) * (s.Y < -.55) * (s.Y > -1.7) * (np.abs(s.X) < 3) * (np.hypot(s.X - .36, s.Y - .22) > .75), 1500, .55, 1.3, 6)
     importer('renard-couche', s.p(1.10, .50, .005), 2, 1.60)
     ciel_degrade([(0, (.050, .085, .115)), (.10, (.026, .052, .080)), (.45, (.0065, .015, .032)), (1, (.0025, .0060, .015))], 1.0, etoiles=9.0, dens=120, voie=.16)
     sun(38, -52, .75, (.60, .78, 1), .01)
     panneau((-2.6, 2.2, 2.7), (-.5, -.2, .8), 70, (.50, .72, 1), 1.0)
     panneau((-2.4, -4.6, 2.6), (-.4, -.2, .7), 16, (.50, .70, 1), 2.0)
-    cam((.06, -6.0, 1.62), (.06, 0, 1.00), 27, (L, H))
-    return dict(exposition=.55, bloom=.75, seuil=.72, force=.55)
+    panneau((2.6, -5.6, 3.4), (.1, -3.0, -.1), 95, (.52, .72, 1), 2.6)           # la lune sur l'herbe
+    cam((.06, -6.0, 1.62), (.06, 0, 1.06), 27, (L, H))
+    return dict(exposition=.55, bloom=.75, seuil=.72, force=.40, bas=.68)
 
 
 def atelier():
