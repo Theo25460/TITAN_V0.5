@@ -193,6 +193,11 @@
     return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
   }
 
+  /** La date, puis une ligne par chose à savoir : l'heure n'est que supposée, la séance est trop ancienne pour l'XP. Le toucher ouvre la date et son fuseau. */
+  function quand(m) {
+    const lignes = [m.supposee, m.ancienne ? t("ancienne") : ""].filter(Boolean);
+    return `<div class="quand">${UI.rangee({ visuel: `<span class="sp">${UI.icone("calendar")}</span>`, titre: m.quand, detail: lignes.join("\n"), action: true, attrs: { "data-act": "quand", "aria-haspopup": "dialog", "aria-label": [`${t("quand")} : ${m.quand}`, lignes.join(" ")].filter(Boolean).join(". ") } })}</div>`;
+  }
   function fichier(f) {
     if (!f) return "";
     return `<section class="fichier" data-gpx-summary tabindex="-1" aria-label="${esc(t("fichier"))}">${f.trace ? `<div class="trace">${f.trace}</div>` : ""}
@@ -212,7 +217,7 @@
         ${m.correction ? UI.bandeau({ texte: m.correction, ton: "erreur", attrs: { "data-correction": true } }) : ""}
         ${m.reprise ? UI.bandeau({ texte: t("reprise", { quand: m.reprise }), action: t("recommencer"), attrs: { "data-resume": true } }) : ""}
         ${fichier(m.fichier)}
-        <div class="quand">${UI.rangee({ visuel: `<span class="sp">${UI.icone("calendar")}</span>`, titre: m.quand, detail: m.ancienne ? t("ancienne") : "", action: true, attrs: { "data-act": "quand", "aria-haspopup": "dialog", "aria-label": `${t("quand")} : ${m.quand}` } })}</div>
+        ${quand(m)}
         ${corps(m)}${m.structure || m.S.prevu || m.S.efforts?.length ? root.TitanSaisieStructure?.suite(m) || "" : ""}
         ${UI.curseur({ id: "rpe", valeur: S.rpe, attrs: { "data-rpe": true } })}
         ${mesures(m)}

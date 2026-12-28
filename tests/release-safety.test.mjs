@@ -158,6 +158,7 @@ test('public build excludes hidden image editor files and directories while pres
     'network-error.html':'offline','manifest.json':'{}','favicon.ico':'icon','image/logo-192.png':'logo',
     'css/fonts/archivo-latin-variable.woff2':'font',
     'js/vendor/qrcode-generator-1.4.4.js':'/* vendor fixture */',
+    'js/vendor/tz-lookup-11.8.0.js':'/* vendor fixture */',
     'js/core/gpx-worker.js':'/* worker fixture */',
     'image/boss/guardian.webp':'real-image', 'image/boss/plain.png':'real-png',
     'image/boss/.guardian.png.editor-temp':'temporary-original', 'image/.draft/hidden.webp':'temporary-draft',

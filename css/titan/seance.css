@@ -55,6 +55,7 @@ body[data-en-seance] .asc-page-head.fille > h1 { flex: 1 0 0; }
 body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline: auto -16px; }
 .saisie { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
 .saisie > .quand { margin-block: -12px; }
+.saisie > .quand .t-secondaire { white-space: pre-line; } /* une ligne par chose à savoir */
 .titan .saisie .lig { min-height: 56px; padding-block: 6px; }
 .saisie .bandeau { border-radius: var(--r-moyen); padding-inline-start: 14px; }
 .principales { display: grid; gap: 20px; }

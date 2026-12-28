@@ -9,7 +9,7 @@ import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
 import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
-import { Accords, HistoryWindow } from "../core";
+import { Accords, Fuseau, HistoryWindow } from "../core";
 import { completionToSend, detailsToSend, patchToSend, trackToSend } from "./accords";
 import { heartRateHere } from "../lib/fileTrace";
 import { trace } from "../lib/trace";
@@ -496,8 +496,13 @@ export const sourceCenter = (owner: string, current?: () => boolean) =>
 export const reportSourceRun = (owner: string, run: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<import("../core").SourceRun>(owner, "titan_source_run_v1", { p_source: "health_connect", p_run: run }, current);
 export type ImportResult = { status: "imported" | "linked" | "duplicate"; log_id?: string; needs_review?: boolean };
-export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number }, current?: () => boolean) =>
-  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null }, current);
+export const importActivity = async (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number; offset?: number }, current?: () => boolean): Promise<ImportResult> => {
+  const sent = { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null };
+  // F27 (migration 20270105310100): the zone of the place, and whether the source wrote it. Without the migration, the call as before.
+  const device = Fuseau.appareil(), { zone, source } = Fuseau.choisir({ ms: Date.parse(p.startedAt), decalage: p.offset, appareil: device });
+  const r = await newerRpc<ImportResult>(owner, "titan_import_activity_v2", { ...sent, p_zone: { timezone: zone, zoneSource: source, ...(zone === device ? {} : { deviceZone: device }) } }, current);
+  return r.ok ? r.data : ownerRpc<ImportResult>(owner, "titan_import_activity_v1", sent, current);
+};
 export async function importDailySteps(owner: string, day: string, steps: number, current?: () => boolean) {
   const result = await ownerRpc<{ day: string; steps: number }>(owner, "titan_import_daily_activity_v1", { p_source: "health_connect", p_day: day, p_steps: steps }, current);
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
@@ -596,11 +601,11 @@ const MISSING_TTL_MS = 5 * 60 * 1000;
 let missingAt = new Map<string, number>();
 /** Test helper: forget which functions were found missing. */
 export const _resetRpcMissing = () => { missingAt = new Map(); };
-async function newerRpc<T>(owner: string, name: string, params: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false }> {
+async function newerRpc<T>(owner: string, name: string, params: Record<string, unknown>, current?: () => boolean): Promise<{ ok: true; data: T } | { ok: false }> {
   const seen = missingAt.get(name);
   if (seen !== undefined && Date.now() - seen < MISSING_TTL_MS) return { ok: false };
   try {
-    const data = await ownerRpc<T>(owner, name, params);
+    const data = await ownerRpc<T>(owner, name, params, current);
     missingAt.delete(name);
     return { ok: true, data };
   } catch (e) {
