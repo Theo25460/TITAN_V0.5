@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
-import { ECHELLE, mesurer } from "../../docs/human-design-iii/outils/regles.mjs";
+import { mesurer, REGLE } from "../../docs/human-design-iii/outils/regles.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
@@ -203,6 +203,6 @@ test("la page tient les règles de dessin, demande ouverte et formulaire compris
   const { page, context } = await open({ mode: "verify" });
   await page.locator('[data-appeal-open="session"]').click();
   await page.locator("[data-appeal-send] textarea").waitFor();
-  assert.deepEqual((await page.evaluate(mesurer, { echelle: ECHELLE })).fautes, []);
+  assert.deepEqual((await page.evaluate(mesurer, REGLE)).fautes, []);
   await context.close();
 });

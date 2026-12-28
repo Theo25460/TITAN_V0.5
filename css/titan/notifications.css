@@ -8,7 +8,6 @@
 #notifications .vide { justify-items: start; padding-top: 24px; }
 #notifications .vide .bt { width: auto; }
 @media (min-width: 1000px) {
-  [data-gabarit="lecture"] .asc-main > #notifications { max-inline-size: none; }
   #notifications .lig { min-height: 92px; gap: 20px; }
   #notifications .lig > :is(.av, .nt-icone) { width: 56px; height: 56px; }
 }

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
-import { ECHELLE, gabarits, mesurer, relever } from "../../docs/human-design-iii/outils/regles.mjs";
+import { gabarits, mesurer, REGLE, relever } from "../../docs/human-design-iii/outils/regles.mjs";
 
 const INSTANT = "2026-12-24T12:00";
 /** Le coach suit d'autres personnes que le compte régulier. */
@@ -14,7 +14,6 @@ const COACH = { ...PAGES, coachsportif: `/coaching?vue=coach&sportif=${SUIVI}`, 
 /** Une exception : l'écran, la règle, l'élément (ce que dit la mesure) et sa raison. Rien d'autre ne passe sur cet écran, et une
     exception qui ne sert plus fait échouer l'essai. */
 const EXCEPTIONS = [
-  ["accueil", "DES-03", /^paysage archipelago, en haut/, "le haut de l'Accueil est l'une des trois places du tableau du monde"],
   ["aventure", "DES-03", /^paysage archipelago/, "la carte de l'Aventure est le tableau du monde"],
   ["quetes", "DES-03", /^paysage archipelago/, "la même carte, la feuille des quêtes ouverte"],
   ["personnaliser", "DES-03", /^paysage archipelago, en haut, dans div\[data\-zone=scene\]/, "l'aperçu montre le décor que la personne choisit"],
@@ -27,19 +26,21 @@ const EXCEPTIONS = [
   ["aide", "NAV-20", /./, "page publique : l'en-tête et la largeur du site public"],
   ["aventure", "NAV-20", /^le texte va à/, "la carte va d'un bord à l'autre de l'écran, ses lieux portent leur nom"],
   ["quetes", "NAV-20", /^le texte va à/, "la même carte, la feuille des quêtes ouverte"],
+  ["fil", "DES-01", /^accent hors .* texte : span « Bravo, \d+ »/, "un bravo donné prend l'accent : c'est le seul mot qui le porte, et son signe change aussi"],
+  ["profil", "NAV-20", /^aucun titre visible/, "le nom de la personne est le titre, sur la couverture faite de ses sorties (F39)"],
   ["detail", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],
   ["detailmuscu", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],
   ["detailbloc", "NAV-20", /^aucun titre visible/, "au téléphone, le nom du sport est le titre de la séance"],
 ];
 const REGLES = {
-  "DES-01": "une couleur par espace ; citron, cyan et ambre dans leur seul sens",
+  "DES-01": "les seules couleurs de la charte ; accent, citron et ambre dans leur seul sens",
   "DES-03": "aucun paysage derrière un formulaire, une mesure, une statistique ou un record",
   "DES-04": "les tailles de l'échelle, sept au plus par écran",
   "DES-07": "aucune carte dans une carte",
   "DES-08": "un seul bouton plein dans le contenu",
   "DES-10": "deux informations au plus par ligne secondaire, aucun point médian",
-  "DES-14": "un seul style de sélection",
-  "NAV-20": "deux gabarits, 720 et 1 160 px ; le titre au même pixel",
+  "DES-14": "une forme de sélection par place, cinq en tout",
+  "NAV-20": "deux gabarits, 720 et 1 240 px ; le titre au même pixel",
   "NAV-22": "aucun chiffre coupé, aucune page qui déborde, dès 320 px",
   "TXT-02": "aucun sous-titre qui répète son titre",
   "TXT-03": "aucun slogan",
@@ -68,7 +69,8 @@ test("aucune exception ne survit à sa raison", () => assert.deepEqual(EXCEPTION
 
 /** Une faute par règle : ce qu'on pose dans la page, et ce que la mesure doit en dire. */
 const POSEES = [
-  ["DES-01", () => { const p = document.createElement("p"); p.textContent = "Une phrase en cyan"; p.style.color = "#3DD9E8"; return p; }, /^cyan .*Une phrase en cyan/],
+  ["DES-01", () => { const p = document.createElement("p"); p.textContent = "Une phrase dans l'accent"; p.style.color = "var(--cyan)"; return p; }, /^accent hors .*Une phrase dans l'accent/],
+  ["DES-01", () => { const p = document.createElement("div"); p.style.cssText = "width:200px;height:80px;background:var(--cyan)"; return p; }, /^accent en aplat de 200 × 80 px/],
   ["DES-01", () => { const p = document.createElement("p"); p.textContent = "Un orange de passage"; p.style.color = "#FF8800"; return p; }, /couleur sans jeton 255,136,0.*Un orange de passage/],
   ["DES-03", () => { const p = document.createElement("div"); p.style.cssText = "width:300px;height:120px;background-image:url(/assets/renaissance/forge-small.webp)"; return p; }, /^paysage forge/],
   ["DES-04", () => { const p = document.createElement("p"); p.textContent = "Quinze pixels"; p.style.fontSize = "15px"; return p; }, /^15 px hors de l'échelle.*Quinze pixels/],
@@ -88,7 +90,7 @@ test("une faute posée exprès est vue par sa règle, et part avec elle", async 
     await page.goto(`${regulier.adresse}/reglages`);
     await page.waitForFunction((x) => window.state?.user?.id === x && window.titanCloudHistoryLoadedAt, regulier.donnees.owner);
     await page.getByRole("heading", { level: 1, name: "Réglages" }).waitFor();
-    const lire = async () => (await page.evaluate(mesurer, { echelle: ECHELLE })).fautes;
+    const lire = async () => (await page.evaluate(mesurer, REGLE)).fautes;
     assert.deepEqual(await lire(), [], "l'écran est juste avant");
     for (const [regle, poser, attendu] of POSEES) {
       await page.evaluate((f) => { const e = new Function(`return (${f})()`)(); e.setAttribute("data-faute", ""); document.querySelector("main").append(e); }, String(poser));
