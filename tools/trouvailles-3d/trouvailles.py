@@ -49,45 +49,88 @@ def champ_objet(nom, f, pas, m, couleur=None):
 
 
 # ------------------------------------------------------------------ pierres
+def volume(f, lo, hi, pas):
+    """peau d'un champ quelconque f(P), négatif dedans"""
+    from skimage.measure import marching_cubes
+    ax = [np.arange(l, h, pas, dtype=np.float32) for l, h in zip(lo, hi)]
+    D = np.empty([len(a) for a in ax], np.float32)
+    Y, Z = np.meshgrid(ax[1], ax[2], indexing='ij')
+    for i, x in enumerate(ax[0]):
+        D[i] = f(np.stack([np.full_like(Y, x), Y, Z], -1))
+    v, t, _, _ = marching_cubes(D, 0, spacing=(pas,) * 3)
+    return v + np.array(lo), t[:, ::-1]
+
+
+def cellules(U, n, graine, tour=None):
+    """réseau de cellules : distance à l'arête la plus proche (0 sur l'arête) pour des points U (…, 2) ; tour : période du premier axe"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(graine)
+    lo, hi = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0)
+    if tour:
+        lo[0], hi[0] = 0, tour
+    Q = lo + r.random((n, 2)) * (hi - lo)
+    for _ in range(3):                                              # des cellules plus régulières que le hasard
+        S = lo + r.random((n * 12, 2)) * (hi - lo)
+        _, i = cKDTree(Q).query(S)
+        Q = np.array([S[i == k].mean(0) if (i == k).any() else Q[k] for k in range(n)])
+    if tour:
+        Q = np.vstack([Q, Q - [tour, 0], Q + [tour, 0]])
+    d, _ = cKDTree(Q).query(U.reshape(-1, 2), k=2)
+    return ((d[:, 1] - d[:, 0]) / 2).reshape(U.shape[:-1])
+
+
 def ammonite():
-    """Spirale à côtes fines, ouverture prise dans la vase durcie."""
-    m = teinter(mat('fossile', (.3, .2, .12), .34, bump=.30, scale=90, var=0))
-    m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .45
-    tours, n, nv, k = 4.2, 2600, 36, 1.62                # k : agrandissement par tour
+    """Spirale à côtes fines qui se dédoublent vers le dehors, jusqu'au premier tour gros comme une tête d'épingle ; un reste de roche à l'ouverture."""
+    m = teinter(mat('fossile', (.3, .2, .12), .50, bump=.45, scale=120, var=0))
+    m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .18
+    m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = .35
+    tours, n, nv, k = 7.4, 6400, 40, 1.62                # k : agrandissement par tour
     t = np.linspace(-tours * PI2, 0, n)
     R = .118 * k ** (t / PI2)
-    w = R * (1 - 1 / k) * .56                              # demi-largeur d'un tour, un peu recouvrante
-    ph = t * 34 / PI2 * PI2
+    w = R * (1 - 1 / k) * .57                              # demi-largeur d'un tour, un peu recouvrante
     P, C = np.zeros((n, nv, 3)), np.zeros((n, nv, 3))
-    ang = 34 * t
+    r = np.random.default_rng(2)
+    alea = np.interp(t, np.linspace(t[0], 0, 90), r.normal(0, 1, 90))
+    ang = 30 * t + .5 * alea                               # des côtes jamais tout à fait régulières
     for j, a in enumerate(np.linspace(0, PI2, nv, endpoint=False)):
         ext = .5 + .5 * math.cos(a)
-        cote = np.sin(ang - 1.1 * math.cos(a)) * .5 + .5
-        cote = cote ** 1.4
-        rel = 1 + .115 * cote * (.30 + .70 * abs(math.sin(a))) - .03
+        ph = ang - 1.5 * math.cos(a)
+        une, deux = np.sin(ph) * .5 + .5, np.sin(2 * ph) * .5 + .5
+        cote = (une * (1 - ext ** 1.5) + deux * ext ** 1.5) ** 1.3
+        rel = 1 + .125 * cote * (.30 + .70 * abs(math.sin(a))) - .03
         rad = R - w + w * math.cos(a) * rel
-        z = w * .92 * math.sin(a) * rel
+        z = w * (.86 + .10 * ext) * math.sin(a) * rel
         P[:, j] = np.stack([rad * np.cos(t), rad * np.sin(t), z], 1)
         q = cote[:, None]
-        b = np.array([.150, .070, .030]) * (1 - q) + np.array([.50, .315, .165]) * q
-        C[:, j] = b * (.86 + .22 * np.sin(t * 2.3 + 1)[:, None]) * (1 - .35 * (1 - ext))
+        b = np.array([.115, .056, .026]) * (1 - q) + np.array([.42, .27, .145]) * q
+        C[:, j] = b * (1 - .45 * (1 - ext) ** 2)
+    V = P.reshape(-1, 3)
+    P = (V + V / (np.linalg.norm(V, axis=1, keepdims=True) + .02) * (.0008 * bruit(V, 70, 3))[:, None]).reshape(P.shape)
+    g, o_ = bruit(V, 26, 4), bruit(V, 75, 9)
+    C = C.reshape(-1, 3) * (1 + .22 * g)[:, None]
+    q = np.clip((o_ - .25) / .35, 0, 1)[:, None] * .55      # la gangue qui tient encore dans les creux
+    C = C * (1 - q) + np.array([.36, .29, .20]) * q
     o = grid('spire', P, m, close=True)
-    couleurs(o, C.reshape(-1, 3))
+    couleurs(o, C)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=R[0] * 1.15, location=(0, 0, 0))      # la loge où tout a commencé
+    bpy.context.object.scale = (1, 1, .8)
+    bpy.context.object.data.materials.append(mat('loge', (.20, .115, .06), .6, var=.1))
+    # l'ouverture : de la roche, cassée net
+    c, u = P[-1].mean(0), w[-1]
     f = Champ()
-    c = P[-1].mean(0)
-    f.oeuf(c + [0, .002, 0], (w[-1] * .97, .010, w[-1] * .90), k=.004)
-    champ_objet('bouche', f, .0020, mat('vase', (.20, .145, .095), .85, bump=.8, scale=90, var=.25))
-    f = Champ()
-    f.oeuf((R[0] * .2, 0, 0), (R[0] * 1.1, R[0] * 1.1, w[0] * 2.2), k=.004)
-    champ_objet('coeur', f, .0010, mat('coeur', (.30, .17, .085), .5, var=.1))
-    pose(list(bpy.data.objects), rot=(74, 0, 20), loc=(.010, 0, .004), ech=1.16)
+    f.oeuf(c + [0, .004, 0], (u * .98, .016, u * .92), k=.004)
+    f.oeuf(c + [u * .15, .016, -u * .30], (u * .80, .016, u * .55), k=.010)
+    f.oeuf(c + [-u * .55, .012, -u * .55], (u * .50, .018, u * .45), k=.010)
+    V, F = volume(lambda Q: f.champ(Q) + .0022 * bruit(Q, 120, 5) + .0030 * np.abs(bruit(Q, 60, 6)), *f.bornes(), .0014)
+    objet('roche', V, F, teinter(mat('roche', (.2, .15, .1), .92, bump=1, scale=130, var=0)), (np.array([.34, .275, .195]) * (1 + .22 * bruit(V, 90, 7))[:, None]).clip(.05, .9))
+    pose(list(bpy.data.objects), rot=(70, 0, 24), loc=(.010, 0, .004), ech=1.16)
     return .150
 
 
 def geode():
     """Demi-géode d'améthyste : écorce grise, liseré d'agate, cristaux violets serrés."""
     r = np.random.default_rng(5)
-    ec = mat('ecorce', (.135, .120, .105), .92, bump=1, scale=38, var=.30)
+    ec = mat('ecorce', (.36, .31, .255), .95, bump=.6, scale=60, var=.14)
     ag = teinter(mat('agate', (.5, .5, .5), .22, var=0))
     ag.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .8
 
@@ -97,7 +140,7 @@ def geode():
     def coque(u, v):
         a, q = u * PI2, v * math.pi / 2
         R = rayon(a)
-        g = 1 + .035 * math.sin(5 * a + 3 * q) + .03 * math.sin(9 * a - 6 * q)
+        g = 1 - .012 * math.sin(q) + (.035 * math.sin(5 * a + 3 * q) + .03 * math.sin(9 * a - 6 * q)) * math.sin(q) ** 2       # au bord, jamais plus large que la tranche
         return (R * math.cos(q) * g * math.cos(a), R * math.cos(q) * g * math.sin(a), -.088 * math.sin(q) * g)
     surface('coque', coque, 120, 40, ec, close=True, sub=1)
     # tranche polie : bandes concentriques jusqu'au creux
@@ -114,12 +157,12 @@ def geode():
     am = bpy.data.materials.new('amethyste')
     am.use_nodes = True
     b = am.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (.36, .10, .62, 1)
-    b.inputs['Roughness'].default_value = .08
-    b.inputs['Transmission Weight'].default_value = .55
+    b.inputs['Base Color'].default_value = (.50, .24, .80, 1)
+    b.inputs['Roughness'].default_value = .07
+    b.inputs['Transmission Weight'].default_value = .86
     b.inputs['IOR'].default_value = 1.54
     b.inputs['Emission Color'].default_value = (.25, .05, .50, 1)
-    b.inputs['Emission Strength'].default_value = .10
+    b.inputs['Emission Strength'].default_value = .05
     fo = mat('fond', (.10, .030, .17), .5, var=.3)
 
     def cuve(u, v):
@@ -216,31 +259,70 @@ def ambre():
 
 # ------------------------------------------------------------------ objets anciens
 def fer():
-    """Fer à cheval usé, quatre clous restés en place."""
-    m = mat('fer', (.150, .118, .098), .50, 1, bump=.9, scale=34, var=.40)
-    ro = mat('rouille', (.215, .085, .030), .82, .35, bump=.8, scale=40, var=.40)
-    T = np.linspace(math.radians(-50), math.radians(230), 90)
-    def ligne(k):
-        return [((.080 + .036 * k) * math.cos(t) * (1 - .10 * max(0, -math.sin(t))), (.088 + .036 * k) * math.sin(t) * (1.06 if math.sin(t) > 0 else 1.02)) for t in T]
-    ext, inn = ligne(.62), ligne(-.62)
-    trous = []
-    for i, k in enumerate((.17, .25, .33, .41, .59, .67, .75, .83)):
-        j = int(k * 89)
-        a, b = np.array(ligne(.10)[j]), np.array(ligne(.10)[j + 1])
-        u = norme(b - a)
-        v = np.array([-u[1], u[0]])
-        trous.append([tuple(a + u * x * .0066 + v * y * .0044) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-        if i in (0, 2, 5, 7):
-            c = nouveaux(lambda: bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=.0060, radius2=.0082, depth=.016, location=(*a, .0100)))[0]
-            c.rotation_euler.z = math.atan2(u[1], u[0]) + math.pi / 4
-            c.data.materials.append(ro)
-            biseau(c, .0012)
-    o = plaque(ext + inn[::-1], .0190, m, trous, l=.0040)
-    # rainure où se logent les clous
-    no = mat('creux', (.022, .016, .012), .9, var=.2)
-    for s in (slice(12, 40), slice(50, 78)):
-        tube('rainure', [(*p, .0122) for p in ligne(.10)[s]], .0032, no)
-    pose(list(bpy.data.objects), rot=(80, 0, -16), loc=(0, 0, .000), ech=1.05)
+    """Fer à cheval usé : rainure, huit étampures carrées, six têtes de clou restées en place, bords arrondis par la route."""
+    from scipy.spatial import cKDTree
+    n = 420
+    T = np.linspace(math.radians(-54), math.radians(234), n)
+    L = np.stack([.083 * np.cos(T) * (1 - .13 * np.maximum(0, -np.sin(T))), .092 * np.sin(T)], 1)
+    U = norme(np.gradient(L, axis=0))
+    W = np.stack([U[:, 1], -U[:, 0]], 1)                       # vers le dehors
+    arbre, h = cKDTree(L), .0092
+    K = np.linspace(0, 1, n)
+    trous = [int(q * (n - 1)) for q in (.130, .205, .280, .355, .645, .720, .795, .870)]
+
+    def reperes(P):
+        d, j = arbre.query(P[..., :2])
+        v = P[..., :2] - L[j]
+        return j, (v * W[j]).sum(-1), (v * U[j]).sum(-1)
+
+    def boite(q, r=0.0):
+        q = np.stack(q, -1) + r
+        return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
+
+    def champ(P):
+        j, s_, a = reperes(P)
+        k, z = K[j], P[..., 2]
+        larg = .0215 * (1 - .30 * np.abs(2 * k - 1) ** 3) * (1 + .10 * np.exp(-((k - .5) / .10) ** 2))
+        ep = h * (1 - .26 * np.exp(-((k - .47) / .09) ** 2) - .10 * np.abs(2 * k - 1) ** 6)      # la pince s'est usée la première
+        haut = ep + .0016 * np.clip(s_ / larg, -1, 0)                                      # la face interne descend un peu
+        d = boite([np.abs(s_) - larg, np.where(z > 0, z - haut, -z - ep)], .0030)
+        d = np.maximum(d, np.where((j == 0) | (j == n - 1), np.abs(a) - .0020, -1))
+        r = np.minimum(np.abs(k - .243), np.abs(k - .757)) - .150
+        g = boite([np.abs(s_ - .0058) - .0030, np.abs(z - haut) - .0042, r * .40], .0012)
+        d = np.maximum(d, -g)
+        for t in trous:
+            v = P[..., :2] - L[t] - W[t] * .0058
+            d = np.maximum(d, -boite([np.abs(v @ U[t]) - .0044, np.abs(v @ W[t]) - .0031, -z - 1], .0006))
+        return d + .00055 * bruit(P, 170, 3) + .0008 * bruit(P, 55, 4) + .0011 * np.clip(bruit(P, 330, 6) - .45, 0, 1)
+    V, F = volume(champ, (-.115, -.105, -.014), (.115, .122, .014), .00085)
+    j, s_, _ = reperes(V)
+    larg = .0215 * (1 - .30 * np.abs(2 * K[j] - 1) ** 3)
+    poli = np.exp(-((np.abs(s_) - larg + .0012) / .0028) ** 2) * np.clip((V[:, 2] - .003) / .004, 0, 1) + .8 * np.exp(-((K[j] - .47) / .10) ** 2) * (V[:, 2] > .004)
+    poli = np.clip(poli * (.75 + .6 * bruit(V, 60, 8)), 0, 1)[:, None]
+    q = np.clip(.5 + .75 * bruit(V, 34, 5) + .30 * bruit(V, 130, 9), 0, 1)[:, None]
+    C = np.array([.075, .050, .038]) * (1 - q) + np.array([.255, .098, .034]) * q
+    C = C * (1 - poli * .8) + np.array([.34, .30, .265]) * poli * .8
+    creux = np.exp(-((s_ - .0058) / .0034) ** 2) * (np.minimum(np.abs(K[j] - .243), np.abs(K[j] - .757)) < .150) * np.clip((.0085 - V[:, 2]) / .003, 0, 1) * (V[:, 2] > .002)
+    C = C * (1 - .72 * creux[:, None])
+    fe = teinter(mat('fer', (.2, .1, .05), .58, .55, bump=.45, scale=150, var=0))
+    objet('fer', V, F, fe, C)
+    r = np.random.default_rng(6)
+    for i, t in enumerate(trous):
+        if i in (1, 6):                                                # deux étampures vides : on voit le jour au travers
+            continue
+        c = L[t] + W[t] * .0058
+        R = Matrix.Rotation(math.atan2(U[t][1], U[t][0]) + r.normal(0, .10), 3, 'Z') @ Matrix.Rotation(r.normal(0, .10), 3, 'X') @ Matrix.Rotation(r.normal(0, .10), 3, 'Y')
+        R = np.array(R)
+        z1 = .0088 + r.uniform(0, .0022)
+
+        def clou(P):
+            q = (P - [c[0], c[1], 0]) @ R
+            e = np.interp(q[..., 2], [-.004, .004, z1], [.0026, .0036, .0046])
+            return boite([np.abs(q[..., 0]) - e * 1.12, np.abs(q[..., 1]) - e * .86, np.abs(q[..., 2] - z1 / 2) - z1 / 2 - .002], .0010) + .0005 * bruit(P, 300, i)
+        V, F = volume(clou, (c[0] - .009, c[1] - .009, -.008), (c[0] + .009, c[1] + .009, .016), .0006)
+        k = np.clip((V[:, 2] - z1) / .002, 0, 1)[:, None] * .7
+        objet('clou', V, F, fe, np.array([.130, .058, .030]) * (1 - k) * (1 + .4 * bruit(V, 200, i))[:, None] + np.array([.33, .27, .22]) * k)
+    pose(list(bpy.data.objects), rot=(72, 0, -20), loc=(0, 0, .000), ech=1.10)
     return .150
 
 
@@ -302,18 +384,34 @@ def bouteille():
     tr, gl, lw, mx, cr = (N.new('ShaderNode' + k) for k in ('BsdfTransparent', 'BsdfGlossy', 'LayerWeight', 'MixShader', 'ValToRGB'))
     lw.inputs['Blend'].default_value = .38
     e = cr.color_ramp.elements
-    e[0].color, e[1].color = (.66, .88, .74, 1), (.03, .16, .095, 1)
+    e[0].color, e[1].color = (.90, .965, .92, 1), (.24, .56, .40, 1)
     e[0].position, e[1].position = .15, .95
     gl.inputs['Roughness'].default_value = .05
     fr = N.new('ShaderNodeFresnel')
     fr.inputs['IOR'].default_value = 1.5
     L.new(lw.outputs['Facing'], cr.inputs[0])
     L.new(cr.outputs[0], tr.inputs[0])
-    L.new(fr.outputs[0], mx.inputs[0])
-    L.new(tr.outputs[0], mx.inputs[1])
+    dos, x = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeMath')      # vu de l'intérieur, le verre ne fait que laisser passer : sinon il renvoie du noir
+    x.operation = 'MULTIPLY_ADD'
+    x.inputs[1].default_value = -1
+    x.inputs[2].default_value = 1
+    L.new(dos.outputs['Backfacing'], x.inputs[0])
+    y = N.new('ShaderNodeMath')
+    y.operation = 'MULTIPLY'
+    L.new(x.outputs[0], y.inputs[0])
+    L.new(fr.outputs[0], y.inputs[1])
+    L.new(y.outputs[0], mx.inputs[0])
+    vd, mv, fo = N.new('ShaderNodeBsdfDiffuse'), N.new('ShaderNodeMixShader'), N.new('ShaderNodeMapRange')      # le vert de la pâte, plus dense vu par la tranche
+    vd.inputs[0].default_value = (.075, .30, .17, 1)
+    fo.inputs['To Min'].default_value, fo.inputs['To Max'].default_value = .07, .50
+    L.new(lw.outputs['Facing'], fo.inputs['Value'])
+    L.new(fo.outputs[0], mv.inputs[0])
+    L.new(tr.outputs[0], mv.inputs[1])
+    L.new(vd.outputs[0], mv.inputs[2])
+    L.new(mv.outputs[0], mx.inputs[1])
     L.new(gl.outputs[0], mx.inputs[2])
     L.new(mx.outputs[0], out.inputs['Surface'])
-    pa = mat('papier', (.70, .54, .33), .85, bump=.4, scale=120, var=.14)
+    pa = mat('papier', (.90, .66, .40), .88, bump=.4, scale=120, var=.12)
     li = mat('liege', (.34, .20, .10), .9, bump=.8, scale=110, var=.25)
     ch = mat('chanvre', (.42, .30, .16), .92, sheen=.3, bump=.8, scale=170, var=.22)
 
@@ -398,41 +496,107 @@ def edelweiss():
 
 
 def cepe():
-    """Cèpe de Bordeaux : chapeau brun bombé, pied ventru, une touffe de mousse."""
+    """Cèpe de Bordeaux : chapeau brun un peu gras, pores jaune olive dessous, pied ventru couvert de son réseau, de la terre au pied."""
     r = np.random.default_rng(3)
-    ch = teinter(mat('chapeau', (.2, .1, .05), .62, bump=.40, scale=46, var=0))
-    ch.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .10
-    ch.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = .35
+    ch = teinter(mat('chapeau', (.2, .1, .05), .50, bump=.22, scale=150, var=0))
+    ch.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .22
+    ch.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = .38
     f = Champ()
     f.oeuf((0, 0, .040), (.112, .106, .052), k=.02)
     f.oeuf((.020, -.008, .052), (.080, .080, .050), k=.03)
     f.oeuf((-.050, -.030, .044), (.050, .050, .040), k=.03)
-    f.oeuf((0, 0, -.030), (.100, .096, .052), k=.014, creux=True)
+    f.oeuf((0, 0, -.034), (.106, .100, .056), k=.012, creux=True)
+    M = Matrix.Translation(Vector((0, .004, .012))) @ Matrix.Rotation(math.radians(-29), 4, 'X') @ Matrix.Rotation(math.radians(8), 4, 'Y')
+    R, T = np.array(M.to_3x3()), np.array(M.translation)
+    pas = .0040
+    G = np.array([(x * pas + (y % 2) * pas / 2, y * pas * .866) for x in range(-32, 33) for y in range(-36, 37)]) + r.normal(0, .00055, (65 * 73, 2))
+    from scipy.spatial import cKDTree
+    arbre = cKDTree(G)
 
-    def brun(V, N):
-        h = np.clip((V[:, 2] - .020) / .080, 0, 1)[:, None]
-        n = (.5 + .5 * bruit(V, 38, 5))[:, None]
-        c = np.array([.300, .140, .055]) * (1 - h) + np.array([.150, .058, .022]) * h
-        c = c * (.82 + .34 * n)
-        bord = np.exp(-((V[:, 2] - .016) / .007) ** 2)[:, None]
-        c = c * (1 - .6 * bord) + np.array([.52, .36, .19]) * .6 * bord
-        dessous = np.clip((-N[:, 2] - .15) / .3, 0, 1)[:, None]
-        return c * (1 - dessous) + np.array([.50, .44, .235]) * dessous
-    champ_objet('chapeau', f, .0024, ch, brun)
-    pi = teinter(mat('pied', (.6, .5, .35), .72, bump=.35, scale=90, var=0))
-    f = Champ()
-    f.cone((0, 0, .030), (0, .002, -.040), .034, .046, k=.02)
-    f.oeuf((0, .002, -.066), (.058, .056, .050), k=.03)
+    def dessous(P):
+        return np.clip((.0245 - P[..., 2]) / .004, 0, 1) * np.clip((.100 - np.hypot(P[..., 0], P[..., 1])) / .010, 0, 1)
 
-    def reseau(V, N):
-        a = np.arctan2(V[:, 1], V[:, 0])
-        g = np.abs(np.sin(a * 11 + V[:, 2] * 120)) * np.abs(np.sin(a * 11 - V[:, 2] * 120))
-        g = np.clip(1 - g * 3.2, 0, 1)[:, None] * np.clip((V[:, 2] + .070) / .06, .15, 1)[:, None]
-        b = np.array([.56, .43, .275]) * (1 - .30 * np.clip((-.050 - V[:, 2]) / .05, 0, 1))[:, None]
-        return b * (1 - .10 * bruit(V, 60, 2))[:, None] * (1 - g * .30) + np.array([.74, .64, .46]) * g * .30
-    champ_objet('pied', f, .0022, pi, reseau)
+    def champ(P):
+        d, _ = arbre.query(P[..., :2])
+        rides = .0020 * bruit(P, 26, 2) + .0009 * bruit(P, 80, 3) + .0004 * bruit(P, 210, 4)
+        return f.champ(P) + rides + dessous(P) * (.0016 * np.clip(1.25 - d / .0013, 0, 1))
+    V, F = volume(champ, *f.bornes(.012), .00125)
+    ds = dessous(V)[:, None]
+    h = np.clip((V[:, 2] - .020) / .080, 0, 1)[:, None]
+    n = (.5 + .5 * bruit(V, 38, 5) + .28 * bruit(V, 130, 6))[:, None]
+    C = np.array([.290, .128, .046]) * (1 - h) + np.array([.120, .044, .016]) * h
+    C = C * (.68 + .62 * n)
+    bord = np.exp(-((V[:, 2] - .020) / .010) ** 2)[:, None] * (.75 + .5 * bruit(V, 55, 8))[:, None].clip(0, 1)
+    C = C * (1 - .75 * bord) + np.array([.60, .43, .235]) * .75 * bord
+    p = np.clip((bruit(V, 62, 12) - .62) / .2, 0, 1)[:, None] * .5                    # quelques éraflures claires
+    C = C * (1 - p) + np.array([.50, .33, .17]) * p
+    d, _ = arbre.query(V[:, :2])
+    pore = np.clip(1.35 - d / .0013, 0, 1)[:, None]
+    J = np.array([.62, .545, .245]) * (1 - .62 * pore) * (1 + .20 * bruit(V, 34, 9))[:, None]
+    C = C * (1 - ds) + J * ds
+    objet('chapeau', V @ R.T + T, F, ch, C.clip(.01, .95))
+    # le pied et son réseau en relief
+    pi = teinter(mat('pied', (.6, .5, .35), .78, bump=.30, scale=150, var=0))
+    g = Champ()
+    g.cone((0, 0, .034), (0, .002, -.040), .036, .046, k=.02)
+    g.oeuf((.004, .002, -.066), (.060, .056, .050), k=.03)
+    g.oeuf((-.020, -.006, -.080), (.036, .036, .030), k=.02)
+
+    def reseau(P):
+        a = (np.arctan2(P[..., 1], P[..., 0]) + math.pi) * .050
+        e = cellules(np.stack([a, (P[..., 2] + .12) * .46], -1), 430, 5, tour=PI2 * .050)
+        return np.clip(1 - e / .0009, 0, 1) * np.clip((P[..., 2] + .080) / .07, 0, 1)
+    V, F = volume(lambda P: g.champ(P) + .0011 * bruit(P, 45, 3), *g.bornes(.010), .0017)
+    N = g.normale(V)
+    # une maille plus fine pour le réseau : on divise les faces, puis on soulève les arêtes
+    o = objet('pied', V, F, pi)
+    sb = o.modifiers.new('s', 'SUBSURF')
+    sb.levels = sb.render_levels = 1
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = me
+    V = sommets(o).astype(float)
+    N = g.normale(V)
+    q = reseau(V)
+    me.vertices.foreach_set('co', (V + N * (.0011 * q)[:, None]).astype(np.float32).ravel())
+    me.update()
+    q = q[:, None]
+    B = np.array([.64, .50, .325]) * (1 + .16 * bruit(V, 60, 2))[:, None]
+    B = B * (1 - .30 * np.clip((.030 - V[:, 2]) / .11, 0, 1))[:, None]
+    C = B * (1 - .22 * (1 - q)) * (1 - q * .55) + np.array([.76, .65, .47]) * q * .55
+    t = np.clip((-.066 - V[:, 2] + .026 * bruit(V, 48, 14) + .012 * bruit(V, 190, 15)) / .012, 0, 1)[:, None] * .92     # la terre
+    C = C * (1 - t) + np.array([.070, .042, .022]) * (1 + .5 * bruit(V, 240, 16))[:, None] * t
+    couleurs(o, C.clip(.01, .95))
+    te = mat('terre', (.060, .038, .021), .97, bump=1, scale=200, var=.4)
+    for i in range(46):
+        a, z = r.uniform(0, PI2), -.070 - .034 * r.random()
+        P = np.array([[.075 * math.cos(a), .075 * math.sin(a), z]])
+        P = P - g.normale(P) * g.champ(P)[:, None]
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r.uniform(.0012, .0036), location=tuple(P[0]))
+        b = bpy.context.object
+        b.scale = r.uniform(.7, 1.3, 3)
+        b.data.materials.append(te)
+    # une feuille morte et deux aiguilles collées au chapeau
+    fm = mat('feuille morte', (.255, .110, .035), .75, bump=.5, scale=120, var=.3)
+
+    def sur(x, z, dz=.0012):
+        """le point du chapeau, vu de face, à la hauteur z"""
+        P = np.array([[x, -.16, z]])
+        for _ in range(40):
+            P = P + [0, .7, 0] * f.champ(P)[:, None]
+        return P[0] + f.normale(P)[0] * dz
+    d0, d1 = norme(np.array([.96, .28])), norme(np.array([-.28, .96]))
+
+    def feuille(u, v):
+        w = .0125 * math.sin(math.pi * min(1, .06 + .92 * v)) ** .8 * (1 + .10 * math.sin(v * 40))
+        x, y = np.array([.040, .060]) + d0 * (v - .5) * .046 + d1 * (u - .5) * 2 * w
+        return sur(x, y, .0015 + .0035 * (abs(u - .5) * 2) ** 2 + .003 * (v - .5) ** 2 * 4) @ R.T + T
+    surface('feuille', lambda u, v: tuple(feuille(u, v)), 13, 26, fm, ep=.0005)
+    ai = mat('aiguille', (.150, .085, .030), .6, var=.2)
+    for x, y, a in ((-.052, .064, .35), (-.034, .056, -.5)):
+        tube('aiguille', [tuple(sur(x + math.cos(a) * l, y + math.sin(a) * l, .0014) @ R.T + T) for l in np.linspace(-.022, .022, 9)], .00075, ai)
     mousse(r, (0, 0, -.108), .092)
-    pose(list(bpy.data.objects), rot=(0, 7, 0), loc=(0, 0, .012), ech=1.12)
+    pose(list(bpy.data.objects), rot=(0, 5, 0), loc=(0, 0, .006), ech=1.12)
     return .150
 
 
@@ -457,56 +621,91 @@ def mousse(r, c, rayon, n=9000, haut=.010):
 
 
 def nenuphar():
-    """Nénuphar rosé ouvert sur sa feuille ronde."""
+    """Nénuphar rosé : des pétales en cuillère, épais et translucides, un cœur d'étamines, quelques gouttes sur la feuille."""
     r = np.random.default_rng(9)
-    pe = teinter(mat('petale', (.9, .7, .75), .42, var=0, sss=.12))
+    pe = teinter(mat('petale', (.9, .7, .75), .46, var=0, sss=.45))
     b = pe.node_tree.nodes['Principled BSDF']
-    b.inputs['Sheen Weight'].default_value = .25
-    ve = teinter(mat('feuille', (.1, .2, .05), .30, var=0))
-    ve.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .35
+    b.inputs['Subsurface Radius'].default_value = (.010, .0055, .0060)
+    b.inputs['Sheen Weight'].default_value = .20
+    ve = teinter(mat('feuille', (.1, .2, .05), .36, bump=.18, scale=170, var=0))
+    ve.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .30
 
-    # la feuille, fendue
-    n, k = 200, 26
+    # la feuille, fendue : nervures en creux, bord ondulé
+    n, k = 420, 54
     A = np.linspace(math.radians(-62), math.radians(284), n)
     P, C = np.zeros((k, n, 3)), np.zeros((k, n, 3))
+    nerf = np.linspace(A[0], A[-1], 21)
     for i, q in enumerate(np.linspace(.02, 1, k)):
-        for j, a in enumerate(A):
-            R = .148 * q * (1 + .014 * math.sin(9 * a))
-            P[i, j] = (R * math.cos(a), R * math.sin(a), -.052 + .010 * q ** 5 + .0022 * math.sin(7 * a) * q * q)
-            v = abs(math.sin((a + .3) * 9.5)) ** .35
-            C[i, j] = np.array([.050, .135, .030]) * (.72 + .38 * v) * (1 - .10 * q) + np.array([.10, .015, .008]) * max(0, q - .90) * 5
+        d = np.abs(A[:, None] - nerf[None]).min(1) * q * .148
+        v = np.exp(-(d / (.0026 - .0012 * q)) ** 2)
+        R = .148 * q * (1 + .012 * np.sin(9 * A) + .006 * np.sin(23 * A + 1))
+        z = -.052 + .013 * q ** 6 * (1 + .5 * np.sin(5 * A + 1)) + .0030 * np.sin(7 * A) * q * q - .0013 * v
+        P[i] = np.stack([R * np.cos(A), R * np.sin(A), z], 1)
+        t = .5 + .5 * bruit(P[i] * [1, 1, 0], 40, 3)
+        c = np.array([.048, .118, .022]) * (.75 + .5 * t)[:, None] * (1 - .12 * q) + np.array([.085, .120, .030]) * v[:, None] * .7
+        C[i] = c + np.array([.115, .022, .010]) * max(0, q - .86) * 4.5
     o = grid('feuille', P, ve, sub=1)
     couleurs(o, C.reshape(-1, 3))
-    o.modifiers.new('t', 'SOLIDIFY').thickness = .0022
+    o.modifiers.new('t', 'SOLIDIFY').thickness = .0020
+    eau = mat('goutte', (1, 1, 1), .02, var=0)
+    eau.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1
+    eau.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
+    for i in range(30):
+        a, q = r.uniform(3.4, 6.6) if i % 3 else r.uniform(0, 3.2), r.uniform(.62, .95)
+        g = r.uniform(.0013, .0040)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=g, location=(.148 * q * math.cos(a), .148 * q * math.sin(a), -.0500 + .013 * q ** 6 + .0030 * math.sin(7 * a) * q * q), segments=20, ring_count=12)
+        bpy.context.object.scale = (1, r.uniform(.8, 1.1), .62)
+        bpy.context.object.data.materials.append(eau)
+        bpy.context.object.data.shade_smooth()
 
-    def petale(a, lon, lar, leve, graine, rose):
+    def petale(a, lon, lar, leve, galbe, graine, rose, vert=0):
         q = np.random.default_rng(graine)
-        d, c = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
-        nu, nv = 13, 24
+        d, c, z = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]), np.array([0, 0, 1.0])
+        nu, nv = 17, 34
         X, K = np.zeros((nv, nu, 3)), np.zeros((nv, nu, 3))
-        for i, v in enumerate(np.linspace(0, 1, nv)):
-            w = lar * (math.sin(math.pi * min(1, .10 + .86 * v)) ** .65) * (1 if v < .55 else 1 - ((v - .55) / .45) ** 2.4 * .93)
-            t = leve * (1 - .18 * v)                      # angle d'ouverture, le pétale se redresse
-            for j, s in enumerate(np.linspace(-1, 1, nu)):
-                creux = .42 * w * s * s
-                p = d * (lon * v * math.cos(t) - creux * math.sin(t)) + np.array([0, 0, lon * v * math.sin(t) + creux * math.cos(t) - .10 * lon * v * v * (1 - math.sin(t))]) + c * s * w
-                X[i, j] = p + [0, 0, -.034]
-                g = (.30 + .70 * v ** 1.6) * rose * (1 + .12 * math.sin(16 * s))
-                K[i, j] = np.array([.90, .82, .80]) * (1 - g) + np.array([.80, .30, .42]) * g
-        o = grid('petale', X, pe, sub=1)
+        S, t0 = np.linspace(-1, 1, nu), q.uniform(0, 6)
+        p, vr = d * .006 + z * -.036, q.normal(0, .10)
+        V_ = np.linspace(0, 1, nv)
+        for i, v in enumerate(V_):
+            t = leve + galbe * (1 - (1 - v) ** 1.6) - .42 * (1 - v) ** 3       # il part à plat, monte, puis rentre sa pointe
+            ax, no = d * math.cos(t) + z * math.sin(t), z * math.cos(t) - d * math.sin(t)
+            p = p + ax * lon / (nv - 1)
+            w = lar * 1.42 * (.10 + .90 * v ** .62) * (1 - v ** 2.7) ** .72 + .0004
+            cu = w * (.62 - .18 * v)                                       # la cuillère
+            c2 = c * math.cos(vr * v) + no * math.sin(vr * v)
+            for j, s_ in enumerate(S):
+                X[i, j] = p + c2 * w * math.sin(1.25 * s_) / math.sin(1.25) + no * (cu * (1 - math.cos(1.25 * s_)) / (1 - math.cos(1.25)) * .85 + .00022 * math.cos(11 * s_) * (1 - v) + .0010 * math.sin(7 * v + t0) * s_ ** 2)
+                g = np.clip(.16 + 1.05 * v ** 1.5 - .20 * s_ * s_, 0, 1) * rose * (1 + .10 * math.cos(15 * s_) * (1 - .6 * v))
+                K[i, j] = np.array([.93, .86, .82]) * (1 - g) + np.array([.84, .27, .40]) * g
+                if vert:
+                    m = vert * np.clip(1 - 1.3 * abs(s_), 0, 1)
+                    K[i, j] = K[i, j] * (1 - m) + np.array([.20, .27, .09]) * m
+        o = grid('petale', X, pe, sub=2)
         couleurs(o, K.reshape(-1, 3))
-        o.modifiers.new('t', 'SOLIDIFY').thickness = .0009
-    for rang, (nb, lon, lar, leve, rose) in enumerate(((8, .104, .0230, .22, .78), (8, .098, .0215, .55, .60), (7, .086, .0185, .90, .45), (6, .070, .0150, 1.17, .30))):
+        so = o.modifiers.new('t', 'SOLIDIFY')
+        so.thickness = .0013
+    for rang, (nb, lon, lar, leve, galbe, rose) in enumerate(((5, .098, .0215, .02, .34, .80), (8, .098, .0225, .20, .44, .78), (9, .092, .0205, .46, .50, .66), (8, .080, .0175, .74, .52, .54), (7, .066, .0140, 1.02, .46, .42))):
         for i in range(nb):
-            petale((i + .5 * (rang % 2)) / nb * PI2 + r.normal(0, .04) + rang * .13, lon * r.uniform(.95, 1.04), lar, leve + r.normal(0, .03), rang * 10 + i, rose)
-    ja = mat('etamine', (.86, .52, .055), .5, var=.12, emit=((.8, .42, .03), .12))
-    for i in range(90):
-        a, t = r.uniform(0, PI2), r.uniform(.25, 1)
-        b0 = np.array([.010 * math.cos(a) * t, .010 * math.sin(a) * t, -.028])
-        d = norme(np.array([math.cos(a) * t * .75, math.sin(a) * t * .75, 1.0]))
-        h = r.uniform(.028, .040)
-        tube('etamine', [tuple(b0), tuple(b0 + d * h * .6), tuple(b0 + d * h + [0, 0, .003])], .00125, ja)
-    pose(list(bpy.data.objects), rot=(14, 0, 8), loc=(0, 0, .010), ech=1.03)
+            petale((i + .5 * (rang % 2)) / nb * PI2 + r.normal(0, .06) + rang * .17, lon * r.uniform(.93, 1.05), lar * r.uniform(.93, 1.06), leve + r.normal(0, .05), galbe + r.normal(0, .07), rang * 10 + i, rose, .5 if rang == 0 else 0)
+    ja = teinter(mat('etamine', (.86, .52, .055), .5, var=0, emit=((.8, .42, .03), .10), sss=.2))
+    for i in range(120):
+        q = math.sqrt((i + .5) / 120)
+        a = i * 2.39996 + r.normal(0, .1)
+        b0 = np.array([.013 * math.cos(a) * q, .013 * math.sin(a) * q, -.030])
+        h, le = .040 - .013 * (1 - q) + r.normal(0, .002), 1.0 - .70 * q
+        ax = norme(np.array([math.cos(a) * (1 - le) * .9, math.sin(a) * (1 - le) * .9, 1.0]))
+        ct = np.array([-math.sin(a), math.cos(a), 0])
+        X, K = np.zeros((9, 3, 3)), np.zeros((9, 3, 3))
+        for iv, v in enumerate(np.linspace(0, 1, 9)):
+            m = b0 + ax * h * v - np.array([math.cos(a), math.sin(a), 0]) * .009 * v ** 3 * q
+            w = .0013 * (1 - .55 * v ** 3)
+            for ju, s_ in enumerate((-1, 0, 1)):
+                X[iv, ju] = m + ct * w * s_ + np.array([math.cos(a), math.sin(a), 0]) * .0004 * (1 - s_ * s_)
+                K[iv, ju] = np.array([.90, .62, .10]) * (1 - v ** 3) + np.array([.80, .33, .035]) * v ** 3
+        o = grid('etamine', X, ja, sub=1)
+        couleurs(o, K.reshape(-1, 3))
+        o.modifiers.new('t', 'SOLIDIFY').thickness = .0006
+    pose(list(bpy.data.objects), rot=(16, 0, 8), loc=(0, 0, .006), ech=1.05)
     return .160
 
 
@@ -569,10 +768,33 @@ def salamandre():
     return .150
 
 
+def couverture(P, N, G, L, C, r):
+    """Plumes de contour : une petite palette bombée par point, le pied sombre et duveteux, la pointe arrondie, les barbes en biais."""
+    G = norme(G - N * (G * N).sum(1, keepdims=True) + r.normal(0, .07, P.shape))
+    B = np.cross(N, G)
+    n, nv, nu = len(P), 7, 7
+    v, u = np.linspace(0, 1, nv), np.linspace(-1, 1, nu)
+    larg = np.interp(v, [0, .2, .5, .78, .93, 1], [.10, .26, .36, .33, .19, .03])
+    X, K = np.zeros((n, nv, nu, 3), np.float32), np.zeros((n, nv, nu, 3), np.float32)
+    leve = r.uniform(.10, .24, n)[:, None]
+    for i in range(nv):
+        for j in range(nu):
+            w = larg[i] * u[j]
+            X[:, i, j] = P + L[:, None] * (G * (v[i] - .30 - .10 * u[j] ** 2) + B * w + N * (.05 + leve * v[i] - .16 * v[i] ** 2 - .55 * w * w))
+            barbe = 1 + (.13 if (i + j) % 2 else -.13) * (abs(u[j]) > .2)
+            K[:, i, j] = C * (.50 + .58 * v[i]) * barbe * (1.18 if j == nu // 2 else 1)
+    q = np.array([(i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, (i + 1) * nu + j) for i in range(nv - 1) for j in range(nu - 1)])
+    F = (q[None] + np.arange(n)[:, None, None] * nv * nu).reshape(-1, 4)
+    m = matiere_peau('plume de contour', .72)
+    m.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .35
+    m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .25
+    return objet('couverture', X.reshape(-1, 3), F, m, K.reshape(-1, 3).clip(.003, .95))
+
+
 def rougegorge():
     """Rouge-gorge : boule de plumes, gorge orangée, œil noir, posé sur une branche."""
     r = np.random.default_rng(8)
-    T = dict(dos=(.150, .098, .046), gorge=(.72, .185, .022), gris=(.255, .265, .270), ventre=(.76, .72, .64), aile=(.115, .070, .034))
+    T = dict(dos=(.150, .098, .046), gorge=(.80, .135, .008), gris=(.235, .250, .262), ventre=(.76, .72, .64), aile=(.115, .070, .034))
     pl = matiere_poil('plume', .5, .6, .62)
     f = Champ()
     f.oeuf((0, .006, 0), (.0430, .0520, .0440), k=.02, poil=.016, teinte='ventre', sens=(0, .8, -.5), rot=Matrix.Rotation(-.55, 3, 'X'))
@@ -595,19 +817,29 @@ def rougegorge():
         return C * (1 - k) + np.array(T['gorge']) * k
     G, L, C = f.guide(V, T, .004)
     objet('corps', V, F, matiere_peau(), robe(V, C) * .4)
-    P, N = semis(V, F, 150000, r)
+    yx = [np.array([s * .0232, -.0402, .0500]) for s in (1, -1)]
+
+    def ras(P, L):
+        g = np.ones(len(P), bool)
+        for y in yx:
+            e = np.linalg.norm(P - y, axis=1)
+            g &= e > .0058
+            L = L * np.clip((e - .003) / .014, .28, 1)
+        return g, L * np.clip(np.linalg.norm(P - bec, axis=1) / .022, .28, 1)
+    # les plumes de contour, posées comme des tuiles : du croupion vers la tête, chacune couvre le pied de la suivante
+    P, N = semis(V, F, 15000, r)
     N = f.normale(P)
     G, L, C = f.guide(P, T, .004)
+    g, L = ras(P, L)
+    C = robe(P, C) * (1 + r.normal(0, .10, (len(P), 1)))
+    couverture(P[g], N[g], G[g], L[g] * .62 * r.uniform(.85, 1.15, g.sum()), C[g], r)
+    # leurs barbes, qui débordent et adoucissent le contour
+    P, N = semis(V, F, 60000, r)
+    N = f.normale(P)
+    G, L, C = f.guide(P, T, .004)
+    g, L = ras(P, L)
     C = robe(P, C) * (1 + r.normal(0, .12, (len(P), 1)))
-    yx = [np.array([s * .0232, -.0402, .0500]) for s in (1, -1)]
-    g = np.ones(len(P), bool)
-    for y in yx:
-        e = np.linalg.norm(P - y, axis=1)
-        g &= e > .0056
-        L = L * np.clip((e - .004) / .012, .25, 1)
-    e = np.linalg.norm(P - bec, axis=1)
-    L = L * np.clip(e / .022, .22, 1)
-    poser_poil('plumes', P[g], N[g], G[g], L[g], C[g], pl, r, couche=.80, rayon=.00026, k=5, meche=.55, taille=.0050, fouillis=.10, tombe=.05, courbe=.22)
+    poser_poil('barbes', P[g], N[g], G[g], L[g] * .78, C[g], pl, r, couche=.86, rayon=.00017, k=4, meche=.72, taille=.0052, fouillis=.06, tombe=.02, courbe=.16, nuance=.10)
     # rémiges et queue : de vraies plumes plates
     pm = teinter(mat('remige', (.1, .06, .03), .6, sheen=.2, var=0))
 
@@ -680,72 +912,89 @@ def machaon():
     AR = spline([(.00, .55), (.20, .57), (.46, .56), (.66, .48), (.725, .36), (.70, .25), (.655, .17), (.645, .055), (.615, -.055), (.575, -.050), (.570, .060), (.555, .120), (.46, .075), (.36, .055), (.25, .075), (.16, .16), (.06, .34)])
     ec = lambda p: [(float(x) * S * .9 + 40, S * 1.16 - (float(y) * S * .9 + 120)) for x, y in p]
 
+    # la nervation : une cellule fermée près du corps, d'où partent les nervures qui vont au bord
+    NAV = [[(.0, .512), (.12, .585), (.25, .663), (.38, .737), (.50, .797)], [(.0, .49), (.12, .522), (.25, .562), (.37, .600), (.475, .640)], [(.50, .797), (.522, .760), (.520, .700), (.475, .640)],
+           [(.36, .725), (.48, .815), (.62, .895), (.74, .950)], [(.44, .768), (.60, .860), (.86, .965)], [(.50, .797), (.70, .880), (.975, .950)], [(.518, .765), (.75, .820), (.985, .865)],
+           [(.522, .728), (.75, .745), (.965, .770)], [(.505, .680), (.72, .672), (.935, .678)], [(.475, .640), (.68, .602), (.895, .585)], [(.37, .600), (.60, .535), (.850, .490)],
+           [(.25, .562), (.50, .470), (.795, .405)], [(.0, .478), (.25, .455), (.56, .402)]]
+    NAR = [[(.0, .530), (.12, .545), (.24, .525), (.36, .468)], [(.0, .485), (.08, .425), (.16, .355), (.262, .300)], [(.36, .468), (.352, .390), (.318, .338), (.262, .300)], [(.13, .545), (.36, .548), (.62, .515)],
+           [(.24, .525), (.46, .480), (.715, .400)], [(.36, .468), (.52, .400), (.712, .285)], [(.357, .430), (.50, .320), (.675, .175)], [(.345, .375), (.46, .240), (.585, .100), (.605, -.03)],
+           [(.310, .332), (.40, .210), (.480, .085)], [(.262, .300), (.31, .190), (.365, .060)], [(.16, .355), (.19, .230), (.235, .085)]]
+
     def aile(contour, avant):
+        from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+        from scipy.interpolate import splev, splprep
         W, H = S + 40, int(S * 1.2)
-        ma = Image.new('L', (W, H), 0)
-        ImageDraw.Draw(ma).polygon(ec(contour), fill=255)
-        im = Image.new('RGB', (W, H), (255, 214, 78))
-        d = ImageDraw.Draw(im)
-        noir = (24, 20, 18)
-        o = np.array((-.02, .52) if avant else (-.02, .50))
-        from scipy.ndimage import distance_transform_edt
-        D = distance_transform_edt(np.array(ma) > 128) / (S * .9)
         yy, xx = np.mgrid[0:H, 0:W]
         X, Y = (xx - 40) / (S * .9), (S * 1.16 - yy - 120) / (S * .9)
-        a = np.asarray(im).astype(float)
-        # bord extérieur large et noir, avec des lunules jaunes
-        ext = (X > (.74 + .20 * (Y - .4)) if avant else (np.hypot(X - .10, Y - .52) > .30))
-        larg = .135 if avant else .185
-        ang = np.arctan2(Y - o[1], X - o[0])
-        k = (D < larg) & ext
-        a[k] = noir
-        if not avant:
-            po = k & (np.abs(D - .125) < .045)
-            q = np.clip(1 - np.abs(D - .125) / .045, 0, 1)[..., None] * (.55 + .45 * r.random((H, W, 1)))
-            a = np.where(po[..., None], a * (1 - q) + np.array([70, 108, 178]) * q, a)
-        nb = 8 if avant else 7
-        an = np.linspace(-.22, .80, nb + 1) if avant else np.linspace(-1.28, .02, nb + 1)
-        for b in (an[:-1] + an[1:]) / 2:
-            u = np.array([math.cos(b), math.sin(b)])
-            t = np.linspace(.2, 1.2, 500)
-            p = o + u * t[:, None]
-            i = np.clip((S * 1.16 - (p[:, 1] * S * .9 + 120)).astype(int), 0, H - 1), np.clip((p[:, 0] * S * .9 + 40).astype(int), 0, W - 1)
-            dd = D[i]
-            ok = np.where((dd > .030) & (dd < .055) & (t > .4))[0]
-            if len(ok):
-                x, y = ec([p[ok[-1]]])[0]
-                R1, R2 = (.026, .020) if avant else (.034, .017)
-                m2 = Image.new('L', (W, H), 0)
-                ImageDraw.Draw(m2).ellipse([x - R1 * S, y - R2 * S, x + R1 * S, y + R2 * S], fill=255)
-                m2 = m2.rotate(math.degrees(b) + 90, center=(x, y))
-                a[np.array(m2) > 128] = (255, 214, 78)
-        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-        d = ImageDraw.Draw(im)
-        for b in an:                                       # nervures
-            p = [o + np.array([math.cos(b * (1 - .10 * (1 - q))), math.sin(b)]) * q * 1.2 for q in np.linspace(.18, 1, 20)]
-            d.line(ec(p), fill=noir, width=11 if avant else 10, joint='curve')
+        loin = lambda im: distance_transform_edt(np.asarray(im) < 128) / (S * .9)
+
+        def trait(pts):
+            im = Image.new('L', (W, H), 0)
+            ImageDraw.Draw(im).line(ec(pts), fill=255, width=2)
+            return loin(im)
+        ma = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(ma).polygon(ec(contour), fill=255)
+        D = distance_transform_edt(np.array(ma) > 128) / (S * .9)
+        o = np.array((-.02, .50))
+        ray, tour = np.hypot(X - o[0], Y - o[1]), np.arctan2(Y - o[1], X - o[0])
+        doux = lambda t: (lambda q: q / q.std())(gaussian_filter(r.normal(0, 1, (H, W)), t))
+        tr = .0032 * doux(14) + .0016 * doux(4)                        # le tremblé d'un bord fait d'écailles
+        bosse = lambda d, l, f=.006: np.clip((l - d + tr) / f + .5, 0, 1)
+        nerf = [np.array(splev(np.linspace(0, 1, 60), splprep(np.array(n).T, s=0, k=min(3, len(n) - 1))[0])).T for n in (NAV if avant else NAR)]
+        dn = np.min([trait(n) for n in nerf], 0)
+        # noir : chaque nervure est poudrée, de plus en plus vers le bord ; bordure large ; base assombrie
+        n = bosse(dn, (.0045 + .0085 * np.clip(ray, 0, 1) ** 1.5) if avant else (.0045 + .006 * ray), .009)
+        ext = (X > (.735 + .20 * (Y - .4) + .012 * np.sin(Y * 46)) if avant else ray > (.47 + .03 * np.sin(tour * 9)))
+        larg = (.128 + .030 * np.clip(Y - .5, 0, 1)) if avant else .235
+        n = np.maximum(n, bosse(D, larg, .010) * gaussian_filter(ext.astype(float), 5))
         if avant:
-            for q, l in ((.36, 58), (.52, 52), (.66, 40)):      # taches le long du bord d'attaque
-                x, y = ec([(q, .50 + q * .40)])[0]
-                d.line([(x - 8, y - 70), (x + 26, y + 42)], fill=noir, width=l)
-        cote = Image.new('L', (W, H), 0)
-        ImageDraw.Draw(cote).line(ec(contour[:int(len(contour) * (.42 if avant else .22))]), fill=255, width=34 if avant else 10)
-        im.paste(noir, mask=cote)
-        # base sombre, poudrée
-        t = np.clip(1 - np.hypot(X - o[0], Y - o[1]) / (.26 if avant else .20), 0, 1)[..., None] ** .8
-        a = np.asarray(im).astype(float)
-        a = a * (1 - t * .9) + np.array([44, 38, 30]) * t * .9
+            for a, b, l in (((.225, .640), (.262, .575), .023), ((.375, .730), (.395, .615), .026), ((.515, .795), (.512, .655), .021), ((.600, .872), (.655, .820), .023)):       # les taches de la cellule
+                im = Image.new('L', (W, H), 0)
+                ImageDraw.Draw(im).line(ec([a, b]), fill=255, width=2)
+                n = np.maximum(n, bosse(loin(im), l * (1 + .25 * doux(18)), .008))
+            n = np.maximum(n, bosse(trait(contour[:int(len(contour) * .40)]), .017, .010))        # la côte
+        base = np.clip(1.25 - ray / (.27 if avant else .15), 0, 1) ** .8
+        n = np.maximum(n, base * .93)
+        # poudre claire dans la bordure, poudre bleue dessous, lunules du bord, ocelle
+        jp = np.exp(-((D - (.112 if avant else .222)) / .012) ** 2) * ext * .30
+        bleu = np.zeros((H, W)) if avant else np.exp(-((D - .125) / .040) ** 2) * (ray > .44) * np.clip(1.15 - 1.5 * np.exp(-(dn / .012) ** 2), 0, 1) * .85
+        lune = np.zeros((H, W))
+        bouts = [q[-1] for q in nerf[3:]]
+        for a, b in zip(bouts, bouts[1:]):
+            m = (a + b) / 2
+            c = contour[np.argmin(np.linalg.norm(contour - m, axis=1))]
+            v = o - c
+            v = v / np.linalg.norm(v)
+            c = c + v * (.040 if avant else .046)
+            t = np.array([-v[1], v[0]])
+            lo = min(np.linalg.norm(b - a) * .34, .040 if avant else .048)
+            u1, u2 = (X - c[0]) * t[0] + (Y - c[1]) * t[1], (X - c[0]) * v[0] + (Y - c[1]) * v[1]
+            u2 = u2 - (0 if avant else .55) * u1 ** 2 / lo
+            lune = np.maximum(lune, np.clip((1 - np.hypot(u1 / lo, u2 / (.017 if avant else .016)) + tr * 12) / .25 + .5, 0, 1))
+        n = np.clip(n - jp, 0, 1) * (1 - lune)
+        jaune = np.array([246, 214, 112]) * (1 - np.clip(ray - .2, 0, 1)[..., None] * .5) + np.array([252, 236, 176]) * np.clip(ray - .2, 0, 1)[..., None] * .5
+        # chaque écaille prend une seule couleur : c'est ce qui fait la poudre
+        rang = np.floor(ray * 240 + .4 * np.sin(tour * 40))
+        col = np.floor(tour * 250 * np.maximum(ray, .1) + .5 * (rang % 2))
+        h1, h2, h3 = ((np.sin(rang * p_ + col * q_) * 43758.5453) % 1 for p_, q_ in ((127.1, 311.7), (269.5, 183.3), (419.2, 371.9)))
+        a = np.where((h1 < n)[..., None], np.array([30, 24, 21]), jaune)
+        a = np.where(((h2 < bleu) & (n > .5))[..., None], np.array([74, 112, 176]), a)
         if not avant:
-            x, y = ec([(.335, .125)])[0]
-            q = np.hypot(xx - x, yy - y) / S
-            a[q < .050] = noir
-            a[q < .040] = (214, 82, 30)
-        a = a * (1 + r.normal(0, .035, (H, W, 1)))
-        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
-        return im, ma.filter(ImageFilter.GaussianBlur(1))
+            q = np.hypot((X - .305), (Y - .118) / .86)
+            a = np.where((q < .062)[..., None], np.array([30, 24, 21]), a)
+            a = np.where(((q < .060) & (Y > .135) & (h2 < .8))[..., None], np.array([92, 126, 184]), a)
+            a = np.where((q + tr < .043)[..., None], np.array([196, 66, 26]), a)
+        bas = (ray * 240 + .4 * np.sin(tour * 40)) % 1
+        a = a * (.80 + .26 * h3 + .16 * bas)[..., None]
+        relief = np.exp(-(dn / .006) ** 2) * 1.1 - .55 * np.clip(dn / .035, 0, 1) ** 1.5      # nervures saillantes, membrane creusée entre elles
+        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8))
+        return im, ma.filter(ImageFilter.GaussianBlur(1)), gaussian_filter(relief, 2)
+
+    franges = []
 
     def poser_aile(contour, avant, s, leve, ech):
-        im, ma = aile(contour, avant)
+        im, ma, relief = aile(contour, avant)
         im.putalpha(ma)
         p = travail(f"tex-machaon-{'av' if avant else 'ar'}.png")
         im.save(p)
@@ -753,23 +1002,37 @@ def machaon():
         m.use_nodes = True
         N, L = m.node_tree.nodes, m.node_tree.links
         b = N['Principled BSDF']
-        b.inputs['Roughness'].default_value = .62
-        b.inputs['Sheen Weight'].default_value = .25
+        b.inputs['Roughness'].default_value = .70
+        b.inputs['Sheen Weight'].default_value = .45
+        b.inputs['Specular IOR Level'].default_value = .3
         t = N.new('ShaderNodeTexImage')
         t.image = bpy.data.images.load(p)
         t.image.pack()
         L.new(t.outputs['Color'], b.inputs['Base Color'])
         L.new(t.outputs['Color'], b.inputs['Emission Color'])
-        b.inputs['Emission Strength'].default_value = .10
+        b.inputs['Emission Strength'].default_value = .05
         L.new(t.outputs['Alpha'], b.inputs['Alpha'])
         W, H = im.size
-        nu, nv = 40, 44
-        X = np.zeros((nv, nu, 3))
-        for i in range(nv):
-            for j in range(nu):
-                x, y = ((j / (nu - 1)) * W - 40) / (S * .9), (S * 1.16 - (i / (nv - 1)) * H - 120) / (S * .9)
-                q = max(x, 0)
-                X[i, j] = (s * x * ech * math.cos(leve), (y - .52) * ech, q * ech * math.sin(leve) - .055 * ech * math.sin(math.pi * min(1, q)) + .010 * ech * math.sin(12 * y) * q)
+        nu, nv = 210, 230
+
+        def galbe(x, y, h=0.0):
+            """la membrane : bord d'attaque raide et relevé, creux au milieu, bord de fuite qui ondule"""
+            q = np.maximum(x, 0)
+            z = q * math.sin(leve) - .150 * np.sin(math.pi * np.minimum(1, q)) * .5 + .11 * (y - .5) * q + .012 * np.sin(13 * y + 5 * x) * q + .010 * np.sin(9 * x - 7 * y) * q
+            return np.stack([s * x * math.cos(leve), y - .52, z + .0075 * h], -1) * ech
+        jj, ii = np.meshgrid(np.linspace(0, W - 1, nu), np.linspace(0, H - 1, nv))
+        x, y = (jj - 40) / (S * .9), (S * 1.16 - ii - 120) / (S * .9)
+        X = galbe(x, y, relief[ii.astype(int), jj.astype(int)])
+        # la frange du bord
+        c = contour[(contour[:, 0] > (.30 if avant else .12))]
+        t_ = np.gradient(c, axis=0)
+        n_ = np.stack([t_[:, 1], -t_[:, 0]], 1)
+        n_ = n_ / np.linalg.norm(n_, axis=1, keepdims=True)
+        n_ = n_ * np.sign(((c - contour.mean(0)) * n_).sum(1))[:, None]
+        w = r.integers(0, len(c), 9000)
+        b0 = c[w] + n_[w] * r.uniform(-.010, .001, (9000, 1)) + t_[w] * r.uniform(-.5, .5, (9000, 1))
+        A, B = galbe(b0[:, 0], b0[:, 1]), galbe(b0[:, 0] + n_[w][:, 0] * .01, b0[:, 1] + n_[w][:, 1] * .01)
+        franges.append((A, norme(B - A)))
         o = grid('aile', X, m)
         uv = o.data.uv_layers.new(name='uv')
         for l in o.data.loops:
@@ -777,10 +1040,14 @@ def machaon():
             uv.data[l.index].uv = (j / (nu - 1), 1 - i / (nv - 1))
         return o
     for s in (1, -1):
-        a = poser_aile(AR, False, s, .20, .150)
+        a = poser_aile(AR, False, s, .42, .150)
         a.location = (s * .003, -.012, -.0020)
-        a = poser_aile(AV, True, s, .26, .150)
-        a.location = (s * .004, .006, .0015)
+        franges[-1] = (franges[-1][0] + np.array(a.location), franges[-1][1])
+        a = poser_aile(AV, True, s, .60, .158)
+        a.location = (s * .004, .006, .0025)
+        franges[-1] = (franges[-1][0] + np.array(a.location), franges[-1][1])
+    for A, D in franges:
+        poser_poil('frange', A, np.tile([0, 0, 1.0], (len(A), 1)), D, np.full(len(A), .0010), np.tile([.030, .026, .022], (len(A), 1)) * r.uniform(.6, 1.6, (len(A), 1)), matiere_poil('frange'), r, couche=.94, rayon=.00011, k=3, meche=0, fouillis=.16, tombe=0, courbe=0)
     f = Champ()
     f.oeuf((0, .006, .002), (.0085, .0165, .0085), k=.004, poil=.007, teinte='n', sens=(0, -1, .1))
     f.cone((0, -.006, .001), (0, -.060, -.006), .0066, .0028, k=.005, poil=.0035, teinte='j', sens=(0, -1, 0))
@@ -802,7 +1069,7 @@ def machaon():
         bpy.context.object.data.materials.append(no)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.0030, location=(s * .0048, .029, .003))
         bpy.context.object.data.materials.append(no)
-    pose(list(bpy.data.objects), rot=(58, 0, 16), loc=(0, 0, .006), ech=1.0)
+    pose(list(bpy.data.objects), rot=(50, 0, 24), loc=(0, 0, -.010), ech=1.06)
     return .152
 
 

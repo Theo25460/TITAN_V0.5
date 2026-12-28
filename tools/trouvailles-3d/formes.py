@@ -204,8 +204,8 @@ def matiere_poil(nom='poil', rug=.42, radial=.55, racine=.55):
     return m
 
 
-def poser_poil(nom, P, N, G, L, C, m, r, couche=.75, rayon=.00032, k=6, meche=.55, taille=.010, fouillis=.10, tombe=.12, courbe=.25, sol=None):
-    """Pose un poil par point. couche : 0 dressé, 1 plaqué ; meche : part de regroupement des pointes ; taille : écart entre les mèches."""
+def poser_poil(nom, P, N, G, L, C, m, r, couche=.75, rayon=.00032, k=6, meche=.55, taille=.010, fouillis=.10, tombe=.12, courbe=.25, sol=None, nuance=0):
+    """Pose un poil par point. couche : 0 dressé, 1 plaqué ; meche : part de regroupement des pointes ; taille : écart entre les mèches ; nuance : écart de clarté d'une mèche à l'autre."""
     from scipy.spatial import cKDTree
     n = len(P)
     G = norme(G - N * (G * N).sum(1, keepdims=True))
@@ -215,6 +215,8 @@ def poser_poil(nom, P, N, G, L, C, m, r, couche=.75, rayon=.00032, k=6, meche=.5
     if meche:
         c = r.choice(n, max(8, int(n * min(1, (.0012 / taille) ** 1.2))), replace=False)
         _, j = cKDTree(P[c]).query(P)
+        if nuance:                                      # chaque mèche a sa clarté : c'est ce qui fait voir un pelage court
+            C = C * (1 + np.clip(r.normal(0, nuance, len(c)), -.45, .6)[j])[:, None]
         c = c[j]
         bout = P[c] + d[c] * l[c][:, None]
         cible = P + d * l[:, None]
