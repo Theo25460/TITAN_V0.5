@@ -182,7 +182,7 @@ def deux(c, etat):
                 c.bois((x + g * .12, -3.32, h_ + .12), (x + g * .12, -2.2, h_ + .12), .055, .20, 'bois-neuf')
             for y in (-3.05, -2.5):
                 c.bride((x, y, h_ + .12), (0, 1, 0), .31, .23, 'fer-neuf')
-        c.echelle((3.35, -3.3, 0), (2.62, -3.15, z + .4), .46, 'bois-neuf')
+        c.echelle((1.62, -4.45, 0), (1.62, -3.36, z + 1.25), .46, 'bois-neuf')         # l'échelle du charpentier, appuyée à la main courante
     # la cloche, sous l'avant-toit, et sa corde
     potence(c, -1.5, -2.15, -2.98, z + 1.42, z + .72, .26)
     c.corde((-1.5, -2.98, z + .80), (-1.45, -3.0, z + .2), 0)
@@ -192,7 +192,7 @@ def deux(c, etat):
     c.lanterne((-.85, -2.30, 2.15), 14, .9)
     c.tube([(-.85, -2.0, 2.22), (-.85, -2.30, 2.22), (-.85, -2.30, 2.15)], .012)
     # l'échelle meunière, sur le côté droit
-    escalier(c, (3.0, 2.3, 0), (3.0, -2.75, z), .85, garde=(True, False)) if not etat else None
+    escalier(c, (3.0, 2.3, 0), (3.0, -2.75, z), .85, garde=(True, False))
     c.bois((2.62, -3.0, -.1), (2.62, -3.0, h_), .15, .15)
     c.bois((-2.45, -3.08, h_ - .08), (2.72, -3.08, h_ - .08), .17, .18)                 # la sablière : étais et poteau portent les solives par elle
     etais(c, 2)

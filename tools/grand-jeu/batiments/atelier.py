@@ -431,9 +431,9 @@ class Chantier:
         """Une pierre taillée seule : seuil, dalle, corbeau."""
         s.blocs([p], [rotation(rot, *incl)], [t], m, True, jeu)
 
-    def mur(s, p0, p1, z0, plein, hmax, ep=.5, m='moellon', mort='mortier', rang=(.17, .30), lg=(.24, .60), neuf=None, pied=.35, faces=(True, True), chaines=True, varie=0.0, autre=None, creux=.07, taillee=False):
+    def mur(s, p0, p1, z0, plein, hmax, ep=.5, m='moellon', mort='mortier', rang=(.17, .30), lg=(.24, .60), neuf=None, pied=.35, faces=(True, True), chaines=True, varie=0.0, autre=None, creux=.07, taillee=False, arase=False):
         """Un mur de moellons, assise par assise, de p0 à p1. plein(s, z) dit où il y a de la pierre : pignons, baies, brèches. neuf(s, z) : ce qui a été remonté.
-        varie : part des places tenues par deux petites pierres au lieu d'une ; autre(s, z) : une reprise ancienne, d'une autre pierre ; creux : retrait du mortier ; taillee : des pierres dégrossies au marteau, arêtes vives, au lieu de galets."""
+        varie : part des places tenues par deux petites pierres au lieu d'une ; autre(s, z) : une reprise ancienne, d'une autre pierre ; creux : retrait du mortier ; taillee : des pierres dégrossies au marteau, arêtes vives, au lieu de galets ; arase : la dernière assise finit pile à hmax, pour porter un couronnement."""
         r = s.r
         p0, p1 = np.asarray(p0, float)[:2], np.asarray(p1, float)[:2]
         L = np.linalg.norm(p1 - p0)
@@ -446,6 +446,8 @@ class Chantier:
         B = {}
         while z < hmax:
             hr = r.uniform(*rang)
+            if arase and hmax - z - hr < rang[0]:
+                hr = hmax - z if hmax - z <= rang[1] else (hmax - z) / 2
             ok = plein(S, np.full_like(S, z + hr * .55)) & (S < L)
             k = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
             for a, b in zip(k[::2], k[1::2]):

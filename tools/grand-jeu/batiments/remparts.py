@@ -78,7 +78,7 @@ def mur_long(c, P, H, ep, m='moellon-r', creneaux=False, breche=None, neuf=None,
             ne = (lambda s, q, ne0=ne0, L_=L_: ne0(L_ - s, q)) if ne0 else None
         # les tronçons se chevauchent d'une demi-pierre : pas de joint droit de haut en bas
         w_ = uni(np.r_[np.asarray(q_) - np.asarray(p), 0])[:2] * .16
-        c.mur(np.asarray(p) - w_, np.asarray(q_) + w_, zz, f, haut + (.65 if creneaux else 0), ep, m, pied=.6, chaines=False, neuf=ne, mort='mortier-r', rang=(.13, .44), lg=(.18, .95), varie=.38, creux=-.03, taillee=True,
+        c.mur(np.asarray(p) - w_, np.asarray(q_) + w_, zz, f, haut + (.65 if creneaux else 0), ep, m, pied=.6, chaines=False, neuf=ne, mort='mortier-r', rang=(.13, .44), lg=(.18, .95), varie=.38, creux=-.03, taillee=True, arase=couv and not creneaux,
               autre=lambda s, q, s0=s0: vieux(s0 + s, q), **k)
         if couv and not creneaux:
             d = uni(np.r_[np.asarray(q_) - np.asarray(p), 0])
