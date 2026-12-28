@@ -92,7 +92,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   const montres = totauxMontres(f, face, choix), { width, fontScale } = useWindowDimensions(), grand = fontScale > LARGE;
   // Quatre chiffres sur une ligne dès qu'ils y tiennent ; le réglage est au bout.
   const enLigne = width / fontScale >= 350;
-  const regler = <IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />;
+  const regler = <View style={styles.regler}><IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" /></View>;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
@@ -175,6 +175,7 @@ const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
   tete: { flexDirection: "row", alignItems: "flex-start", marginTop: 8 },
   titre: { flex: 1 },
+  regler: { marginRight: -11 },
   grille: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   ligne: { flexWrap: "nowrap", justifyContent: "space-between", columnGap: 8 },
   un: { flexShrink: 1 },

@@ -49,6 +49,8 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 .pub-actions { display: flex; align-items: center; gap: 8px; }
 .pub .pub-header .pub-login { display: none; padding: 0; border: 0; background: none; }
 .pub .pub-header .asc-btn-primary { min-height: var(--m-cible); padding: 4px 16px; border: 0; background: var(--citron); color: var(--sur-citron); font-size: min(var(--t-14), 4.6vw); }
+/* TITAN+ : une seule action pleine, celle qui ouvre Google Play. */
+.pub-offre .pub-header .asc-btn-primary { background: var(--creux-2); color: var(--encre); }
 .pub-menu { position: relative; }
 /* L'icône est centrée dans sa cible, au doigt comme à la souris (NAV-25). */
 .pub .pub-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; padding: 0; list-style: none; cursor: pointer; }

@@ -159,11 +159,11 @@ test('public build excludes hidden image editor files and directories while pres
     'css/fonts/archivo-latin-variable.woff2':'font',
     'js/vendor/qrcode-generator-1.4.4.js':'/* vendor fixture */',
     'js/vendor/tz-lookup-11.8.0.js':'/* vendor fixture */',
-    'js/core/gpx-worker.js':'/* worker fixture */',
+    'js/core/gpx-worker.js':'/* worker fixture */','js/app/carnet.js':'/* carnet fixture */',
     'image/boss/guardian.webp':'real-image', 'image/boss/plain.png':'real-png',
     'image/boss/.guardian.png.editor-temp':'temporary-original', 'image/.draft/hidden.webp':'temporary-draft',
   };
-  for(const page of ['aujourdhui','training','journal','stats','records','objectifs','prevoir','sortie','adventure','profile','reglages','notifications','social','coaching','boutique','onboarding','login','service']) files[page+'.html']='<h1>Page</h1>';
+  for(const page of ['aujourdhui','training','journal','stats','records','objectifs','prevoir','sortie','adventure','profile','reglages','notifications','social','coaching','boutique','onboarding','login','service','lire-mon-carnet']) files[page+'.html']='<h1>Page</h1>';
   for(const asset of ['scout-s','ranger-s','keeper-s','artisan-s','navigator-s','sentinel-s','guardian-aube-s','guardian-marees-s','guardian-forge-s','guardian-aurores-s','valley-small','valley-xs','archipelago-xs','forge-xs','aurora-xs']) files['assets/renaissance/'+asset+'.webp']='image';
   for(const rank of ['eclaireur','explorateur','sentinelle','gardien','champion','titan','legende']) files['assets/insignes/grade-'+rank+'-256.webp']='rank-badge';
   files['assets/insignes/plats.svg']='<svg/>';

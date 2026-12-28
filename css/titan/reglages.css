@@ -44,3 +44,17 @@
 .rg-source + .rg-source, .rg-garmin { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--trait); }
 .rg-garmin { display: grid; gap: 12px; padding-top: 16px; }
 .rg-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
+/* F21 : Mon carnet. Le cachet accompagne le mot, il ne le remplace pas. */
+.rg-dedans ul { margin: 4px 0 8px; padding-left: 20px; list-style: disc; }
+.rg-dedans p + p, .rg-dedans h3 + p { margin-top: 4px; }
+.rg-carnet { display: flex; align-items: center; gap: 20px; }
+.rg-carnet > span:empty { display: none; }
+.rg-cachet { display: block; width: 88px; height: 88px; }
+.rg-suite > .lig { min-height: 60px; }
+/* Reprendre un carnet : deux boutons côte à côte quand leurs mots tiennent, l'un sous l'autre sinon ; le détail s'ouvre d'un lien. */
+/* Un refus se distingue du texte, comme dans l'application. */
+.mig-sheet [data-mig-error] { color: var(--attention); }
+.mig-sheet .mig-gestes { display: flex; flex-wrap: wrap-reverse; }
+.mig-sheet .mig-gestes > * { flex: 1 1 max-content; }
+.mig-sheet .mig-detail > summary { display: flex; align-items: center; min-height: 44px; width: max-content; padding: 0; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.mig-sheet .mig-detail > summary::-webkit-details-marker { display: none; }
