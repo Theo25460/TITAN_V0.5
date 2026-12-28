@@ -30,6 +30,9 @@ test("offline: a session still waiting counts only for a visitor, whose journal 
 
 test("a deleted session takes nothing back, from the notebook or from the companion", () => {
   const all = days(12), carnet = Trouvailles.etat(all, { now: NOW }), fox = Compagnon.etat(all, { now: NOW });
-  expect(Trouvailles.etat(all.slice(4), { now: NOW, memoire: Trouvailles.retenir(null, carnet) }).total).toBe(carnet.total);
+  const later = Trouvailles.etat(all.slice(4), { now: NOW, memoire: Trouvailles.retenir(null, carnet) });
+  expect(later.total).toBe(carnet.total);
+  expect(Trouvailles.decors(later)).toEqual(["aube", "chemin"]);
+  expect(Trouvailles.decor(later, "rive")).toBe("aube");
   expect(Compagnon.etat(all.slice(4), { now: NOW, memoire: Compagnon.retenir(null, fox) }).age).toBe(fox.age);
 });

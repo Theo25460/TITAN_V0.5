@@ -29,6 +29,9 @@ export const Trouvailles = (globalThis as unknown as { TitanTrouvailles: unknown
   etat(logs: TrainingLog[], o?: CarnetOptions): CarnetEtat;
   /** How to move this page forward, with its own sports (ici) or through a full page (ailleurs); null once it is complete. */
   versLaPage(e: CarnetEtat, id: Milieu): { ici: { dans: number; id: string } | null; ailleurs: { milieu: Milieu; dans: number; id: string } | null } | null;
+  /** The landscapes one may put behind the companion: dawn, then the one of each complete page. */
+  decors(e: CarnetEtat): ("aube" | Milieu)[];
+  decor(e: CarnetEtat, choix: unknown): "aube" | Milieu;
   scene(log: TrainingLog, logs: TrainingLog[], o?: CarnetOptions): CarnetScene | null;
   retenir(memoire: CarnetMemoire | null | undefined, e: CarnetEtat, o?: { vue?: boolean }): CarnetMemoire;
 };

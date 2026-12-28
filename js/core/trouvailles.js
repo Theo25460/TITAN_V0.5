@@ -139,13 +139,19 @@
   }
   const euesDe = (e) => e.pages.flatMap((p) => p.trouvailles.filter((t) => t.eue).map((t) => t.id));
 
-  /** Comment avancer sur cette page, ou null quand elle est finie : { ici, ailleurs }. ici : { dans, id }, avec les sports de son milieu. ailleurs :
-      { milieu, dans, id }, par un autre milieu dont la page est pleine : d'abord un que la personne pratique, puis le plus court ; null tant qu'il n'y en a pas. */
+  /** Comment avancer sur cette page, ou null quand elle est finie : { ici, ailleurs }. ici : { dans, id }, avec les sports de son milieu.
+      ailleurs : { milieu, dans, id }, par un autre milieu dont la page est pleine, d'abord un que la personne pratique, puis le plus court ; null sans cela. */
   function versLaPage(e, id) {
     if (!e.entier || e.pages.find((p) => p.id === id)?.complete !== false) return null;
-    const la = e.annonces[id], autres = e.pages.map((p) => ({ milieu: p.id, connu: p.journees > 0, ...e.annonces[p.id] })).filter((a) => a.milieu !== id && a.page === id).sort((a, b) => Number(b.connu) - Number(a.connu) || a.dans - b.dans);
-    return { ici: la?.page === id ? { dans: la.dans, id: la.id } : null, ailleurs: autres.length ? { milieu: autres[0].milieu, dans: Number(autres[0].dans), id: String(autres[0].id) } : null };
+    const la = e.annonces[id], [a] = e.pages.map((p) => ({ milieu: p.id, connu: p.journees > 0, ...e.annonces[p.id] }))
+      .filter((x) => x.milieu !== id && x.page === id).sort((x, y) => Number(y.connu) - Number(x.connu) || x.dans - y.dans);
+    return { ici: la?.page === id ? { dans: la.dans, id: la.id } : null, ailleurs: a ? { milieu: a.milieu, dans: a.dans, id: a.id } : null };
   }
+
+  /** Les paysages que l'on peut mettre derrière le compagnon : celui de l'aube, puis celui de chaque page complète. */
+  const decors = (e) => ["aube", ...e.pages.filter((p) => p.complete).map((p) => p.id)];
+  /** Celui à montrer : le choix gardé par l'appareil s'il est gagné, l'aube sinon. */
+  const decor = (e, choix) => (decors(e).includes(choix) ? choix : "aube");
 
   /** Ce que cette séance a rapporté et que l'appareil n'a pas encore montré, ou null : { trouvailles, page, etat }. page : celle qu'elle vient de finir. */
   function scene(log, logs, o = {}) {
@@ -162,6 +168,6 @@
     return { eues, vues: vue ? connues([...m.vues, ...euesDe(e)]) : m.vues };
   }
 
-  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, scene, retenir };
+  root.TitanTrouvailles = { PAGES, CONDITIONS, PAS, milieuDe, trouvaille, etat, versLaPage, decors, decor, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanTrouvailles;
 })(typeof window === "undefined" ? globalThis : window);

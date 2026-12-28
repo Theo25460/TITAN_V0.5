@@ -127,6 +127,21 @@ test("Avant la séance, chaque page dit comment avancer : avec son sport, ou par
   assert.equal(C.versLaPage(etat(journal(fois(4)), { entier: false }), "rive"), null);
 });
 
+test("Une page complète donne son paysage, derrière le compagnon ; il ne se perd pas et se choisit", () => {
+  assert.deepEqual(C.decors(etat([])), ["aube"], "le premier est là dès le départ");
+  assert.equal(C.decor(etat([]), "chemin"), "aube", "un paysage pas encore gagné ne s'affiche jamais, même demandé");
+  const jours = journal(fois(12)), e = etat(jours);
+  assert.deepEqual(C.decors(e), ["aube", "chemin"]);
+  assert.equal(C.decor(e, "chemin"), "chemin");
+  for (const non of [undefined, null, "", "rive", "nimporte", 3, {}]) assert.equal(C.decor(e, non), "aube");
+  const apres = etat(jours.slice(6), { memoire: C.retenir(null, e) });
+  assert.equal(C.decor(apres, "chemin"), "chemin", "une séance supprimée ne reprend pas le paysage");
+  // Tout le carnet : un paysage par page, et la scène de fin de séance nomme la page qui vient de le donner.
+  let l = [], pages = [];
+  for (let i = 0; i < 160 && pages.length < 8; i++) { l = demain(l, "running"); const s = C.scene(l.at(-1), l, { now: MAINTENANT }); if (s?.page) pages.push(s.page); }
+  assert.deepEqual([...new Set(pages)].sort(), C.PAGES.map((p) => p.id).sort());
+});
+
 test("Une trouvaille de variété dit ce qui est fait et ce qui reste, et vient dès que c'est fait", () => {
   for (const p of C.PAGES) for (const t of p.trouvailles.filter((x) => x.condition)) {
     assert.ok(C.CONDITIONS.includes(t.condition.genre), t.id);
