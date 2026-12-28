@@ -100,7 +100,7 @@
   const laisser = (id) => (ouvert() && root.navigator.onLine && !String(contexte().id || "guest_").startsWith("guest_") ? bouton({ libelle: T("defis.laisser"), genre: "texte", href: `/social?vue=defis&epreuve=${encodeURIComponent(id)}` }) : "");
 
   const gestes = { "cordee-ouvrage": voirOuvrage, "cordee-mot": (id) => { void choisirMot(id); } };
-  root.TitanAtlasCommune = { lire, signes, lieuHtml, gestes, prendreDefi, envoyer, voirDefi, laisser, choisirMot };
+  root.TitanAtlasCommune = { lire, signes, lieuHtml, gestes, prendreDefi, envoyer, voirDefi, laisser, choisirMot, rpc, contexte, courant, enumerer, ligne };
   arriver();
   root.addEventListener("titan:atlas-updated", () => { void lire(); });
   root.addEventListener("titan:account-changing", () => { cairns = []; batis = []; lu = ""; defi = null; });

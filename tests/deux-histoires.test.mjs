@@ -65,6 +65,17 @@ test("la réponse du serveur est relue : jamais une version d'un choix que je n'
   for (const x of [null, undefined, "", [], 3, { forks: 4 }, { forks: { "ouvrage.pont": { visits: 3 } } }]) assert.deepEqual(D.lire(AUBE, partie({ "ouvrage.pont": "pierre" }), x), { cordee: false, montre: false, choix: {} }, `réponse illisible : ${JSON.stringify(x)}`);
 });
 
+test("de près : tout ce qu'un choix change tient dans l'image, et la carte la remplit toujours", () => {
+  const [L, H] = AUBE.carte.taille;
+  for (const id of D.bifurcations(AUBE)) for (const [l, h] of [[320, 200], [390, 320], [480, 340], [390, 150]]) {
+    const { z, x, y } = D.cadre(AUBE, id, { l, h }), lieu = D.lieuDe(AUBE, id), ou = `${id} ${l}×${h}`;
+    assert.ok(x <= 0 && y <= 0 && x + L * z >= l - 0.01 && y + H * z >= h - 0.01, `${ou} : aucun bord vide`);
+    for (const m of Object.values(AUBE.carte.marques).filter((m) => m.lieu === lieu)) for (const [a, b] of m.lueurs) assert.ok(a * z + x >= 0 && a * z + x <= l && b * z + y >= 0 && b * z + y <= h, `${ou} : une lumière sort de l'image`);
+    const [a, b, c, d] = AUBE.carte.places[`${lieu}-r`], [cx, cy] = [(a + c / 2) * z + x, (b + d / 2) * z + y];
+    assert.ok(cx > l * 0.2 && cx < l * 0.8 && cy > h * 0.2 && cy < h * 0.8, `${ou} : le lieu est au milieu`);
+  }
+});
+
 test("les mots : une liste fermée, la même dans la base ; aucun ne juge", () => {
   assert.deepEqual([...D.MOTS], /word in \(([^)]+)\)/.exec(sql)[1].match(/[a-z_]+/g));
   assert.equal(D.MOTS.length, 6);

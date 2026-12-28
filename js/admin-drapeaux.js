@@ -49,6 +49,7 @@
     ["screens.cordee_relay", [B], "Grande Cordée : relais de la Sentinelle."],
     ["screens.cordee_reprise", [B], "Grande Cordée : prendre et passer le relais. À ouvrir après screens.cordee_relay."],
     ["screens.cordee_suite", [S, A, B], "Grande Cordée : repartir ensemble après une cordée terminée."],
+    ["screens.deux_histoires", [S, A, B], "Atlas : une fois son choix fait, visiter celui d'une personne de sa Cordée qui accepte de le montrer, et lui laisser un mot. À ouvrir après screens.atlas et screens.cordee_commune."],
     ["screens.digest", [S, A], "Nouvelles des amis depuis la dernière visite."],
     ["screens.duels", [S, A], "Inviter à un défi par un lien."],
     ["screens.factions", [S], "Les trois factions."],

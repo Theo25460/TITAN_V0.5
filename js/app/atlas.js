@@ -8,6 +8,7 @@
   const T = (cle, v) => UI.texte(`atlas.${cle}`, v);
   /** La Cordée sur la carte (N8) : présent seulement quand son drapeau est ouvert. */
   const CM = () => root.TitanAtlasCommune;
+  const VE = () => root.TitanAtlasVersions;
   const A = () => root.TitanAtlas, P = () => root.TitanAtlasPartie, E = () => root.TitanAtlasEtat, C = () => root.TitanAtlasCarte, F = () => root.TitanFormat;
   const existe = (cle) => { let v = root.TITAN_TEXTES?.atlas; for (const k of cle.split(".")) v = v?.[k]; return v !== undefined; };
   const DOSSIER = "/assets/atlas/";
@@ -69,7 +70,7 @@
     const geste = bivouac?.dabord ? `<p class="t-secondaire">${ecrire(T("halte.charge"))}</p>${grand({ libelle: T("halte.ouvrir"), attrs: { "data-at": "halte" } })}` : "";
     const vert = suite ? grand({ libelle: nommerChose(suite), cout: suite.cout || null, inactif: !suite.riche, attrs: { "data-at": suite.k, "data-id": suite.id || null } }) + (suite.riche ? "" : manque(suite.cout - etat.elan)) : "";
     const suggestion = !suite && !bivouac?.dabord ? sansAction(v) : "";
-    return `${tete}${geste}${vert}${suggestion}${lignes.length ? `<div class="at-lignes">${lignes.join("")}</div>` : ""}${CM()?.lieuHtml(v, lieu) || ""}`;
+    return `${tete}${geste}${vert}${suggestion}${lignes.length ? `<div class="at-lignes">${lignes.join("")}</div>` : ""}${CM()?.lieuHtml(v, lieu) || ""}${VE()?.lieuHtml(v, lieu) || ""}`;
   }
   /** Rien à faire dans ce lieu : le chemin suivant, s'il y en a un à portée ; sinon ce qu'il manque d'Élan. */
   function sansAction({ pack, etat }) {
@@ -85,7 +86,7 @@
     const geste = s?.ok ? grand({ libelle: T(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir"), cout: s.ouvert ? null : s.cout, inactif: s.cout > etat.elan, attrs: { "data-at": "voyager", "data-id": s.id } }) + (s.cout > etat.elan ? manque(s.cout - etat.elan) : "")
       : relais ? grand({ libelle: T("feuilleBas.rejoindre"), attrs: { "data-at": "rejoindre", "data-id": choisi } }) : "";
     return `<div class="at-tete"><h2 class="t-section" tabindex="-1">${ecrire(nom)}</h2>${boutonIcone({ icone: "close", nom: T("feuilleBas.fermer"), attrs: { "data-at": "ici" } })}</div><p class="t-texte">${ecrire(phrase)}</p>
-      ${vu && s && !s.ok ? `<p class="t-secondaire">${ecrire(P().pourquoi(pack, etat, s.raisons[0], T))}</p>` : ""}${geste}${CM()?.lieuHtml(v, choisi) || ""}`;
+      ${vu && s && !s.ok ? `<p class="t-secondaire">${ecrire(P().pourquoi(pack, etat, s.raisons[0], T))}</p>` : ""}${geste}${CM()?.lieuHtml(v, choisi) || ""}${VE()?.lieuHtml(v, choisi) || ""}`;
   }
 
   function outilsHtml(etat) {
@@ -432,7 +433,7 @@
     return `<div class="at-page at-histoire">${encours.length ? `<section><h2 class="t-section">${ecrire(T("histoire.quetes"))}</h2>${encours.map(quete).join("")}</section>` : ""}
       ${finies.length ? `<section><h2 class="t-section">${ecrire(T("histoire.finies"))}</h2>${finies.map(quete).join("")}</section>` : ""}
       ${pierres.length ? `<section>${pierres.map((p) => rangee({ visuel: `<span class="sp">${icone("medal")}</span>`, titre: T("serment.tenu", { nom: p.g.title }), detail: T(`lieu.${p.lieu}`), attrs: { "data-pierre": p.lieu } })).join("")}</section>` : ""}
-      <section><h2 class="t-section">${ecrire(T("histoire.chronique"))}</h2>${lignes ? `<ol class="at-chronique">${lignes}</ol>${journal.length > 12 && !chroniqueLongue ? bouton({ libelle: T("histoire.plus"), genre: "texte", attrs: { "data-at": "plus-chronique" } }) : ""}${bouton({ libelle: T("histoire.image"), genre: "second", icone: "download", attrs: { "data-at": "image" } })}` : `<p class="t-secondaire">${ecrire(T("histoire.vide"))}</p>`}</section>${avantHtml(v)}</div>`;
+      <section><h2 class="t-section">${ecrire(T("histoire.chronique"))}</h2>${lignes ? `<ol class="at-chronique">${lignes}</ol>${journal.length > 12 && !chroniqueLongue ? bouton({ libelle: T("histoire.plus"), genre: "texte", attrs: { "data-at": "plus-chronique" } }) : ""}${bouton({ libelle: T("histoire.image"), genre: "second", icone: "download", attrs: { "data-at": "image" } })}` : `<p class="t-secondaire">${ecrire(T("histoire.vide"))}</p>`}</section>${VE()?.histoireHtml() || ""}${avantHtml(v)}</div>`;
   }
   /** La chronique en image : les jours et les phrases, sans séance ni donnée du corps. */
   async function exporter() {
@@ -508,7 +509,7 @@
     });
     hote.addEventListener("titan:choix", (e) => surAide(e, () => {}));
     hote.addEventListener("submit", (e) => { e.preventDefault(); garderNom(e.target.querySelector("input")); });
-    hote.addEventListener("change", (e) => { if (e.target.id === "at-nom") garderNom(e.target); });
+    hote.addEventListener("change", (e) => { if (e.target.id === "at-nom") garderNom(e.target); else if (e.target.dataset.versions !== undefined) void VE()?.montrer(e.target); });
   }
   /** Un bouton de l'Atlas a été touché : rend vrai s'il est à nous. */
   function toucher(b, e) {
@@ -530,7 +531,7 @@
       "avant-monde": () => avantMonde(id), "avant-scene": () => scene(id, true),
       region: () => { e.preventDefault(); page.querySelector("[data-retour]")?.click(); },
     }[quoi];
-    if (faire) faire(); else CM()?.gestes[quoi]?.(id);
+    if (faire) faire(); else (CM()?.gestes[quoi] || VE()?.gestes[quoi])?.(id);
     return true;
   }
   const barreSemaine = (s) => `<ol class="at-semaine">${A().SEMAINE.map((n, i) => `<li${i < s.jours ? ' class="fait"' : ""}><span class="n t-chiffre-rangee">+${n}</span></li>`).join("")}</ol>`;
@@ -541,5 +542,5 @@
   });
   root.addEventListener("titan:account-changing", () => { carte = null; choisi = ""; objetVu = ""; accueilli = ""; objectifs = null; chroniqueLongue = false; if (hoteVu) hoteVu.innerHTML = ""; });
 
-  root.TitanAtlasPage = { PAGES: Object.keys(PAGES), dessiner, quitter, toucher, carnetHtml, ouvrir: () => { void E().relire(); void lireObjectifs(); } };
+  root.TitanAtlasPage = { PAGES: Object.keys(PAGES), pleinEcran, qui, dessiner, quitter, toucher, carnetHtml, ouvrir: () => { void E().relire(); void lireObjectifs(); } };
 })(window);

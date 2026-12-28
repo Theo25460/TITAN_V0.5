@@ -17,7 +17,7 @@ declare
     || 'titan_routes_v1 titan_routes_v2 titan_session_changes_v1 titan_session_gaps_v1 titan_session_library_v1 titan_session_matches_v1 '
     || 'titan_showcase_v1 titan_source_center_v1 titan_sources_v1 titan_world_goal_v1 '
     || 'titan_club_refuge_v1 titan_defis_v1 titan_feed_v1 titan_friend_cairns_v1 titan_outings_v1 titan_proposals_v1 '
-    || 'titan_regularity_v1 titan_sport_profile_v1 titan_waiting_v1', ' ');
+    || 'titan_regularity_v1 titan_sport_profile_v1 titan_story_versions_v1 titan_waiting_v1', ' ');
   -- They tidy what is over while they read; the next reading does it as well. None takes a decision of the person.
   tidying text[] := string_to_array('titan_buddy_v1 titan_club_agenda_v1 titan_club_match_v1 titan_club_season_v1 titan_cordees_v1 titan_get_my_guild '
     || 'titan_list_guild_messages titan_my_plan_v1 titan_ranking_v1 titan_season_v1 titan_social_digest_v1 titan_social_overview titan_crew_v1', ' ');

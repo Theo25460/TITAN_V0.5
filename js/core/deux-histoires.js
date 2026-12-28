@@ -41,6 +41,17 @@
     return { choix: `maniere.${nom}-${valeur}`, lieu, suite: scene ? `scene.${scene}.${reponse}Suite` : "", qui: scene ? pack.scenes[scene].qui || "" : "" };
   }
 
+  /** De près : tout ce que ce choix peut changer sur la carte (sa pièce, ses lumières) tient dans l'image, à la même place pour chaque version.
+      Rend l'échelle et le décalage de la carte pour une image de l sur h. */
+  function cadre(pack, id, { l, h }) {
+    const lieu = lieuDe(pack, id), [L, H] = pack.carte.taille, [px, py] = pack.carte.lieux[lieu], repere = pack.carte.places[`${lieu}-r`] || pack.carte.places[lieu], AIR = 44;
+    const boites = [repere || [px - 200, py - 200, 400, 400], ...Object.values(pack.carte.marques || {}).filter((m) => m.lieu === lieu).flatMap((m) => m.lueurs.map(([x, y, r]) => [x - r, y - r, 2 * r, 2 * r]))];
+    const bord = (k, t) => [Math.min(...boites.map((b) => b[k])), Math.max(...boites.map((b) => b[k] + b[t]))], [x0, x1] = bord(0, 2), [y0, y1] = bord(1, 3);
+    const z = Math.max(l / L, h / H, Math.min(1.6, l / (x1 - x0 + 2 * AIR), h / (y1 - y0)));
+    const caler = (taille, vue, milieu) => Math.max(vue - taille, Math.min(0, vue / 2 - milieu));
+    return { z, x: caler(L * z, l, ((x0 + x1) / 2) * z), y: caler(H * z, h, ((y0 + y1) / 2) * z) };
+  }
+
   /** La réponse du serveur, relue. Ce qui n'est pas un choix que j'ai fait moi-même est jeté, comme un mot hors de la liste. */
   function lire(pack, etat, brut) {
     const x = objet(brut), forks = objet(x.forks), out = { cordee: x.crew === true, montre: x.shows === true, choix: {} };
@@ -59,7 +70,7 @@
   /** Le serveur ne connaît pas les versions, ou les a fermées : l'écran reste celui d'avant. */
   const absent = (e) => /PGRST202|FEATURE_DISABLED/.test(code(e));
 
-  const api = Object.freeze({ MOTS, bifurcations, options, lieuDe, duLieu, choix, signature, avec, recit, lire, refus, absent });
+  const api = Object.freeze({ MOTS, bifurcations, options, lieuDe, duLieu, choix, signature, avec, recit, cadre, lire, refus, absent });
   root.TitanDeuxHistoires = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -209,5 +209,40 @@
     }).observe(hote);
   }
 
-  root.TitanAtlasCarte = { creer, apercu, porteur, DOSSIER };
+  /** Un lieu de près (F19) : la même image, à la même place, pour chaque version du choix « id ». Rend la fonction qui montre une version ; de l'une à
+      l'autre, seul ce que le choix change se fond. */
+  function deuxFois(hote, { pack, id }) {
+    const D = root.TitanDeuxHistoires, [L, H] = pack.carte.taille, places = pack.carte.places;
+    hote.innerHTML = `<div class="at-plan" style="width:${L}px;height:${H}px"><img class="at-nuit" src="${DOSSIER}carte/nuit.webp" alt="" width="${L}" height="${H}" decoding="async"><div class="at-pieces"></div><div class="at-lueurs"></div></div>`;
+    const plan = hote.querySelector(".at-plan"), zone = hote.querySelector(".at-pieces"), lueurs = hote.querySelector(".at-lueurs");
+    new ResizeObserver(() => {
+      const l = hote.clientWidth, h = hote.clientHeight;
+      if (!l || !h) return;
+      const { z, x, y } = D.cadre(pack, id, { l, h });
+      plan.style.transform = `translate(${x}px,${y}px) scale(${z})`;
+    }).observe(hote);
+    let premier = true;
+    return (etat) => {
+      const la = new Map([...zone.children].filter((i) => !i.dataset.part).map((i) => [i.dataset.piece, i]));
+      for (const nom of P().pieces(pack, etat)) {
+        if (la.delete(nom)) continue;
+        const [x, y, l, h] = places[nom], img = new Image();
+        img.alt = ""; img.decoding = "async"; img.dataset.piece = nom;
+        if (nom.includes("-")) img.className = "haut";
+        img.style.cssText = `left:${x}px;top:${y}px;width:${l}px;height:${h}px`;
+        if (!premier && !calme()) { img.style.opacity = "0"; img.onload = () => requestAnimationFrame(() => { img.style.opacity = ""; }); }
+        img.src = `${DOSSIER}carte/${nom}.webp`;
+        zone.append(img);
+      }
+      for (const vieille of la.values()) {
+        if (premier || calme()) { vieille.remove(); continue; }
+        vieille.dataset.part = ""; vieille.style.opacity = "0";
+        vieille.addEventListener("transitionend", () => vieille.remove(), { once: true });
+      }
+      root.TitanUI.poser(lueurs, P().marques(pack, etat).flatMap((m) => m.lueurs.map(([x, y, r]) => `<i data-marque="${m.id}" style="left:${x}px;top:${y}px;--r:${r}px"></i>`)).join(""));
+      premier = false;
+    };
+  }
+
+  root.TitanAtlasCarte = { creer, apercu, deuxFois, porteur, DOSSIER };
 })(window);

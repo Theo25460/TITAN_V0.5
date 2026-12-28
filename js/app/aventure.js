@@ -34,7 +34,7 @@
   };
   root.TitanHameauLien = () => hameau.lien();
   const atlas = {
-    pret: false, vol: null, volCordee: null, rate: false,
+    pret: false, vol: null, volCordee: null, volVersions: null, rate: false,
     /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
     ouvert: () => !atlas.rate && root.titanFlags?.enabled?.("screens.atlas", false) === true && (!atlas.pret || root.TitanAtlasEtat.ouvert()),
     script: (adresse) => new Promise((ok, non) => { const x = document.createElement("script"); x.src = adresse; x.onload = ok; x.onerror = non; document.head.append(x); }),
@@ -43,12 +43,18 @@
       if (root.titanFlags?.enabled?.("screens.cordee_commune", false) !== true) return null;
       return atlas.volCordee ||= atlas.script("/js/textes/commune.js?v=1").then(() => atlas.script("/js/app/atlas-commune.js?v=1")).catch(() => { atlas.volCordee = null; });
     },
+    /** Le même pont, deux histoires (F19) : après la Cordée, quand son drapeau est ouvert lui aussi. */
+    versions() {
+      if (!root.TitanAtlasCommune || root.titanFlags?.enabled?.("screens.deux_histoires", false) !== true) return null;
+      // Le nom montré aux autres se demande avant le premier geste : cette page n'en avait pas besoin jusque-là.
+      return atlas.volVersions ||= [...(root.TitanNom ? [] : ["/js/app/nom.js?v=1"]), "/js/core/deux-histoires.js?v=1", "/js/textes/versions.js?v=1", "/js/app/atlas-versions.js?v=1"].reduce((avant, adresse) => avant.then(() => atlas.script(adresse)), Promise.resolve()).catch(() => { atlas.volVersions = null; });
+    },
     charger() {
       const { script } = atlas;
       const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/atlas.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
       // Dans l'ordre : les règles, les textes, ce que l'appareil garde, la carte, les écrans.
       atlas.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-passage.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/core/cordee-commune.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"]
-        .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => atlas.cordee()).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
+        .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => atlas.cordee()).then(() => atlas.versions()).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
     },
   };
   /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
@@ -234,7 +240,7 @@
     if (!la) { root.TitanAtlasPage?.quitter(); return false; }
     page.querySelector("#aventure").setAttribute("aria-busy", String(!atlas.pret));
     if (!atlas.pret) { titre(T("titre"), "", ""); atlas.charger(); return true; }
-    void atlas.cordee();
+    void Promise.resolve(atlas.cordee()).then(() => atlas.versions());
     root.TitanAtlasPage.dessiner(nom, zone, { page, titre });
     return true;
   }
