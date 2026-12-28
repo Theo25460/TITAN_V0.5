@@ -59,6 +59,9 @@ modes, à 320 px, avec un texte à 200 %, vide et plein. Aucun écran ne reste a
 | Image d'année : « Tous tes sports. Une seule progression. » | Le nom et l'adresse suffisent ; la phrase reste sur l'image d'une séance |
 | Aucun choix de couleur | Réglages, Apparence : Automatique, Claire, Sombre |
 
+Le logo garde ses couleurs d'origine partout (décision du propriétaire, 28/12) : deux chevrons cyan sur leur plaque sombre, jeton `marque`. En clair, l'écran de
+lancement montre la plaque entière, car le cyan seul se perdrait sur le blanc. Le citron reste la couleur d'action du mode sombre, jamais celle du logo.
+
 ## La vue 3D des sorties
 
 Le site et l'application n'ont pas la même. Le site incline une vraie carte en relief et suit le tracé posé sur le terrain. MapLibre pour téléphone

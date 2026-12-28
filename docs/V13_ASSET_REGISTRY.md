@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1488 | 26398365 | 26398365 |
+| brand | 1488 | 26398695 | 26398695 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1885,8 +1885,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/icon.png` | brand | 16531 | 1024×1024 | retain |
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
-| `mobile/assets/brand/splash-mark-clair.png` | brand | 18095 | 1024×1024 | retain |
-| `mobile/assets/brand/splash-mark.png` | brand | 17550 | 1024×1024 | retain |
+| `mobile/assets/brand/splash-mark-clair.png` | brand | 17957 | 1024×1024 | retain |
+| `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
 | `mobile/assets/fonts/TitanNumber-Medium.ttf` | typography | 40688 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Medium.ttf` | typography | 40808 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Regular.ttf` | typography | 40796 | sans dimension raster | retain |

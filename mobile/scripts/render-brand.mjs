@@ -5,7 +5,6 @@ import { Resvg } from "@resvg/resvg-js";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const CYAN = "#3dd9e8";
-const LIME = "#D7F25A"; // design/jetons.json, « marque » : the mark inside the app. The launcher icon keeps its cyan until the owner decides.
 const BG = "#05070a";
 const out = new URL("../assets/brand/", import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -36,10 +35,10 @@ png("icon.png", svg(chevrons({ scale: 1 }), { bg: BG }), 1024);
 png("adaptive-foreground.png", svg(chevrons({ scale: 0.82 })), 1024);
 // Android 13 themed icon: one colour, the system tints it.
 png("adaptive-monochrome.png", svg(chevrons({ color: "#ffffff", second: 0.55, scale: 0.82 })), 1024);
-// Splash: the mark alone, the background colour comes from the splash configuration.
-png("splash-mark.png", svg(chevrons({ color: LIME, scale: 1.1 })), 1024);
-// The same mark in ink, for the white ground of the light mode (design/jetons.json, « encre »).
-png("splash-mark-clair.png", svg(chevrons({ color: "#13242A", scale: 1.1 })), 1024);
+// Splash: the mark alone on the dark ground of the night mode (mobile/app.config.ts).
+png("splash-mark.png", svg(chevrons({ scale: 1.1 })), 1024);
+// On the white ground of the light mode the cyan would fade: the mark keeps its dark square, small enough for the circle Android 12 cuts.
+png("splash-mark-clair.png", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="24" y="24" width="52" height="52" rx="14.6" fill="${BG}"/>${chevrons({ scale: 0.52 })}</svg>`, 1024);
 // Status bar notification icon: white silhouette only.
 png("notification.png", svg(chevrons({ color: "#ffffff", second: 0.6, scale: 1.25 })), 96);
 // The in-app mark is drawn by src/components/Brand.tsx.
