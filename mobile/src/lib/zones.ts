@@ -21,11 +21,12 @@ export const zoneChoices = (current: string) => [...new Set([current, Fuseau.app
 /** The hour of a session as its place showed it, to be read with the usual formats. Without a zone: this phone's. */
 export const onClock = (iso: string, zone?: string | null): Date => (zone ? Training.at({ date: iso, details: { timezone: zone } }) : new Date(iso));
 
-/** Nothing says the zone: the one of this phone is supposed, and that is said. Known or chosen, it needs no line. */
-export function zoneNote(draft: Pick<SessionDraft, "when" | "zone">): string | null {
+/** Nothing says the zone: the one of this phone is supposed, and that is said. Known or chosen, it needs no line. `short`: inside a row that says other things. */
+export function zoneNote(draft: Pick<SessionDraft, "when" | "zone">, short = false): string | null {
   const zone = zoneOf(draft);
   if (zone?.source !== "device") return null;
   const place = getLocale() === "fr" ? Fuseau.duLieu(zone.name) : placeOf(zone.name);
+  if (short) return place ? t("session.zone.supposedShort", { place }) : t("session.zone.supposedShortHere");
   return place ? t("session.zone.supposed", { place }) : t("session.zone.supposedHere");
 }
 

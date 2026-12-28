@@ -14,7 +14,7 @@ import { invalidateAfterSession } from "../../data/hooks";
 import { t } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { healthConnect, type SessionCandidate } from "../../lib/healthConnect";
-import { onClock, sourceZone } from "../../lib/zones";
+import { onClock, sourceZone, zoneNote } from "../../lib/zones";
 import { Button } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 import { contientSport } from "../../lib/structure";
@@ -73,7 +73,7 @@ export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
   const reste = found.filter((c) => !faites.includes(c.externalId));
   if (!reste.length) return null;
   const c = reste[0]!, nom = Sports.label(c.sport), autres = reste.length - 1;
-  const fuseau = sourceZone(c), detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(onClock(c.startedAt, fuseau.name)), fuseau.source === "device" ? t("session.zone.supposedShort") : null].filter(Boolean).join(", "), attend = t("accueil.montre.une");
+  const fuseau = sourceZone(c), detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(onClock(c.startedAt, fuseau.name)), zoneNote({ when: "other", zone: fuseau }, true)].filter(Boolean).join(", "), attend = t("accueil.montre.une");
   const ajouter = async () => {
     const moi = owner;
     setEnvoi(true);

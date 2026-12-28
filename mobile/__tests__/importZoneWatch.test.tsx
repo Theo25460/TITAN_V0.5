@@ -91,7 +91,7 @@ test("the row of the home screen names the day of the place", async () => {
   _setHealthConnectForTests(createHealthConnect(lib({ id: "-04:00", totalSeconds: -14400 })));
   show(<RangeeMontre logs={[]} />);
   expect(await screen.findByTestId("qg-health-detect")).toHaveTextContent(/hier/i);
-  expect(screen.queryByText(/fuseau/i)).toBeNull();
+  expect(screen.queryByText(/fuseau|suppos/i)).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: /Ajouter/ }));
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(sent()[0][1].p_zone).toEqual({ timezone: "Etc/GMT+4", zoneSource: "file", deviceZone: "Europe/Paris" });
@@ -100,5 +100,5 @@ test("the row of the home screen names the day of the place", async () => {
 test("the row of the home screen says it when the zone is only supposed", async () => {
   _setHealthConnectForTests(createHealthConnect(lib()));
   show(<RangeeMontre logs={[]} />);
-  expect(await screen.findByTestId("qg-health-detect")).toHaveTextContent(/fuseau supposé/);
+  expect(await screen.findByTestId("qg-health-detect")).toHaveTextContent(/, heure de Paris, supposée/);
 });

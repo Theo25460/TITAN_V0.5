@@ -182,6 +182,9 @@ test("a supposed zone is said with the right article, and without a place it is 
   const said = (name: string) => zoneNote({ when: "other", zone: { name, source: "device", ms: SUNDAY } });
   expect(["Europe/Paris", "America/Martinique", "Indian/Reunion", "Africa/Casablanca", "Etc/GMT+4"].map(said))
     .toEqual(["Heure de Paris, supposée.", "Heure de la Martinique, supposée.", "Heure de La Réunion, supposée.", "Heure du Maroc, supposée.", "Heure de ce téléphone, supposée."]);
+  // Inside a row that already says other things, the same words without their capital and their full stop.
+  const short = (name: string) => zoneNote({ when: "other", zone: { name, source: "device", ms: SUNDAY } }, true);
+  expect(["America/Martinique", "Etc/GMT+4"].map(short)).toEqual(["heure de la Martinique, supposée", "heure de ce téléphone, supposée"]);
   setLocaleForTests("en");
   expect(["Indian/Reunion", "Etc/GMT+4"].map(said)).toEqual(["Réunion time, assumed.", "This phone’s time, assumed."]);
 });

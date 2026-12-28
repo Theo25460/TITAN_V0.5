@@ -101,7 +101,7 @@
 
   /** F27 : le fuseau des séances que le fichier ne situe pas. Il se choisit ; tant qu'il ne l'est pas, il est supposé, et c'est écrit. */
   const fuseauHtml = (libelle) => `<label class="asc-small">${libelle}<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), st.opts.tz, ...Z().LIEUX.map(([z]) => z)])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(Z().lieu(z) || z)}</option>`).join("")}</select></label>`;
-  const supposeHtml = (parsed) => (st.opts.tzSource === "device" && parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? '<p class="asc-small asc-muted" data-mig-zone>Fuseau supposé : celui de cet appareil.</p>' : "");
+  const supposeHtml = (parsed) => (st.opts.tzSource === "device" && parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? '<p class="asc-small asc-muted" data-mig-zone>Heure supposée : celle de cet appareil.</p>' : "");
   function previewHtml() {
     const p = st.preview, parsed = st.parsed;
     const local = parsed.format === "csv_profile";
