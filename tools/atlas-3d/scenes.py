@@ -393,35 +393,78 @@ def pont():
     return dict(exposition=.0, bloom=.25, seuil=.85, force=.42, bas=.70)
 
 
+def oeil_de_roche(q, n=512):
+    """Une fente dans la paroi, avec le feu derrière : coeur clair, bords rougis et rongés par la pierre, quelques fissures qui luisent. q : -1 l'oeil gauche, 1 le droit."""
+    from scipy.ndimage import gaussian_filter
+    r = np.random.default_rng(7 + q)
+    bruit = lambda k: (lambda g: g / g.std())(gaussian_filter(r.standard_normal((n, n)), k))
+    v, u = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]
+    u = u * q                                                                 # le coin extérieur est du côté de q
+    u, v = u + .010 * bruit(9), v + .009 * bruit(9) + .004 * bruit(3)
+    e = np.clip(1 - (u / .62) ** 2, 0, 1)
+    haut, bas = .055 * e ** .55 + .045 * u, -.135 * e ** .8 + .045 * u         # paupière lourde et presque droite, dessous arrondi, coin externe un peu relevé
+    dedans = np.minimum(haut - v, v - bas) * (e > 0) + np.where(e > 0, 0, -.2)
+    a = np.clip(dedans / .030 + .35, 0, 1)
+    c = np.clip(dedans / .075, 0, 1)
+    for x0, dx, L_ in ((-.30, -.35, .34), (.12, .10, .46), (.42, .55, .30)):     # la roche a cédé autour : trois fissures courtes
+        t = np.linspace(0, 1, 160)
+        y = -.09 - t * L_
+        x = x0 + dx * t * L_ + .018 * np.cumsum(r.standard_normal(160)) / 9
+        g = np.zeros((n, n))
+        ii, jj = ((y + 1) * n / 2).astype(int), ((x * q + 1) * n / 2).astype(int)
+        g[ii, jj] = (1 - t) ** 1.3
+        a = np.maximum(a, np.clip(gaussian_filter(g, 1.3) * 5, 0, .85))
+    c, a = c[..., None], np.clip(a, 0, 1)
+    f = np.array([.95, .16, .025]) * (1 - c) + np.array([1, .60, .22]) * c
+    f = f * (1 + 11 * c ** 1.5)
+    im = bpy.data.images.new(f'oeil{q}', n, n, alpha=True, float_buffer=True)
+    im.pixels.foreach_set(np.dstack([f, a]).astype(np.float32).ravel())
+    im.pack()
+    m = bpy.data.materials.new('oeil')
+    m.use_nodes = True
+    N, K = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    t, em, tr, mx, so = (N.new('ShaderNode' + k) for k in ('TexImage', 'Emission', 'BsdfTransparent', 'MixShader', 'OutputMaterial'))
+    t.image, t.extension = im, 'CLIP'
+    K.new(t.outputs['Color'], em.inputs['Color'])
+    K.new(t.outputs['Alpha'], mx.inputs[0])
+    K.new(tr.outputs[0], mx.inputs[1])
+    K.new(em.outputs[0], mx.inputs[2])
+    K.new(mx.outputs[0], so.inputs[0])
+    return m
+
+
 def porte():
     """La nuit : la Montagne ouvre les yeux au-dessus de la vallée, le porteur la regarde."""
     loin = vue(690, 1040, 120, 23, (.018, .034, .046), 6500)
     s = Sol()
     pre_devant(s)
     importer('porteur-tient', s.p(-.05, .25), 180, 1.07)
-    ciel_degrade([(0, (.030, .062, .085)), (.12, (.020, .044, .066)), (.45, (.0065, .015, .032)), (1, (.0030, .0065, .015))], 1.0, etoiles=5.0, dens=130)
+    ciel_degrade([(0, (.030, .062, .085)), (.12, (.020, .044, .066)), (.45, (.0065, .015, .032)), (1, (.0030, .0065, .015))], 1.0, etoiles=7.0, dens=190)
     sun(34, -38, .55, (.62, .80, 1), .01)
-    panneau((-2.6, 2.4, 2.9), (-.05, .25, 1.0), 120, (.50, .74, 1), .8)
-    panneau((2.4, 1.9, 2.2), (-.05, .25, 1.0), 40, (1, .62, .30), .6)
+    panneau((-2.6, 2.4, 2.9), (-.05, .25, 1.0), 210, (.50, .74, 1), .8)
+    panneau((2.4, 1.9, 2.2), (-.05, .25, 1.0), 70, (1, .62, .30), .6)
     panneau((2.4, -5.6, 3.4), (0, -3.0, -.1), 46, (.52, .70, 1), 2.8)
     o = cam((.0, -5.6, 1.45), (0, 0, 1.62), 25, (L, H)) or bpy.context.scene.camera
     # les deux yeux : posés sur la paroi, une lueur dans la roche plutôt que deux lampes
     bpy.context.view_layer.update()
     dg, cd = bpy.context.evaluated_depsgraph_get(), bpy.context.scene.camera.location
-    eg = mat('oeil', (1, .66, .28), 1, emit=((1, .60, .22), 14), var=0)
     for q in (-1, 1):
         d = Vector((math.sin(math.radians(q * 3.4)), 1, math.tan(math.radians(12.5)))).normalized()
         ok, loc, _, _, _, _ = bpy.context.scene.ray_cast(dg, cd + d * 40, d)
         D0 = (loc - cd).length
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=cd + d * (D0 * .988), segments=48, ring_count=24)
+        bpy.ops.mesh.primitive_plane_add(size=2, location=cd + d * (D0 * .985))
         o = bpy.context.object
-        o.scale, o.rotation_euler = (D0 * .0125, D0 * .004, D0 * .0036), (0, math.radians(q * 9), 0)
-        o.data.materials.append(eg)
-        l = bpy.data.lights.new('le', 'POINT')
-        l.color, l.energy, l.shadow_soft_size = (1, .60, .25), D0 * D0 * .42, D0 * .01
-        lo = bpy.data.objects.new('le', l)
-        lo.location = cd + d * (D0 * .93)
-        bpy.context.scene.collection.objects.link(lo)
+        o.rotation_euler = ((cd - o.location).to_track_quat('Z', 'Y')).to_euler()
+        o.scale = (D0 * .021, D0 * .021, 1)
+        o.data.materials.append(oeil_de_roche(q))
+        o.visible_shadow = False
+        for dz, e in ((-.0015, .30), (.0045, .10)):                            # la lueur sort de la fente : elle lèche surtout la roche en dessous
+            l = bpy.data.lights.new('le', 'POINT')
+            l.color, l.energy, l.shadow_soft_size = (1, .56, .22), D0 * D0 * e, D0 * .008
+            lo = bpy.data.objects.new('le', l)
+            lo.location = cd + d * (D0 * .945) + Vector((0, 0, D0 * dz))
+            bpy.context.scene.collection.objects.link(lo)
     return dict(exposition=.35, bloom=.60, seuil=.72, force=.38, bas=.72)
 
 
