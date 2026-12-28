@@ -136,7 +136,7 @@
       chambres: { lieu: "cuisine", image: "cuisine", si: ["ouvrage.chambres"], reponses: { tapis: {} } },
       derniere: { lieu: "creneaux", image: "creneaux", auto: true, si: ["balises.6"], reponses: { rampe: { si: ["ouvrage.rampe"] }, couverture: {} } },
       // Siv et Ours
-      attelage: { lieu: "remise", qui: "siv", image: "remise", auto: true, reponses: { main: {}, tirer: {} } },
+      attelage: { lieu: "remise", qui: "siv", image: "remise", auto: true, reponses: { main: {}, tirer: {}, regard: {} } },
       bord: { lieu: "crevasse", qui: "siv", image: "crevasse", auto: true, reponses: { pencher: {}, courrier: {} } },
       peur: { lieu: "remise", qui: "siv", image: "remise", si: ["ouvrage.traineau", "scene.attelage", "scene.bord"], reponses: { monter: {}, avis: {} } },
       tournee: { lieu: "remise", qui: "siv", image: "remise", si: ["scene.peur", "balise.relais"], reponses: { portes: { cout: 4 }, loin: { cout: 4 } } },
@@ -153,7 +153,7 @@
       lunette: { lieu: "observatoire", qui: "nils", image: "observatoire", si: ["ouvrage.coupole"], reponses: { regarder: {}, quelquun: {} } },
       ciel: { lieu: "observatoire", qui: "nils", image: "observatoire", si: ["scene.lunette", "balise.observatoire"], reponses: { cime: { cout: 4 }, maison: { cout: 4 } } },
       // Le Premier Passeur et Aurel
-      inscription: { lieu: "borne", image: "borne", auto: true, reponses: { redresser: {}, main: {} } },
+      inscription: { lieu: "borne", image: "borne", auto: true, reponses: { main: {} } },
       droit: { lieu: "sapin", image: "sapin", auto: true, reponses: { traces: {}, appeler: {} } },
       boucle: { lieu: "borne", image: "borne", auto: true, si: ["scene.droit", "chemin.borne~sapin", "chemin.sapin~foyers", "chemin.foyers~etoiles", "chemin.etoiles~borne"], reponses: { pied: {} } },
       empreinte: { lieu: "sapin", image: "sapin", si: ["scene.boucle"], reponses: { souche: {}, taire: {} } },
@@ -168,9 +168,9 @@
       longues: { lieu: "plaine", image: "plaine", auto: true, si: ["!epreuve.plaine"], reponses: { lanterne: {}, cote: {} } },
       cadran: { lieu: "plaine", image: "plaine", si: ["balise.plaine"], reponses: { heure: { cout: 3 }, escorte: { cout: 3 } } },
       // Le grand blanc
-      patins: { lieu: "etoiles", image: "etoiles", auto: true, reponses: { milieu: {}, oreille: {} } },
+      bulles: { lieu: "etoiles", image: "etoiles", auto: true, reponses: { relier: {}, oreille: {} } },
       vert: { lieu: "etoiles", image: "etoiles", si: ["savoir.traversee.3"], reponses: { rester: {} } },
-      livre: { lieu: "relais", image: "relais", auto: true, reponses: { ecrire: {}, debut: {} } },
+      livre: { lieu: "relais", image: "relais", auto: true, reponses: { ecrire: {}, debut: {}, barre: {} } },
       couchette: { lieu: "relais", image: "relais", si: ["ouvrage.dortoir"], reponses: { banc: {} } },
       hauteur: { lieu: "aiguille", image: "aiguille", auto: true, reponses: { phare: {}, fenetre: {} } },
       doigt: { lieu: "glacier", image: "glacier", auto: true, reponses: { regarder: {}, piquet: {} } },
@@ -184,7 +184,7 @@
       assise: { lieu: "pente", qui: "sentinelle", image: "pente", auto: true, si: ["!epreuve.pente"], reponses: { bas: {}, haut: {} } },
       ficelle: { lieu: "pente", qui: "sentinelle", image: "pente", auto: true, si: ["balise.pente"], donne: ["noeuds"], reponses: { prendre: {}, apres: {} } },
       sentinelle: { lieu: "pente", qui: "sentinelle", image: "pente", si: ["scene.ficelle", "objet.carnet"], reponses: { six: { cout: 4, suite: "cime" }, derriere: { cout: 4, suite: "cime" } } },
-      retroviseur: { lieu: "pente", qui: "sentinelle", image: "pente", si: ["savoir.parole.3", "scene.ficelle"], reponses: { regarder: {} } },
+      petitmiroir: { lieu: "pente", qui: "sentinelle", image: "pente", si: ["savoir.parole.3", "scene.ficelle"], reponses: { regarder: {} } },
     },
 
     chapitres: [

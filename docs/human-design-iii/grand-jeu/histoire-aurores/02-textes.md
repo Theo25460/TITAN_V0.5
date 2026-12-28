@@ -25,7 +25,7 @@ Cent pièces, cent cheminées. Une seule fume.
 > Le suivant, j’ai mangé les deux moitiés.  
 
 - Et le pépin de cet hiver-là ? → Elle pose la main sur sa poche. « Je l’ai. Je ne le compte pas. »
-- Prendre un torchon → Elle lave, tu essuies onze assiettes. Vous étiez dix à table.
+- Prendre un torchon → Elle lave, tu essuies. Elle lave deux fois la même tasse.
 
 **Soixante-deux** · Edda, à la cuisine · *« Un citron, deux moitiés » vue, « Remettre des vitres » fait*
 
@@ -60,8 +60,8 @@ Le mur le plus haut. On y vient pour voir, ou pour être tranquille.
 **Toute la cuisine sur le mur** · *balises.6*
 
 > Ils sont montés avec les couvertures et la casserole.  
-> Six balises brûlent. La lumière arrive de côté, et la neige avoue tout.  
-> « Et ce trait-là, tout au bout ? » demande Nils.  
+> Six balises brûlent. Au-dessus, le ciel devient vert et se met à bouger.  
+> Dans cette lumière, la neige avoue tout. « Et ce trait-là ? » demande Nils.  
 
 - Faire de la place à Edda *(« Bâtir une rampe jusqu’en haut » fait)* → La rampe l’a menée jusqu’en haut. « Cent pièces, et on est tous dehors. »
 - Partager une couverture → Elle gratte. Personne ne la rend.
@@ -93,10 +93,10 @@ Un traîneau, des harnais, un chien qui surveille.
 
 > Attends. Il faut qu’il te sente d’abord.  
 > Il s’appelle Ours. Il est petit, mais il ne le sait pas.  
-> Ours trouve ton manteau trop léger.  
 
 - Tendre la main → « Il dit que ça ira. Il ne le dit pas à tout le monde. »
 - C’est lui qui tire le traîneau ? → « C’est lui qui décide. Moi, je tire. »
+- Il me regarde bizarrement → « Il trouve ton manteau trop léger. Moi, je n’ai rien dit. »
 
 **L’avis d’Ours** · Siv, au traîneau · *« Réparer le traîneau » fait, « Ours a des doutes » vue, « Le sac du courrier » vue*
 
@@ -144,10 +144,10 @@ Une pierre plantée dans la neige. Elle a cédé d’un côté.
 
 **La borne**
 
-> « Cime : un jour. » C’est bien gravé.  
-> Dessous, plus petit : « Deux. » Dessous encore : « On verra. »  
+> « Cime : un jour. »  
+> « Deux jours. »  
+> « On verra. »  
 
-- Redresser la borne → Elle tient trois secondes, puis reprend sa place.
 - Comparer les lettres → C’est la même main. Elle s’applique de moins en moins.
 
 **Encore la borne** · *« Quelqu’un de pressé » vue, chemin.borne~sapin, chemin.sapin~foyers, chemin.foyers~etoiles, chemin.etoiles~borne*
@@ -187,7 +187,7 @@ Après lui, plus un arbre. Il a l’air de le savoir.
 > « Demain, je m’assois », dit-il. Et il repart.  
 
 - Lui montrer une souche → Il la regarde comme on regarde un gâteau. « Demain », répète-t-il.
-- Ne rien dire → Il n’y a plus de petits pas à côté des siens.
+- Le laisser repartir → Il n’y a plus de petits pas à côté des siens.
 
 ### Les feux jamais allumés
 
@@ -198,20 +198,21 @@ Des tas de bois, bien rangés, sous la neige.
 > Sept tas de bois, côte à côte, prêts à brûler.  
 > Chaque soir, il a cru l’endroit nouveau.  
 
-- Allumer le septième (4 Élan) → Le feu prend du premier coup. Personne n’a jamais si bien rangé du bois.
-- Tendre une toile au-dessus (4 Élan) → Sept soirs au sec. Tu poses une allumette sur le premier tas.
+- Allumer le septième (4 Élan) → Il brûle sans fumée jusqu’au matin. Personne n’a jamais si bien rangé du bois.
+- Laisser le bois, et apporter une chaise (4 Élan) → Tu la poses en face du septième tas. Elle attend, elle aussi.
 
 Une fois relevé : L’endroit est toujours parfait.
 
 ### Le lac des étoiles
 
-Un lac pris par la glace, du bord jusqu’au fond du ciel.
+Un lac gelé, plein de points blancs.
 
-**Des étoiles en haut et en bas**
+**La Casserole**
 
-> La glace est noire. Les étoiles sont dessus, et dessous aussi.  
+> Des bulles blanches sont prises dans la glace noire. De loin, ce sont des étoiles.  
+> Quelqu’un a relié les plus grosses au charbon. Il a écrit : « Casserole ».  
 
-- Aller jusqu’au milieu → Tu contournes la plus grosse, par politesse.
+- En relier trois autres → Ça fait une chaise. Tu l’écris à côté, au cas où.
 - Coller ton oreille à la glace → Ça craque, puis ça chante. Un poisson s’arrête pour écouter aussi.
 
 **Vert** · *Traversée, rang 3*
@@ -220,7 +221,7 @@ Un lac pris par la glace, du bord jusqu’au fond du ciel.
 
 - Rester dehors → Personne ne sait quoi en dire. Alors personne ne dit rien, et c’est très bien.
 
-Une fois relevé : La balise brûle au bord. La glace en montre une deuxième.
+Une fois relevé : La balise brûle au bord. Les bulles brillent jusqu’au milieu du lac.
 
 ### Le milieu du cercle
 
@@ -265,7 +266,7 @@ La cascade s’est figée en plein saut.
 > Un cerf de glace avance dans la neige, la tête basse.  
 > Derrière lui, un chemin s’ouvre. Il neige, et le chemin se referme.  
 
-- Marcher derrière lui → Tu fais dix pas au sec. Au onzième, il n’y a plus de chemin.
+- Marcher derrière lui → C’est le meilleur chemin du pays. Il dure le temps d’y passer.
 - Casser un peu de glace → Un filet d’eau coule. Il s’arrête, une patte en l’air.
 
 **Le tour de chacun** · *« Garder un trou dans la glace » fait*
@@ -285,7 +286,7 @@ Un doigt de roche, des marches taillées, beaucoup de marches.
 > D’en bas, c’était blanc. D’ici, c’est plein de lignes.  
 > Très loin au sud, une lueur. Sept secondes de nuit, deux de lumière.  
 
-- Compter avec elle → Elle est à l’heure. Quelqu’un a remonté la lampe, là-bas.
+- Lui répondre avec ta lanterne → À cette distance, personne ne le saura. Toi, si.
 - Chercher la citadelle → Cent fenêtres noires, une jaune. On ne voit que la jaune.
 
 ### Le relais des voyageurs
@@ -294,11 +295,11 @@ Une porte basse. La neige arrive au loquet.
 
 **Le livre d’or**
 
-> « Neige. » « Neige. » « Toujours neige. »  
-> Plus bas : « Grand soleil ! » C’est barré.  
+> « Neige. » « Neige. » « Toujours neige. » « Grand soleil ! » C’est barré.  
 
 - Écrire ton mot → Tu cherches longtemps. Tu écris : « Neige. »
-- Lire la toute première page → « On ne fait que passer. » Neuf signatures. Neuf assiettes, aussi.
+- Lire la toute première page → « On ne fait que passer. » C’est signé Edda, Siv, Halvard et cinq autres.
+- Demander qui a barré le soleil → « Moi », dit quelqu’un sans lever la tête. « C’était de la neige, avec de la lumière. »
 
 **Six lits, huit personnes** · *« Agrandir le relais » fait*
 
@@ -471,7 +472,7 @@ Un passage entre deux murs de neige.
 
 > Ici, même la neige tombe sur la pointe des pieds.  
 
-- … → …
+- Ne rien dire → La neige fait pareil.
 
 Une fois relevé : Le vent se tait en passant.
 
@@ -600,9 +601,10 @@ Une fois relevé : La balise brûle tout en haut. On la voit depuis la cuisine.
 - Les cartes → Toutes montrent la Cime. Aucune ne montre le même chemin.
 - La règle → Elle est cassée en deux. Les deux morceaux sont bien droits.
 
-**Sous la table.** Une couverture, un crayon mâché, une feuille pliée.
+**Le bord de la fenêtre.** Un rebord assez large pour s’asseoir. Un crayon mâché, une feuille pliée.
 
-- La couverture → Quelqu’un a dormi là, pendant qu’un autre faisait les cent pas. Le plancher s’en souvient.
+- La vitre → Quelqu’un y a tracé un rond avec le doigt. Puis un rond. Puis un rond.
+- Le plancher → Entre la porte et la table, il est creusé. L’autre faisait les cent pas.
 
 **L’énigme.** Voir ce qu’Aurel a dessiné. La coupole ne tourne que si la lunette est levée à fond.
 

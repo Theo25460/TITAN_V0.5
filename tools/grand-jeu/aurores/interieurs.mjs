@@ -97,11 +97,14 @@ export const INTERIEURS = {
           { id: "cartes", nom: "Les cartes", dit: "Toutes montrent la Cime. Aucune ne montre le même chemin." },
           { id: "regle", nom: "La règle", dit: "Elle est cassée en deux. Les deux morceaux sont bien droits." },
         ],
-        vers: { coupole: {}, soupente: {} },
+        vers: { coupole: {}, rebord: {} },
       },
-      soupente: {
-        nom: "Sous la table", vue: "Une couverture, un crayon mâché, une feuille pliée.", fin: true,
-        voir: [{ id: "couverture", nom: "La couverture", dit: "Quelqu’un a dormi là, pendant qu’un autre faisait les cent pas. Le plancher s’en souvient." }],
+      rebord: {
+        nom: "Le bord de la fenêtre", vue: "Un rebord assez large pour s’asseoir. Un crayon mâché, une feuille pliée.", fin: true,
+        voir: [
+          { id: "vitre", nom: "La vitre", dit: "Quelqu’un y a tracé un rond avec le doigt. Puis un rond. Puis un rond." },
+          { id: "plancher", nom: "Le plancher", dit: "Entre la porte et la table, il est creusé. L’autre faisait les cent pas." },
+        ],
         vers: { bureau: {} },
       },
     },
