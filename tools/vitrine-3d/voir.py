@@ -1,14 +1,14 @@
-"""Regarder un modèle : voir.py modele.blend sortie.png vue[,vue] [largeur] [spp]. Vues : cote, dos, face, trois, tete, pied. « jour » ou « contre » en dernier argument."""
+"""Regarder un modèle : voir.py modele.blend sortie.png vue[,vue] [largeur] [spp]. Vues : cote, dos, face, trois, tete, pied. « jour » ou « contre » en dernier argument, « velo » pour un cadre large."""
 import sys, os, json, bpy, numpy as np, math
 from lumiere import *
 from mathutils import Vector
 a = sys.argv; bpy.ops.wm.open_mainfile(filepath=a[1]); vues = a[3].split(","); l = int(a[4]) if len(a) > 4 else 420; spp = int(a[5]) if len(a) > 5 else 32; contre = len(a) > 6 and a[6] == "contre"
 pts = np.array([o.matrix_world @ Vector(v) for o in bpy.data.objects if o.type in ("MESH", "CURVES") and o.name != "rocher" and not o.hide_render for v in o.bound_box]); lo, hi = pts.min(0), pts.max(0); m = (lo + hi) / 2; h = max(hi[2] - lo[2], (hi - lo)[:2].max())
 bpy.ops.mesh.primitive_plane_add(size=60, location=(m[0], m[1], lo[2] - (.12 if "vol" in a else 0))); g = bpy.data.materials.new("sol"); g.use_nodes = True; g.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (.18, .17, .16, 1); bpy.context.object.data.materials.append(g)
-ciel("sunrise" if contre else "forest", .5 if contre else .8, 0); D = {"cote": (1, 0, .05), "gauche": (1, 0, .05), "droite": (-1, 0, .05), "dos": (.25, 1, .1), "face": (.2, -1, .05), "trois": (.8, -.7, .1), "arriere": (.75, .75, .15)}
+ciel("sunrise" if contre else "forest", .5 if contre else .8, 0); D = {"cote": (1, 0, .05), "gauche": (1, 0, .05), "droite": (-1, 0, .05), "dos": (.25, 1, .1), "face": (.2, -1, .05), "trois": (.8, -.7, .1), "arriere": (.75, .75, .15), "avantd": (-.8, -.7, .1), "arriered": (-.75, .75, .15)}
 im = []
 for v in vues:
-    if v in D: d = Vector(D[v]).normalized(); c = Vector(m); r = h * 2.9; mm = 85; asp = 1.3
+    if v in D: d = Vector(D[v]).normalized(); c = Vector(m); r = h * 2.9; mm = 85; asp = 1. if "velo" in a else 1.3
     elif v.startswith("@"):  # @os:vue:taille
         k, w, t = v[1:].split(":"); c = Vector(json.loads(bpy.context.scene["points"])[k]); d = Vector(D[w]).normalized(); r = float(t) * 6; mm = 200; asp = 1
     else:

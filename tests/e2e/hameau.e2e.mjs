@@ -8,7 +8,7 @@ demarrerAtlas();
 
 const CLE = "screens.hameau";
 /** jours : le nombre de jours actifs, un jour sur deux, le dernier « depuis » jours avant aujourd'hui. */
-async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, atlas = false, sports = ["running"], avant = null, ...options }) {
+async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drapeau = true, atlas = false, personnage = false, recu = null, sports = ["running"], avant = null, ...options }) {
   const f = await ouvrir("regulier", avant ? "/training" : chemin, {
     ...options, changer: (d) => {
       const modele = d.history[0], base = options.now ? new Date(options.now).getTime() : Date.now();
@@ -16,7 +16,8 @@ async function compte(t, { jours, depuis = 0, chemin = "/adventure#hameau", drap
         const quand = new Date(base - (depuis + i * 2) * 864e5 - 36e5).toISOString(), id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`;
         return { ...structuredClone(modele), id, client_event_id: id, sport: sports[i % sports.length], unit: "min", val: 40, created_at: quand, date: quand, performed_at: quand, details: { duration: 40, client_event_id: id } };
       });
-      for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) { o[CLE] = drapeau; if (atlas) o["screens.atlas"] = true; }
+      for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) { o[CLE] = drapeau; if (atlas) o["screens.atlas"] = true; if (personnage) o["screens.personnage"] = true; }
+      if (recu) d.rpc.titan_submit_training_session = recu;
     },
   });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
@@ -267,4 +268,55 @@ test("fin de séance : un petit changement n'a que sa ligne et passe la main tou
   assert.equal(await scene(page).count(), 0);
   assert.equal(await page.evaluate(() => window.suites), 1);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => /atlas\/hameau/.test(r.name)).length), 0, "aucune image du hameau pour une ligne");
+});
+
+/** De « Enregistrer » à la fermeture, avec le vrai écran de fin de séance (js/app/moment.js). */
+const RECU = { log_id: "00000000-0000-4000-8000-00000000a001", xp: 312, credits: 31, requested_xp: 312, level_after: 14, xp_after: 4797, leveled_up: 0 };
+const fin = (page) => page.locator('[data-test="resultat"][open]');
+async function noter(page) {
+  await page.locator(".saisie").waitFor();
+  await page.locator('[data-k="distance"]').fill("8,2");
+  await page.locator('[data-k="durM"]').fill("44");
+  await page.locator('[data-act="save"]').click();
+  await fin(page).locator('[data-moment="hameau"]').waitFor();
+}
+const terminer = (page) => fin(page).locator('[data-resultat="terminer"]').click();
+const saisir = (t, jours, plus = {}) => compte(t, { jours, depuis: 2, chemin: "/training?sport=running", recu: RECU, ...plus });
+
+test("une vraie séance : la ligne du village, puis sa scène, puis l'Accueil", async (t) => {
+  const { page } = await saisir(t, 19);
+  await noter(page);
+  assert.equal(plat(await fin(page).locator('[data-moment="hameau"]').innerText()), "Nouveau : le jardin. Encore 12 jours actifs avant : le ponton");
+  await terminer(page);
+  await scene(page).locator(".ha-image[data-pret]").waitFor();
+  await scene(page).locator("[data-continuer]").click();
+  await page.waitForURL(/aujourdhui/);
+  assert.equal((await memoire(page)).memoire.vu, 5);
+});
+
+test("une vraie séance, un petit changement : sa ligne, aucune grande scène ni image", async (t) => {
+  const { page } = await saisir(t, 24);
+  await noter(page);
+  const images = [];
+  page.on("request", (r) => { if (/atlas\/hameau\//.test(r.url())) images.push(r.url()); });
+  await page.evaluate(() => { const m = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function () { sessionStorage.setItem("vus", `${sessionStorage.getItem("vus") || ""} ${this.dataset.test}`); return m.call(this); }; });
+  await terminer(page);
+  await page.waitForURL(/aujourdhui/);
+  assert.doesNotMatch(await page.evaluate(() => sessionStorage.getItem("vus") || ""), /hameau/);
+  assert.deepEqual(images, []);
+});
+
+test("une vraie séance, personnage et hameau ouverts : le personnage en grand, le village en une ligne et encore à découvrir", async (t) => {
+  // Le centième jour actif apporte une pièce au personnage et un état au village.
+  const { page } = await saisir(t, 99, { personnage: true });
+  assert.deepEqual(await page.evaluate(async () => { const v = await window.titanHameau(); return v.lireEtat(window.state.user.id, window.TitanData.logs()).stade; }), 8);
+  await noter(page);
+  await fin(page).locator('[data-personnage="gagne"]').waitFor();
+  await terminer(page);
+  await page.locator('[data-test="personnage"][open] [data-continuer]').waitFor();
+  assert.equal(await scene(page).count(), 0);
+  await page.locator('[data-test="personnage"][open] [data-continuer]').click();
+  await page.waitForURL(/aujourdhui/);
+  await page.locator('[data-hameau="neuf"]').waitFor();
+  assert.equal(await page.locator('[data-personnage="ligne"]').count(), 1);
 });

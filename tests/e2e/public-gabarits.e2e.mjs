@@ -417,3 +417,40 @@ test("PUB-04 : le tableau des offres se lit ligne par ligne à 320 px et 200 %, 
   assert.equal(await page.locator("#comparer .pub-table").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true, "aucun défilement de côté");
   assert.deepEqual(errors, []);
 });
+
+// Google compte tout ce qui bouge pendant le chargement. Le script du catalogue arrive ici en retard, comme sur un réseau lent.
+for (const taille of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) test(`le catalogue des sports ne bouge pas quand son script arrive, à ${taille.join(" × ")}`, async (t) => {
+  const context = await browser.newContext({ viewport: { width: taille[0], height: taille[1] }, serviceWorkers: "block" }); t.after(() => context.close());
+  let livrer; const attente = new Promise((r) => { livrer = r; });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected")); await context.route("**/js/catalogue.js*", async (r) => { await attente; await r.continue(); });
+  await context.addInitScript(() => { localStorage.setItem("titan_ga4_consent_v1", "denied"); window.decalage = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.decalage += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+  const page = await context.newPage(), duBas = []; page.on("request", (r) => { if (/\/image\/produit\/saisie/.test(r.url())) duBas.push(r.url()); });
+  await page.goto(BASE + "/sports", { waitUntil: "commit" });
+  const premier = page.locator("#list-endurance a").first(); await premier.waitFor(); await page.evaluate(() => document.fonts.ready); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));
+  assert.equal(await page.locator(".catalog-family .pub-prose a:visible").count(), 20, "quatre sports par famille dès le premier affichage");
+  assert.deepEqual(duBas, [], "listes repliées, l'image du bas est plus près : elle attend pourtant le défilement, avant comme après le script"); const avant = await premier.boundingBox();
+  livrer(); await page.locator("#catalog-q").waitFor(); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));
+  assert.deepEqual(await premier.boundingBox(), avant); const d = await page.evaluate(() => window.decalage); assert.ok(d < .02, `décalage ${d.toFixed(3)}`); assert.deepEqual(duBas, []);
+  await page.getByRole("button", { name: /Voir les 106 sports/ }).click(); assert.equal(await page.locator("#list-endurance a:visible").count(), 106);
+});
+
+// La police arrive ici après le texte : un bouton qui passait à la ligne à ce moment-là poussait toute la page (0,12 au téléphone).
+for (const route of ["/carnet-musculation", "/suivi-velo"]) for (const largeur of [320, 360, 390, 412]) test(`la page ${route} ne saute pas quand la police arrive, à ${largeur} px`, async (t) => {
+  const context = await browser.newContext({ viewport: { width: largeur, height: 844 }, serviceWorkers: "block" }); t.after(() => context.close());
+  let livrer; const attente = new Promise((r) => { livrer = r; });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected")); await context.route("**/*.woff2", async (r) => { await attente; await r.continue(); });
+  await context.addInitScript(() => { localStorage.setItem("titan_ga4_consent_v1", "denied"); window.decalage = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.decalage += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+  const page = await context.newPage(); await page.goto(BASE + route, { waitUntil: "commit" }); await page.locator(".pub-cta .asc-btn").last().waitFor(); await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length);
+  await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o)))); livrer(); await page.evaluate(() => document.fonts.ready); await page.waitForFunction(() => [...document.fonts].some((p) => p.status === "loaded")); await page.evaluate(() => new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o))));
+  const d = await page.evaluate(() => window.decalage); assert.ok(d < .02, `décalage ${d.toFixed(3)}`);
+});
+
+test("le catalogue reste entier sans script, et se déplie seul si le script n'arrive jamais", async (t) => {
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); t.after(() => context.close());
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort()); await context.route("**/js/catalogue.js*", (r) => r.abort());
+    const page = await context.newPage(); await page.goto(BASE + "/sports"); await page.locator("#list-endurance a").last().waitFor({ timeout: 8000 });
+    assert.equal(await page.locator(".catalog-family .pub-prose a:visible").count(), 260);
+    assert.equal(await page.locator(".pub-final img").isVisible(), true, "l'image du bas aussi");
+  }
+});

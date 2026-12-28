@@ -9,10 +9,11 @@ import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { useNomAvant } from "../../components/ChoisirNom";
 import { Signe } from "../../components/Crest";
 import { Icon } from "../../components/Icon";
+import { BlocPersonnage, bilanDe, ScenePersonnage } from "../../components/Personnage";
 import { RouteTrace } from "../../components/RouteTrace";
 import { SummitRange } from "../../components/SummitRange";
 import { useToast } from "../../components/Toast";
-import { Format, Sports, SyncState, Training } from "../../core";
+import { Format, GrandeScene, Sports, SyncState, Training, type PersonnageScene } from "../../core";
 import { beatenRecord, recordText, sessionMetrics } from "../../core/moment";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
@@ -22,7 +23,9 @@ import { dit } from "../../core/atlas";
 import { useAtlasBilan, useAtlasOuvert } from "../../data/atlas";
 import { useAdventure, useAdventureAction, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { dedans, ideeAtlas } from "../atlas/jeu";
+import { useMomentHameau, type MomentHameau } from "../../data/hameauMoment";
 import { useLiveSettlement } from "../../data/live";
+import { usePersonnage } from "../../data/personnage";
 import { useQueue } from "../../data/queue";
 import { useReceipt } from "../../data/receipts";
 import { t } from "../../i18n";
@@ -116,6 +119,17 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   }, [traced, owner, eventId]);
 
   const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", log, logs);
+  // F23: what this session changed on the character. The scene is taken from the journal while it is open, so it survives the memory it writes.
+  const vuePersonnage = usePersonnage();
+  const personnage = useMemo(() => (vuePersonnage && log && status !== "error" ? bilanDe(vuePersonnage, log, logs, status === "confirmed") : null), [vuePersonnage, log, logs, status]);
+  const [scene, setScene] = useState<PersonnageScene | null>(null), jouee = useRef(false);
+  // What is earned is kept at once, except the piece this screen is about to show.
+  useEffect(() => { if (personnage && personnage.genre !== "attente" && !personnage.scene) vuePersonnage?.retenir(); }, [personnage, vuePersonnage]);
+  // F24: the hamlet, optional. Like the character: nothing before the server's answer, then what was said stays, unless the session is refused or deleted.
+  const comptee = !!log && (status === "confirmed" || isDiscovery) && status !== "error" && logs.some((l) => (l.client_event_id ?? l.id) === (log.client_event_id ?? log.id));
+  const vie = useMomentHameau(comptee ? log : null, logs), tenu = useRef<MomentHameau | null>(null), [village, setVillage] = useState<MomentHameau | null>(null);
+  tenu.current = comptee ? tenu.current ?? vie : null;
+  const hameau = tenu.current;
   const record = useMemo(() => (log && status === "confirmed" ? beatenRecord(logs, log) : null), [logs, log, status]);
   // F7: a success is seen before it is read. Refused, deleted or corrected, the session keeps none: everything follows the journal.
   const { success, sentence, measures } = useMemo(() => {
@@ -207,9 +221,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     left.current = true;
     const newRecord = !!record;
     const confirmedSessions = logs.filter((l) => l.syncStatus === "confirmed" || !l.syncStatus).length;
-    // One overlay at most: no interstitial after a new record or a lit beacon, and no Play rating request when an interstitial was shown
+    // One overlay at most: no interstitial after a new record, a lit beacon or a piece of the character, and no Play rating request when an interstitial was shown
     // (the ad decision is taken at once, without waiting; the navigation below never waits for either).
-    void maybeAd({ celebrate: newRecord || !!lit.current })
+    void maybeAd({ celebrate: newRecord || !!lit.current || jouee.current })
       .catch(() => false)
       .then((adShown) => {
         // AUD-13: a rare Play rating request at a proud moment (new record or tenth session), never for an unconfirmed or historical one.
@@ -230,7 +244,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       setFinishing(false);
     }
     busy.current = false;
-    if (!celebrate(true)) leave();
+    // One big scene per session, chosen in a fixed order (core/web/grande-scene.js); what is not shown already has its line here.
+    if (celebrated.current || jouee.current) return leave();
+    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, hameau: !!hameau?.Scene });
+    if (grande?.quoi === "sommet" && celebrate(true)) return;
+    jouee.current = !!grande;
+    if (grande?.quoi === "personnage" && personnage?.scene) { vuePersonnage?.retenir({ vue: true, etat: personnage.scene.etat }); setScene(personnage.scene); return; }
+    if (grande?.quoi === "hameau" && hameau) { hameau.vu?.(); setVillage(hameau); return; }
+    leave();
   }
 
   /** The beacon is celebrated once: by « Terminer », or before it by « Voir ». */
@@ -302,6 +323,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={atlas ? !elan : !beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
                   : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
+                {hameau ? <ListRow visual={<Icon name="home" size={24} color={colors.tx} />} title={hameau.ligne} detail={hameau.detail} last testID="result-hameau" /> : null}
+                {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} /> : null}
               </View>
             )}
             {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}
@@ -320,6 +343,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <ListRow visual={<Icon name="share" size={24} color={colors.tx} />} title={t("entry.result.image")} detail={t("entry.result.imageDetail")} onPress={openStory} testID="share-image" />
           <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
         </LocalSheet>
+        {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
+        {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}
       </View>
     </SpaceProvider>
