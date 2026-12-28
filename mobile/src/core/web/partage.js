@@ -49,8 +49,8 @@
     const nommee = m?.kind === "session" && !mesures.some((x) => x.cle === "distance") && /^(\d[\d.,]*) ?km\b|\bde (\d[\d.,]*) ?km$/i.exec(titre.replace(ESPACE, " "));
     if (nommee) mesures.unshift({ cle: "distance", valeur: nommee[1] || nommee[2], unite: "km", n: nombre(nommee[1] || nommee[2], true) });
     const de = (cle) => mesures.find((x) => x.cle === cle), dist = de("distance"), duree = de("duree")?.minutes || 0;
-    const log = m?.kind === "session" && m?.sport && (dist || duree)
-      ? { sport: String(m.sport), unit: dist ? dist.unite : "min", val: dist ? dist.n : duree, details: { duration: duree, ...(de("denivele") ? { elevation: de("denivele").n } : {}) } } : null;
+    const log = m?.kind === "session" && m?.sport && (dist || duree || m.trace)
+      ? { sport: String(m.sport), ...(m.trace ? { trace: m.trace } : {}), unit: dist ? dist.unite : "min", val: dist ? dist.n : duree, details: { duration: duree, ...(de("denivele") ? { elevation: de("denivele").n } : {}) } } : null;
     return { titre, mesures: mesures.slice(0, 3), reste: compris ? "" : String(m?.detail || "").replaceAll(" · ", ", ").trim(), log };
   }
 
