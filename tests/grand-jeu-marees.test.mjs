@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { AUBE, PROFILS } from "../tools/atlas/robot.mjs";
 import { sansSuite } from "../tools/atlas/controle.mjs";
-import { BANNIES, MOTS_PAR_PHRASE } from "../tools/ecriture.mjs";
+import { enigmes, fautes, plat } from "../tools/grand-jeu/commun/ton.mjs";
 import { MAREES as P, Atlas, agir, entrer, maree, neuf, sorties } from "../tools/grand-jeu/marees/maree.mjs";
 import T from "../tools/grand-jeu/marees/textes.mjs";
-import { COMMUN, INTERIEURS, debut, jouer, possibles } from "../tools/grand-jeu/marees/interieurs.mjs";
+import { INTERIEURS } from "../tools/grand-jeu/marees/interieurs.mjs";
+import { COMMUN, debut, jouer } from "../tools/grand-jeu/commun/visites.mjs";
 import { DEFENSES, EFFACES } from "../tools/grand-jeu/marees/effaces.mjs";
 import { FANTIN, MINUTES, QUETES, demande, etat, proposables } from "../tools/grand-jeu/marees/quetes-sport.mjs";
 import { ETAPES_MAREES } from "../tools/grand-jeu/marees/passage.mjs";
@@ -16,8 +17,6 @@ import { fichiers } from "../tools/grand-jeu/marees/batir.mjs";
 import ATLAS from "../js/textes/atlas.js";
 
 const code = (f) => { try { f(); return null; } catch (e) { return e.code || e.message; } };
-/** Tous les textes d'un objet, avec leur clé. Une fonction de l'énigme se lit à part. */
-const plat = (o, c = "") => (typeof o === "string" ? [[c, o]] : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => plat(v, c ? `${c}.${k}` : k)) : []);
 const cles = (o) => new Set(plat(o).map(([c]) => c));
 
 test("la région : 22 lieux, 27 chemins, 9 balises, 15 % de plus que l'Aube", () => {
@@ -179,20 +178,10 @@ test("chaque élément a son texte, et aucun texte n'est de trop", () => {
 });
 
 test("le ton : douze mots par phrase, pas de tiret long, aucun genre supposé, personne n'est pressé ni jugé", () => {
-  const textes = [...plat(T), ...plat(INTERIEURS), ...plat(COMMUN), ...plat(EFFACES), ...plat(FANTIN), ...plat(QUETES)].filter(([c]) => !/\.(lieu|scene|entree|trouvaille|epreuve|faible|si|pieces)$/.test(c));
-  // Les phrases que l'énigme choisit elle-même.
-  const vus = new Set();
-  for (const i of Object.values(INTERIEURS)) for (const file = [debut(i)]; file.length;) { const e = file.pop(), k = JSON.stringify([i.nom, e]); if (vus.has(k)) continue; vus.add(k); textes.push(["enigme", i.enigme.dire(e.enigme)]); for (const g of Object.values(i.enigme.gestes)) if (g.si && !g.si(e.enigme)) textes.push(["enigme", g.sinon(e.enigme)]); if (!e.finie) for (const a of possibles(i, e)) file.push(jouer(i, e, a)); }
+  const textes = [...plat(T), ...plat(INTERIEURS), ...plat(COMMUN), ...plat(EFFACES), ...plat(FANTIN), ...plat(QUETES), ...enigmes(INTERIEURS)];
   assert.ok(textes.length > 600);
-  const fautes = [], refuser = (c, t, pourquoi) => fautes.push(`${pourquoi} · ${c} · ${t}`);
-  for (const [c, t] of textes) {
-    for (const phrase of t.split(/(?<=[.!?…:])\s+/)) if (phrase.replace(/[«»]/g, "").trim().split(/\s+/).length > MOTS_PAR_PHRASE) refuser(c, phrase, "trop long");
-    for (const [mot, re] of BANNIES) { re.lastIndex = 0; if (re.test(t)) refuser(c, t, mot); }
-    if (/[—–']/.test(t)) refuser(c, t, "tiret long ou apostrophe droite");
-    if (/\b(?:tu|t’|te|toi) ?(?:es|étais|seras|voilà) (?!au )(?:\p{L}+ )?\p{L}+(?:é|ée|i|ie|u|ue|if|ive|eux|euse|êt|ête|eul|eule)(?!\p{L})/iu.test(t)) refuser(c, t, "genre supposé");
-    if (/\bXP\b|crédit|calorie|performance|dernière chance|vite avant|expire|dépêche|bravo|félicitations|tu aurais|tu devrais|il faut que tu|n’abandonne/i.test(t)) refuser(c, t, "pression");
-  }
-  assert.deepEqual(fautes, []);
+  assert.deepEqual(fautes(textes), []);
+  assert.equal(fautes([["a", "Bravo — tu es fatigué, dépêche-toi."]]).length, 3, "le contrôle sait refuser");
 });
 
 test("les fichiers dessinés sont à jour, et la région a la forme de celle de l'Aube", () => {

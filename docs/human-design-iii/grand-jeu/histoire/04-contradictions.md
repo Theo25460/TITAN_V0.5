@@ -1,14 +1,19 @@
 # Les contradictions trouvées
 
-Relevées en lisant le plan du grand jeu, la partie 3 et le code. Les premières attendent une décision de Théo. Les autres sont réglées dans les textes, ou à régler par la mission nommée.
+Relevées en lisant le plan du grand jeu, la partie 3 et le code. Les quatre premières ont reçu une réponse. Les autres sont réglées dans les textes, ou à régler par la mission nommée.
 
-## À décider par Théo
+## Les quatre premières, et la réponse reçue
+
+Réponses données le 28/12/2026 par la session qui suit les missions, pas par Théo directement. Rien n'est en ligne.
 
 1. **Le cadeau d'Isaure.** Les trois premiers gestes coûtent 4 Élan. Le plan dit que les règles de l'Élan ne changent pas, et une personne neuve a zéro. Dans l'ouverture, Isaure offre donc ses 4 derniers, une seule fois.
    Il faut l'accord de Théo, un don unique vérifié par le serveur, et 4 Élan de plus dans la simulation.
+   **Réponse : oui, une fois par compte.** La vérification côté serveur se fera dans la mission qui code l'ouverture.
 2. **Les attaques quand tout est allumé.** Un Effacé vient d'un lieu encore dans la nuit. Une fois tout allumé, il n'y a plus personne pour attaquer, alors que le plan prévoit jusqu'à une attaque par semaine.
    Proposition : les Effacés apaisés reviennent en visite, sans rien casser, et le géant du mois suffit.
+   **Réponse : oui.** Les attaques continuent avec les Effacés des régions encore dans la nuit et ceux des saisons.
 3. **Le moteur ne devait pas bouger.** La partie 3 disait qu'une région s'ajoute sans y toucher. La marée demande un petit ajout, ici et sur le serveur. C'est le prix d'une règle propre à chaque région, que le plan demande aussi.
+   **Réponse : oui, plus tard**, avec sa copie serveur et ses essais, quand la région sera codée.
 4. **Les Marées et F31.** Le plan met les attaques d'abord dans l'Aube. Les Effacés des Marées sont donc écrits pour marcher sans attaque : une épreuve, une balise, et c'est tout.
 
 ## Réglées dans les textes
@@ -25,10 +30,13 @@ Relevées en lisant le plan du grand jeu, la partie 3 et le code. Les premières
 
 ## À régler par une autre mission
 
-14. **« Tu es passé. »** dans `js/textes/atlas.js` suppose un homme. Proposition : « Passage ouvert. » C'est déjà en ligne pour l'Aube.
+14. **« Tu es passé. »** dans `js/textes/atlas.js` suppose un homme. À remplacer par « Passage ouvert. », accepté le 28/12/2026. Une mission le corrigera.
 15. **Pas de visite guidée**, disait la partie 3. Le plan l'a changé, mais la première ouverture du code propose encore les choses dans un autre ordre. F29.
 16. **« Dix étapes, du puits à la fête »** dit le plan. Le code va de la ruine à la fête, et le puits seul ne suffit pas à changer l'image du village. L'ouverture promet que le puits se voit : à régler avec F29.
 17. **Le site ne connaît que l'Aube.** `js/app/atlas-etat.js` lit une seule région. Trois textes communs parlent d'elle : « Le Veilleur t'attend », « Carte de la vallée de l'Aube », et les gestes d'épreuve. `tools/atlas/robot.mjs` cherche une épreuve nommée `porte`. N11.
 18. **Les noms ne sont pas rangés par région.** Deux régions ne peuvent pas avoir un lieu ou une scène du même nom. Les Marées n'en reprennent aucun, un essai le vérifie. Les suivantes devront faire pareil.
 19. **Les objets de l'Aube** doivent être répétés dans chaque région, sinon le moteur refuse de les prendre en main. C'est fait ici.
 20. **La Cordée** appelle le gardien de l'Aube « la Sentinelle de rosée ». L'Atlas dit « le Veilleur de pierre ». Un seul nom suffirait.
+21. **Le ponton n'a pas de balise.** La planche apaise le Grand Héron « quand on rallume le ponton ». Dans l'Atlas, c'est la barque réparée qui le ramène. À garder en tête en codant les attaques.
+22. **La mine n'est pas un des 22 lieux.** On y entre par le gué, sous la quatrième pierre, une fois le puits du hameau réparé. Aucun lieu n'est ajouté à la carte.
+23. **Le Veilleur s'appelait Firmin.** Son nom se trouve sous le cercle, avec le vote sur le chemin sans haltes. L'Atlas dit seulement qu'Osmin l'a refusé : c'est le caillou noir. Le Veilleur dit que tout le monde a ri : il s'était endormi pendant le vote.

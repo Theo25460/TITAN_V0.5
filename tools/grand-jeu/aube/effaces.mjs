@@ -1,0 +1,47 @@
+// Les trois Effacés de la vallée de l'Aube. Leur nom, leur origine, leur geste, leur point faible et leur apaisement viennent de la planche dessinée sur
+// la branche claude/grand-jeu-planches : ne pas les changer ici sans changer les dessins. Ce fichier ajoute ce que le jeu fait dire autour.
+// « apaise » : la condition du paquet qui le calme. Le ponton n'a pas de balise dans l'Atlas, c'est la barque réparée qui le rallume.
+export const EFFACES = {
+  heron: {
+    nom: "Le Grand Héron", lieu: "ponton", apaise: "ouvrage.barque", faible: "bruit", taille: "Plus haut que les toits",
+    origine: "Il pêchait au ponton, chaque matin. Le ponton s’est effacé. Dans la brume, il a grandi avec son ombre.",
+    geste: "La nuit, il traverse le lac vers les fenêtres allumées. Il cherche où se poser.",
+    guet: ["Quelque chose marche dans le lac. Le lac lui arrive aux genoux.", "Un héron. Il vient vers les fenêtres, pas vers les gens.", "Sonne la cloche au ponton. Il a toujours détesté le vacarme."],
+    approche: ["Ce matin, plus une grenouille ne chante.", "Il y a une plume sur le puits. Longue comme une rame."],
+    arrivee: "Une patte sort de l’eau. Il faut lever la tête longtemps pour voir la suite.",
+    casse: "Il pose un pied dans un potager, et l’autre sur l’étable.",
+    bien: "La cloche sonne. Il s’arrête, une patte en l’air, l’air vexé. Puis il recule jusqu’au lac.",
+    mal: "Il fait le tour des fenêtres, une par une. L’étable a un trou de la forme d’un pied.",
+    apaisement: "La barque est réparée. Un héron de taille ordinaire se tient au bout du ponton.",
+    apres: { ou: "Au ponton, tous les matins.", fait: ["S’il s’envole sans raison, un autre Effacé approche.", "Il ne partage pas son poisson. Le renard a essayé."] },
+    son: "Un pas dans l’eau, très lent. Entre deux pas, on a le temps d’avoir un doute.",
+  },
+  metier: {
+    nom: "Le Métier", lieu: "atelier", apaise: "balise.atelier", faible: "eau", taille: "Une maison sur quatre pieds",
+    origine: "Il tissait les capes des passeurs. Plus de passeurs, plus de capes. Personne ne lui a dit d’arrêter.",
+    geste: "Il tend une étoffe sans couleur de toit en toit. Dessous, les maisons s’oublient.",
+    guet: ["Ça claque, ça s’arrête, ça claque. Du bois.", "Un métier à tisser. Il a pris nos toits pour des piquets.", "Mouille la laine. Il ne pourra plus la soulever."],
+    approche: ["Un fil gris traverse la place. Personne ne l’a tendu.", "Trois personnes ont cherché leur porte, ce matin. Elle était là."],
+    arrivee: "Il enjambe la barrière et commence par le toit d’Isaure.",
+    casse: "Deux cheminées servaient de piquets. Elles ont suivi le fil.",
+    bien: "Les seaux volent. La laine boit, les bras retombent, l’étoffe glisse des toits. Tout le monde est trempé.",
+    mal: "Au matin, un drap gris couvre trois maisons. On met une heure à retrouver leurs noms.",
+    apaisement: "La balise de l’atelier brûle. Il s’est posé devant une maison. Il tisse en couleurs.",
+    apres: { ou: "Au village, devant la maison du fil.", fait: ["Il fait des capes et des couvertures. Toujours trop longues.", "Balt lui a proposé de le réparer. Il a croisé les bras."] },
+    son: "Clac. Un silence. Clac. On finit par marcher au même rythme.",
+  },
+  chemin: {
+    nom: "Le Vieux Chemin", lieu: "montee", apaise: "balise.montee", faible: "lumiere", taille: "Long comme le village",
+    origine: "C’était la première route du village. On a cessé de la prendre. Ses panneaux ont perdu leurs noms.",
+    geste: "Il se lève, emporte ses pierres et cherche quelqu’un à conduire.",
+    guet: ["La route de l’ouest n’est plus à sa place.", "C’est la route. Elle se dresse, avec un panneau en guise de tête.", "Pose des lanternes, une tous les dix pas. Il se couchera entre elles."],
+    approche: ["Le facteur est revenu avec son courrier. « Plus de route. »", "Un panneau est planté devant l’auberge. Il n’indique rien, mais il insiste."],
+    arrivee: "Les dalles arrivent en file. Tout devant, le panneau se penche vers toi.",
+    casse: "Il fait demi-tour au milieu de la place. C’est là qu’une route prend de la place.",
+    bien: "Une lanterne, puis une autre. Il baisse la tête, suit la lumière et se recouche.",
+    mal: "Il passe devant chaque maison, puis dedans pour l’une d’elles. Personne ne l’a suivi.",
+    apaisement: "La balise de la montée brûle. Il est couché, bien à plat, et il mène au village.",
+    apres: { ou: "À l’entrée du village. C’est par lui que les gens arrivent.", fait: ["On peut écrire un nom sur ses panneaux. Même un drôle.", "Quand on hésite, il monte un tout petit peu d’un côté."] },
+    son: "Des pierres qu’on traîne, et un panneau qui grince.",
+  },
+};

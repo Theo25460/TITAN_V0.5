@@ -143,21 +143,3 @@ export const INTERIEURS = {
     },
   },
 };
-
-export const COMMUN = { entrer: "Entrer", sortir: "Sortir. Tout reste en place", indice: "Un indice", reprendre: "Reprendre la visite", trouve: "Tu as trouvé : {objet}" };
-
-/* -------------------------------------------------- le petit moteur des visites : sans hasard, sans horloge, sans réseau */
-export const debut = (i) => ({ salle: i.entree, gagne: false, enigme: i.enigme.depart });
-/** Tout ce que l'on peut faire maintenant. « finir » attend un des deux choix de la scène. */
-export function possibles(i, e) {
-  const s = i.salles[e.salle], out = Object.entries(s.vers).filter(([, p]) => !p.si || e.gagne).map(([vers]) => ({ t: "aller", vers }));
-  if (s.enigme && !e.gagne) for (const [id, g] of Object.entries(i.enigme.gestes)) if (!g.si || g.si(e.enigme)) out.push({ t: "geste", id });
-  if (s.fin) out.push({ t: "finir" });
-  return out;
-}
-export function jouer(i, e, a) {
-  if (!possibles(i, e).some((p) => p.t === a.t && p.vers === a.vers && p.id === a.id)) throw new Error("VISITE_REFUS");
-  if (a.t === "aller") return { ...e, salle: a.vers };
-  if (a.t === "geste") { const enigme = i.enigme.gestes[a.id].faire(e.enigme); return { ...e, enigme, gagne: i.enigme.gagne(enigme) }; }
-  return { ...e, finie: true };
-}

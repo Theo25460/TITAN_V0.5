@@ -9,7 +9,8 @@
 import { fileURLToPath } from "node:url";
 import { PROFILS, STYLES, explorer, gagner, hasard, reactions } from "../../atlas/robot.mjs";
 import { MAREES, Atlas, aCetteMaree, agir, maree, neuf, sorties } from "./maree.mjs";
-import { INTERIEURS, debut, jouer as visiter, possibles } from "./interieurs.mjs";
+import { INTERIEURS } from "./interieurs.mjs";
+import { visites as toutesLesVisites } from "../commun/visites.mjs";
 import { ETAPES_MAREES } from "./passage.mjs";
 
 const clone = (x) => JSON.parse(JSON.stringify(x)), P = MAREES;
@@ -173,21 +174,7 @@ export function epreuves(pack = P) {
 }
 
 /* ------------------------------------------------------------------ 5. les visites */
-/** Tous les états d'une visite. « impasses » : ceux d'où l'on ne peut plus finir. */
-export function visites() {
-  return Object.entries(INTERIEURS).map(([id, i]) => {
-    const cle = JSON.stringify, d = new Map([[cle(debut(i)), 0]]), file = [debut(i)], vers = new Map(), salles = new Set();
-    let court = null; const fins = [];
-    while (file.length) {
-      const e = file.shift(), k = cle(e); salles.add(e.salle);
-      if (e.finie) { fins.push(k); court ??= d.get(k); continue; }
-      for (const a of possibles(i, e)) { const n = visiter(i, e, a), kn = cle(n); vers.set(kn, [...(vers.get(kn) || []), k]); if (!d.has(kn)) { d.set(kn, d.get(k) + 1); file.push(n); } }
-    }
-    const bons = new Set(fins), pile = [...fins];
-    while (pile.length) for (const k of vers.get(pile.pop()) || []) if (!bons.has(k)) { bons.add(k); pile.push(k); }
-    return { id, etats: d.size, salles: salles.size, court, impasses: [...d.keys()].filter((k) => !bons.has(k)).length };
-  });
-}
+export const visites = () => toutesLesVisites(INTERIEURS);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dire = (ok, t) => { console.log(`${ok ? "OK   " : "NON  "}${t}`); if (!ok) process.exitCode = 1; };

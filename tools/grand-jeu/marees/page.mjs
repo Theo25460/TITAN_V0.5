@@ -2,11 +2,12 @@
 import { createRequire } from "node:module";
 import T from "./textes.mjs";
 import { INTERIEURS } from "./interieurs.mjs";
-import { DEFENSES, EFFACES } from "./effaces.mjs";
+import { EFFACES } from "./effaces.mjs";
+import { effacesALire, visitesALire } from "../commun/page.mjs";
 import { FANTIN, QUETES } from "./quetes-sport.mjs";
 const P = createRequire(import.meta.url)("./atlas-marees.js");
 
-const NOMS = { lumiere: "la lumière", bruit: "le bruit", eau: "l’eau", corde: "la corde" }, SAVOIRS = { "savoir.parole.1": "avec le savoir Parole", "savoir.parole.3": "Parole, rang 3", "savoir.traversee.3": "Traversée, rang 3", "savoir.ouvrage.1": "avec le savoir Ouvrage" };
+const SAVOIRS = { "savoir.parole.1": "avec le savoir Parole", "savoir.parole.3": "Parole, rang 3", "savoir.traversee.3": "Traversée, rang 3", "savoir.ouvrage.1": "avec le savoir Ouvrage" };
 const dire = (j) => {
   if (Array.isArray(j)) return j.map(dire).join(" ou ");
   if (SAVOIRS[j]) return SAVOIRS[j];
@@ -28,15 +29,7 @@ export function page() {
     if (refait.length) l.push("", `Une fois relevé : ${refait.map((k) => T.refait[k]).join(" / ")}`);
   }
   l.push("", "## Attendre la marée", "", ...Object.entries(T.attendre).map(([, t]) => `- ${t}`));
-  l.push("", "## Les trois visites");
-  for (const i of Object.values(INTERIEURS)) {
-    l.push("", `### ${i.nom}, ${i.minutes} minutes`);
-    for (const s of Object.values(i.salles)) l.push("", `**${s.nom}.** ${s.vue}`, "", ...s.voir.map((v) => `- ${v.nom} → ${v.dit}`));
-    l.push("", `**L’énigme.** ${i.enigme.but} ${i.enigme.regle}`, "", ...i.enigme.indices.map((x, n) => `- Indice ${n + 1} : ${x}`));
-  }
-  l.push("", "## Les trois Effacés");
-  for (const e of Object.values(EFFACES)) l.push("", `### ${e.nom}`, "", `${e.origine} ${e.geste}`, "", `- Taille : ${e.taille}. Point faible : ${NOMS[e.faible]}.`, `- Deux jours avant : ${e.approche.join(" / ")}`, `- Tour de guet, niveaux 1 à 3 : ${e.guet.join(" / ")}`, `- Il arrive : ${e.arrivee}`, `- Bonne défense : ${e.bien}`, `- Autre défense : ${e.mal}`, `- Ce qui casse : ${e.casse}`, `- Apaisé, quand la balise « ${T.lieu[e.lieu]} » brûle : ${e.apaisement} ${e.apres.fait.join(" ")}`, `- Son : ${e.son}`);
-  if (Object.values(EFFACES).some((e) => !DEFENSES.includes(e.faible))) throw new Error("défense inconnue");
+  l.push(...visitesALire(INTERIEURS), ...effacesALire(EFFACES, (e) => `la balise « ${T.lieu[e.lieu]} » brûle`));
   l.push("", "## Fantin et ses cinq quêtes de sport", "", `${FANTIN.manie} ${FANTIN.manque}`, "", ...FANTIN.bonjour.map((t) => `> ${t}  `), "", `- Si tu dis non : ${FANTIN.refus}`, `- Si tu fais une pause : ${FANTIN.pause}`);
   for (const q of Object.values(QUETES)) l.push("", `### ${q.nom}`, "", ...q.offre.map((t) => `> ${t}  `), "", `- Affiché : ${q.aide}`, ...(q.chaque.length ? [`- En route : ${q.chaque.join(" / ")}`] : []), `- À la fin : ${q.fin.join(" ")}`, `- À la clé : quelques pièces. ${q.signe}.`);
   l.push("", "## Les quêtes de la région", "", ...P.quetes.map((q) => `- **${T.quete[q.id]}** (${q.genre}) : ${q.etapes.map((e) => T.etape[`${q.id}-${e.id}`]).join(" → ")}`), "");

@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import TEXTES from "./textes.mjs";
 import { page } from "./page.mjs";
+import { ecrire } from "../commun/page.mjs";
 const PACK = createRequire(import.meta.url)("./atlas-marees.js"), ici = (f) => new URL(f, import.meta.url);
 
 /** Une courbe douce entre deux lieux. Le sens de la courbe dépend du nom du chemin : le même dessin à chaque lancement. */
@@ -40,15 +41,4 @@ export const fichiers = () => {
   };
 };
 
-if (process.argv[1]?.endsWith("marees/batir.mjs")) {
-  let vieux = 0;
-  for (const [f, contenu] of Object.entries(fichiers())) {
-    let avant = null;
-    try { avant = readFileSync(ici(f), "utf8"); } catch { /* premier lancement */ }
-    if (avant === contenu) continue;
-    vieux++;
-    if (process.argv.includes("--controle")) console.error(`${f} n'est plus à jour : node tools/grand-jeu/marees/batir.mjs`);
-    else { writeFileSync(ici(f), contenu); console.log(`écrit : ${f}`); }
-  }
-  if (process.argv.includes("--controle") && vieux) process.exit(1);
-}
+if (process.argv[1]?.endsWith("marees/batir.mjs")) ecrire(fichiers(), ici, { readFileSync, writeFileSync });
