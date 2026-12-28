@@ -257,10 +257,10 @@ test("F27: the zone of a Strava archive is supposed, said, and chosen by the ath
       await openFile(page, "activities.csv", STRAVA);
       assert.match(await added(page), /19 oct\. 2025, 02:30/);
       const said = (await sheet(page).locator("[data-mig-zone]").innerText()).replace(/\s+/g, " ");
-      assert.match(said, /Strava ne dit pas où tu étais\. Fuseau supposé : celui de cet appareil\./);
+      assert.match(said, /^Fuseau supposé : celui de cet appareil\.$/);
       await sheet(page).locator('[data-mig-opt="tz"]').selectOption({ label: "Martinique" });
       await page.waitForFunction(() => /18 oct\. 2025, 20:30/.test(document.querySelector('dialog.mig-sheet [data-mig-plan="add"] li')?.textContent));
-      assert.doesNotMatch(await sheet(page).locator("[data-mig-zone]").innerText(), /supposé/);
+      assert.equal(await sheet(page).locator("[data-mig-zone]").count(), 0, "chosen, nothing is left to say");
       assert.ok(await page.evaluate(() => document.querySelector("dialog.mig-sheet").scrollWidth <= document.querySelector("dialog.mig-sheet").clientWidth), "nothing overflows at 390 px");
       await sheet(page).locator("[data-mig-run]").click();
       await sheet(page).locator("[data-mig-step=report]").waitFor();
@@ -282,7 +282,8 @@ test("F27: a TITAN export keeps the zone of each session, only the others follow
     await openFile(page, "titan.json", JSON.stringify(HERE));
     assert.match(await added(page, 0), /18 oct\. 2025, 20:30/);
     assert.match(await added(page, 1), /12 oct\. 2025, 11:00/);
-    assert.match((await sheet(page).locator("[data-mig-zone]").innerText()).replace(/\s+/g, " "), /1 séance garde le fuseau écrit dans l’export\./);
+    assert.match(await sheet(page).locator('label:has([data-mig-opt="tz"])').innerText(), /^Fuseau des séances qui n’en ont pas/);
+    assert.equal((await sheet(page).locator("[data-mig-zone]").innerText()).trim(), "Fuseau supposé : celui de cet appareil.");
     await sheet(page).locator('[data-mig-opt="tz"]').selectOption({ label: "La Réunion" });
     await page.waitForFunction(() => /12 oct\. 2025, 13:00/.test(document.querySelectorAll('dialog.mig-sheet [data-mig-plan="add"] li')[1]?.textContent));
     assert.match(await added(page, 0), /18 oct\. 2025, 20:30/, "the zone of the export stays");

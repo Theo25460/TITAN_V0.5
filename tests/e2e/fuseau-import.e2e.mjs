@@ -62,7 +62,7 @@ test("importée à Paris, une course de Martinique garde son dimanche : le trac�
     try {
       await donner(page, format, { ici: MARTINIQUE });
       assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(Martinique\)/, format);
-      assert.match(await remarque(page), /Heure de Martinique \(UTC−4\), d’après le tracé\./);
+      assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "sûre, l'heure ne se commente pas");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne dépasse à 360 px");
       assert.deepEqual(await enregistrer(page), { date: "2026-10-19T00:30:00.000Z", jour: "2026-10-18", timezone: "America/Martinique", zoneSource: "track", deviceZone: "Europe/Paris" });
       assert.deepEqual(erreurs, []);
@@ -86,7 +86,7 @@ test("le fuseau écrit par la montre est lu dans le fichier, sans tracé", async
   try {
     await donner(page, "fit", { decalage: -240 });
     assert.match(await quand(page), /^dimanche 18 octobre, 20:30 \(UTC−4\)/);
-    assert.match(await remarque(page), /Heure UTC−4, lue dans le fichier\./);
+    assert.equal(await page.locator("[data-gpx-coupure]").count(), 0, "sûre, l'heure ne se commente pas");
     const log = await enregistrer(page);
     assert.deepEqual([log.jour, log.timezone, log.zoneSource], ["2026-10-18", "Etc/GMT+4", "file"]);
     assert.deepEqual(erreurs, []);
@@ -98,7 +98,7 @@ test("sans fuseau ni tracé, le fuseau de l'appareil est supposé, dit, et se ch
   try {
     await donner(page, "tcx", {});
     assert.match(await quand(page), /^lundi 19 octobre, 02:30/);
-    assert.match(await remarque(page), /Fuseau absent du fichier : Paris \(UTC\+2\) supposé\./);
+    assert.match(await remarque(page), /^Fuseau supposé : Paris \(UTC\+2\)\.$/);
     assert.ok(!demandes.some((d) => /tz-lookup/.test(d)), "sans tracé, la table des lieux ne se charge pas");
     await page.locator('[data-act="quand"]').click();
     await page.locator(`${FEUILLE} [data-fuseau]`).click();
@@ -125,7 +125,7 @@ test("la table des lieux ne se charge pas : le fuseau reste supposé, sans panne
   const { page, context, erreurs } = await ouvrir({ sansTable: true });
   try {
     await donner(page, "gpx", { ici: MARTINIQUE });
-    assert.match(await remarque(page), /Fuseau absent du fichier : Paris \(UTC\+2\) supposé\./);
+    assert.match(await remarque(page), /^Fuseau supposé : Paris \(UTC\+2\)\.$/);
     await page.locator('[data-act="details-gpx"]').click();
     await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();
     await page.waitForFunction(() => /Maintenant/.test(document.querySelector('[data-act="quand"]').textContent));
@@ -146,4 +146,31 @@ test("en Martinique, une séance importée puis une séance écrite à la main t
     assert.deepEqual([log.jour, log.timezone, log.zoneSource], ["2026-10-18", "America/Martinique", "device"]);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
+});
+
+test("le lieu du départ ne sert qu'à nommer le fuseau : il n'est ni envoyé, ni gardé en plus", async () => {
+  const garde = {};
+  for (const sansTable of [false, true]) {
+    const { page, context, erreurs, demandes } = await ouvrir({ sansTable });
+    try {
+      const corps = [];
+      context.on("request", (r) => corps.push(`${r.url()} ${r.postData() || ""}`));
+      await donner(page, "gpx", { ici: MARTINIQUE });
+      // La séance et la mémoire de l'appareil : le même contenu, que le lieu ait été cherché ou non.
+      const { zoneSource } = await enregistrer(page);
+      assert.equal(zoneSource, sansTable ? "device" : "track");
+      garde[zoneSource] = await page.evaluate(() => {
+        const l = structuredClone(window.state.history.at(-1)), vus = {};
+        for (const k of ["timezone", "zoneSource", "deviceZone"]) delete l.details[k];
+        for (const k of ["id", "client_event_id", "created_at", "clientEventId"]) { delete l[k]; delete l.details[k]; }
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = (localStorage.getItem(k).match(/14[.]6\d*|-61(?![\d:])/g) || []).length; if (n) vus[k] = n; }
+        return { seance: l, vus };
+      });
+      assert.deepEqual(corps.filter((c) => /14[.]6\d|-61[.,"]|America.Martinique/.test(c)), [], "rien ne part");
+      assert.ok(!demandes.some((d) => /geo|timezone|zone[.]/i.test(d)), "aucun service de lieu");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+  assert.deepEqual(garde.track.seance, garde.device.seance);
+  assert.deepEqual(garde.track.vus, garde.device.vus, "aucun point de plus dans la mémoire de l'appareil");
 });

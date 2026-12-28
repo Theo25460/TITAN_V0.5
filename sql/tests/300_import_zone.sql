@@ -114,6 +114,9 @@ begin
   end loop;
   assert private.titan_offset_zone(0, '2026-12-12T10:00:00Z', 'Europe/London') = 'Europe/London' and private.titan_offset_zone(0, '2026-07-12T10:00:00Z', 'Europe/London') = 'UTC', 'zero is an offset too';
   assert private.titan_offset_zone(null, now(), 'Europe/Paris') is null, 'and nothing is nothing';
+  -- Only the zone is written: a client that would add the place of the start is not listened to.
+  assert private.titan_import_zone(gen_random_uuid(), '{"timezone": "America/Martinique", "zoneSource": "track", "deviceZone": "Europe/Paris", "lat": 14.6, "start": [14.6, -61]}')
+    = '{"timezone": "America/Martinique", "zoneSource": "track", "deviceZone": "Europe/Paris"}', 'three words, never a place';
 end $$;
 
 -- 3. Every way in, every case: midnight, the two changes of clock, the last evening of the year, somebody travelling. The athlete lives in Paris.
@@ -293,5 +296,77 @@ begin
     assert got[1] -> k = got[3] -> k, 'Garmin, ' || k || ': ' || (got[3] -> k)::text || ' instead of ' || (got[1] -> k)::text;
   end loop;
   assert (got[4] -> 'held' ->> 'days')::int = 2 and got[4] -> 'days' <> got[1] -> 'days', 'without a zone, Sunday evening leaves the week: ' || (got[4] -> 'held')::text;
+end $$;
+
+-- 10. Putting a wrong day right gives nothing: a history withdrawn then brought back with its zones, a session of a watch whose date is corrected by
+--     hand, the same file sent again after each. The person who repaired ends exactly like the one who was right from the start: same journal, same
+--     days, same week, same Atlas; and no XP, no credit, no Elan more than before.
+create or replace function pg_temp.purse(u uuid) returns jsonb language plpgsql as $f$
+begin
+  perform pg_temp.as_user(u); perform public.titan_atlas_v1(); perform set_config('request.jwt.claims', '', true);
+  return (select jsonb_build_object('xp', p.xp, 'total_xp', p.total_xp, 'credits', p.credits, 'level', p.level, 'inventory', p.inventory,
+      'granted', (select coalesce(sum(l.xp), 0) from public.training_logs l where l.user_id = u), 'claims', (select count(*) from private.titan_cadence_claims c where c.user_id = u),
+      'elan', (select a.state -> 'elan' from private.atlas_state a where a.user_id = u), 'moves', (select coalesce(sum(e.delta), 0) from private.atlas_events e where e.user_id = u and e.kind = 'elan'))
+    from public.profiles p where p.id = u);
+end $f$;
+create or replace function pg_temp.journal(u uuid) returns jsonb language sql as $f$
+  select jsonb_agg(jsonb_build_array(l.date, private.titan_session_day(l.date, l.details), l.sport, l.val, l.unit, l.xp, l.details ->> 'timezone', l.details ->> 'zoneSource', l.details ->> 'historical', l.archived_at) order by l.date)
+  from public.training_logs l where l.user_id = u $f$;
+do $$
+declare friend uuid := pg_temp.player('Europe/Paris'); right_one uuid := pg_temp.player('Europe/Paris'); u uuid := pg_temp.player('Europe/Paris'); w uuid; b uuid; r jsonb; before jsonb; after jsonb; l public.training_logs%rowtype;
+  monday constant date := date_trunc('week', (now() at time zone 'America/Martinique')::date - 14)::date; plain jsonb; zoned jsonb; at timestamptz; source text;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_elite = true, privacy = coalesce(privacy, '{}') || '{"showStats": true}', game_state = jsonb_build_object('user', jsonb_build_object('weeklyGoalSessions', 3)) where id in (right_one, u);
+  perform pg_temp.purse(right_one), pg_temp.purse(u);
+  -- a. A history of five evenings, one of them a Sunday.
+  select jsonb_agg(jsonb_build_object('row', n + 2, 'id', 'strava-' || n, 'sport', 'running', 'startedAt', ((monday - 56 + n)::timestamp + interval '20 hours 30 minutes') at time zone 'America/Martinique', 'minutes', 40, 'km', 20 + n))
+    into plain from unnest(array[-7, -3, 1, 4, 6]) n;
+  select jsonb_agg(x || jsonb_build_object('row', o + 1) || pg_temp.zones('America/Martinique', 'chosen', 'Europe/Paris')) into zoned from jsonb_array_elements(plain) with ordinality q(x, o);
+  select jsonb_agg(x || jsonb_build_object('row', o + 1)) into plain from jsonb_array_elements(plain) with ordinality q(x, o);
+  perform pg_temp.as_user(right_one); r := pg_temp.history(right_one, zoned);
+  perform pg_temp.as_user(u); r := pg_temp.history(u, plain); b := (r ->> 'id')::uuid;
+  assert pg_temp.journal(u) <> pg_temp.journal(right_one), 'the defect is there first';
+  before := pg_temp.purse(u);
+  perform pg_temp.as_user(u);
+  assert (public.titan_import_batch_withdraw_v1(b, true) -> 'effects' ->> 'remove')::int = 5, 'withdrawn';
+  after := pg_temp.purse(u); assert after = before, 'withdrawing: ' || before || ' then ' || after;
+  perform pg_temp.as_user(u); r := pg_temp.history(u, zoned); assert (r -> 'counts' ->> 'added')::int = 5, 'and back: ' || r;
+  after := pg_temp.purse(u); assert after = before, 'bringing back: ' || before || ' then ' || after;
+  perform pg_temp.as_user(u); r := pg_temp.history(u, plain); assert (r -> 'counts' ->> 'duplicate')::int = 5, 'once more, nothing: ' || r;
+  assert pg_temp.purse(u) = before and pg_temp.journal(u) = pg_temp.journal(right_one), 'the same journal: ' || pg_temp.journal(u) || ' instead of ' || pg_temp.journal(right_one);
+  -- b. Two watches: a session counted on the wrong day, its date corrected by hand. The other person had that date from the start.
+  foreach source in array array['health_connect', 'garmin'] loop
+    u := pg_temp.player('Europe/Paris'); w := pg_temp.player('Europe/Paris'); perform set_config('request.jwt.claims', '', true);
+    update public.profiles set is_elite = true, privacy = coalesce(privacy, '{}') || '{"showStats": true}', game_state = jsonb_build_object('user', jsonb_build_object('weeklyGoalSessions', 3)) where id in (u, w);
+    perform set_config('titan.friendship_insert', 'invite', true), pg_temp.as_user(friend);
+    insert into public.friendships(user_id_1, user_id_2, status) values (friend, u, 'accepted'), (friend, w, 'accepted');
+    perform pg_temp.purse(u), pg_temp.purse(w);
+    at := ((monday + 6)::timestamp + interval '20 hours 30 minutes') at time zone 'America/Martinique'; -- Sunday evening there, Monday in Paris
+    if source = 'garmin' then perform pg_temp.garmin(u, 'fix', at, 40, '{}'), pg_temp.garmin(w, 'fix', at - interval '6 hours', 40, '{}');
+    else
+      perform pg_temp.as_user(u); perform public.titan_import_activity_v1(source, 'fix', 'running', at, 40, 8);
+      perform pg_temp.as_user(w); perform public.titan_import_activity_v1(source, 'fix', 'running', at - interval '6 hours', 40, 8);
+    end if;
+    before := pg_temp.purse(u);
+    select * into l from public.training_logs x where x.user_id = u and x.details ->> 'timezone' is not null and x.date = at;
+    assert private.titan_session_day(l.date, l.details) = monday + 7, source || ': wrong day first';
+    perform pg_temp.as_user(u);
+    perform public.titan_update_training_session(l.id, l.revision, jsonb_build_object('date', at - interval '6 hours'));
+    after := pg_temp.purse(u);
+    assert after - 'elan' - 'moves' = before - 'elan' - 'moves' and (after ->> 'elan')::int <= (before ->> 'elan')::int, source || ', corrected by hand: ' || before || ' then ' || after;
+    assert after = pg_temp.purse(w), source || ', like the one who was right: ' || after || ' instead of ' || pg_temp.purse(w);
+    assert pg_temp.counters(u, friend, monday) = pg_temp.counters(w, friend, monday), source || ': every counter falls back in place';
+    -- The watch sends it again, as it was: nothing.
+    if source = 'garmin' then perform pg_temp.garmin(u, 'fix', at, 40, '{}');
+    else perform pg_temp.as_user(u); assert public.titan_import_activity_v1(source, 'fix', 'running', at, 40, 8) ->> 'status' = 'duplicate', 'already there'; end if;
+    assert pg_temp.purse(u) = after and (select count(*) from public.training_logs x where x.user_id = u) = (select count(*) from public.training_logs x where x.user_id = w), source || ': sent again, nothing';
+    -- Archived with its source, then sent again: still nothing.
+    if source = 'health_connect' then
+      perform pg_temp.as_user(u); perform public.titan_archive_imported_v1(source); perform public.titan_import_activity_v2(source, 'fix', 'running', at, 40, 8, pg_temp.zones('America/Martinique', 'file'));
+      after := pg_temp.purse(u);
+      assert (after ->> 'granted')::numeric <= (before ->> 'granted')::numeric and after -> 'credits' = before -> 'credits' and after -> 'xp' = before -> 'xp' and (after ->> 'elan')::int <= (before ->> 'elan')::int, 'archived, then sent again: ' || after;
+    end if;
+  end loop;
 end $$;
 rollback;

@@ -75,7 +75,8 @@ test("Santé Connect shows the hour of the place, and says it when the zone is o
   _setHealthConnectForTests(createHealthConnect(lib({ id: "-04:00", totalSeconds: -14400 })));
   const a = show(<HealthConnectScreen />);
   fireEvent.press(await screen.findByTestId("hc-sessions"));
-  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/dim\. 18 oct\..*20:30.*Heure UTC−4, écrite par la source\./);
+  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/dim\. 18 oct\..*20:30/);
+  expect(screen.queryByText(/[Ff]useau/)).toBeNull();
   fireEvent.press(screen.getByTestId("hc-import-hc-1"));
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(sent()[0][1].p_zone.timezone).toBe("Etc/GMT+4");
@@ -83,14 +84,21 @@ test("Santé Connect shows the hour of the place, and says it when the zone is o
   _setHealthConnectForTests(createHealthConnect(lib()));
   show(<HealthConnectScreen />);
   fireEvent.press(await screen.findByTestId("hc-sessions"));
-  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/lun\. 19 oct\..*02:30.*Fuseau absent de la source : Paris \(UTC\+2\) supposé\./);
+  expect(await screen.findByTestId("hc-row-hc-1")).toHaveTextContent(/lun\. 19 oct\..*02:30.*Fuseau supposé : Paris \(UTC\+2\)\./);
 });
 
 test("the row of the home screen names the day of the place", async () => {
   _setHealthConnectForTests(createHealthConnect(lib({ id: "-04:00", totalSeconds: -14400 })));
   show(<RangeeMontre logs={[]} />);
   expect(await screen.findByTestId("qg-health-detect")).toHaveTextContent(/hier/i);
+  expect(screen.queryByText(/fuseau/i)).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: /Ajouter/ }));
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(sent()[0][1].p_zone).toEqual({ timezone: "Etc/GMT+4", zoneSource: "file", deviceZone: "Europe/Paris" });
+});
+
+test("the row of the home screen says it when the zone is only supposed", async () => {
+  _setHealthConnectForTests(createHealthConnect(lib()));
+  show(<RangeeMontre logs={[]} />);
+  expect(await screen.findByTestId("qg-health-detect")).toHaveTextContent(/fuseau supposé/);
 });

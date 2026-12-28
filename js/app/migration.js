@@ -101,15 +101,7 @@
 
   /** F27 : le fuseau des séances que le fichier ne situe pas. Il se choisit ; tant qu'il ne l'est pas, il est supposé, et c'est écrit. */
   const fuseauHtml = (libelle) => `<label class="asc-small">${libelle}<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), st.opts.tz, ...Z().LIEUX.map(([z]) => z)])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(Z().lieu(z) || z)}</option>`).join("")}</select></label>`;
-  function origineHtml(parsed) {
-    const lues = parsed.rows.filter((r) => r.status === "ready"), ecrits = lues.filter((r) => r.zoneWritten).length;
-    const dit = [
-      ecrits ? `${pl(ecrits, "séance garde", "séances gardent")} le fuseau écrit dans l’export.` : "",
-      ecrits < lues.length && parsed.format === "strava_csv" ? "Strava ne dit pas où tu étais." : ecrits < lues.length && parsed.format === "titan_csv" ? "Cet export ne dit pas où tu étais." : "",
-      ecrits < lues.length && st.opts.tzSource === "device" ? "Fuseau supposé : celui de cet appareil." : "",
-    ].filter(Boolean).join(" ");
-    return dit ? `<p class="asc-small asc-muted" data-mig-zone>${dit}</p>` : "";
-  }
+  const supposeHtml = (parsed) => (st.opts.tzSource === "device" && parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? '<p class="asc-small asc-muted" data-mig-zone>Fuseau supposé : celui de cet appareil.</p>' : "");
   function previewHtml() {
     const p = st.preview, parsed = st.parsed;
     const local = parsed.format === "csv_profile";
@@ -129,7 +121,7 @@
         <label class="asc-small">Dates écrites<select class="jr-select" data-mig-opt="order"><option value="dmy" ${parsed.order === "dmy" ? "selected" : ""}>jour/mois/année</option><option value="mdy" ${parsed.order === "mdy" ? "selected" : ""}>mois/jour/année</option></select></label>
         <label class="asc-small mig-check"><input type="checkbox" data-mig-opt="allowDateOnly" ${st.opts.allowDateOnly ? "checked" : ""}> Lignes sans heure : les placer à midi</label></div>`
         : `<p class="asc-small asc-muted">${parsed.format === "strava_csv" ? "Heures lues en UTC, comme Strava les exporte." : "Heures lues avec le fuseau écrit dans l’export."} Les distances en m ou en miles sont converties.</p>${parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? fuseauHtml(parsed.format === "titan_json" ? "Fuseau des séances qui n’en ont pas" : "Fuseau de ces séances") : ""}`}
-      ${origineHtml(parsed)}
+      ${supposeHtml(parsed)}
       ${unknown.length ? `<section class="asc-stack-sm" data-mig-sports aria-label="Sports à classer"><h3 class="asc-h3">Sports à classer${pending ? ` : ${pending} restant${pending > 1 ? "s" : ""}` : ""}</h3>
         ${unknown.map(([raw, n]) => `<label class="asc-small mig-sport">« ${esc(raw)} », ${nf(n)} ligne${n > 1 ? "s" : ""}<select class="jr-select" data-mig-sport="${esc(raw)}">${sportOptions(st.opts.sportMap[raw])}</select></label>`).join("")}
         ${pending ? `<p class="asc-small asc-muted">Les lignes d’un sport non classé seront ignorées et listées dans le rapport.</p>` : ""}</section>` : ""}

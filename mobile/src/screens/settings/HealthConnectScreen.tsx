@@ -187,7 +187,7 @@ export function HealthConnectScreen() {
               <Card key={r.externalId} style={{ gap: 8 }} testID={`hc-row-${r.externalId}`}>
                 <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? `, ${r.title}` : ""}`}</T>
                 <T variant="small">{[timeLabel(r), r.km ? Format.distance(r.km) : null].filter(Boolean).join(", ")}</T>
-                {zoneNote({ when: "other", zone: sourceZone(r) }, "source") ? <T variant="small" tone="muted">{zoneNote({ when: "other", zone: sourceZone(r) }, "source")}</T> : null}
+                {zoneNote({ when: "other", zone: sourceZone(r) }) ? <T variant="small" tone="muted">{zoneNote({ when: "other", zone: sourceZone(r) })}</T> : null}
                 {r.state === "imported" || r.state === "linked" || r.state === "duplicate" ? (
                   <T variant="small" tone="ok">{r.state === "imported" ? t("settings.healthConnect.imported") : r.state === "linked" ? t("settings.healthConnect.linked") : t("settings.healthConnect.duplicate")}</T>
                 ) : (

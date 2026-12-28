@@ -73,7 +73,7 @@ export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
   const reste = found.filter((c) => !faites.includes(c.externalId));
   if (!reste.length) return null;
   const c = reste[0]!, nom = Sports.label(c.sport), autres = reste.length - 1;
-  const detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(onClock(c.startedAt, sourceZone(c).name))].filter(Boolean).join(", "), attend = t("accueil.montre.une");
+  const fuseau = sourceZone(c), detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(onClock(c.startedAt, fuseau.name)), fuseau.source === "device" ? t("session.zone.supposedShort") : null].filter(Boolean).join(", "), attend = t("accueil.montre.une");
   const ajouter = async () => {
     const moi = owner;
     setEnvoi(true);

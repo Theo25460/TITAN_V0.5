@@ -153,7 +153,7 @@ test("F27: the zone of a Strava archive is supposed, said and chosen; each row a
   );
   await screen.findByText("Aucun import pour le moment.");
   await act(async () => { fireEvent.press(screen.getByTestId("history-pick")); });
-  expect(await screen.findByTestId("history-zone-note")).toHaveTextContent("Strava ne dit pas où tu étais. Fuseau supposé : celui de ce téléphone.");
+  expect(await screen.findByTestId("history-zone-note")).toHaveTextContent(/^Fuseau supposé : celui de ce téléphone\.$/);
   expect(screen.getByTestId("history-plan-add")).toHaveTextContent(/19 oct\. 2025.*02:30/);
   fireEvent.press(screen.getByTestId("history-zone"));
   await act(async () => { fireEvent.press(await screen.findByTestId("zone-America/Martinique")); });

@@ -61,15 +61,9 @@ const withdrawLines = (p: Record<string, unknown> | null | undefined): string[] 
   return out.length ? out : [t("settings.history.withdraw.nothing")];
 };
 const placeName = (zone: string) => placeOf(zone) || zone;
-/** F27: where the zone of the rows comes from. The one of this phone is only supposed until it is chosen, and that is said. */
-function zoneSentence(parsed: MigrationParsed, chosen: boolean): string {
-  const ready = parsed.rows.filter((r) => r.status === "ready"), written = ready.filter((r) => r.zoneWritten).length, left = ready.length > written;
-  return [
-    written ? t("settings.history.zoneKept", { count: written }) : "",
-    left && parsed.format === "strava_csv" ? t("settings.history.zoneStrava") : left && parsed.format === "titan_csv" ? t("settings.history.zoneCsv") : "",
-    left && !chosen ? t("settings.history.zoneSupposed") : "",
-  ].filter(Boolean).join(" ");
-}
+/** F27: the rows that say nothing of their place. Their zone is this phone's, only supposed until it is chosen, and that is said. */
+const placeless = (parsed: MigrationParsed) => parsed.rows.filter((r) => r.status === "ready" && !r.zoneWritten).length;
+const zoneTitle = (parsed: MigrationParsed) => t(placeless(parsed) < parsed.rows.filter((r) => r.status === "ready").length ? "settings.history.zoneOthers" : "settings.history.zone");
 const n = (v: number) => Format.number(v);
 const minutesText = (m: number) => (getLocale() === "fr" ? `${m} min` : Format.duration(m));
 const kmText = (km: number) => (getLocale() === "fr" ? `${km} km` : Format.distance(km));
@@ -206,9 +200,9 @@ export function HistoryImportScreen() {
         <Card style={{ gap: 6 }} testID="history-summary">
           <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
           <T variant="small">{parsed.format === "csv_profile" ? zone ? t("settings.history.tzChosen", { place: placeName(zone) }) : t("settings.history.tzPhone", { tz: placeName(parsed.tz) }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
-          {zoneSentence(parsed, !!zone) ? <T variant="small" tone="muted" testID="history-zone-note">{zoneSentence(parsed, !!zone)}</T> : null}
-          {parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? <ListRow title={t("settings.history.zone")} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" /> : null}
-          <LocalSheet tall visible={zones} onClose={() => setZones(false)} title={t("settings.history.zone")}>
+          {placeless(parsed) && !zone ? <T variant="small" tone="muted" testID="history-zone-note">{t("settings.history.zoneSupposed")}</T> : null}
+          {placeless(parsed) ? <ListRow title={zoneTitle(parsed)} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" /> : null}
+          <LocalSheet tall visible={zones} onClose={() => setZones(false)} title={zoneTitle(parsed)}>
             {zoneChoices(parsed.tz).map((z, i, all) => <ListRow key={z} testID={`zone-${z}`} title={placeName(z)} selected={z === parsed.tz} last={i === all.length - 1} onPress={() => { setZone(z); setZones(false); }} />)}
           </LocalSheet>
           <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>

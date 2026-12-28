@@ -164,3 +164,24 @@ test("historique : la séance lue ne change pas, seule la ligne envoyée porte l
   assert.deepEqual(Object.keys(p.rows[0].item).sort(), ["id", "km", "minutes", "sport", "startedAt"]);
   assert.deepEqual(envoi(p)[1], { row: 3, skip: "invalid_duration" });
 });
+
+test("les jours, la semaine tenue et les records : une séance importée compte comme celle que l'on a tapée là-bas, réparée ou juste d'emblée", () => {
+  for (const f of ["format.js", "../training-store.js", "effort.js", "sports-catalog.js", "sports.js", "sport-contracts.js", "../sport-insights.js", "progress.js"]) require(`../js/core/${f}`);
+  // Mardi, jeudi et dimanche à 20 h 30 en Martinique : trois jours de la même semaine. À l'heure de Paris, dimanche passe à la semaine d'après.
+  const now = new Date("2026-10-25T12:00:00Z"), soirs = ["2026-10-14T00:30:00Z", "2026-10-16T00:30:00Z", "2026-10-19T00:30:00Z"], P = globalThis.TitanProgress;
+  const carnet = (fuseau) => soirs.map((date, i) => ({ id: `s${i}`, sport: "running", unit: "km", val: 8 + i, xp: 100, date, details: { duration: 40 + i, serverReward: true, ...fuseau } }));
+  const compte = (logs) => {
+    const c = P.cadence(logs, { target: 3, now });
+    return { jours: [...T.activeDays(logs, (l) => P.minutesOf(l).minutes).keys()].sort(), semaines: c.weeks, tenues: c.held, resume: T.summarize(logs, 30, "all", now).activeDays,
+      records: P.newRecords(logs, Date.parse("2026-10-01T00:00:00Z"), Infinity, now.getTime()).map((r) => [r.id, r.value, r.log?.id]) };
+  };
+  const tapee = compte(carnet({ timezone: "America/Martinique" }));
+  assert.deepEqual(tapee.jours, ["2026-10-13", "2026-10-15", "2026-10-18"]);
+  assert.equal(tapee.tenues, 1);
+  assert.ok(tapee.records.length > 0);
+  for (const zoneSource of Z.SOURCES) assert.deepEqual(compte(carnet({ timezone: "America/Martinique", zoneSource, deviceZone: "Europe/Paris" })), tapee, zoneSource);
+  // Sans fuseau, comme avant : les mêmes records, mais la semaine n'est pas tenue. L'essai voit donc le défaut.
+  const avant = compte(carnet({}));
+  assert.deepEqual([avant.tenues, avant.jours.at(-1)], [0, "2026-10-19"]);
+  assert.deepEqual(avant.records, tapee.records);
+});

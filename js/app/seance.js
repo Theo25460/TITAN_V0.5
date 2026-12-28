@@ -543,16 +543,14 @@
     if (!mesuree(g)) return t("coupureInconnue", quoi);
     return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
   }
-  /** D'où vient l'heure de la séance, quand elle n'est pas celle d'ici ou quand rien ne le dit (F27). */
-  function origineDeLheure() {
-    const f = fuseau(), loin = ailleurs();
-    if (!f || (!loin && f.source !== "device") || f.source === "chosen") return "";
-    const nom = Z().libelle(f.zone, f.ms), lieu = Z().lieu(f.zone) ? t("heureDe", { lieu: nom }) : t("heureSeule", { decalage: nom });
-    return f.source === "device" ? t("fuseauSuppose", { lieu: nom }) : t(f.source === "track" ? "fuseauTrace" : "fuseauFichier", { heure: lieu });
+  /** Le fuseau n'est écrit nulle part : celui de l'appareil est supposé, et c'est dit (F27). Sûr ou choisi, il ne se commente pas. */
+  function fuseauSuppose() {
+    const f = fuseau();
+    return f?.source === "device" ? t("fuseauSuppose", { lieu: Z().libelle(f.zone, f.ms) }) : "";
   }
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
-    return [origineDeLheure(), coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
+    return [fuseauSuppose(), coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
       g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });

@@ -123,10 +123,10 @@ async function importing(format: "gpx" | "tcx" | "fit", o: object) {
   await screen.findByTestId("gpx-preview");
 }
 
-test("the form says where the hour comes from, and the preview reads the clock of that place", async () => {
+test("a zone the file gives needs no line; the date and the preview read the clock of that place", async () => {
   phoneIn("Europe/Paris");
   await importing("gpx", { ici: PLACES["America/Martinique"] });
-  expect(screen.getByText("Heure de Martinique (UTC−4), d’après le tracé.")).toBeTruthy();
+  expect(screen.queryByTestId("zone-note")).toBeNull();
   expect(screen.getByText(/18 oct.*20:30 \(Martinique\)/)).toBeTruthy();
   expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toBe("Date : dimanche 18 octobre, 20:30");
 });
@@ -134,7 +134,7 @@ test("the form says where the hour comes from, and the preview reads the clock o
 test("a zone that is only supposed is said and changed; the same instant, on the clock of the chosen place", async () => {
   phoneIn("Europe/Paris");
   await importing("tcx", {});
-  expect(screen.getByText("Fuseau absent du fichier : Paris (UTC+2) supposé.")).toBeTruthy();
+  expect(screen.getByText("Fuseau supposé : Paris (UTC+2).")).toBeTruthy();
   fireEvent.press(screen.getByTestId("when"));
   fireEvent.press(await screen.findByTestId("when-zone"));
   await act(async () => { fireEvent.press(await screen.findByTestId("zone-America/Martinique")); });
@@ -146,11 +146,32 @@ test("a zone that is only supposed is said and changed; the same instant, on the
   expect(screen.queryByText(/Martinique/)).toBeNull();
 });
 
+test("the place of the start only names the zone: it is neither sent nor kept in the session", async () => {
+  phoneIn("Europe/Paris");
+  serve(ailleurs.gpx({ debut: SUNDAY, ici: PLACES["America/Martinique"] }));
+  const { parties } = await readActivityFile("file:///x");
+  const payloads = [placeTable(parties[0]), null].map((lookup) => {
+    const filled = applyGpxImport(freshDraft("running", NOW), parties[0], NOW, {}, lookup);
+    expect(Object.keys(filled.zone!).sort()).toEqual(["ms", "name", "source"]);
+    return toPayload(buildSession(filled, NOW), "running", "id", "Europe/Paris", false, NOW.getTime());
+  });
+  expect(payloads.map((p) => p.details.zoneSource)).toEqual(["track", "device"]);
+  const rest = payloads.map((p) => { const { timezone, zoneSource, deviceZone, ...details } = p.details as Record<string, unknown>; return { ...p, details }; }); // eslint-disable-line @typescript-eslint/no-unused-vars
+  expect(rest[0]).toEqual(rest[1]);
+});
+
 test("the sentences exist in the three languages, with the names of the places", async () => {
   phoneIn("Europe/Paris");
   setLocaleForTests("en");
   await importing("gpx", { ici: PLACES["Indian/Reunion"] });
-  expect(screen.getByText("Réunion (UTC+4) time, from the track.")).toBeTruthy();
+  expect(screen.getAllByText(/\(Réunion\)/).length).toBeGreaterThan(0);
+});
+
+test("and the supposed zone too", async () => {
+  phoneIn("Europe/Paris");
+  setLocaleForTests("de");
+  await importing("tcx", {});
+  expect(screen.getByText("Zeitzone angenommen: Paris (UTC+2).")).toBeTruthy();
 });
 
 test("correcting a refused session keeps the zone it was recorded in", async () => {
