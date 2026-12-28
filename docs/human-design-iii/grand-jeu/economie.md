@@ -7,7 +7,9 @@ deux ans.
 |---|---|
 | Tous les nombres | `tools/grand-jeu/economie/regles.mjs` |
 | Une partie : relire le journal, faire un geste | `tools/grand-jeu/economie/partie.mjs` |
-| Les douze joueurs simulés | `tools/grand-jeu/economie/simulation.mjs` |
+| La caravane : ce que les pas font avancer | `tools/grand-jeu/economie/caravane.mjs` |
+| Les quatre malus | `tools/grand-jeu/economie/malus.mjs` |
+| Les treize joueurs simulés | `tools/grand-jeu/economie/simulation.mjs` |
 | Chaque joueur, semaine par semaine | `tools/grand-jeu/economie/resultats.md` (produit par la simulation) |
 | Les essais | `tests/grand-jeu-economie.test.mjs` |
 
@@ -32,7 +34,9 @@ Le plafond affiché de 1 800 crédits par semaine n'est donc jamais atteint par 
 
 Aux douze objets de l'Atelier (cadres, ambiances de carte, cartes à partager), de 400 à 1 400 crédits, 10 850 pour le tout. Rien d'autre n'est visible.
 
-### Si on les appelait « pièces »
+### Les crédits deviennent les pièces
+
+Principe accepté par le propriétaire le 28/12/2026 : les pièces se gagnent les jours où l'on bouge, et les soldes sont gardés un pour un.
 
 - **Changer seulement le mot ne coûte rien à personne.** La colonne `credits` peut garder son nom. Il faut changer les textes : `js/textes/fr.js`, l'application (français, anglais,
   allemand), l'aide, les conditions d'utilisation, `niveaux-et-xp.html` et les pages publiques.
@@ -48,8 +52,8 @@ Ce que gagne une semaine type, avant et après :
 |---|---|---|
 | 1 séance de 45 min | 146 | 120 |
 | 2 séances de 25 min | 148 | 200 |
-| 3 séances de 45 min | 296 | 240 (289 avec les compléments) |
-| 5 séances de 1 h | 543 | 280 (330 avec les compléments) |
+| 3 séances de 45 min | 296 | 240 (290 avec les compléments) |
+| 5 séances de 1 h | 543 | 280 (329 avec les compléments) |
 | 7 séances de 2 h | 1 185 | 280 |
 
 Personne ne perd ce qu'il a. Mais qui s'entraîne longtemps et souvent **gagnera moins vite** qu'aujourd'hui. C'est la conséquence directe du plafond, et il faut l'annoncer.
@@ -61,6 +65,7 @@ Personne ne perd ce qu'il a. Mais qui s'entraîne longtemps et souvent **gagnera
 - Un jour actif (dix minutes au moins) suit le barème de l'Élan, fois vingt : **120, 80, 40, 20, 20**, puis rien. Une semaine vaut 120, 200, 240, 260 ou 280 pièces.
 - La durée, le sport, l'intensité et TITAN+ n'y changent rien.
 - Trois petits compléments : 20 pour un Effacé repoussé, 60 pour une quête, 40 pour une page complétée (six pages payées).
+- **Les pas ne donnent jamais de pièces.** Ils font avancer la caravane (partie 3).
 - Aucun bâtiment ne rapporte de pièces.
 - **Le cadeau d'Isaure** : quatre Élan (jamais des pièces) à la toute première ouverture, une fois par compte. Ils paient le puits (3) et le premier chemin (1) avant toute séance.
 
@@ -68,26 +73,31 @@ Personne ne perd ce qu'il a. Mais qui s'entraîne longtemps et souvent **gagnera
 
 Un seul travail par semaine, une semaine où l'on a bougé au moins un jour. Il est fini tout de suite. Le dernier travail s'annule le jour même.
 
+Ces prix ont pris 20 % le 28/12/2026, arrondis à la dizaine.
+
 | Bâtiment | Niveau 1 | Niveau 2 | Niveau 3 | Ce qu'il apporte |
 |---|---|---|---|---|
-| Tour de guet | 60 | 480 | 920 | qui approche, puis son point faible, puis quatre jours d'avance |
-| Remparts | 90 | 540 | 1 060 | 60, 90, puis 120 points de vie (30 sans rempart) |
-| Auberge | 110 | 520 | 880 | l'aventurier passe, puis on choisit entre deux quêtes, puis un lieu caché |
-| Forge | 130 | 620 | 1 080 | deux défenses au lieu d'une, puis la bonne arrête 60 %, puis 70 % |
-| Écurie | 150 | 580 | 960 | une expédition, puis on choisit où, puis deux à la fois |
-| Infirmerie | 170 | 560 | 900 | réparer coûte 20, 35, puis 50 % de moins |
-| Tanière du renard | 190 | 520 | 860 | des tours et des pistes |
-| Marché | 210 | 600 | 940 | quatre, six, puis huit styles par semaine |
+| Tour de guet | 70 | 580 | 1 100 | qui approche, puis son point faible, puis quatre jours d'avance |
+| Remparts | 110 | 650 | 1 270 | 60, 90, puis 120 points de vie (30 sans rempart) |
+| Auberge | 130 | 620 | 1 060 | l'aventurier passe, puis on choisit entre deux quêtes, puis un lieu caché |
+| Forge | 160 | 740 | 1 300 | la bonne défense arrête 60 % au lieu de 50 %, puis deux défenses au lieu d'une, puis 70 % |
+| Écurie | 180 | 700 | 1 150 | une expédition, puis on choisit où, puis deux à la fois |
+| Infirmerie | 200 | 670 | 1 080 | réparer coûte 20, 35, puis 50 % de moins |
+| Tanière du renard | 230 | 620 | 1 030 | des tours et des pistes |
+| Marché | 250 | 720 | 1 130 | quatre, six, puis huit styles par semaine |
 
-Le village complet : 24 travaux, 13 130 pièces. Le niveau 2 s'ouvre après 5 travaux, le niveau 3 après 14.
+Le village complet : 24 travaux, 15 750 pièces. Le niveau 2 s'ouvre après 5 travaux, le niveau 3 après 14.
 
 ### Défendre et réparer
 
 - Le premier Effacé vient après quatre jours actifs, les suivants après deux jours actifs et sept jours de calendrier au moins. Il est annoncé deux jours avant. Un sur quatre est un géant.
 - Son coup vaut 40, plus 5 par travail déjà fini (une fois et demie pour un géant). Il suit le village, jamais le sport. La bonne défense en arrête la moitié.
-- Si le coup dépasse les points de vie, une à trois choses sont abîmées. **Aucun niveau ni aucune pièce n'est perdu.**
-- Réparer coûte 30 pièces par chose, 90 au plus : moins que le premier jour actif de la semaine (120).
-- Qui ne paie pas est aidé quand même : les habitants réparent une chose par semaine active. On ne bâtit pas tant que le village est abîmé, et aucun Effacé ne revient.
+- **Bien se défendre se sent.** Face à un Effacé ordinaire, la bonne défense évite tout dégât à qui tient ses remparts à jour. Un géant abîme toujours une chose, une seule s'il est bien reçu.
+- Si le coup passe, une à trois choses sont abîmées. **Aucun niveau ni aucune pièce n'est perdu.**
+- **Réparer suit le niveau du bâtiment touché** : 50, 90 ou 120 pièces pour un niveau 1, 2 ou 3, et 40 pour la clôture. L'infirmerie en retire jusqu'à la moitié.
+- Qui ne paie pas est aidé quand même : les habitants réparent la chose la plus chère la première semaine active, et tout le reste la suivante. Leur réparation tient debout, mais elle se paie quand on veut, ou avec
+  le niveau suivant du bâtiment.
+- Tant que le village est abîmé, on ne bâtit pas ; Effacés, quêtes et expéditions attendent. Les jours actifs, eux, restent payés.
 - Une absence n'attire personne : sans jour actif, il ne se passe rien.
 
 ### L'aventurier et les expéditions
@@ -98,55 +108,150 @@ Le village complet : 24 travaux, 13 130 pièces. Le niveau 2 s'ouvre après 5 tr
 ### S'habiller
 
 - Les douze objets de l'Atelier gardent **leur prix actuel**.
-- Les styles nouveaux : couleur 80, renard 120, sac 180, pose 240, cape 360, tenue 600. Avec l'Atelier, 60 styles pour 22 250 pièces.
+- Les styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720 (20 % de plus aussi). Avec l'Atelier, 60 styles pour 24 570 pièces.
 - L'étal change chaque semaine, et tout revient : aucune vente perdue. Un style se rend une fois, dans les sept jours.
 - Un style ne change rien au jeu.
 
-## 3. Un an simulé
+## 3. La caravane : à quoi servent les pas
+
+Une caravane marche sur les routes entre le village et les régions. **Les pas la font avancer, et rien d'autre** : ni pièce, ni Élan, ni XP. Une route parcourue garde ses couleurs pour
+toujours.
+
+- Les pas comptent dès le premier, jusqu'à 8 000 par jour. Une étape fait 35 000 pas. Pas de série, pas de perte, pas de reproche : si l'on ne marche pas, elle attend.
+- À chaque arrivée, on prend une chose sur trois :
+  - **un voyageur** : une scène. Un sur trois indique un lieu caché, un sur cinq reste au village ;
+  - **une trouvaille** de la route, trois par route ;
+  - **une aide au village**, une arrivée sur deux : des planches (25 pièces de moins sur une réparation) ou un renseignement (le point faible du prochain Effacé). Sinon, un récit.
+- Huit routes, 52 étapes : environ un an.
+
+**Pour tout le monde.** La journée vaut le plus grand des deux : les pas, ou les minutes d'activité fois 200. Jamais la somme : une course de trente minutes n'est pas comptée deux fois. Les
+séances apportent leurs minutes toutes seules, et l'on peut noter des minutes à la main. Une personne en fauteuil, sans capteur ou sur le site avance donc avec la même règle, sans avoir à
+expliquer pourquoi. 200 est un choix de jeu, volontairement généreux : une marche modérée fait plutôt 100 pas par minute.
+
+| Qui marche comment | Arrivées par semaine |
+|---|---|
+| 3 séances, 4 500 pas par jour | 1,2 |
+| 3 séances, 2 500 pas par jour | 1,0 |
+| 3 séances, 12 000 pas par jour | 1,6 |
+| 3 séances, aucun capteur, rien de noté | 0,7 |
+| 1 séance, 4 500 pas par jour | 1,0 |
+| 1 séance, en fauteuil, 20 minutes notées par jour | 0,9 |
+| 1 séance, aucun capteur, rien de noté | 0,2 |
+
+### Ce qui existe, ce qui manque
+
+| Déjà là | À faire |
+|---|---|
+| Le podomètre de l'application, lu à l'ouverture seulement. Android garde un total, l'iPhone sept jours | Rien de plus : **aucune lecture en arrière-plan** |
+| Santé Connect : sept jours, quand on appuie, et la table des jours sur le serveur | L'état de la caravane sur le serveur |
+| La règle du plus grand nombre par jour, jamais la somme | Un champ « minutes notées » |
+| Les accords demandés avant chaque lecture | Le nouvel usage dans les textes, puis un nouvel accord |
+| Les « Sentiers du Titan », un autre chemin fait avec des pas | Les réunir avec la caravane, en gardant l'acquis : deux chemins de pas embrouilleraient |
+
+**Les textes doivent changer avant tout branchement.**
+
+- `legal_privacy.html` promet qu'aucun pas du compteur TITAN n'est envoyé aux serveurs. Pour tenir la promesse, le téléphone calcule la caravane et n'envoie que l'arrivée.
+- Le même texte dit que les pas de Santé Connect servent à les afficher. Il faut ajouter « faire avancer ta caravane ».
+- **Google** accepte les jeux et les récompenses qui reposent sur les pas. Il interdit la publicité, la vente et tout usage non annoncé. Le formulaire de déclaration Play est à remplir avec cet usage
+  (`mobile/docs/SANTE_CONNECT_PLAY.md`). Ces règles ont été lues par des extraits de recherche : [usages permis](https://support.google.com/googleplay/android-developer/answer/12991134) et
+  [données de santé](https://support.google.com/googleplay/android-developer/answer/16558241), à relire en entier avant l'envoi.
+- **Apple** demande un nouvel accord pour un nouvel usage. Sa règle sur les données de santé reste à lire.
+
+## 4. Les malus
+
+Ils viennent du jeu, jamais du corps ni d'une absence. Un seul à la fois. Aucun pendant les quatre premières semaines actives. Leur fin est une date du calendrier, pas un nombre de séances : on peut
+aussi attendre sans rien faire.
+
+| Malus | Pourquoi il arrive | Ce qu'il fait | Comment le lever | Fin au plus tard |
+|---|---|---|---|---|
+| **Bâtiment à l'arrêt** | on a laissé les habitants réparer | le bâtiment perd l'avantage de son dernier niveau | le réparer pour de bon | 14 jours |
+| **Brume** | un géant a trouvé la mauvaise défense | chaque chemin coûte un Élan de plus | rallumer une balise, deux Élan | 14 jours |
+| **Rancune** | un Effacé a trouvé la mauvaise défense | s'il revient, il frappe un quart plus fort, une fois | rallumer son lieu, avant ou après | 28 jours |
+| **Pacte** | on l'a choisi | un rempart de moins pendant trois semaines, contre une page rare | le rompre, sans la page | 21 jours, un par 8 semaines |
+
+### Ce que chacun change
+
+À trois séances. Au milieu de sept graines :
+
+| Malus | Village complet | Réparations, part des gains | Semaines sous un malus, en un an |
+|---|---|---|---|
+| Aucun | semaine 64 | 7,2 % | 0 |
+| Bâtiment à l'arrêt | semaine 64 | 7,2 % | 0 |
+| Brume | semaine 64 | 7,2 % | 0, levée tout de suite |
+| Rancune | semaine 64 | 7,2 % | 4 |
+| Pacte, toujours accepté | semaine 66 | 8,7 % | 18 |
+| Les quatre | semaine 66 | 8,7 % | 18 |
+
+**Les malus ralentissent peu qui joue bien.** C'est voulu : ils punissent une erreur. Qui se trompe à chaque fois finit six semaines plus tard. Le vrai frein reste le prix des travaux.
+
+### Les trois retirés
+
+| Essayé | Effet mesuré | Pourquoi il ennuie |
+|---|---|---|
+| Chantier gelé par une tempête | une semaine de plus | il ferme le seul grand geste de la semaine ; l'éviter revient à payer 30 pièces, sans rien décider |
+| Défense usée après trois fois | aucun sur la durée | chaque Effacé a un point faible : la règle punit la bonne réponse |
+| Route coupée | aucun sur la durée | elle arrête la caravane de qui vient de marcher |
+
+Leur code d'essai est dans le commit `314f622a`.
+
+## 5. Un an simulé
 
 Graine fixe 20261228, début le 04/01/2027. Le même calcul donne toujours le même résultat.
 
-| Joueur | Gains par semaine | Travaux à un an, sur 24 | Village complet | Défaites, sur attaques | Réparations, part des gains |
+| Joueur | Gains par semaine | Travaux à un an, sur 24 | Village complet | Attaques qui abîment | Réparations, part des gains |
 |---|---|---|---|---|---|
-| 1 séance par semaine | 156 | 18 | semaine 92 | 1 sur 16 | 0,5 % |
-| 2 séances | 245 | 22 | semaine 59 | 1 sur 32 | 0,4 % |
-| **3 séances** | 289 | 24 | **semaine 50** | 5 sur 46 | 1,2 % |
-| 5 séances | 330 | 24 | semaine 44 | 7 sur 51 | 1,4 % |
-| Irrégulier, 0 à 4 | 223 | 21 | semaine 70 | 4 sur 33 | 1,3 % |
-| 3 séances, arrêt de 8 semaines | 245 | 22 | semaine 58 | 5 sur 40 | 1,4 % |
-| 3 séances, tout en avatar | 250 | 0 | jamais, par choix | 25 sur 51 | 11,5 % |
-| Déjà avancé (départ : 8 224) | 288 | 24 | semaine 24 | 4 sur 43 | 0,9 % |
-| Témoin : 3 séances, se trompe toujours | 275 | 22 | semaine 59 | 45 sur 48 | 10,7 % |
+| 1 séance par semaine | 154 | 16 | **semaine 115** | 8 sur 16 | 7,0 % |
+| 2 séances | 243 | 19 | semaine 76 | 14 sur 34 | 7,1 % |
+| **3 séances** | 290 | 21 | **semaine 64** | 17 sur 49 | 8,4 % |
+| 5 séances | 329 | 23 | semaine 57 | 18 sur 51 | 7,7 % |
+| Irrégulier, 0 à 4 | 227 | 19 | semaine 83 | 14 sur 35 | 7,6 % |
+| 3 séances, arrêt de 8 semaines | 246 | 19 | semaine 72 | 14 sur 43 | 9,4 % |
+| 3 séances, tout en avatar | 247 | 0 | jamais, par choix | 40 sur 51 | 20,4 % |
+| Déjà avancé (départ : 8 224) | 288 | 24 | semaine 34 | 15 sur 43 | 7,0 % |
+| Témoin : 3 séances, se trompe toujours | 275 | 18 | semaine 96 | 48 sur 51 | 34,6 % |
+| Témoin : 3 séances, ne paie jamais une réparation | 285 | 21 | semaine 64 | 16 sur 43 | 0 % |
 
-Vingt autres graines, avec deux façons d'acheter : à trois séances, le village se termine entre la semaine 50 et la semaine 58 ; à une séance, entre la 91 et au-delà de deux ans. La
-réparation la plus chère est de 72 pièces. Les réparations prennent 16,2 % des gains au pire.
+Vingt graines à trois séances : le village se termine entre la semaine 63 et la 68, au milieu 66. Réparer prend de 5,5 à 13,2 % des gains, au milieu 9,5 %.
 
 | But | Résultat |
 |---|---|
-| Personne ne reste bloqué | tenu, même pour qui se trompe à chaque fois |
-| Réparer coûte moins qu'une semaine de gains | tenu : 90 au plus, contre 120 pour la plus petite semaine active |
-| Village complet en un an à trois séances | tenu : semaine 50, et 50 à 58 selon les graines |
-| Au-delà de cinq jours, rien de plus | tenu pour les pièces (voir plus bas pour le village) |
-| Une nouveauté presque chaque semaine pour un débutant | tenu dès deux séances : 12 semaines sur 12. À une séance : 10 sur 12, et 7 dans le pire des essais |
+| Village complet en 60 à 65 semaines à trois séances | tenu avec la graine fixe (64) ; 66 au milieu de vingt graines |
+| Réparer pèse 8 à 10 % des gains | tenu à trois séances |
+| Une bonne défense se sent | tenu : se tromper toujours coûte quatre fois plus et 32 semaines |
+| Personne ne reste bloqué plus de deux semaines actives | tenu pour tous, même sans jamais payer |
+| La caravane n'avance pas la fin du village de plus de deux semaines | tenu : deux au plus, si l'on prend toujours des planches |
+| Une nouveauté presque chaque semaine | 46 semaines sur 52 à trois séances, contre 29 sans caravane |
 
-**Le cadeau d'Isaure ne change pas l'équilibre.** Avec ou sans lui, les gains sont identiques et le village se termine la même semaine pour tous les joueurs simulés. La porte de l'Aube s'ouvre
-une semaine plus tôt à une séance par semaine, au même moment pour les autres.
+**Le cadeau d'Isaure ne change pas l'équilibre** : avec ou sans lui, mêmes gains, même semaine de fin, et la porte de l'Aube s'ouvre la même semaine.
 
-L'écart de 20 pièces en un an entre sept et cinq séances vient d'une attaque de plus regardée : le joueur simulé n'ouvre le jeu que les jours où il bouge. Le sixième jour ne paie rien.
+### Une séance par semaine : trop long, et comment le corriger
 
-## 4. Les buts qui se contredisent
+115 semaines, c'est plus de deux ans. **Correctif proposé, pas encore retenu** : le premier jour de la semaine paie 160 au lieu de 120, le deuxième 40 au lieu de 80. Une semaine de deux jours ou plus rapporte
+exactement pareil.
 
-1. **« Personne ne perd » et « même plafond pour tous ».** Les soldes sont intacts, mais qui s'entraîne beaucoup gagnera moins vite qu'aujourd'hui.
-2. **« Garder son solde » et « un an pour le village ».** Un joueur avancé arrive avec environ 8 000 pièces. La règle d'un travail par semaine l'empêche de tout acheter le premier soir, mais il
-   finit en 24 semaines.
-3. **« Rien après cinq jours » et le village gratuit.** Les dix états du village et le personnage comptent encore chaque jour actif, même le sixième. Cela ne donne aucune pièce.
-4. **« Un an de village » et « une nouveauté par semaine ».** Après trois mois, un travail demande trois à quatre semaines à trois séances, jusqu'à huit à une séance. Les régions, les habitants
-   et les quêtes doivent remplir ces semaines. Montrer l'échafaudage qui monte avec la bourse aiderait.
-5. **« Un an » vaut pour trois séances.** À une séance par semaine, il faut presque deux ans.
+| Joueur | Aujourd'hui | Avec le correctif |
+|---|---|---|
+| 1 séance | semaine 115 | **semaine 90** |
+| Irrégulier, 0 à 4 | semaine 83 | semaine 79 |
+| 2, 3 et 5 séances | 76, 64, 57 | 76, 64, 57 |
 
-Le bouton pause ne change rien aux comptes : s'absenter ne coûte déjà rien. Il sert à rassurer.
+L'irrégulier gagne quatre semaines, car certaines de ses semaines n'ont qu'un jour. L'Élan, lui, ne change pas.
 
-## 5. Les abus et les regrets
+## 6. Ce qui ne marche pas, ou se contredit
+
+1. **Négliger ses remparts coûte cher.** Qui achète toujours le plus cher d'abord finit vers la semaine 79 et laisse 23 % de ses gains en réparations. L'écran doit dire quand le rempart est trop faible.
+2. **Ne jamais payer une réparation ne ralentit pas.** Le village finit la même semaine. L'argent économisé compense l'attente, et le bâtiment à l'arrêt n'y change presque rien.
+3. **Des planches valant une réparation entière** finissaient le village quatre à six semaines plus tôt. Elles n'en paient donc que 25 pièces.
+4. **Une réparation peut dépasser une semaine de gains** pour qui bouge un jour : jusqu'à 216 pièces, contre 120. Les habitants évitent le blocage, pas la déception.
+5. **La caravane demande beaucoup de textes** : 20 scènes et 24 trouvailles. Tout est vu en un an environ.
+6. **Sans capteur, à une séance et sans rien noter**, il y a une arrivée toutes les cinq semaines.
+7. **« Personne ne perd » et « même plafond pour tous ».** Les soldes sont intacts, mais qui s'entraîne beaucoup gagnera moins vite qu'aujourd'hui.
+8. **Un joueur avancé** arrive avec environ 8 000 pièces et finit en 34 semaines. La règle d'un travail par semaine l'empêche de tout acheter le premier soir.
+9. **« Rien après cinq jours » et le village gratuit.** Les dix états du village et le personnage comptent encore le sixième jour. Cela ne donne aucune pièce.
+
+Le bouton pause ne change presque rien aux comptes : s'absenter ne coûte déjà rien. Il sert à rassurer.
+
+## 7. Les abus et les regrets
 
 | Situation | Ce que fait la règle |
 |---|---|
@@ -155,7 +260,9 @@ Le bouton pause ne change rien aux comptes : s'absenter ne coûte déjà rien. I
 | Séance supprimée | Les pièces non dépensées sont reprises, une seule fois. Pas de solde négatif, pas de dette, rien de détruit. La remettre ne paie pas deux fois |
 | Pause pour éviter un Effacé | Le même revient, deux jours après la reprise. Pendant la pause : ni attaque, ni quête, ni expédition, ni travaux |
 | Attaque jamais regardée | On ne bâtit pas avant de l'avoir regardée. Une seule attend à la fois |
-| Accumulation sans fin | Aucun revenu automatique. Village et styles : 35 380 pièces, plus de deux ans à trois séances |
+| Accumulation sans fin | Aucun revenu automatique. Village et styles : 40 320 pièces, plus de deux ans à trois séances |
+| Pas gonflés, téléphone secoué | 8 000 par jour au plus, et une seule sorte de gain : des scènes, des trouvailles, une petite aide. Rien n'est vendu ni comparé |
+| Pacte signé puis absence | Il finit sans page : il faut avoir reçu au moins un Effacé |
 | Dépense regrettée | Travail annulé le jour même. Style rendu une fois en sept jours |
 | Cadeau d'Isaure pris deux fois | Voir ci-dessous |
 
@@ -169,19 +276,21 @@ Le bouton pause ne change rien aux comptes : s'absenter ne coûte déjà rien. I
 
 Les essais couvrent la marque, la pause, la relecture et la suppression de séances. Deux appareils et le passage sans compte à compte dépendent du serveur : à essayer quand il sera écrit.
 
-## 6. À savoir avant de brancher
+## 8. À savoir avant de brancher
 
 - **Un défaut existe déjà pour l'Élan.** Si l'on supprime une séance dont l'Élan est déjà dépensé, `solder()` (`js/core/atlas-moteur.js`) laisse une dette cachée : le gain suivant est repris à la
   relecture d'après. Le texte du code promet pourtant « aucune dette ». Les pièces l'évitent (`acquis` dans `partie.mjs`). L'Élan n'a pas été corrigé ici.
 - **Les tables sont provisoires.** Le joueur simulé achète le moins cher, suit les indices trois fois sur quatre et ne joue que les jours où il bouge. De vraies personnes feront autrement.
-- **Seule la région de l'Aube est simulée**, avec le vrai robot de l'Atlas.
+- **Seule la région de l'Aube est simulée**, avec le vrai robot de l'Atlas. Le coût de la brume n'y est compté que par la balise à rallumer.
+- **Les malus sont mesurés, pas ressentis.** Les nombres disent ce qu'ils coûtent. Seules de vraies personnes diront s'ils donnent envie.
 - **Le serveur devra refaire les mêmes calculs.** Le téléphone ne décide jamais d'un gain.
 
-## 7. Refaire les calculs
+## 9. Refaire les calculs
 
 ```
 node --test tests/grand-jeu-economie.test.mjs
 node tools/grand-jeu/economie/simulation.mjs              le bilan
+node tools/grand-jeu/economie/simulation.mjs --caravane   la caravane, les malus, la semaine à un seul jour
 node tools/grand-jeu/economie/simulation.mjs --isaure     avec et sans le cadeau
 node tools/grand-jeu/economie/simulation.mjs --graines    vingt autres graines
 node tools/grand-jeu/economie/simulation.mjs --ecrire     après tout changement de règle

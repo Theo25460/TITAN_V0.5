@@ -261,7 +261,7 @@ test("but : les malus restent rares sans pacte, et tous ensemble n'ajoutent pas 
 
 /* ---------------------------------------------------------------- les buts du plan */
 test("but : personne ne reste bloqué plus de deux semaines actives, même sans une pièce, et aucun niveau n'est perdu", () => {
-  for (const { profil, bilan } of parties) if (!profil.patient) assert.ok(bilan.blocageMax <= 2, profil.nom);
+  for (const { profil, bilan } of parties) { if (!profil.patient) assert.ok(bilan.blocageMax <= 2, profil.nom); assert.ok(bilan.fermeMax <= 2, profil.nom); }
   // Le pire : trois bâtiments touchés, et jamais une pièce. Une chose la première semaine active, le reste la suivante. Une absence ne compte pas.
   const choses = ["tour", "forge", "marche"], batiments = { tour: 3, forge: 2, marche: 1 };
   let s = { ...nouvelle({ ouvert: DEBUT, pieces: 0 }), batiments, degats: { choses, semaine: R.lundi(jour(0)) } };
@@ -342,7 +342,7 @@ test("les comptes tombent juste : solde = départ + gains - dépenses, chaque se
 test("d'autres graines, et un joueur qui achète le plus cher d'abord, tiennent les mêmes promesses", () => {
   for (const id of ["une", "trois", "malchance-une"]) for (const [graine, ordre] of [[11, "cher"], [12, "prix"]]) {
     const { bilan } = partie(PROFILS.find((p) => p.id === id), { graine, ordre, semaines: 60 });
-    assert.ok(bilan.blocageMax <= 2 && bilan.reparationMax <= R.CRANS_MAX * R.REPARER[3], `${id}, ${graine}, ${ordre}`);
+    assert.ok(bilan.blocageMax <= 2 && bilan.fermeMax <= 2 && bilan.reparationMax <= R.CRANS_MAX * R.REPARER[3], `${id}, ${graine}, ${ordre}`);
   }
 });
 

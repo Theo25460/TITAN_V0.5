@@ -105,7 +105,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
   }
   let etat = nouvelle({ ouvert: DEBUT, graine, pieces, premier, permis }), scene = village(joursTotal, {}), bourseVillage = 0;
   const depart = pieces, vus = new Set();
-  let complet = null, bloque = 0, blocageMax = 0, noteMax = 0;
+  let complet = null, bloque = 0, blocageMax = 0, ferme = 0, fermeMax = 0, noteMax = 0;
   // Une fois sur deux, le lieu d'un Effacé a déjà repris ses couleurs quand il vient.
   let rallumes = [];
   const marches = [], malus = {};
@@ -182,6 +182,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
       while (etat.expeditions.length < R.PARTIS[etat.batiments.ecurie || 0]) faire({ v: "partir" }, jour);
       // Le village bâti, on répare pour de bon ce que les habitants ont fait tenir.
       if (R.travaux(etat.batiments) >= R.TRAVAUX_TOTAL) for (const id of Object.keys(etat.rafistoles)) { try { l.reparations += faire({ v: "finir", id }, jour).prix; } catch (e) { if (e.code !== "PIECES") throw e; } }
+      if (!etat.degats) l.ouvert = true;
       const voulu = profil.style < 1 ? choisir(etat, ordre) : null;
       if (voulu && !empeche(etat, voulu.id, jour)) {
         const e = faire({ v: "batir", id: voulu.id }, jour);
@@ -197,6 +198,8 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
     if (porte === null && Atlas.vrai(AUBE, atlas, "epreuve.porte")) porte = s + 1;
     // Le dimanche, la personne ouvre l'application même sans séance : la caravane avance.
     if (!bouge.includes(6)) { etat = relire(R.plus(lundi, 6)).etat; route(); }
+    // blocage : semaines finies avec des dégâts, même nouveaux. ferme : semaines sans un seul jour où bâtir était possible.
+    if (l.jours) fermeMax = Math.max(fermeMax, (ferme = l.ouvert ? 0 : ferme + 1));
     if (l.jours) blocageMax = Math.max(blocageMax, (bloque = etat.degats ? bloque + 1 : 0));
     l.malus = etat.malus?.quoi || "";
     l.solde = etat.pieces; l.travaux = R.travaux(etat.batiments); l.stade = scene.stade; l.habitants = scene.habitants.length; l.abime = Boolean(etat.degats);
@@ -207,7 +210,7 @@ export function partie(profil, { graine = GRAINE, semaines = SEMAINES, ordre = "
   return { profil, semaines: lignes, etat, bilan: {
     depart, jours: somme("jours"), gains: somme("gains"), parSemaine: Math.round(somme("gains") / 52), travaux: an.at(-1).travaux, complet, porte, stade: an.at(-1).stade, habitants: an.at(-1).habitants,
     attaques: somme("attaques"), defaites: somme("defaites"), reparations: somme("reparations"), reparationMax: noteMax,  planches: somme("planches"), arrivees: somme("arrivees"), malus, sousMalus: actives(52).filter((x) => x.malus).length, routes: C.couleurs(etat.caravane).length,
-    part: somme("gains") ? somme("reparations") / somme("gains") : 0, blocageMax, solde: an.at(-1).solde, soldeMax: Math.max(...an.map((x) => x.solde)), soldeFin: lignes.at(-1).solde, style: somme("style"),
+    part: somme("gains") ? somme("reparations") / somme("gains") : 0, blocageMax, fermeMax, solde: an.at(-1).solde, soldeMax: Math.max(...an.map((x) => x.solde)), soldeFin: lignes.at(-1).solde, style: somme("style"),
     neuves12: actives(12).filter((x) => x.nouveautes.length).length, actives12: actives(12).length, neuves26: actives(26).filter((x) => x.nouveautes.length).length, actives26: actives(26).length,
     neuves52: actives(52).filter((x) => x.nouveautes.length).length, actives52: actives(52).length,
     attenteMax: actives(complet || semaines).reduce(([max, n], x) => (x.village ? [max, 0] : [Math.max(max, n + 1), n + 1]), [0, 0])[0] + 1,
@@ -292,7 +295,7 @@ export const doux = () => ["une", "malchance-une", "irregulier", "deux", "trois"
 export function graines(n, ids = PROFILS.map((p) => p.id)) {
   return Object.fromEntries(PROFILS.filter((p) => ids.includes(p.id)).map((p) => {
     const b = Array.from({ length: n }, (_, i) => partie(p, { graine: GRAINE + i * 101, ordre: i % 2 ? "cher" : "prix" }).bilan), entre = (cle) => [Math.min(...b.map((x) => x[cle] ?? Infinity)), Math.max(...b.map((x) => x[cle] ?? Infinity))];
-    return [p.id, { complet: entre("complet"), defaites: entre("defaites"), reparationMax: entre("reparationMax")[1], blocageMax: entre("blocageMax")[1], part: Math.round(entre("part")[1] * 1000) / 10, neuves12: entre("neuves12") }];
+    return [p.id, { complet: entre("complet"), defaites: entre("defaites"), reparationMax: entre("reparationMax")[1], blocageMax: entre("blocageMax")[1], fermeMax: entre("fermeMax")[1], part: Math.round(entre("part")[1] * 1000) / 10, neuves12: entre("neuves12") }];
   }));
 }
 
