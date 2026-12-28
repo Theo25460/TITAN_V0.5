@@ -1,5 +1,7 @@
 /* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { readdirSync, readFileSync } from "fs";
+import { join } from "path";
 import { useState, type ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -9,7 +11,7 @@ import { Icon } from "../src/components/Icon";
 import { T } from "../src/components/Text";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
-import { Button, ButtonRow, IconButton } from "../src/ui/Button";
+import { BackButton, Button, ButtonRow, IconButton } from "../src/ui/Button";
 import { Chip, DurationField, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, TextField, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
@@ -25,6 +27,23 @@ const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initi
 // The module itself, not the copy that `import *` makes: a spy on the copy never reaches the components.
 const scale = (fontScale: number, width = 412) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 915, scale: 2, fontScale });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
+
+describe("F38: one sign to go back", () => {
+  const { Platform } = RN, os = Platform.OS;
+  afterEach(() => { Platform.OS = os; });
+  it.each([["ios", "chevronLeft"], ["android", "arrow"]] as const)("on %s, the pages that draw their own bar take the sign of the system's bar", (system, icon) => {
+    Platform.OS = system;
+    const back = jest.fn();
+    render(<BackButton onPress={back} testID="retour" />);
+    expect(screen.UNSAFE_getAllByProps({ name: icon, size: 24 }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "Retour" }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it("no page draws another one", () => {
+    const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(d, f.name)) : f.name.endsWith(".tsx") ? [join(d, f.name)] : []));
+    expect(files(join(__dirname, "../src")).filter((f) => !f.endsWith("ui/Button.tsx") && /<IconButton[^>]*common\.back/.test(readFileSync(f, "utf8")))).toEqual([]);
+  });
+});
 
 describe("words", () => {
   it("shows its label above, unless it sits in the bar of a conversation, where it is still named and says its error below", () => {

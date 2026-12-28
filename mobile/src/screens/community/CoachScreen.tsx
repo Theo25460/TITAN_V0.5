@@ -36,7 +36,7 @@ import { AdjustSheet, type ToAdjust } from "./CoachAdjust";
 import { AthleteSheet } from "./CoachAthlete";
 import { Waiting, Words } from "./CoachParts";
 import { draftOf, Example, type Signal, ToDo, weekSaid } from "./CoachToDo";
-import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, otherOf, pausedFollows, refresh, seenSignal, sportName, useBoard, useFollows, useLastSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
+import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, otherOf, pausedFollows, refresh, seenSignal, sportName, useBoard, useFollows, useLastSessions, useRecentSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
 import { Face, Failed } from "./parts";
 
 type QueueRow = { id: string; link_id?: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
@@ -140,10 +140,15 @@ function CoachSpace({ owner }: { owner: string }) {
   const [word, setWord] = useState(""), [seen, setSeen] = useState<CoachLink | null>(null);
   const rows = queue.data?.rows ?? [];
   const last = useLastSessions(owner, active && !tour), planned = usePlannedAll(owner, tour ? NOBODY : athletes);
-  const list = boardOf(athletes, { unread: unread.data, decisions: new Set(rows.flatMap((r) => r.link_id ?? [])), last: last.data, planned: planned.data });
+  const decisions = new Set(rows.flatMap((r) => r.link_id ?? [])), settled = !(unread.loading || queue.isLoading || last.loading || planned.loading);
+  // F38: a server without the read for everybody (production, today): the first five are read one by one, and say themselves who has stopped.
+  const recent = useRecentSessions(owner, last.missing && settled ? boardOf(athletes, { unread: unread.data, decisions, planned: planned.data }).slice(0, FIRST).map((x) => x.lien) : NOBODY, active && !tour);
+  const dates = last.missing ? Object.fromEntries(Object.entries(recent).map(([id, r]) => [id, r[0]?.date ?? null])) : last.data;
+  const list = boardOf(athletes, { unread: unread.data, decisions, last: dates, planned: planned.data });
   const talks = new Map(rows.filter((r) => r.state === "to_discuss" && r.link_id).map((r) => [r.link_id!, { id: r.id, title: r.title }]));
   const known = tour ? athletes.map((l) => CoachToDo.lire({ lien: l, ligne: board.rows?.[l.id], decision: talks.get(l.id) ?? null })) : [], [asked, setAsked] = useState<(ToAdjust & { cle?: string }) | null>(null);
-  const weeks = usePastWeeks(owner, tour ? NOBODY : list.slice(0, FIRST).map((x) => x.lien), !(unread.loading || queue.isLoading || last.loading || planned.loading));
+  const read = usePastWeeks(owner, tour || last.missing ? NOBODY : list.slice(0, FIRST).map((x) => x.lien), settled);
+  const weeks = last.missing && CoachBoard.passee() ? Object.fromEntries(Object.entries(recent).map(([id, r]) => [id, CoachBoard.semaineDe(r, 1)])) : read;
   /** One line per athlete, whichever read it comes from. */
   const lines = tour ? CoachToDo.ranger(known).map((x) => ({ lien: x.lien, said: weekSaid(x) || (board.rows || board.away || board.failed ? "" : "…") })) : list.map((x) => ({ lien: x.lien, said: lineSaid(x, weeks[x.lien.id]) }));
   const wanted = word.trim().toLocaleLowerCase(), found = wanted ? lines.filter((x) => nameOf(x.lien, "coach").toLocaleLowerCase().includes(wanted)) : lines;

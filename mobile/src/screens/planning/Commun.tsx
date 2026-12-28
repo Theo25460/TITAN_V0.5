@@ -15,7 +15,7 @@ import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { SpaceProvider } from "../../theme/space";
 import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
-import { Button, IconButton, TARGET } from "../../ui/Button";
+import { BackButton, Button, TARGET } from "../../ui/Button";
 import { Chip, SearchField } from "../../ui/Controls";
 import { ListRow, ScreenHead, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -33,7 +33,7 @@ export function Tete({ titre, children }: { titre: string; children?: ReactNode 
   const retour = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs", { screen: "QG" }));
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: colors.bg }}>
-      <View style={styles.colonne}><ScreenHead title={titre} before={<IconButton icon="chevronLeft" label={t("common.back")} onPress={retour} testID="retour" />}>{children}</ScreenHead></View>
+      <View style={styles.colonne}><ScreenHead title={titre} before={<BackButton onPress={retour} testID="retour" />}>{children}</ScreenHead></View>
     </View>
   );
 }

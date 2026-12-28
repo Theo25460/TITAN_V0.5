@@ -299,6 +299,20 @@ test("what an athlete shares is asked for only when the coach opens it", async (
   expect(envois("sessions").every((x) => x.link_id === "s1")).toBe(true);
 });
 
+test("F38: the coach finds the sessions of the athlete by name, above the messages, even when there is none; the athlete sees no such row", async () => {
+  serveur.links = [sportif("s1")];
+  const v = parler("s1");
+  const row = await screen.findByTestId("coach-talk-sessions", undefined, slow);
+  expect(texte("coach-talk-sessions")).toMatch(/^Séances partagées Course à pied, depuis le 20 novembre$/);
+  expect(envois("sessions")).toEqual([]); // still asked for only when it is opened
+  fireEvent.press(row);
+  await waitFor(() => expect(screen.getByTestId("coach-athlete-sheet")).toBeTruthy(), slow);
+  v.unmount(); partir();
+  parler("l1");
+  await screen.findByTestId("coach-message", undefined, slow);
+  expect(screen.queryByTestId("coach-talk-sessions")).toBeNull();
+});
+
 /* ---------- Robustness ---------- */
 test("a follow stopped by the other one meanwhile says so, in the conversation and nowhere a white screen", async () => {
   serveur.links = [];
