@@ -9,7 +9,7 @@ Relu à côté de l'Aube, des Marées et d'Obsidienne, scène par scène.
 | Des bains chauds dans la glace | Les bains de la Marmite | Une cascade figée, avec un trou pour boire, où chacun fait la queue |
 | Compter les éclats du phare avec Solenne | L'Aube et les Marées, où l'on compte déjà | Lui répondre avec sa lanterne, sans que personne le sache |
 | Un lac où les étoiles se reflètent | Le lac de l'Aube, le jardin de sel des Marées | Des bulles prises dans la glace, reliées au charbon par quelqu'un : « Casserole » |
-| Un foyer à allumer ou à protéger du vent | Les Marées, mot pour mot dans l'idée | Sept foyers côte à côte. On allume le septième, ou on apporte une chaise |
+| Un foyer à allumer ou à protéger du vent | Les Marées, où le choix est le même | Sept foyers côte à côte. On allume le septième, ou on apporte une chaise |
 | Aurel dort sous une table | Obsidienne, où il dort près du four | Il dessine sur le bord d'une fenêtre pendant que l'autre fait les cent pas |
 | Compter les assiettes, compter les convives | Mahaut et ses dix bols | Edda lave deux fois la même tasse |
 | Une épreuve pour chaque Effacé | Toutes les régions | La cloche n'en a pas : on lui rapporte ce qu'elle a perdu |
