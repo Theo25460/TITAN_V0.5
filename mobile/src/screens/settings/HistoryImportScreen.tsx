@@ -2,25 +2,32 @@
    export (journal CSV, « toutes mes données » JSON), the CSV profile « TITAN historique v1 » and the activities.csv of a Strava archive.
    The athlete sees what each row will become against the journal, classifies the unknown sports, sends the batch in chunks the server
    records row by row (titan_import_batch_rows_v1), and reads the batch report back from the server — on this phone or the website —
-   with a withdrawal whose effects are shown before anything changes. Nothing is kept on the phone: reopening the same file resumes it. */
+   with a withdrawal whose effects are shown before anything changes. Nothing is kept on the phone: reopening the same file resumes it.
+   F21: the Carnet scellé comes in here too. Its seal is checked on this phone first; a carnet changed since it was sealed is refused. */
 import { useQueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Linking, Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import { ask } from "../../components/Dialog";
 import { ProgressBar } from "../../components/Progress";
 import { Screen } from "../../components/Screen";
+import { ToggleRow } from "../../components/Toggle";
 import { Segmented } from "../../ui/Controls";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format, Fuseau, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
+import { Carnet } from "../../core/carnet";
+import { useAccords } from "../../data/accords";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { CARNET_MAX, LIRE_URL, verdictDe, type CarnetLu } from "../../data/carnet";
+import { useServerFlag } from "../../data/flags";
 import { keys, useLogs } from "../../data/hooks";
+import { bytesOf } from "../../lib/activityFile";
 import { errorMessage } from "../../lib/errors";
 import { deuxParLigne } from "../../lib/lignes";
 import { useOnline } from "../../lib/network";
@@ -50,6 +57,16 @@ const label = (prefix: string, code: string, web: string | undefined) => {
   const key = `settings.history.${prefix}.${code}`;
   return hasMessage(key) ? t(key as MessageKey) : web || code;
 };
+/** F21: a carnet speaks of sessions, not of rows, and a recent one waits: nothing else is offered for it. */
+const rang = (row: number, carnet: boolean) => t(carnet ? "settings.carnet.seance" : "settings.history.line", { row });
+const raison = (code: string, carnet: boolean) => (carnet && code === "recent" ? t("settings.carnet.recente") : reasonLabel(code));
+// i18n-dynamic: "settings.carnet.etat."
+// i18n-dynamic: "settings.carnet.refus."
+const REFUS: Record<string, string> = { TROP_PROFOND: "ABIME", AUTRE_FICHIER: "ABIME" };
+const refusDit = (code: unknown) => { const key = `settings.carnet.refus.${REFUS[String(code)] ?? String(code)}`; return hasMessage(key) ? t(key as MessageKey) : ""; };
+const jour = (v: string | number) => new Date(v).toLocaleDateString(getLocaleTag(), { day: "numeric", month: "long", year: "numeric" });
+/** The first characters of a file, enough to know a carnet from anything else without reading it whole. */
+const debut = async (uri: string) => String.fromCharCode(...bytesOf(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64, position: 0, length: 399 })));
 const formatLabel = (format: string) => label("format", format, (Migration.FORMATS as Record<string, string>)[format]);
 const reasonLabel = (reason: string) => label("reason", reason, Migration.REASONS[reason]);
 const outcomeLabel = (outcome: string) => label("outcome", outcome, (Migration.OUTCOMES as Record<string, string>)[outcome]);
@@ -66,7 +83,7 @@ const placeless = (parsed: MigrationParsed) => parsed.rows.filter((r) => r.statu
 const zoneTitle = (parsed: MigrationParsed) => t(placeless(parsed) < parsed.rows.filter((r) => r.status === "ready").length ? "settings.history.zoneOthers" : "settings.history.zone");
 const n = (v: number) => Format.number(v);
 const minutesText = (m: number) => (getLocale() === "fr" ? `${m} min` : Format.duration(m));
-const kmText = (km: number) => (getLocale() === "fr" ? `${km} km` : Format.distance(km));
+const kmText = (km: number) => (getLocale() === "fr" ? `${String(km).replace(".", ",")} km` : Format.distance(km));
 /** A session reads on the clock of the place where it happened when it is known, on this phone's otherwise. */
 const when = (iso: string, zone?: string | null) => { const v = Date.parse(iso); return Number.isFinite(v) ? onClock(iso, zone).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
 const serverMessage = (e: unknown) => {
@@ -82,8 +99,12 @@ export function HistoryImportScreen() {
   const qc = useQueryClient();
   const toast = useToast();
   const online = useOnline();
-  const { logs } = useLogs();
-  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const { logs, archived } = useLogs();
+  const { healthAgreed: sante } = useAccords(), carnets = useServerFlag("screens.carnet");
+  const [file, setFile] = useState<{ name: string; text: string; carnet: CarnetLu | null } | null>(null);
+  const [refus, setRefus] = useState<{ text: string; lire: boolean } | null>(null), [reading, setReading] = useState(false), [mienne, setMienne] = useState(false);
+  const la = useRef(owner);
+  useEffect(() => { la.current = owner; return () => { la.current = ""; }; }, [owner]);
   const [sportMap, setSportMap] = useState<Record<string, string>>({});
   const [zone, setZone] = useState<string | null>(null);
   const [zones, setZones] = useState(false);
@@ -102,21 +123,43 @@ export function HistoryImportScreen() {
   const { parsed, parseError } = useMemo((): { parsed: MigrationParsed | null; parseError: string } => {
     if (!file) return { parsed: null, parseError: "" };
     try {
-      return { parsed: Migration.parse(file.text, { name: file.name, tz: zone ?? Fuseau.appareil(), tzSource: zone ? "chosen" : "device", appareil: Fuseau.appareil(), sportMap }), parseError: "" };
+      return { parsed: Migration.parse(file.text, { name: file.name, tz: zone ?? Fuseau.appareil(), tzSource: zone ? "chosen" : "device", appareil: Fuseau.appareil(), sportMap, carnet: file.carnet, sante }), parseError: "" };
     } catch (e) {
       // A layout the profile does not recognise: the website lets the athlete map the columns; here the message names them.
       return { parsed: null, parseError: t("settings.history.parseHint", { error: e instanceof Error ? e.message : t("settings.history.unreadable") }) };
     }
-  }, [file, sportMap, zone]);
-  const preview: MigrationPreview | null = useMemo(() => (parsed ? Migration.preview(parsed, logs.filter((l) => !l.archived_at)) : null), [parsed, logs]);
+  }, [file, sportMap, zone, sante]);
+  const preview: MigrationPreview | null = useMemo(() => (parsed ? Migration.preview(parsed, [...logs.filter((l) => !l.archived_at), ...(archived ?? [])]) : null), [parsed, logs, archived]);
 
   async function pick() {
+    if (reading) return;
+    const moi = owner;
     try {
       const res = await DocumentPicker.getDocumentAsync({ type: ["text/csv", "text/comma-separated-values", "application/json", "text/plain", "application/octet-stream"], copyToCacheDirectory: true });
       if (res.canceled || !res.assets?.[0]) return;
       const asset = res.assets[0];
-      if ((asset.size ?? 0) > Migration.LIMITS.maxBytes) return toast({ kind: "warn", title: t("settings.history.tooHeavyTitle"), message: t("settings.history.tooHeavyText") });
-      setFile({ name: (asset.name || "historique.csv").slice(0, 120), text: await FileSystem.readAsStringAsync(asset.uri) });
+      setRefus(null);
+      // A carnet keeps the exercises and the corrections: it weighs more than a table, and is not cut into several files.
+      const size = asset.size ?? 0, big = size > Migration.LIMITS.maxBytes && Carnet.estCarnet(await debut(asset.uri));
+      if (big && size > CARNET_MAX) { setFile(null); return setRefus({ text: refusDit("TROP_GROS"), lire: false }); }
+      if (!big && size > Migration.LIMITS.maxBytes) return toast({ kind: "warn", title: t("settings.history.tooHeavyTitle"), message: t("settings.history.tooHeavyText") });
+      const name = (asset.name || "historique.csv").slice(0, 120), text = await FileSystem.readAsStringAsync(asset.uri);
+      let carnet: CarnetLu | null = null;
+      if (Carnet.estCarnet(text)) {
+        setFile(null);
+        setReading(true);
+        try { carnet = await verdictDe(moi, text); } catch (e) {
+          const dit = refusDit((e as { code?: string })?.code);
+          if (!dit) throw e;
+          if (la.current === moi) setRefus({ text: dit, lire: false });
+          return;
+        } finally { setReading(false); }
+        if (la.current !== moi) return;
+        if (carnet.refus) return setRefus({ text: refusDit("CARNET_MODIFIE"), lire: true });
+      }
+      if (la.current !== moi) return;
+      setFile({ name, text, carnet });
+      setMienne(false);
       setSportMap({});
       setBatch(null);
       setReport(null);
@@ -136,19 +179,20 @@ export function HistoryImportScreen() {
   }
 
   async function run() {
-    if (!parsed || !file || busy) return;
+    if (!parsed || !file || busy || (file.carnet?.ailleurs && !mienne)) return;
     setBusy(true);
     setPaused("");
     let changed = false;
     try {
-      let b = await api.importBatchOpen(owner, { format: parsed.format, hash: Migration.fileHash(file.text), total: parsed.total, name: file.name });
+      const hash = Migration.fileHash(file.text), envoi = file.carnet ? Migration.appels(parsed, { hash, name: file.name }) : null;
+      let b = envoi ? await api.importCall(owner, envoi.ouvrir) : await api.importBatchOpen(owner, { format: parsed.format, hash, total: parsed.total, name: file.name });
       const resumed = !!b.resumed;
       setBatch(b);
       outer: while (b.status === "open") {
-        const list = Migration.chunks(parsed, b.next_row);
+        const list = Migration.lots(parsed, b.next_row);
         if (!list.length) break;
         for (const items of list) {
-          const r = await api.importBatchRows(owner, b.id, items);
+          const r = envoi ? await api.importCall(owner, envoi.lignes(b.id, items)) : await api.importBatchRows(owner, b.id, items);
           if (r.processed) changed = true;
           b = { ...r, resumed };
           setBatch(b);
@@ -186,19 +230,35 @@ export function HistoryImportScreen() {
   const unknown = parsed ? Object.entries(parsed.unknownSports) : [];
   const total = batch ? batch.total_rows : parsed?.total ?? 0;
   const done = batch ? batch.done_rows : 0;
+  const carnet = file?.carnet ?? null, attend = carnet ? preview?.reasons.recent ?? 0 : 0;
   return (
     <Screen>
       <T tone="muted">{t("settings.history.intro")}</T>
       <Card style={{ gap: space.s2 }}>
         <T variant="bodyStrong">{t("settings.history.acceptedTitle")}</T>
+        {carnets ? <T variant="small">{t("settings.carnet.accepte")}</T> : null}
         <T variant="small">{t("settings.history.acceptedText")}</T>
-        <Button kind="secondary" icon="upload" label={t("settings.history.pick")} onPress={pick} disabled={busy} testID="history-pick" />
+        <Button kind="secondary" icon="upload" label={t("settings.history.pick")} onPress={pick} disabled={busy || reading} testID="history-pick" />
+        {reading ? <T variant="small" accessibilityLiveRegion="polite" testID="history-reading">{t("settings.carnet.lecture")}</T> : null}
+        {refus ? <T variant="small" tone="warn" accessibilityLiveRegion="assertive" testID="history-refused">{refus.text}</T> : null}
+        {refus?.lire ? <Button kind="ghost" small label={t("settings.carnet.lire")} onPress={() => { Linking.openURL(LIRE_URL).catch(() => {}); }} testID="history-read-carnet" /> : null}
         {parseError ? <T variant="small" tone="warn" testID="history-parse-error">{parseError}</T> : null}
       </Card>
 
       {parsed && preview && !report ? (
         <Card style={{ gap: 6 }} testID="history-summary">
-          <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
+          <T variant="bodyStrong">{carnet ? t("settings.carnet.resume", { name: file?.name ?? "", count: parsed.total }) : t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
+          {carnet ? (
+            <View style={{ gap: 6 }} testID={`history-carnet-${carnet.etat}`}>
+              <T variant="bodyStrong">{t(`settings.carnet.etat.${carnet.etat}` as MessageKey, { le: carnet.le ? jour(carnet.le) : "" })}</T>
+              <T variant="small">{t("settings.carnet.gain")}</T>
+              {carnet.recentes ? <T variant="small">{t("settings.carnet.recentes")}</T> : null}
+              {attend ? <T variant="small" testID="history-carnet-wait">{`${t("settings.carnet.attend", { count: attend })} ${t("settings.carnet.attendPourquoi", { le: jour((parsed.toutRevient ?? 0) + 864e5) })}`}</T> : null}
+              {attend && carnet.sansMarque ? <T variant="small" testID="history-carnet-nomark">{t("settings.carnet.sansMarque")}</T> : null}
+              {carnet.sante && !sante ? <T variant="small" testID="history-carnet-health">{t("settings.carnet.santeReste")}</T> : null}
+              {carnet.ailleurs ? <><T variant="small">{t("settings.carnet.ailleurs")}</T><View style={{ marginHorizontal: -space.s4 }}><ToggleRow label={t("settings.carnet.confirmer")} value={mienne} onChange={setMienne} disabled={busy} last testID="history-carnet-mine" /></View></> : null}
+            </View>
+          ) : null}
           <T variant="small">{parsed.format === "csv_profile" ? zone ? t("settings.history.tzChosen", { place: placeName(zone) }) : t("settings.history.tzPhone", { tz: placeName(parsed.tz) }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
           {placeless(parsed) && !zone ? <T variant="small" tone="muted" testID="history-zone-note">{t("settings.history.zoneSupposed")}</T> : null}
           {placeless(parsed) ? <ListRow title={zoneTitle(parsed)} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" /> : null}
@@ -206,7 +266,7 @@ export function HistoryImportScreen() {
             {zoneChoices(parsed.tz).map((z, i, all) => <ListRow key={z} testID={`zone-${z}`} title={placeName(z)} selected={z === parsed.tz} last={i === all.length - 1} onPress={() => { setZone(z); setZones(false); }} />)}
           </LocalSheet>
           <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>
-          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k), count: n(v) })}</T>)}
+          {Object.entries(preview.reasons).filter(([k]) => !(carnet && k === "recent")).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k).replace(/\.$/, ""), count: n(v) })}</T>)}
           {unknown.map(([raw, count]) => (
             <View key={raw} style={{ gap: 4 }} testID={`history-sport-${raw}`}>
               <T variant="small">{t("settings.history.sportToClassify", { raw, count })}</T>
@@ -224,23 +284,24 @@ export function HistoryImportScreen() {
                 <T variant="bodyStrong">{t("settings.history.labelCount", { label: PLAN(plan), count: n(rows.length) })}</T>
                 {rows.slice(0, 20).map((r) => (
                   <T key={r.row} variant="small" tone="muted">
-                    {deuxParLigne(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt, r.zone), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")])}
+                    {deuxParLigne(r.item ? [rang(r.row, !!carnet), Sports.label(r.item.sport), when(r.item.startedAt, r.zone), ...(r.item.minutes === null ? [] : [minutesText(r.item.minutes)]), ...(r.item.km ? [kmText(r.item.km)] : [])] : [rang(r.row, !!carnet), raison(r.reason || "", !!carnet)])}
                   </T>
                 ))}
                 {rows.length > 20 ? <T variant="small" tone="muted">{t("settings.history.more", { count: rows.length - 20 })}</T> : null}
               </View>
             );
           })}
+          {carnet ? <T variant="small" tone="muted" testID="history-carnet-kept">{`${t(carnet.rendre ? "settings.carnet.repris" : "settings.carnet.reprisSimple")}\n${t(carnet.rendre ? "settings.carnet.laisse" : "settings.carnet.laisseSimple")}`}</T> : null}
         </Card>
       ) : null}
 
       {parsed && !report ? (
         <Card style={{ gap: space.s2 }}>
           {batch ? <ProgressBar value={done / Math.max(1, total)} accessibilityLabel={t("settings.history.progressLabel")} /> : null}
-          {batch ? <T variant="small" testID="history-progress">{t("settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
-          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
+          {batch ? <T variant="small" testID="history-progress">{t(carnet ? "settings.carnet.avance" : "settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
+          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{carnet?.rendre ? t("settings.carnet.limite") : t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
           {paused === "busy" ? <T variant="small" tone="warn">{t("settings.history.pausedBusy")}</T> : null}
-          <Button label={done ? t("settings.history.resume") : t("settings.history.importN", { count: parsed.total })} loading={busy} disabled={!online} onPress={run} testID="history-run" />
+          <Button label={done ? t("settings.history.resume") : t(carnet ? "settings.carnet.importer" : "settings.history.importN", { count: parsed.total })} loading={busy} disabled={!online || (!!carnet?.ailleurs && !mienne)} onPress={run} testID="history-run" />
         </Card>
       ) : null}
 
@@ -253,12 +314,12 @@ export function HistoryImportScreen() {
             t("settings.history.alreadyImported", { count: report.counts.duplicate }),
             t("settings.history.ignored", { count: report.counts.skipped }),
           ])}</T>
-          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t("settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
+          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t(report.format === "titan_carnet" ? "settings.carnet.mesure" : "settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
           {report.status === "withdrawn" ? withdrawLines(report.withdraw_report).map((line) => <T key={line} variant="small" testID="history-withdrawn">{line}</T>) : null}
           <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} label={t("settings.history.reportRows")} />
           {report.rows.slice(0, 200).map((r) => (
             <T key={r.row} variant="small" tone="muted">
-              {deuxParLigne([t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])])}
+              {deuxParLigne([rang(r.row, report.format === "titan_carnet"), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason ? [raison(r.reason, report.format === "titan_carnet")] : [])])}
             </T>
           ))}
           <View style={{ flexDirection: "row", gap: space.s2 }}>
@@ -273,7 +334,7 @@ export function HistoryImportScreen() {
           <T variant="bodyStrong">{t("settings.history.myImports")}</T>
           {batches === null ? <T variant="small" tone="muted">{t("common.loading")}</T> : !batches.length ? <T variant="small" tone="muted">{t("settings.history.noImports")}</T> : batches.map((b) => (
             <View key={b.id} style={{ gap: 4 }}>
-              <T variant="small">{b.status === "open" ? t("settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)}, ${STATUS(b.status)}`}</T>
+              <T variant="small">{b.status === "open" ? t(b.format === "titan_carnet" ? "settings.carnet.enCoursLot" : "settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)}, ${STATUS(b.status)}`}</T>
               <Button kind="ghost" small label={t("settings.history.report")} onPress={() => openReport(b.id)} testID={`history-report-${b.id}`} />
             </View>
           ))}

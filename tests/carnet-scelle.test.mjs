@@ -203,6 +203,11 @@ test("5 000 séances : composées, scellées, écrites, relues et vérifiées en
   assert.ok(Date.now() - debut < 15000, `${Date.now() - debut} ms`);
 });
 
+test("une séance refusée par le serveur, encore sur l'appareil, n'entre pas dans un carnet ; une séance en attente, si", () => {
+  const contenu = C.composer({ trainingLogs: [{ ...seance(1), syncStatus: "error" }, { ...seance(2), syncStatus: "pending" }, { ...seance(3), syncStatus: "confirmed" }] }, { source: "appareil" });
+  assert.deepEqual(contenu.seances.map((s) => s.ref.slice(0, 8)), ["a0000002", "a0000003"]);
+});
+
 test("sans séance, sans aventure ou avec des lignes illisibles, le carnet reste un carnet", async () => {
   for (const brut of [{}, null, { trainingLogs: [] }, { trainingLogs: [null, { sport: "running", date: "?" }] }]) {
     const { fichier, cle } = await carnetScelle({ brut });

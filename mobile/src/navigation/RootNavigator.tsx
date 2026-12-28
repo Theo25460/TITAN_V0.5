@@ -72,6 +72,7 @@ import { MyCoachScreen } from "../screens/community/MyCoachScreen";
 import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
+import { MonCarnetScreen } from "../screens/settings/MonCarnetScreen";
 import { DataExportScreen } from "../screens/settings/DataExportScreen";
 import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
@@ -231,6 +232,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
       <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
       <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
+      <Stack.Screen name="MonCarnet" component={MonCarnetScreen} options={{ title: t("settings.carnet.titre") }} />
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />

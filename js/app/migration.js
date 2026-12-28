@@ -75,7 +75,7 @@
     return `${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}${st.lire ? `<br><a class="asc-link" href="/lire-mon-carnet" data-mig-lire style="text-decoration:underline">${C("lire")}</a>` : ""}</p>` : ""}
       <section class="asc-stack-sm" aria-label="Mes imports"><h3 class="asc-h3">Mes imports</h3>
       ${list === null ? `<p class="asc-small asc-muted">Chargement…</p>` : !list.length ? `<p class="asc-small asc-muted">Aucun import pour le moment.</p>`
-        : `<ul class="mig-batches">${list.map((b) => `<li data-mig-batch="${esc(b.id)}"><span><strong>${esc(b.file_name || M().FORMATS[b.format] || "Fichier")}</strong>, ${esc(STATUS[b.status] || b.status)}${b.status === "open" ? ` (${nf(b.done_rows)}/${nf(b.total_rows)} lignes)` : ""}<br><small>${esc(dayTime(b.created_at))}<br>${comptes(b.counts)}</small>${b.status === "open" ? `<br><small>Pour reprendre, choisis à nouveau ce fichier.</small>` : ""}</span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-mig-report="${esc(b.id)}">Rapport</button></li>`).join("")}</ul>`}
+        : `<ul class="mig-batches">${list.map((b) => `<li data-mig-batch="${esc(b.id)}"><span><strong>${esc(b.file_name || M().FORMATS[b.format] || "Fichier")}</strong>, ${esc(STATUS[b.status] || b.status)}${b.status === "open" ? ` (${nf(b.done_rows)}/${nf(b.total_rows)} ${mot(b.format)})` : ""}<br><small>${esc(dayTime(b.created_at))}<br>${comptes(b.counts)}</small>${b.status === "open" ? `<br><small>Pour reprendre, choisis à nouveau ce fichier.</small>` : ""}</span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-mig-report="${esc(b.id)}">Rapport</button></li>`).join("")}</ul>`}
       </section>`;
   }
   function pickHtml() {
@@ -113,6 +113,8 @@
   /** F27 : le fuseau des séances que le fichier ne situe pas. Il se choisit ; tant qu'il ne l'est pas, il est supposé, et c'est écrit. */
   const fuseauHtml = (libelle) => `<label class="asc-small">${libelle}<select class="jr-select" data-mig-opt="tz">${[...new Set([deviceTz(), st.opts.tz, ...Z().LIEUX.map(([z]) => z)])].map((z) => `<option value="${esc(z)}" ${st.opts.tz === z ? "selected" : ""}>${esc(Z().lieu(z) || z)}</option>`).join("")}</select></label>`;
   const supposeHtml = (parsed) => (st.opts.tzSource === "device" && parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten) ? '<p class="asc-small asc-muted" data-mig-zone>Heure supposée : celle de cet appareil.</p>' : "");
+  /** Un carnet compte des séances, un tableau des lignes. */
+  const mot = (format) => (format === "titan_carnet" ? "séances" : "lignes");
   /** Une séance récente d'un carnet attend, sans autre chemin à proposer ; toute autre raison garde sa phrase. */
   const raison = (code, carnet) => (carnet && code === "recent" && window.TITAN_TEXTES.carnetScelle ? C("recente") : esc(M().REASONS[code] || code));
   const sante = () => window.TitanAccordsCompte?.accordee() === true;
@@ -134,9 +136,9 @@
       if (!list.length) return "";
       const shown = list.slice(0, 100);
       return `<details class="mig-group" data-mig-plan="${plan}"${plan === "skip" || plan === "review" ? " open" : ""}><summary><strong>${PLAN[plan]}</strong> : <span data-mig-count="${plan}">${nf(list.length)}</span></summary>
-        <ul class="asc-small">${shown.map((r) => `<li data-mig-row="${r.row}">${itemLine(r)}</li>`).join("")}</ul>${list.length > shown.length ? `<p class="asc-small asc-muted">… et ${nf(list.length - shown.length)} autres lignes, toutes dans le rapport final.</p>` : ""}</details>`;
+        <ul class="asc-small">${shown.map((r) => `<li data-mig-row="${r.row}">${itemLine(r)}</li>`).join("")}</ul>${list.length > shown.length ? `<p class="asc-small asc-muted">… et ${nf(list.length - shown.length)} autres ${mot(st.parsed.format)}, toutes dans le rapport final.</p>` : ""}</details>`;
     };
-    const reasons = Object.entries(p.reasons).filter(([k]) => !(st.carnet && k === "recent")).map(([k, n]) => `<li>${esc(M().REASONS[k] || k)} : ${nf(n)}</li>`).join("");
+    const reasons = Object.entries(p.reasons).filter(([k]) => !(st.carnet && k === "recent")).map(([k, n]) => `<li>${esc((M().REASONS[k] || k).replace(/\.$/, ""))} : ${nf(n)}</li>`).join("");
     return `<div class="asc-stack" data-mig-step="preview">
       <p class="asc-small"><strong>${esc(st.file.name)}</strong><br>${esc(M().FORMATS[parsed.format])}, ${st.carnet ? C("seances", { n: parsed.total }) : `${nf(parsed.total)} lignes`}${parsed.format !== "titan_json" && !st.carnet ? `<br><button type="button" class="asc-link" data-mig-edit-map>Modifier les colonnes</button>` : ""}</p>
       ${st.carnet ? carnetHtml(p) : ""}
@@ -165,7 +167,7 @@
       : st.paused === "busy" ? "Une séance de ton journal est en cours de modification. Reprends dans un instant." : "";
     return `<div class="asc-stack" data-mig-step="run"><p class="asc-small"><strong>${esc(st.file?.name || "")}</strong>${b?.resumed ? "<br>Reprise du lot déjà commencé" : ""}</p>
       <div class="asc-ascent mig-progress" role="progressbar" aria-label="Import de l’historique" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-      <p class="asc-small" data-mig-progress>${nf(done)} / ${nf(total)} lignes traitées${b ? `<br>${comptes(b.counts)}` : ""}</p>
+      <p class="asc-small" data-mig-progress>${nf(done)} / ${nf(total)} ${mot(st.parsed.format)} traitées${b ? `<br>${comptes(b.counts)}` : ""}</p>
       ${pause ? `<p class="asc-small" role="status" data-mig-paused="${esc(st.paused)}">${esc(pause)}</p>` : ""}
       ${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}</p>` : ""}
       <div class="asc-confirm-actions">${st.busy ? `<span class="asc-small asc-muted">Import en cours…</span>` : `<button type="button" class="asc-btn asc-btn-primary" data-mig-run>${b && done ? "Reprendre" : "Importer"}</button>`}${b ? `<button type="button" class="asc-btn asc-btn-secondary" data-mig-report="${esc(b.id)}" ${st.busy ? "disabled" : ""}>Rapport du lot</button>` : ""}</div></div>`;
@@ -188,7 +190,7 @@
     return `<div class="asc-stack" data-mig-step="report" data-mig-status="${esc(r.status)}">
       <p class="asc-small"><strong>${esc(r.file_name || M().FORMATS[r.format] || "Lot")}</strong>, ${esc(STATUS[r.status] || r.status)}<br>Lot ${esc(String(r.id).slice(0, 8))}, ${esc(dayTime(r.created_at))}</p>
       <div class="mig-counts" data-mig-final><span><strong>${nf(r.counts.added)}</strong> ajoutée${r.counts.added > 1 ? "s" : ""}</span><span><strong>${nf(r.counts.linked)}</strong> associée${r.counts.linked > 1 ? "s" : ""}${r.counts.review ? ` (dont ${nf(r.counts.review)} à vérifier)` : ""}</span><span><strong>${nf(r.counts.duplicate)}</strong> déjà importée${r.counts.duplicate > 1 ? "s" : ""}</span><span><strong>${nf(r.counts.skipped)}</strong> ignorée${r.counts.skipped > 1 ? "s" : ""}</span></div>
-      <p class="asc-small" data-mig-measure>${nf(m.explained)} / ${nf(m.total)} lignes importées ou expliquées (${String(m.rate).replace(".", ",")} %)<br>${pl(m.duplicates, "doublon évité", "doublons évités")}${m.seconds !== null ? `, rapport final en ${nf(m.seconds)} s` : ""}</p>
+      <p class="asc-small" data-mig-measure>${nf(m.explained)} / ${nf(m.total)} ${mot(r.format)} importées ou expliquées (${String(m.rate).replace(".", ",")} %)<br>${pl(m.duplicates, "doublon évité", "doublons évités")}${m.seconds !== null ? `, rapport final en ${nf(m.seconds)} s` : ""}</p>
       ${effects ? `<section aria-label="Retrait du lot"><h3 class="asc-h3">Retiré le ${esc(dayTime(r.withdrawn_at))}</h3><ul class="asc-small" data-mig-effects>${effects}</ul></section>` : ""}
       <div class="asc-seg" role="group" aria-label="Lignes">${outcomes.map(([k, l]) => `<button type="button" data-mig-filter="${k}" aria-pressed="${st.filter === k}">${l}</button>`).join("")}</div>
       <ul class="asc-small mig-report-rows">${rows.map(line).join("") || "<li>Aucune ligne.</li>"}</ul>

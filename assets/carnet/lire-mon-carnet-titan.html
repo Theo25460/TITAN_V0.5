@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-H+nzh6vJRlsrh2PXjBfqgr4Yp5p3SLgsdgF1FjbiI9c=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-pGU3GA8rnNaZNPWCtehpW1fdkGKqdrqzRTy3aRZHHIU=' 'sha256-KPWvMgSXbXQMIa6CKMPMU4U3rfHVrED1RcXeDHfsiT4='; style-src 'sha256-Trx8guHmS2UTlwiDNWcywJneEoHm5E36F8jjg++EUpg='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-cgYWsFZd99A+Otoq4igQZaSkBKVXkNGcDHgeu9pg/w8=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-pGU3GA8rnNaZNPWCtehpW1fdkGKqdrqzRTy3aRZHHIU=' 'sha256-KPWvMgSXbXQMIa6CKMPMU4U3rfHVrED1RcXeDHfsiT4='; style-src 'sha256-Trx8guHmS2UTlwiDNWcywJneEoHm5E36F8jjg++EUpg='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -2739,7 +2739,8 @@ nacl.setPRNG = function(fn) {
       noms : { sport(id), mesure(sport, cle) → { nom, unite }, aventure(brut) } : le fichier porte les noms, pour se lire sans TITAN.
       @param {any} brut @param {{ noms?: any, le?: number, source?: string, sante?: boolean }} [options] */
   function composer(brut, { noms = {}, le = Date.now(), source = "compte", sante = true } = {}) {
-    const logs = liste(brut?.trainingLogs).filter((l) => objet(l) && instant(l.date)), revisions = new Map();
+    // Une séance refusée par le serveur n'est pas dans l'histoire : elle reste sur l'appareil, avec sa raison.
+    const logs = liste(brut?.trainingLogs).filter((l) => objet(l) && instant(l.date) && l.syncStatus !== "error"), revisions = new Map();
     for (const r of liste(brut?.trainingRevisions)) if (objet(r?.snapshot)) (revisions.get(r.log_id) || revisions.set(r.log_id, []).get(r.log_id)).push(r);
     /** @type {Record<string, { nom: string, mesures?: Record<string, any> }>} */ const sports = {};
     let sansSante = 0;

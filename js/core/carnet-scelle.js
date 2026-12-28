@@ -79,7 +79,8 @@
       noms : { sport(id), mesure(sport, cle) → { nom, unite }, aventure(brut) } : le fichier porte les noms, pour se lire sans TITAN.
       @param {any} brut @param {{ noms?: any, le?: number, source?: string, sante?: boolean }} [options] */
   function composer(brut, { noms = {}, le = Date.now(), source = "compte", sante = true } = {}) {
-    const logs = liste(brut?.trainingLogs).filter((l) => objet(l) && instant(l.date)), revisions = new Map();
+    // Une séance refusée par le serveur n'est pas dans l'histoire : elle reste sur l'appareil, avec sa raison.
+    const logs = liste(brut?.trainingLogs).filter((l) => objet(l) && instant(l.date) && l.syncStatus !== "error"), revisions = new Map();
     for (const r of liste(brut?.trainingRevisions)) if (objet(r?.snapshot)) (revisions.get(r.log_id) || revisions.set(r.log_id, []).get(r.log_id)).push(r);
     /** @type {Record<string, { nom: string, mesures?: Record<string, any> }>} */ const sports = {};
     let sansSante = 0;

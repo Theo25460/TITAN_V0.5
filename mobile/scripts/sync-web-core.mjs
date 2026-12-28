@@ -40,6 +40,7 @@ export const MODULES = [
   "js/vendor/tweetnacl-1.0.3.js",
   "js/core/carnet-cles.js",
   "js/core/carnet-scelle.js",
+  "js/core/carnet-cachet.js",
   "js/core/fit.js",
   "js/core/trace.js",
   "js/core/activity-file.js",

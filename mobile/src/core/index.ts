@@ -193,14 +193,17 @@ export const Ledger = g.TitanLedger as {
 };
 
 /** V1.6.4 — Migration de l’historique: the same reader of history files as the website (src/core/web/history-migration.js). */
-export type MigrationFormat = "titan_csv" | "titan_json" | "csv_profile" | "strava_csv";
-export type MigrationItem = { id: string; sport: string; startedAt: string; minutes: number; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
+export type MigrationFormat = "titan_csv" | "titan_json" | "titan_carnet" | "csv_profile" | "strava_csv";
+/** F21: what a carnet can bring back to this account, decided on this phone once its seal is checked. `marque`: the number of this account, sent back only when the carnet holds it. */
+export type MigrationCarnet = { etat: "scelle" | "modifie" | "libre" | "cle_inconnue" | "cle_retiree"; le: string | null; refus: "modifie" | null; /** The server knows the carnets: exercises and measures come back too. */ rendre: boolean; /** The last thirty days as well. */ recentes: boolean; ailleurs: boolean; sansMarque: boolean; marque: string | null };
+export type MigrationCall = [name: string, args: Record<string, unknown>];
+export type MigrationItem = { id: string; sport: string; startedAt: string; /** Null: a session of a carnet that never had one. */ minutes: number | null; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
 export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null;
   /** F27: the zone the row is counted in, how it is known, and whether the file wrote it. */ zone?: string; zoneSource?: ZoneSource; zoneWritten?: boolean; deviceZone?: string | null };
-export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null };
+export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null; /** F21. */ carnet?: MigrationCarnet; /** The day after which the whole carnet comes back. */ toutRevient?: number | null };
 export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; zone?: string | null; sport: string; inFile: boolean } | null; reasons?: string[] };
 export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[] };
-export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number; tzSource?: "device" | "chosen"; appareil?: string };
+export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number; tzSource?: "device" | "chosen"; appareil?: string; carnet?: MigrationCarnet | null; /** The agreement on health data: without it, these measures stay in the file. */ sante?: boolean };
 export type ImportBatch = {
   id: string; format: MigrationFormat; file_name: string | null; total_rows: number; status: "open" | "done" | "withdrawn"; created_at: string; finished_at: string | null;
   withdrawn_at: string | null; withdraw_report: Record<string, number> | null; done_rows: number; next_row: number;
@@ -219,6 +222,11 @@ export const Migration = g.TitanMigration as {
   preview(parsed: MigrationParsed, logs: Partial<TrainingLog>[]): MigrationPreview;
   fileHash(text: string): string;
   chunks(parsed: MigrationParsed, nextRow?: number, size?: number): Record<string, unknown>[][];
+  /** F21: the packets of any file, and the two calls that send them. */
+  lots(parsed: MigrationParsed, nextRow?: number): Record<string, unknown>[][];
+  appels(parsed: MigrationParsed, file: { hash: string; name: string }): { ouvrir: MigrationCall; lignes(id: string, items: Record<string, unknown>[]): MigrationCall };
+  carnet(text: string, outils: { nacl: unknown; cles: unknown[]; hacher: ((text: string) => Promise<string>) | null; marque: () => Promise<string | null> }): Promise<MigrationCarnet>;
+  CARNET: Record<string, string>;
   measure(batch: Partial<ImportBatch>): { total: number; explained: number; rate: number; duplicates: number; review: number; seconds: number | null };
   withdrawText(effects: Record<string, number> | null | undefined): string[];
 };
