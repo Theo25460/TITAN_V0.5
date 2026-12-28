@@ -218,14 +218,15 @@
 
   /* ---------- Réimporter ---------- */
   /** Ce qu'un carnet lu peut rendre. refus : « modifie », rien ne rentre. recentes : les trente derniers jours reviennent aussi, seulement pour
-      un carnet intact du même compte. ailleurs : la personne confirme que ces séances sont les siennes. Jamais d'XP, dans aucun cas : c'est le
+      un carnet intact du même compte. ailleurs : il vient d'un autre compte, et la personne confirme que ces séances sont les siennes. sansMarque :
+      scellé quand le serveur ne donnait pas encore de marque ; rien ne dit de quel compte il vient, un carnet enregistré aujourd'hui le dira. Jamais d'XP, dans aucun cas : c'est le
       serveur qui le garantit, pas le sceau (public.titan_carnet_rows_v1).
       @param {{ etat: string, compte?: string }} verdict @param {unknown} mienne la marque de ce compte, donnée par le serveur */
   function reprise(verdict, mienne) {
-    if (verdict.etat === "modifie") return { refus: "modifie", recentes: false, ailleurs: false };
-    if (verdict.etat !== "scelle") return { refus: null, recentes: false, ailleurs: false };
-    const memes = marque(mienne) !== null && verdict.compte === mienne;
-    return { refus: null, recentes: memes, ailleurs: !memes };
+    if (verdict.etat === "modifie") return { refus: "modifie", recentes: false, ailleurs: false, sansMarque: false };
+    if (verdict.etat !== "scelle") return { refus: null, recentes: false, ailleurs: false, sansMarque: false };
+    const sansMarque = marque(verdict.compte) === null, memes = !sansMarque && verdict.compte === mienne;
+    return { refus: null, recentes: memes, ailleurs: !memes && !sansMarque, sansMarque };
   }
   /** Les séances du carnet telles que l'import les lit (js/core/history-migration.js), et ce que le serveur rendra en plus. */
   const seancesDe = (/** @type {any} */ f) => liste(f?.contenu?.seances);

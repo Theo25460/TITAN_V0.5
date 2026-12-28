@@ -176,11 +176,11 @@ test("reconnaître un carnet au début du fichier, sans le confondre avec l'anci
 
 test("ce qu'un carnet peut rendre : les trente derniers jours seulement s'il est intact et du même compte", async () => {
   const { fichier, cle } = await carnetScelle(), v = await C.verifier(fichier, { cles: [cle.ligne] });
-  assert.deepEqual(C.reprise(v, MARQUE), { refus: null, recentes: true, ailleurs: false });
+  assert.deepEqual(C.reprise(v, MARQUE), { refus: null, recentes: true, ailleurs: false, sansMarque: false });
   // Un autre compte, un serveur qui ne donne pas de marque, une réponse abîmée : jamais « le même compte ».
-  for (const m of ["ab".repeat(16), "", null, undefined, 0, UID, C.SANS_MARQUE]) assert.deepEqual(C.reprise(v, m), { refus: null, recentes: false, ailleurs: true }, String(m));
-  assert.deepEqual(C.reprise({ etat: "modifie" }, MARQUE), { refus: "modifie", recentes: false, ailleurs: false });
-  for (const e of ["libre", "cle_inconnue", "cle_retiree"]) assert.deepEqual(C.reprise({ etat: e, compte: MARQUE }, MARQUE), { refus: null, recentes: false, ailleurs: false }, e);
+  for (const m of ["ab".repeat(16), "", null, undefined, 0, UID, C.SANS_MARQUE]) assert.deepEqual(C.reprise(v, m), { refus: null, recentes: false, ailleurs: true, sansMarque: false }, String(m));
+  assert.deepEqual(C.reprise({ etat: "modifie" }, MARQUE), { refus: "modifie", recentes: false, ailleurs: false, sansMarque: false });
+  for (const e of ["libre", "cle_inconnue", "cle_retiree"]) assert.deepEqual(C.reprise({ etat: e, compte: MARQUE }, MARQUE), { refus: null, recentes: false, ailleurs: false, sansMarque: false }, e);
 });
 
 test("la marque du compte ne se calcule pas : le numéro d'une personne connue ne dit pas si un carnet est le sien", async () => {
@@ -192,7 +192,7 @@ test("la marque du compte ne se calcule pas : le numéro d'une personne connue n
   // Signé par un serveur sans la migration : un vrai sceau, mais le carnet d'aucun compte.
   const nu = await carnetScelle({ marque: null }), v = await C.verifier(nu.fichier, { cles: [nu.cle.ligne] });
   assert.deepEqual([v.etat, v.compte], ["scelle", C.SANS_MARQUE]);
-  assert.deepEqual(C.reprise(v, C.SANS_MARQUE), { refus: null, recentes: false, ailleurs: true });
+  assert.deepEqual(C.reprise(v, C.SANS_MARQUE), { refus: null, recentes: false, ailleurs: false, sansMarque: true }, "zéro n'est la marque de personne : ni la mienne, ni celle d'un autre");
 });
 
 test("5 000 séances : composées, scellées, écrites, relues et vérifiées en quelques secondes", async () => {
