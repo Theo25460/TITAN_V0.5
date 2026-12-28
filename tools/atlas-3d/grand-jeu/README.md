@@ -28,6 +28,7 @@ python grand-jeu/mesures.py "$ATLAS_TRAVAIL/anime-isaure" i
 | `effaces.py`, `faiblesses.py` | les six scènes, les silhouettes et les points faibles |
 | `marche.py`, `anime_heron.py` | la marche du héron et sa boucle |
 | `tient.py` | le porteur dont les doigts se referment sur le bâton |
+| `heron_passe.py` | le Héron au format téléphone : il approche, traverse, la cloche l'arrête, il s'apaise au lever du jour |
 | `isaure.py` | Isaure, son geste, sa cape, son feu et sa boucle |
 | `marees.py`, `port.py` | l'archipel aux deux marées, et son port |
 | `ouverture.py` | les six images clés |
