@@ -3,7 +3,7 @@
 -- Lost: which rule each expedition was announced with (titan_expeditions.day_rule). Applied again, the package gives the older rule to all of them.
 -- Kept: sessions, corrected efforts, XP, credits, claims, titles and frozen results. A day under ten minutes counts again in the challenges,
 --   seasons and meetings under way.
--- Undo first: v2-34, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14. Refused as long as one of them is applied.
+-- Undo first: v2-37, v2-34, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-11/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.
