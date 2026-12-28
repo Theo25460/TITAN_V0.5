@@ -79,44 +79,41 @@ weeks on a phone and 26 on a wide screen), Profil (« Mes sports », 8 weeks).
 
 ## 6. Layout
 
-4 px grid (`--s1` 4 … `--s10` 72). On a phone: one column, 16 px gutters. On the web from 960 px: a 232 px rail, then a
-content column of at most 1200 px (`--content`; 920 px for the session form, 640/1040 px for TITAN LIVE). From 1100 px the
-main pages use the width: QG in two columns (action and week / chapter, doors, last sessions), Progrès with the week beside
-its programme and the questions three across, Profil with the chalk field as the left column, the journal as a table with
-aligned figure columns, Séance with « mine » beside « every sport ».
+4 px grid. On a phone: one column, 20 px at the sides. On the web from 1,000 px: the column of the navigation (`--rail`, 236 px), then the page
+(`--cadre`, 1,240 px at most). A wide page is composed, never a phone stretched: Accueil and Communauté keep the friends or the week on the right,
+Séances opens the chosen session beside the list, the form shows the session as it will read. A page has no dead half.
 
-Navigation keeps its model: a rail on a wide screen, a tab bar on a phone. The current item takes its space colour; the
-record action is lime.
+A session at its start and at its end is one coloured panel: the pale ground of its sport (`teinte-*`), its sign at 96 px, one figure. A record
+alone is amber, with the largest figure (104).
+
+A screen with nothing to show gets a drawing, never a pale icon in a circle: contour lines and a starting point, paths that meet, or the lake
+(`.vue-lac`, `Lac`). The lake without its route is the only one used on a public card or a picture that is sent: a route there would pass for the
+person's own.
 
 ## 7. Motion and browser surfaces
 
-Short transitions (140 and 240 ms, `--ease`), no entrance replayed on a data refresh. `prefers-reduced-motion` and TITAN's
-own « animations réduites » setting cut animations and transitions. Selection, caret, scrollbars and the focus ring come
-from the palette (the focus ring is the space colour, the ink of the field on a field).
+Short transitions, no entrance replayed on a data refresh. `prefers-reduced-motion` and TITAN's own « animations réduites » setting cut animations
+and transitions. Selection, caret, scrollbars and the focus ring come from the palette.
 
 ## 8. Accessibility floor
 
-Text contrast at least 4.5:1 (the pairs are listed above; inputs keep a 3:1 edge), visible focus, 44 px targets (48 dp on
-Android), headings in order (one `h1` per page, the title on the field), no information by colour alone, text scaling
-respected.
+Text contrast at least 4.5:1 in both modes, controls at 3:1, visible focus, 44 px targets (48 dp on Android), headings in order, no information by
+colour alone, text at 200 % and 320 px without overlap.
 
 ## 9. Do / Don't
 
 Do
 
-- Give a page its space and let that one colour do the work: field, action, selection.
-- Open a section with the chalk rule and a heading; let rows sit on the ground under hairlines.
-- Set figures in the extra-condensed cut, light when large, and align them in columns.
-- Use the programme whenever the question is « which sports, on which days ».
-- Keep cyan for progression and amber for records in every space.
+- Put what people did first: the track, the drawing of the measures, the figures. One strong action per screen.
+- Set words at width 100 and figures at width 92, both from `design/jetons.json`. The pictures that are shared use the same two (`js/core/share-story.js`).
+- Keep the accent (magenta by day, lime by night) for the track and the current thing, amber for a record.
 
 Don't
 
-- No bordered card as the unit of a page, no card inside a card, no outline on a panel.
-- No uppercase tracked kicker above a heading; no gradient text; no glow; no side stripe as an accent.
-- No second accent colour on a page: sport family colours are data, not decoration.
-- No grey text on a colour field; no slab for anything but the one primary thing.
-- No radius above 12 px except what is truly round.
+- No bordered card as the unit of a page, no card in a card, no thick rule above a heading, no grey icon in a disc.
+- No large field of magenta or red, no row of peaks. No uppercase tracked label, no gradient text, no glow.
+- No word set on a photograph or a view.
+- No colour, size or radius written by hand: the tests refuse it.
 
 ## 10. How it is checked, and what is still open (17 November 2026, evening)
 
