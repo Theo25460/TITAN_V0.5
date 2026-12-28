@@ -105,8 +105,12 @@ begin
   assert (r #>> '{state,elan}')::int = 0 and r -> 'weeks' = jsonb_build_object(m, 11), 'no debt; eleven Élan of that week are already spent: ' || r::text;
   update public.training_logs set archived_at = null where user_id = u;
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 3, 'the return gives back three, not fourteen';
-  -- Thirty days of delay, no more.
-  k := pg_temp.session(u, pg_temp.today() - 31, 40, now() + interval '1 second');
+  -- Thirty days of delay, no more. The rule compares the day of the session, where the player lives, with the UTC day it was saved: the test counts
+  -- from that UTC day. In Paris nobody loses a day: beyond thirty times 24 hours the server saves the session as historical, which the Atlas does
+  -- not read (this fixture writes straight into the table, without that step).
+  -- KNOWN LIMIT, STILL TO BE FIXED (here, in js/core/atlas-moteur.js and in its mobile copy): west of UTC, in the evening, the thirtieth day can be
+  -- refused. In Martinique at 20:30 on 27 December, a session of 27 November at 21:00 gets its XP, but its day gives no Élan.
+  k := pg_temp.session(u, (now() at time zone 'UTC')::date - 31, 40, now() + interval '1 second');
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 3, 'thirty-one days late: nothing';
   perform pg_temp.session(u, pg_temp.today() - 29, 40, now() + interval '1 second');
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 9, 'twenty-nine days late, before the opening: six, in the line of the welcome';

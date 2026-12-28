@@ -61,6 +61,7 @@
     ["screens.live", [S, A, B], "Séance en direct et Camp de base."],
     ["screens.meme_seance", [S, A, B], "Communauté, Défis : la même séance, chacun son sport. À ouvrir après screens.cordee_commune."],
     ["screens.pantheon", [S], "Panthéon des Titans."],
+    ["screens.personnage", [S, A], "Le personnage qui grandit avec les jours actifs : fin de séance, Profil et ligne de l'Accueil. Ne dépend pas de screens.atlas."],
     ["screens.ranking", [S, A], "Classement entre amis."],
     ["screens.routes", [S], "Mes parcours, et la carte dans le détail d'une séance."],
     ["screens.seasons", [S, A], "Saisons de 28 jours."],

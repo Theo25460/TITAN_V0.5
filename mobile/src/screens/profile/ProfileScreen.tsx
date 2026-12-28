@@ -32,6 +32,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { useCoachLearning } from "../community/coachPlaces";
+import { PersonnageProfil } from "./PersonnageProfil";
 import { Trio } from "./Vitrine";
 
 const VITRINE = 3;
@@ -80,6 +81,7 @@ export function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
         <View style={styles.corps}>
+          <PersonnageProfil />
           <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
             <Avatar id={a?.avatar} person={owner} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
             <View style={large ? undefined : { flex: 1 }}>

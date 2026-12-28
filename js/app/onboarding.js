@@ -193,7 +193,9 @@
     const asked = view, choix = await UI.choisir({ titre: t("connu"), actif: connu, options: Object.entries(reponses()).map(([id, libelle]) => ({ id, libelle })) });
     if (!choix || !current(asked)) return;
     connu = choix;
-    if (bouton.isConnected) bouton.querySelector("span").textContent = direConnu();
+    // The screen may have been drawn again under the sheet (the flags of the server arrived): the button there is the one to write on.
+    const ici = bouton.isConnected ? bouton : root.querySelector("[data-connu]");
+    if (ici) ici.querySelector("span").textContent = direConnu();
   }
   function startView() {
     const wanted = intentSport(), favoris = Array.isArray(window.state.user.favoriteSports) ? window.state.user.favoriteSports : [];
