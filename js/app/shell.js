@@ -383,6 +383,7 @@
   let flagsOwner;
   let flagsAt = 0;
   let flagsRun = 0;
+  let flagsFailed = false;
   const flagsCacheKey = (id) => "titan_flags_v1:" + (id || "anon");
   function flagsIdentity() {
     const u = user();
@@ -425,7 +426,7 @@
     }
     if (!force && Date.now() - flagsAt < FLAGS_TTL_MS) return;
     const run = ++flagsRun;
-    const retryLater = () => { if (run === flagsRun) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
+    const retryLater = () => { if (run === flagsRun) { flagsFailed = true; flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); } };
     try {
       const client = window.titanClient || (typeof window.waitForTitanSupabase === "function" ? await window.waitForTitanSupabase() : null);
       if (!client || typeof client.rpc !== "function") return retryLater();
@@ -437,6 +438,7 @@
       const changed = JSON.stringify(next) !== JSON.stringify(flagValues);
       flagValues = next;
       flagsAt = Date.now();
+      flagsFailed = false;
       try { localStorage.setItem(flagsCacheKey(id), JSON.stringify({ at: flagsAt, flags: flagValues })); } catch {}
       if (changed) window.dispatchEvent(new CustomEvent("titan:flags-updated"));
     } catch {
@@ -448,7 +450,8 @@
     refresh: () => refreshFlags(true),
   };
   window.addEventListener("titan:account-changing", () => { flagsRun++; flagsOwner = undefined; flagValues = {}; flagsAt = 0; });
-  ["titan:account-changed", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, () => refreshFlags(ev === "titan:account-changed")));
+  // The journal's arrival proves that the server answers: a first request that failed is made again without waiting for the minute.
+  ["titan:account-changed", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, () => refreshFlags(ev === "titan:account-changed" || flagsFailed)));
   // A tab left open for hours (a live session, the Communauté) also picks up a switched-off feature: on return to the tab, at most
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
@@ -482,6 +485,9 @@
   );
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();
-  // A signed-in account is served after its session is ready (account-changed / history-updated); only a visitor needs an initial read.
-  setTimeout(() => { if (!flagsIdentity()) refreshFlags(false); }, 0);
+  // The first read waits until the page knows who is here (js/main.js restores the account on DOMContentLoaded): read earlier, a signed-in
+  // person was served the visitor's flags, or none, until the journal had arrived. The client itself waits for the session before it asks.
+  const firstFlags = () => setTimeout(() => refreshFlags(false), 0);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstFlags);
+  else firstFlags();
 })();
