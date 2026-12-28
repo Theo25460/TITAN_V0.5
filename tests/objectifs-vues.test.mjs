@@ -51,7 +51,8 @@ test("PLA-09 : la page d'un objectif dit ce qu'il reste en séances ; PLA-10 : j
   const h = V.pageHtml(goal(), LOGS, { now: NOW });
   assert.match(plat(h), /^72 km sur 100 Encore 28 km en 8 jours : 3 séances comme d’habitude\./);
   assert.match(plat(h), /Séances comptées Course à pied/);
-  assert.match(plat(h), /Prévoir une séance$/);
+  // Règle changée par F39 : le geste suit la phrase au lieu de rester collé au bas de l'écran, où il couvrait une séance.
+  assert.match(plat(h), /comme d’habitude\. Prévoir une séance /);
   assert.equal([...h.matchAll(/href="\/journal\?session=/g)].length, 5);
   assert.match(plat(h), /Toutes les séances/);
   assert.doesNotMatch(plat(h), /XP|crédit/i);
@@ -79,11 +80,11 @@ test("une cible à virgule se lit entière : 21 km sur 21,1, jamais « 21 km sur
 });
 
 test("un objectif atteint, terminé ou à venir garde une phrase et un geste", () => {
-  assert.match(plat(V.pageHtml(goal({ target: 60 }), LOGS, { now: NOW })), /72 km sur 60 Objectif atteint\..*Nouvel objectif$/);
-  assert.match(plat(V.pageHtml(goal({ end_date: "2026-12-20" }), LOGS, { now: NOW })), /60,8 km sur 100 Terminé le 20 décembre\..*Recommencer$/);
-  assert.match(plat(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW })), /Commence le 28 décembre\..*Prévoir une séance$/);
+  assert.match(plat(V.pageHtml(goal({ target: 60 }), LOGS, { now: NOW })), /72 km sur 60 Objectif atteint\. Nouvel objectif/);
+  assert.match(plat(V.pageHtml(goal({ end_date: "2026-12-20" }), LOGS, { now: NOW })), /60,8 km sur 100 Terminé le 20 décembre\. Recommencer/);
+  assert.match(plat(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW })), /Commence le 28 décembre\. Prévoir une séance/);
   assert.doesNotMatch(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW }), /data-graphique/);
-  assert.match(plat(V.pageHtml(goal({ archived_at: "2026-12-20T00:00:00Z" }), LOGS, { now: NOW })), /Archivé.*Restaurer$/);
+  assert.match(plat(V.pageHtml(goal({ archived_at: "2026-12-20T00:00:00Z" }), LOGS, { now: NOW })), /Archivé\S* Restaurer/);
 });
 
 test("PLA-11 : la première proposition est dans le sport le plus pratiqué", () => {

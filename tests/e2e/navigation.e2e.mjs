@@ -166,6 +166,8 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
           return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean(h1.closest("header")?.querySelector(".coq-retour, [data-retour], [data-geste=revenir]")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         assert.ok(m.deborde <= 0, `${chemin} à ${width} déborde de ${m.deborde} px`);
+        // Règle changée par F39 : le Profil porte le nom de la personne sur la carte de ses sorties. « Profil » reste dit au lecteur d'écran.
+        if (chemin === "/profile") { assert.ok(await page.locator(".pf-moi h2").isVisible(), `${chemin} à ${width} : le nom se voit`); continue; }
         assert.ok(m.vu, `${chemin} à ${width} : le titre se voit`);
         hauts.set(chemin, m.milieu);
         const cle = width < 1100 && m.retour ? "avec retour" : "sans retour"; // sous 1 100 px, la flèche de retour précède le titre d'une page fille
@@ -295,15 +297,15 @@ test("Réglages : un toucher depuis le Profil, un titre, aucun volet ; quatre gr
   } finally { await context.close(); }
 });
 
+// Règle changée par F39 (accord du 28/12/2026) : plus de rubriques à ouvrir l'une après l'autre, les quatre groupes se voient ensemble.
 test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900", async () => {
   const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
   try {
     await aller("/reglages");
-    for (const groupe of ["Sport", "Application", "Mes données", "Compte"]) {
-      await page.locator("[data-rubrique]", { hasText: groupe }).click();
-      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, `${groupe} : rien à faire défiler`);
-      assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), [groupe]);
-    }
+    await page.locator("[data-groupe] h2").first().waitFor();
+    assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Application", "Mes données", "Compte"], "les quatre groupes, d'un coup d'œil");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, "rien à faire défiler");
+    assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll("[data-groupe]")].map((e) => Math.round(e.getBoundingClientRect().left))).size), 2, "deux colonnes");
   } finally { await context.close(); }
 });
 

@@ -15,8 +15,8 @@
     var v = themeChoisi(), metas = document.querySelectorAll('meta[name="theme-color"][media]');
     if (v === "auto") page.removeAttribute("data-theme"); else page.setAttribute("data-theme", v);
     metas.forEach(function (m) {
-      if (!m.dataset.mode) m.dataset.mode = /dark/.test(m.media) ? "dark" : "light";
-      m.media = v === "auto" ? "(prefers-color-scheme: " + m.dataset.mode + ")" : v === m.dataset.mode ? "all" : "not all";
+      if (!m.dataset.teinte) m.dataset.teinte = /dark/.test(m.media) ? "dark" : "light";
+      m.media = v === "auto" ? "(prefers-color-scheme: " + m.dataset.teinte + ")" : v === m.dataset.teinte ? "all" : "not all";
     });
   }
   poserTheme();

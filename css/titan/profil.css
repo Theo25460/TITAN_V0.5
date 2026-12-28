@@ -26,6 +26,8 @@
 .asc .asc-main.pf-main[data-vue=""] > header > h1 { position: absolute; flex: none; min-inline-size: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .asc .asc-main.pf-main[data-vue=""] > header > * { pointer-events: auto; }
 .asc-main.pf-main { position: relative; }
+/* Hors ligne : la phrase se pose sous les outils, jamais dessous. */
+.asc-main.pf-main[data-vue=""]:has(> .coq-bandeau) { padding-top: calc(var(--safe-t) + 6px + var(--m-cible) + 8px); }
 .asc-main.pf-main[data-vue=""] { padding-top: var(--safe-t); }
 body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); gap: 6px; }
 .titan .pf-main[data-vue=""] > header :is(.coq-retour, .ib), body:has(.pf-main[data-vue=""]) .asc-topbar > a { background: var(--fond); border-radius: 50%; }
@@ -51,6 +53,7 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 .pf-tuiles { margin-inline: calc(-1 * var(--pad)); }
 .pf-tuiles > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 4px) / 3), min(6.4rem, 100%)), 1fr)); gap: 2px; }
 .asc .asc-main .pf-tuiles li { max-inline-size: none; aspect-ratio: 1; }
+.pf-chiffres.attend { visibility: hidden; }
 .pf-tuiles li > span { display: block; height: 100%; background: var(--creux); }
 .titan .pf-tuiles a { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; height: 100%; padding: 8px; overflow: hidden; background: var(--terrain); color: var(--encre); text-align: center; text-decoration: none; }
 .titan .pf-tuiles a:focus-visible { z-index: 1; outline-offset: -3px; }
@@ -81,6 +84,8 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 .pf-vu > .pf-chiffres { margin-block: 12px 16px; }
 .pf-sec .gr-cadre { margin-top: 4px; }
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
+/* L'attente garde la place exacte de la crête : le dessin, puis ses mois. */
+.pf-sec[data-annee] .sq-graphique { height: 90px; }
 .pf-sec > .bt { margin-top: 12px; }
 .pf-sec > .vide { margin-top: 12px; }
 .pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 12px 10px; margin-top: 3px; }
@@ -145,12 +150,13 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 
 /* ---------- Sur un grand écran : ce qui se regarde à gauche, ce qui s'ouvre à droite ---------- */
 @media (min-width: 700px) and (max-width: 999.98px) { .asc .asc-main.pf-main[data-vue=""] > header > .pg-outils { margin-inline-end: calc(var(--pad) + 2 * var(--m-cible) - 10px); } }
-@media (min-width: 700px) { .pf-sec .gr-crete .gr-dessin { height: 92px; } }
+@media (min-width: 700px) { .pf-sec .gr-crete .gr-dessin { height: 92px; } .pf-sec[data-annee] .sq-graphique { height: 118px; } }
 @media (max-width: 999.98px) { .pf-ouvre { margin-top: 16px; margin-inline: calc(-1 * var(--pad)); padding: 8px var(--pad) 0; border-top: 8px solid var(--creux); } }
 @media (min-width: 1000px) {
   .asc-main.pf-main > :not(header) { max-inline-size: none; }
   .asc .asc-main.pf-main[data-vue=""] > header { inset-block-start: 16px; padding: 0; }
   body:has(.pf-main[data-vue=""]) .asc-topbar { top: 16px; }
+  .asc-main.pf-main[data-vue=""]:has(> .coq-bandeau) { padding-top: calc(16px + var(--m-cible) + 8px); }
   .asc .asc-main.pf-main[data-vue=""] > header > .pg-outils { margin-inline-end: calc(var(--pad) + var(--m-cible) - 2px); }
   .pf-moi { gap: 0 24px; margin-top: -72px; }
   .pf-moi > div { padding-top: clamp(76px, (20px - 1rem) * 999, 84px); }
@@ -163,6 +169,8 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
   .pf-vu > .pf-tuiles { margin-inline: calc(-1 * var(--pad)) 0; }
   .pf-ouvre { display: grid; gap: 16px; align-content: start; padding-top: 12px; }
   .pf-ouvre > * { margin-top: 0; }
+  /* Dans la colonne de droite, la figure puis ses réglages, l'un sous l'autre. */
+  .titan .pf-ouvre > .pn-profil { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pf-vu > .pf-sec { margin-top: 28px; }
   #profil > .pf-apercu { grid-area: 1 / 1 / span 8; align-self: start; }
   #profil:has(> .pf-apercu) > :not(.pf-apercu) { grid-column: 2; }

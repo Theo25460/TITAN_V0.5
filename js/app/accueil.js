@@ -91,7 +91,7 @@
     const { monde, mission: m } = a, image = IMAGE.test(monde.image || "") ? monde.image : "valley";
     const titre = m.titre || monde.name, detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
     if (m.etat === "ferme") return "";
-    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail: large ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
+    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail: large && m.phrase !== "effort" ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
   /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */

@@ -23,12 +23,13 @@
 .oj-page { display: grid; gap: var(--m-section); }
 .oj-page > .bar { margin-top: -20px; }
 .oj-page > .t-texte { margin-top: -16px; }
+/* Le geste suit la phrase qui dit ce qui reste : il se voit dès l'ouverture et ne couvre aucune séance. */
+.oj-page > .bt { margin-top: -8px; }
 /* Texte agrandi : « km sur 100 » passe sous le chiffre, d'un bloc. */
 .oj-chiffre > .n { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 12px; }
 .oj-chiffre > .n > small { font-size: min(var(--t-28), 14vw); }
 .oj-comptees { display: grid; gap: 4px; }
 .oj-comptees > .bt { justify-self: start; }
-.oj-pied { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 1; margin: 0 calc(-1 * var(--marge)) -48px; padding: 12px var(--marge); border-top: 1px solid var(--trait); background: var(--fond); }
 
 /* ---------- La feuille ---------- */
 .oj-form { display: grid; gap: 24px; }
@@ -44,10 +45,7 @@
 .oj-form button.lig { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .oj-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
 
-@media (min-width: 700px) {
-  .oj-pied { position: static; margin: 0; padding: 0; border: 0; }
-  .oj-pied .bt { width: auto; }
-}
+@media (min-width: 700px) { .titan .oj-page > .bt { width: auto; justify-self: start; } }
 @media (min-width: 1000px) {
   .oj:has(> .oj-encours) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 40px; }
   .oj > .oj-encours { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 16px; }

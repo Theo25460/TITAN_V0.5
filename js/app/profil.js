@@ -70,7 +70,8 @@
   const chargerImages = () => { images ||= Promise.all([root.TitanNouvelle.charger(IMAGES), root.TitanNouvelle.style("/css/titan/publication.css?v=1")]).then(() => plusTard(), () => { images = null; }); };
   const couvertureHtml = () => (G() ? G().couverture(logs()) : `<div class="pf-couv" data-couverture="attente"></div>`);
   /** La place des cases est gardée dès la première image : rien ne descend quand elles arrivent. */
-  const tuilesHtml = () => { const n = Math.min(12, P().activeLogs(logs()).length); return !n ? "" : G() ? G().html(logs()) : `<section class="pf-tuiles" aria-hidden="true"><ul>${"<li><span></span></li>".repeat(n)}</ul></section>`; };
+  const attendJournal = () => !logs().length && !guest() && !root.titanCloudHistoryLoadedAt && !panne && navigator.onLine;
+  const tuilesHtml = () => { const n = attendJournal() ? 12 : Math.min(12, P().activeLogs(logs()).length); return !n ? "" : G() && logs().length ? G().html(logs()) : `<section class="pf-tuiles" aria-hidden="true"><ul>${"<li><span></span></li>".repeat(n)}</ul></section>`; };
   const preparerImages = () => { const el = /** @type {HTMLElement | null} */ (zone.querySelector(".pf-couv")); if (el && G()) void G().preparer({ logs: logs(), el, encore: () => zone.isConnected && !vue(), dire: plusTard }); };
 
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
@@ -100,6 +101,7 @@
   /** L'année en trois chiffres, sous le nom. */
   function chiffresHtml() {
     const a = annee(logs());
+    if (attendJournal()) return `<ul class="pf-chiffres attend" aria-hidden="true">${chiffres(a).map(([, v, nom]) => `<li>${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>`;
     return a.seances ? `<ul class="pf-chiffres" aria-label="${esc(T("anneeImage"))}">${chiffres(a).map(([id, v, nom]) => `<li data-chiffre="${id}">${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>` : "";
   }
 

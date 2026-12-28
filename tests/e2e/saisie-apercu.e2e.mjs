@@ -10,7 +10,8 @@ test("la dernière séance du même sport, puis la mienne au fil de la saisie ; 
   const { page, context, erreurs } = await ouvrir("/training?sport=running", { now: "2026-12-23T18:00:00.000Z", logs: [course], width: 1440, height: 900 });
   try {
     await page.locator("aside.apercu .ap-quoi").waitFor();
-    assert.match(await lu(page), /^La dernière fois .*9 km/);
+    // La séance s'y lit comme dans le Fil (F39) : le nombre et son unité sont deux morceaux, écartés par la mise en page.
+    assert.match(await lu(page), /^La dernière fois .*\b9 ?km/);
     await page.locator('[data-k="distance"], [data-k="val"]').first().fill("12,5");
     await page.waitForFunction(() => /12,5/.test(document.querySelector("aside.apercu")?.innerText || ""));
     assert.match(await lu(page), /^Ta séance/);
