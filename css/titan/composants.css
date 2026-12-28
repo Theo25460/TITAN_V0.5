@@ -32,7 +32,7 @@
 /* Composition : une marge, 32 px entre deux sections, 12 px entre un titre et son contenu. */
 .sec { padding-inline: var(--m-marge); margin-top: var(--m-section); }
 .sec > :is(h2, header) { margin-bottom: var(--m-titre-contenu); }
-.sec > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sec > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .bloc { background: var(--creux); border-radius: var(--r-grand); padding: 20px; }
 .bloc.record { background: var(--ambre-creux); }
 .bloc.record > :first-child { color: var(--ambre); }
