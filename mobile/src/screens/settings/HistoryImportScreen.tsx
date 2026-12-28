@@ -15,11 +15,10 @@ import { Chip } from "../../components/Chip";
 import { ask } from "../../components/Dialog";
 import { ProgressBar } from "../../components/Progress";
 import { Screen } from "../../components/Screen";
-import { ToggleRow } from "../../components/Toggle";
 import { Segmented } from "../../ui/Controls";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Fuseau, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
+import { Format, Fuseau, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPlan, type MigrationPreview } from "../../core";
 import { Carnet } from "../../core/carnet";
 import { useAccords } from "../../data/accords";
 import * as api from "../../data/api";
@@ -37,6 +36,7 @@ import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
+import { CarnetApercu, CarnetRapport, phrases } from "./CarnetImport";
 
 // i18n-dynamic: "settings.history.plan."
 // i18n-dynamic: "settings.history.status."
@@ -57,14 +57,15 @@ const label = (prefix: string, code: string, web: string | undefined) => {
   const key = `settings.history.${prefix}.${code}`;
   return hasMessage(key) ? t(key as MessageKey) : web || code;
 };
-/** F21: a carnet speaks of sessions, not of rows, and a recent one waits: nothing else is offered for it. */
+/** F21: a carnet speaks of sessions, not of rows, and a recent one waits. */
 const rang = (row: number, carnet: boolean) => t(carnet ? "settings.carnet.seance" : "settings.history.line", { row });
-const raison = (code: string, carnet: boolean) => (carnet && code === "recent" ? t("settings.carnet.recente") : reasonLabel(code));
+// i18n-dynamic: "settings.carnet.sort."
+const sorte = (r: ImportBatchRow) => t(`settings.carnet.sort.${r.reason === "recent" ? "recent" : r.outcome}` as MessageKey);
+const FILTRES = () => [{ value: "", label: t("settings.history.filter.all") }, { value: "added", label: t("settings.history.filter.added") }, { value: "linked", label: t("settings.carnet.filtre.linked") }, { value: "skipped", label: t("settings.carnet.filtre.skipped") }] as const;
 // i18n-dynamic: "settings.carnet.etat."
 // i18n-dynamic: "settings.carnet.refus."
 const REFUS: Record<string, string> = { TROP_PROFOND: "ABIME", AUTRE_FICHIER: "ABIME" };
 const refusDit = (code: unknown) => { const key = `settings.carnet.refus.${REFUS[String(code)] ?? String(code)}`; return hasMessage(key) ? t(key as MessageKey) : ""; };
-const jour = (v: string | number) => new Date(v).toLocaleDateString(getLocaleTag(), { day: "numeric", month: "long", year: "numeric" });
 /** The first characters of a file, enough to know a carnet from anything else without reading it whole. */
 const debut = async (uri: string) => String.fromCharCode(...bytesOf(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64, position: 0, length: 399 })));
 const formatLabel = (format: string) => label("format", format, (Migration.FORMATS as Record<string, string>)[format]);
@@ -173,8 +174,10 @@ export function HistoryImportScreen() {
     try {
       setFilter(outcome);
       setReport(await api.importBatchReport(owner, id, outcome || null));
+      return true;
     } catch (e) {
       toast({ kind: "err", title: t("settings.history.reportUnavailable"), message: serverMessage(e) });
+      return false;
     }
   }
 
@@ -184,7 +187,7 @@ export function HistoryImportScreen() {
     setPaused("");
     let changed = false;
     try {
-      const hash = Migration.fileHash(file.text), envoi = file.carnet ? Migration.appels(parsed, { hash, name: file.name }) : null;
+      const hash = Migration.empreinte(parsed, file.text), envoi = file.carnet ? Migration.appels(parsed, { hash, name: file.name }) : null;
       let b = envoi ? await api.importCall(owner, envoi.ouvrir) : await api.importBatchOpen(owner, { format: parsed.format, hash, total: parsed.total, name: file.name });
       const resumed = !!b.resumed;
       setBatch(b);
@@ -200,8 +203,10 @@ export function HistoryImportScreen() {
         }
       }
       if (b.status !== "open") {
-        await openReport(b.id);
-        toast({ kind: "ok", title: t("settings.history.doneTitle"), message: t("settings.history.doneText", { count: b.counts.added, linked: n(b.counts.linked) }) });
+        // The report could not be read again: a carnet still says what came back.
+        if (!(await openReport(b.id)) && file.carnet) setReport({ ...b, rows: [] });
+        // F21: a carnet says it on the screen itself, in the same words.
+        if (!file.carnet) toast({ kind: "ok", title: t("settings.history.doneTitle"), message: t("settings.history.doneText", { count: b.counts.added, linked: n(b.counts.linked) }) });
       }
     } catch (e) {
       toast({ kind: "err", title: t("settings.history.interrupted"), message: serverMessage(e) });
@@ -230,7 +235,33 @@ export function HistoryImportScreen() {
   const unknown = parsed ? Object.entries(parsed.unknownSports) : [];
   const total = batch ? batch.total_rows : parsed?.total ?? 0;
   const done = batch ? batch.done_rows : 0;
-  const carnet = file?.carnet ?? null, attend = carnet ? preview?.reasons.recent ?? 0 : 0;
+  const carnet = file?.carnet ?? null, simple = report ? report.format === "titan_carnet" || !!carnet : false;
+  const ligne = (r: MigrationPlan) => {
+    const s = r.item ? { sport: r.item.sport, at: r.item.startedAt, zone: r.zone, minutes: r.item.minutes, km: r.item.km } : null;
+    if (s) return deuxParLigne([rang(r.row, !!carnet), Sports.label(s.sport), when(s.at, s.zone), ...(s.minutes === null ? [] : [minutesText(s.minutes)]), ...(s.km ? [kmText(s.km)] : [])]);
+    if (r.attente) return deuxParLigne([rang(r.row, !!carnet), ...(r.sport ? [Sports.label(r.sport)] : []), when(new Date(r.attente.ms).toISOString(), r.attente.zone)]);
+    return deuxParLigne([rang(r.row, !!carnet), reasonLabel(r.reason || "")]);
+  };
+  const fuseau = parsed && placeless(parsed) ? (
+    <>
+      {!zone ? <T variant="small" tone="muted" testID="history-zone-note">{t("settings.history.zoneSupposed")}</T> : null}
+      <ListRow title={zoneTitle(parsed)} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" />
+      <LocalSheet tall visible={zones} onClose={() => setZones(false)} title={zoneTitle(parsed)}>
+        {zoneChoices(parsed.tz).map((z, i, all) => <ListRow key={z} testID={`zone-${z}`} title={placeName(z)} selected={z === parsed.tz} last={i === all.length - 1} onPress={() => { setZone(z); setZones(false); }} />)}
+      </LocalSheet>
+    </>
+  ) : null;
+  const sports = unknown.map(([raw, count]) => (
+    <View key={raw} style={{ gap: 4 }} testID={`history-sport-${raw}`}>
+      <T variant="small">{t("settings.history.sportToClassify", { raw, count })}</T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {Sports.search(raw, { limit: 3 }).map((s) => <Chip key={s.id} label={s.label} onPress={() => setSportMap((m) => ({ ...m, [raw]: s.id }))} testID={`history-sport-${raw}-${s.id}`} />)}
+        <Chip label={t("settings.history.skipSport")} onPress={() => setSportMap((m) => ({ ...m, [raw]: "skip" }))} testID={`history-sport-${raw}-skip`} />
+      </View>
+    </View>
+  ));
+  const retour = <Button kind="secondary" label={t("settings.history.myImports")} onPress={() => { setReport(null); setFile(null); setBatch(null); loadBatches(); }} testID="history-back" />;
+  const retrait = report && report.status !== "withdrawn" ? <Button kind="danger" label={t("settings.history.withdraw")} onPress={withdraw} disabled={!online} testID="history-withdraw" /> : null;
   return (
     <Screen>
       <T tone="muted">{t("settings.history.intro")}</T>
@@ -245,67 +276,57 @@ export function HistoryImportScreen() {
         {parseError ? <T variant="small" tone="warn" testID="history-parse-error">{parseError}</T> : null}
       </Card>
 
-      {parsed && preview && !report ? (
+      {parsed && preview && !report && carnet ? (
+        <CarnetApercu nom={file?.name ?? ""} carnet={carnet} preview={preview} sante={sante} sports={sports.length ? sports : null} fuseau={fuseau} ligne={ligne} mienne={mienne} onMienne={setMienne} batch={batch} paused={paused} busy={busy} online={online} onRun={run} />
+      ) : null}
+
+      {parsed && preview && !report && !carnet ? (
         <Card style={{ gap: 6 }} testID="history-summary">
-          <T variant="bodyStrong">{carnet ? t("settings.carnet.resume", { name: file?.name ?? "", count: parsed.total }) : t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
-          {carnet ? (
-            <View style={{ gap: 6 }} testID={`history-carnet-${carnet.etat}`}>
-              <T variant="bodyStrong">{t(`settings.carnet.etat.${carnet.etat}` as MessageKey, { le: carnet.le ? jour(carnet.le) : "" })}</T>
-              <T variant="small">{t("settings.carnet.gain")}</T>
-              {carnet.recentes ? <T variant="small">{t("settings.carnet.recentes")}</T> : null}
-              {attend ? <T variant="small" testID="history-carnet-wait">{`${t("settings.carnet.attend", { count: attend })} ${t("settings.carnet.attendPourquoi", { le: jour((parsed.toutRevient ?? 0) + 864e5) })}`}</T> : null}
-              {attend && carnet.sansMarque ? <T variant="small" testID="history-carnet-nomark">{t("settings.carnet.sansMarque")}</T> : null}
-              {carnet.sante && !sante ? <T variant="small" testID="history-carnet-health">{t("settings.carnet.santeReste")}</T> : null}
-              {carnet.ailleurs ? <><T variant="small">{t("settings.carnet.ailleurs")}</T><View style={{ marginHorizontal: -space.s4 }}><ToggleRow label={t("settings.carnet.confirmer")} value={mienne} onChange={setMienne} disabled={busy} last testID="history-carnet-mine" /></View></> : null}
-            </View>
-          ) : null}
+          <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
           <T variant="small">{parsed.format === "csv_profile" ? zone ? t("settings.history.tzChosen", { place: placeName(zone) }) : t("settings.history.tzPhone", { tz: placeName(parsed.tz) }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
-          {placeless(parsed) && !zone ? <T variant="small" tone="muted" testID="history-zone-note">{t("settings.history.zoneSupposed")}</T> : null}
-          {placeless(parsed) ? <ListRow title={zoneTitle(parsed)} note={placeName(parsed.tz)} last onPress={() => setZones(true)} testID="history-zone" /> : null}
-          <LocalSheet tall visible={zones} onClose={() => setZones(false)} title={zoneTitle(parsed)}>
-            {zoneChoices(parsed.tz).map((z, i, all) => <ListRow key={z} testID={`zone-${z}`} title={placeName(z)} selected={z === parsed.tz} last={i === all.length - 1} onPress={() => { setZone(z); setZones(false); }} />)}
-          </LocalSheet>
+          {fuseau}
           <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>
-          {Object.entries(preview.reasons).filter(([k]) => !(carnet && k === "recent")).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k).replace(/\.$/, ""), count: n(v) })}</T>)}
-          {unknown.map(([raw, count]) => (
-            <View key={raw} style={{ gap: 4 }} testID={`history-sport-${raw}`}>
-              <T variant="small">{t("settings.history.sportToClassify", { raw, count })}</T>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {Sports.search(raw, { limit: 3 }).map((s) => <Chip key={s.id} label={s.label} onPress={() => setSportMap((m) => ({ ...m, [raw]: s.id }))} testID={`history-sport-${raw}-${s.id}`} />)}
-                <Chip label={t("settings.history.skipSport")} onPress={() => setSportMap((m) => ({ ...m, [raw]: "skip" }))} testID={`history-sport-${raw}-skip`} />
-              </View>
-            </View>
-          ))}
+          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k).replace(/\.$/, ""), count: n(v) })}</T>)}
+          {sports}
           {(["add", "link", "review", "skip"] as const).map((plan) => {
             const rows = preview.rows.filter((r) => r.plan === plan);
             if (!rows.length) return null;
             return (
               <View key={plan} style={{ gap: 2 }} testID={`history-plan-${plan}`}>
                 <T variant="bodyStrong">{t("settings.history.labelCount", { label: PLAN(plan), count: n(rows.length) })}</T>
-                {rows.slice(0, 20).map((r) => (
-                  <T key={r.row} variant="small" tone="muted">
-                    {deuxParLigne(r.item ? [rang(r.row, !!carnet), Sports.label(r.item.sport), when(r.item.startedAt, r.zone), ...(r.item.minutes === null ? [] : [minutesText(r.item.minutes)]), ...(r.item.km ? [kmText(r.item.km)] : [])] : [rang(r.row, !!carnet), raison(r.reason || "", !!carnet)])}
-                  </T>
-                ))}
+                {rows.slice(0, 20).map((r) => <T key={r.row} variant="small" tone="muted">{ligne(r)}</T>)}
                 {rows.length > 20 ? <T variant="small" tone="muted">{t("settings.history.more", { count: rows.length - 20 })}</T> : null}
               </View>
             );
           })}
-          {carnet ? <T variant="small" tone="muted" testID="history-carnet-kept">{`${t(carnet.rendre ? "settings.carnet.repris" : "settings.carnet.reprisSimple")}\n${t(carnet.rendre ? "settings.carnet.laisse" : "settings.carnet.laisseSimple")}`}</T> : null}
         </Card>
       ) : null}
 
-      {parsed && !report ? (
+      {parsed && !report && !carnet ? (
         <Card style={{ gap: space.s2 }}>
           {batch ? <ProgressBar value={done / Math.max(1, total)} accessibilityLabel={t("settings.history.progressLabel")} /> : null}
-          {batch ? <T variant="small" testID="history-progress">{t(carnet ? "settings.carnet.avance" : "settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
-          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{carnet?.rendre ? t("settings.carnet.limite") : t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
+          {batch ? <T variant="small" testID="history-progress">{t("settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
+          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
           {paused === "busy" ? <T variant="small" tone="warn">{t("settings.history.pausedBusy")}</T> : null}
-          <Button label={done ? t("settings.history.resume") : t(carnet ? "settings.carnet.importer" : "settings.history.importN", { count: parsed.total })} loading={busy} disabled={!online || (!!carnet?.ailleurs && !mienne)} onPress={run} testID="history-run" />
+          <Button label={done ? t("settings.history.resume") : t("settings.history.importN", { count: parsed.total })} loading={busy} disabled={!online} onPress={run} testID="history-run" />
         </Card>
       ) : null}
 
-      {report ? (
+      {report && simple ? (
+        <CarnetRapport report={report} revient={preview?.revient} retour={retour}>
+          <T variant="small" tone="muted">{`${report.file_name || formatLabel(report.format)}, ${STATUS(report.status)}`}</T>
+          {report.status === "withdrawn" ? withdrawLines(report.withdraw_report).map((line) => <T key={line} variant="small" testID="history-withdrawn">{line}</T>) : null}
+          <Segmented options={FILTRES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} label={t("settings.history.reportRows")} />
+          {report.rows.slice(0, 200).map((r) => (
+            <T key={r.row} variant="small" tone="muted">
+              {deuxParLigne([rang(r.row, true), sorte(r), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason && r.reason !== "recent" ? [reasonLabel(r.reason)] : [])])}
+            </T>
+          ))}
+          {retrait}
+        </CarnetRapport>
+      ) : null}
+
+      {report && !simple ? (
         <Card style={{ gap: 6 }} testID="history-report">
           <T variant="bodyStrong">{`${report.file_name || formatLabel(report.format)}, ${STATUS(report.status)}`}</T>
           <T variant="small" testID="history-report-counts">{deuxParLigne([
@@ -314,17 +335,17 @@ export function HistoryImportScreen() {
             t("settings.history.alreadyImported", { count: report.counts.duplicate }),
             t("settings.history.ignored", { count: report.counts.skipped }),
           ])}</T>
-          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t(report.format === "titan_carnet" ? "settings.carnet.mesure" : "settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
+          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t("settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
           {report.status === "withdrawn" ? withdrawLines(report.withdraw_report).map((line) => <T key={line} variant="small" testID="history-withdrawn">{line}</T>) : null}
           <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} label={t("settings.history.reportRows")} />
           {report.rows.slice(0, 200).map((r) => (
             <T key={r.row} variant="small" tone="muted">
-              {deuxParLigne([rang(r.row, report.format === "titan_carnet"), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason ? [raison(r.reason, report.format === "titan_carnet")] : [])])}
+              {deuxParLigne([rang(r.row, false), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date, r.session.timezone)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])])}
             </T>
           ))}
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Button kind="secondary" label={t("settings.history.myImports")} onPress={() => { setReport(null); setFile(null); setBatch(null); loadBatches(); }} testID="history-back" />
-            {report.status !== "withdrawn" ? <Button kind="danger" label={t("settings.history.withdraw")} onPress={withdraw} disabled={!online} testID="history-withdraw" /> : null}
+            {retour}
+            {retrait}
           </View>
         </Card>
       ) : null}
@@ -335,6 +356,7 @@ export function HistoryImportScreen() {
           {batches === null ? <T variant="small" tone="muted">{t("common.loading")}</T> : !batches.length ? <T variant="small" tone="muted">{t("settings.history.noImports")}</T> : batches.map((b) => (
             <View key={b.id} style={{ gap: 4 }}>
               <T variant="small">{b.status === "open" ? t(b.format === "titan_carnet" ? "settings.carnet.enCoursLot" : "settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)}, ${STATUS(b.status)}`}</T>
+              {b.format === "titan_carnet" && b.status === "done" ? <T variant="small" tone="muted">{phrases("apres", b)}</T> : null}
               <Button kind="ghost" small label={t("settings.history.report")} onPress={() => openReport(b.id)} testID={`history-report-${b.id}`} />
             </View>
           ))}

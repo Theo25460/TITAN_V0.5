@@ -54,6 +54,17 @@ test("un carnet intact : son état, la personne, l'aventure, les séances et leu
   assert.deepEqual(violations, []);
 });
 
+test("une sortie enregistrée : le temps de chaque kilomètre, sans rien répéter ; une natation en mètres entiers", async (t) => {
+  const { p } = await page(t), f = await bon(), [, muscu, course] = f.contenu.seances;
+  Object.assign(course.details.gpxStats, { pauseMinutes: 3, ascent: 120 }); course.details.elevation = 120; Object.assign(muscu, { sport: "swimming", valeur: 1521.4, unite: "m" });
+  await donner(p, fichier(C.ecrire({ ...f, sceau: null })));
+  assert.equal(await p.locator("h2", { hasText: "Séances" }).innerText(), "Séances", "le nombre est déjà dit plus haut");
+  assert.match(plat(await p.locator(".seance").nth(1).innerText()), /1\s?521 m$/);
+  const x = p.locator(".seance").first(); await x.locator("summary").first().click(); await x.locator(".detail").waitFor(); const dit = plat(await x.innerText());
+  assert.match(dit, /Pauses 3 min Par kilomètre Kilomètre 1 5:05$/); assert.doesNotMatch(dit, /Tracé|En mouvement|Distance/);
+  assert.equal(dit.match(/120 m/g).length, 1); assert.equal(dit.match(/52 min/g).length, 1); assert.equal(dit.match(/10,2 km/g).length, 1);
+});
+
 test("une valeur changée se voit, et le cachet se casse", async (t) => {
   const { p } = await page(t), f = await bon();
   f.contenu.seances[0].valeur = 42.195;

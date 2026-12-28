@@ -179,48 +179,95 @@ test("la page de lecture : ouverte dans le navigateur, ou gardée en un fichier 
 const lot = (o: object = {}) => ({ id: "b1", format: "titan_carnet", file_name: "carnet.json", total_rows: 2, status: "done", created_at: ilYa(0), finished_at: ilYa(0), withdrawn_at: null, withdraw_report: null, done_rows: 2, next_row: 2, counts: { added: 2, linked: 0, duplicate: 0, skipped: 0, review: 0 }, reasons: {}, ...o });
 const choisir = async (file: unknown) => { mockFile.text = typeof file === "string" ? file : Carnet.ecrire(file); montrer(<HistoryImportScreen />); await presser("history-pick"); };
 
-test("carnet intact du même compte : tout revient, exercices et séances récentes compris, par les appels du carnet et avec sa marque", async () => {
+/** Ce qui ne se lit que derrière « Voir le détail ». */
+const TECHNIQUE = /ignorée|associée|à ajouter|à vérifier|lot |ligne|%/i;
+const lu = () => screen.getAllByText(/./).map((n: { props: { children?: unknown } }) => [n.props.children].flat(9).filter((x) => typeof x === "string").join("")).join(" ");
+const RIEN = { added: 0, linked: 0, duplicate: 0, skipped: 0, review: 0 };
+
+test("carnet intact du même compte : trois informations et un bouton, puis tout revient, exercices et séances récentes compris", async () => {
   mockEtat.logs = [];
   mockEtat.health = true;
-  mockApi.importCall.mockImplementation(async (_: string, [name]: [string]) => (name === "titan_carnet_open_v1" ? lot({ status: "open", done_rows: 0, next_row: 1, counts: { added: 0, linked: 0, duplicate: 0, skipped: 0, review: 0 } }) : lot({ processed: 2 })));
-  mockApi.importBatchReport.mockResolvedValue({ ...lot(), rows: [{ row: 1, outcome: "skipped", reason: "recent", external_id: null, log_id: null, needs_review: false, withdrawn: null, session: null }] });
+  mockApi.importCall.mockImplementation(async (_: string, [name]: [string]) => (name === "titan_carnet_open_v1" ? lot({ status: "open", done_rows: 0, next_row: 1, counts: RIEN }) : lot({ processed: 2 })));
+  mockApi.importBatchReport.mockResolvedValue({ ...lot({ counts: { ...RIEN, added: 2, duplicate: 3 }, total_rows: 5, done_rows: 5 }), rows: [{ row: 1, outcome: "added", reason: null, external_id: null, log_id: null, needs_review: false, withdrawn: null, session: null }] });
   await choisir(await scelle([seance(1, 60), seance(2, 5)]));
   await screen.findByTestId("history-carnet-scelle");
-  expect(screen.getByText("Tes séances des 30 derniers jours reviennent aussi.")).toBeTruthy();
+  expect(screen.getByTestId("history-carnet-bilan")).toHaveTextContent("2 séances vont revenir.");
   expect(screen.getByText("Ces séances reviennent sans XP, sans crédit et sans rang.")).toBeTruthy();
   expect(screen.queryByTestId("history-carnet-wait")).toBeNull();
-  await act(async () => { fireEvent.press(screen.getByText("Importer 2 séances")); });
-  await screen.findByTestId("history-report");
+  expect(lu()).not.toMatch(TECHNIQUE);
+  // Le détail est fermé ; ouvert, il dit chaque séance et ce qui revient.
+  expect([screen.queryByText(/^Séance 1/), screen.queryByTestId("history-carnet-kept")]).toEqual([null, null]);
+  await presser("history-carnet-detail");
+  expect(screen.getByText("Vont revenir : 2")).toBeTruthy();
+  expect(screen.getByText(/^Séance 1, Course à pied/)).toBeTruthy();
+  expect(screen.getByTestId("history-carnet-kept")).toHaveTextContent(/Repris : date, sport, valeur, durée, ressenti, note, exercices et mesures\./);
+  await act(async () => { fireEvent.press(screen.getByText("Reprendre 2 séances")); });
+  await screen.findByTestId("history-carnet-final");
   const calls = mockApi.importCall.mock.calls.map((c) => c[1] as [string, Record<string, unknown>]);
   expect(calls.map((c) => c[0])).toEqual(["titan_carnet_open_v1", "titan_carnet_rows_v1"]);
   expect(calls[1]![1].p_mark).toBe(MARQUE);
   expect(JSON.stringify(calls[1]![1].p_items)).toMatch(/"avg_hr":148/);
-  expect(screen.getByText("2 / 2 séances importées ou expliquées (100 %)")).toBeTruthy();
   expect([mockApi.importBatchOpen.mock.calls.length, mockApi.importBatchRows.mock.calls.length]).toEqual([0, 0]);
-  expect(screen.getByText(/^Séance 1, Ignorée\s*Séance de moins de 30 jours\.$/)).toBeTruthy();
+  expect(screen.getByTestId("history-carnet-final")).toHaveTextContent("2 séances sont revenues. 3 y étaient déjà.");
+  expect(lu()).not.toMatch(TECHNIQUE);
+  expect(screen.queryByTestId("history-withdraw")).toBeNull();
+  await presser("history-carnet-detail");
+  expect([screen.getByText("Séance 1, Revenue"), screen.getByTestId("history-withdraw")].every(Boolean)).toBe(true);
+  await presser("history-carnet-journal");
+  expect(mockNavigate).toHaveBeenCalledWith("Journal");
 });
 
-test("carnet d'un autre compte : une confirmation, et les séances récentes attendent avec leur date", async () => {
+test("le réseau tombe après la dernière séance : l'écran dit quand même ce qui est revenu", async () => {
+  mockEtat.logs = [];
+  mockApi.importCall.mockResolvedValue(lot());
+  mockApi.importBatchReport.mockRejectedValue(new Error("Failed to fetch"));
+  await choisir(await scelle([seance(1, 60), seance(2, 5)]));
+  await act(async () => { fireEvent.press(await screen.findByText("Reprendre 2 séances")); });
+  expect(await screen.findByTestId("history-carnet-final")).toHaveTextContent("2 séances sont revenues.");
+  expect(screen.queryByTestId("history-run")).toBeNull();
+});
+
+test("rien à reprendre : aucun bouton pour importer, le journal à la place", async () => {
+  await choisir(await scelle([seance(1, 60), seance(2, 5)]));
+  await screen.findByTestId("history-carnet-scelle");
+  expect(screen.getByTestId("history-carnet-bilan")).toHaveTextContent("Aucune séance ne revient aujourd’hui. 2 sont déjà dans ton journal.");
+  expect(screen.queryByTestId("history-run")).toBeNull();
+  await presser("history-carnet-journal");
+  expect(mockNavigate).toHaveBeenCalledWith("Journal");
+});
+
+test("carnet d'un autre compte : la question juste au-dessus du bouton, et les séances récentes attendent avec leur date", async () => {
   mockEtat.logs = [];
   await choisir(await scelle([seance(1, 60), seance(2, 5)], { marque: AUTRE }));
   await screen.findByText("Ce carnet vient d’un autre compte.");
-  expect(screen.getByTestId("history-carnet-wait")).toHaveTextContent(/1 séance de moins de 30 jours ne revient pas encore\. Ce délai garde les classements justes\. Rouvre ce fichier à partir du .+\./);
+  expect(screen.getByTestId("history-carnet-bilan")).toHaveTextContent(/^1 séance va revenir\. 1 attend le \d+(er)? \S+\.$/);
+  expect(screen.getByTestId("history-carnet-wait")).toHaveTextContent("Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier à cette date.");
   expect(screen.getByTestId("history-carnet-health")).toBeTruthy();
   await presser("history-run");
   expect(mockApi.importCall).not.toHaveBeenCalled();
   await presser("history-carnet-mine");
-  mockApi.importCall.mockResolvedValue(lot());
-  mockApi.importBatchReport.mockResolvedValue({ ...lot(), rows: [] });
+  const fin = { counts: { ...RIEN, added: 1, skipped: 1 }, reasons: { recent: 1 } };
+  mockApi.importCall.mockResolvedValue(lot(fin));
+  mockApi.importBatchReport.mockResolvedValue({ ...lot(fin), rows: [{ row: 2, outcome: "skipped", reason: "recent", external_id: null, log_id: null, needs_review: false, withdrawn: null, session: null }] });
   await presser("history-run");
   const calls = mockApi.importCall.mock.calls.map((c) => c[1] as [string, Record<string, unknown>]);
   expect(calls[0]![0]).toBe("titan_carnet_open_v1");
   expect(JSON.stringify(calls)).not.toContain(AUTRE);
+  expect(screen.getByTestId("history-carnet-final")).toHaveTextContent(/^1 séance est revenue\. 1 attend le \d+(er)? \S+\.$/);
+  await presser("history-carnet-detail");
+  expect(screen.getByText("Séance 2, En attente")).toBeTruthy();
 });
 
 test("carnet sans marque : l'écran propose d'en enregistrer un nouveau", async () => {
   mockEtat.logs = [];
   await choisir(await scelle([seance(1, 60), seance(2, 5)], { marque: null }));
   expect(await screen.findByTestId("history-carnet-nomark")).toHaveTextContent("Ce carnet ne dit pas de quel compte il vient. Enregistres-en un nouveau : il le dira.");
+});
+
+test("« Mes imports » dit d'un carnet ce qui est revenu, pas des comptes", async () => {
+  mockApi.importBatches.mockResolvedValue([lot({ counts: { ...RIEN, added: 12, duplicate: 34 } })] as never);
+  montrer(<HistoryImportScreen />);
+  expect(await screen.findByText("12 séances sont revenues. 34 y étaient déjà.")).toBeTruthy();
 });
 
 test("carnet modifié : refusé avec sa phrase et un lien pour le lire ; carnet abîmé : refusé", async () => {
@@ -245,10 +292,14 @@ test("serveur sans la migration : le carnet entre comme un ancien export, par le
   mockApi.importCall.mockResolvedValue(lot());
   mockApi.importBatchReport.mockResolvedValue({ ...lot({ format: "titan_json" }), rows: [] });
   await choisir(await scelle([seance(1, 60), seance(2, 5)]));
-  expect(await screen.findByTestId("history-carnet-kept")).toHaveTextContent(/Repris : date, sport, valeur, durée, ressenti et note\./);
+  await screen.findByTestId("history-carnet-scelle");
+  await presser("history-carnet-detail");
+  expect(screen.getByTestId("history-carnet-kept")).toHaveTextContent(/Repris : date, sport, valeur, durée, ressenti et note\./);
   await presser("history-run");
   const [name, args] = mockApi.importCall.mock.calls[0]![1] as [string, Record<string, unknown>];
   expect([name, args.p_format]).toEqual(["titan_import_batch_open_v1", "titan_json"]);
+  // Une séance attend : l'empreinte n'est pas celle du fichier seul, il pourra revenir plus tard.
+  expect([/^[0-9a-f]{16}$/.test(String(args.p_file_hash)), args.p_file_hash === Migration.fileHash(mockFile.text)]).toEqual([true, false]);
 });
 
 test("un carnet peut peser plus de 20 Mo, un autre fichier non ; au-delà de 30 Mo, aucun", async () => {

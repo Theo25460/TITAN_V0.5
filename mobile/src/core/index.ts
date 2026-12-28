@@ -199,10 +199,10 @@ export type MigrationCarnet = { etat: "scelle" | "modifie" | "libre" | "cle_inco
 export type MigrationCall = [name: string, args: Record<string, unknown>];
 export type MigrationItem = { id: string; sport: string; startedAt: string; /** Null: a session of a carnet that never had one. */ minutes: number | null; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
 export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null;
-  /** F27: the zone the row is counted in, how it is known, and whether the file wrote it. */ zone?: string; zoneSource?: ZoneSource; zoneWritten?: boolean; deviceZone?: string | null };
-export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null; /** F21. */ carnet?: MigrationCarnet; /** The day after which the whole carnet comes back. */ toutRevient?: number | null };
+  /** F27: the zone the row is counted in, how it is known, and whether the file wrote it. */ zone?: string; zoneSource?: ZoneSource; zoneWritten?: boolean; deviceZone?: string | null; /** F21: a recent session of a carnet waits. */ attente?: { ref: string | null; ms: number; zone: string | null } };
+export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null; /** F21. */ carnet?: MigrationCarnet; };
 export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; zone?: string | null; sport: string; inFile: boolean } | null; reasons?: string[] };
-export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[] };
+export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[]; /** F21: when the last waiting session comes of age. */ revient?: number | null };
 export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number; tzSource?: "device" | "chosen"; appareil?: string; carnet?: MigrationCarnet | null; /** The agreement on health data: without it, these measures stay in the file. */ sante?: boolean };
 export type ImportBatch = {
   id: string; format: MigrationFormat; file_name: string | null; total_rows: number; status: "open" | "done" | "withdrawn"; created_at: string; finished_at: string | null;
@@ -221,6 +221,10 @@ export const Migration = g.TitanMigration as {
   parse(text: string, opts?: MigrationOptions): MigrationParsed;
   preview(parsed: MigrationParsed, logs: Partial<TrainingLog>[]): MigrationPreview;
   fileHash(text: string): string;
+  /** F21: the hash of a batch; it changes with what waits, so that the same carnet can be opened again later. */
+  empreinte(parsed: MigrationParsed, text: string): string;
+  /** F21: a preview or a batch in four numbers: back, already here, waiting, left aside. */
+  bilan(source: { counts: MigrationPreview["counts"] | ImportBatch["counts"]; reasons: Record<string, number> }): { reviennent: number; la: number; attendent: number; reste: number };
   chunks(parsed: MigrationParsed, nextRow?: number, size?: number): Record<string, unknown>[][];
   /** F21: the packets of any file, and the two calls that send them. */
   lots(parsed: MigrationParsed, nextRow?: number): Record<string, unknown>[][];

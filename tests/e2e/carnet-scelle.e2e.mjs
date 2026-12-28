@@ -142,7 +142,7 @@ test("le carnet d'un autre compte : rien sans confirmation, et les séances réc
   const texte = await faireCarnet(journal(), { marque: "a".repeat(32) }), srv = serveur({ logs: [] }), { page } = await reglages(t, srv, { chemin: "/reglages#importer" });
   await choisir(page, texte); await lot(page).locator("[data-mig-mienne]").waitFor();
   assert.match(await bilan(page), /^2 séances vont revenir\. 1 attend le \d+(er)? \S+\. 1 reste de côté\.$/);
-  assert.equal(plat(await lot(page).locator("[data-mig-attend]").innerText()), "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier ce jour-là.");
+  assert.equal(plat(await lot(page).locator("[data-mig-attend]").innerText()), "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier à cette date.");
   assert.match(await lisible(page), /Ce carnet vient d’un autre compte\. Ces séances sont les miennes Changer de fichier Reprendre 2 séances$/, "la question est juste au-dessus du bouton");
   assert.ok(await lot(page).locator("[data-mig-run]").isDisabled());
   await lot(page).getByLabel("Ces séances sont les miennes").check();
@@ -184,6 +184,13 @@ test("les séances qui attendaient reviennent avec le même fichier, une fois le
   assert.equal(await bilan(page), "1 séance va revenir. 2 sont déjà dans ton journal. 1 reste de côté.");
   await lot(page).locator("[data-mig-back]").click(); await importer();
   assert.equal(await final(page), "1 séance est revenue. 2 y étaient déjà. 1 reste de côté."); assert.equal(srv.logs.length, 3); assert.deepEqual(erreurs, []);
+});
+
+test("le rapport ne se relit pas : l'écran dit quand même ce qui est revenu, sans proposer de recommencer", async (t) => {
+  const texte = await faireCarnet(journal(), { scelle: false }), srv = serveur({ logs: [] }), { page } = await reglages(t, srv, { chemin: "/reglages#importer" }), vrai = srv.repondre;
+  srv.repondre = (nom, a) => (nom === "titan_import_batch_v1" ? { __erreur: { code: "57014", message: "canceling statement due to statement timeout" } } : vrai(nom, a));
+  await choisir(page, texte); await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
+  assert.match(await final(page), /^2 séances sont revenues\./); assert.equal(await lot(page).locator("[data-mig-run]").count(), 0);
 });
 
 test("une séance récente déjà au journal n'attend pas : elle y est", async (t) => {

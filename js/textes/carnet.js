@@ -61,7 +61,7 @@
       attendEncore: { un: "{nb} attend encore.", plusieurs: "{nb} attendent encore." },
       reste: { un: "{nb} reste de côté.", plusieurs: "{nb} restent de côté." },
       gain: "Ces séances reviennent sans XP, sans crédit et sans rang.",
-      attendPourquoi: "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier ce jour-là.",
+      attendPourquoi: "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier à cette date.",
       attendPret: "Leur délai est passé. Rouvre ce fichier pour les reprendre.",
       reprendre: { un: "Reprendre {nb} séance", plusieurs: "Reprendre {nb} séances" },
       avance: { un: "{nb} séance sur {total}", plusieurs: "{nb} séances sur {total}" },

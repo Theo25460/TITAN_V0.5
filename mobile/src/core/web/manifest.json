@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "80a8d69ee3b4a5f6a08ead95c20b79799c6fc1e6",
+  "sha": "e8318592537160daad7c81d020564f5327e10b85",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -68,7 +68,7 @@
     "accords.js": "566b2c942457012439300e52f608dada20d1d4aa939f6f1eb91f2e18b9a16a75",
     "session-match.js": "52476a8e99d55651c3e025d6a9377659583bfcd5fe80c3ec1234fdaf1414a13f",
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
-    "history-migration.js": "d74bbeb3a935b0d0247895204c3e0cc1af2f255640ed707bf78fc06f6cd8d5d3",
+    "history-migration.js": "bc2f124f5c8e7ce751170583d935233f773059bd70e8c349ee156947a02cb2f7",
     "history-window.js": "4a6c65ffa52232c752e407b2df2f0b2eedc5e50d17cf7951753c067145f58653",
     "serveur-calme.js": "f03a69c367ee8e4bd5325963ac00cc8e84acfdea7494d181aceefcbdeb01520e",
     "week-plan.js": "b7f2ca63ac6f0a4f74c77bb9052575560360ea88179c62a041e2985607f0c528",

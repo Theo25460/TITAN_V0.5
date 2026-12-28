@@ -331,7 +331,11 @@
           render();
         }
       }
-      if (b.status !== "open") await openReport(b.id);
+      if (b.status !== "open") {
+        await openReport(b.id);
+        // Le rapport n'a pas pu être relu : un carnet dit quand même ce qui est revenu.
+        if (current() && st.step !== "report" && simple(b.format)) { st.report = { ...b, rows: [] }; st.step = "report"; }
+      }
     } catch (e) {
       if (current()) st.error = message(e);
     } finally {

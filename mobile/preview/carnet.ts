@@ -21,7 +21,9 @@ if (CARNET) {
   const avant = globalThis.fetch;
   globalThis.fetch = (async (url: RequestInfo | URL, o?: RequestInit) => (String(url).endsWith("/carnet-sceau") ? new Response(JSON.stringify(await carnet(JSON.parse(String(o?.body)).sante)), { status: 200 }) : avant(url, o))) as typeof fetch;
 }
-const carnet = (sante: boolean) => sceller(Carnet.composer({ profile: profile as never, trainingLogs: [...logs, ...archived] }, { noms: Carnet.nomsDe({ t: null }), sante }),
+/** Des séances que le journal n'a plus : douze anciennes, et deux récentes qui attendent quand le carnet vient d'un autre compte. */
+const absentes = Array.from({ length: 14 }, (_, i) => ({ ...logs[i % logs.length]!, id: `x${i}`, client_event_id: `f000000${i.toString(16)}-0000-4000-8000-000000000001`, archived_at: null, date: new Date(Date.now() - (i < 2 ? 9 + i * 4 : 60 + i * 9) * 864e5 - 5 * 36e5).toISOString() }));
+const carnet = (sante: boolean) => sceller(Carnet.composer({ profile: profile as never, trainingLogs: [...logs, ...archived, ...absentes] as never }, { noms: Carnet.nomsDe({ t: null }), sante }),
   { cle: CLE, compte: etat === "ailleurs" ? "f".repeat(32) : MARQUE, nacl, signer: (m: Uint8Array) => base64url(N.sign.detached(m, secrete)) });
 
 /** The file « chosen » on the import screen. */
@@ -31,4 +33,11 @@ export async function fichierChoisi(): Promise<string> {
   const texte = Carnet.ecrire(f);
   return etat === "abime" ? texte.slice(0, 2000) : texte;
 }
-export const reponseCarnet = (nom: string): unknown => ({ titan_feature_flags_v1: { flags: { "screens.carnet": true } }, titan_carnet_mark_v1: MARQUE, titan_import_batches_v1: [] } as Record<string, unknown>)[nom] ?? null;
+/** Le lot que rend le serveur imité : les absentes reviennent, le reste y était déjà. */
+const lot = (args: Record<string, unknown>) => {
+  const total = logs.length + archived.length + absentes.length, attend = etat === "ailleurs" ? 2 : 0, le = new Date().toISOString();
+  return { id: "b1", format: "titan_carnet", file_name: "carnet-titan.json", total_rows: total, status: "done", created_at: le, finished_at: le, withdrawn_at: null, withdraw_report: null, done_rows: total, next_row: total, processed: total, args: Object.keys(args).length,
+    counts: { added: 14 - attend, linked: 0, duplicate: total - 14, skipped: attend, review: 0 }, reasons: attend ? { recent: attend } : {},
+    rows: absentes.map((l, i) => ({ row: i + 1, outcome: i < attend ? "skipped" : "added", reason: i < attend ? "recent" : null, external_id: null, log_id: null, needs_review: false, withdrawn: null, session: i < attend ? null : { date: l.date, sport: l.sport, val: l.val, unit: l.unit, archived: false, corrected: false } })) };
+};
+export const reponseCarnet = (nom: string, args: Record<string, unknown> = {}): unknown => (/^titan_(carnet_open|carnet_rows|import_batch)_v1$/.test(nom) ? lot(args) : ({ titan_feature_flags_v1: { flags: { "screens.carnet": true } }, titan_carnet_mark_v1: MARQUE, titan_import_batches_v1: [] } as Record<string, unknown>)[nom] ?? null);
