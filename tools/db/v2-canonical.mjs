@@ -317,6 +317,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,
       note: "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate." }],
   },
+  {
+    name: "v2-38", title: "La mesure choisie et le cairn", by: "F15 (le défi à égalité, 28/12/2026)",
+    requires: "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+    migrations: [{ lot: "F15", old: null, version: "20270105320100", name: "shared_cairn", oldPackage: null,
+      note: "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

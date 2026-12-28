@@ -16,6 +16,7 @@ import { sheetsClosed } from "../../ui/modalTurn";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
+import { useRangCairn } from "../commune/Cairn";
 import { useVueDefis } from "../commune/Defis";
 import { ChallengeLinkCard } from "./ChallengeLinkCard";
 import { ChallengeSheet, togetherSentence } from "./ChallengeSheet";
@@ -47,7 +48,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   const { act, busy } = useAct(owner, cordeeRefusal);
   const duo = useDuo(owner);
   const cordees = useCordees(owner);
-  const commune = useServerFlag(COMMUNE_FLAG), neufs = useVueDefis(owner, navigation);
+  const commune = useServerFlag(COMMUNE_FLAG), neufs = useVueDefis(owner, navigation), cairn = useRangCairn(owner, navigation);
   const shared = useShared(owner);
   // Quand la Cordée est ouverte (N8), ces routes vont à leur fin et aucune nouvelle ne part.
   const suiteOn = useServerFlag("screens.cordee_suite") && !commune;
@@ -94,6 +95,8 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   const versants = commune && d?.status !== "active" && !waits ? neufs.devant : null;
   const first = d?.status === "active" || waits || commune ? null : running.find(isTogether) ?? null;
   const rows: Row[] = commune ? neufs.rangs(!!versants) : [];
+  // « Pierre après pierre » (F15), derrière son propre drapeau : en tête une fois sa mesure choisie, sinon avec ce qui se lance.
+  if (cairn?.enCours) rows.unshift({ id: "cairn", el: cairn.el });
   if (d?.status === "pending" && d.role !== "invitee") rows.push({ id: "duo", el: (last, to) => <ListRow key="duo" visual={<Face id={portraitOf(d.partner.id, friends)} who={d.partner.id} name={d.partner.name} />} title={t("community.duo.sent", { name: firstName(d.partner.name) })} detail={t("community.friends.waiting")} onPress={() => to(() => setSheet("duo"))} last={last} testID="duo-open" /> });
   const page = (id: string) => () => navigation.navigate("Cordee", { id });
   for (const c of cordees.list.filter((x) => (x.status === "active" && x.myStatus === "joined") || choosing(x, suiteOn))) rows.push({
@@ -157,7 +160,10 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
 
         <View style={styles.section}>
           <Txt as="section">{t("community.challenge.launch")}</Txt>
-          {commune ? (friends.length ? <View>{neufs.formats}</View> : <Button kind="secondary" icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />) : <View>{starts.map((s, i) => <ListRow key={s.kind} visual={<Mark icon={s.icon} framed={false} />} title={t(`community.new.${s.kind}`)} detail={s.detail} onPress={() => setKind(s.kind)} last={i === starts.length - 1} testID={`launch-${s.kind}`} />)}</View>}
+          {commune ? (<>
+            {friends.length ? null : <Button kind="secondary" icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />}
+            <View>{cairn && !cairn.enCours ? cairn.el(!friends.length) : null}{friends.length ? neufs.formats : null}</View>
+          </>) : <View>{starts.map((s, i) => <ListRow key={s.kind} visual={<Mark icon={s.icon} framed={false} />} title={t(`community.new.${s.kind}`)} detail={s.detail} onPress={() => setKind(s.kind)} last={i === starts.length - 1} testID={`launch-${s.kind}`} />)}</View>}
         </View>
 
         {over.length || archives.length ? (
