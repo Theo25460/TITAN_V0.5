@@ -42,14 +42,14 @@ def ruine():
     return dict(k, exposition=1.45), dict(bloom=.5, seuil=.66)
 
 
-def isaure_au_feu(t, de, vers, mm, puiss=1.0):
+def isaure_au_feu(t, de, vers, mm, puiss=1.0, feu=.55):
     import isaure as I
     from effaces import fleurs_closes
     with fleurs_closes():
         k, o, fl, la = I.lieu()
-    base = [I.points(q) for q in fl]
     o.poser(t)
-    I.flammes(fl, base, t)
+    fl.garde = True
+    fl.poser(feu)
     for q in la:
         q.data.energy *= puiss
     x, y = I.FEU
@@ -99,7 +99,7 @@ def premiere_lumiere():
 
 SCENES = {'1a': lambda: vue_du_pays(9), '1b': lambda: vue_du_pays(1), '2': ruine,
           '3': lambda: isaure_au_feu(.06, (.55, -5.4, 1.75), (.22, 0, 1.25), 34),
-          '4': lambda: isaure_au_feu(.66, (.86, -2.05, 1.24), (.26, 1.0, 1.02), 36, .7),
+          '4': lambda: isaure_au_feu(.66, (.86, -2.05, 1.24), (.26, 1.0, 1.02), 36, 1.15),
           '5': heron_au_loin, '6': premiere_lumiere}
 
 
@@ -149,6 +149,8 @@ if __name__ == '__main__':
         k.pop('transparent', 0)
         sc = reglages_rendu(int(L * e), int(H * e), int(v('--spp', 14 if ess else 70)), **k)
         sc.cycles.volume_bounces = 0
+        if '--garder' in a:                                                  # la scène montée, pour régler une lumière sans tout reconstruire
+            bpy.ops.wm.save_as_mainfile(filepath=travail(f'blend/ouv-{n}.blend'))
         p = rendre(travail(f'gj-ouv-{n}{"-essai" if ess else ""}.png'))
         finir(p, **fin).save(p[:-4] + '-fini.png')
         if n == '6':

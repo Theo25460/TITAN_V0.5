@@ -354,6 +354,26 @@ def h(x, y):
 
 
 # ------------------------------------------------------------------ végétation
+def limbes(c, a, b, long_, large, forme=((.0, .20, .52, .80), (.62, 1., .62)), graine=0):
+    """De vraies feuilles : un limbe ovale et pointu, plié sur sa nervure et arqué, au lieu d'un losange plat. c : centres ; a, b : axes ; onze points par feuille."""
+    r = np.random.default_rng(7000 + graine)
+    n = len(c)
+    nn = np.cross(a, b)
+    nn *= np.where(nn[:, 2:] < 0, -1, 1)
+    pli, arc = r.uniform(.12, .45, (n, 1)), r.uniform(.05, .55, (n, 1))
+    tors = r.normal(0, .18, (n, 1))
+    ligne = lambda u: c + a * long_ * (2 * u - 1) - nn * long_ * arc * (2 * u - .7) ** 2
+    V = [ligne(forme[0][0])]
+    for u, w in zip(forme[0][1:], forme[1]):
+        m = ligne(u)
+        l = large * w
+        V += [m + b * l * (1 + tors) + nn * l * pli, m, m - b * l * (1 - tors) + nn * l * pli]
+    V.append(ligne(1.))
+    V = np.stack(V, 1).reshape(-1, 3)
+    G = [(0, 2, 1), (0, 3, 2), (1, 2, 5, 4), (2, 3, 6, 5), (4, 5, 8, 7), (5, 6, 9, 8), (7, 8, 10), (8, 9, 10)]
+    return V, [tuple(11 * i + q for q in f) for i in range(n) for f in G], len(G)
+
+
 def feuillus(haut=7.5, graine=0, feuilles=(.090, .130, .035), dense=1.0, etale=1.0, nom='feuillu', fleurs=None):
     """Arbre à feuilles : charpente récursive, rameaux, feuilles en petites lames. dense=0 : l'arbre nu."""
     r = np.random.default_rng(graine)
@@ -412,9 +432,10 @@ def feuillus(haut=7.5, graine=0, feuilles=(.090, .130, .035), dense=1.0, etale=1
         b /= np.linalg.norm(b, axis=1, keepdims=True)
         t = r.uniform(.050, .085, (n, 1)) * (haut / 7) ** .5
         k = len(V)
-        V.extend(np.stack([c - a * t, c + b * t * .55, c + a * t, c - b * t * .55], 1).reshape(-1, 3))
-        F.extend((k + 4 * i, k + 4 * i + 1, k + 4 * i + 2, k + 4 * i + 3) for i in range(n))
-        S.extend((2 if fleurs and x < fleurs[1] else 1) for x in r.random(n))
+        v_, f_, g_ = limbes(c, a, b, t * 1.08, t * .60, graine=graine)
+        V.extend(v_)
+        F.extend(tuple(k + q for q in f) for f in f_)
+        S.extend(np.repeat([(2 if fleurs and x < fleurs[1] else 1) for x in r.random(n)], g_).tolist())
     me = bpy.data.meshes.new(nom)
     me.from_pydata([tuple(v) for v in V], [], F)
     me.materials.append(bpy.data.materials.get('ecorce') or mat('ecorce', (.115, .088, .064), .95, bump=1, scale=8, var=.35))
@@ -455,8 +476,8 @@ def lierre(P, N_, taille=.075, m=None, nom='lierre'):
     b = np.cross(a, N_ + r.normal(0, .45, (n, 3)))
     b /= np.linalg.norm(b, axis=1, keepdims=True) + 1e-9
     t = r.uniform(.5, 1.1, (n, 1)) * taille
-    V = np.stack([P - a * t, P + b * t * .7, P + a * t, P - b * t * .7], 1).reshape(-1, 3)
-    return mesh(nom, V, [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(n)], m, smooth=False)
+    V, F, _ = limbes(P, a, b, t * 1.02, t * .80, ((.0, .16, .42, .74), (.85, 1., .55)), n % 97)
+    return mesh(nom, V, F, m, smooth=False)
 
 
 def fleurs_de_pre(nom, col, haut=.32, graine=0, n=6, r0=.021):

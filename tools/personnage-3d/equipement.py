@@ -46,8 +46,8 @@ DOSSIER = (np.array([0, .300, .78]), (.235, .085, .24), np.eye(3))
 POIGNEES = np.array([.215, .338, .985])      # la gauche ; la droite est en face
 
 
-def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9, cotes=1.):
-    """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet, dans le dos ; cotes : la part de cette longueur gardée sur les côtés."""
+def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9, cotes=1., ouvert_bas=None):
+    """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet, dans le dos ; cotes : la part de cette longueur gardée sur les côtés ; ouvert_bas : l'ouverture sous le cou, quand la cape est rejetée derrière les bras."""
     c = s.c
     te, co, ep = c.T['head'], c.T['neck01'], (c.T['upperarm01.L'] + c.T['upperarm01.R']) / 2
     haut = s.pose[:, 2].max()
@@ -66,6 +66,7 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     ls = np.linspace(0, bas, rangs)
     phase = np.cumsum(rg.normal(0, .55, cols))
     V = np.zeros((rangs, cols, 3))
+    a0, A_ = a, np.zeros((rangs, cols))
     u = np.clip((np.abs(a) - math.radians(34)) / math.radians(36), 0, 1)
     part = 1 - (1 - cotes) * u * u * (3 - 2 * u)                       # l'ourlet remonte sur les côtés : les mains et les roues restent libres
     for i, L in enumerate(ls):
@@ -75,6 +76,8 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
             d = (L - lg[-1]) * part
             z, rx, ry = pz[-1] - d * math.cos(evase), prof[-1][1] + d * math.sin(evase), prof[-1][2] + d * math.sin(evase)
         t = np.clip((L - lg[ico]) / max(.01, bas - lg[ico]), 0, 1)
+        a = a0 if ouvert_bas is None else a0 * (1 + (math.radians(180 - ouvert_bas) / a0[-1] - 1) * np.clip((L - lg[ico]) / .14, 0, 1))
+        A_[i] = a
         q = 1 + .085 * t * np.sin(a * 9 + .5 * np.sin(phase * .12) + graine) + .035 * t * np.sin(a * 17 + graine * 2)
         V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[ico - 1] else 0), np.broadcast_to(z, (cols,))]
         arriere = np.exp(-(a / .55) ** 2)
@@ -92,7 +95,7 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     mini = np.zeros_like(R)
     for i in range(3, rangs):
         for j in range(0, cols):
-            d = np.array([-math.sin(a[j]), math.cos(a[j]), 0])
+            d = np.array([-math.sin(A_[i, j]), math.cos(A_[i, j]), 0])
             h_ = ar.ray_cast(Vector((ctr[0], ctr[1], V[i, j, 2])) + Vector(d) * .9, Vector(-d), .9)
             if h_[0] is not None:
                 mini[i, j] = math.hypot(h_[0][0] - ctr[0], h_[0][1] - ctr[1]) + .016
