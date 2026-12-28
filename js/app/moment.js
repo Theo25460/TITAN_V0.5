@@ -296,7 +296,7 @@
   }
   function ecran(m) {
     const u = UI();
-    return `<div class="resultat-corps"><div class="resultat-haut">
+    return `<div class="resultat-corps"><div class="resultat-haut" data-famille="${u.esc(m.famille || "")}">
         <header class="resultat-tete${m.trace ? " avec-trace" : ""}">${m.trace ? `<div class="trace">${m.trace}</div>` : u.sport({ icone: m.icone, famille: m.famille, cadre: true })}
           ${m.partage ? u.boutonIcone({ icone: "share", nom: t("partager"), attrs: { "data-resultat": "partager", "aria-haspopup": "dialog" } }) : ""}</header>
         <h2 class="t-secondaire" id="resultat-titre" tabindex="-1" autofocus>${u.ecrire(m.titre)}</h2>

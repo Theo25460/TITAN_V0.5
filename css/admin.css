@@ -1,25 +1,25 @@
+/* F39 : la console suit la charte du produit (css/titan/jetons.css), dans les deux modes. */
 :root {
-    color-scheme: dark;
-    --admin-bg: #050810;
-    --admin-bg-2: #080d16;
-    --admin-panel: rgba(12, 20, 32, 0.92);
-    --admin-panel-soft: rgba(18, 28, 44, 0.78);
-    --admin-panel-strong: #101a2a;
-    --admin-line: rgba(126, 220, 255, 0.18);
-    --admin-line-strong: rgba(126, 220, 255, 0.34);
-    --admin-text: #f5f9fc;
-    --admin-soft: #c7d7e4;
-    --admin-muted: #8295a8;
-    --admin-cyan: #7edcff;
-    --admin-blue: #38bdf8;
-    --admin-violet: #a78bfa;
-    --admin-green: #46d39a;
-    --admin-orange: #f5a524;
-    --admin-red: #ff5d70;
-    --admin-shadow: 0 18px 54px rgba(0, 0, 0, 0.34);
+    --admin-bg: var(--fond);
+    --admin-bg-2: var(--creux);
+    --admin-panel: var(--fond-feuille);
+    --admin-panel-soft: var(--creux);
+    --admin-panel-strong: var(--creux);
+    --admin-line: var(--trait);
+    --admin-line-strong: var(--trait-ctl);
+    --admin-text: var(--encre);
+    --admin-soft: var(--encre-2);
+    --admin-muted: var(--encre-2);
+    --admin-cyan: var(--encre);
+    --admin-blue: var(--lac);
+    --admin-violet: var(--force);
+    --admin-green: var(--ok);
+    --admin-orange: var(--attention);
+    --admin-red: var(--erreur);
+    --admin-shadow: 0 8px 24px var(--trait);
     --sidebar-width: 288px;
     --topbar-height: 88px;
-    font-family: Inter, Sora, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--police);
 }
 
 * {
@@ -37,26 +37,9 @@ body {
 }
 
 body {
-    background:
-        linear-gradient(180deg, rgba(5, 8, 16, 0.84), #050810 520px),
-        linear-gradient(rgba(126, 220, 255, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(126, 220, 255, 0.035) 1px, transparent 1px),
-        var(--admin-bg);
-    background-size: auto, 42px 42px, 42px 42px, auto;
+    background: var(--fond);
     color: var(--admin-text);
     overflow-x: hidden;
-}
-
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(126, 220, 255, 0.07), transparent 18%, transparent 84%, rgba(167, 139, 250, 0.06)),
-        repeating-linear-gradient(180deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 7px);
-    opacity: 0.58;
-    z-index: -1;
 }
 
 button,
@@ -90,8 +73,8 @@ a {
     align-items: center;
     padding: 24px;
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
-    background: rgba(8, 13, 22, 0.94);
+    border-radius: var(--r-moyen);
+    background: var(--fond-feuille);
     box-shadow: var(--admin-shadow);
 }
 
@@ -100,9 +83,9 @@ a {
     height: 72px;
     object-fit: contain;
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
+    border-radius: var(--r-moyen);
     padding: 8px;
-    background: rgba(126, 220, 255, 0.06);
+    background: var(--creux);
 }
 
 .gate-kicker,
@@ -111,9 +94,8 @@ a {
     margin: 0;
     color: var(--admin-cyan);
     font-size: 0.74rem;
-    font-weight: 900;
+    font-weight: 600;
     letter-spacing: 0;
-    text-transform: uppercase;
 }
 
 .gate-title,
@@ -121,11 +103,10 @@ a {
 .modal-head h2,
 .section-title h2 {
     margin: 4px 0 0;
-    color: #fff;
+    color: var(--encre);
     font-size: clamp(1.6rem, 4vw, 2.6rem);
     line-height: 1;
     letter-spacing: 0;
-    text-transform: uppercase;
 }
 
 .gate-panel p:last-child {
@@ -148,7 +129,7 @@ a {
     gap: 14px;
     padding: 18px 14px;
     border-right: 1px solid var(--admin-line);
-    background: rgba(6, 11, 20, 0.96);
+    background: var(--fond-feuille);
     backdrop-filter: blur(16px);
     z-index: 20;
 }
@@ -159,9 +140,9 @@ a {
     gap: 12px;
     min-height: 58px;
     padding: 8px;
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 8px;
-    background: rgba(255,255,255,0.035);
+    border: 1px solid var(--trait);
+    border-radius: var(--r-moyen);
+    background: var(--creux);
 }
 
 .admin-brand img {
@@ -172,7 +153,7 @@ a {
 
 .admin-brand strong {
     display: block;
-    color: #fff;
+    color: var(--encre);
     font-size: 1rem;
     font-weight: 950;
     letter-spacing: 0;
@@ -184,11 +165,11 @@ a {
     color: var(--admin-muted);
     font-size: 0.72rem;
     font-weight: 800;
-    text-transform: uppercase;
 }
 
 .admin-nav {
     display: grid;
+    grid-auto-rows: max-content;
     gap: 4px;
     overflow-y: auto;
     padding: 2px 2px 8px;
@@ -202,7 +183,7 @@ a {
     gap: 10px;
     align-items: center;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--r-moyen);
     padding: 8px 10px;
     color: var(--admin-muted);
     background: transparent;
@@ -212,9 +193,9 @@ a {
 
 .admin-nav button:hover,
 .admin-nav button.is-active {
-    color: #fff;
+    color: var(--encre);
     border-color: var(--admin-line);
-    background: rgba(126, 220, 255, 0.075);
+    background: var(--creux);
 }
 
 .admin-nav button.is-active i {
@@ -228,7 +209,7 @@ a {
     align-items: center;
     gap: 10px;
     padding-top: 12px;
-    border-top: 1px solid rgba(255,255,255,0.08);
+    border-top: 1px solid var(--trait);
 }
 
 .admin-main {
@@ -274,46 +255,45 @@ a {
     justify-content: center;
     min-height: 28px;
     border-radius: 999px;
-    border: 1px solid rgba(126, 220, 255, 0.2);
+    border: 1px solid var(--trait);
     padding: 0 10px;
-    color: #dff7ff;
-    background: rgba(126, 220, 255, 0.08);
+    color: var(--encre);
+    background: var(--creux);
     font-size: 0.74rem;
-    font-weight: 900;
-    text-transform: uppercase;
+    font-weight: 600;
     white-space: nowrap;
 }
 
 .badge-success {
-    border-color: rgba(70, 211, 154, 0.28);
-    color: #c7f9df;
-    background: rgba(70, 211, 154, 0.11);
+    border-color: var(--trait-ctl);
+    color: var(--ok);
+    background: var(--teinte-jeu);
 }
 
 .badge-warning {
-    border-color: rgba(245, 165, 36, 0.32);
-    color: #ffdca3;
-    background: rgba(245, 165, 36, 0.12);
+    border-color: var(--trait-ctl);
+    color: var(--attention);
+    background: var(--ambre-creux);
 }
 
 .badge-danger {
-    border-color: rgba(255, 93, 112, 0.32);
-    color: #ffc6ce;
-    background: rgba(255, 93, 112, 0.12);
+    border-color: var(--erreur);
+    color: var(--erreur);
+    background: var(--erreur-douce);
 }
 
 .badge-premium {
-    border-color: rgba(167, 139, 250, 0.36);
-    color: #ded4ff;
-    background: rgba(167, 139, 250, 0.12);
+    border-color: var(--trait-ctl);
+    color: var(--force);
+    background: var(--teinte-force);
 }
 
 .admin-btn,
 .icon-button {
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
-    color: #ecfbff;
-    background: rgba(126, 220, 255, 0.08);
+    border-radius: var(--r-moyen);
+    color: var(--encre);
+    background: var(--creux);
     transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
@@ -324,23 +304,23 @@ a {
     justify-content: center;
     gap: 8px;
     padding: 0 13px;
-    font-weight: 900;
+    font-weight: 600;
 }
 
 .admin-btn.primary {
-    color: #031019;
-    border-color: rgba(255,255,255,0.18);
-    background: linear-gradient(135deg, var(--admin-cyan), #d9f8ff);
+    color: var(--fond);
+    border-color: var(--trait);
+    background: var(--encre);
 }
 
 .admin-btn.secondary {
-    color: #dff7ff;
+    color: var(--encre);
 }
 
 .admin-btn.danger {
-    color: #ffecef;
-    border-color: rgba(255, 93, 112, 0.34);
-    background: rgba(255, 93, 112, 0.12);
+    color: var(--erreur);
+    border-color: var(--erreur);
+    background: var(--erreur-douce);
 }
 
 .admin-btn.ghost {
@@ -360,7 +340,7 @@ a {
 .icon-button:hover {
     transform: translateY(-1px);
     border-color: var(--admin-line-strong);
-    background: rgba(126, 220, 255, 0.13);
+    background: var(--creux);
 }
 
 .admin-view {
@@ -376,14 +356,14 @@ a {
 
 .alert {
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
+    border-radius: var(--r-moyen);
     padding: 12px 14px;
     color: var(--admin-soft);
-    background: rgba(12, 20, 32, 0.92);
+    background: var(--fond-feuille);
 }
 
 .alert.danger {
-    border-color: rgba(255, 93, 112, 0.34);
+    border-color: var(--erreur);
 }
 
 .section-head {
@@ -412,9 +392,9 @@ a {
 .chart-panel,
 .health-row {
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
+    border-radius: var(--r-moyen);
     background: var(--admin-panel);
-    box-shadow: 0 12px 34px rgba(0,0,0,0.18);
+    box-shadow: 0 12px 34px var(--trait);
 }
 
 .stat-card {
@@ -428,13 +408,12 @@ a {
 .stat-card span {
     color: var(--admin-muted);
     font-size: 0.76rem;
-    font-weight: 900;
-    text-transform: uppercase;
+    font-weight: 600;
 }
 
 .stat-card strong {
     align-self: end;
-    color: #fff;
+    color: var(--encre);
     font-size: clamp(1.65rem, 4vw, 2.8rem);
     line-height: 0.96;
     letter-spacing: 0;
@@ -451,9 +430,8 @@ a {
 .panel h3,
 .table-shell h3 {
     margin: 0 0 12px;
-    color: #fff;
+    color: var(--encre);
     font-size: 1rem;
-    text-transform: uppercase;
     letter-spacing: 0;
 }
 
@@ -467,8 +445,8 @@ a {
     justify-content: space-between;
     padding: 14px;
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
-    background: rgba(8, 13, 22, 0.78);
+    border-radius: var(--r-moyen);
+    background: var(--creux);
 }
 
 .filter-row {
@@ -485,8 +463,7 @@ a {
 .form-field label {
     color: var(--admin-muted);
     font-size: 0.72rem;
-    font-weight: 900;
-    text-transform: uppercase;
+    font-weight: 600;
 }
 
 .admin-input,
@@ -494,11 +471,11 @@ a {
 .admin-textarea {
     width: 100%;
     min-height: 40px;
-    border: 1px solid rgba(126, 220, 255, 0.16);
-    border-radius: 8px;
+    border: 1px solid var(--trait);
+    border-radius: var(--r-moyen);
     padding: 0 11px;
     color: var(--admin-text);
-    background: rgba(3, 8, 14, 0.9);
+    background: var(--fond-feuille);
     outline: none;
 }
 
@@ -513,7 +490,7 @@ a {
 .admin-select:focus,
 .admin-textarea:focus {
     border-color: var(--admin-line-strong);
-    box-shadow: 0 0 0 3px rgba(126, 220, 255, 0.08);
+    box-shadow: 0 0 0 3px var(--trait);
 }
 
 .table-shell {
@@ -534,7 +511,7 @@ a {
 .admin-table th,
 .admin-table td {
     padding: 12px 14px;
-    border-bottom: 1px solid rgba(126, 220, 255, 0.1);
+    border-bottom: 1px solid var(--trait);
     text-align: left;
     vertical-align: middle;
 }
@@ -544,10 +521,9 @@ a {
     top: 0;
     z-index: 1;
     color: var(--admin-muted);
-    background: #0a111d;
+    background: var(--fond-feuille);
     font-size: 0.72rem;
     font-weight: 950;
-    text-transform: uppercase;
     white-space: nowrap;
 }
 
@@ -557,7 +533,7 @@ a {
 }
 
 .admin-table tr:hover td {
-    background: rgba(126, 220, 255, 0.045);
+    background: var(--creux);
 }
 
 .cell-main {
@@ -566,7 +542,7 @@ a {
 }
 
 .cell-main strong {
-    color: #fff;
+    color: var(--encre);
 }
 
 .cell-main small {
@@ -588,7 +564,7 @@ a {
     max-height: 96px;
     overflow: auto;
     white-space: pre-wrap;
-    color: #bfefff;
+    color: var(--encre);
     font-family: "Courier New", Consolas, monospace;
     font-size: 0.78rem;
 }
@@ -601,8 +577,8 @@ a {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--admin-line-strong);
-    border-radius: 8px;
-    background: #07101c;
+    border-radius: var(--r-moyen);
+    background: var(--fond-feuille);
     box-shadow: var(--admin-shadow);
 }
 
@@ -614,7 +590,7 @@ a {
     grid-template-columns: minmax(0, 1fr); /* a wide table scrolls inside the dialog, never widens it */
     place-items: center;
     padding: 20px;
-    background: rgba(0, 0, 0, 0.72);
+    background: var(--voile);
 }
 
 .modal-head {
@@ -658,9 +634,9 @@ a {
     align-items: center;
     gap: 10px;
     padding: 9px 11px;
-    border: 1px solid rgba(126, 220, 255, 0.16);
-    border-radius: 8px;
-    background: rgba(3, 8, 14, 0.9);
+    border: 1px solid var(--trait);
+    border-radius: var(--r-moyen);
+    background: var(--fond-feuille);
 }
 
 .checkbox-field input {
@@ -680,16 +656,16 @@ a {
 
 .toast {
     border: 1px solid var(--admin-line);
-    border-radius: 8px;
+    border-radius: var(--r-moyen);
     padding: 12px 14px;
     color: var(--admin-soft);
-    background: #09111d;
+    background: var(--fond-feuille);
     box-shadow: var(--admin-shadow);
 }
 
 .toast strong {
     display: block;
-    color: #fff;
+    color: var(--encre);
     margin-bottom: 3px;
 }
 
@@ -712,8 +688,8 @@ a {
 .mini-bar i {
     display: block;
     min-height: 4px;
-    border-radius: 8px 8px 0 0;
-    background: linear-gradient(180deg, var(--admin-cyan), rgba(70, 211, 154, 0.72));
+    border-radius: var(--r-moyen) 8px 0 0;
+    background: var(--encre);
 }
 
 .mini-bar span,
@@ -737,7 +713,7 @@ a {
 }
 
 .health-row strong {
-    color: #fff;
+    color: var(--encre);
 }
 
 .health-row span {
@@ -745,17 +721,17 @@ a {
 }
 
 /* « Est-ce que tout tient ? »: five lines, one bar with its three thresholds */
-.gauge-answer { margin: 0; color: #fff; font-size: 1.15rem; font-weight: 700; }
+.gauge-answer { margin: 0; color: var(--encre); font-size: 1.15rem; font-weight: 700; }
 .health-row p { margin: 4px 0 0; color: var(--admin-soft); line-height: 1.5; overflow-wrap: anywhere; }
 [data-gauge] .status-badge { justify-self: start; }
-[data-gauge] .badge-success { color: #c7f9df; }
-[data-gauge] .badge-warning { color: #ffdca3; }
-[data-gauge] .badge-danger { color: #ffc6ce; }
-.gauge-bar { position: relative; height: 10px; margin-top: 10px; border-radius: 5px; background: rgba(126, 220, 255, 0.12); overflow: hidden; }
+[data-gauge] .badge-success { color: var(--ok); }
+[data-gauge] .badge-warning { color: var(--attention); }
+[data-gauge] .badge-danger { color: var(--erreur); }
+.gauge-bar { position: relative; height: 10px; margin-top: 10px; border-radius: 5px; background: var(--creux); overflow: hidden; }
 .gauge-bar b { display: block; height: 100%; border-radius: 5px; background: var(--admin-green); }
 .gauge-bar.badge-warning b { background: var(--admin-orange); }
 .gauge-bar.badge-danger b { background: var(--admin-red); }
-.gauge-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.75; }
+.gauge-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--encre); opacity: 0.75; }
 @media (max-width: 620px) { [data-gauge] .health-row { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 1180px) {

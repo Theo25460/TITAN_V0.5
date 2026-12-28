@@ -43,6 +43,7 @@
 .cm-club, .cm-cordee { gap: var(--m-section); }
 .cm-club > p + p { margin-top: calc(12px - var(--m-section)); }
 .cm-accueil { gap: 16px; }
+.cm-accueil > .im, .cm-vues[data-ancre="guilde"] > .im, .cm-encours > .im { margin-bottom: 8px; }
 .cm-accueil > .im { margin-top: -16px; }
 @media (min-width: 1000px) { .cm-accueil > .im { margin-top: 0; } .cm-accueil > .bt { width: auto; justify-self: start; } }
 .cm-ligne-tete, .cm-equipe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }

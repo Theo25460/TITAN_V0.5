@@ -99,7 +99,7 @@
   }
   function campHtml() {
     const { ecrire, rangee, icone } = UI(), page = (corps, attrs = "") => `${tete()}<div class="cr-camp"${attrs}>${corps}</div>`;
-    if (worldError) return page(`<p class="t-texte" role="status">${ecrire(worldError === "compte" ? T("compte") : T("erreur"))}</p>${UI().bouton({ libelle: UI().texte("commun.reessayer"), genre: "second", attrs: { "data-act": "reload-world" } })}${retourHtml()}`);
+    if (worldError) return page(`<div class="vue-lac" aria-hidden="true"></div><p class="t-texte" role="status">${ecrire(worldError === "compte" ? T("compte") : T("erreur"))}</p>${UI().bouton({ libelle: UI().texte("commun.reessayer"), genre: "second", attrs: { "data-act": "reload-world" } })}${retourHtml()}`);
     if (!world) return page(UI().squelette({ nombre: 6 }), ' aria-busy="true"');
     const c = cordee(), dernier = c.chapters[c.chapters.length - 1], marches = Object.keys(V().VOIES).filter((id) => W().region(id, world.voies[id]).lands);
     const batiments = Object.values(W().BUILDINGS).map((b) => ({ b, plan: W().buildPlan(b.id, niveauDe(b.id), world.wallet) }));

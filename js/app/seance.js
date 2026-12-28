@@ -599,7 +599,7 @@
     zone = root;
     const saisie = S.step === "form";
     document.body.toggleAttribute("data-en-seance", saisie);
-    if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente() });
+    if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente(), derniere: lastOfSport() ? window.TitanNouvelle?.resume?.(lastOfSport()) || "" : "" });
     else {
       dessine = saisie ? V.formulaire(modele()) : S.step === "import" ? importHtml() : choixHtml();
       UI.redessiner(root, dessine);

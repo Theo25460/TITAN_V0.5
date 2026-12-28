@@ -127,11 +127,12 @@
   /** SEA-20 : le GPS s'ajoute au même « En direct » si le drapeau, le sport, l'appareil et la permission le permettent. */
   const gpsPossible = (sport, { drapeau, position, refusee }) => Boolean(drapeau && position && !refusee && root.TitanGpsEngine?.isGpsSport(sport));
 
-  /** Avant de partir : le même écran, éteint, et un bouton. attente : une autre séance est gardée sur cet appareil.
+  /** Avant de partir : le sport en grand, le temps à zéro, la dernière fois en deux mesures (derniere), et un bouton. attente : une autre séance est gardée sur cet appareil.
       gps : vrai ou faux quand il est possible, absent sinon. */
-  function preparation({ sport, entete, onglets, attente, gps }) {
+  function preparation({ sport, entete, onglets, attente, gps, derniere = "" }) {
+    const visuel = UI.sport({ icone: S_().iconOf(sport), famille: S_().familyOf(sport) });
     return `${entete || ""}<section class="direct-avant" data-avant-direct>${onglets || ""}
-      <div class="direct-centre"><p class="n t-tres-grand-chiffre eteint" aria-hidden="true">0:00</p></div>
+      <div class="direct-centre direct-carton" data-famille="${esc(S_().familyOf(sport))}">${visuel}<p class="n t-tres-grand-chiffre" aria-hidden="true">0:00</p>${derniere ? `<p class="t-texte" data-derniere>${ecrire(t("derniere", { mesures: derniere }))}</p>` : ""}</div>
       ${attente || gps === undefined ? "" : UI.interrupteur({ libelle: t("gps"), coche: gps, attrs: { "data-gps": true } })}
       ${attente ? UI.bandeau({ texte: t(`attente.${attente}`) }) : `<p class="t-secondaire direct-note">${ecrire(t(gps ? "ecranGps" : "ecran"))}</p>`}
       <div class="saisie-pied direct-depart">${attente ? UI.bouton({ libelle: t("ouvrir"), attrs: { "data-direct": "ouvrir" } })

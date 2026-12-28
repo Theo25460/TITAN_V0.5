@@ -90,7 +90,7 @@
   }
   function pageHtml({ id }) {
     const c = trouver(id);
-    if (!c || !K()) return !lu.lue() && lu.ouverte() ? (lu.panne() ? C.enPanne(T("erreur"), "cordee") : UI.squelette({ nombre: 4 })) : UI.vide({ phrase: C.dire("CHALLENGE_NOT_FOUND"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
+    if (!c || !K()) return !lu.lue() && lu.ouverte() ? (lu.panne() ? C.enPanne(T("erreur"), "cordee") : UI.squelette({ nombre: 4 })) : UI.vide({ vue: true, phrase: C.dire("CHALLENGE_NOT_FOUND"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
     const mots = K().explain(c), actif = c.status === "active", dedans = c.myStatus === "joined", invite = actif && c.myStatus === "invited";
     const etat = c.status === "summited" ? T("sommet") : actif ? reste(c.endsAt) : T("terminee");
     const repondre = invite ? `<div class="duo">${recues().find((x) => x.id === id)?.boutons(true) || ""}</div>` : "";

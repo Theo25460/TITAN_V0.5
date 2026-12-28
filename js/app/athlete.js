@@ -15,7 +15,7 @@
 
   function missing(root, offline, notYet, temporary = false) {
     const cas = offline ? "horsLigne" : notYet ? "fermees" : temporary ? "panne" : "absente";
-    root.innerHTML = `<section class="pf-absente"><h1 class="t-titre">${ecrire(T(`${cas}.titre`))}</h1><p class="t-texte">${ecrire(T(`${cas}.phrase`))}</p>
+    root.innerHTML = `<div class="vue-lac" aria-hidden="true"></div><section class="pf-absente"><h1 class="t-titre">${ecrire(T(`${cas}.titre`))}</h1><p class="t-texte">${ecrire(T(`${cas}.phrase`))}</p>
       ${offline || temporary ? bouton({ libelle: texte("commun.reessayer"), attrs: { id: "athlete-retry" } }) : ""}${decouvrir(offline || temporary ? "second" : "principal")}</section>`;
     root.setAttribute("aria-busy", "false");
   }
