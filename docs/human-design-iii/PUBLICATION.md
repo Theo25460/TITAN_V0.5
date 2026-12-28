@@ -187,9 +187,14 @@ select private.titan_club_successor(c.id) as fait, count(*) from private.titan_c
    and not exists (select 1 from private.titan_club_members m where m.club_id = c.id) group by 1;
 ```
 
-Avant le premier paquet, deux choses obligatoires :
+**Avant chaque paquet, une sauvegarde de la base.** GitHub › Actions › « TITAN Shield — sauvegarde » › Run workflow, type `premigration`. Attendre
+qu'elle soit verte avant d'appliquer. Elle marche depuis le 28/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
+sans copie, ne rien appliquer. La fusion dans `main` (étape 3) en lance une toute seule, mais elle ne remplace pas celle du jour où un paquet passe.
 
-- [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
+Avant le premier paquet, deux choses obligatoires en plus :
+
+- [ ] Une restauration réussie : GitHub › Actions › « TITAN Shield — exercice de restauration ». Il se lance seul le 9 de chaque mois, ou à la main. Une
+  sauvegarde jamais restaurée n'est pas une preuve. Au 28/12/2026 à 10 h (UTC), il n'avait pas encore tourné sur GitHub.
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
   Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
   toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
