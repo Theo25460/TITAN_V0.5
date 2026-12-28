@@ -22,7 +22,7 @@ export const ilYA = (jours, heure = 7) => { const d = new Date(Date.now() - jour
 
 /** L'état du serveur, partagé entre l'export, l'import et la relecture du journal. */
 export function serveur({ logs, marque = MIENNE, migration = true, budget = 5000 } = {}) {
-  const s = { logs, lots: [], appels: [], budget, marque, scelle: 200, dernier: null };
+  const s = { logs, lots: [], appels: [], budget, marque, scelle: 200, dernier: null, avance: 0 };
   const vue = (b) => {
     const r = Object.values(b.rangs), n = (o) => r.filter((x) => x.outcome === o).length, reasons = {};
     for (const x of r) if (x.reason) reasons[x.reason] = (reasons[x.reason] || 0) + 1;
@@ -30,6 +30,7 @@ export function serveur({ logs, marque = MIENNE, migration = true, budget = 5000
     return { ...reste, done_rows: r.length, next_row: Math.max(0, ...r.map((x) => x.row)) + 1, counts: { added: n("added"), linked: n("linked"), duplicate: n("duplicate"), skipped: n("skipped"), review: 0 }, reasons };
   };
   const ouvrirLot = (format) => ({ p_file_hash, p_total, p_file_name }) => {
+    if (format === "titan_carnet") for (const x of s.lots) if (x.file_hash === p_file_hash && x.status === "done") x.file_hash = `rendu-${x.id}`;
     let b = s.lots.find((x) => x.file_hash === p_file_hash && x.status !== "withdrawn");
     const repris = Boolean(b);
     if (!b) s.lots.push(b = { id: randomUUID(), format, file_hash: p_file_hash, file_name: p_file_name, total_rows: p_total, status: "open", created_at: new Date().toISOString(), rangs: {} });
@@ -40,7 +41,9 @@ export function serveur({ logs, marque = MIENNE, migration = true, budget = 5000
     let processed = 0, limited = false;
     for (const it of p_items) {
       if (b.rangs[it.row]) continue;
-      const t = Date.parse(it.startedAt), tard = it.startedAt && t > Date.now() - 30 * JOUR && !(recentes && p_mark === s.marque);
+      const t = Date.parse(it.startedAt), tard = it.startedAt && t > Date.now() + s.avance - 30 * JOUR && !(recentes && p_mark === s.marque);
+      const ici = recentes && it.skip === "recent" && s.logs.find((l) => l.client_event_id === it.ref);
+      if (ici) { b.rangs[it.row] = { row: it.row, outcome: "duplicate", log_id: ici.id }; processed++; continue; }
       if (it.skip || tard) { b.rangs[it.row] = { row: it.row, outcome: "skipped", reason: it.skip || "recent" }; processed++; continue; }
       const meme = s.logs.find((l) => l.sport === it.sport && Math.abs(Date.parse(l.date) - t) < 30 * 60000);
       if (meme) { b.rangs[it.row] = { row: it.row, outcome: "linked", log_id: meme.id }; processed++; continue; }
@@ -55,6 +58,7 @@ export function serveur({ logs, marque = MIENNE, migration = true, budget = 5000
   };
   const refus = (message, code = "42501") => ({ __erreur: { message, code } });
   const RPC = {
+    journal: () => s.logs,
     export_own_data: () => ({ ...compte({ seances: 0 }), userId: OWNER, profile: { ...compte().profile, id: OWNER, username: "Alix" }, trainingLogs: s.logs, trainingRevisions: [] }),
     titan_import_batches_v1: () => s.lots.map(vue).reverse(),
     titan_import_batch_open_v1: (a) => ouvrirLot(a.p_format)(a),
@@ -99,6 +103,8 @@ export async function reglages(t, srv, { drapeau = true, cles = [CLE.ligne], san
   });
   await f.page.goto(new URL(chemin, f.page.url()).href, { waitUntil: "load" });
   await f.page.waitForFunction(() => window.titanHistoryMigration && window.titanCloudHistoryLoadedAt);
+  // Le journal se relit après un import : celui de ce serveur, pas celui de l'ouverture de la page.
+  await f.page.evaluate(() => { window.TitanTraining = { ...window.TitanTraining, paginate: async () => ({ logs: await window.__srv("journal", {}) }) }; });
   t.after?.(async () => { await f.context.close(); });
   return f;
 }

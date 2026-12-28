@@ -63,8 +63,8 @@ test("autre compte, clé inconnue, pas de sceau : les trente derniers jours atte
     assert.deepEqual([c.etat, c.refus, c.rendre, c.recentes, c.ailleurs, c.marque], [etat, null, true, false, ailleurs, null], quoi);
     assert.deepEqual(p.rows.filter((r) => r.status !== "ready").map((r) => r.reason), ["recent", "recent"], quoi);
     assert.equal(M.appels(p, { hash: "0123456789abcdef", name: "x" }).lignes("id", [])[1].p_mark, null, quoi);
-    // Le jour où tout le carnet peut revenir : trente jours après sa dernière séance.
-    assert.equal(new Date(p.toutRevient).toISOString().slice(0, 10), new Date(NOW - 3 * JOUR + 30 * JOUR).toISOString().slice(0, 10), quoi);
+    // Le jour où tout ce qui attend peut revenir : trente jours après la dernière de ces séances.
+    assert.equal(new Date(M.preview(p, []).revient).toISOString().slice(0, 10), new Date(NOW - 3 * JOUR + 30 * JOUR).toISOString().slice(0, 10), quoi);
   }
 });
 
@@ -115,6 +115,36 @@ test("ce qui est déjà au journal est annoncé avant l'envoi", async () => {
   assert.deepEqual([v.counts.add, v.counts.link, v.counts.skip], [2, 1, 1], JSON.stringify(v.counts));
   assert.equal(v.reasons.server_archived, 1);
   assert.ok(M.REASONS.server_archived);
+});
+
+test("une séance récente déjà au journal n'est pas annoncée en attente ; le serveur la reconnaît aussi", async () => {
+  const b = brut(5, 2), { fichier, cle } = await carnetScelle({ brut: b, marque: null }), texte = C.ecrire(fichier), p = M.parse(texte, options({ carnet: await M.carnet(texte, lireSur(cle, MARQUE)) }));
+  const v = M.preview(p, [b.trainingLogs[0]]), recentes = M.lots(p, 0)[0].filter((x) => x.skip === "recent");
+  assert.deepEqual([v.counts.add, v.counts.link, v.counts.skip, v.reasons.recent], [3, 1, 1, 1]);
+  assert.equal(new Date(v.revient).toISOString().slice(0, 10), new Date(NOW - 6 * JOUR + 30 * JOUR).toISOString().slice(0, 10), "la date de celle qui attend, pas de celle qui est là");
+  assert.deepEqual(recentes.map((x) => x.ref).sort(), b.trainingLogs.slice(0, 2).map((l) => l.client_event_id).sort());
+  assert.ok(recentes.every((x) => Object.keys(x).join() === "row,skip,ref"), "le numéro de la séance, rien d'autre");
+  const rangee = M.preview(p, [{ ...b.trainingLogs[0], archived_at: "2026-11-30T00:00:00Z" }]);
+  assert.deepEqual([rangee.reasons.server_archived, rangee.reasons.recent], [1, 1], "rangée ici, elle le reste");
+  const avant = M.parse(texte, options({ carnet: await M.carnet(texte, lireSur(cle, null)) }));
+  assert.ok(M.lots(avant, 0)[0].filter((x) => x.skip).every((x) => Object.keys(x).join() === "row,skip"), "l'ancien serveur reçoit ce qu'il connaît");
+  assert.equal(M.preview(avant, [b.trainingLogs[0]]).counts.link, 1);
+});
+
+test("ce que la personne lit d'un carnet, avant et après : revenues, déjà là, en attente, de côté", () => {
+  assert.deepEqual(M.bilan({ counts: { add: 10, link: 28, review: 2, skip: 8 }, reasons: { recent: 6, archived_in_export: 2 } }), { reviennent: 10, la: 30, attendent: 6, reste: 2 });
+  assert.deepEqual(M.bilan({ counts: { added: 12, linked: 4, duplicate: 30, skipped: 7, review: 1 }, reasons: { recent: 6, server_archived: 1 } }), { reviennent: 12, la: 34, attendent: 6, reste: 1 });
+  assert.deepEqual(M.bilan({ counts: { added: 0, linked: 0, duplicate: 0, skipped: 0 } }), { reviennent: 0, la: 0, attendent: 0, reste: 0 });
+});
+
+test("le même fichier rouvert plus tard : un nouveau passage, même sur un serveur sans la migration", async () => {
+  const { fichier, cle } = await carnetScelle({ brut: brut() }), texte = C.ecrire(fichier), h = M.fileHash(texte), lire = async (marque, now) => M.parse(texte, { ...options({ carnet: await M.carnet(texte, lireSur(cle, marque)) }), now });
+  assert.equal(M.empreinte(await lire(AUTRE, NOW), texte), h, "le serveur qui connaît les carnets rouvre lui-même un lot terminé");
+  const [jour, demain, plusTard, apres] = await Promise.all([0, 1, 25, 60].map((j) => lire(null, NOW + j * JOUR).then((p) => M.empreinte(p, texte))));
+  assert.equal(jour, demain, "coupé par la limite du jour, il reprend le lendemain");
+  assert.equal(new Set([jour, plusTard, apres]).size, 3, "les séances qui attendaient ont leur passage");
+  assert.equal(apres, h); assert.ok([jour, plusTard].every((x) => /^[0-9a-f]{16}$/.test(x)));
+  assert.equal(M.empreinte({ rows: [{ reason: "recent" }] }, "date;sport"), M.fileHash("date;sport"), "un autre fichier garde la sienne");
 });
 
 test("5 000 séances partent par petits lots, et une coupure reprend au bon endroit", async () => {

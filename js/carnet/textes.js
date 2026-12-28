@@ -29,8 +29,8 @@
     historique: "Reprise d’un ancien historique, sans XP", archivee: "Archivée", ecartee: "Mise de côté par TITAN", duree: "Durée", ressenti: "Ressenti", note: "Note", gagne: "XP gagnés",
     exercices: "Exercices", serie: "Série {n}", reps: "{n} répétitions", mesures: "Mesures", corrections: "Corrections", avant: "Le {le}, avant correction",
     champ: { sport: "Sport", debut: "Début", valeur: "Valeur", unite: "Unité", minutes: "Durée", note: "Note", archivee: "Archivée", exercices: "Exercices", mesures: "Mesures", ressenti: "Ressenti" },
-    rien: "vide", oui: "oui", non: "non", min: "{n} min", sur10: "{n} sur 10", suite: "Voir la suite", reste: "Le fichier garde aussi des détails techniques. Un éditeur de texte les montre.", trace: "Tracé",
-    autre_champ: { elevation: "Dénivelé", summary: "Résumé", tags: "Étiquettes", distanceKm: "Distance", movingMinutes: "En mouvement", pauseMinutes: "Pauses", ascent: "Montée", descent: "Descente" }, km: "Kilomètre {n}",
+    rien: "vide", oui: "oui", non: "non", min: "{n} min", sur10: "{n} sur 10", suite: "Voir la suite", reste: "Le fichier garde aussi des détails techniques. Un éditeur de texte les montre.", parKm: "Par kilomètre", liste: "Séances",
+    autre_champ: { elevation: "Dénivelé", summary: "Résumé", tags: "Étiquettes", movingMinutes: "En mouvement", pauseMinutes: "Pauses", ascent: "Montée", descent: "Descente" }, km: "Kilomètre {n}",
   };
   const en = {
     langue: "Language", titre: "Read a TITAN logbook", intro: "Choose your file. It opens on this device and goes nowhere.",
@@ -59,8 +59,8 @@
     historique: "Brought back from an older history, without XP", archivee: "Archived", ecartee: "Set aside by TITAN", duree: "Duration", ressenti: "Effort felt", note: "Note", gagne: "XP earned",
     exercices: "Exercises", serie: "Set {n}", reps: "{n} reps", mesures: "Measures", corrections: "Corrections", avant: "On {le}, before the correction",
     champ: { sport: "Sport", debut: "Start", valeur: "Value", unite: "Unit", minutes: "Duration", note: "Note", archivee: "Archived", exercices: "Exercises", mesures: "Measures", ressenti: "Effort felt" },
-    rien: "empty", oui: "yes", non: "no", min: "{n} min", sur10: "{n} out of 10", suite: "Show more", reste: "The file also keeps technical details. A text editor shows them.", trace: "Track",
-    autre_champ: { elevation: "Elevation gain", summary: "Summary", tags: "Tags", distanceKm: "Distance", movingMinutes: "Moving", pauseMinutes: "Pauses", ascent: "Climb", descent: "Descent" }, km: "Kilometre {n}",
+    rien: "empty", oui: "yes", non: "no", min: "{n} min", sur10: "{n} out of 10", suite: "Show more", reste: "The file also keeps technical details. A text editor shows them.", parKm: "Per kilometre", liste: "Sessions",
+    autre_champ: { elevation: "Elevation gain", summary: "Summary", tags: "Tags", movingMinutes: "Moving", pauseMinutes: "Pauses", ascent: "Climb", descent: "Descent" }, km: "Kilometre {n}",
   };
   const de = {
     langue: "Sprache", titre: "Ein TITAN-Heft lesen", intro: "Wähle deine Datei. Sie öffnet sich auf diesem Gerät und wird nirgendwohin gesendet.",
@@ -89,8 +89,8 @@
     historique: "Aus einem älteren Verlauf übernommen, ohne XP", archivee: "Archiviert", ecartee: "Von TITAN zurückgestellt", duree: "Dauer", ressenti: "Empfundene Anstrengung", note: "Notiz", gagne: "Verdiente XP",
     exercices: "Übungen", serie: "Satz {n}", reps: "{n} Wiederholungen", mesures: "Messwerte", corrections: "Korrekturen", avant: "Am {le}, vor der Korrektur",
     champ: { sport: "Sportart", debut: "Beginn", valeur: "Wert", unite: "Einheit", minutes: "Dauer", note: "Notiz", archivee: "Archiviert", exercices: "Übungen", mesures: "Messwerte", ressenti: "Empfundene Anstrengung" },
-    rien: "leer", oui: "ja", non: "nein", min: "{n} Min.", sur10: "{n} von 10", suite: "Mehr anzeigen", reste: "Die Datei enthält auch technische Details. Ein Texteditor zeigt sie.", trace: "Strecke",
-    autre_champ: { elevation: "Höhenmeter", summary: "Zusammenfassung", tags: "Schlagwörter", distanceKm: "Distanz", movingMinutes: "In Bewegung", pauseMinutes: "Pausen", ascent: "Aufstieg", descent: "Abstieg" }, km: "Kilometer {n}",
+    rien: "leer", oui: "ja", non: "nein", min: "{n} Min.", sur10: "{n} von 10", suite: "Mehr anzeigen", reste: "Die Datei enthält auch technische Details. Ein Texteditor zeigt sie.", parKm: "Pro Kilometer", liste: "Einheiten",
+    autre_champ: { elevation: "Höhenmeter", summary: "Zusammenfassung", tags: "Schlagwörter", movingMinutes: "In Bewegung", pauseMinutes: "Pausen", ascent: "Aufstieg", descent: "Abstieg" }, km: "Kilometer {n}",
   };
   const api = { fr, en, de };
   root.TitanCarnetTextes = api;

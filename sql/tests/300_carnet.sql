@@ -140,7 +140,10 @@ begin
   assert (select l.archived_at is not null from public.training_logs l where l.id = rangee), 'the one put away stays away';
   -- The answer was lost: the same call. Then the same file, then another carnet of the same account.
   r := public.titan_carnet_rows_v1(b, items); assert (r ->> 'replayed')::int = 4 and (r ->> 'processed')::int = 0, 'the same call: ' || r::text;
-  assert pg_temp.batch(4, 'aaaaaaaaaaaaaaaa') = b, 'the same file goes on with its batch';
+  -- Opened again once finished, the same file is read again: what is missing may come back, the rest is recognised.
+  c := pg_temp.batch(4, 'aaaaaaaaaaaaaaaa'); r := public.titan_carnet_rows_v1(c, items);
+  assert c <> b and r -> 'counts' @> '{"added": 0, "duplicate": 3, "skipped": 1}', 'the same file, again: ' || r::text;
+  b := pg_temp.batch(4, 'dddddddddddddddd'); perform public.titan_carnet_rows_v1(b, jsonb_build_array(items -> 0)); assert pg_temp.batch(4, 'dddddddddddddddd') = b, 'half way, it goes on with its batch';
   c := pg_temp.batch(4, 'bbbbbbbbbbbbbbbb'); r := public.titan_carnet_rows_v1(c, items);
   assert r -> 'counts' @> '{"added": 0, "duplicate": 3, "skipped": 1}', 'another carnet of the same account: ' || r::text;
   assert (select count(*) from public.training_logs l where l.user_id = a) = 4, 'still four';
@@ -155,7 +158,18 @@ begin
     r := public.titan_carnet_rows_v1(pg_temp.batch(2), items, k); assert r #>> '{reasons,recent}' = '1' and (r #>> '{counts,skipped}')::int = 1, 'the recent one waits: ' || coalesce(k, 'null') || r::text;
   end loop;
   m := public.titan_carnet_mark_v1(); b := pg_temp.batch(2); r := public.titan_carnet_rows_v1(b, items, m); assert (r #>> '{counts,added}')::int = 1 and (r #>> '{counts,duplicate}')::int = 1, 'with its mark: ' || r::text;
-  perform pg_temp.as_user(x); assert pg_temp.err(format('select public.titan_carnet_rows_v1(%L, %L)', b, items)) = 'IMPORT_BATCH_UNKNOWN', 'somebody else''s batch';
+  -- What waited comes back with the same file, opened again when its time has come (here, with the mark that stands for it).
+  items := jsonb_build_array(pg_temp.item(2, 'r-3', 'rowing', now() - interval '3 days', 30, 6, 'km'), pg_temp.item(3, 'r-4', 'rowing', now() - interval '33 days', 30, 6, 'km'));
+  b := pg_temp.batch(2, 'eeeeeeeeeeeeeeee'); r := public.titan_carnet_rows_v1(b, items); assert r ->> 'status' = 'done' and r #>> '{reasons,recent}' = '1', 'one waits: ' || r::text;
+  r := public.titan_carnet_rows_v1(pg_temp.batch(2, 'eeeeeeeeeeeeeeee'), items, m); assert r -> 'counts' @> '{"added": 1, "duplicate": 1}', 'and comes back later: ' || r::text;
+  -- One that waits but is here already is said to be here. Only for the person's own sessions, and one put away stays away.
+  select (l.client_event_id)::text into k from public.training_logs l where l.user_id = a and l.sport = 'rowing' and l.date > now() - interval '4 days';
+  r := public.titan_carnet_rows_v1(pg_temp.batch(3), jsonb_build_array(jsonb_build_object('row', 2, 'skip', 'recent', 'ref', k), jsonb_build_object('row', 3, 'skip', 'recent', 'ref', gen_random_uuid()), '{"row": 4, "skip": "recent", "ref": "x"}'::jsonb));
+  assert r -> 'counts' @> '{"duplicate": 1, "skipped": 2}' and r #>> '{reasons,recent}' = '2', 'here already: ' || r::text;
+  update public.training_logs l set archived_at = now() where l.client_event_id = k::uuid;
+  r := public.titan_carnet_rows_v1(pg_temp.batch(1), jsonb_build_array(jsonb_build_object('row', 2, 'skip', 'recent', 'ref', k))); assert r #>> '{reasons,server_archived}' = '1', 'put away: ' || r::text;
+  perform pg_temp.as_user(x); r := public.titan_carnet_rows_v1(pg_temp.batch(1), jsonb_build_array(jsonb_build_object('row', 2, 'skip', 'recent', 'ref', k))); assert r #>> '{reasons,recent}' = '1', 'nothing is said of somebody else''s: ' || r::text;
+  assert pg_temp.err(format('select public.titan_carnet_rows_v1(%L, %L)', b, items)) = 'IMPORT_BATCH_UNKNOWN', 'somebody else''s batch';
   assert pg_temp.err(format('select public.titan_import_batch_rows_v1(%L, %L)', b, items)) = 'IMPORT_BATCH_UNKNOWN', 'by the other door too';
 end $$;
 

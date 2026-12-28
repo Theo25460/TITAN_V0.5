@@ -40,7 +40,7 @@
     return [texte(dit.nom || cle), `${valeur(v)}${dit.unite ? ` ${texte(dit.unite)}` : ""}`];
   }
   const valeur = (v) => (v === null || v === undefined || v === "" ? T("rien") : typeof v === "boolean" ? T(v ? "oui" : "non") : typeof v === "number" ? nb(v) : Array.isArray(v) ? v.slice(0, 50).map(valeur).join(", ") : typeof v === "object" ? Object.entries(v).slice(0, 50).map(([k, x]) => `${k} ${valeur(x)}`).join(", ") : texte(v));
-  const mesuree = (s) => (typeof s.valeur === "number" ? `${nb(s.valeur)} ${texte(s.unite)}`.trim() : typeof s.minutes === "number" ? T("min", { n: nb(s.minutes) }) : "");
+  const mesuree = (s) => (typeof s.valeur === "number" ? `${nb(s.unite === "m" ? Math.round(s.valeur) : s.valeur)} ${texte(s.unite)}`.trim() : typeof s.minutes === "number" ? T("min", { n: nb(s.minutes) }) : "");
   function exercices(l) {
     const vus = liste(l).slice(0, 100).map(objet);
     return vus.length ? h("ul", { class: "exos" }, vus.map((x) => {
@@ -63,21 +63,23 @@
     return h("div", { class: "avant" }, p(T("avant", { le: jour(objet(c).le) }), "second"), h("dl", {}, lignes));
   }
   const CONNUS = ["bio", "extras", "exercises", "timezone", "zoneSource", "deviceZone", "performedAt", "schemaVersion", "val1", "val2", "gpxFingerprint", "hasGpx", "unitOverride", "elevation", "summary", "tags", "gpxStats"];
-  const UNITES = { elevation: "m", ascent: "m", descent: "m", distanceKm: "km", movingMinutes: "min", pauseMinutes: "min" };
+  const UNITES = { elevation: "m", ascent: "m", descent: "m", movingMinutes: "min", pauseMinutes: "min" };
   const nomme = (o, cles) => cles.filter((k) => (typeof o[k] === "number" ? o[k] > 0 : typeof o[k] === "string" || Array.isArray(o[k]))).map((k) => paire(T(`autre_champ.${k}`), `${typeof o[k] === "number" ? nb(Math.round(o[k] * 10) / 10) : valeur(o[k])}${UNITES[k] ? ` ${UNITES[k]}` : ""}`));
-  /** Les chiffres du tracé, et ses kilomètres. Le chemin lui-même n'est pas dans un carnet. */
-  function trace(g) {
-    const kilometres = liste(g.splits).slice(0, 200).map(objet).filter((x) => typeof x.durationSeconds === "number" && x.durationSeconds > 0), lignes = nomme(g, ["distanceKm", "movingMinutes", "pauseMinutes", "ascent", "descent"]);
+  /** Le temps de chaque kilomètre. Le chemin lui-même n'est pas dans un carnet. */
+  function parKilometre(g) {
+    const kilometres = liste(g.splits).slice(0, 200).map(objet).filter((x) => typeof x.durationSeconds === "number" && x.durationSeconds > 0);
     const temps = (n) => `${Math.floor(Math.round(n) / 60)}:${String(Math.round(n) % 60).padStart(2, "0")}`;
-    return lignes.length || kilometres.length ? h("section", {}, h("h4", {}, T("trace")), h("dl", {}, lignes, kilometres.map((x, i) => paire(T("km", { n: i + 1 }), temps(x.durationSeconds))))) : null;
+    return kilometres.length ? h("section", {}, h("h4", {}, T("parKm")), h("dl", {}, kilometres.map((x, i) => paire(T("km", { n: i + 1 }), temps(x.durationSeconds))))) : null;
   }
+  /** Les chiffres de l'enregistrement que la fiche ne dit pas déjà : la distance et la durée y sont. */
+  const enPlus = (s, d, g) => ["movingMinutes", "pauseMinutes", "ascent", "descent"].filter((k) => !(k === "ascent" && d.elevation) && !(k === "movingMinutes" && Math.round(g[k]) === Math.round(s.minutes)));
   function detail(s) {
-    const d = objet(s.details), mesures = Object.entries(objet(d.extras)).slice(0, 80), exos = exercices(d.exercises), rpe = objet(d.bio).rpe, reste = Object.keys(d).some((k) => !CONNUS.includes(k)), corrections = liste(s.corrections).slice(0, 50);
+    const d = objet(s.details), g = objet(d.gpxStats), mesures = Object.entries(objet(d.extras)).slice(0, 80), exos = exercices(d.exercises), rpe = objet(d.bio).rpe, reste = Object.keys(d).some((k) => !CONNUS.includes(k)), corrections = liste(s.corrections).slice(0, 50);
     return h("div", { class: "detail" },
       p(s.archivee ? T("archivee") : "", "second"), p(s.ecartee ? T("ecartee") : "", "second"), p(s.historique ? T("historique") : "", "second"),
       h("dl", {}, paire(T("duree"), typeof s.minutes === "number" ? T("min", { n: nb(s.minutes) }) : ""), paire(T("ressenti"), typeof rpe === "number" ? T("sur10", { n: nb(rpe) }) : ""),
-        paire(T("gagne"), typeof s.xp === "number" && s.xp > 0 ? nb(s.xp) : ""), paire(T("note"), s.note), mesures.map(([k, v]) => paire(...mesureDe(s.sport, k, v))), nomme(d, ["elevation", "summary", "tags"])),
-      trace(objet(d.gpxStats)),
+        paire(T("gagne"), typeof s.xp === "number" && s.xp > 0 ? nb(s.xp) : ""), paire(T("note"), s.note), mesures.map(([k, v]) => paire(...mesureDe(s.sport, k, v))), nomme(d, ["elevation", "summary", "tags"]), nomme(g, enPlus(s, d, g))),
+      parKilometre(g),
       exos && h("section", {}, h("h4", {}, T("exercices")), exos),
       corrections.length ? h("section", {}, h("h4", {}, T("corrections")), corrections.map((c) => correction(c, s))) : null,
       reste ? p(T("reste"), "second") : null);
@@ -141,7 +143,7 @@
     let corps;
     if (lu) {
       const seances = C.seancesDe(lu.fichier);
-      corps = [sceau(), resume(), aventure(), h("section", {}, h("h2", {}, N("seances", seances.length)), seances.length ? seancesHtml(seances) : p(T("vide"))), h("section", {}, choisir()), garder()];
+      corps = [sceau(), resume(), aventure(), h("section", {}, h("h2", {}, T("liste")), seances.length ? seancesHtml(seances) : p(T("vide"))), h("section", {}, choisir()), garder()];
     } else {
       const [titre, phrase] = erreur ? T(`erreur.${erreur}`) : [];
       corps = [erreur ? h("section", { class: "sceau", "data-etat": "erreur", role: "alert" }, h("div", {}, h("h2", { id: "etat", tabindex: "-1" }, titre), p(phrase))) : p(T("intro")), h("section", { class: "depot" }, choisir(), p(T("deposer"), "second depot-aide")), garder()];

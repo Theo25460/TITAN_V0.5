@@ -5,7 +5,7 @@
 --   titan_carnet_mark_v1   the mark of an account: a random number, read by its owner only, written in the seal. It says « this carnet came from this
 --                          account » and nothing else: it is not computed from the account, so nobody can try the numbers of people they know. It is
 --                          deleted with the account: a carnet of an erased account belongs to no account any more;
---   titan_carnet_open_v1   opens the batch of one file (the rules of titan_import_batch_open_v1, the format « titan_carnet »);
+--   titan_carnet_open_v1   opens the batch of one file (the rules of titan_import_batch_open_v1, the format « titan_carnet »); a finished one opens again;
 --   titan_carnet_rows_v1   up to 100 sessions at a time. The same file sent again, a call cut half way, two devices at once: nothing is created twice.
 -- What this file guarantees, whatever a client sends:
 --   nothing is earned   xp 0, no credit, historical = true, serverReward = false. Every count that gives something leaves a historical session out
@@ -167,6 +167,10 @@ declare
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
   if not private.titan_flag_on('screens.carnet') then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
+  -- A carnet opens again: what waited for its thirty days, or what is missing since. Its finished pass gives up the mark of the file and stays in the
+  -- list of imports; one that was cut goes on where it stopped.
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text || ':import_batch:' || p_file_hash, 0));
+  update private.titan_import_batches b set file_hash = left(md5(b.id::text), 16) where b.user_id = v_uid and b.file_hash = p_file_hash and b.status = 'done';
   -- Same rules, same locks, same limits as any other file: the batch is then a carnet's.
   v := public.titan_import_batch_open_v1('titan_json', p_file_hash, p_total, p_file_name);
   update private.titan_import_batches b set format = 'titan_carnet' where b.id = (v ->> 'id')::uuid and b.user_id = v_uid and b.format = 'titan_json';
@@ -229,6 +233,12 @@ begin
     if v_item ? 'skip' then
       v_reason := case when v_item ->> 'skip' = any (array['unknown_sport', 'sport_ignored', 'invalid_date', 'missing_time', 'invalid_duration', 'invalid_distance',
         'recent', 'future', 'too_old', 'archived_in_export', 'duplicate_in_file', 'empty']) then v_item ->> 'skip' else 'server_invalid' end;
+      -- One that would wait but is in this person's journal already: it is here, or put away.
+      if v_reason = 'recent' and (v_item ->> 'ref') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
+        select jsonb_build_object('status', case when l.archived_at is null then 'duplicate' else 'archived' end, 'log_id', l.id) into v_res
+          from public.training_logs l where l.user_id = v_uid and l.client_event_id = (v_item ->> 'ref')::uuid;
+        if v_res is not null then v_reason := null; end if;
+      end if;
     else
       v_id := v_item ->> 'id'; v_sport := v_item ->> 'sport'; v_weight := octet_length((v_item -> 'details')::text);
       begin

@@ -28,7 +28,10 @@ const choisir = async (page, texte, name = "carnet-titan.json") => {
   if (!await lot(page).count()) { await page.locator("dialog[open] [data-source-import]").click(); await lot(page).locator("[data-mig-file]").waitFor({ state: "attached" }); }
   await lot(page).locator("[data-mig-file]").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(texte) });
 };
-const compter = (page) => lot(page).locator("[data-mig-summary]").innerText().then(plat);
+const bilan = (page) => lot(page).locator("[data-mig-bilan]").innerText().then(plat), final = (page) => lot(page).locator("[data-mig-final]").innerText().then(plat);
+/** Ce que la personne lit : le volet fermé ne compte pas. */
+const lisible = (page) => lot(page).innerText().then(plat);
+const TECHNIQUE = /à ajouter|à vérifier|ignorée|associée|miles|%|\bLot \w{8}|ligne/i;
 
 test("drapeau fermé, puis ouvert en retard : rien ne change, puis la rangée apparaît dans la feuille ouverte", async (t) => {
   const srv = serveur({ logs: journal() }), { page, erreurs } = await reglages(t, srv, { drapeau: false });
@@ -95,19 +98,32 @@ test("réimport par le même compte : les séances absentes reviennent, même r�
   const texte = await faireCarnet(journal()), srv = serveur({ logs: journal().filter((_, i) => i === 1 || i === 2) });
   const { page, erreurs } = await reglages(t, srv, { chemin: "/reglages#importer" });
   await choisir(page, texte); await lot(page).locator('[data-mig-carnet="scelle"]').waitFor();
-  const dit = plat(await lot(page).innerText());
-  assert.match(dit, /Carnet TITAN, 4 séances Carnet intact, scellé le .* Ces séances reviennent sans XP, sans crédit et sans rang\. Tes séances des 30 derniers jours reviennent aussi\./);
-  assert.match(dit, /Repris : date, sport, valeur, durée, ressenti, note, exercices et mesures\. Non repris : corrections, aventure, niveau et XP\./);
-  assert.match(dit, /Tes mesures de santé restent dans le fichier/);
-  assert.doesNotMatch(dit, /serveur vérifie/i);
-  assert.match(await compter(page), /^2 à ajouter 1 déjà au journal 0 à vérifier 1 ignorée$/);
+  const dit = await lisible(page);
+  assert.match(dit, /Carnet intact, scellé le .* 2 séances vont revenir\. 1 est déjà dans ton journal\. 1 reste de côté\. Ces séances reviennent sans XP, sans crédit et sans rang\. Tes mesures de santé restent dans le fichier/);
+  assert.match(dit, /Voir le détail Changer de fichier Reprendre 2 séances$/); assert.doesNotMatch(dit, TECHNIQUE); assert.doesNotMatch(dit, /serveur vérifie|Séance \d|autre compte/i);
+  // Le détail tient derrière un seul volet, fermé.
+  assert.equal(await lot(page).locator("details").count(), 1);
+  await lot(page).getByText("Voir le détail").click(); const detail = plat(await lot(page).locator("details").innerText());
+  assert.match(detail, /carnet-titan\.json Vont revenir : 2 Séance \d : .* Déjà dans ton journal : 1 .* De côté : 1 Séance \d : Séance archivée/);
+  assert.match(detail, /Repris : date, sport, valeur, durée, ressenti, note, exercices et mesures\. Non repris : corrections, aventure, niveau et XP\./);
   await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
+  assert.equal(await final(page), "2 séances sont revenues. 1 y était déjà. 1 reste de côté.");
+  assert.doesNotMatch(await lisible(page), TECHNIQUE); assert.equal(await lot(page).locator("[data-mig-journal]").getAttribute("href"), "/journal");
+  await lot(page).getByText("Voir le détail").click(); await lot(page).getByRole("button", { name: "Revenues" }).click(); await lot(page).locator('[data-mig-filter="added"][aria-pressed="true"]').waitFor();
+  assert.equal(await lot(page).locator("[data-mig-report-row]").count(), 2, "le volet reste ouvert"); assert.match(plat(await lot(page).locator("details").innerText()), /Retirer ce lot/);
   const envoi = srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").flatMap(([, a]) => a.p_items);
   assert.ok(srv.appels.some(([n]) => n === "titan_carnet_open_v1")); assert.ok(!srv.appels.some(([n]) => n === "titan_import_batch_open_v1"));
   assert.ok(!/avg_hr|"xp"/.test(JSON.stringify(envoi)), "ni mesure de santé sans accord, ni XP");
   assert.equal(srv.logs.length, 4); assert.ok(srv.logs.slice(2).every((l) => l.xp === 0));
-  // Une deuxième fois : rien de plus.
-  await lot(page).locator("[data-mig-back]").click(); await choisir(page, texte.replace("}\n", "} \n"), "copie.json"); await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
+  await lot(page).locator("[data-mig-back]").click(); await lot(page).getByText("2 séances sont revenues.").waitFor();
+  // Une deuxième fois, le même fichier : tout y est, il n'y a rien à reprendre.
+  await page.waitForFunction(() => window.state.history.length === 3);
+  await choisir(page, texte); await lot(page).locator("[data-mig-bilan]").waitFor();
+  assert.equal(await bilan(page), "Aucune séance ne revient aujourd’hui. 3 sont déjà dans ton journal. 1 reste de côté."); assert.equal(await lot(page).locator("[data-mig-run]").count(), 0);
+  // Un appareil au journal encore vide croit qu'elles manquent : le serveur les reconnaît, rien ne se double.
+  await lot(page).locator("[data-mig-back]").click(); await page.evaluate(() => { window.state.history = []; window.state.archivedHistory = []; });
+  await choisir(page, texte); await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
+  assert.equal(await final(page), "Aucune séance n’est revenue. 3 y étaient déjà. 1 reste de côté.");
   assert.equal(srv.logs.length, 4);
   assert.deepEqual(erreurs, []);
 });
@@ -125,11 +141,15 @@ test("un carnet modifié n'entre pas, un carnet abîmé non plus : la phrase dit
 test("le carnet d'un autre compte : rien sans confirmation, et les séances récentes attendent, date à l'appui", async (t) => {
   const texte = await faireCarnet(journal(), { marque: "a".repeat(32) }), srv = serveur({ logs: [] }), { page } = await reglages(t, srv, { chemin: "/reglages#importer" });
   await choisir(page, texte); await lot(page).locator("[data-mig-mienne]").waitFor();
-  assert.match(plat(await lot(page).locator("[data-mig-attend]").innerText()), /^1 séance de moins de 30 jours ne revient pas encore\. Ce délai garde les classements justes\. Rouvre ce fichier à partir du /);
+  assert.match(await bilan(page), /^2 séances vont revenir\. 1 attend le \d+(er)? \S+\. 1 reste de côté\.$/);
+  assert.equal(plat(await lot(page).locator("[data-mig-attend]").innerText()), "Les séances de moins de 30 jours attendent. Ce délai garde les classements justes. Rouvre ce fichier ce jour-là.");
+  assert.match(await lisible(page), /Ce carnet vient d’un autre compte\. Ces séances sont les miennes Changer de fichier Reprendre 2 séances$/, "la question est juste au-dessus du bouton");
   assert.ok(await lot(page).locator("[data-mig-run]").isDisabled());
   await lot(page).getByLabel("Ces séances sont les miennes").check();
   await lot(page).locator("[data-mig-run]:enabled").click(); await lot(page).locator("[data-mig-final]").waitFor();
   assert.equal(srv.logs.length, 2); assert.ok(srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").every(([, a]) => a.p_mark === null), "aucune marque n'est envoyée");
+  assert.match(await final(page), /^2 séances sont revenues\. 1 attend le \d+(er)? \S+\. 1 reste de côté\.$/);
+  await lot(page).getByText("Voir le détail").click(); assert.match(plat(await lot(page).locator("details").innerText()), /Séance \d : En attente/);
 });
 
 test("sans marque, non scellé, ou clé inconnue : chacun sa phrase, jamais « modifié »", async (t) => {
@@ -137,7 +157,7 @@ test("sans marque, non scellé, ou clé inconnue : chacun sa phrase, jamais « m
   const inconnu = C.ecrire(await C.sceller(C.composer({ trainingLogs: journal() }, { noms: noms(phrase) }), { cle: autre.id, compte: MIENNE, signer: autre.signer }));
   for (const [texte, etat, phraseDite] of [[await faireCarnet(journal(), { marque: null }), "scelle", /Ce carnet ne dit pas de quel compte il vient\. Enregistres-en un nouveau : il le dira\./], [await faireCarnet(journal(), { scelle: false }), "libre", /Carnet non scellé\./], [inconnu, "cle_inconnue", /Sceau non reconnu par cette version de TITAN\./]]) {
     await choisir(page, texte); await lot(page).locator(`[data-mig-carnet="${etat}"]`).waitFor();
-    const dit = plat(await lot(page).innerText()); assert.match(dit, phraseDite); assert.match(dit, /1 séance de moins de 30 jours ne revient pas encore/); assert.doesNotMatch(dit, /modifié/i);
+    const dit = plat(await lot(page).innerText()); assert.match(dit, phraseDite); assert.match(dit, /1 attend le /); assert.doesNotMatch(dit, /modifié/i);
     await lot(page).locator("[data-mig-back]").click();
   }
 });
@@ -147,11 +167,30 @@ test("un serveur sans la migration, ou le drapeau fermé : l'import d'un ancien 
     const srv = serveur({ logs: [], ...o }), { page } = await reglages({ after: null }, srv, { chemin: "/reglages#importer", drapeau: false });
     if (o.marque === null) srv.marque = null;
     await choisir(page, await faireCarnet(journal())); await lot(page).locator("[data-mig-carnet]").waitFor();
-    const dit = plat(await lot(page).innerText()); assert.match(dit, /Non repris : exercices, mesures, corrections, aventure, niveau et XP/); assert.match(dit, /1 séance de moins de 30 jours ne revient pas encore/);
+    const dit = plat(await lot(page).innerText()); assert.match(dit, /2 séances vont revenir\. 1 attend le /); await lot(page).getByText("Voir le détail").click(); assert.match(await lisible(page), /Non repris : exercices, mesures, corrections, aventure, niveau et XP/);
     await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
     assert.equal(srv.appels.find(([n]) => n === "titan_import_batch_open_v1")[1].p_format, "titan_json"); assert.equal(srv.logs.length, 2);
     await page.context().close();
   }
+});
+
+test("les séances qui attendaient reviennent avec le même fichier, une fois leur délai passé", async (t) => {
+  const texte = await faireCarnet(journal(), { marque: "a".repeat(32) }), srv = serveur({ logs: [] }), { page, erreurs } = await reglages(t, srv, { chemin: "/reglages#importer" });
+  const importer = async () => { await choisir(page, texte); await lot(page).getByLabel("Ces séances sont les miennes").check(); await lot(page).locator("[data-mig-run]:enabled").click(); await lot(page).locator("[data-mig-final]").waitFor(); };
+  await importer(); assert.equal(srv.logs.length, 2); await lot(page).locator("[data-mig-back]").click(); await page.waitForFunction(() => window.state.history.length === 2);
+  // Vingt-cinq jours plus tard, pour la page et pour le serveur.
+  srv.avance = 25 * 864e5; await page.evaluate((plus) => { const vrai = Date.now; Date.now = () => vrai() + plus; }, srv.avance);
+  await choisir(page, texte); await lot(page).locator("[data-mig-bilan]").waitFor();
+  assert.equal(await bilan(page), "1 séance va revenir. 2 sont déjà dans ton journal. 1 reste de côté.");
+  await lot(page).locator("[data-mig-back]").click(); await importer();
+  assert.equal(await final(page), "1 séance est revenue. 2 y étaient déjà. 1 reste de côté."); assert.equal(srv.logs.length, 3); assert.deepEqual(erreurs, []);
+});
+
+test("une séance récente déjà au journal n'attend pas : elle y est", async (t) => {
+  const texte = await faireCarnet(journal(), { scelle: false }), srv = serveur({ logs: journal() }), { page } = await reglages(t, srv, { chemin: "/reglages#importer" });
+  await choisir(page, texte); await lot(page).locator("[data-mig-bilan]").waitFor();
+  assert.equal(await bilan(page), "Aucune séance ne revient aujourd’hui. 3 sont déjà dans ton journal. 1 reste de côté.");
+  await lot(page).getByRole("link", { name: "Voir mon journal" }).click(); await page.waitForURL(/\/journal$/);
 });
 
 test("5 000 séances : par paquets, coupé par la limite du jour, repris sans doublon", async (t) => {
@@ -160,7 +199,7 @@ test("5 000 séances : par paquets, coupé par la limite du jour, repris sans do
   await choisir(page, texte); await lot(page).locator("[data-mig-run]").click();
   await lot(page).locator('[data-mig-paused="limited"]').waitFor({ timeout: 60000 });
   assert.match(plat(await lot(page).locator("[data-mig-paused]").innerText()), /Limite du jour atteinte : 5 000 séances par jour/);
-  assert.equal(srv.logs.length, 3000);
+  assert.equal(srv.logs.length, 3000); assert.equal(plat(await lot(page).locator("[data-mig-progress]").innerText()), "3 000 séances sur 5 000"); assert.doesNotMatch(await lisible(page), TECHNIQUE);
   srv.budget = 5000; await page.keyboard.press("Escape"); await lot(page).waitFor({ state: "detached" });
   await page.evaluate(() => window.titanHistoryMigration.open());
   await choisir(page, texte); await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor({ timeout: 60000 });

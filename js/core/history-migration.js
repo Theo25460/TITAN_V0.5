@@ -493,7 +493,9 @@
       const r = buildItem(src, ctx);
       if (!r.item) {
         if (r.reason === "unknown_sport") unknownSports[r.sportRaw] = (unknownSports[r.sportRaw] || 0) + 1;
-        return { row, status: "skip", reason: r.reason, sport: r.sport || null, sportRaw: r.sportRaw };
+        // A session of a carnet that waits keeps its number and its day: it may be here already, and the day it comes back is said.
+        const attente = r.reason === "recent" && src.seance ? { ref: String(src.seance.ref || ""), ms: src.ms, zone: src.timezone || null } : null;
+        return { row, status: "skip", reason: r.reason, sport: r.sport || null, sportRaw: r.sportRaw, ...(attente ? { attente } : {}) };
       }
       const it = r.item;
       const t = Math.floor(Date.parse(it.startedAt) / 1000);
@@ -508,9 +510,7 @@
     });
     const parsed = { format: fmt, head, mapping: map, order: ctx.order, tz, rows, unknownSports, total: rows.length };
     if (fmt !== "titan_carnet") return parsed;
-    // The day the whole carnet can come back: thirty days after its last session.
-    const last = sources.reduce((m, s) => Math.max(m, Number.isFinite(s.ms) && s.ms <= now ? s.ms : 0), 0);
-    return { ...parsed, carnet: verdict, toutRevient: last ? last + LIMITS.historyDays * DAY : null };
+    return { ...parsed, carnet: verdict };
   }
 
   /* ---------- preview against the journal ---------- */
@@ -530,11 +530,18 @@
     };
     for (const l of logs || []) if (l && !l.archived_at) put(M.facts(l, imports));
     // A carnet names the session each line was written from: one that was put away here stays away.
-    const rangees = new Set(parsed.carnet?.rendre ? (logs || []).filter((l) => l?.archived_at && l.client_event_id).map((l) => String(l.client_event_id).toLowerCase()) : []);
+    const numero = (l) => String(l.client_event_id).toLowerCase(), connues = (logs || []).filter((l) => l?.client_event_id);
+    const rangees = new Set(parsed.carnet?.rendre ? connues.filter((l) => l.archived_at).map(numero) : []), presentes = new Map(parsed.carnet ? connues.filter((l) => !l.archived_at).map((l) => [numero(l), l]) : []);
+    let derniere = 0;
     const counts = { add: 0, link: 0, review: 0, skip: 0, total: parsed.rows.length };
     const reasons = {};
     const out = parsed.rows.map((r0) => {
-      const r = r0.status === "ready" && r0.rendu && rangees.has(String(r0.rendu.ref).toLowerCase()) ? { ...r0, status: "skip", reason: "server_archived" } : r0;
+      const ref = String(r0.rendu?.ref ?? r0.attente?.ref ?? "").toLowerCase(), r = ref && rangees.has(ref) ? { ...r0, status: "skip", reason: "server_archived" } : r0;
+      if (r.reason === "recent" && r.attente) {
+        const ici = presentes.get(ref);
+        if (ici) { counts.link++; return { ...r, plan: "link", with: { id: ici.id, date: ici.date, zone: ici.details?.timezone || null, sport: ici.sport, inFile: false } }; }
+        derniere = Math.max(derniere, r.attente.ms);
+      }
       if (r.status !== "ready") {
         counts.skip++;
         reasons[r.reason] = (reasons[r.reason] || 0) + 1;
@@ -564,7 +571,8 @@
       }
       return { ...r, plan, with: match?.b?.raw ? { id: match.b.logId, date: match.b.raw.date, zone: match.b.raw.details?.timezone || null, sport: match.b.sport, inFile: String(match.b.id).startsWith("file:") } : null, reasons: match?.reasons || [] };
     });
-    return { counts, reasons, rows: out };
+    // revient: the day the last waiting session of a carnet can come back, thirty days after it.
+    return { counts, reasons, rows: out, revient: derniere ? derniere + LIMITS.historyDays * DAY : null };
   }
 
   /* ---------- batches ---------- */
@@ -587,17 +595,17 @@
     return { ref: s.ref, value: s.valeur, unit: s.unite, ...(note ? { note } : {}), ...(Object.keys(details).length ? { details } : {}) };
   };
   /** What is sent for each row: the item, or the reason it is left out (so the server report explains every line). */
-  function payload(r) {
+  function payload(r, avecRef = false) {
     if (r.status === "ready" && r.rendu) {
       const { rpe: _r, minutes, km, ...it } = r.item;
       return { row: r.row, ...it, ...(minutes === null ? {} : { minutes }), ...(km === null ? {} : { km }), ...r.rendu, timezone: r.zone, zoneSource: r.zoneSource, ...(r.deviceZone ? { deviceZone: r.deviceZone } : {}) };
     }
     if (r.status === "ready") return { row: r.row, ...r.item, timezone: r.zone, zoneSource: r.zoneSource, ...(r.deviceZone ? { deviceZone: r.deviceZone } : {}) };
-    return { row: r.row, skip: r.reason };
+    return { row: r.row, skip: r.reason, ...(avecRef && r.attente ? { ref: r.attente.ref } : {}) };
   }
   /** The rows still to send after `nextRow` (rows are sent in file order; the server returns the next row it expects). */
   function chunks(parsed, nextRow = 0, size = LIMITS.batchSize) {
-    const rest = parsed.rows.filter((r) => r.row >= nextRow).map(payload);
+    const rest = parsed.rows.filter((r) => r.row >= nextRow).map((r) => payload(r));
     return Array.from({ length: Math.ceil(rest.length / size) }, (_, i) => rest.slice(i * size, i * size + size));
   }
 
@@ -606,7 +614,7 @@
     if (!parsed.carnet?.rendre) return chunks(parsed, nextRow);
     const out = [];
     let lot = [], poids = 0;
-    for (const item of parsed.rows.filter((r) => r.row >= nextRow).map(payload)) {
+    for (const item of parsed.rows.filter((r) => r.row >= nextRow).map((r) => payload(r, true))) {
       const n = JSON.stringify(item).length + 1;
       if (lot.length && (lot.length >= LIMITS.carnetBatchSize || poids + n > LIMITS.carnetBatchChars)) { out.push(lot); lot = []; poids = 0; }
       lot.push(item); poids += n;
@@ -619,6 +627,18 @@
     const args = { p_file_hash: hash, p_total: parsed.total, p_file_name: name };
     if (parsed.carnet?.rendre) return { ouvrir: ["titan_carnet_open_v1", args], lignes: (id, items) => ["titan_carnet_rows_v1", { p_batch: id, p_items: items, p_mark: parsed.carnet.marque }] };
     return { ouvrir: ["titan_import_batch_open_v1", { p_format: parsed.format === "titan_carnet" ? "titan_json" : parsed.format, ...args }], lignes: (id, items) => ["titan_import_batch_rows_v1", { p_batch: id, p_items: items }] };
+  }
+
+  /** The mark a file opens its batch with. On a server that does not know the carnets, a finished file never opens again: a carnet with waiting sessions
+      then changes its mark as they come of age, so that the same file, opened later, brings them back. */
+  function empreinte(parsed, text) {
+    const h = fileHash(text), n = parsed.carnet && !parsed.carnet.rendre ? parsed.rows.filter((r) => r.reason === "recent").length : 0;
+    return n ? fileHash(`${h}:${n}`) : h;
+  }
+  /** What a person reads of a carnet, before (counts of a preview) and after (counts of a batch): back, already here, waiting, left aside. */
+  function bilan({ counts: c, reasons }) {
+    const attendent = Number(reasons?.recent) || 0, n = (v) => Number(v) || 0;
+    return { reviennent: n(c.added ?? c.add), la: n(c.linked ?? c.link) + n(c.duplicate) + (c.linked === undefined ? n(c.review) : 0), attendent, reste: Math.max(0, n(c.skipped ?? c.skip) - attendent) };
   }
 
   /** The measure of a batch: share of lines imported or explained, duplicates, time to the final report. */
@@ -656,7 +676,7 @@
     return [PROFILE_HEAD, ...list.map((r) => [r.id, r.date, r.time, r.sport, r.duration, r.distance, r.unit, r.rpe, r.note])].map((r) => r.map(cell).join(";")).join("\r\n");
   }
 
-  const api = { version: 1, LIMITS, FORMATS, REASONS, OUTCOMES, FIELDS, STRAVA_TYPES, COLUMNS, PROFILE_HEAD, norm, parseCsv, parseNumber, parseDuration, parseTime, parseDate, zonedToUtc, resolveSport, detect, guessMapping, parse, preview, fileHash, payload, chunks, carnet, CARNET, lots, appels, measure, withdrawText, profileCsv };
+  const api = { version: 1, LIMITS, FORMATS, REASONS, OUTCOMES, FIELDS, STRAVA_TYPES, COLUMNS, PROFILE_HEAD, norm, parseCsv, parseNumber, parseDuration, parseTime, parseDate, zonedToUtc, resolveSport, detect, guessMapping, parse, preview, fileHash, payload, chunks, carnet, CARNET, lots, appels, empreinte, bilan, measure, withdrawText, profileCsv };
   root.TitanMigration = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
