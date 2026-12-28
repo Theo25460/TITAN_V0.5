@@ -323,7 +323,8 @@ def marche(M, A, n, etat=None):
         c.caisse((6.2, .3, 0), (.7, .6, .45), 14)
     f = {1: lambda x, y: 0, 2: lambda x, y: float(np.exp(-(x / 4.6) ** 8 - ((y - .8) / 3.6) ** 8)) * .92, 3: lambda x, y: float(np.exp(-(x / 6.9) ** 8 - ((y - .2) / 5.4) ** 8))}[n]
     if n > 1:
-        pavage(c, f, -7.6, 7.6, -6.0, 5.8)
+        from monde import pente
+        pavage(c, f, -7.6, 7.6, -6.0, 5.8, h=pente('marche'))
     c.poser()
 
 

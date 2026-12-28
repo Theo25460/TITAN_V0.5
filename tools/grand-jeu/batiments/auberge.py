@@ -296,7 +296,8 @@ def auberge(M, A, n, etat=None):
         porche(c)
     dehors(c, n)
     f = {1: lambda x, y: float(np.exp(-((x / 1.1) ** 2 + ((y + 3.1) / .7) ** 2))), 2: lambda x, y: float(np.exp(-((x - .6) / 3.6) ** 4 - ((y + 4.4) / 1.9) ** 4) * .9), 3: lambda x, y: float(np.exp(-((x + .4) / 7.2) ** 6 - ((y + 5.0) / 2.7) ** 6))}[n]
-    pavage(c, lambda x, y: f(x, y) * (y < -2.6), -8, 8.2, -8.2, -2.4)
+    from monde import pente
+    pavage(c, lambda x, y: f(x, y) * (y < -2.6), -8, 8.2, -8.2, -2.4, h=pente('auberge'))
     c.poser()
 
 

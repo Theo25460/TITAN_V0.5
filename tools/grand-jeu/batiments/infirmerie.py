@@ -325,7 +325,8 @@ def infirmerie(M, A, n, etat=None):
         bains(c)
     f = {1: lambda x, y: 0, 2: lambda x, y: float(np.exp(-((x - X) / 1.5) ** 4 - ((y + 4.4) / 1.6) ** 4)), 3: lambda x, y: float(max(np.exp(-((x - X) / 1.7) ** 4 - ((y + 4.4) / 1.8) ** 4), np.exp(-((x - 1.0) / 5.0) ** 6 - ((y + 2.75) / .55) ** 4)))}[n]
     if n > 1:
-        pavage(c, lambda x, y: f(x, y) * (y < -2.6) , -6.8, 6.6, -7, -2.0)
+        from monde import pente
+        pavage(c, lambda x, y: f(x, y) * (y < -2.6) , -6.8, 6.6, -7, -2.0, h=pente('infirmerie'))
     c.poser()
 
 

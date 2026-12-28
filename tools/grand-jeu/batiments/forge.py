@@ -327,7 +327,8 @@ def forge(M, A, n, etat=None):
         if etat:
             abimer(c, a, etat, ht)
     f = {1: lambda x, y: float(np.exp(-((x + .2) / 1.7) ** 4 - ((y + .7) / 1.1) ** 4) * .85), 2: lambda x, y: float(np.exp(-((x) / 4.3) ** 6 - ((y + 1.2) / 3.1) ** 6)), 3: lambda x, y: float(np.exp(-((x + .4) / 6.6) ** 6 - ((y + 1.9) / 3.9) ** 6))}[n]
-    pavage(c, f, -7, 7, -6, 2.0)
+    from monde import pente
+    pavage(c, f, -7, 7, -6, 2.0, h=pente('forge'))
     c.poser()
 
 

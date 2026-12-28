@@ -78,6 +78,13 @@ FORMAT['tour'] = (1200, 960)
 VILLAGE = dict(oeil=(-10.0, -34.5, 27.0), vers=(.6, 25.0, 4.6), mm=29, taille=(1600, 1200))
 
 
+def pente(nom):
+    """La hauteur du terrain sous un bâtiment, dans son repère : ce qui se pose dehors suit la pente au lieu de flotter."""
+    x0, y0, s, r_, z = SITES[nom]
+    z, s = z if r_ else h(x0, y0), math.radians(s)
+    return lambda x, y: min(0.0, float(h(x0 + x * math.cos(s) - y * math.sin(s), y0 + x * math.sin(s) + y * math.cos(s))) - z)
+
+
 def dans_le_monde(nom, p):
     x, y, rot, _, z = SITES[nom]
     z = z if SITES[nom][3] else h(x, y)
@@ -176,11 +183,19 @@ def boites(taille):
     return R
 
 
-# le voisin qui passerait devant l'objectif, par bâtiment et par niveau
-GENENT = {('forge', 3): ('marche',)}
+def libre(oeil, vise):
+    """Vu de près, un bâtiment ne se cache pas derrière ses voisins : ce qui se tient entre l'œil et lui n'est pas posé. Rend un test sur une place (x, y)."""
+    o, c = np.asarray(oeil[:2], float), np.asarray(vise[:2], float)
+    d = (c - o) / np.hypot(*(c - o))
+
+    def g(p):
+        q = np.asarray(p[:2], float) - o
+        av, co = q @ d, abs(q[0] * d[1] - q[1] * d[0])
+        return not (-4 < av < 14 and co < av * .65 + 6)
+    return g
 
 
-def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, seul=None):
+def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitants=True, seul=None, visible=lambda p: True):
     """niveaux : {bâtiment: 0 à 3}. etats : {bâtiment: 'abime' ou 'repare'}. seul : ne poser que ce bâtiment (essais)."""
     A = AMB[amb]
     c = hameau.TEINTES[A['saison']]
@@ -237,21 +252,23 @@ def village(niveaux, amb, oeil, vise, mm, taille, etats=None, nu=False, habitant
     if not seul:
         E = dict(tour=1, four=1)
         hameau.paver(M, E)
-        groupe(hameau.maison_a, M, 3, A, loc=(*hameau.A_, .27), rot=36)
-        groupe(hameau.maison_b, M, 2, A, loc=(*hameau.B_, .12), rot=-40)
-        groupe(hameau.maison_c, M, 2, A, loc=(*hameau.C_, -.93), rot=20)
-        groupe(hameau.maison_d, M, 2, A, loc=(*hameau.D_, 1.02), rot=-24)
-        groupe(hameau.tour, M, 1, A, loc=(*hameau.T_, -1.48))
-        groupe(hameau.puits, M, 1, A, loc=(2.0, 27.0, .02), rot=24)
-        groupe(hameau.ponton, M, 2, A, loc=(*hameau.PONTON, 0), rot=9)
+        groupe_ = lambda f, *a, loc, **k: groupe(f, *a, loc=loc, **k) if visible(loc) else None
+        groupe_(hameau.maison_a, M, 3, A, loc=(*hameau.A_, .27), rot=36)
+        groupe_(hameau.maison_b, M, 2, A, loc=(*hameau.B_, .12), rot=-40)
+        groupe_(hameau.maison_c, M, 2, A, loc=(*hameau.C_, -.93), rot=20)
+        groupe_(hameau.maison_d, M, 2, A, loc=(*hameau.D_, 1.02), rot=-24)
+        groupe_(hameau.tour, M, 1, A, loc=(*hameau.T_, -1.48))
+        groupe_(hameau.puits, M, 1, A, loc=(2.0, 27.0, .02), rot=24)
+        groupe_(hameau.ponton, M, 2, A, loc=(*hameau.PONTON, 0), rot=9)
         hameau.voilier(M, (-6.6, 102), -108, 'toile-blanche', 'volet-bleu')
         hameau.potager(M, A, 1)
-        groupe(hameau.four_a_pain, M, A, loc=(-3.4, 33.6, h(-3.4, 33.6)), rot=28, ech=.92)
+        groupe_(hameau.four_a_pain, M, A, loc=(-3.4, 33.6, h(-3.4, 33.6)), rot=28, ech=.92)
         hameau.tas_de_bois((9.3, 25.6), h, M['bc'], 7, 3.0, 62, 5, .16)
         hameau.bucher((-1.95, 28.4), h, 1.7, 1.15, 126, 6)
         hameau.linge(M, (2.2, 44.6), (5.4, 45.6), 3)
         for (qx, qy), z0, sens, dx, dy, zt in ((hameau.A_, .27, 36, 1.89, .5, 6.95), (hameau.B_, .12, -40, -1.82, .6, 7.2), (hameau.C_, -.93, 20, -1.61, .5, 6.55), (hameau.D_, 1.02, -24, 1.65, .4, 8.55)):
-            souffle((qx, qy, z0), sens, (dx, dy, zt), amb, 3.8, .18)
+            if visible((qx, qy)):
+                souffle((qx, qy, z0), sens, (dx, dy, zt), amb, 3.8, .18)
     for nom, k in niveaux.items():
         if k and (not seul or nom == seul):
             mod = importlib.import_module(nom if nom != 'tour' else 'tour_guet')
@@ -327,8 +344,12 @@ def produire(quoi, amb='matin', echelle=1.0, spp=0, zone=None, nu=False, seul=Fa
         v = dict(VUES[nom], **(VUES_ETAT.get(nom, {}) if e else {}), **(vue or {}))
         oeil, vers, mm, taille = dans_le_monde(nom, v['oeil']), dans_le_monde(nom, v['vers']), v['mm'], FORMAT[nom]
         mm = mm[k - 1] if isinstance(mm, tuple) else mm
-        niveaux = {q: k for q in sites if nom == q or q not in ('remparts', *GENENT.get((nom, k), ()))}    # vus de près, on se tient à l'intérieur des murs
-    A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None)
+        voit = libre(oeil, vers)
+        niveaux = {q: k for q in sites if nom == q or (q != 'remparts' and voit(SITES[q]))}    # et l'on se tient à l'intérieur des murs
+    if nom == 'village' or nu:
+        import atelier
+        atelier.pierres_de_loin()
+    A = village(niveaux, amb, oeil, vers, mm, taille, {nom: e[0]} if e else None, nu, seul=nom if seul else None, visible=lambda p: True if nom == 'village' else libre(oeil, vers)(p))
     sc = reglages_rendu(round(taille[0] * echelle), round(taille[1] * echelle), spp or 64, exposition=A['expo'], rebonds=6)
     if nom == 'village':
         import json

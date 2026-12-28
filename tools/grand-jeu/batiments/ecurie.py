@@ -373,7 +373,8 @@ def ecurie(M, A, n, etat=None):
         chariot(c, (-2.6, -3.0, 0), 200, False)
     f = {1: lambda x, y: 0, 2: lambda x, y: float(np.exp(-((x - GX) / 3.6) ** 6 - ((y + 1.9) / .95) ** 4) * .85), 3: lambda x, y: float(np.exp(-((x + .8) / 7.2) ** 6 - ((y + 2.6) / 1.9) ** 6))}[n]
     if n > 1:
-        pavage(c, lambda x, y: f(x, y) * (y < -1.0), -7, 7.4, -5.6, -.9)
+        from monde import pente
+        pavage(c, lambda x, y: f(x, y) * (y < -1.0), -7, 7.4, -5.6, -.9, h=pente('ecurie'))
     c.poser()
 
 

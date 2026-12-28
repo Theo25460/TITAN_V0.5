@@ -20,6 +20,29 @@ hameau.LON = LARGE
 # Cette courbe passe juste au-dessus des dents (fractions de la largeur et de la hauteur) ; dessous, la pente se prolonge par son propre reflet.
 PIED = [(.640, .93), (.655, .905), (.689, .850), (.717, .795), (.744, .755), (.778, .690), (.833, .595), (.889, .505), (.944, .425), (1.0, .365)]
 
+# hameau.laver_cascade blanchit tout ce qui a la couleur d'une eau : dans ce panorama plus large, le bas du ciel aussi, avec un trait net à travers l'image.
+# Ici, seules les deux cascades sont touchées (fractions de la largeur, puis de la hauteur depuis le haut).
+CASCADES = [((.090, .128), (.45, .92)), ((.488, .512), (.62, .92))]
+_laver = hameau.laver_cascade
+
+
+def laver_cascade(im):
+    w, h = im.size
+    a = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(a)
+    _laver(im)
+    b = np.empty_like(a)
+    im.pixels.foreach_get(b)
+    a, b = a.reshape(h, w, 4), b.reshape(h, w, 4)
+    for (x0, x1), (y0, y1) in CASCADES:
+        z = np.s_[round((1 - y1) * h):round((1 - y0) * h), round(x0 * w):round(x1 * w)]
+        a[z] = b[z]
+    im.pixels.foreach_set(a.ravel())
+    im.update()
+
+
+hameau.laver_cascade = laver_cascade
+
 
 def retouche(amb):
     f = travail(f'hameau-fond-{amb}.exr')
