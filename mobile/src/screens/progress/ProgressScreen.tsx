@@ -19,7 +19,7 @@ import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
 import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux, TOTAUX_IDS, totauxMontres } from "../../lib/progresPhrases";
 import { useTotauxChoisis } from "../../lib/totauxChoisis";
-import { layout } from "../../theme/tokens";
+import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
@@ -88,25 +88,28 @@ export function ProgressScreen() {
 /** face (ABO-04) : pour un abonné, chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
-  const montres = totauxMontres(f, face, choix), grand = useWindowDimensions().fontScale > LARGE;
+  const montres = totauxMontres(f, face, choix), { width, fontScale } = useWindowDimensions(), grand = fontScale > LARGE;
+  // Quatre chiffres sur une ligne dès qu'ils y tiennent ; le réglage est au bout.
+  const enLigne = width / fontScale >= 350;
+  const regler = <IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
   return (
     <Section first>
-      <View style={styles.tete}>
-        <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
-        <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
-      </View>
+      {face ? <View style={styles.tete}><View style={styles.titre}><Txt as="section" beside={48}>{t("progres.avantTitre", { n: face.semaines })}</Txt></View>{regler}</View> : null}
       {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
-      <View style={styles.grille}>
+      <View style={styles.tete}>
+      <View style={[styles.grille, enLigne && styles.ligne]} accessibilityLabel={t("progres.totaux")}>
         {totaux(f, face, choix).map((x) => (
-          <View key={x.id} style={[styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
+          <View key={x.id} style={[enLigne ? styles.un : styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
             {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}
           </View>
         ))}
+      </View>
+      {face ? null : regler}
       </View>
       {f.estimees ? <Txt as="secondary" testID="progres-estimees">{phraseEstimees(f.estimees)}</Txt> : null}
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} title={t("progres.choisirTotaux")}>
@@ -170,9 +173,11 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
   reponses: { gap: layout.section, paddingTop: layout.section },
-  tete: { flexDirection: "row", alignItems: "center" },
+  tete: { flexDirection: "row", alignItems: "flex-start" },
   titre: { flex: 1 },
-  grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  grille: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  ligne: { flexWrap: "nowrap", justifyContent: "space-between", columnGap: 8 },
+  un: { flexShrink: 1 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
   suite: { marginTop: layout.section, gap: 12 },
   pub: { marginTop: layout.section },

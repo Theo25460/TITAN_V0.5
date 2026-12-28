@@ -28,14 +28,17 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
   const notches = data.week ? Math.max(data.week.target, data.week.done) : 0;
   return (
     <View ref={ref} collapsable={false} style={styles.card} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Lac height={230} width={SHARE_CARD_SIZE.width} rounded={false} />
-      <View style={styles.body}>
-      <View style={{ flex: 1, justifyContent: "flex-end", gap: space.s2 }}>
-        <View style={styles.row}>
-          {data.icon ? <Icon name={data.icon} size={26} color={accent} /> : null}
-          <T variant="eyebrow" color={accent}>{data.eyebrow}</T>
+      <View style={{ flex: 1 }}><Lac height="100%" width={SHARE_CARD_SIZE.width} rounded={false} />
+        <View style={styles.sky}>
+          <View style={styles.row}>
+            {data.icon ? <Icon name={data.icon} size={26} color={accent} /> : null}
+            <T variant="eyebrow" color={accent}>{data.eyebrow}</T>
+          </View>
+          <T variant="h2" color={colors.tx}>{data.title}</T>
         </View>
-        <T variant="h2" color={colors.tx}>{data.title}</T>
+      </View>
+      <View style={styles.body}>
+      <View style={{ gap: space.s2 }}>
         <T style={[styles.value, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>{data.value}</T>
         {data.caption ? <T variant="small" color={colors.tx2}>{data.caption}</T> : null}
         {data.facts?.length ? (
@@ -70,7 +73,9 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
 
 const styles = feuille(() => ({
   card: { width: SHARE_CARD_SIZE.width, height: SHARE_CARD_SIZE.height, backgroundColor: colors.bg, overflow: "hidden" },
-  body: { flex: 1, padding: space.s6, gap: space.s6 },
+  // Le lac prend toute la place que le texte laisse ; le titre se lit dans son ciel. Aucun vide entre les deux.
+  sky: { position: "absolute", top: 0, left: 0, right: 0, padding: space.s6, gap: space.s2 },
+  body: { padding: space.s6, gap: space.s6 },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   row: { flexDirection: "row", alignItems: "center", gap: space.s2 },
   value: { ...textStyles.figureHuge },

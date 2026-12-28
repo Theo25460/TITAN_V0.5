@@ -6,33 +6,44 @@ import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/G
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
 import { Icon } from "../../components/Icon";
-import { Sports, type NavRoute } from "../../core";
+import { ImageDepart, ImageSeance, useDessin } from "../../components/ImageSeance";
+import { debut, Mesures, troisMesures, useLargeur } from "../../components/Publication";
+import { Sports, Training, type NavRoute } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { LiveText, LiveVoies, type Intent } from "../../core/live";
 import { useOwner } from "../../data/auth";
 import { t } from "../../i18n";
 import { beatWord, canSpeak, capital, DEFAULT_DIRECT, usesGps, type DirectSettings } from "../../lib/direct";
-import { inTwoMeasures } from "../../lib/repeat";
+import { jourSeance } from "../../lib/ligneSeance";
 import { loadRouteForFollow } from "../../lib/routeLibrary";
 import { voiceEnabled } from "../../lib/voiceCoach";
 import { teinte } from "../../theme/teintes";
-import { colors, radius } from "../../theme/tokens";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, CountRow, MeasureField, Segmented } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, Txt } from "../../ui/Txt";
 
-/** The sport fills the screen before the start, the time waits at zero; what the last session of this sport measured, in two figures. */
+/** The sport and the time at zero, then the last session of this sport as the feed tells it: when, its note, three measures, its picture.
+    The first time, the point everything starts from. No map loads here. */
 export function DirectPanel({ sport, last }: { sport: string; last: TrainingLog | null }) {
-  const family = Sports.familyOf(sport), measures = last ? inTwoMeasures(last) : "";
+  const family = Sports.familyOf(sport), width = useLargeur() - 2 * layout.margin, picture = useDessin(last, width);
+  const note = last ? debut(String(last.details?.note ?? "").trim()) : "";
   return (
-    <View style={[styles.panel, { backgroundColor: teinte(family) ?? colors.bg2 }]} testID="direct-measures">
-      <Icon name={Sports.iconOf(sport)} size={96} color={colors.tx} />
-      <View style={{ gap: 4 }}>
+    <View style={{ gap: 20 }}>
+      <View style={[styles.panel, { backgroundColor: teinte(family) ?? colors.bg2 }]} testID="direct-measures">
+        <Icon name={Sports.iconOf(sport)} size={72} color={colors.tx} />
         <View accessible accessibilityLabel={t("entry.live.time")}><Figure size="huge" value="0:00" /></View>
-        {measures ? <Txt testID="direct-last">{t("entry.live.lastTime", { measures })}</Txt> : null}
       </View>
+      {last ? (
+        <View style={{ gap: 6 }} testID="direct-last">
+          <View style={styles.when}><Txt as="row">{t("entry.live.last")}</Txt><Txt as="secondary">{jourSeance(Training.at(last))}</Txt></View>
+          {note ? <Txt as="secondary">{note}</Txt> : null}
+          <Mesures liste={troisMesures(last).map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />
+          {picture ? <View style={styles.picture}><ImageSeance dessin={picture} width={width} /></View> : null}
+        </View>
+      ) : <View style={styles.picture}><ImageDepart width={width} bas /></View>}
     </View>
   );
 }
@@ -121,5 +132,7 @@ function DirectSettingsSheet({ sport, settings, onChange, onClose, onRoutes }: {
 }
 
 const styles = StyleSheet.create({
-  panel: { flexGrow: 1, minHeight: 280, justifyContent: "space-between", gap: 24, padding: 20, borderRadius: radius.r3 },
+  panel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, paddingVertical: 24, paddingHorizontal: 20, borderRadius: radius.r3 },
+  when: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 16 },
+  picture: { marginTop: 8, borderRadius: radius.r3, overflow: "hidden" },
 });

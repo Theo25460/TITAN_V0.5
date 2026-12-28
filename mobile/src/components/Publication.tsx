@@ -41,7 +41,7 @@ export function Mesures({ liste, children }: { liste: { cle: string; valeur: str
   );
 }
 /** Le début d'une longue note, coupé entre deux mots ; elle se lit en entier dans la séance. */
-const debut = (note: string, max = 110) => (note.length > max ? `${note.slice(0, max).replace(/\s+\S*$/, "")}…` : note);
+export const debut = (note: string, max = 110) => (note.length > max ? `${note.slice(0, max).replace(/\s+\S*$/, "")}…` : note);
 
 export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: TrainingLog; owner: string; /** Après le premier affichage : la carte ne retarde pas l'écran. */ lire: boolean; /** Ce que l'image rend pour qu'aucune rangée ne soit coupée par la barre. */ moins?: number; onOuvrir: (id: string) => void }) {
   const width = useLargeur(), { fontScale } = useWindowDimensions(), carte = useCarte(), d = log.details ?? {};

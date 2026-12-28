@@ -1283,7 +1283,7 @@ direct: {
     image: {
       piste: { un: "Tour : {km} km", plusieurs: "Tour : {km} km" },
       pisteCourte: "Tour : 400 m",
-      distance: { un: "1 trait : {km} km", plusieurs: "1 trait : {km} km" },
+      distance: "Une ligne de {km} km",
       bassin: { un: "{n} longueur de {m} m", plusieurs: "{n} longueurs de {m} m" },
       eauLibre: "En eau libre",
       sommet: "1 courbe, {m} m montés",

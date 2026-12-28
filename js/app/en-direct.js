@@ -127,12 +127,13 @@
   /** SEA-20 : le GPS s'ajoute au même « En direct » si le drapeau, le sport, l'appareil et la permission le permettent. */
   const gpsPossible = (sport, { drapeau, position, refusee }) => Boolean(drapeau && position && !refusee && root.TitanGpsEngine?.isGpsSport(sport));
 
-  /** Avant de partir : le sport en grand, le temps à zéro, la dernière fois en deux mesures (derniere), et un bouton. attente : une autre séance est gardée sur cet appareil.
+  /** Avant de partir : le sport et le temps à zéro, la dernière fois (ses deux mesures, puis son dessin), et un bouton. attente : une autre séance est gardée sur cet appareil.
       gps : vrai ou faux quand il est possible, absent sinon. */
   function preparation({ sport, entete, onglets, attente, gps, derniere = "" }) {
     const visuel = UI.sport({ icone: S_().iconOf(sport), famille: S_().familyOf(sport) });
     return `${entete || ""}<section class="direct-avant" data-avant-direct>${onglets || ""}
-      <div class="direct-centre direct-carton" data-famille="${esc(S_().familyOf(sport))}">${visuel}<p class="n t-tres-grand-chiffre" aria-hidden="true">0:00</p>${derniere ? `<p class="t-texte" data-derniere>${ecrire(t("derniere", { mesures: derniere }))}</p>` : ""}</div>
+      <div class="direct-centre direct-carton" data-famille="${esc(S_().familyOf(sport))}">${visuel}<p class="n t-tres-grand-chiffre" aria-hidden="true">0:00</p></div>
+      <section class="direct-derniere" data-dessin>${derniere ? `<p class="t-texte" data-derniere>${ecrire(t("derniere", { mesures: derniere }))}</p>` : ""}</section>
       ${attente || gps === undefined ? "" : UI.interrupteur({ libelle: t("gps"), coche: gps, attrs: { "data-gps": true } })}
       ${attente ? UI.bandeau({ texte: t(`attente.${attente}`) }) : `<p class="t-secondaire direct-note">${ecrire(t(gps ? "ecranGps" : "ecran"))}</p>`}
       <div class="saisie-pied direct-depart">${attente ? UI.bouton({ libelle: t("ouvrir"), attrs: { "data-direct": "ouvrir" } })
@@ -200,6 +201,15 @@
       document.head.append(s);
     }))).catch((e) => { moteur = null; throw e; });
     return moteur;
+  }
+
+  /* Le dessin de la dernière séance de ce sport, ou le point de départ la première fois. Ses fichiers arrivent après l'écran ; sans eux, la phrase suffit. */
+  const DESSIN = { TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1" };
+  async function dessinerDerniere(place, { log = null }) {
+    if (!place || root.matchMedia("(min-width: 1100px)").matches) return; // sur ordinateur, la dernière séance entière est à côté
+    const N = root.TitanNouvelle;
+    if (!root.TitanPublication || !root.TitanImage) try { await Promise.all([N.charger(DESSIN), N.style("/css/titan/publication.css?v=1")]); } catch { return; }
+    if (place.isConnected) place.innerHTML = log ? root.TitanPublication.rappelHtml(log, UI.texte("saisie.apercu.avant")) : root.TitanPublication.departHtml();
   }
 
   /* ---------- Garder la séance ---------- */
@@ -482,7 +492,7 @@
     /** Une séance est ouverte sur cette page. */
     ouverte: () => Boolean(etat), affiche: () => affichee,
     reprendreEffort: () => envoyer({ type: "resume" }),
-    preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); },
+    preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); void dessinerDerniere(racine.querySelector("[data-dessin]"), m); },
     /** Un autre compte prend la place : rien de cette séance ne reste à l'écran, elle reste gardée pour le sien. */
     quitterCompte() { if (etat) garder(); etat = null; absence = null; rapport = null; saisie = {}; reglages = {}; masquer(); },
   });

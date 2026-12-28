@@ -20,7 +20,7 @@ const ton = (nom: string): string => ({ trace: colors.cy, fond: colors.bg, encre
 /** Ce que vaut le dessin, en quelques mots. */
 export function legende(r: Dessin): string {
   if (r.genre === "piste") return r.unite < 1 ? t("image.pisteCourte") : t("image.piste", { km: Format.number(r.unite) });
-  if (r.genre === "distance") return t("image.distance", { km: Format.number(r.unite) });
+  if (r.genre === "distance") return t("image.distance", { km: Format.number(r.compte) });
   if (r.genre === "bassin") return t("image.bassin", { count: r.compte, m: r.unite });
   if (r.genre === "sommet") return t("image.sommet", { m: Format.number(r.unite) });
   if (r.genre === "voies") return t(r.compte ? "image.voies" : "image.essais", { count: r.compte });
@@ -52,6 +52,7 @@ export function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit
             fillOpacity={f.plein ? f.opacite : undefined} opacity={f.plein ? undefined : f.opacite} />
         ))}
       </Svg>
+      {(r.reperes ?? []).map((x, i) => <Txt key={i} as="legend" color={colors.tx} maxFontSizeMultiplier={1.4} style={[styles.km, { left: x.x * width - 40, top: (x.y * r.H * width) / r.L }]}>{`${Format.number(x.km)}${i ? "" : " km"}`}</Txt>)}
       {montre ? <View style={styles.dit}><Txt as="legend" color={colors.tx} maxFontSizeMultiplier={1.6}>{dit}</Txt></View> : null}
     </View>
   );
@@ -71,11 +72,11 @@ export function useDessin(log: (Partial<TrainingLog> & { sport: string }) | null
 export function ImageSeance({ dessin: r, width }: { dessin: Dessin | null; width: number }) {
   if (!r) return null;
   if (r.genre === "series") return <Series r={r} />;
-  return <Peint r={r} width={width} dit={legende(r)} montre={["distance", "piste", "bassin", "sommet"].includes(r.genre)} />;
+  return <Peint r={r} width={width} dit={legende(r)} montre={["piste", "bassin"].includes(r.genre)} />;
 }
 /** Le premier jour ; `amis` : personne encore dans le Fil. */
-export function ImageDepart({ width, amis = false }: { width: number; amis?: boolean }) {
-  const r = useMemo(() => Images.depart({ ...(width >= 600 ? BOITE.large : amis ? BOITE.petit : BOITE.depart), amis }), [width, amis]);
+export function ImageDepart({ width, amis = false, bas = amis }: { width: number; amis?: boolean; /** Sous autre chose : moins haut. */ bas?: boolean }) {
+  const r = useMemo(() => Images.depart({ ...(width >= 600 ? BOITE.large : bas ? BOITE.petit : BOITE.depart), amis }), [width, amis, bas]);
   return <Peint r={r} width={width} dit={t(amis ? "image.rencontre" : "image.depart")} montre={false} />;
 }
 
@@ -83,5 +84,6 @@ const styles = feuille(() => ({
   series: { paddingHorizontal: layout.margin, paddingTop: 20, paddingBottom: 22, gap: 16 },
   nom: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 },
   barre: { flexDirection: "row", gap: 3, height: 14 },
+  km: { position: "absolute", width: 80, textAlign: "center" },
   dit: { position: "absolute", left: 10, bottom: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.r1, backgroundColor: colors.bg },
 }));

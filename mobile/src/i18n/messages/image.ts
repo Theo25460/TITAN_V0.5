@@ -5,7 +5,7 @@ export default defineMessages({
   fr: {
     "image.piste": "Tour : {km} km",
     "image.pisteCourte": "Tour : 400 m",
-    "image.distance": "1 trait : {km} km",
+    "image.distance": "Une ligne de {km} km",
     "image.bassin": { one: "{count} longueur de {m} m", other: "{count} longueurs de {m} m" },
     "image.sommet": "1 courbe, {m} m montés",
     "image.colonnes": "La vitesse de chaque kilomètre",
@@ -32,7 +32,7 @@ export default defineMessages({
   en: {
     "image.piste": "One lap: {km} km",
     "image.pisteCourte": "One lap: 400 m",
-    "image.distance": "1 mark: {km} km",
+    "image.distance": "A line of {km} km",
     "image.bassin": { one: "{count} length of {m} m", other: "{count} lengths of {m} m" },
     "image.sommet": "1 line, {m} m climbed",
     "image.colonnes": "The speed of each kilometre",
@@ -59,7 +59,7 @@ export default defineMessages({
   de: {
     "image.piste": "Eine Runde: {km} km",
     "image.pisteCourte": "Eine Runde: 400 m",
-    "image.distance": "1 Strich: {km} km",
+    "image.distance": "Eine Linie von {km} km",
     "image.bassin": { one: "{count} Bahn zu {m} m", other: "{count} Bahnen zu {m} m" },
     "image.sommet": "1 Linie, {m} m Anstieg",
     "image.colonnes": "Die Pace jedes Kilometers",

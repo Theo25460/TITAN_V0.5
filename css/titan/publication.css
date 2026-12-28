@@ -21,6 +21,7 @@
 /* ---------- L'image ---------- */
 .im { position: relative; overflow: hidden; margin-inline: calc(-1 * var(--pad)); isolation: isolate; }
 .im > svg { width: 100%; height: 100%; }
+.im-km { position: absolute; top: 50%; transform: translateX(-50%); font: 500 var(--t-12)/1.4 var(--police); color: var(--encre); white-space: nowrap; }
 .im.carte { aspect-ratio: 390 / 300; background: var(--terrain); }
 .im-dit { position: absolute; inset-inline-start: 10px; bottom: 8px; margin: 0; padding: 2px 8px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); }
 .titan .im > .ct-hote.trace, .im > .ct-hote { position: absolute; inset: 0; height: auto; margin: 0; border-radius: 0; }

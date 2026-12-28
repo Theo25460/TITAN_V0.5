@@ -22,14 +22,19 @@ test("chaque séance a le dessin de ce qu'elle a mesuré", () => {
   assert.equal(genre("route", { km: [{ v: 3 }, { v: 3.2 }, { v: 3.1 }] }), "colonnes", "des kilomètres connus passent avant la règle");
 });
 
-test("sans tracé, une distance est une règle droite, jamais un parcours ni des tours de piste", () => {
-  for (const km of [1.2, 5, 11.3, 21.3, 42.2, 164]) {
-    const r = I.dessin({ sport: "running", unit: "km", val: km, details: {} }), traits = r.formes.filter((f) => f.trait === "encre").flatMap((f) => f.d.match(/M[^M]+/g));
+// F39 (retouche du 28/12) : la règle ne change pas, une distance sans tracé ne se prend pas pour un parcours. Le dessin, lui, se lit sans légende.
+test("sans tracé, une distance est un ruban droit, jamais un parcours ni des tours de piste ; ses kilomètres sont écrits", () => {
+  for (const km of [1.2, 5, 11.3, 21.3, 42.2, 164]) for (const L of [390, 720]) {
+    const r = I.dessin({ sport: "running", unit: "km", val: km, details: {} }, { L, H: 200 }), traits = r.formes.filter((f) => f.trait && !f.plein);
     assert.equal(r.genre, "distance");
-    assert.ok(traits.every((d) => /^M[\d.]+ [\d.]+[HV][\d.]+$/.test(d)), "des traits droits seulement");
-    assert.ok(traits.length <= 52 && traits.length >= 5, `${km} km : ${traits.length} traits`);
+    assert.ok(traits.length && traits.every((f) => /^M[\d.]+ [\d.]+H[\d.]+$/.test(f.d)), "un trait droit seulement");
+    assert.equal(r.compte, km);
+    assert.ok(r.reperes.length >= 1 && r.reperes.length <= 12, `${km} km : ${r.reperes.length} nombres`);
+    r.reperes.forEach((x, i) => { assert.ok(x.km < km && x.x > 0 && x.x < 1 && x.y < 1); if (i) assert.ok((x.x - r.reperes[i - 1].x) * L >= 50, "deux nombres ne se touchent pas"); });
   }
-  assert.deepEqual([5, 21.3, 87].map((val) => I.dessin({ sport: "running", unit: "km", val, details: {} }).unite), [1, 1, 2]);
+  const dits = (val) => I.dessin({ sport: "running", unit: "km", val, details: {} }).reperes.map((x) => x.km);
+  assert.deepEqual(dits(21.3), [5, 10, 15, 20]);
+  assert.deepEqual(dits(4), [1, 2, 3]);
 });
 
 test("les comptes dits sont ceux de la séance", () => {

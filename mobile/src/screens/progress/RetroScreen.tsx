@@ -14,7 +14,7 @@ import { formatDate, t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { buildRetro, periodBounds, retroYear } from "../../lib/retro";
 import { shareCardImage } from "../../lib/shareImage";
-import { space } from "../../theme/tokens";
+import { colors, radius, space } from "../../theme/tokens";
 
 export function RetroScreen({ route }: { route?: { params?: { year?: number; month?: number; week?: number } } } = {}) {
   const { active } = useLogs();
@@ -23,7 +23,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
   const prefs = usePrefs();
   const profile = useProfile().data;
   const toast = useToast();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const year = route?.params?.year ?? retroYear() ?? new Date().getFullYear();
   const month = route?.params?.month ?? null;
   const week = route?.params?.week;
@@ -37,7 +37,8 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
     return buildRetro(active, { ...period, cadence, rank });
   }, [active, prefs, profile?.level, period, locale]);
   const refs = useMemo(() => cards.map(() => createRef<View>()), [cards]);
-  const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width);
+  // La carte et son bouton tiennent ensemble dans l'écran : on voit ce qu'on partage au moment de le partager.
+  const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width, Math.max(0.6, (height - 330) / SHARE_CARD_SIZE.height));
 
   async function share(i: number) {
     setBusy(i);
@@ -62,7 +63,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
       <T tone="muted">{t("progress.retro.intro")}</T>
       {cards.map((c, i) => (
         <View key={i} style={{ gap: space.s2, alignItems: "center" }} testID={`retro-card-${i}`}>
-          <View style={{ width: SHARE_CARD_SIZE.width * scale, height: SHARE_CARD_SIZE.height * scale, overflow: "hidden", borderRadius: 12 }}>
+          <View style={{ width: SHARE_CARD_SIZE.width * scale, height: SHARE_CARD_SIZE.height * scale, overflow: "hidden", borderRadius: radius.r3, borderWidth: 1, borderColor: colors.line }}>
             <View style={{ transform: [{ scale }], transformOrigin: "top left" as never, width: SHARE_CARD_SIZE.width, height: SHARE_CARD_SIZE.height }}>
               <ShareCard data={c} />
             </View>
