@@ -30,8 +30,8 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 **Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
-**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22 et F27 (état du 28/12/2026). Ils changent des
-chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-cinq migrations **non appliquées** (`v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-37`, la dernière, le jour des séances importées). Le guide de publication en tient
+**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24 et F27 (état du 28/12/2026). Ils changent des
+chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent trente-six migrations **non appliquées** (`v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-35`, le village arrangé qui suit la personne ; `v2-37`, la dernière, le jour des séances importées). Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
 essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.
 Le même essai cherche aussi un compte effacé dans toutes les tables (`tools/db/rollback/identity.sql`) : une table nouvelle y entre seule.
@@ -343,6 +343,12 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | L10, trouvé par la relecture finale : à 200 %, « Maintenant » couvrait « Hier » dans la feuille Quand, et « Arrêter » se coupait dans la séance en direct. Les essais ne touchaient ni la saisie ni une séance commencée | Corrigé (`seance.css`) ; les essais ouvrent maintenant les feuilles de 46 écrans et démarrent une séance |
 | L10, trouvé en relisant le retrait des « · » : le nom d'un groupe écrit par le coach perdait le sien, et le nom de l'athlète pouvait être traduit sur l'image partagée de l'application (ancien défaut) | Corrigés : seules les phrases de TITAN sont récrites, un nom s'affiche comme il a été tapé |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
+| Essais SQL : une validation attend le disque et rien ne peut l'interrompre. Un disque arrêté une dizaine de secondes sur la machine de GitHub faisait rougir un essai de concurrence juste (28/12, `test-support-concurrency.py`) | La base jetable n'attend plus le disque. Un seul fichier la démarre, `tools/db/throwaway-postgres.sh` : il refuse tout ce qui n'est pas un dossier `/tmp/titan-pg…` qu'il a créé lui-même (`base-jetable.test.mjs`) |
+| Essais : un lot de parcours restait muet jusqu'à sa limite de 25 minutes (lot 8, 28/12). L'essai du catalogue retenait un script et attendait `document.fonts.ready`, que Chrome 141 garde parfois jusqu'à la fin du chargement | L'essai attend la police elle-même. Bloqué 4 fois sur 24 avant, 0 sur 201 après. **Ne jamais attendre `document.fonts.ready` quand l'essai retient une réponse** |
+| Essais : « composer » (Laboratoire) lisait le titre dès le changement d'adresse, un instant avant l'écran | L'essai attend le titre. 10 rouges sur 54 avant, machine chargée ; 0 sur 81 après |
+| Essais SQL : `300_community_crew.sql` cherchait le nom « Q4 » dans toute la réponse, où le code d'invitation tiré au sort peut le contenir (vu par F21 : G-KQ4KW6) | Cherché comme mot entier. Quatre codes piégés passent, trois fuites écrites exprès rougissent. Les 210 autres essais SQL relus : aucun autre cas. **Un nom court d'essai se cherche comme mot entier (`\m…\M`)** |
+| Essais : « aucune position ne reste » se cherchait aussi dans l'heure gardée à côté (`laboratoire-donnees.test.mjs`, vu : 1798445001698 contient 4500 ; `sortie-gps.e2e.mjs`, « 37.750 » passe pour une longitude) | L'heure est mise à part, tout le reste est cherché comme avant. **Une suite de chiffres ne se cherche jamais dans un texte qui contient une heure, un identifiant ou un code** |
+| `tools/db/v2-replica-rehearsal.sh`, qu'aucun contrôle ne lançait, ne connaissait pas ce qu'ajoutent v2-26, v2-27, v2-30 et v2-34 : rouge, sans aucune perte | À jour, et lancée par le contrôle « Retours arriere des paquets ». Les anciennes mesures des sports sont comparées une par une. **Un nouveau paquet qui ajoute une règle ou un réglage la fait rougir : le message dit quelle liste compléter** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
@@ -366,7 +372,15 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
   (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
 - **Safari sur iPhone et iPad n'envoie jamais `beforeunload`.** Un script qui change de page depuis une feuille passe toujours par
   `TitanUI.quitter(() => …)`. Depuis iOS 26.2, l'interface `navigation` protège aussi un oubli ; avant, rien ne le fait.
+- **Chrome 161 et les transitions entre pages** : la page qui n'accepte pas les transitions reçoit maintenant elle-même le refus du navigateur, comme
+  une erreur (200 fois sur 200 ; jamais avec Chrome 141). `passage.js` y répond ; une page ouverte par un essai le charge donc, démonstration comprise.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
+- **Chrome 141 se bloque parfois tout seul pendant l'ouverture d'une page** : `page.goto` attend trente secondes et la page ne répond plus. Vu quatre
+  fois en deux jours sur GitHub, puis saisi trois fois sur 81 000 ouvertures de `/journal`. Zéro processeur consommé, aucun script de TITAN sur la
+  pile : le fil principal attend la fin d'un affichage (`cc::LayerTreeHost::WaitForCommitCompletion`), pendant que les trois fils de travail
+  attendent ce fil principal pour vider la mémoire (`v8::internal::CollectionBarrier::AwaitCollectionBackground`). Rien à corriger dans
+  TITAN. Les essais utilisent depuis Chrome 161 (Playwright 1.66.1) : aucune page figée sur 139 398 ouvertures, là où Chrome 141 en aurait donné cinq
+  environ (Chrome 159 : aucune sur 24 645). C'est très probable, pas certain : si un essai dit encore « page muette », rouvrir la question.
 
 ## Reprendre le travail
 
@@ -376,8 +390,9 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 3. Navigateur local : `PW_CHROMIUM=/opt/pw-browsers/chromium` et `--import ./tests/e2e/_no-consent-banner.mjs`.
 4. Démonstration Web : `PORT=4173 node tools/local-static-server.mjs`, puis `/design/demonstration/index.html#<espace>/<vue>`, avec
    `qg`, `seance`, `progres`, `aventure`, `cercle` ou `profil`, et `commandes`, `contenu` ou `graphiques`.
-   GitHub utilise un autre Chromium, le « headless shell » 141.0.7390.37, qui trouve des défauts que Chrome 159 ne montre pas. Le prendre dans
-   `storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-headless-shell-linux64.zip`, puis `PW_CHROMIUM=<ce fichier>`.
+   GitHub utilise le Chrome que Playwright 1.66.1 télécharge, la version 161.0.8219.4. Une autre version peut cacher un défaut ou en inventer un. Prendre
+   la même dans `storage.googleapis.com/chrome-for-testing-public/161.0.8219.4/linux64/` : `chrome-headless-shell-linux64.zip` pour `PW_CHROMIUM`, et
+   `chrome-linux64.zip` pour `PW_CHROMIUM_COMPLET`, dont l'essai du bouton Retour (`entree.e2e.mjs`) a besoin.
 5. Safari peut se vérifier sans Mac avec WebKitGTK (`apt install webkit2gtk-driver xvfb`) ; la preuve qui compte reste `web-mobiles.yml`,
    sur le simulateur d'iPhone.
 
@@ -604,4 +619,16 @@ de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soi
 - À décider par le propriétaire : « Parcours », « Créer un parcours » et « Mes points » sont ouverts dans l'application sans fond de carte, car
   aucun fournisseur de cartes n'est branché en production.
 - Une semaine du Planning changée dans un onglet ne se voit dans l'autre qu'après rechargement. Présent aussi dans `main`.
+- Beaucoup de petits scripts par page, constat du 28/12/2026, rien de commencé. Première visite, cache vide, Chrome 161, processeur ralenti quatre fois,
+  « 4G lente » (150 ms, 1,6 Mbit/s), HTTP/2 et brotli sur un serveur local, médiane de sept ouvertures. « Réunis » : les mêmes scripts en un fichier par suite.
+
+  | Page | Scripts | Poids envoyé | Premier affichage, séparés puis réunis | Page prête, séparés puis réunis |
+  |---|---|---|---|---|
+  | `/journal` | 72 | 638 Ko, puis 552 | 3,6 s, puis 1,3 s | 4,4 s, puis 4,0 s |
+  | `/adventure` | 68 | 510 Ko, puis 441 | 3,0 s, puis 1,3 s | 3,8 s, puis 3,4 s |
+  | `/training` | 55 | 531 Ko, puis 482 | 3,0 s, puis 1,5 s | 3,8 s, puis 3,6 s |
+  | `/profile` | 53 | 433 Ko, puis 389 | 2,6 s, puis 1,3 s | 3,3 s, puis 3,2 s |
+
+  Sans limite de réseau, réunir gagne 70 à 110 ms avant que la page soit prête. L'accueil public n'a que 4 scripts : rien à y gagner. À vérifier avant d'en
+  faire une mission : l'ordre d'envoi du vrai serveur, qui pèse sur le premier affichage, et les visites suivantes, où le cache garde déjà ces fichiers.
 - Vrais téléphones : aucun n'a été utilisé jusqu'ici, seulement des émulateurs et des simulateurs.

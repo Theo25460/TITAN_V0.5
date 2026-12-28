@@ -214,6 +214,26 @@
   window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
+  /** Le personnage (F23) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
+      Ici et non dans shell.js, que la construction du site doit servir tel quel. */
+  let personnage = null;
+  const poserTete = (nom, valeurs) => new Promise((ok, non) => { const el = Object.assign(document.createElement(nom), valeurs); el.onload = ok; el.onerror = non; document.head.append(el); });
+  const PERSONNAGE = ["/js/core/personnage.js?v=1", "/js/core/personnage-calques.js?v=1", "/js/textes/personnage.js?v=1", "/js/app/personnage.js?v=1"];
+  window.titanPersonnage = () => {
+    if (!window.titanFlags.enabled("screens.personnage", false)) return Promise.resolve(null);
+    return (personnage ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/personnage.css?v=1" }), ...PERSONNAGE.map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanPersonnageVue, () => { personnage = null; return null; }));
+  };
+  /** Le hameau (F24) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
+      Ici et non dans shell.js, que la construction du site doit servir tel quel. */
+  let hameau = null;
+  window.titanHameau = () => {
+    if (!window.titanFlags.enabled("screens.hameau", false)) return Promise.resolve(null);
+    return (hameau ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/hameau.css?v=1" }),
+      ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
+  };
+
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.
   mount(remembered());
 })();
