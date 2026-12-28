@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1235 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 409 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1236 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 413 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 736 | 18759433 | 18759433 |
+| brand | 737 | 18886477 | 18886477 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -408,6 +408,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
+| `assets/carnet/lire-mon-carnet-titan.html` | brand | 127044 | sans dimension raster | retain |
 | `assets/insignes/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `assets/insignes/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |
 | `assets/insignes/aube-2-256.webp` | insignes | 15112 | 256×256 | retain |

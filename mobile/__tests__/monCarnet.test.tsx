@@ -195,6 +195,9 @@ test("carnet intact du même compte : trois informations et un bouton, puis tout
   expect(screen.getByText("Ces séances reviennent sans XP, sans crédit et sans rang.")).toBeTruthy();
   expect(screen.queryByTestId("history-carnet-wait")).toBeNull();
   expect(lu()).not.toMatch(TECHNIQUE);
+  // Le carnet est lu : l'introduction s'efface, « Changer de fichier » reste sous le bouton.
+  expect([screen.queryByText("Fichiers acceptés"), screen.queryByTestId("history-pick"), screen.queryByTestId("history-intro")]).toEqual([null, null, null]);
+  expect(lu()).toMatch(/Reprendre 2 séances Changer de fichier$/);
   // Le détail est fermé ; ouvert, il dit chaque séance et ce qui revient.
   expect([screen.queryByText(/^Séance 1/), screen.queryByTestId("history-carnet-kept")]).toEqual([null, null]);
   await presser("history-carnet-detail");
@@ -258,6 +261,29 @@ test("carnet d'un autre compte : la question juste au-dessus du bouton, et les s
   expect(screen.getByText("Séance 2, En attente")).toBeTruthy();
 });
 
+test("« Changer de fichier » revient au choix du fichier", async () => {
+  mockEtat.logs = [];
+  await choisir(await scelle([seance(1, 60)]));
+  await presser("history-carnet-change");
+  expect([screen.getByTestId("history-pick"), screen.getByTestId("history-batches")].every(Boolean)).toBe(true);
+  expect(screen.queryByTestId("history-summary")).toBeNull();
+});
+
+test("ce qui reste de côté : la raison se lit en premier dans le détail, avant et après", async () => {
+  mockEtat.logs = [];
+  await choisir(await scelle([seance(1, 60), seance(2, 50, { archived_at: ilYa(1) })]));
+  expect(await screen.findByTestId("history-carnet-bilan")).toHaveTextContent("1 séance va revenir. 1 reste de côté.");
+  await presser("history-carnet-detail");
+  expect(lu()).toMatch(/Masquer le détail De côté : 1 Séance archivée dans l’export : elle reste hors du journal\.\sSéance 2 /);
+  const fin = lot({ counts: { ...RIEN, added: 1, skipped: 1 }, reasons: { archived_in_export: 1 } });
+  mockApi.importCall.mockResolvedValue(fin);
+  mockApi.importBatchReport.mockResolvedValue({ ...fin, rows: [] });
+  await presser("history-run");
+  expect(await screen.findByTestId("history-carnet-final")).toHaveTextContent("1 séance est revenue. 1 reste de côté.");
+  await presser("history-carnet-detail");
+  expect(lu()).toMatch(/Masquer le détail De côté : 1 Séance archivée dans l’export : elle reste hors du journal\. /);
+});
+
 test("carnet sans marque : l'écran propose d'en enregistrer un nouveau", async () => {
   mockEtat.logs = [];
   await choisir(await scelle([seance(1, 60), seance(2, 5)], { marque: null }));
@@ -307,6 +333,7 @@ test("un carnet peut peser plus de 20 Mo, un autre fichier non ; au-delà de 30 
   await choisir(await scelle([seance(1, 60)]));
   await screen.findByTestId("history-carnet-scelle");
   mockFile.size = 31 * 1024 * 1024;
+  await presser("history-carnet-change");
   await presser("history-pick");
   expect(await screen.findByTestId("history-refused")).toHaveTextContent("Ce carnet dépasse 30 Mo : TITAN ne peut pas le lire.");
   Object.assign(mockFile, { size: 25 * 1024 * 1024, text: "date;sport\n" });

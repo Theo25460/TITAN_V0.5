@@ -10,10 +10,11 @@ import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { Format, Migration, type ImportBatch, type MigrationPlan, type MigrationPreview } from "../../core";
 import type { CarnetLu } from "../../data/carnet";
-import { getLocaleTag, t } from "../../i18n";
+import { getLocaleTag, hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { space } from "../../theme/tokens";
 
+const raison = (k: string) => { const cle = `settings.history.reason.${k}`; return hasMessage(cle) ? t(cle as MessageKey) : Migration.REASONS[k] ?? k; };
 const DAY = 864e5, n = (v: number) => Format.number(v);
 const jour = (v: string | number, year = false) => new Date(v).toLocaleDateString(getLocaleTag(), { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
 type Source = { counts: MigrationPreview["counts"] | ImportBatch["counts"]; reasons: Record<string, number>; created_at?: string };
@@ -43,22 +44,38 @@ function Detail({ children }: { children: ReactNode }) {
   );
 }
 
+// i18n-dynamic: "settings.history.reason."
+/** Ce qui reste de côté : la raison d'abord, puis les séances (avant) ou leur nombre (après). */
+function Reste({ source, rows }: { source: Source; rows?: MigrationPlan[] }) {
+  const reste = Migration.bilan(source).reste, raisons = Object.entries(source.reasons ?? {}).filter(([k, v]) => k !== "recent" && v);
+  if (!reste) return null;
+  const lesquelles = (k: string, v: number) => {
+    const r = rows?.filter((x) => x.reason === k).map((x) => x.row);
+    return r ? t("settings.carnet.rangs", { count: r.length, liste: r.slice(0, 20).join(", ") + (r.length > 20 ? "…" : "") }) : raisons.length > 1 ? t("common.sessions", { count: v }) : "";
+  };
+  return (
+    <View style={{ gap: 2 }} testID="history-carnet-groupe-reste">
+      <T variant="bodyStrong">{t("settings.history.labelCount", { label: t("settings.carnet.groupe.reste"), count: n(reste) })}</T>
+      {raisons.map(([k, v]) => <T key={k} variant="small">{[raison(k), lesquelles(k, v)].filter(Boolean).join("\n")}</T>)}
+    </View>
+  );
+}
+
 function VersJournal() {
   const navigation = useNavigation<{ navigate: (name: "Journal") => void }>();
   return <Button label={t("settings.carnet.journal")} onPress={() => navigation.navigate("Journal")} testID="history-carnet-journal" />;
 }
 
 /** Avant d'écrire, et pendant : le lot remplace alors la question. */
-export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, ligne, mienne, onMienne, batch, paused, busy, online, onRun }: {
+export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, ligne, mienne, onMienne, batch, paused, busy, online, onRun, onChange }: {
   nom: string; carnet: CarnetLu; preview: MigrationPreview; sante: boolean; sports: ReactNode; fuseau: ReactNode; ligne: (r: MigrationPlan) => string;
-  mienne: boolean; onMienne: (v: boolean) => void; batch: ImportBatch | null; paused: "" | "limited" | "busy"; busy: boolean; online: boolean; onRun: () => void;
+  mienne: boolean; onMienne: (v: boolean) => void; batch: ImportBatch | null; paused: "" | "limited" | "busy"; busy: boolean; online: boolean; onRun: () => void; onChange: () => void;
 }) {
   const b = Migration.bilan(preview), { rows } = preview;
   const groupes = [
     ["reviennent", rows.filter((r) => r.plan === "add")],
     ["la", rows.filter((r) => r.plan === "link" || r.plan === "review")],
     ["attendent", rows.filter((r) => r.plan === "skip" && r.reason === "recent")],
-    ["reste", rows.filter((r) => r.plan === "skip" && r.reason !== "recent")],
   ] as const;
   // i18n-dynamic: "settings.carnet.groupe."
   return (
@@ -73,6 +90,7 @@ export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, lign
       </View>
       {batch ? null : sports}
       <Detail>
+        <Reste source={preview} rows={rows} />
         <T variant="small" tone="muted">{nom}</T>
         {fuseau}
         {groupes.map(([k, list]) => (list.length ? (
@@ -98,6 +116,7 @@ export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, lign
         </View>
       ) : null}
       {batch || b.reviennent ? <Button label={batch?.done_rows ? t("settings.history.resume") : t("settings.carnet.reprendre", { count: b.reviennent })} loading={busy} disabled={!online || (carnet.ailleurs && !mienne)} onPress={onRun} testID="history-run" /> : <VersJournal />}
+      <Button kind="secondary" label={t("settings.carnet.changer")} onPress={onChange} disabled={busy} testID="history-carnet-change" />
     </Card>
   );
 }
@@ -109,7 +128,10 @@ export function CarnetRapport({ report, revient, children, retour }: { report: I
     <Card style={{ gap: space.s3 }} testID="history-report">
       <T accessibilityLiveRegion="polite" testID="history-carnet-final">{report.status === "withdrawn" ? t("settings.carnet.retire") : phrases("apres", report, revient)}</T>
       {report.status === "open" ? <T variant="small" tone="muted">{t("settings.carnet.reouvrir")}</T> : report.status === "done" && report.reasons?.recent ? <T variant="small" tone="muted">{t(pret ? "settings.carnet.attendPret" : "settings.carnet.attendPourquoi")}</T> : null}
-      <Detail>{children}</Detail>
+      <Detail>
+        {report.status === "withdrawn" ? null : <Reste source={report} />}
+        {children}
+      </Detail>
       <VersJournal />
       {retour}
     </Card>

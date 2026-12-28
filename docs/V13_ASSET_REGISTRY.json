@@ -15970,6 +15970,71 @@
       "capture": null
     },
     {
+      "path": "assets/carnet/lire-mon-carnet-titan.html",
+      "family": "brand",
+      "bytes": 127044,
+      "sha256": "ca3e9d54818814d73060bb0051897ee86f89036bcfa448d54566051823291974",
+      "version": "sha256:ca3e9d54818814d73060bb0051897ee86f89036bcfa448d54566051823291974",
+      "format": "html",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/carnet.js",
+          "lines": [
+            8,
+            74
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/carnet/lecture.js",
+          "lines": [
+            137
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/data/carnet.ts",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 127044,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/carnet.js",
+          "js/carnet/lecture.js",
+          "mobile/src/data/carnet.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/insignes/aube-1-256.webp",
       "family": "insignes",
       "bytes": 14706,
@@ -28329,6 +28394,13 @@
           "evidence": "literal"
         },
         {
+          "source": "css/carnet.css",
+          "lines": [
+            3
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "css/fonts.css",
           "lines": [
             9
@@ -28740,6 +28812,7 @@
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
           "css/ascension.css",
+          "css/carnet.css",
           "css/fonts.css",
           "css/titan/composants.css",
           "css/titan/public.css",
@@ -29203,6 +29276,13 @@
           "evidence": "literal"
         },
         {
+          "source": "lire-mon-carnet.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "login.html",
           "lines": [
             11
@@ -29516,6 +29596,7 @@
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
+          "lire-mon-carnet.html",
           "login.html",
           "longueurs-piscine.html",
           "modele-carnet-entrainement.html",
@@ -63019,7 +63100,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:cf5b4c46dd1c0ca515b7f3225ec9510fff4a26247f22756c3c57188bb2f1d53e",
+      "version": "sha256:fa5389f07b4995f06a63413f1f3c53bd20749d8b410809f2790c6ebbcf3e97ac",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -68031,6 +68112,11 @@
       "capture": null
     },
     {
+      "source": "js/app/carnet.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/carte-athlete.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68602,6 +68688,11 @@
     },
     {
       "source": "legal_privacy.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "lire-mon-carnet.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -69471,6 +69562,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/settings/CarnetImport.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/settings/Changement.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -69522,6 +69618,11 @@
     },
     {
       "source": "mobile/src/screens/settings/LegalScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/MonCarnetScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

@@ -58,6 +58,8 @@
 .rg-cachet { display: block; width: 88px; height: 88px; }
 .rg-suite > .lig { min-height: 60px; }
 /* Reprendre un carnet : deux boutons côte à côte quand leurs mots tiennent, l'un sous l'autre sinon ; le détail s'ouvre d'un lien. */
+/* Un refus se distingue du texte, comme dans l'application. */
+.mig-sheet [data-mig-error] { color: var(--attention); }
 .mig-sheet .mig-gestes { display: flex; flex-wrap: wrap-reverse; }
 .mig-sheet .mig-gestes > * { flex: 1 1 max-content; }
 .mig-sheet .mig-detail > summary { display: flex; align-items: center; min-height: 44px; width: max-content; padding: 0; list-style: none; text-decoration: underline; text-underline-offset: 3px; }

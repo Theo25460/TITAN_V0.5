@@ -68,6 +68,7 @@
       journal: "Voir mon journal",
       detail: "Voir le détail",
       groupes: { reviennent: "Vont revenir", la: "Déjà dans ton journal", attendent: "En attente", reste: "De côté" },
+      rangs: { un: "Séance {liste}", plusieurs: "Séances {liste}" },
       sorts: { added: "Revenue", linked: "Déjà dans ton journal", duplicate: "Déjà dans ton journal", recent: "En attente", skipped: "De côté" },
       filtres: { toutes: "Toutes", added: "Revenues", linked: "Associées", duplicate: "Déjà là", skipped: "En attente ou de côté" },
       retire: "Cet import a été retiré.",

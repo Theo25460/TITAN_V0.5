@@ -133,6 +133,13 @@
   const volet = (plan, titre, corps, ouvert = false) => `<details class="mig-group${plan === "detail" ? " mig-detail" : ""}" data-mig-plan="${plan}"${ouvert ? " open" : ""}><summary>${titre}</summary>${corps}</details>`;
   /** Les cent premières lignes d'un groupe. */
   const lignes = (list) => `<ul class="asc-small">${list.slice(0, 100).map((r) => `<li data-mig-row="${r.row}">${itemLine(r)}</li>`).join("")}</ul>${list.length > 100 ? `<p class="asc-small asc-muted">… et ${nf(list.length - 100)} autres ${mot(st.parsed.format)}, toutes dans le rapport final.</p>` : ""}`;
+  /** Ce qui reste de côté : la raison d'abord, puis les séances (avant) ou leur nombre (après). */
+  function resteHtml(source, rows) {
+    const reste = M().bilan(source).reste, raisons = Object.entries(source.reasons || {}).filter(([k, v]) => k !== "recent" && v);
+    if (!reste) return "";
+    const lesquelles = (k, v) => { const r = rows?.filter((x) => x.reason === k).map((x) => x.row); return r ? combien("rangs", r.length, { liste: r.slice(0, 20).join(", ") + (r.length > 20 ? "…" : "") }) : raisons.length > 1 ? pl(v, "séance") : ""; };
+    return `<div data-mig-reste><h4 class="asc-small"><strong>${C("groupes.reste")} : ${nf(reste)}</strong></h4><ul class="asc-small">${raisons.map(([k, v]) => `<li>${[esc(M().REASONS[k] || k), lesquelles(k, v)].filter(Boolean).join("<br>")}</li>`).join("")}</ul></div>`;
+  }
   function sportsHtml(unknown) {
     const pending = unknown.filter(([k]) => !st.opts.sportMap[k]).length;
     return `<section class="asc-stack-sm" data-mig-sports aria-label="Sports à classer"><h3 class="asc-h3">Sports à classer${pending ? ` : ${pending} restant${pending > 1 ? "s" : ""}` : ""}</h3>
@@ -141,7 +148,7 @@
   }
   function carnetPreviewHtml() {
     const p = st.preview, parsed = st.parsed, c = st.carnet, b = M().bilan(p), unknown = Object.entries(parsed.unknownSports), sansFuseau = parsed.rows.some((r) => r.status === "ready" && !r.zoneWritten);
-    const groupes = { reviennent: p.rows.filter((r) => r.plan === "add"), la: p.rows.filter((r) => r.plan === "link" || r.plan === "review"), attendent: p.rows.filter((r) => r.plan === "skip" && r.reason === "recent"), reste: p.rows.filter((r) => r.plan === "skip" && r.reason !== "recent") };
+    const groupes = { reviennent: p.rows.filter((r) => r.plan === "add"), la: p.rows.filter((r) => r.plan === "link" || r.plan === "review"), attendent: p.rows.filter((r) => r.plan === "skip" && r.reason === "recent") };
     return `<div class="asc-stack" data-mig-step="preview" data-mig-carnet="${esc(c.etat)}">
       <h3 class="asc-h3" data-mig-etat>${C(`etat.${c.etat}`, { le: jour(c.le) })}</h3>
       <div class="asc-stack-sm"><p role="status" data-mig-bilan>${phrases("avant", p)}</p>
@@ -149,7 +156,7 @@
         ${b.attendent ? `<p class="asc-small asc-muted" data-mig-attend>${C("attendPourquoi")}${c.sansMarque ? `<br>${C("sansMarque")}` : ""}</p>` : ""}
         ${b.reviennent && c.sante && !sante() ? `<p class="asc-small asc-muted" data-mig-sante>${C("sante")}</p>` : ""}</div>
       ${unknown.length ? sportsHtml(unknown) : ""}
-      ${volet("detail", C("detail"), `<div class="asc-stack-sm"><p class="asc-small asc-muted">${esc(st.file.name)}</p>
+      ${volet("detail", C("detail"), `<div class="asc-stack-sm">${resteHtml(p, p.rows)}<p class="asc-small asc-muted">${esc(st.file.name)}</p>
         ${sansFuseau ? `${fuseauHtml("Fuseau des séances qui n’en ont pas")}${supposeHtml(parsed)}` : ""}
         ${Object.entries(groupes).map(([k, list]) => (list.length ? `<h4 class="asc-small"><strong>${C(`groupes.${k}`)} : ${nf(list.length)}</strong></h4>${lignes(list)}` : "")).join("")}
         <p class="asc-small asc-muted" data-mig-kept><strong>Repris :</strong> ${C(c.rendre ? "repris" : "reprisSimple")}<br><strong>Non repris :</strong> ${C(c.rendre ? "laisse" : "laisseSimple")}</p></div>`)}
@@ -223,7 +230,7 @@
     const retour = '<button type="button" class="asc-btn asc-btn-secondary" data-mig-back>Mes imports</button>', retrait = r.status !== "withdrawn" ? '<button type="button" class="asc-btn asc-btn-danger" data-mig-withdraw>Retirer ce lot…</button>' : "";
     if (carnet) return `<div class="asc-stack" data-mig-step="report" data-mig-status="${esc(r.status)}">
       <p role="status" data-mig-final>${r.status === "withdrawn" ? C("retire") : phrases("apres", r)}</p>${r.status === "open" ? `<p class="asc-small asc-muted">${C("reouvrir")}</p>` : r.reasons?.recent ? `<p class="asc-small asc-muted">${C(attente(r) > Date.now() ? "attendPourquoi" : "attendPret")}</p>` : ""}
-      ${volet("detail", C("detail"), `<div class="asc-stack-sm">${nom}${suite}${retrait}</div>`)}
+      ${volet("detail", C("detail"), `<div class="asc-stack-sm">${r.status === "withdrawn" ? "" : resteHtml(r)}${nom}${suite}${retrait}</div>`)}
       ${erreur}<div class="asc-confirm-actions mig-gestes">${retour}${versJournal}</div></div>`;
     return `<div class="asc-stack" data-mig-step="report" data-mig-status="${esc(r.status)}">
       ${nom}

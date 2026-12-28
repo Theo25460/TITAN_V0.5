@@ -104,12 +104,14 @@ test("réimport par le même compte : les séances absentes reviennent, même r�
   // Le détail tient derrière un seul volet, fermé.
   assert.equal(await lot(page).locator("details").count(), 1);
   await lot(page).getByText("Voir le détail").click(); const detail = plat(await lot(page).locator("details").innerText());
-  assert.match(detail, /carnet-titan\.json Vont revenir : 2 Séance \d : .* Déjà dans ton journal : 1 .* De côté : 1 Séance \d : Séance archivée/);
+  assert.match(detail, /^Voir le détail De côté : 1 Séance archivée dans l’export : elle reste hors du journal\. Séance \d carnet-titan\.json Vont revenir : 2 Séance \d : .* Déjà dans ton journal : 1 /);
   assert.match(detail, /Repris : date, sport, valeur, durée, ressenti, note, exercices et mesures\. Non repris : corrections, aventure, niveau et XP\./);
   await lot(page).locator("[data-mig-run]").click(); await lot(page).locator("[data-mig-final]").waitFor();
   assert.equal(await final(page), "2 séances sont revenues. 1 y était déjà. 1 reste de côté.");
   assert.doesNotMatch(await lisible(page), TECHNIQUE); assert.equal(await lot(page).locator("[data-mig-journal]").getAttribute("href"), "/journal");
-  await lot(page).getByText("Voir le détail").click(); await lot(page).getByRole("button", { name: "Revenues" }).click(); await lot(page).locator('[data-mig-filter="added"][aria-pressed="true"]').waitFor();
+  await lot(page).getByText("Voir le détail").click();
+  assert.match(plat(await lot(page).locator("details").innerText()), /^Voir le détail De côté : 1 Séance archivée dans l’export : elle reste hors du journal\. carnet-titan\.json/, "la raison d'abord");
+  await lot(page).getByRole("button", { name: "Revenues" }).click(); await lot(page).locator('[data-mig-filter="added"][aria-pressed="true"]').waitFor();
   assert.equal(await lot(page).locator("[data-mig-report-row]").count(), 2, "le volet reste ouvert"); assert.match(plat(await lot(page).locator("details").innerText()), /Retirer ce lot/);
   const envoi = srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").flatMap(([, a]) => a.p_items);
   assert.ok(srv.appels.some(([n]) => n === "titan_carnet_open_v1")); assert.ok(!srv.appels.some(([n]) => n === "titan_import_batch_open_v1"));
@@ -133,6 +135,9 @@ test("un carnet modifié n'entre pas, un carnet abîmé non plus : la phrase dit
   await choisir(page, texte.replace('"valeur":10.2', '"valeur":99')); await lot(page).locator("[data-mig-error]").waitFor();
   assert.match(plat(await lot(page).locator("[data-mig-error]").innerText()), /Ce carnet a été modifié depuis que TITAN l’a scellé\. Il ne peut pas être importé\. Tu peux toujours le lire\. Lire ce carnet/);
   assert.equal(await lot(page).locator("[data-mig-lire]").getAttribute("href"), "/lire-mon-carnet");
+  // Le refus se voit (ambre) et s'annonce : une alerte que les lecteurs d'écran lisent.
+  assert.match(plat(await lot(page).getByRole("alert").innerText()), /^Ce carnet a été modifié/);
+  assert.equal(await lot(page).getByRole("alert").evaluate((e) => getComputedStyle(e).color), "rgb(240, 162, 74)");
   await choisir(page, texte.slice(0, 900)); await lot(page).getByText("Ce carnet est abîmé ou incomplet.").waitFor();
   assert.equal(await lot(page).locator("[data-mig-lire]").count(), 0);
   assert.ok(!srv.appels.some(([n]) => /open|rows/.test(n)), "rien n'est parti");

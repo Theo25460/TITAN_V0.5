@@ -260,12 +260,14 @@ export function HistoryImportScreen() {
       </View>
     </View>
   ));
-  const retour = <Button kind="secondary" label={t("settings.history.myImports")} onPress={() => { setReport(null); setFile(null); setBatch(null); loadBatches(); }} testID="history-back" />;
+  const revenir = () => { setReport(null); setFile(null); setBatch(null); loadBatches(); };
+  const retour = <Button kind="secondary" label={t("settings.history.myImports")} onPress={revenir} testID="history-back" />;
   const retrait = report && report.status !== "withdrawn" ? <Button kind="danger" label={t("settings.history.withdraw")} onPress={withdraw} disabled={!online} testID="history-withdraw" /> : null;
   return (
     <Screen>
-      <T tone="muted">{t("settings.history.intro")}</T>
-      <Card style={{ gap: space.s2 }}>
+      {/* F21: a carnet once read, its result comes first. */}
+      {carnet || simple ? null : <T tone="muted" testID="history-intro">{t("settings.history.intro")}</T>}
+      {carnet || simple ? null : <Card style={{ gap: space.s2 }}>
         <T variant="bodyStrong">{t("settings.history.acceptedTitle")}</T>
         {carnets ? <T variant="small">{t("settings.carnet.accepte")}</T> : null}
         <T variant="small">{t("settings.history.acceptedText")}</T>
@@ -274,10 +276,10 @@ export function HistoryImportScreen() {
         {refus ? <T variant="small" tone="warn" accessibilityLiveRegion="assertive" testID="history-refused">{refus.text}</T> : null}
         {refus?.lire ? <Button kind="ghost" small label={t("settings.carnet.lire")} onPress={() => { Linking.openURL(LIRE_URL).catch(() => {}); }} testID="history-read-carnet" /> : null}
         {parseError ? <T variant="small" tone="warn" testID="history-parse-error">{parseError}</T> : null}
-      </Card>
+      </Card>}
 
       {parsed && preview && !report && carnet ? (
-        <CarnetApercu nom={file?.name ?? ""} carnet={carnet} preview={preview} sante={sante} sports={sports.length ? sports : null} fuseau={fuseau} ligne={ligne} mienne={mienne} onMienne={setMienne} batch={batch} paused={paused} busy={busy} online={online} onRun={run} />
+        <CarnetApercu nom={file?.name ?? ""} carnet={carnet} preview={preview} sante={sante} sports={sports.length ? sports : null} fuseau={fuseau} ligne={ligne} mienne={mienne} onMienne={setMienne} batch={batch} paused={paused} busy={busy} online={online} onRun={run} onChange={revenir} />
       ) : null}
 
       {parsed && preview && !report && !carnet ? (

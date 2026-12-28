@@ -378,6 +378,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_live_collection: ["trouvailles", "trouvailles"],
     titan_cordee_titles: ["cordées de la Grande Cordée et titres de route obtenus", "tes cordées et tes titres de route"],
     titan_import_batches: ["Imports d’historique : le nom et l’empreinte du fichier importé", "tes imports d’historique et leurs rapports"],
+    // F21: the random number a sealed carnet carries. The file itself is never kept.
+    titan_carnet_accounts: ["Mon carnet : un numéro au hasard propre à ton compte et sa date", "le numéro de tes carnets"],
     titan_places: ["Points personnels : le nom, la catégorie, la position et la note", "tes points personnels"],
     titan_source_runs: ["Pour Santé Connect et Garmin : la date de chaque lecture ou de chaque envoi reçu", "le suivi de leurs synchronisations"],
     // V1.8.3: a proposal keeps the group's history with no person (proposed_by on delete set null); the answers go with the account.
