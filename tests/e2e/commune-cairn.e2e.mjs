@@ -1,10 +1,12 @@
 // F15 : « Pierre après pierre ». Une nageuse et un grimpeur avancent ensemble : la mesure notée pose la pierre, les autres lisent un mot. Réseau coupé.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { MECHANT, demarrer, envoye, fautes, fermee, fermerTout, feuille, lit, nombre, paramsDe, plat, releve } from "./_communaute.mjs";
 import { LINA, MOI, NOE, SACHA, cordee } from "./_commune.mjs";
 import { AVANT, ajouter, cairn, jour, mienne, nage, ouvrirCairn, personne } from "./_cairn.mjs";
 demarrer();
+const CALQUES = createRequire(import.meta.url)("../../js/core/cairn-calques.js");
 
 const finir = async (f) => { assert.deepEqual(f.erreurs, []); await f.context.close(); };
 const texte = async (page) => plat(await page.locator("#communaute").innerText());
@@ -232,6 +234,25 @@ test("seul, sans Cordée, la même page sans personne à qui montrer ; un nom pi
   assert.equal(await g.page.evaluate(() => window.pwned), undefined);
   assert.ok((await texte(g.page)).includes("<img src=x"));
   await finir(g);
+});
+
+test("l'image montre le hameau et les pierres comptées, en deux fichiers ; la pierre qui arrive se pose seule", { skip: !CALQUES.max && "les images ne sont pas encore calculées" }, async () => {
+  const f = await ouvrir({ cairn: cairn({ stones: 34 }) }, { journal: [...NOTES, ...AVANT] }), { page } = f;
+  await aPierres(page, 37);
+  const image = () => page.evaluate(async () => {
+    const svg = document.querySelector(".ca-vue > svg"), morceaux = svg.querySelectorAll("g").length, arrivent = svg.querySelectorAll("g.arrive").length;
+    const fichiers = [...new Set([...svg.querySelectorAll("image")].map((i) => i.getAttribute("href")))];
+    const tailles = await Promise.all(fichiers.map((src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = src; })));
+    return { dit: svg.getAttribute("aria-label"), fichiers, tailles, morceaux, arrivent };
+  });
+  const vu = await image();
+  assert.equal(vu.fichiers.length, 2, vu.fichiers.join(" "));
+  assert.match(vu.fichiers.join(" "), /^\/assets\/atlas\/cairn\/(jour|soir|hiver)-fond\.webp \/assets\/atlas\/cairn\/\1-3\.webp$/);
+  assert.ok(vu.tailles.every((t) => t > 100), `images absentes : ${vu.tailles}`);
+  assert.match(vu.dit, /37 pierres/);
+  assert.equal(vu.morceaux, 8, "le cairn de trente pierres, puis sept pierres");
+  assert.equal(vu.arrivent, 3, "les trois séances posées à l'ouverture");
+  await finir(f);
 });
 
 test("la page tient en 320, 390 et 1440 px, avec des cibles de 44 px, et se lit sans image", async () => {
