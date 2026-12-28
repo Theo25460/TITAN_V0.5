@@ -43,7 +43,7 @@ const PAGES = {
   connexion: { url: "/login", pret: "#auth input[type=email]" },
   accueil: { url: "/aujourdhui", compte: true, pret: "#qg [data-partie=objectif] a, #qg [data-partie=objectif] button, #qg [data-partie=dernieres] a" },
   seance: { url: "/training", compte: true, pret: "#contenu button:not([disabled]), #contenu input" },
-  aventure: { url: "/adventure", compte: true, pret: "#contenu .cr-balise[data-etat=allumee]" },
+  aventure: { url: "/adventure", compte: true, ensuite: 7000 /* la grande image du chapitre arrive tard */, pret: "#contenu .cr-balise[data-etat=allumee]" },
   sport: { url: "/suivi-velo", pret: "main a[href*='onboarding'], main a[href*='login']" },
 };
 const CHOIX = String(option("pages", Object.keys(PAGES).join(","))).split(",");
@@ -197,10 +197,13 @@ const ouvrir = (servir) => new Promise((ok) => {
   porte.listen(0, "127.0.0.1", () => ok(porte));
 });
 const [site, base] = [await ouvrir(servirSite), await ouvrir(servirBase)];
-const navigateur = await chromium.launch({ args: [
+/* Un profil ordinaire, neuf à chaque passage. Le contexte habituel de Playwright est une navigation privée, où Chrome
+   ignore `rel="preconnect"` : le banc ne verrait pas ce que gagne un vrai visiteur. */
+const LANCEMENT = { args: [
   `--host-resolver-rules=MAP ${SITE}:443 127.0.0.1:${site.address().port}, MAP ${BASE}:443 127.0.0.1:${base.address().port}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
   ...HORS_LIGNE.slice(1), `--ignore-certificate-errors-spki-list=${empreinte}`,
-], ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
+], ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) };
+let chromiumVersion = "";
 
 /* Dans la page : les instants, relevés par le navigateur lui-même. */
 function observer({ session, pret, cleSession, proprietaire, drapeaux, avecCompte }) {
@@ -246,14 +249,16 @@ async function visite(contexte, page) {
   demandes.length = 0;
   await p.goto(`https://${SITE}${PAGES[page].url}`, { waitUntil: "load", timeout: 90000 });
   await p.waitForFunction(() => window.__f28?.pret > 0, null, { timeout: 30000 }).catch(() => {});
-  await p.waitForTimeout(2500); // le plus grand élément peut encore changer
+  await p.waitForTimeout(PAGES[page].ensuite || 2500); // le plus grand élément peut encore changer
   const r = await p.evaluate(relever);
   r.serveur = [...demandes];
   if (option("capture", null)) await p.screenshot({ path: `${option("capture", null)}-${page}.png` });
   return { p, r };
 }
 async function passage(page) {
-  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, locale: "fr-FR", timezoneId: "Europe/Paris", userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Mobile Safari/537.36" });
+  const profil = mkdtempSync(join(tmpdir(), "titan-f28-"));
+  const contexte = await chromium.launchPersistentContext(profil, { ...LANCEMENT, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, locale: "fr-FR", timezoneId: "Europe/Paris", userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Mobile Safari/537.36" });
+  chromiumVersion ||= contexte.browser()?.version() || "";
   const maintenant = Math.floor(Date.now() / 1000);
   await contexte.addInitScript(observer, { cleSession: "titan_supabase_auth_v1", proprietaire: compte.owner, drapeaux: compte.flags, avecCompte: !!PAGES[page].compte, pret: PAGES[page].pret, session: { access_token: compte.token, refresh_token: "banc", token_type: "bearer", expires_in: 3600, expires_at: maintenant + 3600, user: compte.authUser } });
   const { p, r: premiere } = await visite(contexte, page);
@@ -266,6 +271,7 @@ async function passage(page) {
     seconde = (await visite(contexte, page)).r;
   }
   await contexte.close();
+  rmSync(profil, { recursive: true, force: true });
   return { premiere, seconde };
 }
 
@@ -273,7 +279,7 @@ async function passage(page) {
 const mediane = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
 const MESURES = ["premierOctet", "fcp", "lcp", "pret", "dcl", "load", "bloque", "requetes", "poids"];
 const resumer = (rs) => ({ ...Object.fromEntries(MESURES.map((k) => [k, Math.round(mediane(rs.map((r) => r[k])))])), cls: Number(mediane(rs.map((r) => r.cls)).toFixed(3)), plusGrand: rs.at(-1).quoi, nombre: rs.at(-1).nombre, detail: rs.at(-1).detail, serveur: rs.at(-1).serveur.length, etendueFcp: [Math.min(...rs.map((r) => r.fcp)), Math.max(...rs.map((r) => r.fcp))].map(Math.round) });
-const resultat = { outil: "tools/perf/premier-affichage.mjs", commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: RACINE }).toString().trim(), date: new Date().toISOString(), chromium: navigateur.version(), liaison: `${ALLER_RETOUR} ms, ${DEBIT * 8} kbit/s`, ordre: ORDRE, processeur: `÷ ${PROCESSEUR}`, passages: PASSAGES, versions: {} };
+const resultat = { outil: "tools/perf/premier-affichage.mjs", commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: RACINE }).toString().trim(), date: new Date().toISOString(), get chromium() { return chromiumVersion; }, liaison: `${ALLER_RETOUR} ms, ${DEBIT * 8} kbit/s`, ordre: ORDRE, processeur: `÷ ${PROCESSEUR}`, passages: PASSAGES, versions: {} };
 try {
   const tout = {};
   for (let i = 0; i < PASSAGES; i++) for (const page of CHOIX) for (const d of DOSSIERS) {
@@ -296,7 +302,6 @@ try {
   if (process.argv.includes("--fichiers")) resultat.cibles = Object.fromEntries(CHOIX.map((c) => [c, tout[DOSSIERS[0]][c].premiere.at(-1).cible]));
   if (SORTIE) writeFileSync(SORTIE, `${JSON.stringify(resultat, null, 1)}\n`);
 } finally {
-  await navigateur.close();
   site.close(); base.close();
 }
 process.exit(0);
