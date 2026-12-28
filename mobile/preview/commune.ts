@@ -4,7 +4,9 @@
 import { AMIS, ami, bati, cle, cordee, cordeeDe, defi, membre, moi, ouvrage, serveur, sortie, type Modele } from "../test-fixtures/commune";
 import { localDay } from "../src/lib/steps";
 import { logs } from "./fixtures";
+import { atlas } from "./atlas";
 import { previewState } from "./state";
+import { VERSIONS } from "./versions";
 
 /** Mes jours sont ceux du journal de l'aperçu : la Cordée et la liste des amis disent le même nombre. */
 const lundi = new Date(); lundi.setHours(12, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
@@ -30,6 +32,8 @@ const jeux: Record<string, () => Partial<Modele>> = {
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);
 if (me) me.days = mesJours;
+// The map of the Atlas with its Cordée (N8), and what F19 adds to it.
+if (s && atlas) Object.assign(s.m.drapeaux, { "screens.atlas": true, "screens.deux_histoires": VERSIONS });
 // Une sortie part à 9 h, pas à l'heure où l'on ouvre l'aperçu.
 for (const o of s?.m.outings ?? []) { const d = new Date(o.startsAt); d.setHours(9, 0, 0, 0); o.startsAt = d.toISOString(); }
 export const reponseCommune = (nom: string, p: Record<string, unknown>) => s!.rpc(nom, p).setHeader();

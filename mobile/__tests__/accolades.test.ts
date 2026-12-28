@@ -80,6 +80,7 @@ function appels(fichier: string): Appel[] {
     choisir, ou des mots rendus par une fonction. Chaque ligne dit pourquoi l'appel est juste ; une ligne qui ne sert plus fait échouer l'essai. */
 const A_PART: Record<string, string> = {
   "core/atlas.ts atlas.": "dit() elle-même : ses appels sont lus dans chaque écran de l'Atlas, plus haut",
+  "screens/atlas/Versions.tsx atlas.": "les textes d'une version (F19) : aucun n'a d'accolade, dans les trois langues, par tests/versions-textes.test.mjs du site",
   "lib/progresPhrases.ts progres.": "toutes ces phrases sont écrites, accolades cherchées, par progres.test.ts et statistiques.test.tsx",
   "lib/laboratoirePhrases.ts laboratoire.": "toutes ces phrases sont écrites, accolades cherchées, par laboratoirePhrases.test.ts",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",

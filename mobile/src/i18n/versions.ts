@@ -1,5 +1,4 @@
 /* F19 — the words of a visit (messages/versions.ts), by their short key. */
-// i18n-dynamic: "versions."
 import { t } from "./index";
 import type { MessageKey } from "./messages";
 

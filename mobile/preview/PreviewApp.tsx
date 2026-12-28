@@ -24,6 +24,7 @@ import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { atlas } from "./atlas";
+import { VERSIONS } from "./versions";
 import { aventure } from "./aventure";
 import { COMMUNE } from "./commune";
 import { memoryKey } from "../src/data/coachMemory";
@@ -66,7 +67,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true, "screens.deux_histoires": VERSIONS } : {}), ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 

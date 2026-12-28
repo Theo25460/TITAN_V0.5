@@ -4,7 +4,7 @@
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { DeuxHistoires, type MotVisite } from "../core/deuxHistoires";
-import { ditVersions as dit } from "../i18n/versions";
+import { ditVersions } from "../i18n/versions";
 import { useOnline } from "../lib/network";
 import { useAct } from "../screens/community/useAct";
 import { ownerRpc } from "./api";
@@ -13,7 +13,8 @@ import { COMMUNE_FLAG } from "./commune";
 import { useServerFlag } from "./flags";
 
 export const VERSIONS_FLAG = "screens.deux_histoires";
-const refus = (e: unknown) => dit(`refus.${DeuxHistoires.refus(e) || "autre"}`);
+// i18n-dynamic: "versions."
+const refus = (e: unknown) => ditVersions(`refus.${DeuxHistoires.refus(e) || "autre"}`);
 
 /** Mes choix sont ceux que le serveur a reçus (`base`) : un geste encore en route n'ouvre rien. Un choix de plus fait une nouvelle question. */
 export function useVersions(owner: string, { pack, base }: AtlasVue) {
@@ -34,9 +35,9 @@ export function useVersions(owner: string, { pack, base }: AtlasVue) {
     return r.ok ? fait : "";
   }, [act, qc, cle, owner, region]);
   /** Donner ou reprendre son accord : un geste, sans question. Donner montre mon nom ; reprendre, non. */
-  const montrer = useCallback((oui: boolean, feuille: boolean) => geste("titan_story_show_v1", { p_on: oui }, { fait: dit(oui ? "montre" : "cache"), feuille, nomme: oui }), [geste]);
+  const montrer = useCallback((oui: boolean, feuille: boolean) => geste("titan_story_show_v1", { p_on: oui }, { fait: ditVersions(oui ? "montre" : "cache"), feuille, nomme: oui }), [geste]);
   /** Un mot de la liste chez une personne ; "" le reprend. */
-  const laisser = useCallback((choix: string, chez: { id: string; nom: string }, mot: MotVisite | "") => geste("titan_story_word_v1", { p_fork: choix, p_host: chez.id, p_word: mot }, { fait: mot ? dit("laisse", { nom: chez.nom }) : dit("retire"), feuille: true, nomme: !!mot }), [geste]);
+  const laisser = useCallback((choix: string, chez: { id: string; nom: string }, mot: MotVisite | "") => geste("titan_story_word_v1", { p_fork: choix, p_host: chez.id, p_word: mot }, { fait: mot ? ditVersions("laisse", { nom: chez.nom }) : ditVersions("retire"), feuille: true, nomme: !!mot }), [geste]);
   return { vues, relire: refetch, montrer, laisser, /** Le refus d'un geste fait dans la visite. */ refus: notice, oublier: forget };
 }
 export type LesVersions = ReturnType<typeof useVersions>;
