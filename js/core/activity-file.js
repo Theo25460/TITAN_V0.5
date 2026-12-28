@@ -80,7 +80,7 @@
   const VIDE = {
     ok: true, error: "", points: 0, ignoredPoints: 0, filledAltitudes: 0, cleanPoints: 0, distanceKm: 0, kind: "recorded", routeType: "track", timing: "complete", movingMinutes: null, elapsedMinutes: null,
     pauseMinutes: null, ascent: null, descent: null, altitudeSource: "missing", start: null, sensors: { hr: null, cadence: null, power: null }, segmentCount: 0, longGaps: null, profile: [], previewSegments: [],
-    previewMetrics: [], primaryClimb: null, pauses: null, splits: [], analysisVersion: "gpx-v2",
+    previewMetrics: [], primaryClimb: null, pauses: null, splits: [], analysisVersion: "gpx-v2", decalage: null,
   };
 
   /** Les kilomètres d'une activité sans GPS, ou mesurés par la montre : d'après sa distance cumulée. */
@@ -97,6 +97,19 @@
       avant = r;
     }
     return cotes.length ? G().splitKilometres(cotes) : [];
+  }
+
+  /* ---------- Le décalage écrit par le fichier (mission F27) ----------
+     Les minutes d'avance sur UTC, quand le fichier les écrit. « Z », +00:00 ou rien ne disent pas où la séance a eu lieu : beaucoup de montres
+     écrivent UTC partout. Ce que ce décalage change est décidé dans js/core/fuseau.js. */
+  function decalageDuTexte(texte) {
+    const m = /T\d{2}:\d{2}:\d{2}(?:\.\d+)?([+-])(\d{2}):(\d{2})$/.exec(texte || "");
+    return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) || null : null;
+  }
+  /** Une montre FIT écrit deux fois la fin de l'activité : en UTC et à sa propre heure. L'écart, au quart d'heure près, est son fuseau. */
+  function decalageDeLaMontre(activites) {
+    const a = activites.find((x) => nombre(x.time) && nombre(x.local)), n = a ? (a.local - a.time) / 60000 : 0, quart = Math.round(n / 15) * 15;
+    return quart && Math.abs(n - quart) <= 1 && Math.abs(n) <= 840 ? quart : null;
   }
 
   /* ---------- Le tracé, quand on le demande (mission N3) ----------
@@ -164,7 +177,9 @@
     if (!r.ok) return r;
     if (trace) r.trace = r.kind === "recorded" ? traceDe(track) : null;
     const s = r.sensors || {}, mot = motDuGpx(texte);
-    return { ...r, format: "gpx", sport: sportDuMot(mot), mot, mesures: { hr: s.hr?.avg ?? null, hrMax: s.hr?.max ?? null, cadence: s.cadence?.avg ?? null, power: s.power?.avg ?? null, powerMax: s.power?.max ?? null, powerNormalized: null } };
+    // Le premier instant du tracé, pas celui de l'en-tête : un export y écrit parfois la date du jour.
+    const debut = Math.max(0, texte.search(/<(?:[A-Za-z_][\w.-]*:)?trkpt\b/)), instant = /<(?:[A-Za-z_][\w.-]*:)?time>\s*([^<\s]{1,40})/.exec(texte.slice(debut, debut + 20000))?.[1];
+    return { ...r, decalage: r.start ? decalageDuTexte(instant) : null, format: "gpx", sport: sportDuMot(mot), mot, mesures: { hr: s.hr?.avg ?? null, hrMax: s.hr?.max ?? null, cadence: s.cadence?.avg ?? null, power: s.power?.avg ?? null, powerMax: s.power?.max ?? null, powerNormalized: null } };
   }
 
   /* ---------- TCX ---------- */
@@ -229,7 +244,8 @@
       if (!secondes && releves.length < 2) continue;
       const mot = /(?:^|\s)Sport\s*=\s*["']([^"']{1,60})["']/.exec(a.attributes)?.[1] || "", start = X.instant(texte(a.body, "Id"));
       const depart = X.instant(/StartTime\s*=\s*["']([^"']+)["']/.exec(tours[0]?.attributes || "")?.[1]);
-      parties.push({ ...partie({ format: "tcx", sport: sportDuMot(mot), releves, invalides, garder, tours: marques, montre: { start: Number.isFinite(depart) ? depart : Number.isFinite(start) ? start : undefined, timer: secondes || null, distance: metres || null, hr: poids ? battements / poids : null, hrMax: battementsMax } }), mot });
+      const ecrit = [/StartTime\s*=\s*["']([^"']+)["']/.exec(tours[0]?.attributes || "")?.[1], texte(a.body, "Id")].map((x) => decalageDuTexte(String(x || "").trim())).find(nombre);
+      parties.push({ ...partie({ format: "tcx", sport: sportDuMot(mot), releves, invalides, garder, tours: marques, montre: { start: Number.isFinite(depart) ? depart : Number.isFinite(start) ? start : undefined, timer: secondes || null, distance: metres || null, hr: poids ? battements / poids : null, hrMax: battementsMax } }), decalage: ecrit ?? null, mot });
     }
     return parties.length ? { ok: true, error: "", format: "tcx", damaged: false, parties, repos } : non("vide");
   }
@@ -308,6 +324,7 @@
         const tours = f.lap.filter((l) => nombre(l.start) && nombre(l.time) && dedans(l.start)).map((l) => ({ start: l.start, end: l.time, manuel: l.trigger === 0, ferme: l.trigger === 7 }));
         const r = partie({ format: "fit", sport, releves: ici, montre, garder, tours, pauses: f.event.some((e) => e.event === 0) ? pauses.filter(([d]) => dedans(d)) : null });
         if (!r.movingMinutes && !r.distanceKm) return;
+        r.decalage = decalageDeLaMontre(f.activity);
         if (nageur) {
           // Un bassin de 25 ou de 50 m est un choix de l'écran ; un autre se lit dans la distance.
           Object.assign(r, { meters: Math.round(metres || r.distanceKm * 1000), pool: s.sub === 18 || !s.pool ? "open" : Math.round(s.pool) === 50 ? "50" : "25" });
@@ -352,7 +369,7 @@
     const moyenne = parties.filter((p) => p.mesures.hr && p.movingMinutes), poids = moyenne.reduce((n, p) => n + p.movingMinutes, 0);
     return {
       ...VIDE, format: premier.format, sport, distanceKm: rond(somme("distanceKm")), movingMinutes: rond(bougees + arrets / 60), elapsedMinutes: rond(Math.max(ecoule, bougees + arrets / 60), 1), pauseMinutes: rond(Math.max(0, ecoule - bougees - arrets / 60), 1),
-      ascent: parties.some((p) => p.ascent !== null) ? somme("ascent") : null, descent: parties.some((p) => p.descent !== null) ? somme("descent") : null, start: premier.start, points: somme("points"), cleanPoints: somme("cleanPoints"), ignoredPoints: somme("ignoredPoints"),
+      ascent: parties.some((p) => p.ascent !== null) ? somme("ascent") : null, descent: parties.some((p) => p.descent !== null) ? somme("descent") : null, start: premier.start, decalage: premier.decalage, points: somme("points"), cleanPoints: somme("cleanPoints"), ignoredPoints: somme("ignoredPoints"),
       previewSegments: parties.flatMap((p) => p.previewSegments || []).slice(0, 160), previewMetrics: parties.flatMap((p) => p.previewMetrics || []).slice(0, 160),
       ...(garder ? { trace: traceEntiere(parties) } : {}),
       mesures: { hr: poids ? moyenne.reduce((n, p) => n + p.mesures.hr * p.movingMinutes, 0) / poids : null, run_km: km("course") || null, bike_km: km("velo") || null, swim_m: parties.filter((p) => GENRES[p.sport] === "nage").reduce((n, p) => n + (p.meters || p.distanceKm * 1000), 0) || null, transitions_s: arrets || null },

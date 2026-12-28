@@ -282,6 +282,8 @@
         phrase: "Il ne dit pas quel sport c’était. Choisis-le.",
       },
       valeursGardees: "Ce que tu avais écrit est gardé.",
+      fuseau: "Fuseau horaire",
+      heureSupposee: "Heure {lieu}, supposée.", cetAppareil: "de cet appareil",
       pointsEcartes: { un: "{n} point fautif écarté.", plusieurs: "{n} points fautifs écartés." },
       altitudesCompletees: { un: "{n} altitude manquante complétée.", plusieurs: "{n} altitudes manquantes complétées." },
       seriesSautees: { un: "{n} série sans répétition laissée de côté.", plusieurs: "{n} séries sans répétition laissées de côté." },

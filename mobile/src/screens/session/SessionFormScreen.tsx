@@ -11,10 +11,10 @@ import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { TitanSwitch } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Accords, EffortRules, Format, GpsEngine, Reperes, SportContracts, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, Fuseau, GpsEngine, Reperes, SportContracts, Sports, Structure } from "../../core";
 import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
-import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
+import { applyGpxImport, buildSession, dated, zoneOf, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel, withMetric } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
@@ -32,7 +32,8 @@ import type { SharedFile } from "../../lib/sharedFile";
 import { heldTrace, holdTrace, queueTrace } from "../../lib/fileTrace";
 import type { EncodedTrack } from "../../lib/gpsTrack";
 import { flushRoutes, queueRouteLink } from "../../lib/routeSync";
-import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
+import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, placeTable, readActivityFile, refusedActivity, zoneOfPart } from "../../lib/activityFile";
+import { onClock } from "../../lib/zones";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
 import { duplicateText, twinOf } from "../../lib/duplicate";
@@ -76,7 +77,10 @@ const routineDraft = (r: Routine) => r.exercises.map((e) => ({ ...e, sets: e.set
 function correctionOf(log: TrainingLog): Partial<SessionDraft> {
   const d = new Date(log.date);
   if (Number.isNaN(d.getTime())) return {};
-  return { when: "other", date: localDateKey(d), time: Format.time(d), note: String(log.details?.note || "") };
+  const note = String(log.details?.note || ""), { timezone, zoneSource } = log.details ?? {};
+  // F27: the session keeps the zone it was recorded in. Corrected back from a journey, it does not change day.
+  if (Fuseau.valide(timezone) && (zoneSource || timezone !== Fuseau.appareil())) return { ...dated(d.getTime(), timezone, zoneSource && zoneSource !== "account" ? zoneSource : "chosen"), note };
+  return { when: "other", date: localDateKey(d), time: Format.time(d), note };
 }
 
 type Props = NativeStackScreenProps<RootParams, "SessionForm">;
@@ -361,7 +365,7 @@ function SessionForm({ navigation, route }: Props) {
   const askSport = (part: FilePart) => new Promise<{ sport: string; note?: string } | null>((resolve) => { sportAnswer.current = resolve; setSportless(part); });
   const partText = (p: FilePart) => [p.meters ? `${Format.number(p.meters)} m` : p.distanceKm > 0 ? Format.distance(p.distanceKm) : "", p.movingMinutes ? Format.duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
   const sportlessText = (p: FilePart) => {
-    const start = p.start ? new Date(p.start) : null, what = [partText(p), start && !Number.isNaN(start.getTime()) ? `${Format.fullDay(start)}, ${Format.time(start)}` : ""].filter(Boolean).join(", ");
+    const start = p.start ? onClock(p.start, zoneOfPart(p)) : null, what = [partText(p), start && !Number.isNaN(start.getTime()) ? `${Format.fullDay(start)}, ${Format.time(start)}` : ""].filter(Boolean).join(", ");
     return `${what ? t("session.file.readWhat", { what }) : t("session.file.read")} ${t("session.file.noSport")}`;
   };
   /** The end of the file is missing (F36): nothing enters the session before the athlete knows it and agrees. */
@@ -421,17 +425,17 @@ function SessionForm({ navigation, route }: Props) {
       const target = said.sport, noted = (d: SessionDraft) => (said.note && !d.note ? { ...d, note: said.note } : d);
       const filename = file.name.replace(/[/\\%?#\x00-\x1f]/g, "-");
       const source: Original | null = read.format === "gpx" && read.text !== null ? { owner, sport: target, name: /\.gpx$/i.test(filename) ? filename : "titan-import.gpx", text: read.text } : null;
-      const fields = activityFields(target, part);
+      const fields = activityFields(target, part), places = placeTable(part);
       if (target === sport) {
         setGpxOriginal(source);
         setFileTrace(part.trace ?? null);
-        setDraft((d) => noted(applyGpxImport(d, part, new Date(), fields)));
+        setDraft((d) => noted(applyGpxImport(d, part, new Date(), fields, places)));
       } else {
         const waitingDraft = drafts.stored?.draft;
         if (waitingDraft && !waitingDraft.gpsRouteId && waitingDraft.sport !== target && !(await mayReplace(Sports.label(waitingDraft.sport)))) return;
         if (!current()) return;
         const lastOfTarget = Structure.duSport(logs, target)[0] ?? null;
-        handed = { owner, original: source, trace: part.trace, draft: noted(applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields)) };
+        handed = { owner, original: source, trace: part.trace, draft: noted(applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields, places)) };
         navigation.replace("SessionForm", { sport: target });
       }
       toast({ kind: "ok", title: t("session.file.imported"), message: [Sports.label(target), partText(part)].filter(Boolean).join(", ") });
@@ -797,7 +801,7 @@ function SessionForm({ navigation, route }: Props) {
             {structureOpen && aGarder(draft) ? <GarderModele structure={() => modeleDuBrouillon(draftRef.current)} titre={draft.structure?.titre} origine={draft.structure?.origine} onGarde={({ id, titre }) => setDraft((d) => ({ ...d, structure: { ...d.structure, origine: id, titre } }))} /> : null}
             {draft.gpx ? (
               <>
-                <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
+                <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} zone={zoneOf(draft)} />
                 {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
                 {fileNotes(draft.gpx).length ? <Txt as="secondary" testID="file-notes">{fileNotes(draft.gpx).join(" ")}</Txt> : null}
                 {original || (draft.gpx.format ?? "gpx") !== "gpx" ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}

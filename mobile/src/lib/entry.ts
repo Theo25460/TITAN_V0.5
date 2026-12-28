@@ -86,8 +86,8 @@ export function usedLastTime(last: TrainingLog | null | undefined, plus = false)
 export function changeSport(from: SessionDraft, sport: string, last?: TrainingLog | null): SessionDraft {
   const next = blankDraft(sport, last);
   if (from.gpsRouteId) return next;
-  const { when, date, time, durH, durM, durS, rpe, note } = from;
-  Object.assign(next, { when, date, time, durH, durM, durS, rpe, note });
+  const { when, date, time, zone, durH, durM, durS, rpe, note } = from;
+  Object.assign(next, { when, date, time, durH, durM, durS, rpe, note }, zone ? { zone } : {});
   const [before, after] = [Sports.formOf(from.sport), Sports.formOf(sport)];
   if (after === "distance" && before === after) Object.assign(next, { distance: from.distance, gpx: from.gpx, gpxDurationEdited: from.gpxDurationEdited, ...(Sports.hasElevation(sport) ? { elevation: from.elevation } : {}) });
   if (after !== "distance" && before !== "distance" && from.gpx) Object.assign(next, { gpx: from.gpx, gpxDurationEdited: from.gpxDurationEdited });

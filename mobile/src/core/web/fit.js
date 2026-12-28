@@ -29,6 +29,7 @@
       0: ["lat"], 1: ["lon"], 2: ["altitude", 5, 500], 3: ["hr"], 4: ["cadence"], 5: ["distance", 100], 7: ["power"], 78: ["altitudeFine", 5, 500],
     }],
     21: ["event", { 0: ["event"], 1: ["kind"] }],
+    34: ["activity", { 5: ["local"] }],
     101: ["length", { 2: ["start"], 4: ["timer", 1000], 5: ["strokes"], 7: ["stroke"], 12: ["kind"] }],
     225: ["set", { 0: ["duration", 1000], 3: ["reps"], 4: ["weight", 16], 5: ["kind"], 6: ["start"], 7: ["category"], 8: ["exercise"], 254: ["time"] }],
   };
@@ -59,7 +60,7 @@
   }
 
   /** Un fichier peut en contenir plusieurs bout à bout : ils se lisent l'un après l'autre.
-      Rend { ok, error, damaged, truncated, files: [{ file, session, lap, record, event, length, set }] } ; dates en millisecondes. */
+      Rend { ok, error, damaged, truncated, files: [{ file, session, lap, record, event, activity, length, set }] } ; dates en millisecondes. */
   function decode(entree) {
     const o = enOctets(entree), non = (error) => ({ ok: false, error, damaged: false, truncated: false, files: [] });
     if (!o || o.length < 14 || !signature(o, 0)) return non("format");
@@ -75,7 +76,7 @@
         const ecrit = vue.getUint16(corps + annonce, true);
         if (ecrit && ecrit !== crc(o, debut, corps + annonce)) damaged = true;
       }
-      const sortie = { file: [], session: [], lap: [], record: [], event: [], length: [], set: [] }, definitions = [];
+      const sortie = { file: [], session: [], lap: [], record: [], event: [], activity: [], length: [], set: [] }, definitions = [];
       let p = corps, derniere = 0, manque = coupe;
       while (p < jusque) {
         const tete = o[p++];
@@ -116,7 +117,8 @@
         }
         if (lu.time !== undefined) derniere = lu.time;
         if (!d.nom) continue;
-        for (const cle of ["time", "start", "created"]) if (lu[cle] !== undefined) lu[cle] = lu[cle] >= DATE_MIN ? (lu[cle] + EPOCH) * 1000 : undefined;
+        // « local » est l'heure de la montre au même instant que « time » : leur écart est son fuseau (js/core/activity-file.js).
+        for (const cle of ["time", "start", "created", "local"]) if (lu[cle] !== undefined) lu[cle] = lu[cle] >= DATE_MIN ? (lu[cle] + EPOCH) * 1000 : undefined;
         sortie[d.nom].push(lu);
       }
       // Une taille nulle n'est pas une fin perdue : le bilan, écrit en dernier, dit que la montre a eu le temps de finir.

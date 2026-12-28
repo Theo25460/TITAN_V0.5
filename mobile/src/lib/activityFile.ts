@@ -1,6 +1,7 @@
 /* Mission R9: a watch file (GPX, TCX or FIT) read on the phone, with the website's own reader (js/core/activity-file.js). The reader is
    only loaded when a file is chosen, and the FIT one only for a FIT file. Nothing is sent. */
 import * as FileSystem from "expo-file-system/legacy";
+import { Fuseau, type PlaceLookup } from "../core";
 import type { FilePart } from "../core/session";
 import { t } from "../i18n";
 
@@ -64,6 +65,18 @@ export async function readActivityFile(uri: string, { trace = false } = {}): Pro
   await new Promise((resolve) => setTimeout(resolve, 0));
   return { ...lire(text, options), text };
 }
+
+/** F27: the table of places (js/vendor/tz-lookup), only opened when the track can say more than the file. It is read on the phone: nothing is sent. */
+export function placeTable(part: FilePart): PlaceLookup | null {
+  const ms = Date.parse(part.start ?? "");
+  if (!Fuseau.lieuUtile({ ms, decalage: part.decalage, depart: Fuseau.depart(part), appareil: Fuseau.appareil() })) return null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  try { return require("../core/web/tz-lookup-11.8.0.js") as PlaceLookup; } catch { return null; }
+}
+
+/** The zone of a session read in a file, as the form will date it (src/core/session.ts, applyGpxImport). */
+export const zoneOfPart = (part: FilePart): string =>
+  Fuseau.choisir({ ms: Date.parse(part.start ?? ""), decalage: part.decalage, depart: Fuseau.depart(part), chercher: placeTable(part), appareil: Fuseau.appareil() }).zone;
 
 /** The measures of the file that this sport can keep (heart rate, cadence, power…), as typed values. */
 export const activityFields = (sport: string, part: FilePart) => reader().champs(sport, part);
