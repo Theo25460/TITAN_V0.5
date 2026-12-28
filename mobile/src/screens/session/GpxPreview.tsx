@@ -1,7 +1,8 @@
 /* What was read in a GPX file, before the session is saved (SIM-09): the sport it fills, the date, the duration and the distance. */
 import { View } from "react-native";
-import { Format, Sports, Training } from "../../core";
+import { Format, Sports } from "../../core";
 import type { DraftZone, SessionDraft } from "../../core/session";
+import { onClock } from "../../lib/zones";
 import { t } from "../../i18n";
 import { Block } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
@@ -37,7 +38,7 @@ export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
     may have corrected since. A draft stored before the read distance was kept has only the Distance field: that line then says
     « Distance saisie », not « lu ». */
 export function GpxPreview({ sport, gpx, distance, zone = null }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string; /** F27: the clock its date is read on. */ zone?: DraftZone | null }) {
-  const start = gpx.start ? (zone ? Training.at({ date: gpx.start, details: { timezone: zone.name } }) : new Date(gpx.start)) : null;
+  const start = gpx.start ? onClock(gpx.start, zone?.name) : null;
   const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
   const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;

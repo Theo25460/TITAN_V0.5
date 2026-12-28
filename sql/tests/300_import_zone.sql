@@ -1,5 +1,10 @@
--- F27
-$cases${"sessions": [
+-- Mission F27 (supabase/migrations/20270105310100_import_zone.sql): a session that comes from a file, a watch or an export is counted on the day of the
+-- place where it happened. Every way in, the clients that send no zone, the same file twice, a linked session, a withdrawn batch, the clock of the
+-- athlete, the export and the erasure. The table of cases is also the one of tests/fuseau-import.test.mjs and mobile/__tests__/importZone.test.tsx.
+-- Nobody's data: made-up accounts and sessions. Disposable database only; full rollback.
+begin;
+do $$ begin assert current_database() like 'titan\_test\_%', 'disposable database required'; end $$;
+create temp table cases on commit drop as select $cases${"sessions": [
   {"name": "Paris, un dimanche à 20 h 30", "at": "2026-10-18T18:30:00Z", "zone": "Europe/Paris", "day": "2026-10-18", "week": "2026-10-12"},
   {"name": "Paris, dimanche à une minute de minuit", "at": "2026-10-18T21:59:00Z", "zone": "Europe/Paris", "day": "2026-10-18", "week": "2026-10-12"},
   {"name": "Paris, lundi à minuit pile", "at": "2026-10-18T22:00:00Z", "zone": "Europe/Paris", "day": "2026-10-19", "week": "2026-10-19"},
@@ -32,5 +37,213 @@ $cases${"sessions": [
   {"name": "En voyage à Tokyo, lundi à 6 h", "at": "2026-11-22T21:00:00Z", "zone": "Asia/Tokyo", "day": "2026-11-23", "week": "2026-11-23"},
   {"name": "Un décalage seul, UTC moins 4", "at": "2026-10-19T00:30:00Z", "zone": "Etc/GMT+4", "day": "2026-10-18", "week": "2026-10-12"},
   {"name": "Un décalage à la demi-heure, en Inde", "at": "2026-10-18T18:45:00Z", "zone": "Asia/Kolkata", "day": "2026-10-19", "week": "2026-10-19"}
+], "offsets": [
+  {"at": "2026-10-19T00:30:00Z", "minutes": -240, "home": "America/Martinique", "zone": "America/Martinique"},
+  {"at": "2026-10-19T00:30:00Z", "minutes": -240, "home": "Europe/Paris", "zone": "Etc/GMT+4"},
+  {"at": "2026-07-12T10:00:00Z", "minutes": 120, "home": "Europe/Paris", "zone": "Europe/Paris"},
+  {"at": "2026-12-12T10:00:00Z", "minutes": 120, "home": "Europe/Paris", "zone": "Etc/GMT-2"},
+  {"at": "2026-12-12T10:00:00Z", "minutes": 60, "home": "Europe/Paris", "zone": "Europe/Paris"},
+  {"at": "2026-10-18T20:00:00Z", "minutes": 240, "home": "Indian/Reunion", "zone": "Indian/Reunion"},
+  {"at": "2026-10-19T03:00:00Z", "minutes": -600, "home": "Europe/Paris", "zone": "Etc/GMT+10"},
+  {"at": "2026-10-19T03:00:00Z", "minutes": 840, "home": "Europe/Paris", "zone": "Etc/GMT-14"},
+  {"at": "2026-10-19T03:00:00Z", "minutes": -720, "home": "Europe/Paris", "zone": "Etc/GMT+12"},
+  {"at": "2026-10-18T18:45:00Z", "minutes": 330, "home": "Europe/Paris", "zone": "Asia/Kolkata"},
+  {"at": "2026-10-18T18:45:00Z", "minutes": 345, "home": "Europe/Paris", "zone": "Asia/Kathmandu"},
+  {"at": "2026-10-18T18:45:00Z", "minutes": -570, "home": "Europe/Paris", "zone": "Pacific/Marquesas"},
+  {"at": "2026-07-18T18:45:00Z", "minutes": -150, "home": "Europe/Paris", "zone": "America/St_Johns"},
+  {"at": "2026-07-18T18:45:00Z", "minutes": 570, "home": "Europe/Paris", "zone": "Australia/Darwin"},
+  {"at": "2026-12-18T18:45:00Z", "minutes": 630, "home": "Europe/Paris", "zone": "Australia/Adelaide"},
+  {"at": "2026-10-18T18:45:00Z", "minutes": 7, "home": "Europe/Paris", "zone": null},
+  {"at": "2026-10-18T18:45:00Z", "minutes": 900, "home": "Europe/Paris", "zone": null},
+  {"at": "2026-10-18T18:45:00Z", "minutes": -735, "home": "Europe/Paris", "zone": null},
+  {"at": "2026-10-18T18:45:00Z", "minutes": 75, "home": "Europe/Paris", "zone": null}
 ]}
-$cases$
+$cases$::jsonb as t;
+create or replace function pg_temp.player(p_zone text default null) returns uuid language plpgsql as $f$
+declare u uuid := gen_random_uuid(); who text := current_setting('request.jwt.claims', true);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into auth.users(id, raw_user_meta_data) values (u, '{}');
+  -- Somebody who has already recorded a session by hand, on this clock.
+  if p_zone is not null then
+    insert into public.training_logs(user_id, sport, val, unit, xp, date, details, created_at)
+    values (u, 'yoga', 20, 'min', 10, now() - interval '300 days', jsonb_build_object('timezone', p_zone, 'duration', 20, 'serverReward', true), now() - interval '300 days');
+  end if;
+  insert into private.titan_source_consents(user_id, source) values (u, 'garmin'), (u, 'health_connect');
+  insert into private.titan_garmin_links(user_id, garmin_user_id) values (u, 'g-' || u);
+  perform set_config('request.jwt.claims', coalesce(who, ''), true);
+  return u;
+end $f$;
+create or replace function pg_temp.as_user(u uuid) returns void language sql as $f$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $f$;
+create or replace function pg_temp.zones(z text, s text, d text default null) returns jsonb language sql as $f$ select jsonb_strip_nulls(jsonb_build_object('timezone', z, 'zoneSource', s, 'deviceZone', d)) $f$;
+create or replace function pg_temp.history(u uuid, items jsonb) returns jsonb language plpgsql as $f$
+begin
+  perform pg_temp.as_user(u);
+  return public.titan_import_batch_rows_v1((public.titan_import_batch_open_v1('strava_csv', left(md5(random()::text), 16), jsonb_array_length(items), 'essai.csv') ->> 'id')::uuid, items);
+end $f$;
+create or replace function pg_temp.garmin(u uuid, id text, at timestamptz, minutes numeric, more jsonb default '{}') returns jsonb language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '{"role": "service_role"}', true);
+  return public.titan_garmin_ingest_v1('g-' || u, jsonb_build_object('summaryId', id, 'activityType', 'RUNNING', 'startTimeInSeconds', extract(epoch from at), 'durationInSeconds', minutes * 60, 'distanceInMeters', 8000) || more);
+end $f$;
+create or replace function pg_temp.said(p_log text) returns jsonb language sql as $f$
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}') from public.training_logs l, jsonb_each(l.details) e where l.id::text = p_log and e.key in ('timezone', 'zoneSource', 'deviceZone') $f$;
+create or replace function pg_temp.err(q text) returns text language plpgsql as $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
+
+-- 1. Rights: the new way in is for a signed-in athlete, what it uses is closed.
+do $$
+begin
+  assert has_function_privilege('authenticated', 'public.titan_import_activity_v2(text, text, text, timestamptz, numeric, numeric, jsonb)', 'execute'), 'open to the athlete';
+  assert not has_function_privilege('anon', 'public.titan_import_activity_v2(text, text, text, timestamptz, numeric, numeric, jsonb)', 'execute'), 'closed to a visitor';
+  assert not exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname in ('titan_import_zone', 'titan_offset_zone', 'titan_import_core')
+    and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'inner functions are closed';
+  assert pg_temp.err($q$select public.titan_import_activity_v2('health_connect', 'x', 'running', now(), 30)$q$) = 'AUTH_REQUIRED', 'nobody without an account';
+end $$;
+
+-- 2. An offset written by a watch becomes a zone: the athlete's own when it had that offset at that moment, otherwise the offset alone.
+do $$
+declare c jsonb; z text;
+begin
+  for c in select jsonb_array_elements(t -> 'offsets') from cases loop
+    z := private.titan_offset_zone((c ->> 'minutes')::numeric, (c ->> 'at')::timestamptz, c ->> 'home');
+    assert z is not distinct from c ->> 'zone', c::text || ' : ' || coalesce(z, 'rien');
+    if z is not null then
+      assert private.titan_session_zone(jsonb_build_object('timezone', z)) = z, z || ' is a name the day rule reads';
+      assert (c ->> 'at')::timestamptz at time zone z - (c ->> 'at')::timestamptz at time zone 'UTC' = make_interval(mins => (c ->> 'minutes')::int), z || ' has that offset';
+    end if;
+  end loop;
+  assert private.titan_offset_zone(0, '2026-12-12T10:00:00Z', 'Europe/London') = 'Europe/London' and private.titan_offset_zone(0, '2026-07-12T10:00:00Z', 'Europe/London') = 'UTC', 'zero is an offset too';
+  assert private.titan_offset_zone(null, now(), 'Europe/Paris') is null, 'and nothing is nothing';
+end $$;
+
+-- 3. Every way in, every case: midnight, the two changes of clock, the last evening of the year, somebody travelling. The athlete lives in Paris.
+--    A date too close to today is moved back by whole weeks (or by a year around New Year), so that the test says the same thing whenever it runs.
+do $$
+declare c record; u uuid; p text; r jsonb; d public.training_logs%rowtype; seen integer := 0; off integer; home constant text := 'Europe/Paris'; zone jsonb;
+begin
+  for c in select e ->> 'name' as name, e ->> 'zone' as zone, (e ->> 'at')::timestamptz - make_interval(days => back) as at, (e ->> 'day')::date - back as day
+      from cases, jsonb_array_elements(t -> 'sessions') e cross join lateral (select case when (e ->> 'day') ~ '-(12-31|01-01)$' then 365 else 364 end as days) k
+      cross join lateral (select k.days * greatest(0, ceil(extract(epoch from (e ->> 'at')::timestamptz - (now() - interval '40 days')) / 86400 / k.days))::int as back) b loop
+    zone := pg_temp.zones(c.zone, 'file', nullif(home, c.zone));
+    off := extract(epoch from (c.at at time zone c.zone) - (c.at at time zone 'UTC'));
+    foreach p in array array['batch', 'history', 'watch', 'garmin'] loop
+      u := pg_temp.player(home);
+      if p = 'batch' then r := pg_temp.history(u, jsonb_build_array(jsonb_build_object('row', 2, 'id', 'a1', 'sport', 'running', 'startedAt', c.at, 'minutes', 40, 'km', 8) || zone));
+      elsif p = 'history' then perform pg_temp.as_user(u); r := public.titan_import_history_v1(jsonb_build_array(jsonb_build_object('id', 'a1', 'sport', 'running', 'startedAt', c.at, 'minutes', 40, 'km', 8) || zone));
+      elsif p = 'watch' then perform pg_temp.as_user(u); r := public.titan_import_activity_v2('health_connect', 'a1', 'running', c.at, 40, 8, zone);
+      else r := pg_temp.garmin(u, 'a1', c.at, 40, jsonb_build_object('startTimeOffsetInSeconds', off)); end if;
+      select * into strict d from public.training_logs l where l.user_id = u and l.sport = 'running';
+      assert private.titan_session_day(d.date, d.details) = c.day, format('%s, %s: %s instead of %s', c.name, p, private.titan_session_day(d.date, d.details), c.day);
+      assert d.date = c.at and d.val = 8 and d.unit = 'km' and d.xp = 0, c.name || ', ' || p || ': the session itself is the same';
+      assert d.details ->> 'zoneSource' = 'file' and (d.details ->> 'deviceZone') is not distinct from nullif(home, d.details ->> 'timezone'), c.name || ', ' || p || ': where it comes from is kept';
+      assert private.titan_user_zone(u) = home, c.name || ', ' || p || ': the clock of the athlete does not travel with a file';
+      seen := seen + 1;
+    end loop;
+  end loop;
+  assert seen >= 120, 'cases: ' || seen;
+end $$;
+
+-- 4. A client from before sends no zone (an application not updated, a watch that says nothing): the athlete's own clock, said as such. Somebody who
+--    never recorded anything has none: nothing is made up, the session is read on Paris time as before.
+do $$
+declare u uuid := pg_temp.player('America/Martinique'); n uuid := pg_temp.player(); at timestamptz := (((now() at time zone 'America/Martinique')::date - 60)::timestamp + interval '20 hours 30 minutes') at time zone 'America/Martinique'; r jsonb; bad jsonb;
+begin
+  perform pg_temp.as_user(u);
+  r := public.titan_import_activity_v1('health_connect', 'v1', 'running', at, 40, 8);
+  assert pg_temp.said(r ->> 'log_id') = pg_temp.zones('America/Martinique', 'account'), 'the application from before: ' || pg_temp.said(r ->> 'log_id');
+  r := pg_temp.garmin(u, 'v2', at - interval '1 day', 40);
+  assert pg_temp.said(r ->> 'log_id') = pg_temp.zones('America/Martinique', 'account'), 'a watch without an offset';
+  r := pg_temp.garmin(u, 'v3', at - interval '2 days', 40, '{"startTimeOffsetInSeconds": "demain"}');
+  assert r ->> 'status' = 'imported' and pg_temp.said(r ->> 'log_id') = pg_temp.zones('America/Martinique', 'account'), 'an unreadable offset loses nothing';
+  r := pg_temp.history(u, jsonb_build_array(jsonb_build_object('row', 2, 'id', 'v4', 'sport', 'running', 'startedAt', at - interval '3 days', 'minutes', 40)));
+  assert (r -> 'counts' ->> 'added')::int = 1 and (select count(*) from public.training_logs l where l.user_id = u and l.sport = 'running' and pg_temp.said(l.id::text) = pg_temp.zones('America/Martinique', 'account')) = 4, 'and a history';
+  -- Nothing a client writes is trusted: an unknown name, a hand-made offset, a number, an object.
+  perform pg_temp.as_user(u);
+  for bad in select jsonb_array_elements('[{"timezone": "Mars/Olympus", "zoneSource": "file"}, {"timezone": "UTC+5", "zoneSource": "file"}, {"timezone": 5, "zoneSource": "file"}, {"timezone": {"a": 1}}, [], "x", null, {"zoneSource": "file"}]') loop
+    at := at - interval '1 day';
+    r := public.titan_import_activity_v2('health_connect', md5(bad::text), 'running', at - interval '10 days', 40, 8, bad);
+    assert pg_temp.said(r ->> 'log_id') = pg_temp.zones('America/Martinique', 'account'), bad::text || ': ' || pg_temp.said(r ->> 'log_id');
+  end loop;
+  r := public.titan_import_activity_v2('health_connect', 'w1', 'running', at - interval '30 days', 40, 8, '{"timezone": "Asia/Tokyo", "zoneSource": "certain", "deviceZone": "Mars/Olympus", "xp": 900, "note": "non"}');
+  assert pg_temp.said(r ->> 'log_id') = pg_temp.zones('Asia/Tokyo', 'device') and not (select l.details ? 'note' from public.training_logs l where l.id::text = r ->> 'log_id'), 'an unknown origin is only supposed, and nothing else gets in';
+  perform pg_temp.as_user(n);
+  r := public.titan_import_activity_v1('health_connect', 'n1', 'running', at, 40, 8);
+  assert pg_temp.said(r ->> 'log_id') = '{}' and private.titan_user_zone(n) = 'Europe/Paris', 'nothing is made up';
+end $$;
+
+-- 5. The same file twice, the first time before this migration: no second session, no reward, and the first one keeps its day.
+do $$
+declare u uuid := pg_temp.player('America/Martinique'); at timestamptz := date_trunc('hour', now()) - interval '50 days'; r jsonb; before text; after text; day date; item jsonb; recent timestamptz := now() - interval '5 hours'; xp integer;
+begin
+  perform pg_temp.as_user(u);
+  r := public.titan_import_history_v1(jsonb_build_array(jsonb_build_object('id', 'strava-1', 'sport', 'running', 'startedAt', at, 'minutes', 40, 'km', 8)));
+  assert (r ->> 'imported')::int = 1, r::text;
+  -- As it was written before: no zone at all.
+  perform set_config('request.jwt.claims', '', true);
+  update public.training_logs l set details = l.details - 'timezone' - 'zoneSource' where l.user_id = u and l.sport = 'running';
+  select private.titan_session_day(l.date, l.details), md5(to_jsonb(l)::text) into day, before from public.training_logs l where l.user_id = u and l.sport = 'running';
+  item := jsonb_build_object('row', 2, 'id', 'strava-1', 'sport', 'running', 'startedAt', at, 'minutes', 40, 'km', 8) || pg_temp.zones('Pacific/Tahiti', 'track', 'America/Martinique');
+  r := pg_temp.history(u, jsonb_build_array(item));
+  assert (r -> 'counts' ->> 'duplicate')::int = 1 and (r -> 'counts' ->> 'added')::int = 0, 'known already: ' || r::text;
+  r := public.titan_import_history_v1(jsonb_build_array(item)); assert (r ->> 'duplicate')::int = 1, r::text;
+  select md5(to_jsonb(l)::text) into strict after from public.training_logs l where l.user_id = u and l.sport = 'running';
+  assert before = after, 'the first session does not move: neither its day, nor its details, nor its XP';
+  assert (select private.titan_session_day(l.date, l.details) from public.training_logs l where l.user_id = u and l.sport = 'running') = day, 'same day';
+  -- A session of today, rewarded once: the zone changes nothing to its XP, and sending it again brings nothing.
+  perform pg_temp.as_user(u);
+  r := public.titan_import_activity_v2('health_connect', 'hc-1', 'cycling', recent, 45, 18, pg_temp.zones('America/Martinique', 'file'));
+  xp := (select l.xp from public.training_logs l where l.id::text = r ->> 'log_id');
+  assert xp > 0 and xp = (public.titan_effort_v300('cycling', 'km', 18, '{"duration": 45}') ->> 'xp')::int, 'the reward of a session does not depend on its zone: ' || r::text;
+  select md5(p.xp || '|' || p.credits || '|' || (select count(*) from public.training_logs l where l.user_id = u) || '|' || (select count(*) from public.training_receipts t where t.user_id = u)) into before from public.profiles p where p.id = u;
+  assert public.titan_import_activity_v2('health_connect', 'hc-1', 'cycling', recent, 45, 18, pg_temp.zones('Asia/Tokyo', 'chosen')) ->> 'status' = 'duplicate'
+     and public.titan_import_activity_v1('health_connect', 'hc-1', 'cycling', recent, 45, 18) ->> 'status' = 'duplicate', 'sent again, with another zone or without';
+  select md5(p.xp || '|' || p.credits || '|' || (select count(*) from public.training_logs l where l.user_id = u) || '|' || (select count(*) from public.training_receipts t where t.user_id = u)) into after from public.profiles p where p.id = u;
+  assert before = after, 'no XP, no credit, no session, no receipt';
+end $$;
+
+-- 6. Joined to a session of the journal, an import changes nothing there. If the athlete says they are two sessions, the second gets the zone its own file
+--    gave, or the one of the session it was joined to when it was sent before this migration.
+do $$
+declare u uuid := pg_temp.player('Europe/Paris'); at timestamptz := now() - interval '40 days'; typed text; before text; r jsonb; k text;
+begin
+  foreach k in array array['known', 'before'] loop
+    at := at - interval '3 days';
+    perform pg_temp.as_user(u);
+    select log_id into typed from public.titan_submit_training_session('running', 'cardio', 8, 'km', jsonb_build_object('duration', 40, 'timezone', 'Europe/Paris', 'client_event_id', gen_random_uuid()), at);
+    select md5(to_jsonb(l)::text) into before from public.training_logs l where l.id::text = typed;
+    r := public.titan_import_activity_v2('health_connect', 'j-' || k, 'running', at + interval '1 minute', 40, 8, pg_temp.zones('America/Martinique', 'track', 'Europe/Paris'));
+    assert r ->> 'status' = 'linked' and r ->> 'log_id' = typed, r::text;
+    assert (select md5(to_jsonb(l)::text) from public.training_logs l where l.id::text = typed) = before, 'the session of the journal is untouched';
+    if k = 'before' then update private.titan_imported_activities i set zone = null where i.user_id = u and i.external_id = 'j-before'; end if;
+    r := public.titan_resolve_session_match_v1('health_connect', 'j-' || k, 'distinct');
+    assert pg_temp.said((select i.log_id::text from private.titan_imported_activities i where i.user_id = u and i.external_id = 'j-' || k))
+      = case k when 'known' then pg_temp.zones('America/Martinique', 'track', 'Europe/Paris') else pg_temp.zones('Europe/Paris', 'device') end, k || ': the zone of the second session';
+  end loop;
+end $$;
+
+-- 7. A withdrawn history can come back with its zones, and the report says the zone of each session.
+do $$
+declare u uuid := pg_temp.player('Europe/Paris'); at timestamptz := now() - interval '70 days'; item jsonb; b uuid; r jsonb;
+begin
+  item := jsonb_build_object('row', 2, 'id', 'strava-9', 'sport', 'running', 'startedAt', at, 'minutes', 40, 'km', 8);
+  r := pg_temp.history(u, jsonb_build_array(item)); b := (r ->> 'id')::uuid;
+  assert (public.titan_import_batch_withdraw_v1(b, true) -> 'effects' ->> 'remove')::int = 1, 'withdrawn';
+  r := pg_temp.history(u, jsonb_build_array(item || pg_temp.zones('Indian/Reunion', 'chosen', 'Europe/Paris')));
+  assert (r -> 'counts' ->> 'added')::int = 1, 'and back: ' || r::text;
+  r := public.titan_import_batch_v1((r ->> 'id')::uuid) -> 'rows' -> 0;
+  assert r -> 'session' ->> 'timezone' = 'Indian/Reunion', 'the report: ' || r::text;
+end $$;
+
+-- 8. The account: the export holds the zone and its origin, the erasure takes everything away.
+do $$
+declare u uuid := pg_temp.player('Europe/Paris'); r jsonb;
+begin
+  perform pg_temp.as_user(u);
+  perform public.titan_import_activity_v2('health_connect', 'x1', 'running', now() - interval '40 days', 40, 8, pg_temp.zones('Asia/Tokyo', 'file', 'Europe/Paris'));
+  r := public.export_own_data();
+  assert jsonb_path_exists(r, '$.trainingLogs[*].details ? (@.timezone == "Asia/Tokyo" && @.zoneSource == "file" && @.deviceZone == "Europe/Paris")'), 'in the sessions of the export';
+  assert jsonb_path_exists(r, '$.importedActivities[*].zone ? (@.timezone == "Asia/Tokyo" && @.zoneSource == "file")'), 'and in its imports';
+  perform public.delete_own_account();
+  assert not exists (select 1 from private.titan_imported_activities i where i.user_id = u) and not exists (select 1 from public.training_logs l where l.user_id = u), 'erased';
+end $$;
+rollback;

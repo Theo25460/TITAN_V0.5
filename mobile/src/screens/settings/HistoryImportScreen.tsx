@@ -17,14 +17,14 @@ import { Screen } from "../../components/Screen";
 import { Segmented } from "../../ui/Controls";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Fuseau, Migration, Sports, Training, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
+import { Format, Fuseau, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useLogs } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
 import { deuxParLigne } from "../../lib/lignes";
 import { useOnline } from "../../lib/network";
-import { placeOf, zoneChoices } from "../../lib/zones";
+import { onClock, placeOf, zoneChoices } from "../../lib/zones";
 import { space } from "../../theme/tokens";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -74,7 +74,7 @@ const n = (v: number) => Format.number(v);
 const minutesText = (m: number) => (getLocale() === "fr" ? `${m} min` : Format.duration(m));
 const kmText = (km: number) => (getLocale() === "fr" ? `${km} km` : Format.distance(km));
 /** A session reads on the clock of the place where it happened when it is known, on this phone's otherwise. */
-const when = (iso: string, zone?: string | null) => { const v = Date.parse(iso); return Number.isFinite(v) ? (zone ? Training.at({ date: iso, details: { timezone: zone } }) : new Date(v)).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
+const when = (iso: string, zone?: string | null) => { const v = Date.parse(iso); return Number.isFinite(v) ? onClock(iso, zone).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
 const serverMessage = (e: unknown) => {
   const m = String((e as { message?: string })?.message || "");
   if (m === "RATE_LIMITED") return t("settings.history.rateLimited");

@@ -14,6 +14,7 @@ import { invalidateAfterSession } from "../../data/hooks";
 import { t } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { healthConnect, type SessionCandidate } from "../../lib/healthConnect";
+import { onClock, sourceZone } from "../../lib/zones";
 import { Button } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 import { contientSport } from "../../lib/structure";
@@ -72,12 +73,12 @@ export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
   const reste = found.filter((c) => !faites.includes(c.externalId));
   if (!reste.length) return null;
   const c = reste[0]!, nom = Sports.label(c.sport), autres = reste.length - 1;
-  const detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(c.startedAt)].filter(Boolean).join(", "), attend = t("accueil.montre.une");
+  const detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(onClock(c.startedAt, sourceZone(c).name))].filter(Boolean).join(", "), attend = t("accueil.montre.une");
   const ajouter = async () => {
     const moi = owner;
     setEnvoi(true);
     try {
-      const r = await api.importActivity(moi, { externalId: c.externalId, sport: c.sport, startedAt: c.startedAt, minutes: c.minutes, ...(c.km ? { km: c.km } : {}) }, () => ici.current === moi);
+      const r = await api.importActivity(moi, { externalId: c.externalId, sport: c.sport, startedAt: c.startedAt, minutes: c.minutes, ...(c.km ? { km: c.km } : {}), ...(c.offset !== undefined ? { offset: c.offset } : {}) }, () => ici.current === moi);
       invalidateAfterSession(qc, moi);
       if (ici.current !== moi) return;
       setFaites((x) => [...x, c.externalId]);
