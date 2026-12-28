@@ -47,7 +47,7 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
   /** `chez` : the person visited, "" for oneself. `phase` : "seul" without network, where nothing of the others is shown. */
   const [chez, setChez] = useState(""), [phase, setPhase] = useState<"lire" | "pret" | "seul">("lire"), [liste, setListe] = useState(false), [fait, setFait] = useState("");
   const mien = DeuxHistoires.choix(pack, etat, id), { visites = [], mots = [] } = v.vues.choix[id] ?? {}, hote = phase === "pret" ? visites.find((x) => x.id === chez) : undefined;
-  const valeur = hote?.choix ?? mien, r = DeuxHistoires.recit(pack, etat, id, valeur), [nom, ...role] = r.qui ? dit(`qui.${r.qui}`).split(", ") : [""], avis = v.refus || fait;
+  const valeur = hote?.choix ?? mien, r = DeuxHistoires.recit(pack, id, valeur), [nom, ...role] = r.qui ? dit(`qui.${r.qui}`).split(", ") : [""], avis = v.refus || fait;
   // Always today's answer: a version taken back in the meantime is not shown, not even for an instant.
   const relire = useRef(v.relire), finir = useRef(onFin), lu = useRef(false);
   relire.current = v.relire; finir.current = onFin;
@@ -73,7 +73,7 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
   const oublier = () => { setFait(""); v.oublier(); };
   const aller = (x: Visite | null) => {
     oublier(); motsA.current = null; setListe(false); setChez(x?.id ?? ""); defile.current?.scrollTo({ y: 0, animated: false });
-    AccessibilityInfo.announceForAccessibility(dit(DeuxHistoires.recit(pack, etat, id, x?.choix ?? mien).choix));
+    AccessibilityInfo.announceForAccessibility(dit(DeuxHistoires.recit(pack, id, x?.choix ?? mien).choix));
   };
   const poser = (x: Visite, mot: MotVisite | "") => { motsA.current = null; setListe(false); if (mot === x.mot) return; oublier(); void v.laisser(id, x, mot).then(setFait); };
   return (
@@ -90,7 +90,7 @@ function LaVisite({ id, vue: { pack, base: { etat } }, v, onFin }: { id: string;
         <View style={styles.version} testID="versions-recit">
           <View style={{ gap: 2 }}>
             <Txt as="screen">{dit(r.choix)}</Txt>
-            <Txt as="secondary">{!hote ? ditVersions("tien") : valeur === mien ? ditVersions("pareil") : ditVersions("autre", { choix: dit(DeuxHistoires.recit(pack, etat, id, mien).choix) })}</Txt>
+            <Txt as="secondary">{!hote ? ditVersions("tien") : valeur === mien ? ditVersions("pareil") : ditVersions("autre", { choix: dit(DeuxHistoires.recit(pack, id, mien).choix) })}</Txt>
           </View>
           <Txt as="label">{hote ? ditVersions("voit", { nom: hote.nom }) : ditVersions("tuVois")}</Txt>
           {r.lieu.map((k) => <Txt key={k}>{dit(k)}</Txt>)}

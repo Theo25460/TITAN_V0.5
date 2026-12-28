@@ -22,9 +22,8 @@ test("chaque mot et chaque refus a son texte, et les trois langues ont les même
 });
 
 test("chaque version de chaque choix a ses textes dans les trois langues : une visite ne montre jamais une clé ni une accolade", () => {
-  const etat = Atlas.nouveau(AUBE);
   for (const id of D.bifurcations(AUBE)) for (const o of D.options(AUBE, id)) {
-    const r = D.recit(AUBE, etat, id, o);
+    const r = D.recit(AUBE, id, o);
     for (const l of ["fr", "en", "de"]) for (const c of [r.choix, ...r.lieu, ...(r.suite ? [r.suite] : []), ...(r.qui ? [`qui.${r.qui}`] : []), `lieu.${D.lieuDe(AUBE, id)}`]) { assert.ok(`atlas.${c}` in atlas[l], `${l} atlas.${c}`); assert.doesNotMatch(String(atlas[l][`atlas.${c}`]), /[{}]/, `${l} atlas.${c} : rien à remplir`); }
   }
 });

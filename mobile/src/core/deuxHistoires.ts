@@ -21,7 +21,7 @@ export const DeuxHistoires = (globalThis as any).TitanDeuxHistoires as {
   choix(pack: AtlasPack, etat: AtlasEtatJeu, id: string): string;
   signature(pack: AtlasPack, etat: AtlasEtatJeu): string;
   avec(pack: AtlasPack, etat: AtlasEtatJeu, id: string, valeur: string): AtlasEtatJeu;
-  recit(pack: AtlasPack, etat: AtlasEtatJeu, id: string, valeur: string): { choix: string; lieu: string[]; suite: string; qui: string };
+  recit(pack: AtlasPack, id: string, valeur: string): { choix: string; lieu: string[]; suite: string; qui: string };
   cadre(pack: AtlasPack, id: string, vue: { l: number; h: number }): { z: number; x: number; y: number };
   lire(pack: AtlasPack, etat: AtlasEtatJeu, brut: unknown): Versions;
   refus(e: unknown): "partie" | "seul" | "doucement" | "";

@@ -65,13 +65,13 @@
       <footer class="at-pied">${bouton({ libelle: UI.texte("commun.fermer"), genre: "second", attrs: { "data-fin": true } })}</footer>`;
     const montrerCarte = root.TitanAtlasCarte.deuxFois(d.querySelector(".at-vallee"), { pack: v.pack, id }), qui = d.querySelector("[data-qui]"), zone = d.querySelector("[data-version]");
     function revoir() {
-      const { visites, mots } = de(id), hote = etat === "pret" ? visites.find((x) => x.id === chez) : null, valeur = hote?.choix || mien, r = D.recit(v.pack, v.etat, id, valeur);
+      const { visites, mots } = de(id), hote = etat === "pret" ? visites.find((x) => x.id === chez) : null, valeur = hote?.choix || mien, r = D.recit(v.pack, id, valeur);
       if (!hote) chez = "";
       montrerCarte(D.avec(v.pack, v.etat, id, valeur));
       UI.poser(qui, etat === "pret" && visites.length ? UI.choix({ nom: T("qui"), actif: chez || "moi", options: [{ id: "moi", libelle: T("toi") }, ...visites.map((x) => ({ id: x.id, libelle: x.nom }))] }) : "");
       d.dataset.chez = hote ? "autre" : "moi";
       const texte = (cle) => `<p class="t-texte">${ecrire(TA(cle))}</p>`;
-      const recit = `<h3 class="at-choix">${ecrire(TA(r.choix))}</h3><p class="t-secondaire">${ecrire(!hote ? T("tien") : valeur === mien ? T("pareil") : T("autre", { choix: TA(D.recit(v.pack, v.etat, id, mien).choix) }))}</p>
+      const recit = `<h3 class="at-choix">${ecrire(TA(r.choix))}</h3><p class="t-secondaire">${ecrire(!hote ? T("tien") : valeur === mien ? T("pareil") : T("autre", { choix: TA(D.recit(v.pack, id, mien).choix) }))}</p>
         <p class="t-etiquette">${ecrire(hote ? T("voit", { nom: hote.nom }) : T("tuVois"))}</p>${r.lieu.map(texte).join("")}${r.suite ? `<div class="at-suite">${page().qui(r.qui)}${texte(r.suite)}</div>` : ""}`;
       const mot = hote ? `<div class="at-lignes">${CM.ligne(T("laisser", { nom: hote.nom }), T(hote.mot ? `mot.${hote.mot}` : "sans"), { "data-mot": hote.id, "aria-haspopup": "dialog" })}</div><p class="t-secondaire">${ecrire(T("visite", { nom: hote.nom }))}</p>` : "";
       const chezMoi = etat === "seul" ? `<p class="t-secondaire" data-reseau>${ecrire(T("reseau"))}</p>` : etat === "lire" || !vues().cordee ? ""

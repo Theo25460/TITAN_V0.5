@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { AUBE, Atlas, region, STYLES } from "../tools/atlas/robot.mjs";
+import { AUBE, Atlas } from "../tools/atlas/robot.mjs";
 const require = createRequire(import.meta.url);
 globalThis.TitanAtlas ||= Atlas;
 const D = require("../js/core/deux-histoires.js"), Partie = require("../js/core/atlas-partie.js");
@@ -43,13 +43,13 @@ test("la version de quelqu'un : ma carte, avec un seul choix changé ; mon histo
 
 test("chaque version se raconte : ce qui a été choisi, ce qu'on voit, et ce que quelqu'un en a dit", () => {
   for (const f of FORKS) for (const c of D.options(AUBE, f)) {
-    const r = D.recit(AUBE, partie(), f, c);
+    const r = D.recit(AUBE, f, c);
     for (const cle of [r.choix, ...r.lieu, ...(r.suite ? [r.suite] : []), ...(r.qui ? [`qui.${r.qui}`] : [])]) assert.equal(typeof lire(cle), "string", `texte absent : ${cle}`);
     assert.ok(r.lieu.length, `${f} ${c} : le lieu dit ce qui a changé`);
   }
-  assert.deepEqual(D.recit(AUBE, partie(), "ouvrage.pont", "cordes"), { choix: "maniere.pont-cordes", lieu: ["refait.pont-cordes"], suite: "scene.pont.cordesSuite", qui: "osmin" });
-  assert.equal(D.recit(AUBE, partie(), "ouvrage.refuge", "mousse").suite, "", "personne ne parle du toit : rien n'est inventé");
-  assert.equal(D.recit(AUBE, partie(), "scene.lucioles", "ouvrir").qui, "", "la nature n'a pas de nom");
+  assert.deepEqual(D.recit(AUBE, "ouvrage.pont", "cordes"), { choix: "maniere.pont-cordes", lieu: ["refait.pont-cordes"], suite: "scene.pont.cordesSuite", qui: "osmin" });
+  assert.equal(D.recit(AUBE, "ouvrage.refuge", "mousse").suite, "", "personne ne parle du toit : rien n'est inventé");
+  assert.equal(D.recit(AUBE, "scene.lucioles", "ouvrir").qui, "", "la nature n'a pas de nom");
   // « Y réfléchir » n'est pas une version.
   assert.ok(!D.options(AUBE, "scene.pierres").includes("attendre") && !D.options(AUBE, "ouvrage.pont").includes("attendre"));
 });
@@ -97,12 +97,12 @@ test("les refus : un seul mot pour tous les motifs d'une version partie, et un s
   for (const code of new Set(sql.match(/STORY_[A-Z]+/g))) assert.ok(code === "STORY_INVALID" || D.refus({ message: code }), `${code} a sa phrase`);
 });
 
-test("une version ne dit que ce que le choix change : jamais une balise, un lieu relevé ou une phrase qui viennent de ma partie", () => {
-  const debut = Atlas.nouveau(AUBE), fin = region(AUBE, { jours: () => 4 }, STYLES.COMPLET).actions.reduce((e, a) => Atlas.agir(AUBE, e, a).etat, { ...Atlas.nouveau(AUBE), elan: 9999 });
+test("une version ne dit que ce que le choix change : rien de ma partie (une balise que j'ai allumée) n'est prêté à quelqu'un d'autre", () => {
+  const avant = Atlas.nouveau(AUBE);
   for (const id of D.bifurcations(AUBE)) for (const o of D.options(AUBE, id)) {
-    const au_debut = D.recit(AUBE, debut, id, o), a_la_fin = D.recit(AUBE, fin, id, o);
-    assert.deepEqual(a_la_fin, au_debut, `${id} ${o} : la même version, où que j'en sois`);
-    assert.equal(au_debut.lieu.length, 1, `${id} ${o}`);
-    assert.doesNotMatch(au_debut.lieu[0], /^vue\.|^refait\.[a-z]+$/, `${id} ${o}`);
+    const { lieu } = D.recit(AUBE, id, o), deja = Partie.decrire(AUBE, avant, D.lieuDe(AUBE, id));
+    assert.ok(lieu.length && !lieu.some((c) => deja.includes(c)), `${id} ${o} : rien de ce que le lieu disait déjà`);
   }
+  assert.deepEqual(D.recit(AUBE, "scene.pierres", "soleil").lieu, ["refait.pre", "marque.pierres-soleil"], "« elle va jusqu'au hameau » : l'ombre dont parle la phrase d'avant");
+  assert.deepEqual(D.recit(AUBE, "scene.lucioles", "ouvrir").lieu, ["marque.lucioles-ouvrir"], "la montée a peut-être sa balise éteinte");
 });
