@@ -4,7 +4,7 @@ import * as M from "./marche.mjs"; const TABLE = ["poids", "pieces", "etoffe"];
 const surTable = (o, quoi) => { const la = (o.table || "poids") === quoi; if (!la) suivante(o, quoi); return la; };
 const suivante = (o, quoi) => o.plusTard(7.4, 12.2, 1.2, () => { o.table = quoi; for (const n of TABLE) { if (n === o.table) o.montrer(...o.P[n]); else o.c.cacher(...o.P[n]); } });
 export default {
-  modele: M, nom: "Le marché", le: "le marché", de: "du marché", e: "", apporte: ["Deux styles à découvrir chaque semaine.", "Quatre styles à découvrir chaque semaine.", "Huit styles à découvrir chaque semaine."], fini: ["Le marché est ouvert.", "Le marché a sa halle.", "Le marché est fini, avec sa fontaine."],
+  modele: M, nom: "Le marché", le: "le marché", de: "du marché", e: "", apporte: ["Quatre styles à découvrir chaque semaine.", "Six styles à découvrir chaque semaine.", "Huit styles à découvrir chaque semaine."], fini: ["Le marché est ouvert.", "Le marché a sa halle.", "Le marché est fini, avec sa fontaine."],
   clos: () => [[7.2, 12.2, 7.8, 12.3]],                                          // le comptoir : on en fait le tour
   haut: 3.2, devant: { x: 7.8, z: 11.0, zoom: 0.50 }, degage: { arbres: [[12.8, 11.6, 1]] },
   reserve: { L: 1.7, etabli: { x: 7.0, z: 9.4, n: 3 }, chevre: { x: 9.8, z: 8.0, quoi: "bois", n: 3 }, toit: { bois: [8.2, 2.8, 14.2] } },

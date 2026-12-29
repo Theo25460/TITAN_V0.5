@@ -4,7 +4,7 @@ import { N as REGLES } from "../jeu/nombres.mjs";
 // PARLE=1 : la même chose, en touchant la personne toutes les cinq secondes ; elle s'arrête, parle, reprend, et chaque geste doit encore tomber juste
 // puis on construit chaque bâtiment, à deux et à seize, fête comprise, et une étape de chaque niveau suivant : mêmes mesures, et personne ne passe à travers personne ; puis neuf attaques, dont une sans la tour et trois que l'on passe (VAGUE=0,2 : seulement celles-là)
 // quelqu'un qui est monté (balcon, scène) est mesuré à sa hauteur ; à l'échelle, il passe par la trappe
-// SEUL=forger,limer : ces gestes-là ; SEUL=chantier et CHANTIER=forge : ces chantiers-là ; NIVEAU=1 : le niveau des bâtiments pour les gestes
+// SEUL=gestes : tous les gestes ; SEUL=forger,limer : ces gestes-là ; SEUL=chantier et CHANTIER=forge : ces chantiers-là ; NIVEAU=1 : le niveau des bâtiments pour les gestes
 import { ouvrir } from "./photo.mjs"; const LIMITE = 0.03, TOUT = process.argv.includes("--tout"), PARLE = !!process.env.PARLE, SEUL = process.env.SEUL ? process.env.SEUL.split(",") : null; let rate = 0;
 import { FICHES } from "../jeu/batiments.mjs"; const tous = (k) => Object.entries(FICHES).map(([n, q]) => n + ":" + Math.min(k, q.max)).join(), REPOS = ["bancEst", "bancSud", "ronde", "lac", "rive", "porteSud", "conter", "auberge", "guet", "guetRive", "fleurs", "bouquet", "dalles", "musique"], DEBOUT = ["puiser", "arroser", "auberge", "pommes", "rive", "guet", "guetRive", "fleurs", "dalles", "bouquet"];                  // ceux qui changent quand les bâtiments sont debout
 const jouer = async (etat) => {
@@ -28,7 +28,7 @@ const jouer = async (etat) => {
     };
   });
   const R = await p.evaluate(([etat, DEBOUT]) => Object.fromEntries(J.h.tous.map((q) => [q.nom, etat ? [...J.p.ouvrages.de(q.nom), ...J.vie.roles(q).filter((n) => DEBOUT.includes(n))] : J.vie.roles(q)])), [etat, DEBOUT]);
-  for (const [nom, L] of Object.entries(R)) { for (const n of new Set(L)) { if (SEUL && !SEUL.includes(n)) continue; for (let tour = 0; tour < 3; tour++) {
+  for (const [nom, L] of Object.entries(R)) { for (const n of new Set(L)) { if (SEUL && !SEUL.includes("gestes") && !SEUL.includes(n)) continue; for (let tour = 0; tour < 3; tour++) {
     const r = await p.evaluate(([a, b, c]) => window.ouvrage(a, b, c), [nom, n, PARLE]); if (!r) { if (!tour) { console.log("  NON ", nom, n, ": rien à faire"); rate++; } break; }
     const faux = r.L.filter((x) => x.ecart > LIMITE || x.bras > LIMITE || x.face > 0.8 || x.change === false), pire = r.L.reduce((m, x) => Math.max(m, x.ecart, x.bras), 0), ok = !faux.length && !r.choc.length && r.fini; if (!ok) rate++; console.log(ok ? "  oui " : "  NON ", (nom + " · " + n).padEnd(20), String(r.L.length).padStart(3), "contacts, au pire", (pire * 100).toFixed(1).padStart(5), "cm,", r.t.toFixed(0) + " s", PARLE ? r.dits + " fois" : "", r.fini ? "" : "SANS FIN", r.choc.length ? "traverse " + r.choc.slice(0, 4).join(" ; ") : "");
     for (const x of TOUT ? r.L : faux.slice(0, 8)) console.log("         ", x.quoi, x.sorte, "écart", (x.ecart * 100).toFixed(1), "bras", (x.bras * 100).toFixed(1), "de côté", x.face, "| droite, haut, devant :", x.ou.join(" / "), x.change === false ? "RIEN NE CHANGE" : ""); if (REPOS.includes(n)) break; } } }
@@ -85,7 +85,7 @@ const vague = async (n, pieges, apres, passe = 0) => {
 };
 const VAGUES = [[3, [], "reparer"], [12, [], "laisser"], [12, ["lanternes", "clochettes"], "reparer"], [12, [], "tout", 1], [12, ["braises"], "reparer"], [38, ["lanternes", "clochettes", "braises"], "reparer"], ["feu", [], "reparer"], [38, [], "tout", 14], [12, [], "tout"], [38, [], "reparer"]];
 if (!process.env.VAGUE) {
-  const C = SEUL?.includes("chantier"), K = process.env.CHANTIER?.split(","), G = !SEUL || SEUL.some((n) => n !== "chantier" && n !== "vague"), N = process.env.NIVEAU; if (G && !N) await jouer(""); if (G) for (const k of N ? [+N] : SEUL ? [3] : [1, 3]) await jouer(tous(k));
+  const C = SEUL?.includes("chantier"), K = process.env.CHANTIER?.split(","), G = !SEUL || SEUL.some((n) => n !== "chantier" && n !== "vague"), N = process.env.NIVEAU; if (G && !N) await jouer(""); if (G) for (const k of N ? [+N] : SEUL && !SEUL.includes("gestes") ? [3] : [1, 3]) await jouer(tous(k));
   if (!SEUL || C) for (const [n, q] of Object.entries(FICHES)) { if (K && !K.includes(n)) continue; if (["puits", "auberge", "tour"].includes(n)) await chantier(n, 0); await chantier(n); for (let v = 2; v <= q.max; v++) for (const k of [1, v === 2 ? 8 : 14]) await chantier(n, 44, v, k); if (REGLES.PETITS.includes(n)) await chantier(n, 44, 1, 4); }
 }
 if (!SEUL || SEUL.includes("vague")) for (const [i, a] of VAGUES.entries()) if (!process.env.VAGUE || process.env.VAGUE.split(",").includes(String(i))) await vague(...a); console.log(rate ? rate + " ouvrage(s) à reprendre" : "chaque geste touche ce qu'il doit"); process.exit(rate ? 1 : 0);

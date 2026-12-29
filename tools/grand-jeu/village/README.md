@@ -87,7 +87,7 @@ Jouable du début à la fin, au doigt et à la souris :
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
 
 Le compte est fait d'avance dans `jeu/vagues.mjs` : ce que la phrase du début annonce arrive toujours, sans tirage au sort. **Les nombres et les
-prix sont ceux de la session progression** (claude/grand-jeu-progression, 49a965e47). `node atelier/nombres.mjs dossier` les lit chez elle, écrit
+prix sont ceux de la session progression** (claude/grand-jeu-progression, 754151eed). `node atelier/nombres.mjs dossier` les lit chez elle, écrit
 `jeu/nombres.mjs`, puis compare les deux calculs sur 4 000 villages inventés : aucun écart. La clôture n'est pas dessinée : elle n'est pas comptée.
 
 ## Règles propres à l'essai
@@ -109,14 +109,17 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Au téléphone, 192 vues de tout le village, les douze bâtiments au plus haut niveau, seize habitants | 72 | 136 761 |
-| Au téléphone, au pire d'une vague de 38 ombres dans ce même village, 649 images de suite | 76 | 144 388 |
-| Sur un écran large (640 x 400), les mêmes 192 vues | 72 | 149 820 |
-| Sur un écran large, la même vague | 75 | 129 519 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 71 | 125 983 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, image par image | 67 | 119 124 |
+| Au téléphone, après cette attaque : le bilan, puis onze réparations | 75 | 120 763 |
+| Sur un écran large (16 sur 9), les mêmes 192 vues | 77 | 145 519 |
+| Sur un écran large, la même attaque | 71 | 131 010 |
+| Sur un écran large, après l'attaque | 77 | 139 625 |
 
-**Il ne reste presque plus de place** : 180 triangles sur un écran large, un appel de dessin pendant la grande vague. Ce qui s'ajoute doit remplacer quelque
+**Au téléphone, il reste deux appels de dessin et 24 000 triangles.** Sur un écran large, il ne reste rien. Ce qui s'ajoute doit remplacer quelque
 chose. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
 plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
+Si l'image d'un écran large dépasse quand même 146 000 triangles, trois habitants de plus puis le décor passent à leur forme de loin (`gens.mjs`, `alleger`).
 
 Pendant une attaque, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
 
