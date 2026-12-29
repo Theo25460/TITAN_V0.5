@@ -1,5 +1,5 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils, PAIRES } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs";
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs";
 const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 5;                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
 export const VILLAGEOIS = ["isaure", "marthe", "tomaz", "joren", "lison", "sacha"], PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
@@ -20,7 +20,7 @@ export class Habitants {
   // outil : un nom, ou « soi » pour ce que la personne porte d'habitude avec ce geste-là
   tenir(h, outil, geste = "") {
     const cle = outil === "soi" ? "soi " + geste : outil || ""; if (h.tient === cle) return; h.tient = cle; for (const q of h.tenus) this.outils.rendre(q); h.tenus = [];
-    const L_ = outil === "soi" ? PORTE[h.nom][geste] : PAIRES[outil]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil) h.tenus.push(this.outils.prendre(outil));
+    const L_ = outil === "soi" && PORTE[h.nom][geste]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil) h.tenus.push(this.outils.prendre(outil));
   }
   avance(dt) {
     const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < PLEINS - (c.position.y > 16 ? 1 : 0) && h.loinDe < PRES));

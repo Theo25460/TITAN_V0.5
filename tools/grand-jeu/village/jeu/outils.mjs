@@ -13,7 +13,6 @@ const MODELES = {
   hache: { deux: 1, f: (o) => o.tige([0, -0.16, 0], [0, 0.52, 0], 0.017, CLAIR).bloc(0.045, 0.47, 0, 0.15, 0.10, 0.032, FER).bloc(0.125, 0.47, 0, 0.04, 0.155, 0.016, [0.42, 0.44, 0.47]) },
   marteau: { f: (o) => o.tige([0, -0.10, 0], [0, 0.26, 0], 0.015, CLAIR).bloc(0, 0.27, 0, 0.055, 0.055, 0.15, FER) },
   balai: { deux: -1, f: (o) => o.tige([0, -0.22, 0], [0, 0.86, 0], 0.014, CLAIR).tige([0, 0.84, 0], [0, 1.16, 0], 0.045, PAILLE, 0.13, 9).tige([0, 0.86, 0], [0, 0.91, 0], 0.055, BOIS, 0.06) },
-  louche: { f: (o) => o.tige([0, -0.08, 0], [0, 0.30, 0], 0.012, CLAIR).pousse(new T.SphereGeometry(0.05, 9, 6), FER, new T.Matrix4().makeTranslation(0, 0.33, 0)) }, casserole: { f: (o) => o.tige([0, -0.07, 0], [0, 0.17, 0], 0.013, FER).tige([0, 0.31, -0.075], [0, 0.31, 0.075], 0.145, [0.46, 0.27, 0.16], 0.155, 14).tige([0, 0.31, 0.060], [0, 0.31, 0.078], 0.130, [0.16, 0.12, 0.10], 0.130, 14) },
   canne: { deux: -1, f: (o) => o.tige([0, -0.30, 0], [0, 2.3, 0], 0.014, CLAIR, 0.006), ligne: 2.3 },
   baton: { f: (o) => o.tige([0, -1.02, 0], [0, 0.50, 0], 0.017, BOIS, 0.022) },
   seau: { pend: 1, f: (o) => o.tige([0, -0.52, 0], [0, -0.24, 0], 0.115, CLAIR, 0.150, 12).tige([0, -0.235, 0], [0, -0.23, 0], 0.135, EAU, 0.135, 12).tige([0, -0.33, 0], [0, -0.30, 0], 0.146, FER, 0.149, 12).tige([-0.145, -0.24, 0], [-0.04, 0, 0], 0.007, FER).tige([0.145, -0.24, 0], [0.04, 0, 0], 0.007, FER).tige([-0.045, 0, 0], [0.045, 0, 0], 0.011, BOIS) },
@@ -42,5 +41,3 @@ export class Outils {
   }
 }
 export { Forme };
-// ce qui se tient à deux mains séparées : [outil, nœud]
-export const PAIRES = { casseroles: [["louche", "prise_R"], ["casserole", "prise_L"]] };
