@@ -44,6 +44,8 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Une vraie sortie avec le GPS, écran éteint, au moins trente minutes. Le tracé est complet, la voix parle.
 - [ ] Enregistrer une séance sans réseau, retrouver le réseau, vérifier qu'elle part une seule fois.
 - [ ] La page d'accueil et `/titan-plus`, en 4G : les sportifs s'affichent vite et en entier, le texte se lit en plein soleil.
+- [ ] La vitesse du site sur un aperçu Netlify, première et seconde visite. Elle n'a été mesurée que sur une machine d'essai (F28,
+  `docs/human-design-iii/F28-PREMIER-AFFICHAGE.md`). Elle se fait depuis un ordinateur qui peut ouvrir l'aperçu : les sessions d'agents n'y ont pas accès.
 - [ ] Le Carnet, ses insignes et le Profil : chaque grade et chaque petit signe se reconnaît sans lire son nom.
 - [ ] Le clavier : il ne cache ni le champ, ni « Enregistrer ».
 - [ ] Le geste et le bouton « Retour » ferment la feuille, puis l'écran.
