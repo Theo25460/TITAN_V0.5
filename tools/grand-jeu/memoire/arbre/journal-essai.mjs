@@ -4,8 +4,9 @@ import { tirage, plus, nombre } from "../../economie/regles.mjs";
 import { PROFILS, vivreTroisAns } from "../simulation.mjs";
 
 export const JOUR = "2026-12-29", DEBUT = "2024-09-21", VILLAGE = "2026-02-09";
-const NOMS = { bouldering: "bloc", tennis: "tennis", badminton: "badminton", padel: "padel" };
-export const nomDuSport = (s) => NOMS[s] || s;
+/** Les seuls sports de ce journal qui se nomment. Dans TITAN : TitanSports.label(id), dans la langue de la personne. */
+const NOMS = { fr: { bouldering: "Bloc" }, en: { bouldering: "Bouldering" }, de: { bouldering: "Bouldern" } };
+export const nomDuSport = (langue = "fr") => (s) => NOMS[langue][s] || s;
 const log = (i, jour, sport, o) => ({ id: `essai-${i}`, sport, date: `${jour}T${o.a || "17:30"}:00Z`, unit: o.km ? "km" : o.metres ? "m" : "min", val: o.km || o.metres || o.min, details: { duration: o.min, timezone: "Europe/Paris", ...(o.haut ? { elevation: o.haut } : {}), ...(o.kg ? { exercises: [{ name: "Squat", setRows: [1, 2, 3, 4].map(() => ({ reps: 8, weight: o.kg })) }] } : {}), ...o.plus } });
 /** Une montre qui a compté chaque kilomètre. */
 const montre = (allures, reste = 0) => { const s = allures.map((a, i) => ({ index: i + 1, distanceKm: 1, durationSeconds: a })), t = allures.reduce((a, b) => a + b, 0) / 60 + reste; return { gpxStats: { splits: s, movingMinutes: t, elapsedMinutes: t } }; };

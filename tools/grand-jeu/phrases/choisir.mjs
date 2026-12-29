@@ -3,15 +3,13 @@
 import { faits } from "./faits.mjs";
 import { SITUATIONS, SITUATION } from "./situations.mjs";
 import { VOIX, COMMUN } from "./voix/index.mjs";
+import { TROUS, remplir } from "./remplir.mjs";
 
+export { remplir };
 export const MEMOIRE = 40; // assez pour faire le tour du village sans réentendre une phrase
 const empreinte = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 /** Une phrase s'écrit "texte", ou ["texte", "condition", …] quand elle demande plus que sa situation. */
 export const lire = (p) => (Array.isArray(p) ? { modele: p[0], si: p.slice(1) } : { modele: p, si: [] });
-const TROUS = /\{(\w+)\}/g;
-/** L'espace qui ne se coupe pas : « 12 km », « 5 h 40 », « Impressionnante ! ». */
-const insecable = (t) => t.replace(/(\d) (?=[\dhkm]|minutes)/g, "$1\u00a0").replace(/(h) (?=\d)/g, "$1\u00a0").replace(/ (?=[!?:»])/g, "\u00a0").replace(/« /g, "«\u00a0");
-export const remplir = (modele, f) => insecable(modele.replace(TROUS, (_, nom) => f[nom]));
 
 /** Le texte d'une phrase déjà choisie, dans une autre langue. Une traduction ou une valeur qui manque arrête tout : jamais du français en silence. */
 export function traduire(langue, { habitant, situation, i }, f) {

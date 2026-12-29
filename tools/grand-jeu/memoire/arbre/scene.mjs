@@ -64,18 +64,23 @@ function programme(g, v, f) {
   const u = {}; for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name; u[n] = g.getUniformLocation(p, n); }
   return { p, u };
 }
-/** @returns {null | { taille: Function, dessiner: Function, fermer: Function }} null : pas de WebGL 2, la liste prend le relais. */
-export function scene(canvas, { finesse = 2 } = {}) {
+let prets = null;
+/** Le bois et les images, calculés une fois : à appeler quand le téléphone n'a rien à faire, pour que la plongée parte aussitôt. */
+export const preparer = () => (prets ||= { fil: bois(), images: atlas() });
+/** @param {() => void} [perdue]  La carte graphique a été reprise : la liste prend le relais.
+    @returns {null | { taille: Function, dessiner: Function, fermer: Function }} null : pas de WebGL 2, la liste prend le relais. */
+export function scene(canvas, { finesse = 2, perdue = () => {} } = {}) {
   const g = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!g) return null;
-  let tronc, copie, bulle;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (!fermee) perdue(); });
+  let tronc, copie, bulle, fermee = false;
   try { tronc = programme(g, PLEIN, TRONC); copie = programme(g, PLEIN, COPIE); bulle = programme(g, BULLE_V, BULLE_F); } catch (e) { console.error(e); return null; }
   const vide = g.createVertexArray(), vao = g.createVertexArray(), tampon = g.createBuffer(), MAX = 400, donnees = new Float32Array(MAX * 8);
   g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, tampon); g.bufferData(g.ARRAY_BUFFER, donnees.byteLength, g.DYNAMIC_DRAW);
   for (const i of [0, 1]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16); g.vertexAttribDivisor(i, 1); }
   const texture = (repete) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); const w = repete ? g.REPEAT : g.CLAMP_TO_EDGE; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); return t; };
-  const fil = texture(true), b = bois(); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, b.n, b.n, 0, g.RGBA, g.UNSIGNED_BYTE, b.d);
-  const images = texture(false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas()); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+  const p = preparer(), fil = texture(true), b = p.fil; g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, b.n, b.n, 0, g.RGBA, g.UNSIGNED_BYTE, b.d);
+  const images = texture(false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, p.images); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
   const demi = texture(false), cadre = g.createFramebuffer(); let L = 1, H = 1, l = 1, h = 1, k = finesse;
   function taille(W, HH, f = k) {
     k = f; L = canvas.width = Math.round(W * k); H = canvas.height = Math.round(HH * k); l = Math.max(1, Math.round(L / 2)); h = Math.max(1, Math.round(H / 2));
@@ -90,5 +95,5 @@ export function scene(canvas, { finesse = 2 } = {}) {
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, tampon); g.bufferSubData(g.ARRAY_BUFFER, 0, donnees, 0, n * 8);
     g.useProgram(bulle.p); g.bindTexture(g.TEXTURE_2D, images); g.uniform2f(bulle.u.taille, L / k, H / k); g.uniform1f(bulle.u.temps, temps); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, n);
   }
-  return { taille, dessiner, finesse: () => k, fermer: () => g.getExtension("WEBGL_lose_context")?.loseContext() };
+  return { taille, dessiner, finesse: () => k, fermer: () => { fermee = true; g.getExtension("WEBGL_lose_context")?.loseContext(); } };
 }

@@ -1,6 +1,6 @@
 /* Les nombres, les dates et les espaces, en français. Pur. */
 import { nombre } from "../economie/regles.mjs";
-import { remplir as poser } from "../phrases/choisir.mjs";
+import { remplir as poser } from "../phrases/remplir.mjs";
 
 export const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const UNITES = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"];

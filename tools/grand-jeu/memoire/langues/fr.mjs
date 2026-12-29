@@ -1,15 +1,14 @@
 /* Le français : la langue d'origine. Les textes sont dans ../lettres, ../textes-bilan.mjs, ../textes-souvenirs.mjs et ../textes-longs.mjs ; ici, ce qui les accorde.
    Chaque langue rend le même paquet : voir en/index.mjs et de/index.mjs. Pur. */
-import { FETES, SAISONS, TEMPS_QUI_PASSE } from "../../progression/annee.mjs";
-import { HABITANTS, MOMENTS } from "../../progression/habitants.mjs";
+import { HABITANTS } from "../../progression/habitants.mjs";
 import { ACCES } from "../acces.mjs";
 import { LETTRES, MOTS } from "../lettres/index.mjs";
 import * as mots from "../mots.mjs";
 import * as B from "../textes-bilan.mjs";
 import * as L from "../textes-longs.mjs";
-import * as S from "../textes-souvenirs.mjs";
+import { souvenirs } from "./fr-souvenirs.mjs";
 
-const { deMois, enChiffres, enLettres, grand, nomDuJour, moisDe } = mots;
+const { deMois, enChiffres, enLettres, grand } = mots;
 const parId = (l, f) => Object.fromEntries(l.map((x) => [x.id, f(x)]));
 
 /* ---------------------------------------------------------------- le bilan */
@@ -46,18 +45,6 @@ const bilan = {
   record: (famille) => ({ quoi: B.PLUS_LONGUE[famille] }),
   /** Un sport essayé (neuf) ou retrouvé. id : null quand on ne sait pas le nommer. */
   nouveau: (id, neuf) => ({ nom: id ? avec(fiche(id)) : neuf ? "un nouveau sport" : "un sport que tu connaissais déjà" }),
-};
-
-/* ---------------------------------------------------------------- les souvenirs */
-const petite = (t) => t.replace(/^(Un|Une|Le|La|Les|L’|Il|On|Des|De|Quelqu’un|Quelques|Tout|Chacun|Cette) ?/, (x) => x.toLowerCase());
-const souvenirs = {
-  ...S,
-  CAP: { pied: "à pied", velo: "à vélo" },
-  SAISONS, FETES: parId(FETES, (f) => [f.nom, f.ans]), TEMPS_TEXTE: parId(TEMPS_QUI_PASSE, (t) => t.texte), MOMENT_TEXTE: parId(MOMENTS, (m) => m.texte),
-  memeJour: (texte) => `Le même jour, ${texte}`,
-  /** Ce que faisait le village ce jour-là, quand le titre est pris par le sport. avecTitre : la phrase seule ne dirait pas de quoi elle parle. */
-  suite: (titre, phrase, avecTitre) => `Le même jour, ${avecTitre ? `${petite(titre)}. ${phrase}` : petite(phrase)}`,
-  jourDe: (jour) => `Un ${nomDuJour(jour)} de ${moisDe(jour)}`.replace(/de (?=[ao])/, "d’"),
 };
 
 /* ---------------------------------------------------------------- le temps de construction */

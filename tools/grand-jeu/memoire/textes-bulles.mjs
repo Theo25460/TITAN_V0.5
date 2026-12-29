@@ -1,5 +1,8 @@
-/* Ce qui s'écrit sur une bulle de l'arbre, et quand on l'ouvre. En français d'abord. Un nom court : deux lignes au plus sur un téléphone.
+/* Ce qui s'écrit sur une bulle de l'arbre, quand on l'ouvre, et autour. En français d'abord ; langues/en/bulles.mjs et langues/de/bulles.mjs ont les mêmes clés.
+   Un nom court : deux lignes au plus sur un téléphone.
    Clair, chaleureux, sans morale ; ni genre pour la personne, ni baisse, ni absence, ni santé, ni lieu. */
+import { enChiffres } from "./mots.mjs";
+
 export const PREMIER = {
   course: ["Premier running", "La toute première course de ton journal."],
   trail: ["Premier trail", "La première fois que tu quittes la route."],
@@ -16,7 +19,7 @@ export const PREMIER = {
   grimpe: ["Première grimpe", "La première fois que tu regardes en l’air avant de partir."],
   cardio: ["Première séance de cardio", "Courte, et on s’en souvient."],
   rameur: ["Premier rameur", "Les premiers coups de rame de ton journal."],
-  autre: ["Première séance de {sport}", "Un sport tout neuf dans ton journal."],
+  autre: ["Première séance {desport}", "Un sport tout neuf dans ton journal."],
 };
 export const ARTICLE_YOGA = ["Premier yoga", "Le premier yoga de ton journal."];
 export const TOUTE_PREMIERE = "C’est là que tout commence.";
@@ -35,6 +38,28 @@ export const RECORD = {
   "plus-haut": ["{valeur} de montée", "Ta plus grande montée jusque-là."],
   "plus-lourd": ["{valeur} soulevés", "Ta plus grosse charge jusque-là."],
 };
-export const COMPTE = ["{n}e séance", "Il y en a eu {avant} avant celle-ci."];
+export const COMPTE = ["{n} séance", "Il y en a eu {avant} avant celle-ci."];
 export const CUMUL = { pied: ["{valeur} à pied", "En courant et en marchant, tout mis bout à bout."], velo: ["{valeur} à vélo", "Toutes tes sorties, mises bout à bout."], natation: ["{valeur} à la nage", "Toutes tes longueurs, mises bout à bout."] };
 export const AUSSI = "Ce jour-là aussi : {liste}.";
+
+/* ---------- ce qui s'accorde ---------- */
+export const ORDINAL = (n) => `${enChiffres(n)}e`;
+export const duree = (min) => { const s = Math.round(min * 60), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return h ? `${h} h ${String(m).padStart(2, "0")}` : r ? `${m} min ${String(r).padStart(2, "0")} s` : `${m} min`; };
+export const palier = (m) => (m < 60 ? `${m} minutes` : m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : m === 60 ? "une heure" : `${m / 60} heures`);
+export const montee = (m) => `${enChiffres(m, 0)} m de montée`;
+export const series = (n) => `${n} ${n > 1 ? "séries" : "série"}`;
+/** Le nom d'une bulle au milieu d'une phrase. */
+export const petit = (t) => t[0].toLowerCase() + t.slice(1);
+/** « de tennis », « d’aviron », « de BMX ». */
+export const sport = (nom) => { const n = /^.[a-zà-ÿ]/.test(nom) ? petit(nom) : nom; return { sport: n, desport: /^(?:[aeiouéèêâîôœ]|halt|hipp)/i.test(n) ? `d’${n}` : `de ${n}` }; };
+
+/* ---------- l'écran ---------- */
+export const ECRAN = {
+  titre: "Tes souvenirs", sortir: "Sortir de l’arbre", enListe: "Voir en liste", enBulles: "Voir les bulles", bulles: "Souvenirs, du plus récent au plus ancien", trier: "Trier les souvenirs",
+  tris: { tout: "Tout", premieres: "Premières fois", records: "Records", sports: "Sports", village: "Village" },
+  fermer: "Fermer le souvenir", seance: "Voir la séance", page: "Page de l’album", masquer: "Masquer", masque: "Souvenir masqué.", annuler: "Annuler",
+  remettre: "Remettre le souvenir masqué", remettreTous: "Remettre les {n} souvenirs masqués",
+  zero: "Ton premier souvenir viendra se poser ici.", seul: "Le prochain souvenir viendra se poser ici.", attend: "Tes séances arrivent encore. Tes souvenirs les suivent.",
+  vide: { records: "Ton premier record viendra se poser ici.", village: "Le village se souviendra aussi.", autre: "Rien ici pour l’instant." },
+};
+export const GROUPES = { course: "Course", velo: "Vélo", natation: "Natation", marche: "Marche", muscu: "Musculation", yoga: "Yoga", grimpe: "Grimpe", danse: "Danse", multi: "Plusieurs sports", village: "Village" };

@@ -15,7 +15,7 @@ export function place(c, d, cote, taille, graine, combien) {
   const large = c.l * (0.235 + 0.055 * Math.sin(graine * 40)) * (0.42 + 0.58 * Math.exp(-Math.max(0, d) / 9)), nuage = c.l * (0.05 + 0.24 * graine) * (0.35 + 0.65 * Math.exp(-Math.max(0, d - 8) / 14));
   return {
     x: c.W / 2 + (cote * large * (1 - loin) + Math.cos(a) * nuage * loin) * (d < 0 ? 1 - d * 0.22 : 1), y: c.fuite[1] + (c.bas - c.fuite[1]) * e + (graine - 0.5) * 14 * e + Math.sin(a) * nuage * 0.8 * loin, r: Math.max(1.6, c.r * TAILLE[taille] * Math.exp(-Math.max(-1.2, d) / 6)),
-    vue: d < 0 ? lisse(-1.25, -0.25, d) : 1 - 0.55 * lisse(10, 34, d), nom: lisse(-0.75, -0.2, d) * (1 - lisse(LISIBLES - 1.6, LISIBLES - 0.4, d)), date: 1 - (c.H < 720 ? lisse(1.6, 2.4, d) : lisse(4.2, 5.2, d)), dessous: false,
+    vue: d < 0 ? lisse(-0.84, -0.2, d) : 1 - 0.55 * lisse(10, 34, d), nom: lisse(-0.75, -0.2, d) * (1 - lisse(LISIBLES - 1.6, LISIBLES - 0.4, d)), date: 1 - (c.H < 720 ? lisse(1.6, 2.4, d) : lisse(4.2, 5.2, d)), dessous: false,
   };
 }
 /** Une bulle que le tri laisse de côté : une étincelle contre l'écorce. Elle reste là, elle attend. */

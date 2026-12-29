@@ -2,12 +2,10 @@
    On les recalcule à chaque lecture, pour tout le monde. Deux conséquences voulues :
      - une séance supprimée corrige ou retire ce qui en parlait, sans rien à défaire ;
      - le choix d'un jour ne regarde que les jours d'avant : une page ne disparaît jamais parce que le mois a continué. Pur. */
-import { FETES, TEMPS_QUI_PASSE } from "../progression/annee.mjs";
-import { MOMENTS } from "../progression/habitants.mjs";
 import { lundi, nombre, plus } from "../economie/regles.mjs";
 import { ESPACE, GARDER, MOYENS, PAR_MOIS, RECORD_ECART, REGLES_DU_VILLAGE, VERSION } from "./regles.mjs";
 import { ENTRE_DEUX, chronique } from "./chronique.mjs";
-import { villageAu } from "./journal.mjs";
+import { duVillage } from "./vie-du-village.mjs";
 import { remplir } from "./mots.mjs";
 import { langue as parler } from "./langues/index.mjs";
 
@@ -50,31 +48,6 @@ function duSport(seances, { ouvert, jour, complet }, { mots: { dateDe, depuisMoi
     if (!semaines.has(l)) { semaines.add(l); if (SEMAINES.includes(semaines.size)) dire(s, 1, "semaines", { nombre: grand(enLettres(semaines.size)) }); }
   }
   return { c, out };
-}
-
-/** Ce qui s'est passé au village, jour par jour. */
-export function duVillage(village, jour, { souvenirs: T }) {
-  const v = villageAu(village, jour), out = [], premiere = Number(village.ouvert.slice(0, 4)), dire = (le, taille, type, [titre, phrase], o = {}) => out.push({ jour: le, taille, type, titre, phrase, ...o });
-  dire(village.ouvert, 3, "ouverture", T.PREMIER_JOUR);
-  for (const [id, le] of Object.entries(v.arrivees)) if (le !== village.ouvert && !(id === "nine" && v.arrivees.ruben === le)) dire(le, 2, `arrive-${id}`, T.ARRIVE[id], { qui: id });
-  let premiers = 0;
-  for (const b of v.finis) {
-    if (b.niveau === 1) premiers++;
-    const [titre, phrase] = T.BATI[b.id][b.niveau - 1];
-    dire(b.jour, b.niveau === 1 ? 2 : b.niveau === 3 ? 1 : 0, `bati-${b.id}-${b.niveau}`, [titre, b.id === "marche" && b.niveau === 1 && T.RANGS[premiers] ? remplir(T.HUITIEME, { rang: T.RANGS[premiers] }) : phrase]);
-  }
-  if (v.complet) dire(v.complet, 3, "complet", T.COMPLET);
-  const [a] = v.attaques, g = v.attaques.find((x) => x.geant);
-  if (a && !a.geant) dire(a.jour, 2, "vague", a.crans ? T.ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? T.ATTAQUE.tient : T.ATTAQUE.tientSans);
-  if (g) dire(g.jour, 1, "grande-ombre", T.ATTAQUE.geant);
-  for (const m of v.moments) { const x = MOMENTS.find((k) => k.id === m.id); if (x) dire(m.jour, 0, `moment-${m.id}`, [T.MOMENT[x.qui[0]][x.rang], T.MOMENT_TEXTE[x.id]], { fort: x.reste ? 1 : 0 }); }
-  for (const [id, le] of Object.entries(v.changes)) {
-    const [genre, nom, an] = id.split("-"), rang = (Number(an) - premiere) % 3, fete = genre === "fete" && FETES.find((f) => f.id === nom), t = TEMPS_QUI_PASSE.find((x) => x.id === id);
-    if (fete) dire(le, 1, id, [T.FETES[nom][0], T.FETES[nom][1][(Number(an) - premiere) % fete.ans.length]]);
-    else if (genre === "saison" && T.SAISONS[nom]) dire(le, 0, id, [T.SAISON[nom], T.SAISONS[nom][rang]]);
-    else if (t && T.TEMPS[id]) dire(le, 0, id, [T.TEMPS[id], T.TEMPS_TEXTE[id]]);
-  }
-  return { v, out };
 }
 
 /** Le village et le sport du même jour, en une page. Le plus important donne le titre ; à égalité, le sport. */

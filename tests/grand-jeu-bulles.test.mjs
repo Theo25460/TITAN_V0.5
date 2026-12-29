@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { bulles, trier, TRIS } from "../tools/grand-jeu/memoire/bulles.mjs";
+import { arbreSouvenirs, bulles, trier, TRIS } from "../tools/grand-jeu/memoire/bulles.mjs";
 import { seanceDeSouvenir, tempsSur } from "../tools/grand-jeu/memoire/mesures.mjs";
 import { cadre, endroits, place } from "../tools/grand-jeu/memoire/arbre/place.mjs";
+import { BORD, placer } from "../tools/grand-jeu/memoire/arbre/noms.mjs";
+import { instant, viser } from "../tools/grand-jeu/memoire/arbre/passage.mjs";
+import { fr } from "../tools/grand-jeu/memoire/langues/arbre/fr.mjs";
+import { en } from "../tools/grand-jeu/memoire/langues/arbre/en.mjs";
+import { de } from "../tools/grand-jeu/memoire/langues/arbre/de.mjs";
 import { JOUR, journal, nomDuSport, village } from "../tools/grand-jeu/memoire/arbre/journal-essai.mjs";
 import { essai, texte } from "../tools/grand-jeu/memoire/arbre/fabriquer.mjs";
 
@@ -11,7 +16,7 @@ const net = (t) => t.replace(/[\u00a0\u202f]/g, " ");
 let n = 0;
 const course = (jour, km, min, plus = {}, sport = "running") => ({ id: `t${++n}`, sport, unit: "km", val: km, date: `${jour}T10:00:00Z`, details: { ...(min ? { duration: min } : {}), timezone: "Europe/Paris", ...plus } });
 const montre = (secondes, bouge, ecoule) => ({ gpxStats: { movingMinutes: bouge, elapsedMinutes: ecoule, splits: secondes.map((s, i) => ({ index: i + 1, distanceKm: 1, durationSeconds: s })) } });
-const faire = (logs, o = {}) => bulles({ seances: logs.map(seanceDeSouvenir), complet: true, jour: "2026-12-29", nomDuSport, ...o });
+const faire = (logs, o = {}) => bulles({ seances: logs.map(seanceDeSouvenir), complet: true, jour: "2026-12-29", nomDuSport: nomDuSport(), ...o });
 const noms = (l) => l.map((b) => net(b.nom));
 
 test("un temps sur 5 km : la séance entière le prouve, une estimation jamais", () => {
@@ -56,15 +61,15 @@ test("sans le journal complet, ni première fois ni record ; masquer retire, et 
   assert.deepEqual(faire(logs, { masques: [l[0].id] }), l.slice(1));
 });
 
-const seances = journal().map(seanceDeSouvenir), toutes = bulles({ seances, complet: true, jour: JOUR, village: village(), nomDuSport });
+const seances = journal().map(seanceDeSouvenir), toutes = bulles({ seances, complet: true, jour: JOUR, village: village(), nomDuSport: nomDuSport() });
 test("beaucoup de souvenirs, des noms courts, des identifiants uniques", () => {
   assert.ok(toutes.length > 60); assert.equal(new Set(toutes.map((b) => b.id)).size, toutes.length);
   for (const b of toutes) { assert.ok(b.nom.length <= 34, b.nom); assert.ok(b.phrase.length <= 150, b.phrase); assert.ok(b.jour <= JOUR); assert.ok([1, 2, 3].includes(b.taille)); }
 });
 test("aucune bulle triste, aucune donnée de santé, aucun lieu, pas de genre pour la personne", () => {
   for (const b of toutes) assert.doesNotMatch(net(`${b.nom} ${b.phrase} ${b.chiffres.join(" ")}`), /malgré|baisse|moins bien|arrêté|pause|reprise|blessure|douleur|ressenti|cardiaque|bpm|kcal|\d kg de poids|abandon|échec|raté|détrui|cassé|content\b|contente|fier\b|fière/i);
-  assert.ok(!toutes.some((b) => /^village vague/.test(b.id)));
-  for (const b of toutes) assert.deepEqual(Object.keys(b).sort(), ["chiffres", "debut", "genre", "groupe", "id", "jour", "nom", "phrase", "seance", "taille", "tris"]);
+  assert.ok(!toutes.some((b) => /^village vague/.test(b.quoi)));
+  for (const b of toutes) assert.deepEqual(Object.keys(b).sort(), ["chiffres", "debut", "genre", "groupe", "id", "jour", "nom", "phrase", "quoi", "seance", "taille", "tris"]);
 });
 test("les tris rangent sans rien inventer ; les sports se suivent", () => {
   for (const t of TRIS) { const l = trier(toutes, t); assert.ok(l.length); assert.ok(l.every((b) => toutes.includes(b))); }
@@ -81,11 +86,52 @@ test("douze noms lisibles au plus, dans l'écran, où que l'on soit", () => {
   }
 });
 test("un seul souvenir : une grande bulle au milieu", () => {
-  const { debut } = essai(); assert.equal(debut.length, 1); assert.equal(debut[0].nom, "Premier running");
+  const { debut } = essai().fr; assert.equal(debut.souvenirs.length, 1); assert.equal(debut.souvenirs[0].nom, "Premier running");
   const c = cadre(390, 844), p = place(c, 0, -1, 3, 0.4, 1); assert.equal(p.x, 195); assert.ok(p.r > 80);
 });
 test("la page d'essai montre ce que les règles calculent, sans réseau", () => {
   const d = new URL("../tools/grand-jeu/memoire/arbre/", import.meta.url);
   assert.equal(readFileSync(new URL("souvenirs-essai.mjs", d), "utf8"), texte(), "relancer node tools/grand-jeu/memoire/arbre/fabriquer.mjs");
   for (const f of readdirSync(d)) if (/\.(html|css|mjs)$/.test(f) && f !== "film.mjs") assert.doesNotMatch(readFileSync(new URL(f, d), "utf8"), /https?:\/\/|fetch\(|localStorage|supabase/, f);
+});
+
+test("un souvenir masqué le reste quand sa bulle change de nom", () => {
+  const a = course("2026-01-03", 5, 33), b = course("2026-02-03", 10.1, 70), avant = faire([a, b]), id = avant.find((x) => x.seance === b.id).id;
+  assert.ok(faire([b]).some((x) => x.id === id), "même identifiant, autre nom"); assert.deepEqual(faire([b], { masques: [id] }), []);
+  const e = arbreSouvenirs({ seances: [a, b].map(seanceDeSouvenir), complet: true, jour: JOUR, masques: [id, "seance partie"], nomDuSport: nomDuSport() });
+  assert.deepEqual(e.masques, [id]); assert.equal(e.souvenirs.length, 2, "l'écran sait le remettre"); assert.deepEqual(JSON.parse(JSON.stringify(e)), e, "l'objet passe dans un message");
+});
+test("trois langues : les mêmes bulles, les mêmes clés, aucun trou, des noms qui tiennent", () => {
+  const formes = (x) => (typeof x === "function" ? "f" : Array.isArray(x) ? x.map(formes) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, formes(v)])) : "t");
+  for (const l of [en, de]) assert.deepEqual(formes({ ...l.bulles }), formes({ ...fr.bulles }), l.code);
+  const [f, ...autres] = [fr, en, de].map((langue) => arbreSouvenirs({ seances, complet: true, jour: JOUR, village: village(), langue, nomDuSport: nomDuSport(langue.code) }));
+  for (const x of autres) {
+    assert.deepEqual(x.souvenirs.map((b) => [b.id, b.quoi, b.taille, b.tris]), f.souvenirs.map((b) => [b.id, b.quoi, b.taille, b.tris]));
+    x.souvenirs.forEach((b, i) => { assert.ok(b.nom.length <= 40, b.nom); assert.ok(b.phrase.length <= 170, b.phrase); assert.doesNotMatch(`${b.nom}${b.phrase}`, /[{}'"]|undefined|–|—|\.\.\./, b.nom); assert.notEqual(b.phrase, f.souvenirs[i].phrase, b.phrase); });
+  }
+});
+test("« d’aviron », « de tennis », « de BMX »", () => {
+  assert.deepEqual(["Aviron", "Tennis", "BMX", "Haltérophilie", "Handball"].map((x) => fr.bulles.sport(x).desport), ["d’aviron", "de tennis", "de BMX", "d’haltérophilie", "de handball"]);
+});
+test("un nom n'apparaît que s'il a sa place : ni nom, ni bulle, ni bord touchés", () => {
+  for (const [W, H] of [[360, 640], [390, 844], [430, 932], [1280, 800]]) for (const t of TRIS) {
+    const c = cadre(W, H), l = trier(toutes, t), v = endroits(l);
+    for (let i0 = 0; i0 < l.length; i0++) {
+      const vus = l.map((b, i) => ({ id: b.id, taille: b.taille, cote: i % 2 ? 1 : -1, d: v[i] - v[i0], nom: b.nom, ...place(c, v[i] - v[i0], i % 2 ? 1 : -1, b.taille, (i * 0.37) % 1, l.length) })).filter((p) => p.vue > 0.3 && p.d < 20).map((p) => ({ ...p, force: p.nom }));
+      const large = (n) => n.length * 8.2, noms = vus.filter((p) => p.d > -0.2 && p.d < 7).map((p) => ({ ...p, tient: false, tailles: () => ["cote", "bas", "haut", "sous"].flatMap((ou) => [190, 148, 112].map((m) => { const n = l.find((b) => b.id === p.id).nom, lignes = Math.ceil(large(n) / m); return { ou, large: m, l: Math.min(m, large(n)), h: lignes * 21 + 19 }; })) }));
+      const la = [...placer(noms, vus, { W, H, haut: 60, bas: 62 })];
+      for (const [id, a] of la) {
+        assert.ok(a.x >= BORD && a.x + a.l <= W - BORD && a.y >= 60 && a.y + a.h <= H - 62);
+        for (const [autre, b] of la) if (id !== autre) assert.ok(a.x + a.l <= b.x || b.x + b.l <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+        for (const p of vus) if (p.id !== id) assert.ok(Math.hypot(p.x - Math.max(a.x, Math.min(p.x, a.x + a.l)), p.y - Math.max(a.y, Math.min(p.y, a.y + a.h))) >= p.r);
+      }
+    }
+  }
+});
+test("le passage part de l'image telle qu'elle est, finit dans la lumière, et se rejoue à l'envers", () => {
+  const v = viser(780, 1688, 390, 844, { x: 0.25, y: 0.5, r: 0.02 }); assert.deepEqual([v.x, v.y, Math.round(v.r * 10) / 10], [97.5, 422, 7.8]);
+  const large = viser(780, 1688, 844, 390, { x: 0.5, y: 0.5, r: 0.02 }); assert.deepEqual([large.x, large.y], [422, 195], "l'image couvre l'écran");
+  const f = [195, 143], d = Math.hypot(390, 844), t0 = instant(0, v, f, d), t1 = instant(1, v, f, d);
+  assert.deepEqual(t0, { zoom: 1, x: v.x, y: v.y, bouchon: 1, image: 1 }); assert.deepEqual([t1.x, t1.y, t1.image, t1.bouchon], [...f, 0, 0]);
+  let z = 0; for (let t = 0; t <= 1; t += 0.02) { const i = instant(t, v, f, d); assert.ok(i.zoom >= z); z = i.zoom; }
 });

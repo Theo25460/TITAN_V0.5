@@ -46,16 +46,18 @@ Les souvenirs, eux, ne se gardent pas : ils se recalculent. `regles` porte la ve
 - Une à deux lettres par mois, 17 jours d'écart au moins, aucune relue avant quatre ans, jamais deux chutes drôles de suite. Les nombres sont dans `regles.mjs`.
 - Un souvenir partagé (`partage`) ne dit ni pause, ni santé, ni lieu.
 
-## L'arbre à souvenirs (essai)
+## L'arbre à souvenirs
 
-L'idée de Théo, 29/12/2026 : on touche l'arbre, on plonge dedans, des bulles dorées flottent, une par souvenir. `arbre/` est un essai jouable, pas l'écran définitif.
+L'idée de Théo, 29/12/2026 : on touche l'arbre, on plonge dedans, des bulles dorées flottent, une par souvenir. L'intérieur est
+accepté ; ce qu'il reçoit et ce qu'il dit est dans `arbre/LIVRAISON.md`.
 
 | Quoi | Où |
 |---|---|
-| Toutes les bulles, sans limite | `bulles({ seances, complet, jour, village, masques, nomDuSport })` de `bulles.mjs`. `seances` : `seanceDeSouvenir(log)` de `mesures.mjs` |
+| Toutes les bulles, sans limite | `bulles({ seances, complet, jour, village, masques, nomDuSport, langue })` de `bulles.mjs` ; `arbreSouvenirs()` y ajoute tout ce que l'écran affiche. `seances` : `seanceDeSouvenir(log)` de `mesures.mjs` |
 | Le tri | `trier(liste, "tout" / "premieres" / "records" / "sports" / "village")` de `tri.mjs`, sans dépendance |
 | Un temps sur 5 km, 10 km, un semi, un marathon, 1 km à la nage | `tempsSur(log)(km)` de `mesures.mjs` : des minutes arrêts compris, ou `null` |
-| L'écran | `arbre/index.html`, à servir depuis la racine du dépôt. `?debut` : un seul souvenir. `?liste` : la version simple |
+| L'écran | `ouvrirArbre()` de `arbre/vue.mjs`. Le passage par le creux du tronc : `passage.mjs`. La place de chaque nom : `noms.mjs` |
+| L'essayer | `arbre/index.html`, à servir depuis la racine du dépôt. `?debut` : un seul souvenir. `?liste` : la version simple. `?langue=en`, `?langue=de` |
 | Refaire les données, les captures et la vidéo | `node arbre/fabriquer.mjs`, `node arbre/film.mjs <dossier>` |
 
 **Ce qu'un temps sur 5 km exige.** Une séance d'au moins 5 km dont la durée totale est sous le palier, ou cinq kilomètres entiers qui se suivent dans le
@@ -63,8 +65,11 @@ fichier d'une montre, toute la pause de la séance ajoutée. Rien d'autre : 10 k
 de TITAN ne garde pas ses kilomètres avec la séance : seul son temps total compte. Le tapis n'a pas de palier.
 
 **Une séance, une bulle.** La première fois donne le nom, le reste se lit dedans. Pas de bulle pour une pause, un retour, une vague d'ombres.
-Le masquage est une liste d'identifiants que l'appelant garde ; l'essai ne garde rien. L'arbre vu du dehors est un dessin provisoire : dans le jeu, c'est
-celui de la place. Les textes des bulles (`textes-bulles.mjs`) ne sont qu'en français.
+Le masquage est une liste d'identifiants que l'appelant garde ; l'essai ne garde rien. Textes : `textes-bulles.mjs`, `langues/en/bulles.mjs`,
+`langues/de/bulles.mjs`. L'image du village de la page d'essai vient du jeu ; le vrai arbre est dessiné par la finition visuelle.
+
+**À reprendre (29/12/2026)** : produire les règles et l'écran pour le site et l'application (`tools/build-village.mjs`), refaire le film (`film.mjs`), mettre à
+jour la page privée. Puis traduire les phrases de la progression (vagues, repos, chantiers : `b6d314d3f`) et ses 191 petites choses.
 
 ## Ajouter une lettre
 
