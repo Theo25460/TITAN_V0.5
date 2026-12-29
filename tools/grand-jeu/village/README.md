@@ -60,8 +60,11 @@ Jouable du début à la fin, au doigt et à la souris :
   où il en était. Une petite ligne dit toujours ce qu'il fait. Le toucher encore donne une autre phrase.
 - **Toucher de vrais objets** : la bûche se fend, le linge monte sur la corde, le seau se remplit, Isaure prend son bâton contre un piquet, Odile
   pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
-- **Bâtir** : le puits, l'auberge, la tour de guet, la forge, l'écurie, les remparts, la tanière, l'infirmerie et le marché. Les six derniers ont trois niveaux, en 8 puis 14 étapes que l'on voit monter. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
+- **Bâtir** : les douze bâtiments des règles. Le puits a un niveau ; l'auberge, la tour, la forge, l'écurie, les remparts, la tanière, l'infirmerie et le marché en ont trois, en 8 puis 14 étapes que l'on voit monter ; le four, le moulin et la petite scène, un seul, en quatre étapes. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
   le village se met en rang devant le bâtiment et fait la fête.
+- **Travailler** : chaque bâtiment a ses gestes, avec un vrai objet à toucher. Basile tire de la bière, remue la soupe, coupe le pain et met la pâte au four ; Ruben monte à l'échelle de la
+  tour et guette du balcon ; on prend l'air sur la galerie de l'auberge ; Tomaz, Gil et Joren portent les sacs du moulin, dont les ailes tournent ; Maïa joue du luth, de la flûte ou du tambour sur
+  la scène, Anselme y raconte, et ceux qui ont fini leur travail viennent s'asseoir sur les bancs, écouter, puis applaudir.
 - **La vague** : après quatre jours où l'on a bougé, puis une fois par semaine, quel que soit le nombre de bâtiments, le brouillard monte du lac. Une phrase dit combien d'ombres viennent et combien
   seront arrêtées. Sans la tour, c'est le feu de la place qui les arrête, au bord de sa lumière. Ruben sonne du cor, chacun court au refuge : Nine entre la première avec un adulte, Ruben le dernier, et il ferme. Les ombres (cerf,
   chien, personne voûtée, personne qui porte une barque) sortent de l'eau, hésitent, regardent les lanternes. Le faisceau de la tour s'arrête sur
@@ -111,25 +114,23 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Vue d'ensemble, les trois bâtiments finis | 62 | 109 313 |
-| Au pire du chantier du puits | 50 | 115 686 |
-| Au pire du chantier de l'auberge | 64 | 134 231 |
-| Au pire du chantier de la tour | 70 | 114 854 |
-| Neuf bâtiments au plus haut niveau dessiné, seize habitants, l'arbre : la pire de 144 vues | 58 | 130 164 |
-| Le même village pendant une vague de 38 ombres | 71 | 118 739 |
+| Au téléphone, 192 vues de tout le village, les douze bâtiments au plus haut niveau, seize habitants | 72 | 136 761 |
+| Au téléphone, au pire d'une vague de 38 ombres dans ce même village, 649 images de suite | 76 | 144 388 |
+| Sur un écran large (640 x 400), les mêmes 192 vues | 72 | 149 820 |
+| Sur un écran large, la même vague | 75 | 129 519 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de choses : 147 917 triangles et 67 appels au pire, dans la vue la plus haute.
-C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
-dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
+**Il ne reste presque plus de place** : 180 triangles sur un écran large, un appel de dessin pendant la grande vague. Ce qui s'ajoute doit remplacer quelque
+chose. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une vague, les outils posés à plus de 14 m ne sont plus dessinés.
 
 Pendant une vague, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
 
 Le brouillard, les ombres et le faisceau se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
-L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, 390 x 844 : cette image compte 91 appels et
-241 902 triangles, dont 122 162 pour cette ombre ; les suivantes, 63 appels et 119 796 triangles. La toute première image dépasse donc les deux
-limites, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
+L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, au téléphone : cette image compte 77 appels et
+231 652 triangles, dont 122 795 pour cette ombre. La toute première image dépasse donc la limite
+des triangles, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
 
 Après le choix d'une vague dans l'essai, l'écran restait noir 8,3 secondes. Le village reste maintenant à l'image, avec le mot « Chargement » au bout d'un
 tiers de seconde, puis le noir du changement dure 0,65 à 0,78 seconde (ici, réseau bridé à 10 Mbit/s et processeur ralenti quatre fois ; ce n'est pas un
@@ -140,13 +141,12 @@ une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- **L'attaque ne plaît pas à Théo (29 décembre) : elle est à refaire**, plus rapide, avec des monstres seulement et des dégâts dont on voit la cause.
-- La personne qui porte sa barque est la moins réussie des quatre ombres.
-- Les ombres ne viennent que du lac.
-- L'auberge et la tour n'ont encore qu'un niveau dessiné. « Voir une vague » ne compte que ce que l'image montre : pour 38 ombres, la tour de niveau 1
-  et les remparts en arrêtent dix.
+- Touchées par la lumière, le cerf et le chien font encore un peu jouet. La session finition visuelle en prépare de plus beaux.
+- Les ombres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
 - Le son du cor est fabriqué par le code et personne ne l'a encore écouté.
-- Le niveau de la tour change ses faisceaux, pas encore sa forme.
+- Le faisceau de la tour part encore de la hauteur du niveau 1 : `faisceau`, dans `jeu/fiche-tour.mjs`, dit d'où il doit partir à chaque niveau. La vague doit le lire (`jeu/vague.mjs`).
+- À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
+- Au niveau 3 de la tour, la cloche et la poulie barrent la galerie : Ruben reste du côté du village.
 - Quand un arbre s'en va, son ombre reste au sol.
 - Un habitant assis dos à la vue, ou qui tient un outil à deux mains, tourne seulement le buste et la tête : on voit son profil, pas son visage.
 - Un habitant qui travaille finit d'abord son geste : on attend parfois une à trois secondes avant qu'il parle. Trois points le montrent.
@@ -186,7 +186,10 @@ avant de s'en servir. `J.m.avance(dt)` fait vivre sans dessiner, `J.m.image(dt)`
 image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens doit l'ignorer. Une place où l'on envoie quelqu'un, ou une ombre, doit
 être une case libre (`ch.ferme`), sinon il tourne autour sans fin.
 
-**Ce qui reste, dans l'ordre.** Le côté des bois quand les remparts seront posés. Les vrais nombres de la progression. Gil et Anselme avec leur vrai
+**Où reprendre (29/12, 21 h UTC).** Les douze bâtiments sont posés, tous les essais passent sauf un : vague de 38 avec un piège, deux croisements trop serrés devant
+la porte du refuge (`prochain` et `entrer`, dans `jeu/vague.mjs`). Ensuite, le faisceau et la caméra de la vague doivent lire `faisceau` et `devants` dans la fiche de la tour.
+
+**Ce qui reste, dans l'ordre.** Le côté des bois, maintenant que les remparts sont posés. Les vrais nombres de la progression. Gil et Anselme avec leur vrai
 travail. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les
 animations sont réduites, dire clairement que le jeu ne peut pas démarrer. Puis l'auberge le soir et son voyageur, la seconde monture de l'écurie, et
 l'album : le dessin du village doit rester entièrement calculable à partir de son état et d'une date, sans rien qui dépende de ce qui a été affiché
@@ -200,11 +203,24 @@ avant.
 4. Vérifier : `SEUL=chantier CHANTIER=<nom> node atelier/contacts.mjs`, `SEUL=<geste>,<geste> node atelier/contacts.mjs` (avec `NIVEAU=1`, `2`, `3`) et
    `node atelier/encore.mjs <nom>`. Puis le regarder de près, le jour et le soir.
 
-Rien d'autre dans le jeu ne nomme un bâtiment.
+Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plus, quand il le faut :
+
+| Champ | Ce que cela fait |
+|---|---|
+| `abords` | des objets que le jeu ajoute autour (le tonneau, la marmite, le tambour : `jeu/meubles.mjs`), par niveau |
+| `clos` | des cases où l'on ne marche plus, par niveau |
+| `reserve`, `chantier` avec `2: {…}`, `3: {…}` | ce qui change pour bâtir ce niveau-là ; `devants` et `photos` : la vue et l'image de la fiche, par niveau |
+| `vit` | une chose qui bouge toute seule : le renard, les ailes du moulin (`jeu/ailes.mjs`) |
+| `etages`, puis `etage` dans un geste | un endroit où l'on monte : `bas`, `haut`, `d` ; avec `barreaux`, c'est une échelle |
+| `flamme` | un feu de plus, comme au sommet de la tour |
+| `faisceau` | d'où part chaque lumière de la tour, par niveau |
+| `presse` dans un geste | on y va dès que l'on a fini ce que l'on faisait : le public d'un concert |
+| `des`, `jusque` dans un geste | à partir de quel niveau, jusqu'à quel niveau |
 
 ## Entrer dans TITAN
 
-- **Poids** : 7,2 Mo à l'ouverture, tout compris, avant que le serveur ne compresse le code ; 0,2 Mo de plus quand Odile arrive.
+- **Poids** : 6,95 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code (1,60 Mo de code) ; 10,35 Mo quand tout est construit au plus haut
+  niveau, avec les seize habitants. Un niveau ne se charge que quand il est bâti.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
 - **Téléphones modestes** : si les images prennent trop de temps, le village réduit sa finesse d'affichage par paliers. À régler d'après une vraie
@@ -241,6 +257,8 @@ quelque chose. Pour une vague, il échoue aussi si le compte annoncé est faux, 
 s'approche à moins de 2,50 m ou traverse un mur, si une lanterne reste éteinte, si trop d'ombres se montrent à la fois ou se marchent dessus, si la
 grande n'est pas seule quand la tour l'éclaire, ou si cela dure trop (33 secondes pour 3 ombres, 55 pour 12, 76 pour 38). `node atelier/groupes.mjs` vérifie les groupes pour toutes les tailles de vague. `PARLE=1` refait tout en touchant
 la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques vagues.
+
+`node atelier/longtemps.mjs [minutes]` laisse vivre le village dans trois états, sans y toucher : aucune erreur, et l'arbre à souvenirs garde ses feuilles.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.

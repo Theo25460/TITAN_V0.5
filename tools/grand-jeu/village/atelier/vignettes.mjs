@@ -11,7 +11,7 @@ for (const k of niveau ? [+niveau] : [1, 2, 3]) {
       const { m, l, h } = J, s = l.sites[n], c = m.camera; let [dx, dy, dz, d, inc, f, a] = photo || [];
       if (!photo) { const g = s.la.geometry; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(s.la.matrixWorld), q = b.max.clone().sub(b.min); [dx, dy, dz, d, inc, f, a] = [(b.max.x + b.min.x) / 2 - s.x, b.min.y + q.y * 0.46 - s.y, (b.max.z + b.min.z) / 2 - s.z, Math.max(q.x * 1.02, q.y * 1.25, q.z * 0.9) * 1.5 + q.z * 0.3, 22, 42, 0.28]; }
       const r = (inc * Math.PI) / 180; for (const q of h.tous) q.racine.visible = false; for (const o of l.lots.slice(0, 3)) o.n = 0; l.tous(); c.position.set(s.x + dx + Math.sin(a) * d * Math.cos(r), s.y + dy + Math.sin(r) * d, s.z + dz - Math.cos(a) * d * Math.cos(r)); c.fov = f; c.lookAt(s.x + dx, s.y + dy, s.z + dz); c.updateProjectionMatrix(); m.image(0.1);
-    }, [n, FICHES[n].photo]);
+    }, [n, FICHES[n].photos?.[k] || FICHES[n].photo]);
     const ou = path.join(D, `vignette-${n}${k > 1 ? "-" + k : ""}${e}.webp`); await sharp(await p.screenshot()).resize(264, 264).webp({ quality: 74, effort: 6 }).toFile(ou); console.log(path.basename(ou), Math.round(fs.statSync(ou).size / 1024) + " Ko");
   }
   await fin();

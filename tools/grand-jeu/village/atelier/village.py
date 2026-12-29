@@ -355,7 +355,8 @@ def decor(m, g):
     for x, zz in ((px + 1.2, z1 - 3.3), (px + 3.1, z1 - 3.3), (px + 3.1, z1 - 1.1)): tube(m, [(x, EAU - 3.5, zz), (x, y + .5, zz)], [.11, .10], 7, 'ecorce', g, uL=.5)
     m.t = (1, 1, 1); barque(m, px - 2.1, 39.2, 1.45, g, (.46, .66, .74)); barque(m, px + 2.6, 41.2, 1.85, g, (.92, .52, .32)); barque(m, 6.4, float(rive(6.4)) - 1.3, .5, g, (.92, .84, .66), Y(6.4, float(rive(6.4)) - 1.3) + .10, .22)
     tonneau(m, px + 2.8, y + .03, z1 - 1.5, g, .7, .26); caisse(m, px + 2.2, y + .03, z1 - 1.4, .3, .42, g)
-    cloture(m, [(-15.0, 2.2), (-16.4, 3.8), (-17.4, 5.6), (-18.0, 7.6), (-18.2, 9.8)], g); cloture(m, [(9.6, 9.6), (11.6, 9.9), (13.6, 9.7), (15.6, 9.0), (17.4, 7.8)], g)
+    # l'escalier de la grande auberge descend là : la clôture n'est plus gardée, mais son tirage au sort reste
+    cloture(P(), [(-15.0, 2.2), (-16.4, 3.8), (-17.4, 5.6), (-18.0, 7.6), (-18.2, 9.8)], g); cloture(m, [(9.6, 9.6), (11.6, 9.9), (13.6, 9.7), (15.6, 9.0), (17.4, 7.8)], g)
     # un îlot sur le lac
     for x, z, a, h, b in ((11.0, 88.0, 7.0, 2.2, 4.6), (5.8, 90.0, 3.8, 1.5, 3.0), (17.2, 86.5, 3.4, 1.3, 2.4), (3.0, 86.0, 1.4, .9, 1.1)): pierre(m, (x, EAU + .1, z), (a, h, b), g, 8, .55, .16, 'roche', rot([0, 1, 0], g.uniform(-.3, .3)))
     # les rochers

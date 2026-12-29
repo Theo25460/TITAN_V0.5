@@ -48,12 +48,14 @@ const mat4 = (x, y, z, ry = 0, rx = 0, rz = 0, s = 1) => new T.Matrix4().compose
 export function ecart(p, a, b, c) {
   const s = (u, v) => { const d = v.clone().sub(u), t = Math.min(1, Math.max(0, p.clone().sub(u).dot(d) / (d.lengthSq() || 1))); return u.clone().addScaledVector(d, t).distanceTo(p); }, u = b.clone().sub(a), v = c.clone().sub(a), n = u.clone().cross(v), l = n.length(); if (l > 1e-9) { n.divideScalar(l); const h = p.clone().sub(a).dot(n), q = p.clone().addScaledVector(n, -h), dans = [[a, b], [b, c], [c, a]].every(([e, f]) => f.clone().sub(e).cross(q.clone().sub(e)).dot(n) >= 0); if (dans) return Math.abs(h); } return Math.min(s(a, b), s(b, c), s(c, a));
 }
+// pendant une vague, un écran large montre trop de choses à la fois : les outils posés à plus de 14 m, perdus dans le brouillard, ne sont plus dessinés
+const LARGE = 14;
 export class Choses {
   // centre et rayon : hors de l'image, rien n'est dessiné
   constructor(m, im, moule, { x = 0, z = 0, r = 0, loin = 60 } = {}) {
     const n = moule.n + 1; this.m = m; this.n = n; this.moule = moule; this.debut = [...moule.debut, moule.I.length]; this.d = new Float32Array(n * 12); this.tex = new T.DataTexture(this.d, 3, n, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true; const u = { value: this.tex }, o = (this.o = new T.Mesh(moule.geo(), L.choses(im, u))); o.frustumCulled = false; o.userData.ombre = L.profondeur.choses(u); this.vus = new Uint8Array(n); this.ou = Array.from({ length: n }, () => new T.Matrix4());
     if (r) { this.boule = new T.Sphere(new V3(x, 1, z), r); this.cone = new T.Frustum(); this.loin = loin; }
-    this.index = o.geometry.index.array.slice(); this.trie = true; m.boucles.push((this.voir = () => { this.trier(); if (!r) return; const c = m.camera; this.cone.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); o.visible = c.position.distanceTo(this.boule.center) < this.loin + r && this.cone.intersectsSphere(this.boule); })); m.scene.add(o); m.mobiles.push(o);
+    this.index = o.geometry.index.array.slice(); this.trie = true; m.boucles.push((this.voir = () => { this.trier(); if (!r) return; const c = m.camera; this.cone.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); o.visible = c.position.distanceTo(this.boule.center) < (m.peu && c.aspect > 1.2 ? Math.min(this.loin, LARGE) : this.loin) + r && this.cone.intersectsSphere(this.boule); })); m.scene.add(o); m.mobiles.push(o);
   }
   mettre(i, m) { const e = m.elements, d = this.d, k = i * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) d[k + r * 4 + c] = e[c * 4 + r]; this.ou[i].copy(m); if (!this.vus[i]) { this.vus[i] = 1; this.trie = true; } this.tex.needsUpdate = true; return i; }
   poser(i, x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { return this.mettre(i, M.compose(W.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, s, s))); }

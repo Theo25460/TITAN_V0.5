@@ -11,8 +11,8 @@
 | Les sons de l'attaque (`sons-attaque/`) | Assemblés par `claude/village-sons` à partir de Freedoom, MuseScore General et des paquets CC0 de Kenney : la liste entière est dans `sons-attaque/REGISTRE.md` | BSD-3, MIT et CC0. **`sons-attaque/LICENCES.txt` doit suivre les sons partout où ils sont servis** |
 | Les sons | Ceux du chapitre 1 (`../chapitre-1/sons/`), lus à leur place | Voir `../chapitre-1/LICENCES.md` |
 | Les matières, la flamme, les montagnes | Ceux du chapitre 1, lus à leur place | Voir `../chapitre-1/LICENCES.md` |
-| La forge, l'écurie, les remparts, la tanière, l'infirmerie, le marché : leurs formes (`donnees/*-0.glb` à `-3.glb`) et leurs objets (`jeu/forge.mjs` et les autres) | Dessinés par le code de `claude/finition-visuelle` (`tools/grand-jeu/village-batiments/`) | À nous |
-| Le sol, les ruines, le puits, l'auberge, la tour, les arbres, les objets | Dessinés par le code de `atelier/` | À nous |
+| La forge, l'écurie, les remparts, la tanière, l'infirmerie, le marché, le four, le moulin, la scène, l'auberge et la tour aux niveaux 2 et 3 : leurs formes (`donnees/*-0.glb` à `-3.glb`) et leurs objets (`jeu/forge.mjs` et les autres) | Dessinés par le code de `claude/finition-visuelle` (`tools/grand-jeu/village-batiments/`) | À nous |
+| Le sol, les ruines, le puits, l'auberge et la tour de niveau 1, les arbres, les objets, les meubles de Basile et le tambour de Maïa (`jeu/meubles.mjs`) | Dessinés par le code de `atelier/` | À nous |
 | Le chaume, la toile, les feuillages, les sapins, les feuilles tombées | Dessinés par `atelier/matieres.py` | À nous |
 | Les images des fiches (`donnees/vignette-*.webp`) | Photos prises par le moteur du jeu | À nous |
 | Les polices (`donnees/polices/`) | Archivo, dans les versions déjà livrées avec l'application | OFL 1.1, texte dans `donnees/polices/archivo-OFL.txt` |

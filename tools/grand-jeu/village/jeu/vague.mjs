@@ -2,8 +2,8 @@
 // Tout est décidé au moment où l'on lance (attaque.mjs) : ce que l'on regarde et ce que montre « Passer » sont la même chose.
 import { PIEGES as PRIX, essais, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES, trouDe } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { options } from "./moteur.mjs";
 const P = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
-// là où Ruben sonne : sur la place, tourné vers le lac ; la lampe de la tour ; la fenêtre de l'auberge ; la nuit la plus noire
-const SONNE = [-1.5, -3.4], LAMPE = { x: 7.6, y: 7.9, z: 21.9 }, FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// là où Ruben sonne : sur la place, tourné vers le lac ; la fenêtre de l'auberge ; la nuit la plus noire
+const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // l'image du cor : derrière Ruben, le lac et le brouillard au fond
 const COR = { de: [-3.1, 3.3, -10.2], vers: [-0.9, 1.7, 6], f: 46, vif: 5 };
 // de quoi sont faits les murs qu'ils frappent, et ce qui tombe
@@ -57,12 +57,14 @@ export class Vague {
     R.sort((a, b) => a[1] - b[1]).forEach(([nom], i) => { this.rangs[nom] = i; this.departs[nom] = Math.max(0, 0.42 + i * 0.235 - entre2(this.places[nom], SEUIL) / COURT); });
   }
   entrer(n) { const a = this.places[n] || dansRefuge(0.75, -2.9), v = COURT / 3.571; return [{ faire: "course", vitesse: v, vers: SEUIL, cap: vers2(a, SEUIL), lie: 1, d: entre2(a, SEUIL) / COURT, dit: "abriVa" }, { faire: "course", vitesse: v, vers: DEDANS, cap: vers2(SEUIL, DEDANS), lie: 1, d: entre2(SEUIL, DEDANS) / COURT, dit: "abriVa", fin: (p) => this.cacher(p) }]; }
-  cacher(p) { p.absent = true; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
+  // mis à sa place d'un coup ; s'il était encore en haut, sur un balcon ou une échelle, il est en bas
+  mettre(p, [x, z], cap) { if (!p.e?.aller && !p.etage) return; if (!p.e?.aller) { const k = p.file.findIndex((e) => e.aller); if (k >= 0) p.file.splice(0, k + 1); p.e = null; } Object.assign(p, { etage: null, x, z, cap, y: this.jeu.ch.sol(x, z), assis: 0, route: [] }); }
+  cacher(p) { p.absent = true; p.etage = null; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
   // ------------------------------------------------------------------ on lance
   lancer() {
     if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu; j.pieces -= this.cout; i.compter(j.pieces); const casse = pr.choses.filter((n) => this.vil.dessines.includes(n)); this.toits.preparer(casse); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
     // ceux qui n'étaient pas encore arrivés sont à leur place : derrière la caméra, personne ne les voit
-    for (const n of this.ordre) { const p = h.par[n]; if (p.e?.aller) { [p.x, p.z] = this.places[n]; p.y = j.ch.sol(p.x, p.z); p.cap = 0; p.assis = 0; p.route = []; } } const r = h.par.ruben; if (r && !r.absent) { if (r.e?.aller) { [r.x, r.z] = SONNE; r.route = []; r.cap = 0.12; r.y = j.ch.sol(r.x, r.z); } }
+    for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = this.garde ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }];
     // ce qu'ils visent : les bâtiments qui casseront ; si la tour les bat tous, ils courent quand même vers un bâtiment, ou vers la place
     const vises = casse.length ? casse : this.vil.dessines.filter((n) => n !== "tour"), T = Object.fromEntries(vises.map((n) => [n, trouDe(n, j.l.sites[n].niveau)])), lieux = Object.fromEntries(vises.map((n) => [n, T[n].monte || [T[n].ou[0], T[n].ou[2]]])), S = Object.fromEntries(vises.map((n) => [n, { fichier: FICHES[n].fichier, trou: T[n].ou, z: j.l.sites[n].z }]));
     // les pièges : combien chacun en bat, dans l'ordre où on les a posés
@@ -87,7 +89,7 @@ export class Vague {
   abimer(n, vite) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; return true; }
   // la tour : un trait de lumière, court, et le monstre s'évapore. Sans tour, c'est une gerbe du feu de la place
   tirer(o, battu) {
-    const { q } = o, C = { x: q.x, y: q.y + 0.45 * q.taille, z: q.z }, F = this.fracas, de = this.garde ? LAMPE : { x: 0, y: 1.1, z: 0 }; this.cote = 1 - this.cote; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y + 0.5 * q.taille, C.z, 3.2, 0.22); if (battu) this.evaporer(o); else this.trembler(0.3);
+    const { q } = o, C = { x: q.x, y: q.y + 0.45 * q.taille, z: q.z }, F = this.fracas, de = this.feux[(this.cote = 1 - this.cote) % this.feux.length]; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y + 0.5 * q.taille, C.z, 3.2, 0.22); if (battu) this.evaporer(o); else this.trembler(0.3);
   }
   evaporer(o) { const { q } = o, F = this.fracas, k = q.taille / 1.35; this.bruits.jouer(o.m.grand ? "grand_fin" : "evapore", { x: q.x, z: q.z }); F.fumee.souffler(q.x, q.y + 0.9 * k, q.z, { n: 7, r: 0.45 * k, t: 1.5 * k, v: 1.5 * k, d: 0.62, ton: [0.55, 0.66, 0.82] }); if (o.m.grand) this.trembler(0.8); }
   // un piège que l'on a payé agit une fois, devant nous
@@ -142,10 +144,10 @@ export class Vague {
     vie.appeler(L, (n, i) => { const p = h.par[n], a = (this.sorties[n] = E[i]), v = 2.6; p.cap = P + REFUGE.a; return [{ faire: "debout", cap: P + REFUGE.a, d: 99, dit: "abri", attend: () => m.t > t0 + i * 0.26 && this.refuge.k > 0.75, fin: () => (p.absent = false) }, { faire: "course", vitesse: v / 3.571, vers: SEUIL, cap: P + REFUGE.a, lie: 1, d: 1.45 / v, dit: "abri" }, a.loin ? { aller: a, par: "course", dit: "abri" } : { faire: "course", vitesse: v / 3.571, vers: a, cap: vers2(SEUIL, a), lie: 1, d: entre2(a, SEUIL) / v, dit: "abri" }, { faire: i % 2 ? "guette" : "debout", cap: 0.6 - (i % 4) * 0.4, d: 0.8 + (i % 3) * 0.5, dit: "abri", attend: () => m.t > t0 + L.length * 0.26 + 1.4 + (i % 4) * 0.35, fin: () => vie.appels.delete(n) }]; });
   }
   // on n'attend pas les derniers : ceux qui sont encore au refuge sont dehors tout de suite
-  vider() { const { vie, h, ch } = this.jeu; for (const [n, [x, z]] of Object.entries(this.sorties || {})) { const p = h.par[n]; if (!p.absent) continue; vie.donner(p, [{ faire: "debout", d: 0.5, dit: "abri" }]); Object.assign(p, { absent: false, x, z, y: ch.sol(x, z), cap: P, assis: 0 }); vie.appels.delete(n); } this.sorties = null; }
+  vider() { const { vie, h, ch } = this.jeu; for (const [n, [x, z]] of Object.entries(this.sorties || {})) { const p = h.par[n]; if (!p.absent) continue; vie.donner(p, [{ faire: "debout", d: 0.5, dit: "abri" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P, assis: 0 }); vie.appels.delete(n); } this.sorties = null; }
   // « Passer » : tout de suite le même résultat, les mêmes bâtiments
   sauter() {
     if (this.etape !== "attaque") return; const { vie, h, ch } = this.jeu, F = this.fracas; for (const c of this.plan.casses) if (!c.fait) { c.fait = true; if (!this.abimer(c.n, true)) continue; const [x, y, z] = this.toits.trous[c.n].ou, [mur, toit] = MURS[c.n] || ["bois", "bois"]; F.eclater(x, y, z, toit, 9, 1.15, 0, -0.6); F.eclater(x, y, z, mur, 7, 1, 0, -0.4); } for (let i = 0; i < 80; i++) F.avance(1 / 30);
-    const L = [...this.ordre, "ruben"].filter((n) => this.monde.includes(h.par[n])), E = this.eventail(L.length); L.forEach((n, i) => { const p = h.par[n], [x, z] = E[i]; vie.donner(p, [{ faire: "debout", d: 0.5 + i * 0.2, dit: "pause" }]); Object.assign(p, { absent: false, x, z, y: ch.sol(x, z), cap: P - 0.5 + (i % 5) * 0.25, assis: 0 }); vie.appels.delete(n); }); this.refuge.ouvrir(false); this.refuge.poser(0); this.tirs = []; this.calmer(true); this.k = 0; this.finir();
+    const L = [...this.ordre, "ruben"].filter((n) => this.monde.includes(h.par[n])), E = this.eventail(L.length); L.forEach((n, i) => { const p = h.par[n], [x, z] = E[i]; vie.donner(p, [{ faire: "debout", d: 0.5 + i * 0.2, dit: "pause" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P - 0.5 + (i % 5) * 0.25, assis: 0 }); vie.appels.delete(n); }); this.refuge.ouvrir(false); this.refuge.poser(0); this.tirs = []; this.calmer(true); this.k = 0; this.finir();
   }
 }
