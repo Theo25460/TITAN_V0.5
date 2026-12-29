@@ -462,7 +462,7 @@
       if (S) for (const m of S.chaine("record", model.summit.marks, { largeur: SIZE.width, hauteur: rangeH }))
         ops.push({ t: "summit", x: m.x, y: fieldBottom - rangeH + m.y, sx: m.l / S.L, sy: m.h / S.H, last: m.dernier, faces: S.trace(m, "record").faces });
       else ops.push({ t: "relief", x: 300, y: -140, w: 980, h: 735, color: ink, opacity: model.route ? 0.5 : 1, clip: { x: 0, y: 0, w: SIZE.width, h: Math.min(fieldBottom, 760) } });
-      floor(field, C.line);
+      floor(C.cyan, C.line);
       brand(L, TOP, ink, ink, field);
       if (model.date) text({ x: L + 420, y: TOP + 11, w: W - 420, text: model.date, font: "semi", size: 36, lh: 42, color: soft, align: "right", min: 28 });
       // The figure sits on the lower edge of the field, the name of the discipline above it, the route above both.
@@ -497,11 +497,11 @@
       let gy = fieldBottom + gap;
       for (const g of ground) { g.draw(gy); gy += g.h + gap; }
       text({ x: L, y: BOTTOM - 44, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
-      text({ x: L + W * 0.72, y: BOTTOM - 44, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: field, align: "right", fit: false });
+      text({ x: L + W * 0.72, y: BOTTOM - 44, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
     } else if (s === "feuille") {
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
-      floor(accent, C.line);
+      floor(C.cyan, C.line);
       brand(L, TOP, C.tx, "#05070A", "#3DD9E8"); // le logo garde ses couleurs partout
       text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
@@ -545,14 +545,14 @@
       }
       if (model.week && footer - 48 - y >= weekHeight(model.week) + 40) drawWeek(model.week, y + 56, accent);
       text({ x: L, y: footer, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
-      text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: accent, align: "right", fit: false });
+      text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
     } else {
       // Carnet: a dark page ruled every 80 px with a margin; text sits on the rules.
       const ink = C.tx, soft = C.tx2, pitch = 80, left = 186, room = R - left;
       ops.push({ t: "fill", color: C.panel });
       for (let ry = pitch; ry < SIZE.height; ry += pitch) ops.push({ t: "line", x1: 0, y1: ry, x2: SIZE.width, y2: ry, color: alpha(ink, 0.1), width: 2 });
       ops.push({ t: "line", x1: 150, y1: 0, x2: 150, y2: SIZE.height, color: alpha(C.cyan, 0.5), width: 3 });
-      floor(ink, alpha(ink, 0.1));
+      floor(C.cyan, alpha(ink, 0.1));
       const on = (/** @type {number} */ rule, /** @type {number} */ size) => rule * pitch - Math.round(size * 1.02) + Math.round(size * 0.2);
       let rule = 4; // first written rule: y = 320
       text({ x: left, y: on(rule, 38), w: room * 0.6, text: model.date || (model.kind === "achievement" ? model.eyebrow : "Séance"), font: "bold", size: 38, lh: Math.round(38 * 1.02), color: soft, min: 28 });
@@ -602,7 +602,7 @@
       const fy = (lastRule + 1) * pitch;
       ops.push({ t: "mark", x: left, y: fy - 64 - 8, size: 56, bg: C.ground, fg: C.cyan });
       text({ x: left + 74, y: fy - 64, w: 220, text: "TITAN", font: "display", size: 42, lh: 48, color: ink, tracking: 6, fit: false });
-      text({ x: left + 300, y: fy - 61, w: room - 300, text: model.url, font: "semi", size: 36, lh: 42, color: ink, align: "right", fit: false });
+      text({ x: left + 300, y: fy - 61, w: room - 300, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
     }
     return { width: SIZE.width, height: SIZE.height, style: s, ops };
   }
