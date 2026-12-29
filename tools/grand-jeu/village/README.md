@@ -106,24 +106,23 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Vue d'ensemble, les trois bâtiments finis | 62 | 109 313 |
-| Au pire du chantier du puits | 50 | 115 686 |
-| Au pire du chantier de l'auberge | 64 | 134 231 |
-| Au pire du chantier de la tour | 70 | 114 854 |
-| Au pire d'une vague de 38 ombres par petits groupes, village complet (cinq bâtiments, seize habitants, l'arbre), 880 images de suite | 62 | 115 400 |
+| Au téléphone, 192 vues de tout le village, les douze bâtiments au plus haut niveau, seize habitants | 72 | 136 761 |
+| Au téléphone, au pire d'une vague de 38 ombres dans ce même village, 649 images de suite | 76 | 144 388 |
+| Sur un écran large (640 x 400), les mêmes 192 vues | 72 | 149 820 |
+| Sur un écran large, la même vague | 75 | 129 519 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 931 triangles et 74 appels au pire, dans la vue la plus haute.
-C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
-dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
+**Il ne reste presque plus de place** : 180 triangles sur un écran large, un appel de dessin pendant la grande vague. Ce qui s'ajoute doit remplacer quelque
+chose. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une vague, les outils posés à plus de 14 m ne sont plus dessinés.
 
 Pendant une vague, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
 
 Le brouillard, les ombres et le faisceau se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
-L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, 390 x 844 : cette image compte 81 appels et
-210 504 triangles, dont 103 537 pour cette ombre ; les suivantes, 57 appels et 107 023 triangles. La toute première image dépasse donc les deux
-limites, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
+L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, au téléphone : cette image compte 77 appels et
+231 652 triangles, dont 122 795 pour cette ombre. La toute première image dépasse donc la limite
+des triangles, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
 
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
@@ -131,7 +130,7 @@ une forme deux fois plus légère.
 ## Ce qui reste faible
 
 - Touchées par la lumière, le cerf et le chien font encore un peu jouet. La session finition visuelle en prépare de plus beaux.
-- Les ombres ne viennent que du lac. Le côté des bois attend les remparts.
+- Les ombres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
 - Le son du cor est fabriqué par le code et personne ne l'a encore écouté.
 - Le faisceau de la tour part encore de la hauteur du niveau 1 : `faisceau`, dans `jeu/fiche-tour.mjs`, dit d'où il doit partir à chaque niveau. La vague doit le lire (`jeu/vague.mjs`).
 - À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
@@ -175,7 +174,10 @@ avant de s'en servir. `J.m.avance(dt)` fait vivre sans dessiner, `J.m.image(dt)`
 image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens doit l'ignorer. Une place où l'on envoie quelqu'un, ou une ombre, doit
 être une case libre (`ch.ferme`), sinon il tourne autour sans fin.
 
-**Ce qui reste, dans l'ordre.** Le côté des bois quand les remparts seront posés. Les vrais nombres de la progression. Gil et Anselme avec leur vrai
+**Où reprendre (29/12, 21 h UTC).** Les douze bâtiments sont posés, tous les essais passent sauf un : vague de 38 avec un piège, deux croisements trop serrés devant
+la porte du refuge (`prochain` et `entrer`, dans `jeu/vague.mjs`). Ensuite, le faisceau et la caméra de la vague doivent lire `faisceau` et `devants` dans la fiche de la tour.
+
+**Ce qui reste, dans l'ordre.** Le côté des bois, maintenant que les remparts sont posés. Les vrais nombres de la progression. Gil et Anselme avec leur vrai
 travail. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les
 animations sont réduites, dire clairement que le jeu ne peut pas démarrer. Puis l'auberge le soir et son voyageur, la seconde monture de l'écurie, et
 l'album : le dessin du village doit rester entièrement calculable à partir de son état et d'une date, sans rien qui dépende de ce qui a été affiché
@@ -205,7 +207,8 @@ Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plu
 
 ## Entrer dans TITAN
 
-- **Poids** : 7,2 Mo à l'ouverture, tout compris, avant que le serveur ne compresse le code ; 0,2 Mo de plus quand Odile arrive.
+- **Poids** : 6,95 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code (1,60 Mo de code) ; 10,35 Mo quand tout est construit au plus haut
+  niveau, avec les seize habitants. Un niveau ne se charge que quand il est bâti.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
 - **Téléphones modestes** : si les images prennent trop de temps, le village réduit sa finesse d'affichage par paliers. À régler d'après une vraie
