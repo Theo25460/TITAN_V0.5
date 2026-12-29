@@ -43,7 +43,7 @@
   /** Rien à montrer encore, ailleurs qu'à l'Accueil : le relief calculé, celui de l'entrée. */
   const reliefHtml = () => `<div class="im" data-image="relief" aria-hidden="true"></div>`;
   /** Le premier jour, sur l'Accueil. */
-  const departHtml = ({ large = false } = {}) => { const r = I().depart(BOITE[large ? "large" : "petit"]); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
+  const departHtml = ({ large = false } = {}) => { const r = I().depart(large ? { L: 1104, H: 400 } : BOITE.petit); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
 
   /* ---------- La carte ---------- */
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;

@@ -333,9 +333,9 @@
   }
   /** Une vue ouverte depuis une autre a son titre et son retour ; sans fille, l'en-tête redevient celui de Progrès.
       @param {Element} page @param {{ vue: string, titre: string, retour: string } | null} fille */
-  // Sur un ordinateur, la colonne ouvre « Statistiques » : la page porte ce mot. Au téléphone, l'onglet et le titre disent « Progrès ».
+  // Sur un ordinateur, la colonne ouvre « Statistiques » ou « Records » : la page porte ce mot. La liste des séances est « Progrès », partout.
   const colonne = root.matchMedia?.("(min-width: 1100px)");
-  const titreVue = (h) => (colonne?.matches && h.querySelector("nav a[aria-current]")?.textContent) || T("titre");
+  const titreVue = (h) => (colonne?.matches && h.querySelector('nav a[aria-current]:not([href="/journal"])')?.textContent) || T("titre");
   colonne?.addEventListener?.("change", () => { const h = root.document.querySelector(".pg-main > header:not(.fille)"); if (h) h.querySelector("h1").textContent = titreVue(h); });
   function entete(page, fille) {
     const h = page.querySelector("header");

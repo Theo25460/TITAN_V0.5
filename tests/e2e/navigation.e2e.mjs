@@ -22,7 +22,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
-const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Aventure", "Séances", "Statistiques", "Records", "Objectifs", "Fil", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"];
+// Changé exprès : la colonne porte les noms du téléphone (« Séances » et « Fil » n'existaient que là), leurs pages rangées dessous.
+const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Statistiques", "Records", "Objectifs", "Aventure", "Communauté", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
 const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/stats?mesure=laboratoire", "/seance-live?vue=camp"];
@@ -76,7 +77,7 @@ test("la colonne : le bouton, quatre groupes, Espace coach pour un coach, Régla
       const liens = await page.locator(".asc-rail a").filter({ visible: true }).evaluateAll(l => l.map(a => a.getAttribute("href")));
       const coach = await page.locator('.asc-rail a[href="/coaching?vue=coach"]').filter({ visible: true }).count();
       if (nom === "coach") assert.equal(coach, 1);
-      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/adventure", "/journal", "/stats", "/records", "/objectifs", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
+      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/stats", "/records", "/objectifs", "/adventure", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
       if (coach) {
         assert.equal(await page.locator('.asc-rail a[aria-current="page"]').innerText(), "Espace coach");
         assert.equal(await page.locator("main h1").innerText(), "Espace coach", "le lien et le titre disent le même mot");

@@ -119,6 +119,7 @@
   /* ---------- La page d'une mesure ---------- */
   function tete() {
     if (!mesure) {
+      V.entete(page, null);
       const outils = page.querySelector("[data-outils]");
       if (outils) outils.innerHTML = UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } });
       return;

@@ -445,8 +445,8 @@
     h.classList.toggle("fille", fille);
     page.dataset.vue = fille ? ici.vue : "";
     document.body.toggleAttribute("data-fille", fille);
-    // Sur un ordinateur, la colonne ouvre « Fil », « Défis » ou « Clubs » : la page porte le même mot.
-    const dit = titre === T("titre") && etat === "pret" && root.matchMedia("(min-width: 1100px)").matches && ["fil", "defis", "clubs"].includes(ici.vue) ? T(`vues.${ici.vue}`) : titre;
+    // Sur un ordinateur, la colonne ouvre « Défis » ou « Clubs » : la page porte le même mot.
+    const dit = titre === T("titre") && etat === "pret" && root.matchMedia("(min-width: 1100px)").matches && ["defis", "clubs"].includes(ici.vue) ? T(`vues.${ici.vue}`) : titre;
     if (h1.textContent !== dit) h1.textContent = dit;
     h1.tabIndex = -1;
     document.title = `${titre === T("titre") ? (ici.vue === "defis" || ici.vue === "clubs" ? `${T(`vues.${ici.vue}`)}, ${titre}` : titre) : `${titre}, ${T("titre")}`} — TITAN`;

@@ -270,7 +270,6 @@ button.coq-retour { cursor: pointer; }
   .coq-nouvelle .t-icon { width: 20px; height: 20px; color: var(--signe); stroke-width: 2.4; }
   .coq-groupes { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
   .coq-groupe + .coq-groupe { padding-top: var(--entre); border-top: 1px solid var(--trait); }
-  .coq-groupe-nom { padding: 0 10px 2px; color: var(--encre-2); font: 500 min(var(--t-12), var(--rail) * .06)/1.4 var(--police); }
   .asc-rail-link, .asc-rail-foot {
     display: flex;
     flex-direction: row;
@@ -283,13 +282,16 @@ button.coq-retour { cursor: pointer; }
     text-align: start;
     white-space: normal;
   }
+  /* Une page rangée sous une entrée : son nom, aligné sur le mot du dessus. */
+  .coq-fille { padding-inline-start: 44px; color: var(--encre-2); }
+  .coq-fille[aria-current] { color: var(--encre); }
   .asc-rail-link .t-icon { width: 21px; height: 21px; color: var(--encre-2); }
   .asc-rail-link[aria-current] > .t-icon { color: var(--cyan); }
   .asc-rail-foot { min-height: 48px; margin-top: var(--entre); padding-inline: 8px; border-top: 1px solid var(--trait); border-radius: 0; font-weight: 600; }
   .coq-nom { display: block; min-width: 0; overflow-wrap: anywhere; }
   .coq-semaines { display: none; }
 }
-@media (min-width: 1100px) and (max-height: 800px) { .asc-rail { padding-top: 12px; } .coq-groupe-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1100px) and (max-height: 800px) { .asc-rail { padding-top: 12px; } }
 @media (min-width: 1100px) and (min-height: 1040px) {
   .coq-semaines { display: grid; gap: 8px; margin-top: var(--entre); padding: 12px 10px 10px; border-top: 1px solid var(--trait); color: var(--encre-2); font: 500 var(--t-12)/1.5 var(--police); }
   .coq-semaines svg { width: 100%; height: auto; fill: var(--massif); }

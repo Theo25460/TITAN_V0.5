@@ -80,8 +80,8 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
       // Rule changed by F39: from 1,100 px the column names every view, so the same words are no longer repeated under the title.
       const link = page.locator(width < 1100 ? '.asc-page-head .asc-subnav a[href="/records"]' : '.coq-groupes a[href="/records"]');
       assert.equal(await page.locator('nav:visible a[href="/records"]:visible').count(), 1);
-      // On a phone the tab says « Progrès » and the view « Séances ».
-      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), width < 1100 ? ["Progrès", "Séances"] : ["Séances"]);
+      // On a phone the tab says « Progrès » and the view « Séances ». The desktop column says the phone's word (changed on purpose).
+      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), width < 1100 ? ["Progrès", "Séances"] : ["Progrès"]);
       for (const event of EVENTS) {
         await link.focus(); await refresh(page, event); await active(link);
         assert.equal(await link.getAttribute("href"), "/records");

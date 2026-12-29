@@ -49,22 +49,22 @@ for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open("/titan-plus", { width, connected: false });
     try {
       await page.locator("#comparer").waitFor();
+      // Changed on purpose: each offer shows its lines in the open, nothing to unfold.
+      assert.equal(await page.locator(".tp-plans details").count(), 0);
       for (const [i, expected] of [[0,/260 sports/], [1,/20 routines/]]) {
-        const details = page.locator(".tp-plans details").nth(i);
-        await details.locator("summary").press("Enter");
-        assert.match(await details.locator("ul").innerText(),expected);
-        assert.equal(await details.locator("ul").isVisible(),true);
-        await details.locator("summary").press("Space");
-        assert.equal(await details.locator("ul").isVisible(),false);
+        const list = page.locator(".tp-plans ul").nth(i);
+        assert.equal(await list.isVisible(), true);
+        assert.match(await list.innerText(), expected);
       }
       await page.locator('.tp-head-actions a[href="#comparer"]').click();
       await page.waitForFunction(()=>location.hash==="#comparer" && document.querySelector("#comparer h2").getBoundingClientRect().top < innerHeight);
       assert.ok(await page.locator("#comparer h2").evaluate(el=>el.getBoundingClientRect().top >= document.querySelector("header").getBoundingClientRect().bottom-1));
-      // The order of the page: for me (Classique, TITAN+), what never changes, for coaches, then what is open today.
-      const tops = await page.evaluate(() => [".tp-plans:not(.is-coach)", ".tp-never", ".tp-plans.is-coach", ".tp-avail", "#concret", "#comparer"].map(s => document.querySelector(s).getBoundingClientRect().top));
+      // The order of the page: for me (Classique, TITAN+), what never changes, the one table, then for coaches.
+      const tops = await page.evaluate(() => ["#concret", ".tp-plans:not(.is-coach)", ".tp-never", "#comparer", ".tp-plans.is-coach"].map(s => document.querySelector(s).getBoundingClientRect().top));
       assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
       assert.deepEqual(await page.locator(".tp-plans .pub-card .pub-eyebrow").allInnerTexts().then(list => list.map(t => t.trim().toUpperCase())), ["CLASSIQUE", "TITAN+", "COACH", "COACH ULTRA"]);
-      assert.match(await page.locator('.tp-avail [data-availability="android"]').innerText(), /compte TITAN utilisé sur Android/);
+      await page.getByText("Déjà abonné sur Android : et sur le Web ?", { exact: true }).click();
+      assert.match(await page.locator("details[open]").innerText(), /compte TITAN utilisé sur Android/);
       assert.match(await page.locator(".tp-never").innerText(), /Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé/);
       // The table: what a subscription adds first, then what stays identical; three offers per line.
       const groups = await page.locator("#comparer tbody").evaluateAll(els => els.map(el => ({ title: el.querySelector(".tp-group").textContent.trim(), rows: el.querySelectorAll("tr:not(.tp-group)").length })));

@@ -54,10 +54,11 @@ test("NAV-01, NAV-02 : la barre du téléphone a cinq entrées, dans l'ordre, et
 
 test("NAV-04 : la colonne d'un ordinateur contient le bouton, puis chaque page rangée sous son groupe, Réglages et le portrait, rien d'autre", () => {
   const grands = liens(boot(COMPTE).colonne).filter(l => !/\bcoq-etroit\b/.test(l.classe));
-  assert.deepEqual(grands.map(l => l.href), ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/adventure", "/journal", "/stats", "/records", "/objectifs", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", "/reglages", "/profile"]);
-  assert.deepEqual(grands.slice(1, 15).map(l => l.nom), ["Nouvelle séance", "Accueil", "Planning", "Aventure", "Séances", "Statistiques", "Records", "Objectifs", "Fil", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"]);
+  assert.deepEqual(grands.map(l => l.href), ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/stats", "/records", "/objectifs", "/adventure", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", "/reglages", "/profile"]);
+  assert.deepEqual(grands.slice(1, 15).map(l => l.nom), ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Statistiques", "Records", "Objectifs", "Aventure", "Communauté", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"]);
   const { colonne } = boot(COMPTE);
-  assert.deepEqual([...colonne.matchAll(/<p class="coq-groupe-nom">([^<]+)</g)].map(m => m[1]), ["Progrès", "Communauté", "Toi"]);
+  // Changé exprès : les groupes n'ont plus de titre muet, leur première entrée est celle du téléphone. Une page rangée dessous n'a pas de signe.
+  assert.deepEqual(grands.filter(l => /\bcoq-fille\b/.test(l.classe)).map(l => l.nom), ["Planning", "Statistiques", "Records", "Objectifs", "Défis", "Clubs", "Amis"]);
   assert.equal(new Set(grands.slice(2, 15).map(l => l.href)).size, 13, "aucun raccourci en double");
   for (const l of grands) assert.ok(existsSync(`${ROOT}${l.href.slice(1).split("?")[0]}.html`), `${l.href} : la page existe`);
   assert.match(grands[1].attrs, /aria-keyshortcuts="N"/);

@@ -635,24 +635,19 @@ test("landing: one h1, the start call to action, no horizontal scroll", async ()
   assert.deepEqual(errors, []);
 });
 
-test("Titan+ prices: concrete capacities and worlds are readable on mobile and desktop", async () => {
+test("Titan+ prices: concrete capacities are readable on mobile and desktop", async () => {
   for (const width of [360, 1280]) {
     const { page, context, errors } = await newPage(width);
     await page.goto(BASE + "/titan-plus#concret", { waitUntil: "load" });
     assert.equal(await page.locator("#concret").count(), 1);
-    for (const [kind, free] of [["routines", 5]]) {
-      const meter = page.locator(`[data-benefit="${kind}"] .pub-benefit-meter`);
-      assert.equal(await meter.locator("span").count(), 20);
-      assert.equal(await meter.locator(".is-free").count(), free);
-      assert.match(await meter.getAttribute("aria-label"), new RegExp(`${free}.*20`));
-    }
+    // Changed on purpose: one list per offer and one table say the capacities; the third telling, with its meter and painted worlds, is gone.
+    assert.match(await page.locator("#concret .is-plus ul").innerText(), /20 routines nommées au lieu de 5/);
+    assert.deepEqual(await page.locator("#comparer tr", { hasText: "Routines nommées" }).locator("td").allInnerTexts(), ["5", "20", "20"]);
     // Decision of 27/12/2026: TITAN+ gives no athlete to follow; the coach offers say how many (tests/coherence-offers.test.mjs).
     assert.equal(await page.locator('[data-benefit="coach"]').count(), 0);
     assert.match(await page.locator('[data-plan="coach"]').allInnerTexts().then((t) => t.join(" ")), /Accompagne 5 sportifs[\s\S]*Accompagne 15 sportifs/);
-    assert.equal(await page.locator('#concret a[href="/aventures-sportives#forge"]').count(), 1);
-    assert.equal(await page.locator('#concret a[href="/aventures-sportives#aurores"]').count(), 1);
-    assert.equal(await page.locator("#stats-free").isVisible(), true);
-    assert.match(await page.locator("#stats-free").innerText(), /gratuites/);
+    assert.match(await page.locator("#concret ul").first().innerText(), /Quatre campagnes complètes/);
+    assert.deepEqual(await page.locator("#comparer tr", { hasText: "Analyses de base" }).locator("td").allInnerTexts(), ["Inclus", "Inclus", "Inclus"]);
     await page.getByText("TITAN+ ajoute-t-il des analyses sportives ?", { exact: true }).click();
     assert.match(await page.locator("details[open]").innerText(), /12 ou 26 semaines/);
     const expiry = page.locator("details").filter({ has: page.getByText("Que se passe-t-il à la fin de TITAN+ ?", { exact: true }) });
