@@ -157,8 +157,10 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Cheval : œil | petite bille ronde posée sur la peau | repris | naseaux et bouche encore simples | 524d86b1f |
 | Écurie : balai | un cône jaune qui semblait flotter | repris | | 524d86b1f |
 | Aventurier plâtré : rendu du Profil | plaque de peau sans cheveux derrière l'oreille, doigts dans le bois, ceinture à travers le bras | repris | un petit pli déchiré au poignet droit, de tout près | 524d86b1f |
-| Aventurier plâtré : dans le jeu | manche et avant-bras droits près de la béquille, assis | à revoir | lisible de loin, brouillon de près | 524d86b1f |
-| Aventurier du joueur : peau | main et pieds de la première silhouette plus foncés que le visage (vu par la session de suivi) | à faire | avec le masque de peau et de cheveux, un regard plus doux | |
+| Aventurier plâtré : dans le jeu | manche déchirée au coude droit, assis | repris | revers roulé porté par le haut du bras ; petit jour blanc à l'épaule de la grande silhouette, assise | c01214844 |
+| Aventurier du joueur : visage et choix | mains et pieds plus foncés que le visage, regard vide, ni peau ni cheveux au choix | repris | six peaux, six cheveux, trois coupes, léger sourire gêné ; de tout près, les cheveux du jeu sont un volume anguleux et les sourcils restent un peu flous | c01214844 |
+| Styles du joueur et du renard | aucun avant | premier rendu | essayés dans la visionneuse, pas encore dans le village ; assis, l'écharpe du renard bâille un peu | c01214844 |
+| Auberge, niveaux 2 et 3 : matières | poutres devant les fenêtres, vitres jaunes, fleurs en pyramides, bois tout jaune, chaume réglé à la règle | repris | la nuit n'a pas été regardée ; le niveau 1 vient du jeu et garde l'ancien aspect ; le crépi montre encore sa trame de près | 96775f023 |
 | Arbre à souvenirs | aucun arbre avant ; écorce grosse pendant la plongée, creux timide de jour | retouché | le feuillage est fait de cartes, visibles de tout près ; une bosse d'écorce garde une arête nette près du creux pendant la plongée | 80d0da8ef |
 | Cerf du brouillard | dans le jeu : facettes, jambes en pointe, pas de sabots | premier rendu | le ventre montre ses facettes de tout près | 0b299abf9 |
 | Chien de berger du brouillard | museau en cône, oreilles en papier, poitrail en triangles (vu par la session de suivi) | repris | l'oreille du fond montre un petit jour quand on la voit de côté | 8c3a55714 |
