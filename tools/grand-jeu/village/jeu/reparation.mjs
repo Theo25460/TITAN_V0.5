@@ -7,7 +7,7 @@ const PLANS = {
   tour: { L: 1.7, chevre: { x: 6.75, z: 20.4, quoi: "bois", n: 3 }, sol: [[8.1, 18.7, 0.10], [10.2, 18.9, -0.30], [9.0, 17.6, 0.25]], attend: [5.45, 18.6], vue: { x: 8.6, z: 23.2, zoom: 0.60 }, de: [9.5, 8.65, 21.0], haut: 0.9 },
 };
 export class Reparation extends Chantier {
-  // trou : { ou, r, de } et ses réglages (attaque.mjs)
+  // trou : { ou, r, de } et ses réglages (toits.mjs)
   constructor(jeu, n, trou, graine) {
     super(); const s = jeu.l.sites[n], plan = PLANS[n]; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.e[1], etape: "rien", tombe: 0 }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
     this.cases = plan.sol.map(([x, z]) => [x - 0.42, z - 0.18, x + 0.42, z + 0.18]); this.sol = plan.sol.map(([x, z, a]) => { const y = (u) => r.sol(x + Math.cos(a) * u, z - Math.sin(a) * u) + r.rayon, l = 0.42, p = (y(l) - y(-l)) / (2 * l); return cadre(x, (y(l) + y(-l)) / 2 + 0.005, z, [Math.cos(a), p, -Math.sin(a)], haut()); });
@@ -29,7 +29,7 @@ export class Reparation extends Chantier {
   attendreNeuf() { const { c, A } = this.r; A.charge.forEach((i, k) => { this.liberer(k); c.mettre(i, this.tas[k]); }); this.enTas = 1; this.r.dresser(true); }
   commencer(bord, fin) {
     const { h, vie, v } = this.jeu, [x, , z] = this.trou.ou; Object.assign(this, { bord, fin, t: 0, k: 0, mis: 0, etape: "batir", arrives: 0, prete: null, accroche: 0, posees: 0 }); this.dresser(true); this.total = this.r.A.charge.length; v.cadrer(this.plan.vue, 1.4);
-    const L = h.tous.filter((p) => !p.absent && !vie.mainsPleines(p) && !vie.appels.has(p.nom) && !this.jeu.defense.occupe(p.nom)).sort((a, b) => Math.hypot(a.x - x, a.z - z) + (a.nom === "isaure" ? 40 : 0) - Math.hypot(b.x - x, b.z - z) - (b.nom === "isaure" ? 40 : 0)).slice(0, this.enTas ? 2 : 3); this.noms = L.map((p) => p.nom); const F = [(p) => this.f_hisse(p), ...(this.enTas ? [(p) => this.f_charges(p)] : []), () => this.f_ramasse([0, 2], 0), () => this.f_ramasse([1], 1)]; vie.appeler(this.noms, (q, i) => F[i](h.par[q])); for (const q of this.noms) vie.rapprocher(h.par[q], 7);
+    const L = h.tous.filter((p) => !p.absent && !vie.mainsPleines(p) && !vie.appels.has(p.nom) && p.nom !== "nine").sort((a, b) => Math.hypot(a.x - x, a.z - z) + (a.nom === "isaure" ? 40 : 0) - Math.hypot(b.x - x, b.z - z) - (b.nom === "isaure" ? 40 : 0)).slice(0, this.enTas ? 2 : 3); this.noms = L.map((p) => p.nom); const F = [(p) => this.f_hisse(p), ...(this.enTas ? [(p) => this.f_charges(p)] : []), () => this.f_ramasse([0, 2], 0), () => this.f_ramasse([1], 1)]; vie.appeler(this.noms, (q, i) => F[i](h.par[q])); for (const q of this.noms) vie.rapprocher(h.par[q], 7);
   }
   // un morceau par terre, sous le crochet, chacun son tour
   f_ramasse(L, qui) {

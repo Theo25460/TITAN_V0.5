@@ -8,9 +8,10 @@ export class Soir {
   poser(L_) { this.lampes = L_.map(([x, y, z, f = 1]) => ({ x, y, z, f, vie: 1 })); this.regler(this.k); }
   regler(k) {
     this.k = k; const n = doux(0, 0.75, k), f = doux(0.1, 1, k); for (const [u, v] of Object.entries(NUIT)) U[u].value.lerpVectors(JOUR[u], v, n);
+    U.uFeuC.value.multiplyScalar(this.feu ?? 1);                                  // feu : le feu de la place baisse pendant la vague
     U.uBrume.value.set(1.5 + 0.9 * f, 0.62, 2.1 - 1.32 * f, k > 0 ? doux(0, 0.35, k) : 0); U.uBrumeC.value.set(0.62 - 0.50 * n, 0.70 - 0.53 * n, 0.80 - 0.54 * n);
-    this.lampes.forEach((l, i) => U.uLampes.value[i]?.set(l.x, l.y, l.z, l.f * l.vie * doux(0.2, 0.7, k) * 1.8));
+    this.lampes.forEach((l, i) => U.uLampes.value[i]?.set(l.x, l.y, l.z, l.f * l.vie * doux(0.04, 0.55, k) * 1.8));
   }
-  // le faisceau part de P et vise le point C
-  phare(P, C, force, ouverture = 0.055) { U.uPhare.value.set(P.x, P.y, P.z, force); const d = V3(C.x - P.x, C.y - P.y, C.z - P.z).normalize(); U.uPhareD.value.set(d.x, d.y, d.z, Math.cos(ouverture)); }
+  // le faisceau i part de P et vise le point C
+  phare(P, C, force, ouverture = 0.055, i = 0) { U.uPhare.value[i].set(P.x, P.y, P.z, force); const d = V3(C.x - P.x, C.y - P.y, C.z - P.z).normalize(); U.uPhareD.value[i].set(d.x, d.y, d.z, Math.cos(ouverture)); }
 }

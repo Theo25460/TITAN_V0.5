@@ -31,5 +31,5 @@ export class Habitants {
       if (h.membres) { const g = vu && h.gel?.k > 0.001 ? h.gel : null; if (maj) garder(h.membres); if (g?.torsion) tordre(h.membres, g.torsion * g.k); this.prises.suivre(h, t0, h.tg, dt); if (g) regarder(h.membres, c.position, g.k, h.cap + g.torsion * g.k, 1.15); }
     }
   }
-  dedans(h) { V.set(h.x, h.y + 1, h.z).project(this.m.camera); return Math.abs(V.x) < 1.35 && Math.abs(V.y) < 1.25; }
+  dedans(h) { if (h.absent) return false; V.set(h.x, h.y + 1, h.z).project(this.m.camera); return Math.abs(V.x) < 1.35 && Math.abs(V.y) < 1.25; }
 }

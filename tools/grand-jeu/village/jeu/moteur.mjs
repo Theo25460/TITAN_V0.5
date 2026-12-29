@@ -1,6 +1,6 @@
 // Le moteur du village : l'image, l'ombre du soleil (redessinée seulement quand quelque chose change), l'ombre des habitants, le compteur.
 import * as T from "../../chapitre-1/lib/three.mjs"; import { U } from "./lumiere.mjs";
-const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "" };
+const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "", vague: +(Q.get("vague") || 0), tour: +(Q.get("tour") || 0), leger: Q.has("leger") };
 const TRANCHE = 6500, carte = (n) => { const p = new T.DepthTexture(n, n, T.UnsignedIntType); p.compareFunction = 515; p.minFilter = p.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: p, depthBuffer: true, generateMipmaps: false }); };
 const BIAIS = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export class Moteur {
@@ -36,9 +36,9 @@ export class Moteur {
   }
   avance(dt) { this.t += dt; U.uTemps.value = this.t; for (const f of this.boucles) f(dt, this.t); }
   image(dt) { this.avance(dt); this.dessiner(); }
-  // un téléphone qui peine reçoit une image un peu moins fine, une fois pour toutes ; le village garde ses habitants et ses ombres
-  soulager(ms) { this.lent = (this.lent || 0) * 0.96 + Math.min(ms, 90) * 0.04; if (++this.vues < 70 || this.lent < 27 || this.finesse <= 0.9 || options.points) return; this.vues = 0; this.finesse = this.finesse > 1.3 ? 1.2 : this.finesse > 1.1 ? 1 : 0.85; this.taille(); }
+  // un téléphone qui peine reçoit d'abord un brouillard plus simple (lumiere.mjs, uLeger), puis une image un peu moins fine, une fois pour toutes ; le village garde ses habitants et ses ombres
+  soulager(ms) { this.lent = (this.lent || 0) * 0.96 + Math.min(ms, 90) * 0.04; if (++this.vues < 70 || this.lent < 27 || this.finesse <= 0.9 || options.points) return; this.vues = 0; if (U.uBrume.value.w > 0 && !U.uLeger.value) { U.uLeger.value = 1; return; } this.finesse = this.finesse > 1.3 ? 1.2 : this.finesse > 1.1 ? 1 : 0.85; this.taille(); }
   // on quitte l'écran : tout s'arrête et la mémoire est rendue
   fermer() { this.fini = true; this.scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) { for (const q of Object.values(m.uniforms || {})) q.value?.isTexture && q.value.dispose(); m.dispose(); } }); for (const c of [this.carteS, this.carteB, this.carteG]) { c.depthTexture.dispose(); c.dispose(); } this.rendu.dispose(); this.rendu.forceContextLoss(); }
-  demarrer() { this.vues = 0; if (options.pas) return; let av = performance.now(); const tour = (t) => { if (this.fini) return; requestAnimationFrame(tour); const ms = t - av; if (ms < 10) return; av = t; if (document.hidden || this.pause) return; if (ms < 400) this.soulager(ms); this.image(Math.min(ms / 1000, 0.1)); }; requestAnimationFrame(tour); }
+  demarrer() { this.vues = 0; U.uLeger.value = options.leger ? 1 : 0; if (options.pas) return; let av = performance.now(); const tour = (t) => { if (this.fini) return; requestAnimationFrame(tour); const ms = t - av; if (ms < 10) return; av = t; if (document.hidden || this.pause) return; if (ms < 400) this.soulager(ms); this.image(Math.min(ms / 1000, 0.1)); }; requestAnimationFrame(tour); }
 }

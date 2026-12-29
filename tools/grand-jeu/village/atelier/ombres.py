@@ -1,4 +1,4 @@
-# Les quatre ombres du brouillard : un cerf, une barque qui marche sur ses rames, une personne voûtée, un chien. Tout est tracé par ce fichier, sans modèle ni image d'ailleurs.
+# Les quatre ombres du brouillard : un cerf, une personne qui porte sa barque sur le dos, une personne voûtée, un chien. Tout est tracé par ce fichier, sans modèle ni image d'ailleurs.
 # Une forme = des volumes fondus ensemble (distance signée), une peau posée dessus, puis allégée. Chaque point sait à quel membre il tient et sa vraie couleur, celle que le faisceau lui rend.
 # usage : python ombres.py <dossier donnees>
 import sys, json, gzip, struct, os
@@ -58,19 +58,19 @@ def cerf():
         f.c((s * .09, 2.17, 1.0), (s * .36, 2.24, .92), .055, .02, V, T)
         g.ligne([(s * .05, 2.16, 1.03), (s * .20, 2.46, .86), (s * .46, 2.80, .74), (s * .66, 3.14, .84), (s * .64, 3.50, 1.06)], .044, .026, C, T)
         for a, b in (((.10, 2.28, .98), (.14, 2.52, 1.42)), ((.33, 2.64, .81), (.36, 2.92, 1.24)), ((.54, 2.94, .78), (.90, 3.10, .92)), ((.66, 3.14, .84), (.94, 3.42, .92))): g.c((s * a[0], a[1], a[2]), (s * b[0], b[1], b[2]), .034, .020, C, T)
-        for z, h, dz, ph in ((.40, 1.20, .03, 0 if s > 0 else .5), (-.62, 1.24, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .15, h, z), (s * .16, .64, z + dz), .125, .058, R, m).c((s * .16, .64, z + dz), (s * .16, .05, z + .04), .050, .042, S, m)
+        for z, h, dz, ph in ((.40, 1.20, .03, 0 if s > 0 else .5), (-.62, 1.24, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .15, h, z), (s * .16, .64, z + dz), .125, .058, R, m).c((s * .16, .64, z + dz), (s * .16, .16, z + .03), .050, .036, S, m).c((s * .16, .13, z + .035), (s * .165, .035, z + .075), .046, .066, (.03, .022, .018), m)
         f.yeux.append((s * .088, 2.10, 1.15, 2, 1.42, .52))
     f.plus = (g, ((-1.05, 2.05, .6), (1.05, 3.6, 1.55)), 300, .022)
-    return f, ((-.5, -.05, -1.15), (.5, 2.45, 1.65)), 560
+    return f, ((-.5, -.05, -1.15), (.5, 2.45, 1.65)), 720
 def chien():
     f = Forme(.035); R, V, S = (.27, .115, .035), (.60, .46, .28), (.09, .055, .035); T = (2, .3, .92, .36)
     f.c((0, .86, -.44), (0, .88, .32), .15, .20, R).b((0, .78, .20), (.17, .19, .25), V).c((0, .94, -.56), (0, .74, -.98), .055, .03, R, (5, 0, .94, -.54)).c((0, .74, -.98), (0, .80, -1.22), .035, .02, V, (5, 0, .94, -.54))
     f.c((0, .94, .40), (0, 1.12, .68), .14, .11, R, T).b((0, 1.14, .76), (.115, .115, .14), R, T).c((0, 1.10, .84), (0, 1.02, 1.12), .072, .042, V, T)
     for s in (-1, 1):
         f.c((s * .07, 1.21, .70), (s * .13, 1.42, .62), .045, .014, S, T)
-        for z, h, dz, ph in ((.28, .80, .02, 0 if s > 0 else .5), (-.46, .82, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .12, h, z), (s * .13, .42, z + dz), .095, .048, R, m).c((s * .13, .42, z + dz), (s * .13, .04, z + .04), .044, .040, V, m)
+        for z, h, dz, ph in ((.28, .80, .02, 0 if s > 0 else .5), (-.46, .82, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .12, h, z), (s * .13, .42, z + dz), .095, .048, R, m).c((s * .13, .42, z + dz), (s * .13, .10, z + .02), .044, .036, V, m).c((s * .13, .06, z + .03), (s * .13, .045, z + .10), .052, .044, V, m)
         f.yeux.append((s * .068, 1.17, .86, 2, .92, .36))
-    return f, ((-.4, -.05, -1.35), (.4, 1.55, 1.25)), 480
+    return f, ((-.4, -.05, -1.35), (.4, 1.55, 1.25)), 560
 def voutee():
     f = Forme(.045); M, G, P, B = (.045, .125, .27), (.40, .075, .035), (.55, .33, .20), (.26, .16, .08); T = (2, .2, 1.40, .10)
     f.c((0, .16, -.10), (0, .95, -.16), .40, .32, M, (3, 0, 1.0, 0)).c((0, .95, -.16), (0, 1.42, -.08), .32, .25, M).b((0, 1.50, -.12), (.30, .24, .28), G)
@@ -79,15 +79,17 @@ def voutee():
     f.c((-.24, 1.36, .02), (-.36, 1.12, .40), .10, .07, G, (4, 0, 1.36, 0)).c((-.36, 1.12, .40), (-.37, 1.10, .50), .05, .05, P, (4, 0, 1.36, 0)).c((-.37, .02, .60), (-.37, 1.62, .50), .024, .030, B, (4, 0, 1.36, 0)).c((.22, 1.34, .0), (.24, 1.02, .22), .10, .06, G)
     for s in (-1, 1): f.yeux.append((s * .06, 1.53, .43, 2, 1.40, .10))
     return f, ((-.75, -.08, -.75), (.75, 1.95, .75)), 520
-def barque():
-    f = Forme(.018); C, R = (.42, .27, .13), (.46, .07, .03)
-    for s in (-1, 1): f.ligne([(0, .80, s * 1.80), (0, 1.38, s * 2.08), (0, 1.78, s * 2.26), (0, 1.94, s * 2.44)], .075, .050, C)
+def porteur():
+    # quelqu'un qui porte sa barque retournée sur les épaules : on voit la coque, deux bras levés, deux jambes
+    f = Forme(.040); H, C, P, B, S = (.10, .17, .24), (.42, .30, .17), (.55, .33, .20), (.20, .13, .08), (.07, .045, .03)
+    f.c((0, .88, -.02), (0, 1.34, .02), .185, .20, H).c((0, .86, -.02), (0, .72, -.02), .20, .24, H, (3, 0, .95, 0)).b((0, 1.10, .13), (.13, .16, .10), C).b((0, 1.60, .10), (.115, .14, .13), P).c((0, 1.40, .04), (0, 1.52, .08), .075, .07, P)
     for s in (-1, 1):
-        for z, ph in ((.75, 0 if s > 0 else .5), (-.65, .5 if s > 0 else 0)): m = (4, ph, 1.12, z); f.c((s * .20, 1.22, z), (s * 1.42, .20, z + .10), .042, .038, C, m).c((s * 1.42, .20, z + .10), (s * 1.66, -.02, z + .11), .085, .125, C, m)
-    f.l((0, .92, -.68), (.46, .03, .12), C)
-    f.deja = coque()
-    for s in (-1, 1): f.yeux.append((s * .22, 1.32, 1.76, 0, 0, 0))
-    return f, ((-1.8, -.12, -2.6), (1.8, 2.4, 2.6)), 420
+        m = (1, 0 if s > 0 else .5, .84, 0); f.c((s * .10, .84, 0), (s * .12, .46, .03), .10, .070, B, m).c((s * .12, .46, .03), (s * .12, .08, -.02), .066, .052, B, m).c((s * .12, .05, -.03), (s * .13, .045, .14), .055, .045, S, m)
+        f.c((s * .20, 1.32, .02), (s * .36, 1.42, .22), .080, .060, H).c((s * .36, 1.42, .22), (s * .40, 1.74, .34), .056, .046, P).b((s * .40, 1.78, .35), (.055, .06, .055), P)
+        f.yeux.append((s * .055, 1.62, .24, 0, 0, 0))
+    f.deja = coque(); q = f.deja[0]; k = .78; e = .10                                                       # la coque du dessous, retournée, un peu relevée devant
+    x, y, z = q[:, 0] * k, (1.10 - q[:, 1]) * k, q[:, 2] * k; q[:] = np.stack([x, 1.74 + y * np.cos(e) + z * np.sin(e), .12 + z * np.cos(e) - y * np.sin(e)], -1); f.deja[1][:, 1] *= -1; f.deja[4][:] = f.deja[4][:, ::-1]
+    return f, ((-.6, -.08, -.45), (.6, 1.95, .55)), 460
 # une vraie barque : creuse, pointue des deux bouts ; le dehors, le dedans, le bord
 def coque(nz=14, nv=8):
     B, D, R = (.17, .085, .035), (.34, .21, .10), (.46, .07, .03); P, C, I = [], [], []
@@ -110,7 +112,7 @@ def partie(f, boite, but, pas=.03):
     P, I = peau(f, *boite, pas); P, I = alleger(P, I, but); D = f.tous(P); W = np.exp(-(D - D.min(0)) / .02); W /= W.sum(0); col = np.einsum("ij,ik->jk", W, np.array([t for _, t, _ in f.L])); qui = np.array([m for _, _, m in f.L], float)[D.argmin(0)]; return P, pente(f, P), col, qui, I
 def main(ou):
     bpy.ops.wm.read_factory_settings(use_empty=True); sortie, brut = {"formes": []}, b""
-    for nom, fait in (("cerf", cerf), ("barque", barque), ("voutee", voutee), ("chien", chien)):
+    for nom, fait in (("cerf", cerf), ("porteur", porteur), ("voutee", voutee), ("chien", chien)):
         f, boite, but = fait(); L = [partie(f, boite, but)]
         if hasattr(f, "plus"): L.append(partie(*f.plus))
         if hasattr(f, "deja"): L.append(f.deja)

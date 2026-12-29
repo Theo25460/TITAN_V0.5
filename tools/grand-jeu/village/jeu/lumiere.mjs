@@ -3,11 +3,11 @@ import * as T from "../../chapitre-1/lib/three.mjs";
 const V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a); export const u = (value) => ({ value });
 export const U = {
   uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.50, 0.68, 1.02)), uCielB: u(V3(0.40, 0.33, 0.17)), uExpo: u(0.86),
-  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u([0, 1, 2, 3, 4, 5].map(() => V4(0, -60, 0, 0))), uPhare: u(V4(0, 9, 0, 0)), uPhareD: u(V4(0, -1, 0, 0.99)), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
+  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 8 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
 };
 export const COMMUN = /* glsl */ `
 uniform float uTemps, uVent, uExpo, uOGF, uEau; uniform vec3 uSol, uSolC, uCielH, uCielB, uAir, uFeu, uFeuC; uniform vec4 uAirF, uCarteR; uniform sampler2D uBruit, uCarte;
-uniform vec3 uJour, uBrumeC; uniform vec4 uBrume, uPhare, uPhareD, uLampes[6];
+uniform vec3 uJour, uBrumeC; uniform vec4 uBrume, uPhare[2], uPhareD[2], uLampes[8]; uniform float uLeger;
 varying vec3 vP;`;
 const FRAG = COMMUN + /* glsl */ `
 uniform highp sampler2DShadow uOS, uOG; uniform mat4 uOSM, uOGM;
@@ -20,16 +20,17 @@ float ombre(vec3 P, vec3 n, float rec){
 }
 // le soir d'une vague : des lampes chaudes, le faisceau de la tour, et le brouillard (uBrume : hauteur, épaisseur, front, force). Le jour, rien de tout cela n'est calculé.
 const vec3 LAMPE = vec3(1., .50, .16), uPhareCouleur = vec3(1., .90, .66);
-float phare(vec3 P){ vec3 d = P - uPhare.xyz; float l = length(d), c = dot(d, uPhareD.xyz) / l; return smoothstep(uPhareD.w, mix(uPhareD.w, 1., .45), c) * uPhare.w / (1. + l * l * .0016); }
-vec3 lampes(vec3 P){ float s = 0.; for (int i = 0; i < 6; i++) { vec3 f = uLampes[i].xyz - P; s += uLampes[i].w / (1.4 + dot(f, f)); } return LAMPE * s; }
+float phare(vec3 P){ float s = 0.; for (int i = 0; i < 2; i++) { vec3 d = P - uPhare[i].xyz; float l = length(d), c = dot(d, uPhareD[i].xyz) / l; s += smoothstep(uPhareD[i].w, mix(uPhareD[i].w, 1., .45), c) * uPhare[i].w / (1. + l * l * .0016); } return s; }
+vec3 lampes(vec3 P){ float s = 0.; for (int i = 0; i < 8; i++) { vec3 f = uLampes[i].xyz - P; s += uLampes[i].w / (1.4 + dot(f, f)); } return LAMPE * s; }
 float front(vec2 p, float n){ return length((p - vec2(0., 1.)) / vec2(21., 25.)) + (n - .5) * .75 - uBrume.z; }
-float rides(vec2 p){ return textureLod(uBruit, p * .017 + uTemps * vec2(.0040, .0022), 0.).r * .62 + textureLod(uBruit, p * .047 - uTemps * vec2(.0050, .0085), 0.).r * .38; }
+// uLeger : pour un téléphone qui peine, une seule lecture du bruit au lieu de deux, et les lampes ne teintent plus le brouillard
+float rides(vec2 p){ float a = textureLod(uBruit, p * .017 + uTemps * vec2(.0040, .0022), 0.).r; return uLeger > .5 ? mix(.5, a, .9) : a * .62 + textureLod(uBruit, p * .047 - uTemps * vec2(.0050, .0085), 0.).r * .38; }
 float gPale = 1.;                                                                      // ce que le faisceau touche garde ses couleurs dans le brouillard
 vec3 brume(vec3 c){
   vec3 d = vP - cameraPosition; float D = length(d); if (D < .1) return c; d /= D; float cote = max(abs(vP.x) - 17., 0.) * .28, h = uBrume.x + cote - vP.y; float t = clamp(h / max(-d.y, .10), 0., min(D, 46.)); vec3 E = vP - d * t * .55; float n = rides(E.xz), f = front(E.xz, n);
   float pale = smoothstep(-.42, .12, front(vP.xz, n)); c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.86, .97, 1.14), pale * uBrume.w * .85 * gPale);
   float de = smoothstep(-.10, .42, f) * smoothstep(.12, .62, n + smoothstep(.1, .9, f) * .5), a = 1. - exp(-t * de * uBrume.y);
-  float fr = dot(uFeu - E, uFeu - E); vec3 b = uBrumeC * (.34 + 1.35 * n) * mix(1., .72, smoothstep(.5, 2.2, f)) + lampes(E) * .10 + uFeuC * .22 / (3. + fr * .2); return mix(c, b, a * uBrume.w);
+  float fr = dot(uFeu - E, uFeu - E); vec3 b = uBrumeC * (.34 + 1.35 * n) * mix(1., .72, smoothstep(.5, 2.2, f)) + (uLeger > .5 ? vec3(0.) : lampes(E) * .10) + uFeuC * .22 / (3. + fr * .2); return mix(c, b, a * uBrume.w);
 }
 vec3 finir(vec3 c){
   if (uBrume.w > .001) c = brume(c);
@@ -38,7 +39,7 @@ vec3 finir(vec3 c){
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); return c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 220.;
 }
 vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
-vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare.xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
+vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
 // la couleur des prés : du vert à l'or, par grandes taches ; l'herbe haute et le sol disent la même
 vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, k = smoothstep(.36, .64, a * .68 + b * .32); return mix(vec3(.082, .128, .026), vec3(.285, .196, .050), k) * (.80 + .45 * b); }
 `;

@@ -23,10 +23,10 @@ def couvre(f, bas=.32, haut=1.8, marge=0.):
 
 
 xs, zs = GX + (np.arange(NX) + .5) * PAS, GZ + (np.arange(NZ) + .5) * PAS; XX, ZZ = np.meshgrid(xs, zs); h = hauteur(XX, ZZ); M = np.zeros((NZ, NX), int); c, _, _ = champ(XX, ZZ); M[c > .35] = 1
-ferme = couvre('decor', marge=.13) | (h < EAU + .10); gy, gx = np.gradient(h, PAS); ferme |= np.hypot(gx, gy) > .75
+ferme = couvre('decor', marge=.13) | couvre('refuge', marge=.13) | (h < EAU + .10); gy, gx = np.gradient(h, PAS); ferme |= np.hypot(gx, gy) > .75
 for q in json.load(open(os.path.join(D, 'village.json')))['arbres']: ferme |= np.hypot(XX - q[0], ZZ - q[2]) < .55 * q[3] + .15
 # ce que jeu/metiers.mjs pose sur le sol : billot, tas, table, linge, muret, crochet, carrés de terre
-for x, z, a, b in ((4.15, -4.4, .3, .3), (4.95, -5.1, .4, .3), (4.95, -3.86, .5, .22), (1.4, 11.2, 1.0, .25), (2.7, 6.6, 1.0, .25), (-2.6, -5.85, .55, .3), (-5.2, -8.05, .55, .3), (5.6, -7.35, .5, .3), (3.9, -7.35, .7, .25), (-3.52, 1.0, .85, .27), (7.42, -2.0, .15, 1.3), (6.28, -2.0, .2, .2), (2.4, -8.4, .1, .1), (-6.3, -17.0, 1.1, .12), (-2.8, -16.6, 1.3, .1), (-3.0, -15.3, .2, .1), (.92, 4.35, .02, .02)): ferme |= (abs(XX - x) < a + .16) & (abs(ZZ - z) < b + .16)
+for x, z, a, b in ((4.15, -4.4, .3, .3), (4.95, -5.1, .4, .3), (4.95, -3.86, .5, .22), (1.4, 11.2, 1.0, .25), (2.7, 6.6, 1.0, .25), (-2.2, -8.4, .55, .3), (-6.2, -9.4, .55, .3), (5.6, -7.35, .5, .3), (3.9, -7.35, .7, .25), (-3.52, 1.0, .85, .27), (7.42, -2.0, .15, 1.3), (6.28, -2.0, .2, .2), (2.4, -8.4, .1, .1), (-6.3, -17.0, 1.1, .12), (-2.8, -16.6, 1.3, .1), (-3.0, -15.3, .2, .1), (.92, 4.35, .02, .02)): ferme |= (abs(XX - x) < a + .16) & (abs(ZZ - z) < b + .16)
 p = (XX > PONT[0]) & (XX < PONT[1]) & (ZZ > PONT[2]) & (ZZ < PONT[3]); ferme &= ~p; M[p] = 1; M[ferme] = 2
 sites = {n: [int(k) for k in np.flatnonzero((couvre(n + '-0') | couvre(n + '-1')).ravel())] for n in ('puits', 'auberge', 'tour')}
 def suite(a):                                                                     # longueurs répétées
