@@ -3,7 +3,7 @@ import { P, atelier, etapes, TON } from "./places.mjs";
 // Il n'y a pas de site : les fichiers sont dessinés à leur place, de part et d'autre du chemin. PORTE : son passage libre, ouvert à tous les niveaux.
 export const PORTE = { x: [0.55, 4.15], z: -29.75, libre: 2.4 };
 // Tous dehors, devant la porte : derrière, le mur les cacherait.
-export const LIEUX = { guetter: { x: 3.55, z: -31.6, cap: P }, cor: { x: 1.15, z: -31.7, cap: P + 0.15 }, longue_vue: { x: 3.55, z: -31.6, cap: P }, chauffer: { x: -1.7, z: -31.5, cap: P - 0.35 }, entailler: { x: 6.5, z: -31.6, cap: P + 0.3 } };
+export const LIEUX = { guetter: { x: 3.55, z: -31.6, cap: P }, cor: { x: 2.1, z: -32.0, cap: P + 0.15 }, longue_vue: { x: 3.55, z: -31.6, cap: P }, chauffer: { x: -0.15, z: -32.2, cap: P - 0.35 }, entailler: { x: 6.5, z: -31.6, cap: P + 0.3 } };
 export const CONTACT = {
   entailler: { t: [0.66, 1.86], tour: 2.4, ou: [-0.036, 1.07, 0.43], outil: "couteau", main: "R", change: "un copeau de plus au pied du pieu ; au sixième, le pieu fini rejoint le tas" },
   chauffer: { t: [], ou: [0, 0.72, 0.52], outil: null, main: "les deux, sans toucher", change: "les braises luisent un peu plus" },
