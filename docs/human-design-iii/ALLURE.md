@@ -52,6 +52,7 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Accueil, plein, sans tracé, premier jour | `/aujourdhui` | `home/` | ✓ | ✓ |
 | Communauté : fil, défis, clubs, amis, un défi, un club | `/social`, `/defi` | `community/`, `commune/` | ✓ | ✓ |
 | Détail d'une séance, carte et vue 3D | `/journal?seance=` | `session/SessionDetailScreen`, `CarteSortie` | ✓ | ✓ |
+| Partager : image ou amis, le tracé, « Ton partage » (F41) | `share.js`, `traces-amis.js` | `session/ChoixPartage`, `PartageTrace` | ✓ | ✓ |
 | Séances, calendrier | `/journal` | `progress/JournalScreen`, `Calendrier` | ✓ | ✓ |
 | Statistiques, analyse, laboratoire | `/stats` | `progress/` | ✓ | ✓ |
 | Records, un record | `/records` | `progress/RecordsScreen`, `RecordPageScreen` | ✓ | ✓ |
@@ -86,6 +87,8 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Accueil : deux rangées « Dernières séances » au téléphone | La plus récente est racontée en grand, la suivante garde sa rangée |
 | Communauté : « Voir les N » à côté du titre de la semaine | Le dernier rond, « Tous », à la suite des visages |
 | Communauté : « Bravo », bouton sous le partage | Au bout de la ligne des mesures ; même geste, même compte |
+| Partager une sortie depuis sa page : une image, rien d'autre | L'image, ou « Montrer à mes amis », comme après une séance (F41, derrière son drapeau) |
+| Feuille de partage : dessin en petit, tout en bas, sous deux réglages | La même image que dans le Fil, juste sous « Montrer le tracé » ; trois phrases de moins (F41) |
 | Séance : la note, tout en bas | Sous le titre, avant les mesures |
 | Séance : kilomètres en points | Des barres ; le plus rapide porte l'accent, la montée est écrite à côté |
 | Profil : partage, cloche et réglages dans une barre | Sur la couverture, qui montre les dernières sorties |
@@ -133,9 +136,10 @@ la suite arrive quand on descend, deux écrans avant le bas.
 - Une fin (« Tu as tout vu »), un échec et une coupure de réseau, chacun avec une phrase ; « Réessayer » quand il le faut.
 - Ouvrir une séance puis revenir rend la même place.
 - Code : `js/app/fil-continu.js` et `mobile/src/components/FilContinu.tsx`. Essais : `tests/e2e/fil-continu.e2e.mjs` et `communeFil.test.tsx`.
-- Un partage peut porter un tracé simplifié : `trace`, au format de la mission F41 (`{ v, w, h, lines }`). Il est alors dessiné, sans carte ni lieu.
-  Personne n'en envoie encore ; sans lui, une distance n'a pas de dessin. F41 le demandera à part, juste avant que le partage arrive à l'écran, et
-  posera « Retirer le tracé » dans le menu de son auteur.
+- Un partage peut porter un tracé simplifié : `trace`, au format de la mission F41 (`{ v, w, h, lines }`). Il est alors dessiné, sans carte ni lieu,
+  et ses mesures se lisent comme celles de tout partage ; sans lui, une distance n'a pas de dessin. F41 le demande à part, juste avant que le partage arrive à l'écran : le dessin vient avec
+  les mots et ne pousse rien. Après 700 ms, les mots se montrent sans lui et il les rejoint. Drapeau `screens.traces_amis`, fermé : rien n'est demandé.
+- « Retirer le tracé » est dans « Ton partage », la feuille de son auteur : un toucher, et le partage reste.
 
 Essais dont la règle a changé : ceux qui attendaient « Voir les précédents » et un nombre fixe de partages après un geste (`communaute`,
 `commune-gestes`, `semaine-amis` et `one-communaute` sur le site ; `communeFil` et `semaineAmis` dans l'application). Le nombre de partages à
@@ -152,6 +156,8 @@ Boutons, blocs et mots, navigation comprise, sur le site, avec les mêmes compte
 | Une séance, 390 px | 9, 0, 39 | 9, 1, 43 |
 | Statistiques, 390 px | 17, 1, 75 | 17, 0, 75 |
 | Profil, 390 px | 18, 0, 49 | 20, 10, 65 |
+| Partager avec le tracé, 390 px (F41) | 6, 5, 45 | 6, 5, 35 |
+| Fil avec deux tracés, 390 px (F41) | 10, 5, 53 | 7, 5, 45 |
 | Accueil, 1440 px | 27, 2, 121 | 36, 3, 126 |
 | Fil, 1440 px | 30, 4, 136 | 31, 3, 130 |
 | Une séance, 1440 px | 30, 5, 159 | 34, 3, 172 |

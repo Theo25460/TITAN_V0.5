@@ -150,7 +150,7 @@ export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; 
       <View style={styles.sheet} testID="my-share">
         <View style={styles.said}><Txt as="section">{plain(m.title)}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
         <Txt as="secondary">{[when(m.created_at), m.cheers ? t("community.shares.received", { count: m.cheers }) : ""].filter(Boolean).join(", ")}</Txt>
-        <Txt as="secondary">{t("community.shares.who")}</Txt>
+        <Txt as="secondary">{t(m.trace ? "community.shares.whoTrace" : "community.shares.who")}</Txt>
         {m.trace ? <ListRow title={t("community.shares.removeTrace")} chevron={false} onPress={busy ? undefined : () => { void retirer(); }} testID="remove-trace" /> : null}
         <ListRow title={t("community.shares.remove")} danger chevron={false} last onPress={() => { void remove(); }} testID="remove-share" />
       </View>

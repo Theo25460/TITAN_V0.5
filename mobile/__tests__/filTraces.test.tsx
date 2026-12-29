@@ -110,6 +110,7 @@ test("drapeau fermé, ou serveur sans la migration : le Fil d'avant, sans attend
 test("« Retirer le tracé » : un toucher, le partage reste ; le partage d'à côté ne bouge pas", async () => {
   monter(CommunityScreen, { vue: "fil" }, { moments: fil(3), amis: calmes() });
   await toucher(`partage-qui-${id(2)}`);
+  expect(screen.getByText("Seuls tes amis le voient. Ni note, ni santé, ni lieu.")).toBeTruthy();
   await toucher("remove-trace");
   await waitFor(() => expect(dansPartage(2)).toBe(0));
   expect(await screen.findByText("Tracé retiré. Ton partage reste.")).toBeTruthy();
@@ -176,7 +177,7 @@ test("drapeau fermé, ou sortie de plus de trente jours : « Partager » ouvre l
   }
 });
 test("les mots existent en trois langues", () => {
-  for (const cle of ["community.shares.removeTrace", "community.shares.traceRemoved"]) {
+  for (const cle of ["community.shares.whoTrace", "community.shares.removeTrace", "community.shares.traceRemoved"]) {
     const mots = (["fr", "en", "de"] as const).map((l) => (CATALOGS[l] as Record<string, string>)[cle]);
     expect(mots.every(Boolean)).toBe(true); expect(new Set(mots).size).toBe(3);
   }

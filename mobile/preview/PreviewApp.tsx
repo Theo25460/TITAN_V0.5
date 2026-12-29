@@ -35,7 +35,7 @@ import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
 import { CARTE, id, traceApercu } from "./carte";
 import { traceInventee } from "./trace";
-import { ANALYSE, JOURNAL, OWNER, previewState, REPERES } from "./state";
+import { ANALYSE, JOURNAL, OWNER, previewState, REPERES, TRACE_AMIS } from "./state";
 import { choisirFiltre } from "../src/lib/progresFiltre";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
@@ -66,7 +66,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...(CAIRN ? { "screens.cairn": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...(TRACE_AMIS || previewState.params.cordee === "traces" ? { "screens.traces_amis": true } : {}), ...(CAIRN ? { "screens.cairn": true } : {}), ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
