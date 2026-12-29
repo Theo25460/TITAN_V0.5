@@ -4,9 +4,10 @@ Repère du site : z négatif vers la caméra (les ailes, la porte), x positif à
 from commun import *
 from commun import _tube, _planche
 from four import P_ as _p
+PATINE[0] = 1
 SITE = 'moulin'; N = 14; RB, RH, HT = 1.95, 1.38, 5.0                                # rayon au pied, en haut de la tour, hauteur
 MOYEU = (0., 5.62, -1.98); LA = 3.35                                                   # le milieu des ailes, leur longueur
-CHAUX, BLEU, BOIS = (1.30, 1.24, 1.12), (.34, .50, .58), (.74, .58, .44)
+CHAUX, BLEU, BOIS = (.98, .93, .84), (.32, .44, .50), (.66, .54, .42)
 TROU = {1: (.35, 7.0, -.35, .85)}
 S0 = .75                                                                        # la berge descend vers le lac : la porte est de plain-pied avec le haut
 Y = lambda x, z: float(W.lieu.hauteur(x, z)) - S0; ray = lambda y: RB + (RH - RB) * min(1.05, max(-.4, y / HT))
@@ -42,7 +43,7 @@ def enduit(m, g, k):
     for fa, fy in ((-.62, 3.0), (.55, 3.6)):
         for s_ in (-.26, .24): e = np.abs(aa - (fa + s_ / ray(fy)) % (2 * math.pi)); coule += .75 * np.exp(-(e / .055) ** 2) * (yy < fy) * np.exp(-(fy - yy) / .38)
     bas = np.clip(1 - (yy - y0) / (.42 + .30 * n(2.2, 7)), 0, 1); T = c * (1 + .055 * n(1.1, 5) + .035 * n(4.2, 6))[:, None] * (1 + couche * .055)[:, None]
-    T *= 1 - np.clip(coule, 0, 1)[:, None] * np.array([.24, .30, .40]); T *= 1 - bas[:, None] * np.array([.36, .31, .48])
+    T *= 1 - np.clip(coule, 0, 1)[:, None] * np.array([.34, .40, .50]); T *= 1 - bas[:, None] * np.array([.36, .31, .48])
     v0 = len(m.V); F, U = [], []; L = 12. / A                                              # un nombre entier d'images : pas de couture
     for j in range(R - 1):
         for i in range(A): i1 = (i + 1) % A; F.append([(j + 1) * A + i, (j + 1) * A + i1, j * A + i1, j * A + i]); U.append([(i * L, y[j + 1]), (i * L + L, y[j + 1]), (i * L + L, y[j]), (i * L, y[j])])
@@ -55,7 +56,7 @@ def meule(m, c, r, e, ax, g, te=(.86, .84, .80)):
 
 
 def sac(m, x, z, s, g, y=None):
-    y = Y(x, z) if y is None else y; m.t = tuple(np.array((1.08, .98, .80)) * g.uniform(.86, 1.06)); q = [(0, .20), (.12, .27), (.34, .25), (.50, .13), (.55, .055), (.62, .10)]; q = [q[0], q[2], q[5]] if LOIN[0] else q; tube(m, [(x + .02 * i, y + a * s, z) for i, (a, _) in enumerate(q)] if not LOIN[0] else [(x, y, z), (x, y + .6 * s, z)], [b * s for _, b in q] if not LOIN[0] else [.27 * s, .12 * s], 7, 'toile', g)
+    y = Y(x, z) if y is None else y; m.t = tuple(np.array((.86, .76, .60)) * g.uniform(.80, 1.06)); q = [(0, .20), (.12, .27), (.34, .25), (.50, .13), (.55, .055), (.62, .10)]; q = [q[0], q[2], q[5]] if LOIN[0] else q; tube(m, [(x + .02 * i, y + a * s, z) for i, (a, _) in enumerate(q)] if not LOIN[0] else [(x, y, z), (x, y + .6 * s, z)], [b * s for _, b in q] if not LOIN[0] else [.27 * s, .12 * s], 7, 'toile', g)
 
 
 def bras(m, g, a, long_, toile=True, casse=0., k=None):
@@ -104,15 +105,17 @@ def entier(m, g):
     m.t = (.92, .74, .56); k(.4); planche(m, (-.74, W_ + .12, z(W_) - .02), (.74, W_ + .12, z(W_) - .02), .20, .17, g)
     for i in range(3): zz = -RB - .24 - .40 * i; yy = Y(0, zz); m.t = tuple(np.array(W.DALLE) * g.uniform(.95, 1.12)); k(.15); bloc(m, (g.uniform(-.05, .05), max(yy + .05, -.02), zz), (1.24 + .10 * (i % 2), .22, .39), g, 'roche', g.uniform(-.05, .05))
     for a, y in ((-.62, 3.0), (.55, 3.6)):                                        # deux fenêtres à volets, tournées vers le village
-        k(1.); c, s = math.cos(a), math.sin(a); r = ray(y) + .05; o = np.array(P_(y, r, a)); t = np.array([c, 0, s]); N_ = np.array([s, 0, -c]); F = lambda x, yy, d=0.: tuple(o + t * x + [0, yy, 0] + N_ * d); m.t = (.20, .19, .22); nappe(m, [F(-.22, 0, .03), F(.22, 0, .03), F(.22, .56, .0), F(-.22, .56, .0)], [[3, 2, 1, 0]]); m.t = (.72, .56, .40); [LOIN[0] or planche(m, F(*q_), F(*w_), .035, .03, g, haut=N_) for q_, w_ in (((0, 0, .04), (0, .56, .02)), ((-.22, .30, .04), (.22, .30, .04)))]; m.t = (.90, .72, .54); planche(m, F(-.34, -.05, .06), F(.34, -.05, .06), .16, .07, g); planche(m, F(-.32, .62, .02), F(.32, .62, .02), .12, .09, g); m.t = BLEU; [planche(m, F(q * .36, -.02, .05), F(q * .36, .58, .02), .24, .04, g, haut=N_) for q in (-1, 1)]
+        k(1.); c, s = math.cos(a), math.sin(a); r = ray(y) + .05; o = np.array(P_(y, r, a)); t = np.array([c, 0, s]); N_ = np.array([s, 0, -c]); F = lambda x, yy, d=0.: tuple(o + t * x + [0, yy, 0] + N_ * d); v0 = len(m.V); m.t = VITRE_[2]; nappe(m, [F(-.22, 0, .03), F(.22, 0, .03), F(.22, .56, .0), F(-.22, .56, .0)], [[3, 2, 1, 0]]); m.T[v0:] = [VITRE_[2]] * 2 + [VITRE_[3]] * 2; m.franc = getattr(m, 'franc', {}); m.franc.update({q: .85 for q in range(v0, len(m.V))}); m.t = (.72, .56, .40); [LOIN[0] or planche(m, F(*q_), F(*w_), .035, .03, g, haut=N_) for q_, w_ in (((0, 0, .04), (0, .56, .02)), ((-.22, .30, .04), (.22, .30, .04)))]; m.t = (.90, .72, .54); planche(m, F(-.34, -.05, .06), F(.34, -.05, .06), .16, .07, g); planche(m, F(-.32, .62, .02), F(.32, .62, .02), .12, .09, g); m.t = BLEU; [planche(m, F(q * .36, -.02, .05), F(q * .36, .58, .02), .24, .04, g, haut=N_) for q in (-1, 1)]
     # le chapeau : un cône de bardeaux qui déborde, et l'arbre des ailes
     k = e(2); n_ = 8 if LOIN[0] else 12; ch = [(HT - .10, RH + .34), (HT + .52, 1.30), (HT + 1.12, .86), (HT + 1.66, .42), (HT + 2.05, .02)]; ch = [ch[0], ch[2], ch[4]] if LOIN[0] else ch
-    for j in range(len(ch) - 1):
-        (y0, r0), (y1, r1) = ch[j], ch[j + 1]
-        for i in range(n_):
-            for h in ((0,) if LOIN[0] else (0, 1)):
-                a, b = (i + h * .5) / n_ * 6.2832, (i + h * .5 + (1 if LOIN[0] else .5)) / n_ * 6.2832; k(.05 + .5 * j / 4); m.t = tuple(np.array((.62, .70, .74)) * g.uniform(.74, 1.16)); d = g.uniform(.015, .05); q = [P_(y0 - .06 + d * .3, r0 + d, a), P_(y0 - .06 + d * .3, r0 + d, b), P_(y1, r1, b), P_(y1, r1, a)]; w = g.uniform(0, 4); L = r0 * (b - a); H_ = math.dist((y0, r0), (y1, r1))
-                m.ajoute(q if r1 > .03 else q[:3], [[3, 2, 1, 0]] if r1 > .03 else [[2, 1, 0]], [[(w + H_, w + L), (w + H_, w), (w, w), (w, w + L)]] if r1 > .03 else [[(w + H_, w + L / 2), (w, w), (w, w + L)]], 'bois')
+    prof = lambda y: float(np.interp(y, [q[0] for q in ch], [q[1] for q in ch])); K = 3 if LOIN[0] else 8; ys = np.cumsum(np.r_[0, g.uniform(.8, 1.2, K)]); ys = ch[0][0] + (ch[-1][0] - ch[0][0]) * ys / ys[-1]
+    for j in range(K):                                                             # des rangs de bardeaux courts, inégaux, qui se recouvrent ; quelques-uns cassés, d'autres remplacés
+        y0, y1 = ys[j], ys[j + 1]; r0 = prof(y0); N_ = max(5, round((9 if LOIN[0] else 24) * (r0 / ch[0][1]) ** .75)); U = np.cumsum(np.r_[0, g.uniform(.6, 1.45, N_)]); U = U / U[-1] * 6.2832 + g.uniform(0, 6)
+        for i in range(N_):
+            a, b = U[i], U[i + 1]; c_ = g.random(); casse = c_ < .06 and not LOIN[0]; yb = y0 - (y1 - y0) * (g.uniform(.10, .34) - .40 * casse); yt = min(ch[-1][0], y1 + (y1 - y0) * .22); d = g.uniform(.020, .055); rb, rt = prof(y0) + (y0 - yb) * (ch[0][1] - ch[1][1]) / (ch[1][0] - ch[0][0]) + d, prof(yt) + .004; k(.05 + .5 * j / K); t_ = g.random()
+            m.t = tuple(np.array((.66, .66, .66)) * g.uniform(.70, 1.14) * np.array((.94, 1.0, 1.08) if t_ < .4 else (1.12, .98, .84) if t_ < .68 else (.72, .66, .62) if t_ < .84 else (1.26, 1.10, .90) if t_ > .95 else (1, 1, 1))); e_ = g.uniform(-.03, .03)
+            q = [P_(yb + e_, rb, a), P_(yb - e_, rb, b), P_(yt, rt, b), P_(yt, rt, a)]; w = g.uniform(0, 4); L = r0 * (b - a); H_ = math.dist((yb, rb), (yt, rt)); m.ajoute(q, [[3, 2, 1, 0]], [[(w + H_, w + L), (w + H_, w), (w, w), (w, w + L)]], 'bois')
+            if not LOIN[0]: o_ = [P_(yb + e_ - .02, rb - .05, a), P_(yb - e_ - .02, rb - .05, b)]; m.t = tuple(np.array(m.t) * .6); m.ajoute([q[0], q[1], o_[1], o_[0]], [[0, 1, 2, 3]], [[(0, 0), (0, L), (.05, L), (.05, 0)]], 'bois')
     k(.10); m.t = (.30, .24, .20); _tube(m, [(0, HT - .10, 0), (0, HT - .02, 0)], [RH + .30, .1], n_, 'bois', g, bouts=False); k(.6); m.t = (.34, .35, .38); tube(m, [(0, HT + 1.95, 0), (0, HT + 2.75, 0)], [.035, .02], 4, 'uni', g); m.t = (.86, .66, .32); nappe(m, [(-.05, HT + 2.62, 0), (.62, HT + 2.70, .05), (.44, HT + 2.52, .05), (.62, HT + 2.34, .05), (-.05, HT + 2.42, 0)], [[0, 1, 2, 3, 4]])
     x, y, zm = MOYEU; k(.30); m.t = BOIS; planche(m, (-.42, y - .42, -1.10), (-.42, y - .28, -1.74), .16, .18, g); planche(m, (.42, y - .42, -1.10), (.42, y - .28, -1.74), .16, .18, g)
     for s in (-1, 1): m.t = tuple(np.array((.62, .70, .74)) * g.uniform(.9, 1.1)); k(.45); nappe(m, [(0, y + .66, -1.86), (0, y + 1.02, -.5), (s * .74, y + .08, -.95), (s * .62, y + .02, -1.86)], [[0, 1, 2, 3]], 'bois', [[(1, 0), (1, 1.4), (0, 1.2), (0, 0)]])

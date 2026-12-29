@@ -1,5 +1,5 @@
 diff --git a/tools/grand-jeu/village/jeu/lumiere.mjs b/tools/grand-jeu/village/jeu/lumiere.mjs
-index a849e162a..8693154e9 100644
+index a849e162a..559ae990a 100644
 --- a/tools/grand-jeu/village/jeu/lumiere.mjs
 +++ b/tools/grand-jeu/village/jeu/lumiere.mjs
 @@ -39,7 +39,7 @@ vec3 finir(vec3 c){
@@ -16,8 +16,8 @@ index a849e162a..8693154e9 100644
    float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
    vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
 -  gl_FragColor = vec4(finir(alb * L), 1.);
-+  float vitre = uBrume.w > .001 ? smoothstep(1.5, 1.8, vT.r) * step(vT.b, .3) : 0.; gPale *= 1. - vitre;      // une vitre allumée garde sa couleur dans le brouillard
-+  gl_FragColor = vec4(finir(alb * L + vec3(.62, .27, .045) * vitre), 1.);
++  float vitre = uBrume.w > .001 ? smoothstep(1.2, 1.4, vT.r) * step(vT.b, .3) : 0.; gPale *= 1. - vitre;      // une vitre allumée, une braise gardent leur couleur dans le brouillard
++  gl_FragColor = vec4(finir(alb * L + vT.rgb * vec3(.35, .22, .20) * vitre * mix(.45, 1.25, textureLod(uBruit, vec2(vP.x + vP.z, vP.y) * .11, 0.).r)), 1.);
  }`;
  export const choses = (im, uPieces) => decor(im, u(1), true, null, { uPieces });
  export function decor(im, uPose = u(1), relief = false, trou = null, plus = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou, ...plus }, { ...(plus ? { CHOSES: 1 } : {}), ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }

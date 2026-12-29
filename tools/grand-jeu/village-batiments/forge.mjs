@@ -1,4 +1,4 @@
-// La forge : ce que le jeu doit savoir pour la brancher. Aucune dépendance : pieces(f) reçoit un Moule de jeu/choses.mjs.
+// La forge : ce que le jeu doit savoir pour la brancher. pieces(f) reçoit un Moule de jeu/choses.mjs.
 // Tout est dans le monde du village, en mètres ; les hauteurs « h » partent du sol, « y » est absolu.
 const P = Math.PI, S = { x: 11.8, z: -5.6, t: -0.12, base: 0.62 }, c = Math.cos(S.t), s = Math.sin(S.t);
 const ici = (x, z) => ({ x: S.x + x * c + z * s, z: S.z - x * s + z * c }), lieu = (x, z, cap) => ({ ...ici(x, z), cap: cap + S.t });
@@ -13,6 +13,9 @@ export const CONTACT = {
   attiser: { t: [0], tour: 4.0, ou: [0, 0.80, 0.83], outil: "tisonnier", main: "R", change: "souffler(1) puis retour à 0 en deux secondes, étincelles à FEU" },
 };
 // Ce qui brûle et ce qui fume, par niveau. y absolu. force : comme Feu.cheminee(i, x, y, z, force).
+// La nuit : la lueur du foyer et la lanterne de l'appentis, pour des places libres de soir.poser, [x, y, z, f].
+export const LAMPE = { 1: [{ ...ici(0.3, 0.55), y: 1.9, f: 1.0 }], 2: [{ ...ici(0.3, 0.55), y: 1.9, f: 1.0 }, { ...ici(-3.32, -0.8), y: 2.2, f: 0.5 }], 3: [{ ...ici(0.3, 0.55), y: 1.9, f: 1.0 }, { ...ici(-3.32, -0.8), y: 2.2, f: 0.5 }] };
+export { allumer } from "./places.mjs";
 export const FEU = { ...ici(0.3, 1.35), y: 1.46 };
 export const FUMEE = { 1: [{ ...ici(0.3, 1.76), y: 6.5, force: 0.7 }], 2: [{ ...ici(0.3, 1.76), y: 8.0, force: 0.85 }], 3: [{ ...ici(0.3, 1.76), y: 8.0, force: 0.85 }, { ...ici(4.35, -2.75), y: 4.1, force: 0.6 }] };
 // Les étapes : la pose (uPose) où chaque journée s'arrête. Aux niveaux 2 et 3, ce qui était déjà là est en place dès .10 : on remplace la forme du niveau d'avant par la nouvelle à .10, sans que rien ne bouge.

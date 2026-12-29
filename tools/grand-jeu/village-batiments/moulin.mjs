@@ -2,6 +2,9 @@
 import { P, repere, etapes } from "./places.mjs";
 export const SITE = { x: 4.8, z: 30.4, t: 0, base: -0.903 };
 const { ici, lieu } = repere(SITE);
+// La nuit : la lueur devant l'ouverture, pour une place libre de soir.poser, [x, y, z, f].
+export const LAMPE = { 1: [{ ...ici(0, -2.7), y: 2.3, f: 0.5 }] };
+export { allumer } from "./places.mjs";
 // Les ailes sont une pièce à part, moulin-ailes.glb, dessinée autour de son moyeu, l'axe sur z. On la pose à MOYEU et on tourne autour de z. Le bas d'une aile passe à plus de 2 m du sol.
 export const AILES = { fichier: "moulin-ailes", ...ici(0, -1.98), y: 5.47, axe: "z", rayon: 3.35, des: 2 };       // des : l'étape où elles se posent
 // L'angle à l'instant t (secondes) : un tour en 14 s, des bouffées lentes, jamais d'arrêt net. vent : 0 à 1,5.

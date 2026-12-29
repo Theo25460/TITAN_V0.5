@@ -124,7 +124,7 @@ def bardeaux(m, a, b, c, d, nu, nv, g, te, lib=lambda x, y, z: True, ordre=None,
             if not lib(*q) or u1 - u0 < .004: continue
             if ordre: ordre(j / nv)
             h0, h1 = ep * g.uniform(1.0, 1.75), .004; m.t = tuple(np.array(te) * g.uniform(.74, 1.18) * (1 + np.array([.05, 0, -.05]) * g.uniform(-1, 1))); w0, k = g.uniform(0, 5), g.uniform(0, 5)
-            if vieux: t_ = g.random(); m.t = tuple(np.array(te) * g.uniform(.66, 1.16) * np.array((.94, 1.0, 1.10) if t_ < .34 else (1.10, .98, .84) if t_ < .62 else (.70, .66, .62) if t_ < .74 else (1.42, 1.20, .92) if t_ > .955 else (1, 1, 1)))
+            if vieux: t_ = g.random(); m.t = tuple(np.array(te) * g.uniform(.66, 1.16) * np.array((.94, 1.0, 1.10) if t_ < .34 else (1.10, .98, .84) if t_ < .62 else (.70, .66, .62) if t_ < .74 else (1.28, 1.12, .92) if t_ > .955 else (1, 1, 1)))
             B = [Q(u0, v0 + biais) + n * h0, Q(u1, v0 - biais) + n * h0 * g.uniform(.8, 1.2), Q(u1, v1) + n * h1, Q(u0, v1) + n * h1, Q(u0, v0 + biais) - n * .01, Q(u1, v0 - biais) - n * .01]; l, h = (u1 - u0) * L, (v1 - v0) * H
             F = [[0, 1, 2, 3], [4, 5, 1, 0]][:2 if BORDS[0] or not LOIN[0] else 1]; s = np.cross(B[1] - B[0], B[3] - B[0]) @ n; F = F if s > 0 else [f[::-1] for f in F]; k0 = len(m.F); uv = {0: (w0, k), 1: (w0, k + l), 2: (w0 + h, k + l), 3: (w0 + h, k), 4: (w0 - .05, k), 5: (w0 - .05, k + l)}; m.ajoute(B, F, [[uv[e] for e in f] for f in F], 'bois'); m.nappes.update(range(k0, len(m.F)))
     m.t = (1, 1, 1)
@@ -174,6 +174,7 @@ def charbon(m, x, z, r, h, g, te=(.11, .115, .15), n=44, k=9):
 # la caméra du jeu regarde toujours vers le lac : d'où elle peut être, vue d'une pierre
 YEUX = np.array([(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b)) for a in np.radians(np.linspace(-40, 40, 9)) for b in np.radians(np.linspace(14, 64, 6))])
 FIXE = []                                                                       # les teintes que la patine ne touche pas : le jeu les reconnaît pour les repeindre
+FUMEES = []                                                                     # (x, y, z, rayon, force) dans le monde : ce que la fumée a noirci
 PATINE = [0]                                                                    # 1 : le bâtiment est patiné par le temps (voir patine)
 
 
@@ -206,6 +207,8 @@ def patine(m):
     bas, haut = {}, {}
     for i in np.where(chaux_)[0]: g_ = piece[i]; bas[g_] = min(bas.get(g_, 1e9), V[i, 1]); haut[g_] = max(haut.get(g_, -1e9), V[i, 1])
     v = np.array([(V[i, 1] - bas[piece[i]]) / (haut[piece[i]] - bas[piece[i]] + 1e-6) if chaux_[i] else 0 for i in range(n)]); mix(chaux_, (.86, .80, .70), np.clip(1 - v * 1.4, 0, 1) * .8 + .15 * (petit > 0)); mix(chaux_, (.86, .84, .80), np.clip(v * 1.6 - .8, 0, 1) * .6); T_[chaux_] *= (1 + .05 * grand)[chaux_][:, None]
+    for x, y, z, r, k in FUMEES: q = np.clip(1 - np.linalg.norm((V - (x, y, z)) * (1, .8, 1), axis=1) / r + .30 * petit + .12 * fin, 0, 1) * k * (T_.max(1) < 1.3); T_ *= 1 - q[:, None] * np.array((.72, .745, .77))
+    k = ma != 'uni'; T_[k] = np.round(T_[k] * 32) / 32                                                    # par petits pas : l'œil n'y voit rien, le fichier pèse moins
     m.T = [tuple(a) if any(np.allclose(a, c, atol=1e-6) for c in FIXE) else tuple(q) for a, q in zip(m.T, np.clip(T_, 0, 1.99))]
 
 

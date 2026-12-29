@@ -20,7 +20,7 @@ export function atelier(f, t0 = 0) {
 }
 // Le soir, les vitres et les lanternes s'allument, et leur lueur gagne le bois et la pierre autour d'elles. k, de 0 (le jour) à 1 (la nuit), par exemple le k de Soir.
 // À appeler quand k change, sur le bâtiment chargé et placé, à n'importe quel niveau. Aucune lampe, aucun dessin de plus : seules les teintes des sommets montent.
-const VITRE = [[0.70, 0.47, 0.27], [0.62, 0.42, 0.26], [0.34, 0.31, 0.31], [0.40, 0.37, 0.37]], FLAMME = [[1.84, 1.24, 0.22], [1.80, 1.18, 0.20], [1.66, 0.98, 0.14], [1.70, 1.02, 0.16]], PORTEE = 2.1, LUEUR = [1.9, 0.9, 0.1];
+const VITRE = [[0.70, 0.47, 0.27], [0.62, 0.42, 0.26], [0.34, 0.31, 0.31], [0.40, 0.37, 0.37]], FLAMME = [[1.90, 1.06, 0.20], [1.72, 0.84, 0.15], [1.42, 0.62, 0.10], [1.84, 0.98, 0.18]], PORTEE = 2.1, LUEUR = [1.9, 0.9, 0.1];
 export function allumer(o, k) {
   let n = 0; o.updateWorldMatrix?.(true, true); o.traverse((x) => {
     const a = x.geometry?.attributes._t; if (!a) return; const N = (x.userData.nuit ??= preparer(x, a)); N.k = k; n += N.vitres.length;

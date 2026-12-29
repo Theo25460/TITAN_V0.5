@@ -2,9 +2,10 @@
 usage : four.py [0 1], puis node emballer.mjs four
 Repère du site : z négatif vers la caméra (la bouche du four), x positif à gauche de l'écran."""
 from commun import *
-from commun import _tube, _planche
+from commun import _tube, _planche, _flou
+PATINE[0] = 1
 SITE = 'four'; CZ, RB, HB = .10, 1.12, .86                                          # le milieu du four, son socle rond, sa hauteur
-TERRE, CUIT, CLAIR = (1.02, .74, .50), (.62, .40, .28), (1.12, 1.04, .92)
+TERRE, CUIT, CLAIR = (.84, .68, .52), (.62, .40, .28), (1.12, 1.04, .92)
 TROU = {1: (.25, 1.62, .15, .62)}
 Y = lambda x, z: float(W.lieu.hauteur(x, z))
 P_ = lambda y, r, a, ec=1.: (math.sin(a) * r, y, CZ - math.cos(a) * r * ec)              # a : 0 devant
@@ -29,7 +30,7 @@ def socle(m, g, haut=HB, casse=None, te=NEUVE):
 
 
 def pain(m, x, y, z, l, r, a, g):
-    m.t = tuple(np.array((.66, .40, .23)) * g.uniform(.80, 1.12)); d = np.array([math.cos(a), 0, math.sin(a)]) * l / 2; n = 4 if LOIN[0] else 7; c = np.array([x, y + r * .6, z]); _tube(m, [c - d, c - d * .7, c, c + d * .7, c + d] if not LOIN[0] else [c - d, c, c + d], [.02, r * .8, r, r * .8, .02] if not LOIN[0] else [.03, r, .03], n, 'uni', g)
+    m.t = tuple(np.array((.58, .385, .25)) * g.uniform(.74, 1.12)); d = np.array([math.cos(a), 0, math.sin(a)]) * l / 2; n = 4 if LOIN[0] else 7; c = np.array([x, y + r * .6, z]); _tube(m, [c - d, c - d * .7, c, c + d * .7, c + d] if not LOIN[0] else [c - d, c, c + d], [.02, r * .8, r, r * .8, .02] if not LOIN[0] else [.03, r, .03], n, 'uni', g)
 
 
 def pose(m, x, z, r, te, g, n=5):
@@ -64,8 +65,21 @@ def niveau(m, g, n):
     z = CZ - RB - .02; k(.7); m.t = (.10, .09, .09); nappe(m, [(-.40, .05, z), (.40, .05, z), (.40, .42, z), (.24, .60, z), (0, .67, z), (-.24, .60, z), (-.40, .42, z)], [[6, 5, 4, 3, 2, 1, 0]])      # la réserve à bois, sous le four
     for i in range(3 if LOIN[0] else 8): k(.8); x, y = ((i % 4) - 1.5) * .185 + .09 * (i // 4), .13 + .17 * (i // 4); m.t = tuple(np.array((.92, .76, .60)) * g.uniform(.8, 1.15)); tube(m, [(x, y, z - .10), (x, y, z + .12)], .085, 6, 'ecorce', g); m.t = (1.25, 1.0, .72); nappe(m, [(x + math.cos(a) * .072, y + math.sin(a) * .072, z - .105) for a in np.arange(6) / 6 * 6.2832], [[0, 1, 2, 3, 4, 5]], 'bois', [[(math.cos(a) * .1, math.sin(a) * .1) for a in np.arange(6) / 6 * 6.2832]])
     k = e(2); h0 = HB + .06; D = [(0, .97), (.26, .975), (.50, .90), (.70, .74), (.84, .52), (.93, .27), (.955, .01)]                                 # la coupole de terre
-    v0 = len(m.V); tourne(m, [(h0 + a * .98, b) for a, b in D], g, lambda j, a: tuple(np.array(TERRE) * g.uniform(.95, 1.04) * (1 - .06 * j)), 'toile', 20, .022, gr=11, ordre=lambda j, a: k(.05 + .5 * j / 6), u=.55)
+    v0 = len(m.V); tourne(m, [(h0 + a * .98, b) for a, b in D], g, lambda j, a: tuple(np.array(TERRE) * g.uniform(.95, 1.04) * (1 - .06 * j)), 'toile', 20, .040, gr=11, ordre=lambda j, a: k(.05 + .5 * j / 6), u=.55)
+    q = np.array(m.V[v0:], float); h = np.clip((q[:, 1] - h0) / .95, 0, 1); a_, b_, c_ = _flou(q, .55, 3), _flou(q, .20, 4), _flou(q, 1.1, 6)      # la terre : recuite en haut, lavée par la pluie, reprise à la main par plaques plus claires
+    T_ = np.array(m.T[v0:], float) * (1 + .20 * a_ + .13 * b_)[:, None]; k_ = (np.clip(c_ * 2.4 - .35, 0, 1) * .75)[:, None]; T_ = T_ * (1 - k_) + np.array((1.08, .98, .82)) * k_ * (1 + .1 * b_)[:, None]; k_ = (np.clip(h * 1.5 - .7 + .35 * a_, 0, 1) * .5)[:, None]; T_ *= 1 - k_ * np.array((.42, .50, .56)); m.T[v0:] = [tuple(t) for t in T_]
     m.franc = getattr(m, 'franc', {}); m.franc.update({i: .62 for i in range(v0, len(m.V))})
+    # des lauzes : des pierres plates en rangs qui se recouvrent, comme sur les vieux fours de village ; la terre réapparaît là où il en manque
+    lg = np.cumsum([0] + [math.dist(D[q], D[q + 1]) for q in range(len(D) - 1)]); K = 4 if LOIN[0] else 9; prof = lambda t: (h0 + .98 * float(np.interp(t * lg[-1], lg, [d[0] for d in D])), float(np.interp(t * lg[-1], lg, [d[1] for d in D])))
+    for j in range(K):
+        t0, t1 = j / K, min(.995, (j + 1.28) / K); ym, rm = prof((t0 + t1) / 2); N_ = max(4, round((9 if LOIN[0] else 21) * (rm / .97) ** .85)); U = np.cumsum(np.r_[0, g.uniform(.55, 1.5, N_)]); U = U / U[-1] * 6.2832 + g.uniform(0, 6)
+        for i in range(N_):
+            a, b = U[i] + .012, U[i + 1] - .012; c_ = (a + b) / 2; de = abs((c_ + math.pi) % 6.2832 - math.pi)
+            if de < .60 and j < K * .75 or g.random() < .05 and 0 < j < K - 2: continue
+            k(.08 + .45 * j / K); e_ = g.uniform(.030, .060); t_ = g.random(); m.t = tuple(np.array((.96, .93, .86)) * g.uniform(.66, 1.06) * np.array((.92, .98, 1.06) if t_ < .35 else (1.08, .98, .84) if t_ < .65 else (.70, .70, .68) if t_ < .80 else (1, 1, 1)))
+            y0, r0 = prof(max(0, t0 - g.uniform(0, .25) / K)); y1, r1 = prof(t1); o = g.uniform(-.35, .35) * (b - a) * .3; w = g.uniform(0, 3); L = rm * (b - a); q = [P_(y0 + e_ * .55, r0 + e_, a), P_(y0 + e_ * .55 + g.uniform(-.02, .02), r0 + e_ * 1.1, b), P_(y1 + .012, r1 + .014, b + o), P_(y1 + .012, r1 + .014, a + o)]
+            m.ajoute(q, [[3, 2, 1, 0]], [[(w, .5), (w + L, .5), (w + L, 0), (w, 0)]], 'roche')
+            if not LOIN[0]: m.t = tuple(np.array(m.t) * .52); m.ajoute([q[0], q[1], P_(y0 - .03, r0 - .02, b), P_(y0 - .03, r0 - .02, a)], [[0, 1, 2, 3]], [[(w, 0), (w + L, 0), (w + L, .1), (w, .1)]], 'roche')
     # la façade de pierre, sa bouche, son arc
     zf, y0, y1, l = CZ - 1.10, h0, h0 + .72, .60; k(.45); m.t = (1, 1, 1); B, A = .27, [(-.27, y0), (-.27, y0 + .22), (-.19, y0 + .37), (0, y0 + .43), (.19, y0 + .37), (.27, y0 + .22), (.27, y0)]
     f0 = len(m.F); S = [(-l, y0), (-l, y0 + .30), (-.44, y1 - .10), (0, y1 + .06), (.44, y1 - .10), (l, y0 + .30), (l, y0)]; m.t = NEUVE; uv = lambda p: (p[0] + 2.3, p[1])
@@ -93,4 +107,5 @@ def niveau(m, g, n):
 
 
 if __name__ == '__main__':
+    FUMEES += [(*monde(SITE, 0, HB + .75, CZ - 1.16), .62, 1.), (*monde(SITE, 0, HB + 1.75, CZ - .8), .60, .95), (*monde(SITE, 0, .45, CZ - RB - .1), .45, .7)]
     fabriquer('four', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU), 'feu', monde(SITE, 0, HB + .2, CZ - .85), 'fumee', monde(SITE, 0, HB + .06 + .72 + 1.05, CZ - .8), 'base', ou_base(SITE))
