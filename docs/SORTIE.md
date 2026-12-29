@@ -1,6 +1,6 @@
 # Sortie de TITAN : ce qui bloque, dans l'ordre
 
-État relevé le 29/12/2026 à 22 h 30 (UTC). Rien n'est publié, fusionné ni envoyé. Ce document ne donne aucun accord à la place de Théo.
+État relevé le 29/12/2026 au soir. Rien n'est publié, fusionné ni envoyé. Ce document ne donne aucun accord à la place de Théo.
 Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où est le détail.
 
 ## La réponse courte
@@ -18,7 +18,7 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 
 | Nº | Ce qui bloque | Qui | Durée | Fini quand |
 |---|---|---|---|---|
-| 1 | **Le village n'est pas fini.** Le dernier parcours Android terminé sur sa branche a échoué : la mémoire ne redescend pas quand on quitte le jeu. Un nouvel essai tournait au moment du relevé. Un essai unitaire est rouge aussi : la durée de construction annoncée (`tests/grand-jeu-memoire-temps.test.mjs`) | Nous | pas de source | Le parcours Android et `pnpm test` sont verts sur le dernier commit |
+| 1 | **Le village n'est pas fini.** Les deux derniers parcours Android de sa branche ont échoué : la mémoire ne redescendait pas en quittant le jeu, puis le bâtiment fini n'est jamais apparu. Un essai unitaire est rouge aussi : la durée de construction annoncée (`tests/grand-jeu-memoire-temps.test.mjs`) | Nous | pas de source | Le parcours Android et `pnpm test` sont verts sur le dernier commit |
 | 2 | **Les branches ne sont pas réunies.** Le village et la retouche des écrans sont sur `claude/titan-humain`, pas encore dans `design/hd3` | Nous | pas de source | Une seule branche porte tout |
 | 3 | **Le site et l'iPhone n'ont jamais été contrôlés par GitHub avec le village.** Seul Android l'a été | Nous | Site : moins de 10 min en dix lots (`CLAUDE.md`). Android : 30 min. iPhone : jusqu'à 55 min (passages du 29/12) | « Qualite », « Android natif », « iOS natif » et « Web sur téléphone » verts sur le même commit |
 | 4 | **La page TITAN+ a perdu 29 % de ses mots.** Le contrôle du référencement attend un oui écrit. C'est voulu : la page est plus claire. Sans ce oui, GitHub reste rouge | Théo dit oui ou non, nous l'écrivons | une réponse | L'accord est dans `tools/seo/approvals.json`, fait **en dernier**, car il vaut pour un texte exact |
