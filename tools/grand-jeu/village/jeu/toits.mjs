@@ -1,7 +1,5 @@
 // Les toits troués et leur réparation : un morceau tombe, il reste par terre, les habitants le remontent (reparation.mjs), ou bouchent le trou en attendant.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { Reparation } from "./reparation.mjs"; import { TROUS } from "./trous.mjs";
-// Les prix, recopiés de regles.mjs (claude/grand-jeu-economie) : ne pas les changer ici.
-export const REPARER = 50, PLUS_TARD = 2;
 export class Toits {
   constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.attente = 0; }
   // on prépare tout en avance, pendant un chantier : rien ne s'arrête quand la vague arrive
