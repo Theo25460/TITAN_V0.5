@@ -138,7 +138,8 @@ le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il 
 | Politique de confidentialité | version 33 | **version 34**, déjà écrite en trois langues : article 3 (« Tracé montré à tes amis »), article 4 et article 8 | elle dit aussi ce qui reste : le départ est caché sur le dessin, pas introuvable, et une personne qui connaît la région peut reconnaître un chemin à sa forme |
 | App Store › Confidentialité › Position précise | recueillie, liée au compte, pas de suivi | **rien à changer** | même donnée, même finalité |
 
-Décidé par Théo le 28 décembre 2026 : à partir de 15 ans, selon la tranche déclarée ; et « Cacher le point de départ », coché d'avance, que chacun peut décocher.
+Réponse de Théo, le 28 décembre 2026 : « Oui au deux premier non au 3eme on met l'option cacher le point de départ ». Le tracé se partage donc à partir de 15 ans,
+selon la tranche déclarée, et « Cacher le point de départ » est coché d'avance ; chacun peut le décocher.
 
 ## 5. Test interne (l'étape qui prouve que tout marche)
 
