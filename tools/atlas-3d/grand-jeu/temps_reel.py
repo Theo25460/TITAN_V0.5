@@ -670,6 +670,11 @@ def assembler(G, c, petit='', debout=None):
     import isaure_finition as Fi
     Fi.mains(d, c)
     Fi.bouche(d, LB[ih], TB[ih] - LB[ih] @ c.tete['head'])
+    Fi.affiner_capuche(d)
+    Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
+    q = lambda x: (x - Th) @ Lh
+    d['cheveux_V'] = Fi.nappes(q(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3), q(d['tete_V']), d['tete_F'])[0] @ Lh.T + Th
+    Fi.loger(d, d['corps_V'], d['cheveux_V'])
     Fi.reboucher(d)
     Fi.assouplir(d)
     Fi.ourler(d)

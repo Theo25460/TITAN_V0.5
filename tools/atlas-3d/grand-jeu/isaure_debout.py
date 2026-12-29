@@ -117,7 +117,42 @@ class Debout:
             g = cKDTree(S0[k]).query(S0[k], 24)[1]                              # adouci : la couture ne casse pas
             m = (m * q[:, None])[g].mean(1)
             But[k] = S0[k] + m * (.9 if nom == 'gilet' else .75)
+        # le devant de chemise neuf suit le gilet et la chemise, passe derrière l'un et devant l'autre
+        from mathutils.bvhtree import BVHTree
+        from scipy.ndimage import gaussian_filter, maximum_filter
+        q = np.flatnonzero(s.P == s.P.max())
+        k = np.flatnonzero(np.isin(s.P, (1, 2)))
+        But[q] = S0[q] + (But - S0)[k][cKDTree(S0[k]).query(S0[q], 20)[1]].mean(1)
+        arbre = lambda i: BVHTree.FromPolygons(But.tolist(), s.F[(s.P[s.F] == i).all(1)].tolist())
+        for B, jeu, doux in ((arbre(1), .008, 1), (arbre(s.P.max() - 3), .003, 0)):      # le gilet, puis le col
+            e = np.zeros(len(q))
+            for i, x in enumerate(But[q]):
+                h = B.ray_cast((x[0], x[1] - .3, x[2]), (0, 1, 0), .6)[0]
+                if h is not None and abs(h[1] - x[1]) < .06:
+                    e[i] = max(h[1] + jeu - x[1], 0)
+            e = e.reshape(-1, 21)
+            if not doux:                                                       # le col ne chasse que le coin qui le traversait, vers l'épaule
+                e = e * np.clip((np.arange(len(e)) - 7) / 3, 0, 1)[:, None]
+            e = np.maximum(e, gaussian_filter(maximum_filter(e, 3), 1., mode='nearest'))
+            But[q, 1] += e.ravel()
+        B, n = arbre(s.P.max()), 0
+        for i in np.flatnonzero((s.P == 2) & (tronc.sum(1) > .5)):
+            x = But[i]
+            h = B.ray_cast((x[0], x[1] - .3, x[2]), (0, 1, 0), .6)[0]
+            if h is not None and -.05 < x[1] - h[1] < .005:
+                But[i, 1], n = h[1] + .005, n + 1
+        print('gilet debout :', n, 'points repassés derrière le devant neuf, devant reculé de', round(float(e.max()) * 1000), 'mm')
         import isaure_finition as Fi
+        k, inv, M = Fi.voisins(s.d, Fi.TEE)                                    # le bras tendu : les plis du coude s'ouvrent au lieu de faire des dents
+        x = np.zeros((M.shape[0], 3))
+        x[inv] = But[k]
+        e = np.min([np.linalg.norm(x - T_[TR.NOMS.index(f'forearm_{c}')], axis=1) for c in 'LR'], 0)
+        w = (.6 * np.exp(-(e / .10) ** 4))[:, None]
+        for t in range(16):
+            x += (w if t % 2 == 0 else -w * .94) * (M @ x - x)
+        But[k] = x[inv]
+        h = TR.NOMS.index('head')
+        Fi.loger(s.d, But, (s.d['cheveux_V'] - s.TB[h]) @ s.LB[h] @ L[h].T + T_[h])
         return Fi.taille(s.d, But)
 
     def deplisser(s, x, x0, M, inv, k, Fs, St, Fi):

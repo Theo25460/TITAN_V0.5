@@ -1,6 +1,7 @@
 """Isaure, les finitions de temps_reel.py qui n'ont pas besoin d'une nouvelle cuisson : cheveux en nappes, col et poignets cousus, taille nette, étoffe moins gonflée, peau qui a vécu dehors."""
 import math
 
+import os
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
@@ -136,6 +137,100 @@ def reboucher(d):
         d['corps_F'] = np.concatenate([F, k[a[np.array(neuf)]]])
 
 
+def affiner_capuche(d):
+    """L'allègement avait laissé une capuche en facettes : on recoupe ses triangles et on les repose sur le drap simulé, fin."""
+    from communs import travail
+    K_ = np.load(travail(os.environ.get('ISAURE_CAPE', 'isaure-cape-i.npz')))
+    P, V, F, U, W = pieces(d), d['corps_V'], d['corps_F'], d['corps_U'], d['corps_W']
+    fin = cKDTree(K_['V'])
+    nc = int((P == CAPE).sum())
+    cape = (P[F] == CAPE).all(1)
+    tete = W[:, i_('head')] > .45
+    hood = cape & (tete[F].sum(1) >= 2)
+    long = np.max([np.linalg.norm(V[F[:, i]] - V[F[:, j]], axis=1) for i, j in ((0, 1), (1, 2), (2, 0))], 0)
+    hood &= long > .034                                                        # les petits triangles sont déjà assez fins
+    m, neufs = {}, []
+
+    def milieu(a, b):
+        q = (min(a, b), max(a, b))
+        if q not in m:
+            m[q] = nc + len(neufs)
+            neufs.append(q)
+        return m[q]
+    dec = lambda i: i if i < nc else -i - 1                                    # les autres pièces se décalent ensuite
+    for f in F[hood]:
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            milieu(f[a], f[b])
+    # les bords de couture : un même trait, deux paires de points ; on coupe les deux
+    cle = lambda q: tuple(np.round((V[q[0]] + V[q[1]]) * 1e4).astype(int))
+    coupe = {cle(q) for q in m}
+    Fn = []
+    for f, c in zip(F, cape):
+        if not c:
+            Fn.append([dec(i) for i in f])
+            continue
+        s_ = [(min(f[a], f[b]), max(f[a], f[b])) for a, b in ((0, 1), (1, 2), (2, 0))]
+        g = [milieu(*q) if q in m or cle(q) in coupe else None for q in s_]
+        a, b, c_ = f
+        k = [q is not None for q in g]
+        if all(k):
+            Fn += [[a, g[0], g[2]], [g[0], b, g[1]], [g[2], g[1], c_], [g[0], g[1], g[2]]]
+        elif not any(k):
+            Fn.append(list(f))
+        else:
+            while not (k[0] and (not k[2])):                                   # le premier côté coupé devant
+                a, b, c_ = b, c_, a
+                g, k = g[1:] + g[:1], k[1:] + k[:1]
+            Fn += [[a, g[0], c_], [g[0], b, c_]] if not k[1] else [[a, g[0], c_], [g[0], b, g[1]], [g[0], g[1], c_]]
+    q = np.array(neufs)
+    n = len(q)
+    Fn = np.array(Fn)
+    Fn = np.where(Fn < 0, -Fn - 1 + n, Fn)
+    Vm = V[q].mean(1)
+    e, j = fin.query(Vm)
+    Vm = np.where((e < .010)[:, None], K_['V'][j], Vm).astype(V.dtype)
+    met = lambda A, B: np.concatenate([A[:nc], B.astype(A.dtype), A[nc:]])
+    I = d['corps_I']
+    d['corps_V'], d['corps_U'], d['corps_W'] = met(V, Vm), met(U, U[q].mean(1)), met(W, W[q].mean(1))
+    d['corps_I'] = met(I, I[nc - 1] + 1 + np.arange(n))
+    d['corps_F'] = Fn.astype(F.dtype)
+    k, inv, M = voisins(d, CAPE)
+    X, w = np.zeros((M.shape[0], 3)), np.zeros(M.shape[0])
+    X[inv], w[inv] = d['corps_V'][k], d['corps_W'][k][:, i_('head')] > .45
+    f = inv[Fn[(pieces(d)[Fn] == CAPE).all(1)] - k[0]]
+    E = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    ar, c = np.unique(E, axis=0, return_counts=True)
+    w[np.unique(ar[c == 1])] = 0
+    for t in range(8):                                                         # lissée sans rétrécir
+        X = X + (.5 if t % 2 == 0 else -.52) * w[:, None] * (M @ X - X)
+    d['corps_V'][k] = X[inv]
+    print('capuche :', int(hood.sum()), 'triangles recoupés,', len(Fn) - len(F), 'de plus, drap à', round(float(np.median(e)) * 1000, 1), 'mm')
+
+
+def loger(d, V, H):
+    """La capuche passe par-dessus les cheveux, partout, d'au moins un centimètre."""
+    k, inv, M = voisins(d, CAPE)
+    X = np.zeros((M.shape[0], 3))
+    X[inv] = V[k]
+    c = np.median(H, 0)
+    h = H - c
+    rh = np.linalg.norm(h, axis=1)
+    h /= rh[:, None]
+    v = X - c
+    r = np.linalg.norm(v, axis=1)
+    v /= r[:, None]
+    p = np.zeros(len(X))
+    for i in np.flatnonzero(r < .24):
+        q = h @ v[i] > math.cos(math.radians(9))
+        if q.any():
+            p[i] = np.clip(rh[q].max() + .010 - r[i], 0, .05)
+    fixe = p.copy()
+    for _ in range(6):
+        p = np.maximum(fixe, .5 * p + .5 * (M @ p))
+    V[k] = (X + v * p[:, None])[inv]
+    print('capuche : écartée de', round(float(p.max()) * 1000), 'mm au plus,', int((fixe > 0).sum()), 'points touchaient les cheveux', flush=True)
+
+
 def assouplir(d):
     """Une étoffe ne change pas d'os d'un point à l'autre : les poids passent en douceur, et le bas de la cape suit moins les bras."""
     bras = [i for i, n in enumerate(TR.NOMS) if n.split('_')[0] in ('upper', 'forearm', 'hand')]
@@ -166,7 +261,7 @@ def assouplir(d):
 
 def ourler(d):
     """Les bords découpés par l'allègement étaient en dents de scie : on les reprend comme un ourlet, et on rabat les pointes."""
-    for piece, tours in ((CAPE, 6), (GILET, 10)):
+    for piece, tours in ((CAPE, 6), (GILET, 60)):
         k, inv, M = voisins(d, piece)
         n = M.shape[0]
         X = np.zeros((n, 3))
@@ -181,8 +276,9 @@ def ourler(d):
             S_[:], N_[:] = 0, 0
             np.add.at(S_, e[:, 0], X[e[:, 1]]); np.add.at(S_, e[:, 1], X[e[:, 0]])
             np.add.at(N_, e[:, 0], 1); np.add.at(N_, e[:, 1], 1)
-            b = N_ == 2
-            X[b] = X[b] * .5 + S_[b] / N_[b, None] * .5
+            b = N_ == 2 if piece == CAPE else N_ >= 2
+            q = .5 if t < 10 or t % 2 else -.52                                # puis lissé sans rétrécir
+            X[b] = X[b] * (1 - q) + S_[b] / N_[b, None] * q
         L = X - M @ X
         l = np.linalg.norm(L, axis=1)
         for _ in range(3):
@@ -263,6 +359,12 @@ def basque(d, V, P, F):
     D = np.where(np.isfinite(D), D, np.nanmedian(D))
     D = np.maximum(gaussian_filter1d(D, .8, mode='wrap'), .02)
     k = np.clip(dz / np.interp((th + math.pi) / TAU * n, np.arange(-1, n + 2) + .5, np.r_[D[-1], D, D[:2]]), 0, 1)
+    pg = np.flatnonzero(P == GILET)                                            # le bord cousu va exactement à l'ourlet
+    _, inv = np.unique(np.round(d['corps_V'][pg] * 1e5).astype(int), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    f = inv[F[(P[F] == GILET).all(1)] - pg[0]]
+    e, q = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0, return_counts=True)
+    k = np.where(np.isin(inv[g - pg[0]], e[q == 1]) & (dz > .012), 1., k * .9)
     z = zc - .010 - .072 * k
     rp = contour(V, P, F, (PANTALON,), o, th, z)
     ro = np.median(np.hypot(*(ce - o)[:, :2].T))
@@ -366,7 +468,7 @@ def tomber(d):
     D = gaussian_filter(M - Y, (1.4, 1.4), mode='nearest') * lisse(zc - .02, zc + .05, z) * lisse(1.02, .97, z) * lisse(.17, .125, np.abs(x))[:, None]
     from scipy.interpolate import RegularGridInterpolator
     f = RegularGridInterpolator((x, z), np.clip(D, -.05, .025), bounds_error=False, fill_value=0)
-    k = tronc & (N[:, 1] < .1)
+    k = tronc & ((N[:, 1] < .1) | (P == GILET) & (V[:, 1] < -.03))             # le bord du gilet aussi, d'un seul trait
     dy = f(V[k][:, [0, 2]]) * lisse(.05, -.03, V[k][:, 1]) * (1 - bras[k] / .4)
     V[k, 1] += dy
     _, inv = np.unique(np.round(d['corps_V'] * 1e5).astype(int), axis=0, return_inverse=True)      # les pointes de la toile s'arrondissent
@@ -439,6 +541,13 @@ def tisser(d, c, nor, ao):
             c[m] *= np.clip(t, .45, 1.8)[m][:, None]
         else:
             h, t = fin * .00014, 1 + .06 * fin + .07 * gros
+            b = V[P == CEINTURE].mean(0)                                       # l'aine, étirée debout : une toile unie, ombrée d'un trait continu
+            w = (lisse(.30, .19, np.linalg.norm(R - b, axis=2)) * m)[..., None]
+            o = np.sin(X * 31 + 2 * np.sin(Z * 17)) * np.sin(Y * 23 + 1.3) + .5 * np.sin(X * 67 + Y * 41 + Z * 53)
+            c[:] = c * (1 - w) + np.median(c[m], 0) * (.92 + .07 * o)[..., None] * w
+            nor[:] = nor * (1 - w) + np.array([.5, .5, 1]) * w
+            q = w if ao.ndim == 3 else w[..., 0]
+            ao[:] = ao * (1 - q) + .86 * q
             c[m] *= t[m][:, None]
         pas = np.median(np.linalg.norm(np.diff(R, axis=1), axis=2)[m[:, 1:] & m[:, :-1]])
         gy, gx = np.gradient(np.where(m, h, 0) / pas)
@@ -549,7 +658,7 @@ def coudre(d, LB, TB):
     m = lisse(.010, -.012, h - zc(peau)) * (R < .20) * (d['tete_W'][:, [i_('hand_L'), i_('hand_R'), i_('forearm_twist_L'), i_('forearm_twist_R'), i_('forearm_L'), i_('forearm_R')]].sum(1) < .01)
     peau -= ra / np.maximum(R, 1e-6)[:, None] * (m * np.minimum(.012, R * .4))[:, None]
     bas_ = (h < zc(d['tete_V']) - .012) & (R < .20) & (d['tete_W'][:, [i_(f'{q_}_{k}') for q_ in ('hand', 'forearm', 'forearm_twist') for k in 'LR']].sum(1) < .01) & (d['tete_V'][:, 2] > .8)
-    d['tete_F'] = d['tete_F'][~(bas_[d['tete_F']].sum(1) > 1)]                       # et ce qui est dessous ne sert à rien
+    d['tete_F'] = d['tete_F'][~bas_[d['tete_F']].any(1)]                       # et ce qui est dessous ne sert à rien
     # les poignets
     for k in 'LR':
         av = [i_(f'forearm_{k}'), i_(f'forearm_twist_{k}')]
@@ -598,13 +707,18 @@ def coudre(d, LB, TB):
     av = np.array([[(lambda k: V[s][k, 1].min() if k.any() else np.nan)((np.abs(V[s][:, 0] - p_) < .012) & (np.abs(V[s][:, 2] - q_) < .012)) for q_ in cz] for p_ in cx])
     ok = ~np.isnan(av)
     mx, mz = np.meshgrid(cx, cz, indexing='ij')
-    nx_, nz_ = 13, 21
-    x0_, x1_ = -.060, .100
+    nx_, nz_ = 14, 21
+    x0_, x1_ = -.060, .118
     gx, gz = np.meshgrid(np.linspace(x0_, x1_, nx_), np.linspace(.652, 1.012, nz_), indexing='ij')
     Y = griddata(np.c_[mx[ok], mz[ok]], av[ok], (gx, gz), 'linear')
     Y = np.where(np.isnan(Y), griddata(np.c_[mx[ok], mz[ok]], av[ok], (gx, gz), 'nearest'), Y)
     Y = np.minimum(gaussian_filter(Y, .9, mode='nearest'), Y) - .0036
-    Y += .012 * lisse(.014, 0, np.minimum(gx - x0_, x1_ - gx)) + .006 * lisse(.662, .652, gz)
+    from scipy.interpolate import RegularGridInterpolator
+    g_ = RegularGridInterpolator((gx[:, 0], gz[0]), Y, bounds_error=False, fill_value=np.nan)(V[:, [0, 2]])      # l'ancienne chemise passe derrière le devant neuf
+    k = (P == TEE) & (V[:, 1] < .0) & (V[:, 1] > -.24) & (W[:, [i_(f'{q_}_{c_}') for q_ in ('upper_arm', 'forearm', 'forearm_twist', 'hand') for c_ in 'LR']].sum(1) < .3) & (V[:, 1] < np.nan_to_num(g_, nan=-9) + .006)
+    V[k, 1] = g_[k] + .006
+    print('ancienne chemise repassée derrière :', int(k.sum()), 'points')
+    Y += .008 * lisse(.014, 0, np.minimum(gx - x0_, x1_ - gx)) + .006 * lisse(.662, .652, gz)
     # le haut passe derrière le col
     h_ = (np.stack([gx, Y, gz], -1) - TB[i_('neck')]) @ (TB[i_('head')] - TB[i_('neck')]) / lg_col
     Y += .007 * lisse(-.010, .004, h_ - z0_col.min() + .012)
@@ -623,6 +737,9 @@ def coudre(d, LB, TB):
             h_ = B.ray_cast((X_[i][0], -.40, X_[i][2]), (0, 1, 0), .6)[0]
             if h_ is not None and h_[1] - .05 < X_[i][1] < h_[1] + .008:
                 X_[i][1] = h_[1] + .008
+    from scipy.ndimage import maximum_filter
+    e = (Q[:, 1] - Y.ravel()).reshape(nx_, nz_)                                # il recule en pente douce vers le bord du gilet, sans marche qui prend la lune
+    Q[:, 1] = Y.ravel() + np.maximum(e, gaussian_filter(maximum_filter(e, 3), 1., mode='nearest')).ravel()
     AJ[-1] = (Q, *AJ[-1][1:])
     cache = np.zeros(len(V), bool)
     for i in np.flatnonzero((P == TEE) & (np.abs(V[:, 0]) < .20) & (V[:, 1] < .0) & (V[:, 1] > -.24) & (V[:, 2] < 1.02)):
