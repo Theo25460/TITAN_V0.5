@@ -98,6 +98,17 @@ def aretes(m, L, g, pas=.36, t=(.17, .15, .15), saut=.0, te=NEUVE):
     m.t = (1, 1, 1)
 
 
+def lanterne(m, g, x, y, z):
+    """Une lanterne de fer : un pied, quatre montants, un chapeau pointu, et des vitres que « allumer » (places.mjs) sait allumer."""
+    v0 = len(m.V); h = [(x + a * .075, y + b, z + c * .075) for b in (-.15, .13) for a, c in COINS]; m.t = VITRE_[0]; nappe(m, h, [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)]); m.T[v0:] = [VITRE_[1]] * 4 + [VITRE_[0]] * 4; m.franc = getattr(m, 'franc', {}); m.franc.update({i: .85 for i in range(v0, len(m.V))})
+    m.t = (.26, .25, .26); bloc(m, (x, y - .17, z), (.22, .04, .22), g); c = [(x + a * .15, y + .13, z + b * .15) for a, b in COINS]; nappe(m, c + [(x, y + .30, z)], [[i, (i + 1) % 4, 4] for i in range(4)])
+    if not LOIN[0]: [tube(m, [(x + a * .085, y - .16, z + b * .085), (x + a * .085, y + .14, z + b * .085)], [.014, .014], 3, 'uni', g, bouts=False) for a, b in COINS]
+
+
+VITRE_ = ((.70, .47, .27), (.62, .42, .26), (.34, .31, .31), (.40, .37, .37))
+COINS = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+
+
 def bardeaux(m, a, b, c, d, nu, nv, g, te, lib=lambda x, y, z: True, ordre=None, ep=.045):
     """Un pan couvert de bardeaux, un par un. a, b : le bas (gauche, droite) ; d, c : le haut. Chacun a sa longueur, sa teinte et se soulève un peu."""
     a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d)); n = np.cross(b - a, d - a); n /= np.linalg.norm(n); n = n if n[1] > 0 else -n; Q = lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v; H = np.linalg.norm(d - a); L = np.linalg.norm(b - a)
@@ -185,7 +196,8 @@ def patine(m):
     grand, petit, fin = _flou(V, 2.6, 1), _flou(V, .85, 2), _flou(V, .30, 3); mousse = np.clip(_flou(V, 1.5, 5) * 1.3 + petit * .6 + N[:, 2] * .30 - .12, 0, 1); mix = lambda k, c, q: T_.__setitem__(k, T_[k] * (1 - q[k][:, None]) + T_[k] * np.array(c) * q[k][:, None])
     murs = np.isin(ma, ('mur', 'roche')); bois = ma == 'bois'; chaume = ma == 'chaume'; chaux_ = (ma == 'toile') & (T_.min(1) > .7) & (T_.max(1) < 1.35)
     T_[murs] *= (1 + .20 * grand + .16 * petit)[murs][:, None] * (1 + np.outer(petit, (.05, 0, -.06)))[murs]
-    pied = np.clip(1 - h / .75 + .25 * petit, 0, 1); mix(murs, (.56, .55, .40), pied * .85); mix(murs & ~toit, (.72, .86, .52), mousse * .55)
+    pied = np.clip(1 - h / .75 + .25 * petit, 0, 1); mix(murs, (.56, .55, .40), pied * .85 * np.where((ma == 'roche') & (N[:, 1] > .6), .25, 1));     # une dalle posée à plat garde sa pierre
+    mix(murs & ~toit, (.72, .86, .52), mousse * .55)
     k = bois & toit; T_[k] *= (1 + .24 * grand + .15 * petit)[k][:, None]; mix(k, (.80, .88, 1.02), np.clip(.45 + .55 * grand, 0, 1) * .75); mix(k, (.46, .62, .28), mousse * .95)
     k = bois & ~toit; T_[k] *= (1 + .16 * petit + .12 * fin)[k][:, None]; mix(k, (.50, .47, .42), np.clip(1 - h / .40, 0, 1) * .8); mix(k, (.80, .86, .94), np.clip(grand, 0, 1) * .45)
     k = chaume; T_[k] *= (1 + .24 * grand + .16 * petit)[k][:, None]; mix(k, (.80, .84, .92), np.clip(.35 + .65 * _flou(V, 1.9, 8), 0, 1) * .55); mix(k, (.48, .66, .30), mousse * .95)

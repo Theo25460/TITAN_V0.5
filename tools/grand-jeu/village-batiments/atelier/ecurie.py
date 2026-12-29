@@ -3,7 +3,10 @@ usage : ecurie.py [0 1 2 3], puis node emballer.mjs ecurie
 Repère du bâtiment : z négatif vers la caméra, x positif à gauche de l'écran. À gauche les stalles et leur enclos, à droite la grange à foin."""
 from commun import *
 from commun import _planche, _pierre
-SITE = 'grange'; BORDS[0] = 0
+SITE = 'grange'; BORDS[0] = 0; PATINE[0] = 1
+MUR_, OS, PORTE_, CLOS = np.array([.66, .53, .41]), (.50, .39, .30), (.40, .52, .38), (.62, .54, .45)      # les planches passées, la charpente foncée, les portes au vert usé, les clôtures grises
+FER = (.38, .39, .42)
+GRANGE, APPENTIS = (.52, .50, .45), (.66, .56, .45)                                # deux toits : la grange, grise et moussue ; les stalles et la remise, plus jeunes
 SX0, SX1, SZ, SF, SH, SB = .75, 3.55, -1.75, 2.05, 2.22, 3.02                    # les stalles : x, l'avant, le fond, la hauteur du toit devant, puis derrière
 CX, DX, GZ, GF, GH, GT = -1.02, 1.62, -1.95, 2.15, 2.55, 4.85                    # la grange : milieu, demi-largeur, l'avant, le fond, la sablière, le faîte
 FOIN, FOIN2 = (1.24, 1.02, .52), (1.05, .86, .46)
@@ -49,9 +52,10 @@ def auge(m, g, x, z, a, te, eau=1, L=1.5):
     y = float(W.lieu.hauteur(x, z)); d = np.array([math.cos(a), 0, math.sin(a)]) * L / 2; s = np.array([-d[2], 0, d[0]]); s = s / np.linalg.norm(s); c = np.array([x, y, z]); m.t = te
     for q in (-1, 1): planche(m, c - d + s * .24 * q + [0, .36, 0], c + d + s * .24 * q + [0, .36, 0], .10, .34, g); planche(m, c + d * q - s * .24 + [0, .34, 0], c + d * q + s * .24 + [0, .34, 0], .10, .30, g); LOIN[0] or planche(m, c + d * q * .6 - s * .36 + [0, .09, 0], c + d * q * .6 + s * .36 + [0, .09, 0], .16, .18, g)
     m.t = (.30, .42, .48) if eau else (.42, .36, .30); nappe(m, [c - d - s * .22 + [0, .42 if eau else .22, 0], c - d + s * .22 + [0, .42 if eau else .22, 0], c + d + s * .22 + [0, .42 if eau else .22, 0], c + d - s * .22 + [0, .42 if eau else .22, 0]], [[0, 1, 2, 3]])
+    if eau: m.T[-4:] = [(.20, .29, .30), (.33, .42, .43), (.42, .52, .54), (.24, .33, .35)]
 
 
-def cloture(m, g, L, k, te=(.80, .68, .56), h=1.08, rails=(.46, .92), pas=1.5):
+def cloture(m, g, L, k, te=CLOS, h=1.08, rails=(.46, .92), pas=1.5):
     """Des poteaux et deux lisses ; chaque lisse dépasse un peu."""
     for a, b in zip(L[:-1], L[1:]):
         a, b = np.array(a, float), np.array(b, float); n = max(1, round(np.linalg.norm(b - a) / pas)); Q = [a + (b - a) * i / n for i in range(n + 1)]
@@ -88,16 +92,16 @@ def stalles(m, g, k, toit=0):
     """Deux stalles sous un toit d'une seule pente ; la litière, la cloison, le râtelier."""
     k(0); m.t = (.74, .62, .42); nappe(m, [(SX0, .03, SZ), (SX0, .03, SF - .2), (SX1, .03, SF - .2), (SX1, .03, SZ)], [[0, 1, 2, 3]], 'chaume', [[(0, 0), (0, 3), (2.4, 3), (2.4, 0)]])
     M = (SX0 + SX1) / 2
-    for x in (SX0, M, SX1): k(.08); m.t = (.86, .72, .57); perche(m, (x, -.3, SZ), (x, SH - .10, SZ), .095, g, 7); k(.12); perche(m, (x, -.3, SF - .15), (x, SB - .16, SF - .15), .085, g, 6)
-    k(.18); m.t = (.80, .66, .52); perche(m, (SX0 - .3, SH - .10, SZ), (SX1 + .3, SH - .06, SZ), .085, g, 7)
+    for x in (SX0, M, SX1): k(.08); m.t = (.62, .50, .39); perche(m, (x, -.3, SZ), (x, SH - .10, SZ), .095, g, 7); k(.12); perche(m, (x, -.3, SF - .15), (x, SB - .16, SF - .15), .085, g, 6)
+    k(.18); m.t = (.60, .48, .38); perche(m, (SX0 - .3, SH - .10, SZ), (SX1 + .3, SH - .06, SZ), .085, g, 7)
     n = 3 if LOIN[0] else 6
     for i in range(n): k(.24 + .02 * i); m.t = tuple(np.array([.78, .65, .52]) * g.uniform(.8, 1.1)); y = .16 + 1.55 * (i + .5) / n; planche(m, (SX1 + .02, y, SZ + .05), (SX1 + .02, y, SF - .15), 1.55 / n - .02, .05, g, haut=(1, 0, 0)); i % 2 or planche(m, (M, y, SZ + .1), (M, y, SF - .3), 1.55 / n * 2 - .04, .05, g, haut=(1, 0, 0))
-    for x, o in (((SX0 + M) / 2, 1.9), ((SX1 + M) / 2, 2.05)): demi_porte(m, g, x, SZ, M - SX0 - .22, 1.92, o, (.98, .80, .60), lambda u: k(.36 + .1 * u))
+    for x, o in (((SX0 + M) / 2, 1.9), ((SX1 + M) / 2, 2.05)): demi_porte(m, g, x, SZ, M - SX0 - .22, 1.92, o, PORTE_, lambda u: k(.36 + .1 * u))
     k(.5); m.t = FOIN2; nappe(m, [(SX0 + .2, 1.15, SF - .75), (SX0 + .2, 1.75, SF - .35), (SX1 - .2, 1.75, SF - .35), (SX1 - .2, 1.15, SF - .75)], [[0, 1, 2, 3]], 'chaume')
     x = SX0 - .38                                                                 # sous les bardeaux du niveau 3, les mêmes planches attendent, sans épaisseur
     while x < SX1 + .3:
         l = g.uniform(.22, .32) * (2 if LOIN[0] else 1)
-        for r, (z0, z1) in enumerate(((SF + g.uniform(0, .18), .20 + g.uniform(-.12, .12)), (.42 + g.uniform(-.1, .1), SZ - .38 + g.uniform(-.14, .12)))): k(.55 + .3 * (x - SX0) / 3 + .06 * r); m.t = tuple(np.array([.74, .68, .62] if g.random() < .6 else [1.02, .84, .64]) * g.uniform(.80, 1.12)); dy = .05 + .035 * (1 - r) - .05 * toit; feuille(m, toit, (x + l / 2, pente(z0) + dy - .03 * (r == 0), z0), (x + l / 2, pente(z1) + dy, z1), l - .012, .035, g)
+        for r, (z0, z1) in enumerate(((SF + g.uniform(0, .18), .20 + g.uniform(-.12, .12)), (.42 + g.uniform(-.1, .1), SZ - .38 + g.uniform(-.14, .12)))): k(.55 + .3 * (x - SX0) / 3 + .06 * r); m.t = tuple(np.array([.62, .58, .53] if g.random() < .55 else [.70, .56, .43] if g.random() < .7 else [.92, .76, .56]) * g.uniform(.80, 1.12)); dy = .05 + .035 * (1 - r) - .05 * toit; feuille(m, toit, (x + l / 2, pente(z0) + dy - .03 * (r == 0), z0), (x + l / 2, pente(z1) + dy, z1), l - .012, .035, g)
         x += l
     for x, z in () if toit else ((1.0, -.9), (2.1, .2), (3.1, -1.2), (2.9, 1.3)): k(.95); m.t = VIEILLE; pierre(m, (x, pente(z) + .13, z), (.15, .08, .12), g, 1, .12, .05, 'ecorce' if math.hypot(x - TROU[1][0], z - TROU[1][2]) < 1.5 else 'roche')
 
@@ -119,19 +123,19 @@ def niveau(m, g, n):
 def grange(m, g, e, n):
     """1 : la charpente. 2 : les murs de planches. 3 : les bardeaux. 4 : la potence, sa poulie, le foin et la grande porte."""
     X0, X1 = CX - DX, CX + DX; pig = lambda x: GH + (GT - GH) * (1 - abs(x - CX) / DX)
-    m.t = (.90, .74, .58)
+    m.t = OS
     for z in (GZ, (GZ + GF) / 2, GF):
         for x in (X0, X1): e(1, .1); planche(m, (x, -.2, z), (x, GH, z), .17, .17, g, haut=(1, 0, 0))
         e(1, .5); planche(m, (X0 - .05, GH, z), (X1 + .05, GH, z), .17, .16, g)
         for s in (-1, 1): e(1, .6); planche(m, (CX + s * DX, GH, z), (CX, GT - .05, z), .15, .13, g, haut=(0, 0, 1))
     for x, y in ((X0, GH), (X1, GH), (CX, GT - .06)): e(1, .8); planche(m, (x, y, GZ - .1), (x, y, GF + .1), .16, .16, g, haut=(0, 1, 0))
     # le pignon : des planches debout, la porte à foin en haut, la grande porte en bas
-    nb = 7 if LOIN[0] else 15; te = np.array([1.06, .84, .60]); PH = (CX - .52, CX + .52, 2.82, 3.92); PP = (CX - .78, CX + .78, 0, 2.05)
+    nb = 7 if LOIN[0] else 15; te = MUR_; PH = (CX - .52, CX + .52, 2.82, 3.92); PP = (CX - .78, CX + .78, 0, 2.05)
     for i in range(nb):
         x = X0 + 2 * DX * (i + .5) / nb; Y0, Y1 = .02, pig(x) - .03; T = [(Y0, Y1)]
         for a, b, y0, y1 in (PH, PP): T = [q for (u, v) in T for q in ([(u, v)] if not a < x < b else [(u, min(v, y0)), (max(u, y1), v)]) if q[1] - q[0] > .06]
         for u, v in T: e(2, .1 + .5 * i / nb); m.t = tuple(te * g.uniform(.80, 1.12)); planche(m, (x, u, GZ - .10), (x, v, GZ - .10), 2 * DX / nb - .012, .05, g, haut=(0, 0, 1))
-    e(2, .7); m.t = tuple(te * .70); planche(m, (X0, GH + .02, GZ - .16), (X1, GH + .02, GZ - .16), .16, .05, g, haut=(0, 0, 1))
+    e(2, .7); m.t = OS; planche(m, (X0, GH + .02, GZ - .16), (X1, GH + .02, GZ - .16), .16, .05, g, haut=(0, 0, 1))
     for a, b, y0, y1 in (PH, PP):
         for x in (a, b): planche(m, (x, y0, GZ - .16), (x, y1, GZ - .16), .11, .05, g, haut=(0, 0, 1))
         planche(m, (a - .06, y1, GZ - .17), (b + .06, y1, GZ - .17), .13, .06, g, haut=(0, 0, 1))
@@ -142,9 +146,9 @@ def grange(m, g, e, n):
     m.t = (.17, .14, .13); e(2, .2); bloc(m, (CX, 1.0, GZ + .55), (1.5, 2.0, .02), g); bloc(m, (CX, 3.3, GZ + .62), (1.04, 1.3, .02), g)
     z0, z1 = GZ - .62, GF + .30; b = .34; y0 = GH - b * (GT - GH) / DX
     for s in (-1, 1):
-        A, B, C, D = (CX + s * (DX + b), y0 + .10, z0), (CX + s * (DX + b), y0 + .10, z1), (CX, GT + .10, z1), (CX, GT + .10, z0); A, B, C, D = (A, B, C, D) if s < 0 else (B, A, D, C); bardeaux(m, A, B, C, D, 13, 8, g, (1.00, .80, .60), ordre=lambda v: e(3, .05 + .8 * v))
-    e(3, .93); m.t = (.78, .60, .44); [planche(m, (CX + s * .10, GT + .10, z0), (CX + s * .10, GT + .10, z1), .22, .05, g, haut=(s * .8, .6, 0)) for s in (-1, 1)]
-    e(3, .97); m.t = (.86, .68, .50); [planche(m, (CX + s * (DX + b), y0 + .02, z0 + .03), (CX, GT + .02, z0 + .03), .17, .05, g, haut=(0, 0, 1)) for s in (-1, 1)]
+        A, B, C, D = (CX + s * (DX + b), y0 + .10, z0), (CX + s * (DX + b), y0 + .10, z1), (CX, GT + .10, z1), (CX, GT + .10, z0); A, B, C, D = (A, B, C, D) if s < 0 else (B, A, D, C); bardeaux(m, A, B, C, D, 13, 8, g, GRANGE, ordre=lambda v: e(3, .05 + .8 * v))
+    e(3, .93); m.t = tuple(np.array(GRANGE) * 1.1); [planche(m, (CX + s * .10, GT + .10, z0), (CX + s * .10, GT + .10, z1), .22, .05, g, haut=(s * .8, .6, 0)) for s in (-1, 1)]
+    e(3, .97); m.t = OS; [planche(m, (CX + s * (DX + b), y0 + .02, z0 + .03), (CX, GT + .02, z0 + .03), .17, .05, g, haut=(0, 0, 1)) for s in (-1, 1)]
     # la potence : une poutre qui sort du faîte, la poulie, la corde, une botte en l'air
     e(4, .1); m.t = (.92, .76, .60); planche(m, (CX, GT - .32, GZ), (CX, GT - .28, GZ - 1.25), .17, .17, g); LOIN[0] or planche(m, (CX, GT - 1.0, GZ - .12), (CX, GT - .38, GZ - .8), .10, .10, g, haut=(1, 0, 0))
     e(4, .3); m.t = (.46, .47, .50); tube(m, [(CX - .05, GT - .58, GZ - 1.12), (CX + .05, GT - .58, GZ - 1.12)], [.15, .15], 9, 'uni', g); m.t = (.86, .76, .56); [tube(m, [(CX + .01, GT - .56, GZ - 1.12 + q * .14), (CX + .01, 1.98 if q < 0 else 1.0, GZ - 1.12 + q * .14 - (0 if q < 0 else .35))], .018, 4, 'uni', g, bouts=False) for q in ((-1,) if LOIN[0] else (-1, 1))]
@@ -153,18 +157,19 @@ def grange(m, g, e, n):
     for s, o in ((-1, 2.15), (1, 2.0)):                                            # les volets de la porte à foin, puis la grande porte en deux battants coupés
         w = np.array([-s * math.cos(o), 0, -math.sin(o)]) * .52; c = np.array([CX + s * .55, 0, GZ - .16]); e(4, .6)
         for i in range(1 if LOIN[0] else 2): m.t = tuple(te * g.uniform(.86, 1.1)); q = c + w * (i + .5) / (1 if LOIN[0] else 2); planche(m, q + [0, 2.86, 0], q + [0, 3.9, 0], .52 if LOIN[0] else .25, .045, g, haut=np.cross(w, [0, 1, 0]))
-    demi_porte(m, g, CX - .39, GZ - .10, .76, 2.0, 1.75, (1.02, .82, .60), lambda u: e(4, .7 + .1 * u)); demi_porte(m, g, CX + .39, GZ - .10, .76, 2.0, .9, (1.02, .82, .60), lambda u: e(4, .8 + .1 * u))
+    demi_porte(m, g, CX - .39, GZ - .10, .76, 2.0, 1.75, PORTE_, lambda u: e(4, .7 + .1 * u)); demi_porte(m, g, CX + .39, GZ - .10, .76, 2.0, .9, PORTE_, lambda u: e(4, .8 + .1 * u))
+    e(4, .9); m.t = OS; LOIN[0] or planche(m, (CX - 1.12, 2.28, GZ - .1), (CX - 1.12, 2.28, GZ - .55), .07, .07, g, haut=(1, 0, 0)); lanterne(m, g, CX - 1.12, 1.92, GZ - .48)
     e(4, .95); fer(m, CX, 2.38, GZ - .22, .15, FER, g)
 
 
 def trois(m, g, E):
     """1 : la remise à chariot, contre la grange. 2 : son toit et son chariot. 3 : les bardeaux des stalles et leurs deux lucarnes. 4 : le pigeonnier sur le faîte. 5 : la girouette. 6 : l'auge de pierre et le pavé. 7 : le portique de l'enclos."""
-    X0 = CX - DX; R0, R1 = X0 - 1.55, X0 - .12; te = (.94, .75, .57); hz = lambda x: 1.72 + (GH - .12 - 1.72) * (x - R0) / (R1 - R0)
-    for z in (GZ + .1, .1, GF - .1): E(1, .2); y = float(W.lieu.hauteur(R0, z)); m.t = (.90, .74, .58); planche(m, (R0, y - .3, z), (R0, 1.70, z), .15, .15, g, haut=(1, 0, 0)); E(1, .5); planche(m, (R0 - .1, 1.70, z), (R1, hz(R1) - .04, z), .13, .12, g, haut=(0, 0, 1))
-    E(1, .8); planche(m, (R0, 1.70, GZ - .2), (R0, 1.70, GF), .15, .14, g); bardeaux(m, (R0 - .28, hz(R0 - .28) + .10, GZ - .35), (R0 - .28, hz(R0 - .28) + .10, GF + .15), (R1 + .05, hz(R1) + .12, GF + .15), (R1 + .05, hz(R1) + .12, GZ - .35), 12, 4, g, te, ordre=lambda v: E(2, .05 + .5 * v))
-    x, z, y = (R0 + R1) / 2 + .02, GZ + .15, .02; E(2, .7); m.t = (1.06, .84, .60)          # le chariot : la caisse, les ridelles, les brancards, deux roues
+    X0 = CX - DX; R0, R1 = X0 - 1.55, X0 - .12; te = APPENTIS; hz = lambda x: 1.72 + (GH - .12 - 1.72) * (x - R0) / (R1 - R0)
+    for z in (GZ + .1, .1, GF - .1): E(1, .2); y = float(W.lieu.hauteur(R0, z)); m.t = OS; planche(m, (R0, y - .3, z), (R0, 1.70, z), .15, .15, g, haut=(1, 0, 0)); E(1, .5); planche(m, (R0 - .1, 1.70, z), (R1, hz(R1) - .04, z), .13, .12, g, haut=(0, 0, 1))
+    E(1, .8); planche(m, (R0, 1.70, GZ - .2), (R0, 1.70, GF), .15, .14, g); bardeaux(m, (R0 - .28, hz(R0 - .28) + .10, GZ - .35), (R0 - .28, hz(R0 - .28) + .10, GF + .15), (R1 + .05, hz(R1) + .12, GF + .15), (R1 + .05, hz(R1) + .12, GZ - .35), 10, 4, g, te, ordre=lambda v: E(2, .05 + .5 * v))
+    x, z, y = (R0 + R1) / 2 + .02, GZ + .15, .02; E(2, .7); m.t = (.80, .64, .48)          # le chariot : la caisse, les ridelles, les brancards, deux roues
     planche(m, (x, .68, z - .75), (x, .68, z + 1.0), .86, .06, g); [planche(m, (x + s * .42, .92, z - .75), (x + s * .42, .92, z + 1.0), .05, .38, g) for s in (-1, 1)]; planche(m, (x - .42, .90, z - .74), (x + .42, .90, z - .74), .05, .34, g); m.t = (.86, .70, .54); LOIN[0] or [planche(m, (x + s * .30, .60, z - .7), (x + s * .27, .12, z - 1.85), .07, .07, g) for s in (-1, 1)]; LOIN[0] or [roue(m, (x + s * .56, .48, z), .47, (1, 0, 0), g, (.92, .74, .56), 5, 10) for s in (-1, 1)]
-    bardeaux(m, (SX0 - .10, SH + .02, SZ - .42), (SX1 + .36, SH + .02, SZ - .42), (SX1 + .36, SB + .12, SF + .12), (SX0 - .10, SB + .12, SF + .12), 13, 6, g, te, ordre=lambda v: E(3, .05 + .55 * v)); M = (SX0 + SX1) / 2
+    bardeaux(m, (SX0 - .10, SH + .02, SZ - .42), (SX1 + .36, SH + .02, SZ - .42), (SX1 + .36, SB + .12, SF + .12), (SX0 - .10, SB + .12, SF + .12), 10, 6, g, te, ordre=lambda v: E(3, .05 + .55 * v)); M = (SX0 + SX1) / 2
     for x in ((SX0 + M) / 2, (SX1 + M) / 2):                                       # une lucarne en bâtière au-dessus de chaque porte
         E(3, .7); z0, z1 = SZ - .56, SZ + 1.05; h0, h1 = SH + .12, SH + .78; m.t = tuple(np.array(te) * 1.05); m.ajoute([(x - .60, h0 - .08, z0 + .12), (x, h1 - .03, z0 + .12), (x + .60, h0 - .08, z0 + .12)], [[0, 1, 2]], [[(0, 0), (.6, .6), (0, 1.2)]], 'bois')
         for s in (-1, 1): A, B, C, D = (x + s * .72, h0 - .06, z0), (x + s * .72, h0 - .06, z1 - .75), (x, h1, z1 + .55), (x, h1, z0); A, B, C, D = (A, B, C, D) if s < 0 else (B, A, D, C); bardeaux(m, A, B, C, D, 4, 3, g, te, ordre=lambda v: E(3, .75 + .2 * v))
@@ -172,16 +177,16 @@ def trois(m, g, E):
     # le pigeonnier : une petite maison carrée à cheval sur le faîte, ses trous, son toit pointu
     zc, r, y0, y1 = .25, .52, GT - .55, GT + .78
     for i, (dx, dz) in enumerate(((0, -1), (1, 0), (-1, 0))):
-        for j in range(2 if LOIN[0] else 4): u = -r + 2 * r * (j + .5) / (2 if LOIN[0] else 4); c = np.array([CX + dx * r + (u if dz else 0), 0, zc + dz * r + (u if dx else 0)]); E(4, .1 + .1 * j); m.t = tuple(np.array([1.10, .90, .68]) * g.uniform(.86, 1.08)); planche(m, c + [0, y0, 0], c + [0, y1, 0], 2 * r / (2 if LOIN[0] else 4) - .01, .05, g, haut=(dx, 0, dz))
+        for j in range(2 if LOIN[0] else 4): u = -r + 2 * r * (j + .5) / (2 if LOIN[0] else 4); c = np.array([CX + dx * r + (u if dz else 0), 0, zc + dz * r + (u if dx else 0)]); E(4, .1 + .1 * j); m.t = tuple(np.array((.86, .80, .68)) * g.uniform(.82, 1.08)); planche(m, c + [0, y0, 0], c + [0, y1, 0], 2 * r / (2 if LOIN[0] else 4) - .01, .05, g, haut=(dx, 0, dz))
     E(4, .5); m.t = (.16, .13, .13); [bloc(m, (CX + u, y0 + .84 + h, zc - r - .035), (.15, .17, .03), g) for u in (-.24, .24) for h in (0, .30)]; m.t = (.86, .68, .52); [planche(m, (CX - .5, y0 + .72 + h, zc - r - .09), (CX + .5, y0 + .72 + h, zc - r - .09), .14, .035, g) for h in ((0,) if LOIN[0] else (0, .30))]
     q, T_ = r + .24, y1 + .82; P4 = [(CX - q, y1 - .06, zc - q), (CX + q, y1 - .06, zc - q), (CX + q, y1 - .06, zc + q), (CX - q, y1 - .06, zc + q)]
     for i in (0, 1, 3): j = (i + 1) % 4; bardeaux(m, P4[i], P4[j], (CX + (.03 if j in (1, 2) else -.03), T_, zc), (CX + (.03 if i in (1, 2) else -.03), T_, zc), 5, 3, g, te, ordre=lambda v: E(4, .6 + .35 * v))
     girouette(m, g, lambda u: E(5, u), CX, T_, zc)
     # l'auge de pierre devant la grange, et le pavé qui y mène
-    x, z = -2.55, -3.0; y = float(W.lieu.hauteur(x, z)); E(6, .3); m.t = NEUVE; [_pierre(m, (x + a, y + .24, z + b), t, g, 1, .03, .02, 'mur', np.eye(3)) for a, b, t in ((0, -.33, (.74, .27, .10)), (0, .33, (.74, .27, .10)), (-.64, 0, (.10, .26, .24)), (.64, 0, (.10, .26, .24)))]; E(6, .5); m.t = (.30, .44, .50); nappe(m, [(x - .55, y + .42, z - .26), (x - .55, y + .42, z + .26), (x + .55, y + .42, z + .26), (x + .55, y + .42, z - .26)], [[0, 1, 2, 3]])
+    x, z = -2.55, -3.0; y = float(W.lieu.hauteur(x, z)); E(6, .3); m.t = NEUVE; [_pierre(m, (x + a, y + .24, z + b), t, g, 1, .03, .02, 'mur', np.eye(3)) for a, b, t in ((0, -.33, (.74, .27, .10)), (0, .33, (.74, .27, .10)), (-.64, 0, (.10, .26, .24)), (.64, 0, (.10, .26, .24)))]; E(6, .5); m.t = (.30, .44, .50); nappe(m, [(x - .55, y + .42, z - .26), (x - .55, y + .42, z + .26), (x + .55, y + .42, z + .26), (x + .55, y + .42, z - .26)], [[0, 1, 2, 3]]); m.T[-4:] = [(.20, .29, .30), (.33, .42, .43), (.42, .52, .54), (.24, .33, .35)]
     for i in range(0, 20, 1 + 3 * LOIN[0]): a, q = i * 2.4, .35 + .42 * math.sqrt(i); E(6, .6 + .015 * i); dalle(m, CX - .1 + q * math.cos(a) * .8, -2.95 + q * math.sin(a) * .52, g.uniform(.24, .36), g, tuple(np.array(W.DALLE) * g.uniform(.78, 1.04)))
     # le portique : deux poteaux, une traverse courbe, un grand fer à cheval
-    z = -4.78; ya, yb = (float(W.lieu.hauteur(x, z)) for x in (1.40, 2.52)); m.t = (.92, .76, .60); E(7, .1); perche(m, (1.40, ya - .3, z), (1.40, ya + 2.35, z), .10, g, 7); perche(m, (2.52, yb - .3, z), (2.52, yb + 2.35, z), .10, g, 7); E(7, .5); perche(m, (1.05, ya + 2.36, z), (2.87, yb + 2.40, z), .10, g, 7); E(7, .8); fer(m, 1.96, ya + 2.06, z - .13, .21, FER, g)
+    z = -4.78; ya, yb = (float(W.lieu.hauteur(x, z)) for x in (1.40, 2.52)); m.t = CLOS; E(7, .1); perche(m, (1.40, ya - .3, z), (1.40, ya + 2.35, z), .10, g, 7); perche(m, (2.52, yb - .3, z), (2.52, yb + 2.35, z), .10, g, 7); E(7, .5); perche(m, (1.05, ya + 2.36, z), (2.87, yb + 2.40, z), .10, g, 7); E(7, .8); fer(m, 1.96, ya + 2.06, z - .13, .21, FER, g)
 
 
 def girouette(m, g, k, x, y, z):

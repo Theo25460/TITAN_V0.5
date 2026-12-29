@@ -8,8 +8,8 @@ export const LIEUX = { longue_vue: lieu(0.55, -2.5, P, { y: 6.065 }), cor: lieu(
 export const GESTE = { galerie_est: "longue_vue", poulie: "guette", echelle: "debout" };
 export const NIVEAU = { galerie_est: 3, poulie: 3 };
 export const pieces = () => [];
-// Une lampe par niveau. Au niveau 3, deux lanternes sont dans le fichier : leur verre s'allume avec « allumer », le jeu n'a qu'à les éclairer.
-export const LAMPE = { 2: [{ ...ici(-1.35, -1.9), y: 7.9 }], 3: [{ ...ici(-2.99, -2.99), y: 7.45 }, { ...ici(2.99, -2.99), y: 7.45 }] };
+// Les lanternes du fichier, par niveau, un peu devant leur verre pour éclairer la façade : à donner aux deux places libres de soir.poser, [x, y, z, f]. Le verre lui-même s'allume avec « allumer ».
+export const LAMPE = { 1: [{ ...ici(0.63, -2.2), y: 4.6, f: 0.7 }], 2: [{ ...ici(0, -2.75), y: 6.5, f: 1.1 }], 3: [{ ...ici(0, -3.1), y: 6.5, f: 1.2 }, { ...ici(0, -2.3), y: 10.0, f: 0.45 }] };
 // Le feu du sommet : la corbeille et ses braises sont dans le fichier, les flammes sont au jeu. Il se voit du brouillard.
 export const FEU = { 3: { ...ici(0, 0), y: 12.35, r: 0.5 } };
 // La cloche : son pied, et de combien elle peut se balancer sans toucher le bras. Elle ne bouge pas dans le fichier.

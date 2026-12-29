@@ -169,8 +169,8 @@ GORGE, NUQUE = 1.5 * math.pi, .5 * math.pi
 ecart = lambda a, b: (np.asarray(a) - b + math.pi) % math.tau - math.pi
 
 
-def bande(t, q, large, haut, teinte, pli, n=60, m=9, creux=.003, biais=0):
-    """Un tour de cou de tissu : le bord sous le poil, le milieu qui dépasse. q(a) : sa place ; pli(a, v) : ses plis ; teinte(a, v)."""
+def bande(t, q, large, haut, teinte, pli, n=60, m=9, creux=.003, biais=0, tient=None):
+    """Un tour de cou de tissu : le bord sous le poil, le milieu qui dépasse. q(a) : sa place ; pli(a, v) : ses plis ; teinte(a, v). tient(a) : là où le tour est accroché, si ce n'est pas sous lui."""
     a = np.arange(n) / n * math.tau
     v = np.linspace(-1, 1, m)
     A, W = np.meshgrid(a, v, indexing='ij')
@@ -179,7 +179,7 @@ def bande(t, q, large, haut, teinte, pli, n=60, m=9, creux=.003, biais=0):
     H = -creux + (h + creux) * (1 - np.abs(W) ** 2.6) ** .75 + p * (1 - W ** 4)
     P = t.p.place(A + biais * W, q(A) + W * l / 2, H)
     o = np.clip(.62 + .38 * (1 - np.abs(W) ** 3) + p * 90, .35, 1.12)
-    t.nappe(P, teinte(A, W) * o[..., None], t.p.lire(t.p.P, A, q(A)), True)
+    t.nappe(P, teinte(A, W) * o[..., None], t.p.lire(t.p.P, A, (tient or q)(A)), True)
 
 
 def foulard(t):
@@ -266,11 +266,12 @@ def echarpe(t):
     A_, B_ = np.array([.095, .150, .085]), np.array([.47, .43, .33])
     laine = lambda d: lambda a, v: np.where((((np.round(a / math.tau * 72) + d) % 8) < 3)[..., None], B_, A_) * (1 + .10 * np.cos(np.round(a / math.tau * 72) * math.pi))[..., None]
     maille = lambda a, v: 1 + .10 * np.sin(a * 96) * np.sin(v * 9)
-    q1, q2 = lambda a: -.020 + .012 * np.sin(a) - .004 * np.cos(a), lambda a: .009 + .017 * np.sin(a) + .005 * np.cos(a)
+    q1, q2 = lambda a: -.017 + .012 * np.sin(a) - .004 * np.cos(a), lambda a: .008 + .017 * np.sin(a) + .005 * np.cos(a)
+    q0 = lambda a: (q1(a) + q2(a)) / 2                                                 # les deux tours tiennent au même endroit : couché, ils ne se séparent plus
     p1 = lambda a, v: .0034 * np.sin(v * 4.6 + 1.9 * np.sin(a + 1)) + .0014 * np.sin(v * 9 - 2 * a)
     p2 = lambda a, v: .0036 * np.sin(v * 4.2 - 1.7 * np.sin(a * 1 + 2)) + .0014 * np.sin(v * 8 + 3 * a)
-    bande(t, q1, lambda a: .034 + .005 * np.sin(a * 2), lambda a: .0105 + .002 * np.sin(2 * a), laine(0), p1, 72, 9, biais=.10)
-    bande(t, q2, lambda a: .036 - .005 * np.sin(a * 2 + 1), lambda a: .0140 + .002 * np.sin(2 * a + 2), laine(3), p2, 72, 9, biais=-.12)
+    bande(t, q1, lambda a: .034 + .005 * np.sin(a * 2), lambda a: .0105 + .002 * np.sin(2 * a), laine(0), p1, 72, 9, biais=.10, tient=q0)
+    bande(t, q2, lambda a: .036 - .005 * np.sin(a * 2 + 1), lambda a: .0140 + .002 * np.sin(2 * a + 2), laine(3), p2, 72, 9, biais=-.12, tient=q0)
     # le bout qui sort de dessous et pend sur le poitrail, un peu de côté ; il tombe droit, il ne suit pas le cou
     n, m = 15, 9
     u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, m), indexing='ij')

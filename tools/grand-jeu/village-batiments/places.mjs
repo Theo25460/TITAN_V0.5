@@ -18,12 +18,26 @@ export function atelier(f, t0 = 0) {
     table: (x, z, l, p, h, te, pied) => { for (const k of [-1, 0, 1]) f.barre([x - l / 2, h - 0.022, z + (k * p) / 3], [x + l / 2, h - 0.022, z + (k * p) / 3], p / 3 - 0.006, 0.044, te); for (const a of [-1, 1]) for (const b of [-1, 1]) f.barre([x + a * (l / 2 - 0.08), -0.05, z + b * (p / 2 - 0.06)], [x + a * (l / 2 - 0.08), h - 0.044, z + b * (p / 2 - 0.06)], 0.07, 0.07, pied || te); },
   };
 }
-// Le soir, les vitres s'allument : k, de 0 (le jour) à 1 (la nuit), par exemple le k de Soir. À appeler quand k change, pour tout bâtiment qui a des vitres (auberge, lanternes de la tour), à n'importe quel niveau. Aucune lampe, aucun dessin de plus : la teinte des vitres monte seule.
-const VITRE = [[0.70, 0.47, 0.27], [0.62, 0.42, 0.26], [0.34, 0.31, 0.31], [0.40, 0.37, 0.37]], FLAMME = [[1.84, 1.24, 0.22], [1.80, 1.18, 0.20], [1.66, 0.98, 0.14], [1.70, 1.02, 0.16]];
+// Le soir, les vitres et les lanternes s'allument, et leur lueur gagne le bois et la pierre autour d'elles. k, de 0 (le jour) à 1 (la nuit), par exemple le k de Soir.
+// À appeler quand k change, sur le bâtiment chargé et placé, à n'importe quel niveau. Aucune lampe, aucun dessin de plus : seules les teintes des sommets montent.
+const VITRE = [[0.70, 0.47, 0.27], [0.62, 0.42, 0.26], [0.34, 0.31, 0.31], [0.40, 0.37, 0.37]], FLAMME = [[1.84, 1.24, 0.22], [1.80, 1.18, 0.20], [1.66, 0.98, 0.14], [1.70, 1.02, 0.16]], PORTEE = 2.1, LUEUR = [1.9, 0.9, 0.1];
 export function allumer(o, k) {
-  let n = 0; o.traverse((x) => {
-    const a = x.geometry?.attributes._t; if (!a) return; const L = (x.userData.vitres ??= Array.from({ length: a.count }, (_, i) => [i, VITRE.findIndex((c) => c.every((v, j) => Math.abs(a.getComponent(i, j) * 2 - v) < 0.025))]).filter((q) => q[1] >= 0));
-    for (const [i, c] of L) for (let j = 0; j < 3; j++) a.setComponent(i, j, (VITRE[c][j] + (FLAMME[c][j] - VITRE[c][j]) * k) / 2); a.needsUpdate = true; n += L.length;
+  let n = 0; o.updateWorldMatrix?.(true, true); o.traverse((x) => {
+    const a = x.geometry?.attributes._t; if (!a) return; const N = (x.userData.nuit ??= preparer(x, a)); N.k = k; n += N.vitres.length;
+    for (const [i, c] of N.vitres) for (let j = 0; j < 3; j++) a.setComponent(i, j, (VITRE[c][j] + (FLAMME[c][j] - VITRE[c][j]) * k) / 2);
+    for (const [i, f] of N.autour) for (let j = 0; j < 3; j++) a.setComponent(i, j, Math.max(N.jour[i * 3 + j], Math.min(0.72, N.jour[i * 3 + j] * (1 + LUEUR[j] * f * k))));
+    if (N.vitres.length) a.needsUpdate = true;
   });
   return n;
 }
+const haut = (d) => (d > 0 ? d * 2.2 : d);                                         // la lueur tombe plus qu'elle ne monte : elle ne passe pas par-dessus un toit
+function preparer(x, a) {
+  // une vitre : la toile (5) ou la matière unie (6), et l'une des quatre teintes de verre ; un bardeau de la même couleur n'en est pas une
+  const e = x.matrixWorld.elements, p = x.geometry.attributes.position, m = x.geometry.attributes._m, n = a.count, jour = new Float32Array(n * 3), P = new Float32Array(n * 3), vitres = [], autour = [];
+  for (let i = 0; i < n; i++) { const u = p.getX(i), v = p.getY(i), w = p.getZ(i); for (let j = 0; j < 3; j++) { jour[i * 3 + j] = a.getComponent(i, j); P[i * 3 + j] = e[j] * u + e[4 + j] * v + e[8 + j] * w + e[12 + j]; } const c = m && Math.round(m.getX(i) * 16) < 5 ? -1 : VITRE.findIndex((q) => q.every((t, j) => Math.abs(jour[i * 3 + j] * 2 - t) < 0.025)); if (c >= 0) vitres.push([i, c]); }
+  const la = new Set(vitres.map((q) => q[0]));
+  for (let i = 0; i < n; i++) { if (la.has(i)) continue; let d = PORTEE * PORTEE; for (const [v] of vitres) { const q = (P[i * 3] - P[v * 3]) ** 2 + haut(P[i * 3 + 1] - P[v * 3 + 1]) ** 2 + (P[i * 3 + 2] - P[v * 3 + 2]) ** 2; if (q < d) d = q; } const f = (1 - Math.sqrt(d) / PORTEE) ** 2; if (f > 0.004) autour.push([i, f]); }
+  return { vitres, autour, jour, k: 0 };
+}
+// Quand une teinte du bâtiment change (les volets), la nuit repart de la nouvelle.
+export const reteindre = (x, i, t) => { const N = x.userData.nuit; if (N) for (let j = 0; j < 3; j++) N.jour[i * 3 + j] = t[j] / 2; };

@@ -175,7 +175,7 @@ Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (larg
 | `botte` : la botte droite et le bas du pantalon | en temps normal | `aventurier_N.png` |
 | `platre` : le plâtre, les orteils, le revers | blessé, à la place de `botte` | `aventurier_N-platre.png` |
 
-Trois maillages de plus, `cheveux_court`, `cheveux_noue`, `cheveux_carre` : n'en montrer qu'un. Leur image, commune aux deux silhouettes : `aventurier-cheveux.png`.
+Trois maillages de plus, `cheveux_court`, `cheveux_noue`, `cheveux_carre` : n'en montrer qu'un. Chacun est une calotte fine et des mèches posées une par une (`tools/atlas-3d/grand-jeu/coques.py`) : 782, 854 et 1 226 triangles. Les fichiers gardent leurs noms, le jeu n'a rien à changer. Leur image, commune aux deux silhouettes : `aventurier-cheveux.png`.
 
 Les couleurs se posent une fois, au chargement, avec `habiller` de `teintes.mjs`, sur l'image du jeu comme sur celle du Profil. Le fichier donne aussi les listes et les noms à afficher.
 
@@ -198,4 +198,4 @@ Repères de lumière : `REF` pour le jeu, `REF_PROFIL` pour l'image fixe. Aperç
 - La béquille est l'outil `bequille`, à accrocher au nœud `bequille_R` pour les deux premiers gestes. Assis, l'ouvrage `repos` apporte les deux tabourets et la béquille posée debout.
 - Le renard dort à côté : geste `dort`, à (0,55 ; 0 ; 0,30) dans le repère de la personne, tourné de 2,4 radians.
 - `profil/aventurier_N-platre-COUPE.webp` (`court`, `noue` ou `carre`) : l'image fixe du Profil, 600 × 800, 19 Ko. Au même cadrage, `…-COUPE-teintes.webp`, `…-COUPE-peau.webp` et `…-COUPE-habits.webp`, les masques. `aventurier_N-platre.webp` est la coupe d'origine de chacun (`noue` pour la 1, `court` pour la 2) : prendre les masques de cette coupe. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
-- Reste à voir : la coupe au carré cache la moitié du visage de la petite silhouette ; quelques points noirs au bord de son col ; de tout près, les cheveux du jeu sont un volume et non des mèches ; assis, un petit jour blanc à l'épaule de la grande silhouette.
+- Reste à voir : quelques rayures sombres au bord du col de la petite silhouette ; de tout près, une ou deux mèches montrent leur envers ; assis, un petit jour blanc à l'épaule de la grande silhouette.

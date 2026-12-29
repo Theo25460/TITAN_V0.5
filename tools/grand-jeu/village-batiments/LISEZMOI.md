@@ -16,9 +16,9 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | remparts-2 | 4 647 | 1 456 | 85 Ko |
 | remparts-3 | 4 950 | 1 470 | 81 Ko |
 | ecurie-0 | 2 148 | 412 | 37 Ko |
-| ecurie-1 | 2 117 | 658 | 37 Ko |
-| ecurie-2 | 3 444 | 1 121 | 60 Ko |
-| ecurie-3 | 4 923 | 1 447 | 87 Ko |
+| ecurie-1 | 2 101 | 654 | 41 Ko |
+| ecurie-2 | 3 474 | 1 141 | 70 Ko |
+| ecurie-3 | 4 879 | 1 455 | 100 Ko |
 | taniere-0 | 1 184 | 340 | 28 Ko |
 | taniere-1 | 1 522 | 389 | 34 Ko |
 | taniere-2 | 1 746 | 671 | 41 Ko |
@@ -35,8 +35,8 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | auberge-2 | 3 441 | 1 092 | 67 Ko |
 | auberge-3 | 4 995 | 1 478 | 100 Ko |
 | tour-1 | 1 390 | 576 | 31 Ko |
-| tour-2 | 2 534 | 892 | 54 Ko |
-| tour-3 | 3 241 | 1 206 | 71 Ko |
+| tour-2 | 2 586 | 912 | 55 Ko |
+| tour-3 | 3 297 | 1 226 | 72 Ko |
 | four-0 | 241 | 183 | 8 Ko |
 | four-1 | 1 124 | 419 | 22 Ko |
 | moulin-0 | 366 | 123 | 11 Ko |
@@ -119,7 +119,9 @@ La ruine reste celle du village.
 
 - La patine : `PATINE[0] = 1` dans le dessin d'un bâtiment, et `patine` (atelier/commun.py) peint le temps sommet par sommet, sans un triangle ni une image de plus : pied des murs terreux, bois grisé, mousse au nord et dans les bas de pente, chaux tachée, rangs de chaume qui ondulent. Une teinte rangée dans `FIXE` n'est jamais touchée (les volets). Avant et après : `apercu/auberge-patine.webp`. La nuit n'a pas été regardée : les vitres sont plus sombres le jour, à éclairer si elles paraissent éteintes le soir.
 - Le niveau 1 de l'auberge et de la tour est maintenant ici (`auberge-1.glb`, `tour-1.glb`) : mêmes murs, mêmes places et même ordre de pose que celui du jeu, avec la finition des niveaux 2 et 3. L'auberge gagne une lucarne sous le chaume, la tour perd ses toiles rouges pour une laine ocre rayée.
-- Le soir : `allumer(objet, k)`, dans `places.mjs`, monte la lumière des vitres de l'auberge et des lanternes de la tour, de 0 (jour) à 1 (nuit). Aucune lampe de plus : loin d'un feu, la vitre reste un peu pâle.
+- Le soir : `allumer(objet, k)`, dans `places.mjs` (repris par `auberge.mjs`, `tour.mjs`, `ecurie.mjs`), allume les vitres et les lanternes de 0 (jour) à 1 (nuit), et réchauffe le bois et la pierre autour d'elles. L'appeler sur le bâtiment déjà posé à sa place. Aperçu : `apercu/nuit.webp`.
+- Pour qu'elles éclairent vraiment, deux gestes du côté du jeu : donner `LAMPE[niveau]` de `tour.mjs` (puis de `ecurie.mjs`) aux deux places libres de `soir.poser` (`[x, y, z, f]`, là où sont les deux `[0, -60, 0, 0]`) ; appliquer `nuit-jeu.patch` à `village/jeu/lumiere.mjs` (trois lignes). Sans ce second geste, le brouillard décolore la lampe et ce qu'elle éclaire. L'aperçu est fait avec les deux.
+- L'écurie a la même finition que l'auberge et la tour : planches vieillies, bardeaux inégaux, portes vert passé, lanterne à la grande porte. Avant et après : `apercu/ecurie-patine.webp`.
 - Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur l'auberge du jeu (niveau 1) et sur les niveaux 2 et 3. Au niveau 1, vu d'en haut, on voit surtout la porte changer : l'avancée du toit cache les volets.
 - L'escalier descend tout droit de la galerie vers la place, sans croiser le garde-corps. `ESCALIER.bas` et `ESCALIER.haut` donnent le pied et le palier, pour qui monte.
 - À retirer du décor : la clôture de (-15,0 ; 2,2) à (-18,2 ; 9,8), au pied de l'escalier, et les arbres en (-16,2 ; 6,6) et (-21,6 ; 12,2). Les aperçus sont pris sans eux.

@@ -53,13 +53,20 @@ def un(m, g):
     m.o = .96; f0 = len(m.F); m.t = (.70, .54, .40); perche(m, (1.95, 5.5, -1.95), (1.95, 10.2, -1.95), .045, g, 4); drap(m, g, (1.95, 10.05, -1.93), (1.95, 9.30, -1.93), (.62, 9.36, -1.70), (.50, 9.94, -1.64), .07, 5); drap(m, g, (-.02, 6.36, -1.90), (.72, 6.36, -1.90), (.70, 5.12, -2.10), (.0, 5.22, -2.10), .035, 5); m.nappes.update(range(f0, len(m.F)))
 
 
+def vitre(m, P4):
+    """Une fente vitrée : sombre et rousse le jour, allumée le soir (« allumer », places.mjs), une barre en travers."""
+    v0 = len(m.V); m.t = VITRE_[0]; nappe(m, P4, [[3, 2, 1, 0]]); m.T[v0:] = [VITRE_[2], VITRE_[2], VITRE_[3], VITRE_[3]]; m.franc = getattr(m, 'franc', {}); m.franc.update({i: .85 for i in range(v0, len(m.V))})
+    if LOIN[0]: return
+    a, b, c, d = (np.array(p, float) - [0, 0, .015] for p in P4); m.t = (.20, .17, .15); nappe(m, [(a * .53 + d * .47), (b * .53 + c * .47), (b * .47 + c * .53), (a * .47 + d * .53)], [[3, 2, 1, 0]]); x = (a + b) / 2; y = (c + d) / 2; e = np.array([.014, 0, 0]); nappe(m, [x - e, x + e, y + e, y - e], [[3, 2, 1, 0]])
+
+
 def drap(m, g, a, b, c, d, creux, n, te=(.74, .52, .26), raye=(.88, .80, .64)):
     """Un drap de laine : deux bandes claires, un ourlet foncé, des plis, le bout passé par le soleil. a, b : le côté tenu ; d, c : le bout libre."""
     a, b, c, d = (np.asarray(p, float) for p in (a, b, c, d)); nn = np.cross(b - a, d - a); nn /= np.linalg.norm(nn); nu, nv = (3, 2) if LOIN[0] else (8, 3); v0, f0 = len(m.V), len(m.F); V, T_ = [], []; ph = g.uniform(0, 6)
     for i in range(nu + 1):
         for j in range(nv + 1):
             u, v = i / nu, j / nv; p = (a * (1 - v) + b * v) * (1 - u) + (d * (1 - v) + c * v) * u; pli = math.sin(u * 9 + v * 1.6 + ph); V.append(p + nn * creux * u ** .7 * pli + (0, -.05 * u * (1 - u) * 4 * v + (.06 * g.uniform(-1, 1) if i == nu else 0), 0))
-            q_ = np.array(raye if i in (nu - 2, nu - 1) and not LOIN[0] or LOIN[0] and i == nu - 1 else te) * (.88 + .16 * pli) * (.82 if i in (0, nu) or j in (0, nv) else 1); T_.append(tuple(q_ * (1 + .12 * u)))
+            q_ = np.array(raye if i in (nu - 2, nu - 1) and not LOIN[0] or LOIN[0] and i == nu - 1 else te) * (.88 + .16 * pli) * (.70 if i in (0, nu) or j in (0, nv) else 1); T_.append(tuple(q_ * (1 + .12 * u)))
     k = lambda i, j: i * (nv + 1) + j; m.t = te; nappe(m, V, [[k(i, j), k(i + 1, j), k(i + 1, j + 1), k(i, j + 1)] for i in range(nu) for j in range(nv)], 'toile', [[(i * .2, j * .3), (i * .2 + .2, j * .3), (i * .2 + .2, j * .3 + .3), (i * .2, j * .3 + .3)] for i in range(nu) for j in range(nv)]); m.T[v0:] = T_
 
 
@@ -80,7 +87,7 @@ def deux(m, g, e, n):
     z = -a(1.) - .05; k = e(4); k(.2); m.t = (.12, .10, .10); nappe(m, [(-.46, -.1, z), (.46, -.1, z), (.42, 1.72, z + .08), (-.42, 1.72, z + .08)], [[3, 2, 1, 0]]); k(.3)
     for i in range(3 if LOIN[0] else 4): m.t = tuple(np.array((.42, .56, .46)) * g.uniform(.86, 1.12)); x = -.42 + .84 * (i + .5) / (3 if LOIN[0] else 4); _planche(m, (x, 0, z - .05), (x, 1.70, z + .03), .84 / (3 if LOIN[0] else 4) - .012, .05, g, haut=(0, 0, 1), seg=1)
     m.t = (1.2, 1.14, 1.0); LOIN[0] or pierre(m, (0, 1.84, z + .02), (.66, .15, .20), g, 1, .08, .04, 'mur')
-    for y in (3.1, 4.5): k(.35); m.t = (.10, .09, .09); zz = -a(y) - .02; nappe(m, [(.55, y, zz), (.71, y, zz), (.71, y + .62, zz + .03), (.55, y + .62, zz + .03)], [[3, 2, 1, 0]])      # deux fentes de guet
+    for y in (3.1, 4.5): k(.35); zz = -a(y) - .02; vitre(m, [(.52, y, zz), (.74, y, zz), (.74, y + .66, zz + .03), (.52, y + .66, zz + .03)])      # deux fentes de guet
     # la chambre : des planches debout jusqu'à la poitrine, puis le vide entre les troncs
     k = e(2); w = 1.98; N = 5 if LOIN[0] else 13
     for j, (c, d) in enumerate(((C4[0], C4[1]), (C4[1], C4[2]), (C4[3], C4[0]))):
@@ -109,6 +116,7 @@ def deux(m, g, e, n):
     # la cloche, à un bras, hors de la chambre : on la voit d'en bas et d'en haut
     k = e(4); k(.5); m.t = BOIS; planche(m, (1.7, 6.95, -1.55), (3.30, 6.95, -1.55), .13, .14, g); planche(m, (2.0, 6.0, -1.55), (2.8, 6.88, -1.55), .10, .10, g); k(.6); cloche(m, g, 2.95, 6.30, -1.55, 1.25)
     for s in (-1, 1): k(.7); m.t = tuple(np.array(ARDOISE) * g.uniform(1.0, 1.3)); nappe(m, [(2.35, 7.32, -1.55), (3.55, 7.32, -1.55), (3.55, 7.0, -1.55 + s * .48), (2.35, 7.0, -1.55 + s * .48)], [[0, 1, 2, 3]], 'bois', [[(0, 0), (1.2, 0), (1.2, .5), (0, .5)]])
+    k(.75); lanterne(m, g, 0, CH - .42, -2.30); m.t = BOIS; LOIN[0] or planche(m, (0, CH - .08, -1.95), (0, CH - .08, -2.42), .06, .06, g, haut=(1, 0, 0))
     k(.8); banniere(m, g, -2.74, 8.05, -2.1)
 
 
@@ -116,14 +124,6 @@ def colonne(m, g, p, y0, y1, r=.10):
     m.t = (.84, .70, .56); tube(m, [p + [0, y0, 0], p + [0, y1, 0]], [r, r * .9], 5, 'ecorce', g, uL=.8, bouts=False)
 
 
-def lanterne(m, g, x, y, z):
-    """Une lanterne de fer : un pied, quatre montants, un chapeau pointu, et des vitres que « allumer » (places.mjs) sait allumer."""
-    v0 = len(m.V); h = [(x + a * .075, y + b, z + c * .075) for b in (-.15, .13) for a, c in C4]; m.t = VITRE_[0]; nappe(m, h, [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)]); m.T[v0:] = [VITRE_[1]] * 4 + [VITRE_[0]] * 4; m.franc = getattr(m, 'franc', {}); m.franc.update({i: .85 for i in range(v0, len(m.V))})
-    m.t = (.26, .25, .26); bloc(m, (x, y - .17, z), (.22, .04, .22), g); c = [(x + a * .15, y + .13, z + b * .15) for a, b in C4]; nappe(m, c + [(x, y + .30, z)], [[i, (i + 1) % 4, 4] for i in range(4)])
-    if not LOIN[0]: [tube(m, [(x + a * .085, y - .16, z + b * .085), (x + a * .085, y + .14, z + b * .085)], [.014, .014], 3, 'uni', g, bouts=False) for a, b in C4]
-
-
-VITRE_ = ((.70, .47, .27), (.62, .42, .26))
 COYAU = .10
 def pointe(m, a, b, s, g, te, ordre, nv, nu=7):
     """Un pan en triangle, de bardeaux : chaque rang en a moins que celui d'en dessous."""
@@ -171,7 +171,7 @@ def trois(m, g, e):
     """1 : les bras de bois neuf, des deux côtés. 2 : le balcon devient une galerie. 3 : l'étage de pierre sort du toit. 4 : les quatre piles. 5 : la corbeille de fer et son feu. 6 : le chapeau de la lanterne. 7 : les lanternes, la poulie, les marches."""
     k = e(1); balcon(m, g, lambda u: k(u), None, 1); k = e(2); balcon(m, g, None, k, 1)
     k = e(3); f0 = len(m.F); R = rangs([(S0, 0, 0, SR + .06, SR + .06), (S1, 0, 0, SR - .04, SR - .04)], .42); souche(m, R, g, lambda y, c: tuple(np.array((1.20, 1.14, 1.02)) * g.uniform(.93, 1.05)), .5, .02); aretes(m, [(S0 + .3, 0, 0, SR + .04, SR + .04), (S1, 0, 0, SR - .04, SR - .04)], g, .42, (.17, .17, .15)); par_blocs(m, f0, lambda h: k(.05 + .85 * max(0, min(1, (h - S0) / (S1 - S0)))))
-    for x in (-.45, .45): k(.9); m.t = (.10, .09, .09); nappe(m, [(x - .10, S1 - 1.05, -SR - .04), (x + .10, S1 - 1.05, -SR - .04), (x + .10, S1 - .45, -SR - .01), (x - .10, S1 - .45, -SR - .01)], [[3, 2, 1, 0]])
+    for x in (-.45, .45): k(.9); vitre(m, [(x - .13, S1 - 1.10, -SR - .05), (x + .13, S1 - 1.10, -SR - .05), (x + .13, S1 - .42, -SR - .02), (x - .13, S1 - .42, -SR - .02)])
     k(.95); m.t = (.86, .85, .82); bloc(m, (0, S1 + .06, 0), (2 * SR + .42, .16, 2 * SR + .42), g, 'roche')
     k = e(4); y = S1 + .14; yh = y + 1.42
     for c in C4: k(.1); m.t = tuple(np.array((1.18, 1.12, 1.0)) * g.uniform(.92, 1.05)); bloc(m, (c[0] * .98, (y + yh) / 2, c[1] * .98), (.34, yh - y, .34), g, 'mur')

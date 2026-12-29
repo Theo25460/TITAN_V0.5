@@ -1,0 +1,23 @@
+diff --git a/tools/grand-jeu/village/jeu/lumiere.mjs b/tools/grand-jeu/village/jeu/lumiere.mjs
+index a849e162a..8693154e9 100644
+--- a/tools/grand-jeu/village/jeu/lumiere.mjs
++++ b/tools/grand-jeu/village/jeu/lumiere.mjs
+@@ -39,7 +39,7 @@ vec3 finir(vec3 c){
+   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); return c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 220.;
+ }
+ vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
+-vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
++vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P, la = uBrume.w > .001 ? lampes(P + n * .35) * 1.2 : vec3(0.); gPale *= 1. - min(la.r * 2.4, 1.); float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? la + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
+ // la couleur des prés : du vert à l'or, par grandes taches ; l'herbe haute et le sol disent la même
+ vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, k = smoothstep(.36, .64, a * .68 + b * .32); return mix(vec3(.082, .128, .026), vec3(.285, .196, .050), k) * (.80 + .45 * b); }
+ `;
+@@ -96,7 +96,8 @@ void main(){
+ #endif
+   float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
+   vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
+-  gl_FragColor = vec4(finir(alb * L), 1.);
++  float vitre = uBrume.w > .001 ? smoothstep(1.5, 1.8, vT.r) * step(vT.b, .3) : 0.; gPale *= 1. - vitre;      // une vitre allumée garde sa couleur dans le brouillard
++  gl_FragColor = vec4(finir(alb * L + vec3(.62, .27, .045) * vitre), 1.);
+ }`;
+ export const choses = (im, uPieces) => decor(im, u(1), true, null, { uPieces });
+ export function decor(im, uPose = u(1), relief = false, trou = null, plus = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou, ...plus }, { ...(plus ? { CHOSES: 1 } : {}), ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
