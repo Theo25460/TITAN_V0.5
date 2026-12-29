@@ -204,6 +204,14 @@ Ce qui reste à reprendre sur Isaure et Tomaz : à moins d'un mètre, les cheveu
 
 `apercu/9-temoins.webp` : avant et après, même caméra. `apercu/10-tomaz-bois.webp` et `apercu/11-isaure-feu.webp` : une image toutes les 0,35 s et 0,6 s.
 
+### État au 29/12, 22 h UTC
+
+- Fait : Isaure et Tomaz ; trois personnes détaillées au plus à l'écran (deux de haut et sur ordinateur) ; la bûche se fend en deux moitiés qui sautent et tombent.
+- Écrit, pas encore vu sur un corps : la nouvelle marche (`foulee` et `VIE` dans `habitants_du_jeu.py`). Elle entre dans le jeu au prochain `habitants_village.py gestes <nom>`.
+- Cousus, pas encore cuits : Sacha, Cyprien, Gil, Anselme. Coudre prend 8 minutes par personne, à quatre de front ; le résultat reste hors du dépôt.
+- Ensuite : `cuire` puis `gestes` pour ces quatre ; Isaure plus claire de haut, sa frange et sa capuche ; les dix autres par lots de quatre ; les animaux ; ce qu'ils font ensemble.
+- Poids, sans attaque sur ordinateur : 149 887 triangles, pour une limite de 150 000. Il faut alléger avant d'ajouter.
+
 ## Les monstres du brouillard
 
 Quatre corps sculptés par le code (`tools/atlas-3d/grand-jeu/monstres.py`), chacun avec son squelette et six gestes. Même famille : chair de fumée sombre, crâne et cornes d'os pâle, yeux bleus.

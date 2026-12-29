@@ -87,6 +87,32 @@ def raconte(c, t, al, qui=''):
 LISTE = dict(debout=(G.debout, 3.6), parler=(G.parler, 2.6), marche=(marche, 1.0), course=(lambda c, t, al, qui='': G.foulee(c, t, al, 'courir'), .7), porte=(porte, 1.1), seau=(seau, 1.1), assis=(G.assis, 4.2), raconte=(raconte, 3.4), pencher=(G.pencher, 2.8), marteau=(G.frapper, 1.05), fendre=(fendre, 1.9), balayer=(balayer, 1.5), pecher=(pecher, 5.0),
              saluer=(saluer, 2.0), joie=(joie, 1.3), abri=(abri, 2.4), guette=(guette, 4.4), ouvrage=(ouvrage, 1.8), etendre=(etendre, 2.4), manivelle=(manivelle, 1.5), tirer=(tirer, 1.7))
 G.ALLURE = {k: {**v, 'foulee': (.61, .30, 15, 58, .030), 'talon': (.15, .52)} for k, v in G.ALLURE.items()}
+# La marche des habitants refaits (gens_fins.py) : elle doit se lire de haut. Le buste tourne vraiment à l'inverse du bassin, le bras part de l'épaule et le coude se plie quand la main vient devant, le corps
+# descend sur la jambe qui reçoit et se relève sur celle qui porte. vie : l'ampleur propre à chacun ; cadence du corps, pas des pieds : la vitesse au sol ne change pas.
+VIE = dict(isaure=.55, tomaz=1., sacha=1.35, cyprien=.75, gil=.85, anselme=.55)
+_foulee = G.foulee
+
+
+def foulee(c, t, al, genre):
+    v = al.get('vie', 0)
+    if not v or genre != 'marcher':
+        return _foulee(c, t, al, genre)
+    p = _foulee(c, t, {**al, 'bras': al['bras'] * (1 + .45 * v), 'roulis': al['roulis'] * (1 + .30 * v), 'rebond': al['rebond'] * (1 + .45 * v), 'dos': al['dos'] + 1.5 * v}, genre)
+    T0, tour = p['thorax'], rot(Z, -7 * v * math.cos(TAU * (t - .05)))
+    p['thorax'] = tour @ T0
+    for k, dk in (('L', .5), ('R', 0.)):
+        if f'bras.{k}' in p:
+            q = t - dk; pli = max(0., -math.cos(TAU * (q - .10)))                      # la main devant : le coude se plie ; derrière : le bras se tend
+            b, a = np.asarray(p[f'bras.{k}'], float), np.asarray(p[f'avant.{k}'], float)
+            b, a = b / np.linalg.norm(b), a / np.linalg.norm(a); r = a + np.array([0, -.30, .34]) * v * pli
+            p[f'bras.{k}'], p[f'avant.{k}'] = tour @ b, tour @ (r / np.linalg.norm(r))
+    p['tete'] = p['tete'] @ rot(X, 1.6 * v * math.cos(2 * TAU * (t - .22)))
+    return p
+
+
+G.foulee = foulee
+for _n, _v in VIE.items():
+    G.ALLURE[_n]['vie'] = _v
 CHEVEUX = dict(sacha=(.020, .015, .013), joren=(.105, .042, .018), tomaz=(.200, .180, .160), lison=(.42, .37, .32), odile=(.020, .014, .011))
 
 # ------------------------------------------------------------------ alléger, cuire

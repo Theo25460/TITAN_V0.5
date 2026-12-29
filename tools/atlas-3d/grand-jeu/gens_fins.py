@@ -16,7 +16,7 @@ import habitants_du_jeu as H_
 import temps_reel as TR
 import visage_age as AG
 
-FINS = ('isaure', 'tomaz')
+FINS = ('isaure', 'tomaz', 'sacha', 'cyprien', 'gil', 'anselme')
 N_IMAGE = 768
 BRAS_NUS = ('tomaz', 'joren', 'sacha', 'gil', 'ruben', 'basile', 'cyprien', 'thais', 'marthe')          # manches retroussées : l'avant-bras se voit
 PEAU, OEIL, POIL, CUIR, LAINE, LIN = range(6)
