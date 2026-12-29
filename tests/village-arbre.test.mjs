@@ -71,11 +71,11 @@ test("l'arbre reçoit des phrases : ni note, ni ressenti, ni cœur, ni lieu", ()
   assert.deepEqual(entree({ masques: ["village ouverture", "seance partie"] }).masques, ["village ouverture"], "un souvenir disparu n'a pas de ligne « Remettre »");
 });
 
-test("le lien vers l'album est à TITAN+ ; les bulles sont à tout le monde", () => {
-  const pages = ["2026-12-05"], lien = (plus) => entree({ pages, plus }).souvenirs.some((x) => x.page);
-  assert.equal(lien(true), true);
-  assert.equal(lien(false), false);
-  assert.deepEqual(entree({ pages, plus: false }).souvenirs.map((x) => x.id), entree({ pages, plus: true }).souvenirs.map((x) => x.id));
+test("un lien vers l'album seulement pour une page qui s'ouvre (tests/village-courrier.test.mjs) ; les bulles sont à tout le monde", () => {
+  const pages = ["2026-12-05"], lien = (o) => entree(o).souvenirs.some((x) => x.page);
+  assert.equal(lien({ pages }), true);
+  assert.equal(lien({}), false);
+  assert.deepEqual(entree({}).souvenirs.map((x) => x.id), entree({ pages }).souvenirs.map((x) => x.id));
 });
 
 test("trois langues, les mêmes souvenirs ; chaque identifiant passe le filtre des messages", () => {

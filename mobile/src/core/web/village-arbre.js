@@ -39,10 +39,10 @@
   }
 
   /** Ce que l'arbre reçoit : des phrases déjà écrites. Une séance n'y donne que son jour, son sport et ses chiffres : ni note, ni ressenti, ni cœur, ni lieu.
-      lignes : le journal du village ; null, seulement le sport. complet : tout le carnet est là. plus : TITAN+, sans quoi aucun lien vers l'album. */
-  function entree({ lignes, etat, changes, seances, complet, jour, masques, plus = false, pages = [], langue = "fr", nomDuSport }) {
+      lignes : le journal du village ; null, seulement le sport. complet : tout le carnet est là. pages : les jours des pages d'album que la personne peut ouvrir. */
+  function entree({ lignes, etat, changes, seances, complet, jour, masques, pages = [], langue = "fr", nomDuSport }) {
     const village = lignes && { ouvert: etat.ouvert, graine: etat.graine, evenements: S().M["memoire/journal.mjs"].lireJournal(lignes), changes };
-    return S().arbreSouvenirs({ seances: seances.map(S().seanceDeSouvenir).filter(Boolean), complet, jour, village, masques, pages: plus ? pages : [], ...(langue !== "fr" && { langue: root.TitanVillageSouvenirsLangues[langue] }), nomDuSport });
+    return S().arbreSouvenirs({ seances: seances.map(S().seanceDeSouvenir).filter(Boolean), complet, jour, village, masques, pages, ...(langue !== "fr" && { langue: root.TitanVillageSouvenirsLangues[langue] }), nomDuSport });
   }
 
   const api = { VIDE, changer, envoi, recu, suivre, seance, page, entree };

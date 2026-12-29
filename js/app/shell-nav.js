@@ -298,6 +298,15 @@
   };
   // Une séance enregistrée pendant la convalescence : « Tu reprends ? », depuis n'importe quelle page de saisie.
   window.addEventListener("titan:session-stored", () => void window.titanConvalescence().then((c) => c?.apresSeance()));
+  /** Les annonces de l'administration (cloche, boîte aux lettres du village, bandeau de maintenance) : le village ouvert seulement. Relues une fois par
+      heure au plus (js/app/annonces.js). Ne lève jamais. */
+  let annonces = null;
+  window.titanAnnonces = () => {
+    if (!window.titanFlags?.enabled("screens.village", false)) return Promise.resolve(null);
+    return (annonces ||= Promise.all(["/js/core/annonces.js?v=1", "/js/app/annonces.js?v=1"].map((src) => poserTete("script", { src, async: false }))).then(() => window.TitanAnnoncesPage, () => { annonces = null; return null; }))
+      .then((a) => (a ? a.rafraichir().then(() => a) : null));
+  };
+  for (const ev of ["titan:flags-updated", "titan:history-updated"]) window.addEventListener(ev, () => void window.titanAnnonces());
   /** La tanière du renard est bâtie dans le village de ce compte, comme cet appareil le garde (js/app/village-etat.js). Un geste en route compte. */
   window.titanTaniere = () => {
     if (!window.titanFlags.enabled("screens.village", false)) return false;

@@ -1,7 +1,7 @@
 -- Undoes the package release-v2-43 (the village; migration 20270105370100). NEVER without the written approval of the owner, like a migration.
 -- Before: close the flag « screens.village ». The village then leaves the Aventure tab.
 -- Lost: the dates of convalescence, erased on purpose: without the package nobody could erase their own any more. A village at rest stays at rest.
---   Nothing else. The coins given or spent in the village stay as they are in the credits of each account: there is no other balance.
+--   So are the English and the German of the announcements; their French stays. Nothing else. The coins given or spent in the village stay as they are in the credits of each account: there is no other balance.
 -- Kept: the villages, their journal, what has been seen, the letters and pages received and the memories hidden, and the Monday of the coins, which no application can read any more. The account erased takes them away;
 --   the account export does not list them meanwhile. Applied again, everybody finds their village where they left it.
 -- Undo first: v2-44. Without the village, nothing would pay the active days any more.
@@ -104,6 +104,7 @@ drop function private.titan_village_advance(jsonb,jsonb,jsonb,date),
   private.titan_village_weeks(jsonb),
   private.titan_village_write(uuid,text,uuid,jsonb,jsonb,jsonb,integer);
 drop table private.convalescence;
+alter table public.announcements drop column translations; -- its shape check leaves with it
 --ERASE drop table private.village_memory, private.village_events, private.village_state, private.village_settings, private.village_rules;
 
 delete from supabase_migrations.schema_migrations where version in ('20270105370100');

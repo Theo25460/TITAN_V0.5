@@ -16,6 +16,7 @@ export const MODULES = [
   { fichier: "js/core/village-phrases.js", nom: "TitanVillagePhrases", quoi: "ce que disent les habitants quand on les touche", entrees: ["phrases/choisir.mjs", "phrases/depuis-titan.mjs"] },
   { fichier: "js/core/village-souvenirs.js", nom: "TitanVillageSouvenirs", quoi: "les souvenirs que montre l'arbre, et leurs mots français", avec: "TitanVillageVie", entrees: ["memoire/bulles.mjs", "memoire/mesures.mjs", "memoire/acces.mjs", "memoire/langues/arbre/fr.mjs"] },
   { fichier: "js/core/village-souvenirs-langues.js", nom: "TitanVillageSouvenirsLangues", quoi: "les mots de l'arbre à souvenirs en anglais et en allemand", avec: "TitanVillageSouvenirs", entrees: ["memoire/langues/arbre/en.mjs", "memoire/langues/arbre/de.mjs"] },
+  { fichier: "js/core/village-lettres.js", nom: "TitanVillageLettres", quoi: "les lettres, le bilan du mois, l'album, le registre et le temps d'un chantier, en français", avec: "TitanVillageSouvenirs", entrees: ["choisir", "bilan", "longs", "souvenirs", "registre", "temps", "acces", "journal"].map((x) => `memoire/${x}.mjs`) },
   // L'application seule : le site est en français.
   { fichier: "mobile/src/core/village-langues.generated.js", nom: "TitanVillageLangues", quoi: "tout ce que disent les habitants et le village en anglais et en allemand", avec: "TitanVillageSouvenirsLangues", entrees: ["phrases/langues/index.mjs", "memoire/langues/en/index.mjs", "memoire/langues/de/index.mjs", "phrases/langues/village/en/surprises.mjs", "phrases/langues/village/de/surprises.mjs", "phrases/langues/village/dire.mjs"] },
 ];
@@ -41,10 +42,18 @@ function noms(ligne) {
   }
   return out;
 }
+/** Le site ne parle que français : les deux autres langues ne sont pas emballées ici. L'application les charge à part, dans le même « M », et on les y trouve au moment de s'en servir. */
+export const LANGUES = "memoire/langues/index.mjs";
+function sansLesLangues(texte) {
+  const t = texte.replace(/^import (en|de) from "[^"]+";\n/gm, "").replace("Object.freeze({ fr, en, de })", '{ fr, get en() { return M["memoire/langues/en/index.mjs"].default; }, get de() { return M["memoire/langues/de/index.mjs"].default; } }');
+  if (/^import (en|de)/m.test(t) || !t.includes("get de()")) throw new Error(`${LANGUES} : les langues ne se séparent pas`);
+  return t;
+}
 /** Transforme une source en fonction qui rend ses exports. */
 function traduire(texte, chemin, voir) {
   const sorties = [], ref = (de) => { const la = cle(join(dirname(chemin), de)); voir(la); return `M["${la}"]`; };
-  let t = texte
+  let t = (cle(chemin) === LANGUES ? sansLesLangues(texte) : texte)
+    .replace(/^export \{ (\w+) \} from "([^"]+)";$/gm, (_, n, de) => { sorties.push(n); return `const { ${n} } = ${ref(de)};`; })
     .replace(/^import \{ createRequire \} from "node:module";\n/m, "")
     .replace(/^export const Atlas = createRequire\(import\.meta\.url\)\("[^"]*atlas-moteur\.js"\);$/m, "export const Atlas = root.TitanAtlas;")
     .replace(/^import \* as (\w+) from "([^"]+)";$/gm, (_, n, de) => `const ${n} = ${ref(de)};`)

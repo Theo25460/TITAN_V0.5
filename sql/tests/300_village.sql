@@ -312,4 +312,22 @@ begin
   delete from auth.users where id = w;
   assert not exists (select 1 from private.convalescence where user_id = w), 'erased with the account';
 end $$;
+
+-- An announcement in three languages: written by the administration, read by everybody, and only in its own shape.
+do $$
+declare a uuid := pg_temp.player(); bad jsonb;
+begin
+  insert into public.announcements (title, message, placement, starts_at) values ('Avant', 'Une annonce déjà là.', 'all', now());
+  assert (select translations from public.announcements where title = 'Avant') = '{}', 'nothing to fill in';
+  update public.profiles set role = 'admin' where id = a;
+  perform pg_temp.as_user(a);
+  perform public.titan_admin_upsert_row_v1('announcements', 'id', '{"title":"Le village ouvre","message":"Bonne visite.","placement":"mailbox","is_active":true,"translations":{"en":{"title":"The village opens","message":"Enjoy."}}}', 'essai');
+  assert (select translations #>> '{en,title}' from public.announcements where title = 'Le village ouvre') = 'The village opens', 'kept';
+  foreach bad in array array['[]', '"x"', '{"es":{}}', '{"en":"texte"}', '{"de":[]}']::jsonb[] loop
+    begin
+      update public.announcements set translations = bad where title = 'Avant';
+      raise exception 'accepted: %', bad;
+    exception when check_violation then null; end;
+  end loop;
+end $$;
 rollback;

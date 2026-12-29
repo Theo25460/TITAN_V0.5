@@ -24,6 +24,7 @@ end $titan_guard$;
 --
 --   * public.titan_village_journal_v1(after, limit): the player's own journal, oldest line first, by pages of 200 lines at most;
 --   * public.titan_village_memory_v1(add): what the player received or opened, and what they hide from the memory tree;
+--   * one column on public.announcements, « translations »: English and German of an announcement, for the mailbox and the bell;
 --   * public.titan_convalescence_v1(on): the person says they are recovering, or that they are back. The village rests in between.
 --
 -- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
@@ -1074,7 +1075,16 @@ revoke all on function private.titan_village_event_guard(), private.titan_villag
 revoke all on function public.titan_village_memory_v1(jsonb), public.titan_convalescence_v1(boolean), public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
 grant execute on function public.titan_village_memory_v1(jsonb), public.titan_convalescence_v1(boolean), public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
 
--- 8. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
+-- 8. An announcement of the administration in three languages: { en: { title, message, cta_label }, de: { … } }. French stays in the columns of the row, and
+-- the applications read it when a language is missing. The page « Annonces » writes it with the function it already uses (titan_admin_upsert_row_v1); who may
+-- read or write a row does not change.
+alter table public.announcements add column if not exists translations jsonb not null default '{}'::jsonb;
+alter table public.announcements drop constraint if exists announcements_translations_shape;
+alter table public.announcements add constraint announcements_translations_shape check (
+  case when jsonb_typeof(translations) = 'object' then translations - array['en', 'de'] = '{}'::jsonb and octet_length(translations::text) <= 12000
+    and coalesce(jsonb_typeof(translations -> 'en'), 'object') = 'object' and coalesce(jsonb_typeof(translations -> 'de'), 'object') = 'object' else false end);
+
+-- 9. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
 insert into private.village_rules (version, rules) values (1, $village${"version":1,
 "neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,100,160,300],"entraide":[1,1,1,1],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"pose":null,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
