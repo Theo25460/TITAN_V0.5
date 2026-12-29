@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090C10">
+<title>L’arbre à souvenirs</title>
+<link rel="stylesheet" href="arbre.css">
+</head>
+<body>
+<main id="arbre" data-etat="dehors">
+  <canvas id="lumiere" aria-hidden="true"></canvas>
+  <canvas id="dehors" aria-hidden="true"></canvas>
+  <button id="entrer" type="button"><span>Tes souvenirs</span></button>
+  <div id="dedans" hidden>
+    <header>
+      <button id="sortir" class="rond" type="button" aria-label="Sortir de l’arbre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 id="ou" aria-live="polite"></h1>
+      <button id="liste-ou-bulles" class="rond" type="button" aria-label="Voir en liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
+    </header>
+    <div id="bulles" role="group" aria-label="Souvenirs, du plus récent au plus ancien"></div>
+    <div id="liste" hidden><ol></ol><button id="remettre" type="button" hidden></button></div>
+    <p id="mot"></p>
+    <nav id="tri" aria-label="Trier les souvenirs"></nav>
+  </div>
+  <section id="ouverte" role="dialog" aria-modal="true" aria-labelledby="o-nom" hidden>
+    <button id="fermer" class="rond" type="button" aria-label="Fermer le souvenir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="o-texte">
+      <h2 id="o-nom" tabindex="-1"></h2>
+      <p id="o-date"></p>
+      <p id="o-phrase"></p>
+      <ul id="o-chiffres"></ul>
+      <button id="o-seance" class="plein" type="button">Voir la séance</button>
+      <div id="o-suite"><button id="o-page" type="button">Page de l’album</button><button id="o-masquer" type="button">Masquer</button></div>
+    </div>
+  </section>
+  <p id="dit" role="status"></p>
+</main>
+<script type="module" src="vue.mjs"></script>
+</body>
+</html>

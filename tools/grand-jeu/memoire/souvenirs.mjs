@@ -53,7 +53,7 @@ function duSport(seances, { ouvert, jour, complet }, { mots: { dateDe, depuisMoi
 }
 
 /** Ce qui s'est passé au village, jour par jour. */
-function duVillage(village, jour, { souvenirs: T }) {
+export function duVillage(village, jour, { souvenirs: T }) {
   const v = villageAu(village, jour), out = [], premiere = Number(village.ouvert.slice(0, 4)), dire = (le, taille, type, [titre, phrase], o = {}) => out.push({ jour: le, taille, type, titre, phrase, ...o });
   dire(village.ouvert, 3, "ouverture", T.PREMIER_JOUR);
   for (const [id, le] of Object.entries(v.arrivees)) if (le !== village.ouvert && !(id === "nine" && v.arrivees.ruben === le)) dire(le, 2, `arrive-${id}`, T.ARRIVE[id], { qui: id });
