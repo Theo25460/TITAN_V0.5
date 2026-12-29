@@ -5,7 +5,7 @@ const P = Math.PI, C = (x, z, ax, az) => Math.atan2(ax - x, az - z);
 const PLANS = {
   puits: { d: 9, vue: { x: 6.7, z: 5.9, zoom: 0.22 }, tour: 1.7, postes: [{ marteau: [4.75, 4.6] }, { apporte: [2.9, 2.6], a: [5.6, 3.55], outil: "pierre" }, { marteau: [8.3, 4.2] }, { apporte: [5.0, 8.4], a: [6.0, 7.15], outil: "poutre" }] },
   auberge: { d: 15, vue: { x: -9.7, z: 10.0, zoom: 0.66 }, tour: 4.6, postes: [{ marteau: [-12.9, 4.4] }, { apporte: [-2.4, 4.4], a: [-8.2, 4.3], outil: "poutre" }, { hisse: [-6.3, 4.2] }, { apporte: [-6.6, -0.4], a: [-10.6, 4.1], outil: "gerbe" }, { marteau: [-4.5, 8.4] }] },
-  tour: { d: 12, vue: { x: 9.0, z: 21.6, zoom: 0.52 }, tour: 2.6, postes: [{ marteau: [6.6, 19.6] }, { apporte: [2.6, 17.2], a: [8.2, 19.2], outil: "pierre" }, { hisse: [10.6, 19.4] }, { apporte: [4.6, 14.4], a: [9.4, 18.9], outil: "poutre" }] },
+  tour: { d: 12, vue: { x: 8.8, z: 23.2, zoom: 0.62 }, tour: 2.6, postes: [{ marteau: [6.6, 19.6] }, { apporte: [2.6, 17.2], a: [8.2, 19.2], outil: "pierre" }, { hisse: [10.6, 19.4] }, { apporte: [4.6, 14.4], a: [9.4, 18.9], outil: "poutre" }] },
 };
 export class Chantier {
   constructor(jeu, n, fin) {

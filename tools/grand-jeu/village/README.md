@@ -17,37 +17,56 @@ Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le vill
 
 ## Où on en est
 
-**Étape 1, faite : trois images fixes du vrai moteur**, dans `apercu/`, plus une quatrième à la hauteur où l'on jouera le plus.
-La suite (gestes, vie des habitants, chantiers, attaque, sons) attend un accord sur ces images. Les boutons des images ne font encore rien.
+Jouable du début à la fin, au doigt et à la souris :
 
-Mesuré dans l'image de 390 x 844, limites entre parenthèses. Ce sont des comptes, pas une vitesse : **aucun téléphone n'a encore été mesuré**.
+- **Regarder** : un doigt déplace, deux doigts rapprochent ou éloignent, un appui choisit. Toucher quelqu'un montre ce qu'il fait.
+- **Vivre** : Isaure et cinq habitants différents ont chacun leurs tâches, se croisent et se parlent. Personne ne les dirige.
+- **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, portent, posent, puis fêtent la fin du chantier.
+- **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
 
-| Image | Appels de dessin (77) | Triangles (150 000) |
+Reste à faire : l'attaque du héron et la réparation.
+
+## Règles propres à l'essai
+
+Elles ne changent rien à `regles-definitives.md`.
+
+- **Le puits est offert.** Les règles ne lui donnent pas de prix. C'est le premier geste, montré par un doigt dessiné.
+- **On peut enchaîner les travaux.** Les règles disent un travail par semaine active.
+- **« Passer à la semaine suivante »** est un bouton d'essai. Dans TITAN, la semaine change toute seule, le lundi.
+- Une séance compte ici pour un jour actif, sans vérifier les dix minutes.
+- Rien n'est gardé : recharger la page recommence l'essai.
+
+## Ce qui a été mesuré
+
+Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun téléphone n'a encore été mesuré**.
+
+| Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Ensemble | 50 | 133 080 |
-| Habitants de près | 29 | 114 747 |
-| Fiche de l'auberge | 36 | 102 170 |
-| Vue de jeu | 37 | 106 793 |
+| Vue d'ensemble, deux bâtiments finis | 60 | 105 014 |
+| Au pire du chantier du puits | 47 | 133 796 |
+| Au pire du chantier de l'auberge | 50 | 131 570 |
+| Au pire du chantier de la tour | 50 | 130 828 |
 
-L'ombre du soleil est redessinée seulement quand un bâtiment change. Cette image-là, une seule, dépasse la limite : 69 appels et 254 104 triangles.
-Il faudra l'étaler sur plusieurs images avant l'étape des chantiers.
+Sur un écran d'ordinateur, plus large, on voit plus de forêt : 145 516 triangles pendant le chantier du puits, et davantage est possible.
+
+Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
+une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Trois des quatre habitants ont le même corps et le même sac que le joueur du chapitre 1 : seuls la cape, la chemise et la taille changent.
-- Dans la vue d'ensemble, un habitant mesure une vingtaine de points de haut. On le voit bouger, on ne voit pas ce qu'il fait.
-- De tout près, l'écorce des rondins et le feuillage des arbres sont grossiers.
-- Le puits n'a pas de prix dans `regles-definitives.md` : à décider.
+- Vu de haut, le tablier et la coiffe de Lison font une grande tache blanche. Joren et Tomaz ont le même gilet. D'autres corps sont en préparation
+  sur `claude/finition-visuelle`.
+- Le toit du puits cache une partie de ce qui se passe derrière lui.
+- Les murs de l'auberge montent d'un bloc, rangée par rangée : on ne voit pas chaque pierre arriver, comme au puits.
+- Dans la vue d'ensemble, un habitant mesure une vingtaine de points : on le voit bouger, on ne voit pas ce qu'il fait.
 
 ## Entrer dans TITAN
 
-Le village fait partie de la sortie. Ce que cela demande, à préparer avec l'étape 2 :
-
-- **Poids** : 6,8 Mo de données et 0,5 Mo de code compressé. Les habitants en prennent 2,5 et les montagnes 0,9. La vue de haut n'a besoin que des
-  silhouettes légères : le corps complet peut arriver après, au premier zoom.
-- **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village, avec une barre d'avancement.
-- **Arrêt** : rien n'est dessiné quand la page est cachée. Il reste à tout arrêter et à rendre la mémoire quand on quitte l'écran.
-- **Téléphones modestes** : une version allégée (moins d'herbe, ombre plus petite, image moins fine), choisie d'après une vraie mesure.
+- **Poids** : 7,0 Mo téléchargés, tout compris.
+- **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
+- **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
+- **Téléphones modestes** : si les images prennent trop de temps, le village réduit sa finesse d'affichage par paliers. À régler d'après une vraie
+  mesure.
 
 ## Regarder et refaire
 
@@ -62,7 +81,12 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Les matières dessinées | `python matieres.py` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
+| Les habitants | `python habitants.py coudre`, puis `cuire`, puis `gestes`, suivi du nom |
+| Les chemins où l'on peut marcher | `python passages.py` |
 | Les images des fiches | `node vignettes.mjs` |
+
+Deux parties jouées par la machine, sans réseau, en quatre et sept minutes ici : `node atelier/essai.mjs` (normale, au doigt) et
+`node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à la souris). Elles disent ce qui ne marche pas.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les phrases sont dans `jeu/textes.mjs`.

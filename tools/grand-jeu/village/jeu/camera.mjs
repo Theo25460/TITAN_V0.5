@@ -2,7 +2,7 @@
 import { Vector3, MathUtils as M } from "../../chapitre-1/lib/three.mjs";
 const CLES = [[0, 9.5, 34, 34], [0.3, 19, 43, 36], [0.62, 31, 39, 40], [0.86, 49, 31, 46], [1, 66, 21.8, 57]];           // zoom, distance, inclinaison en degrés, ouverture. On ne s'approche jamais jusqu'au visage.
 const lire = (z) => { let i = 0; while (i < CLES.length - 2 && z > CLES[i + 1][0]) i++; const a = CLES[i], b = CLES[i + 1], t = (z - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t); }, doux = (t) => t * t * t * (t * (6 * t - 15) + 10);
-export const BORDS = { x: [-22, 22], z: [-24, 40] }, DEPART = { x: 4.0, z: 8.2, zoom: 0.68 }, LARGE = { x: 0, z: 13, zoom: 1 };
+export const BORDS = { x: [-22, 22], z: [-24, 40] }, DEPART = { x: 4.0, z: 8.2, zoom: 0.68 }, LARGE = { x: 0, z: 13, zoom: 1 }, CHOIX = { x: -1.5, z: 11, zoom: 0.84 };
 export class Vue {
   constructor(cam) { this.cam = cam; Object.assign(this, DEPART); this.y = 0.4; this.vx = this.vz = 0; this.trajet = null; this.suivi = null; this.r = new Vector3(); this.p = new Vector3(); }
   poser(x, z, zoom) { this.trajet = null; this.vx = this.vz = 0; this.x = x; this.z = z; this.zoom = zoom; this.appliquer(); }
@@ -18,7 +18,8 @@ export class Vue {
   avance(dt) {
     const t = this.trajet; if (t) { t.t = Math.min(1, t.t + dt / t.d); const k = doux(t.t); if (this.suivi) { t.b.x = this.suivi.x; t.b.z = this.suivi.z; } for (const q of ["x", "z", "zoom"]) this[q] = t.a[q] + (t.b[q] - t.a[q]) * k; if (t.t >= 1) { this.trajet = null; t.fin?.(); } }
     else if (this.suivi) { const k = 1 - Math.exp(-dt * 5); this.x += (this.suivi.x - this.x) * k; this.z += (this.suivi.z - this.z) * k; }
-    else if (Math.abs(this.vx) + Math.abs(this.vz) > 0.02) { this.x += this.vx * dt; this.z += this.vz * dt; const k = Math.exp(-dt * 4.2); this.vx *= k; this.vz *= k; this.borner(); }
+    else if (!this.tenu && Math.abs(this.vx) + Math.abs(this.vz) > 0.02) {                       // l'élan ne joue qu'une fois le doigt levé : avant, le sol reste exactement sous lui
+      this.x += this.vx * dt; this.z += this.vz * dt; const k = Math.exp(-dt * 4.2); this.vx *= k; this.vz *= k; this.borner(); }
     this.appliquer();
   }
   appliquer() { const z = M.clamp(this.zoom, 0, 1), [d, p, f] = lire(z), r = (p * Math.PI) / 180, k = M.smoothstep(z, 0.86, 1), x = this.x * (1 - 0.8 * k) - 0.4 * k, zz = this.z * (1 - k) + 13 * k, c = this.cam; c.position.set(x, this.y + Math.sin(r) * d, zz - Math.cos(r) * d); c.fov = f; c.lookAt(this.r.set(x, this.y, zz)); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.d = d; }

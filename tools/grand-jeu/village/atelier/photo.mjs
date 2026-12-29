@@ -1,6 +1,6 @@
 // Photos de travail : node atelier/photo.mjs page.html dossier 'JS à exécuter' … ; sert le chapitre en local, coupe tout le réseau extérieur.
 import { createRequire } from "node:module"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-const { chromium } = createRequire("/opt/node-tools/")("playwright"); const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const { chromium } = createRequire("/opt/node-tools/")("playwright"); const R = path.resolve(process.env.RACINE || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".."));     // RACINE : un autre dossier à servir, par exemple celui de la page privée
 const TY = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".mp3": "audio/mpeg" };
 export const servir = () => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(R, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!f.startsWith(R) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TY[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(0, "127.0.0.1", () => ok({ port: s.address().port, fin: () => s.close() })); });
 export async function ouvrir(page, { l = 390, h = 844, dpr = 1.5, tactile = true } = {}) {
