@@ -12,19 +12,9 @@ const PAGES = dossier(".", ".html").map((f) => [f, plat(lire(f))]);
 const TEXTES = [["js/textes/fr.js", lire("js/textes/fr.js")], ...dossier("mobile/src/i18n/messages", ".ts").map((f) => [f, francais(f)]), ...PAGES];
 const trouver = (liste, regle) => liste.flatMap(([f, s]) => [...s.matchAll(regle)].map((m) => `${f} : ${m[0].trim().toLowerCase()}`)).sort();
 
-test("aucun mot de publicité ni de rédacteur ; ce qui reste à corriger est compté, et ne peut que diminuer", () => {
-  const MOTS = /honnête|toxique|sans se brûler|qui racontent|haptique|prends du recul|révolutionn|booste|sublime|libère ton|passe au niveau|propulse|en un clin d.œil/gi;
-  // Corriger une ligne, puis la retirer d'ici. Ne jamais en ajouter.
-  assert.deepEqual(trouver(TEXTES, MOTS), [
-    "aventures-sportives.html : qui racontent", "aventures-sportives.html : qui racontent",
-    "fonctionnalites.html : honnête",
-    "index.html : toxique",
-    "journal-course-a-pied.html : honnête", "journal-course-a-pied.html : sans se brûler",
-    "js/textes/fr.js : prends du recul",
-    "mobile/src/i18n/messages/profil.ts : prends du recul",
-    "mobile/src/i18n/messages/settings.ts : haptique",
-    "niveaux-et-xp.html : toxique", "niveaux-et-xp.html : toxique",
-  ].sort());
+test("aucun mot de publicité ni de rédacteur", () => {
+  const MOTS = /honnête|toxique|sans se brûler|qui racontent|haptique|prends du recul|révolutionn|booste|sublime|libère ton|passe au niveau|propulse|en un clin d.œil|une seule progression|ne mène nulle part/gi;
+  assert.deepEqual(trouver(TEXTES, MOTS), []);
 });
 
 test("aucun emoji dans un texte", () => {

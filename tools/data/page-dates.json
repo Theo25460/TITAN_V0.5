@@ -69,23 +69,23 @@
  },
  "/": {
   "date": "2026-12-29",
-  "hash": "0d9876e40f1f158e"
+  "hash": "415bc91bfd86e5ec"
  },
  "/fonctionnalites": {
-  "date": "2026-12-27",
-  "hash": "9c16ecda92f7f62f"
+  "date": "2026-12-29",
+  "hash": "839bf8cb90e653f7"
  },
  "/titan-plus": {
   "date": "2026-12-29",
-  "hash": "5656486a28988126"
+  "hash": "48b94191f96cbe6e"
  },
  "/niveaux-et-xp": {
-  "date": "2026-12-28",
-  "hash": "e9d34f864576dcda"
+  "date": "2026-12-29",
+  "hash": "2f45661653279135"
  },
  "/aventures-sportives": {
-  "date": "2026-12-25",
-  "hash": "099b7adefd86f620"
+  "date": "2026-12-29",
+  "hash": "cb80cb75a1b8fd97"
  },
  "/comprendre-mes-donnees": {
   "date": "2026-12-26",
@@ -112,8 +112,8 @@
   "hash": "710d8f5a1f83583b"
  },
  "/journal-course-a-pied": {
-  "date": "2026-12-26",
-  "hash": "14fdaac1517eaf38"
+  "date": "2026-12-29",
+  "hash": "8252c7ffe2e0fdc3"
  },
  "/carnet-musculation": {
   "date": "2026-12-25",
@@ -193,7 +193,7 @@
  },
  "/en/": {
   "date": "2026-12-29",
-  "hash": "144eddbf5f5a64a9"
+  "hash": "db1a8cbc3a5f04c2"
  },
  "/en/getting-started": {
   "date": "2026-12-26",
@@ -213,7 +213,7 @@
  },
  "/de/": {
   "date": "2026-12-29",
-  "hash": "8b354c1aa12d1b48"
+  "hash": "cb5e11a0ae17e258"
  },
  "/de/erste-schritte": {
   "date": "2026-12-26",

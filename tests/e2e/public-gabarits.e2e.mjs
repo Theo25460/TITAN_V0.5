@@ -278,7 +278,7 @@ for (const taille of TAILLES) for (const reponse of ["denied", null]) {
     const { page, context, errors } = await ouvrir("/404.html", taille, { reponse });
     t.after(() => context.close());
     if (!reponse) await page.locator(".titan-ga4-banner").waitFor();
-    assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Ce chemin ne mène nulle part.");
+    assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Page introuvable");
     assert.equal(await page.locator("footer").count(), 0);
     assert.ok(await hauteur(page) <= taille[1], `${await hauteur(page)} px pour ${taille[1]}`);
     const accueil = page.locator("main a.asc-btn");

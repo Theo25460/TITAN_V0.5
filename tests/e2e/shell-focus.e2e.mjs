@@ -93,7 +93,8 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
 });
 
 test("shell focus: the desktop column keeps the focus on every one of its links", async () => {
-  const { page, context, errors } = await shellPage(1280);
+  // « /adventure » : la colonne y garde « Nouvelle séance » ; sur un écran vide qui porte déjà ce bouton, elle ne le répète pas.
+  const { page, context, errors } = await shellPage(1280, "/adventure");
   try {
     for (const selector of ['.asc-rail-foot', '.coq-groupes a[href="/journal"]', '.coq-groupes a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
       const link = page.locator(selector);

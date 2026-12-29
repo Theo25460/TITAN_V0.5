@@ -25,7 +25,6 @@
         ligne("cadence", "calendar", t("jours"), c.jours ? t("joursValeur", { n: c.jours }) : t("joursVide")),
         !c.invite && ligne("sources", "link", t("sources"), c.sources.valeur),
       ]) },
-      { id: "application", titre: t("application"), lignes: [ligne("animations", "sparkle", t("animations"), "", { coche: c.animations })] },
       { id: "donnees", titre: t("donnees"), lignes: vu([
         ligne("importer", "upload", t("importer")),
         ligne("exporter", "download", t("exporter")),
@@ -35,6 +34,7 @@
       { id: "compte", titre: t("compte"), lignes: c.invite ? [
         ligne("creer", "user", t("creer"), "", { href: "/login?mode=signup&next=%2Freglages" }),
         ligne("connexion", "lock", t("connexion"), "", { href: "/login?next=%2Freglages" }),
+        ligne("animations", "sparkle", t("animations"), "", { coche: c.animations }),
         ligne("aide", "help", t("aide"), "", { href: "/service" }),
         ligne("legal", "info", t("legal"), "", { href: "/legal_hub" }),
         ligne("effacer", "trash", t("effacer"), "", { danger: true }),
@@ -42,6 +42,7 @@
         ligne("identite", "user", t("identite"), c.nom),
         ligne("motdepasse", "lock", t("motDePasse")),
         ligne("abonnement", "star", t("abonnement"), t(c.plus === true ? "abonnementActif" : c.plus === false ? "abonnementGratuit" : "abonnementInconnu"), { href: "/profile#titan-plus" }),
+        ligne("animations", "sparkle", t("animations"), "", { coche: c.animations }),
         ligne("aide", "help", t("aide"), "", { href: "/service" }),
         ligne("legal", "info", t("legal"), "", { href: "/legal_hub" }),
         ligne("deconnexion", "logout", t("deconnexion"), "", { seul: true }),
@@ -899,7 +900,7 @@
     const id = location.hash.slice(1);
     if (!id) return;
     if (id === "zones-privees") { zonesVoulues = true; return void satisfaire(); }
-    const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
+    const groupe = { sport: "sport", application: "compte", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
     demande = FEUILLES[id] ? id : "";
     if (!satisfaire()) document.getElementById(groupe)?.scrollIntoView();

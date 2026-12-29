@@ -515,10 +515,10 @@ seoGuide({
   lead: "Distance, durée à la seconde, allure, dénivelé : enregistre ta sortie en quelques secondes et vois si tu progresses vraiment.",
   sections: [
     ["Ce que tu enregistres", `<p>La distance et la durée (heures, minutes, secondes), ton ressenti de 1 à 10, et si tu veux une note. Un fichier GPX de ta montre remplit la distance, le temps en mouvement et le dénivelé ; le tracé du fichier importé n’est gardé que si tu le demandes.</p>`],
-    ["Des records honnêtes", `<p>Tes meilleurs temps sur 1, 5, 10, 21,1 et 42,2 km comparent des sorties entières dont la distance est à ±1 % de la référence. Chaque record garde sa séance source et l’historique de ses améliorations.</p>`],
+    ["Comment tes records sont calculés", `<p>Tes meilleurs temps sur 1, 5, 10, 21,1 et 42,2 km comparent des sorties entières dont la distance est à ±1 % de la référence. Chaque record garde sa séance source et l’historique de ses améliorations.</p>`],
     ["Ton allure, sur des sorties comparables", `<p>Le récap de la semaine compare ton allure sur des sorties de longueur proche, pour ne pas mélanger un fractionné et une sortie longue : « 5:02 /km contre 5:14 il y a deux mois ».</p>`],
     ["Importer un GPX", `<p>Le fichier est analysé sur ton appareil : distance, temps en mouvement, pauses, dénivelé positif et négatif et, quand l’enregistrement est complet, temps par kilomètre. Un GPX reste une importation, pas une preuve d’effort : tu choisis le sport et tu valides la séance avant qu’elle rejoigne ton journal.</p>`],
-    ["Progresser sans se brûler", `<p>Ton XP vient de l’effort : les 90 premières minutes comptent pleinement, les 90 suivantes à moitié. Une semaine régulière vaut mieux qu’un dimanche démesuré, et progresser en course demande des heures et des semaines de pratique.</p>`],
+    ["Une semaine régulière compte plus", `<p>Ton XP vient de l’effort : les 90 premières minutes comptent pleinement, les 90 suivantes à moitié. Une semaine régulière vaut mieux qu’un dimanche démesuré, et progresser en course demande des heures et des semaines de pratique.</p>`],
   ],
   faqItems: [
     ["Faut-il une montre GPS ?", "Non. La distance et la durée suffisent. Le GPX est un plus si tu en as un."],
@@ -795,7 +795,7 @@ seoGuide({
   title: "Garder la motivation pour le sport, sans culpabiliser | TITAN",
   h1: "La motivation<br>qui ne culpabilise pas",
   eyebrow: "Motivation",
-  description: "Une cadence choisie, des pauses sans pénalité, une progression longue et une aventure qui avance avec tes séances : la motivation sans série toxique.",
+  description: "Une cadence choisie, des pauses sans pénalité, une progression longue et une aventure qui avance avec tes séances : la motivation sans série à tenir.",
   lead: "Pas de flamme qui s’éteint, pas de compteur remis à zéro. Des jours choisis, et l’envie de revenir.",
   sections: [
     ["Des jours à ta mesure", `<p>Tu choisis combien de jours actifs viser par semaine, de 1 à 7. Une semaine tenue s’ajoute à ton parcours ; une semaine manquée ne détruit rien.</p>`],
@@ -873,7 +873,7 @@ writeFileSync(
     description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
     gabarit: "perdu",
-    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
+    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Page introuvable</h1><p class="pub-lead">L’adresse est fausse ou la page a été retirée. Tes séances sont toujours là.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

@@ -5,6 +5,7 @@ export default defineMessages({
   fr: {
     "entry.new.title": "Nouvelle séance",
     "entry.new.again": "Refaire : {name}, {detail}",
+    "entry.new.repeat": "Refaire",
     "entry.new.all": "Tous",
     "entry.new.allA11y": "Tous les sports",
     "entry.new.import": "Importer",
@@ -209,6 +210,7 @@ export default defineMessages({
   en: {
     "entry.new.title": "New session",
     "entry.new.again": "Repeat: {name}, {detail}",
+    "entry.new.repeat": "Repeat",
     "entry.new.all": "All",
     "entry.new.allA11y": "All sports",
     "entry.new.import": "Import",
@@ -413,6 +415,7 @@ export default defineMessages({
   de: {
     "entry.new.title": "Neue Einheit",
     "entry.new.again": "Wiederholen: {name}, {detail}",
+    "entry.new.repeat": "Wiederholen",
     "entry.new.all": "Alle",
     "entry.new.allA11y": "Alle Sportarten",
     "entry.new.import": "Importieren",

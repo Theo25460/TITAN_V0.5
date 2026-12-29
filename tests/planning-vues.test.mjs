@@ -54,10 +54,10 @@ test("PLA-06 : une séance non faite reste en gris, sans phrase ; elle s'ouvre s
 
 test("le compte de la semaine : fait sur prévu, sans zéro", () => {
   const compte = (s) => plat(V.compte(semaine([], s)));
-  // « 2 sur 4 » se voit sous le nom de la semaine ; « 2 sur 4 faites » se dit.
-  assert.equal(V.compte(semaine([], {})).replace(/\s/g, " "), '<span aria-hidden="true">2 sur 4</span><span class="hors-ecran">2 sur 4 faites</span>');
+  // Changé exprès (29/12/2026) : « 2 sur 4 » seul ne disait pas de quoi il parlait. Ce qui se dit se voit aussi.
+  assert.equal(V.compte(semaine([], {})).replace(/\s/g, " "), "2 sur 4 faites");
   assert.equal(compte({ faites: 3, prevues: 2, restantes: 0, enPlus: 1 }), "3 faites");
-  assert.equal(compte({ faites: 3, prevues: 4, enPlus: 1 }), "3 sur 5 3 sur 5 faites");
+  assert.equal(compte({ faites: 3, prevues: 4, enPlus: 1 }), "3 sur 5 faites");
   assert.equal(compte({ faites: 0, prevues: 4, enPlus: 0 }), "4 prévues");
   assert.equal(compte({ faites: 0, prevues: 0, enPlus: 0 }), "");
   assert.equal(compte({ faites: 1, prevues: 0, enPlus: 1 }), "1 faite");

@@ -17,6 +17,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     mainNav: "Main navigation",
     menu: "Menu",
     login: "Sign in",
+    open: "Open TITAN",
     start: "Get started",
     nav: { start: "Getting started", support: "Support", privacy: "Privacy", deletion: "Delete your account" },
     foot: { help: "Help", trust: "Trust", terms: "Terms of use (in French)", notice: "Legal notice (in French)", rules: "Community rules (in French)", hub: "Trust centre (in French)", french: "In French", features: "Features", levels: "Levels and XP", changelog: "What’s new" },

@@ -326,7 +326,7 @@ button.coq-retour { cursor: pointer; }
   :is(.asc-rail-link, .asc-rail-foot):not([aria-current]):hover, :is(.coq-outil, .coq-retour):hover { background: var(--creux); color: var(--encre); }
   .coq-seance:not([aria-current]):hover { background: var(--creux); }
   /* La page propose déjà cette action (premier jour, écran vide) : la colonne ne la répète pas. La touche N marche toujours. */
-  :root:has(main a.bt[href="/training"]) .coq-nouvelle { display: none; }
+  :root:has(main :is(.ac-premiere, .vide) > a.bt[href="/training"]) .coq-nouvelle { display: none; }
   .coq-nouvelle:hover { opacity: .88; }
   .asc-subnav a:not([aria-current]):hover { color: var(--encre); }
 }

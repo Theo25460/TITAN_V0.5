@@ -73,8 +73,8 @@ export function TeamBlock({ owner, week, onOpen, onSettings }: { owner: string; 
         <IconButton icon="settings" label={t("community.team.settings")} onPress={onSettings} testID="team-settings-open" />
       </View>
       <Block>
-        <Txt>{t("community.team.goal", { goal: spent(week.target) })}</Txt>
-        <Figure value={spent(week.minutes)} size="big" />
+        <Txt>{t("community.team.goal")}</Txt>
+        <Figure value={spent(week.minutes)} unit={t("community.team.of", { goal: spent(week.target) })} size="big" />
         <Progress value={week.minutes} max={Math.max(1, week.target)} label={t("community.team.bar")} tone="space" />
         <View style={styles.parts}>{shown(members, owner).map((m) => <Part key={m.id} m={m} owner={owner} best={best} small name={short(m)} last />)}</View>
         {members.length > 1 ? <Button kind="text" label={t("community.team.all", { count: members.length })} onPress={() => setAll(true)} testID="team-members-open" style={styles.start} /> : null}

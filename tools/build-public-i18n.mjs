@@ -31,7 +31,7 @@ const layoutsOf = (t, R, lang) => {
     return {
       schema: [f.schema],
       body: `<header class="pub-page-head"><div class="pub-wrap"><h1>${h1}</h1><p class="pub-lead">${lead}</p>
-      <nav class="pub-toc" aria-label="${t.onThisPage}">${sections.map(([id, title]) => `<a href="#${id}">${title}</a>`).join("")}</nav>${picture(source, { tot: true })}</div></header>
+      <nav class="pub-toc est-page" aria-label="${t.onThisPage}">${sections.map(([id, title]) => `<a href="#${id}">${title}</a>`).join("")}</nav>${picture(source, { tot: true })}</div></header>
       <div class="pub-wrap"><article class="pub-article">${note}${sections.map(([id, title, body]) => `<section id="${id}"><h2>${title}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>
       ${f.html}${finalCta()}`,
     };
@@ -57,7 +57,7 @@ const table = (label, head, rows) => `<div class="pub-table" tabindex="0" role="
 function chrome(t, R) {
   const nav = [[R["/debuter-titan"], t.nav.start], [R["/service"], t.nav.support], [R["/legal_privacy"], t.nav.privacy], [R["/supprimer-mon-compte"], t.nav.deletion]];
   const fr = ' hreflang="fr"';
-  const header = (route) => headerHtml({ route, nav, home: R["/"], brand: t.brandHome, skip: t.skip, main: t.mainNav, menu: t.menu, login: t.login, start: t.start, attrs: fr });
+  const header = (route) => headerHtml({ route, nav, home: R["/"], brand: t.brandHome, skip: t.skip, main: t.mainNav, menu: t.menu, login: t.login, start: t.start, attrs: `${fr} data-sans-compte`, connu: t.open });
   const playFooter = PLAY ? `<p class="pub-fine"><a data-play-store hidden href="${esc(PLAY)}" rel="noopener">${t.play}</a></p>` : "";
   const footer = footerHtml([
     [t.foot.help, nav],

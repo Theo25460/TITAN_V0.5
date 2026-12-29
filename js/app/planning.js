@@ -25,11 +25,11 @@
   }
   /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
   const nomMois = (cle, today) => majuscule(date(`${cle}-01`).toLocaleDateString("fr-FR", { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-  /** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
+  /** « 2 sur 4 faites », sous la semaine. Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
   function compte(s) {
     const de = s.prevues + s.enPlus;
     if (!s.faites) return s.prevues ? ecrire(T("prevues", { n: s.prevues })) : "";
-    return de > s.faites ? deux(T("sur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
+    return de > s.faites ? ecrire(T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
   }
   const compteMois = (m) => ecrire([m.faites ? T("faites", { n: m.faites }) : "", m.prevues ? T("prevues", { n: m.prevues }) : ""].filter(Boolean).join(", "));
 

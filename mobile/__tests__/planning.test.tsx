@@ -37,7 +37,7 @@ afterEach(() => jest.useRealTimers());
 test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou libre", async () => {
   await ouvrir();
   expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["21–27 décembre", "du 21 au 27 décembre"]);
-  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5", "2 sur 5 faites"]);
+  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5 faites", "2 sur 5 faites"]); // Changé exprès (29/12/2026) : « 2 sur 5 » seul ne disait pas de quoi.
   for (let i = 0; i < 7; i++) expect(screen.getByTestId(`planning-jour-${WeekPlan.addDays(LUNDI, i)}`)).toBeTruthy();
   expect(dit("faite-s1")).toBe("lundi 21 décembre, Musculation en salle, 1 h 05, faite");
   // Une seule mesure, la première de son sport : la durée est sur la fiche de la séance.

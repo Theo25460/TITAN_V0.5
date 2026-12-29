@@ -1,4 +1,4 @@
-/* F9 « Le coach va plus vite », on the phone: « Reprendre sa semaine » sends the sessions of a week seven days later, never twice, whatever is
+/* F9 « Le coach va plus vite », on the phone: « Copier une de ses semaines » sends the sessions of a week seven days later, never twice, whatever is
    cut; « Écrire à partir du bilan » puts three facts in the field and sends nothing; the effort leaves the athlete's side only when they
    opened it. The rules are the website's (tests/coach-reprise.test.mjs); here, the screens above them. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
@@ -49,8 +49,8 @@ beforeEach(() => {
 });
 afterEach(() => { jest.useRealTimers(); setLocaleForTests("fr"); });
 
-/* ---------- Reprendre sa semaine ---------- */
-test("a week in four touches: the athlete, « Reprendre sa semaine », « Envoyer 3 séances », then the message, already written from facts", async () => {
+/* ---------- Copier une de ses semaines ---------- */
+test("a week in four touches: the athlete, « Copier une de ses semaines », « Envoyer 3 séances », then the message, already written from facts", async () => {
   garder();
   montrer(<Alone screen={CoachScreen as never} navigate={mockGo} />);
   fireEvent.press(await screen.findByTestId("coach-open-l1", undefined, slow)); // 1
@@ -293,7 +293,7 @@ test("a new coach, on a server that knows the setting: the effort stays private,
   expect(texte("coach-join-scope")).toContain("Ton effort ressenti reste privé. Tu pourras le partager plus tard.");
   expect(texte("coach-join-scope")).not.toContain("jamais envoyée");
 });
-test.each([["en", "Week from 11 to 17 January:\n- 2 sessions, 1 h 45", "Repeat their week"], ["de", "Woche vom 11. bis 17. Januar:\n- 2 Einheiten, 1 Std. 45", "Woche wiederholen"]] as const)("in %s, the week and its facts are written in that language", async (langue, debut, titre) => {
+test.each([["en", "Week from 11 to 17 January:\n- 2 sessions, 1 h 45", "Copy one of their weeks"], ["de", "Woche vom 11. bis 17. Januar:\n- 2 Einheiten, 1 Std. 45", "Eine Woche kopieren"]] as const)("in %s, the week and its facts are written in that language", async (langue, debut, titre) => {
   garder(); setLocaleForTests(langue);
   await parler();
   expect(await screen.findByText(titre, undefined, slow)).toBeTruthy();

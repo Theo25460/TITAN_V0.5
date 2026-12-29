@@ -37,7 +37,7 @@ export type Plan = {
 };
 export type AvantageOuvert = "comparer" | "bilans" | "routines" | "laboratoire" | "piecesDuJour";
 type Avantage = AvantageOuvert | "pub";
-const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "close"]];
+const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "check"]];
 /** Ce que chaque offre pour les coachs ajoute : sa capacité, puis la même suite. */
 const COACH: Record<string, MessageKey[]> = {
   coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.coachPerk4"],

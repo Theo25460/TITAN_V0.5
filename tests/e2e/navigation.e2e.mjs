@@ -293,7 +293,7 @@ test("Réglages : un toucher depuis le Profil, un titre, aucun volet ; quatre gr
     await page.waitForURL(/\/reglages$/);
     assert.equal(await page.locator("main h1").innerText(), "Réglages");
     assert.equal(await page.locator("main details").count(), 0);
-    assert.deepEqual(await page.locator("main h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Application", "Mes données", "Compte"]);
+    assert.deepEqual(await page.locator("main h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Mes données", "Compte"]);
     // Depuis n'importe où : portrait (1), roue (2), la ligne (3) ouvre le réglage ou l'applique.
     const lignes = page.locator("[data-reglage]");
     assert.ok(await lignes.count() >= 12);
@@ -313,7 +313,7 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
   try {
     await aller("/reglages");
     await page.locator("[data-groupe] h2").first().waitFor();
-    assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Application", "Mes données", "Compte"], "les quatre groupes, d'un coup d'œil");
+    assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Mes données", "Compte"], "les trois groupes, d'un coup d'œil");
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, "rien à faire défiler");
     assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll("[data-groupe]")].map((e) => Math.round(e.getBoundingClientRect().left))).size), 2, "deux colonnes");
   } finally { await context.close(); }
@@ -323,7 +323,7 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
 test("chaque ancienne adresse arrive au bon endroit", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
+    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Montres et applis"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
       await page.goto("about:blank");
       await page.goto(BASE + ancienne);
       await page.waitForURL(url => url.pathname + url.hash === nouvelle, { timeout: 5000 }).catch(async () => assert.fail(`${ancienne} → ${await adresse(page)}, attendu ${nouvelle}`));

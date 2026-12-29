@@ -49,12 +49,12 @@
     return { titre: String(c.title).replace(/^(?:Ensemble|Together|Gemeinsam)[, :]*/u, "").replace(/^./u, (l) => l.toUpperCase()) || c.title, jours: reste(c.ends_at), qui: membres(c).map(visage), fait, but, barre: T("progressionEnsemble"),
       phrase: fait >= but ? T("atteint") : partielle(c) ? T("auMoins", { valeur: valeur(c.metric, fait) }) : !autres(c).length ? T("attendReponses") : T("manque", { valeur: valeur(c.metric, but - fait) }), geste: "defi", id: c.id };
   }
-  /** « Toi 34 km, Inès 29 km » : moi, puis le plus avancé des autres. Deux nombres, jamais plus. */
+  /** Le nom du défi, puis « Toi 34 km, Inès 29 km » : moi et le plus avancé des autres. Deux nombres, jamais plus. */
   function rangDefi(c) {
     const m = moi(c), face = autres(c).sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0))[0];
-    const titre = estEnsemble(c) ? c.title : `${C.T("toi")} ${valeur(c.metric, m?.progress)}${face ? `, ${C.prenom(face.name)} ${valeur(c.metric, face.progress)}` : ""}`;
+    const score = estEnsemble(c) ? valeur(c.metric, somme(c)) : `${C.T("toi")} ${valeur(c.metric, m?.progress)}${face ? `, ${C.prenom(face.name)} ${valeur(c.metric, face.progress)}` : ""}`;
     const qui = face || (c.members || []).find((x) => x.id && x.id !== C.compte());
-    return UI.rangee({ visuel: qui ? portrait(visage(qui)) : UI.sport({ icone: "bolt", famille: "", cadre: true }), titre, detail: estEnsemble(c) ? `${valeur(c.metric, somme(c))}, ${fin(c.ends_at)}` : `${c.title}, ${fin(c.ends_at)}`, action: true, attrs: { "data-geste": "defi", "data-id": c.id, "aria-haspopup": "dialog" } });
+    return UI.rangee({ visuel: qui ? portrait(visage(qui)) : UI.sport({ icone: "bolt", famille: "", cadre: true }), titre: c.title, detail: `${score}, ${fin(c.ends_at)}`, action: true, attrs: { "data-geste": "defi", "data-id": c.id, "aria-haspopup": "dialog" } });
   }
   const icone = (nom) => `<span class="sp cadre">${UI.icone(nom)}</span>`;
 

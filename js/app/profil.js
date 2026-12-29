@@ -56,7 +56,7 @@
   function moiHtml(p) {
     const u = root.titanShell.user(), e = S.etat(), porte = nomTitre(e.porte);
     const titre = !guest() && e.porte && (porte || gagnes().length)
-      ? `<button type="button" class="pf-porte" data-titre aria-haspopup="dialog"${porte ? ` aria-label="${esc(T("porte", { titre: porte }))}"` : ""}${S.occupe("porte") ? " disabled" : ""}><span>${ecrire(porte || T("porterTitre"))}</span>${icone("chevronDown")}</button>` : "";
+      ? `<button type="button" class="pf-porte" data-titre aria-haspopup="dialog"${porte ? ` aria-label="${esc(T("porte", { titre: porte }))}"` : ""}${S.occupe("porte") ? " disabled" : ""}><span>${ecrire(porte ? T("titreCourt", { titre: porte }) : T("porterTitre"))}</span>${icone("chevronDown")}</button>` : "";
     const pionnier = e.pionnier?.cohort ? `<p class="t-secondaire" data-pionnier>${ecrire(T("pionnier", { cohorte: e.pionnier.cohort }))}</p>` : "";
     return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 104, guest() ? null : u.id)}
       <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>`;

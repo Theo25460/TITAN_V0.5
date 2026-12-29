@@ -2055,7 +2055,7 @@ async function publicContentPage({consent="granted",content="published",blocked=
     await route.fulfill({contentType:"text/html",body:html});
   });
   await page.goto(BASE+"/dynamic-page?slug=fixture-public&utm_source=private-fixture",{waitUntil:"load",referer:BASE+"/private?notes=private-fixture"});
-  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Ce chemin ne mène nulle part."}).waitFor();
+  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Page introuvable"}).waitFor();
   return fixture;
 }
 
@@ -2174,7 +2174,7 @@ test("CMS fallback: pending content is busy, announced and uses the current bran
 test("CMS fallback: a rejected client initialization clears loading and provides recovery", async () => {
   for (const width of [360, 1280]) {
     const { page, context, errors } = await cmsLoadingPage(width, true);
-    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Ce chemin ne mène nulle part.");
+    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Page introuvable");
     assert.equal(await page.locator("#dynamic-page").getAttribute("aria-busy"), "false");
     assert.equal(await page.locator("#dynamic-status").textContent(), "Page indisponible.");
     assert.equal(await page.locator("#dynamic-page").getByRole("link", { name: "Retour à l’accueil" }).getAttribute("href"), "/");
@@ -2374,7 +2374,7 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
   assert.equal(await page.getByText("Ancienne aide en cache", { exact: true }).count(), 0);
   await page.goto(BASE + "/dynamic-page?slug=fixture-unavailable", { waitUntil: "load" });
   const missing = page.locator("#dynamic-page .dynamic-missing");
-  await missing.getByRole("heading", { name: "Ce chemin ne mène nulle part.", exact: true }).waitFor();
+  await missing.getByRole("heading", { name: "Page introuvable", exact: true }).waitFor();
   assert.equal(await missing.locator("strong").textContent(), "404");
   assert.equal(await page.evaluate(() => window.TitanAnalytics.EVENTS.has("dynamic_page_opened")), true, "first public visit loads the shared collector");
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.content)), false, "first public visit loads the guarded legacy entry point");

@@ -107,8 +107,8 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   for (const c of running.filter((x) => x !== first)) {
     const best = others(c, owner).sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0))[0], who = best ?? c.members.find((m) => m.id && m.id !== owner);
     const mine = `${t("community.common.you")} ${amount(c.metric, me(c, owner)?.progress)}`;
-    const title = isTogether(c) ? c.title : best ? `${mine}, ${firstName(best.name)} ${amount(c.metric, best.progress)}` : mine;
-    rows.push({ id: c.id, el: (last, to) => <ListRow key={c.id} visual={who ? <Face id={portraitOf(who.id, friends)} who={who.id} name={who.name} /> : <Mark icon="bolt" />} title={title} detail={`${isTogether(c) ? amount(c.metric, total(c)) : c.title}, ${until(c.ends_at)}`} onPress={() => to(() => setOpen(c.id))} last={last} testID={`challenge-open-${c.id}`} /> });
+    const score = isTogether(c) ? amount(c.metric, total(c)) : best ? `${mine}, ${firstName(best.name)} ${amount(c.metric, best.progress)}` : mine;
+    rows.push({ id: c.id, el: (last, to) => <ListRow key={c.id} visual={who ? <Face id={portraitOf(who.id, friends)} who={who.id} name={who.name} /> : <Mark icon="bolt" />} title={c.title} detail={`${score}, ${until(c.ends_at)}`} onPress={() => to(() => setOpen(c.id))} last={last} testID={`challenge-open-${c.id}`} /> });
   }
 
   /* ---------- What is over ---------- */
