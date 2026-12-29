@@ -4,7 +4,7 @@ const P = Math.PI, V3 = T.Vector3, EAU = -1.45, UN = [1, 1, 1], CLAIR = [0.95, 0
 export const LIEUX = {                                                              // où l'on se tient, tourné vers où. Les objets sont juste devant.
   buche: { x: 4.95, z: -4.4, cap: -P / 2 }, charrette: { x: 3.175, z: 8.281, cap: 0.5 }, poutre: { x: 1.4, z: 11.9, cap: P }, puiser: { x: -6.6, z: 32.5, cap: 0 }, arroser: { x: -6.3, z: -16.45, cap: P }, ponton: { x: -2.6, z: 46.4, cap: 0 }, balayer: { x: -2.2, z: 3.6, cap: P }, pain: { x: -3.15, z: 1.48, cap: P }, pommes: { x: -3.86, z: 1.48, cap: P },
   linge: { x: 6.95, z: -2.0, cap: P / 2 }, becher: { x: -5.6, z: -16.45, cap: P }, potager: { x: -2.6, z: -15.95, cap: P }, gerbe: { x: -2.6, z: -5.2, cap: P }, lanterne: { x: 2.4, z: -7.72, cap: P }, pierres: { x: 5.6, z: -6.75, cap: P },
-  bancEst: { x: 1.95, z: -0.2, cap: -P / 2 }, bancSud: { x: -1.55, z: -1.35, cap: 0.855 }, conter: { x: -0.35, z: 1.92, cap: P - 0.1 }, ronde: { x: -2.4, z: 26.6, cap: 0.1 }, auberge: { x: -9.0, z: 5.1, cap: P - 0.4 }, lac: { x: -5.6, z: 29.2, cap: 0.1 }, porteSud: { x: 2.6, z: -23.0, cap: P },
+  bancEst: { x: 1.95, z: -0.2, cap: -P / 2 }, bancSud: { x: -1.55, z: -1.35, cap: 0.855 }, conter: { x: -0.35, z: 1.92, cap: P - 0.1 }, ronde: { x: -2.4, z: 26.6, cap: 0.1 }, rive: { x: -4.4, z: 28.4, cap: 0.1 }, auberge: { x: -7.29, z: 4.10, cap: P - 0.15 }, lac: { x: -5.6, z: 29.2, cap: 0.1 }, porteSud: { x: 2.6, z: -23.0, cap: P },
 };
 // les places qui se gênent : une seule personne à la fois
 export const ZONE = { arroser: "jardin", becher: "jardin", potager: "jardin" };
@@ -144,6 +144,21 @@ export class Metiers {
   }
   auSol(i) { const v = new V3(0, 1.16, 0).applyMatrix4(this.c.ou[i]); return Math.abs(v.y - this.sol(v.x, v.z)); }
   pousserFeuilles(p, i) { const v = (this.v1 ||= new V3()).set(0, 1.14, 0).applyMatrix4(this.c.ou[i]), av = this.vb || v.clone(), dx = v.x - av.x, dz = v.z - av.z, l = Math.hypot(dx, dz); this.vb = v.clone(); if (l > 0.5 || l < 1e-4 || v.y > this.sol(v.x, v.z) + 0.10) return; let b = 0; for (const q of this.F) { const ex = q.x - v.x, ez = q.z - v.z, d = Math.hypot(ex, ez); if (d > 0.24) continue; const f = (ex * dx + ez * dz) / l; if (f < -0.12) continue; const k = 0.24 - d; q.x += (dx / l) * (l * 0.9 + k * 0.3) + 0; q.z += (dz / l) * (l * 0.9 + k * 0.3) - 0.004; q.a += l * 4; b = 1; } if (b) this.feuilles(); }
+  // une promenade : on prend son bâton là où il est appuyé, on va regarder, on le rapporte
+  enMain(i) { return { c: this.e, i, sorte: "R", R: [0, 0, 0], sol: [0, -1.0, 0], couche: (x, y, z, cap) => cadre(x, y + 0.03, z, haut(), gau(cap)), rentre: () => this.e.mettre(i, this.appuis[i]) }; }
+  // en marche, le bâton suit la main ; à l'arrêt, il se tient droit
+  auPas(i, oui) { return (p) => this.h.prises.changer(p, i, oui ? { sorte: "noeud", noeud: "manche_R", fondu: 0.5 } : { sorte: "R", noeud: null, fondu: 0.35 }); }
+  promenade(p, i, n, cap, pres) {
+    const { e: c } = this, q = this.enMain(i), ou = this.appuis[i], a = LIEUX[n]; if (!c.vus[i] || c.ou[i].elements.some((v, k) => Math.abs(v - ou.elements[k]) > 0.02)) return null; const o = { faire: "ouvrage", vitesse: 1.25, pied: 0.44, dit: n };
+    return [{ aller: pres, dit: "marche" }, pas(cap, [{ k: 0.42, avant: 0.35, tient: 0.03, nom: "bâton", prend: q }], o), { aller: [a.x, a.z], par: "outil_marche", dit: n + "Va", debut: this.auPas(i, 1) }, { faire: "outil", cap: a.cap, d: 9 + (this.flane = ((this.flane || 0) * 3 + 2) % 5), dit: n, libre: 1 }, { aller: pres, par: "outil_marche", dit: "marche" }, pas(cap, [{ k: 0.46, avant: 0.35, tient: 0.03, nom: "bâton", pose: { c, i, R: [0, 0, 0], ou: () => ou }, fait: (r) => this.son("bois", r, { g: 0.35, vitesse: 1.4 }) }], { ...o, debut: this.auPas(i, 0) })];
+  }
+  f_ronde(p) { return this.promenade(p, this.D.baton, "ronde", P / 2, [0.35, 4.35]); }
+  f_rive(p) { return this.promenade(p, this.D.route, "rive", 0, [-8.12, 4.2]); }
+  // Odile arrive par la route, son panier au bras, son bâton à la main : elle pose tout, puis s'assoit
+  arrivee(p) {
+    const { e: c, D } = this, i = D.route, j = D.panier, ou = mat4(-7.72, this.sol(-10, 9.6) + 0.02 + 0.765 + 0.42, 4.74, 0.3), pres = [-8.12, 4.2], o = { faire: "ouvrage", vitesse: 1.25, pied: 0.46, dit: "route" }; for (const k of [i, j]) c.mettre(k, this.appuis[i]); this.h.prises.prendre(p, this.enMain(i)); this.h.prises.prendre(p, { c, i: j, sorte: "L", L: [0, 0, 0], bas: 0.42, rentre: () => c.mettre(j, ou) });
+    return [{ aller: pres, par: "outil_marche", dit: "route", debut: this.auPas(i, 1) }, pas(0, [{ k: 0.46, avant: 0.35, tient: 0.03, nom: "panier", pose: { c, i: j, L: [0, 0, 0], ou: () => ou }, fait: (r) => this.son("bois", r, { g: 0.4 }) }], { ...o, debut: this.auPas(i, 0) }), pas(0, [{ k: 0.46, avant: 0.35, tient: 0.03, nom: "bâton", pose: { c, i, R: [0, 0, 0], ou: () => this.appuis[i] }, fait: (r) => this.son("bois", r, { g: 0.35, vitesse: 1.4 }) }], o)];
+  }
   // elle ne raconte que si quelqu'un l'écoute
   f_conter(p) { const ecoute = () => this.h.tous.some((q) => q !== p && q.assis && !q.e?.aller && (q.lieu === "bancEst" || q.lieu === "bancSud")); return [{ faire: "assis", cap: LIEUX.conter.cap, d: 30, assis: 1, vers: [LIEUX.conter.x, LIEUX.conter.z], dit: "conterAttend", libre: 0, pendant: (q) => { const e = ecoute(), g = e ? "raconte" : "assis"; q.dit = e ? "raconte" : "conterAttend"; if (q.geste !== g) this.h.geste(q, g, { fondu: 0.6 }); } }]; }
 
@@ -175,7 +190,11 @@ export class Metiers {
   }
 
   // ------------------------------------------------------------------ l'eau : le seau, la canne, le poisson
-  voyage(im) { const f = new Moule(5), n = (k, fn) => this.n(f, k, fn), D = (this.D = {}); [D.seau] = n(1, () => seau(f, 12)); [D.eau] = n(1, () => f.tour([[0.136, -0.262], [0.09, -0.258], [0.01, -0.258]], [[0.34, 0.46, 0.50], EAUX], { n: 12 })); [D.filet] = n(1, () => f.tour([[0.012, 0], [0.018, 0.45], [0.028, 1]], [0.62, 0.78, 0.84], { n: 6 })); const c = (this.e = new Choses(this.m, im, f)); this.seau0 = mat4(-5.9, this.sol(-5.9, 31.9) + 0.52, 32.05, 0.6); c.mettre(D.seau, this.seau0); c.cacher(D.eau, D.filet); this.plein = 0; }
+  voyage(im) { const f = new Moule(5), n = (k, fn) => this.n(f, k, fn), D = (this.D = {}); [D.seau] = n(1, () => seau(f, 12)); [D.eau] = n(1, () => f.tour([[0.136, -0.262], [0.09, -0.258], [0.01, -0.258]], [[0.34, 0.46, 0.50], EAUX], { n: 12 })); [D.filet] = n(1, () => f.tour([[0.012, 0], [0.018, 0.45], [0.028, 1]], [0.62, 0.78, 0.84], { n: 6 })); // les bâtons de marche, le piquet fourchu près du feu, le panier d'Odile
+    const baton = (h, r, bout) => n(1, () => f.rondin([0, -1.0, 0], [0.010, -0.2, 0], r * 0.78, VIEUX, { n: 7, r2: r, mat: "bois", bout: null }).rondin([0.010, -0.2, 0], [0, h, 0], r, VIEUX, { n: 7, r2: bout, mat: "bois" }))[0]; D.baton = baton(0.78, 0.021, 0.030); D.route = baton(0.46, 0.018, 0.023); [D.piquet] = n(1, () => f.rondin([0, -0.3, 0], [0, 1.02, 0], 0.045, UN, { n: 8, r2: 0.036 }).rondin([0, 0.97, 0], [-0.03, 1.22, 0.085], 0.024, UN, { n: 6, r2: 0.017 }).rondin([0, 0.97, 0], [-0.03, 1.22, -0.085], 0.024, UN, { n: 6, r2: 0.017 }));
+    [D.panier] = n(1, () => { const d = f.ici; osier(f, 0.19, 0.19, 12, 0.10); f.bouger(d, new T.Matrix4().makeTranslation(0, -0.42, 0)); for (const s of [-1, 1]) f.barre([s * 0.18, -0.24, 0], [s * 0.09, -0.02, 0], 0.022, 0.022, BOIS); f.barre([-0.10, 0, 0], [0.10, 0, 0], 0.024, 0.024, BOIS); [[0, 0], [0.09, 0.01], [-0.085, 0.03], [0.03, 0.085], [-0.04, -0.085]].forEach(([x, z], i) => f.boule([x, -0.255, z], [0.044, 0.042, 0.044], [[0.70, 0.13, 0.08], [0.78, 0.55, 0.16], [0.62, 0.20, 0.09]][i % 3], { n: 8, m: 5 })); });
+    const c = (this.e = new Choses(this.m, im, f)); c.mettre(D.piquet, mat4(0.92, this.sol(0.92, 4.35), 4.35)); c.cacher(D.route, D.panier); const pose = (x, z, dx) => { const u = new V3(dx, 1, 0).normalize(), y = this.sol(x, z); return cadre(x + u.x, y + u.y + 0.01, z, new V3(u.y, -u.x, 0), u); }; this.appuis = { [D.baton]: pose(0.66, 4.35, 0.20), [D.route]: pose(-8.24, 4.66, 0.27) }; c.mettre(D.baton, this.appuis[D.baton]);
+    this.seau0 = mat4(-5.9, this.sol(-5.9, 31.9) + 0.52, 32.05, 0.6); c.mettre(D.seau, this.seau0); c.cacher(D.eau, D.filet); this.plein = 0; }
   seauPose(x, z, ry = 0) { return mat4(x, this.sol(x, z) + 0.52, z, ry); }
   f_puiser(p) {
     const { e: c, D } = this, i = D.seau, R = [0, 0, 0]; if (this.puits) return this.f_puits(p); if (this.plein) return [{ faire: "guette", d: 3, dit: "lac" }]; const rentre = () => { c.mettre(i, this.seau0); this.plein = 0; c.cacher(D.eau); };

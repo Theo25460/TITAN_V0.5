@@ -1,6 +1,6 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils, PAIRES } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder } from "./bras.mjs"; import { Prises } from "./prises.mjs";
-const V = new T.Vector3(), W = new T.Vector3(), PRES = 24;
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils, PAIRES } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs";
+const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 5;                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
 export const VILLAGEOIS = ["isaure", "marthe", "tomaz", "joren", "lison", "sacha"], PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
   constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new Prises((x, z) => this.ch.sol(x, z)); }
@@ -24,11 +24,12 @@ export class Habitants {
     const L_ = outil === "soi" ? PORTE[h.nom][geste] : PAIRES[outil]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil) h.tenus.push(this.outils.prendre(outil));
   }
   avance(dt) {
-    const c = this.m.camera; for (const h of this.tous) {
-      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const d = c.position.distanceTo(h.racine.position), k = d < PRES ? 0 : 1, vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
+    const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < PLEINS - (c.position.y > 16 ? 1 : 0) && h.loinDe < PRES));
+    for (const h of this.tous) {
+      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const k = h.plein ? 0 : 1, vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
       for (const l of h.lods) { if (l.k !== undefined) l.g.visible = l.k === k || l.k === 1; if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } l.g.traverse((o) => { if (o.isMesh) o.userData.k === k ? o.layers.enable(0) : o.layers.disable(0); }); }
       if (h.tenus.length) { h.racine.updateWorldMatrix(true, true); for (const q of h.tenus) this.outils.suivre(q, h, V, W); }
-      if (h.membres) { if (maj) garder(h.membres); this.prises.suivre(h, t0, h.tg, dt); }
+      if (h.membres) { const g = vu && h.gel?.k > 0.001 ? h.gel : null; if (maj) garder(h.membres); if (g?.torsion) tordre(h.membres, g.torsion * g.k); this.prises.suivre(h, t0, h.tg, dt); if (g) regarder(h.membres, c.position, g.k, h.cap + g.torsion * g.k, 1.15); }
     }
   }
   dedans(h) { V.set(h.x, h.y + 1, h.z).project(this.m.camera); return Math.abs(V.x) < 1.35 && Math.abs(V.y) < 1.25; }

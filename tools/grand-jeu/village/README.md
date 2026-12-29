@@ -13,15 +13,29 @@ L'avis de Théo sur la version 2 du chapitre 1, mot pour mot :
 > beaucoup pour une appli de sport ? peut etre faire plus simple non ? au début j'imaginais plus un jeu vue du dessus avec les gens qui se déplace
 > quoi pas un avatar a controler ce sera bcp plus simple en plus tu en penses quoi ?
 
+Son avis après avoir joué au village, mot pour mot :
+
+> Cest très bien ! Franchement cest au dessus de mes espérances, si tu as de nouvelles idées de bâtiments et de villageois n'hésite pas a en rajouter
+> (toujours avec leurs propres animations et habitudes), attention par contre par exemple un des villageois coupait du bois dans le vide bien
+> vérifier la coherence, ce serait cool que quand on clique sur des personnages ils regardent le ciel (donc le joeur) et disent un truc en rapport
+> avec la derniere seance, genre "impressionnant ton allure de la semaine dernière" tu vois préparer une 50aine de scénarios differents ca pourrait
+> etre chouette
+
+La direction est donc validée. Deux suites ont été données : chaque geste touche un vrai objet, et un habitant que l'on touche répond.
+
 Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le village lui emprunte ses matières, ses personnages et leurs gestes.
 
 ## Où on en est
 
 Jouable du début à la fin, au doigt et à la souris :
 
-- **Regarder** : un doigt déplace, deux doigts rapprochent ou éloignent, un appui choisit. Toucher quelqu'un montre ce qu'il fait.
+- **Regarder** : un doigt déplace, deux doigts rapprochent ou éloignent, un appui choisit.
 - **Vivre** : Isaure, Marthe, Tomaz, Joren, Lison et Sacha ont chacun leurs tâches et leur outil, se croisent et se parlent. Personne ne les
   dirige. Odile arrive par la route quand l'auberge ouvre.
+- **Se parler** : on touche quelqu'un, il finit son geste, se tourne, lève la tête vers nous et dit une phrase sur la dernière séance, puis reprend là
+  où il en était. Une petite ligne dit toujours ce qu'il fait. Le toucher encore donne une autre phrase.
+- **Toucher de vrais objets** : la bûche se fend, le linge monte sur la corde, le seau se remplit, Isaure prend son bâton contre un piquet, Odile
+  pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
 - **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
   le village se met en rang devant le bâtiment et fait la fête.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
@@ -36,7 +50,10 @@ Elles ne changent rien à `regles-definitives.md`.
 - **On peut enchaîner les travaux.** Les règles disent un travail par semaine active.
 - **« Passer à la semaine suivante »** est un bouton d'essai. Dans TITAN, la semaine change toute seule, le lundi.
 - Une séance compte ici pour un jour actif, sans vérifier les dix minutes.
-- Rien n'est gardé : recharger la page recommence l'essai.
+- **Les séances sont inventées** (`jeu/seances-essai.mjs`), et la fiche le dit. Chaque appui sur « J'ai fait une séance » en ajoute une autre et
+  avance le jour de l'essai. Les phrases et la règle qui choisit viennent de `../phrases/` (branche `claude/grand-jeu-phrases`), copiées sans
+  changement ; `jeu/parole.mjs` est le seul endroit qui les appelle.
+- Rien n'est gardé, sauf la liste des phrases déjà dites : recharger la page recommence l'essai.
 
 ## Ce qui a été mesuré
 
@@ -44,18 +61,22 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Vue d'ensemble, les trois bâtiments finis | 59 | 91 475 |
-| Au pire du chantier du puits | 45 | 98 419 |
-| Au pire du chantier de l'auberge | 53 | 117 725 |
-| Au pire du chantier de la tour | 58 | 92 746 |
+| Vue d'ensemble, les trois bâtiments finis | 62 | 109 313 |
+| Au pire du chantier du puits | 50 | 115 686 |
+| Au pire du chantier de l'auberge | 64 | 134 231 |
+| Au pire du chantier de la tour | 66 | 117 498 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de forêt : 133 297 triangles et 60 appels au pire, pendant le chantier de l'auberge.
+Sur un écran d'ordinateur, plus large, on voit plus de choses : 145 817 triangles et 70 appels au pire. C'est près de la limite. Pour y tenir, cinq
+habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font plus d'ombre de
+loin, et le décor passe plus tôt à sa forme légère sur un écran large.
 
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
+- Un habitant assis dos à la vue, ou qui tient un outil à deux mains, tourne seulement le buste et la tête : on voit son profil, pas son visage.
+- Un habitant qui travaille finit d'abord son geste : on attend parfois une à trois secondes avant qu'il parle. Trois points le montrent.
 - Le toit du puits cache une partie de ce qui se passe derrière lui.
 - Les murs de l'auberge montent d'un bloc, rangée par rangée : on ne voit pas chaque pierre arriver, comme au puits.
 - Dans la vue d'ensemble, un habitant mesure une vingtaine de points : on le voit bouger, on ne voit pas ce qu'il fait.
@@ -88,5 +109,10 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 Deux parties jouées par la machine, sans réseau, en quatre et sept minutes ici : `node atelier/essai.mjs` (normale, au doigt) et
 `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à la souris). Elles disent ce qui ne marche pas.
 
+`node atelier/contacts.mjs` joue tous les ouvrages et les trois chantiers, et mesure la distance entre l'outil, ou la main, et sa cible au moment du
+contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse quelque chose.
+`PARLE=1` refait tout en touchant la personne toutes les cinq secondes. `SEUL=buche,linge` n'en joue que quelques-uns.
+
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
-Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les phrases sont dans `jeu/textes.mjs`.
+Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.
+La page privée se prépare avec `node atelier/page.mjs dossier`.

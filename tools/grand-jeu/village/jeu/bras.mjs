@@ -31,6 +31,8 @@ export function tendre(m, cote, but, poids = 1, rot = null) {
   Q.setFromUnitVectors(E.sub(S).normalize(), H.copy(A).sub(S).normalize()); tourner(a, Q); b.getWorldPosition(E); c.getWorldPosition(W); Q.setFromUnitVectors(W.sub(E).normalize(), H.copy(B).sub(E).normalize()); tourner(b, Q);
   c.getWorldQuaternion(P); Q.copy(MAIN).multiply(P.invert()); tourner(c, Q); return manque;                                                                    // la main garde l'orientation du geste
 }
+// le buste se tourne un peu, les pieds restent où ils sont
+export function tordre(m, a) { Q.setFromAxisAngle(K.set(0, 1, 0), a); tourner(m.dos, Q); }
 // la tête se tourne vers un point, sans jamais dépasser ce qu'un cou permet
 export function regarder(m, but, poids, cap, large = 1.0) {
   const t = m.tete; t.getWorldPosition(S); D.copy(but).sub(S).normalize(); const f = A.set(Math.sin(cap), 0, Math.cos(cap)), an = Math.acos(Math.min(1, Math.max(-1, D.dot(f)))); if (an > large) { K.copy(D).addScaledVector(f, -D.dot(f)).normalize(); D.copy(f).multiplyScalar(Math.cos(large)).addScaledVector(K, Math.sin(large)); }
