@@ -11,7 +11,7 @@ const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), date = (j) => `${j
 const pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`, semaines = (n) => `${n} semaine${n > 1 ? "s" : ""} où tu bouges`, grand = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** Ce que coûtera plus tard ce que les habitants répareraient aujourd'hui. */
-export const plusTard = (s) => (s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments, 1, s.tarif), 0);
+export const plusTard = (s) => (s.degats?.sansSuite ? [] : s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments, 1, s.tarif), 0);
 
 /* ---------------------------------------------------------------- réparer */
 /* Les trois choix se montrent ensemble dès que le village est abîmé, avant tout appui : le délai et le prix à venir ne surprennent jamais. */

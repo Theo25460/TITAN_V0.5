@@ -4,7 +4,7 @@ import { BATIMENTS as HUIT } from "../economie/regles.mjs";
 
 /* ---------------------------------------------------------------- bâtir */
 /** Un jour où l'on a bougé donne une étape de chantier : cinq par semaine au plus, comme les pièces. Elle ne se perd jamais. */
-export const ETAPES = [1, 3, 5]; // en combien d'étapes se paie un niveau 1, 2 ou 3
+export const ETAPES = [1, 4, 7]; // en combien d'étapes se paie un niveau 1, 2 ou 3
 export const ETAPES_PETIT = 2;
 
 /** Les trois petits bâtiments : un seul niveau. Ils font vivre le village ; ils ne changent ni les pièces, ni les attaques. */
@@ -18,7 +18,7 @@ export const PRIX_TOTAL = Object.values(BATIMENTS).flatMap((b) => b.prix).reduce
 export const OUVRE = Object.freeze({
   tour: null, remparts: null, auberge: null,
   ecurie: { habitant: "tomaz" }, renard: { batiment: "ecurie" }, forge: { habitant: "thais" }, infirmerie: { habitant: "solene" }, marche: { habitant: "cyprien" },
-  four: { habitant: "basile" }, moulin: { habitant: "nine" }, scene: { habitant: "maia" },
+  four: { habitant: "basile" }, moulin: { batiment: "four" }, scene: { habitant: "maia" },
 });
 /** Le nombre de niveaux finis avant d'ouvrir un niveau 1, 2 ou 3. */
 export const NIVEAUX_AVANT = [0, 2, 8];
@@ -39,13 +39,15 @@ export const ABSENCE = 7; // au-delà de ce nombre de jours sans bouger, l'Effac
 export const REPIT = 2; // jours laissés au retour
 /** Réparer une clôture, un niveau 1, 2 ou 3. Deux fois moins d'attaques qu'avant : chacune compte davantage, et la part des gains reste la même. */
 export const REPARER = [80, 110, 190, 250];
+/** La première attaque qui abîme : une seule chose, à ce prix au plus, quel que soit le bâtiment. Laissée aux habitants, elle est remise à neuf sans rien à payer plus tard. */
+export const PREMIERE = 80;
 
 /* ---------------------------------------------------------------- les habitants */
-/** Quand chacun arrive. jours : jours où l'on a bougé, la première semaine. semaine : la énième semaine où l'on a bougé. */
+/** Quand chacun arrive. jours : jours où l'on a bougé. semaine : la énième semaine où l'on a bougé. Les deux : la première des deux conditions remplie. avec : arrive le même jour. */
 export const ARRIVEES = Object.freeze([
-  ["isaure", { jours: 0 }], ["joren", { jours: 0 }], ["marthe", { jours: 2 }], ["lison", { jours: 3 }],
-  ["tomaz", { semaine: 3 }], ["thais", { semaine: 6 }], ["odile", { semaine: 9 }], ["solene", { semaine: 13 }], ["cyprien", { semaine: 17 }], ["sacha", { semaine: 21 }],
-  ["basile", { semaine: 25 }], ["ruben", { semaine: 29 }], ["nine", { semaine: 33 }], ["gil", { semaine: 37 }], ["maia", { semaine: 41 }], ["anselme", { semaine: 45 }],
+  ["isaure", { jours: 0 }], ["joren", { jours: 0, avec: "isaure" }], ["marthe", { jours: 2 }], ["lison", { jours: 3 }], ["tomaz", { jours: 6, semaine: 3 }],
+  ["ruben", { semaine: 4 }], ["nine", { semaine: 4, avec: "ruben" }], ["thais", { semaine: 6 }], ["odile", { semaine: 11 }], ["solene", { semaine: 15 }], ["cyprien", { semaine: 19 }],
+  ["sacha", { semaine: 24 }], ["basile", { semaine: 29 }], ["gil", { semaine: 34 }], ["maia", { semaine: 39 }], ["anselme", { semaine: 44 }],
 ].map(([id, quand]) => ({ id, ...quand })));
 
 /* ---------------------------------------------------------------- les moments de vie */

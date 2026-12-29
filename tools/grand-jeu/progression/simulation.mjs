@@ -10,9 +10,7 @@ import * as C from "../economie/caravane.mjs";
 import { approche } from "../economie/partie.mjs";
 import { agir, avancer, choix, complet, empeche, nouvelle } from "./partie.mjs";
 import { BATIMENTS, NIVEAUX_TOTAL, niveaux } from "./regles.mjs";
-import { momentPret, vivre } from "./habitants.mjs";
-import { retenir, surprises } from "./surprises.mjs";
-import { change } from "./annee.mjs";
+import { aVoir, vu } from "./visite.mjs";
 
 export const GRAINE = 20261228, DEBUT = "2027-01-04", JOURS = 730; // un lundi
 export const DATES = [["7 jours", 7], ["30 jours", 30], ["3 mois", 91], ["6 mois", 182], ["1 an", 365], ["2 ans", 730]];
@@ -46,7 +44,7 @@ function voulu(s, profil) {
 export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = true, ouvert = DEBUT } = {}) {
   let s = nouvelle({ ouvert, graine }), memoire = {}, changes = {}, fin = null, moinsDeChoix = Infinity, dons = [];
   const seances = [], pas = [], faits = [], visites = [], vus = new Set(), revues = [], argent = [], repos = { visites: 0, choses: 0 }, attaques = [];
-  let gains = 0, reparations = 0, abimees = 0, habille = -7, connus = false;
+  let gains = 0, reparations = 0, abimees = 0, habille = -7;
   for (let i = 0; i < jours; i++) {
     const d = i + 1, jour = R.plus(ouvert, i), sem = Math.floor(i / 7), bouge = QUAND[profil.n(sem, graine)].includes(i % 7), absent = profil.absent && sem >= profil.absent[0] && sem < profil.absent[1];
     pas.push({ jour, pas: absent ? 0 : Math.round(4500 * (0.5 + R.tirage(graine ^ 0x7a5, i))), minutes: bouge ? 45 : 0 });
@@ -70,7 +68,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     if (s.attaque.arrive && s.attaque.arrive <= jour) {
       const qui = approche(s), n = R.POSES[s.batiments.forge || 0], pistes = R.tirage(graine ^ 0x99, i) < 0.75 ? R.indices(s, qui) : R.FAIBLESSES;
       const defenses = pistes.map((z, k) => [R.tirage(graine ^ 0x5, i * 4 + k), z]).sort((a, b) => a[0] - b[0]).map((z) => z[1]).slice(0, n), e = faire({ v: "regarder", defenses });
-      attaques.push(d); connus = true; note("efface", qui.id);
+      attaques.push(d); note("efface", qui.id);
       if (e.crans) abimees++;
       if (e.bonne || !e.crans) gains += R.PRIME_DEFENSE;
     }
@@ -92,13 +90,11 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     const style = Object.keys(R.STYLES).filter((x) => !s.styles[x] && R.STYLES[x] <= reste && R.enVente(x, R.lundi(jour), s.batiments.marche || 0)).sort((a, b) => R.STYLES[a] - R.STYLES[b])[0];
     if (style && d - habille >= 7) { faire({ v: "acheter", style }); habille = d; note("style", style); }
     if (quotidien) {
-      const c = change({ ouvert, jour, habitants: s.progres.habitants, vus: changes });
-      if (c) { changes[c.id] = jour; note("change", c.id); }
-      const m = momentPret(s, jour);
-      if (m) { s = vivre(s, m, jour); note("moment", m.id); }
-      const p = surprises({ graine, ouvert, jour, heure: HEURES[Math.floor(R.tirage(graine ^ 0x4e, i) * 6)], habitants: Object.keys(s.progres.habitants), batiments: s.batiments, moments: Object.entries(s.progres.moments).flatMap(([q, x]) => Array.from({ length: x.vus }, (_, k) => `${q}-${k + 1}`)), connus, bouge, memoire });
+      const v = { partie: s, memoire, changes }, la = aVoir(v, { jour, heure: HEURES[Math.floor(R.tirage(graine ^ 0x4e, i) * 6)], bouge }), p = la.surprises;
+      if (la.change) note("change", la.change.id);
+      if (la.moment) note("moment", la.moment.id);
       for (const x of p) { if (memoire.vues?.[x.id]) revues.push(R.nombre(jour) - R.nombre(memoire.vues[x.id])); note("surprise", x.id); }
-      memoire = retenir(memoire, jour, p);
+      ({ partie: s, memoire, changes } = vu(v, jour, la));
       if (!p.length) revues.push(0);
       if (!bouge) { repos.visites++; repos.choses += Number(p.length > 0 || faits.length > avant); }
     }

@@ -118,7 +118,7 @@ export const HABITANTS = Object.freeze({
       m("Basile demande un air à Maïa. Il s’essuie les yeux avec son torchon.", ["maia"], "assis debout", "linge", { dessin: "flûte" }),
       m("Anselme lit à Basile ses premiers menus. Il se souvient de chaque plat.", ["anselme"], "raconte assis", "cahier"),
     ] },
-  ruben: { nom: "Ruben", metier: "guetteur", manie: "voit très loin, trébuche de près", manque: "sa fille, qui le rejoindra", arrive: "Il choisit le point le plus haut et regarde la route.",
+  ruben: { nom: "Ruben", metier: "guetteur", manie: "voit très loin, trébuche de près", manque: "une nuit entière de sommeil", arrive: "Il choisit le point le plus haut. Sa fille choisit un caillou.",
     liens: { nine: "c’est sa fille", basile: "un bol chaud contre une histoire" }, fil: ["reste là-haut", "descend quand on l’appelle", "descend tout seul pour la soupe"],
     moments: [
       m("Ruben voit une barque à l’autre bout du lac. Il rate la marche.", [], "guette pencher", ""),
@@ -128,7 +128,7 @@ export const HABITANTS = Object.freeze({
       m("Ruben annonce la pluie. Gil l’avait entendue une heure plus tôt.", ["gil"], "saluer guette", ""),
       m("Ruben descend pour la soupe. Personne ne l’avait appelé.", [], "marche assis", "", { reste: "sa place au coin du feu" }),
     ] },
-  nine: { nom: "Nine", metier: "sept ans", manie: "donne un nom à ses cailloux", manque: "savoir écrire le sien", arrive: "Ruben la voit de très loin. Il court jusqu’à elle.",
+  nine: { nom: "Nine", metier: "sept ans", manie: "donne un nom à ses cailloux", manque: "savoir écrire le sien", arrive: "Elle descend des épaules de son père. Elle compte les gens.",
     liens: { ruben: "c’est son père", tomaz: "il grave sa taille" }, fil: ["cache ses cailloux partout", "aide à tout, surtout à goûter", "a grandi, et sait écrire son nom"],
     moments: [
       m("Nine montre ses cailloux. Le gris s’appelle Capitaine.", [], "pencher parler", "", { dessin: "cailloux" }),

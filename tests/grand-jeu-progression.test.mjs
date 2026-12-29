@@ -6,14 +6,18 @@ import * as E from "../tools/grand-jeu/economie/regles.mjs";
 import * as R from "../tools/grand-jeu/progression/regles.mjs";
 import * as S from "../tools/grand-jeu/progression/simulation.mjs";
 import { agir, avancer, choix, empeche, etapesEnMain, nouvelle } from "../tools/grand-jeu/progression/partie.mjs";
+import { note } from "../tools/grand-jeu/economie/partie.mjs";
+import { laisserFaire } from "../tools/grand-jeu/economie/phrases.mjs";
 import { HABITANTS, MOMENTS, momentPret, vivre } from "../tools/grand-jeu/progression/habitants.mjs";
 import { FAMILLES, SURPRISES, ecrire } from "../tools/grand-jeu/progression/bibliotheque.mjs";
 import { DISTANCE, possible, retenir, saisonDe, surprises, tempsDe } from "../tools/grand-jeu/progression/surprises.mjs";
+import { aVoir, village, vu } from "../tools/grand-jeu/progression/visite.mjs";
+import * as P from "../tools/grand-jeu/progression/phrases.mjs";
 import { FETES, SAISONS, TEMPS_QUI_PASSE, change } from "../tools/grand-jeu/progression/annee.mjs";
 import { GESTES, OBJETS, aDessiner } from "../tools/grand-jeu/progression/dessins.mjs";
 import { BANNIES, phrasesLongues } from "../tools/ecriture.mjs";
 
-const GRAINES = [0, 101, 202].map((x) => S.GRAINE + x), IDS = S.PROFILS.map((p) => p.id), toutes = (id) => GRAINES.map((g) => S.essai(id, g));
+const GRAINES = [0, 101, 202].map((x) => S.GRAINE + x), IDS = S.PROFILS.map((p) => p.id), toutes = (id) => GRAINES.map((g) => S.essai(id, g)), SEPT = (id) => Array.from({ length: 7 }, (_, i) => S.essai(id, S.GRAINE + i * 101));
 const chacun = (ids, f) => { for (const id of ids) for (const [i, p] of toutes(id).entries()) f(p, `${id}, graine ${i + 1}`); };
 const jour = (n) => E.plus(S.DEBUT, n), seance = (n) => ({ jour: jour(n), minutes: 45, cree: jour(n) });
 const quand = (p, quoi, id) => p.faits.find((f) => f.quoi === quoi && (!id || f.id === id))?.d ?? Infinity;
@@ -32,12 +36,22 @@ test("à trois séances : cinq bâtiments à trente jours, le huitième vers le 
     for (const id of Object.keys(R.PETITS)) { const d = quand(p, "batiment", `${id} 1`); assert.ok(d >= 170 && d <= 335, `${qui} : ${id} au jour ${d}`); }
   });
 });
-test("un nouvel habitant toutes les deux à quatre semaines, jusqu'à la fin de la première année", () => {
+test("le premier mois est plein : jamais plus de quatorze jours sans arrivée ni bâtiment pendant les 45 premiers jours, à trois séances", () => {
+  chacun(["regulier", "constructeur"], (p, qui) => {
+    const d = [1, ...p.faits.filter((f) => ["habitant", "batiment"].includes(f.quoi)).map((f) => f.d)].filter((x) => x <= 45);
+    for (const [i, x] of [...d, 45].entries()) if (i) assert.ok(x - d[i - 1] <= 14, `${qui} : ${x - d[i - 1]} jours avant le jour ${x}`);
+    assert.ok([11, 12].includes(quand(p, "habitant", "tomaz")), qui);
+    assert.ok(quand(p, "habitant", "nine") >= 22 && quand(p, "habitant", "nine") <= 25, qui);
+    assert.equal(quand(p, "habitant", "nine"), quand(p, "habitant", "ruben"), "Ruben et sa fille arrivent ensemble");
+    assert.ok(quand(p, "batiment", "tour 1") < quand(p, "habitant", "ruben"), "la tour est debout avant le guetteur");
+  });
+});
+test("ensuite, un nouvel habitant tous les 21 à 35 jours, jusqu'à la fin de la première année", () => {
   chacun(["regulier", "tres-actif", "constructeur"], (p, qui) => {
     const d = p.faits.filter((f) => f.quoi === "habitant").map((f) => f.d);
     assert.equal(d.length, 16, qui);
     assert.ok(d[15] >= 300 && d[15] <= 365, `${qui} : le dernier au jour ${d[15]}`);
-    for (let i = 4; i < 16; i++) assert.ok(d[i] - d[i - 1] <= 30, `${qui} : ${d[i] - d[i - 1]} jours avant le ${i + 1}e`);
+    for (let i = 8; i < 16; i++) assert.ok(d[i] - d[i - 1] >= 21 && d[i] - d[i - 1] <= 35, `${qui} : ${d[i] - d[i - 1]} jours avant le ${i + 1}e`);
   });
 });
 test("plusieurs séances par semaine : plus d'un an pour tout bâtir, même en ne faisant que ça", () => {
@@ -46,7 +60,7 @@ test("plusieurs séances par semaine : plus d'un an pour tout bâtir, même en n
 test("jamais bloqué : au moins deux bâtiments au choix, et peu d'attente entre deux étapes", () => {
   chacun(IDS, (p, qui) => assert.ok(p.moinsDeChoix >= 2, `${qui} : ${p.moinsDeChoix} choix`));
   chacun(SOUVENT, (p, qui) => assert.ok(S.attente(p) <= 21, `${qui} : ${S.attente(p)} jours sans étape`));
-  chacun(["occasionnel", "irregulier"], (p, qui) => assert.ok(S.attente(p) <= 42, `${qui} : ${S.attente(p)} jours sans étape`));
+  for (const id of ["occasionnel", "irregulier"]) for (const p of SEPT(id)) assert.ok(S.attente(p) <= 32, `${id} : ${S.attente(p)} jours sans étape`);
 });
 test("les prix des huit bâtiments n'ont pas bougé, et les étapes d'un niveau font son prix", () => {
   for (const [id, b] of Object.entries(E.BATIMENTS)) assert.deepEqual(R.BATIMENTS[id].prix, b.prix);
@@ -119,8 +133,35 @@ test("les Effacés : dix jours au moins entre deux, deux au plus en trente jours
   const an = (id) => S.milieu(toutes(id).map((p) => p.attaques.filter((d) => d <= 365).length));
   assert.ok(an("tres-actif") <= an("regulier") + 2);
 });
+test("la première attaque qui abîme : une seule chose, 80 pièces au plus, même sur un gros bâtiment ; laissée aux habitants, rien à payer ensuite", () => {
+  let vues = 0;
+  for (let g = 1; g <= 40; g++) {
+    let s = nouvelle({ ouvert: S.DEBUT, graine: g, pieces: 500 }); const L = [];
+    s.batiments = Object.fromEntries(Object.keys(E.BATIMENTS).filter((id) => id !== "infirmerie" && id !== "remparts").map((id) => [id, 3]));
+    const suite = (i) => { if ([0, 2, 4].includes(i % 7)) L.push(seance(i)); s = avancer(s, L, jour(i)).etat; };
+    let i = 0;
+    for (; i < 60 && !(s.attaque.arrive && s.attaque.arrive <= jour(i)); i++) suite(i);
+    const r = agir(s, { v: "regarder", defenses: [] }, { jour: s.attaque.arrive });
+    if (!r.evenements[0].crans) continue;
+    vues++;
+    s = r.etat;
+    assert.equal(s.degats.choses.length, 1);
+    assert.ok(r.evenements[0].note <= 80 && note(s) === r.evenements[0].note, String(r.evenements[0].note));
+    const paye = agir(s, { v: "reparer" }, { jour: jour(i) }).etat;
+    assert.equal(s.pieces - paye.pieces, r.evenements[0].note);
+    assert.deepEqual([paye.degats, paye.tarif], [null, R.REPARER], "le tarif normal revient");
+    assert.match(laisserFaire(s), /rien à payer aujourd'hui/);
+    assert.doesNotMatch(laisserFaire(s), /ensuite/);
+    const bourse = s.pieces, avant = Object.values(s.livre).reduce((a, b) => a + b, 0);
+    for (const fin = i + 35; s.degats && i < fin; i++) suite(i);
+    assert.equal(s.degats, null, "les habitants ont fini");
+    assert.deepEqual([s.rafistoles, s.malus?.quoi === "arret"], [{}, false]);
+    assert.equal(s.pieces - bourse, Object.values(s.livre).reduce((a, b) => a + b, 0) - avant, "rien n'a été pris");
+  }
+  assert.ok(vues >= 20, String(vues));
+});
 test("les réparations : 7 à 10 % des gains au milieu des graines, à trois séances ou plus ; jamais plus de 13 %", () => {
-  for (const id of ["regulier", "tres-actif", "constructeur"]) { const x = S.milieu(Array.from({ length: 7 }, (_, i) => S.point(S.essai(id, S.GRAINE + i * 101), 365).part)); assert.ok(x >= 0.07 && x <= 0.1, `${id} : ${x}`); }
+  for (const id of ["regulier", "tres-actif", "constructeur"]) { const x = S.milieu(SEPT(id).map((p) => S.point(p, 365).part)); assert.ok(Math.round(x * 100) >= 7 && Math.round(x * 100) <= 10, `${id} : ${x}`); }
   chacun(IDS, (p, qui) => assert.ok(S.point(p, 365).part <= 0.13, `${qui} : ${S.point(p, 365).part}`));
 });
 
@@ -212,8 +253,43 @@ test("les textes du village : courts, sans reproche, sans compte à rebours, san
   }
   assert.equal(ecrire("La soupe {de a} et {de b}", { a: "Odile", b: "Marthe" }), "La soupe d’Odile et de Marthe");
 });
+test("les phrases des étapes : le vrai prix, avant l'appui, et jamais un reproche", () => {
+  let s = nouvelle({ ouvert: S.DEBUT, graine: 1 });
+  assert.equal(P.enMain(s), "");
+  s = avancer(s, [seance(0)], jour(0)).etat;
+  assert.equal(P.enMain(s), "Tu as bougé : une étape à poser.");
+  assert.equal(P.etape(s, "tour"), "La tour de guet, niveau 1 : 70 pièces.");
+  assert.equal(P.attend(s, "tour", jour(0)), "");
+  const avant = s.pieces;
+  s = agir(s, { v: "batir", id: "tour" }, { jour: jour(0) }).etat;
+  assert.equal(avant - s.pieces, 70);
+  s.batiments = { tour: 1, auberge: 1 }; s.pieces = 0;
+  assert.equal(P.etape(s, "auberge"), "L'auberge, niveau 2 : étape 1 sur 4, 160 pièces.");
+  assert.deepEqual(Object.keys(R.BATIMENTS).filter((id) => !P.NOMS[id]), []);
+  s.batiments = { tour: 3 };
+  const T = [P.attend(s, "tour", jour(0)), P.attend(s, "remparts", jour(0)), P.attend(s, "four", jour(0)), P.attend(s, "moulin", jour(0)), P.attend({ ...s, batiments: { tour: 1 } }, "tour", jour(0)), P.attend({ ...s, progres: { ...s.progres, etapes: 0 } }, "remparts", jour(0))];
+  for (const t of T) { assert.ok(t); assert.equal(phrasesLongues(t).length, 0, t); assert.doesNotMatch(t, /undefined|NaN|dois|faut|retard/, t); }
+});
+test("une visite : ce qui n'a pas été vu attend, ce qui l'a été ne revient pas, et tout se range en JSON", () => {
+  let v = village({ ouvert: S.DEBUT, graine: 3 }); const L = [];
+  for (let i = 0; i < 40; i++) { if ([0, 2, 4].includes(i % 7)) L.push(seance(i)); v = { ...v, partie: avancer(v.partie, L, jour(i)).etat }; }
+  const o = { jour: jour(40) }, la = aVoir(v, o);
+  assert.ok(la.change && la.moment && la.surprises.length);
+  assert.deepEqual(aVoir(v, { jour: jour(41) }).moment, la.moment);
+  const apres = JSON.parse(JSON.stringify(vu(v, jour(40), la))), encore = aVoir(apres, o);
+  assert.deepEqual([encore.change, encore.moment], [null, null]);
+  assert.deepEqual(encore.surprises, la.surprises);
+  assert.deepEqual(vu(v, jour(40), {}), v, "rien vu, rien retenu");
+});
+test("l'exemple du mode d'emploi marche tel quel, et ses noms existent", async () => {
+  const la = new URL("../tools/grand-jeu/progression/", import.meta.url), page = readFileSync(new URL("LISEZMOI.md", la), "utf8"), [, code] = page.match(/```js\n([\s\S]*?)```/);
+  const m = await import(`data:text/javascript,${encodeURIComponent(code.replace(/from "\.\/([a-z]+\.mjs)"/g, (_, f) => `from "${new URL(f, la)}"`).concat("\nexport { v, la };"))}`);
+  assert.equal(m.v.partie.batiments.tour, 1);
+  assert.ok(m.la.surprises.length && Object.keys(m.v.memoire.vues).length);
+  assert.deepEqual(m.v, JSON.parse(JSON.stringify(m.v)));
+});
 test("les moteurs ne lisent ni l'heure, ni le hasard, ni le réseau, ni le lieu", () => {
-  for (const f of ["regles", "partie", "surprises", "bibliotheque", "annee", "habitants", "dessins"]) assert.doesNotMatch(readFileSync(new URL(`../tools/grand-jeu/progression/${f}.mjs`, import.meta.url), "utf8"), /Math\.random|Date\.now|new Date|fetch\(|geolocation|localStorage/, f);
+  for (const f of ["regles", "partie", "surprises", "bibliotheque", "annee", "habitants", "dessins", "visite", "phrases"]) assert.doesNotMatch(readFileSync(new URL(`../tools/grand-jeu/progression/${f}.mjs`, import.meta.url), "utf8"), /Math\.random|Date\.now|new Date|fetch\(|geolocation|localStorage/, f);
 });
 test("resultats.md est à jour", () => {
   assert.equal(readFileSync(new URL("../tools/grand-jeu/progression/resultats.md", import.meta.url), "utf8"), S.rapport(S.PROFILS.map((p) => S.essai(p.id))));

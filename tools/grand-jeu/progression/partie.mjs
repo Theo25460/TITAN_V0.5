@@ -2,9 +2,9 @@
      avancer(etat, seances, jour, pas)   agir(etat, action, o)
    L'état est celui de l'économie, plus « progres ». Le temps est toujours donné, jamais lu. */
 import * as Eco from "../economie/partie.mjs";
-import { Atlas, JOURS_ENTRE, plus, nombre, prixPlusTard, prixReparation } from "../economie/regles.mjs";
+import { Atlas, ENTRAIDE, JOURS_ENTRE, plus, nombre, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { ABSENCE, ARRIVEES, BATIMENTS, BOUGER, ECART, FENETRE, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PAR_FENETRE, REPARER, REPIT, etapesDe, niveaux, prixEtape } from "./regles.mjs";
+import { ABSENCE, ARRIVEES, BATIMENTS, BOUGER, ECART, FENETRE, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PAR_FENETRE, PREMIERE, REPARER, REPIT, etapesDe, niveaux, prixEtape } from "./regles.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -16,6 +16,7 @@ export function nouvelle(o) {
     habitants: {}, // { habitant: jour d'arrivée }
     attaques: [], // les jours des deux derniers passages
     dit: null, // le jour où l'Effacé qui approche a été annoncé
+    abime: false, // un Effacé a-t-il déjà abîmé quelque chose ?
     moments: {}, moment: null, // { habitant: moments vus }, et le jour du dernier vu : voir habitants.mjs
   } };
 }
@@ -26,13 +27,16 @@ export const semainesActives = (s) => Object.values(s.comptes).filter((n) => n >
 /** Les étapes gagnées et pas encore posées. */
 export const etapesEnMain = (s) => Math.max(0, joursComptes(s) - s.progres.etapes);
 
+/** Le prix doux de la première attaque ne vaut que pour elle. Modifie l'état donné. */
+const tarif = (s) => { if (!s.degats?.sansSuite) s.tarif = [...REPARER]; return s; };
+
 /** Relit le journal, comme l'économie, puis fait venir les habitants et place l'Effacé suivant. */
 export function avancer(etat, seances, jour, pas = []) {
-  const { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = s.progres;
+  const { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
   for (const a of ARRIVEES) {
     if (p.habitants[a.id]) continue;
-    if (a.jours !== undefined ? joursComptes(s) < a.jours : semainesActives(s) < a.semaine) break; // toujours dans l'ordre
-    if (a.jours !== 0 && Object.values(p.habitants).includes(jour)) break; // un seul par jour, sauf les deux premiers
+    if (joursComptes(s) < (a.jours ?? Infinity) && semainesActives(s) < (a.semaine ?? Infinity)) break; // toujours dans l'ordre
+    if (p.habitants[a.avec] !== jour && Object.values(p.habitants).includes(jour)) break; // un seul par jour, sauf ceux qui viennent ensemble
     p.habitants[a.id] = jour;
     evenements.push({ type: "habitant", id: a.id });
   }
@@ -113,6 +117,15 @@ export function agir(etat, action, o) {
   }
   const habitants = Object.keys(etat.progres.habitants).length, r = Eco.agir(etat, action, { habitants, ...o });
   if (action.v === "regarder") { r.etat.progres.attaques = [...r.etat.progres.attaques, jour].slice(-2); r.etat.progres.dit = null; r.etat.attaque.depuis += BOUGER - JOURS_ENTRE; }
+  if (action.v === "regarder" && r.evenements[0].crans && !r.etat.progres.abime) {
+    const s = r.etat;
+    s.progres.abime = true;
+    s.tarif = REPARER.map(() => PREMIERE);
+    s.degats = { ...s.degats, choses: s.degats.choses.slice(0, 1), sansSuite: true };
+    s.degats.reste = ENTRAIDE[s.batiments[s.degats.choses[0]] || 0];
+    Object.assign(r.evenements[0], { crans: 1, note: Eco.note(s), premiere: true });
+  }
+  tarif(r.etat);
   if (action.v === "reprendre") r.etat.progres.dit = null;
   return r;
 }

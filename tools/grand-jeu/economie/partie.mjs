@@ -65,7 +65,8 @@ export function avancer(etat, seances, jour, pas = []) {
     if (s.pause || --s.degats.reste > 0) continue;
     const id = parPrix(s).at(-1);
     // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
-    if (id !== CLOTURE) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
+    // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
+    if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
     retirer(s, [id]);
     dire("entraide", { id, reste: s.degats?.choses.length || 0 });
   }
