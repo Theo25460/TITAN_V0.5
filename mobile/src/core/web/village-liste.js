@@ -9,15 +9,15 @@
   function refus(etat, action) {
     try { V().agir(etat, action); return null; } catch (e) { return e.code || "INCONNU"; }
   }
-  /** La vague annoncée, telle qu'elle arrivera si rien ne change, et les pièges à poser. Une vague pas encore annoncée ne se montre pas ; au repos, elle attend. */
+  /** La vague annoncée, telle qu'elle arrivera si rien ne change, et les pièges à poser, une fois les ombres là. Une vague pas encore annoncée ne se montre pas ; au repos, elle attend. */
   function vague(s, jour) {
     const v = V(), { arrive } = s.attaque;
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
-    const p = v.prevision(s), poses = v.poses(s), mieux = p.passent ? v.conseil(s) : null;
+    const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), mieux = p.passent ? v.conseil(s) : null;
     return {
-      arrive, la: arrive <= jour, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, choses: p.choses, cout: p.cout, pieges: poses,
+      arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, choses: p.choses, cout: p.cout, pieges: poses,
       // plus : ce qu'un piège de plus arrêterait. Rien à vendre quand la tour et le rempart suffisent.
-      offres: p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],
+      offres: la && p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],
       conseil: mieux?.pieges.length ? { pieges: mieux.pieges, prix: mieux.prix } : null,
     };
   }

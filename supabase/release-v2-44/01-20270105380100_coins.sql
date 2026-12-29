@@ -20,6 +20,7 @@ end $titan_guard$;
 --     the device and even when the plan changes that day. A day missed is not caught up and nothing says so;
 --   * the achievements stay, and give no coin;
 --   * while the village rests (convalescence, or a rest one asked for), nothing gives a coin. The XP, the levels and the held weeks go on.
+--     Who comes back the day of a session is paid for that day: a level it gave waits (private.coins_held) until the village wakes, or is forgotten.
 -- Balances already earned never move. Nothing is sold: no function here takes money, and TITAN+ gives the same 12 coins as the ad, never more.
 --
 -- Every amount lives in one place, private.titan_gains_v1. private.titan_village_replaces_credits_v1() tells the guard of v2-43 that the date may be written.
@@ -46,6 +47,34 @@ as $function$ select private.titan_coins_on_v1(p_user) and coalesce((select priv
 create or replace function private.titan_village_replaces_credits_v1()
 returns boolean language sql immutable set search_path = '' as $function$ select true; $function$;
 revoke all on function private.titan_gains_v1(boolean), private.titan_coins_on_v1(uuid), private.titan_coins_rest_v1(uuid, date), private.titan_village_replaces_credits_v1() from public, anon, authenticated;
+
+-- What a level gave while the village rests, for one day at most. The village wakes: that day is paid (the rest ends on it) or it is not, and the row goes.
+create table if not exists private.coins_held (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  day date not null,
+  coins integer not null check (coins > 0)
+);
+alter table private.coins_held enable row level security;
+revoke all on private.coins_held from public, anon, authenticated;
+create or replace function private.titan_coins_wake()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_held private.coins_held;
+begin
+  -- The balance first, as when a level is given: two calls at once wait for each other in the same order.
+  perform 1 from public.profiles where id = new.user_id for update;
+  delete from private.coins_held where user_id = new.user_id returning * into v_held;
+  if v_held.coins > 0 and not private.titan_village_unpaid(new.state, v_held.day) then
+    update public.profiles set credits = coalesce(credits, 0) + v_held.coins where id = new.user_id;
+  end if;
+  return null;
+end;
+$function$;
+revoke all on function private.titan_coins_wake() from public, anon, authenticated;
+drop trigger if exists titan_coins_wake on private.village_state;
+create trigger titan_coins_wake after update of state on private.village_state for each row
+  when (old.state ->> 'pause' is not null and new.state ->> 'pause' is null) execute function private.titan_coins_wake();
 
 -- 2. The coins of the day: the person's own day is written, and the base itself refuses a second gain for it.
 alter table private.titan_ad_rewards add column if not exists day date;
@@ -118,7 +147,7 @@ begin
   v_on := private.titan_coins_on_v1(v_uid);
   v_rest := private.titan_coins_rest_v1(v_uid);
   select * into g from private.titan_gains_v1(v_on);
-  select coalesce(p.is_elite, false) into v_plus from public.profiles p where p.id = v_uid;
+  select p.is_elite is true and p.elite_refunded_at is null and (p.elite_ends_at is null or p.elite_ends_at > now()) into v_plus from public.profiles p where p.id = v_uid;
   select count(*) into v_today from private.titan_ad_rewards r
    where r.user_id = v_uid and r.outcome = 'granted'
      and case when v_on then r.day = private.titan_user_today(v_uid) else r.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc' end;
@@ -147,7 +176,7 @@ begin
   if not private.titan_coins_on_v1(u) then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
   -- The same lock as the ad: the two never pass each other.
   perform pg_advisory_xact_lock(hashtextextended('titan_ad_reward:' || u::text, 0));
-  select coalesce(p.is_elite, false), greatest(0, coalesce(p.credits, 0)) into v_plus, v_balance from public.profiles p where p.id = u and not coalesce(p.is_suspended, false);
+  select p.is_elite is true and p.elite_refunded_at is null and (p.elite_ends_at is null or p.elite_ends_at > now()), greatest(0, coalesce(p.credits, 0)) into v_plus, v_balance from public.profiles p where p.id = u and not coalesce(p.is_suspended, false);
   if not found then raise exception 'PROFILE_UNAVAILABLE' using errcode = '42501'; end if;
   if not v_plus then raise exception 'PLUS_REQUIRED' using errcode = '42501'; end if;
   select * into g from private.titan_gains_v1(true);
@@ -211,7 +240,7 @@ begin
   v_xp := v_xp + v_reward_xp;
   v_credits := v_credits + v_reward_credits;
 
-  select case when private.titan_coins_rest_v1(v_uid) then 0 else g.level_share end into v_share from private.titan_gains_v1(private.titan_coins_on_v1(v_uid)) g;
+  select g.level_share into v_share from private.titan_gains_v1(private.titan_coins_on_v1(v_uid)) g;
   while v_leveled_up < 20 loop
     v_req := public.titan_level_requirement(v_level);
     exit when v_xp < v_req;
@@ -222,6 +251,11 @@ begin
     v_leveled_up := v_leveled_up + 1;
   end loop;
 
+  if v_level_bonus > 0 and private.titan_coins_rest_v1(v_uid) then
+    insert into private.coins_held as h (user_id, day, coins) values (v_uid, private.titan_user_today(v_uid), v_level_bonus)
+      on conflict (user_id) do update set coins = excluded.coins + case when h.day = excluded.day then h.coins else 0 end, day = excluded.day;
+    v_level_bonus := 0;
+  end if;
   v_credits := v_credits + v_level_bonus;
 
   v_state := coalesce(v_state, '{}'::jsonb);

@@ -22,6 +22,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - `ecran.geste` : la seule chose à faire maintenant. `genre` : `batir`, `choisir`, `defendre`, `reprendre`, `seance` ;
 - `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment` ;
 - `ecran.pause` : le village se repose, sans jamais dire pourquoi. Ni vague ni pièce ; on peut bâtir et réparer ;
+- à la prochaine version du jeu acceptée, un seul oui ou non de plus : `platre`, le personnage porte un plâtre et une béquille. Jamais la date ;
 - `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les ombres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
   (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
   Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;

@@ -2272,11 +2272,11 @@
         "version": "20270105370100",
         "package": "supabase/release-v2-43",
         "present": true,
-        "sha256": "20a656ca14db4d5a9a167ba0360e4926e0c53d7b8f9e1516b9d020fc49753c30"
+        "sha256": "b039432ef0adfc8a2cca41de215ab6980295c23403e33e3e715fda37808923fc"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Five private tables and five functions called by the applications. The state of a village, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
+      "note": "Six private tables and six functions called by the applications. The state of a village, the names of the letters and pages received and of the memories hidden, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
       "edit": null
     },
     {
@@ -2295,7 +2295,7 @@
         "version": "20270105380100",
         "package": "supabase/release-v2-44",
         "present": true,
-        "sha256": "69bbbda4fdc34a3fa327d408d07eb6b8a1813f2c94e310c124baa13ee2205788"
+        "sha256": "b79a7167e9d838625f4c618a64d9f65e584f5542680904091a919aa4e8346d70"
       },
       "identical": null,
       "written_by_a2": true,
