@@ -28,7 +28,7 @@ const ecrireMemoire = (page, m) => page.evaluate((v) => localStorage.setItem(`ti
 const compagnon = (page) => page.locator(".tr-compagnon .tr-scene");
 const onglet = (page, id) => page.locator(`[role="tab"][data-page="${id}"]`);
 const texte = async (l) => plat(await l.innerText());
-/** Les textes posés sur le papier dont le contraste avec leur fond est sous 4,5. */
+/** Les textes dont le contraste avec leur fond est sous 4,5. */
 const illisibles = (page, racine) => page.evaluate((racine) => {
   const rvb = (c) => c.match(/[\d.]+/g).map(Number), lum = (c) => { const [r, v, b] = rvb(c).slice(0, 3).map((x) => ((x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * v + 0.0722 * b; };
   const fond = (e) => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if ((rvb(c)[3] ?? 1) === 1) return c; } return "rgb(9, 12, 16)"; };

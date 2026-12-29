@@ -8,7 +8,6 @@ export default defineMessages({
   fr: {
     "trouvailles.titre": "Tes trouvailles",
     "trouvailles.compte": "{n} sur {sur}",
-    "trouvailles.regle": "Chaque journée active t’en rapproche. Ton sport choisit la page.",
     "trouvailles.attente": "Tes trouvailles et ton compagnon t’attendent tels quels.",
     "trouvailles.incomplet": "Ton journal arrive encore. Rien n’est perdu.",
     "trouvailles.continuer": "Continuer",
@@ -246,7 +245,6 @@ export default defineMessages({
   en: {
     "trouvailles.titre": "Your finds",
     "trouvailles.compte": "{n} of {sur}",
-    "trouvailles.regle": "Every active day brings you closer. Your sport picks the page.",
     "trouvailles.attente": "Your finds and your companion are waiting, just as you left them.",
     "trouvailles.incomplet": "Your journal is still loading. Nothing is lost.",
     "trouvailles.continuer": "Continue",
@@ -484,7 +482,6 @@ export default defineMessages({
   de: {
     "trouvailles.titre": "Deine Fundstücke",
     "trouvailles.compte": "{n} von {sur}",
-    "trouvailles.regle": "Jeder aktive Tag bringt dich näher heran. Dein Sport wählt die Seite.",
     "trouvailles.attente": "Deine Fundstücke und dein Begleiter warten, genau wie zuvor.",
     "trouvailles.incomplet": "Dein Tagebuch wird noch geladen. Nichts geht verloren.",
     "trouvailles.continuer": "Weiter",

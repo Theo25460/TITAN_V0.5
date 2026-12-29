@@ -260,7 +260,7 @@ function EnvoyerSheet({ owner, visible, onClose }: { owner: string; visible: boo
           </>
         ) : null}
         <Puces nom={t("commune.defis.avecQui")} options={amis.map((a) => ({ id: a.id, libelle: firstName(a.name), dit: a.name }))} actif={avec} onChange={(id) => { setRefus(""); setAvec((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); }} testID="meme-qui" />
-        <Txt as="secondary">{`${t("commune.meme.regle")} ${t("commune.meme.voient")}`}</Txt>
+        <Txt as="secondary">{t("commune.meme.voient")}</Txt>
       </View>
     </LocalSheet>
   );

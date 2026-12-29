@@ -84,17 +84,17 @@
     const u = UI(), liste = C().aChercher(e.carnet);
     if (!e.carnet.entier) return `<p class="t-secondaire" data-incomplet>${u.ecrire(T("incomplet"))}</p>`;
     if (e.carnet.total >= e.carnet.sur) return `<p class="t-texte" data-complet>${u.ecrire(T("toutes"))}</p>`;
-    return `<section aria-labelledby="tr-prochaine"><h2 class="t-section" id="tr-prochaine">${u.ecrire(T("chercher.titre"))}</h2><p class="t-secondaire">${u.ecrire(T("regle"))}</p><div>${liste.map((x) => u.rangee({
+    return `<section aria-labelledby="tr-prochaine"><h2 class="t-section" id="tr-prochaine">${u.ecrire(T("chercher.titre"))}</h2><div>${liste.map((x) => u.rangee({
       visuel: vignette(x.id, false), titre: nom(x.id), detail: x.milieu ? T("ici", { n: x.dans, sports: sportsDe(x.milieu, logs) }) : cheminsDe(e, x.id, logs)[0], action: true, chevron: false,
       attrs: { "data-tr": "voir", "data-id": x.id, "aria-haspopup": "dialog", "data-chercher": x.milieu || "varier" } })).join("")}</div></section>`;
   }
   function carnetHtml(e, { page, neuves: n = [] }) {
     const u = UI(), p = pageDe(e, page) || e.carnet.pages[0];
-    const onglets = e.carnet.pages.map((x) => `<button type="button" role="tab" id="tr-onglet-${x.id}" data-tr="page" data-page="${x.id}" aria-selected="${x === p}" aria-controls="tr-feuillet"${x.complete ? " data-complete" : ""}${x === p ? "" : ' tabindex="-1"'}>${u.ecrire(T(`milieu.${x.id}`))}${x.complete ? `<span class="hors-ecran">, ${u.ecrire(compter(x))}</span>` : ""}${x !== p && x.trouvailles.some((t) => n.includes(t.id)) ? '<i class="point" aria-hidden="true"></i>' : ""}</button>`).join("");
+    const onglets = e.carnet.pages.map((x) => `<button type="button" role="tab" id="tr-onglet-${x.id}" data-tr="page" data-page="${x.id}" aria-selected="${x === p}" aria-controls="tr-feuillet"${x.complete ? " data-complete" : ""}${x === p ? "" : ' tabindex="-1"'}>${u.ecrire(T(`milieu.${x.id}`))}${x.complete ? `${u.icone("check")}<span class="hors-ecran">, ${u.ecrire(compter(x))}</span>` : ""}${x !== p && x.trouvailles.some((t) => n.includes(t.id)) ? '<i class="point" aria-hidden="true"></i>' : ""}</button>`).join("");
     const cases = p.trouvailles.map((t) => `<li><button type="button" data-tr="voir" data-id="${t.id}" aria-haspopup="dialog"${t.eue ? "" : ` data-ombre aria-label="${u.esc(T("ombre", { nom: nom(t.id) }))}"`}${n.includes(t.id) ? " data-neuve" : ""}>${objet(t.id)}<span>${u.ecrire(nom(t.id))}</span>${n.includes(t.id) ? `<span class="hors-ecran">, ${u.ecrire(T("nouvelle"))}</span>` : ""}</button></li>`).join("");
     const fin = p.complete ? `<div class="tr-finie"><p>${u.ecrire(T("complete"))}</p>${e.decor === p.id ? "" : u.bouton({ libelle: T("mettre"), genre: "second", petit: true, attrs: { "data-tr": "mettre", "data-decor": p.id } })}</div>` : "";
     return `<section class="tr-livre" aria-label="${u.esc(T("pages"))}"><div class="tr-onglets" role="tablist" aria-label="${u.esc(T("pages"))}">${onglets}</div>
-      <div class="tr-papier" id="tr-feuillet" role="tabpanel" aria-labelledby="tr-onglet-${p.id}" data-feuillet="${p.id}"><p class="tr-compte">${u.ecrire(compter(p))}</p><ul class="tr-grille">${cases}</ul>${fin}</div></section>`;
+      <div class="tr-feuillet" id="tr-feuillet" role="tabpanel" aria-labelledby="tr-onglet-${p.id}" data-feuillet="${p.id}"><p class="tr-compte">${u.ecrire(compter(p))}</p><ul class="tr-grille">${cases}</ul>${fin}</div></section>`;
   }
   /** vue : { page, neuves, geste }, décidée à l'arrivée et changée du doigt. */
   const pageHtml = (e, logs, vue, raison = null) => (raison ? attenteHtml(raison) : `<div class="tr-page" data-total="${e.carnet.total}">${compagnonHtml(e, vue.geste)}<div class="tr-carnet">${chercherHtml(e, logs)}${carnetHtml(e, vue)}</div></div>`);

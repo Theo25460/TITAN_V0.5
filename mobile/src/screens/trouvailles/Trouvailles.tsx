@@ -1,4 +1,4 @@
-/* F25 — the page of the finds: the companion, what to look for next, and the paper notebook with its eight pages. The same screen as
+/* F25 — the page of the finds: the companion, what to look for next, and the notebook with its eight pages. The same screen as
    js/app/trouvailles.js on the website. Rules: core/web/trouvailles.js and compagnon.js. It works without network, without the Atlas, and still. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
@@ -14,10 +14,10 @@ import { TROUVAILLES_FLAG, useTrouvailles, type Decor, type EtatTrouvailles, typ
 import { t } from "../../i18n";
 import { ditTrouvaille as dit } from "../../i18n/trouvailles";
 import { useSpace } from "../../theme/space";
-import { colors, layout, radius } from "../../theme/tokens";
-import { Button, FillContext } from "../../ui/Button";
+import { colors, fonts, layout, radius } from "../../theme/tokens";
+import { Button } from "../../ui/Button";
 import { ListRow, Section } from "../../ui/Rows";
-import { InkContext, InsetContext, LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { cheminsDe, compter, nomDe, pageDe, phraseDe, rangement, sportsDe, suiteDe } from "./dire";
 import { MiniPaysage, Objet, Scene, Vignette } from "./Images";
@@ -58,7 +58,6 @@ function Page({ vue }: { vue: VueTrouvailles }) {
       </View>
       {!carnet.entier ? <Txt as="secondary" testID="trouvailles-incomplet">{t("trouvailles.incomplet")}</Txt> : carnet.total >= carnet.sur ? <Txt testID="trouvailles-toutes">{t("trouvailles.toutes")}</Txt> : (
         <Section title={t("trouvailles.chercher.titre")} first>
-          <Txt as="secondary">{t("trouvailles.regle")}</Txt>
           <View>{aChercher.map((x, i) => <ListRow key={x.id} visual={<Vignette id={x.id} ombre />} visualWidth={56} title={nomDe(x.id)} detail={x.milieu ? dit("ici", { count: x.dans!, sports: sportsDe(x.milieu, logs) }) : cheminsDe(carnet, x.id, logs)[0]} chevron={false} last={i === aChercher.length - 1} onPress={() => montrer(x.id)} testID={`chercher-${x.id}`} />)}</View>
         </Section>
       )}
@@ -69,37 +68,37 @@ function Page({ vue }: { vue: VueTrouvailles }) {
   );
 }
 
-/** The notebook: eight tabs, and a sheet of paper from one edge of the phone to the other. */
+/** The notebook: eight pages under the same tabs as the views of a screen, then the finds on the ground itself. */
 function Livre({ etat: { carnet, decor }, page, neuves, onPage, onVoir, onMettre }: { etat: EtatTrouvailles; page: Milieu; neuves: string[]; onPage: (id: Milieu) => void; onVoir: (id: string) => void; onMettre: (d: Decor) => void }) {
-  const p = pageDe(carnet, page), { width, fontScale } = useWindowDimensions(), bande = useRef<ScrollView>(null), places = useRef<Record<string, { x: number; width: number }>>({});
+  const p = pageDe(carnet, page), { width, fontScale } = useWindowDimensions(), bande = useRef<ScrollView>(null), places = useRef<Record<string, { x: number; width: number }>>({}), { accent } = useSpace();
   const colonnes = Math.max(fontScale > LARGE && width < 340 ? 1 : 2, Math.floor((width - 2 * layout.margin) / 160));
   const viser = (id: string) => { const la = places.current[id]; if (la) bande.current?.scrollTo({ x: Math.max(0, la.x - (width - la.width) / 2), animated: false }); };
   useEffect(() => { viser(page); });
   return (
     <View style={styles.livre} testID="carnet-trouvailles">
-      <ScrollView ref={bande} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.onglets} accessibilityRole="tablist" accessibilityLabel={t("trouvailles.pages")}>
+      <ScrollView ref={bande} horizontal showsHorizontalScrollIndicator={false} style={styles.bande} contentContainerStyle={styles.onglets} accessibilityRole="tablist" accessibilityLabel={t("trouvailles.pages")}>
         {carnet.pages.map((x) => {
           const la = x === p, neuve = !la && x.trouvailles.some((y) => neuves.includes(y.id)), nom = dit(`milieu.${x.id}`);
           return (
             <View key={x.id} onLayout={({ nativeEvent: { layout: l } }) => { places.current[x.id] = l; if (la) viser(x.id); }}>
-              <Tap onPress={() => onPage(x.id)} style={[styles.onglet, x.complete && styles.finie, la && styles.ouvert]} accessibilityRole="tab" accessibilityState={{ selected: la }} accessibilityLabel={[nom, x.complete ? compter(x) : "", neuve ? t("trouvailles.nouvelle") : ""].filter(Boolean).join(", ")} testID={`page-${x.id}`}>
-                <Txt as="label" color={la ? colors.surPapier : colors.tx2}>{nom}</Txt>
+              <Tap onPress={() => onPage(x.id)} style={[styles.onglet, la && styles.ouvert]} accessibilityRole="tab" accessibilityState={{ selected: la }} accessibilityLabel={[nom, x.complete ? compter(x) : "", neuve ? t("trouvailles.nouvelle") : ""].filter(Boolean).join(", ")} testID={`page-${x.id}`}>
+                <Txt as="label" color={la ? colors.tx : colors.tx2} style={la ? undefined : styles.calme}>{nom}</Txt>
+                {x.complete ? <Icon name="check" size={16} color={accent} /> : null}
                 {neuve ? <View style={styles.point} testID={`page-${x.id}-neuve`} /> : null}
               </Tap>
             </View>
           );
         })}
       </ScrollView>
-      <InkContext.Provider value={colors.surPapier}><FillContext.Provider value={colors.surPapier}>
-        <View style={styles.papier} testID={`feuillet-${p.id}`}>
-          <Txt as="secondary" color={colors.surPapier2} testID="feuillet-compte">{compter(p)}</Txt>
+        <View style={styles.feuillet} testID={`feuillet-${p.id}`}>
+          <View style={styles.comptes}><Txt as="secondary" testID="feuillet-compte">{compter(p)}</Txt><Txt as="secondary" testID="carnet-compte">{`${t("trouvailles.titre")} : ${dit("compte", { n: carnet.total, sur: carnet.sur })}`}</Txt></View>
           <View style={styles.grille}>
             {p.trouvailles.map(({ id, eue }) => {
               const neuve = neuves.includes(id), nom = nomDe(id);
               return (
                 <Tap key={id} onPress={() => onVoir(id)} style={[styles.case, { width: `${100 / colonnes}%` }]} accessibilityLabel={!eue ? t("trouvailles.ombre", { nom }) : neuve ? `${nom}, ${t("trouvailles.nouvelle")}` : nom} testID={`trouvaille-${id}`}>
                   <View style={styles.image}><Objet id={id} ombre={!eue} testID={`image-${id}${eue ? "" : "-ombre"}`} /></View>
-                  <InsetContext.Provider value={width - 2 * layout.margin - (width - 2 * layout.margin) / colonnes + 8}><Txt as={eue ? "label" : "secondary"} color={eue ? colors.surPapier : colors.surPapier2} center>{nom}</Txt></InsetContext.Provider>
+                  <InsetContext.Provider value={width - 2 * layout.margin - (width - 2 * layout.margin) / colonnes + 8}><Txt as={eue ? "label" : "secondary"} center>{nom}</Txt></InsetContext.Provider>
                   {neuve ? <View style={[styles.point, styles.neuve]} testID={`trouvaille-${id}-neuve`} /> : null}
                 </Tap>
               );
@@ -107,7 +106,6 @@ function Livre({ etat: { carnet, decor }, page, neuves, onPage, onVoir, onMettre
           </View>
           {p.complete ? <View style={styles.fin}><Txt as="row" testID="feuillet-complet">{t("trouvailles.complete")}</Txt>{decor === p.id ? null : <Button kind="secondary" label={t("trouvailles.mettre")} onPress={() => onMettre(p.id)} testID="feuillet-mettre" />}</View> : null}
         </View>
-      </FillContext.Provider></InkContext.Provider>
     </View>
   );
 }
@@ -118,7 +116,7 @@ function DePres({ id, etat: { carnet }, onClose }: { id: string; etat: EtatTrouv
   return (
     <AdventureSheet visible title={nomDe(id)} onClose={onClose}>
       <View style={{ gap: 12 }} testID={`vue-${id}`}>
-        <View style={styles.objet}><View style={styles.pres}><Objet id={id} ombre={!eue} /></View></View>
+        <View style={{ alignItems: "center" }}><View style={styles.pres}><Objet id={id} ombre={!eue} /></View></View>
         {dites.map((x) => <Txt key={x} testID="vue-phrase">{x}</Txt>)}
         <Txt as="secondary">{rangement(carnet, id)}</Txt>
       </View>
@@ -151,19 +149,20 @@ const styles = StyleSheet.create({
   page: { gap: layout.section },
   large: { alignSelf: "center" },
   place: { aspectRatio: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg2 },
-  livre: { marginHorizontal: -layout.margin },
-  onglets: { gap: 4, paddingHorizontal: layout.margin },
-  onglet: { minHeight: layout.targetAndroid, paddingHorizontal: 14, justifyContent: "center", borderTopLeftRadius: radius.r3, borderTopRightRadius: radius.r3, borderTopWidth: 3, borderTopColor: colors.bg2, backgroundColor: colors.bg2 },
-  finie: { borderTopColor: colors.papier },
-  ouvert: { backgroundColor: colors.papier, borderTopColor: colors.papier },
-  point: { position: "absolute", top: 6, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.am },
-  neuve: { top: 12, right: 16, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.amDeep },
-  papier: { gap: 12, padding: layout.margin, paddingBottom: 40, backgroundColor: colors.papier },
+  livre: { gap: 16 },
+  bande: { marginHorizontal: -layout.margin, borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  onglets: { gap: 20, paddingHorizontal: layout.margin },
+  onglet: { minHeight: layout.targetAndroid, minWidth: layout.targetAndroid, flexDirection: "row", gap: 4, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
+  ouvert: { borderBottomColor: colors.cy },
+  calme: { fontFamily: fonts.textMedium },
+  point: { position: "absolute", top: 8, right: -8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.cy },
+  neuve: { top: 12, right: 16, width: 10, height: 10, borderRadius: 5 },
+  feuillet: { gap: 12 },
+  comptes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 16 },
   grille: { flexDirection: "row", flexWrap: "wrap" },
   case: { padding: 8, gap: 4, alignItems: "center", borderRadius: radius.r3 },
   image: { width: "100%", maxWidth: 160, aspectRatio: 1 },
-  fin: { gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.papierCreux },
-  objet: { alignItems: "center", padding: 16, borderRadius: radius.r4, backgroundColor: colors.papier },
+  fin: { gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line2 },
   pres: { width: "100%", maxWidth: 260, aspectRatio: 1 },
   choix: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { width: 104, gap: 4, padding: 4, paddingBottom: 8, borderWidth: 2, borderColor: "transparent", borderRadius: radius.r3, backgroundColor: colors.bg2 },

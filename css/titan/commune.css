@@ -140,6 +140,7 @@
 .ms-gens { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .ms-plus { align-self: flex-start; line-height: 44px; }
 .ms-qui { display: grid; justify-items: center; gap: 6px; }
+.ms-carte > .ms-faites + .bt { margin-top: 8px; }
 /* Le sport de chacun, entier, sous son portrait. */
 .ms-qui > .sp { width: 20px; height: 20px; }
 .ms-qui > .sp > .ic { width: 20px; height: 20px; }

@@ -4,7 +4,6 @@
   const TROUVAILLES = {
     titre: "Tes trouvailles",
     compte: "{n} sur {sur}",
-    regle: "Chaque journée active t’en rapproche. Ton sport choisit la page.",
     attente: "Tes trouvailles et ton compagnon t’attendent tels quels.",
     incomplet: "Ton journal arrive encore. Rien n’est perdu.",
     continuer: "Continuer",

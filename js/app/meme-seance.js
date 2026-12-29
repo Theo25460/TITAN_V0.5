@@ -126,7 +126,7 @@
       ${puces(T("fois"), "times", M.FOIS.filter((x) => !x || M.CHACUN.some((s) => M.tient({ min: f.min, times: x, seconds: s }))), (v) => (v ? String(v) : T("aucun")))}
       ${f.times ? puces(T("chacun"), "seconds", M.CHACUN.filter((s) => M.tient({ ...f, seconds: s })), (v) => T("minutes", { n: v / 60 })) : ""}` : ""}</div>
       <div class="cm-groupe"><h3 class="t-ligne">${ecrire(D("avecQui"))}</h3><div class="puces" role="group" aria-label="${esc(D("avecQui"))}">${amis.map((a) => UI.filtre({ libelle: C.prenom(a.name), actif: n.amis.has(a.id), attrs: { id: `ms-ami-${a.id}`, "data-geste": "ms-ami", "data-id": a.id, "aria-label": a.name } })).join("")}</div></div>
-      <p class="t-secondaire">${ecrire(T("regle"))} ${ecrire(T("voient"))}</p></div>`;
+      <p class="t-secondaire">${ecrire(T("voient"))}</p></div>`;
   }
   gestes["ms-nouvelle"] = () => {
     n = { forme: M.forme(M.DEPART), chacun: M.DEPART.seconds, amis: new Set(), regle: false };
