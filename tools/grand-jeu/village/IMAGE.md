@@ -1,0 +1,53 @@
+# L'image du village : la grille, et comment elle est faite
+
+Le but fixé par Théo le 29 décembre : passer de « bas de gamme » à « intermédiaire minimum », sans changer la vue, la vallée d'automne ni l'ambiance.
+Une note se donne sur une vraie image, 390 x 844 à densité 2, de haut et de près. 14 veut dire : on ne remarque plus de défaut sans le chercher.
+
+| Ce qu'on regarde | Avant | Coin témoin | Ce qui manque encore |
+|---|---|---|---|
+| Matière du sol | 6 : une tache floue | 15 | les dalles n'ont ni joint ni mousse sur leur bord |
+| Contact avec le sol | 5 : tout semble posé sur l'image | 14 | les pieds des habitants n'ont que l'ombre du soleil |
+| Lumière | 10 | 14 | les grandes ombres du soir et du matin sont encore dures |
+| Couleurs | 8 : jaune-vert partout, une seule valeur | 14 | le toit du puits et le bois neuf, un peu clairs |
+| Végétation | 5 : autocollants et boules de cartes | 14 | les buissons, les joncs et les fleurs sont les anciens |
+| Eau | 5 : un aplat bleu | 15 | l'eau du puits est encore un aplat |
+| Échelle | 8 : feuilles plus grandes qu'une tête | 14 | les fleurs hors du coin témoin |
+| Composition | 9 | 10 | objets sans raison et prés vides : pas encore traités |
+| Netteté | 8 : bords en escalier, points bleus | 12 | la roue à facettes ; la finesse d'écran sur un vrai téléphone |
+| Mouvement | 9 | 11 | le vent dans l'herbe et l'eau ; la brume n'a pas été revue |
+| **Moyenne** | **7,3** | **13,3** | |
+
+Le coin témoin : autour du puits, de la charrette et de l'arbre à souvenirs, et la rive près de la tour (`TEMOIN` dans `jeu/herbes.mjs`). Le sol, l'eau, les
+arbres et les couleurs sont déjà changés partout ; seules les touffes d'herbe et les fleurs sont limitées au coin témoin.
+
+Ce qui fait la différence dans les jeux de village vus de haut de milieu de gamme : le sol a deux échelles de détail, chaque objet assombrit le sol qu'il
+touche, l'herbe prend la couleur du pré à son pied, peu de teintes mais des valeurs bien séparées, et le bord entre deux matières n'est jamais une ligne.
+
+## Comment c'est fait
+
+| Quoi | Où | L'idée |
+|---|---|---|
+| Couleurs d'ensemble | `jeu/palette.mjs` | une table de 32 x 32 x 32 couleurs, calculée au chargement ; le soir garde sa courbe d'origine |
+| Ombres de contact | `jeu/creux.mjs` | le village regardé par en dessous donne la hauteur de la première chose au-dessus du sol ; deux flous. Refait seulement quand un bâtiment change, par morceaux |
+| Où pousse l'herbe | `jeu/herbes.mjs` | au bord des chemins, contre les objets, en bouquets ; la place des objets est lue dans le décor lui-même |
+| Arbres | `jeu/arbres.mjs` | des bouquets sur un houppier, éclairés comme un volume |
+| Sol, eau, feuillages | `jeu/lumiere.mjs` | `SOL_F`, `eau`, `FEUILLE_F`, `herbes` |
+| Matières dessinées | `atelier/matieres_sol.py` | gazon, touffes, bouquets de feuilles : dessinés brin par brin, aucune image du commerce ni d'IA |
+
+Deux pièges déjà payés : la toile doit être demandée sans transparence (`moteur.mjs`), sinon chaque bord lissé laisse passer le bleu de la page ; et une
+lecture de matière dans une branche se fait avec `lire()`, dont la finesse est calculée une fois.
+
+`IMAGE-temoin.jpg` : le coin témoin avant et après, mêmes caméras, même heure (puits, rive, vue moyenne, arbre jeune).
+
+## Ce que cela coûte
+
+| 390 x 844, densité 2 | Avant | Après | Limite |
+|---|---|---|---|
+| Vague de 38, village complet, vue la plus haute : triangles au pire | 117 429 | 121 775 | 150 000 |
+| Même moment : appels de dessin au pire | 61 | 62 | 80 |
+| Vue d'ensemble, le jour : triangles, appels | 104 539, 56 | 109 697, 57 | |
+| Données d'un village neuf | 4,50 Mo | 4,79 Mo | 7 Mo, code compris |
+| Temps d'une image en rendu logiciel, sans carte graphique | 482 ms | 528 ms | à refaire sur un téléphone |
+
+La dernière ligne ne compare que les deux versions entre elles, à 15 % près. Aucun téléphone n'a été mesuré, et les trois niveaux de qualité ne sont pas encore faits.
+Dans ce rendu lent, `essai.mjs` et `maladroit.mjs` prennent parfois un appui bref pour un appui long : `PAGE="village/index.html?points=.5"` rend l'image assez fluide.

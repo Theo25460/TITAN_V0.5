@@ -203,6 +203,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Pour refaire | Commande, dans `atelier/` |
 |---|---|
 | Les matières dessinées | `python matieres.py` |
+| Le gazon, les touffes, les feuilles | `python matieres_sol.py [gazon] [touffes] [houppier]`, puis `node emballer.mjs images`. La grille de l'image et ses réglages : `IMAGE.md` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
 | Les habitants | Livrés par `claude/finition-visuelle` : copier `village-habitants/*.glb` et `*.png` dans `$JEU_TRAVAIL/village/gens/`, puis `node emballer.mjs habitants` ; recopier aussi `outils.mjs` dans `jeu/outils-gens.mjs` |

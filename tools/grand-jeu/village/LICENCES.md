@@ -15,6 +15,7 @@
 | La forge, l'écurie, les remparts, la tanière, l'infirmerie, le marché : leurs formes (`donnees/*-0.glb` à `-3.glb`) et leurs objets (`jeu/forge.mjs` et les autres) | Dessinés par le code de `claude/finition-visuelle` (`tools/grand-jeu/village-batiments/`) | À nous |
 | Le sol, les ruines, le puits, l'auberge, la tour, les arbres, les objets | Dessinés par le code de `atelier/` | À nous |
 | Le chaume, la toile, les feuillages, les sapins, les feuilles tombées | Dessinés par `atelier/matieres.py` | À nous |
+| Le gazon, les touffes d'herbe, les bouquets de feuilles | Dessinés par `atelier/matieres_sol.py` | À nous |
 | Les images des fiches (`donnees/vignette-*.webp`) | Photos prises par le moteur du jeu | À nous |
 | Les polices (`donnees/polices/`) | Archivo, dans les versions déjà livrées avec l'application | OFL 1.1, texte dans `donnees/polices/archivo-OFL.txt` |
 
