@@ -2,7 +2,7 @@
 import math
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, gaussian_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
 
 import temps_reel as TR
@@ -216,7 +216,96 @@ def taille(d, V=None):
     if ((V[p] - c) * n).sum() < 0:
         Fp = Fp[:, ::-1]
     V[g] = dehors(V[g], V[p], Fp, .007)
+    if not bind:
+        basque(d, V, P, F)
+    ceindre(V, P, F)
     return V
+
+
+def contour(V, P, F, morceaux, o, th, z, portee=.26):
+    """Le rayon de l'étoffe la plus extérieure autour de l'axe vertical o, pour chaque angle th et chaque hauteur z."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    R = np.zeros(len(th))
+    for piece in morceaux:
+        f = F[(P[F] == piece).all(1)]
+        a = np.unique(f)
+        rg = np.zeros(len(V), int)
+        rg[a] = np.arange(len(a))
+        B = BVHTree.FromPolygons(V[a].tolist(), rg[f].tolist())
+        for i, (t, h) in enumerate(zip(th, z)):
+            q, dq, e = Vector((o[0], o[1], h)), 0., Vector((math.cos(t), math.sin(t), 0))
+            for _ in range(5):
+                p_, _, _, g = B.ray_cast(q, e, portee - dq)
+                if p_ is None:
+                    break
+                dq += g + 1e-4
+                R[i] = max(R[i], dq)
+                q = p_ + e * 1e-4
+    return R
+
+
+def basque(d, V, P, F):
+    """Debout, le bas du gilet garde un ourlet régulier : il ne pend plus en lambeaux."""
+    ce = V[P == CEINTURE]
+    o, zc = ce.mean(0), ce[:, 2].mean()
+    g = np.flatnonzero(P == GILET)
+    g = g[(d['corps_V'][g, 2] < d['corps_V'][P == CEINTURE][:, 2].mean() - .008)]
+    th = np.arctan2(V[g, 1] - o[1], V[g, 0] - o[0])
+    b0 = d['corps_V'][P == CEINTURE]
+    dz = np.maximum(b0[:, 2].mean() - d['corps_V'][g, 2], 0)                   # la profondeur se lit sur la pose cousue
+    n = 40
+    c = ((th + math.pi) / TAU * n).astype(int) % n
+    D = np.array([np.quantile(dz[c == i], .97) if (c == i).any() else np.nan for i in range(n)])
+    D = np.where(np.isfinite(D), D, np.nanmedian(D))
+    D = np.maximum(gaussian_filter1d(D, .8, mode='wrap'), .02)
+    k = np.clip(dz / np.interp((th + math.pi) / TAU * n, np.arange(-1, n + 2) + .5, np.r_[D[-1], D, D[:2]]), 0, 1)
+    z = zc - .010 - .072 * k
+    rp = contour(V, P, F, (PANTALON,), o, th, z)
+    ro = np.median(np.hypot(*(ce - o)[:, :2].T))
+    rp = np.where(rp > .05, rp, ro)
+    a = np.argsort(th)
+    lis = np.empty(len(th))
+    lis[a] = gaussian_filter1d(maximum_filter1d(rp[a], 5, mode='wrap'), 3, mode='wrap')
+    R = np.maximum(lis, rp) + .007 + .006 * k
+    V[g] = np.c_[o[0] + R * np.cos(th), o[1] + R * np.sin(th), z]
+
+
+def ceindre(V, P, F):
+    """La ceinture serre le gilet par-dessus : elle ne disparaît plus dedans sur les flancs."""
+    k = np.flatnonzero(P == CEINTURE)
+    o = V[k].mean(0)
+    th, ra = np.arctan2(V[k, 1] - o[1], V[k, 0] - o[0]), np.hypot(V[k, 0] - o[0], V[k, 1] - o[1])
+    need = contour(V, P, F, (GILET, PANTALON), o, th, V[k, 2], .21) + .0035 - ra
+    n = 48
+    c = ((th + math.pi) / TAU * n).astype(int) % n
+    m = np.array([need[c == i].max() if (c == i).any() else 0 for i in range(n)])
+    m = gaussian_filter1d(maximum_filter1d(np.clip(m, 0, .03), 3, mode='wrap'), .9, mode='wrap')
+    x = np.interp((th + math.pi) / TAU * n, np.arange(-1, n + 2) + .5, np.r_[m[-1], m, m[:2]])
+    V[k, 0] += x * np.cos(th)
+    V[k, 1] += x * np.sin(th)
+    print('ceinture écartée de', round(float(x.max()) * 1000), 'mm au plus')
+
+
+def defroisser(d, c, nor, ao):
+    """Le pli de l'aine, cuit noir quand elle est assise, resterait en tache debout : on rend sa couleur et son relief à la toile."""
+    from PIL import Image, ImageDraw
+    P, F, U = pieces(d), d['corps_F'], d['corps_U']
+    n = len(c)
+    for piece, seuil, bas in ((PANTALON, .80, .72), (GILET, .62, .72)):
+        im = Image.new('L', (n, n), 0)
+        dr = ImageDraw.Draw(im)
+        for f in F[(P[F] == piece).all(1)]:
+            dr.polygon([(U[k, 0] * n, (1 - U[k, 1]) * n) for k in f], fill=1, outline=1)
+        m = np.asarray(im) > 0
+        v = c.mean(2)
+        med = np.median(v[m])
+        doux = gaussian_filter(np.where(m, v, med), n / 170)
+        gain = np.clip(seuil * med / np.maximum(doux, 1e-4), 1, 6)
+        c[m] *= gain[m][:, None]
+        ao[m] = np.maximum(ao[m], bas)
+        e = np.clip((gaussian_filter(np.abs(nor[..., :2] - .5).sum(2) * m, n / 256) - .16) / .10, 0, 1)[..., None] * m[..., None]
+        nor[:] = nor * (1 - e * .75) + np.array([.5, .5, 1]) * e * .75
 
 
 def carre_libre(d, piece, w, h, n=512):
@@ -316,12 +405,12 @@ def coudre(d, LB, TB):
     z1 = lg * .42 - .012 * fr
     z0 = lg * .10 - .030 * fr
     cou = np.stack([rayon(peau, a, u, x, y, th, h, .012, .9, .055) for h in (lg * .05, lg * .25, lg * .42)])
-    rb, rm, rh = cou[0], cou[1] + .003 * fr, cou[2] + .0075 * fr
+    rb, rm, rh = cou[0], cou[1] + .0045 + .003 * fr, cou[2] + .0050 + .0065 * fr
     base = np.maximum(rayon(tee, a, u, x, y, th, float(z0.mean()), .014, .6, .07), rb + .006)
     base = np.minimum(base, rb + .022)
     print('cou', rh.round(3)[::5], 'chemise', base.round(3)[::5], 'longueur', round(lg, 3))
     zc = lambda Q: np.interp((np.arctan2((Q - a) @ y, (Q - a) @ x)) % TAU, np.r_[th, TAU], np.r_[z0, z0[:1]])
-    AJ.append(bande(a, u, x, y, th, [(base + .0065, z0 - .016), (base + .0045, z0 - .002), (rm + .0085, (z0 + z1) / 2), (rh + .0070, z1), (rh + .0050, z1 + .0018), (rh + .0025, z1), (rh + .0008, z1 - .016)], lin, poids(None), d))
+    AJ.append(bande(a, u, x, y, th, [(base + .0125, z0 - .020), (base + .0095, z0 - .004), (rm + .0085, (z0 + z1) / 2), (rh + .0070, z1), (rh + .0050, z1 + .0018), (rh + .0025, z1), (rh + .0008, z1 - .016)], lin, poids(None), d))
     z = (V[F].mean(1) - a) @ u
     oter |= ft & (z > zc(V[F].mean(1)) + .003) & (np.linalg.norm(np.cross(V[F].mean(1) - a, u), axis=1) < .13)
     s = np.flatnonzero((P == TEE) & (((V - a) @ u) > zc(V) - .014) & (np.linalg.norm(np.cross(V - a, u), axis=1) < .11))      # l'encolure passe sous le col
@@ -551,6 +640,9 @@ def peindre(lin, nor, rug, R, oeil, racines):
     cer = g(ax - .027 - .003 * (z + .012) / .01, z + .0145, .0135, .0050) + .6 * g(ax - .0145, z + .0060, .0050, .0070)
     teinte(np.clip(cer, 0, 1), (.70, .60, .66))
     teinte(np.clip(.7 * g(ax - .029, z - .0095, .015, .0042), 0, 1), (.80, .66, .62))
+    zl = z + .0672 + .0016 * np.cos(X * 150)
+    lev = np.exp(-(zl / (.0070 * np.sqrt(np.clip(1 - (ax / .0275) ** 2, .03, 1)))) ** 4) * lisse(.0255, .0200, ax) * av
+    teinte(np.clip(lev * .55, 0, 1), (1.05, .68, .70))
     lin *= (1 + .045 * br(n / 60) + .035 * br(n / 380))[..., None]
     # rides : la distance à quelques courbes, en creux
     rides = np.zeros((n, n))
@@ -586,7 +678,8 @@ def peindre(lin, nor, rug, R, oeil, racines):
     k = np.flatnonzero(ok.ravel() & (z.ravel() > -.09))
     e = np.full(n * n, 9.)
     e[k] = cKDTree(racines).query(R.reshape(-1, 3)[k])[0]
-    m = lisse(.0055, .0015, e.reshape(n, n)) * .85
+    tempe = lisse(.052, .064, ax) * lisse(-.02, .01, Y - oeil[1]) * lisse(-.075, -.045, z) * lisse(.10, .07, np.abs(Y - oeil[1] - .07))      # derrière la mèche de la tempe, des cheveux et non de la peau
+    m = np.maximum(lisse(.0055, .0015, e.reshape(n, n)) * .85, 0 * tempe)
     lin *= (1 - m)[..., None]
     lin += TR.BRUN * .8 * m[..., None]
 
@@ -630,14 +723,14 @@ def texture_nappe(n=1024):
         q = [(float(a), float(b * h * g)) for a, b in zip(x, t)]
         v = int(np.clip(128 + 26 * math.sin(me * 1.9) + r.normal(0, 38), 25, 252))
         dc.line(q, fill=v, width=3 if i % 5 else 2)
-        da.line(q, fill=255, width=5)
+        da.line(q, fill=255, width=7)
         if x0 < 30 or x0 > w * g - 30:                                         # le motif se referme sur ses bords
             s = w * g if x0 < 30 else -w * g
             dc.line([(a + s, b) for a, b in q], fill=v, width=3)
     c = np.asarray(C.resize((w, h), 1), float) / 128
     a = np.asarray(A.resize((w, h), 1), float) / 255
     y = np.linspace(0, 1, h)[:, None]
-    a = np.where(y < .80, 1, a)
+    a = np.where(y < .84, 1, a)
     col = TR.BRUN * 1.7 * (c * (.55 + .55 * lisse(0, .16, y) + .12 * np.sin(y * 7)))[..., None] ** 1.05
     col = col * (1 + np.array([.35, .12, 0]) * lisse(.55, 1, y)[..., None])
     N = np.zeros((n, n, 4))

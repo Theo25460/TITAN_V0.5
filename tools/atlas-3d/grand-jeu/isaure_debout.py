@@ -139,17 +139,44 @@ class Debout:
         m = np.clip((x[:, 2] - .60) / .10, 0, 1)[:, None]
         fixe = bord & ~haut
         arbre = cKDTree(St)
-        for tour in range(60):
+        Ns = np.zeros_like(St)                                                 # le dehors, vu de l'axe de la jambe ou du bassin
+        for h in np.arange(St[:, 2].min(), St[:, 2].max() + .01, .01):
+            for sg in (-1, 1):
+                a = (np.abs(St[:, 2] - h) < .012) & ((St[:, 0] * sg > 0) | (h > .84))
+                b = np.abs(St[:, 2] - h) <= .0051
+                b &= (St[:, 0] * sg > 0)
+                if a.any():
+                    Ns[b] = (St[b] - St[a].mean(0)) * [1, 1, 0]
+        print('debout de', St[:, 2].min().round(2), 'à', St[:, 2].max().round(2), end=' ')
+        fc = f
+
+        def replies(x):
+            n_ = np.cross(x[fc[:, 1]] - x[fc[:, 0]], x[fc[:, 2]] - x[fc[:, 0]])
+            r_ = (n_ * Ns[arbre.query(x[fc].mean(1))[1]]).sum(1)
+            if (r_ > 0).mean() < .5:
+                r_ = -r_
+            return r_ < 0
+        print('pantalon replié avant', int(replies(x).sum()), end=' ')
+        for tour in range(120):
             x[haut] = but
             y = x * .4 + (M @ x) * .6
             y = np.where(fixe[:, None], x, x * (1 - m) + y * m)
-            if tour < 56:
+            if 50 < tour < 112:
                 d_, j_ = arbre.query(y, 6)
                 w = 1 / (d_ + .004)
                 p = (St[j_] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
-                y += (p - y) * m * .35 * (~haut)[:, None] * np.clip((cz - .03 - y[:, 2:]) / .06, 0, 1)
+                y += (p - y) * m * .25 * (~haut)[:, None] * np.clip((cz - .03 - y[:, 2:]) / .06, 0, 1)
             x = y
         x[haut] = but
+        for tour in range(40):                                                 # les derniers replis : on ne détend que là
+            rp = replies(x) & (m[fc, 0].min(1) > 0)
+            if not rp.any():
+                break
+            z_ = np.zeros(len(x))
+            z_[fc[rp]] = 1
+            z_ = np.minimum(1, z_ + (M @ z_) * 2)[:, None] * ~(bord[:, None])
+            x = x * (1 - z_ * .7) + (M @ x) * z_ * .7
+        print('après', int(replies(x).sum()), 'sur', len(fc))
         return x
 
     def cou_debout(s, Gs):
@@ -288,13 +315,31 @@ class Debout:
             But = S.copy()
             But[k] = x[inv]
             D[k] = s.inverse(But, L, T_)[k]
+            s.feu = L, T_
             e = np.linalg.norm(x - x0, axis=1)
             print('cape au feu :', q, 'déplacée de', round(float(e.max()) * 1000), 'mm au plus,', int((e > .004).sum()), 'points')
         s.formes.append(('cape_feu', D))
 
     def corps_formes(s):
         n0 = TR.normales(s.V, s.F)
-        return [(n, D, TR.normales(s.V + D, s.F) - n0) for n, D in s.formes]
+
+        def posees(D, L, T_):
+            """La normale vraie dans la pose, ramenée au repos : le squelette la rend telle quelle, sans tache dans les plis."""
+            n_ = TR.normales(s.suit(s.V + D, L, T_), s.F)
+            R, _ = melee(s.J, s.W, *matrices(L, T_, s.LB, s.TB))
+            n_ = np.linalg.solve(R, n_[..., None])[..., 0]
+            return n_ / (np.linalg.norm(n_, axis=1, keepdims=True) + 1e-9)
+        R = []
+        deb = posees(s.D, s.L0, s.T0)
+        for n, D in s.formes:
+            if n == 'debout':
+                N = deb - n0
+            elif n == 'cape_feu':
+                N = posees(D, *s.feu) - n0
+            else:
+                N = posees(s.D + D, s.L0, s.T0) - deb
+            R.append((n, D, N))
+        return R
 
     # -------------------------------------------------------------- gestes
     def visage(s, L, T_, oeil):

@@ -684,7 +684,9 @@ def assembler(G, c, petit='', debout=None):
         fc = G.debout.corps_formes()
     # le corps
     n = len(d['corps_c'])
-    ao = grandir(d['corps_a'], n)
+    ao = np.array(grandir(d['corps_a'], n))
+    d['corps_c'], d['corps_n'] = np.array(d['corps_c']), np.array(d['corps_n'])
+    Fi.defroisser(d, d['corps_c'], d['corps_n'], ao)
     col = srgb(d['corps_c'] * (.34 + .66 * np.clip(ao * 1.15, 0, 1)))
     m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(K.redresser(d['corps_n']), 92), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
@@ -775,7 +777,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             DV[q].append(np.zeros_like(Ve)); DN[q].append(np.zeros_like(Ve))
     # les dents et la langue, dans la bande libre elles aussi
-    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.235, .190, .128), 'head', (.700, .955)), ('helper-lower-teeth', (.165, .132, .088), 'jaw', (.760, .955)), ('helper-tongue', (.115, .026, .022), 'jaw', (.820, .955))):
+    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.215, .165, .102), 'head', (.700, .955)), ('helper-lower-teeth', (.085, .058, .034), 'jaw', (.760, .955)), ('helper-tongue', (.070, .015, .012), 'jaw', (.820, .955))):
         Fq = [f for f, g_ in zip(c.F, c.G) if g_ == gr]
         if not Fq:
             print('absent', gr)
