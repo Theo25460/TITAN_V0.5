@@ -14,7 +14,7 @@ Elle est dans l’écurie. La troisième en partant de la porte.
 Cette semaine, j’ai réparé ma valise. Je n’en ai pas besoin. C’est la serrure qui m’agaçait.`, { si: "ecurie" }],
     ["encoches", "habitude-course", "drole", true, `Le {date}, j’ai fait une encoche dans la poutre pour ton premier {km} km. Une grande.
 
-Depuis, tu en as couru {n} autres. J’ai continué. Les encoches sont de plus en plus petites. Ne le prends pas mal, c’est la poutre qui finit.
+Depuis, tu l’as refait {n} fois. J’ai continué. Les encoches sont de plus en plus petites. Ne le prends pas mal, c’est la poutre qui finit.
 
 J’en ai choisi une deuxième. Du chêne.`],
     ["meme-poids", "fois-muscu", "fier", false, `{N} séances de musculation depuis {mois}.

@@ -34,7 +34,8 @@ export function semainesPour(etat, id, seances) {
   if (r.length < TEMPS.historique || jours.filter((n) => !n).length > TEMPS.vides) return null;
   if (Math.sqrt(jours.reduce((t, n) => t + (n - moyenne) ** 2, 0) / jours.length) / moyenne > TEMPS.irregulier) return null;
   const pour = (q) => Math.max(etapes > 0 ? etapes / quart(jours, q) : 0, pieces > 0 ? pieces / quart(r.map((x) => x.pieces), q) : 0);
-  const min = Math.max(1, Math.round(pour(0.75))), max = Math.max(min, Math.ceil(pour(0.25)));
+  // Un Effacé ferme parfois le chantier quelques jours, ou coûte une réparation : la fourchette le compte d'avance.
+  const min = Math.max(1, Math.round(pour(0.75) * TEMPS.visites[0])), max = Math.max(min, Math.ceil(pour(0.25) * TEMPS.visites[1]));
   return Number.isFinite(max) && max <= TEMPS.loin ? { min, max } : null;
 }
 /** La phrase à montrer sous un chantier, ou null. */

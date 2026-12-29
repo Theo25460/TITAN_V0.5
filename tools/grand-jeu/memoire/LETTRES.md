@@ -26,7 +26,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai enfin une main libre. Alors bonjour, et bienvenue.
 
-**24 février 2027, Joren** *(bâtiment fini : ecurie, tendre)*
+**24 février 2027, Joren** *(l’écurie : le chantier est fini, tendre)*
 
 > L’écurie est finie depuis le 30 janvier, et l’âne n’a pas voulu y entrer.
 >
@@ -34,15 +34,15 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Ce matin, il était couché à côté de moi. On n’en a pas reparlé.
 
-**28 mars 2027, Odile** *(des marches, question)*
+**17 mars 2027, Isaure** *(une séance par semaine, depuis deux mois, fier)*
 
-> Tu as marché douze fois depuis janvier. J’ai demandé aux portes ce qu’on en pensait.
+> Une séance par semaine, et ça fait deux mois.
 >
-> Marthe dit que c’est bon pour les idées. Joren dit que c’est mauvais pour les seaux. Nine demande si tu as marché dans des flaques.
+> Moi, une fois par semaine, je fais le tour du village. Je regarde les portes, le bois, le puits. Ça prend une heure.
 >
-> C’est la seule vraie question, je trouve. Alors ?
+> Le reste de la semaine, je dors bien.
 
-**14 avril 2027, Nine** *(un géant est passé, tendre)*
+**8 avril 2027, Nine** *(un géant est passé, tendre)*
 
 > C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
 >
@@ -50,39 +50,47 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Elle l’a encore. Je vais pas lui redemander.
 
-**2 mai 2027, Isaure** *(plus longue marche, fier)*
+**29 avril 2027, Odile** *(des marches, question)*
 
-> 6,7 km à pied, le 2 mai. C’est ta plus longue marche.
+> Tu as marché seize fois depuis janvier. J’ai demandé aux portes ce qu’on en pensait.
+>
+> Marthe dit que c’est bon pour les idées. Joren dit que c’est mauvais pour les seaux. Nine demande si tu as marché dans des flaques.
+>
+> C’est la seule vraie question, je trouve. Alors ?
+
+**16 mai 2027, Solène** *(l’infirmerie : le chantier est fini, tendre)*
+
+> L’infirmerie est finie depuis le 18 avril. Personne n’est venu.
+>
+> J’avais préparé des bocaux, un banc, un petit rideau. Le premier jour, je me suis inquiétée. Le deuxième, j’ai compris que c’était une bonne nouvelle.
+>
+> Alors j’ai enlevé le rideau et j’ai sorti des tasses. Maintenant, il y a du monde tous les après-midi. Ils viennent s’asseoir, et ils parlent.
+
+**3 juin 2027, Isaure** *(plus longue marche, fier)*
+
+> 7 km à pied, le 30 mai. C’est ta plus longue marche.
 >
 > J’ai été éclaireuse. Quand on rentre de loin, on a encore le bruit des pas dans les oreilles et aucune envie de répondre aux questions. Alors je n’en pose pas.
 >
 > J’ai mis de l’eau à chauffer et une chaise face à la route. De là, on voit bien d’où on vient.
 
-**20 mai 2027, Cyprien** *(un cap de distance à pied, drôle)*
+**20 juin 2027, Cyprien** *(le marché : le chantier est fini, tendre)*
 
-> Permets-moi une estimation. C’est mon métier.
+> J’ai une adresse ! Le marché est fini.
 >
-> J’ai additionné tout ce que tu as fait à pied depuis janvier : plus de 100 km. J’ai voulu vérifier sur ma balance. Elle n’a pas bougé, mais j’aime bien la sortir.
+> Pendant vingt ans, j’ai vendu sur une charrette qui grince. Depuis le 23 mai, j’ai un toit, un comptoir et un clou pour ma veste.
 >
-> Un marchand ordinaire t’en offrirait deux mules et un tapis. Moi, je ne t’en offre rien, par respect. C’est la première fois de ma carrière.
+> Le premier jour, j’ai tout rangé par prix. Le lendemain, par couleur. Puis Lison a demandé le sel et on l’a cherché à deux jusqu’au soir.
 >
-> Si quelqu’un monte à trois mules, viens me voir avant de dire oui.
+> La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.
 
-**10 juin 2027, Ruben** *(un effacé a abîmé quelque chose, inquiet)*
-
-> L’Effacé du 10 juin a cassé des choses, et c’était moi le guetteur.
->
-> Je l’avais vu venir. J’avais sonné. J’avais fait tout ce qu’un guetteur fait, et ça n’a pas suffi. On m’a dit que ce n’était rien, que ça se répare. Nine a dormi comme une pierre.
->
-> La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis. Je voulais entendre le village ronfler.
-
-**27 juin 2027, Thaïs** *(vingt-cinq séances, court)*
+**7 juillet 2027, Thaïs** *(vingt-cinq séances, court)*
 
 > Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
 >
 > Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.
 
-**15 juillet 2027, Tomaz** *(le rempart passe à la pierre, question)*
+**24 juillet 2027, Tomaz** *(le rempart passe à la pierre, question)*
 
 > Le rempart est en pierre depuis le 27 juin. J’ai une question.
 >
@@ -92,21 +100,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Dis-moi s’il faut la boucher.
 
-**12 août 2027, Basile** *(la grande table, recette)*
+**14 août 2027, Basile** *(le nombre de semaines où la personne a bougé, fier)*
 
-> La grande table est rangée. On m’a demandé trois fois la salade de pommes de terre, alors voilà.
+> Sur mon ardoise, j’ai tracé trente et une barres : une pour chaque semaine où tu as bougé depuis le début. On m’a donné le compte, je l’ai recopié.
 >
-> Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
+> D’habitude, une ardoise, c’est ce que les gens me doivent. Je l’efface quand c’est réglé.
 >
-> On la mange tiède. Le lendemain, elle est encore meilleure.
-
-**12 septembre 2027, Marthe** *(un effacé reparti sans rien casser, tendre)*
-
-> L’Effacé est reparti le 12 septembre sans rien casser. Il a quand même traversé mes salades.
->
-> Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
->
-> On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.
+> Celle-là, je ne sais pas quand je suis censé l’effacer. Je l’ai mise en haut, là où le torchon ne va pas.
 
 ### Trois séances par semaine : course, musculation, vélo
 
@@ -116,7 +116,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Je les annonce le matin ou le soir ? Le matin, tout le monde dort. Le soir, tout le monde est déjà au courant.
 
-**31 janvier 2027, Marthe** *(un effacé reparti sans rien casser, tendre)*
+**31 janvier 2027, Marthe** *(un Effacé reparti sans rien casser, tendre)*
 
 > L’Effacé est reparti le 23 janvier sans rien casser. Il a quand même traversé mes salades.
 >
@@ -190,7 +190,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Il est passé devant le puits ce matin. Il m’a regardé. Je crois qu’il s’en souvient aussi.
 
-**9 août 2027, Basile** *(la grande table, recette)*
+**11 août 2027, Basile** *(la grande table, recette)*
 
 > La grande table est rangée. On m’a demandé trois fois la salade de pommes de terre, alors voilà.
 >
@@ -198,7 +198,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > On la mange tiède. Le lendemain, elle est encore meilleure.
 
-**26 août 2027, Tomaz** *(plus longue sortie à vélo, court)*
+**28 août 2027, Tomaz** *(plus longue sortie à vélo, court)*
 
 > 32,4 km à vélo, le 20 août. Ta plus longue sortie.
 >
@@ -220,7 +220,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > En arrivant ici, je me suis demandé ce qu’il y aurait à guetter. La route est vide et le lac est calme. Maintenant, je sais de quel côté regarder.
 
-**18 février 2027, Joren** *(bâtiment fini : ecurie, tendre)*
+**18 février 2027, Joren** *(l’écurie : le chantier est fini, tendre)*
 
 > L’écurie est finie depuis le 19 janvier, et l’âne n’a pas voulu y entrer.
 >
@@ -228,7 +228,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Ce matin, il était couché à côté de moi. On n’en a pas reparlé.
 
-**19 mars 2027, Thaïs** *(bâtiment fini : forge, tendre)*
+**19 mars 2027, Thaïs** *(la forge : le chantier est fini, tendre)*
 
 > La forge est finie depuis le 23 février ! J’ai un vrai foyer.
 >
@@ -236,7 +236,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’en ai forgé de bien plus beaux depuis. Tout le monde pend sa veste au premier.
 
-**17 avril 2027, Solène** *(bâtiment fini : infirmerie, tendre)*
+**22 avril 2027, Solène** *(l’infirmerie : le chantier est fini, tendre)*
 
 > L’infirmerie est finie depuis le 14 avril. Personne n’est venu.
 >
@@ -244,15 +244,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Alors j’ai enlevé le rideau et j’ai sorti des tasses. Maintenant, il y a du monde tous les après-midi. Ils viennent s’asseoir, et ils parlent.
 
-**15 mai 2027, Nine** *(l’arbre de la place a une branche de plus, drôle)*
-
-> C’est Nine, et papa écrit. L’arbre de la place a une nouvelle branche !
->
-> C’est moi qui l’ai vue la première. Je lui ai donné un nom : Bernard. Tomaz a demandé qui s’appelait Bernard, l’arbre ou la branche.
->
-> C’est la branche. L’arbre, il a déjà un nom, mais il ne veut pas le dire.
-
-**13 juin 2027, Cyprien** *(un jour de la semaine qui revient, tendre)*
+**18 mai 2027, Cyprien** *(un jour de la semaine qui revient, tendre)*
 
 > Le mardi, c’est ton jour. Presque toutes les semaines, depuis trois mois.
 >
@@ -260,43 +252,53 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Le mardi, maintenant, je mets ma chaise du côté de la route. Je ne vends rien ces heures-là. Je suis très bien.
 
-**30 juin 2027, Marthe** *(un effacé reparti sans rien casser, tendre)*
+**4 juin 2027, Tomaz** *(le rempart passe à la pierre, question)*
 
-> L’Effacé est reparti le 22 juin sans rien casser. Il a quand même traversé mes salades.
+> Le rempart est en pierre depuis le 25 mai. J’ai une question.
 >
-> Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
+> J’ai laissé une ouverture, en bas. Grande comme un chat. Ruben dit que c’est un défaut. Je ne lui ai pas répondu.
 >
-> On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.
+> La nuit, il y a un renard qui s’en sert. Il regarde avant de passer.
+>
+> Dis-moi s’il faut la boucher.
 
-**17 juillet 2027, Joren** *(la première séance, six mois après, drôle)*
+**25 juin 2027, Sacha** *(des séances de vingt minutes ou moins, drôle)*
 
-> Il y a six mois, le 6 janvier, tu faisais ta première séance. J’étais parti l’annoncer en courant.
+> Quinze séances de vingt minutes ou moins en deux mois. C’est la bonne durée !
 >
-> Dans la précipitation, je me suis trompé de porte et je l’ai dite à un mouton. C’est donc lui qui l’a su en premier.
->
-> Il est passé devant le puits ce matin. Il m’a regardé. Je crois qu’il s’en souvient aussi.
+> Mes meilleurs jeux durent cinq minutes. Après, quelqu’un a faim. Vingt minutes, c’est donc quatre jeux. J’espère que tu changes de chapeau entre chaque.
 
-**10 août 2027, Basile** *(la grande table, recette)*
+**12 juillet 2027, Nine** *(un géant est passé, tendre)*
 
-> La grande table est rangée. On m’a demandé trois fois la salade de pommes de terre, alors voilà.
+> C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
 >
-> Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
+> Papa a sonné et tout le monde a couru. Marthe m’a prise par la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
-> On la mange tiède. Le lendemain, elle est encore meilleure.
+> Elle l’a encore. Je vais pas lui redemander.
 
-**31 août 2027, Ruben** *(plus longue course, fier)*
+**30 juillet 2027, Joren** *(cinquante séances, désaccord)*
 
-> J’annonce : 3,2 km, le 31 août. C’est ta plus longue course.
+> Cinquante séances, et c’est moi qui l’ai annoncé le premier !
 >
-> Je l’ai crié au nord, au sud et à l’est. Du côté ouest, Nine dormait. Je l’ai dit tout bas.
+> Ruben dira le contraire. Il prétend qu’il a sonné du cor avant moi. Peut-être, mais un coup de cor, ça veut dire « cinquante séances » ou « il pleut », on ne sait jamais. Moi, j’ai fait toutes les portes, avec des mots.
+>
+> Si on te demande, c’était moi.
 
-**17 septembre 2027, Tomaz** *(bâtiment fini : moulin, inquiet)*
+**16 août 2027, Ruben** *(cinquante séances, désaccord)*
 
-> Le moulin est fini depuis le 25 août. Je ne dors pas.
+> Je tiens à rétablir les faits. Tes cinquante séances, je les ai annoncées avant Joren.
 >
-> Un toit, je connais. Un mur, je connais. Mais ça, ça tourne. Je n’avais jamais rien fait qui bouge encore quand je suis parti.
+> J’étais en haut, j’ai sonné. Il a entendu mon cor et il est parti en courant. Il est arrivé aux portes avant le son, parce que le vent était contre moi.
 >
-> La nuit, je me lève et je vais écouter. Pour l’instant, tout va bien. J’y retourne ce soir.
+> Nous en avons parlé longtemps, puis nous avons partagé un fromage. La prochaine grande nouvelle, nous l’annoncerons ensemble : lui les mots, moi le cor.
+
+**2 septembre 2027, Lison** *(le four : le chantier est fini, drôle)*
+
+> Ça y est, j’ai un four ! Un vrai, avec une porte !
+>
+> Tu l’as fini le 10 août et le soir même, j’ai mis six pains dedans. Avant, je cuisais au bord du feu et chaque pain avait un côté noir. Je tournais ce côté-là vers le mur quand quelqu’un entrait. Là, ils sont sortis dorés partout. J’en ai retourné un pour vérifier, puis les cinq autres.
+>
+> Tomaz a goûté le premier. Il n’a rien dit. Il en a repris deux fois.
 
 ## Toutes les lettres
 
@@ -386,7 +388,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Maintenant, quand je suis en retard, il y a toujours quelqu’un à sa fenêtre pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus.
 
-**Bâtiment fini : ecurie** *(tendre)*
+**L’écurie : le chantier est fini** *(tendre)*
 
 > L’écurie est finie depuis le 12 mars, et l’âne n’a pas voulu y entrer.
 >
@@ -490,7 +492,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Le premier pain est pour toi. Le côté noir, c’est le mien.
 
-**Bâtiment fini : four** *(drôle, si Tomaz est là)*
+**Le four : le chantier est fini** *(drôle, si Tomaz est là)*
 
 > Ça y est, j’ai un four ! Un vrai, avec une porte !
 >
@@ -572,7 +574,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Le 12 mars, j’ai fait une encoche dans la poutre pour ton premier 10 km. Une grande.
 >
-> Depuis, tu en as couru vingt-trois autres. J’ai continué. Les encoches sont de plus en plus petites. Ne le prends pas mal, c’est la poutre qui finit.
+> Depuis, tu l’as refait vingt-trois fois. J’ai continué. Les encoches sont de plus en plus petites. Ne le prends pas mal, c’est la poutre qui finit.
 >
 > J’en ai choisi une deuxième. Du chêne.
 
@@ -600,7 +602,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’avais écrit une page. Je l’ai rabotée. Il reste ça.
 
-**Bâtiment fini : moulin** *(inquiet)*
+**Le moulin : le chantier est fini** *(inquiet)*
 
 > Le moulin est fini depuis le 12 mars. Je ne dors pas.
 >
@@ -622,7 +624,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > C’est l’enclume, je n’entends pas toujours si je crie. Je l’ai posée là, elle ne bougera plus.
 
-**Bâtiment fini : forge** *(tendre)*
+**La forge : le chantier est fini** *(tendre)*
 
 > La forge est finie depuis le 12 mars ! J’ai un vrai foyer.
 >
@@ -756,7 +758,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Il est bien meilleur que moi.
 
-**Bâtiment fini : infirmerie** *(tendre)*
+**L’infirmerie : le chantier est fini** *(tendre)*
 
 > L’infirmerie est finie depuis le 12 mars. Personne n’est venu.
 >
@@ -814,7 +816,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Si quelqu’un monte à trois mules, viens me voir avant de dire oui.
 
-**Bâtiment fini : marche** *(tendre, si Lison est là)*
+**Le marché : le chantier est fini** *(tendre, si Lison est là)*
 
 > J’ai une adresse ! Le marché est fini.
 >
@@ -880,7 +882,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Avant-hier, j’ai oublié de la pencher. Au matin, elle était de travers. Ce n’était pas moi.
 
-**Bâtiment fini : scene** *(inquiet)*
+**La scène : le chantier est fini** *(inquiet)*
 
 > La scène est finie depuis le 12 mars, et j’ai le trac. Moi !
 >
@@ -1198,7 +1200,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Tu aurais mieux ?
 
-**Bâtiment fini : moulin** *(drôle, si Tomaz, Lison, Thaïs sont là)*
+**Le moulin tourne, et Maïa l’entend** *(drôle, si Tomaz, Lison, Thaïs sont là)*
 
 > Le moulin tourne, et il joue faux. Il grince sur une seule note : un la, un peu trop bas.
 >
@@ -1324,7 +1326,7 @@ La première année de la deuxième personne, puis deux mois où quelqu’un n�
 
 **11/2027**
 
-> Treize séances. C’est écrit derrière la porte, avec le reste. Le 19, 40,4 km : ta plus longue sortie à vélo. J’ai fait chauffer de l’eau sans attendre. Anselme est arrivé avec un cahier. Il m’a demandé depuis quand je suis là. J’ai dit : depuis le puits. Il y a eu de la casse, une nuit. J’ai tenu la lanterne pendant qu’on clouait. En décembre, il y aura du monde autour du feu. J’ai fait de la place.
+> Treize séances. C’est écrit derrière la porte, avec le reste. Anselme est arrivé avec un cahier. Il m’a demandé depuis quand je suis là. J’ai dit : depuis le puits. Il y a eu de la casse, une nuit. J’ai tenu la lanterne pendant qu’on clouait. En décembre, il y aura du monde autour du feu. J’ai fait de la place.
 
 **12/2027**
 
@@ -1358,7 +1360,7 @@ La première année de la première personne (une séance par semaine).
 - 21 mars : **Odile arrive.** Elle ne faisait que passer. Elle a demandé s’il restait de la soupe.
 - 4 avril : **Le mauvais rang.** Joren arrose un rang pour Marthe. C’était le mauvais rang.
 - 18 avril : **Solène arrive.** Elle suivait une odeur de menthe.
-- 24 avril : **Ta plus longue marche.** 6,3 km, un samedi. On avait laissé une lanterne allumée.
+- 24 avril : **6,3 km en marchant.** Un samedi, ta plus longue marche jusque-là. On avait laissé une lanterne allumée.
 - 4 mai : **Une marque.** Marthe trouve une marque sous une poutre. Tomaz regarde ailleurs.
 - 13 mai : **Le jour des volets.** On repeint les volets. Il y a plus de peinture sur les gens.
 - 16 mai : **Cyprien arrive.** Le même jour, 100 km à pied en tout, depuis janvier.
@@ -1370,7 +1372,7 @@ La première année de la première personne (une séance par semaine).
 - 15 juillet : **La lanterne.** Isaure redresse la lanterne de Sacha. Le lendemain, elle penche encore.
 - 24 juillet : **Basile arrive.** Il a demandé combien on était. Il a sorti une marmite plus grande.
 - 8 août : **Le four est prêt.** Six pains, dorés de tous les côtés.
-- 22 août : **Ta plus longue marche.** 7,5 km. Le même jour, Marthe sème une rangée de plus. Elle ne dit pas pour qui.
+- 22 août : **7,5 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Marthe sème une rangée de plus. Elle ne dit pas pour qui.
 - 29 août : **Gil arrive.** Un matin, il y avait une barque au bord de l’eau, et quelqu’un qui dormait dedans.
 - 12 septembre : **Le clou tordu.** Tomaz apporte un clou tordu à Thaïs. Elle le redresse d’un coup.
 - 19 septembre : **Ta première marche de 8 km.** Le même jour, Gil et Joren parlent d’eau pendant une heure. Pas de la même.
@@ -1380,7 +1382,7 @@ La première année de la première personne (une séance par semaine).
 - 23 octobre : **La scène est montée.** Personne n’osait monter dessus le premier.
 - 6 novembre : **Bon voyage, à midi.** Odile part à l’aube. Joren lui souhaite bon voyage à midi.
 - 7 novembre : **Anselme arrive.** Il a demandé qui avait réparé le puits, et il a ouvert un cahier.
-- 21 novembre : **Ta plus longue marche.** 8,3 km. Le même jour, Solène s’assoit près d’Isaure. Elles se taisent, et c’est très bien.
+- 21 novembre : **8,3 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Solène s’assoit près d’Isaure. Elles se taisent, et c’est très bien.
 - 1er décembre : **C’est l’hiver.** Un hiver de gel : le bord du lac craque le matin.
 - 5 décembre : **250 km à pied.** Le même jour, Anselme demande à Joren son premier souvenir d’ici. Il en a deux.
 - 18 décembre : **La longue soupe.** Chacun met un légume dans la marmite. Elle déborde.
@@ -1398,14 +1400,14 @@ Dits quand on touche un habitant, une fois par semaine au plus.
 - **Isaure** : Il y a six mois, ton premier 10 km. La bûche de ce soir-là a tenu longtemps.
 - **Joren** : Il y a six mois, j’annonçais ton premier 10 km. Je l’annonce encore, parfois.
 - **Marthe** : Il y a six mois, ton premier 10 km. J’avais des semis. Ce sont des arbustes.
-- **Lison** : Six mois depuis ton premier 10 km ! J’avais brûlé la fournée, tellement j’étais contente.
+- **Lison** : Six mois depuis ton premier 10 km ! De joie, j’avais brûlé la fournée.
 - **Tomaz** : Il y a six mois, ton premier 10 km. Le bois a séché, depuis. Il tient.
 - **Thaïs** : Six mois, déjà, ton premier 10 km ! Mon marteau s’en souvient.
 - **Odile** : Il y a six mois, je portais une nouvelle : ton premier 10 km. Elle était légère.
 - **Solène** : Six mois depuis ton premier 10 km. J’avais mis une feuille à sécher, ce jour-là.
-- **Cyprien** : Ton premier 10 km, il y a six mois. J’aurais dû t’acheter une chaussure en souvenir.
-- **Sacha** : Il y a six mois, ton premier 10 km. J’avais fait la roue. J’en ai encore de l’herbe.
-- **Basile** : Ton premier 10 km, il y a six mois ! Je la raconte encore. Elle a un peu grandi.
+- **Cyprien** : Ton premier 10 km, il y a six mois. J’aurais dû t’acheter une chaussure.
+- **Sacha** : Il y a six mois, ton premier 10 km. J’avais fait la roue. J’ai encore de l’herbe.
+- **Basile** : Ton premier 10 km, il y a six mois ! J’en parle encore, en plus grand.
 - **Gil** : Il y a six mois, ton premier 10 km. Le lac était tout plat. Je m’en souviens.
 - **Ruben** : Il y a six mois : ton premier 10 km. C’est dans mon carnet.
 - **Nine** : Il y a six mois, ton premier 10 km ! Moi, j’avais encore ma dent.
@@ -1418,7 +1420,7 @@ Dits quand on touche un habitant, une fois par semaine au plus.
 - **Joren** : Ça fait un mois que tu as repris ! Je l’ai redit à tout le monde.
 - **Marthe** : Un mois que tu as repris. La terre s’était seulement reposée.
 - **Lison** : Un mois que tu es de retour ! J’ai arrêté de compter les brioches.
-- **Tomaz** : Un mois que tu as repris. Bon travail de fond.
+- **Tomaz** : Un mois que tu as repris. Rien n’avait bougé, j’ai vérifié.
 - **Thaïs** : Un mois que tu as repris. Le métal se réchauffe toujours.
 - **Odile** : Un mois que je te recroise. C’est mieux, les routes, avec du monde.
 - **Solène** : Un mois que tu as repris. J’ai refait de la tisane.
@@ -1433,9 +1435,9 @@ Dits quand on touche un habitant, une fois par semaine au plus.
 
 ### Le même mois l’an dernier
 
-- **Isaure** : En mars l’an dernier, c’était 6 km en courant. Maintenant, 8 km. J’ai gardé la même chaise.
+- **Isaure** : En mars l’an dernier, 6 km en courant. Maintenant, 8 km. J’ai gardé la même chaise.
 - **Joren** : L’an dernier, en mars, j’annonçais 6 km en courant. Là, 8 km ! Il me faut plus de souffle.
-- **Marthe** : En mars l’an dernier, 6 km en courant. Ce mois-ci, 8 km. Ça pousse, et personne n’a tiré dessus.
+- **Marthe** : En mars l’an dernier, 6 km en courant. Ce mois-ci, 8 km. Ça pousse tout seul.
 - **Lison** : 6 km en courant en mars l’an dernier, 8 km maintenant ! Il va falloir de plus gros pains.
 - **Tomaz** : En mars l’an dernier : 6 km en courant. Là : 8 km. J’ai mesuré deux fois.
 - **Thaïs** : 6 km en courant en mars l’an dernier. 8 km cette année. J’ai BIEN entendu ?
@@ -1448,7 +1450,7 @@ Dits quand on touche un habitant, une fois par semaine au plus.
 - **Ruben** : J’annonce : 6 km en courant en mars l’an dernier, 8 km cette année. Je répète : 8 km.
 - **Nine** : L’an dernier c’était 6 km en courant, et maintenant 8 km. Moi aussi j’ai grandi, regarde.
 - **Maïa** : 6 km en courant en mars l’an dernier, 8 km cette année. Le morceau s’allonge.
-- **Anselme** : En mars l’an dernier, j’ai écrit 6 km en courant. Cette année, 8 km. J’ai vérifié sans lunettes.
+- **Anselme** : En mars l’an dernier, j’ai écrit 6 km en courant. Cette année, 8 km. J’ai relu.
 
 ### Une distance devenue habituelle
 
@@ -1463,7 +1465,7 @@ Dits quand on touche un habitant, une fois par semaine au plus.
 - **Cyprien** : 8 km en marchant, tu en fais commerce courant, maintenant.
 - **Sacha** : 8 km en marchant, tu connais le niveau par cœur. Essaie à cloche-pied. Non, je blague.
 - **Basile** : 8 km en marchant, c’est ta table habituelle, quoi. Je ne demande plus.
-- **Gil** : 8 km en marchant. Tu respires autrement qu’au début. Plus bas.
+- **Gil** : 8 km en marchant. Je reconnais ton pas de loin, maintenant.
 - **Ruben** : 8 km en marchant. Je ne sonne plus, sinon je sonnerais tout le temps.
 - **Nine** : Tu fais 8 km en marchant tout le temps. Moi, je fais le tour du puits tout le temps.
 - **Maïa** : 8 km en marchant, tu le joues sans partition, maintenant.

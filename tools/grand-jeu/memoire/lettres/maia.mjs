@@ -25,11 +25,11 @@ C’est mon meilleur morceau, et je n’y suis pour rien.`],
 J’ai cherché une rime tout l’après-midi. J’ai trouvé « grenouille ». Ça ne rime pas, mais elle est arrivée pendant que je cherchais, alors je la garde.
 
 Tu aurais mieux ?`],
-    ["le-la", "bati-moulin", "drole", true, `Le moulin tourne, et il joue faux. Il grince sur une seule note : un la, un peu trop bas.
+    ["le-la", "moulin-tourne", "drole", true, `Le moulin tourne, et il joue faux. Il grince sur une seule note : un la, un peu trop bas.
 
 Tomaz voulait mettre de la graisse. Je l’ai supplié d’attendre. Tout le village s’est accordé dessus sans le savoir : Lison chante dans ce ton-là, Thaïs tape dans ce ton-là.
 
-S’il le répare, on sonnera tous faux.`, { attendre: 4, avec: ["tomaz", "lison", "thais"] }],
+S’il le répare, on sonnera tous faux.`, { avec: ["tomaz", "lison", "thais"] }],
     ["la-berceuse", "fois-course", "tendre", false, `Tu as couru {n} fois depuis {mois}. J’ai voulu écrire une musique de course.
 
 J’ai mis des notes partout, très vite, et ça ne ressemblait à rien. Alors je me suis assise au bord du chemin pour écouter quelqu’un courir.

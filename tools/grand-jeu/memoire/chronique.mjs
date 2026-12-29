@@ -52,14 +52,14 @@ export function chronique(seances, { jour, complet }) {
       if (seuil) dire("seuil", { famille: s.famille, seuil: seuil[0] });
       if (!brouille && MELANGE.includes(s.famille) && jamais(f, s, d, 1.02)) dire("plus-loin", { famille: s.famille, distance: d });
       if (s.minutes >= 20 && !s.km && !s.metres && !brouille && jamais(sp, s, s.minutes, 1.05)) dire("plus-long", { sport: s.sport });
-      if (s.genre === "muscu" && jamais(fonte, s, s.charge) && !cardio && !(charge >= s.charge)) dire("plus-lourd", { charge: s.charge });
-      if (s.denivele >= 100 && ["course", "trail", "marche", "rando", "velo"].includes(s.genre) && !brouille && jamais(montee, s, s.denivele, 1.02)) dire("plus-haut", { denivele: s.denivele });
+      if (s.genre === "muscu" && !s.plusieurs && jamais(fonte, s, s.charge) && !cardio && !(charge >= s.charge)) dire("plus-lourd", { charge: s.charge });
+      if (s.denivele >= 100 && !s.plusieurs && ["course", "trail", "marche", "rando", "velo"].includes(s.genre) && !brouille && jamais(montee, s, s.denivele, 1.02)) dire("plus-haut", { denivele: s.denivele });
     }
     ajouter(f, s, d);
     f.dernier = s.n;
     ajouter(sp, s, s.minutes);
     if (grimpe) ajouter(montee, s, s.denivele);
-    if (s.genre === "muscu") ajouter(fonte, s, s.charge);
+    if (s.genre === "muscu" && !s.plusieurs) ajouter(fonte, s, s.charge);
     if (s.genre === "cardio") cardio = true;
     if (s.charge) charge = Math.max(charge, s.charge);
     if (s.plusieurs || s.genre === "multi") melange = true;

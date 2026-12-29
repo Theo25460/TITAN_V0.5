@@ -12,6 +12,9 @@ import { change } from "../progression/annee.mjs";
 import { momentPret } from "../progression/habitants.mjs";
 import { lireJournal } from "./journal.mjs";
 import { lettreDuJour } from "./choisir.mjs";
+import { LETTRE, LETTRES } from "./lettres/index.mjs";
+import { SITUATIONS } from "./situations.mjs";
+import { souvenirs } from "./souvenirs.mjs";
 
 export const DEBUT = "2027-01-04", JOURS = 1096, GRAINE = 20261228;
 const sorte = (sport, o) => ({ sport, ...o });
@@ -76,4 +79,42 @@ export function courrier(profil, o) {
   const recues = [];
   const vie = vivreTroisAns(profil, { ...o, pas: (jour, { village, seances }) => { const l = lettreDuJour({ village, seances, complet: true, jour, recues }); if (l) recues.push(l); } });
   return { ...vie, recues };
+}
+
+/* ---------------------------------------------------------------- les tableaux */
+const tableau = (tetes, lignes) => [`| ${tetes.join(" | ")} |`, `|${tetes.map(() => "---").join("|")}|`, ...lignes.map((l) => `| ${l.join(" | ")} |`)].join("\n");
+/** Le compte rendu, d'après des vies déjà simulées par courrier(). */
+export function tableaux(vies) {
+  const parMois = (v) => { const m = {}; for (let i = 0; i < 36; i++) m[`${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`] = 0; for (const r of v.recues) if (r.jour.slice(0, 7) in m) m[r.jour.slice(0, 7)]++; return Object.values(m); };
+  const somme = (l) => l.reduce((a, b) => a + b, 0), chiffres = (v, an) => { const m = parMois(v).slice(an * 12, an * 12 + 12); return `${somme(m)} (${m.filter((n) => !n).length})`; };
+  const vues = new Set(vies.flatMap((v) => v.recues.map((r) => r.id))), sport = (v) => v.recues.filter((r) => SITUATIONS[r.situation].sport).length;
+  const lignes = vies.map((v) => {
+    const l = v.recues, pages = souvenirs({ village: v.village, seances: v.seances, complet: true, jour: v.fin }), visites = {};
+    for (const s of pages) visites[s.jour.slice(0, 7)] = (visites[s.jour.slice(0, 7)] || 0) + 1;
+    return { v, l, pages, plusDePages: Math.max(...Object.values(visites)), ecart: Math.min(...l.slice(1).map((r, i) => R.nombre(r.jour) - R.nombre(l[i].jour))), suites: l.filter((r, i) => i && LETTRE[r.id].chute && LETTRE[l[i - 1].id].chute).length };
+  });
+  return `# La mémoire du village : trois ans de six personnes fictives
+
+Écrit par \`node tools/grand-jeu/memoire/simulation.mjs --ecrire\`, avec les vraies règles du jeu. Du 4 janvier 2027 au 3 janvier 2030.
+
+## Les lettres
+
+Entre parenthèses, les mois sans lettre. Un mois sans fait nouveau reste vide : c'est voulu.
+
+${tableau(["Personne", "Séances", "Lettres, an 1", "an 2", "an 3", "Au plus en un mois", "Jours entre deux, au moins", "Relues", "Parlent de sport", "Chutes drôles", "Chutes de suite"], lignes.map(({ v, l, ecart, suites }) => [v.profil.nom, v.seances.length, chiffres(v, 0), chiffres(v, 1), chiffres(v, 2), Math.max(...parMois(v)), ecart, l.length - new Set(l.map((r) => r.id)).size, sport(v), l.filter((r) => LETTRE[r.id].chute).length, suites]))}
+
+Lettres par mois, de janvier 2027 à décembre 2029 :
+
+${tableau(["Personne", "An 1", "An 2", "An 3"], vies.map((v) => { const m = parMois(v); return [v.profil.nom, ...[0, 1, 2].map((a) => m.slice(a * 12, a * 12 + 12).join(" "))]; }))}
+
+Sur ${LETTRES.length} lettres, ${LETTRES.length - vues.size} ne sont reçues par aucune des six en trois ans. Elles attendent d'autres sports ou d'autres vies ; l'essai « chaque lettre dit vrai » vérifie que chacune peut partir.
+
+## Les souvenirs
+
+${tableau(["Personne", "Pages en trois ans", "Au plus en un mois", "Avec une séance", "Jours ordinaires"], lignes.map(({ v, pages, plusDePages }) => [v.profil.nom, pages.length, plusDePages, pages.filter((s) => s.seance).length, pages.filter((s) => s.sujet === "ordinaire").length]))}
+`;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const texte = tableaux(PROFILS.map((p) => courrier(p)));
+  if (process.argv.includes("--ecrire")) writeFileSync(new URL("resultats.md", import.meta.url), texte); else console.log(texte);
 }

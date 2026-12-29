@@ -32,4 +32,4 @@ export const LONGS_ECART = 7; // une par semaine au plus, pour tout le village
 /* ---------------------------------------------------------------- l'arbre */
 export const LANTERNES = 12;
 /* ---------------------------------------------------------------- le temps de construction */
-export const TEMPS = { semaines: 8, historique: 4, vides: 2, irregulier: 0.6, loin: 26 };
+export const TEMPS = { semaines: 8, historique: 4, vides: 2, irregulier: 0.6, visites: [1.1, 1.6], loin: 26 };

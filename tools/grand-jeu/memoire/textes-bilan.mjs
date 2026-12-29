@@ -48,7 +48,7 @@ export const FETE = {
   soupe: ["On a fait la longue soupe. C’est moi qui remuais.", "La longue soupe est finie. J’ai gardé un bol, au cas où quelqu’un passerait."],
 };
 export const TIENT = ["Un Effacé est venu voir. Il n’a rien cassé.", "On a eu de la visite, la nuit. Tout a tenu.", "Un Effacé est passé. Il est reparti comme il était venu.", "Il y a eu du bruit au rempart, un soir. Au matin, rien."];
-export const CASSE = ["Un Effacé a cassé une ou deux choses. Les marteaux étaient déjà sortis.", "On a eu de la visite, et un peu de casse. Ça se répare.", "Un Effacé est passé. Il y a des planches plus claires que les autres, maintenant.", "Il y a eu de la casse, une nuit. J’ai tenu la lanterne pendant qu’on clouait."];
+export const CASSE = ["Un Effacé a cassé une ou deux choses. Les marteaux étaient déjà sortis.", "On a eu de la visite, et un peu de casse. Ça se répare.", "Un Effacé est passé. Il y a des planches neuves, un peu plus claires, maintenant.", "Il y a eu de la casse, une nuit. J’ai tenu la lanterne pendant qu’on clouait."];
 export const CALME = ["Un mois calme. Le village a tenu.", "Un mois sans histoires. Je n’en ai pas inventé.", "Un mois tranquille. Le feu n’a pas manqué de bois.", "Un mois lent. Ça m’allait bien."];
 /** De petites choses du mois, vraies au village et nulle part ailleurs. Six par mois, deux au plus à la fois : trois ans sans reprise. */
 export const DETAILS = [

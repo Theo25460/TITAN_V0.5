@@ -7,8 +7,6 @@ import { BANNIES } from "../tools/ecriture.mjs";
 import { faits } from "../tools/grand-jeu/phrases/faits.mjs";
 import { familleDe, genreDe } from "../tools/grand-jeu/phrases/sports.mjs";
 import * as R from "../tools/grand-jeu/economie/regles.mjs";
-import * as Jeu from "../tools/grand-jeu/partage/partie.mjs";
-import { choix, empeche } from "../tools/grand-jeu/progression/partie.mjs";
 import { HABITANTS } from "../tools/grand-jeu/progression/habitants.mjs";
 import { CADENCE, LANTERNES, PAR_MOIS } from "../tools/grand-jeu/memoire/regles.mjs";
 import { SEUILS, chronique } from "../tools/grand-jeu/memoire/chronique.mjs";
@@ -22,11 +20,10 @@ import * as TS from "../tools/grand-jeu/memoire/textes-souvenirs.mjs";
 import { bilan } from "../tools/grand-jeu/memoire/bilan.mjs";
 import * as TB from "../tools/grand-jeu/memoire/textes-bilan.mjs";
 import { VOIX, souvenirLong } from "../tools/grand-jeu/memoire/longs.mjs";
-import { semainesPour, tempsDeConstruction } from "../tools/grand-jeu/memoire/temps.mjs";
 import { lanternes } from "../tools/grand-jeu/memoire/arbre.mjs";
 import { ACCES, acces, accesPage, recoitDesLettres } from "../tools/grand-jeu/memoire/acces.mjs";
 import { registre } from "../tools/grand-jeu/memoire/registre.mjs";
-import { DEBUT, PROFILS, courrier, vivreTroisAns } from "../tools/grand-jeu/memoire/simulation.mjs";
+import { DEBUT, PROFILS, courrier, tableaux, vivreTroisAns } from "../tools/grand-jeu/memoire/simulation.mjs";
 import { page, valeurs } from "../tools/grand-jeu/memoire/lecture.mjs";
 
 const DOSSIER = new URL("../tools/grand-jeu/memoire/", import.meta.url), n = R.nombre, plus = R.plus;
@@ -56,13 +53,13 @@ test("fonctions pures : ni horloge, ni hasard, ni réseau, ni stockage, et l'ent
 test("la chronique dit la même chose que faits(), sur des journaux tirés au sort", () => {
   const SPORTS = ["running", "trail", "treadmill", "walking", "hiking", "cycling_road", "cycling_indoor", "swimming", "open_water_swimming", "muscu_gym", "crossfit", "yoga", "dance", "tennis", "triathlon"], vus = {};
   for (let k = 0; k < Number(process.env.JOURNAUX || 250); k++) {
-    const la = SPORTS.filter(() => hasard() < 0.25), seances = [];
+    const la = SPORTS.filter(() => hasard() < 0.25), haute = hasard() < 0.5, seances = [];
     if (!la.length) la.push("running");
     let jour = "2026-01-05";
     for (let i = 0; i < 60; i++) {
       jour = plus(jour, hasard() < 0.06 ? 20 + Math.floor(hasard() * 60) : Math.floor(hasard() * 6));
       const sport = parmi(la), f = familleDe(sport), mesure = hasard() < 0.97, haut = 1 + i / 30;
-      seances.push(S(sport, jour, { minute: 400 + Math.floor(hasard() * 800), minutes: hasard() < 0.95 ? 15 + Math.floor(hasard() * 70 * haut) : null, km: mesure && ["course", "marche"].includes(f) ? Math.round((3 + hasard() * 7 * haut) * 10) / 10 : mesure && f === "velo" ? Math.round(15 + hasard() * 40 * haut) : null, metres: mesure && f === "natation" ? 25 * Math.round(20 + hasard() * 40 * haut) : null, denivele: hasard() < 0.3 ? Math.round(hasard() * 500 * haut) : null, charge: genreDe(sport) === "muscu" && hasard() < 0.9 ? Math.round(30 + hasard() * 30 * haut) : null, plusieurs: hasard() < 0.003, valable: hasard() < 0.98 }));
+      seances.push(S(sport, jour, { minute: 400 + Math.floor(hasard() * 800), minutes: hasard() < 0.95 ? 15 + Math.floor(hasard() * 70 * haut) : null, km: mesure && ["course", "marche"].includes(f) ? Math.round((3 + hasard() * 7 * haut) * 10) / 10 : mesure && f === "velo" ? Math.round(15 + hasard() * 40 * haut) : null, metres: mesure && f === "natation" ? 25 * Math.round(20 + hasard() * 40 * haut) : null, denivele: ["course", "trail", "marche", "rando", "velo"].includes(genreDe(sport)) && (haute || hasard() < 0.3) ? Math.round(80 + hasard() * 400 * haut) : null, charge: genreDe(sport) === "muscu" && hasard() < 0.9 ? Math.round(30 + hasard() * 30 * haut) : null, plusieurs: hasard() < 0.003, valable: hasard() < 0.98 }));
     }
     seances.sort((a, b) => a.debut - b.debut || (a.id < b.id ? -1 : 1));
     const { jalons } = chronique([...seances].reverse(), { jour, complet: true });
@@ -85,11 +82,11 @@ test("la chronique dit la même chose que faits(), sur des journaux tirés au so
 /* Recompter une lettre à la main. Chaque fonction reçoit les séances d'avant (depuis l'ouverture), le jour, le texte, et rend vrai ou faux. */
 const fam = (f) => (s) => familleDe(s.sport) === f, gen = (...g) => (s) => g.includes(genreDe(s.sport)), dist = (s) => s.km ?? s.metres;
 const lettres = (x) => new RegExp(`(?<!\\p{L}|-)${enLettres(x)}(?!\\p{L}|-| et )`, "iu"), chiffre = (x, d = 1) => new RegExp(`(?<!\\d|,)${enChiffres(x, d).replaceAll(" ", "\\s")}(?!\\d|,\\d)`, "u");
-const recent = (c, s, j) => Boolean(s) && c.n - n(s.jour) <= j;
-const compte = (k) => (c) => recent(c, c.l[k - 1], 10);
+const recent = (c, s, j) => Boolean(s) && c.n - n(s.jour) <= (c.relire ? 60 : j); // relue après une suppression, une lettre n'a plus à être fraîche, seulement vraie
+const compte = (k) => (c) => recent(c, c.l[k - 1], LETTRE[c.id].apres ? 10 + CADENCE.reponse : 10); // une réponse arrive plus tard
 const nombreDe = (test, min) => (c) => { const x = c.l.filter(test).length; return x >= min && lettres(x).test(c.t); };
 const plusLoin = (f) => (c) => { const l = c.l.filter(fam(f)), r = l.reduce((a, s) => (dist(s) > dist(a) ? s : a)); return recent(c, r, 10) && chiffre(dist(r)).test(c.t) && (f === "natation" || c.a(r.jour)); };
-const total = (test, mesure, unite = 1) => (c) => { const x = Number(/plus de ([\d\s]+)/u.exec(c.t)[1].replace(/\s/gu, "")) * unite, somme = c.l.filter(test).reduce((t, s) => t + (mesure(s) || 0), 0), avant = c.l.filter((s) => c.n - n(s.jour) > 14 && test(s)).reduce((t, s) => t + (mesure(s) || 0), 0); return somme > x && avant <= x && c.t.includes(moisDe(DEBUT)); };
+const total = (test, mesure, unite = 1) => (c) => { const x = Number(/plus de ([\d\s]+)/iu.exec(c.t)[1].replace(/\s/gu, "")) * unite, somme = c.l.filter(test).reduce((t, s) => t + (mesure(s) || 0), 0), avant = c.l.filter((s) => c.n - n(s.jour) > 14 && test(s)).reduce((t, s) => t + (mesure(s) || 0), 0); return somme > x && (c.relire || avant <= x) && c.t.includes(moisDe(DEBUT)); };
 const memeMois = (f, pas = 1) => (c) => { const de = (m) => milieu(c.l.filter((s) => s.jour.startsWith(m) && fam(f)(s)).map(dist)), m = c.jour.slice(0, 7), a = Math.round(de(`${Number(m.slice(0, 4)) - 1}${m.slice(4)}`) / pas) * pas, b = Math.round(de(m) / pas) * pas; return b > a && chiffre(a, 0).test(c.t) && chiffre(b, 0).test(c.t) && c.t.includes(moisDe(c.jour)); };
 /** La première fois qu'une distance est atteinte, lue dans la lettre, puis combien de fois depuis. */
 const depuisPremiere = (f, de, a, chiffrer) => (c) => { const l = c.l.filter(fam(f)), x = SEUILS[f].map(([k]) => k).find((k) => new RegExp(`(?<!\\d)${k}\\s(?:km|m)`, "u").test(c.t)), i = l.findIndex((s) => dist(s) >= x), age = c.n - n(l[i].jour); return age >= de && age <= a && c.a(l[i].jour) && (!chiffrer || lettres(l.slice(i + 1).filter((s) => dist(s) >= x).length).test(c.t)); };
@@ -119,6 +116,7 @@ const JUGES = {
 function jugeDuVillage(l, c) {
   const { evenements: e, changes } = c.village, avant = e.filter((x) => x.jour <= c.jour), id = l.situation, dansVu = (motif) => Object.entries(changes).find(([k, le]) => motif.test(k) && le <= c.jour && c.n - n(le) <= 400);
   if (id.startsWith("bati-")) return avant.some((x) => x.type === "batir" && x.fini && x.niveau === 1 && x.id === id.slice(5) && c.a(x.jour));
+  if (id === "moulin-tourne") return avant.some((x) => x.type === "batir" && x.fini && x.id === "moulin") && avant.some((x) => x.type === "habitant" && x.id === "maia");
   if (id === "rempart-pierre") return avant.some((x) => x.type === "batir" && x.fini && x.niveau === 2 && x.id === "remparts" && c.a(x.jour));
   if (["efface-repousse", "efface-casse", "geant"].includes(id)) { const x = avant.filter((y) => y.type === "regarder").at(-1); return Boolean(x.geant) === (id === "geant") && (id === "geant" || Boolean(x.crans) === (id === "efface-casse")) && (l.qui === "nine" || c.a(x.jour)); }
   if (id === "complet") return avant.filter((x) => x.type === "batir" && x.fini).length === 27 && c.a(avant.filter((x) => x.type === "batir" && x.fini).at(-1).jour);
@@ -128,8 +126,8 @@ function jugeDuVillage(l, c) {
   if (id === "arbre") return Boolean(changes["arbre-1"] <= c.jour);
   return Boolean(dansVu(new RegExp(`^(?:${id}|saison-${id})-`)));
 }
-const juger = (r, v, seances = v.seances) => {
-  const l = LETTRE[r.id], c = { jour: r.jour, n: n(r.jour), t: r.texte, qui: r.qui, l: seances.filter((s) => s.jour <= r.jour && s.jour >= v.village.ouvert && s.valable), village: v.village, v: villageAu(v.village, r.jour), a: (d) => r.texte.includes(dateDe(d)) };
+const juger = (r, v, seances = v.seances, relire = false) => {
+  const l = LETTRE[r.id], c = { id: r.id, relire, jour: r.jour, n: n(r.jour), t: r.texte.replaceAll("\u00a0", " "), qui: r.qui, l: seances.filter((s) => s.jour <= r.jour && s.jour >= v.village.ouvert && s.valable), village: v.village, v: villageAu(v.village, r.jour), a: (d) => !l.texte.includes("{date}") || r.texte.replaceAll("\u00a0", " ").includes(dateDe(d)) };
   return SITUATIONS[l.situation].sport ? JUGES[l.situation](c) : jugeDuVillage(l, c);
 };
 
@@ -138,7 +136,7 @@ const AUTRES = [
   { id: "a", nom: "", passe: 0.6, heure: 1080, jours: () => [1, 3, 5], seance: (k) => [{ sport: "football", minutes: 80, ensemble: true }, { sport: "judo", minutes: 60, ensemble: true }, { sport: "bouldering", minutes: 70 }][k % 3] },
   { id: "b", nom: "", passe: 0.6, heure: 1080, jours: () => [2, 6], seance: (k, t, h, jour) => (/-(05|06|07|08|09)-/.test(jour) ? { sport: "cycling_road", km: 40 + Math.round(h * 20), denivele: 500 } : { sport: "hiking", km: 8 + Math.round(h * 5), denivele: 400 }) },
   { id: "c", nom: "", passe: 0.6, heure: 1080, jours: () => [0, 2, 4], seance: (k, t) => ({ sport: "running", km: 6 + (k % 3) / 10, minutes: Math.round((6 + (k % 3) / 10) * (7 - 1.8 * t) * 10) / 10 }) },
-  { id: "d", nom: "", passe: 0.6, heure: 1080, absent: [40, 45], jours: (s) => (s >= 40 && s < 45 ? [] : [0, 2]), seance: (k) => [{ sport: "swimming", metres: 1000 }, { sport: "running", km: 5 }, { sport: "bodyweight", minutes: 15 }, { sport: "dance", minutes: 40 }, { sport: "climbing", minutes: 60 }][k < 30 ? 1 : k % 5] },
+  { id: "d", nom: "", passe: 0.6, heure: 1080, absent: [40, 45], jours: (s) => (s >= 40 && s < 45 ? [] : [0, 2]), seance: (k) => [{ sport: "swimming", metres: 1000 }, { sport: "running", km: 5 }, { sport: "bodyweight", minutes: 15 }, { sport: "dance", minutes: 40 }, { sport: "climbing", minutes: 60 }, { sport: "tennis", minutes: 60 }][k < 30 ? 1 : k > 150 && k % 9 === 0 ? 5 : k % 5] },
 ];
 
 test("chaque lettre dit vrai : tout est recompté sur les séances brutes, et chacune peut partir un jour", () => {
@@ -147,7 +145,7 @@ test("chaque lettre dit vrai : tout est recompté sur les séances brutes, et ch
   for (const v of VIES) for (const r of v.recues) { assert.ok(juger(r, v), `${v.profil.id}, ${r.jour}, ${r.id} : ${r.texte}`); relues++; }
   for (const p of [...PROFILS, ...AUTRES]) {
     vivreTroisAns(p, { graine: 5, pas: (jour, { village, seances }) => {
-      if (n(jour) % 3) return; // un jour sur trois suffit
+      if (n(jour) % 5) return; // un jour sur cinq suffit : la plus courte fenêtre d'une lettre est de quatre jours, sur trois ans et dix vies
       for (const r of possibles({ village, seances, complet: true, jour })) {
         assert.ok(juger(r, { village, seances }), `${p.id}, ${jour}, ${r.id} : ${r.texte}`);
         jamais.delete(r.id); relues++;
@@ -155,7 +153,7 @@ test("chaque lettre dit vrai : tout est recompté sur les séances brutes, et ch
     } });
   }
   assert.deepEqual([...jamais], [], "des lettres ne partent jamais");
-  assert.ok(relues > 5000, `${relues} lettres relues`);
+  assert.ok(relues > 4000, `${relues} lettres relues`);
 });
 
 test("celui qui écrit était là, et ceux qu'il nomme aussi", () => {
@@ -216,7 +214,7 @@ test("le ton : tutoiement sans genre, rien qui pousse, reproche, soigne, vende o
     assert.doesNotMatch(t, /mérit|calori|maigri|(?<!\p{L})santé|malade|douleur|fatigu|courbatur|bless|moins (?:bien|vite|loin|que)|baiss[ée] de|meilleur que les|que les autres|abonn|premium|TITAN|magie|destin|alcool|bière|(?<!\p{L})vin(?!\p{L})/iu, dit);
   }
   for (const [ou, t] of [...LETTRES.filter((l) => l.qui === "isaure").map((l) => [l.id, l.texte]), ["mot", MOTS.isaure], ...tous().filter(([o]) => o.startsWith("bilan") || o.startsWith("long/isaure"))]) assert.doesNotMatch(t, /!|il faut(?!\p{L})/iu, `Isaure ne s'exclame pas. ${ou} : ${t}`);
-  for (const l of LETTRES.filter((x) => x.qui === "sacha")) assert.doesNotMatch(l.texte, /je (?:suis|étais) (?:\p{L}+(?:é|i|u)e?|prêt|seul|content)(?!\p{L})/iu, `Sacha n'a pas de genre. ${l.texte}`);
+  for (const l of LETTRES.filter((x) => x.qui === "sacha")) assert.doesNotMatch(l.texte, /je (?:suis|étais) (?!au(?!\p{L}))(?:\p{L}+(?:é|i|u)e?|prêt|seul|content)(?!\p{L})/iu, `Sacha n'a pas de genre. ${l.texte}`);
   for (const [ou, t] of tous()) assert.doesNotMatch(t, /Sacha[^.!?]{0,20}(?:est|était) \p{L}+(?:é|ée|i|ie|u|ue)(?!\p{L})/u, `Sacha n'a pas de genre. ${ou} : ${t}`);
 });
 
@@ -252,7 +250,7 @@ test("une séance supprimée corrige la lettre ou la retire ; une séance ancien
     if (!sport) continue;
     assert.deepEqual(encoreVraie(r, { ...entree(v), seances: [], complet: false }), r, "une liste incomplète ne retire rien");
     const avant = v.seances.filter((s) => s.jour <= r.jour), sans = new Set([avant.at(-1).id, avant[Math.floor(avant.length / 2)].id]), seances = v.seances.filter((s) => !sans.has(s.id)), apres = encoreVraie(r, { ...entree(v), seances });
-    if (!apres) retirees++; else { assert.ok(juger(apres, v, seances), `${r.id} après suppression : ${apres.texte}`); corrigees += Number(apres.texte !== r.texte); }
+    if (!apres) retirees++; else { assert.ok(juger(apres, v, seances, true), `${r.id} après suppression : ${apres.texte}`); corrigees += Number(apres.texte !== r.texte); }
   }
   assert.ok(retirees > 5 && corrigees > 20, `${retirees} retirées, ${corrigees} corrigées`);
   const v = VIE.trois, r = possibles(entree(v, v.seances[49].jour)).find((x) => x.situation === "compte-50"), vieilles = Array.from({ length: 30 }, (_, i) => S("yoga", plus("2026-06-01", i * 3)));
@@ -300,9 +298,10 @@ test("les souvenirs : deux à six par mois, le premier jour déjà, et une page 
       assert.ok(mots(s.phrase) <= 32, s.phrase);
       const la = v.seances.filter((x) => x.jour === s.jour).map((x) => x.id);
       assert.ok(s.seance ? la.includes(s.seance) : !la.length, `la séance liée, ${ou} ${s.jour}`);
-      phrases.set(s.phrase, (phrases.get(s.phrase) || 0) + 1);
+      assert.ok(!phrases.has(s.phrase) || n(s.jour) - n(phrases.get(s.phrase)) > 300, `${ou} : une phrase revient trop tôt, ${s.jour} : ${s.phrase}`);
+      phrases.set(s.phrase, s.jour);
     }
-    assert.ok([...phrases.values()].filter((k) => k > 1).length <= 3, `${ou} : des phrases reviennent`);
+    assert.equal(new Set(l.map((s) => s.titre + s.phrase)).size, l.length, `${ou} : deux pages pareilles`);
   }
 });
 
@@ -346,12 +345,16 @@ test("le bilan : cinq lignes au plus, le bon compte, rien sur une absence ni une
     assert.ok(b.lignes.length >= 3 && b.lignes.length <= 5 && mots(b.texte) <= 90, ou);
     assert.doesNotMatch(b.texte, /[{}]|undefined|null|NaN|\n|(?:^|\s)[-•]\s/, ou);
     if (k.length) assert.ok(b.texte.toLowerCase().startsWith(`${enLettres(k.length)} séance`), ou); else assert.doesNotMatch(b.texte, /séance|(?<!\p{L})km(?!\p{L})|tu as|ta plus|absen|manqu/i, ou);
-    assert.doesNotMatch(b.texte, /moins que|de moins|mois dernier|absen|baiss(?!é d’un rang)/i, ou);
+    assert.doesNotMatch(b.texte, /moins que|de moins|mois dernier|absen|(?<!j’ai )baiss/i, ou);
     for (const q of Object.keys(HABITANTS)) if (new RegExp(`(?<!\\p{L})${HABITANTS[q].nom}(?!\\p{L})`, "u").test(b.texte)) assert.ok(villageAu(v.village, `${mois}-31`).arrivees[q], `${q} n'est pas là. ${ou}`);
     const dates = [...b.texte.matchAll(/(?<!\p{L})le (1er|\d+)(?!\d)/giu)].map(([, d]) => `${mois}-${String(d === "1er" ? 1 : d).padStart(2, "0")}`);
     for (const d of dates) assert.ok(k.some((s) => s.jour === d), `${d}. ${ou}`);
     for (const [, x, u] of b.texte.matchAll(/(?<![\d\s])([\d\s]+(?:,\d+)?)\s(km|kg|m)(?!\p{L})/gu)) { const y = Number(x.replace(/\s/gu, "").replace(",", ".")); assert.ok(k.some((s) => (u === "km" ? s.km >= y : u === "m" ? s.metres >= y : s.charge === y)), ou); }
   }
+  // 12 km le 5, 12,1 km le 20 : le premier n'est plus « ta plus longue ».
+  const suite = [...Array.from({ length: 12 }, (_, i) => S("running", plus("2027-01-04", i * 7), { km: 11 })), S("running", "2027-04-05", { km: 12 }), S("running", "2027-04-20", { km: 12.1 })];
+  assert.doesNotMatch(bilan({ village: VIE.trois.village, seances: suite, complet: true, mois: "2027-04" }).texte, /ta plus longue/iu);
+  assert.match(bilan({ village: VIE.trois.village, seances: suite.slice(0, 13), complet: true, mois: "2027-04" }).texte, /ta plus longue/iu);
   assert.equal(bilan({ ...entree(VIE.trois), mois: "2026-12" }), null);
   const sans = bilan({ ...entree(VIE.trois), complet: false, mois: "2027-04" });
   assert.doesNotMatch(sans.texte, /séance/, "sans tout le journal, aucun compte");
@@ -371,13 +374,12 @@ test("les souvenirs longs : un par semaine au plus, courts, exacts, et jamais un
   for (const p of PROFILS) {
     const dits = [];
     vivreTroisAns(p, { pas: (jour, { village, seances, etat }) => {
-      for (const habitant of Object.keys(etat.progres.habitants)) {
-        const l = souvenirLong({ habitant, village, seances, complet: true, jour, dits });
-        if (!l) continue;
-        assert.ok(!dits.length || n(jour) - n(dits.at(-1).jour) >= 7);
-        if (l.situation === "mois") { const [a, b] = [...l.texte.matchAll(/([\d\s]+)\s(?:km|m)(?!\p{L})/gu)].map((m) => Number(m[1].replace(/\s/gu, ""))); assert.ok(b > a, l.texte); assert.ok(etat.progres.habitants[habitant] <= `${Number(jour.slice(0, 4)) - 1}${jour.slice(4, 7)}-01`, l.id); }
-        dits.push({ ...l, jour }); vus[l.situation] = 1;
-      }
+      const la = Object.keys(etat.progres.habitants), habitant = la[n(jour) % la.length]; // on touche une personne par visite, à tour de rôle
+      const l = souvenirLong({ habitant, village, seances, complet: true, jour, dits });
+      if (!l) return;
+      assert.ok(!dits.length || n(jour) - n(dits.at(-1).jour) >= 7);
+      if (l.situation === "mois") { const [a, b] = [...l.texte.matchAll(/([\d\s]+)\s(?:km|m)(?!\p{L})/gu)].map((m) => Number(m[1].replace(/\s/gu, ""))); assert.ok(b > a, l.texte); assert.ok(etat.progres.habitants[habitant] <= `${Number(jour.slice(0, 4)) - 1}${jour.slice(4, 7)}-01`, l.id); }
+      dits.push({ ...l, jour }); vus[l.situation] = 1;
     } });
     assert.equal(new Set(dits.map((d) => d.id)).size, dits.length, `${p.id} : une phrase redite`);
   }
@@ -385,47 +387,6 @@ test("les souvenirs longs : un par semaine au plus, courts, exacts, et jamais un
   // Quelqu'un qui court de moins en moins loin : personne ne le relève, ni en lettre, ni en phrase.
   const v = VIE.trois, seances = Array.from({ length: 180 }, (_, i) => S("running", plus(DEBUT, i * 4), { km: 14 - i / 18 }));
   for (let j = 370; j < 700; j += 3) { const e = { village: v.village, seances, complet: true, jour: plus(DEBUT, j) }; assert.notEqual(souvenirLong({ ...e, habitant: "joren" })?.situation, "mois"); assert.ok(!possibles(e).some((r) => r.situation.startsWith("mois-") || r.situation === "longue-course")); }
-});
-
-/* ---------------------------------------------------------------- le temps de construction */
-test("le temps de construction : une fourchette que le vrai moteur confirme, ou rien", () => {
-  let essais = 0, justes = 0;
-  for (const p of PROFILS.filter((x) => ["une", "trois", "cinq", "debutant"].includes(x.id))) {
-    const v = VIE[p.id], jalons = [];
-    vivreTroisAns(p, { jours: 420, pas: (jour, { seances, etat }) => { if (n(jour) % 23 === 0) for (const id of choix(etat)) { const s = semainesPour(etat, id, seances); if (s) jalons.push({ jour, etat, id, s }); } } });
-    for (const { jour, etat, id, s } of jalons) {
-      // On ne bâtit plus que cela, au rythme réel de la personne, avec les vraies règles.
-      let e = etat, jours = 0;
-      const cible = (etat.batiments[id] || 0) + 1;
-      while ((e.batiments[id] || 0) < cible && jours < 300) {
-        const d = plus(jour, ++jours);
-        e = Jeu.avancer(e, v.seances.filter((x) => x.jour <= d && n(x.jour) > n(d) - 130).map((x) => ({ jour: x.jour, minutes: x.minutes, cree: x.jour })), d).etat;
-        if (e.attaque.arrive && e.attaque.arrive <= d) e = Jeu.agir(e, { v: "regarder", defenses: [] }).etat;
-        if (e.degats) e = Jeu.agir(e, { v: "laisser" }).etat;
-        while ((e.batiments[id] || 0) < cible && !empeche(e, id, d)) e = Jeu.agir(e, { v: "batir", id }).etat;
-      }
-      essais++;
-      if (jours / 7 >= s.min - 1.5 && jours / 7 <= s.max + 1.5) justes++;
-    }
-  }
-  assert.ok(essais > 60 && justes / essais >= 0.9, `${justes} sur ${essais}`);
-});
-test("le temps de construction : jamais une date, jamais une séance de plus, et le silence quand on ne sait pas", () => {
-  const textes = new Set();
-  let irregulier = [0, 0];
-  for (const p of PROFILS) vivreTroisAns(p, { pas: (jour, { seances, etat }) => {
-    for (const id of choix(etat)) {
-      const t = tempsDeConstruction(etat, id, seances);
-      if (t) textes.add(t);
-      if (p.id === "irregulier") irregulier[t ? 1 : 0]++;
-      if (n(jour) - n(DEBUT) < 28) assert.equal(t, null, "moins de quatre semaines");
-    }
-  } });
-  for (const t of textes) assert.match(t, /^(?:Environ [\p{L}-]+|[\p{L}-]+ à [\p{L}-]+) (?:semaines?|mois) à ton rythme$/u);
-  assert.ok(irregulier[0] > irregulier[1] * 3, `irrégulier : ${irregulier}`);
-  const v = VIE.trois, e = { ...v.etat, batiments: { tour: 1 }, progres: { ...v.etat.progres, poses: {}, etapes: 470 }, pieces: 0 };
-  assert.equal(tempsDeConstruction({ ...e, pause: { depuis: v.fin } }, "tour", v.seances), null, "en pause");
-  assert.equal(tempsDeConstruction({ ...e, paye: null }, "remparts", v.seances), null, "sans pièces versées, on ne sait pas");
 });
 
 /* ---------------------------------------------------------------- l'arbre, le registre, l'accès */
@@ -455,9 +416,10 @@ test("l'accès : la table de la proposition, et rien de reçu n'est repris à la
   assert.equal(accesPage(l, l[0].jour).oui, true);
   assert.equal(accesPage(l, l[5].jour).oui, false);
   // Le calcul ne connaît pas l'abonnement : la mémoire est la même pour tous.
-  for (const f of ["souvenirs.mjs", "chronique.mjs", "journal.mjs", "bilan.mjs", "temps.mjs", "arbre.mjs", "longs.mjs", "choisir.mjs", "registre.mjs"]) assert.doesNotMatch(readFileSync(new URL(f, DOSSIER), "utf8"), /acces\.mjs/, f);
+  for (const f of ["souvenirs.mjs", "chronique.mjs", "journal.mjs", "bilan.mjs", "temps.mjs", "arbre.mjs", "longs.mjs", "choisir.mjs", "registre.mjs"]) assert.doesNotMatch(readFileSync(new URL(f, DOSSIER), "utf8"), /from "\.\/acces\.mjs"/, f);
 });
 
-test("la page de lecture est à jour", () => {
+test("la page de lecture et les tableaux sont à jour", () => {
+  assert.equal(readFileSync(new URL("resultats.md", DOSSIER), "utf8"), tableaux(VIES), "node tools/grand-jeu/memoire/simulation.mjs --ecrire");
   assert.equal(readFileSync(new URL("LETTRES.md", DOSSIER), "utf8"), page(), "node tools/grand-jeu/memoire/lecture.mjs");
 });

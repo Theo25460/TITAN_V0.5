@@ -23,6 +23,7 @@ const PAR = {
 const TON = { drole: "drôle", tendre: "tendre", fier: "fier", inquiet: "inquiet", question: "question", recette: "recette", desaccord: "désaccord", court: "court" };
 export const valeurs = (situation) => ({ ...EXEMPLE, ...PAR[situation] });
 const cite = (t) => t.split("\n").map((l) => `> ${l}`.trimEnd()).join("\n");
+const petit = (t) => t[0].toLowerCase() + t.slice(1);
 const nom = (id) => HABITANTS[id].nom, le = (jour) => `${dateDe(jour)} ${jour.slice(0, 4)}`;
 export const LECTEURS = ["une", "trois", "debutant"];
 
@@ -36,7 +37,7 @@ export function page() {
   l.push("", "## Trois personnes", "", "Les douze premières lettres de chacune, dans l’ordre où elles arrivent.");
   for (const v of vies) {
     l.push("", `### ${v.profil.nom}`);
-    for (const r of v.recues.slice(0, 12)) l.push("", `**${le(r.jour)}, ${nom(r.qui)}** *(${SITUATIONS[r.situation].titre.toLowerCase()}, ${TON[LETTRE[r.id].ton]})*`, "", cite(r.texte));
+    for (const r of v.recues.slice(0, 12)) l.push("", `**${le(r.jour)}, ${nom(r.qui)}** *(${petit(SITUATIONS[r.situation].titre)}, ${TON[LETTRE[r.id].ton]})*`, "", cite(r.texte));
   }
 
   l.push("", "## Toutes les lettres");

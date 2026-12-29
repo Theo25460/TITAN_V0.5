@@ -2,7 +2,7 @@
    un seul sinon, aucun quand la personne n'a pas bougé : elle ne le relève pas. Une baisse n'est jamais dite, une absence non plus. Pur. */
 import { FETES } from "../progression/annee.mjs";
 import { REGLES_DU_VILLAGE, VERSION } from "./regles.mjs";
-import { chronique } from "./chronique.mjs";
+import { chronique, distance } from "./chronique.mjs";
 import { villageAu } from "./journal.mjs";
 import { enChiffres, enLettres, grand, remplir } from "./mots.mjs";
 import * as T from "./textes-bilan.mjs";
@@ -36,7 +36,7 @@ export function bilan({ village, seances, complet, mois }) {
   /* Le sport : le compte, puis le plus grand jour du mois. */
   if (n === 1) lignes.push(tour(T.COMPTE_UNE, k));
   else if (n) lignes.push(remplir(tour(T.COMPTE.filter((x) => (v.arrivees.lison || !x.includes("Lison")) && (v.arrivees.marthe || !x.includes("Marthe"))), k), { N: grand(enLettres(n)) }));
-  const [j] = c.jalons.filter((x) => du(x) && FORCE.includes(x.type) && (x.type !== "retour" || x.pause >= 21) && (x.type !== "compte" || T.RANG[x.combien])).sort((a, b) => FORCE.indexOf(a.type) - FORCE.indexOf(b.type) || b.n - a.n);
+  const [j] = c.jalons.filter((x) => du(x) && FORCE.includes(x.type) && (x.type !== "retour" || x.pause >= 21) && (x.type !== "compte" || T.RANG[x.combien]) && !(x.type === "plus-loin" && c.seances.some((s) => s.famille === x.famille && s.debut > x.seance.debut && distance(s) >= x.distance))).sort((a, b) => FORCE.indexOf(a.type) - FORCE.indexOf(b.type) || b.n - a.n);
   if (j) lignes.push(faitDeSport(j, c.jalons.filter((x) => x.type === j.type && x.n < j.n).length));
 
   /* Le village : ce qu'on a bâti, qui est arrivé, la fête, la visite. Deux au plus avec du sport, trois sans. */
