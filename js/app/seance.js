@@ -253,7 +253,7 @@
   }
 
   const parDate = (logs) => P().activeLogs(logs || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-  /** La dernière séance de ce sport : ses valeurs sont en gris dans les champs vides. */
+  /** La dernière séance de ce sport : ses valeurs se reprennent d'un appui. */
   const lastOfSport = () => (S?.sport ? parDate(window.state?.history).find((l) => l.sport === S.sport) || null : null);
 
   /* ---------- Building the payload ---------- */
@@ -1695,11 +1695,10 @@
     }
     if (["durH", "durM", "durS"].includes(k)) {
       S.gpxDurationEdited = true;
-      // Les secondes apparaissent et le gris de la dernière fois s'efface dès qu'une durée commence, sans redessiner le champ tapé.
-      const commencee = Boolean(S.durH || S.durM || S.durS), avant = commencee ? {} : reference() || {};
+      // Les secondes apparaissent dès qu'une durée commence, sans redessiner le champ tapé.
+      const commencee = Boolean(S.durH || S.durM || S.durS);
       const secondes = zone.querySelector(".duree .s");
       if (secondes instanceof HTMLElement) secondes.hidden = !commencee;
-      for (const c of zone.querySelectorAll(".duree input")) if (c instanceof HTMLInputElement) c.placeholder = String(avant[c.dataset.k] || "0");
     }
     if (V.PRINCIPALES.includes(k) && el.value) zone.querySelector('[data-act="derniere-fois"]')?.remove();
     updateDerived();

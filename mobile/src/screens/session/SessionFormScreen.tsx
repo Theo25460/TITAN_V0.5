@@ -645,26 +645,29 @@ function SessionForm({ navigation, route }: Props) {
   const time = { h: draft.durH, m: draft.durM, s: draft.durS };
   // What was planned takes the place of last time, in grey.
   const aim = draft.structure?.plan && !parties ? reprendreMesures(draft.structure.plan, sport) : null;
-  const usedTime = before && draftDuration(before) ? { h: before.durH, m: before.durM.padStart(before.durH ? 2 : 1, "0"), s: before.durS.padStart(2, "0") } : null;
-  const lastTime = (aim && gris(aim)) ?? usedTime;
+  // Only a plan is written in grey in these fields. Last time is one line above them, or it reads as already filled in.
+  const aimTime = aim ? gris(aim) : null;
   const setTime = (patch: Partial<typeof time>) => setDraft({ ...("h" in patch ? { durH: patch.h } : {}), ...("m" in patch ? { durM: patch.m } : {}), ...("s" in patch ? { durS: patch.s } : {}), gpxDurationEdited: true });
   const timed = form === "distance" || form === "swim";
-  const again = !before || parties || aim || replaces || draft.replaces || draft.gpx || !(timed || form === "practice") || [draft.distance, draft.meters, draft.value, draft.durH, draft.durM, draft.durS].some(Boolean) ? ""
-    : [form === "distance" ? before.distance && `${before.distance} km` : form === "swim" ? before.meters && `${before.meters} m` : before.value && !["min", "h"].includes(Sports.unitOf(sport)) ? `${before.value} ${storedUnitLabel(Sports.unitOf(sport))}` : "", draftDuration(before) ? Format.duration(draftDuration(before)!) : ""].filter(Boolean).join(", ");
+  const again = !before || parties || aim || replaces || draft.replaces || draft.gpx || [draft.distance, draft.meters, draft.value, draft.durH, draft.durM, draft.durS].some(Boolean) ? ""
+    : [form === "distance" ? before.distance && `${before.distance} km` : form === "swim" ? before.meters && `${before.meters} m` : form === "practice" && before.value && !["min", "h"].includes(Sports.unitOf(sport)) ? `${before.value} ${storedUnitLabel(Sports.unitOf(sport))}` : "", draftDuration(before) ? Format.duration(draftDuration(before)!) : ""].filter(Boolean).join(", ");
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
   const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
-  const duration = (size: "mid" | "big" = "mid") => (
-    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed || (Reperes.secondes(sport) && "always")} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
-  );
+  const lastLine = again ? <View style={{ alignSelf: "flex-start" }}><Chip icon="copy" label={t("entry.form.last", { value: again })} accessibilityLabel={t("entry.form.lastTake", { value: again })} onPress={() => setDraft({ distance: before!.distance, meters: before!.meters, ...(form === "practice" ? { value: before!.value } : {}), durH: before!.durH, durM: before!.durM, durS: before!.durS, gpxDurationEdited: true })} testID="last-time" /></View> : null;
+  const above = timed || form === "practice"; // the line sits over the whole group of measures, or right over the duration when it is alone
+  const duration = (size: "mid" | "big" = "mid") => {
+    const field = <DurationField label={t("session.form.duration")} value={time} last={aimTime} seconds={timed || (Reperes.secondes(sport) && "always")} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />;
+    return above || !lastLine ? field : <View style={{ gap: 12 }}>{lastLine}{field}</View>;
+  };
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
   const adds: Add[] = [
     ...(!parties && (form === "strength" || form === "bodyweight") ? [{ id: "duration", label: t("entry.add.duration"), filled: !!draftDuration(draft), render: () => duration() }] : []),
-    ...(!parties && form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder={before?.climbing.attempts} value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
-    ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
+    ...(!parties && form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder="0" value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
+    ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder="0" value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
     ...fields.map((f): Add => ({
       id: f.id, label: metricLabel(f), short: shortLabel(f.id), number: f.type === "number", filled: extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "",
-      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: withMetric(lineSport, d.extras ?? {}, f.id, v) }))} />,
+      render: () => <MetricControl field={f} value={extras[f.id]} last={f.type === "number" ? "0" : undefined} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: withMetric(lineSport, d.extras ?? {}, f.id, v) }))} />,
     })),
     { id: "note", label: t("entry.add.note"), filled: !!draft.note, render: () => <TextField testID="session-note" multiline inputRef={input("note")} label={t("entry.add.note")} placeholder={t("entry.add.notePlaceholder")} value={draft.note} maxLength={noteLimit(plus)} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(plus)) })} /> },
   ];
@@ -696,11 +699,9 @@ function SessionForm({ navigation, route }: Props) {
   }
 
   const km = num(draft.distance), minutes = draftDuration(draft);
-  const lastKm = num(before?.distance), lastMinutes = before ? draftDuration(before) : null;
   const pace = Sports.paceMode(sport) === "pace";
   const speedOf = (d: number, m: number) => (pace ? Format.pace(d, m) : Format.speed(d, m)).replace(/\s*(\/km|min\/km|km\/h)$/, "");
   const computed = km && minutes ? speedOf(km, minutes) : null;
-  const lastSpeed = lastKm && lastMinutes ? speedOf(lastKm, lastMinutes) : null;
   // The duration (three numbers) and the pace share a line when there is room for both.
   const beside = fontScale <= LARGE && width >= 345 * Math.max(1, fontScale);
   const time3 = `${Math.floor(ms / 3600000) ? `${Math.floor(ms / 3600000)}:` : ""}${String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -766,24 +767,24 @@ function SessionForm({ navigation, route }: Props) {
           ) : null}
 
           <View onLayout={place("measures")} style={{ gap: 16 }}>
-            {/* What the grey figures mean, and one touch to take them again. Gone as soon as a measure is written. */}
-            {again ? <View style={{ alignSelf: "flex-start" }}><Chip icon="copy" label={t("entry.form.last", { value: again })} accessibilityLabel={t("entry.form.lastTake", { value: again })} onPress={() => setDraft({ distance: before!.distance, meters: before!.meters, value: before!.value, durH: before!.durH, durM: before!.durM, durS: before!.durS, gpxDurationEdited: true })} testID="last-time" /></View> : null}
+            {/* Last time, and one touch to take it again. Gone as soon as a measure is written. */}
+            {above ? lastLine : null}
             {parties ? (
               <Parties draft={draft} onChange={setDraft} logs={logs} rest={rest} fault={fault} input={input} place={place} onAjouter={() => setAdding(true)} onTransition={() => openTo([TRANSITION])} onRetirer={removePart} />
             ) : form === "distance" ? (
               <>
-                <MeasureField size="big" inputRef={input("distance")} label={t("session.gpx.distance")} unit="km" value={draft.distance} placeholder={aim?.distance || before?.distance || "0"} accessibilityHint={fault("distance") ?? (before?.distance ? t("entry.form.last", { value: `${before.distance} km` }) : undefined)} onChangeText={(distance) => setDraft({ distance })} onFocus={reveal} error={fault("distance")} testID="distance" />
+                <MeasureField size="big" inputRef={input("distance")} label={t("session.gpx.distance")} unit="km" value={draft.distance} placeholder={aim?.distance || "0"} accessibilityHint={fault("distance")} onChangeText={(distance) => setDraft({ distance })} onFocus={reveal} error={fault("distance")} testID="distance" />
                 <View style={{ flexDirection: beside ? "row" : "column", alignItems: beside ? "flex-start" : "stretch", gap: beside ? 12 : 20 }}>
                   {duration()}
-                  <View style={{ flex: beside ? 1 : undefined, gap: 2 }} accessible accessibilityLabel={`${t(pace ? "entry.form.pace" : "entry.form.speed")} ${computed ?? (lastSpeed ? t("entry.form.last", { value: lastSpeed }) : "")}`} testID="pace">
+                  <View style={{ flex: beside ? 1 : undefined, gap: 2 }} accessible accessibilityLabel={`${t(pace ? "entry.form.pace" : "entry.form.speed")} ${computed ?? ""}`.trim()} testID="pace">
                     <Txt as="secondary">{t(pace ? "entry.form.pace" : "entry.form.speed")}</Txt>
-                    <Txt as="figureMid" color={computed ? colors.tx : colors.tx2} maxFontSizeMultiplier={1.6} style={{ paddingTop: 3 }}>{computed ?? lastSpeed ?? "–"}</Txt>
+                    <Txt as="figureMid" color={computed ? colors.tx : colors.tx2} maxFontSizeMultiplier={1.6} style={{ paddingTop: 3 }}>{computed ?? "–"}</Txt>
                   </View>
                 </View>
               </>
             ) : form === "swim" ? (
               <>
-                <MeasureField size="big" inputRef={input("meters")} label={t("session.form.swimDistance")} unit="m" keyboardType="number-pad" value={draft.meters} placeholder={aim?.distance || before?.meters || "0"} onChangeText={(meters) => setDraft({ meters })} onFocus={reveal} error={fault("meters")} testID="meters" />
+                <MeasureField size="big" inputRef={input("meters")} label={t("session.form.swimDistance")} unit="m" keyboardType="number-pad" value={draft.meters} placeholder={aim?.distance || "0"} onChangeText={(meters) => setDraft({ meters })} onFocus={reveal} error={fault("meters")} testID="meters" />
                 {duration()}
                 <Segmented label={t("entry.form.pool")} testID="pool" value={draft.pool} onChange={(pool) => setDraft({ pool })} options={[{ value: "25", label: t("entry.form.pool25") }, { value: "50", label: t("entry.form.pool50") }, { value: "open", label: t("entry.form.poolOpen") }]} />
               </>
@@ -800,7 +801,7 @@ function SessionForm({ navigation, route }: Props) {
               </>
             ) : (
               <>
-                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={Sports.unitOf(sport) === "saut" ? t("entry.form.jumps") : Sports.unitOf(sport) === "m" ? t("session.edit.distanceM") : t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
+                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={Sports.unitOf(sport) === "saut" ? t("entry.form.jumps") : Sports.unitOf(sport) === "m" ? t("session.edit.distanceM") : t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder="0" onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}
