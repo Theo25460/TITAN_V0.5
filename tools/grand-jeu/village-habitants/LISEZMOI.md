@@ -138,9 +138,10 @@ Trois formes pour la vague, dessinées pour être vues en noir, puis en couleurs
 | | En couleurs | Triangles | Pour la foule | Triangles | Pas (`l`, un cycle de `marche`) |
 |---|---|---|---|---|---|
 | Cerf | `cerf.glb` 258 Ko, `cerf.png` | 2 868 | `cerf-ombre.glb` 136 Ko | 766 | 2,40 m en 2,0 s |
-| Chien | `chien.glb` 250 Ko, `chien.png` | 2 724 | `chien-ombre.glb` 125 Ko | 724 | 1,36 m en 1,2 s |
-| Personne voûtée | `voutee.glb` 292 Ko, `voutee.png` | 3 936, plus le bâton | `voutee-ombre.glb` 108 Ko | 765 | 1,03 m en 0,85 s |
+| Chien | `chien.glb` 250 Ko, `chien.png` | 2 840 | `chien-ombre.glb` 125 Ko | 724 | 1,36 m en 1,2 s |
+| Personne voûtée | `voutee.glb` 482 Ko, `voutee.png` (1024) | 9 636, plus le bâton | `voutee-ombre.glb` 98 Ko | 765 | 1,03 m en 0,85 s |
 
+- La personne voûtée en couleurs est plus lourde que les habitants, à cause de son visage : une seule à la fois, au moment où l'ombre redevient quelqu'un. Pour toutes les autres, la version `-ombre`. Son visage, ses yeux et ses mèches : `visage_age.py`.
 - Gestes, les mêmes noms partout : `debout` (5, 4 et 4,4 s, en boucle), `marche` (en boucle, sur place), `leve` (2,4 s, sans boucle : elle lève la tête vers la lumière et y reste).
 - Les fichiers `-ombre` n'ont pas d'image : une matière unie suffit. Mêmes os et mêmes gestes que les grands, on passe donc de l'un à l'autre sans saut.
 - La marche peut se ralentir : le pied ne glisse pas tant que la vitesse au sol suit `l` divisé par la durée jouée. Pour une marche hésitante, la personne voûtée va bien à 1,4 s le cycle.

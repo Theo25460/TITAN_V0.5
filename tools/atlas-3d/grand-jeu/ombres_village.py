@@ -285,8 +285,8 @@ class Chien(Cerf):
     """Un grand berger à poil long : manteau sombre, feu aux joues et aux pattes, plastron blanc, les oreilles cassées au bout, la queue en panache."""
     nom, ech, triangles, ombre, garrot = 'chien', 1.0, 1960, 700, 1.0
     conque = (.30, .20, .145)
-    T = Tete((0, -.575, 1.195), (0, -.925, 1.080))
-    oeil = [.300, -.024, 0.]
+    T = Tete((0, -.575, 1.195), (0, -.878, 1.086))
+    oeil = [.325, -.024, 0.]
     ray, hors, amande, paupiere = .0235, .27, ([24, 15, -14], [-38, -32, -12]), (.040, .028, .020)
     teintes = dict(roux=(.052, .043, .038), dos=(.034, .029, .027), clair=(.56, .52, .455), gorge=(.56, .52, .455), nez=(.52, .48, .42), bout=(.215, .112, .052), feu=(.215, .112, .052), onglon=(.014, .012, .012))
 
@@ -338,15 +338,16 @@ class Chien(Cerf):
         o = dict(os='head', poil=0.)
         f.oeuf(T(.13, -.004), np.array([.090, .096, .084]), k=.04, **o)
         f.cone(T(.10, -.016), T(.31, -.012), .074, .062, k=.035, **o)
-        f.cone(T(.40, .034), T(.88, .034), .056, .043, k=.022, teinte='nez', **o)
-        f.cone(T(.44, .012), T(.93, .012), .030, .026, k=.018, teinte='nez', **o)
-        f.cone(T(.36, .076), T(.83, .070), .032, .024, k=.012, teinte='nez', **o)
-        f.oeuf(T(.985, .004), np.array([.0245, .0200, .0205]), k=.005, teinte='onglon', **o)
+        f.cone(T(.42, .036), T(.68, .034), .053, .034, k=.020, teinte='nez', **o)                                 # le museau se creuse, puis s'élargit aux babines
+        f.cone(T(.68, .034), T(.88, .032), .034, .031, k=.016, teinte='nez', **o)
+        f.cone(T(.46, .010), T(.93, .010), .026, .025, k=.012, teinte='nez', **o)                                 # l'arête, droite
+        f.cone(T(.36, .078), T(.80, .072), .030, .021, k=.008, teinte='nez', **o)                                 # la mâchoire, plus courte que le nez
+        f.oeuf(T(.985, .006), np.array([.0290, .0225, .0225]), k=.004, teinte='onglon', **o)
         for g in (1, -1):
             f.cone(T(.10, .050, g * .052), T(.38, .050, g * .034), .058, .038, k=.035, teinte='bout', **o)
             f.cone(T(.06, .040, g * .074), T(-.12, .120, g * .096), .046, .018, k=.030, teinte='roux', **o)       # les favoris
             f.cone(T(.290, -.048, g * .032), T(.385, -.040, g * .044), .023, .017, k=.020, **o)                    # l'arcade
-            f.cone(T(.60, .050, g * .024), T(.87, .046, g * .020), .029, .025, k=.012, teinte='nez', **o)         # la babine
+            f.cone(T(.58, .050, g * .020), T(.86, .046, g * .0125), .027, .0265, k=.008, teinte='nez', **o)         # la babine
         L = [v(n) for n in QUEUE] + [np.array([0, .735, .335])]
         for (a, b), (ra, rb), t in zip(zip(L, L[1:]), ((.048, .058), (.058, .066), (.066, .068), (.068, .056), (.056, .012)), ('dos', 'roux', 'roux', 'roux', 'clair')):
             f.cone(a, b, ra, rb, k=.03, poil=0, teinte=t, sens=(0, .3, -1), os='queue')
@@ -359,7 +360,7 @@ class Chien(Cerf):
 
     def oreilles(s, leger):
         """Dressées à moitié : le tiers du haut casse vers l'avant."""
-        S, nu, nv, H, W = [], 3 if leger else 7, 4 if leger else 7, .150, .050
+        S, nu, nv, H, W = [], 3 if leger else 7, 4 if leger else 10, .142, .058
         for c, g in COTE.items():
             ax = U(np.array([g * .42, .12, .90]))
             av = U(np.array([g * .40, -.88, .10]))
@@ -367,20 +368,21 @@ class Chien(Cerf):
             la, base = np.cross(ax, av), s.T(.055, -.055, g * .060)
             V, bord, haut, p, th = np.zeros((nv, nu, 3)), [], [], base - ax * .015, 0.
             for i, q in enumerate(np.linspace(0, 1, nv)):
-                w = W * np.interp(q, [0, .2, .5, .75, 1], [.92, 1., .82, .56, .06])
+                w = W * np.interp(q, [0, .2, .5, .8, 1], [.92, 1., .90, .62, .10])
                 if i:
-                    th = math.radians(np.interp(q, [0, .45, .62, .85, 1], [0, 6, 70, 128, 140]))
+                    th = math.radians(np.interp(q, [0, .40, .46, .53, .60, 1], [0, 4, 70, 140, 176, 184]))
                     p = p + (ax * math.cos(th) + av * math.sin(th)) * H / (nv - 1)
                 de = av * math.cos(th) - ax * math.sin(th)
                 for j in range(nu):
-                    a = math.radians((-1 + 2 * j / (nu - 1)) * np.interp(q, [0, .35, 1], [125, 84, 40]))
+                    a = math.radians((-1 + 2 * j / (nu - 1)) * np.interp(q, [0, .35, 1], [112, 62, 34]))
                     V[i, j] = p + la * math.sin(a) * w - de * math.cos(a) * w * .55
                     bord.append(abs(2 * j / (nu - 1) - 1)), haut.append(q)
             N = U(np.cross(np.gradient(V, axis=1), np.gradient(V, axis=0)))
             N *= np.sign((N[0] @ av).sum())
             Q = np.array([[i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, i * nu + j, (i + 1) * nu + j + 1, (i + 1) * nu + j] for i in range(nv - 1) for j in range(nu - 1)]).reshape(-1, 3)
             for f in (1, -1) if not leger else (1,):
-                Vo, No = (V - N * .005 * (f < 0)).reshape(-1, 3), (N * f).reshape(-1, 3)
+                bo = (1 - np.array(bord).reshape(nv, nu, 1) ** 2) * (1 - .55 * np.array(haut).reshape(nv, nu, 1))      # un coussin de poil : épais au milieu, le bord fermé
+                Vo, No = (V + N * (.004 * bo if f > 0 else -.004 - .015 * np.sqrt(bo))).reshape(-1, 3), (N * f).reshape(-1, 3)
                 S.append(dict(V=Vo, N=No, F=endroit(Vo, No, Q), genre='dedans' if f > 0 else 'dos', bord=np.array(bord), haut=np.array(haut), os=f'ear_{c}'))
         return S
 
@@ -406,6 +408,10 @@ class Chien(Cerf):
         C = pose_(C, blanc, .95 * nu * L_(np.interp(t, (.05, .2, .45, .62), (.002, .008, .011, .050)) + .010, np.interp(t, (.05, .2, .45, .62), (.002, .008, .011, .050)), x + .25 * fl) * L_(.04, .12, t) * L_(.05, .02, h * (t < .5)) * L_(.13, .11, h))      # la liste, puis tout le museau
         C = pose_(C, (.16, .10, .085), .30 * nu * L_(.86, .96, t + .5 * fl) * L_(.05, .02, h))                                              # le bout, un peu rosé
         C = pose_(C, (.013, .011, .011), .97 * nu * L_(.950, .966, t) * L_(.034, .026, h))
+        for i in range(26):                                                    # des mouchetures de poil sombre sur le blanc du museau, et la naissance des moustaches
+            u, g = (i * .618) % 1, 1 if i % 2 else -1
+            d = P - s.T(.60 + .30 * u, .016 + .040 * ((i * .381) % 1), g * (.030 + .012 * ((i * .77) % 1)))
+            C = pose_(C, (.10, .085, .075), .34 * nu * (P[:, 0] * g > .008) * L_(.0052, .0022, np.linalg.norm(d * [.5, 1, 1], axis=1)))
         sens = np.where((y > .45)[:, None], [1., .45, .45], np.where((z > .95)[:, None], [1, .4, .4], [1, .32, .75]))
         st = bruit(P * sens, 170, 5) + .8 * bruit(P * sens, 74, 6) + .5 * bruit(P * [1, .5, .5], 30, 7)
         C = C * (1 + (.13 + .16 * K) * st * (1 - .55 * nu))[:, None] + (K * .006 * np.clip(st, 0, 1))[:, None]
@@ -413,7 +419,7 @@ class Chien(Cerf):
             C = s.tour(C, P, g, None, (.012, .010, .010))
             e = P - s.T(.996, .006, g * .0115)
             C = pose_(C, (.002, .002, .002), .95 * nu * L_(.0070, .0040, np.linalg.norm(e * [.8, 1, 1], axis=1)))
-        C = pose_(C, (.022, .015, .014), .85 * nu * np.exp(-((h - .066 - .012 * L_(.75, .5, t)) / .0042) ** 2) * L_(.42, .50, t) * L_(1.0, .97, t))      # la bouche
+        C = pose_(C, (.022, .015, .014), .95 * nu * np.exp(-((h - .069 - .012 * L_(.75, .5, t)) / .0046) ** 2) * L_(.42, .50, t) * L_(1.0, .97, t))      # la bouche
         for i, (n, dy) in enumerate((('toes', 0), ('pad', 0))):                                                                         # les doigts
             for c, g in COTE.items():
                 q = P - J[IX[f'{n}_{c}']]
@@ -441,7 +447,7 @@ class Chien(Cerf):
 
     def meches(s, ct, nm, aire):
         x, y, z = np.abs(ct[:, 0]), ct[:, 1], ct[:, 2]
-        return [(aire * (y < -.33) * (y > -.60) * (z > .62) * (z < 1.12) * (nm[:, 2] < .5), 90, .085, (0, .05, -1.)), (aire * (y > -.30) * (y < .28) * (z < .68) * (z > .5) * (nm[:, 2] < 0), 46, .070, (0, .35, -1.)),
+        return [(aire * (y < -.33) * (y > -.60) * (z > .62) * (z < 1.12) * (nm[:, 2] < .5), 64, .060, (0, .02, -1.)), (aire * (y > -.30) * (y < .28) * (z < .68) * (z > .5) * (nm[:, 2] < 0), 46, .070, (0, .35, -1.)),
                 (aire * (y > .38) * (y < .53) * (z > .46) * (z < .80) * (x > .03), 44, .070, (0, .30, -1.)), (aire * (y > .53) * (z < .86), 70, .110, (0, .40, -1.)), (aire * (z > .70) * (z < .98) * (y > -.35) * (y < .45) * (x > .08), 60, .070, (0, .6, -.75)),
                 (aire * (y < -.50) * (y > -.66) * (z > 1.06) * (z < 1.25) * (x > .055), 22, .055, (0, .7, -.7))]
 

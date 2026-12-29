@@ -20,6 +20,7 @@ from corps import rot, X, Z
 ICI = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('FINITION', os.path.join(ICI, '..', '..'))
 import gestes_metiers as M
+import visage_age as AG
 import habitants_du_jeu as H_                                                  # le squelette et les gestes du jeu : une seule source pour les deux
 
 G, NOMS, PARENTS, PRIS, VERS, POING, POUCE = H_.G, H_.NOMS, H_.PARENTS, H_.PRIS, H_.VERS, H_.POING, H_.POUCE
@@ -415,7 +416,7 @@ def cuire(nom):
     N_ = K.normales(V, F['corps'])
     gonfle = np.zeros(len(V))
     for k in ('cheveux', 'barbe'):
-        if k not in H:
+        if k not in H or nom == 'voutee':
             continue
         T_ = cKDTree(H[k][::3])
         d, j = T_.query(V, 24, distance_upper_bound=.030)
@@ -466,13 +467,16 @@ def cuire(nom):
         e, d = c.T[f'lowerarm01.{k}'], c.T[f'wrist.{k}'] - c.T[f'lowerarm01.{k}']
         return (q - e) @ d / (d @ d) < COUPE[nom]
     lots = [(a, cl(f), cl(b), n, (lambda q, n: abs(q[0]) < etroit) if a == 'tablier' and etroit else pas_de_laniere if a == 'haut' and nom in COUPE else None) for a, (f, b, n) in PIECES[nom].items()]
-    lots += [('tete', ['corps'], ['corps'], 620, lambda q, n: crane[arb.query(q)[1]] > .45 and q[2] < haut), ('mains', ['corps'], ['corps'], 520, lambda q, n: main[arb.query(q)[1]] > .5), ('oeil', cl(('oeil',)), cl(('oeil',)), 90, None)]
+    lots += [('tete', ['corps'], ['corps'], 620, lambda q, n: crane[arb.query(q)[1]] > .45 and q[2] < haut), ('mains', ['corps'], ['corps'], 1000 if nom == 'voutee' else 520, lambda q, n: main[arb.query(q)[1]] > .5), ('oeil', cl(('oeil',)), cl(('oeil',)), 90, None)]
     for k, sg in (('G', 1), ('D', -1)):
         cote = lambda m: [n for n in cl(m) if VS[n][:, 0].mean() * sg > 0 and VS[n][:, 2].mean() < .4]
         lots.append((f'botte-{k}', cote(('chaussure', 'tige', 'chaussure-semelle')), cote(BOTTE), 200, None))
     parts, paires, WL = [], [], []
     for a, b, f, n, g in lots:
-        o = K.reduire(a, [(VS[k], F[k]) for k in b], n, g)
+        if nom == 'voutee' and a in ('tete', 'oeil'):                          # on la regarde de près : visage_age.py
+            o = AG.tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .10, (VS[cl(('tee',))[0]], F[cl(('tee',))[0]])) if a == 'tete' else AG.yeux()
+        else:
+            o = K.reduire(a, [(VS[k], F[k]) for k in b], n, g)
         if a == 'haut' and nom in COUPE:                                       # les miettes de la lanière coupée
             import bmesh
             m_ = bmesh.new()
@@ -510,6 +514,11 @@ def cuire(nom):
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
+    if nom == 'voutee':
+        o, VM, AM = AG.meches(VS['corps'], F['corps'], K.pts(next(q for q in parts if q['part'] == 'cape')), [tuple(p.vertices) for p in next(q for q in parts if q['part'] == 'cape').data.polygons])
+        W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
+        W[:, NOMS.index('head')] = 1
+        parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
     if nom == 'sacha':
         o = corde(VS[cl(('tee',))[0]], F[cl(('tee',))[0]], c)
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
@@ -522,11 +531,11 @@ def cuire(nom):
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
-    K.deplier(parts, .006, dict(tete=1.5, mains=1.0))
-    n = TEXTURE
+    K.deplier(parts, .006, dict(tete=2.6, mains=1.0, oeil=5., cheveux=2.6) if nom == 'voutee' else dict(tete=1.5, mains=1.0))
+    n, fois = (TEXTURE * 2, 2) if nom == 'voutee' else (TEXTURE, 4)
     gf = {o['part']: .018 for o in parts}
     gf.update({k: .003 for k in gf if k in ('chignon', 'barbe', 'cheveux', 'corde')}, mains=.006, oeil=.004, lien=.006)
-    R = dict(c=K.cuire('EMIT', 'c', n * 4, paires, 1, .012, gf), n=K.cuire('NORMAL', 'n', n * 4, paires, 1, .012, gf), a=K.cuire('AO', 'a', n, paires, 24, .012, gf))
+    R = dict(c=K.cuire('EMIT', 'c', n * fois, paires, 1, .012, gf), n=K.cuire('NORMAL', 'n', n * fois, paires, 1, .012, gf), a=K.cuire('AO', 'a', n, paires, 24, .012, gf))
     V, U, W, F_, P_ = K.souder(list(zip(parts, WL)))
     noms = [o['part'] for o in parts]
     r_ = np.random.default_rng(2)
@@ -549,10 +558,9 @@ def cuire(nom):
         br = gaussian_filter(r_.normal(0, 1, (N, N)), (N / 70, N / 700))[..., None]
         R['c'] = R['c'] * (1 - h) + h * np.array(couleur) * np.clip(1 + br / br.std() * .30, .4, 1.9)
     ton = CHEVEUX[nom]
-    if nom == 'voutee' and 'cheveux' in H:                                     # le front reste nu : quelques mèches y laissaient des carrés blancs
-        q = H['cheveux'][::5]
-        x_, y_ = np.abs(q[:, 0] - c.T['head'][0]), VS['corps'][VS['corps'][:, 2] > ze - .02][:, 1].min()
-        H['cheveux'] = np.repeat(q[(q[:, 1] > y_ + .050) | (q[:, 2] > ze + .072)], 5, 0)
+    if nom == 'voutee':
+        AG.peindre(R, V, U, F_, P_, noms, AM[cKDTree(VM).query(V)[1]])
+        H = {}
     if 'cheveux' in H:
         peindre('tete', H['cheveux'][::5], .006, ton, .88 if nom in RAS else 1.)
     if 'barbe' in H:
@@ -563,34 +571,27 @@ def cuire(nom):
         peindre('tete', q, .0045 if nom in RAS else .006, ton, .34 if nom in RAS else 1.)
     if 'sourcil' in H:
         fin = nom in M.NEUFS                        # un trait fin, sinon le visage se durcit de loin
-        peindre('tete', H['sourcil'], .0018 if fin else .0035, tuple(q * .6 for q in ton), .30 if nom == 'voutee' else .55 if fin else .85)
-    if nom in IRIS:                                                            # l'iris, trop petit pour la cuisson, blanchissait le regard
+        peindre('tete', H['sourcil'], .0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)
+    if nom in IRIS and nom != 'voutee':                                                            # l'iris, trop petit pour la cuisson, blanchissait le regard
         fronts = []
         for k in cl(('oeil',)):
             q = VS[k]
             for sg in (-1, 1):
                 j = q[(q[:, 0] - c.T['head'][0]) * sg > 0]
                 if len(j):
-                    fronts.append(j[j[:, 1] < j[:, 1].min() + .0006].mean(0) + [0, 0, .0030 if nom == 'voutee' else 0])      # la tête penchée, le regard se relève
+                    fronts.append(j[j[:, 1] < j[:, 1].min() + .0006].mean(0))
         peindre('oeil', np.array(fronts), 0.0062, IRIS[nom])
-    if nom == 'voutee':                                                        # les coins de la bouche : deux plis noirs, de près
-        f = F_[P_[F_[:, 0]] == noms.index('tete')]
-        u = U[f[np.abs(V[f].mean(1)[:, 2] - c.T['oris05'][2]) < .03]].mean(1)
-        peau_ = np.median(R['c'][np.clip(((1 - u[:, 1]) * N).astype(int), 0, N - 1), np.clip((u[:, 0] * N).astype(int), 0, N - 1)], 0)
-        q = VS['corps'][VS['corps'][:, 1] < c.T['oris05'][1] + .06]
-        coins = np.array([q[np.abs(q[:, 0] - sg * .0245) + np.abs(q[:, 2] - c.T['oris05'][2] + .018) < .006].mean(0) for sg in (-1, 1)])
-        peindre('tete', coins, .0105, tuple(peau_ * .92), .9)
     if 'chignon' in H:
         peindre('chignon', None, 1, ton)
     if 'barbe' in H:
         if 'barbe' in noms:
             peindre('barbe', None, 1, ton)
-    if 'cheveux' in noms:
+    if 'cheveux' in noms and nom != 'voutee':
         peindre('cheveux', None, 1, ton)
     if 'corde' in noms:
         peindre('corde', None, 1, (.40, .30, .17))
     moitie = lambda A: (A[::2, ::2] + A[1::2, ::2] + A[::2, 1::2] + A[1::2, 1::2]) / 4
-    for _ in range(2):
+    for _ in range(2 if fois == 4 else 1):
         R['c'], R['n'] = moitie(R['c']), moitie(R['n'])
     R['n'] = K.redresser(R['n'])
     np.savez(TR.dossier(f'v-{nom}.npz'), **R, V=V, U=U, W=W, F=F_, P=P_, parts=np.array(noms))
@@ -680,10 +681,12 @@ def branche(v, d, c, R):
     return V, N, np.c_[u[:, 0], 1 - u[:, 1]], endroit(V, N, F), W
 
 
-def alleger_voutee(V, F, W, baton):
+def alleger_voutee(V, F, W, baton, tete):
     """L'ombre : les mêmes os et les mêmes gestes, 800 triangles au plus, sans image. Le dedans des habits s'en va, la capuche et le bâton restent nets."""
     import bpy
     def reduire(V_, F_, n, poids=None):
+        u_, F_ = np.unique(F_, return_inverse=True)
+        V_, F_ = V_[u_], F_.reshape(-1, 3)
         _, a, b = np.unique(np.round(V_, 3), axis=0, return_index=True, return_inverse=True)
         P_, F_ = V_[a], b.ravel()[F_]
         F_ = F_[(F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2])]
@@ -703,7 +706,8 @@ def alleger_voutee(V, F, W, baton):
         me = o.data
         me.calc_loop_triangles()
         return np.array([v_.co[:] for v_ in me.vertices]), np.array([t.vertices[:] for t in me.loop_triangles])
-    A, B = reduire(V, F, 740, lambda P_: np.clip((P_[:, 2] - 1.25) / .1, 0, 1)), reduire(baton[0], baton[3], 26)
+    A, C_, B = reduire(V, F[~tete], 560, lambda P_: np.clip((P_[:, 2] - 1.25) / .1, 0, 1)), reduire(V, F[tete], 180), reduire(baton[0], baton[3], 26)
+    A = np.concatenate([A[0], C_[0]]), np.concatenate([A[1], C_[1] + len(A[0])])
     WA, WB = W[cKDTree(V).query(A[0])[1]], np.repeat(baton[4][:1], len(B[0]), 0)
     V2, F2 = np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1] + len(A[0])])
     return V2, F2, np.concatenate([WA, WB])
@@ -734,10 +738,6 @@ def gestes(nom):
     if nom == 'odile':                                                         # le châle passe franchement par-dessus les manches
         k = d['P'] == list(d['parts']).index('chale')
         d['V'][k] += TR.normales(d['V'], d['F'])[k] * .011
-    if nom == 'voutee':                                                        # la réduction avait tiré les coins de la bouche vers le bas : deux coins noirs, et un air dur
-        k = (d['P'] == list(d['parts']).index('tete')) & (np.abs(np.abs(d['V'][:, 0]) - .0305) < .0025) & (np.abs(d['V'][:, 1] + .1635) < .002) & (np.abs(d['V'][:, 2] - 1.339) < .004)
-        print('   coins de la bouche', int(k.sum()), 'points')
-        d['V'][k] += np.array([0, .001, .0105], d['V'].dtype)
     if nom in ('isaure', 'voutee') or nom.startswith('aventurier'):
         d = cape_vivante(d) if nom == 'isaure' else cape_vivante(d, .96, .050 if nom == 'voutee' else .045)      # une cape courte : elle suit le coude qui pousse sur la béquille
     if nom.startswith('aventurier'):                                           # une main ouverte, qui balance : aucun de ses points ne tient à la cuisse qu'il touchait au repos, ni à l'autre main
@@ -848,8 +848,9 @@ def gestes(nom):
         import json
         json.dump({k: [round(float(x), 4) for x in q] for k, q in M.TOUCHE.items()}, open(TR.dossier(f'v-{nom}-touche.json'), 'w'))
     if nom == 'voutee':
-        visible = ~np.isin(d['P'][F_[:, 0]] if len(d['P']) == len(V) else d['P'], [list(d['parts']).index(q) for q in ('oeil', 'gilet', 'ceinture')])
-        V2, F2, W2 = alleger_voutee(V, F_[visible], W, baton)
+        visible = ~np.isin(d['P'][F_[:, 0]] if len(d['P']) == len(V) else d['P'], [list(d['parts']).index(q) for q in ('oeil', 'gilet', 'ceinture', 'cheveux')])
+        rang = d['P'][F_[:, 0]] if len(d['P']) == len(V) else d['P']
+        V2, F2, W2 = alleger_voutee(V, F_[visible], W, baton, (rang == list(d['parts']).index('tete'))[visible])
         h = Glb('TITAN, atelier de finition')
         h.squelette(NOMS, PARENTS, LB, (B1 - s) * ech)
         h.maillage(nom, (V2 - s) * ech, TR.normales(V2, F2), np.zeros((len(V2), 2)), F2, *TR.quatre(W2), h.matiere(nom, (1., 1., 1.), double=True))

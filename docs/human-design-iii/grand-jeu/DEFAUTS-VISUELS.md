@@ -161,8 +161,8 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Aventurier du joueur : peau | main et pieds de la première silhouette plus foncés que le visage (vu par la session de suivi) | à faire | avec le masque de peau et de cheveux, un regard plus doux | |
 | Arbre à souvenirs | aucun arbre avant ; écorce grosse pendant la plongée, creux timide de jour | retouché | le feuillage est fait de cartes, visibles de tout près ; une bosse d'écorce garde une arête nette près du creux pendant la plongée | 80d0da8ef |
 | Cerf du brouillard | dans le jeu : facettes, jambes en pointe, pas de sabots | premier rendu | le ventre montre ses facettes de tout près | 0b299abf9 |
-| Chien de berger du brouillard | dans le jeu : un jouet | premier rendu | les mèches du poitrail se lisent comme des triangles de tout près | 0b299abf9 |
-| Personne voûtée du brouillard | dans le jeu : un cône | premier rendu | regard terne de près, bord de cape déchiqueté, un pli fin sur la joue | 0b1e0449f |
-| Auberge, niveaux 2 et 3 | aucun modèle avant | premier rendu | les tuiles côté gauche sont dans l'ombre une grande partie du jour ; une clôture et deux arbres du décor à retirer | |
-| Tour, niveaux 2 et 3 | aucun modèle avant ; guetteur caché sous le toit au premier essai | premier rendu | le haut sort de l'image de près | |
-| Four, moulin, petite scène | aucun modèle avant | premier rendu | le blanc du moulin est uni de près ; les ailes ne sont pas encore essayées dans le vent du jeu | |
+| Chien de berger du brouillard | museau en cône, oreilles en papier, poitrail en triangles (vu par la session de suivi) | repris | l'oreille du fond montre un petit jour quand on la voit de côté | |
+| Personne voûtée du brouillard | yeux vides, facettes, cheveux en bonnet (vu par la session de suivi) | repris | de profil, le coude sort de la cape par une fente déchirée ; bord de cape déchiqueté ; 9 636 triangles, une seule à la fois | |
+| Auberge, niveaux 2 et 3 | aucun modèle avant | premier rendu | les tuiles côté gauche sont dans l'ombre une grande partie du jour ; une clôture et deux arbres du décor à retirer | dba17caf9 |
+| Tour, niveaux 2 et 3 | aucun modèle avant ; guetteur caché sous le toit au premier essai | premier rendu | le haut sort de l'image de près | dba17caf9 |
+| Four, moulin, petite scène | aucun modèle avant | premier rendu | le blanc du moulin est uni de près ; les ailes ne sont pas encore essayées dans le vent du jeu | dba17caf9 |
