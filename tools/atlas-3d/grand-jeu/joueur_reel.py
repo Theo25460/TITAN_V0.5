@@ -435,6 +435,8 @@ def encolure(V, U, W, F, P, clair, tee, tete, bretelle, n=30):
     f2 = []
     for r in range(m - 1):
         for i in range(n):
+            if max(d_[i, 1], d_[(i + 1) % n, 1]) > .30:                        # la nuque est sous la capuche : un col y percerait le drap
+                continue
             p, s_ = r * n + i, r * n + (i + 1) % n
             f2 += [(p, s_ + n, s_), (p, p + n, s_ + n)]
     print('encolure :', len(b), 'points de bord,', len(f2), 'triangles')
