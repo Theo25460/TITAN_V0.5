@@ -19,7 +19,7 @@ function etat() {
   e = VillageMoteur.agir(e, { v: "batir", id: "tour" }).etat;
   e = VillageMoteur.avancer(e, jours.map((jour) => ({ jour, minutes: 40, cree: jour })), JOUR).etat;
   const vie = VillageVies.aVoir({ partie: e, memoire: {}, changes: {} }, { jour: JOUR }), ecran = VillageListe.ecran(e, JOUR, { moment: vie.moment });
-  return { etat: e, jour: JOUR, ecran, vie, evenements: [], calme: true, langue: "fr", textes: { ...motsDuJeu(ecran, []), phrase: "Étape 1 sur 2", bouton: "Poser l’étape" } };
+  return { etat: e, jour: JOUR, ecran, vie, evenements: [], calme: true, langue: "fr", textes: { ...motsDuJeu(ecran, [], false, () => ""), phrase: "Étape 1 sur 2", bouton: "Poser l’étape" } };
 }
 /** A year of invented sessions, so that the tree is full. */
 function souvenirs() {

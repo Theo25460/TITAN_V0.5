@@ -1,5 +1,5 @@
 /* The village in the tests of the app: a server that plays the real rules, like tests/e2e/_village.mjs on the site. */
-import { jourVillage, VillageMoteur, type VillageAction, type VillageEtatJeu, type VillageSeance } from "../src/core/village";
+import { jourVillage, VillageMoteur, type VillageAction, type VillageEtatJeu, type VillageRecus, type VillageSeance } from "../src/core/village";
 
 const copie = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export const avant = (n: number) => VillageMoteur.plus(jourVillage(), -n);
@@ -21,7 +21,7 @@ export const journal = (seances: VillageSeance[]) => seances.map((s, i) => ({ id
 
 /** `mode`: "" works; "echec" no network; "absente" functions unknown; anything else, the refusal of every action. */
 export function serveurVillage(depart = partieVillage()) {
-  const s = { ...depart, mode: "", /** The memory tree: what the account hides. */ masques: [] as string[], appels: [] as { nom: string; args: Record<string, unknown> }[], recus: new Set<string>(), vu: {} as unknown, /** « Une blessure ? »: the date the account keeps. */ soin: (depart as { soin?: string }).soin ?? null as string | null };
+  const s = { ...depart, mode: "", /** The memory tree: what the account hides. */ masques: [] as string[], /** What the account received, and TITAN+. */ memoire: { lettres: [], longs: [], pages: [], bilans: [] } as Required<VillageRecus>, plus: false, /** The memory cannot be read. */ muette: false, appels: [] as { nom: string; args: Record<string, unknown> }[], recus: new Set<string>(), vu: {} as unknown, /** « Une blessure ? »: the date the account keeps. */ soin: (depart as { soin?: string }).soin ?? null as string | null };
   return Object.assign(s, {
     gestes: () => s.appels.filter((a) => a.nom === "titan_village_act_v1").map((a) => a.args.p_action as VillageAction),
     rpc(nom: string, args: Record<string, unknown>): { data: unknown; error: { code: string; message: string } | null } {
@@ -31,9 +31,14 @@ export function serveurVillage(depart = partieVillage()) {
       if (s.mode === "absente") return refus("PGRST202", `Could not find the function public.${nom}`);
       if (nom === "titan_village_seen_v1") { s.vu = args.p_seen; return { data: copie(s.vu), error: null }; }
       if (nom === "titan_village_memory_v1") {
-        const p = args.p_add as { masquer: string[]; remettre: string[] } | undefined;
-        s.masques = [...new Set([...s.masques.filter((x) => !p?.remettre.includes(x)), ...(p?.masquer ?? [])])];
-        return { data: { masques: s.masques }, error: null };
+        if (s.muette) return refus("", "Network request failed");
+        const p = (args.p_add ?? {}) as { masquer?: string[]; remettre?: string[] } & VillageRecus, m = s.memoire;
+        s.masques = [...new Set([...s.masques.filter((x) => !p.remettre?.includes(x)), ...(p.masquer ?? [])])];
+        // As on the server: without TITAN+, a letter, a page or a month that is new is left out without a word.
+        for (const x of p.longs ?? []) if (!m.longs.some((y) => y.id === x.id)) m.longs.push(x);
+        for (const x of p.lettres ?? []) { const la = m.lettres.find((y) => y.id === x.id); if (la) la.choix ??= x.choix; else if (s.plus) m.lettres.push(x); }
+        if (s.plus) for (const sorte of ["pages", "bilans"] as const) m[sorte] = [...new Set([...m[sorte], ...(p[sorte] ?? [])])];
+        return { data: copie({ ...m, masques: s.masques, plus: s.plus }), error: null };
       }
       if (nom === "titan_village_journal_v1") { const l = s.lignes ?? [], de = Number(args.p_after); return { data: { after: de, total: l.length, lines: copie(l.slice(de, de + Number(args.p_limit))) }, error: null }; }
       const act = nom === "titan_village_act_v1";

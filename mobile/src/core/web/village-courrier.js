@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
   const L = () => root.TitanVillageLettres;
-  const PAR_ENVOI = 100, VUS = 300;
+  const PAR_ENVOI = 100, VUS = 300, NEUF_JOURS = 14;
   const SORTES = ["lettres", "longs", "pages", "bilans"], nomDe = (x) => (typeof x === "string" ? x : x.id), liste = (v) => (Array.isArray(v) ? v : []);
 
   /* ---------- Ce que le compte a reçu ---------- */
@@ -70,20 +70,22 @@
     if (mois >= v.ouvert.slice(0, 7) && !m.bilans.includes(mois) && L().bilan({ village: v, seances, complet, mois })) out.bilans = [mois];
     return out;
   }
+  /** Un courrier de plus de deux semaines ne lève plus le drapeau : un appareil neuf n'annonce pas toute une année à lire. Il reste dans la boîte. */
+  const recent = (jour, auj) => Date.parse(auj) - Date.parse(jour) < NEUF_JOURS * 86400000;
   /** Les deux réponses possibles d'une lettre, ou aucune. */
   const reponses = (id, langue) => (L().M["memoire/langues/index.mjs"].langue(langue).lettres[id]?.choix || []).map((c) => ({ id: c.id, texte: c.reponse }));
   /**
    * Tout le courrier, du plus récent au plus ancien : { id, genre, jour, qui, texte, choix, choisi, titre?, lien?, mois?, neuf }[].
    * Une lettre devenue fausse (une séance supprimée) se corrige ou se retire, sans message. carnet incomplet : ce qui parle de sport attend.
    */
-  function courrier({ v, seances, complet, memoire, annonces: dites = [], langue = "fr" }) {
+  function courrier({ v, seances, complet, jour, memoire, annonces: dites = [], langue = "fr" }) {
     const m = memoire || VIDE(), vus = new Set(m.vus), o = { village: v, seances, complet, langue }, out = dites.filter((a) => a.boite).map((a) => ({ ...a, qui: null }));
     for (const jour of new Set(v.evenements.filter((e) => e.type === "habitant").map((e) => e.jour))) for (const x of L().motsDuJour(v, jour, langue)) out.push({ id: x.id, genre: "mot", jour, qui: x.qui, texte: x.texte });
     if (complet) {
       for (const r of m.lettres) { const x = L().encoreVraie(r, o); if (x) out.push({ id: `lettre/${r.id}`, genre: "lettre", jour: r.jour, qui: r.id.split("/")[0], texte: x.texte, choix: reponses(r.id, langue), choisi: r.choix || null, lettre: r.id }); }
       for (const mois of m.bilans) { const x = L().bilan({ ...o, mois }); if (x) out.push({ id: `bilan/${mois}`, genre: "bilan", jour: premierApres(mois), qui: x.qui, texte: x.texte, mois }); }
     }
-    return out.map((x) => ({ ...x, neuf: !vus.has(x.id) })).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
+    return out.map((x) => ({ ...x, neuf: recent(x.jour, jour) && !vus.has(x.id) })).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
   }
 
   /* ---------- L'album ---------- */
@@ -98,7 +100,7 @@
     return !complet ? null : L().souvenirLong({ habitant, village: v, seances, complet, jour, dits: m.longs, recues: m.lettres, langue });
   };
 
-  const api = { VIDE, ajouter, envoi, recu, voir, suivre, village, duJour, courrier, album, long };
+  const api = { VIDE, ajouter, envoi, recu, voir, suivre, village, duJour, courrier, recent, album, long };
   root.TitanVillageCourrier = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

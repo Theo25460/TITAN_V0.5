@@ -14,17 +14,27 @@ require("./web/village-arbre.js");
 require("./web/village-partie.js");
 require("./web/village-liste.js");
 require("./web/village-messages.js");
+require("./web/village-courrier.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 export type VillageAction = { v: string; id?: string; style?: string; piege?: string };
 export type VillageEvent = { type: string; id?: string; fini?: boolean; niveau?: number; etape?: number; sur?: number; piege?: string; passent?: number; n?: number; pieces?: string; vague?: string };
 export type VillageSeance = { jour: string; minutes: number; cree: string };
 /** The whole state is the rules' own: the screens read `ecran()`, never this. */
-export type VillageEtatJeu = { ouvert: string; jour: string; pieces: number; degats: { choses: string[] } | null; progres: { etapes: number }; [k: string]: unknown };
+export type VillageEtatJeu = { ouvert: string; jour: string; pieces: number; degats: { choses: string[] } | null; progres: { etapes: number; habitants: Record<string, string> }; [k: string]: unknown };
 export type VillageBase = { etat: VillageEtatJeu; le: string };
 export type VillageAttente = { id: string; action: VillageAction; le: string };
 export type VillageVu = { memoire: { vues?: Record<string, string>; inedit?: string }; changes: Record<string, string>; dites: string[] };
-export type VillagePartieGardee = { base: VillageBase; file: VillageAttente[]; actes: []; vu: VillageVu; montre: unknown; vuAttend?: boolean; arbre?: VillageCaches };
+export type VillagePartieGardee = { base: VillageBase; file: VillageAttente[]; actes: []; vu: VillageVu; montre: unknown; vuAttend?: boolean; arbre?: VillageCaches; memoire?: VillageMemoire; /** The mail already brought in today, and how much of it is unread. */ neufs?: { cle: string; n: number } };
+/** What the account received: names and days, never a text. attend: what it does not have yet. plus: TITAN+, as the server says it. vus: the mail opened on this phone. */
+export type VillageRecus = { lettres?: { id: string; jour: string; choix?: string }[]; longs?: { id: string; jour: string }[]; pages?: string[]; bilans?: string[] };
+export type VillageMemoire = Required<VillageRecus> & { attend: VillageRecus; plus: boolean; lu: boolean; vus: string[] };
+/** What the rules of the mail and of the album read. A session gives them no note, no feeling, no heart rate, no place. */
+export type VillageDossier = { v: unknown; jour: string; memoire: VillageMemoire | undefined; complet: boolean; seances: unknown[]; annonces: Annonce[]; langue: string };
+export type Annonce = { id: string; genre: "annonce"; jour: string; titre: string; texte: string; lien: { href: string; libelle: string } | null; maintenance: boolean; boite: boolean; cloche: boolean; bandeau: boolean };
+export type VillageCourrierRecu = { id: string; genre: "annonce" | "mot" | "lettre" | "bilan"; jour: string; qui: string | null; texte: string; neuf: boolean; titre?: string; lien?: Annonce["lien"]; choix?: { id: string; texte: string }[]; choisi?: string | null; lettre?: string; mois?: string };
+export type VillagePage = { jour: string; titre: string; phrase: string; seance: string | null; ouverte: boolean };
+export type VillageFicheHabitant = { id: string; nom: string; metier: string; caractere: string; depuis: string; evenements: { jour: string; titre: string }[] };
 /** The memory tree: what the person hid there, and what the account has not received yet. */
 export type VillageCaches = { masques: string[]; attend: { id: string; cache: boolean }[]; lu: boolean };
 export type VillageLigne = { day: string; told: unknown[] };
@@ -65,10 +75,26 @@ export const VillageArbre = g.TitanVillageArbre as {
   changer(a: VillageCaches | undefined, ids: string[], cache: boolean, o: { compte: boolean }): VillageCaches; envoi(a: VillageCaches | undefined): { masquer: string[]; remettre: string[] } | null;
   recu(a: VillageCaches | undefined, reponse: unknown, parti?: { masquer: string[]; remettre: string[] }): VillageCaches; page(lignes: VillageLigne[], reponse: unknown): { lignes: VillageLigne[]; fini: boolean };
   seance(logs: TrainingLog[], id: string): TrainingLog | undefined;
-  entree(o: { lignes: VillageLigne[]; etat: VillageEtatJeu; changes: VillageVu["changes"]; seances: TrainingLog[]; complet: boolean; jour: string; masques: string[]; langue: string; nomDuSport: (s: string) => string }): VillageSouvenirs;
+  entree(o: { lignes: VillageLigne[]; etat: VillageEtatJeu; changes: VillageVu["changes"]; seances: TrainingLog[]; complet: boolean; jour: string; masques: string[]; pages?: string[]; langue: string; nomDuSport: (s: string) => string }): VillageSouvenirs;
 };
 export const VillageListe = g.TitanVillageListe as { ecran(e: VillageEtatJeu, jour: string, o?: { moment: VillageVie["moment"] }): VillageEcran; effet(id: string, niveau: number): string; verbe(b: VillageBatiment): VillageVerbe; presage(a: VillageVague): VillagePhrase; retour(e: VillageEvent, jour: string): VillagePhrase[] };
 export const VillageMessages = g.TitanVillageMessages as { lire(d: unknown): VillageMessage | null; ecrire(type: string, corps?: object): object; debit(): (maintenant: number) => boolean };
+
+export const VillageCourrier = g.TitanVillageCourrier as {
+  ajouter(m: VillageMemoire | undefined, neufs: VillageRecus, o: { compte: boolean }): VillageMemoire; envoi(m: VillageMemoire | undefined): VillageRecus | null;
+  recu(m: VillageMemoire | undefined, reponse: unknown, parti?: VillageRecus | null): VillageMemoire; voir(m: VillageMemoire | undefined, ids: string[]): VillageMemoire; recent(jour: string, auj: string): boolean;
+  village(o: { etat: VillageEtatJeu; lignes: VillageLigne[] | null; changes: VillageVu["changes"] }): unknown; duJour(d: VillageDossier & { sansRepos: boolean }): VillageRecus;
+  courrier(d: VillageDossier): VillageCourrierRecu[]; album(d: VillageDossier): VillagePage[]; long(d: VillageDossier & { habitant: string }): { id: string; texte: string } | null;
+};
+type Lettres = { registre(v: unknown, jour: string, langue: string): VillageFicheHabitant[]; tempsDeConstruction(etat: VillageEtatJeu, id: string, seances: unknown[], langue: string): string | null };
+/** The letters, the album and the residents' lives: about 170 KB, read the first time something needs them; and the two other languages, 390 KB, only in those. */
+export function lireLettres(langue: string): Lettres {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  require("./web/village-lettres.js");
+  if (langue !== "fr") require("./village-langues.generated.js");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  return g.TitanVillageLettres as Lettres;
+}
 
 /** The journal as the village counts it: the day of a session, its minutes, and the day it was added, at the person's own hour. */
 export const seancesVillage = (logs: TrainingLog[]): VillageSeance[] => logs.filter((l) => Training.counted(l)).map((l) => ({
