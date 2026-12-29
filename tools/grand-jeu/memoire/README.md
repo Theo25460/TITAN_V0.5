@@ -69,7 +69,7 @@ Le masquage est une liste d'identifiants que l'appelant garde ; l'essai ne garde
 `langues/de/bulles.mjs`. L'image du village de la page d'essai vient du jeu ; le vrai arbre est dessiné par la finition visuelle.
 
 **À reprendre (29/12/2026)** : produire les règles et l'écran pour le site et l'application (`tools/build-village.mjs`), refaire le film (`film.mjs`), mettre à
-jour la page privée. Puis traduire les phrases de la progression (vagues, repos, chantiers : `b6d314d3f`) et ses 191 petites choses.
+jour la page privée. Puis traduire les phrases de la progression (vagues, repos, chantiers : `ba910cc7c`, où `malus()` n'a plus que la phrase du pacte) et ses 191 petites choses.
 
 ## Ajouter une lettre
 
