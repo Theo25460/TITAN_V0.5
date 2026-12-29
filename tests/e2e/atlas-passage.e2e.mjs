@@ -95,6 +95,7 @@ test("sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et e
     await ecran(page).locator("[data-fin]").click();
     await plein(page, "creation").locator("[data-fin]").click();
     await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
     const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
     /** Les noms que l'on voit encore alors que le titre les coupe. */
     const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
