@@ -1032,7 +1032,149 @@ def places(V, F, U, n):
     return R
 
 
-def peindre(lin, nor, rug, R, oeil, racines):
+def ranger_peau(d, visage=1.6, main=1.1):
+    """Le visage n'avait qu'un sixième de l'image de la peau, le reste allait à des morceaux cachés : il est agrandi, tout le reste se serre. Une bande reste libre en haut."""
+    from scipy.ndimage import binary_dilation, distance_transform_edt, map_coordinates
+    from scipy.signal import fftconvolve
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from PIL import Image, ImageDraw
+    U, F, W = d['tete_U'].astype(float), d['tete_F'], d['tete_W']
+    _, so = np.unique(np.round(U * 4096).astype(int), axis=0, return_inverse=True)
+    so = so.ravel()
+    net = np.abs(U[F] - np.roll(U[F], 1, 1)).max((1, 2)) < .06                   # un triangle qui enjambe deux morceaux ne les lie pas
+    g, n_ = so[F[net]], so.max() + 1
+    lot = connected_components(coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n_, n_)), False)[1][so]
+    M = 512                                                                      # le damier où l'on range
+    pris = np.zeros((M, M), bool)
+    pris[int(.842 * M):] = True
+    os_ = TR.NOMS.index
+    I_ = []
+    for q in np.unique(lot[F[net][:, 0]]):
+        f = F[net][lot[F[net][:, 0]] == q]
+        p = U[np.unique(f)]
+        w = W[np.unique(f)].mean(0)
+        k = 1.
+        if len(f) > 2000 and w[os_('head')] > .3:
+            k = visage
+        elif len(f) > 800:
+            k = main
+        elif len(f) < 30:
+            k = .8
+        elif 500 < len(f) < 700:
+            k = .5                                                               # l'intérieur des orbites
+        I_.append((q, f, p.min(0), p.max(0), k))
+    I_.sort(key=lambda i: -((i[3] - i[2]) * i[4]).prod())
+    neuf, faire = U.copy(), []
+    for q, f, a, b, k in I_:
+        t = np.ceil((b - a) * k * M).astype(int) + 5
+        im = Image.new('L', (int(t[0]), int(t[1])))
+        dr = ImageDraw.Draw(im)
+        for x in ((U[f] - a) * k * M + 2.5):
+            dr.polygon([tuple(y) for y in x.tolist()], fill=1, outline=1)
+        m = binary_dilation(np.asarray(im) > 0, iterations=2)
+        cout = fftconvolve(pris.astype(float), m[::-1, ::-1].astype(float), 'valid')
+        y, x = np.nonzero(cout < .5)
+        assert len(y), 'plus de place pour un morceau de peau'
+        j = np.argmin(np.maximum(x + t[0], (y + t[1]) * .6) + .01 * (x + y))
+        o = np.array([x[j], y[j]])
+        pris[o[1]:o[1] + t[1], o[0]:o[0] + t[0]] |= m
+        dec = (o + 2.5) / M
+        i = lot == q
+        neuf[i] = (U[i] - a) * k + dec
+        faire.append((f, a, k, dec, o, t, m))
+    for nom in ('tete_c', 'tete_n', 'tete_a'):
+        A = np.asarray(d[nom], np.float32)
+        n = len(A)
+        B, vu = np.zeros_like(A), np.zeros((n, n), bool)
+        for f, a, k, dec, o, t, m in faire:
+            im = Image.new('L', (n, n))
+            dr = ImageDraw.Draw(im)
+            for x in neuf[f] * [n, -n] + [0, n]:
+                dr.polygon([tuple(y) for y in x.tolist()], fill=1, outline=1)
+            yy, xx = np.nonzero(np.asarray(im))
+            su = np.c_[(xx + .5) / n, 1 - (yy + .5) / n]
+            su = (su - dec) / k + a
+            co = np.array([(1 - su[:, 1]) * n - .5, su[:, 0] * n - .5])
+            for h in range(A.shape[2]):
+                B[yy, xx, h] = map_coordinates(A[..., h], co, order=1, mode='nearest')
+            vu[yy, xx] = True
+        i = distance_transform_edt(~vu, return_distances=False, return_indices=True)
+        d[nom] = B[i[0], i[1]]
+    d['tete_U'] = neuf.astype(d['tete_U'].dtype)
+    print('peau rangée :', len(I_), 'morceaux, visage agrandi', visage, 'fois, damier occupé à', round(float(pris.mean()) * 100), '%', flush=True)
+    return net
+
+
+def poils(X, Z, ou, brins, large, force):
+    """Le voile laissé par des poils fins vus de face. brins : (n, m, 2) points le long de chaque poil, force : (n,)."""
+    n, m = brins.shape[:2]
+    t = np.linspace(0, 1, 40)
+    k = np.minimum((t * (m - 1)).astype(int), m - 2)
+    q = (t * (m - 1) - k)[None, :, None]
+    P = brins[:, k] * (1 - q) + brins[:, k + 1] * q
+    f = (force[:, None] * (1 - .75 * t ** 2)).ravel()
+    e, i = cKDTree(P.reshape(-1, 2)).query(np.c_[X[ou], Z[ou]], 3, distance_upper_bound=large * 2.2)
+    f = np.r_[f, 0]
+    v = f[np.minimum(i, len(f) - 1)] * np.where(np.isfinite(e), np.exp(-(np.where(np.isfinite(e), e, 9) / large) ** 2), 0)
+    s = np.zeros(X.shape)
+    s[ou] = 1 - np.prod(1 - np.clip(v * [1, .5, .35], 0, 1), 1)
+    return s
+
+
+def pilosite(lin, X, Y, Z, oeil, racines, sourcils):
+    """Les sourcils et la naissance des cheveux, poil par poil : ni touffes, ni bord net."""
+    r = np.random.default_rng(11)
+    z = Z - oeil[2]
+    devant = Y - oeil[1] < .045
+    # les sourcils : droits près du nez, couchés vers la tempe, sur la courbe de ceux d'avant
+    p = sourcils.reshape(-1, 3) - [0, 0, oeil[2]]
+    c = np.polyfit(np.abs(p[:, 0]), p[:, 2], 2)
+    x0, x1 = np.quantile(np.abs(p[:, 0]), (.01, .985))
+    B, fo = [], []
+    for sg in (-1, 1):
+        for _ in range(520):
+            t = r.beta(.95, 1.25)
+            e = np.clip(r.normal(0, .45), -1, 1)
+            l_ = np.interp(t, (0, .12, .35, .7, 1), (.0017, .0026, .0027, .0017, .0005))
+            x = x0 + (x1 - x0) * t
+            h = np.polyval(c, x) - .0012 + e * l_
+            an = np.interp(t, (0, .10, .3, .65, 1), (82, 62, 30, 4, -22)) - e * np.interp(t, (0, .2, .6, 1), (4, 24, 20, 6)) + r.normal(0, 7)
+            lg = np.interp(t, (0, .2, .7, 1), (.0042, .0062, .0060, .0040)) * r.uniform(.7, 1.1)
+            u, co = np.radians(an), np.radians(-r.uniform(8, 26))
+            a = np.array([x, h])
+            b = a + lg * .5 * np.array([np.cos(u), np.sin(u)])
+            d_ = b + lg * .5 * np.array([np.cos(u + co), np.sin(u + co)])
+            B.append(np.array([a, b, d_]) * [sg, 1])
+            fo.append(r.uniform(.45, .85) * np.interp(t, (0, .06, .9, 1), (.55, 1, 1, .7)))
+    ou = devant & (np.abs(X) < .066) & (np.abs(z - np.polyval(c, np.abs(np.where(np.abs(X) < 1, X, 0)))) < .014)
+    v = poils(X, z, ou, np.array(B), .00021, np.array(fo))
+    lin *= (1 - v)[..., None]
+    lin += TR.BRUN * .34 * v[..., None]
+    # la naissance des cheveux : des racines de plus en plus rares vers le front
+    q = racines - [0, 0, oeil[2]]
+    q = q[(q[:, 1] - oeil[1] < .075) & (q[:, 2] > .005)]
+    an, ra = np.arctan2(q[:, 2], q[:, 0]), np.hypot(q[:, 0], q[:, 2])
+    th = np.linspace(.15, np.pi - .15, 40)
+    bo = np.array([np.quantile(ra[np.abs(an - a) < .07], .04) if (np.abs(an - a) < .07).sum() > 4 else np.nan for a in th])
+    bo = np.interp(th, th[np.isfinite(bo)], bo[np.isfinite(bo)])
+    bo = gaussian_filter(np.interp(th, th, bo), 1.0)
+    n = 4200
+    a = r.uniform(th[0], th[-1], n)
+    d0 = np.interp(a, th, bo) + .0030 - r.exponential(.0030, n).clip(0, .0125)
+    lg = r.uniform(.005, .011, n)
+    pe = np.sign(np.cos(a)) * -r.uniform(.05, .55, n) + r.normal(0, .12, n)
+    T_ = np.linspace(0, 1, 4)[None]
+    rr = d0[:, None] + lg[:, None] * T_
+    aa = a[:, None] + pe[:, None] * lg[:, None] * T_ / .08
+    ou = (Y - oeil[1] < .085) & (z > .0) & (np.abs(X) < .1)
+    v = poils(X, z, ou, np.stack([rr * np.cos(aa), rr * np.sin(aa)], -1), .00024, r.uniform(.35, .85, n))
+    lin *= (1 - v)[..., None]
+    lin += TR.BRUN * .9 * v[..., None]
+    print('pilosité : sourcils de', round(x0 * 1000), 'à', round(x1 * 1000), 'mm, front à', (bo[[0, 10, 20, 30, 39]] * 1000).round(), 'mm', flush=True)
+
+
+def peindre(lin, nor, rug, R, oeil, racines, sourcils):
     """R : places des points dans le repère de la tête. Joues et nez rougis par le froid, cernes, rides, grain, et le cuir chevelu sous les cheveux."""
     n = len(lin)
     ok = np.isfinite(R[..., 0]) & (R[..., 2] > oeil[2] - .13)
@@ -1086,10 +1228,11 @@ def peindre(lin, nor, rug, R, oeil, racines):
     k = np.flatnonzero(ok.ravel() & (z.ravel() > -.09))
     e = np.full(n * n, 9.)
     e[k] = cKDTree(racines).query(R.reshape(-1, 3)[k])[0]
-    tempe = lisse(.052, .064, ax) * lisse(-.02, .01, Y - oeil[1]) * lisse(-.075, -.045, z) * lisse(.10, .07, np.abs(Y - oeil[1] - .07))      # derrière la mèche de la tempe, des cheveux et non de la peau
-    m = np.maximum(lisse(.0055, .0015, e.reshape(n, n)) * .85, 0 * tempe)
+
+    m = lisse(.0030, .0002, e.reshape(n, n)) * .9
     lin *= (1 - m)[..., None]
     lin += TR.BRUN * .8 * m[..., None]
+    pilosite(lin, X, Y, Z, oeil, racines, sourcils)
 
 
 def dents(n, ivoire, haut):

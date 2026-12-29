@@ -553,7 +553,7 @@ def dessiner_cils(w, h, g=3):
     d = ImageDraw.Draw(im)
     r = np.random.default_rng(2)
     for x in np.sort(r.random(150)) * w * g:
-        l = h * g * r.uniform(.45, .96)
+        l = h * g * r.uniform(.42, .84)
         k = r.normal(0, .12) + .25
         P_ = [(x + k * l * t + .10 * l * t * t, h * g - l * t) for t in np.linspace(0, 1, 8)]
         for i in range(7):
@@ -711,10 +711,23 @@ def assembler(G, c, petit='', debout=None):
     G.corps = G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m, fc)
     G.nf = len(fc)
     # la tête
+    Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
+    Vt = (d['tete_V'] - Th) @ Lh
+    vieux = np.zeros(len(Vt), bool)
+    for o, ray in oe.values():                                                 # les globes du corps d'origine, un rien plus gros que les nôtres, noircissaient le coin des yeux
+        vieux |= np.linalg.norm(Vt - o, axis=1) < ray * 1.16
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    F = d['tete_F']
+    lot = connected_components(coo_matrix((np.ones(2 * len(F)), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), (len(Vt), len(Vt))), False)[1]
+    seul = np.bincount(lot, ~vieux, len(Vt))[lot] == 0
+    print('vieux globes :', int(seul[F].all(1).sum()), 'triangles retirés')
+    d['tete_F'] = F[~seul[F].all(1)]
+    net = Fi.ranger_peau(d)
     n = len(d['tete_c'])
     V, F, U = d['tete_V'], d['tete_F'], d['tete_U']
     ao = grandir(d['tete_a'], n)
-    em = np.nan_to_num(Fi.places(np.repeat(d['est_main'][:, None], 3, 1).astype(float), d['tete_F'], U, n)[..., :1])
+    em = np.nan_to_num(Fi.places(np.repeat(d['est_main'][:, None], 3, 1).astype(float), F[net], U, n)[..., :1])
     ao = ao * (1 - em) + (.52 + .48 * ao) * em                                 # les creux d'une main fermée ne restent pas noirs quand elle s'ouvre
     lin = d['tete_c'] * (.40 + .60 * np.clip(ao * 1.1, 0, 1) ** np.array([.8, 1.05, 1.1])) * np.clip((ao - .015) / .06, .06, 1)      # le fond de la bouche et des narines reste noir, même si la lune le traverse
     a = np.ones((n, n))
@@ -725,31 +738,7 @@ def assembler(G, c, petit='', debout=None):
     Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
     tetes = lambda q: (q - Th) @ Lh
     He = tetes(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3)
-    Fi.peindre(lin, nor, orm[..., 1], Fi.places(tetes(V), F, U, n), np.array([0, *c.V[c.grp['helper-l-eye']].mean(0)[1:]]), He[:, 0])
-    # sourcils, poil par poil, dans la peau
-    S = d['h_sourcils'].reshape(-1, 6, 4)[..., :3]
-    ar_ = np.concatenate([U[F[k]] for k in ()]) if False else None
-    pres = np.linalg.norm(V[F].mean(1)[:, None] - S[::200, 2][None], axis=2).min(1) < .022
-    Fb = F[pres]
-    r = np.random.default_rng(1)
-    w = r.dirichlet((1, 1, 1), (len(Fb), 90))
-    P_ = np.einsum('fsk,fka->fsa', w, V[Fb]).reshape(-1, 3)
-    Q_ = np.einsum('fsk,fka->fsa', w, U[Fb]).reshape(-1, 2)
-    j = cKDTree(P_).query(S.reshape(-1, 3))[1]
-    B = Q_[j].reshape(len(S), 6, 2) * [n, n]
-    from PIL import Image, ImageDraw
-    g = 3
-    x0, y0, x1, y1 = int(B[..., 0].min()) - 8, int(n - B[..., 1].max()) - 8, int(B[..., 0].max()) + 8, int(n - B[..., 1].min()) + 8
-    im = Image.new('L', ((x1 - x0) * g, (y1 - y0) * g), 0)
-    dr = ImageDraw.Draw(im)
-    for q in B:
-        q = [((a_ - x0) * g, (n - b_ - y0) * g) for a_, b_ in q]
-        if max(abs(q[i][0] - q[i + 1][0]) + abs(q[i][1] - q[i + 1][1]) for i in range(5)) > 40 * g:
-            continue
-        for i in range(5):
-            dr.line([q[i], q[i + 1]], fill=175 - 24 * i, width=max(1, round(g * n / 2048 * (.80 - .10 * i))))
-    k = np.asarray(im.resize((x1 - x0, y1 - y0), 1), float)[..., None] / 255
-    lin[y0:y1, x0:x1] = lin[y0:y1, x0:x1] * (1 - k) + BRUN * .5 * k
+    Fi.peindre(lin, nor, orm[..., 1], Fi.places(tetes(V), F[net], U, n), np.array([0, *c.V[c.grp['helper-l-eye']].mean(0)[1:]]), He[:, 0], tetes(d['h_sourcils'].reshape(-1, 6, 4)[:, :3, :3]))
     # les yeux et les cils, dans la bande libre
     e = int(OEIL[2] * n)
     cx, cy = int(OEIL[0] * n), int((1 - OEIL[1]) * n)
@@ -846,9 +835,25 @@ def assembler(G, c, petit='', debout=None):
         pass
     s_ = S_()
     s_.c = c
-    ar = cKDTree(V)
+    ok_ = np.unique(F)
+    ar = cKDTree(V[ok_])
     for k in 'lr':
-        L_, o, sg = I.bord_paupiere(s_, k)
+        o, ray = oe[k.upper()]
+        sg = 1 if o[0] > 0 else -1
+        q = tetes(V[ok_])
+        e_ = np.linalg.norm(q - o, axis=1)
+        q = q[(e_ > ray * 1.02) & (e_ < ray * 1.25) & (q[:, 1] < o[1] - .3 * ray) & (q[:, 2] > o[2] - .0012)]
+        u_ = (q[:, 0] - o[0]) * sg / ray
+        L_ = []
+        for x in np.linspace(-.80, .95, 14):                                   # le bord de la paupière du haut, là où elle recouvre l'œil
+            m = q[np.abs(u_ - x) < .13]
+            if len(m):
+                L_.append(m[m[:, 2].argmin()])
+        L_ = np.array(L_)
+        for _ in range(2):
+            L_[1:-1] = (L_[:-2] + 2 * L_[1:-1] + L_[2:]) / 4
+        L_ = o + (L_ - o) / np.linalg.norm(L_ - o, axis=1, keepdims=True) * np.maximum(np.linalg.norm(L_ - o, axis=1, keepdims=True), ray * 1.09)
+        print('paupière', k, len(L_), ((L_[[0, 4, 7, 10, -1]] - o) * 1000).round(1).tolist())
         t = np.linspace(0, 1, len(L_))
         de = np.stack([sg * (-.25 + .95 * t), -np.ones(len(t)), .30 + 0 * t], 1)
         de /= np.linalg.norm(de, axis=1, keepdims=True)
@@ -857,13 +862,13 @@ def assembler(G, c, petit='', debout=None):
         Vc = np.concatenate([bas_, bas_ + de * lg * .55 + [0, 0, .0006], bas_ + de * lg + np.array([0, 0, 1]) * lg * .38])
         Vb = Vc @ Lh.T + Th
         n1 = len(t)
-        Uc = np.concatenate([np.c_[u0 + (u1 - u0) * t, np.full(n1, v0 + (v1 - v0) * h_)] for h_ in (0.02, .5, .99)])
+        Uc = np.concatenate([np.c_[u0 + (u1 - u0) * t, np.full(n1, v0 + (v1 - v0) * h_)] for h_ in (0.02, .5, .90)])
         Fc = np.array([[i * n1 + j, i * n1 + j + 1, (i + 1) * n1 + j + 1, i * n1 + j, (i + 1) * n1 + j + 1, (i + 1) * n1 + j] for i in range(2) for j in range(n1 - 1)]).reshape(-1, 3)
         Wl = np.zeros((len(Vb), len(NOMS)), np.float32)
         Wl[:, ih] = 1
         PV.append(Vb); PN.append(normales(Vb, Fc)); PU.append(Uc); PF.append(Fc + b); PW.append(Wl)
         b += len(Vb)
-        j = ar.query(bas_ @ Lh.T + Th, 3)[1]
+        j = ok_[ar.query(bas_ @ Lh.T + Th, 3)[1]]
         for q in noms:
             x = morts[q][j].mean(1)
             DV[q].append(np.concatenate([x, x, x])); DN[q].append(np.zeros_like(Vb))
@@ -876,7 +881,12 @@ def assembler(G, c, petit='', debout=None):
     av = -Lh[:, 1]
     oy = c.V[c.grp['helper-l-eye']].mean(0)[1:]
 
-    A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 9, .0050, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
+    he = d['h_echappees'].reshape(int(d['n_echappees']), 16, 4)
+    q = tetes(he[..., :3])
+    zq = q[..., 2] - oe['L'][0][2]
+    libre = ~((np.abs(q[..., 0]) < np.where(zq > .012, .052, .0585)) & (zq < .034) & (zq > -.05)).any(1)      # aucune mèche ne traverse l'œil ni la joue
+    print('mèches libres', int(libre.sum()), 'sur', len(he))
+    A2 = cartes(he[libre], int(libre.sum()), 16, 22, .0021, 10, ctr, lambda S: np.ones(len(S), bool), 2, 2)
     np.save(dossier('pieces.npy'), Fi.pieces(d))
     Vn, Nn, Un, Fn = Hn
     demi = lambda u_: u_ * [.5, 1]
