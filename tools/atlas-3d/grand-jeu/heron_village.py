@@ -484,10 +484,10 @@ def batir():
     for x, lo, z_, dx in ((.0045, .165, .0125, .05), (-.0045, .185, .0125, -.05), (0, .125, .0145, 0), (.008, .090, .009, .10), (-.008, .098, .009, -.10)):
         M.plume('aigrette', 'c1', H + np.array([x, .006, z_]) * TETE, np.array([dx, 1., -.30]), np.array([0, .4, 1.]), lo * TETE, .0068 * TETE, M.poids(1, crest=1)[0], plie=.22, tuile=.3)
     # ---- les herbes du lac, encore accrochées
-    for j, (y_, lo) in enumerate(((-.115, .12), (-.085, .19), (-.070, .10), (.035, .15), (.060, .085))):
+    for j, (y_, lo) in enumerate(((-.120, .085), (-.090, .125), (-.066, .070), (.040, .095))):
         a_ = math.radians(-90 + (30 if j % 2 else -26) + r.normal(0, 8))
         p = surf_corps(np.array([y_]), np.array([a_]), -.004)[0]
-        M.plume('herbes', 'h1', p + O, np.array([r.normal(0, .12), r.normal(.05, .1), -1.]), np.array([math.cos(j * 2.4), math.sin(j * 2.4), 0]), lo, .0085, M.poids(1, **{k: float(v) for k, v in tronc(y_).items()})[0], plie=.08)
+        M.plume('herbes', 'h1', p + O, np.array([r.normal(0, .12), r.normal(.05, .1), -1.]), np.array([math.cos(j * 2.4), math.sin(j * 2.4), 0]), lo, .0062, M.poids(1, **{k: float(v) for k, v in tronc(y_).items()})[0], plie=.42)
     A = {k: np.concatenate(getattr(M, k)) for k in 'VNUFW'}
     A['W'] /= A['W'].sum(1, keepdims=True)
     return A, G, M.compte, (L0, T0)
