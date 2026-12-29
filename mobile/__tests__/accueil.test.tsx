@@ -213,7 +213,7 @@ test("Village ouvert : la rangée y mène, sans l'ancienne mission ni l'Atlas, m
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   await act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true, "screens.atlas": true, "screens.hameau": true } }); jest.advanceTimersByTime(20); });
   await ouvrir();
-  expect(dit("accueil-village")).toBe("Ton village, Voir où il en est");
+  expect(dit("accueil-village")).toBe("Ton village, Chaque séance rapporte des pièces pour construire");
   expect(screen.queryByTestId("accueil-aventure")).toBeNull();
   fireEvent.press(screen.getByTestId("accueil-village"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });

@@ -320,7 +320,7 @@ test("village ouvert : l'Accueil y mène, sans l'ancienne mission ni le personna
   } });
   const rangee = page.locator('#qg [data-aventure="village"]');
   await rangee.waitFor();
-  assert.equal(plat(await rangee.innerText()), "Ton village Voir où il en est");
+  assert.equal(plat(await rangee.innerText()), "Ton village Chaque séance rapporte des pièces pour construire");
   assert.equal(await page.locator("[data-aventure]").count(), 1);
   assert.deepEqual(await page.evaluate(() => ["screens.atlas", "screens.hameau", "screens.trouvailles", "screens.personnage", "screens.village"].map((nom) => window.titanFlags.enabled(nom))), [false, false, false, true, true]);
   // Le personnage garde sa place dans le Profil : l'Accueil ne lui demande rien.
