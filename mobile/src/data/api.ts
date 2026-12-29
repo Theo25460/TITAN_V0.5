@@ -13,6 +13,7 @@ import { Accords, Fuseau, HistoryWindow } from "../core";
 import { completionToSend, detailsToSend, patchToSend, trackToSend } from "./accords";
 import { heartRateHere } from "../lib/fileTrace";
 import { trace } from "../lib/trace";
+import { coupeTrace } from "../lib/coupeTrace";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -691,8 +692,18 @@ export const stretchDelete = (owner: string, id: string) => need(newerRpc<boolea
 /** The routes of the account that go near both points (degrees × 100 000). */
 export const routesNear = (owner: string, from: [number, number], to: [number, number]) =>
   need(newerRpc<NearRoute[]>(owner, "titan_routes_near_v1", { p_from_lat: from[0], p_from_lon: from[1], p_to_lat: to[0], p_to_lon: to[1] }));
-/** A route as the server lets it out: without the private zones, then without 300 m at each end. null: this server does not cut yet. */
-export const routeShared = (owner: string, id: string) => orNull(newerRpc<{ segs: [number, number][][] | null }>(owner, "titan_route_shared_v1", { p_id: id }));
+/** Coupe des tracés renforcée : le secret avec lequel ce compte coupe, le même que celui du serveur. Lu dans la session ; demandé au serveur quand elle
+    ne le porte pas. Null : aucun, et rien ne part. */
+export async function cleDeCoupe(owner: string): Promise<string | null> {
+  const lue = coupeTrace().cleDe((await assertOwner(owner)).user);
+  if (lue) return lue;
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id === owner ? coupeTrace().cleDe(data.user) : null;
+}
+/** A route as the server lets it out: without the private zones, then without both ends unless `whole`; `distanceM`, `seconds`: of that part; `cut`:
+    something is hidden. null: this server does not cut yet, or does not know the choice. */
+export const routeShared = (owner: string, id: string, whole = false) =>
+  orNull(newerRpc<{ segs: [number, number][][] | null; distanceM?: number; seconds?: number | null; cut?: boolean }>(owner, "titan_route_shared_v1", { p_id: id, ...(whole ? { p_hide_start: false } : {}) }));
 
 /** "server": renamed on the account. "local": the server cannot rename yet, the caller keeps the name on the phone. */
 export async function routeRename(owner: string, id: string, name: string): Promise<"server" | "local"> {

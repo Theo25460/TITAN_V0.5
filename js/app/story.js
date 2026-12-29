@@ -3,7 +3,8 @@
    only gathers the inputs the page already holds, draws the operations on a canvas, and runs the preview sheet. The athlete
    picks a style (Champ, Feuille, Carnet) and what the picture shows (route, week, date, name), then shares the file where the
    browser really supports it, or downloads it. Nothing is uploaded or published by TITAN; no session, reward, visibility or
-   profile setting changes here. The route is a shape without map or coordinates, its first and last 300 m removed. */
+   profile setting changes here. The route is a shape without map or coordinates. Its ends are hidden (300 m at least) unless the
+   athlete asks for the whole trace; the picture then tells the figures of the part it shows. */
 (function () {
   "use strict";
   const UI = () => window.TitanUI;
@@ -64,7 +65,7 @@
       sportId: log.sport,
       metrics: window.TitanMoment?.metrics?.(log) || [],
       extras: extrasOf(log),
-      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), hero: [dit.nom, [dit.valeur, dit.unite].filter(Boolean).join(" ")], rec } : null,
+      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), hero: [dit.nom, [dit.valeur, dit.unite].filter(Boolean).join(" ")], kind: rec.kind, rec } : null,
       week: weekOf(log),
       date: log.date,
       name: userName(),
@@ -72,10 +73,14 @@
     };
   }
 
-  /** The route of a session, when the account has one (recorded with the Android GPS), as a shape: planar offsets in metres from
-      the south-west corner, first and last 300 m removed. Null otherwise. */
+  /** The route of a session, when the account has one, as the card takes it: { segs, metrics?, whole? }, planar offsets in metres, its
+      ends hidden (300 m at least), with the figures of the part shown; `whole`, the same with its start. Null otherwise. */
   async function routeOf(log) {
-    try { return (await window.TitanRoutes?.shapeForSession?.(log)) || null; } catch { return null; }
+    try {
+      const forme = await window.TitanRoutes?.shapeForSession?.(log);
+      const vue = (v) => ({ segs: v.segs, ...(v.partie ? { metrics: window.TitanMoment?.metrics?.(log, v.partie) || [] } : {}) });
+      return forme ? { ...vue(forme), ...(forme.entier ? { whole: vue(forme.entier) } : {}) } : null;
+    } catch { return null; }
   }
 
   /* ---------- Drawing the operations of TitanShareStory.layout ---------- */
@@ -282,9 +287,9 @@
       retry.hidden = pending || painting || !error.textContent;
     };
     const renderOptions = () => {
-      const available = S().availableOptions(input, choice.style);
+      const available = S().availableOptions(input, choice.style, choice);
       optionsBox.hidden = !available.length;
-optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("seance.montre"))}</h3>${available.map((id) => UI().interrupteur({ libelle: S().OPTION_LABELS[id], detail: S().OPTION_HINTS[id] || "", coche: choice[id], attrs: { "data-option": id } })).join("")}` : "";
+optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("seance.montre"))}</h3>${available.map((id) => UI().interrupteur({ libelle: S().OPTION_LABELS[id], detail: S().OPTION_HINTS[S().hintOf(id, choice)] || "", coche: choice[id], attrs: { "data-option": id } })).join("")}` : "";
     };
     const fail = (message, action) => { failedAction = action; error.textContent = message; error.hidden = false; sync(); };
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
@@ -359,7 +364,10 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
     body.addEventListener("change", (e) => {
       const box = e.target.closest?.("[data-option]");
       if (!box) return;
-      choice[box.dataset.option] = box.checked;
+      const id = box.dataset.option;
+      choice[id] = box.checked;
+      // The start follows the route, and its sentence follows the choice; the focus stays on the switch.
+      if (id === "route" || id === "start") { renderOptions(); optionsBox.querySelector(`[data-option="${id}"]`)?.focus(); }
       void paint();
     });
     body.addEventListener("click", (e) => {

@@ -15,10 +15,10 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 
 ## Procédure
 
-1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105210100`) : `private` 376 fonctions, droits `975c5d95706d`, corps `462e6b246d89` ; `public` 437 fonctions, droits `15de9a248490`, corps `4c1417e3b5e4`.
+1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105210100`) : `private` 381 fonctions, droits `3a2933210c22`, corps `42f36f3bb8ad` ; `public` 437 fonctions, droits `a349f8e3d324`, corps `2e39d9e8285a`.
 2. Les fichiers `01-…` à `01-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 384 fonctions, droits `e6e0f2483fa7`, corps `cef7b4a6a162` ; `public` 442 fonctions, droits `5f0fd396043c`, corps `9c7abbd76d3f`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 389 fonctions, droits `1fb331ceb5b7`, corps `db8ead8b7d67` ; `public` 442 fonctions, droits `d91475b6d62b`, corps `7b9eb27c775c`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

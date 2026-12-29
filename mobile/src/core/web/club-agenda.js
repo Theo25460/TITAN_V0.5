@@ -168,7 +168,7 @@
     const lines = [`${plural(r.present, "présence déclarée", "présences déclarées")} · ${plural(r.linked, "séance associée", "séances associées")}`];
     if (r.visible) {
       const bits = [`${int(r.minutes)} min d’effort ensemble`];
-      if (Number(r.km) > 0) bits.push(`${String(Math.round(Number(r.km) * 10) / 10).replace(".", ",")} km`);
+      if (Math.round(Number(r.km)) > 0) bits.push(`${int(r.km)} km`);
       bits.push(plural(r.sports, "discipline", "disciplines"));
       lines.push(bits.join(" · "));
     } else {

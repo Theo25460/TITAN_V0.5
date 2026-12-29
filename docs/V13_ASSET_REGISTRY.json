@@ -33,8 +33,8 @@
         {
           "source": "js/app/story.js",
           "lines": [
-            173,
-            175
+            178,
+            180
           ],
           "evidence": "literal"
         }
@@ -46253,7 +46253,7 @@
         {
           "source": "js/core/share-story.js",
           "lines": [
-            281
+            293
           ],
           "evidence": "literal"
         },
@@ -46302,7 +46302,7 @@
         {
           "source": "mobile/src/core/web/share-story.js",
           "lines": [
-            281
+            293
           ],
           "evidence": "literal"
         },
@@ -98252,7 +98252,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97820,
-      "version": "sha256:5f2b7b66315d022a3d0dd1a28ff17baa8ae719a93eb31c3a0dfa796d435c8fb1",
+      "version": "sha256:b358944ea99ab2a4170ba3b43413083f9ffd2de6890d585be05983531417bc29",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
