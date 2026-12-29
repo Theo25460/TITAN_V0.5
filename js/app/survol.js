@@ -136,11 +136,21 @@
       if (!calme()) jouer(true);
     }
     curseur.addEventListener("input", () => { if (joue) jouer(false); m = Number(curseur.value) / 1000 * s.total; montrer(); });
-    d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("button") : null; if (b === bouton) jouer(!joue); else if (b?.hasAttribute("data-sv-fermer")) d.close(); });
+    d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("button") : null; if (b === bouton) jouer(!joue); else if (b?.hasAttribute("data-sv-fermer")) { d.close(); finir(); } });
     // Un onglet caché ne tourne pas dans le vide.
     const cache = () => { if (document.hidden && joue) jouer(false); };
     document.addEventListener("visibilitychange", cache);
-    d.addEventListener("close", () => { fini = true; joue = false; cancelAnimationFrame(image); document.removeEventListener("visibilitychange", cache); carte?.remove(); carte = null; d.remove(); if (actif?.isConnected) actif.focus({ preventScroll: true }); else /** @type {HTMLElement|null} */ (document.querySelector("[data-revoir]"))?.focus({ preventScroll: true }); }, { once: true });
+    /* Fermer rend la place tout de suite. L'événement « close » attend une image, et rendre la carte attend la carte graphique :
+       sur un appareil chargé, la page restait figée une seconde ou plus. La carte s'en va donc après, hors de la page. */
+    function finir() {
+      if (fini) return;
+      fini = true; joue = false; cancelAnimationFrame(image); document.removeEventListener("visibilitychange", cache); d.remove();
+      if (actif?.isConnected) actif.focus({ preventScroll: true }); else /** @type {HTMLElement|null} */ (document.querySelector("[data-revoir]"))?.focus({ preventScroll: true });
+      const rendue = carte; carte = null; if (rendue) setTimeout(() => rendue.remove());
+    }
+    d.addEventListener("close", finir, { once: true });
+    // Échap ou le retour du téléphone : la boîte se ferme juste après cet événement.
+    d.addEventListener("cancel", () => setTimeout(() => { if (!d.open) finir(); }));
     d.showModal(); UI.suivreRetour(d); dire();
     naitre().catch(() => { if (!fini) { d.close(); UI.message({ texte: T("panne") }); } });
     return d;
