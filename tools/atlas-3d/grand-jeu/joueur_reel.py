@@ -217,10 +217,10 @@ def cuire(petit=''):
     bottes = cl('chaussure', 'tige', 'chaussure-semelle')
     sacs = [n for n in v.O if b_(n).startswith(('sac', 'couverture'))]
     cordes = [n for n in v.O if b_(n).startswith('corde')]
-    lots = [('cape', ['cape'], cl('cape', 'cape-ourlet', 'fermail', 'fermail-lacet'), 2300, None), ('tee', ['tee'], cl('tee', 'tee-ourlet'), 1150, None), ('pantalon', ['pantalon'], cl('pantalon', 'pantalon-ourlet'), 1050, None),
+    lots = [('cape', ['cape'], cl('cape', 'cape-ourlet', 'fermail', 'fermail-lacet'), 2300, None), ('tee', ['tee'], cl('tee', 'tee-ourlet'), 1750, None), ('pantalon', ['pantalon'], cl('pantalon', 'pantalon-ourlet'), 1050, None),
             ('couverture', cl('couverture'), cl('couverture', 'couverture-sangle'), 220, None), ('sac', [n for n in sacs if b_(n) in ('sac', 'sac-rabat', 'sac-poche', 'sac-poche-rabat', 'sac-sangle')], [n for n in sacs if b_(n)[:3] == 'sac'] + [n for n in v.O if b_(n) in ('boucle', 'ardillon') and VS[n][:, 2].mean() > .5], 1000, None),
             ('corde', [n for n in cordes if b_(n) == 'corde'], cordes, 420, None), ('bretelle', cl('bretelle'), cl('bretelle'), 160, None),
-            ('tete', ['corps'], ['corps'], 900, tete), ('mains', ['corps'], ['corps'], 900, mains), ('oeil', cl('oeil'), cl('oeil'), 240, None)]
+            ('tete', ['corps'], ['corps'], 2300, tete), ('mains', ['corps'], ['corps'], 1100, mains), ('oeil', cl('oeil'), cl('oeil'), 240, None)]
     for k, sg in (('G', 1), ('D', -1)):
         lots.append((f'botte-{k}', cote(bottes, sg), cote([n for n in v.O if b_(n) in ('chaussure', 'tige', 'chaussure-semelle', 'chaussure-languette', 'tige-bord', 'sangle', 'tirette', 'couture', 'boucle', 'ardillon', 'lacet') and VS[n][:, 2].mean() < .4], sg), 520, None))
     parts, paires, WL = [], [], []
@@ -232,14 +232,21 @@ def cuire(petit=''):
         else:
             o = K.reduire(a, [(VS[k], F[k]) for k in b], n * m, g)
         if a == 'tee':                                                         # sous la cape, la chemise rentre : elle ne perce plus le drap
+            ourler(o)
             glisser(o, VS['cape'], v.c)
+        if a == 'bretelle':
+            rentrer(o, VS['cape'])
         if a == 'tete':
-            racines = np.concatenate([racine(h) for h in v.tetes])
+            tous = {h.name: racine(h) for h in v.tetes}
+            K.dit({k: (len(q), q.mean(0).round(3).tolist()) for k, q in tous.items()})
+            poils = [q for k, q in tous.items() if any(m_ in k.lower() for m_ in ('sourcil', 'cil', 'barbe', 'poil', 'moustache'))]
+            racines = np.concatenate([q for k, q in tous.items() if not any(m_ in k.lower() for m_ in ('sourcil', 'cil', 'barbe', 'poil', 'moustache'))])
+            sourcils = np.concatenate([q for k, q in tous.items() if 'sourcil' in k.lower()] or [np.zeros((1, 3))])
             cr = np.clip(1.25 - cKDTree(racines).query(K.pts(o))[0] / .009, 0, 1)
             L = K.pts(o)
             N_ = np.zeros(len(L) * 3, np.float32)
             o.data.vertices.foreach_get('normal', N_)
-            o.data.vertices.foreach_set('co', (L + N_.reshape(-1, 3) * .011 * cr[:, None]).astype(np.float32).ravel())
+            o.data.vertices.foreach_set('co', (L + N_.reshape(-1, 3) * .0085 * cr[:, None]).astype(np.float32).ravel())
             o.data.update()
         L = K.pts(o)
         A = np.concatenate([VS[k] for k in b])
@@ -276,6 +283,12 @@ def cuire(petit=''):
     from scipy.ndimage import gaussian_filter
     h = np.clip(gaussian_filter(h, N_ / 700) * 5, 0, 1)[..., None]
     br = gaussian_filter(r_.normal(0, 1, (N_, N_)), (N_ / 90, N_ / 900))[..., None]
+    es = cKDTree(sourcils).query(Q)[0]
+    hs = np.zeros((N_, N_))
+    ks = es < .0040
+    np.maximum.at(hs, (np.clip(((1 - B[ks, 1]) * N_).astype(int), 0, N_ - 1), np.clip((B[ks, 0] * N_).astype(int), 0, N_ - 1)), 1 - es[ks] / .0040)
+    hs = np.clip(gaussian_filter(hs, N_ / 900) * 3, 0, .85)[..., None]
+    R['c'] = R['c'] * (1 - hs) + hs * np.array([.040, .025, .016])
     R['c'] = R['c'] * (1 - h) + h * np.array([.030, .019, .012]) * np.clip(1 + br / br.std() * .35, .3, 2)
     moitie = lambda A: (A[::2, ::2] + A[1::2, ::2] + A[::2, 1::2] + A[1::2, 1::2]) / 4
     for _ in range(int(math.log2(q))):
@@ -301,6 +314,29 @@ def racine(h):
     return P.reshape(-1, 3)[i][::3]
 
 
+def ourler(o, tours=14):
+    """Les bords rognés par l'allègement redeviennent des ourlets : chaque point du bord se cale entre ses voisins, et les pointes rentrent."""
+    import cuisson as K
+    e = {}
+    for p in o.data.polygons:
+        q = list(p.vertices)
+        for a, b in zip(q, q[1:] + q[:1]):
+            e[tuple(sorted((a, b)))] = e.get(tuple(sorted((a, b))), 0) + 1
+    e = np.array([k for k, n in e.items() if n == 1])
+    X_ = K.pts(o)
+    X_ = X_.astype(float)
+    N1 = np.bincount(e.ravel(), minlength=len(X_))
+    ok = N1 == 2
+    for t in range(tours):
+        S = np.zeros_like(X_)
+        np.add.at(S, e[:, 0], X_[e[:, 1]])
+        np.add.at(S, e[:, 1], X_[e[:, 0]])
+        g = .5 if t % 2 == 0 else -.47                                         # lisser puis regonfler : le poignet ne se resserre pas
+        X_[ok] += g * (S[ok] / 2 - X_[ok])
+    o.data.vertices.foreach_set('co', X_.astype(np.float32).ravel())
+    o.data.update()
+
+
 def corde(V, tour=8, n=26, cotes=5, gros=1.7):
     A = V.reshape(-1, tour, 3)
     A = A[np.linspace(0, len(A) - 1, n + 1).astype(int)]
@@ -320,6 +356,21 @@ def glisser(o, C, c, jeu=.020):
     u = C[j].mean(1) - L
     k = np.clip((.075 - d[:, 0]) / .03, 0, 1) * ((u * N_).sum(1) > 0) * np.clip((L[:, 2] - .95) / .08, 0, 1)
     o.data.vertices.foreach_set('co', (L - N_ * (jeu * k)[:, None]).astype(np.float32).ravel())
+    o.data.update()
+
+
+def rentrer(o, C, jeu=.016):
+    """Une sangle mince s'éloigne du drap d'un bloc : ses deux faces gardent leur écart."""
+    import cuisson as K
+    L = K.pts(o).astype(float)
+    d, j = cKDTree(C).query(L, 8)
+    u = L - C[j].mean(1)
+    u /= np.linalg.norm(u, axis=1, keepdims=True) + 1e-9
+    k = np.clip((.050 - d[:, 0]) / .03, 0, 1) * np.clip((L[:, 2] - 1.15) / .08, 0, 1)
+    m = u * (jeu * k)[:, None]
+    q = cKDTree(L).query(L, min(24, len(L)))[1]
+    m = m[q].mean(1)
+    o.data.vertices.foreach_set('co', (L + m).astype(np.float32).ravel())
     o.data.update()
 
 

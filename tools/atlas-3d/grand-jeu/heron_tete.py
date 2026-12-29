@@ -8,7 +8,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 TAU = math.tau
-OEIL = np.array([.0138, -.0135, .0052])
+OEIL = np.array([.0121, -.0135, .0052])
 R_OEIL = .0050
 AX_OEIL = np.array([.925, -.33, .19]) / np.linalg.norm([.925, -.33, .19])
 SEG = 24                                                                       # tour du crâne
@@ -16,15 +16,15 @@ SEG = 24                                                                       #
 C_CRANE, C_HAUT, C_BAS, C_PAUP = (0, .56), (.575, .80), (.81, .94), (.95, 1.)
 #          y       demi-largeur  dessus   dessous   axe
 AVANT = np.array([
-    (-.0330, .0070, .0062, .0066, -.0036),
-    (-.0290, .0098, .0086, .0090, -.0026),
-    (-.0245, .0122, .0110, .0112, -.0014),
-    (-.0200, .0141, .0131, .0130, -.0004),
-    (-.0155, .0156, .0148, .0143, .0002),
-    (-.0110, .0168, .0160, .0152, .0006),
-    (-.0060, .0178, .0168, .0160, .0008),
-    (.0000, .0185, .0172, .0168, .0004),
-    (.0070, .0188, .0170, .0176, -.0008),
+    (-.0330, .0068, .0060, .0064, -.0036),
+    (-.0290, .0094, .0082, .0086, -.0026),
+    (-.0245, .0117, .0104, .0107, -.0014),
+    (-.0200, .0136, .0123, .0123, -.0004),
+    (-.0155, .0150, .0138, .0135, .0002),
+    (-.0110, .0159, .0147, .0142, .0005),
+    (-.0060, .0164, .0151, .0147, .0005),
+    (.0000, .0165, .0151, .0150, .0000),
+    (.0070, .0163, .0148, .0151, -.0012),
 ])
 
 
@@ -48,14 +48,14 @@ def crane(Cl):
     B = at(m - .15)
     dA, dB = np.array([0, 1., 0]), at(m - 1.4) - at(m - .4)
     dB /= np.linalg.norm(dB)
-    for q, r in ((.34, .0188), (.68, .0192)):
+    for q, r in ((.34, .0163), (.68, .0166)):
         h = (1 - q) ** 2 * A + 2 * q * (1 - q) * (A + dA * .008) + q * q * B
         d = dA * (1 - q) + dB * q
         d /= np.linalg.norm(d)
         n = np.array([0, -d[2], d[1]])
         G.append(h + np.cos(a)[:, None] * [r, 0, 0] + np.sin(a)[:, None] * n * r)
         s.append(-1.)
-    for q, r in ((.15, .0198), (.75, .0205), (1.30, .0207), (1.34, .0150)):
+    for q, r in ((.15, .0169), (.75, .0171), (1.60, .0170), (2.40, .0162), (2.44, .0130)):
         h, d = at(m - q), at(m - q - .5) - at(m - q + .15)
         d /= np.linalg.norm(d)
         n = np.array([0, -d[2], d[1]])
@@ -69,9 +69,9 @@ def crane(Cl):
         n = AX_OEIL * [sg, 1, 1]
         cote = (G[..., 0] * sg > .003)
         d = np.linalg.norm(P - (P @ n)[..., None] * n, axis=2)
-        G += (-.0030 * np.exp(-(d / .0052) ** 2) * cote)[..., None] * n
-        Q = P - [0, .0015, .0078]
-        G += (.0021 * np.exp(-(Q[..., 1] / .0085) ** 2 - (Q[..., 2] / .0026) ** 2) * cote)[..., None] * (n + [0, 0, .15])
+        G += (-.0026 * np.exp(-(d / .0056) ** 2) * cote)[..., None] * n
+        Q = P - [0, .0015, 0] - np.stack([0 * P[..., 1], 0 * P[..., 1], .0070 - .16 * np.clip(P[..., 1], -.012, .014)], -1)
+        G += (.0030 * np.exp(-(Q[..., 1] / .0085) ** 2 - (Q[..., 2] / .0026) ** 2) * cote)[..., None] * (n + [0, 0, .15])
         Q = P - [0, .008, -.0100]
         G += (.0007 * np.exp(-(Q[..., 1] / .010) ** 2 - (Q[..., 2] / .005) ** 2) * cote)[..., None] * n
         Q = P - [0, -.0105, -.0025]
@@ -113,18 +113,19 @@ def paupieres(sg, ferme=0.):
     ar /= np.linalg.norm(ar)                                                   # vers l'arrière
     ha = np.cross(ar, n) * sg
     ha *= np.sign(ha[2])
-    ph = np.arange(15) / 14 * TAU
+    ph = np.arange(21) / 20 * TAU
     c, s = np.cos(ph), np.sin(ph)
     # ouverture, en degrés depuis le centre de l'œil : plus basse derrière que devant
-    haut = 20 - 11 * c - 3 * np.cos(2 * ph)
-    bas = 42 + 2 * c
-    o = np.where(s > 0, haut * s ** 2 + 62 * c ** 2, bas * s ** 2 + 62 * c ** 2)
+    y0 = .30 - .20 * c                                                         # la paupière du haut est une ligne qui pèse et tombe derrière
+    ligne = np.degrees(np.arcsin(np.clip(y0 / np.maximum(s, .05), -1, 1)))
+    bas = 30 + 3 * c
+    o = np.where(s > 0, -np.log(np.exp(-ligne / 7) + np.exp(-62 / 7)) * 7, bas * s ** 2 + 60 * c ** 2)
     if ferme:                                                                  # chez les oiseaux, c'est surtout la paupière du bas qui monte
         lig = np.where(s > 0, 12 * s + 3, -(12 * s) * -1 * 0 + 3)
         o = np.where(s > 0, o * (1 - ferme) + lig * ferme, o * (1 - ferme) + ferme * (-9 * np.abs(s) + 3))
         o = np.where(np.abs(c) > .8, o * 1.0, o)
     G = []
-    for dt, r in ((0, .00515), (9, .00600), (26, .00635), (50, .00600)):
+    for dt, r in ((0, .00540), (9, .00585), (26, .00590), (50, .00600)):
         t = np.radians(np.maximum(o, -30) + dt * np.where(s > 0, 1.15, .95))
         if dt == 50:
             t = np.radians(np.full(len(ph), 100.))
@@ -226,6 +227,7 @@ def peindre(Cl, H, W, relief):
     y = X[..., 1] + .0011 * bruit(h, W, (6, 8))
     gris = .27 + .10 * np.clip(-si, 0, 1) + .04 * np.clip(si - .8, 0, 1) / .2
     noir = lisse(.36, .50, si) * lisse(.99, .90, si) * lisse(-.0190, -.0120, y)
+    noir = noir * lisse(.97, .66, (np.arange(h) + .5)[:, None] / h + .05 * bruit(h, W, (12, 5)))      # la bande s'éteint dans la nuque
     gris = gris * (1 - noir) + .030 * noir
     d = np.minimum(*[np.linalg.norm(X - OEIL * [sg, 1, 1] - AX_OEIL * [sg, 1, 1] * .003, axis=2) for sg in (-1, 1)])
     # peau nue : du bec à l'œil, et autour de l'œil

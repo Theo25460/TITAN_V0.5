@@ -62,7 +62,7 @@ def formes(o):
     Te, U, Nn = reperes(C)
     u, v = grille(*COU_N)
     i = np.arange(len(u)) // (COU_N[1] + 1)
-    r = np.interp(u, o.tc, o.rc) * 1.22 + .0035
+    r = (np.interp(u, o.tc, o.rc) * 1.22 + .0035) * np.interp(u, [.50, .84, .945, .965, 1], [1, .93, .885, .80, .74])      # le haut du cou s'affine jusqu'à la nuque
     a = v * TAU
     plonge = np.clip(1 - u / .13, 0, 1)[:, None] ** 1.6 * [0, .030, -.062]       # la base du cou rentre sous les plumes du dos
     P['cou'] = C[i] + plonge + (U[i] * np.cos(a)[:, None] + Nn[i] * np.sin(a)[:, None]) * r[:, None], carre(Z_COU, v, u), tube(*COU_N)
@@ -319,7 +319,7 @@ class Bete:
         E['head'] = (rt, p)
         E['jaw'] = (Rt @ H.Rx(bec) @ Rt0.T, h + Rt @ np.array([0, -.018, -.006]))
         for k in 'LR':
-            E[f'eye_{k}'] = (rt, h + Rt @ np.array([COTE[k] * .0135, -.0135, .0055]))
+            E[f'eye_{k}'] = (rt, h + Rt @ HT.OEIL * [COTE[k], 1, 1])
         # pattes
         for k in 'LR':
             sg, F, re_ = COTE[k], np.asarray((pieds or s.pieds0)[k], float), (leve or {}).get(k, 0.)
@@ -540,15 +540,15 @@ def batir(o, b):
     Te, Uu, Nn = reperes(C70)
     Nn = -Nn if Nn[0, 1] > 0 else Nn
     nape = r.uniform(0, TAU, 26)
-    for tt, aa, jabot in ((o.jt, o.ja, True), (np.r_[r.uniform(.03, .95, 78), r.uniform(.955, .975, 26)], np.r_[r.uniform(0, TAU, 78), nape], False)):
+    for tt, aa, jabot in ((o.jt, o.ja, True), (np.r_[r.uniform(.03, .88, 78), r.uniform(.40, .88, 26)], np.r_[r.uniform(0, TAU, 78), nape], False)):
         ic = np.clip((tt * 69).round().astype(int), 0, 69)
         ou = Uu[ic] * np.cos(aa)[:, None] - Nn[ic] * np.sin(aa)[:, None]
         n = len(tt)
         D = np.array([0, .10, -1]) + ou * .12 + r.normal(0, .06, (n, 3)) if jabot else -Te[ic] + ou * .20 + r.normal(0, .07, (n, 3))
         lg = o.lot_cou.L[-n:] * 1.1 if jabot else np.interp(tt, [0, 1], [.050, .024]) * r.uniform(.8, 1.3, n)
-        cl = np.tile(o.c['clair'] * (.62 if jabot else .42), (n, 1)) * r.uniform(.6, 1.15, (n, 1)) * (1 if jabot else np.interp(tt, [0, .3], [.45, 1])[:, None])
+        cl = np.tile(o.c['clair'] * (.62 if jabot else .54), (n, 1)) * r.uniform(.6, 1.15, (n, 1)) * (1 if jabot else np.interp(tt, [0, .3], [.45, 1])[:, None])
         sg_ = 3 if jabot else 2
-        V, U, F, C, t, N = cartes(C70[ic] + ou * np.interp(tt, o.tc, o.rc)[:, None] * 1.1, D, ou, lg, np.full(n, .0080) if jabot else np.interp(tt, [0, 1], [.0105, .0060]), np.full(n, .1), sg_, 2 if jabot else 1, cl, cl * .9)
+        V, U, F, C, t, N = cartes(C70[ic] + ou * (np.interp(tt, o.tc, o.rc) * np.interp(tt, [.5, .84, 1], [1.1, 1.06, 1.0]))[:, None], D, ou, lg, np.full(n, .0080) if jabot else np.interp(tt, [0, 1], [.0105, .0060]), np.full(n, .1), sg_, 2 if jabot else 1, cl, cl * .9)
         ajoute(V, U, F, le_cou(np.repeat(tt * 6, 2 * (sg_ + 1))), C, N, vent=vent(t[:2 * (sg_ + 1)], len(V), .022 if jabot else .003))
     # aigrette
     lt = o.lot_tete
