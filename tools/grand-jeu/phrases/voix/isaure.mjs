@@ -29,7 +29,7 @@ export default {
     "charge-record": ["Jamais aussi lourd. J’ai vérifié que la marmite était toujours là."],
     "allure-mieux": ["Ton allure {deQuand}. J’ai levé le nez de la soupe, et c’est rare."],
     "nage-vite": ["Plus vite que d’habitude dans l’eau. Je ne demande pas quel poisson te suivait."],
-    "semaine-pleine": ["Quelle semaine. Assieds-toi, c’est moi qui raconte."],
+    "semaine-pleine": ["Assieds-toi. C’est au tour de la soupe de travailler."],
     "semaine-2": [
       "Deux cette semaine. J’ai souri, ne le répète pas.",
       "Deuxième de la semaine. La soupe a meilleur goût, va savoir pourquoi.",
@@ -75,6 +75,7 @@ export default {
     lendemain: [
       "Hier, tu as bougé. Aujourd’hui, c’est le feu qui travaille.",
       "J’ai repensé à ta séance d’hier. La soupe a failli attacher.",
+      "Viens près du feu. J’ai choisi une bûche qui prend son temps.",
     ],
     ordinaire: [
       "Ta séance {deQuand}. Je n’ai rien dit, mais j’ai vu.",

@@ -87,6 +87,7 @@ export default {
     lendemain: [
       "On parle encore de ta séance d’hier. Enfin, surtout moi.",
       "Ta séance d’hier ? Je viens de l’apprendre, je suis presque à l’heure.",
+      "Mes seaux sont vides et le banc est à l’ombre. Quelle belle nouvelle !",
     ],
     ordinaire: [
       "Il paraît que tu as fait une séance. Je confirme à tout le monde ?",

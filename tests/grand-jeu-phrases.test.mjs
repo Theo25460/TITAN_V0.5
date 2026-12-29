@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
 import { BANNIES, phrasesLongues } from "../tools/ecriture.mjs";
-import { phrase, possibles, remplir } from "../tools/grand-jeu/phrases/choisir.mjs";
+import { phrase, possibles, remplir, MEMOIRE } from "../tools/grand-jeu/phrases/choisir.mjs";
 import { faits, numero, RECUL } from "../tools/grand-jeu/phrases/faits.mjs";
 import { seanceDeTitan } from "../tools/grand-jeu/phrases/depuis-titan.mjs";
 import { SITUATIONS, SITUATION } from "../tools/grand-jeu/phrases/situations.mjs";
@@ -62,7 +62,7 @@ test("les phrases : rien qui culpabilise, pousse, compare, soigne ou vende, et a
     ["pousse", /tu (?:devrais|dois|peux mieux)|il faut que tu|prochaine fois|la prochaine|encore une séance|continue|n’abandonne|allez(?!\p{L})|objectif|demain/i],
     ["reproche", /enfin te|où étais|longtemps|absen|manqu|oubli[ée] de|paresse|flemme|seulement|dommage|tu n’as (?:pas|rien)/i],
     ["mesure en moins bien", /lente?(?!\p{L})|moins (?:bien|vite|loin|bon)|petite séance|mauvais(?:e)? séance/i],
-    ["corps, santé", /poids (?:de forme|corporel)|kilos?(?!\p{L})|calori|maigri|gross(?:e|ir)(?!\p{L})|muscl|jambe|mollet|ventre|cœur|souffl|transpir|sueur|fatigu|courbatur|bless|douleur|malade|santé|guéri|en forme(?!\p{L})|corps/i],
+    ["corps, santé", /poids (?:de forme|corporel)|kilos?(?!\p{L})|calori|maigri|gross(?:e|ir)(?!\p{L})|muscl|jambe|mollet|ventre|cœur|souffl|transpir|sueur|fatigu|courbatur|bless|douleur|malade|santé|guéri|en forme(?! de |\p{L})|corps/i],
     ["nourriture à gagner", /mérit|gagn[ée]e? (?:ton|ta|le|la) |récompense|régime/i],
     ["comparaison", /que les autres|que tout le monde|que moi|meilleur que|classement|champion/i],
     ["vente", /abonn|premium|payer|euros?(?!\p{L})|boutique/i],
@@ -148,7 +148,9 @@ test("« la semaine dernière » : du lundi au dimanche d'avant, rien d'autre", 
   assert.equal(quand(0), "aujourd’hui"); // mercredi
   assert.equal(quand(1), "hier");
   assert.equal(quand(2), "lundi");
-  assert.equal(quand(3), "la semaine dernière"); // dimanche
+  assert.equal(quand(3), "dimanche"); // moins de sept jours : on dit le jour
+  assert.equal(quand(6), "jeudi");
+  assert.equal(quand(7), "la semaine dernière");
   assert.equal(quand(9), "la semaine dernière"); // lundi d'avant
   assert.equal(quand(10), null); // encore un dimanche, mais celui d'il y a deux semaines
 });
@@ -228,7 +230,7 @@ function dementir(texte, situation, { logs, donnees = logs, complet, l }) {
   const n = (x) => numero(Training.dayOf(x)), auj = numero(JOUR), lundi = auj - 2, sain = (x) => !x.status, km = (x) => (x.unit === "km" ? x.val : null), min = (x) => x.details.duration || null;
   const avant = logs.filter((x) => x !== l && Date.parse(x.date) <= Date.parse(l?.date)), famille = (x) => familleDe(x.sport), freres = avant.filter((x) => famille(x) === famille(l)), nombre = (t) => Number(t.replace(/\s/g, "").replace(",", "."));
   const faux = [], exige = (vrai, quoi) => { if (!vrai) faux.push(quoi); }, dit = (motif) => texte.match(motif);
-  if (dit(/semaine dernière/)) exige(n(l) >= lundi - 7 && n(l) < lundi, "la semaine dernière");
+  if (dit(/semaine dernière/)) exige(n(l) >= lundi - 7 && n(l) < lundi && auj - n(l) >= 7, "la semaine dernière");
   if (dit(/(?<!\p{L})hier(?!\p{L})/u) && !dit(/farine d’hier/)) exige(n(l) === auj - 1, "hier");
   if (dit(/(?:séance|allure|vitesse|couru|roulé|marché|nagé|courir)[^.!?]* d?’?aujourd’hui/)) exige(n(l) === auj, "aujourd’hui");
   if (dit(/cette semaine|(?:première|deuxième)[^.]* de la semaine|semaine a sa première/i)) {
@@ -299,7 +301,8 @@ test("chaque phrase dit vrai, pour des milliers de journaux tirés au sort et to
       if (p.situation === "aucune") { assert.ok(complet && !logs.length); continue; }
       if (p.situation === "absence") { assert.ok(numero(JOUR) - numero(Training.dayOf(l)) >= 14); assert.doesNotMatch(texte, /\d|(?<!\p{L})(?:jours|semaines?|mois|séances?|depuis)(?!\p{L})/u, `l’accueil ne compte rien : ${texte}`); continue; }
       if (p.situation === "calme") { assert.ok(!l || numero(Training.dayOf(l)) !== numero(JOUR), texte); continue; }
-      const faux = dementir(texte, p.situation, { logs, donnees, complet, l });
+      const faux = dementir(texte, p.situation, { logs, donnees, complet, l }), nomme = /\{(?:quand|deQuand)\}/.test(p.modele) && ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"].indexOf(f.quand);
+      if (typeof nomme === "number" && nomme >= 0) { const age = numero(JOUR) - numero(Training.dayOf(l)); assert.ok(age >= 2 && age <= 6 && new Date(`${Training.dayOf(l)}T12:00:00Z`).getUTCDay() === nomme, texte); }
       assert.deepEqual(faux, [], `graine ${graine}, ${cleP}`);
     }
   }
@@ -340,6 +343,36 @@ test("deux voisins ne commentent pas le même exploit à la suite ; le plus rare
   const un = phrase({ habitant: "joren", ...entree(logs) }), deux = phrase({ habitant: "isaure", ...entree(logs), dites: [un.id] });
   assert.equal(SITUATION[un.situation].rang, 1);
   assert.notEqual(deux.situation, un.situation);
+});
+
+test("une seule mémoire pour le village : ni « la semaine dernière », ni le même chiffre, ni la même phrase deux fois de suite", () => {
+  const modeles = new Map([...HABITANTS, "commun"].map((h) => [h, 0]));
+  let touches = 0, rares = 0, permises = 0;
+  for (let graine = 1; graine <= 250; graine++) {
+    const t = tirage(graine), logs = journal(t);
+    if (!logs.length) continue;
+    const e = entree(logs, { complet: t.oui(0.8) }), dites = [], f = faits(e);
+    let avant = "", rareIlYA = Infinity;
+    for (let i = 0; i < 80; i++) {
+      const habitant = t.un([...HABITANTS, "inconnu"]), p = phrase({ habitant, ...e, dites: [...dites] }), ou = `graine ${graine} : ${avant} / ${p.texte}`;
+      assert.notEqual(p.id, dites.at(-1), ou);
+      assert.ok(!(avant.includes("la semaine dernière") && p.texte.includes("la semaine dernière")), ou);
+      const chiffres = (x) => [f.km && `${f.km} km`, f.metres && `${f.metres} m`, f.denivele && `${f.denivele} m de`, f.duree, f.heure].filter(Boolean).filter((c) => new RegExp(`(?<!\\d)${c.replace(/\s/g, "\\s")}(?!\\d)`).test(x));
+      assert.deepEqual(chiffres(avant).filter((c) => chiffres(p.texte).includes(c)), [], ou);
+      const rare = SITUATION[p.situation].rare;
+      if (rare) { assert.ok(rareIlYA >= MEMOIRE, `deux réactions rares trop proches. ${ou}`); rareIlYA = 0; rares++; } else rareIlYA++;
+      if (SITUATIONS.some((x) => x.rare && x.vraie(f))) permises++;
+      touches++; dites.push(p.id); avant = p.texte;
+      modeles.set(p.id.split("/")[0], (modeles.get(p.id.split("/")[0]) || 0) + 1);
+    }
+  }
+  assert.ok(touches > 10000 && rares > 0 && rares / permises < 0.04, `${rares} sur ${permises}`);
+  for (const [h, n] of modeles) assert.ok(n > 0, `${h} ne parle jamais`);
+});
+
+test("le lendemain, chacun a trois façons d'aimer ne rien faire ; les grosses semaines n'appellent aucune admiration", () => {
+  for (const h of HABITANTS) assert.ok(VOIX[h].phrases.lendemain.length >= 3, h);
+  for (const p of TOUTES.filter((x) => SITUATION[x.situation].rare)) assert.doesNotMatch(p.modele, /bravo|respect|chapeau !|impressionn|belle|record|solide|encore|vite/i, p.modele);
 });
 
 test("PHRASES.md contient toutes les phrases, à jour", () => {

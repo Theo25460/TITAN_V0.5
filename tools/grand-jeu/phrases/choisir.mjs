@@ -32,6 +32,15 @@ function dansLaVoix(v, f) {
   return liste;
 }
 
+/** De quoi parle une phrase déjà dite : « km », « duree », « quand »… Deux phrases de suite ne citent pas le même chiffre ni le même jour. */
+const reperes = (modele) => new Set([...[...modele.matchAll(TROUS)].map(([, nom]) => ({ minutes: "duree", deQuand: "quand" })[nom] || nom), ...(/\d km|ilom/.test(modele) ? ["km"] : [])]);
+function modeleDe(id, voix) {
+  const [v, s, h] = String(id || "").split("/");
+  return ((v === COMMUN.id ? COMMUN : voix[v])?.phrases[s] || []).map((p) => lire(p).modele).find((m) => empreinte(m).toString(36) === h) || "";
+}
+/** Une préférence : elle s'efface si elle ne laisse plus rien à dire. */
+const garder = (liste, test) => { const reste = liste.filter(test); return reste.length ? reste : liste; };
+
 /**
  * @param {object} entree
  * @param {string} entree.habitant « joren », « lison »… Un habitant sans voix à lui parle avec voix/commun.mjs.
@@ -39,21 +48,23 @@ function dansLaVoix(v, f) {
  * @param {object[]} [entree.historique] Les séances d'avant, les plus récentes, sans trou.
  * @param {boolean} [entree.complet] Vrai seulement si l'historique contient tout le journal.
  * @param {string} entree.jour Le jour de la personne : « 2026-12-29 ».
- * @param {string[]} [entree.dites] Les « id » déjà rendus, du plus ancien au plus récent.
+ * @param {string[]} [entree.dites] Les « id » déjà rendus, du plus ancien au plus récent. UNE liste pour tout le village, pas une par habitant.
  * @returns {{id: string, situation: string, texte: string}}
  */
 export function phrase({ habitant, derniere = null, historique = [], complet = false, jour, dites = [], voix = VOIX }) {
-  const f = faits({ derniere, historique, complet, jour }), toutes = possibles(habitant, f, voix), recentes = dites.slice(-MEMOIRE);
-  let reste = toutes.filter((p) => !recentes.includes(p.id));
-  if (!reste.length) { // tout a été dit : la plus ancienne revient, jamais celle qu'on vient d'entendre
-    const vieille = [...toutes].sort((a, b) => recentes.lastIndexOf(a.id) - recentes.lastIndexOf(b.id))[0];
-    reste = [vieille];
-  } else { // deux voisins ne commentent pas la même chose l'un après l'autre
-    const sujet = String(recentes.at(-1) || "").split("/")[1], autres = reste.filter((p) => p.situation !== sujet || SITUATION[sujet].rang >= 4);
-    if (autres.length) reste = autres;
+  const f = faits({ derniere, historique, complet, jour }), recentes = dites.slice(-MEMOIRE), avant = recentes.at(-1) || "", sujet = avant.split("/")[1];
+  const cites = reperes(modeleDe(avant, voix)), tirage = (n, ...sel) => empreinte([habitant, jour, f.seance?.id || "", avant, recentes.length, ...sel].join("|")) % n;
+  const rare = (p) => SITUATION[p.situation].rare, permis = !recentes.some((id) => SITUATION[id.split("/")[1]]?.rare) && tirage(4, "rare") === 0;
+  let reste = garder(possibles(habitant, f, voix), (p) => p.id !== avant);
+  reste = garder(reste, (p) => ![...reperes(p.modele)].some((r) => cites.has(r)));
+  reste = garder(reste, (p) => permis || !rare(p));
+  const neuves = reste.filter((p) => !recentes.includes(p.id));
+  if (!neuves.length) reste = [[...reste].sort((a, b) => recentes.lastIndexOf(a.id) - recentes.lastIndexOf(b.id))[0]]; // tout a été dit : la plus ancienne revient
+  else { // deux voisins ne commentent pas la même chose l'un après l'autre
+    reste = garder(neuves, (p) => p.situation !== sujet || SITUATION[sujet].rang >= 4);
     const rang = Math.min(...reste.map((p) => p.rang));
     reste = reste.filter((p) => p.rang === rang);
   }
-  const p = reste[empreinte([habitant, jour, f.seance?.id || "", recentes.at(-1) || "", recentes.length].join("|")) % reste.length];
+  const p = reste[tirage(reste.length)];
   return { id: p.id, situation: p.situation, texte: remplir(p.modele, f) };
 }

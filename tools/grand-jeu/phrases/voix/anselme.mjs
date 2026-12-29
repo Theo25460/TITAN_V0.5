@@ -32,7 +32,7 @@ export default {
     "longue-marche": ["Ta plus longue marche, {km} km. J’ai usé un crayon rien qu’à l’écrire."],
     "denivele-record": ["{denivele} m de montée, jamais autant. J’ai tourné le cahier dans la hauteur."],
     "allure-mieux": ["Quelle allure, {quand} ! J’ai mis un point d’exclamation, je n’en mets jamais."],
-    "semaine-pleine": ["Ta semaine prend toute la page. J’ai fini dans la marge."],
+    "semaine-pleine": ["Ta semaine prend toute la page. Laisse-moi le temps de sécher l’encre."],
     "semaine-1": ["Première séance de la semaine. J’ai mis la date, et du premier coup."],
     "semaine-2": [
       "Deuxième de la semaine. J’avais laissé de la place, figure-toi.",
@@ -76,7 +76,11 @@ export default {
     cardio: ["Ta séance va plus vite que mon crayon. J’ai mis des flèches."],
     precision: ["Un jeu d’adresse ! Moi je vise l’encrier. Parfois."],
     multi: ["Plusieurs sports dans une séance. J’ai sorti la grande règle."],
-    lendemain: ["Hier, j’ai écrit une demi-page sur toi. Aujourd’hui, je corrige les fautes."],
+    lendemain: [
+      "Hier, j’ai écrit une demi-page sur toi. Aujourd’hui, je corrige les fautes.",
+      "Aujourd’hui, page blanche. C’est joli aussi, une page blanche.",
+      "J’ai fermé le cahier et ouvert un pot de miel. Belle journée.",
+    ],
     ordinaire: [
       "Ta séance {deQuand} est dans le cahier. Juste entre la pluie et un fromage.",
       "J’ai noté ta séance. J’hésite juste sur l’orthographe de « épatant ».",

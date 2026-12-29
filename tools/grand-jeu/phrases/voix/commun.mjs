@@ -32,6 +32,7 @@ export default {
     lendemain: [
       "On m’a raconté ta séance d’hier. J’ai demandé les détails.",
       "Tu regardes le village ? Prends ton temps, on est bien.",
+      "On prend l’air devant la porte. Il y a une chaise de plus.",
     ],
     ordinaire: [
       "Ta séance {deQuand} ? On m’en a parlé, en bien.",

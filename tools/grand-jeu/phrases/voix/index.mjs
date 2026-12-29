@@ -9,7 +9,14 @@ import sacha from "./sacha.mjs";
 import marthe from "./marthe.mjs";
 import gil from "./gil.mjs";
 import anselme from "./anselme.mjs";
+import ruben from "./ruben.mjs";
+import solene from "./solene.mjs";
+import basile from "./basile.mjs";
+import thais from "./thais.mjs";
+import cyprien from "./cyprien.mjs";
+import maia from "./maia.mjs";
+import nine from "./nine.mjs";
 import commun from "./commun.mjs";
 
 export const COMMUN = commun;
-export const VOIX = Object.fromEntries([isaure, tomaz, joren, lison, odile, sacha, marthe, gil, anselme].map((v) => [v.id, v]));
+export const VOIX = Object.fromEntries([isaure, tomaz, joren, lison, odile, sacha, marthe, gil, anselme, ruben, solene, basile, thais, cyprien, maia, nine].map((v) => [v.id, v]));

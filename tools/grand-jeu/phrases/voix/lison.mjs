@@ -26,14 +26,14 @@ export default {
     "charge-record": ["Tu n’avais jamais soulevé aussi lourd ! Mon sac de farine te salue."],
     "allure-mieux": ["Impressionnante, ton allure {deQuand} ! J’en ai oublié mon pain au four."],
     "velo-vite": ["À vélo, à cette vitesse, mon pain arriverait encore brûlant !"],
-    "semaine-pleine": ["Quelle semaine ! Raconte-moi tout, je pétris en écoutant."],
+    "semaine-pleine": ["Quelle semaine ! Viens t’asseoir. Je pétris et toi, tu ne fais rien."],
     "semaine-1": ["Première séance de la semaine ! Ça sent la première fournée."],
     "semaine-2": [
       "Déjà la deuxième de la semaine ? J’ai encore la farine d’hier sur le nez !",
       "Deux séances cette semaine ! J’ai fait une brioche à deux têtes, regarde.",
     ],
     "semaine-3": ["Trois séances cette semaine ! J’ai mis trois graines sur ton petit pain."],
-    "deux-fois": ["Deux séances le même jour ! Une par fournée, comme moi."],
+    "deux-fois": ["Deux séances le même jour ? Assieds-toi, il y a une tarte à surveiller."],
     ensemble: ["Une séance à plusieurs ! Vous étiez combien, que je compte les parts ?"],
     tot: ["Une séance à {heure} ! Moi qui croyais parler toute seule à mon four."],
     tard: ["Une séance à {heure} ? Je ronflais déjà dans la farine."],
@@ -72,6 +72,7 @@ export default {
     lendemain: [
       "La pâte repose. Viens, on la regarde gonfler.",
       "Ta séance d’hier, tu me la racontes ? La pâte a tout son temps.",
+      "Rien ne presse. J’ai du pain tiède et de la confiture.",
     ],
     ordinaire: [
       "Tu as fait ta séance et moi des petits pains. Belle équipe !",

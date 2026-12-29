@@ -26,7 +26,7 @@ export default {
     "denivele-record": ["{denivele} m de montée, jamais autant. Je n’ai pas d’échelle pour ça."],
     "allure-mieux": ["Impressionnant. J’ai posé le marteau pour regarder ton allure {deQuand}."],
     "velo-vite": ["Tu roulais plus vite que d’habitude. J’ai entendu les roues chanter."],
-    "semaine-pleine": ["Ta semaine est belle comme une charpente. Rien ne dépasse."],
+    "semaine-pleine": ["Pose tes outils. Je t’ai gardé un bout de banc, côté soleil."],
     "semaine-1": ["La semaine a sa première poutre. Bon."],
     "semaine-2": [
       "Deux cette semaine. Une poutre à chaque bout, ça tient.",
@@ -77,6 +77,7 @@ export default {
     lendemain: [
       "La colle sèche. On ne touche à rien.",
       "Ta séance d’hier tient toujours. J’ai vérifié.",
+      "J’ai fini le banc. Reste à l’essayer, et ça peut durer.",
     ],
     ordinaire: [
       "Séance faite. Bon. C’est du solide.",

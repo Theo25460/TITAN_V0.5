@@ -1,9 +1,11 @@
 /* Les situations, de la plus rare à la plus courante. rang 1 : un jalon. 2 : un progrès mesuré. 3 : un trait de la séance ou de la semaine.
    4 : le sport, ou le lendemain. 5 : ce qui est toujours vrai. La fonction prend le plus petit rang où l'habitant a quelque chose à dire.
+   RARES : TITAN récompense la régularité, jamais le surentraînement. Ces réactions sont tendres, sans admiration, et sortent peu.
    Ajouter une situation : une ligne ici, puis des phrases dans voix/. L'ordre d'ici est celui de PHRASES.md. */
 import { AUSSI } from "./sports.mjs";
 
 const APIED = ["course", "trail", "tapis", "marche", "rando"], EN_ROUTE = ["course", "trail", "marche", "rando", "velo"];
+const RARES = ["semaine-pleine", "deux-jours", "deux-fois"];
 const est = (...genres) => (f) => genres.includes(f.genre);
 const sport = (g) => (f) => Boolean(f.recente) && (f.genre === g || AUSSI[f.genre] === g);
 const jour = (nom) => (f) => f.nomDuJour === nom && f.age <= 7;
@@ -45,11 +47,11 @@ export const SITUATIONS = [
   ["allure-mieux", 2, "À pied, plus vite que d’habitude", (f) => Boolean(f.plusVite) && est(...APIED)(f)],
   ["velo-vite", 2, "À vélo, plus vite que d’habitude", (f) => Boolean(f.plusVite) && f.genre === "velo"],
   ["nage-vite", 2, "À la nage, plus vite que d’habitude", (f) => Boolean(f.plusVite) && f.famille === "natation"],
-  ["semaine-pleine", 2, "Cinq séances ou plus dans la semaine", (f) => f.cetteSemaine && f.dansLaSemaine >= 5],
 
   ["semaine-1", 3, "Première séance de la semaine", (f) => f.cetteSemaine && f.dansLaSemaine === 1],
   ["semaine-2", 3, "Deuxième séance de la semaine", (f) => f.cetteSemaine && f.dansLaSemaine === 2],
   ["semaine-3", 3, "Troisième séance de la semaine", (f) => f.cetteSemaine && f.dansLaSemaine === 3],
+  ["semaine-pleine", 3, "Cinq séances ou plus dans la semaine", (f) => f.cetteSemaine && f.dansLaSemaine >= 5],
   ["deux-jours", 3, "Deux jours de suite", (f) => f.recente && f.deuxJours],
   ["deux-fois", 3, "Deux séances le même jour", (f) => f.recente && f.deuxFois],
   ["regularite", 3, "Au moins quatre semaines de suite", (f) => f.cetteSemaine && f.semainesDeSuite >= 4],
@@ -100,6 +102,6 @@ export const SITUATIONS = [
 
   ["ordinaire", 5, "Une séance comme les autres", (f) => Boolean(f.recente)],
   ["calme", 5, "Un jour sans séance", (f) => Boolean(f.calme)],
-].map(([id, rang, titre, vraie]) => ({ id, rang, titre, vraie: (f) => Boolean(vraie(f)) }));
+].map(([id, rang, titre, vraie]) => ({ id, rang, titre, rare: RARES.includes(id), vraie: (f) => Boolean(vraie(f)) }));
 
 export const SITUATION = Object.fromEntries(SITUATIONS.map((s) => [s.id, s]));

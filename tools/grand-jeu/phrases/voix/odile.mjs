@@ -21,7 +21,7 @@ export default {
     "denivele-record": ["{denivele} m de montée, jamais autant ! La vue était comment ?"],
     "allure-mieux": ["Ton allure {deQuand}, quel courant d’air ! Mes lettres se sont envolées."],
     "velo-vite": ["Plus vite que d’habitude à vélo ! Mon chapeau te cherche encore."],
-    "semaine-pleine": ["Ta semaine est plus remplie que mon panier. Et j’ai compté les pommes."],
+    "semaine-pleine": ["Ta semaine est remplie comme mon panier. On le pose et on croque une pomme ?"],
     "semaine-1": ["Ta semaine est partie ! Mon courrier aussi, mais du mauvais côté."],
     "semaine-2": [
       "Deuxième de la semaine ! J’en glisse un mot à chaque porte.",
@@ -58,6 +58,7 @@ export default {
     lendemain: [
       "Pas de courrier pour l’instant. Je te pèle une pomme ?",
       "Ta séance d’hier est arrivée avec le courrier. Elle avait un joli timbre.",
+      "Je fais une pause sous le pommier. Il y a de la place.",
     ],
     ordinaire: [
       "Ta séance {deQuand} a fait le tour des portes. C’est moi, pardon.",

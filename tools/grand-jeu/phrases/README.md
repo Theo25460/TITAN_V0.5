@@ -10,12 +10,16 @@ import { seanceDeTitan } from "./depuis-titan.mjs";
 
 const seances = journal.map(seanceDeTitan).filter(Boolean); // de la plus récente à la plus ancienne
 const p = phrase({ habitant: "joren", derniere: seances[0] ?? null, historique: seances.slice(1), complet: true, jour: "2026-12-29", dites });
-dites = [...dites, p.id].slice(-MEMOIRE); // à garder par l'appelant, pour tout le village
+dites = [...dites, p.id].slice(-MEMOIRE); // UNE liste pour tout le village, gardée par l'appelant d'une ouverture à l'autre
 // p = { id, situation, texte }
 ```
 
 `phrase` est une fonction pure : même entrée, même phrase. Elle ne lit ni l'horloge, ni le stockage, ni le réseau. Sans `dites`, elle
-redonne la même phrase dans la journée ; avec, jamais deux fois la même à la suite.
+redonne la même phrase dans la journée.
+
+- `habitant` : isaure, tomaz, joren, lison, odile, sacha, marthe, gil, anselme, ruben, solene, basile, thais, cyprien, maia, nine (sans accent).
+- `dites` : **une seule liste, commune à tout le village**, jamais une par habitant. C'est elle qui empêche deux voisins de dire à la suite la
+  même phrase, « la semaine dernière » ou le même chiffre.
 
 - `jour` : le jour de la personne, dans son fuseau, pas en UTC.
 - `complet` : vrai seulement si l'historique contient **tout** le journal. Dans le doute, faux : les phrases « jamais », « premier », « ta plus
@@ -29,12 +33,16 @@ une valeur manque n'est pas proposée.
 
 | La phrase dit | Il faut |
 |---|---|
-| « la semaine dernière » | du lundi au dimanche d'avant |
+| « hier », « mardi » | moins de sept jours |
+| « la semaine dernière » | sept jours ou plus, et du lundi au dimanche d'avant |
 | « plus vite que d'habitude » | trois séances du même sport, à 25 % près de la même distance, même terrain, dénivelé proche, durée saisie ; 2 % de mieux que la médiane |
 | « ta meilleure allure », « jamais », « premier 10 km » | tout l'historique, huit séances sur huit semaines, aucune mesure manquante |
 | une heure (« à 5 h 40 ») | une montre, un fichier ou le GPS. L'heure d'une saisie à la main n'est pas sûre |
 
 « Première séance » veut dire la première notée dans TITAN. Après quatorze jours sans séance, l'habitant accueille, sans compter les jours.
+
+TITAN récompense la régularité, jamais le surentraînement. Deux séances le même jour, deux jours de suite, cinq séances dans la semaine
+(`RARES` dans `situations.mjs`) : une réaction tendre, sans admiration, une fois au plus toutes les 40 phrases. Le lendemain, le repos est un bon moment.
 
 ## Ajouter
 

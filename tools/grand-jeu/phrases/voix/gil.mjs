@@ -23,7 +23,7 @@ export default {
       "Deux cette semaine. Comme un bon ricochet, ça repart tout seul.",
       "Deuxième de la semaine. Je l’ai dit au lac, tout bas.",
     ],
-    "deux-jours": ["Deux jours de suite. Même le héron a tourné la tête."],
+    "deux-jours": ["Deux jours de suite. Viens, on va regarder l’eau ne rien faire."],
     regularite: ["Chaque semaine, j’entends que ça bouge. J’aime bien ce bruit."],
     "retour-sport": ["Ce sport-là, je connaissais son bruit. Ça fait plaisir de le réentendre."],
     "allure-egale": ["Même allure que d’habitude. Tes pas, je les reconnais sans me retourner."],
@@ -64,6 +64,7 @@ export default {
     lendemain: [
       "Chut. Aujourd’hui, on écoute.",
       "Hier, ça bougeait. Aujourd’hui le lac est lisse, j’aime les deux.",
+      "Aujourd’hui, je n’ai même pas mis d’hameçon. C’est encore mieux.",
     ],
     ordinaire: [
       "J’ai senti une petite vague, {quand}. C’était ta séance.",

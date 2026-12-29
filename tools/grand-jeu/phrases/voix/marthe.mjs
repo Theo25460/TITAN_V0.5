@@ -53,6 +53,7 @@ export default {
     lendemain: [
       "Hier j’ai semé. Aujourd’hui je regarde la terre, c’est passionnant.",
       "Ta séance d’hier est bien plantée. On n’y touche pas.",
+      "Je me suis assise entre les salades. On est très bien, entre salades.",
     ],
     ordinaire: [
       "Ta séance a bien pris. Je m’y connais.",

@@ -41,7 +41,7 @@ export default {
     ],
     "semaine-3": ["Trois séances ! Ça fait un triangle, et personne ne bat un triangle."],
     "deux-jours": ["Deux jours de suite ! Moi, j’ai perdu mon chapeau deux jours de suite."],
-    "deux-fois": ["Deux fois dans la journée ! C’est permis ? Alors moi aussi, je rejoue."],
+    "deux-fois": ["Deux fois le même jour ? Moi, ce que je fais deux fois, c’est la sieste."],
     "plusieurs-sports": ["Tu changes de jeu dans la semaine ! On va bien s’entendre."],
     "retour-sport": ["Oh, ce jeu-là ! Il est ressorti du coffre !"],
     ensemble: ["Une séance à plusieurs ! C’est qui, l’arbitre ?"],
@@ -90,6 +90,7 @@ export default {
     lendemain: [
       "Je joue à ne rien faire. Je perds déjà.",
       "Hier, c’était ton tour. Aujourd’hui je jongle, regarde ! Raté.",
+      "On regarde les nuages ? Celui-là, c’est un âne ou une chaussure.",
     ],
     ordinaire: [
       "Tu as fait ta séance, et moi un château de galets. Il penche !",

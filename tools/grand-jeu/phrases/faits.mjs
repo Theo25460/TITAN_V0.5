@@ -47,7 +47,8 @@ export function faits({ derniere = null, historique = [], complet = false, jour 
 
   /* Quand */
   const lundi = lundiDe(auj), cetteSemaine = s.n >= lundi, semaineDerniere = !cetteSemaine && s.n >= lundi - 7, nomDuJour = JOURS[rang(s.n)];
-  f.quand = age === 0 ? "aujourd’hui" : age === 1 ? "hier" : cetteSemaine ? nomDuJour : semaineDerniere ? "la semaine dernière" : null;
+  // Mardi, on dit « dimanche », pas « la semaine dernière » : ces mots-là attendent sept jours.
+  f.quand = age === 0 ? "aujourd’hui" : age === 1 ? "hier" : age < 7 ? nomDuJour : semaineDerniere ? "la semaine dernière" : null;
   f.deQuand = f.quand && (/^[ah]/.test(f.quand) ? `d’${f.quand}` : `de ${f.quand}`);
   Object.assign(f, { cetteSemaine, semaineDerniere, nomDuJour, samediPasse: nomDuJour === "samedi" && age >= 2 && age <= 7 });
 
