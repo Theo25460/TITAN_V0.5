@@ -6,13 +6,13 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 28/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9, F22, F23, F24, F27, F15, F37, F21, F36, F38 et F28. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F15, F21, F22, F23, F24, F27, F28, F36, F37, F38, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 29/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9, F22, F23, F24, F27, F15, F37, F21, F36, F38, F28, F18, F20 et F25. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F15, F18, F20, F21, F22, F23, F24, F25, F27, F28, F36, F37, F38, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
 | Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **40 migrations, non appliquées**, en 29 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « La même séance » (F18) attend `screens.meme_seance`, à ouvrir après `screens.cordee_commune`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`, « Mon carnet » (F21) attend `screens.carnet`. La liste complète est dans Administration › Drapeaux |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « La même séance » (F18) attend `screens.meme_seance`, à ouvrir après `screens.cordee_commune`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`, « Mon carnet » (F21) attend `screens.carnet`, la crête du plan (F20) attend `screens.crete_plan`, les trouvailles et le compagnon (F25) attendent `screens.trouvailles`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Progrès par sport | Un sport choisi dans Progrès répond d'abord à « est-ce que je progresse ? » : coups au golf, points à l'arc, plus longue tenue, cinq derniers matchs. Deux séances différentes ne se comparent jamais ; TITAN dit alors ce qui manque. De nouveaux records apparaissent sans fête, calculés sur les séances déjà notées. Rien pour le parachutisme, la plongée et l'apnée (F6) |
@@ -380,6 +380,21 @@ pas de réparer en ligne.
   phrase dit pourquoi ; après une lecture en échec, « Réessayer ». Jamais un village vide ni un personnage sans ses pièces, même un instant.
   Écrans du site regardés à 390 et 1280 px. Écrans de l'application regardés une fois, dans l'aperçu Web du dépôt (412 px, données fictives) :
   `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
+- **Les trouvailles et le compagnon** (F25) : `screens.trouvailles` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà
+  enregistrées ; seul le paysage choisi reste sur l'appareil. Les images sont définitives : quatre-vingts trouvailles,
+  trente-six poses et neuf paysages, 4,6 Mo en tout sur le site. Une page du carnet en charge moins de 100 Ko, une scène moins de 120 Ko.
+  `node --test tests/trouvailles-images.test.mjs` les vérifie, avec leur poids.
+  1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune de ces images n'est chargée ;
+  2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des séances, le carnet est rempli d'un coup, sans scène rejouée ;
+     le premier jour actif suivant apporte une trouvaille, une deuxième séance le même jour n'en ajoute pas ; la page dit ce qui donne chacune des
+     autres. Puis ouvrir pour tous (**ACCORD**) ;
+  3. publier l'application. Une application plus ancienne ne montre rien.
+
+  Rien ne se tire au sort, ne s'achète ni ne se perd : après une pause, le carnet et le compagnon sont tels quels. Fermer le drapeau retire les
+  écrans, tout de suite ; tout revient tel quel à la réouverture. Sur un appareil neuf, même règle que le hameau et le personnage, juste au-dessus.
+- **La ligne de l'Accueil** (personnage, trouvailles, hameau) : une seule des trois se montre, celle qui est le plus près de sa prochaine étape. À moins
+  de dix points d'écart, la moins vue récemment passe ; après trois jours actifs de suite, elle laisse la place. `tests/accueil-jeu.test.mjs` simule
+  une année : chacune se montre au moins un jour sur cinq.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 34, suppression du compte version 14, règles version 4. Ils nomment la Cordée, les

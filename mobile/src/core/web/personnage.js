@@ -38,6 +38,11 @@
       suivante: entier && suivante ? { id: suivante.id, jours: suivante.jours, reste: suivante.jours - jours } : null,
     };
   }
+  /** La part du chemin déjà faite entre la pièce d'avant et la suivante, de 0 à 1 ; null quand rien n'est annoncé. */
+  function part(e) {
+    const avant = PIECES[e.rang - 1]?.jours || 0;
+    return e.suivante ? Math.max(0, (e.jours - avant) / (e.suivante.jours - avant)) : null;
+  }
   /** Le même personnage à la fin d'un jour passé (« AAAA-MM-JJ »). Sans la mémoire : ce jour-là, elle n'existait pas. */
   const etatAu = (logs, jour, o = {}) => etat((logs || []).filter((l) => T().dayOf(l) <= jour), { ...o, memoire: null });
   const premierJour = (logs, o = {}) => [...P().activeDays(comptees(logs, o))].sort()[0] ?? null;
@@ -76,6 +81,6 @@
     return { acquis: Math.max(m.acquis, seuil), vu: vue ? Math.max(m.vu, seuil) : m.vu, objets: union(m.objets, e.objets), vus: vue ? union(m.vus, e.objets) : m.vus };
   }
 
-  root.TitanPersonnage = { PIECES, OBJETS, etat, etatAu, premierJour, comparaisons, rapproche, scene, retenir };
+  root.TitanPersonnage = { PIECES, OBJETS, etat, part, etatAu, premierJour, comparaisons, rapproche, scene, retenir };
   if (typeof module !== "undefined") module.exports = root.TitanPersonnage;
 })(typeof window === "undefined" ? globalThis : window);

@@ -35,7 +35,11 @@
     "teinte-force": { "valeur": "#1D2444", "natif": "tintForce", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
     "teinte-technique": { "valeur": "#2A2142", "natif": "tintTechnique", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
     "teinte-jeu": { "valeur": "#12301F", "natif": "tintJeu", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
-    "teinte-mobilite": { "valeur": "#222B34", "natif": "tintMobilite", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" }
+    "teinte-mobilite": { "valeur": "#222B34", "natif": "tintMobilite", "usage": "Case d’une séance, sport de cette famille : la couleur du sport en fond" },
+    "papier": { "valeur": "#ECE7DB", "natif": "papier", "usage": "La page du carnet de trouvailles, et elle seule" },
+    "sur-papier": { "valeur": "#2A241C", "natif": "surPapier", "usage": "Encre sur le papier" },
+    "sur-papier-2": { "valeur": "#51493D", "natif": "surPapier2", "usage": "Texte secondaire sur le papier" },
+    "papier-creux": { "valeur": "#DDD6C6", "natif": "papierCreux", "usage": "Trait et état pressé sur le papier" }
   },
   "espaces": {
     "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg"] },

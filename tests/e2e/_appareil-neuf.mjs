@@ -1,13 +1,13 @@
 /* Un appareil neuf : le compte a des mois de séances, et rien n'en est encore ici. La lecture du journal attend, échoue ou répond selon
-   window.journal.etat ; « etatsVus » note tout ce que le hameau ou le personnage a montré, même un instant. */
+   window.journal.etat ; « etatsVus » note tout ce que le hameau, le personnage ou le carnet de trouvailles a montré, même un instant. */
 export const JOURNAL = `;(() => { const c = window.titanClient, from = c.from.bind(c), j = window.journal = { etat: localStorage.getItem("essai_journal") || "", suites: [], mettre(e) { j.etat = e; if (e !== "attend") j.suites.splice(0).forEach((f) => f()); } };
   c.from = (table) => { const b = from(table); if (table !== "training_logs") return b; const then = b.then;
     b.then = (ok, ko) => new Promise((f) => (j.etat === "attend" ? j.suites.push(f) : f())).then(() => (j.etat === "panne" ? { data: null, error: { message: "TypeError: Failed to fetch" } } : new Promise((f, r) => then(f, r)))).then(ok, ko); return b; };
-  window.etatsVus = []; new MutationObserver(() => { for (const x of document.querySelectorAll(".ha-image[data-etat], .pn-figure[data-rang]")) { const e = x.dataset.etat || x.dataset.rang; if (!window.etatsVus.includes(e)) window.etatsVus.push(e); } }).observe(document, { subtree: true, childList: true, attributes: true }); })();`;
+  window.etatsVus = []; new MutationObserver(() => { for (const x of document.querySelectorAll(".ha-image[data-etat], .pn-figure[data-rang], .tr-page[data-total]")) { const e = x.dataset.etat || x.dataset.rang || x.dataset.total; if (!window.etatsVus.includes(e)) window.etatsVus.push(e); } }).observe(document, { subtree: true, childList: true, attributes: true }); })();`;
 /** f : la page déjà ouverte avec « ajout: JOURNAL ». Tout ce que l'appareil a retenu s'en va, le processeur est ralenti, puis l'écran s'ouvre.
     journal : "attend", "panne" ou "" (répond). */
 export async function vider(f, journal, chemin) {
-  await f.page.evaluate((e) => { localStorage.setItem("essai_journal", e); Object.keys(localStorage).filter((k) => /^titan_(hameau|personnage)_v1:/.test(k)).forEach((k) => localStorage.removeItem(k)); }, journal);
+  await f.page.evaluate((e) => { localStorage.setItem("essai_journal", e); Object.keys(localStorage).filter((k) => /^titan_(hameau|personnage|trouvailles)_v1:/.test(k)).forEach((k) => localStorage.removeItem(k)); }, journal);
   const bases = await f.page.evaluate(async () => (await indexedDB.databases()).map((b) => b.name));
   await f.context.addInitScript((noms) => { if (sessionStorage.getItem("essai_neuf")) return; sessionStorage.setItem("essai_neuf", "1"); noms.forEach((n) => indexedDB.deleteDatabase(n)); }, bases);
   await (await f.context.newCDPSession(f.page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });

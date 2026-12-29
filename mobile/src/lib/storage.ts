@@ -57,6 +57,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.accords.",
   // F24: the name of the village, what the person placed there and whom they met.
   "titan.hameau.",
+  // F25: what was found and already seen, who goes along and in front of which landscape.
+  "titan.trouvailles.",
 ];
 
 type ErasureListener = (owner: string) => void;
