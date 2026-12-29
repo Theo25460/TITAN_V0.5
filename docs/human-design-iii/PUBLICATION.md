@@ -378,10 +378,23 @@ pas de réparer en ligne.
      sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
      fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
      Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
-  3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
+  3. régler un écart dans la politique de confidentialité, **avant d'ouvrir ce drapeau** : l'article 3 dit que la bibliothèque de parcours n'est
+     « jamais partagée », et l'article 4 que le parcours d'une sortie proposée se voit par ceux qui viennent. L'article 3 n'a pas été changé : son
+     nouveau texte est à écrire, puis à valider par Théo (**ACCORD**). La note de Google Play suit la même règle : première ligne du § 4 quinquies
+     de `mobile/docs/PUBLIER_PLAY_CONSOLE.md` ;
+  4. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
      À la première lecture, un ancien blocage s'applique : la personne bloquée sort de l'équipe ouverte par celle qui l'a bloquée, une équipe de deux se
      sépare. Refermer le drapeau ne les réunit pas ;
-  4. pour retirer aussi `v2-27` de la base, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
+  5. pour retirer aussi `v2-27` de la base, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
+- **Le tracé montré aux amis** (F41) : `screens.traces_amis` s'ouvre dans cet ordre :
+  1. appliquer `v2-42`, après `v2-38` (**ACCORD**) ;
+  2. mettre en ligne les textes légaux avec le site (**ACCORD**). Réponse de Théo du 29/12/2026, mot pour mot : « oui je suis d'accord pour les textes de
+     confidentialité ». La question : « Tu es d'accord avec ces textes de confidentialité pour le parcours des amis ? ». Théo en avait lu un résumé, pas
+     le texte entier : tracé montré par choix et à partir de 15 ans ; dessin sans carte, lieu ni heure ; au moins 300 m cachés autour du départ et de
+     l'arrivée sauf si la personne l'enlève ; 90 jours au plus ; un départ peut finir par se deviner ; aucun juriste n'a relu. Cet accord garde les textes
+     dans `design/hd3`. Il ne couvre ni la mise en ligne, ni l'ouverture du drapeau, ni un envoi à Google, ni un changement de l'article 3 sur la bibliothèque ;
+  3. répondre à Google Play : § 4 quinquies de `mobile/docs/PUBLIER_PLAY_CONSOLE.md` (**ACCORD**) ;
+  4. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer cache la case et les dessins tout de suite, et n'efface rien.
 - **Mon carnet** (F21) : `screens.carnet` s'ouvre dans cet ordre. Tant que la clé n'existe pas, tout marche : le carnet s'enregistre, et l'écran dit
   clairement qu'il n'est pas scellé.
   1. appliquer `v2-39` (**ACCORD**). Rien ne se voit. À faire **avant la clé** : un carnet scellé avant ce paquet ne dit pas de quel compte il
