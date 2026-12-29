@@ -11,7 +11,7 @@
 | « Se défendre », en entier : un Effacé, un géant, un point faible, une défense à choisir | B5 : une vague d'ombres par semaine, sans rien à choisir. Trois pièges |
 | « Gagner » : 20 pièces pour un Effacé bien reçu | 10 pièces pour une vague arrêtée |
 | « Réparer », le tableau et la fermeture du village | B6. Le village ne ferme plus ; plus tard coûte le même prix, une seule fois |
-| Les malus « brume » et « rancune » | Supprimés : ils punissaient une mauvaise défense. Le pacte et le bâtiment à l'arrêt restent |
+| Les malus « brume » et « rancune » | Supprimés : ils punissaient une mauvaise défense. Le bâtiment à l'arrêt aussi : depuis les vagues, il ne retirait plus rien. Seul le pacte reste |
 | La caravane, « renseignement » | Des lanternes déjà posées pour la prochaine vague |
 | La pause | B7 : pause et blessure, une seule règle |
 | « Réparer », dernier point : complet à 24 travaux | 27 niveaux, avec les trois petits bâtiments |
@@ -76,6 +76,9 @@ où l'on ouvre le jeu, quatre jours de repos sur cinq ; c'est la même chose ave
 
 **Plus d'un an, sauf une exception.** Les vagues seules n'y suffisaient pas : avec les anciens prix, trois séances avec la pub finissaient en 50 semaines, cinq en 42. Une seule exception :
 quelqu'un qui ne s'habille jamais, bouge cinq fois par semaine et regarde la pub finit en 48 semaines. À trois séances avec la pub, cette personne met 57 semaines.
+
+**À l'ouverture, il n'y a que vingt styles nouveaux** sur les 48 prévus : on dépense moins à s'habiller, donc on bâtit un peu plus vite. Sans pub puis avec : 122 et 102 semaines à une séance, 77 et 62 à trois,
+64 et **52** à cinq, tout juste un an. L'attente ne change pas : 14, 11 et 7 jours au pire. Les autres styles doivent donc arriver avant la fin de la première année.
 
 **L'attente ne dépasse pas deux semaines**, même à une séance par semaine sans la pub, dans les sept parties. Avec les nouveaux prix, elle montait d'abord à 28 jours, 42 au pire. Deux changements l'ont
 réduite, sans baisser le total : des étapes deux fois plus petites, et le chantier proposé avant les réparations quand il attend depuis deux semaines.
