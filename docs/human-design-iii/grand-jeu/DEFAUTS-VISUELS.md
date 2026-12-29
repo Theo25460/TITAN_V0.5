@@ -135,12 +135,13 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 |---|---|---|---|---|
 | Isaure : visage | bouche noire, peau lisse, vieux globes derrière les yeux, cils en pointillé | repris | cheveux en masse lisse sur le crâne | 6a31c7eb4 |
 | Isaure : mains | fentes noires dans la paume, poignet étranglé, bouts de doigts brisés, pas d'ongles | repris | au repos, elles flottent un peu au-dessus des genoux | 13f712b1b |
-| Isaure : cape assise | le bras levé passait au travers | repris | | 01b8f92d2 |
+| Isaure : cape assise | le bras levé passait au travers ; elle gonflait en deux ailes, « on dirait un fauteuil » | repris | un bout de coude sort dessous quand les mains sont jointes | fc05c9ddc |
 | Isaure : capuche debout | trop étroite, les cheveux en sortaient | repris | | cd18b8d2e |
 | Isaure : cape debout et en marche | lambeaux aux coudes, vue de dos | repris | un éclat du gilet perce encore dans le dos par instants | 297c1b6de |
-| Isaure : col | tache bleue au creux du cou, bas irrégulier | repris | le bas reste un peu irrégulier | 0ecebe6de |
-| Isaure : manches | gros plis raides | à faire | | |
+| Isaure : col | tache bleue au creux du cou, plaque lisse à facettes | repris | | 6995bee0d |
+| Isaure : manches | gros plis raides | en cours | la droite est assouplie, la gauche s'ouvre au creux du coude si on la détend | 6995bee0d |
 | Joueur : encolure | déchiquetée, la peau et la bretelle traversaient la chemise | repris | | e59d2d29e |
+| Joueur : chemise et poignets | manches coupées net, tissu sans matière | repris | petit trou au creux du coude droit quand le bras se plie | |
 | Joueur : cape | en marchant, la manche gauche la traverse un peu, de face ; bords du drap en pointe sur la bretelle | à faire | | |
 | Joueur : visage | très simple, sourcils en bloc | à faire | utile seulement si une caméra le montre de face | |
 | Héron | œil de jouet, tête en goutte, cou coupé | repris | cou lisse comme un tuyau de tout près | 6c5925293 |

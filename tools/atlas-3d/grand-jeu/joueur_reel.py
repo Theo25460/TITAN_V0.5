@@ -380,6 +380,19 @@ def propre(d, tee):
     from scipy.ndimage import binary_dilation
     x = binary_dilation(x, iterations=2) & m
     c[x] = q
+    # un lin épais : la trame, des fils plus gros, une couleur moins blanche que la neige
+    from scipy.ndimage import gaussian_filter
+    al = np.random.default_rng(5)
+    bruit = lambda e: (lambda w: w / w.std())(gaussian_filter(al.normal(0, 1, (n, n)), e, mode='wrap'))
+    yy, xx = np.mgrid[0:n, 0:n]
+    trame = .5 * np.sin(xx * 2.1) + .5 * np.sin(yy * 2.1) + .6 * bruit(1.1) + .5 * bruit((.8, 5)) + .5 * bruit((5, .8))
+    c[m] = (c * np.array([.80, .775, .72]) * (1 + .075 * trame + .055 * bruit(n / 90))[..., None])[m]
+    gy, gx = np.gradient(trame)
+    v = d['n'].astype(np.float32) * 2 - 1
+    v[..., 0] -= .10 * gx
+    v[..., 1] += .10 * gy
+    v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
+    d['n'] = np.where(m[..., None], v * .5 + .5, d['n']).astype(np.float32)
     d['c'] = c
     cl = np.where(m, c.mean(2) * d['a'][..., 0], 0)
     but = np.quantile(cl[m], .62)
@@ -459,6 +472,48 @@ def rentrer(o, C, jeu=.016):
 
 
 # ------------------------------------------------------------------ gestes
+def poignets(V, U, W, F, P, clair, tee, mains, TB, n=16):
+    """Les manches étaient coupées net : elles se froncent dans un vrai poignet cousu."""
+    import isaure_finition as Fi
+    th = np.linspace(0, TAU, n + 1)[:-1]
+    V, F = V.copy(), F.copy()
+    AV, AU, AW, AF, AP = [V], [U], [W], [], [P]
+    b_, oter = len(V), np.zeros(len(F), bool)
+    for k in 'LR':
+        av = [i for i, q in enumerate(NOMS) if q.startswith('forearm') and q.endswith(k)]
+        ma = [i for i, q in enumerate(NOMS) if q.endswith(k) and q.split('_')[0] in ('hand', 'thumb', 'fingers', 'index', 'ring', 'pinky')]
+        b, co = TB[NOMS.index(f'hand_{k}')], TB[NOMS.index(f'forearm_{k}')]
+        u, lg = b - co, np.linalg.norm(b - co)
+        u = u / lg
+        x = np.cross(u, [0, 1., 0]); x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        main = V[(P == mains) & (W[:, av + ma].sum(1) > .5)]
+        bras = V[(P == tee) & (W[:, av + ma].sum(1) > .5)]
+        r1 = np.clip(Fi.rayon(main, co, u, x, y, th, lg * .97, .015, .85, .026), .022, .032)
+        r0 = np.clip(Fi.rayon(bras, co, u, x, y, th, lg * .80, .020, .6, .045), r1 + .006, r1 + .018)
+        o = np.ones(n)
+        w = np.zeros(W.shape[1], np.float32)
+        w[av[-1]] = 1
+        v, f, _, _ = Fi.bande(co, u, x, y, th, [(r0 - .008, o * lg * .66), (r0 - .004, o * lg * .79), (r0 + .0045, o * lg * .80), (r1 + .0085, o * lg * .89), (r1 + .0080, o * lg * 1.0), (r1 + .0060, o * (lg * 1.0 + .002)), (r1 + .0010, o * lg * .97)], (0, 0, 1, 1), lambda q: None, None)
+        m = len(v) // (n + 1)
+        uv = clair + np.c_[np.tile(np.sin(np.r_[th, TAU]) * .010, m), np.repeat(np.arange(m) * .0025, n + 1)]
+        ce = V[F].mean(1)
+        oter |= (P[F[:, 0]] == tee) & (W[F].mean(1)[:, av + ma].sum(1) > .4) & (((V[F] - co) @ u).max(1) > lg * .87)
+        s = np.flatnonzero((P == tee) & (W[:, av + ma].sum(1) > .5) & ((V - co) @ u > lg * .72))
+        q = V[s] - co
+        h = q @ u
+        ra = q - h[:, None] * u
+        R = np.linalg.norm(ra, axis=1)
+        but = np.interp(np.arctan2(q @ y, q @ x) % TAU, np.r_[th, TAU], np.r_[r0, r0[:1]]) - .003
+        V[s] = co + h[:, None] * u + ra / R[:, None] * np.minimum(R, but + .03 * Fi.lisse(lg * .79, lg * .72, h))[:, None]
+        AV.append(v); AU.append(uv.astype(U.dtype)); AW.append(np.tile(w, (len(v), 1))); AF.append(f + b_); AP.append(np.full(len(v), tee))
+        b_ += len(v)
+        print('poignet', k, 'main', r1.mean().round(3), 'manche', r0.mean().round(3), 'avant-bras', round(float(lg), 3))
+    AV[0] = V
+    print('poignets :', int(oter.sum()), 'triangles déchiquetés retirés,', sum(map(len, AF)), 'cousus')
+    return np.concatenate(AV), np.concatenate(AU), np.concatenate(AW), np.concatenate([F[~oter], *AF]), np.concatenate(AP)
+
+
 def gestes(sortie=None, petit=''):
     import cuisson as K
     from glb import Glb
@@ -510,7 +565,9 @@ def gestes(sortie=None, petit=''):
     LB, TB = np.concatenate([LB[PRIS], np.tile(np.eye(3), (ncape, 1, 1))]), np.concatenate([TB[PRIS], p0])
     # maillage
     V, U, W, F_, P = (d[k] for k in 'VUWFP')
-    V, U, W, F_, P = encolure(V.astype(float), U, W, F_, P, propre(d, list(d['parts']).index('tee')), *(list(d['parts']).index(q) for q in ('tee', 'tete', 'bretelle')))
+    clair, qui = propre(d, list(d['parts']).index('tee')), list(d['parts']).index
+    V, U, W, F_, P = poignets(V.astype(float), U, W, F_, P, clair, qui('tee'), qui('mains'), TB)
+    V, U, W, F_, P = encolure(V, U, W, F_, P, clair, *(list(d['parts']).index(q) for q in ('tee', 'tete', 'bretelle')))
     W = np.c_[W, np.zeros((len(W), ncape), np.float32)]
     k = np.flatnonzero(P == list(d['parts']).index('cape'))
     e, j = cKDTree(V0[r]).query(V[k], 3)
