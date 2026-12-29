@@ -313,6 +313,17 @@ describe("the list", () => {
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer", id: "tour" }]));
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("210 pièces");
   });
+  test("the whole village is damaged and the coins are short: the tower and the rampart first, the villagers do the rest", async () => {
+    await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, pieces: 200, batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 }, progres: { ...e.progres, pose: e.jour }, attaque: { ...(e.attaque as object), faites: 5, arrive: null }, degats: { choses: ["auberge", "forge", "remparts", "tour"], semaine: e.jour, reste: 1, ferme: false } as never }) }), { liste: true });
+    await liste();
+    expect(screen.getByTestId("village-rang-reparer")).toHaveTextContent(/4 choses à réparer/);
+    await touch("village-rang-reparer");
+    expect(screen.getByText(/^C’est gratuit\. 2 réparations la prochaine semaine où tu bouges\./)).toBeTruthy();
+    expect(screen.getByTestId("village-reparer-tout")).toHaveTextContent(/Réparer ce que je peux.*2 sur 4, le plus utile d’abord/);
+    await touch("village-reparer-tout"); await touch("village-payer");
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer" }]));
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("20 pièces");
+  });
   test("a resident shows their moment once, then speaks of a session", async () => {
     await ouvrir(partieVillage({ il_y_a: 12, actifs: [0, 2, 9, 12] }), { liste: true });
     await liste();
