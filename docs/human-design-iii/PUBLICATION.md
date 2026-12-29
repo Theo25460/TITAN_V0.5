@@ -6,8 +6,8 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 28/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9, F22, F23, F24, F27, F15, F37, F21, F36, F38 et F28. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F15, F21, F22, F23, F24, F27, F28, F36, F37, F38, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 29/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8, N9, F22, F23, F24, F27, F15, F37, F21, F36, F38, F28 et F39. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, F15, F21, F22, F23, F24, F27, F28, F36, F37, F38, F39, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
@@ -23,6 +23,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Séance importée d'un fichier | Un fichier de montre garde l'heure du lieu où la séance a eu lieu : lue dans le fichier, sinon tirée du départ du tracé, sur l'appareil. Sinon, l'heure de l'appareil est supposée, et l'écran le dit. Le fuseau se change d'un geste. Un historique demande où tu étais. Les séances déjà enregistrées ne bougent pas (F27) |
 | Accueil, séance et recherche d'un sport | La séance acceptée d'un coach apparaît sur l'Accueil ; passée, elle se lit « Pas encore notée ». Un fichier coupé le dit avant d'entrer dans la séance, et un fichier sans sport demande lequel. La recherche comprend les mots courants, et « Autre sport » évite l'impasse (F36) |
 | Application Android et iPhone | Les défauts vus en la jouant le 28/12 sont corrigés, sauf deux : proposer une séance à un sportif et créer un club se font encore sur le site (F38). Le détail est dans `APPLICATION-28-DECEMBRE.md` |
+| Apparence | Le site et l'application restent sombres, avec le cyan pour seul accent. Presque tous les écrans changent d'aspect. Les paysages peints de l'Aventure et de Personnaliser deviennent un relief calculé. Les cadres, cartes, ambiances et portraits de la boutique gardent leur aspect. Où sont passées les fonctions déplacées : `ALLURE.md` (F39) |
 | Vitesse du site | Première visite plus courte : 1,3 à 1,8 seconde de moins sur l'Accueil d'un téléphone moyen simulé. Rien ne change à l'œil. La copie hors ligne s'installe après la page, plus pendant (F28) |
 | Mon carnet | Drapeau fermé, **rien ne change**, sauf un défaut corrigé : le site relit maintenant son propre export « toutes mes données ». Drapeau ouvert (F21), chacun enregistre ses séances dans un fichier qui se lit sans TITAN, sans compte et sans réseau. Un sceau montre s'il a été modifié. Le reprendre rend les séances qui manquent, sans XP, ni crédit, ni rang. L'export reste gratuit |
 | Coach qui suit plusieurs personnes | **Les places changent dès la mise en ligne** : aucun sportif suivi sans offre (3 avant) ni avec TITAN+ (20 avant), 5 avec Coach, 15 avec Coach Ultra. Les suivis en trop se mettent en pause, rien n'est supprimé ; être suivi reste gratuit. Le reste ne change pas tant que `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` sont fermés. Ouverts : « À traiter » dit qui attend, pourquoi, et propose un geste ; Coach Ultra agit sur plusieurs sportifs avec vérification et annulation (N9) |
@@ -87,7 +88,7 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 5 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
 | 6 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
 | 7 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
-| 8 | Changer les images et les textes de la fiche | **ACCORD** | La fiche publique | Remettre les anciennes |
+| 8 | Changer les images et les textes de la fiche. Les images du dépôt montrent l'aspect du 29/12/2026 (F39) : les refaire si un lot a changé ces écrans depuis, `mobile/docs/play-store/README.md` donne les deux commandes | **ACCORD** | La fiche publique | Remettre les anciennes |
 | 9 | Ouvrir l'application à 10 % **le jour de l'étape 6**, puis 50 %, puis 100 % | **ACCORD**, à chaque palier | Les utilisateurs Android, peu à peu | Suspendre le déploiement. Une version installée ne se retire pas : il faut en publier une plus récente |
 | 10 | iPhone : TestFlight, puis App Store | **ACCORD** | Rien avant ton adhésion Apple | Retirer la version de la vente |
 
