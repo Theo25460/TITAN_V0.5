@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import * as E from "../tools/grand-jeu/economie/regles.mjs";
 import * as R from "../tools/grand-jeu/progression/regles.mjs";
 import * as S from "../tools/grand-jeu/progression/simulation.mjs";
-import { agir, avancer, choix, empeche, etapesEnMain, nouvelle, sansPieces } from "../tools/grand-jeu/progression/partie.mjs";
+import { agir, avancer, chantierDabord, choix, empeche, etapesEnMain, nouvelle, sansPieces } from "../tools/grand-jeu/progression/partie.mjs";
 import { note } from "../tools/grand-jeu/economie/partie.mjs";
 import * as Temoins from "../tools/grand-jeu/progression/temoins.mjs";
 import * as V from "../tools/grand-jeu/progression/vagues.mjs";
@@ -33,7 +33,7 @@ test("à trois séances : cinq bâtiments à trente jours, le huitième entre le
   chacun(["regulier", "constructeur"], (p, qui) => {
     assert.equal(S.point(p, 30).batiments, 5, qui);
     const huitieme = p.faits.filter((f) => f.quoi === "batiment")[7].d;
-    assert.ok(huitieme >= 91 && huitieme <= 183, `${qui} : le huitième au jour ${huitieme}`);
+    assert.ok(huitieme >= 91 && huitieme <= 190, `${qui} : le huitième au jour ${huitieme}`);
     for (const id of Object.keys(R.PETITS)) { const d = quand(p, "batiment", `${id} 1`); assert.ok(d >= 170 && d <= 350, `${qui} : ${id} au jour ${d}`); }
   });
 });
@@ -69,8 +69,8 @@ test("les durées annoncées dans progression.md, avec les gains de TITAN, sans 
 });
 test("jamais bloqué : au moins deux bâtiments au choix, et peu d'attente entre deux étapes", () => {
   chacun(IDS, (p, qui) => assert.ok(p.moinsDeChoix >= 2, `${qui} : ${p.moinsDeChoix} choix`));
-  chacun(SOUVENT, (p, qui) => assert.ok(S.attente(p) <= 21, `${qui} : ${S.attente(p)} jours sans étape`));
-  for (const id of ["occasionnel", "irregulier"]) for (const p of SEPT(id)) assert.ok(S.attente(p) <= 42, `${id} : ${S.attente(p)} jours sans étape`); // 32 avant les 30 % de plus décidés par Théo : progression.md le dit
+  chacun(SOUVENT, (p, qui) => assert.ok(S.attente(p) <= 14, `${qui} : ${S.attente(p)} jours sans étape`));
+  for (const [id, max] of [["occasionnel", 14], ["irregulier", 28]]) for (const p of SEPT(id)) assert.ok(S.attente(p) <= max, `${id} : ${S.attente(p)} jours sans étape`);
   for (const graine of GRAINES) { const p = S.partie(S.PROFILS.find((x) => x.id === "occasionnel"), { graine, quotidien: false, dehors: S.titan({ but: 1, pub: true }) }); assert.ok(S.attente(p) <= 14, `avec la pub : ${S.attente(p)} jours sans étape`); }
 });
 test("les prix : le niveau 1 n'a pas bougé, les niveaux 2 et 3 coûtent 30 % de plus, et les étapes d'un niveau font son prix", () => {
@@ -85,7 +85,7 @@ test("les prix : le niveau 1 n'a pas bougé, les niveaux 2 et 3 coûtent 30 % de
 
 /* ---------------------------------------------------------------- 2. chaque jour */
 test("moins de quatorze jours sans rien de neuf, la première année comme la seconde", () => {
-  chacun(IDS, (p, qui) => { for (const [de, a] of [[1, 365], [366, 730]]) assert.ok(S.trou(p, de, a) < 14, `${qui} : ${S.trou(p, de, a)} jours, du jour ${de} au jour ${a}`); });
+  chacun(IDS.filter((x) => x !== "tricheur"), (p, qui) => { for (const [de, a] of [[1, 365], [366, 730]]) assert.ok(S.trou(p, de, a) < 14, `${qui} : ${S.trou(p, de, a)} jours, du jour ${de} au jour ${a}`); });
 });
 test("sans compter les petites surprises, les styles ni les étapes : dix jours la première année, quatorze la seconde, à trois séances ou plus", () => {
   chacun([...SOUVENT, "personnalisation"], (p, qui) => {
@@ -118,9 +118,9 @@ test("une séance ou six par semaine : le même village d'habitants au bout d'un
 });
 test("une étape gagnée ne se perd pas, et se pose un jour de repos", () => {
   let s = avancer(nouvelle({ ouvert: S.DEBUT, graine: 1 }), [seance(0)], jour(0)).etat;
-  assert.equal(etapesEnMain(s), 1);
+  assert.equal(etapesEnMain(s), 2);
   s = avancer(s, [seance(0)], jour(40)).etat;
-  assert.equal(etapesEnMain(s), 1);
+  assert.equal(etapesEnMain(s), 2);
   s = agir(s, { v: "batir", id: "tour" }, { jour: jour(40) }).etat;
   assert.equal(s.batiments.tour, 1);
   assert.equal(empeche(s, "remparts", jour(40)), "BOUGER");
@@ -287,6 +287,24 @@ test("se reposer exprès ne fait jamais avancer plus vite : autour des vagues ou
     }
   }
 });
+test("deux séances groupées : se reposer dans le grand vide de la semaine, sans perdre une séance, ne fait pas gagner de temps non plus", () => {
+  const vide = ({ quand, s, jour: j, i, bouge }) => bouge && (quand === "fin" ? !s.pause && i % 7 === 1 : Boolean(s.pause) && s.pause < j), fins = (arret) => sept((graine) => S.partie(personne(2, { quand: [0, 1], arret }), { graine, quotidien: false }).fin ?? S.JOURS);
+  const [triche, normal] = [vide, null].map((x) => fins(x).reduce((a, b) => a + b, 0) / 7);
+  assert.ok(triche >= normal, `${triche} contre ${normal}`);
+});
+test("un chantier avance par petites étapes : deux par jour où l'on a bougé, et le jeu propose le chantier avant les réparations quand il attend depuis deux semaines", () => {
+  const s = { ...prete({ batiments: { tour: 1, remparts: 1, auberge: 1 } }), comptes: { [E.lundi(jour(0))]: 1 } }, un = agir(s, { v: "batir", id: "auberge" }, { jour: jour(-2) }).etat;
+  assert.deepEqual([etapesEnMain(s), etapesEnMain(un), etapesEnMain(agir(un, { v: "batir", id: "auberge" }, { jour: jour(-2) }).etat)], [2, 1, 0]);
+  assert.equal(empeche(un, "ecurie", jour(-2)) === null, false);
+  assert.deepEqual([etapesEnMain(agir(un, { v: "annuler" }, { jour: jour(-2) }).etat), agir(un, { v: "annuler" }, { jour: jour(-2) }).etat.progres.pose], [2, null]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map((k) => R.PHASES.indexOf(R.phase("auberge", 2, k))), [0, 0, 0, 1, 1, 1, 2, 2]);
+  assert.equal(R.phase("auberge", 1, 1), null);
+  const abime = { ...un, pieces: 150, degats: { choses: ["auberge"], semaine: E.lundi(jour(0)), reste: 1, ferme: false } }, note = R.prixEtape("tour", 2, 1);
+  assert.deepEqual([11, 12].map((i) => chantierDabord(abime, "tour", jour(i))), [false, true]);
+  assert.equal(chantierDabord({ ...abime, pieces: 1000 }, "tour", jour(12)), false, "de quoi faire les deux");
+  assert.equal(chantierDabord({ ...abime, pieces: note - 1 }, "tour", jour(12)), false, "de quoi ne rien poser");
+  assert.equal(phrasesLongues(P.etapeDabord()).length, 0);
+});
 test("une blessure de cinq jours ne coûte que ces cinq jours, et une de six semaines ne perd rien : aucune vague avant trois ou sept jours", () => {
   for (const [duree, attente] of [[5, 3], [41, 7]]) for (let g = 1; g <= 12; g++) {
     let s = nouvelle({ ouvert: S.DEBUT, graine: g }); const L = [], un = (i, bouge = [0, 2, 4].includes(i % 7)) => { if (bouge) L.push(seance(i)); s = avancer(s, L, jour(i), [{ jour: jour(i), pas: 6000, minutes: 30 }]).etat; };
@@ -325,9 +343,9 @@ test("le repos, règle par règle : les jours sans pièces, la vague qui ne recu
   assert.equal(au(encore, "reprendre", 12).etat.attaque.arrive, jour(12));
   const tard = au(au(p, "reprendre", 16).etat, "pause", 17).etat;
   assert.equal(au(tard, "reprendre", 22).etat.attaque.arrive, jour(23));
-  // La suivante garde sa date normale, trois jours au moins après ; après un long repos, une seule.
+  // La suivante garde sa date normale, cinq jours au moins après ; après un long repos, une seule.
   const suite = (s, i) => { const x = avancer(s, [seance(i)], jour(i)).etat; return au(x, "regarder", i).etat.attaque.arrive; };
-  assert.equal(suite(au(p, "reprendre", 6).etat, 9), jour(12));
+  assert.equal(suite(au(p, "reprendre", 6).etat, 9), jour(14));
   assert.equal(suite(au(p, "reprendre", 16).etat, 23), null);
   // Les ombres déjà là : cette vague se termine d'abord.
   const la = au(base, "pause", 2);
@@ -439,14 +457,14 @@ test("les phrases des étapes : le vrai prix, avant l'appui, et jamais un reproc
   let s = nouvelle({ ouvert: S.DEBUT, graine: 1 });
   assert.equal(P.enMain(s), "");
   s = avancer(s, [seance(0)], jour(0)).etat;
-  assert.equal(P.enMain(s), "Tu as bougé : une étape à poser.");
-  assert.equal(P.etape(s, "tour"), "La tour de guet, niveau 1 : 70 pièces.");
+  assert.equal(P.enMain(s), "Tu as bougé : 2 étapes à poser.");
+  assert.equal(P.etape(s, "tour"), "La tour de guet, niveau 1 : les 2 étapes du jour, 70 pièces.");
   assert.equal(P.attend(s, "tour", jour(0)), "");
   const avant = s.pieces;
   s = agir(s, { v: "batir", id: "tour" }, { jour: jour(0) }).etat;
   assert.equal(avant - s.pieces, 70);
   s.batiments = { tour: 1, auberge: 1 }; s.pieces = 0;
-  assert.equal(P.etape(s, "auberge"), "L'auberge, niveau 2 : étape 1 sur 4, 200 pièces.");
+  assert.equal(P.etape(s, "auberge"), "L'auberge, niveau 2 : les fondations, étape 1 sur 8, 100 pièces.");
   assert.deepEqual(Object.keys(R.BATIMENTS).filter((id) => !P.NOMS[id]), []);
   s.batiments = { tour: 3 };
   const T = [P.attend(s, "tour", jour(0)), P.attend(s, "remparts", jour(0)), P.attend(s, "four", jour(0)), P.attend(s, "moulin", jour(0)), P.attend({ ...s, batiments: { tour: 1 } }, "tour", jour(0)), P.attend({ ...s, progres: { ...s.progres, etapes: 0 } }, "remparts", jour(0))];

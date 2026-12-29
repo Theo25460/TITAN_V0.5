@@ -4,7 +4,7 @@
 import * as Eco from "../economie/partie.mjs";
 import { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { ABSENCE, ARRIVEES, BATIMENTS, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, SANS_PIECES, SOUFFLE, etapesDe, niveaux, prixEtape } from "./regles.mjs";
+import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
 import { jours, poses, prevision } from "./vagues.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
@@ -18,7 +18,8 @@ const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 export function nouvelle(o) {
   return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
     poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
-    etapes: 0, // toutes les étapes posées depuis le début
+    etapes: 0, // toutes les étapes prises depuis le début : un premier niveau en prend deux
+    pose: null, // le jour de la dernière étape posée
     habitants: {}, // { habitant: jour d'arrivée }
     semaine: null, // la dernière semaine active qui a fait venir une vague
     dit: null, // le jour où la vague qui approche a été annoncée
@@ -39,7 +40,7 @@ export function nouvelle(o) {
 export const joursComptes = (s) => Object.values(s.comptes).reduce((a, b) => a + b, 0);
 export const semainesActives = (s) => Object.values(s.comptes).filter((n) => n > 0).length;
 /** Les étapes gagnées et pas encore posées. */
-export const etapesEnMain = (s) => Math.max(0, joursComptes(s) - s.progres.etapes);
+export const etapesEnMain = (s) => Math.max(0, joursComptes(s) * PAR_JOUR - s.progres.etapes);
 
 /** Ce jour-là ne donne aucune pièce, ni au village ni ailleurs dans TITAN (niveau, semaine tenue, pub) : le village se repose. Le jour de l'appui compte encore si l'on avait déjà bougé ; celui du retour compte toujours. */
 export const sansPieces = (s, jour) => s.progres.repos.some((a) => jour >= a.du && (!a.au || jour < a.au));
@@ -55,7 +56,7 @@ function guetter(s, jour) {
   const d = p.suite || a.finie, apres = (le) => (d && le < plus(d, SOUFFLE) ? plus(d, SOUFFLE) : le), autre = (le) => (d && lundi(le) === lundi(d) ? plus(lundi(le), 7) : le);
   let le = autre(apres(plus(jour, PREAVIS)));
   const normale = p.suite && le > plus(d, 7) ? plus(d, 7) : le;
-  if (p.suite && le < plus(a.finie, REPORT)) le = plus(a.finie, REPORT);
+  if (p.suite && le < plus(a.finie, SUITE)) le = plus(a.finie, SUITE);
   const recule = p.calme && le < p.calme;
   if (recule) le = p.calme;
   a.arrive = le;
@@ -104,7 +105,7 @@ export function prochain(s, id) {
   const niveau = n + 1, sur = etapesDe(id, niveau), etape = (s.progres.poses[id] || 0) + 1;
   // Une réparation laissée à finir se paie avec la première étape.
   const reste = (etape === 1 ? prixPlusTard(id, s.batiments, s.rafistoles[id] || 0, s.tarif) : 0) + (s.degats?.choses.includes(id) ? prixReparation(id, s.batiments, s.tarif) : 0);
-  return { niveau, etape, sur, prix: prixEtape(id, niveau, etape) + reste, total: BATIMENTS[id].prix[n] };
+  return { niveau, etape, sur, phase: phase(id, niveau, etape), prix: prixEtape(id, niveau, etape) + reste, total: BATIMENTS[id].prix[n] };
 }
 /** Ouvert : la personne peut le choisir, même sans avoir encore les pièces. */
 export function ouvert(s, id) {
@@ -123,9 +124,11 @@ export function empeche(s, id, jour) {
   if (s.degats?.ferme) return "ABIME";
   if (!s.pause && s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE"; // pendant un repos, la vague attend, et l'on peut bâtir
   if (!ouvert(s, id)) return "TROP_TOT";
-  if (!etapesEnMain(s)) return "BOUGER";
+  if (etapesEnMain(s) < compte(id, p.niveau)) return "BOUGER";
   return s.pieces < p.prix ? "PIECES" : null;
 }
+/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date de deux semaines et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
+export const chantierDabord = (s, id, jour) => Boolean(s.degats && s.progres.pose && prochain(s, id) && jours(s.progres.pose, jour) >= CHANTIER_DABORD && s.pieces >= prochain(s, id).prix && s.pieces - Eco.note(s) < prochain(s, id).prix);
 export const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
 
 export function agir(etat, action, o) {
@@ -133,23 +136,25 @@ export function agir(etat, action, o) {
   if (action.v === "batir") {
     const non = empeche(etat, action.id, jour);
     if (non) throw refus(non);
-    const s = copie(etat), { id } = action, p = prochain(s, id), avant = copie({ poses: s.progres.poses, batiments: s.batiments, rafistoles: s.rafistoles, degats: s.degats, malus: s.malus });
+    const s = copie(etat), { id } = action, p = prochain(s, id), avant = copie({ pose: s.progres.pose, poses: s.progres.poses, batiments: s.batiments, rafistoles: s.rafistoles, degats: s.degats, malus: s.malus });
     s.dernier = null;
     s.pieces -= p.prix;
     if (p.etape === 1) { delete s.rafistoles[id]; if (actif(s, "arret")?.id === id) s.malus = null; }
     if (s.degats?.choses.includes(id)) { const choses = s.degats.choses.filter((x) => x !== id); s.degats = choses.length ? { ...s.degats, choses } : null; }
-    s.progres.etapes++;
+    s.progres.etapes += compte(id, p.niveau);
+    s.progres.pose = jour;
     const fini = p.etape === p.sur;
     if (fini) { s.batiments[id] = p.niveau; delete s.progres.poses[id]; } else s.progres.poses[id] = p.etape;
-    s.dernier = { jour, prix: p.prix, avant };
-    return { etat: s, evenements: [{ type: "batir", id, niveau: p.niveau, etape: p.etape, sur: p.sur, prix: p.prix, fini }] };
+    s.dernier = { jour, prix: p.prix, etapes: compte(id, p.niveau), avant };
+    return { etat: s, evenements: [{ type: "batir", id, niveau: p.niveau, etape: p.etape, sur: p.sur, phase: p.phase, prix: p.prix, fini }] };
   }
   if (action.v === "annuler") {
     if (!etat.dernier || etat.dernier.jour !== jour) throw refus("TROP_TARD");
-    const s = copie(etat), { avant, prix } = s.dernier;
+    const s = copie(etat), { avant, prix, etapes } = s.dernier;
     Object.assign(s, { batiments: avant.batiments, rafistoles: avant.rafistoles, degats: avant.degats, malus: avant.malus, dernier: null });
     s.progres.poses = avant.poses;
-    s.progres.etapes--;
+    s.progres.pose = avant.pose;
+    s.progres.etapes -= etapes;
     s.pieces += prix;
     if (!s.batiments.auberge) s.quete = null;
     return { etat: s, evenements: [{ type: "annuler" }] };
