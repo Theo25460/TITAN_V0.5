@@ -79,4 +79,8 @@ test("ce que la Cordée attend : une ligne par chose, après les demandes d'amis
   assert.match(l[3].titre, /^Quelqu’un/);
   assert.equal(compte({ vue, nouvelles: null, coach: null, cordee }).communaute, 6);
   assert.deepEqual(compte({ vue, nouvelles: null, coach: null, cordee: null }, ["cordee"]), {}, "une invitation a pu manquer");
+  // F18 : la même séance, une ligne de plus, comptée elle aussi. Un serveur qui ne la connaît pas n'envoie pas la clé.
+  const plus = { ...cordee, shapes: [{ id: "s1", who, min: 45, times: 5, seconds: 240 }] }, meme = lignes({ vue, cordee: plus, now }).find((x) => x.id === "meme-s1");
+  assert.deepEqual([meme.titre, meme.action.href], ["Lina te propose de faire la même séance", "/social?vue=defis"]);
+  assert.equal(compte({ vue, nouvelles: null, coach: null, cordee: plus }).communaute, 7);
 });

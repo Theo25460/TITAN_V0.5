@@ -23,7 +23,9 @@ jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mock.reduit, red
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { HameauScreen } = require("../src/screens/hameau/Hameau");
 const { useMomentHameau } = require("../src/screens/hameau/moment");
-const { RangeeHameau, BoutonHameau } = require("../src/screens/hameau/Rappels");
+const { BoutonHameau } = require("../src/screens/hameau/Rappels");
+const { RangeeJeu } = require("../src/screens/home/RangeeJeu");
+const { oublierJeuPourLesEssais } = require("../src/data/jeu");
 const { oublierHameauPourLesEssais } = require("../src/data/hameau");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -43,11 +45,11 @@ const monter = async (node: React.ReactElement, ouvert = true) => {
 const dit = (id: string) => String([screen.getByTestId(id).props.children].flat().join("")).replace(/[\u00a0\u202f\u2060]/g, (c) => (c === "\u2060" ? "" : " "));
 const toucher = async (id: string) => { fireEvent.press(screen.getByTestId(id)); await pose(); };
 
-beforeEach(async () => { await AsyncStorage.clear(); oublierHameauPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, panne: false, relit: false, enLigne: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null }); });
+beforeEach(async () => { await AsyncStorage.clear(); oublierHameauPourLesEssais(); oublierJeuPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, panne: false, relit: false, enLigne: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null }); });
 
 test("drapeau fermé : ni ligne, ni bouton, rien de gardé, et l'adresse mène à l'Aventure", async () => {
   mock.logs = jours(25);
-  await monter(<><RangeeHameau /><BoutonHameau /><HameauScreen /></>, false);
+  await monter(<><RangeeJeu jour="2026-12-28" /><BoutonHameau /><HameauScreen /></>, false);
   expect(screen.queryByTestId(/^accueil-hameau|^carte-hameau|^hameau-etat/)).toBeNull();
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Adventure" });
   expect(await AsyncStorage.getItem(CLE)).toBeNull();
@@ -108,7 +110,7 @@ test("téléphone neuf : hors ligne ou lecture en échec, l'écran le dit ; « R
 
 test("téléphone neuf : l'Accueil dit que le journal arrive ; un compte vraiment neuf a sa ruine", async () => {
   mock.logs = jours(1); mock.complete = false;
-  const v = await monter(<RangeeHameau />);
+  const v = await monter(<RangeeJeu jour="2026-12-28" />);
   expect(screen.getByText(/Ton journal arrive encore/)).toBeTruthy();
   expect(screen.queryByText(/Quatre murs/)).toBeNull();
   v.unmount();
@@ -120,7 +122,7 @@ test("téléphone neuf : l'Accueil dit que le journal arrive ; un compte vraimen
 test("l'Accueil dit ce qui est neuf ; le hameau le montre une fois", async () => {
   await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } }));
   mock.logs = jours(12);
-  const v = await monter(<RangeeHameau />);
+  const v = await monter(<RangeeJeu jour="2026-12-28" />);
   expect(screen.getByText(/Nouveau : l’atelier\./)).toBeTruthy();
   await toucher("accueil-hameau");
   expect(mockNav.navigate).toHaveBeenCalledWith("Hameau");
@@ -129,7 +131,7 @@ test("l'Accueil dit ce qui est neuf ; le hameau le montre une fois", async () =>
   expect(screen.getByTestId("hameau-neuf-stade")).toBeTruthy();
   expect((await garde()).memoire).toMatchObject({ stade: 4, vu: 4 });
   w.unmount();
-  await monter(<RangeeHameau />);
+  await monter(<RangeeJeu jour="2026-12-28" />);
   expect(screen.queryByText(/Nouveau/)).toBeNull();
 });
 
@@ -163,6 +165,16 @@ test("se déconnecter garde le nom du village, qui n'existe qu'ici ; effacer le 
   expect((await garde()).village.nom).toBe("Val Clair");
   await forgetAccountCache("owner-a", { keepQueue: false });
   expect(await AsyncStorage.getItem(CLE)).toBeNull();
+});
+
+test("compte supprimé pendant que la ligne de l'Accueil est encore là : elle ne réécrit rien, et se tait", async () => {
+  mock.logs = jours(8);
+  await monter(<RangeeJeu jour="2026-12-28" />);
+  expect((await garde()).memoire).toBeTruthy();
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  await pose();
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
+  expect(screen.queryByTestId("accueil-hameau")).toBeNull();
 });
 
 test("ouvert avant que le journal soit complet : la nouveauté montrée est notée dès qu'il l'est, et ne se répète pas", async () => {

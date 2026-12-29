@@ -57,6 +57,7 @@ announced() {
     v2-22) own+='|private.titan_lab_summaries' ;; v2-24) own+='|coach_links' ;; v2-26) own+='|sports|private.titan_catalog_versions' ;;
     v2-27) own+='|private.titan_push_devices|private.titan_notices|private.titan_common_results|private.titan_common_challenges|titan_challenges|titan_challenge_members|private.titan_retention_rules|private.atlas_works|private.titan_crew_workers' ;;
     v2-28) own+='|cron.job' ;;
+    v2-36) own+='|titan_challenges|titan_challenge_members|private.titan_common_results|private.titan_shared_shapes|private.titan_retention_rules' ;;
     v2-38) own+='|private.titan_retention_rules' ;;
     v2-30) own+='|private.titan_retention_rules' ;;
     v2-39) own+='|private.titan_import_batches' ;;

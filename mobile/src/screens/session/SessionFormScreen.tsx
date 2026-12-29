@@ -41,7 +41,7 @@ import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedL
 import { shareTextFile } from "../../lib/exportFile";
 import { gpxRefusal } from "../../lib/gpxFile";
 import { haptic } from "../../lib/haptics";
-import { aGarder, combinee, corrigerCibles, detaillable, enParties, modeleDuBrouillon, nomParties, oublie, ouvrirModele, refaireCibles, reprendreMesures, sansPartie, TRANSITION } from "../../lib/structure";
+import { aGarder, combinee, corrigerCibles, detaillable, enParties, modeleDuBrouillon, nomParties, oublie, ouvrirCibles, ouvrirModele, refaireCibles, reprendreMesures, sansPartie, TRANSITION } from "../../lib/structure";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
@@ -77,10 +77,10 @@ const routineDraft = (r: Routine) => r.exercises.map((e) => ({ ...e, sets: e.set
 function correctionOf(log: TrainingLog): Partial<SessionDraft> {
   const d = new Date(log.date);
   if (Number.isNaN(d.getTime())) return {};
-  const note = String(log.details?.note || ""), { timezone, zoneSource } = log.details ?? {};
+  const note = String(log.details?.note || ""), { timezone, zoneSource } = log.details ?? {}, ensemble = log.details?.together ? { ensemble: String(log.details.together) } : {};
   // F27: the session keeps the zone it was recorded in. Corrected back from a journey, it does not change day.
-  if (Fuseau.valide(timezone) && (zoneSource || timezone !== Fuseau.appareil())) return { ...dated(d.getTime(), timezone, zoneSource && zoneSource !== "account" ? zoneSource : "chosen"), note };
-  return { when: "other", date: localDateKey(d), time: Format.time(d), note };
+  if (Fuseau.valide(timezone) && (zoneSource || timezone !== Fuseau.appareil())) return { ...dated(d.getTime(), timezone, zoneSource && zoneSource !== "account" ? zoneSource : "chosen"), note, ...ensemble };
+  return { when: "other", date: localDateKey(d), time: Format.time(d), note, ...ensemble };
 }
 
 type Props = NativeStackScreenProps<RootParams, "SessionForm">;
@@ -104,7 +104,7 @@ const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono, note: askedNote } = route.params;
+  const { sport, duplicateOf, prevue, modele, ensemble, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono, note: askedNote } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -160,7 +160,7 @@ function SessionForm({ navigation, route }: Props) {
   // The GPS recording this form shows, when it was opened from the stored draft: only that form may edit (or clear) the recording.
   const editing = useRef<string | undefined>(undefined);
   // What opened the form asks for a content of its own: the stored draft does not take its place.
-  const asked = !!duplicateOf || !!routine || !!from || !!prevue || !!modele;
+  const asked = !!duplicateOf || !!routine || !!from || !!prevue || !!modele || !!ensemble;
   const carried = useRef(false);
   const [draft, setDraftState] = useState<SessionDraft>(() => {
     if (handed?.owner === owner && handed.draft.sport === sport) {
@@ -174,6 +174,8 @@ function SessionForm({ navigation, route }: Props) {
     }
     const base = blankDraft(sport, last);
     if (template) return ouvrirModele(template, base);
+    // F18 : la même séance que des relations, sa forme pour cibles et le lien qui la fera compter.
+    if (ensemble) return { ...ouvrirCibles(ensemble.structure, base), ensemble: ensemble.id, ensembleDit: ensemble.dit };
     // « Changer » : what was typed for the first sport and still means something for this one.
     if (from && stored?.sport === from) {
       carried.current = !stored.gpsRouteId;
@@ -276,7 +278,7 @@ function SessionForm({ navigation, route }: Props) {
     const stored = drafts.stored?.draft.sport;
     if (follow) return "live";
     if (carried.current) return "done";
-    if (duplicateOf || routine || prevue || modele || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
+    if (duplicateOf || routine || prevue || modele || ensemble || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
     return askedMode ?? null;
   });
   const blocked = directBlocked(outing, liveEnabled ? savedLive : null);
@@ -284,7 +286,7 @@ function SessionForm({ navigation, route }: Props) {
   const running = !!timer.started;
   const mode = chosen ?? (wasLive(last) && !running ? "live" : "done");
   // A template, or several sports, is written down: there is nothing to choose between.
-  const parties = draft.structure?.parties, shaped = !!parties || !!draft.structure?.origine;
+  const parties = draft.structure?.parties, shaped = !!parties || !!draft.structure?.origine || !!draft.ensemble;
   const live = mode === "live" && !shaped;
   function startLive() {
     if (liveEnabled) return navigation.replace("LiveSession", { sport, start: settings });
@@ -302,9 +304,11 @@ function SessionForm({ navigation, route }: Props) {
   const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || asked || dirty.current) ? waiting : null;
   const title = draft.structure?.titre ?? (parties ? nomParties(parties, sport) : routine?.label ?? Sports.label(sport));
   const fixed = !!replaces || !!parties;
+  // The other sport starts from the draft: a shared session (F18) is kept there even before a word is typed, or its link would be lost.
+  const change = () => { if (draftRef.current.ensemble && !dirty.current) { dirty.current = true; keep(draftRef.current); } navigation.navigate("AllSports", { change: sport }); };
   useEffect(() => {
-    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={() => navigation.navigate("AllSports", { change: sport })} testID="change-sport" /></SpaceProvider> });
-  }, [navigation, title, sport, fixed]);
+    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={change} testID="change-sport" /></SpaceProvider> });
+  }, [navigation, title, sport, fixed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -731,6 +735,7 @@ function SessionForm({ navigation, route }: Props) {
           </Block>
         </View>
       ) : null}
+      {draft.ensembleDit ? <View testID="session-ensemble"><Txt as="row">{t("commune.meme.titre")}</Txt><Txt as="secondary">{draft.ensembleDit}</Txt></View> : null}
       {replaces || draft.replaces || shaped ? null : <Segmented label={t("entry.form.mode")} testID="mode" value={mode} onChange={setMode} options={[{ value: "done", label: t("entry.form.done") }, { value: "live", label: t("entry.form.live") }]} />}
 
       {live ? (

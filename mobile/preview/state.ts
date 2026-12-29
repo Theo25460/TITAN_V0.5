@@ -18,6 +18,9 @@ export const previewState = {
 };
 /** #Hameau?journal=entier, #Profile?journal=encore ou =panne : le hameau et le personnage, avec un journal entier, encore en route ou illisible. */
 export const JOURNAL = previewState.params.journal as "entier" | "encore" | "panne" | undefined;
+/** #Trouvailles?journal=entier&jours=40&sports=running,swimming : autant de journées actives, un sport après l'autre. #SessionResult?eventId=derniere&journal=entier&jours=14 : la fin de la dernière. */
+export const JOURS = previewState.params.jours === undefined ? null : Number(previewState.params.jours);
+export const SPORTS_JOURS = (previewState.params.sports ?? "running").split(",");
 /** #Analyse?kind=comparison, &state=refus : le serveur simulé des analyses (test-fixtures/analyses.ts) ne répond qu'à son propre compte. */
 export const ANALYSE = previewState.route === "Analyse";
 export const REFUS = state === "refus";

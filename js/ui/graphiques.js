@@ -25,17 +25,17 @@
   /** Les valeurs, une ligne par période (ou par sport). La bulle du graphique lit les mêmes cellules.
       tableau: false, dans chaque graphique : la page ouvre elle-même ce tableau d'un toucher, un lecteur d'écran ne l'entend pas deux fois. */
   const tableau = (nom, libelles, valeurs, lu = true, colonne = texte("commun.periode")) => `<div class="hors-ecran"${lu ? "" : " hidden"}><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(colonne)}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
-  /** Un curseur invisible posé sur le dessin : le doigt, la souris, les flèches et un lecteur d'écran lisent la même valeur. */
-  const lecture = (nom, libelles, valeurs) => {
+  /** Un curseur invisible posé sur le dessin : le doigt, la souris, les flèches et un lecteur d'écran lisent la même valeur. k : celle du départ. */
+  const lecture = (nom, libelles, valeurs, k = libelles.length - 1) => {
     const n = libelles.length;
     if (!n) return "";
-    return `<input type="range" class="gr-lecture" min="0" max="${n - 1}" step="1" value="${n - 1}" aria-label="${esc(nom)}" aria-valuetext="${esc(`${libelles[n - 1]}, ${valeurs[n - 1]}`)}"><span class="gr-bulle t-secondaire" aria-hidden="true" hidden><b></b><span></span></span>`;
+    return `<input type="range" class="gr-lecture" min="0" max="${n - 1}" step="1" value="${k}" aria-label="${esc(nom)}" aria-valuetext="${esc(`${libelles[k]}, ${valeurs[k]}`)}"><span class="gr-bulle t-secondaire" aria-hidden="true" hidden><b></b><span></span></span>`;
   };
   /** Trois repères au plus sous le dessin, centrés sur leur période sans sortir du cadre. */
   const axe = (reperes, position) => (reperes?.length ? `<div class="gr-x t-legende" aria-hidden="true">${reperes.slice(0, 3).map(({ index, texte: t }) => { const x = r1(position(index)); return `<span class="${x < 8 ? "debut" : x > 92 ? "fin" : ""}" style="left:${x}%">${ecrire(t)}</span>`; }).join("")}</div>` : "");
   const legendes = (libelles, n) => Array.from({ length: n }, (_, k) => String(libelles?.[k] ?? k + 1));
-  const cadre = ({ forme, phrase, nom, niveau, detail = "", sens = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "" }) =>
-    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${sens ? `<p class="gr-sens t-legende">${ecrire(sens)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
+  const cadre = ({ forme, phrase, nom, niveau, detail = "", sens = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "", depart }) =>
+    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${sens ? `<p class="gr-sens t-legende">${ecrire(sens)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs, depart)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
 
   /** La crête : une barre fine par semaine, sa hauteur est le temps passé. La semaine en cours prend l'accent. Une semaine sans sport garde un
       point au sol : on lit le rythme, trous compris. La barre est un trait de largeur fixe : il ne se déforme pas quand le dessin s'étire. */

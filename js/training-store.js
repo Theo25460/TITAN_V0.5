@@ -310,6 +310,7 @@
   const DEVICE_ONLY = ["titan_live_v1:", "titan_live_settle_v1:", "titan.gps.marker.v1:", "titan.gps.rec.v2:", "titan.gps.follow.v1:", "titan.routes.meta.v1:",
     "titan_library_v1:", // N2 : les modèles et les exercices pas encore reçus par le compte
     "titan_hameau_v1:", // F24 : le nom du village, ses décors et les habitants rencontrés
+    "titan_trouvailles_v1:", // F25 : ce qui a déjà été trouvé et vu, qui accompagne et devant quel paysage
     "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
   const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
   const ATLAS = "titan_atlas_v1:"; // N5 : la partie sans compte, ou les actions que le compte n'a pas encore reçues

@@ -414,6 +414,16 @@
       ]
     },
     {
+      "name": "v2-36",
+      "applied": null,
+      "title": "La même séance, chacun son sport",
+      "requires": "v2-27 (N8), dont il reprend les amis, les avis, les signalements et la réponse aux défis. Les applications marchent avec et sans ce paquet. Rien ne se voit tant que les drapeaux « screens.meme_seance » et « screens.cordee_commune » ne sont pas ouverts tous les deux",
+      "out": "supabase/release-v2-36",
+      "versions": [
+        "20270105300100"
+      ]
+    },
+    {
       "name": "v2-37",
       "applied": null,
       "title": "Le bon jour pour les séances importées",
@@ -2109,6 +2119,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state.",
+      "edit": null
+    },
+    {
+      "lot": "F18",
+      "bundle": "v2-36",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105300100_shared_session.sql",
+        "version": "20270105300100",
+        "package": "supabase/release-v2-36",
+        "present": true,
+        "sha256": "81e004200204b3ed002de2ff9dbd54639690916dc688107389c0b5557bc155ce"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F18: one more kind of public.titan_challenges and one private table with the four numbers of a shape of effort (minutes, hard moments, their length, the easy time between). Sent to one to ten friends, three days to do it, seven more if late. The others read a count, the names of their own friends who did it and their sport; never the minutes, the effort, the hour or the place, and the sender never learns who declined. Three functions for players, one more list in titan_waiting_v1 once the flag is open, one more section in the account export (sharedSessions), one more retention rule (thirty days after the end). Two constraints of public.titan_challenges are written again, wider. No existing row changed. No XP, no credit, no rank.",
       "edit": null
     },
     {

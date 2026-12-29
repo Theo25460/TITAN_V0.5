@@ -187,9 +187,9 @@
   const inconnu = () => !D().logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* Chaque partie garde sa place : un dessin identique ne touche à rien, et le clavier retrouve le même bouton. */
-  const PARTIES = ["tete", "crete", "jours", "reunir", "aujourdhui", "pub", "messages", "objectif", "personnage", "hameau", "aventure", "dernieres", "ami"];
+  const PARTIES = ["tete", "crete", "jours", "reunir", "aujourdhui", "pub", "messages", "objectif", "jeu", "aventure", "dernieres", "ami"];
   const ecrits = new WeakMap(), partie = (nom) => /** @type {HTMLElement} */ (zone.querySelector(`[data-partie="${nom}"]`));
-  const SUITE = ["objectif", "personnage", "hameau", "aventure"];
+  const SUITE = ["objectif", "jeu", "aventure"];
   /** Où va chaque partie. L'ordre du document est celui qui se lit : au téléphone, une seule colonne ; sur un ordinateur, la semaine en
       travers, la séance à gauche, le reste à droite. `apres` : rien n'attend aujourd'hui, la dernière séance passe donc devant. */
   const PLACES = {
@@ -207,7 +207,7 @@
     zone.dataset.forme = forme; zone.setAttribute("data-pret", "");
     if (actif && document.activeElement !== actif) actif.focus({ preventScroll: true });
   }
-  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
+  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-trouvailles", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
   function poser(nom, html) {
     const el = partie(nom);
     if (!el) return; // la crête n'a pas de place au téléphone
@@ -244,10 +244,9 @@
     poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now, phrase: phraseHtml(siennes[0], logs, now) }) : Y().departHtml({ large }));
     poser("messages", coachHtml(propose?.etat === "coach" ? ceJour.slice(1) : ceJour) + messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
-    poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
+    poser("jeu", perdu ? "" : jeuHtml(logs, { seance: siennes.length > 0 }));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
     poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av, large));
-    poser("personnage", perdu ? "" : personnageHtml(logs));
     poser("dernieres", dernieresHtml(siennes.slice(1), { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : large ? amisHtml(A().amis(ami?.moments, { now }), A().ami(ami?.moments, { now }), partie("aujourdhui").firstChild ? 2 : 3) : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
@@ -279,20 +278,37 @@
     el.dataset.demandee = "";
     void Y().poserCarte(el, log, { compte: c.compte, large, vivant: () => courant(c) });
   }
-  /** F24 : ce qui a changé au hameau. La ligne arrive après l'écran, et rien n'est demandé drapeau fermé. */
-  let hameau = null;
-  function hameauHtml(logs) {
-    if (!ouvert("screens.hameau")) return "";
-    if (!hameau) { void root.titanHameau?.().then((v) => { if (v && !hameau) { hameau = v; redessiner(); } }); return ""; }
-    const compte = root.state.user.id, e = hameau.lireEtat(compte, logs);
-    return hameau.ligneHtml(e, hameau.nouveau(compte, e), hameau.attente(compte));
+  /** Le personnage (F23), les trouvailles (F25) et le hameau (F24) : une seule ligne, choisie par A().jeu ; les autres restent dans l'Aventure. Elle arrive
+      après l'écran, une fois que tous ceux qui sont ouverts ont répondu : elle ne change pas en route. Rien n'est demandé drapeau fermé. */
+  const JEUX = { personnage: () => root.titanPersonnage?.(), trouvailles: () => root.titanTrouvailles?.(), hameau: () => root.titanHameau?.() };
+  const jeux = {}, enRoute = {}, rates = new Set();
+  const LIGNES = {
+    personnage: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), neuve = v.nouvelle(id, e); return { neuf: Boolean(neuve), part: root.TitanPersonnage.part(e), html: () => v.ligneHtml(e, v.apparence(id), neuve, raison) }; },
+    trouvailles: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.neuves(id, e); return { neuf: n.length > 0, part: root.TitanTrouvailles.part(e.carnet), html: () => v.ligneHtml(e, n, raison) }; },
+    hameau: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.nouveau(id, e); return { neuf: Boolean(n), part: root.TitanHameau.part(e), html: () => v.ligneHtml(e, n, raison) }; },
+  };
+  function demander(nom) {
+    if (jeux[nom] || enRoute[nom]) return;
+    enRoute[nom] = Promise.resolve(JEUX[nom]()).catch(() => null).then((v) => {
+      const premier = v ? !jeux[nom] : !rates.has(nom);
+      enRoute[nom] = null;
+      if (v) jeux[nom] = v; else rates.add(nom); // pas venu : les autres n'attendent pas, et le prochain dessin le redemande
+      if (premier) redessiner();
+    });
   }
-  /** F23 : une ligne qui mène au personnage, sur le Profil. Elle arrive après l'écran, et rien n'est demandé drapeau fermé. */
-  let perso = null;
-  function personnageHtml(logs) {
-    if (!perso || !ouvert("screens.personnage")) { if (ouvert("screens.personnage")) void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; redessiner(); } }); return ""; }
-    const compte = D().owner(), e = perso.lireEtat(compte, logs);
-    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e), perso.attente(compte));
+  function jeuHtml(logs, { seance }) {
+    const noms = Object.keys(JEUX).filter((nom) => ouvert(`screens.${nom}`) && (seance || nom === "personnage"));
+    noms.forEach(demander);
+    if (noms.some((nom) => !jeux[nom] && !rates.has(nom))) return ecrits.get(partie("jeu")) || "";
+    const id = D().owner(), cle = `titan_accueil_v1:${id}`, jour = F().dateKey(new Date());
+    const lignes = Object.fromEntries(noms.filter((nom) => jeux[nom]).map((nom) => { const raison = jeux[nom].attente(id), l = LIGNES[nom](jeux[nom], id, logs, raison); return [nom, raison ? { html: l.html, attente: true } : l]; }));
+    let memoire = null;
+    try { memoire = JSON.parse(localStorage.getItem(cle) || "{}")?.jeu; } catch { /* illisible : on repart de rien */ }
+    const choix = A().jeu(Object.entries(lignes).map(([nom, l]) => ({ id: nom, neuf: l.neuf, part: l.part })), memoire, { jour, actifs: root.TitanProgress.activeDays(logs).size });
+    if (!choix.id) return "";
+    // Tant que le journal arrive, son compte de jours actifs ne veut rien dire : le choix n'est pas gardé.
+    if (choix.memoire !== memoire && !Object.values(lignes).some((l) => l.attente)) try { localStorage.setItem(cle, JSON.stringify({ jeu: choix.memoire })); } catch { /* sans mémoire, la ligne reste juste */ }
+    return lignes[choix.id].html();
   }
   /** Une séance vient d'être faite : la prochaine, quand elle est prévue, ou la question. Rien si une autre séance attend déjà ici. */
   function apresSeance({ propose, perdu, premier, logs, now }) {

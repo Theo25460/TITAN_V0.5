@@ -26,6 +26,7 @@ import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
 import { Choisir, Page, Tete } from "./Commun";
 import { CourbeObjectif, phraseCourbe } from "./CourbeObjectif";
+import { CretePlan, useCrete, type CreteLue } from "./CretePlan";
 import { usePlanning } from "./donnees";
 import { ObjectifFeuille, recommence, type DemandeObjectif } from "./ObjectifFeuille";
 import { Prevoir, type DemandePrevoir } from "./Prevoir";
@@ -67,7 +68,7 @@ export function ObjectifsScreen({ navigation, route }: Props) {
     } catch (e) { message({ text: (e as Error).message }); }
   };
 
-  const etat = g ? Accueil.objectif(g, logs) : null;
+  const etat = g ? Accueil.objectif(g, logs) : null, crete = useCrete(plan, g);
   const geste = !g || !etat ? null : g.archived_at ? <Button label={t("objectifs.restaurer")} loading={enregistrement.isPending} onPress={() => ranger(g)} testID="objectif-restaurer" />
     : etat.etat === "atteint" ? <Button label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectif-nouvel" />
     : etat.etat === "fini" ? <Button label={t("objectifs.recommencer")} onPress={() => setFeuille({ modele: recommence(g) })} testID="objectif-recommencer" />
@@ -78,11 +79,11 @@ export function ObjectifsScreen({ navigation, route }: Props) {
       <Tete titre={g ? g.title : t(archives ? "objectifs.archives" : "objectifs.titre")}>
         {g ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setMenu(true)} testID="objectif-menu" /> : enPanne(lecture) ? null : <IconButton icon="plus" label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectifs-nouveau" />}
       </Tete>
-      <Screen footer={geste} refreshing={lecture.isRefetching} onRefresh={() => { void lecture.refetch(); void plan.journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
+      <Screen footer={geste} refreshing={lecture.isRefetching} onRefresh={() => { void lecture.refetch(); void plan.journal.refetch(); crete.relire(); }} contentContainerStyle={{ paddingTop: 4 }}>
         {!buts ? <Attente q={lecture} rows={3} phrase={t("objectifs.panne")} /> : (
           <View style={{ gap: layout.section }}>
             {partielle ? <CoverageNote coverage={plan.coverage} loading={plan.journal.isFetching} /> : null}
-            {g && etat ? <Detail g={g} e={etat} logs={logs} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />
+            {g && etat ? <Detail g={g} e={etat} logs={logs} crete={crete} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />
               : <Liste buts={buts} logs={logs} favoris={plan.favoris} archives={archives} onObjectif={(x) => navigation.push("Goals", { objectif: x })} onArchives={() => navigation.push("Goals", { archives: true })} onModele={(modele) => setFeuille({ modele })} />}
           </View>
         )}
@@ -105,14 +106,15 @@ function mesureDe(g: Goal, e: EtatObjectif) {
 }
 
 /* ---------- La page d'un objectif ---------- */
-function Detail({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; onSeance: (id: string) => void }) {
+/** crete : les semaines de la préparation (F20). Avec elles, la courbe du rythme et les « séances comme d'habitude » s'effacent. */
+function Detail({ g, e, logs, crete, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; crete: CreteLue; onSeance: (id: string) => void }) {
   const [toutes, setToutes] = useState(false);
   // Un grand texte : ce qui suit le nombre passe dessous entier, avec sa propre hauteur de ligne.
   const grand = useWindowDimensions().fontScale > LARGE;
   const c = useMemo(() => (e.etat === "avenir" ? null : Accueil.cumul(g, logs)), [g, e.etat, logs]), p = useMemo(() => Insights.goalProgress(g, logs, new Date()), [g, logs]);
   const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
   const { fait, unite } = mesureDe(g, e);
-  const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e);
+  const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e, { habitude: !crete.attend && !crete.vue });
   const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
   return (
     <>
@@ -121,7 +123,7 @@ function Detail({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Para
         <Progress value={e.valeur} max={e.cible} label={g.title} />
         <Txt testID="objectif-phrase">{phrase}</Txt>
       </View>
-      {c ? <CourbeObjectif phrase={phraseCourbe(c, e.valeur, e.etat === "encours", g.metric === "distance", dire)} c={c} famille={g.sport ? Sports.familyOf(g.sport) : ""} dire={dire} court={court} nomJour={jourMois} /> : null}
+      {crete.attend || crete.vue ? <CretePlan crete={crete} /> : c ? <CourbeObjectif phrase={phraseCourbe(c, e.valeur, e.etat === "encours", g.metric === "distance", dire)} c={c} famille={g.sport ? Sports.familyOf(g.sport) : ""} dire={dire} court={court} nomJour={jourMois} /> : null}
       {liste.length ? (
         <Section title={t("objectifs.comptees")} first>
           <View>{montrees.map((l, i) => <RangeeSeance key={l.id} log={l} last={i === montrees.length - 1} onOpen={() => onSeance(WeekPlan.sessionId(l))} />)}</View>

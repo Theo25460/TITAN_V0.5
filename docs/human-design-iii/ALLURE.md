@@ -51,12 +51,14 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 |---|---|---|---|---|
 | Accueil, plein, sans tracé, premier jour | `/aujourdhui` | `home/` | ✓ | ✓ |
 | Communauté : fil, défis, clubs, amis, un défi, un club | `/social`, `/defi` | `community/`, `commune/` | ✓ | ✓ |
+| La même séance (F18) : reçue, en cours, envoyée, choisir son sport | `/social?vue=defis` | `commune/Memes` | ✓ | ✓ ; le sentier choisi par le propriétaire reste |
+| Trouvailles et compagnon (F25), et leur scène de fin de séance | `/adventure#trouvailles` | `trouvailles/` | ✓ | ✓ ; la page de papier clair est devenue sombre |
 | Détail d'une séance, carte et vue 3D | `/journal?seance=` | `session/SessionDetailScreen`, `CarteSortie` | ✓ | ✓ |
 | Partager : image ou amis, le tracé, « Ton partage » (F41) | `share.js`, `traces-amis.js` | `session/ChoixPartage`, `PartageTrace` | ✓ | ✓ |
 | Séances, calendrier | `/journal` | `progress/JournalScreen`, `Calendrier` | ✓ | ✓ |
 | Statistiques, analyse, laboratoire | `/stats` | `progress/` | ✓ | ✓ |
 | Records, un record | `/records` | `progress/RecordsScreen`, `RecordPageScreen` | ✓ | ✓ |
-| Objectifs | `/objectifs` | `planning/ObjectifsScreen` | ✓ | ✓ |
+| Objectifs, avec la crête du plan (F20) | `/objectifs` | `planning/ObjectifsScreen`, `CretePlan` | ✓ | ✓ |
 | Planning, prévoir, programmes, modèles | `/prevoir` | `planning/`, `modeles/` | ✓ | ✓ |
 | Nouvelle séance, saisie, résultat | `/training` | `session/` | ✓ | ✓ |
 | En direct, sortie GPS, itinéraires | `/seance-live`, `/sortie` | `live/`, `session/GpsRecordScreen`, `RoutesScreen` | ✓ | ✓ |
@@ -92,6 +94,12 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Feuille de partage : dessin en petit, tout en bas, sous deux réglages | La même image que dans le Fil, juste sous « Montrer le tracé » ; trois phrases de moins (F41) |
 | Séance : la note, tout en bas | Sous le titre, avant les mesures |
 | Séance : kilomètres en points | Des barres ; le plus rapide porte l'accent, la montée est écrite à côté |
+| Application, Profil : le personnage et le niveau sous le nom | Sous les séances et l'année ; mêmes gestes, mêmes feuilles. Confirmé par le propriétaire le 29/12/2026 : rien ne passe au-dessus des séances |
+| Accueil : une rangée pour le personnage, une pour les trouvailles, une pour le hameau | Une seule, celle dont la suite est la plus proche (F25) ; les autres sont dans l'Aventure |
+| Trouvailles : la page de papier, ses intercalaires, les ombres sombres | Les trouvailles à même le fond sombre, les onglets d'un écran ; ce qui reste à trouver est une ombre grise où le relief se lit ; une page finie porte une coche |
+| Page d'un objectif, sur ordinateur : les séances comptées sous la courbe ou la crête, un tiers de l'écran vide | À droite, en colonne, comme sur l'Accueil |
+| Trouvailles : « Chaque journée active t'en rapproche… » | Retirée : chaque rangée de « La prochaine » dit déjà combien et avec quel sport |
+| La même séance, à l'envoi : « Chacun choisit son sport… » | Dite une fois, sur la rangée qui ouvre l'envoi ; la personne invitée la lit toujours en entier |
 | Profil : partage, cloche et réglages dans une barre | Sur la couverture, qui montre les dernières sorties |
 | Profil : « Mon année », nombres en bas de page | Les nombres sous le nom, la rangée de semaines sous les séances |
 | Réglages : une seconde liste de rubriques à côté de la première | Retirée : les titres des groupes suffisent |

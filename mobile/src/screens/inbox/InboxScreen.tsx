@@ -45,6 +45,7 @@ function lineOf(item: InboxItem, navigation: Nav): Line {
       if (item.quoi === "invite") return { icon: "group", text: t("commune.invite", { nom, cordee: item.de }), open: () => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } }) };
       if (item.quoi === "sortie") return { icon: "pin", text: t("commune.sorties.recue", { nom }), detail, open: () => navigation.navigate("Outing", { id: item.de }) };
       if (item.quoi === "seance") return { icon: "calendar", text: t("commune.proposer.recue", { nom }), detail, open: () => navigation.navigate("Tabs", { screen: "Community", params: { vue: "fil" } }) };
+      if (item.quoi === "meme") return { icon: "group", text: t("commune.meme.recue", { nom }), open: community("defis") };
       return { icon: "flag", text: t("commune.defis.recu", { nom }), open: community("defis") };
     }
     case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("amis") };

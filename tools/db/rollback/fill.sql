@@ -179,6 +179,19 @@ begin
     perform rollback_test.be('1');
     perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-36' then
+    -- One shape, two people, done by both: the one from the card, the other chosen by hand.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'essai'), ('screens.meme_seance', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_meme_seance_create_v1(jsonb_build_object('min', 45, 'times', 5, 'seconds', 240, 'friends', jsonb_build_array(rollback_test.who('2'))));
+    perform rollback_test.session('running', 'cardio', 6, 'km', jsonb_build_object('duration', 45, 'together', r #>> '{0,id}'), now());
+    perform rollback_test.be('2'); perform public.titan_challenge_respond((r #>> '{0,id}')::uuid, 'join');
+    perform rollback_test.session('cycling', 'cardio', 20, 'km', '{"duration": 45}', now());
+    -- These people have trained all day: their overlapping sessions wait for a day before they count. That day has gone by.
+    update private.titan_reward_holds set status = 'released', settled_at = now() where status = 'held' and user_id in (rollback_test.who('1'), rollback_test.who('2'));
+    r := public.titan_meme_seance_done_v1((r #>> '{0,id}')::uuid, (select l.id from public.training_logs l where l.user_id = rollback_test.who('2') and l.sport = 'cycling' order by l.date desc limit 1));
+    assert (r #>> '{0,done}')::int = 2, 'v2-36: two people, two sports: ' || r::text;
+    update private.titan_feature_flags set enabled = false where key in ('screens.cordee_commune', 'screens.meme_seance');
   elsif p = 'v2-37' then
     -- A year of history from a journey, then a session of a watch: each one with the zone of its place.
     perform rollback_test.be('1');
@@ -282,6 +295,10 @@ begin
   perform private.titan_purge_expired_data_v1(), public.delete_inactive_users();
   -- A session can be recorded, and an account erased with everything it wrote. Then nothing of this is kept: the next rollback starts from the same accounts.
   begin
+    -- A real athlete does not write the sessions of every mission within the hour: these were written two days ago. The limit of twelve an hour stays as it is.
+    perform set_config('session_replication_role', 'replica', true);
+    update public.training_logs set created_at = created_at - interval '2 days' where user_id = rollback_test.who('1');
+    perform set_config('session_replication_role', 'origin', true);
     perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '30 hours');
     perform public.delete_own_account();      -- as the person does it: without its first line, the relations cannot be erased
     for t in select x from jsonb_each(kept) k, jsonb_array_elements_text(k.value) x where x not in ('titan_shield_erasures', 'titan_zone_key') and to_regclass('private.' || x) is not null loop

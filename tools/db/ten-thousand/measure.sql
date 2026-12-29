@@ -139,6 +139,31 @@ begin
   assert took < 5000 and jsonb_array_length(r) <= 500, 'notices: ' || took || ' ms'; raise info 'task: % avis pris en % ms sur 10 000 en attente', jsonb_array_length(r), took;
 end $$;
 \endif
+-- 5 b. F18: five shapes running in each of the 500 groups, ten people in each, all but one of them done. Skipped on a database that does not have the migration.
+select to_regprocedure('public.titan_meme_seance_v1()') is not null as shape \gset
+\if :shape
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.meme_seance', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+select set_config('request.jwt.claims', '', true) \g /dev/null
+set local session_replication_role = replica;
+create temp table shapes as select gen_random_uuid() as id, g.id as crew, g.owner_id as host, k from public.guilds g cross join generate_series(1, 5) k;
+insert into public.titan_challenges(id, creator_id, title, metric, target, starts_at, ends_at, kind) select id, host, 'La même séance', 'shape', 1, now() - interval '60 hours', now() + interval '12 hours', 'shape' from shapes;
+insert into private.titan_shared_shapes(challenge_id, minutes, times, seconds, rest) select id, 45, 5, 240, 120 from shapes;
+insert into public.titan_challenge_members(challenge_id, user_id, status, joined_at) select x.id, m.user_id, 'joined', now() - interval '60 hours' from shapes x join public.guild_members m on m.guild_id = x.crew;
+insert into private.titan_common_results(challenge_id, user_id, log_id) select x.id, m.user_id, l.id from shapes x join public.guild_members m on m.guild_id = x.crew and m.user_id <> x.host
+  cross join lateral (select t.id from public.training_logs t where t.user_id = m.user_id and t.date >= now() - interval '60 hours' order by t.date desc limit 1) l;
+set local session_replication_role = origin;
+analyze public.titan_challenges; analyze public.titan_challenge_members; analyze private.titan_shared_shapes; analyze private.titan_common_results;
+create temp table shape_times as select r.sql, a.n, titan_load.time_read(a.n, r.sql) as ms from (values (1), (11), (501), (7761)) a(n)
+  cross join (values ('public.titan_meme_seance_v1()'), ('public.titan_waiting_v1()')) r(sql) where a.n <= (select count(*) from titan_load.accounts);
+select 'read: ' || rpad(max(ms)::text || ' ms', 11) || sql || '  (limit ' || :'limit_ms' || ' ms)' from shape_times group by sql order by max(ms) desc;
+do $$
+declare v jsonb;
+begin
+  assert not exists (select 1 from shape_times where shape_times.ms >= current_setting('titan.limit_ms')::numeric), 'a reading passes the limit: ' || (select string_agg(sql || ' ' || shape_times.ms || ' ms', ', ') from shape_times where shape_times.ms >= current_setting('titan.limit_ms')::numeric);
+  perform set_config('request.jwt.claims', json_build_object('sub', titan_load.account(1), 'role', 'authenticated')::text, true);
+  v := public.titan_meme_seance_v1(); assert jsonb_array_length(v) = 5 and (v #>> '{0,total}')::integer = 10 and (v #>> '{0,done}')::integer > 0, 'the shapes were really read: ' || left(v::text, 300);
+end $$;
+\endif
 -- 6. N9: the coach's board, every athlete in one read. Sixty is more than any offer gives: the places of this fictitious coach are raised here only.
 create or replace function private.titan_coach_capacity(p_uid uuid) returns integer language sql stable security definer set search_path = '' as 'select 60';
 do $$

@@ -123,7 +123,7 @@
     "PAUSE_INVALID", "TEXT_INVALID", "OUTING_INVALID", "OUTING_NOT_FOUND", "OUTING_FULL", "OUTING_CLOSED",
     "OUTING_LIMIT", "OUTING_GUESTS", "LOG_NOT_ELIGIBLE", "DEFI_INVALID", "DEFI_NOT_FOUND", "DEFI_CLOSED",
     "DEFI_LIMIT", "ROUTE_NOT_FOUND", "REPLY_NOT_FOUND", "PROPOSAL_INVALID", "PROPOSAL_LIMIT", "PROPOSAL_NOT_FOUND",
-    "CAIRN_NOT_FOUND", "PROFILE_INVALID",
+    "CAIRN_NOT_FOUND", "PROFILE_INVALID", "SHAPE_LOG_INVALID",
   ]);
   /** Le code d'un refus, ou rien : l'écran a sa propre phrase. */
   const refus = (e) => { const brut = String(e?.message || e || ""); return REFUS.find((x) => brut.includes(x)) || ""; };

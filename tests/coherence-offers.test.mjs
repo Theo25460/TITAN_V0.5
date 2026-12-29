@@ -453,6 +453,10 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
   assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
   assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
+  // F18: a shape sent to friends is a challenge between friends, deleted with its sender, thirty days after its end; the people invited with their own account.
+  const shape = sql("20270105300100_shared_session.sql");
+  assert.match(shape, /challenge_id uuid primary key references public\.titan_challenges\(id\) on delete cascade/);
+  assert.match(shape, /'shared_shapes', 'public\.titan_challenges', 'ends_at', interval '30 days', 'kind = ''shape'''/);
   // F15: whoever was shown a figure goes with either account, and the whole cairn after the four months the policy says.
   const cairn = sql("20270105320100_shared_cairn.sql");
   assert.match(cairn, /viewer_id uuid not null references auth\.users\(id\) on delete cascade/);
@@ -465,7 +469,7 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   assert.ok(privacy.includes("du parcours que tu avais déjà posé dans une sortie proposée ou un défi si une nouvelle zone le croise"), "privacy policy: a zone added later");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "cairns", "sharedTraces"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "sharedSessions", "cairns", "sharedTraces"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

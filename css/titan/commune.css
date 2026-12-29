@@ -118,3 +118,39 @@
   .cv-vue > img { object-position: 50% 62%; }
   .cv-page > .cv-vue ~ .cv-depuis { order: -2; margin-block: calc(-1 * var(--m-titre-contenu)) -12px; }
 }
+
+/* ---------- La même séance, chacun son sport (mission F18) : un sentier, une montée par moment difficile ---------- */
+.ms-carte { overflow: hidden; }
+.titan .ms-ouvrir { display: grid; gap: 4px; width: 100%; color: inherit; text-align: start; }
+/* Texte agrandi ou petit téléphone : la date et le bouton passent dessous, le titre garde ses mots entiers. */
+.ms-ouvrir > .cm-bloc-tete { flex-wrap: wrap; row-gap: 0; }
+/* Le paysage va d'un bord à l'autre de la carte ou de la feuille, et se fond dans leur couleur. */
+.ms-sentier { position: relative; display: block; margin: 12px -20px 0; height: clamp(120px, 38vw, 160px); --ms-fond: var(--creux); }
+.ms-sentier > svg:first-child { display: block; width: 100%; max-width: none; height: 100%; }
+.ms-sol { stop-color: var(--ms-fond); }
+.ms-doux, .ms-dur { fill: none; stroke: var(--encre); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ms-doux { stroke-width: 1.75; stroke-opacity: .62; }
+.ms-dur { stroke-width: 5; }
+/* Tout le monde l'a faite : trois pierres au sommet. */
+.ms-cairn { position: absolute; transform: translate(-50%, -96%); fill: var(--encre); }
+.ms-recue .ms-sentier { height: 76px; margin: 4px 0 0; border-radius: var(--r-moyen); overflow: hidden; }
+.feuille .ms-sentier { margin-inline: calc(-1 * var(--m-marge)); --ms-fond: var(--fond-feuille); }
+.titan .ms-recue > .ms-ouvrir { gap: 6px; margin-bottom: 10px; }
+.ms-faites { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; }
+.ms-gens { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ms-plus { align-self: flex-start; line-height: 44px; }
+.ms-qui { display: grid; justify-items: center; gap: 6px; }
+.ms-carte > .ms-faites + .bt { margin-top: 8px; }
+/* Le sport de chacun, entier, sous son portrait. */
+.ms-qui > .sp { width: 20px; height: 20px; }
+.ms-qui > .sp > .ic { width: 20px; height: 20px; }
+.ms-sport { display: inline-flex; align-items: center; gap: 8px; }
+.ms-sport > .sp > .ic { width: 20px; height: 20px; }
+.ms-forme { display: grid; gap: 4px; }
+.ms-forme > .ms-sentier { margin-top: -8px; margin-bottom: 10px; }
+.ms-dite { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ms-dite > :first-child { flex: 1 1 10rem; min-width: 0; }
+.ms-dite > .bt { flex: none; }
+.feuille-corps > .ms-forme { margin-bottom: 20px; }
+.titan .ms-sports button { display: grid; justify-items: center; align-content: start; gap: 7px; width: 100%; color: var(--encre); text-align: center; overflow-wrap: anywhere; }
+.titan .ms-sports button:active .sp { background: var(--creux-2); }
