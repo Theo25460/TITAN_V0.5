@@ -3,11 +3,11 @@ import * as T from "../../chapitre-1/lib/three.mjs";
 const V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a); export const u = (value) => ({ value });
 export const U = {
   uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.50, 0.68, 1.02)), uCielB: u(V3(0.40, 0.33, 0.17)), uExpo: u(0.86),
-  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 8 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
+  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 12 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
 };
 export const COMMUN = /* glsl */ `
 uniform float uTemps, uVent, uExpo, uOGF, uEau; uniform vec3 uSol, uSolC, uCielH, uCielB, uAir, uFeu, uFeuC; uniform vec4 uAirF, uCarteR; uniform sampler2D uBruit, uCarte;
-uniform vec3 uJour, uBrumeC; uniform vec4 uBrume, uPhare[2], uPhareD[2], uLampes[8]; uniform float uLeger;
+uniform vec3 uJour, uBrumeC; uniform vec4 uBrume, uPhare[2], uPhareD[2], uLampes[12]; uniform float uLeger;
 varying vec3 vP;`;
 const FRAG = COMMUN + /* glsl */ `
 uniform highp sampler2DShadow uOS, uOG; uniform mat4 uOSM, uOGM;
@@ -21,7 +21,7 @@ float ombre(vec3 P, vec3 n, float rec){
 // le soir d'une vague : des lampes chaudes, le faisceau de la tour, et le brouillard (uBrume : hauteur, épaisseur, front, force). Le jour, rien de tout cela n'est calculé.
 const vec3 LAMPE = vec3(1., .50, .16), uPhareCouleur = vec3(1., .90, .66);
 float phare(vec3 P){ float s = 0.; for (int i = 0; i < 2; i++) { vec3 d = P - uPhare[i].xyz; float l = length(d), c = dot(d, uPhareD[i].xyz) / l; s += smoothstep(uPhareD[i].w, mix(uPhareD[i].w, 1., .45), c) * uPhare[i].w / (1. + l * l * .0016); } return s; }
-vec3 lampes(vec3 P){ float s = 0.; for (int i = 0; i < 8; i++) { vec3 f = uLampes[i].xyz - P; s += uLampes[i].w / (1.4 + dot(f, f)); } return LAMPE * s; }
+vec3 lampes(vec3 P){ float s = 0.; for (int i = 0; i < 12; i++) { vec3 f = uLampes[i].xyz - P; s += uLampes[i].w / (1.4 + dot(f, f)); } return LAMPE * s; }
 float front(vec2 p, float n){ return length((p - vec2(0., 1.)) / vec2(21., 25.)) + (n - .5) * .75 - uBrume.z; }
 // uLeger : pour un téléphone qui peine, une seule lecture du bruit au lieu de deux, et les lampes ne teintent plus le brouillard
 float rides(vec2 p){ float a = textureLod(uBruit, p * .017 + uTemps * vec2(.0040, .0022), 0.).r; return uLeger > .5 ? mix(.5, a, .9) : a * .62 + textureLod(uBruit, p * .047 - uTemps * vec2(.0050, .0085), 0.).r * .38; }

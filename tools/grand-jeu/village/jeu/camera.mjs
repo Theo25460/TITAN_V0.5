@@ -2,7 +2,7 @@
 import { Vector3, MathUtils as M } from "../../chapitre-1/lib/three.mjs";
 const CLES = [[0, 9.5, 34, 34], [0.3, 19, 43, 36], [0.62, 31, 39, 40], [0.86, 49, 31, 46], [1, 66, 21.8, 57]];           // zoom, distance, inclinaison en degrés, ouverture. On ne s'approche jamais jusqu'au visage.
 const lire = (z) => { let i = 0; while (i < CLES.length - 2 && z > CLES[i + 1][0]) i++; const a = CLES[i], b = CLES[i + 1], t = (z - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t); }, doux = (t) => t * t * t * (t * (6 * t - 15) + 10), PLUS_BAS = 0.9;                 // la personne suivie est un peu sous le milieu : sa bulle tient au-dessus d'elle
-export const BORDS = { x: [-22, 22], z: [-24, 40] }, DEPART = { x: 4.0, z: 8.2, zoom: 0.68 }, LARGE = { x: 0, z: 13, zoom: 1 }, CHOIX = { x: -1.5, z: 11, zoom: 0.84 };
+export const BORDS = { x: [-22, 22], z: [-31, 40] }, DEPART = { x: 4.0, z: 8.2, zoom: 0.68 }, LARGE = { x: 0, z: 13, zoom: 1 }, CHOIX = { x: -1.5, z: 11, zoom: 0.84 };
 export class Vue {
   constructor(cam) { this.cam = cam; Object.assign(this, DEPART); this.y = 0.4; this.vx = this.vz = 0; this.trajet = null; this.suivi = null; this.r = new Vector3(); this.p = new Vector3(); }
   poser(x, z, zoom) { this.trajet = null; this.vx = this.vz = 0; this.x = x; this.z = z; this.zoom = zoom; this.appliquer(); }

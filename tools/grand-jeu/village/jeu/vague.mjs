@@ -1,5 +1,5 @@
 // Une vague : le brouillard monte, Ruben sonne, tout le monde court au refuge. Les ombres sortent du brouillard, la tour les arrête une à une, les pièges les retiennent. Ce qui passe éteint une lanterne ou troue un toit. Puis le jour revient et l'on ressort. Personne n'est blessé.
-import { PIEGES as PRIX, FAISCEAUX, ESSAIS, grande, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { TROUS } from "./trous.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES, H } from "./pieges.mjs"; import { Ombres, Faisceau } from "./ombres.mjs"; import { Horde, Guet, Foyer } from "./horde.mjs"; import { Grande } from "./grande.mjs"; import { options } from "./moteur.mjs"; import { VAGUE as D, compter } from "./textes.mjs";
+import { PIEGES as PRIX, FAISCEAUX, ESSAIS, grande, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES, H } from "./pieges.mjs"; import { Ombres, Faisceau } from "./ombres.mjs"; import { Horde, Guet, Foyer } from "./horde.mjs"; import { Grande } from "./grande.mjs"; import { options } from "./moteur.mjs"; import { VAGUE as D, compter } from "./textes.mjs";
 const P = Math.PI, doux = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // là où Ruben sonne, la lampe de la tour, la fenêtre de l'auberge
 const SONNE = [1.6, 21.4], LAMPE = { x: 7.6, y: 7.9, z: 21.9 }, FENETRE = [-9.6, 1.5, 6.0, 1.2];
@@ -15,19 +15,19 @@ export class Vague {
   }
   seuil(y) { const [x, z] = dansRefuge(0, -1.75); return [x, REFUGE.y + y, z]; }
   // on charge en avance, pendant un chantier : rien ne s'arrête quand la vague arrive
-  async charger() { if (this.promis) return this.promis; return (this.promis = (async () => { const { m } = this.jeu; this.ombres = await new Ombres(m).charger(); this.faisceau = new Faisceau(m, this.soir); this.horde = new Horde(this.ombres, this.jeu.ch, this.lampes); await Promise.all([this.toits.charger(), grande(this.village.n) && this.grande.charger()]); this.pret = true; })().catch((e) => { console.warn("vague :", e.message); this.promis = null; })); }
+  async charger() { if (this.promis) return this.promis; return (this.promis = (async () => { const { m } = this.jeu; this.ombres = await new Ombres(m).charger(); this.faisceau = new Faisceau(m, this.soir); this.horde = new Horde(this.ombres, this.jeu.ch, this.lampes); await (grande(this.village.n) && this.grande.charger()); this.pret = true; })().catch((e) => { console.warn("vague :", e.message); this.promis = null; })); }
   get enCours() { return !["loin", "reste"].includes(this.etape); }
   get occupe() { return this.enCours || !!this.toits.enCours; }
   aller(e) { this.etape = e; this.t = 0; }
   plan(n) { this.jeu.v.filmer((innerWidth > innerHeight * 0.9 && LARGE[n]) || PLANS[n]); }
-  // le village tel que le calcul le voit. Pour l'essai, un village prêté (essai : 3, 12 ou 38 ombres)
-  get village() { const b = {}; for (const n in TROUS) if (this.jeu.l.sites[n].bati) b[n] = 1; return { graine: 7, n: this.n, premiere: !this.dejaAbime, batiments: b, ...ESSAIS[this.essai], dessines: Object.keys(TROUS) }; }
+  // le village tel que le calcul le voit. Un bâtiment en travaux ne s'abîme pas. Pour l'essai, un village prêté (essai : 3, 12 ou 38 ombres)
+  get village() { const b = {}; const S = this.jeu.l.sites, D_ = Object.keys(FICHES).filter((n) => FICHES[n].trou && S[n].bati && !S[n].etape); for (const n in S) if (n !== "puits" && S[n].bati) b[n] = S[n].niveau; return { graine: 7, n: this.n, premiere: !this.dejaAbime, batiments: b, ...ESSAIS[this.essai], dessines: D_ }; }
   preter(k) { this.essai = k; if (["loin", "reste"].includes(this.etape)) { this.etape = "loin"; this.touches = []; this.pieges.ranger(); } return this.charger().then(() => grande(this.village.n) && this.grande.charger()); }
   // une semaine plus tard, une autre vague
   suivante() { if (this.etape !== "reste") return; if (!this.essai) this.n++; this.essai = null; if (grande(this.n)) this.grande.charger(); this.etape = "loin"; this.touches = []; this.pieges.ranger(); }
   // ------------------------------------------------------------------ elle commence
   commencer() {
-    const { i, sons, h, vie } = this.jeu; const vil = (this.vil = this.village), pr = (this.prevu = this.prevu0 = prevision(vil)), reste = pr.vus; this.poses = []; this.avant = []; this.fige = false; this.mene = pr.grande && !!this.grande.pret; this.garde = this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.touches = []; this.eteintes = []; for (const l of this.soir.lampes) { l.vie = 1; l.rallume = 0; } this.saute = false; this.sonne = false; this.monde = h.tous.filter((p) => !p.absent); this.dedans = 0; this.file = []; this.passes = new Set(); this.libre = 0;
+    const { i, sons, h, vie } = this.jeu; const vil = (this.vil = this.village), pr = (this.prevu = this.prevu0 = prevision(vil)), reste = pr.vus; this.toits.preparer(pr.choses); this.poses = []; this.avant = []; this.fige = false; this.mene = pr.grande && !!this.grande.pret; this.garde = this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.touches = []; this.eteintes = []; for (const l of this.soir.lampes) { l.vie = 1; l.rallume = 0; } this.saute = false; this.sonne = false; this.monde = h.tous.filter((p) => !p.absent); this.dedans = 0; this.file = []; this.passes = new Set(); this.libre = 0;
     // ce que feront celles qui passent : les toits que le calcul a désignés, puis les lanternes l'une après l'autre
     const passe = pr.choses.filter((d) => this.toits.trous[d] && !this.jeu.l.sites[d].abime).map((d) => this.trouer(d)); for (const j of [0, 3, 2, 1]) if (passe.length < reste) passe.splice(Math.min(passe.length, j === 0 ? 0 : j === 3 ? 2 : 9), 0, this.eteindre(j));
     while (passe.length < reste) passe.push(this.tourner(passe.length)); this.passe = passe;

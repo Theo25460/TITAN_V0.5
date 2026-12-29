@@ -1,10 +1,10 @@
-// Repris tel quel de claude/finition-visuelle (commit 95d340578), tools/grand-jeu/village-habitants/outils.mjs. Le corriger là-bas, puis le recopier ici.
+// Repris tel quel de claude/finition-visuelle (commit 0b299abf9), tools/grand-jeu/village-habitants/outils.mjs. Le corriger là-bas, puis le recopier ici.
 // Les outils de ces habitants, écrits comme ceux de village/jeu/outils.mjs (même classe Forme, même sens : y suit le manche, vers le haut du poing). Formes tracées par le code.
 // manche : l'outil suit un nœud (place et orientation). charge : il se tient entre prise_R et prise_L, face à soi. pend : il pend à un nœud, toujours d'aplomb.
 // PORTE dit ce que chacun tient, et à quel nœud, pendant les gestes « outil » et « outil_marche ».
 const deux = (...q) => ({ outil: q, outil_marche: q });
 export const PORTE = {
-  isaure: deux(["baton_haut", "manche_R"]), joren: { ...deux(["seau_plein", "prise_R"], ["seau_plein", "prise_L"]), brosser: [["brosse", "prise_R"]] }, marthe: { outil: [["beche_posee", "manche_R"]], outil_marche: [["beche_epaule", "manche_R"]] }, lison: deux(["corbeille"]),
+  isaure: deux(["baton_haut", "manche_R"]), joren: { ...deux(["seau_plein", "prise_R"], ["seau_plein", "prise_L"]), brosser: [["brosse", "prise_R"]], brosser_ane: [["brosse", "prise_R"]] }, marthe: { outil: [["beche_posee", "manche_R"]], outil_marche: [["beche_epaule", "manche_R"]] }, lison: deux(["corbeille"]),
   tomaz: deux(["poutre_epaule", "epaule_R"]), odile: deux(["baton_route", "manche_R"], ["panier_pommes", "prise_L"]), sacha: deux(["lanterne", "prise_R"]), gil: { outil: [["rame", "manche_R"]], outil_marche: [["rame_epaule", "manche_R"]] }, anselme: deux(["canne_appui", "manche_R"], ["cahier", "poitrine"]),
   ruben: { ...deux(["perche", "manche_R"]), cor: [["cor", "manche_R"]], longue_vue: [["longue_vue", "manche_R"]], entailler: [["couteau", "manche_R"]] },
   solene: { ...deux(["panier_herbes", "prise_L"]), piler: [["pilon", "manche_R"]], verser: [["cruche", "manche_R"]], cueillir: [["serpe", "manche_R"], ["brins", "manche_L"]], bander: [["bande", "manche_L"]] },
@@ -12,7 +12,9 @@ export const PORTE = {
   thais: { ...deux(["masse", "manche_R"], ["pince", "manche_L"]), forger: [["masse", "manche_R"], ["pince_fer", "manche_L"]], tremper: [["pince_fer", "manche_R"]], limer: [["lime", "manche_R"]], attiser: [["tisonnier", "manche_R"]] },
   cyprien: { ...deux(["rouleaux", "epaule_R"]), peser: [["balance", "prise_L"]], deplier: [["etoffe"]] },
   maia: { ...deux(["luth", "luth"]), luth_assis: [["luth", "luth"]], accorder: [["luth", "luth"]], flute: [["flute", "manche_R"]] },
-  cheval: { charge: [["bat", "spine_2"]] },
+  cheval: { charge: [["bat", "spine_2"]] }, ane: { charge: [["bat", "spine_2", 0.774]] }, // le même bât, à la taille de l'âne
+  // l'aventurier blessé : la béquille suit son nœud ; assis, elle fait partie de l'ouvrage « repos », avec les deux tabourets
+  aventurier_1: { bequille: [["bequille", "bequille_R"]], bequille_marche: [["bequille", "bequille_R"]] }, aventurier_2: { bequille: [["bequille", "bequille_R", 1.045]], bequille_marche: [["bequille", "bequille_R", 1.045]] },
   nine: { ...deux(["poupee", "prise_L"]), fleurs: [["bouquet", "manche_L"]] },
 };
 // OUVRAGE : ce que chacun travaille, et qui doit être là. Posé aux pieds de la personne, tourné comme elle (x à sa gauche, y en haut, z devant). Sans lui, le geste se ferait dans le vide : ne jamais jouer l'un sans l'autre.
@@ -20,6 +22,7 @@ export const OUVRAGE = {
   chauffer: "brasero", entailler: "poteau", piler: "table_mortier", verser: "table_bol", cueillir: "massif", tonneau: "tonneau", remuer: "marmite", essuyer: "table", trancher: "table_pain",
   forger: "enclume", tremper: "cuve", limer: "etau", attiser: "foyer", peser: "etal", auner: "etal_etoffe", compter: "etal_pieces", tambour: "tambour",
   papillon: "papillon", sauter: "flaque", cloche_pied: "dalles", palets: "palets", fleurs: "fleurs",
+  bequille_assis: "repos",
 };
 // CONTACT : à quel instant (en secondes dans le geste) l'outil touche, où, et la matière touchée. Pour poser l'étincelle, le copeau ou le son au bon moment.
 export const CONTACT = {
@@ -29,6 +32,7 @@ export const CONTACT = {
   sauter: { t: [0.99], ou: [0, 0, 0.03], quoi: "eau" }, cloche_pied: { t: [0.605], ou: [-0.045, 0.03, 0.03], quoi: "pierre" }, palets: { t: [0.97, 3.17], ou: [-0.055, 0.03, 0.35], quoi: "pierre" }, fleurs: { t: [1.45], ou: [-0.10, 0.175, 0.38], quoi: "herbe" },
   // brosser : le cheval joue « brosse » au même instant (deux « brosser » par « brosse »), en travers devant lui, posé à (x -.10, z .725) et tourné de +90 degrés ; sans cheval, ne pas jouer ce geste
   brosser: { t: [0.45, 1.85], ou: [0.05, 1.12, 0.42], quoi: "poil" },
+  brosser_ane: { t: [0.45, 1.85], ou: [0.05, 0.9, 0.47], quoi: "poil" }, // l'âne à (x -.10, z .70)
   // caresser : la bête joue « caresse » au même instant, en travers devant elle, posée à (x .07, z .42) et tournée de +90 degrés ; sans renard ni chat, ne pas jouer ce geste
   caresser: { t: [0.1], ou: [0, 0.342, 0.42], quoi: "poil" },
 };
@@ -54,6 +58,18 @@ export const modeles = (T) => {
   const S = (o, c, x, y, z, a, b, d, ry = 0, n = 12, m = 8) => o.pousse(new T.SphereGeometry(1, n, m), c, M(a, b, d, ry, x, y, z));
   const anneau = (o, x, y, z, r, e, c, n = 16) => o.pousse(new T.TorusGeometry(r, e, 6, n), c, new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z));
   const LAITON = [0.56, 0.42, 0.20], NOIR = [0.13, 0.125, 0.13], ACIER = [0.46, 0.48, 0.51], BRAISE = [1.0, 0.42, 0.12], PIERRE = [0.42, 0.40, 0.36], VERT = [0.24, 0.33, 0.17], LIN = [0.66, 0.62, 0.53], EAU = [0.16, 0.26, 0.28], GRES = [0.47, 0.33, 0.24];
+  // la béquille que Tomaz a taillée : un pied, deux montants cintrés, une poignée de cuir, un coussin de peau. q place un point : x en travers, y le long (0 à la poignée), z vers l'avant
+  const canne = (o, q) => {
+    const F = [0.44, 0.33, 0.22], E = [[-0.46, 0.016], [-0.31, 0.022], [-0.14, 0.050], [0, 0.0605], [0.20, 0.070], [0.425, 0.079]];
+    o.tige(q(0, -0.80, 0), q(0, -0.742, 0), 0.0205, NOIR, 0.018, 8).tige(q(0, -0.745, 0), q(0, -0.27, 0), 0.0135, F, 0.0140, 7);
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) o.tige(q(0, E[i][0], s * E[i][1]), q(0, E[i + 1][0], s * E[i + 1][1]), 0.0115, i % 2 ? F : [0.47, 0.355, 0.24], 0.0115, 6);
+    o.tige(q(0, -0.415, 0), q(0, -0.365, 0), 0.033, [0.55, 0.45, 0.30], 0.034, 8).tige(q(0, 0, -0.066), q(0, 0, 0.066), 0.0145, [0.36, 0.20, 0.11], 0.0145, 8);
+    for (const [a, b, r0, r1] of [[-0.116, -0.092, 0.014, 0.0265], [-0.092, 0.092, 0.0265, 0.0265], [0.092, 0.116, 0.0265, 0.014]]) o.tige(q(0, 0.434, a), q(0, 0.434, b), r0, [0.62, 0.53, 0.38], r1, 9);
+    for (const z of [-0.079, 0.079]) o.tige(q(0, 0.434, z - 0.008), q(0, 0.434, z + 0.008), 0.0285, [0.42, 0.32, 0.20], 0.0285, 9);
+    return o;
+  };
+  // un tabouret rond à trois pieds ; k : un coussin de paille dessus
+  const tabouret = (o, x, z, h, r, a, k) => { const d = k ? 0.045 : 0; for (let i = 0; i < 3; i++) { const b = a + i * 2.094, c = Math.cos(b), s = Math.sin(b); o.tige([x + c * r * 1.02, 0, z + s * r * 1.02], [x + c * r * 0.62, h - d - 0.03, z + s * r * 0.62], 0.016, BOIS, 0.020, 7); } o.tige([x, h - d - 0.036, z], [x, h - d, z], r, [0.45, 0.35, 0.25], r * 0.99, 18); return k ? o.tige([x, h - d - 0.002, z], [x, h - 0.016, z], r * 0.90, [0.60, 0.48, 0.30], r * 0.96, 16).tige([x, h - 0.016, z], [x, h, z], r * 0.96, [0.64, 0.52, 0.33], r * 0.80, 16) : o; };
   // une table : le dessus en trois planches, quatre pieds, une traverse. h : la hauteur du dessus
   const table = (o, h, l, p, z) => { for (let i = 0; i < 3; i++) o.bloc(0.004 * (i - 1), h - 0.022, z + (i - 1) * p / 3, l + 0.012 * (i % 2), 0.044, p / 3 - 0.006, [0.47 - 0.025 * i, 0.37 - 0.02 * i, 0.27 - 0.015 * i]); for (const x of [-1, 1]) { for (const q of [-1, 1]) o.bloc(x * (l / 2 - 0.06), (h - 0.044) / 2, z + q * (p / 2 - 0.05), 0.06, h - 0.044, 0.06, BOIS); o.bloc(x * (l / 2 - 0.06), 0.18, z, 0.04, 0.05, p - 0.12, BOIS); } return o.bloc(0, 0.18, z, l - 0.14, 0.05, 0.04, BOIS); };
   // un récipient rond, ouvert : la paroi dehors, la paroi dedans, le rebord, puis ce qu'il contient
@@ -108,6 +124,15 @@ export const modeles = (T) => {
       for (const z of [-0.27, 0.10]) for (const s of [-1, 1]) o.tige([s * 0.27, 1.27 - Y, z - Z0], [-s * 0.10, 1.60 - Y, z - Z0], 0.022, BOIS, 0.020, 6); for (const s of [-1, 1]) o.tige([s * 0.262, 1.285 - Y, -0.33 - Z0], [s * 0.262, 1.285 - Y, 0.16 - Z0], 0.022, BOIS, 0.022, 6);
       for (const s of [-1, 1]) { const x = s * 0.455; for (const [y, h, a, b, c] of [[1.03, 0.30, 0.118, 0.098, [0.33, 0.24, 0.14]], [1.19, 0.03, 0.128, 0.128, [0.40, 0.30, 0.18]], [1.215, 0.045, 0.080, 0.112, [0.46, 0.41, 0.31]]]) o.pousse(new T.CylinderGeometry(a, b, h, 10), c, M(1, 1, 1.75, 0, x, y - Y, -0.085 - Z0)); for (const z of [-0.2, 0.03]) o.tige([s * 0.262, 1.30 - Y, z - Z0], [s * 0.50, 1.20 - Y, z - Z0], 0.010, [0.34, 0.22, 0.14], 0.010, 5); }
       o.tige([-0.30, 1.555 - Y, -0.085 - Z0], [0.30, 1.555 - Y, -0.085 - Z0], 0.082, [0.34, 0.20, 0.13], 0.082, 10); for (const s of [-1, 1]) o.tige([s * 0.17 - 0.012, 1.555 - Y, -0.085 - Z0], [s * 0.17 + 0.012, 1.555 - Y, -0.085 - Z0], 0.086, [0.78, 0.68, 0.46], 0.086, 10); return o; } },
+    // le ballon de cuir, posé à 1,26 m devant l'âne pendant « ballon » ; le nez le touche à 0,87 s, il part tout droit
+    bequille: { f: (o) => canne(o, (x, y, z) => [x, y, z]) },
+    // assis, blessé : son tabouret, celui de la jambe avec sa paille, la béquille debout à sa droite
+    repos: { ouvrage: 1, f: (o) => {
+      tabouret(o, 0, -0.01, 0.455, 0.19, 0.5); tabouret(o, -0.15, 0.665, 0.352, 0.15, 1.2, 1);
+      const P = new T.Vector3(-0.370, 0, 0.190), a = new T.Vector3(-0.408, 1.25, 0.066).sub(P).normalize(), v = new T.Vector3(0, 0, 1); v.addScaledVector(a, -v.dot(a)).normalize(); const c = new T.Vector3().crossVectors(a, v);
+      return canne(o, (x, y, z) => P.clone().addScaledVector(a, y + 0.80).addScaledVector(v, z).addScaledVector(c, x).toArray());
+    } },
+    ballon: { f: (o) => { S(o, [0.50, 0.30, 0.17], 0, 0.115, 0, 0.115, 0.115, 0.115, 0, 14, 9); for (const a of [0, 1.047, 2.094]) o.pousse(new T.TorusGeometry(0.1145, 0.004, 4, 20), [0.20, 0.13, 0.09], new T.Matrix4().makeRotationY(a).setPosition(0, 0.115, 0)); return o; } },
     // la brosse du cheval : le dos dans la paume, les crins contre le poil (brosser)
     brosse: { pend: 1, f: (o) => { o.bloc(0, 0, 0.012, 0.175, 0.080, 0.022, BOIS).bloc(0, 0, 0.032, 0.162, 0.070, 0.020, [0.74, 0.62, 0.40]); return o.bloc(0, 0, -0.006, 0.050, 0.086, 0.008, [0.36, 0.22, 0.13]); } },
     chiffon: { pend: 1, f: (o) => { for (const [x, y, z, a, b, r] of [[0, -0.034, 0.02, 0.115, 0.014, 0.2], [0.055, -0.030, 0.055, 0.060, 0.018, 0.9], [-0.060, -0.030, 0.045, 0.055, 0.016, -0.7], [0.01, -0.028, -0.055, 0.075, 0.015, 0.1]]) S(o, [0.68, 0.64, 0.55], x, y, z, a, b, 0.055, r, 10, 6); return o.bloc(0.02, -0.037, 0.10, 0.17, 0.007, 0.05, [0.30, 0.38, 0.46], 0.15); } },

@@ -1,11 +1,12 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs";
 const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 5;                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
-export const VILLAGEOIS = ["isaure", "marthe", "tomaz", "joren", "lison", "sacha"], PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
+export const PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
   constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new Prises((x, z) => this.ch.sol(x, z)); }
-  async charger() {
-    this.foule = new Foule(this.m); this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.outils.ranger(); }; this.outils = new Outils(this.m); await Promise.all(VILLAGEOIS.map((n) => this.lire(n))); for (const n of VILLAGEOIS) this.villageois(n); return this;
+  // noms : ceux qui sont déjà au village
+  async charger(noms) {
+    this.foule = new Foule(this.m); this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.outils.ranger(); }; this.outils = new Outils(this.m); await Promise.all(noms.map((n) => this.lire(n))); for (const n of noms) this.villageois(n); return this;
   }
   // quelqu'un qui n'est pas encore là : on le charge pendant que le reste du jeu tourne, il entre plus tard
   async lire(n) { (this.lus ||= {})[n] = await Promise.all([modele("gens/" + n), image("gens/" + n, { boucle: false, net: 2 })]); }

@@ -19,9 +19,9 @@ Y = lambda x, z: float(hauteur(x, z))
 
 
 def sol_battu(X, Z, C, Te, A):
-    """à l'emplacement des trois bâtiments : de la terre battue claire, pas un trou noir quand la ruine s'en va"""
+    """à l'emplacement des bâtiments, et dans la cour de la forge : de la terre battue claire, pas un trou noir quand la ruine s'en va"""
     on = .16 * np.sin(X * 2.3 + np.sin(Z * 1.7)) + .12 * np.sin(Z * 3.1 + X * .9)
-    for x, z, a, b in ((-10., 9.6, 4.9, 3.3), (6.6, 5.4, 1.9, 1.9), (9.4, 23.4, 2.7, 2.7)):
+    for x, z, a, b in ((-10., 9.6, 4.9, 3.3), (6.6, 5.4, 1.9, 1.9), (9.4, 23.4, 2.7, 2.7), (12.3, -6.8, 2.8, 1.3)):
         r = ((np.abs(X - x) / a) ** 3.2 + (np.abs(Z - z) / b) ** 3.2) ** (1 / 3.2) + on; k = np.clip((1.12 - r) / .24, 0, 1); k = k * k * (3 - 2 * k)
         C = np.maximum(C, k * .70); Te = Te * (1 - .55 * k); A = np.maximum(A, k * .96)
     return C, Te, A
@@ -295,8 +295,11 @@ def local_xz(x, z): return x, z
 
 # ------------------------------------------------------------------ ce qui est toujours là
 def decor(m, g):
+    # Les ruines de la maison, de l'arche, de la grange et du rempart sont devenues des bâtiments à part (jeu/batiments.mjs). On les dessine encore dans un maillage jeté : le tirage au sort reste le même, et rien d'autre ne bouge
+    rien = P()
     for n, f in (('maison', maison_ruine), ('abri', abri), ('arche', arche), ('grange', grange)):
-        with local(m, n): f(m, g)
+        q = m if n == 'abri' else rien
+        with local(q, n): f(q, g)
     # le foyer, ses troncs, la marmite
     y0 = Y(0, 0); m.t = (.80, .76, .72)
     for i in range(12): a = i / 12 * 6.283 + g.uniform(-.08, .08); pierre(m, (math.cos(a) * .68, y0 + .05, math.sin(a) * .68), (g.uniform(.14, .18), g.uniform(.10, .13), g.uniform(.11, .15)), g, 2, .45, .10, 'roche', rot([0, 1, 0], -a))
@@ -307,11 +310,10 @@ def decor(m, g):
         d = np.array([math.cos(a), 0, math.sin(a)]); tube(m, [np.array([x, Y(x, z) + R * .85, z]) + d * t for t in np.linspace(-L / 2, L / 2, 5)], [R * (1 + .05 * math.sin(k * 2.3)) for k in range(5)], 10, 'ecorce', g)
     # l'ancien rempart, tombé, de part et d'autre de l'entrée
     for a, b, f in (((-2.0, -29.5), (-9.5, -27.0), lambda t: 1.5 - .7 * r_(t, 1.0, 3.5) + .5 * r_(t, 4.2, 6) - .9 * r_(t, 6.4, 7.8)), ((-13.0, -25.2), (-19.5, -20.5), lambda t: .4 + .9 * r_(t, 1, 4) - .6 * r_(t, 6, 8)), ((6.4, -29.6), (13.5, -27.0), lambda t: 1.7 - .9 * r_(t, .8, 3) + .4 * r_(t, 4, 5.6) - .9 * r_(t, 6.2, 7.4)), ((16.0, -25.8), (21.0, -21.5), lambda t: .5 + .8 * r_(t, 1, 3) - .7 * r_(t, 4.5, 6.4))):
-        i0 = len(m.V); mur(m, a, b, .95, lambda t: f(t) + .1 * math.sin(t * 4), g, cel=(.40, .27), pierres=.4, pied=-1.0)
-        for k in range(i0, len(m.V)): m.V[k][1] += Y(m.V[k][0], m.V[k][2])
-    for x, z, r, n in ((-10.6, -26.5, 1.1, 18), (-1.4, -29.8, .8, 10), (14.4, -26.8, 1.1, 14), (5.6, -29.8, .7, 8), (-20.4, -19.6, 1.0, 12)): eboulis(m, (x, z), r, n, g, (.12, .32), tas=.2)
+        i0 = len(rien.V); mur(rien, a, b, .95, lambda t: f(t) + .1 * math.sin(t * 4), g, cel=(.40, .27), pierres=.4, pied=-1.0)
+        for k in range(i0, len(rien.V)): rien.V[k][1] += Y(rien.V[k][0], rien.V[k][2])
+    for x, z, r, n in ((-10.6, -26.5, 1.1, 18), (-1.4, -29.8, .8, 10), (14.4, -26.8, 1.1, 14), (5.6, -29.8, .7, 8), (-20.4, -19.6, 1.0, 12)): eboulis(rien, (x, z), r, n, g, (.12, .32), tas=.2)
     # le potager et sa clôture ; ce que les habitants déplacent (linge, bûches, premier rang du potager) est dessiné par jeu/choses.mjs : ici on ne garde que le tirage au sort
-    rien = P()
     X, Z = -4.6, -18.2
     cloture(m, [(X - 3.4, Z - 2.4), (X - 1.7, Z - 2.5), (X, Z - 2.5), (X + 1.7, Z - 2.5), (X + 3.3, Z - 2.4), (X + 3.4, Z - .8), (X + 3.4, Z + .8), (X + 3.3, Z + 2.4)], g); cloture(m, [(X - 3.4, Z - 2.4), (X - 3.5, Z - .7), (X - 3.4, Z + .9), (X - 3.3, Z + 2.5), (X - 1.6, Z + 2.5), (X, Z + 2.5)], g)
     for r in range(4):
@@ -378,11 +380,12 @@ def decor(m, g):
 def lierres(c, g):
     """Des plaques de lierre et des herbes sur les vieux murs."""
     pl, gr = case('lierre-grimpant')[0], case('lierre-retombant')[0]
+    rien = P()                                                                     # le lierre des ruines devenues des bâtiments : même tirage, mais rien n'est gardé
     def pose(n, L):
-        a, z0, t = SITES[n]; ca, sa = math.cos(t), math.sin(t); W = lambda x, y, z: np.array([a + x * ca + z * sa, base(n) + y, z0 - x * sa + z * ca]); R = lambda x, z: np.array([x * ca + z * sa, 0, -x * sa + z * ca])
+        o = c if n == 'abri' else rien; a, z0, t = SITES[n]; ca, sa = math.cos(t), math.sin(t); W = lambda x, y, z: np.array([a + x * ca + z * sa, base(n) + y, z0 - x * sa + z * ca]); R = lambda x, z: np.array([x * ca + z * sa, 0, -x * sa + z * ca])
         for x, y, z, nx, nz, s in L:
             d, n_ = R(nz, -nx), R(nx, nz)
-            for _ in range(3): q = W(x, y, z) + d * g.uniform(-.4, .4) * s + n_ * g.uniform(.05, .14) + [0, g.uniform(-.3, .3) * s, 0]; k = g.uniform(-.5, .5); w = s * g.uniform(.6, .9); u = d * math.cos(k) + np.array([0, math.sin(k), 0]); v = -d * math.sin(k) + np.array([0, math.cos(k), 0]); c.t = tuple(np.array([1.25, 1.25, 1.0]) * g.uniform(.8, 1.15)); carte(c, q - v * w / 2, u * w, v * w + n_ * g.uniform(0, .12), pl)
+            for _ in range(3): q = W(x, y, z) + d * g.uniform(-.4, .4) * s + n_ * g.uniform(.05, .14) + [0, g.uniform(-.3, .3) * s, 0]; k = g.uniform(-.5, .5); w = s * g.uniform(.6, .9); u = d * math.cos(k) + np.array([0, math.sin(k), 0]); v = -d * math.sin(k) + np.array([0, math.cos(k), 0]); o.t = tuple(np.array([1.25, 1.25, 1.0]) * g.uniform(.8, 1.15)); carte(o, q - v * w / 2, u * w, v * w + n_ * g.uniform(0, .12), pl)
     pose('maison', [(1.6, 1.7, 2.2, 0, -1, 1.5), (2.3, 1.3, 2.2, 0, -1, 1.4), (-2.0, 1.6, 2.2, 0, -1, 1.2), (-2.6, .8, .2, 1, 0, 1.2), (3.3, 1.2, .8, 1, 0, 1.6), (-1.9, .6, -2.95, 0, -1, 1.1)]); pose('abri', [(-3.25, 1.2, .2, -1, 0, 1.4), (3.2, 1.1, 1.4, 1, 0, 1.3), (-2.4, .6, -2.75, 0, -1, .9)]); pose('arche', [(-1.6, 1.6, -.5, 0, -1, 1.3), (-1.7, 2.6, -.5, 0, -1, 1.1), (1.7, 1.0, -.5, 0, -1, 1.1), (3.2, .7, -.35, 0, -1, 1.2)]); pose('grange', [(-2.2, 1.0, 1.6, 0, -1, 1.2), (-2.65, .8, .4, -1, 0, 1.2), (1.0, 1.1, 1.62, 0, -1, 1.1)]); c.t = (1, 1, 1)
 
 

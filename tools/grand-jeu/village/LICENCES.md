@@ -11,6 +11,7 @@
 | Le cor de Ruben | Fabriqué par le code (`jeu/sons.mjs`) | À nous |
 | Les sons | Ceux du chapitre 1 (`../chapitre-1/sons/`), lus à leur place | Voir `../chapitre-1/LICENCES.md` |
 | Les matières, la flamme, les montagnes | Ceux du chapitre 1, lus à leur place | Voir `../chapitre-1/LICENCES.md` |
+| La forge, l'écurie, les remparts, la tanière, l'infirmerie, le marché : leurs formes (`donnees/*-0.glb` à `-3.glb`) et leurs objets (`jeu/forge.mjs` et les autres) | Dessinés par le code de `claude/finition-visuelle` (`tools/grand-jeu/village-batiments/`) | À nous |
 | Le sol, les ruines, le puits, l'auberge, la tour, les arbres, les objets | Dessinés par le code de `atelier/` | À nous |
 | Le chaume, la toile, les feuillages, les sapins, les feuilles tombées | Dessinés par `atelier/matieres.py` | À nous |
 | Les images des fiches (`donnees/vignette-*.webp`) | Photos prises par le moteur du jeu | À nous |

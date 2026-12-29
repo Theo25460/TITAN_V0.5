@@ -5,10 +5,10 @@ export const LIEUX = {                                                          
   buche: { x: 4.95, z: -4.4, cap: -P / 2 }, charrette: { x: 3.175, z: 8.281, cap: 0.5 }, poutre: { x: 1.4, z: 11.9, cap: P }, puiser: { x: -6.6, z: 32.5, cap: 0 }, arroser: { x: -6.3, z: -16.45, cap: P }, ponton: { x: -2.6, z: 46.4, cap: 0 }, balayer: { x: -2.2, z: 3.6, cap: P }, pain: { x: -3.15, z: 1.48, cap: P }, pommes: { x: -3.86, z: 1.48, cap: P },
   linge: { x: 6.95, z: -2.0, cap: P / 2 }, becher: { x: -5.6, z: -16.45, cap: P }, potager: { x: -2.6, z: -15.95, cap: P }, gerbe: { x: -2.2, z: -7.75, cap: P }, lanterne: { x: 2.4, z: -7.72, cap: P }, pierres: { x: 5.6, z: -6.75, cap: P },
   bancEst: { x: 1.95, z: -0.2, cap: -P / 2 }, bancSud: { x: -1.55, z: -1.35, cap: 0.855 }, conter: { x: -0.35, z: 1.92, cap: P - 0.1 }, ronde: { x: -2.4, z: 26.6, cap: 0.1 }, rive: { x: -4.4, z: 28.4, cap: 0.1 }, auberge: { x: -7.29, z: 4.10, cap: P - 0.15 }, lac: { x: -5.6, z: 29.2, cap: 0.1 }, porteSud: { x: 2.6, z: -23.0, cap: P },
-  guet: { x: 5.2, z: 27.2, cap: 0.1 }, guetRive: { x: -8.6, z: 28.0, cap: -0.1 }, fleurs: { x: 3.9, z: 14.6, cap: 2.4 }, bouquet: { x: -5.6, z: 15.4, cap: -2.2 }, dalles: { x: 2.9, z: 2.6, cap: -1.2 },
+  guet: { x: 5.2, z: 27.2, cap: 0.1 }, guetRive: { x: -8.6, z: 28.0, cap: -0.1 }, fleurs: { x: 3.9, z: 14.6, cap: 2.4 }, bouquet: { x: -5.6, z: 15.4, cap: -2.2 }, dalles: { x: 2.9, z: 2.6, cap: -1.2 }, musique: { x: 1.95, z: -0.2, cap: -P / 2 },
 };
 // les places qui se gênent : une seule personne à la fois
-export const ZONE = { arroser: "jardin", becher: "jardin", potager: "jardin" };
+export const ZONE = { arroser: "jardin", becher: "jardin", potager: "jardin", musique: "bancEst" };
 const pas = (cap, touches, o = {}) => ({ faire: "pencher", tours: 1, vitesse: 1.3, cap, touches, pied: 0.47, ...o });
 const seau = (f, d) => f.tour([[0.02, -0.52], [0.115, -0.52], [0.150, -0.235], [0.138, -0.235], [0.112, -0.49], [0.02, -0.49]], [[0.86, 0.68, 0.48], [0.86, 0.68, 0.48], [0.62, 0.48, 0.33], [0.40, 0.30, 0.21], [0.32, 0.24, 0.17]], { n: d, mat: "bois", lisse: false }).tour([[0.147, -0.33], [0.152, -0.315], [0.149, -0.30]], FER, { n: d }).barre([-0.147, -0.25, 0], [-0.05, 0, 0], 0.012, 0.012, FER, { mat: "uni", bout: FER }).barre([0.147, -0.25, 0], [0.05, 0, 0], 0.012, 0.012, FER, { mat: "uni", bout: FER }).barre([-0.055, 0, 0], [0.055, 0, 0], 0.026, 0.026, BOIS);
 const osier = (f, r, h, d = 12, fond = 0.03) => f.tour([[0.02, 0.02], [r * 0.74, 0], [r * 0.92, h * 0.5], [r, h], [r * 0.90, h], [r * (0.66 + fond * 0.7), fond], [0.02, fond]], [OSIER, OSIER, [0.68, 0.51, 0.32], [0.50, 0.36, 0.21], [0.40, 0.29, 0.18], [0.34, 0.25, 0.15]], { n: d, lisse: false });
@@ -80,7 +80,7 @@ export class Metiers {
   ceinture(p) { const o = this.h.prises.prendre(p, { c: this.c, i: this.A.marteau, sorte: "noeud", noeud: "hips", garde: 1 }); p.racine.position.set(0, 0, 0); p.racine.rotation.y = 0; p.racine.updateWorldMatrix(true, true); const h = p.noeud("hips"); h.updateWorldMatrix(true, false); this.hanche = o.local = h.matrixWorld.clone().invert().multiply(cadre(-0.195, 0.93, 0.03, [0, 0, 1], [0.12, 0.99, 0.05])); return o; }
 
   // ------------------------------------------------------------------ les ouvrages : une liste d'étapes, ou rien quand il n'y a rien à faire
-  plan(n, p) { return this["f_" + n]?.(p) ?? null; }
+  plan(n, p) { return this["f_" + n]?.(p) ?? this.ouvrages?.plan(n, p) ?? null; }
   f_buche(p) {
     if (!this.buches || this.demis > 14) return null; const { c, A } = this, S = [LIEUX.buche.x, LIEUX.buche.z], F = [], y0 = this.sol(4.15, -4.4) + 0.34, bx = 4.15, bz = -4.4, W = -P / 2; let b = this.buches, d = this.demis;
     for (let t = 0; t < 3 && b > 0 && d < 15; t++) {
