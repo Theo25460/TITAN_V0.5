@@ -45,15 +45,15 @@ def gazon(n=1024, metres=3.0):
 def touffes(l=256, h=256):
     """Quatre touffes vues de côté : deux basses et larges, une haute, une sèche avec ses épis. Couleur neutre, pied sombre."""
     k = 4; im = np.zeros((h, l * 4, 4))
-    for q, (nb, haut, large, epis) in enumerate(((190, .62, .47, 0), (150, .54, .48, 5), (150, .95, .34, 0), (95, .97, .30, 17))):
+    for q, (nb, haut, large, epis) in enumerate(((105, .70, .50, 0), (90, .62, .50, 3), (125, .95, .38, 0), (85, .97, .32, 9))):
         g = np.random.default_rng(60 + q); W, H = l * k, h * k; o = Image.new('RGBA', (W, H), (122, 122, 108, 0)); dr = ImageDraw.Draw(o)
         for i in range(nb + epis):
-            t = i / nb; x0 = W * (.5 + large * .52 * g.normal(0, .55) * (1 - .25 * t)); x0 = W * .5 + (x0 - W * .5 if abs(x0 - W * .5) < W * .36 else g.normal(0, W * .12)); e = (x0 / W - .5) * 2; pen = e * g.uniform(.35, .95) + g.normal(0, .22); L = H * haut * g.uniform(.45, 1.0) * (1.05 - .35 * t) * (1 - .45 * abs(e) ** 1.5); ep = i >= nb
+            t = i / nb; x0 = W * (.5 + large * .52 * g.normal(0, .55) * (1 - .25 * t)); x0 = W * .5 + (x0 - W * .5 if abs(x0 - W * .5) < W * .36 else g.normal(0, W * .12)); e = (x0 / W - .5) * 2; pen = e * g.uniform(.55, 1.25) + g.normal(0, .34); L = H * haut * g.uniform(.45, 1.0) * (1.05 - .35 * t) * (1 - .45 * abs(e) ** 1.5); ep = i >= nb
             if ep: L = H * haut * g.uniform(.80, 1.0); pen *= .5
-            s = np.linspace(0, 1, 8); P = np.stack([x0 + pen * L * .62 * s ** 1.9, H - 2 - L * (s - .16 * abs(pen) * s ** 2.4)], 1); P[:, 0] = np.clip(P[:, 0], 6, W - 6); G, R = brin(P, k * g.uniform(2.4, 4.6) * (.55 if ep else 1)); v = g.uniform(.44, .66) * (.78 + .34 * t); te = np.array([.97, 1.02, .90]) * (1 + g.normal(0, .035, 3)) if g.random() > (.14 if not epis else .30) and not ep else np.array([1.20, 1.03, .76])
+            s = np.linspace(0, 1, 8); P = np.stack([x0 + pen * L * .62 * s ** 1.9, H - 2 - L * (s - .16 * abs(pen) * s ** 2.4)], 1); P[:, 0] = np.clip(P[:, 0], 6, W - 6); G, R = brin(P, k * g.uniform(2.1, 3.7) * (.55 if ep else 1)); v = g.uniform(.32, .78) * (.78 + .34 * t); te = np.array([.97, 1.02, .90]) * (1 + g.normal(0, .035, 3)) if g.random() > (.14 if not epis else .30) and not ep else np.array([1.20, 1.03, .76])
             for j in range(7): u = (j + .6) / 7; b = v * (.30 + .88 * u ** .75); dr.polygon([tuple(p) for p in (G[j], G[j + 1], R[j + 1], R[j])], fill=tuple(int(min(255, 255 * b * c)) for c in te) + (255,))
             if ep:
-                for w in np.linspace(.74, 1, 9): p = P[0] * 0 + [np.interp(w, s, P[:, 0]), np.interp(w, s, P[:, 1])]; r = k * 2.7 * (1.25 - abs(w - .86) * 4); sx = g.normal(0, k * 1.1); dr.ellipse((p[0] + sx - r * .7, p[1] - r * 1.7, p[0] + sx + r * .7, p[1] + r * 1.7), fill=tuple(int(c * g.uniform(.85, 1.15)) for c in (196, 172, 124)) + (255,))
+                for w in np.linspace(.74, 1, 9): p = P[0] * 0 + [np.interp(w, s, P[:, 0]), np.interp(w, s, P[:, 1])]; r = k * 2.7 * (1.25 - abs(w - .86) * 4); sx = g.normal(0, k * 1.1); dr.ellipse((p[0] + sx - r * .7, p[1] - r * 1.7, p[0] + sx + r * .7, p[1] + r * 1.7), fill=tuple(int(c * g.uniform(.94, 1.06)) for c in (178, 164, 128)) + (255,))
         im[:, q * l:(q + 1) * l] = np.asarray(o.resize((l, h), Image.LANCZOS), float) / 255
     sauve('touffes', im)
 
