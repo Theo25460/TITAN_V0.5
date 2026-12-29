@@ -8,10 +8,11 @@ suppressions massives.
 Tout tourne dans GitHub Actions avec des scripts Bash et Node. Aucun service d'IA n'intervient, aucun jeton n'est consommé et
 aucune intervention quotidienne n'est demandée.
 
-> **État au 28/12/2026.** Les secrets du §3 sont en place. Les premières copies de la production, lancées à la main, ont été restaurées et relues sans erreur
-> dans un Postgres jetable, puis chiffrées et envoyées chez Cloudflare, dans l'Union européenne. **Deux choses restent à voir passer :** la première sauvegarde
-> de nuit, qui part de `main`, et l'ouverture d'une archive chiffrée avec la vraie clé. Celle-ci est l'exercice de restauration (§2, « Chaque mois »), qui n'a
-> pas encore tourné sur GitHub. La copie manuelle (§3.0) reste le secours si une sauvegarde échoue.
+> **État au 29/12/2026.** Les secrets obligatoires du §3 sont en place. La première sauvegarde automatique, partie de `main`, a réussi le 29/12/2026 : lancée à
+> 9 h 42 UTC, finie en moins de 3 minutes. La copie a été restaurée et relue sans avertissement dans un Postgres jetable, puis chiffrée et envoyée chez
+> Cloudflare, dans l'Union européenne. Aucune disparition de compte. **Deux choses restent à faire :** voir passer l'exercice de restauration, qui ouvre une archive
+> avec la vraie clé (§2, « Chaque mois ») et n'a pas encore tourné sur GitHub ; et brancher la surveillance externe (§3.5) : son secret est absent, donc personne
+> n'est prévenu si les sauvegardes s'arrêtent. La copie manuelle (§3.0) reste le secours si une sauvegarde échoue.
 > La garde SQL (§6) est une migration **préparée**, non appliquée ; son application demande l'accord écrit du propriétaire.
 
 ## 1. Ce qui est protégé
@@ -44,7 +45,8 @@ Workflow `.github/workflows/shield-backup.yml`, script `tools/shield/backup.sh`.
 
 **L'heure réelle varie.** GitHub lance les tâches planifiées quand il a de la place. L'autre tâche quotidienne du dépôt, `audit-live`, est partie
 5 à 11 heures après l'heure prévue 40 fois sur 53, du 05/11 au 28/12/2026. Certains jours, le retard a approché la journée, et un lancement sur 54 n'a pas
-eu lieu. Une sauvegarde absente le matin n'est donc pas forcément une panne : regarder de nouveau le soir.
+eu lieu. La première sauvegarde automatique est partie avec 7 h 25 de retard. Une sauvegarde absente le matin n'est donc pas forcément une panne :
+regarder de nouveau le soir.
 
 Les étapes :
 
@@ -94,6 +96,9 @@ sauvegarde suivante le signale (`MIGRATION_WITHOUT_BACKUP`).
 
 Workflow `.github/workflows/shield-restore-drill.yml`, script `tools/shield/drill.sh`. L'exercice est fait dans un environnement
 isolé : le job n'a **pas** l'adresse de la base de production.
+
+**Lire le résultat :** l'étape « Restaurer et vérifier » est verte et son journal finit par « TITAN Shield : exercice de restauration réussi ». Si elle est
+grise, la clé privée ou un autre secret du §3.4 manque : le job est vert, mais rien n'a été restauré.
 
 1. Il vérifie que les outils refusent une restauration vers la production.
 2. Il télécharge la dernière sauvegarde quotidienne, contrôle son empreinte et la déchiffre.

@@ -88,7 +88,7 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 5 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
 | 6 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
 | 7 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
-| 8 | Changer les images et les textes de la fiche. Les images du dépôt montrent l'aspect du 29/12/2026 (F39) : les refaire si un lot a changé ces écrans depuis, `mobile/docs/play-store/README.md` donne les deux commandes | **ACCORD** | La fiche publique | Remettre les anciennes |
+| 8 | Changer les images et les textes de la fiche. Les images du dépôt montrent l'aspect du 29/12/2026 (F39), **tous les nouveaux drapeaux fermés**. Les refaire juste avant l'envoi, avec les drapeaux qui seront ouverts ce jour-là, et ne montrer que des fonctions ouvertes : `mobile/docs/play-store/README.md` donne les deux commandes | **ACCORD** | La fiche publique | Remettre les anciennes |
 | 9 | Ouvrir l'application à 10 % **le jour de l'étape 6**, puis 50 %, puis 100 % | **ACCORD**, à chaque palier | Les utilisateurs Android, peu à peu | Suspendre le déploiement. Une version installée ne se retire pas : il faut en publier une plus récente |
 | 10 | iPhone : TestFlight, puis App Store | **ACCORD** | Rien avant ton adhésion Apple | Retirer la version de la vente |
 
@@ -228,13 +228,15 @@ select private.titan_club_successor(c.id) as fait, count(*) from private.titan_c
 ```
 
 **Avant chaque paquet, une sauvegarde de la base.** GitHub › Actions › « TITAN Shield — sauvegarde » › Run workflow, type `premigration`. Attendre
-qu'elle soit verte avant d'appliquer. Premières copies réussies le 28/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
+qu'elle soit verte avant d'appliquer. Premières copies à la main réussies le 28/12/2026, première copie automatique le 29/12/2026. Si elle échoue, faire la copie à la main (`docs/TITAN_SHIELD.md`, § 3.0) ;
 sans copie, ne rien appliquer. La fusion dans `main` (étape 3) en lance une toute seule, mais elle ne remplace pas celle du jour où un paquet passe.
 
 Avant le premier paquet, deux choses obligatoires en plus :
 
 - [ ] Une restauration réussie : GitHub › Actions › « TITAN Shield — exercice de restauration ». Il se lance seul le 9 de chaque mois, ou à la main. Une
-  sauvegarde jamais restaurée n'est pas une preuve. Au 28/12/2026 à 10 h (UTC), il n'avait pas encore tourné sur GitHub.
+  sauvegarde jamais restaurée n'est pas une preuve. Au 29/12/2026 à 10 h (UTC), il n'avait pas encore tourné sur GitHub.
+  **Un résultat vert ne suffit pas** : sans la clé privée, il s'arrête en vert sans rien restaurer. L'étape « Restaurer et vérifier » doit être verte, pas grise,
+  et son journal finir par « TITAN Shield : exercice de restauration réussi ».
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
   Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
   toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
@@ -538,7 +540,7 @@ pas de réparer en ligne.
     seulement si des personnes en abusent.
   - **À essayer sur de vrais téléphones**, avec un compte de recette : « Résilier » ouvre la bonne page du magasin ; un changement d'offre se fait
     au moment annoncé (Google Play : tout de suite dans les deux sens ; App Store : tout de suite pour monter, au renouvellement pour descendre).
-- **Les phrases sur les sauvegardes, à relire par Théo. Le site en ligne ne les dit pas encore.** Depuis le 28/12/2026, GitHub lit la base chaque nuit et
+- **Les phrases sur les sauvegardes, à relire par Théo. Le site en ligne ne les dit pas encore.** Depuis le 28/12/2026, GitHub lit la base chaque jour et
   Cloudflare garde la copie chiffrée dans l'Union européenne, 31 jours environ. La politique de confidentialité (version 32, § 7 et 8) et la page de suppression
   du compte (version 12) le disent dans les trois langues, sur `design/hd3` seulement. À décider : attendre la mise en ligne du nouveau site, ou publier ces
   phrases avant, sur le site actuel (**ACCORD**). Relire aussi les accords de sous-traitance (RGPD) avec GitHub et
