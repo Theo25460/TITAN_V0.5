@@ -2,9 +2,9 @@
 import { Vector3 as V3, Quaternion, Matrix4 } from "../../chapitre-1/lib/three.mjs"; import { Chantier } from "./chantier.mjs"; import { Reserve, CHARGE } from "./reserve.mjs"; import { cadre, gau, haut } from "./prises.mjs";
 const P = Math.PI, G = 9.8, PAILLE = [0.60, 0.50, 0.32];
 export class Reparation extends Chantier {
-  // trou : sa ligne de trous.mjs, avec ses réglages (toits.mjs)
+  // trou : ce que dit sa fiche (trouDe, dans batiments.mjs), avec ses réglages (toits.mjs)
   constructor(jeu, n, trou, graine) {
-    super(); const s = jeu.l.sites[n], plan = trou; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.e[1], etape: "rien", pris: [] }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
+    super(); const s = jeu.l.sites[n], plan = trou; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.la, etape: "rien", pris: [] }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
     this.cases = plan.sol.map(([x, z]) => [x - 0.42, z - 0.18, x + 0.42, z + 0.18]); this.sol = plan.sol.map(([x, z, a]) => { const y = (u) => r.sol(x + Math.cos(a) * u, z - Math.sin(a) * u) + r.rayon, l = 0.42, p = (y(l) - y(-l)) / (2 * l); return cadre(x, (y(l) + y(-l)) / 2 + 0.005, z, [Math.cos(a), p, -Math.sin(a)], haut()); });
   }
   toit() { const [x, y, z] = this.trou.ou; return cadre(x, y + 0.10, z, [1, 0, 0.12], [0, 1, 0]).scale(new V3(0.8, 0.8, 0.8)); }
@@ -49,5 +49,5 @@ export class Reparation extends Chantier {
   ranger() { const { x, z } = this.plan.chevre; this.oublier(); this.jeu.metiers.perdus.push((this.rangement = { x, z, r: 2.6, f: () => { this.rangement = null; this.r.c.cacher(...this.r.A.charge); this.r.dresser(false); this.enTas = 0; } })); }
   // le toit s'abîme de nouveau avant qu'on ait rangé : ce qui vient de tomber ne doit pas disparaître
   oublier() { const L = this.jeu.metiers.perdus, i = L.indexOf(this.rangement); if (i >= 0) L.splice(i, 1); this.rangement = null; }
-  fermer() { this.r.c.fermer(); }
+  fermer() { this.oublier(); this.r.dresser(false); this.cases.forEach((_, k) => this.liberer(k)); this.r.c.fermer(); }
 }

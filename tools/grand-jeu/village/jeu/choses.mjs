@@ -45,7 +45,7 @@ export class Moule {
 }
 const mat4 = (x, y, z, ry = 0, rx = 0, rz = 0, s = 1) => new T.Matrix4().compose(new V3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, "YXZ")), new V3(s, s, s)); export { mat4 };
 // du point p au triangle abc
-function ecart(p, a, b, c) {
+export function ecart(p, a, b, c) {
   const s = (u, v) => { const d = v.clone().sub(u), t = Math.min(1, Math.max(0, p.clone().sub(u).dot(d) / (d.lengthSq() || 1))); return u.clone().addScaledVector(d, t).distanceTo(p); }, u = b.clone().sub(a), v = c.clone().sub(a), n = u.clone().cross(v), l = n.length(); if (l > 1e-9) { n.divideScalar(l); const h = p.clone().sub(a).dot(n), q = p.clone().addScaledVector(n, -h), dans = [[a, b], [b, c], [c, a]].every(([e, f]) => f.clone().sub(e).cross(q.clone().sub(e)).dot(n) >= 0); if (dans) return Math.abs(h); } return Math.min(s(a, b), s(b, c), s(c, a));
 }
 export class Choses {

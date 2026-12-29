@@ -46,7 +46,7 @@ Jouable du début à la fin, au doigt et à la souris :
   où il en était. Une petite ligne dit toujours ce qu'il fait. Le toucher encore donne une autre phrase.
 - **Toucher de vrais objets** : la bûche se fend, le linge monte sur la corde, le seau se remplit, Isaure prend son bâton contre un piquet, Odile
   pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
-- **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
+- **Bâtir** : le puits, l'auberge, la tour de guet, la forge et l'écurie ; ces deux-là sur trois niveaux, en 8 puis 14 étapes que l'on voit monter. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
   le village se met en rang devant le bâtiment et fait la fête.
 - **La vague** : après quatre jours où l'on a bougé, puis une fois par semaine, quel que soit le nombre de bâtiments, le brouillard monte du lac. Une phrase dit combien d'ombres viennent et combien
   seront arrêtées. Sans la tour, c'est le feu de la place qui les arrête, au bord de sa lumière. Ruben sonne du cor, chacun court au refuge : Nine entre la première avec un adulte, Ruben le dernier, et il ferme. Les ombres (cerf,
@@ -114,7 +114,7 @@ une forme deux fois plus légère.
 - Touchées par la lumière, le cerf et le chien font encore un peu jouet. La session finition visuelle en prépare de plus beaux.
 - Les ombres ne viennent que du lac. Le côté des bois attend les remparts.
 - « Voir une vague » prête des niveaux que l'on ne voit pas encore : pour 38 ombres, le calcul compte un rempart et une tour de niveau 3, mais l'image
-  montre la tour de niveau 1 et aucun rempart. Seuls l'auberge et la tour savent s'abîmer.
+  montre la tour de niveau 1 et aucun rempart. L'auberge et la tour n'ont encore qu'un niveau dessiné.
 - Le son du cor est fabriqué par le code et personne ne l'a encore écouté.
 - Le niveau de la tour change ses faisceaux, pas encore sa forme.
 - Quand un arbre s'en va, son ombre reste au sol.
@@ -144,7 +144,9 @@ des noms de fonctions à ne pas changer.
 | Par où passent les ombres, le faisceau qui choisit | `jeu/horde.mjs` |
 | À quoi elles ressemblent | `jeu/ombres.mjs`, `atelier/ombres.py` |
 | La grande ombre | `jeu/grande.mjs`, `jeu/heron.mjs` |
-| Ce qu'un toit troué demande pour chaque bâtiment | `jeu/trous.mjs` |
+| Tout ce qui est propre à un bâtiment : place, phrases, chantier, toit troué, fumée, lampes, gestes, arbres à enlever | sa fiche, dans `jeu/batiments.mjs` et `jeu/fiche-*.mjs` |
+| Ce que font les habitants à un bâtiment (prendre l'outil, toucher, laisser une trace) | `jeu/ouvrages.mjs` |
+| Quand un niveau s'ouvre, ce qu'il coûte, qui arrive et quand | `jeu/regles.mjs`, avec les nombres de `jeu/nombres.mjs` |
 | La nuit, les lampes, le brouillard | `jeu/soir.mjs`, `jeu/lumiere.mjs` |
 | Ce que fait chacun, et comment on s'évite | `jeu/metiers.mjs`, `jeu/vie.mjs` |
 
@@ -160,6 +162,16 @@ animations sont réduites, dire clairement que le jeu ne peut pas démarrer. Pui
 l'album : le dessin du village doit rester entièrement calculable à partir de son état et d'une date, sans rien qui dépende de ce qui a été affiché
 avant.
 
+## Ajouter un bâtiment
+
+1. Ses formes : `donnees/<nom>-0.glb` (la ruine) à `-3.glb`, et le module livré par la finition visuelle dans `jeu/<nom>.mjs`, copié sans changement.
+2. Sa fiche `jeu/fiche-<nom>.mjs`, puis une ligne dans `FICHES` (`jeu/batiments.mjs`, qui explique chaque champ). La clé est le nom des règles.
+3. `python atelier/passages.py` : ce qu'il ferme au sol, niveau par niveau. `node atelier/vignettes.mjs <nom>` : ses images.
+4. Vérifier : `SEUL=chantier CHANTIER=<nom> node atelier/contacts.mjs`, `SEUL=<geste>,<geste> node atelier/contacts.mjs` (avec `NIVEAU=1`, `2`, `3`) et
+   `node atelier/encore.mjs <nom>`. Puis le regarder de près, le jour et le soir.
+
+Rien d'autre dans le jeu ne nomme un bâtiment.
+
 ## Entrer dans TITAN
 
 - **Poids** : 7,2 Mo à l'ouverture, tout compris, avant que le serveur ne compresse le code ; 0,2 Mo de plus quand Odile arrive.
@@ -174,7 +186,7 @@ avant.
 node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m.image(.1)"
 ```
 
-`?pas` arrête le temps. `&etat=puits,auberge,tour` montre les bâtiments finis. `J.v.poser(x, z, zoom)` place la vue, de 0 (tout près) à 1 (tout loin).
+`?pas` arrête le temps. `&etat=puits,auberge,tour,forge:3` montre les bâtiments finis, au niveau voulu ; `&semaine=44` fait venir les habitants de cette semaine-là. `J.v.poser(x, z, zoom)` place la vue, de 0 (tout près) à 1 (tout loin).
 
 | Pour refaire | Commande, dans `atelier/` |
 |---|---|
@@ -185,7 +197,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Les chemins où l'on peut marcher | `python passages.py`, après tout changement du décor |
 | Le refuge seul | `python refuge.py`, puis `node emballer.mjs` ; sa butte d'herbe est faite par `jeu/refuge.mjs` |
 | Les ombres | `python ombres.py` écrit `donnees/ombres.bin` |
-| Les images des fiches | `node vignettes.mjs` |
+| Les images des fiches | `node vignettes.mjs [forge,ecurie] [niveau]` |
 
 Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt : la première vague, puis 12 ombres, une réparation
 payée, une laissée aux habitants, la remise à neuf, un piège, 38 ombres et « Passer ») et `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à

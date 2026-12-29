@@ -6,10 +6,12 @@ export class Chemins {
     this.d = d; this.haut = haut; const n = d.nx * d.nz, g = (this.g = new Uint8Array(n)); let k = 0; for (const r of d.m) { const q = Math.floor(r / 3); g.fill(r % 3, k, k + q); k += q; }
     for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) if (Math.hypot(this.X(i), this.Z(j)) < 1.05) g[j * d.nx + i] = 2;                       // personne ne marche dans le feu
     for (let x = -1.6; x <= 1.5; x += 0.2) for (let z = -3; z <= -0.3; z += 0.2) { const [X, Z] = dans(x, z); g[Math.floor((Z - d.z0) / d.pas) * d.nx + Math.floor((X - d.x0) / d.pas)] = 0; }
-    this.plus = new Uint8Array(n); for (const L of Object.values(d.sites)) for (let q = 0; q < L.length; q += 2) this.plus.fill(1, L[q], L[q] + L[q + 1]);
+    this.plus = new Uint8Array(n); this.murs = {};
     this.pris = new Uint8Array(n); this.c = new Float32Array(n); this.v = new Int32Array(n); this.t = new Int32Array(n); this.tour = 0;
   }
   X(i) { return this.d.x0 + (i + 0.5) * this.d.pas; } Z(j) { return this.d.z0 + (j + 0.5) * this.d.pas; }
+  // ce que ferme un bâtiment, au niveau où il est ; pendant un chantier, l'ancien et le nouveau
+  batir(n, ...niveaux) { const q = niveaux.flatMap((k) => this.d.sites[n]?.[k] || []); for (const [L, v] of [[this.murs[n] || [], -1], [q, 1]]) for (let i = 0; i < L.length; i += 2) for (let k = 0; k < L[i + 1]; k++) this.plus[L[i] + k] += v; this.murs[n] = q; }
   // des cases prises pour un temps : un tas de pierres, un établi
   bloquer([x0, z0, x1, z1], v) { const d = this.d, m = 0.17, i0 = Math.floor((x0 - m - d.x0) / d.pas), i1 = Math.floor((x1 + m - d.x0) / d.pas), j0 = Math.floor((z0 - m - d.z0) / d.pas), j1 = Math.floor((z1 + m - d.z0) / d.pas); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.pris[j * d.nx + i] += v; }
   // la hauteur sous les pieds : le sol, ou les planches du ponton
