@@ -1,0 +1,18 @@
+// Range un bâtiment comme le fait village/atelier/emballer.mjs : mêmes réductions, même forme légère pour la vue de loin (ici, 1 500 triangles au plus).
+// usage : JEU_TRAVAIL=… JEU_OUTILS=… node emballer.mjs [nom…]      lit $JEU_TRAVAIL/village/batiments/*.glb, écrit ../*.glb ; échoue au-delà du budget
+import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; import { gzipSync } from "node:zlib"; import { fileURLToPath, pathToFileURL } from "node:url";
+const ICI = path.dirname(fileURLToPath(import.meta.url)), OUTILS = process.env.JEU_OUTILS || "/opt/jeu", T = path.join(process.env.JEU_TRAVAIL || "/tmp/jeu", "village", "batiments"), D = path.join(ICI, ".."), PRES = 5000, LOIN = 1500, POIDS = 100 * 1024;
+const req = createRequire(path.join(OUTILS, "package.json")), charger = (n) => import(pathToFileURL(req.resolve(n)));
+const { NodeIO } = await charger("@gltf-transform/core"), { ALL_EXTENSIONS, EXTMeshoptCompression } = await charger("@gltf-transform/extensions"), F = await charger("@gltf-transform/functions"), { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } = await charger("meshoptimizer"); await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder }); let rate = 0;
+for (const f of fs.readdirSync(T).filter((f) => f.endsWith(".glb") && !f.includes("-loin") && (process.argv.length < 3 || process.argv.some((a) => f.startsWith(a + "-"))))) {
+  const doc = await io.read(path.join(T, f)), R = doc.getRoot(), nom = f.slice(0, -4), l = await io.read(path.join(T, nom + "-loin.glb")); F.mergeDocuments(doc, l); const B = R.listBuffers()[0], [N1, N2] = R.listMeshes(), p2 = N2.listPrimitives()[0]; N2.removePrimitive(p2); N1.addPrimitive(p2); const n2 = R.listNodes()[1]; R.listScenes()[1].dispose(); n2.dispose(); N2.dispose(); for (const a of R.listAccessors()) a.setBuffer(B); for (const b of R.listBuffers()) if (b !== B) b.dispose();
+  for (const m of R.listMeshes()) { m.setName(nom); for (const p of m.listPrimitives()) { const a = p.getAttribute("TEXCOORD_0"), q = new Int16Array(a.getCount() * 2), v = []; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); for (let j = 0; j < 2; j++) { if (Math.abs(v[j]) > 24) throw new Error(f + " : image trop loin " + v[j]); q[i * 2 + j] = Math.round((v[j] / 24) * 32767); } } p.setAttribute("TEXCOORD_0", doc.createAccessor().setType("VEC2").setArray(q).setNormalized(true).setBuffer(B)); } } R.listNodes().forEach((n) => n.setName(nom));
+  await doc.transform(F.prune({ keepAttributes: true, keepLeaves: true }), F.weld(), F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 14, quantizeNormal: 8, quantizationVolume: "scene" }));
+  const nd = R.listNodes().find((n) => n.getMesh()), m = nd.getMesh(), p = m.listPrimitives()[0], I = { length: p.getIndices().getCount() };
+  // de loin : le même bâtiment redessiné plus gros par le même code (nom-N-loin.glb), à la suite des sommets de près
+  const J = { length: R.listMeshes()[0].listPrimitives()[1].getIndices().getCount() };
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); const dst = path.join(D, f); fs.writeFileSync(dst, gzipSync(await io.writeBinary(doc), { level: 9 }));
+  const o = fs.statSync(dst).size, t = I.length / 3, ok = t <= PRES && J.length / 3 <= LOIN && o <= POIDS; if (!ok) rate++; console.log(ok ? "oui" : "NON", nom, (o / 1024).toFixed(0) + " Ko", t + " triangles, de loin " + J.length / 3);
+}
+process.exit(rate ? 1 : 0);
