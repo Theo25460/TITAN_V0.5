@@ -79,26 +79,28 @@ export class Vie {
     if (g.s === "retour" && g.k <= 0 && (reste < 0.04 || g.t > 1.6)) { p.gel = null; if (!e) return false; if (e.aller) { p.lent = 0; G(e.par || "marche", { vitesse: p.allure }); } else if (p.assis) { if (g.geste !== p.geste) G(g.geste, { vitesse: g.tv, fondu: 0.5 }); } else { if (!g.tenu) G(g.geste, { vitesse: g.tv, phase: g.tg % 1, fondu: 0.3 }); p.tg = g.tg; p.tv = g.tv; p.touches = g.touches; } }
     e?.tient?.(p); return true;
   }
-  // personne ne passe à travers personne : on tourne autour, du côté libre ; si c'est bouché, on attend un peu
+  // personne ne passe à travers personne : on tourne autour, du côté libre ; si c'est bouché, on attend un peu. Quelqu'un se tient juste là où l'on va : on lui laisse le temps de partir
   glisser(p, x, z, a, but, dt) {
     let gene = false;
     for (const o of this.h.tous) {
-      if (o === p || o.absent) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= R || d >= avant) continue; gene = true;
+      if (o === p || o.absent) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < CORPS && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; return; } gene = true;
       const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), uz = (p.z - o.z) / (avant || 1), cote = ux * (z - p.z) - uz * (x - p.x) >= 0 ? 1 : -1; let bon = null;
       for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !w.absent && Math.hypot(w.x - X, w.z - Z) < Math.min(CORPS - 0.06, Math.hypot(w.x - p.x, w.z - p.z)))) { if (s !== cote && p.bute !== o.nom) continue; bon = [X, Z]; break; } }
       if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5) return; }
     }
-    if (!gene) { p.patience = 0; p.devie = false; } p.x = x; p.z = z;
+    if (!gene) { p.patience = 0; p.devie = false; p.occupe = Math.max(0, (p.occupe || 0) - dt * 0.2); } p.x = x; p.z = z;
   }
+  // un petit pas vers son ouvrage alors que quelqu'un passe juste là : on le laisse passer
+  barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const k = Math.min(1, p.t / e.d), x = p.de[0] + (e.vers[0] - p.de[0]) * k, z = p.de[1] + (e.vers[1] - p.de[1]) * k; if (!this.h.tous.some((o) => { if (o === p || o.absent) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
   // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
   contourner(p, o) {
-    const b = [o.x - 0.2, o.z - 0.2, o.x + 0.2, o.z + 0.2]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = R.length > 1 || this.ch.vue([p.x, p.z], R[0]); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+    const b = [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = R.length > 1 || this.ch.vue([p.x, p.z], R[0]); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
     if (!va || l > Math.hypot(p.but[0] - p.x, p.but[1] - p.z) * 1.6 + 6) return false; p.route = R; p.patience = 0; return true;
   }
   finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }
   avance(dt) {
     this.attente -= dt;
-    for (const p of this.h.tous) { if (p.fixe || (p.gel && this.geler(p, dt))) continue; if (!p.e) { if (p.file.length) this.debuter(p); else if (this.appels.has(p.nom)) continue; else this.suite(p); } const e = p.e; if (!e) continue; p.t += dt; if (e.pendant && !(e.aller && !p.route.length)) e.pendant(p, dt); if (e.aller) this.marcher(p, dt); else { if (e.vers) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)), q = k * k * (3 - 2 * k); p.x = p.de[0] + (e.vers[0] - p.de[0]) * q; p.z = p.de[1] + (e.vers[1] - p.de[1]) * q; p.y += (this.ch.sol(p.x, p.z) - p.y) * Math.min(1, dt * 12); } if (e.cap !== undefined) this.tourner(p, typeof e.cap === "function" ? e.cap() : e.cap, dt, 4.5); if (e.tours ? p.tg >= e.tours : e.attend ? e.attend(p) : p.t >= e.d) { p.e = null; if (e.fin) e.fin(p); } } }
+    for (const p of this.h.tous) { if (p.fixe || (p.gel && this.geler(p, dt))) continue; if (!p.e) { if (p.file.length) this.debuter(p); else if (this.appels.has(p.nom)) continue; else this.suite(p); } const e = p.e; if (!e) continue; p.t += dt; if (e.pendant && !(e.aller && !p.route.length)) e.pendant(p, dt); if (e.aller) this.marcher(p, dt); else { if (e.vers && !this.barre(p, e, dt)) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)), q = e.lie ? k : k * k * (3 - 2 * k); p.x = p.de[0] + (e.vers[0] - p.de[0]) * q; p.z = p.de[1] + (e.vers[1] - p.de[1]) * q; p.y += (this.ch.sol(p.x, p.z) - p.y) * Math.min(1, dt * 12); } if (e.cap !== undefined) this.tourner(p, typeof e.cap === "function" ? e.cap() : e.cap, dt, 4.5); if (e.tours ? p.tg >= e.tours : e.attend ? e.attend(p) : p.t >= e.d) { p.e = null; if (e.fin) e.fin(p); } } }
   }
   tourner(p, cap, dt, v) { const d = borne(cap - p.cap); p.cap += Math.sign(d) * Math.min(Math.abs(d), v * dt * Math.min(1, 0.25 + Math.abs(d))); return Math.abs(d); }
   marcher(p, dt) {

@@ -17,7 +17,7 @@ const UN = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "h
 export const compter = (n) => (n < 20 ? UN[n] : DIX[Math.floor(n / 10)] + (n % 10 === 1 ? " et une" : n % 10 ? "-" + UN[n % 10] : "")); const Grand = (t) => t[0].toUpperCase() + t.slice(1);
 // la vague
 export const VAGUE = {
-  arrive: (n, tour) => [`${Grand(compter(n))} ombres arrivent.`, tour >= n ? "La tour les arrêtera toutes." : `La tour en arrêtera ${compter(tour)}.`],
+  arrive: (n, tour, grande) => [`${Grand(compter(n))} ombres arrivent.${grande ? " Une grande ombre les mène." : ""}`, tour >= n ? "La tour les arrêtera toutes." : `La tour en arrêtera ${compter(tour)}.`],
   pieges: { clochettes: "Clochettes", lanternes: "Lanternes", braises: "Braises" }, retient: (n) => (n > 1 ? `Retient ${n} ombres` : "Retient 1 ombre"), pose: "En place", passer: "Passer",
   rien: ["Le brouillard est parti.", "Rien n’est abîmé."], lanternes: ["Le brouillard est parti.", "Les lanternes sont rallumées."],
 };

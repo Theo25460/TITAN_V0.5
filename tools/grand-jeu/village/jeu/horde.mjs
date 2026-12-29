@@ -10,15 +10,17 @@ export class Horde {
   // passe : ce que font celles que la tour n'arrêtera pas, une ligne par ombre : { quoi, ou: [x, z], face: [x, z] }
   former(n, total, passe, cotes = ["lac"]) {
     const g = hasard(n * 71 + 5); this.L = []; const pas = Math.max(1, Math.floor(total / (passe.length + 1)));
-    for (let i = 0; i < total; i++) { const rang = Math.floor(i / pas), fin = i % pas === pas - 1 && passe[rang] ? passe[rang] : null, nom = ORDRE[(i + n) % ORDRE.length], [x, z] = COTES[cotes[i % cotes.length]](g); this.L.push({ q: this.o.naitre(nom, { x, z, y: this.ch.sol(x, z), cap: Math.PI + (g() - 0.5), ampleur: 0, taille: 1.16 + g() * 0.18 }), f: FORMES[nom], a: g() * 6.3, b: g() * 6.3, vif: fin ? Math.max(1, 1.65 / FORMES[nom].v) : 0.88 + g() * 0.3, t: -(i / total) * Math.min(10, total * 0.9) - g() * 0.8, hes: 2 + g() * 4, pause: 0, v: 0, fin, but: null, etat: "vient", R: [] }); }
+    for (let i = 0; i < total; i++) { const rang = Math.floor(i / pas), fin = i % pas === pas - 1 && passe[rang] ? passe[rang] : null, nom = ORDRE[(i + n) % ORDRE.length], [x, z] = this.libre(...COTES[cotes[i % cotes.length]](g)); this.L.push({ q: this.o.naitre(nom, { x, z, y: this.ch.sol(x, z), cap: Math.PI + (g() - 0.5), ampleur: 0, taille: 1.16 + g() * 0.18 }), f: FORMES[nom], a: g() * 6.3, b: g() * 6.3, vif: fin ? Math.max(1.05, 1.75 / FORMES[nom].v) : 0.88 + g() * 0.3, t: -(i / total) * Math.min(10, total * 0.9) - g() * 0.8, hes: 2 + g() * 4, pause: 0, v: 0, fin, but: null, etat: "vient", R: [] }); }
     for (const o of this.L) this.chemin(o, g); this.g = g; return this.L;
   }
+  // l'endroit libre le plus proche : ni dans une barque, ni dans un mur
+  libre(x, z) { const c = this.ch.ferme(x, z) && this.ch.case(x, z); return c ? [this.ch.X(c[0]), this.ch.Z(c[1])] : [x, z]; }
   // une promenade, pas une ligne droite : un détour dans l'herbe, une lanterne que l'on regarde, puis la place
   chemin(o, g) {
-    const P = [[-7.5 + 11.5 * g(), 22 + 3 * g()]], k = g() < 0.6 ? 0 : 1, l = this.lampes[k], a = g() * 6.3; P.push([l.x + Math.cos(a) * 1.5, l.z + Math.sin(a) * 1.5, 0.8 + g() * 1.4, l]); if (!o.fin) P.push([-4.2 + 6.6 * g(), 11.4 + 2.6 * g(), 2 + g() * 2]);
+    const P = [[-7.5 + 11.5 * g(), 22 + 3 * g()]], k = g() < 0.6 ? 0 : 1, l = this.lampes[k], a = g() * 6.3; if (!o.fin) P.push([l.x + Math.cos(a) * 1.5, l.z + Math.sin(a) * 1.5, 0.8 + g() * 1.4, l]); if (!o.fin) P.push([-4.2 + 6.6 * g(), 11.4 + 2.6 * g(), 2 + g() * 2]);
     o.P = P.sort((p, q) => q[1] - p[1]); if (o.fin) o.P.push([...o.fin.ou, 0.3, o.fin.face]);
   }
-  suite(o) { const p = o.P.shift(); if (!p) return false; o.but = p; o.R = this.ch.aller(o.q.x, o.q.z, p[0], p[1]); return true; }
+  suite(o) { const p = o.P.shift(); if (!p) return false; [p[0], p[1]] = this.libre(p[0], p[1]); o.but = p; o.R = this.ch.aller(o.q.x, o.q.z, p[0], p[1]); return true; }
   // un piège retient d'abord celles qui seraient passées
   retenir(nom, k) {
     const q = PIEGES[nom], D = (o) => Math.hypot(o.q.x - q.x, o.q.z - q.z); let n = 0; const place = (i) => [q.x + q.ou[i % q.ou.length][0], q.z + q.ou[i % q.ou.length][1]], envoyer = (o, i) => { o.P = [[...place(i), 99, { x: q.x, z: q.z }]]; o.pause = 0; o.piege = nom; o.vif = Math.max(o.vif, 1.25); this.suite(o); };
@@ -30,8 +32,9 @@ export class Horde {
   get restent() { return this.L.filter((o) => o.fin && o.etat !== "fini").length; }
   get finie() { return this.L.every((o) => o.etat === "fini" || o.q.brume >= 1); }
   avance(dt, jeu) {
+    this.presse = jeu.tv > 25;                                                   // la vague ne dure pas plus d'une minute : à la fin, les dernières n'hésitent plus
     for (const o of this.L) {
-      const q = o.q; o.t += dt; if (o.t < 0 || o.etat === "fini") continue; q.presence = Math.min(1, q.presence + dt / 1.7);
+      const q = o.q; if (o.grande) continue; o.t += dt; if (o.t < 0 || o.etat === "fini") continue; q.presence = Math.min(1, q.presence + dt / 1.7);
       // le faisceau l'a touchée : ses couleurs reviennent, elle lève la tête, puis elle se défait
       if (o.pris) { o.pris += dt; q.couleur = lisse(0, 0.35, o.pris); q.brume = lisse(1.15, 2.6, o.pris); q.ampleur *= Math.exp(-dt * 5); q.y += dt * 0.12 * q.brume; if (q.brume >= 1) o.etat = "fini"; continue; }
       if (o.etat === "agit") { o.te += dt; q.ampleur *= Math.exp(-dt * 4); if (!o.fait && o.te > 0.7) { o.fait = 1; o.fin.quoi(q); } q.brume = lisse(0.9, 2.2, o.te); q.y += dt * 0.55 * q.brume; if (q.brume >= 1) o.etat = "fini"; continue; }
@@ -43,12 +46,12 @@ export class Horde {
     if (!o.but) this.suite(o); o.arrive = false;
     if (o.pause > 0) { o.pause -= dt; const l = o.regarde; vers = l ? Math.atan2(l.x - q.x, l.z - q.z) : q.cap + Math.sin(o.t * 1.3 + o.a) * 0.5; if (o.pause <= 0 && !o.P.length && !o.R.length) { o.pause = 1; o.arrive = true; } }
     else if (o.R.length) {
-      const [x, z] = o.R[0], dx = x - q.x, dz = z - q.z, l = Math.hypot(dx, dz), dernier = o.R.length === 1; if (l < (dernier ? 0.4 : 0.9)) { o.R.shift(); if (!o.R.length) { o.pause = o.but[2] || 0.1; o.regarde = o.but[3]; } }
-      else { const n = Math.min(1, l / 3.5); vers = Math.atan2(dx, dz) + n * (Math.sin(o.t * 0.85 + o.a) * 0.62 + Math.sin(o.t * 2.0 + o.b) * 0.26); v = f.v * o.vif * (0.74 + 0.36 * Math.sin(o.t * 0.7 + o.b)); if ((o.hes -= dt) < 0) { o.hes = 3.5 + this.g() * 4; o.pause = 0.6 + this.g() * 1.1; o.regarde = null; } }
+      const [x, z] = o.R[0], dx = x - q.x, dz = z - q.z, l = Math.hypot(dx, dz), dernier = o.R.length === 1; if (l < (dernier ? 0.45 : 1.0)) { o.R.shift(); if (!o.R.length) { o.pause = o.but[2] || 0.1; o.regarde = o.but[3]; } }
+      else { const n = Math.min(1, l / 3.5); vers = Math.atan2(dx, dz) + n * (Math.sin(o.t * 0.85 + o.a) * 0.62 + Math.sin(o.t * 2.0 + o.b) * 0.26); v = f.v * o.vif * (this.presse ? 1.45 : 0.74 + 0.36 * Math.sin(o.t * 0.7 + o.b)) * (dernier ? Math.min(1, 0.3 + l * 0.35) : 1); if ((o.hes -= dt) < 0 && !this.presse) { o.hes = 3.5 + this.g() * 4; o.pause = 0.6 + this.g() * 1.1; o.regarde = null; } }
     } else if (!this.suite(o)) o.pause = 1;
-    if (vers !== null) { const e = borne(vers - q.cap); q.cap += Math.sign(e) * Math.min(Math.abs(e), dt * (v ? 1.9 : 1.2)); v *= Math.max(0.25, 1 - Math.abs(e) * 0.6); }
+    if (vers !== null) { const e = borne(vers - q.cap); q.cap += Math.sign(e) * Math.min(Math.abs(e), dt * (v ? (this.presse ? 2.8 : 1.9) : 1.2)); v *= Math.max(0.25, 1 - Math.abs(e) * 0.6); }
     o.v += (v - o.v) * Math.min(1, dt * 3); let sx = 0, sz = 0; for (const p of this.L) { if (p === o || p.t < 0 || p.q.brume >= 1) continue; const dx = q.x - p.q.x, dz = q.z - p.q.z, d = Math.hypot(dx, dz) || 0.01; if (d < 1.5) { sx += (dx / d) * (1.5 - d); sz += (dz / d) * (1.5 - d); } }
-    let x = q.x + (Math.sin(q.cap) * o.v + sx * 0.7) * dt, z = q.z + (Math.cos(q.cap) * o.v + sz * 0.7) * dt; if (this.ch.ferme(x, z) && !this.ch.ferme(q.x, q.z) && o.R.length) { const [a, b] = o.R[0], l = Math.hypot(a - q.x, b - q.z) || 1; x = q.x + ((a - q.x) / l) * o.v * dt; z = q.z + ((b - q.z) / l) * o.v * dt; }
+    let x = q.x + (Math.sin(q.cap) * o.v + sx * 0.7) * dt, z = q.z + (Math.cos(q.cap) * o.v + sz * 0.7) * dt; if (this.ch.ferme(x, z) && !this.ch.ferme(q.x, q.z)) { const [a, b] = o.R[0] || [q.x, q.z], l = Math.hypot(a - q.x, b - q.z) || 1, E = [[q.x + ((a - q.x) / l) * o.v * dt, q.z + ((b - q.z) / l) * o.v * dt], [x, q.z], [q.x, z]].find((e) => !this.ch.ferme(...e)) || [q.x, q.z]; [x, z] = E; }
     q.pas += (Math.hypot(x - q.x, z - q.z) / (f.l * q.taille)) ; q.x = x; q.z = z; q.y += (this.ch.sol(x, z) - q.y) * Math.min(1, dt * 8); q.ampleur += (Math.min(1, o.v / 0.9) - q.ampleur) * Math.min(1, dt * 4);
   }
 }
@@ -57,13 +60,13 @@ export class Guet {
   constructor(lampe, faisceau, horde, niveau, arrete) { const r = VAGUE.tour[niveau]; Object.assign(this, { P: lampe, f: faisceau, h: horde, r, k: 0, t: 0, faites: 0 }); const nb = r.faisceaux; this.tient = Math.min(1.7, Math.max(0.7, 17 / Math.max(1, arrete / nb) - 0.9)); this.B = Array.from({ length: nb }, (_, i) => ({ i, x: 3 - i * 6, y: 0, z: 21 + i * 2, o: null, t: 0 })); }
   viser(o) { return { x: o.q.x, y: o.q.y + o.f.h * 0.62, z: o.q.z }; }
   // la plus avancée d'abord, celles qui passeront sont celles que la tour n'a pas le temps de voir
-  choisir(b) { let m = null, md = 1e9; for (const o of this.h.L) { if (o.t < 4.5 || (o.q.z > 24.5 && o.t < 9) || o.pris || o.fin || o.etat === "fini" || this.B.some((c) => c.o === o)) continue; const loin = Math.hypot(o.q.x - this.P.x, o.q.z - this.P.z); if (loin > this.r.portee) continue; const d = o.q.z * 0.8 + Math.hypot(o.q.x - b.x, o.q.z - b.z) * 0.35; if (d < md) { md = d; m = o; } } return m; }
+  choisir(b) { let m = null, md = 1e9; for (const o of this.h.L) { if (o.grande ? o.attend : o.t < 4.5 || (o.q.z > 24.5 && o.t < 9) || o.pris || o.fin || o.etat === "fini" || this.B.some((c) => c.o === o)) continue; const loin = Math.hypot(o.q.x - this.P.x, o.q.z - this.P.z); if (loin > this.r.portee && !o.grande) continue; const d = (o.grande ? -99 : 0) + o.q.z * 0.8 + Math.hypot(o.q.x - b.x, o.q.z - b.z) * 0.35; if (d < md) { md = d; m = o; } } return m; }
   avance(dt, allume, touchee) {
     this.t += dt; this.k += ((allume ? 1 : 0) - this.k) * Math.min(1, dt * (allume ? 3 : 2)); if (this.k < 0.004 && !allume) this.k = 0;
     for (const b of this.B) {
       if (b.o && (b.o.etat === "fini" && !b.o.pris)) b.o = null; if (!b.o && this.k > 0.7 && (b.repos = (b.repos || 0) - dt) < 0) { b.o = this.choisir(b); b.t = 0; if (!b.o) b.repos = 0.3; }
       const c = b.o ? this.viser(b.o) : { x: 0.2 + 5.6 * Math.sin(this.t * 0.62 + b.i * 2.6), y: 0, z: 19.5 + 4.6 * Math.cos(this.t * 0.47 + b.i * 1.9) }, dx = c.x - b.x, dz = c.z - b.z, l = Math.hypot(dx, dz), v = b.o ? this.r.vitesse : this.r.vitesse * 0.55, m = l < 1e-3 ? 0 : Math.min(1, (v * dt * Math.min(1, 0.35 + l * 0.5)) / l); b.x += dx * m; b.z += dz * m; const y = b.o ? c.y : this.h.ch.sol(b.x, b.z) + 0.3; b.y += (y - b.y) * Math.min(1, dt * 8);
-      if (b.o) { if (!b.o.pris && l < 0.7) { b.o.pris = 0.001; this.faites++; touchee(b.o); } if (b.o.pris) { b.t += dt; if (b.t > this.tient) { b.o = null; b.repos = 0.12; } } }
+      if (b.o) { if (!b.o.pris && l < 0.7) { b.o.pris = 0.001; if (!b.o.grande) this.faites++; touchee(b.o); } if (b.o.pris) { b.t += dt; if (b.t > this.tient) { b.o = null; b.repos = 0.12; } } }
       this.f.viser(this.P, b, this.k, 0.105, b.i);
     }
   }
