@@ -2,9 +2,9 @@
 import { PAS } from "./gens.mjs"; import { hasard } from "./lieu.mjs"; import { LIEUX, ZONE } from "./metiers.mjs";
 const P = Math.PI, DEVANT = 0.44, borne = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // les moments sans ouvrage : s'asseoir, regarder, attendre. « libre » : on peut l'interrompre
-const REPOS = { bancEst: { faire: "assis", d: [10, 16], assis: 1 }, bancSud: { faire: "assis", d: [10, 16], assis: 1 }, auberge: { faire: "assis", d: [14, 20], assis: 1 }, lac: { faire: "guette", d: [8, 12], libre: 1 }, porteSud: { faire: "guette", d: [6, 9], libre: 1 }, guet: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, guetRive: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, fleurs: { faire: "fleurs", outil: "soi", d: [9, 13], libre: 1 }, bouquet: { faire: "fleurs", outil: "soi", d: [8, 11], libre: 1 } };
-const ROLES = { isaure: ["conter", "ronde"], tomaz: ["buche", "poutre", "charrette", "bancEst"], joren: ["puiser", "arroser", "ponton", "bancSud"], lison: ["balayer", "pain", "linge", "bancSud"], marthe: ["becher", "pommes", "potager", "bancEst"], sacha: ["gerbe", "lanterne", "bancSud", "pierres", "lac"], odile: ["auberge", "pommes", "rive"], ruben: ["guet", "bancEst", "guetRive", "porteSud"], nine: ["fleurs", "dalles", "bouquet", "dalles"] };
-const DEPART = { isaure: 0, tomaz: 0, joren: 2, lison: 2, marthe: 3, sacha: 0 }, PARLE = [[-1.2, 5.6], [2.9, 7.0], [1.6, -5.2], [-2.0, 12.0], [1.4, -10.5]];
+const REPOS = { bancEst: { faire: "assis", d: [10, 16], assis: 1 }, bancSud: { faire: "assis", d: [10, 16], assis: 1 }, auberge: { faire: "assis", d: [14, 20], assis: 1 }, arbreEst: { faire: "assis", d: [14, 20], assis: 1, dit: "pause" }, arbreOuest: { faire: "assis", d: [14, 20], assis: 1, dit: "pause" }, lac: { faire: "guette", d: [8, 12], libre: 1 }, porteSud: { faire: "guette", d: [6, 9], libre: 1 }, guet: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, guetRive: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, fleurs: { faire: "fleurs", outil: "soi", d: [9, 13], libre: 1 }, bouquet: { faire: "fleurs", outil: "soi", d: [8, 11], libre: 1 } };
+const ROLES = { isaure: ["conter", "ronde"], tomaz: ["buche", "poutre", "charrette", "bancEst"], joren: ["puiser", "arroser", "ponton", "bancSud", "arbreOuest"], lison: ["balayer", "pain", "linge", "bancSud"], marthe: ["becher", "pommes", "potager", "bancEst", "arbreEst"], sacha: ["gerbe", "lanterne", "bancSud", "pierres", "lac"], odile: ["auberge", "pommes", "arbreEst", "rive"], ruben: ["guet", "bancEst", "guetRive", "porteSud"], nine: ["fleurs", "dalles", "bouquet", "dalles"] };
+const DEPART = { isaure: 0, tomaz: 0, joren: 2, lison: 2, marthe: 3, sacha: 0 }, PARLE = [[-1.2, 5.6], [2.2, 4.0], [1.6, -5.2], [-2.0, 12.0], [1.4, -10.5]];
 // deux chemins qui se coupent : vont-ils se toucher dans la seconde ? alors l'un des deux laisse passer l'autre
 const croise = (p, o, cap) => { if (!o.e?.aller || Math.cos(o.cap - cap) < -0.75) return false; const a = p.pas * p.lent, b = o.pas * o.lent, x = o.x - p.x, z = o.z - p.z, vx = Math.sin(o.cap) * b - Math.sin(cap) * a, vz = Math.cos(o.cap) * b - Math.cos(cap) * a, w = vx * vx + vz * vz || 1e-6, t = -(x * vx + z * vz) / w; return t > 0 && t < 1.2 && Math.hypot(x + vx * t, z + vz * t) < 0.55; };
 // la largeur d'une personne : deux habitants qui marchent ne s'approchent pas davantage
@@ -15,9 +15,9 @@ export class Vie {
     for (const p of h.tous) { const n = p.nom; Object.assign(p, { file: [], tour: DEPART[n], allure: 0.94 + g() * 0.1, cote: 0 }); const k = ROLES[n][p.tour], a = LIEUX[k]; p.x = a.x; p.z = a.z; p.cap = a.cap; p.y = ch.sol(a.x, a.z); if (n === "tomaz") metiers.ceinture(p); this.prendre(p, k); p.file = this.plan(k, p) || [{ faire: "debout", d: 3, dit: "pause" }]; if (p.file[0].assis) p.assis = 1; this.debuter(p, REPOS[k] ? g() : 0); if (p.e?.d) p.e.d *= 0.35 + g() * 0.6; }
   }
   get roles() { return ROLES; }
-  plan(n, p) { const r = REPOS[n], a = LIEUX[n]; return r ? [{ faire: r.faire, outil: r.outil, cap: a.cap, d: this.entre(r.d), dit: n, assis: r.assis, vers: r.assis && [a.x, a.z], libre: r.libre }] : this.metiers.plan(n, p); }
+  plan(n, p) { const r = REPOS[n], a = LIEUX[n]; return r ? [{ faire: r.faire, outil: r.outil, cap: a.cap, d: this.entre(r.d), dit: r.dit || n, assis: r.assis, vers: r.assis && [a.x, a.z], libre: r.libre }] : this.metiers.plan(n, p); }
   // l'ouvrage, précédé du chemin qui y mène
-  ouvrage(n, p) { const a = LIEUX[n], r = REPOS[n], f = this.plan(n, p), b = f?.[0].assis ? DEVANT : 0, s = [a.x + Math.sin(a.cap) * b, a.z + Math.cos(a.cap) * b]; if (b) f.unshift({ faire: "debout", cap: a.cap, d: 0.45, dit: "marche" }); if (f && !f[0].aller) f.unshift({ aller: s, par: r?.par, porte: r?.porte, dit: r?.par ? n + "Va" : "marche" }); return f; }
+  ouvrage(n, p) { if (!LIEUX[n]) return null; const a = LIEUX[n], r = REPOS[n], f = this.plan(n, p), b = f?.[0].assis ? DEVANT : 0, s = [a.x + Math.sin(a.cap) * b, a.z + Math.cos(a.cap) * b]; if (b) f.unshift({ faire: "debout", cap: a.cap, d: 0.45, dit: "marche" }); if (f && !f[0].aller) f.unshift({ aller: s, par: r?.par, porte: r?.porte, dit: r?.par ? n + "Va" : "marche" }); return f; }
   prendre(p, n) { p.lieu = n; this.prises[ZONE[n] || n] = p.nom; }
   // une suite d'étapes : { aller:[x,z], par, porte } ou { faire, cap, d (secondes) ou tours (gestes entiers), outil, touches, dit }
   debuter(p, phase = 0) {
@@ -39,7 +39,7 @@ export class Vie {
   mainsPleines(p) { return !!p.ports?.some((o) => !o.garde); }
   suite(p) {                                                                       // la prochaine occupation qui n'est prise par personne, et où il y a quelque chose à faire
     this.quitter(p); const R = ROLES[p.nom], plein = this.mainsPleines(p); if (!plein && this.seRetrouver(p)) return;
-    for (let k = 1; k <= R.length; k++) { const n = plein ? "arroser" : R[(p.tour + k) % R.length]; if (plein && k > 1) break; if (this.prises[ZONE[n] || n]) continue; const f = this.ouvrage(n, p); if (!f) continue; p.tour = plein ? R.indexOf(n) : (p.tour + k) % R.length; this.prendre(p, n); p.file = f; return this.debuter(p); }
+    for (let k = 1; k <= R.length; k++) { const n = plein ? "arroser" : R[(p.tour + k) % R.length]; if (plein && k > 1) break; if (!LIEUX[n] || this.prises[ZONE[n] || n]) continue; const f = this.ouvrage(n, p); if (!f) continue; p.tour = plein ? R.indexOf(n) : (p.tour + k) % R.length; this.prendre(p, n); p.file = f; return this.debuter(p); }
     p.file = [{ faire: "debout", d: 3, dit: "pause", libre: 1 }]; this.debuter(p);
   }
   // entre deux ouvrages, l'un attend, l'autre le rejoint, et ils parlent
