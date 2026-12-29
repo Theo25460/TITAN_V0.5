@@ -16,7 +16,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 17 | 770878 | 770878 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 9 | 5037497 | 0 |
+| store-listing | 9 | 2846087 | 0 |
 | subscription | 6 | 218060 | 218060 |
 | typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
@@ -1197,8 +1197,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
 | `css/fonts/archivo-latin-variable.woff2` | typography | 90104 | sans dimension raster | retain |
 | `css/fonts/remixicon.woff2` | typography | 143720 | sans dimension raster | retain |
-| `docs/play-store/README.md` | store-listing | 1440 | sans dimension raster | fix |
-| `docs/play-store/feature-graphic-1024x500.png` | store-listing | 353883 | 1024×500 | fix |
+| `docs/play-store/README.md` | store-listing | 1468 | sans dimension raster | fix |
+| `docs/play-store/feature-graphic-1024x500.png` | store-listing | 554313 | 1024×500 | fix |
 | `favicon.ico` | brand | 1335 | 48×48 | retain |
 | `image/apple-touch-icon.png` | brand | 2447 | 180×180 | retain |
 | `image/avatar/avatar_1.png` | avatars | 4386874 | 1600×1600 | retain |
@@ -2385,13 +2385,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
-| `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
-| `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80919 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 132566 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-04-records.png` | store-listing | 117701 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 3093621 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 192437 | 1080×2160 | fix |
+| `mobile/docs/play-store/README.md` | store-listing | 1588 | sans dimension raster | fix |
+| `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 143936 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 82530 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 134985 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-04-records.png` | store-listing | 106286 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 1634598 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 186383 | 1080×2160 | fix |
 
 ## Contrôles de rendu restant ouverts
 

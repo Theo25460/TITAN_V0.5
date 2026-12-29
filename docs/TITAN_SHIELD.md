@@ -38,9 +38,15 @@ Volontairement exclus :
 
 ## 2. Fonctionnement
 
-### Chaque jour, à 02 h 17 UTC
+### Chaque jour, à partir de 02 h 17 UTC
 
-Workflow `.github/workflows/shield-backup.yml`, script `tools/shield/backup.sh` :
+Workflow `.github/workflows/shield-backup.yml`, script `tools/shield/backup.sh`.
+
+**L'heure réelle varie.** GitHub lance les tâches planifiées quand il a de la place. L'autre tâche quotidienne du dépôt, `audit-live`, est partie
+5 à 11 heures après l'heure prévue 40 fois sur 53, du 05/11 au 28/12/2026. Certains jours, le retard a approché la journée, et un lancement sur 54 n'a pas
+eu lieu. Une sauvegarde absente le matin n'est donc pas forcément une panne : regarder de nouveau le soir.
+
+Les étapes :
 
 0. **Configuration.** `tools/shield/ready.sh` regarde si les secrets existent. Sinon, le job s'arrête en vert.
 1. **Lecture seule de la production.** Une lecture du catalogue (taille, schémas, droits, tâches planifiées) est faite dans une transaction `read only`
@@ -234,9 +240,10 @@ Variables facultatives (**Variables → Actions**) :
 ### 3.5 Surveillance externe : être prévenu d'une sauvegarde qui manque
 
 Une sauvegarde qui ne part plus ne peut pas le signaler, et GitHub arrête les tâches planifiées après 60 jours sans activité sur le dépôt.
-Créer un contrôle dans un service gratuit de type « heartbeat » (healthchecks.io, par exemple) : période **1 jour**, délai de grâce **6 heures**,
+Créer un contrôle dans un service gratuit de type « heartbeat » (healthchecks.io, par exemple) : période **1 jour**, délai de grâce **12 heures**,
 e-mail du propriétaire. Copier l'adresse d'appel dans le secret `SHIELD_HEARTBEAT_URL`. Elle est appelée après chaque succès, sans aucune donnée.
-Sans appel pendant 30 heures, le service envoie un e-mail.
+Sans appel pendant 36 heures, le service envoie un e-mail. Un délai plus court donnerait de fausses alertes : `audit-live`, qui n'est pas
+en panne, a laissé jusqu'à 32,4 heures entre deux passages.
 
 Essai à faire une fois : régler une période de 5 minutes, attendre l'e-mail, puis remettre 1 jour.
 
@@ -262,7 +269,8 @@ Abonnez-vous aux tickets du dépôt (*Watch → Custom → Issues*) pour recevoi
 - Alertes complémentaires :
   - `TABLE_DROP` : une table cœur perd plus de 10 % de ses lignes ;
   - `XP_DROP` : la somme d'XP baisse de plus de 5 % ;
-  - `BACKUP_GAP` : plus de 30 h entre deux sauvegardes ;
+  - `BACKUP_GAP` : plus de 30 h entre deux sauvegardes. Un simple retard de GitHub peut suffire (2 écarts sur 52 pour `audit-live`) : lire les heures des
+    deux dernières sauvegardes avant de chercher une panne ;
   - `MIGRATION_WITHOUT_BACKUP` : voir §2.
 
 ### Alertes
