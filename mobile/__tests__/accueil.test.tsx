@@ -517,7 +517,7 @@ test("lot K : pendant une convalescence, seulement ce qui est fait ; ni but, ni 
   queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true } });
   queryClient.setQueryData(["convalescence", "owner-a"], { depuis: "2026-12-20" });
   await ouvrir();
-  expect(textes()).toMatch(/^\s*Tu es en convalescence\. Je reprends 2 jours /);
+  expect(textes()).toMatch(/^\s*Tu te reposes Je reprends 2 jours /);
   expect(textes()).not.toMatch(/sur 4|encore \d|que ta moyenne|Prévue/);
   for (const id of ["accueil-aujourdhui", "accueil-objectif", "accueil-habitude"]) expect(screen.queryByTestId(id)).toBeNull();
   expect(within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel)).join()).not.toMatch(/prévu/);

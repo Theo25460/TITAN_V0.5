@@ -15,7 +15,9 @@ import { LocalSheet } from "../ui/Sheet";
 import { Txt } from "../ui/Txt";
 import { ask } from "./Dialog";
 
-const PLATRE = require("../../assets/convalescence/platre-1.webp") as number; // eslint-disable-line @typescript-eslint/no-require-imports
+/* eslint-disable @typescript-eslint/no-require-imports */
+const PLATRE = require("../../assets/convalescence/platre-1.webp") as number, VIGNETTE = require("../../assets/convalescence/platre-1-petit.webp") as number;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 /** The two presses, and what is said after. false: nothing changed. */
 function useGestes() {
@@ -33,13 +35,13 @@ function useGestes() {
   return { depuis, commencer, reprendre };
 }
 
-/** « Tu es en convalescence. Je reprends », or nothing. */
+/** « Tu te reposes », « Je reprends », or nothing. */
 export function LigneConvalescence() {
   const { depuis, reprendre } = useGestes(), [envoie, setEnvoie] = useState(false);
   if (!depuis) return null;
   return (
     <View testID="convalescence-ligne">
-      <ListRow last visual={<Image source={PLATRE} style={styles.petit} accessible={false} />} visualWidth={44} title={t("convalescence.ligne")}
+      <ListRow last visual={<Image source={VIGNETTE} style={styles.petit} accessible={false} />} visualWidth={44} title={t("convalescence.ligne")}
         control={<Button kind="text" label={t("convalescence.reprendre")} disabled={envoie} testID="convalescence-reprendre" onPress={() => { setEnvoie(true); void reprendre().finally(() => setEnvoie(false)); }} />} />
     </View>
   );
@@ -58,9 +60,9 @@ export function FeuilleBlessure({ visible, onClose }: { visible: boolean; onClos
         </View>}>
       <View style={{ gap: 12 }}>
         <Image source={PLATRE} style={styles.image} resizeMode="contain" accessible accessibilityLabel={t("convalescence.image")} />
-        {depuis ? <Txt as="text">{t("convalescence.pieces")}</Txt> : <>
+        {depuis ? <Txt as="text">{t("convalescence.pendant")}</Txt> : <>
           <Txt as="text">{t("convalescence.phrase")}</Txt>
-          <Txt as="text">{`${t("convalescence.pieces")} ${t("convalescence.duree")}`}</Txt>
+          <Txt as="text">{t("convalescence.pieces")}</Txt>
         </>}
         <Txt as="secondary">{t("convalescence.sante")}</Txt>
         {depuis ? null : <Txt as="secondary">{t("convalescence.date")}</Txt>}
@@ -80,7 +82,7 @@ function Question({ depuis, eventId, libre }: { depuis: string; eventId: string;
     if (!libre || posee.current === eventId) return;
     posee.current = eventId;
     const jour = jourVillage(), le = ConvalescenceRegles.piecesLe(depuis, jour);
-    void ask(t("convalescence.question.titre"), le ? t("convalescence.question.attend", { jour: jourProche(le, jour) }) : t("convalescence.question.paye"), { confirmLabel: t("convalescence.question.oui"), cancelLabel: t("convalescence.question.non") })
+    void ask(t("convalescence.question.titre"), le ? t("convalescence.question.attend", { jour: jourProche(le, jour) }) : t("convalescence.question.paye"), { confirmLabel: t("convalescence.question.oui"), cancelLabel: t("convalescence.question.non"), plain: true })
       .then((oui) => (oui ? reprendre() : false));
   }, [depuis, libre, eventId, reprendre]);
   return null;
@@ -88,5 +90,5 @@ function Question({ depuis, eventId, libre }: { depuis: string; eventId: string;
 
 const styles = StyleSheet.create({
   petit: { width: 44, height: 58, borderRadius: radius.r1 },
-  image: { width: "100%", height: 240, borderRadius: radius.r2 },
+  image: { width: "100%", height: 240 },
 });

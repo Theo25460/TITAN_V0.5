@@ -247,10 +247,10 @@ describe("the list", () => {
     (depart as { soin?: string }).soin = VillageMoteur.plus(depart.etat.jour, -3);
     await ouvrir(depart, { liste: true });
     await liste();
-    expect(screen.getByText("Tu es en convalescence.")).toBeTruthy();
+    expect(screen.getByText("Tu te reposes")).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText("Je reprends")); });
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reprendre" }]));
-    expect(screen.queryByText("Tu es en convalescence.")).toBeNull();
+    expect(screen.queryByText("Tu te reposes")).toBeNull();
   });
   test("before the day of the wave: its number and one piece of advice, no trap to pay for", async () => {
     await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, ...VAGUE(e, 2), pieces: 300 }) }), { liste: true });

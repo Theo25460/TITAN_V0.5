@@ -1,4 +1,4 @@
-/* TITAN · « Une blessure ? » (lot K) : la feuille, la ligne « Tu es en convalescence », et la question après une séance.
+/* TITAN · « Une blessure ? » (lot K) : la feuille, la ligne « Tu te reposes », et la question après une séance.
    Demandé par js/app/shell-nav.js (titanConvalescence) pour un compte connecté, « screens.village » ouvert ; sinon rien de tout cela n'existe.
    Donnée de santé : une seule date, gardée par le compte. Ici elle reste en mémoire : jamais dans le stockage du navigateur, jamais dans une mesure
    d'usage, jamais dans l'adresse d'une page. Le serveur décide de ce qu'elle change ; les semaines qu'elle couvre rejoignent les semaines en pause. */
@@ -50,7 +50,7 @@
     }, () => { UI.message({ texte: T("echec") }); return null; }).finally(() => { geste = null; }));
   }
   /** Une seule silhouette tant que la personne ne choisit pas la sienne dans le village. */
-  const image = (classe) => `<img class="${classe}" src="/assets/village/platre-1.webp" alt="${classe === "cv-image" ? esc(T("image")) : ""}" width="600" height="800" decoding="async">`;
+  const image = () => `<img class="cv-image" src="/assets/village/platre-1.webp" alt="${esc(T("image"))}" width="600" height="800" decoding="async">`, vignette = '<img class="cv-petit" src="/assets/village/platre-1-petit.webp" alt="" width="144" height="190" decoding="async">';
 
   async function reprendre() {
     if (!depuis()) return false;
@@ -66,7 +66,7 @@
     const la = depuis(), p = (cle, classe = "t-secondaire") => `<p class="${classe}">${ecrire(T(cle))}</p>`;
     const d = UI.feuille({
       titre: la ? T("ligne") : T("rangee"),
-      contenu: `<div class="cv-feuille">${image("cv-image")}${la ? p("pieces", "t-texte") : `${p("phrase", "t-texte")}<p class="t-texte"><strong>${ecrire(T("pieces"))}</strong> ${ecrire(T("duree"))}</p>${p("sante")}${p("date")}`}${la ? p("sante") : ""}</div>`,
+      contenu: `<div class="cv-feuille">${image()}${la ? p("pendant", "t-texte") : `${p("phrase", "t-texte")}<p class="t-texte"><strong>${ecrire(T("pieces"))}</strong></p>${p("sante")}${p("date")}`}${la ? p("sante") : ""}</div>`,
       pied: la ? UI.bouton({ libelle: T("reprendre"), attrs: { "data-cv": "reprendre" } }) : `${UI.bouton({ libelle: T("commencer"), attrs: { "data-cv": "commencer" } })}<p class="t-etiquette cv-accord">${ecrire(T("accord"))}</p>`,
     });
     d.addEventListener("click", async (e) => {
@@ -80,7 +80,7 @@
     });
   }
   /** La ligne de l'Accueil et du Profil, ou rien. */
-  const ligneHtml = () => (depuis() ? `<div class="lig cv-ligne" role="group" aria-label="${esc(T("ligne"))}">${image("cv-petit")}<span class="c"><span class="t-ligne">${ecrire(T("ligne"))}</span></span>${UI.bouton({ libelle: T("reprendre"), genre: "texte", petit: true, attrs: { "data-cv-reprendre": true } })}</div>` : "");
+  const ligneHtml = () => (depuis() ? `<div class="lig cv-ligne" role="group" aria-label="${esc(T("ligne"))}">${vignette}<span class="c"><span class="t-ligne">${ecrire(T("ligne"))}</span></span>${UI.bouton({ libelle: T("reprendre"), genre: "texte", petit: true, attrs: { "data-cv-reprendre": true } })}</div>` : "");
 
   /** Une séance vient d'être enregistrée : la question se pose par-dessus le résultat. « Pas encore » ne change rien. */
   let posee = false;

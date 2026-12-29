@@ -62,7 +62,7 @@ test("drapeau fermé, ou visiteur : rien n'est lu et rien ne se montre", async (
 test("la feuille dit avant ce qui s'arrête, un seul bouton vaut accord, et la semaine se met en pause une fois", async () => {
   const fermer = jest.fn();
   await montrer(<><C.FeuilleBlessure visible onClose={fermer} /><C.LigneConvalescence /><ConvalescenceSync /></>);
-  for (const x of [/Pas d’attaque, et pas de pièces non plus\. Les pièces s’arrêtent cinq jours au moins\./, /vois un professionnel de santé/, /TITAN garde la date de début, et rien d’autre/, "En appuyant, tu acceptes que TITAN garde cette date."]) expect(screen.getByText(x)).toBeTruthy();
+  for (const x of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", /vois un professionnel de santé/, /TITAN garde la date de début, et rien d’autre/, "En appuyant, tu acceptes que TITAN garde cette date."]) expect(screen.getByText(x)).toBeTruthy();
   expect(mockCompte.appels).toEqual([{}]);
   await touch("convalescence-commencer");
   expect(mockCompte.appels).toEqual([{}, { p_on: true }]);

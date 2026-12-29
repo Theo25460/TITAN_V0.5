@@ -30,14 +30,14 @@ test("du Profil : ce qui s'arrête est dit avant, un seul appui, puis « Je repr
   assert.doesNotMatch(await solde.innerText(), /crédits/, "village ouvert, une seule monnaie, un seul mot");
   await rangee(page).click();
   const f = feuille(page), texte = plat(await f.innerText());
-  for (const phrase of ["Pas d’attaque, et pas de pièces non plus. Les pièces s’arrêtent cinq jours au moins.", "Si la douleur dure, vois un professionnel de santé.", "TITAN garde la date de début, et rien d’autre.", "En appuyant, tu acceptes que TITAN garde cette date."]) assert.ok(texte.includes(phrase), phrase);
+  for (const phrase of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", "Si la douleur dure, vois un professionnel de santé.", "TITAN garde la date de début, et rien d’autre.", "En appuyant, tu acceptes que TITAN garde cette date."]) assert.ok(texte.includes(phrase), phrase);
   assert.equal(await f.locator(".bt").count(), 1);
   await axe(page);
   assert.deepEqual(await page.evaluate(() => window.soinSrv.appels), [{}], "ouvrir la feuille n'écrit rien");
   await f.getByRole("button", { name: "D’accord, je me repose" }).click();
   await refermee(page);
   await page.locator(".toast").getByText("C’est noté. Repose-toi bien.").waitFor();
-  await page.locator(".cv-ligne").getByText("Tu es en convalescence.").waitFor();
+  await page.locator(".cv-ligne").getByText("Tu te reposes").waitFor();
   assert.deepEqual(await page.evaluate(() => window.soinSrv.appels), [{}, { p_on: true }]);
   // La semaine rejoint les semaines en pause ; la date et son nom ne vont nulle part sur l'appareil.
   assert.equal(await page.evaluate(() => window.TitanData.cadenceSettings().pauses.includes(window.TitanFormat.dateKey(window.TitanFormat.weekStart(new Date())))), true);
@@ -60,7 +60,7 @@ test("sans réseau, rien ne change et l'écran le dit", async (t) => {
 test("l'Accueil ne pousse plus au sport : ni but, ni séance proposée ; la ligne et un seul bouton pour reprendre", async (t) => {
   const { page } = await pret(t, { soin: ilya(9), chemin: "/aujourdhui", depart: await partie({ il_y_a: 12, actifs: [0, 2, 4, 7, 12] }) });
   const ligne = page.locator('[data-partie="soin"] .cv-ligne');
-  await ligne.getByText("Tu es en convalescence.").waitFor();
+  await ligne.getByText("Tu te reposes").waitFor();
   assert.equal(await page.locator('#qg > :first-child [data-partie="soin"], #qg > [data-partie="soin"]:first-child').count(), 1, "tout en haut");
   const texte = plat(await page.locator("#qg").innerText());
   assert.doesNotMatch(texte, /sur \d|encore \d|que ta moyenne|Refaire|C’est quand/i);
@@ -89,7 +89,7 @@ test("après une séance : « Pas encore » ne change rien, « Oui, je reprends 
 
 test("le village dit la même chose et le même bouton y met fin", async (t) => {
   const f = await pret(t, { soin: ilya(3), liste: true, depart: await partie({ il_y_a: 6, actifs: [0, 2], gestes: [[3, { v: "pause" }]] }) }), { page } = f, geste = page.locator('.vi-geste[data-geste="reprendre"]');
-  await geste.getByRole("heading", { name: "Tu es en convalescence." }).waitFor();
+  await geste.getByRole("heading", { name: "Tu te reposes" }).waitFor();
   await geste.getByRole("button", { name: "Je reprends" }).click();
   await geste.waitFor({ state: "detached" });
   await page.waitForFunction(() => window.TitanConvalescence.depuis() === null);

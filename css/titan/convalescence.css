@@ -1,5 +1,5 @@
 /* TITAN · « Une blessure ? » : la feuille et la ligne. Demandé par js/app/shell-nav.js avec js/app/convalescence.js. Valeurs : jetons.css. */
 .cv-feuille { display: grid; gap: 12px; }
-.cv-image { width: 100%; height: clamp(180px, 34vh, 300px); object-fit: contain; border-radius: var(--r-moyen); }
+.cv-image { width: 100%; height: clamp(180px, 34vh, 300px); object-fit: contain; }
 .cv-petit { flex: none; width: 44px; height: 58px; object-fit: cover; border-radius: var(--r-petit); }
 .cv-accord { margin-top: 8px; text-align: center; color: var(--encre-2); }

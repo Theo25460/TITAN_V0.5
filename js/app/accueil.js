@@ -261,7 +261,7 @@
     if (!large) Y().cadrer(partie("pub").querySelector(".im"), zone.querySelectorAll('[data-partie]:not([data-partie="pub"]) :is(.lig, h2, .bt)'), siennes[0]);
     carte(siennes[0], large);
   }
-  /** « Tu es en convalescence » (js/app/convalescence.js) : demandé après l'écran, pour un compte connecté et le village ouvert seulement. */
+  /** « Tu te reposes » (js/app/convalescence.js) : demandé après l'écran, pour un compte connecté et le village ouvert seulement. */
   let soin = null, soinDemande = false;
   function repos() {
     if (!soin && !soinDemande && villageOuvert()) { soinDemande = true; void root.titanConvalescence?.().then((c) => { soin = c; soinDemande = false; if (c?.depuis()) redessiner(); }); }

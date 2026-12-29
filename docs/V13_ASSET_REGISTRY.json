@@ -58258,11 +58258,66 @@
       "capture": null
     },
     {
+      "path": "assets/village/platre-1-petit.webp",
+      "family": "brand",
+      "bytes": 2588,
+      "sha256": "04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "version": "sha256:04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "format": "webp",
+      "width": 144,
+      "height": 190,
+      "ratio": 0.7579,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 2588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/village/platre-1.webp",
       "family": "brand",
-      "bytes": 21816,
-      "sha256": "00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
-      "version": "sha256:00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "bytes": 21838,
+      "sha256": "53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "version": "sha256:53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
       "format": "webp",
       "width": 600,
       "height": 800,
@@ -58280,14 +58335,14 @@
         {
           "source": "mobile/src/components/Convalescence.tsx",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 21816,
+      "expectedDeliveredBytes": 21838,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -59030,14 +59085,28 @@
         {
           "source": "js/core/village-phrases.js",
           "lines": [
-            1787
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-souvenirs.js",
+          "lines": [
+            249
           ],
           "evidence": "literal"
         },
         {
           "source": "mobile/src/core/web/village-phrases.js",
           "lines": [
-            1787
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-souvenirs.js",
+          "lines": [
+            249
           ],
           "evidence": "literal"
         }
@@ -59059,7 +59128,9 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/core/village-phrases.js",
-          "mobile/src/core/web/village-phrases.js"
+          "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-phrases.js",
+          "mobile/src/core/web/village-souvenirs.js"
         ]
       },
       "rpgUsage": false,
@@ -113138,11 +113209,66 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/convalescence/platre-1-petit.webp",
+      "family": "brand",
+      "bytes": 2588,
+      "sha256": "04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "version": "sha256:04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "format": "webp",
+      "width": 144,
+      "height": 190,
+      "ratio": 0.7579,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/convalescence/platre-1.webp",
       "family": "brand",
-      "bytes": 21816,
-      "sha256": "00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
-      "version": "sha256:00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "bytes": 21838,
+      "sha256": "53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "version": "sha256:53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
       "format": "webp",
       "width": 600,
       "height": 800,
@@ -113160,14 +113286,14 @@
         {
           "source": "mobile/src/components/Convalescence.tsx",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 21816,
+      "expectedDeliveredBytes": 21838,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -120754,9 +120880,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 1631253,
-      "sha256": "ab77a8f8747524f66e533b4a66d240c47038e3879aef05ed59e2ca912f591c57",
-      "version": "sha256:ab77a8f8747524f66e533b4a66d240c47038e3879aef05ed59e2ca912f591c57",
+      "bytes": 1632216,
+      "sha256": "42c2dd7c6de4f09fbf33ed1bc7b2efb21b17b4535f0f576a85b3749725efa4c0",
+      "version": "sha256:42c2dd7c6de4f09fbf33ed1bc7b2efb21b17b4535f0f576a85b3749725efa4c0",
       "format": "html",
       "width": null,
       "height": null,
@@ -120774,7 +120900,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 1631253,
+      "expectedDeliveredBytes": 1632216,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -120814,14 +120940,28 @@
         {
           "source": "js/core/village-phrases.js",
           "lines": [
-            1787
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-souvenirs.js",
+          "lines": [
+            249
           ],
           "evidence": "literal"
         },
         {
           "source": "mobile/src/core/web/village-phrases.js",
           "lines": [
-            1787
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-souvenirs.js",
+          "lines": [
+            249
           ],
           "evidence": "literal"
         }
@@ -120843,7 +120983,9 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/core/village-phrases.js",
-          "mobile/src/core/web/village-phrases.js"
+          "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-phrases.js",
+          "mobile/src/core/web/village-souvenirs.js"
         ]
       },
       "rpgUsage": false,
@@ -121118,8 +121260,8 @@
       ],
       "source": "js/app/icons.js",
       "description": "Shared vector icon catalogue",
-      "bytes": 10480,
-      "version": "sha256:6a17d0a76ffb334e6ae94de8f9d6738aabb8ce7397eb98237a33e134c651ba44",
+      "bytes": 10589,
+      "version": "sha256:b3f672918d33b7a797577085bcf06ad19253d528a9de499b2b85ba470fa9a1e2",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121148,8 +121290,8 @@
       ],
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
-      "bytes": 98075,
-      "version": "sha256:8c9adcc034a86f7c03990bad3860f4a7507738901b3208c9e03f1bb1a795c91a",
+      "bytes": 98184,
+      "version": "sha256:e73dc7e0ac03f10570811f09ba9d7c360bd32ef7fed3458cce4453afabc59d41",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121255,8 +121397,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 29305,
-      "version": "sha256:63fbcab5eebe29eea5383691dcc73c8cdd35d59af126feb930c832bd01c55a13",
+      "bytes": 29381,
+      "version": "sha256:a73a1983bbc4f1b0087f5a282cb256ab12d1d044b8087eea89f2fdbfd70e1318",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121364,8 +121506,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 26515,
-      "version": "sha256:6c5070a1574bc5349545556637a84a92fe7cd05e1f91b16746d54965f507a82c",
+      "bytes": 26637,
+      "version": "sha256:dd098514e6383fda70b35dc127ffe54c3569b154b24289a7533d2b20ac0045bc",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121473,14 +121615,6 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "dc45222955534678c4b7016e262a000f5671dafcc329c730f80495ad132738f3",
-      "capture": null
-    },
-    {
-      "name": "bequille",
-      "viewBox": "0 0 24 24",
-      "strokeWidth": 1.65,
-      "source": "js/app/icons.js",
-      "sha256": "0675c2feec3844fd6af58c8cb87d60562fc944d273f4672d8434a992bb2ccd89",
       "capture": null
     },
     {
@@ -121913,6 +122047,14 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "5405c31b8eb0658522987119fecdd5714ea38183e317cace9c6366b8c3227e3e",
+      "capture": null
+    },
+    {
+      "name": "pansement",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "2b201217a89b9e32c14c71e49e9e222062696a157796f10884013cc6bef41ed0",
       "capture": null
     },
     {

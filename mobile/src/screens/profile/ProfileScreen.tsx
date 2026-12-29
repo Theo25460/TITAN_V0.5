@@ -159,7 +159,7 @@ export function ProfileScreen() {
             <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? montant(a.credits ?? 0, pieces) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
             <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre && !soin.ouvert} />
             {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last={!soin.ouvert} /> : null}
-            {soin.ouvert ? <ListRow dense visual={visuel("bequille")} title={t("convalescence.rangee")} note={soin.depuis ? t("convalescence.auRepos") : undefined} onPress={() => setFeuille("blessure")} testID="profile-blessure" last /> : null}
+            {soin.ouvert ? <ListRow dense visual={visuel("pansement")} title={t("convalescence.rangee")} note={soin.depuis ? t("convalescence.auRepos") : undefined} onPress={() => setFeuille("blessure")} testID="profile-blessure" last /> : null}
           </View>
         </View>
       </Screen>

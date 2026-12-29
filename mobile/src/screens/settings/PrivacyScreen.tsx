@@ -76,7 +76,7 @@ function AccordsGroup({ online }: { online: boolean }) {
   return (
     <Group>
       <ListRow icon="user" title={t("accords.age.title")} subtitle={age ? ageName(age) : t("accords.age.unknown")} onPress={changeAge} testID="privacy-age" />
-      {depuis ? <ListRow icon="bequille" title={t("convalescence.reglage.titre")} subtitle={t("convalescence.reglage.depuis", { jour: Format.longDate(new Date(`${depuis}T12:00:00`)) })} onPress={() => setBlessure(true)} testID="privacy-convalescence" /> : null}
+      {depuis ? <ListRow icon="pansement" title={t("convalescence.reglage.titre")} subtitle={t("convalescence.reglage.depuis", { jour: Format.longDate(new Date(`${depuis}T12:00:00`)) })} onPress={() => setBlessure(true)} testID="privacy-convalescence" /> : null}
       <FeuilleBlessure visible={blessure} onClose={() => setBlessure(false)} />
       <ToggleRow testID="privacy-health" label={t("accords.health.setting")} hint={`${t("accords.health.settingHint")}${said}`} value={healthAgreed} disabled={busy} onChange={(v) => { void changeHealth(v); }} last />
     </Group>
