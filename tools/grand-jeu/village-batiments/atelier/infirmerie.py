@@ -14,12 +14,17 @@ TROU = {1: (1.25, 3.75, 1.5, .85), 2: (3.7, 2.45, -.7, .95), 3: (-3.35, 2.25, .1
 Y = lambda x, z: float(W.lieu.hauteur(x, z))
 
 
-def arche(m, g):
+def arche(m, g, ruine_=0):
     """Celle du village, pierre pour pierre."""
     for s in (-1, 1): mur(m, (s * 1.55 - .45, 0), (s * 1.55 + .45, 0), .85, lambda t: 2.5, g, cel=(.30, .24), pierres=0)
     for i in range(7 if LOIN[0] else 13):
         a = math.pi * (i + .5) / (7 if LOIN[0] else 13); pierre(m, (math.cos(a) * 1.55, 2.5 + math.sin(a) * 1.75, 0), (.36, .37 if LOIN[0] else .21, .42), g, 1, .10, .05, 'mur', rot([0, 0, 1], a))
-    for i in range(0 if LOIN[0] else 9): a = math.pi * (i + 2.5) / 13; pierre(m, (math.cos(a) * 2.0 + g.uniform(-.04, .04), 2.55 + math.sin(a) * 2.15, g.uniform(-.05, .05)), (.30, .17, .36), g, 1, .2, .08, 'mur', rot([0, 0, 1], a))
+    # le dessus : une assise serrée de pierres plates, inégales, qui se touchent ; la ruine en a perdu deux
+    r2, a = np.random.default_rng(8), .50
+    while a < math.pi - .46 and not LOIN[0]:
+        l, h = r2.uniform(.19, .31), r2.uniform(.10, .19); a += l / 2.02
+        if not (ruine_ and (1.02 < a < 1.22 or 2.22 < a < 2.40)): pierre(m, (math.cos(a) * (1.90 + h * .82), 2.5 + math.sin(a) * (2.10 + h * .82), r2.uniform(-.05, .05)), (h, l * 1.04, r2.uniform(.30, .39)), g, 1, .16, .06, 'mur', rot([0, 0, 1], a + r2.uniform(-.05, .05)))
+        a += l / 2.02
 
 
 def vieux(m, g, h=1.):
@@ -53,7 +58,7 @@ def lit(m, g, x, z, a=0., drap=(.92, 1.0, 1.10), y=None):
 
 def ruine(m, g):
     """L'arche, trois bouts de murs, la cloche tombée dans l'herbe, des simples partout."""
-    m.t = (1, 1, 1); arche(m, g); vieux(m, g); eboulis(m, (-2.7, .4), .9, 14, g, (.1, .3), tas=.25); eboulis(m, (.3, 1.7), .9, 10, g, (.1, .24)); eboulis(m, (3.6, -.6), .55, 7, g, (.08, .18))
+    m.t = (1, 1, 1); arche(m, g, 1); vieux(m, g); eboulis(m, (-2.7, .4), .9, 14, g, (.1, .3), tas=.25); eboulis(m, (.3, 1.7), .9, 10, g, (.1, .24)); eboulis(m, (3.6, -.6), .55, 7, g, (.08, .18))
     cloche(m, g, .95, .17, -1.25, 1.35, 1.25); m.t = (.70, .58, .48); planche(m, (-.9, .06, -1.7), (1.3, .10, -2.3), .16, .14, g, casse=.1); planche(m, (-1.4, .1, .6), (-.6, 2.3, .35), .14, .13, g, haut=(0, 0, 1), casse=.1)
     for i, (x, z) in enumerate(((2.6, -1.4), (3.4, -1.9), (4.2, -1.3), (3.0, -2.5), (-1.7, -1.1), (-2.6, -1.0), (4.6, -2.2), (.2, -1.0))): touffe(m, x, z, .42, (LAVANDE, SAUGE, SOUCI, REINE)[i % 4], g)
     m.t = (1, 1, 1)

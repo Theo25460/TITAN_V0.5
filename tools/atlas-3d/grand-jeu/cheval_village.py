@@ -1,7 +1,7 @@
-"""Le cheval du village, sur le squelette du renard et du chat : un seul corps, deux robes (bai, gris pommelé).
+"""Le cheval du village et l'âne de Joren, sur le squelette du renard et du chat. Le cheval : un corps, deux robes (bai, gris pommelé). L'âne : plus petit, longues oreilles, nez clair, crinière en brosse, la croix sur le dos.
 
 Les proportions, les points du corps et les teintes partent de tools/grand-jeu/batiments/cheval.py (branche claude/grand-jeu-batiments), modelé en code. Rien n'est
-téléchargé, aucune image d'IA. Il regarde vers -Y ; garrot à 1,43 m. usage : cheval_village.py [--gestes] [--sortie dossier]   écrit cheval.glb, cheval-bai.png, cheval-gris.png
+téléchargé, aucune image d'IA. Ils regardent vers -Y ; garrot à 1,43 m et 1,08 m. usage : cheval_village.py cheval | ane [--gestes] [--sortie dossier]   écrit cheval.glb, cheval-bai.png, cheval-gris.png, ou ane.glb, ane.png
 """
 import math
 import os
@@ -17,9 +17,20 @@ from betes_gestes import ZERO, courbe, etat, pied, plat, plus
 from betes_village import COTE, IX, NOMS, PARENTS, QUEUE, Champ, Corps, L_, Rx, U, alleger, bruit, deplier, etaler, pose_
 from heron_gestes import cloche
 
-TAU, ECH = math.tau, .95
+TAU = math.tau
+# ech : l'échelle ; tete : sa taille par rapport au corps ; oreille : (hauteur, demi-largeur)
+BETES = dict(cheval=dict(ech=.95, tete=1., oreille=(.150, .036), robes=('bai', 'gris')), ane=dict(ech=.735, tete=1.20, oreille=(.390, .060), robes=('ane',)))
+QUI, ECH, TS = 'cheval', .95, 1.
+
+
+def choisir(nom):
+    global QUI, ECH, TS
+    QUI, ECH, TS = nom, BETES[nom]['ech'], BETES[nom]['tete']
+
+
 ROBES = {
     'bai': dict(corps=(.135, .054, .026), dos=(.088, .034, .017), clair=(.225, .115, .058), bout=(.026, .019, .016), crin=(.024, .019, .017), blanc=(1, 0, 1, 1)),
+    'ane': dict(corps=(.122, .100, .084), dos=(.090, .072, .061), clair=(.380, .340, .290), bout=(.205, .180, .155), crin=(.034, .026, .022), blanc=(0, 0, 0, 0)),
     'gris': dict(corps=(.165, .164, .170), dos=(.115, .115, .122), clair=(.430, .420, .395), bout=(.050, .049, .052), crin=(.400, .388, .360), blanc=(0, 0, 0, 0)),
 }
 NUQUE, NEZ = np.array([0, -1.05, 1.79]), np.array([0, -1.36, 1.37])
@@ -27,7 +38,7 @@ D = U(NEZ - NUQUE)
 G = np.array([0, -D[2], D[1]]) * -1.                                           # vers la ganache : en arrière et en bas
 G = G if G[1] > 0 else -G
 LT = float(np.linalg.norm(NEZ - NUQUE))
-P_ = lambda t, q, x=0.: np.array([x, 0, 0]) + NUQUE + D * LT * t + G * q
+P_ = lambda t, q, x=0.: NUQUE + (np.array([x, 0, 0]) + D * LT * t + G * q) * TS
 
 
 def court(p):
@@ -99,25 +110,48 @@ def forme(J):
             f.cone(P_(a[0], a[1], s * a[2]), P_(b[0], b[1], s * b[2]), ra, rb, k=k, **o)
         f.cone(P_(.95, .004, s * .024), P_(1.01, .014, s * .022), .033, .034, k=.018, teinte='nez', **o)
     # la crinière tombe d'un côté, par mèches ; un toupet
+    if QUI == 'ane':
+        ane_(f, v)
     H = [np.array(q, float) for q in ((0, -.47, 1.485), (0, -.60, 1.615), (0, -.77, 1.768), (0, -.93, 1.868), (0, -1.02, 1.880))]
     H = np.array([H[min(3, int(t))] * (1 - (t - min(3, int(t)))) + H[min(3, int(t)) + 1] * (t - min(3, int(t))) for t in np.linspace(0, 4, 15)])
     r = np.random.default_rng(4)
-    for i in range(15):
+    for i in range(15 if QUI == 'cheval' else 0):
         a, l = H[i], (.20 + .13 * math.sin(math.pi * (.12 + .76 * i / 14))) * r.uniform(.88, 1.12)
         w = np.interp(a[1], (-.95, -.47), (.095, .155))
         q = [a + [0, 0, .006], a + [.045, .014, -.012], a + [w * .92, .03, -.36 * l], a + [w * 1.10, .05 + r.uniform(-.015, .015), -.96 * l]]
         for j, (ra, rb) in enumerate(((.030, .034), (.034, .036), (.036, .015))):
             f.cone(q[j], q[j + 1], ra, rb, k=.010, poil=0, teinte='crin', sens=(.3, .1, -1), os='axe')
-    for x, l in ((-.018, .19), (.010, .24), (.034, .17)):
+    for x, l in ((-.018, .19), (.010, .24), (.034, .17)) if QUI == 'cheval' else ():
         f.cone(P_(-.10, -.055, x * .5), P_(.02, -.092, x), .026, .026, k=.012, teinte='crin', sens=D, **o)
         f.cone(P_(.02, -.092, x), P_(l / LT, -.066, x * 1.5), .026, .010, k=.010, teinte='crin', sens=D, **o)
     # la queue : une gerbe de crins
     q = np.array([v(n) for n in QUEUE] + [court((0, .825, .46))])
-    for i, (ra, rb) in enumerate(((.046, .058), (.058, .070), (.070, .072), (.072, .062), (.062, .030))):
-        f.cone(q[i], q[i + 1], ra, rb, k=.03, poil=0, teinte='crin', sens=(0, .05, -1), os='queue')
-    for x, y, l in ((.030, .012, .16), (-.028, .020, .20), (.002, -.018, .12), (.012, .030, .23)):
+    for i, (ra, rb) in enumerate(((.046, .058), (.058, .070), (.070, .072), (.072, .062), (.062, .030)) if QUI == 'cheval' else ((.044, .034), (.034, .028), (.028, .030), (.036, .056), (.056, .018))):
+        f.cone(q[i], q[i + 1], ra, rb, k=.03 if QUI == 'cheval' else .015, poil=0, teinte='crin' if QUI == 'cheval' or i > 2 else 'dos', sens=(0, .05, -1), os='queue')
+    for x, y, l in ((.030, .012, .16), (-.028, .020, .20), (.002, -.018, .12), (.012, .030, .23)) if QUI == 'cheval' else ():
         f.cone(q[3] + [x * .8, y, 0], q[5] + [x * 1.5, y * 1.4, .12 - l], .040, .012, k=.014, poil=0, teinte='crin', sens=(0, .05, -1), os='queue')
+    for g in f.f:
+        if g['os'] == 'head':
+            g['ra'], g['rb'], g['k'] = g['ra'] * TS, g['rb'] * TS, g['k'] * TS
+        if QUI == 'ane' and g['t'] == 'c' and g['os'][:4] in ('fore', 'paw_', 'foot', 'shin', 'toes', 'pad_'):      # des membres plus fins, des sabots étroits
+            q = .86 if g['teinte'] != 'fanon' else .5
+            g['ra'], g['rb'] = g['ra'] * q, g['rb'] * q
     return f
+
+
+def ane_(f, v):
+    """Le ventre rond, le dos droit, la crinière courte et droite, des joues velues."""
+    f.cone(court((0, -.15, 1.00)), court((0, .26, 1.02)), .305, .300, k=.10, poil=0, os='axe')
+    f.cone(court((0, -.46, 1.36)), court((0, .30, 1.375)), .085, .095, k=.10, poil=0, teinte='dos', os='axe')
+    L = [np.array(q, float) for q in ((0, -.44, 1.480), (0, -.60, 1.605), (0, -.77, 1.760), (0, -.93, 1.868), (0, -1.03, 1.885))]
+    for i in range(17):
+        t = i / 16 * 4
+        k = min(3, int(t))
+        a, u = L[k] * (1 - t + k) + L[k + 1] * (t - k), U(np.array([0, .52, .85]))
+        l = .075 * math.sin(math.pi * (.10 + .80 * i / 16)) ** .7
+        f.oeuf(a + u * l * .55, (.019, .030, .024 + l * .62), k=.012, poil=0, teinte='crin', sens=u, rot=Rx(-31), os='axe')
+    for s in (1, -1):
+        f.cone(P_(.10, .070, s * .050), P_(.26, .080, s * .044), .040, .030, k=.03, poil=0, teinte='clair', os='head')
 
 
 SILLONS = (([(-.40, 1.32), (-.36, 1.12), (-.42, .96)], .040, -.26), ([(-.30, 1.24), (-.27, 1.08)], .060, .12), ([(-.62, 1.30), (-.68, 1.12)], .030, -.20), ([(-.50, 1.24), (-.56, 1.06)], .055, .16),
@@ -129,7 +163,8 @@ SILLONS = (([(-.40, 1.32), (-.36, 1.12), (-.42, .96)], .040, -.26), ([(-.30, 1.2
 def robe(nom, f, P, N, J):
     R, x, y, z = ROBES[nom], np.abs(P[:, 0]), P[:, 1], P[:, 2]
     T = {k: R[k] for k in ('corps', 'dos', 'clair', 'bout', 'crin')}
-    T.update(roux=R['corps'], fanon=R['crin'], sabot=(.110, .088, .066), nez=R['bout'])
+    T.update(roux=R['corps'], fanon=R['crin'] if nom != 'ane' else R['corps'], sabot=(.110, .088, .066), nez=R['bout'] if nom != 'ane' else (.62, .58, .52))
+    nez = np.array(T['nez'])
     W, C, K = 0, 0, 0
     for g in f.f:
         w = np.exp(-np.clip(f.dist(g, P), -.004, None) / .012)[:, None] + 1e-14
@@ -152,7 +187,9 @@ def robe(nom, f, P, N, J):
     jambe = L_(.70, .50, z) * (y > -.80)
     C = pose_(C, R['bout'], .92 * jambe * (1 - K))
     q = P - P_(1., .012)
-    C = pose_(C, R['bout'], .88 * L_(.150, .085, np.linalg.norm(q, axis=1) + .008 * bruit(P, 30, 4)))
+    C = pose_(C, nez, (.88 if nom != 'ane' else .96) * L_(.150 * (1 if nom != 'ane' else 1.45), .085 * (1 if nom != 'ane' else 1.5), np.linalg.norm(q, axis=1) + .008 * bruit(P, 30, 4)))
+    if nom == 'ane':
+        C = croix(C, R, P, N, x, y, z, K)
     for i, (s, av) in enumerate(((-1, 1), (1, 1), (-1, 0), (1, 0))):          # les balzanes
         if R['blanc'][i]:
             C = pose_(C, (.72, .69, .62), (np.sign(P[:, 0]) == s) * ((y < 0) == bool(av)) * (y > -.8) * (x > .05) * L_(.335, .315, z + .012 * bruit(P, 45, 6) - (.05 if av else 0)) * (y < .83 if not av else 1))
@@ -176,27 +213,40 @@ def robe(nom, f, P, N, J):
     C = C * (1 + m * L_(.05, .12, x) * (1 - K))[:, None]
     # les tours : l'œil, le naseau, la bouche
     for s in (1, -1):
-        C = pose_(C, np.array(R['bout']) * .6, .55 * L_(.040, .024, np.linalg.norm(P - P_(.29, -.016, s * .074), axis=1)))
+        C = pose_(C, np.array(R['bout']) * .6 if nom != 'ane' else np.array(R['clair']) * 1.05, .55 * L_(.040 * (1 if nom != 'ane' else 1.35), .024 * (1 if nom != 'ane' else 1.2), np.linalg.norm(P - P_(.29, -.016, s * .074), axis=1)))
         C = pose_(C, (.010, .008, .008), .9 * L_(.017, .010, np.linalg.norm((P - P_(.985, -.004, s * .052)) * [.8, 1, 1], axis=1)))
     q = P - P_(.93, .040)
-    C = pose_(C, np.array(R['bout']) * .5, .7 * np.exp(-((q @ G) / .004) ** 2) * L_(.10, .07, np.linalg.norm(q, axis=1)))
+    C = pose_(C, np.array(R['bout']) * .5, .7 * np.exp(-((q @ G / TS) / .004) ** 2) * L_(.10, .07, np.linalg.norm(q, axis=1)))
     ao = np.mean([np.clip(f.champ(P + N * h) / h, 0, 1) for h in (.014, .035, .08, .15)], 0)
     haut = np.clip(N[:, 2], 0, 1) ** 2 * (1 - K)
     return C * (.42 + .58 * ao)[:, None] * (.84 + .16 * np.clip(N[:, 2] + .6, 0, 1))[:, None] * (1 + .10 * haut)[:, None]
 
 
+def croix(C, R, P, N, x, y, z, K):
+    """L'âne : la raie du dos, la bande des épaules, le ventre et le dedans des jambes clairs, le poil bourru."""
+    g = .006 * bruit(P, 40, 31)
+    raie = L_(.030, .018, x + g) * L_(1.30, 1.36, z) * L_(-.52, -.46, y)
+    bande = L_(.030, .016, np.abs(y + .40 - .10 * (1.40 - z)) + g) * L_(1.02, 1.12, z + g) * (y < -.2)
+    C = pose_(C, (.040, .031, .026), .88 * np.maximum(raie, bande) * (1 - K))
+    C = pose_(C, np.array(R['clair']) * 1.2, .92 * L_(.96, .80, z + 2 * g) * L_(.62, .70, z) * (y > -.62) * (1 - K))
+    C = pose_(C, R['clair'], .55 * L_(.05, -.45, N[:, 0] * np.sign(P[:, 0])) * L_(.95, .80, z) * L_(.12, .20, z) * (y > -.80))
+    anneaux = L_(.35, .8, np.sin(z * 95 + 6 * bruit(P, 12, 33))) * L_(.70, .62, z) * L_(.34, .44, z) * L_(.0, .4, N[:, 0] * np.sign(P[:, 0]) + .4) * (y > -.80)
+    C = pose_(C, (.055, .044, .037), .38 * anneaux)
+    return C * (1 + (1 - K) * (.10 * bruit(P * [1, 1, .4], 120, 34) + .08 * bruit(P, 26, 35)))[:, None]
+
+
 def oreilles():
-    S, nu, nv, H, W = [], 9, 7, .150, .036
-    ax = U(-D * .62 - G * .78)
+    S, nu, nv, (H, W) = [], 9, 7 if QUI == 'cheval' else 10, BETES[QUI]['oreille']
+    ax = U(-D * .62 - G * .78) if QUI == 'cheval' else U(-D * .84 - G * .54)
     av = U(D - ax * (D @ ax))
     for c, s in COTE.items():
-        a_ = U(ax + np.array([s * .14, 0, 0]))
+        a_ = U(ax + np.array([s * (.14 if QUI == 'cheval' else .30), 0, 0]))
         o_ = U(av + np.array([s * .55, 0, 0]))
         o_ = U(o_ - a_ * (o_ @ a_))
         la, base = np.cross(a_, o_) * s, P_(-.01, -.050, s * .048)
         V = np.zeros((nv, nu, 3))
         for i, q in enumerate(np.linspace(0, 1, nv)):
-            w = W * np.interp(q, [0, .15, .4, .65, .85, 1], [.70, .92, 1., .80, .46, .05])
+            w = W * np.interp(q, [0, .15, .4, .65, .85, 1], [.70, .92, 1., .80, .46, .05] if QUI == 'cheval' else [.55, .70, .98, .96, .62, .06])
             for j in range(nu):
                 a = math.radians(-140 + 280 * j / (nu - 1))
                 V[i, j] = base + a_ * (H * q - .02) + la * math.sin(a) * w - o_ * math.cos(a) * w * .85 + o_ * .018 * q * q - la * .016 * math.sin(q * 3) * .5
@@ -212,12 +262,13 @@ def endroit(V, N, F):
     return F[:, ::-1] if (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * N[F].mean(1)).sum() < 0 else F
 
 
-def batir(n=512, triangles=5000):
+def batir(n=512):
+    triangles = 5000 if QUI == 'cheval' else 4600
     J = os_repos()
     f = forme(J)
     V, F = f.peau(.0095, .07)
     V[:, 2] = np.maximum(V[:, 2], 0)                                         # la sole est plate
-    k = np.linalg.norm(V - P_(.45, 0), axis=1)
+    k = np.linalg.norm(V - P_(.45, 0), axis=1) / TS
     garde = np.maximum(np.clip(1 - (k - .26) / .12, 0, 1) * .55, np.clip((.22 - V[:, 2]) / .08, 0, 1) * .25)
     garde = np.maximum(garde, .30 * ((np.abs(V[:, 0]) < .10) & (V[:, 1] > -.6) & (V[:, 1] < .6) & ((V[:, 2] < .86) & (V[:, 2] > .66) | (V[:, 2] > 1.36))))      # le ventre et le dos font le contour
     V, F = alleger(V, F, triangles, garde)
@@ -241,7 +292,7 @@ def batir(n=512, triangles=5000):
     for c, s in COTE.items():
         g = U(np.array([s, 0, 0]) - G * .30 + D * .18)
         xg = U(np.cross([0, 0, 1.], g))
-        zg, R, ce = np.cross(g, xg), .0225, P_(.29, -.018, s * .0665)
+        zg, R, ce = np.cross(g, xg), .0225 * TS, P_(.29, -.018, s * .0665)
         an = [g] + [g * math.cos(a) + (xg * math.cos(u) + zg * math.sin(u)) * math.sin(a) for a in np.radians((28, 58, 92)) for u in np.linspace(0, TAU, 10, endpoint=False)]
         Q = np.array([[0, 1 + j, 1 + (j + 1) % 10] for j in range(10)] + [q for i in range(2) for j in range(10) for q in ([1 + i * 10 + j, 1 + (i + 1) * 10 + j, 1 + (i + 1) * 10 + (j + 1) % 10], [1 + i * 10 + j, 1 + (i + 1) * 10 + (j + 1) % 10, 1 + i * 10 + (j + 1) % 10])])
         No = np.array(an)
@@ -260,7 +311,8 @@ def batir(n=512, triangles=5000):
         L.append((q, Pi[Mi], Ni[Mi], Mi))
         M |= Mi
     proche = distance_transform_edt(~M, return_distances=False, return_indices=True)
-    for nom, R in ROBES.items():
+    for nom in BETES[QUI]['robes']:
+        R = ROBES[nom]
         I = np.zeros((n, n, 3))
         for q, P, Nn, Mi in L:
             if q['genre'] == 'corps':
@@ -275,7 +327,7 @@ def batir(n=512, triangles=5000):
                 w = 1 / (d + 1e-5)
                 w /= w.sum(1, keepdims=True)
                 h, bo = (q['haut'][k] * w).sum(1), (q['bord'][k] * w).sum(1)
-                C = pose_(np.broadcast_to(np.array(R['corps']) * .95, (len(P), 3)), R['bout'], L_(.55, .95, h) * .8) if q['genre'] == 'dos' else pose_(np.broadcast_to(np.array(R['bout']) * 1.3, (len(P), 3)), np.array(R['clair']) * .8, L_(.45, .9, bo))
+                C = pose_(np.broadcast_to(np.array(R['corps']) * .95, (len(P), 3)), R['bout'], L_(.55, .95, h) * .8) if q['genre'] == 'dos' and nom != 'ane' else pose_(np.broadcast_to(np.array(R['corps']) * 1.05, (len(P), 3)), R['crin'], np.maximum(L_(.72, .90, h), .8 * L_(.80, .97, bo) * L_(.2, .4, h))) if q['genre'] == 'dos' else pose_(pose_(np.broadcast_to(np.array(R['clair']) * .85, (len(P), 3)), np.array(R['bout']) * .45, L_(.55, .1, bo) * L_(.95, .3, h) * .8), R['crin'], np.maximum(L_(.80, .93, h), L_(.86, .98, bo) * L_(.2, .4, h))) if nom == 'ane' else pose_(np.broadcast_to(np.array(R['bout']) * 1.3, (len(P), 3)), np.array(R['clair']) * .8, L_(.45, .9, bo))
                 I[Mi] = C * (1 + .15 * bruit(P * [1, 1, .2], 300, 8))[:, None]
         images[nom] = I[proche[0], proche[1]]
     cle, V2, N2, W2, U2, F2 = {}, [], [], [], [], np.zeros_like(Fa)
@@ -294,7 +346,9 @@ def batir(n=512, triangles=5000):
     dc, da = np.min([f.dist(g, ct) for g in crin], 0), np.min([f.dist(g, ct) for g in f.f if g['teinte'] not in ('crin', 'fanon')], 0)
     p = np.linalg.norm(np.cross(V2[F2[:nf, 1]] - V2[F2[:nf, 0]], V2[F2[:nf, 2]] - V2[F2[:nf, 0]]), axis=1) * (dc < .006) * (da > .004) * (np.abs(nm[:, 2]) < .6) * (ct[:, 1] > -.98) * np.where(ct[:, 1] > .7, 1., np.where(ct[:, 2] < .3, 3., 1.6))
     Vt, Nt, Wt, Ut, Ft = [], [], [], [], []
-    for i in r.choice(nf, 130, replace=False, p=p / p.sum()):
+    if QUI == 'ane':
+        p = p * (ct[:, 2] < .75)                                               # la touffe de la queue seulement
+    for i in r.choice(nf, 130 if QUI == 'cheval' else min(30, int((p > 0).sum())), replace=False, p=p / p.sum()):
         g = U(np.array([.12 if ct[i, 1] < -.3 else 0, .05, -1.]) + r.normal(0, .14, 3))
         g, w, l = U(g - nm[i] * (g @ nm[i])), .011 + .007 * r.random(), (.07 if ct[i, 2] < .3 else .16) * r.uniform(.8, 1.3)
         la, o_, P0 = U(np.cross(nm[i], g)), len(V2) + len(Vt), ct[i] - nm[i] * .006 - g * .02
@@ -305,7 +359,8 @@ def batir(n=512, triangles=5000):
 
 
 # ------------------------------------------------------------------ les gestes
-FOULEE, DUREE = dict(marche=1.42, trot=2.30), dict(marche=1.12, trot=.70)            # mètres par cycle, avant l'échelle ; secondes
+FOULEE = dict(marche=1.42, trot=2.30)                                          # mètres par cycle, avant l'échelle
+DUREES = dict(cheval=dict(marche=1.12, trot=.70), ane=dict(marche=1.00, trot=.58))      # secondes
 POINTE = np.array([0, -.105, -.140])                                              # du boulet à la pince
 ZERO_ = {**ZERO, 'cou': 0.}
 
@@ -316,7 +371,7 @@ def pince(a):
 
 
 def gestes(K):
-    j = K.j
+    j, DUREE, ane, z_ = K.j, DUREES[QUI], QUI == 'ane', .95 / ECH                  # z_ : les hauteurs du monde (une auge, une porte) ne changent pas avec la bête
     mz = P_(1.02, .02) - j['head']
 
     def tend(base, yy, zz, pique, cou=0., **k):
@@ -331,14 +386,14 @@ def gestes(K):
             return [(q[1] - yy) * 8, (q[2] - zz) * 8, (np.degrees(np.arctan2(-d[1], -d[2])) - pique) / 60, (a[0] - a[1]) / 400]
         r = least_squares(e, (-40., -20., -10.))
         return {**b, 'neck_1_leve': r.x[0], 'neck_2_leve': r.x[1], 'head_leve': r.x[2]}
-    debout_ = etat(ZERO_, av=dict(angle=-2), ar=dict(angle=10), av_L=dict(y=-.03, angle=0), av_R=dict(y=.02, angle=-4), ar_L=dict(y=.05, angle=6), queue_tourne=(1, 1, 1, 0, 0))
+    debout_ = etat({**ZERO_, **(dict(neck_1_leve=-13., neck_2_leve=-5., head_leve=9.) if ane else {})}, av=dict(angle=-2), ar=dict(angle=10), av_L=dict(y=-.03, angle=0), av_R=dict(y=.02, angle=-4), ar_L=dict(y=.05, angle=6), queue_tourne=(1, 1, 1, 0, 0))
     a_ = pince(32)
     repos = plat(ar_R=dict(y=-.13 + a_[1], z=a_[2], angle=2, orteils=32), hips_penche=-3.2, spine_1_penche=2.2)                     # un pied arrière au repos, sur la pince
-    broute_ = tend(debout_, -1.36, .045, 4, .13, z=-.045, hips_leve=-2, chest_leve=-9, av_L=dict(y=-.20, angle=8), av_R=dict(y=.13, angle=-10), ar_L=dict(y=.10, angle=4), ar_R=dict(y=-.08, angle=14))
-    mange_ = tend(debout_, -1.40, .62, 18, .04, chest_leve=-3, av_L=dict(y=-.08, angle=3), ar_R=dict(y=-.06, angle=13))
-    porte_ = tend(debout_, -1.52, 1.46, 40, .05, chest_leve=1, av_L=dict(y=-.02))
-    brosse_ = tend({**debout_, **repos}, -1.36, 1.12, 22, 0.)
-    dort_ = tend({**debout_, **repos}, -1.33, 1.00, 16, 0., oreille_L=-24, oreille_R=-28, oreille_L_tourne=42, oreille_R_tourne=46)
+    broute_ = tend(debout_, -1.40 if ane else -1.36, .045, 4, .13, z=-.045, hips_leve=-2, chest_leve=-9, av_L=dict(y=-.20, angle=8), av_R=dict(y=.13, angle=-10), ar_L=dict(y=.10, angle=4), ar_R=dict(y=-.08, angle=14))
+    mange_ = tend(debout_, -1.40 * (1.06 if ane else 1), .62 * z_, 18 if not ane else 30, .04, chest_leve=-3, av_L=dict(y=-.08, angle=3), ar_R=dict(y=-.06, angle=13))
+    porte_ = tend(debout_, -1.52, 1.46 if not ane else 1.78, 40 if not ane else 62, .05, chest_leve=1, av_L=dict(y=-.02))
+    brosse_ = tend({**debout_, **repos}, -1.36, 1.12 if not ane else 1.02, 22, 0.)
+    dort_ = tend({**debout_, **repos}, -1.33, 1.00 if not ane else .92, 16, 0., oreille_L=-24, oreille_R=-28, oreille_L_tourne=42, oreille_R_tourne=46)
 
     def souffle(d, a, f=1.):
         return plus(d, souffle=.007 * f * math.sin(a), chest_leve=.25 * f * math.sin(a), neck_1_leve=-.4 * f * math.sin(a - .5))
@@ -434,6 +489,8 @@ def gestes(K):
         w = 2 * a
         for i in range(5):
             d[f'tail_{i + 1}_tourne'], d[f'tail_{i + 1}_leve'] = (2 + 1.7 * i) * math.sin(a - .6 * i), (3, 2, 1, 0, -1)[i] + .8 * i * math.sin(w - .7 * i)
+        if ane:
+            plus(d, neck_1_leve=3, neck_2_leve=2, oreille_L=-6 + 5 * math.sin(w - 1.4), oreille_R=-6 + 5 * math.sin(w - 1.7))
         return plus(d, z=-.050 + .012 * math.cos(w + .4), x=.014 * math.sin(a + .6), hips_tourne=2.2 * math.sin(a + .2), spine_1_tourne=-1.4 * math.sin(a), chest_tourne=-1.8 * math.sin(a), hips_penche=2.4 * math.sin(a + .5), spine_1_penche=-1.4 * math.sin(a + .7), chest_penche=-1.6 * math.sin(a + 1.4),
                     hips_leve=.7 * math.sin(w), neck_1_leve=-13 + 3.0 * math.sin(w - .7), neck_2_leve=-6 + 1.4 * math.sin(w - 1.1), head_leve=8 - 2.2 * math.sin(w - 1.0), head_tourne=1.6 * math.sin(a), neck_1_tourne=1.0 * math.sin(a), oreille_L_tourne=10 * math.sin(a), oreille_R_tourne=10 * math.sin(a + 1.2))
 
@@ -450,41 +507,79 @@ def gestes(K):
     def trot(q):
         s = .43
         return allure(q, 'trot', s, dict(ar_L=.02, av_R=0., ar_R=.52, av_L=.5), .15, c_trot, [(0, 20), (s * .5, -2), (s, -34), (s + .17, -84), (s + .42, -10)], [(0, 32), (s * .5, 9), (s, -26), (s + .18, -52), (s + .42, 24)], 116)
-    return dict(debout=(debout, 8., 15), brouter=(broute, 7., 20), manger=(mange, 6., 20), porte=(porte, 9., 15), marche=(marche, DUREE['marche'], 30), trot=(trot, DUREE['trot'], 40), brosse=(brosse, 5.6, 15), dort=(dort, 8., 10))
+    def brait(q):
+        """Il brait : l'encolure se tend, la tête pompe d'avant en arrière, puis il s'ébroue et reprend."""
+        T = 5.
+        t, d = q * T, dict(debout_)
+        k, cri = C(t, [0, .6, 3.1, 3.9, 5], [0, 1, 1, 0, 0]), L_(.6, .8, t) * L_(3.1, 2.8, t)
+        p_ = math.sin(TAU * (t - .6) / .55)
+        eb = cloche(t, 3.7, 4.5, .15) * math.sin(TAU * (t - 3.7) * 4.5)
+        plus(d, neck_1_leve=8 * k + 3 * cri * p_, neck_2_leve=6 * k + 4 * cri * p_, head_leve=24 * k - 9 * cri * p_, cou=.05 * k + .035 * cri * p_, souffle=.012 * cri * p_, hips_leve=.6 * cri * p_, z=-.010 * k, oreille_L=-26 * k, oreille_R=-26 * k, oreille_L_tourne=16 * k + 16 * eb, oreille_R_tourne=16 * k - 16 * eb, head_penche=13 * eb, neck_2_penche=5 * eb, yeux=.35 * k)
+        for i in range(5):
+            plus(d, **{f'tail_{i + 1}_leve': (12, 6, 2, 0, 0)[i] * k + (2 + i) * cri * p_})
+        return d
+
+    def refuse(q):
+        """Il ne veut pas avancer : les pieds plantés devant, le poids en arrière, l'encolure tirée par la longe, les oreilles couchées ; il fait non."""
+        T = 6.
+        t, a, d = q * T, TAU * q, dict(refuse_)
+        tire = .5 + .5 * math.sin(TAU * t / 3 - 1.2)                                  # on tire, il cède d'un doigt, il reprend
+        non = cloche(t, 1.4, 3.0, .3) * math.sin(TAU * (t - 1.4) * 1.9)
+        souffle(d, 3 * a)
+        plus(d, y=-.022 * tire, neck_1_leve=-2 * tire, neck_2_leve=-2 * tire, head_leve=4 * tire, head_tourne=15 * non, neck_2_tourne=5 * non, head_penche=4 * non, oreille_L_tourne=6 * non, oreille_R_tourne=6 * non, x=.006 * math.sin(a), yeux=cloche(t, 4.2, 4.5, .1))
+        return queue(d, t, T, ((3.2, 1), (4.5, -1)), 1.2)
+
+    def ballon(q):
+        """Le ballon, du bout du nez : il baisse la tête, le vise, le pousse d'un coup sec à .87 s, le suit des yeux, les oreilles droites."""
+        T = 3.2
+        t = q * T
+        k = C(t, [0, .75, .95, 1.25, 1.9, 3.2], [0, 1, .92, .15, 0, 0])
+        d = {n: debout_[n] * (1 - k) + ballon_[n] * k for n in debout_}
+        p_ = cloche(t, .80, 1.35, .18)
+        plus(d, neck_1_leve=5 * p_, neck_2_leve=6 * p_, head_leve=16 * p_, y=-.030 * cloche(t, .6, 1.3, .3), oreille_L=10 * C(t, [0, .3, 2.6, 3.2], [0, 1, 1, 0]), oreille_R=10 * C(t, [0, .3, 2.6, 3.2], [0, 1, 1, 0]), oreille_L_tourne=-14 * C(t, [0, .3, 2.6, 3.2], [0, 1, 1, 0]), oreille_R_tourne=-14 * C(t, [0, .3, 2.6, 3.2], [0, 1, 1, 0]))
+        return queue(d, t, T, ((1.3, 1),), 1.2)
+    plus_ = {}
+    if ane:
+        refuse_ = tend(debout_, -1.50, 1.02, 48, .10, z=-.070, y=.120, hips_leve=5, spine_1_leve=2, chest_leve=-6, av=dict(y=-.16, x=.05, angle=16), ar=dict(y=-.10, x=.04, angle=20), oreille_L=-44, oreille_R=-44, oreille_L_tourne=20, oreille_R_tourne=20)
+        ballon_ = tend(debout_, -1.44, .21, 22, .10, z=-.030, chest_leve=-7, av_L=dict(y=-.17, angle=6), av_R=dict(y=.08, angle=-7))
+        plus_ = dict(brait=(brait, 5., 20), refuse=(refuse, 6., 15), ballon=(ballon, 3.2, 20))
+    return dict(**plus_, debout=(debout, 8., 15), brouter=(broute, 7., 20), manger=(mange, 6., 20), porte=(porte, 9., 15), marche=(marche, DUREE['marche'], 30), trot=(trot, DUREE['trot'], 40), brosse=(brosse, 5.6, 15), dort=(dort, 8., 10))
 
 
 BV_PATTES = ('av_L', 'av_R', 'ar_L', 'ar_R')
 REGLE = dict(pend=True, rentre=(-.026, 0, 0), queue=(.8, (.05, .05), .0), queue_sol=np.zeros(5))
 
 
-def main(sortie, garde):
+def main(nom_, sortie, garde):
     from PIL import Image
 
     from glb import Glb
     srgb = lambda x: np.where(x < .0031308, 12.92 * x, 1.055 * np.clip(x, 1e-9, 1) ** (1 / 2.4) - .055)
-    t = os.path.join(os.environ.get('ATLAS_TRAVAIL', '/tmp'), 'cheval.npz')
+    choisir(nom_)
+    t = os.path.join(os.environ.get('ATLAS_TRAVAIL', '/tmp'), nom_ + '.npz')
     if garde and os.path.exists(t):
         A = dict(np.load(t))
     else:
         A, I = batir()
         np.savez(t, **A)
         for nom, i in I.items():
-            Image.fromarray((np.clip(srgb(i[::-1]), 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(sortie, f'cheval-{nom}.png'), optimize=True)
+            Image.fromarray((np.clip(srgb(i[::-1]), 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(sortie, f'cheval-{nom}.png' if nom_ == 'cheval' else 'ane.png'), optimize=True)
     Q = np.argsort(-A['W'], 1)[:, :4]
     w = np.take_along_axis(A['W'], Q, 1)
     w[w < .03] = 0
     w /= w.sum(1, keepdims=True)
     g, K = Glb('TITAN, atelier de finition'), Corps(A['J'], REGLE)
     g.squelette(NOMS, PARENTS, np.tile(np.eye(3), (len(NOMS), 1, 1)), A['J'] * ECH)
-    g.maillage('cheval', A['V'] * ECH, A['N'], np.c_[A['U'][:, 0], 1 - A['U'][:, 1]], A['F'], Q, w, g.matiere('cheval', (1., 1., 1.), double=True))
+    g.maillage(nom_, A['V'] * ECH, A['N'], np.c_[A['U'][:, 0], 1 - A['U'][:, 1]], A['F'], Q, w, g.matiere(nom_, (1., 1., 1.), double=True))
     L = gestes(K)
     for k, (f, duree, ips) in L.items():
         n = int(round(duree * ips))
         E = [K.poser(f((i / n) % 1)) for i in range(n + 1)]
         g.geste(k, np.stack([e[0] for e in E]), np.stack([e[1] for e in E]) * ECH, ips=n / duree)
-    print('cheval', len(A['F']), 'triangles ·', len(L), 'gestes ·', g.ecrire(os.path.join(sortie, 'cheval.glb')), 'octets ·', {k: round(FOULEE[k] / DUREE[k] * ECH, 2) for k in FOULEE}, 'm/s')
+    print(nom_, len(A['F']), 'triangles ·', len(L), 'gestes ·', g.ecrire(os.path.join(sortie, nom_ + '.glb')), 'octets ·', {k: round(FOULEE[k] / DUREES[nom_][k] * ECH, 3) for k in FOULEE}, 'm/s')
 
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    main(a[a.index('--sortie') + 1] if '--sortie' in a else os.path.join(BV.ICI, '..', '..', 'grand-jeu', 'village-habitants'), '--gestes' in a)
+    for n_ in [q for q in a if q in BETES]:
+        main(n_, a[a.index('--sortie') + 1] if '--sortie' in a else os.path.join(BV.ICI, '..', '..', 'grand-jeu', 'village-habitants'), '--gestes' in a)

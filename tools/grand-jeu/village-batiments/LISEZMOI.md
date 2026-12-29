@@ -23,14 +23,14 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | taniere-1 | 1 522 | 389 | 34 Ko |
 | taniere-2 | 1 746 | 671 | 41 Ko |
 | taniere-3 | 2 309 | 839 | 48 Ko |
-| infirmerie-0 | 2 346 | 404 | 42 Ko |
-| infirmerie-1 | 2 097 | 486 | 39 Ko |
-| infirmerie-2 | 3 556 | 975 | 70 Ko |
-| infirmerie-3 | 4 963 | 1 271 | 94 Ko |
 | marche-0 | 1 581 | 443 | 32 Ko |
 | marche-1 | 2 444 | 724 | 44 Ko |
 | marche-2 | 3 578 | 892 | 65 Ko |
 | marche-3 | 4 993 | 1 485 | 90 Ko |
+| infirmerie-0 | 2 232 | 404 | 41 Ko |
+| infirmerie-1 | 2 139 | 486 | 39 Ko |
+| infirmerie-2 | 3 575 | 975 | 70 Ko |
+| infirmerie-3 | 4 908 | 1 271 | 93 Ko |
 
 ## La forge
 
@@ -59,7 +59,7 @@ Dessinés directement à leur place, sans site : base 0. Le passage de la porte 
 4. Niveau 3 : une remise et son chariot, deux lucarnes, un pigeonnier, un cheval de fer qui montre le vent, une auge de pierre, un portique au fer à cheval.
 
 - À retirer du décor : la grange en ruine, et les touffes d'herbe dans les stalles (`x 8,9 à 11,8`, `z -21,4 à -17,5`).
-- Il n'y a pas de chevaux : à faire à part, si le jeu en veut.
+- Les bêtes : `BETES` dans `ecurie.mjs`. L'âne de Joren dès le niveau 1, le cheval au niveau 2. L'abreuvoir, le pansage et le balai de Joren partagent l'enclos : une seule de ces places à la fois.
 
 ## La tanière
 

@@ -712,23 +712,30 @@ def caresser(c, t, al, qui=''):
     return toucher(c, p, 'R', qui, (x, dos + .055 * leve, .42), (.75, -.10, .65), (0, -1, 0), (-1, -.1, -.4), B.G.LIBRE * (.9 + .5 * leve), 3)
 
 
-CHEVAL = (-.10, .725)                                                         # où le cheval est posé dans son repère, tourné de +90 degrés ; son flanc est à .305 du milieu
+# la bête est posée à (x -.10, z) dans son repère, tournée de +90 degrés ; h : les deux hauteurs de la brosse ; flanc : (hauteurs, demi-largeurs) ; garrot : où l'autre main se pose
+MONTURES = dict(cheval=dict(z=.725, h=(1.15, 1.00), flanc=((.95, 1.05, 1.15), (.322, .315, .298)), garrot=(.33, 1.235, .275), dos=9),
+                ane=dict(z=.70, h=(.92, .79), flanc=((.74, .80, .85, .92), (.262, .262, .252, .222)), garrot=(.24, 1.00, .175), dos=24))
 
 
-def brosser(c, t, al, qui=''):
+def brosser(c, t, al, qui='', bete='cheval'):
     """Il brosse le cheval, de l'épaule vers le flanc, dans le sens du poil : un passage haut, un passage bas. L'autre main reste posée sur le garrot : le cheval sait où il est."""
+    b, (h0, h1) = MONTURES[bete], MONTURES[bete]['h']
     u, bas = (t * 2) % 1, t >= .5
     tire = u < .64
     q = doux(u / .64) if tire else 1 - doux((u - .64) / .36)
     leve = 0. if tire else math.sin(math.pi * (u - .64) / .36)
-    h = (1.00 if bas else 1.15) - .05 * q if tire else np.interp(doux((u - .64) / .36), (0, 1), (.95, 1.15) if bas else (1.10, 1.00))
+    h = (h1 if bas else h0) - .05 * q if tire else np.interp(doux((u - .64) / .36), (0, 1), (h1 - .05, h0) if bas else (h0 - .05, h1))
     x = .20 - .44 * q
-    z = CHEVAL[1] - np.interp(h, (.95, 1.05, 1.15), (.322, .315, .298)) - .040 - .075 * leve
-    p = corps(c, qui, dos=9 + 5 * (1.15 - h) / .2, tete=12, tourne=2 - 15 * (q - .4), glisse=.015 - .035 * q, avance=-.03, bas=.02 + .03 * (1.15 - h) / .2, ecart=.17, pas=.12, bassin=5)
+    z = b['z'] - np.interp(h, *b['flanc']) - .040 - .075 * leve
+    p = corps(c, qui, dos=b['dos'] + 5 * (h0 - h) / .2, tete=12 + .5 * (b['dos'] - 9), tourne=2 - 15 * (q - .4), glisse=.015 - .035 * q, avance=-.03, bas=.02 + .03 * (h0 - h) / .2 + .05 * (bete == 'ane'), ecart=.17, pas=.12, bassin=5 + .4 * (b['dos'] - 9))
     p['paume.L'], p['doigts.L'], p['coude.L'] = (uni(V(-.10, .75, .55)), uni(V(-.05, -.25, 1))), B.G.LIBRE * .6, V(.9, -1, -.3)
-    vers_le_point(c, p, 'L', qui, metre(qui, (.33, 1.235, CHEVAL[1] - .275)), lambda L, T: T[main_('L')] + L[main_('L')] @ FIN[qui]['off']['L'])
+    vers_le_point(c, p, 'L', qui, metre(qui, (*b['garrot'][:2], b['z'] - b['garrot'][2])), lambda L, T: T[main_('L')] + L[main_('L')] @ FIN[qui]['off']['L'])
     p['paume.R'], p['doigts.R'], p['coude.R'] = (uni(V(.62, .70, .12)), uni(V(0, -.06, 1))), B.G.LIBRE * 1.1, V(-1, -.7, -.4)
     return vers_le_point(c, p, 'R', qui, metre(qui, (x, h, z)), lambda L, T: T[main_('R')] + L[main_('R')] @ FIN[qui]['off']['R'])
+
+
+def brosser_ane(c, t, al, qui=''):
+    return brosser(c, t, al, qui, 'ane')
 
 
 # ------------------------------------------------------------------ l'outil qui les fait reconnaître
@@ -773,7 +780,7 @@ def outil_marche(c, t, al, qui=''):
 
 
 COMMUNS = dict(ciel=(ciel, 5.0), ciel_assis=(ciel_assis, 5.0))
-METIERS = dict(joren=dict(brosser=(brosser, 2.8)),
+METIERS = dict(joren=dict(brosser=(brosser, 2.8), brosser_ane=(brosser_ane, 2.8)),
                ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer=(chauffer, 4.6), entailler=(entailler, 3.6)),
                solene=dict(piler=(piler, 2.8), verser=(verser, 5.0), cueillir=(cueillir, 3.6), bander=(bander, 2.4)),
                basile=dict(tonneau=(tonneau, 6.4), remuer=(remuer, 4.0), essuyer=(essuyer, 2.6), trancher=(trancher, 3.4)),

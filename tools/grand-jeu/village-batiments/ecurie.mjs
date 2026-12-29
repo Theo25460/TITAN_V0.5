@@ -3,9 +3,13 @@ import { P, repere, atelier, etapes, TON } from "./places.mjs";
 export const SITE = { x: 8.2, z: -19.5, t: 0.1, base: 0.95 };
 const { ici, lieu } = repere(SITE);
 // Des gestes que tout le monde connaît déjà : balayer la cour, verser l'eau, hisser le foin, étriller la selle.
-export const LIEUX = { balayer: lieu(1.9, -3.05, P), abreuver: lieu(2.75, -3.42, P), hisser: lieu(-1.0, -4.05, 0), cirer: lieu(0.92, -4.1, -P / 2), brosser: lieu(2.0, -3.68, 0) };
-// Où se tiennent les chevaux : le geste, la place, le cap. « pansage » et le « brosser » de Joren partent au même instant.
-export const CHEVAUX = { stalle_1: { geste: "porte", ...lieu(1.45, -0.86, P) }, stalle_2: { geste: "porte", ...lieu(2.85, -0.86, P) }, abreuvoir: { geste: "manger", ...lieu(3.05, -2.58, P + 0.02) }, pansage: { geste: "brosse", ...lieu(1.9, -2.955, P / 2) }, pre: { geste: "brouter", ...lieu(5.9, -3.6, P + 0.7) } };
+export const LIEUX = { balayer: lieu(1.9, -3.05, P), abreuver: lieu(2.75, -3.42, P), hisser: lieu(-1.0, -4.05, 0), cirer: lieu(0.92, -4.1, -P / 2), brosser: lieu(2.0, -3.68, 0), brosser_ane: lieu(2.0, -3.68, 0) };
+// Où se tiennent les bêtes : le geste, la place, le cap. L'âne de Joren est là dès le niveau 1 (stalle 1), le cheval arrive au niveau 2 (stalle 2). « brosse » et le « brosser » ou « brosser_ane » de Joren partent au même instant.
+const bete = (qui, geste, niveau, x, z, cap) => ({ qui, geste, niveau, ...lieu(x, z, cap) });
+export const BETES = {
+  porte_ane: bete("ane", "porte", 1, 1.45, -0.95, P), abreuvoir_ane: bete("ane", "manger", 1, 3.05, -2.76, P), pansage_ane: bete("ane", "brosse", 1, 1.9, -2.98, P / 2), pre_ane: bete("ane", "brouter", 1, 5.4, -3.9, P + 0.7), refus: bete("ane", "refuse", 1, 1.95, -3.1, 0),
+  porte_cheval: bete("cheval", "porte", 2, 2.85, -0.86, P), abreuvoir_cheval: bete("cheval", "manger", 2, 3.05, -2.58, P), pansage_cheval: bete("cheval", "brosse", 2, 1.9, -2.955, P / 2), pre_cheval: bete("cheval", "brouter", 2, 5.4, -3.9, P + 0.7),
+};
 export const GESTE = { balayer: "balayer", abreuver: "pencher", hisser: "tirer", cirer: "ouvrage" };
 export const CONTACT = {
   balayer: { t: [], ou: [0, 0.02, 0.62], outil: "balai", change: "les brins de paille partent un à un vers la barrière" },
