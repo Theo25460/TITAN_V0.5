@@ -76,7 +76,7 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 | Au pire de l'attaque et des réparations | 63 | 119 361 |
 | Au pire d'une partie entière, jouée au doigt | 63 | 132 291 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 468 triangles et 68 appels au pire, quand les habitants accourent à l'auberge.
+Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 931 triangles et 74 appels au pire, dans la vue la plus haute.
 C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
 dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
 
