@@ -112,7 +112,8 @@ test("7. un fichier entier ne pose pas de question ; la question sur le doublon 
     }
     const double = page.locator("dialog[open]").filter({ hasText: "2020" });
     await double.waitFor();
-    assert.match(plat(await double.innerText()), /mercredi 1 janvier 2020 à 13:00/);
+    // L'heure du lieu, comme la fiche ci-dessus et comme le journal (F38) : midi UTC, à UTC−8.
+    assert.match(plat(await double.innerText()), /mercredi 1 janvier 2020 à 04:00/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
