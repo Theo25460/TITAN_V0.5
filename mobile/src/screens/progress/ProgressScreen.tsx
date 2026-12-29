@@ -185,7 +185,7 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
-  tete: { flexDirection: "row", alignItems: "flex-start", marginTop: 8 },
+  tete: { flexDirection: "row", alignItems: "flex-start", marginTop: 16 },
   titre: { flex: 1 },
   regler: { marginRight: -11 },
   grille: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
