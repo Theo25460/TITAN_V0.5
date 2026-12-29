@@ -2,13 +2,13 @@
    carte ; les autres, leur sport et leur mesure sur la couleur du sport. Tout est privé : seule la personne voit son Profil, et la Carte publique
    ne montre ni tracé ni séance.
    LA CARTE COÛTE CHER : une seule s'ouvre, après l'écran, le temps de photographier la couverture et les cases qui n'ont pas encore la leur. Les
-   photos restent sur l'appareil (js/app/publication.js) et s'effacent avec le compte. Sans réseau ni carte : le dessin et les mesures. */
+   photos restent sur l'appareil (js/app/publication.js) et s'effacent avec le compte. Sans réseau ni carte : le relief et les mesures. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI, { esc, ecrire, texte } = UI;
   const T = (cle, v) => texte(`profil.${cle}`, v);
   const CASES = 12, COUVERTURE = "couverture", NEUVES = 3, LOIN_M = 40000;
-  const F = () => root.TitanFormat, SP = () => root.TitanSports, K = () => root.TitanFiche, Y = () => root.TitanPublication, I = () => root.TitanImage;
+  const F = () => root.TitanFormat, SP = () => root.TitanSports, K = () => root.TitanFiche, Y = () => root.TitanPublication;
 
   /** Les dernières séances, la plus récente d'abord. */
   const dernieres = (logs) => root.TitanProgress.activeLogs(logs).slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, CASES);
@@ -20,9 +20,8 @@
   function couverture(logs) {
     const url = photos.get(COUVERTURE), attend = url === undefined && dernieres(logs).some((l) => Y()?.aCarte(l));
     if (url) return `<div class="pf-couv" data-couverture="carte"><img src="${esc(url)}" alt="${esc(T("couverture"))}"><a class="im-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${esc(texte("image.credit"))}</a></div>`;
-    if (attend || !I()) return `<div class="pf-couv" data-couverture="attente"></div>`;
-    const L = root.matchMedia("(min-width: 700px)").matches ? 1200 : 390, r = I().depart({ L, H: L === 1200 ? 280 : 200 });
-    return `<div class="pf-couv" data-couverture="dessin" aria-hidden="true"><svg viewBox="0 0 ${r.L} ${r.H}" preserveAspectRatio="xMidYMid slice" focusable="false" stroke-linecap="round" stroke-linejoin="round">${r.formes.map(Y().forme).join("")}</svg></div>`;
+    if (attend) return `<div class="pf-couv" data-couverture="attente"></div>`;
+    return `<div class="pf-couv" data-couverture="relief"></div>`;
   }
   function tuile(log) {
     const id = K().idOf(log), m = K().mesure(log), url = photos.get(id), jour = F().relativeDay(root.TitanTraining.at(log));

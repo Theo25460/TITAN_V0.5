@@ -6,7 +6,7 @@ import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/G
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
 import { Icon } from "../../components/Icon";
-import { ImageDepart, ImageSeance, useDessin } from "../../components/ImageSeance";
+import { ImageSeance, useDessin } from "../../components/ImageSeance";
 import { debut, Mesures, troisMesures, useLargeur } from "../../components/Publication";
 import { Sports, Training, type NavRoute } from "../../core";
 import type { TrainingLog } from "../../core/types";
@@ -23,10 +23,11 @@ import { Button, IconButton } from "../../ui/Button";
 import { Chip, CountRow, MeasureField, Segmented } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
+import { Lac } from "../../ui/Lac";
 import { Figure, Txt } from "../../ui/Txt";
 
 /** The sport and the time at zero, then the last session of this sport as the feed tells it: when, its note, three measures, its picture.
-    The first time, the point everything starts from. No map loads here. */
+    The first time, the computed relief of the welcome screen. No map loads here. */
 export function DirectPanel({ sport, last }: { sport: string; last: TrainingLog | null }) {
   const family = Sports.familyOf(sport), width = useLargeur() - 2 * layout.margin, picture = useDessin(last, width);
   const note = last ? debut(String(last.details?.note ?? "").trim()) : "";
@@ -43,7 +44,7 @@ export function DirectPanel({ sport, last }: { sport: string; last: TrainingLog 
           <Mesures liste={troisMesures(last).map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />
           {picture ? <View style={styles.picture}><ImageSeance dessin={picture} width={width} /></View> : null}
         </View>
-      ) : <View style={styles.picture}><ImageDepart width={width} bas /></View>}
+      ) : <Lac height={180} />}
     </View>
   );
 }

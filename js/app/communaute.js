@@ -464,7 +464,7 @@
     if (etat === "session") return `<p class="t-texte" role="status">${ecrire(T("etats.session"))}</p>`;
     if (etat === "visiteur") {
       const invite = codes.ami || codes.equipe || codes.invitation;
-      return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(invite ? "visiteur.invite" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.bouton"), href: `/login?mode=signup${suiteInscription()}`, attrs: { "data-inscription": true } })}</section>`;
+      return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(invite ? "visiteur.invite" : "visiteur.phrase"))}</p>${invite ? "" : exempleHtml()}${UI.bouton({ libelle: T("visiteur.bouton"), href: `/login?mode=signup${suiteInscription()}`, attrs: { "data-inscription": true } })}</section>`;
     }
     if (etat === "erreur" || etat === "horsLigne") {
       const phrase = etat === "horsLigne" ? T("etats.horsLigne") : bientot ? T("etats.bientot") : T("etats.erreur");
@@ -537,10 +537,16 @@
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
     return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait({ id: compte() }, "gris"), 24, 62)}${place(portrait({ id: "ami-8" }, "gris"), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
   }
+  /** Ce qu'un partage donne à voir, avant le premier ami. La personne est inventée, et le mot le dit sur l'image ; rien ne s'y touche. */
+  function exempleHtml() {
+    const m = { id: "exemple", kind: "session", sport: "running", title: T("fil.exemple.titre"), detail: "8,2 km, 45 min, 5:29 /km" };
+    const qui = `<div class="cm-qui">${portrait({ id: "ami-8" })}<span class="c"><span class="t-ligne">${ecrire(T("fil.exemple.nom"))}</span><span class="t-secondaire">${ecrire(T("fil.exemple.quand"))}</span></span></div>`;
+    return `<div class="bloc cm-exemple" inert data-exemple-partage><p class="t-etiquette">${ecrire(T("fil.exemple.mot"))}</p><div class="cm-partage"><div class="cm-tete">${qui}${root.TitanPublication.signe(m)}</div>${root.TitanPublication.partage(m, { id: "partage-exemple", geste: `<span class="cm-bravo">${UI.icone("bravo")}${ecrire(T("fil.bravos", { n: 3 }))}</span>` })}</div></div>`;
+  }
   /** suite : ce que la Cordée commune ajoute sous l'invitation. */
   function sansAmi(suite = "") {
     const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
-    return `<section class="cm-accueil">${root.TitanPublication.departHtml({ large: large.matches, amis: true })}<h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${ouvert}`;
+    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${exempleHtml()}${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${ouvert}`;
   }
   vues[""] = { html: filHtml, lire: (force) => C().semaine?.lire(force), oublier: () => C().semaine?.oublier() };
 

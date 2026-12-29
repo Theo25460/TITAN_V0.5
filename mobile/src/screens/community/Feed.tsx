@@ -4,11 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
-import { ImageDepart } from "../../components/ImageSeance";
-import { Bande, Bravo, CorpsPartage, Recus, SignePartage } from "../../components/Partage";
+import { Bande, Bravo, CorpsPartage, PartageExemple, Recus, SignePartage } from "../../components/Partage";
 import { Tap } from "../../components/Pressable";
 import { useFilContinu } from "../../components/FilContinu";
-import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
 import * as api from "../../data/api";
@@ -46,7 +44,6 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const qc = useQueryClient();
   const { act, busy } = useAct(owner);
   const myFace = useMyFace(owner);
-  const largeur = useLargeur();
   const [mine, setMine] = useState<string | null>(null);
   const list = social.moments, moved = useMoved(owner, social.friends);
   // The week of my friends takes the place of one share.
@@ -98,9 +95,9 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
           </>
         ) : (
           <>
-            <View style={styles.image}><ImageDepart width={largeur} amis /></View>
             <Section title={t("community.shares.title")} first>
               <Txt>{t("community.shares.invite")}</Txt>
+              <PartageExemple />
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
             <OpenToAll owner={owner} expedition={social.expedition as Expedition} onOpen={onTogether} onByLink={onByLink} />
@@ -158,7 +155,6 @@ export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; 
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
-  image: { marginHorizontal: -layout.margin, marginTop: -8 },
   who: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
   main: { flex: 1, gap: 2 },
   said: { gap: 4 },

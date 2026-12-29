@@ -22,14 +22,14 @@ test("la feuille Web et le thème natif sont à jour de design/jetons.json", () 
 });
 
 test("la charte graphique ne change pas sans accord écrit (décision D1) : fonds, textes, espaces, familles", () => {
-  // Sombre et cyan, sans mode clair : décision du propriétaire du 28/12/2026 (F39). Le cyan a remplacé le citron du bouton « J'enregistre ».
+  // Sombre et cyan, sans mode clair : décision du propriétaire du 28/12/2026 (F39). Le cyan a remplacé le citron du bouton « J'enregistre », puis le vert de l'Aventure.
   assert.deepEqual(
     ["fond", "fond-feuille", "creux", "creux-2", "encre", "encre-2", "massif", "cyan", "citron", "ambre", "ok", "attention", "erreur"].map(c),
     ["#090C10", "#0D1116", "#131920", "#232D39", "#F1F3EF", "#AEB7BD", "#5F6E7B", "#3DD9E8", "#3DD9E8", "#F4BB54", "#57D39B", "#F0A24A", "#F2665F"],
   );
   const ids = ["qg", "seance", "progres", "aventure", "cercle", "profil"];
   assert.deepEqual(Object.keys(jetons.espaces), ids);
-  for (const id of ids) assert.deepEqual([espace(id).accent, espace(id).encre], id === "aventure" ? ["#7FE0B0", "#032012"] : ["#3DD9E8", "#02181B"], id);
+  for (const id of ids) assert.deepEqual([espace(id).accent, espace(id).encre], ["#3DD9E8", "#02181B"], id);
   assert.deepEqual(jetons.familles, { endurance: "#3DD9E8", force: "#7C93FF", technique: "#B693FF", jeu: "#57D39B", mobilite: "#8EA2B3" });
 });
 

@@ -56,6 +56,12 @@
     return cadre({ lu, forme: `crete${moyenne ? " gr-large" : ""}${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin: dessin + plus, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
+  /** Les premières séances, chacune sa barre, puis la place des suivantes en pointillé. La valeur et le jour sont écrits. @param {{ faites: { valeur: number, texte: string, jour: string }[], reste: number }} o */
+  function places({ faites, reste }) {
+    const haut = Math.max(1, ...faites.map((x) => nb(x.valeur)));
+    return `<ul class="gr-places">${faites.map((x) => `<li><span class="t-ligne n">${ecrire(x.texte)}</span><i style="block-size:${r1(Math.max(.06, nb(x.valeur) / haut) * 100)}%"></i><span class="t-secondaire">${ecrire(x.jour)}</span></li>`).join("")}${"<li class=\"libre\" aria-hidden=\"true\"><i></i></li>".repeat(reste)}</ul>`;
+  }
+
   /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. dits : la lecture de chaque barre, quand un nombre ne suffit pas. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
   function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, ici = null, niveau = 2, tableau: lu = true, dits = null }) {
     const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length, pleine = ici ?? (enCours ? n - 1 : -1);
@@ -144,6 +150,6 @@
 
   /* Le laboratoire (N7) a ses propres formes, chargées avec lui (js/ui/graphiques-labo.js) : même cadre, même lecture, même tableau. */
   const cadreGraphique = cadre;
-  Object.assign(UI, { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique };
+  Object.assign(UI, { sommet, crete, places, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, places, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique };
 })(typeof window === "undefined" ? globalThis : window);

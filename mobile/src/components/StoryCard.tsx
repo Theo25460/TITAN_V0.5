@@ -46,14 +46,12 @@ function shape(op: StoryOp, key: number): ReactNode {
           <Path d="m9 23.5 7-7 7 7" fill="none" stroke={op.fg} strokeOpacity={0.5} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
         </G>
       );
-    case "summit":
-      return <G key={key} transform={`translate(${op.x} ${op.y}) scale(${op.sx} ${op.sy})`}>{op.faces.map(([d, color], i) => <Path key={i} d={d} fill={color} />)}</G>;
     default:
       return null;
   }
 }
 
-const isShape = (op: StoryOp) => op.t === "rect" || op.t === "line" || op.t === "route" || op.t === "mark" || op.t === "summit";
+const isShape = (op: StoryOp) => op.t === "rect" || op.t === "line" || op.t === "route" || op.t === "mark";
 
 export type StoryCardProps = { model: StoryCardModel; style: StoryStyle; width: number };
 

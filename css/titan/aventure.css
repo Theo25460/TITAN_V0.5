@@ -41,7 +41,7 @@ body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { bottom: 
 .cr-main[data-vue="carte"] > .coq-bandeau { margin: 8px 12px 0; padding-inline-start: 12px; border-radius: var(--r-moyen); }
 @media (min-width: 700px) { .cr-main[data-vue="carte"] > .coq-bandeau { margin-inline: var(--pad); } }
 
-/* ---------- Le monde : une peinture que l'on déplace du doigt ou à la souris ---------- */
+/* ---------- Le monde : un relief calculé que l'on déplace du doigt ou à la souris ---------- */
 .cr-page { height: 100%; }
 .cr-page[hidden] { display: none; }
 /* La carte garde ses étages pour elle : le voile et les icônes du titre passent au-dessus de ses balises. */
@@ -151,7 +151,8 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-gain { display: inline-flex; align-items: center; gap: 6px; color: var(--encre-2); }
 .cr-gain .i { width: 20px; height: 20px; }
 .cr-gain.gagnee { color: var(--espace); }
-.cr-feuille > img.grand { height: auto; aspect-ratio: 1; object-position: 50% 20%; }
+.cr-feuille > img.gardien { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+.cr-feuille > img.grand { width: 128px; height: auto; aspect-ratio: 1; object-position: 50% 20%; }
 
 /* ---------- Le Carnet et les Rencontres : deux pages qui défilent ---------- */
 @media (max-width: 699.98px) { body[data-fille] .asc-topbar { display: none; } }

@@ -7,3 +7,5 @@
 - Le trait est inventé : le chemin le moins raide entre le bord du lac, Talloires et le sommet. Ce n'est le parcours de personne.
 - Refaire : `python3 tools/relief/vue.py <dossier des tuiles> image/relief` (numpy, scipy, pillow ; environ trois minutes), puis recopier
   `entree-large.webp` dans `mobile/assets/relief/` sous le nom `entree.webp`, et `lac.webp` sous le même nom.
+- Les quatre mondes de l'Aventure (`valley`, `archipelago`, `forge`, `aurora`) : quatre endroits du même relief, vus de dessus.
+  `python3 tools/relief/vue.py <dossier des tuiles> image/relief mondes` ; la version sans suffixe va aussi dans `mobile/assets/relief/`.

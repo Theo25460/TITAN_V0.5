@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1972 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 426 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1988 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 426 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1480 | 26064263 | 26064263 |
+| brand | 1480 | 26064050 | 26064050 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -20,7 +20,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | subscription | 6 | 218060 | 218060 |
 | typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
-| worlds | 18 | 2480758 | 2480758 |
+| worlds | 34 | 2796742 | 2796742 |
 
 Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP existe. Les valeurs de distribution indiquent le coût brut des fichiers candidats. Le poids du bundle natif et le trafic du premier écran requièrent leurs propres mesures.
 
@@ -777,7 +777,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
-| `assets/carnet/lire-mon-carnet-titan.html` | brand | 129393 | sans dimension raster | retain |
+| `assets/carnet/lire-mon-carnet-titan.html` | brand | 129180 | sans dimension raster | retain |
 | `assets/insignes/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `assets/insignes/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |
 | `assets/insignes/aube-2-256.webp` | insignes | 15112 | 256×256 | retain |
@@ -1151,9 +1151,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/velo-petite.webp` | brand | 16404 | 440×722 | retain |
 | `image/produit/velo.webp` | brand | 31540 | 780×1280 | retain |
 | `image/relief/accueil-large.webp` | brand | 57812 | 2400×1350 | retain |
+| `image/relief/archipelago-small.webp` | worlds | 10796 | 800×450 | fix |
+| `image/relief/archipelago-xs.webp` | worlds | 2076 | 240×135 | retain |
+| `image/relief/archipelago.webp` | worlds | 26980 | 1600×900 | retain |
+| `image/relief/aurora-small.webp` | worlds | 13018 | 800×450 | retain |
+| `image/relief/aurora-xs.webp` | worlds | 2764 | 240×135 | retain |
+| `image/relief/aurora.webp` | worlds | 30168 | 1600×900 | retain |
 | `image/relief/entree-large.webp` | brand | 49434 | 1440×1800 | retain |
 | `image/relief/entree.webp` | brand | 16902 | 780×560 | retain |
+| `image/relief/forge-small.webp` | worlds | 15404 | 800×450 | fix |
+| `image/relief/forge-xs.webp` | worlds | 3160 | 240×135 | retain |
+| `image/relief/forge.webp` | worlds | 36658 | 1600×900 | retain |
 | `image/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
+| `image/relief/valley-small.webp` | worlds | 13676 | 800×450 | fix |
+| `image/relief/valley-xs.webp` | worlds | 2562 | 240×135 | retain |
+| `image/relief/valley.webp` | worlds | 32458 | 1600×900 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
@@ -2020,12 +2032,16 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rank/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `mobile/assets/rank/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `mobile/assets/rank/titan-512.webp` | ranks | 50986 | 512×512 | retain |
+| `mobile/assets/relief/archipelago.webp` | worlds | 26980 | 1600×900 | retain |
+| `mobile/assets/relief/aurora.webp` | worlds | 30168 | 1600×900 | retain |
 | `mobile/assets/relief/entree.webp` | brand | 49434 | 1440×1800 | retain |
+| `mobile/assets/relief/forge.webp` | worlds | 36658 | 1600×900 | retain |
 | `mobile/assets/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
-| `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | retain |
+| `mobile/assets/relief/valley.webp` | worlds | 32458 | 1600×900 | retain |
+| `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | fix |
 | `mobile/assets/rpg/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `mobile/assets/rpg/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
-| `mobile/assets/rpg/forge-small.webp` | worlds | 106664 | 800×450 | retain |
+| `mobile/assets/rpg/forge-small.webp` | worlds | 106664 | 800×450 | fix |
 | `mobile/assets/rpg/guardian-aube-s.webp` | guardians | 18940 | 256×256 | retain |
 | `mobile/assets/rpg/guardian-aurores-s.webp` | guardians | 17652 | 256×256 | retain |
 | `mobile/assets/rpg/guardian-forge-s.webp` | guardians | 17508 | 256×256 | retain |
@@ -2036,7 +2052,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/ranger-s.webp` | avatars | 11200 | 192×192 | retain |
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
-| `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | retain |
+| `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80919 | 1080×2160 | fix |

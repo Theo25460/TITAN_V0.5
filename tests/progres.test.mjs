@@ -117,9 +117,12 @@ test("sous une ligne, deux séances voisines de deux mois ne donnent pas deux no
   assert.deepEqual(V.reperesDates(dates).map((r) => r.texte), ["oct.", "nov.", "déc."]);
 });
 
-test("PRO-05 : trop peu de séances, un exemple marqué comme tel et ce qu'il manque, au singulier comme au pluriel", () => {
+// F39 (changé exprès) : dès la première séance, sa vraie barre et la place des suivantes ; l'exemple reste pour qui n'a rien noté.
+test("PRO-05 : trop peu de séances, la vraie barre et ce qu'il manque, au singulier comme au pluriel ; sans séance, un exemple marqué", () => {
   const vide = V.vide(faits([course(2, 5, 30)], { sport: "running" }));
-  assert.match(plat(vide), /Exemple/);
+  assert.doesNotMatch(plat(vide), /Exemple/);
+  assert.match(plat(vide), /30 min/); assert.equal((vide.match(/class="libre"/g) || []).length, 2, "deux places à remplir");
+  assert.match(plat(V.vide(faits([], {}))), /Exemple/);
   assert.match(plat(vide), /Encore 2 séances de course pour ta première courbe/);
   assert.match(plat(V.vide(faits([course(2, 5, 30), course(4, 5, 30)], { sport: "running" }))), /Encore une séance de course pour ta première courbe/);
   assert.match(plat(V.vide(faits([], {}))), /Encore 3 séances pour ta première courbe/);
@@ -231,11 +234,12 @@ test("PRO-24 : le dernier record dit quand, ce qu'il est, et ce qu'il a battu, e
   const dernier = (logs, sport) => V.marque.dernier(recordsDe(logs, sport).dernier, NOW);
   const d = dernier([course(80, 14.2, 80), course(3, 15.8, 92)], "running");
   assert.equal(plat(d.quand), "Nouveau, dimanche");
-  assert.equal(plat(d.phrase), "Plus longue distance, +1,6 km. Avant : 14,2 km en octobre.");
+  // F39 (changé exprès) : ce que la marque est, puis son gain en plus petit, sur deux lignes.
+  assert.deepEqual([plat(d.nom), plat(d.suite)], ["Plus longue distance", "+1,6 km. Avant : 14,2 km en octobre."]);
   assert.equal(plat(dernier([course(80, 14.2, 80), course(0, 15.8, 92)], "running").quand), "Nouveau, aujourd’hui");
   assert.equal(plat(dernier([course(80, 14.2, 80), course(30, 15.8, 92)], "running").quand), "Dernier record, 23 nov.");
-  for (const p of d.phrase.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
-  assert.match(plat(dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym").phrase), /^.*Squat.*, \+2,5 kg\. Avant : 80 kg le 13 nov\.$/);
+  for (const p of d.suite.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
+  const charge = dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym"); assert.match(plat(charge.nom), /Squat/); assert.equal(plat(charge.suite), "+2,5 kg. Avant : 80 kg le 13 nov.");
 });
 
 test("le premier du mois s'écrit « 1er »", () => {

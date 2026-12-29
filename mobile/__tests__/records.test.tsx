@@ -67,7 +67,7 @@ test("PRO-25, PRO-26 : 5 km et 10 km en premier, le gain et la date sur chaque l
 test("le dernier record en grand : sa valeur, son gain, l'ancien, et Partager", async () => {
   mockState.logs = COUREUR().filter((l) => l.val !== 21.1);
   await ouvrir(RecordsScreen);
-  expect(dit("dernier-record")).toBe("Nouveau, dimanche, 15,8 km. Plus longue distance, +1,6 km. Avant : 14,2 km en octobre.");
+  expect(dit("dernier-record")).toBe("Nouveau, dimanche, 15,8 km. Plus longue distance. +1,6 km. Avant : 14,2 km en octobre.");
   fireEvent.press(screen.getByTestId("dernier-record"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("RecordPage", { sport: "running", id: "distance:running" });
   fireEvent.press(screen.getByTestId("record-partager"));
@@ -78,11 +78,11 @@ test("le dernier record en grand : sa valeur, son gain, l'ancien, et Partager", 
   expect(screen.queryByTestId("record-distance:running")).toBeNull();
 });
 
-test("PRO-26 : un coureur sans course de 5 km voit la ligne, sans valeur inventée ni toucher", async () => {
+// F39 (changé exprès) : une distance jamais courue ne prend plus une ligne pour dire qu'elle est vide.
+test("PRO-26 : un coureur sans course de 5 km ne voit ni ligne vide ni valeur inventée", async () => {
   mockState.logs = [course(jour(10, 1), 8, 45), course(jour(12, 1), 10, 55)];
   await ouvrir(RecordsScreen);
-  expect(textes()).toContain("Encore aucune course sur 5 km");
-  expect(screen.getByTestId("record-time:running:5").props.accessibilityRole).toBeUndefined();
+  expect(screen.queryByTestId("record-time:running:5")).toBeNull();
   expect(dit("record-time:running:10")).toBe("10 km, Premier, 1er déc., 55:00");
 });
 
@@ -133,7 +133,7 @@ test("la page d'une charge dit ses répétitions et sa variante, sans règle ; u
   mockState.logs = [squat(jour(2, 1), 60), squat(jour(5, 1), 72.5)];
   await ouvrir(RecordsScreen);
   const id = String(screen.getByTestId("dernier-record").props.accessibilityLabel);
-  expect(plat(id)).toContain("72,5 kg. Squat, +12,5 kg. Avant : 60 kg en février.");
+  expect(plat(id)).toContain("72,5 kg. Squat. +12,5 kg. Avant : 60 kg en février.");
   fireEvent.press(screen.getByTestId("dernier-record"));
   const params = mockNav.navigate.mock.calls.at(-1)[1];
   screen.unmount();
@@ -156,10 +156,10 @@ test("un seul point à la fin, même après un mois ou une unité abrégés, dan
   const charge = (kg: number, date: Date) => ({ valeur: kg, points: kg, date, log: log({}) });
   const suite = [charge(80, new Date(2026, 10, 13)), charge(85, new Date(2026, 11, 20))];
   const r = { id: "weight:squat||", kind: "strength", sport: "muscu_gym", nom: "Squat", km: null, unite: "kg", valeur: 85, contexte: "", log: suite[1].log, date: suite[1].date, avant: suite[0], gain: 5, suite } as RecordLu;
-  expect(plat(dernierRecord(r, AUJOURDHUI).phrase)).toBe("Squat, +5 kg. Avant : 80 kg le 13 nov.");
+  expect([dernierRecord(r, AUJOURDHUI).nom, plat(dernierRecord(r, AUJOURDHUI).suite)]).toEqual(["Squat", "+5 kg. Avant : 80 kg le 13 nov."]);
   for (const langue of ["fr", "en", "de"] as const) {
     setLocaleForTests(langue);
-    for (const unite of ["kg", "rép."]) expect(dernierRecord({ ...r, unite }, AUJOURDHUI).phrase).not.toMatch(/\.\./);
+    for (const unite of ["kg", "rép."]) expect(dernierRecord({ ...r, unite }, AUJOURDHUI).suite).not.toMatch(/\.\./);
   }
 });
 

@@ -12,12 +12,12 @@ const g = globalThis as any;
 
 export type Forme = { d: string; plein?: string; trait?: string; large?: number; opacite?: number; tirets?: number[] };
 export type LigneSerie = { nom: string; kg: number; reps: number; secondes: number; part: number; blocs: number[] };
-export type Dessin = { L: number; H: number; genre: "bassin" | "distance" | "piste" | "sommet" | "colonnes" | "profil" | "voies" | "cadran" | "series" | "trace" | "depart"; fond: string; formes: Forme[]; /** Une distance : ses kilomètres écrits, en parts de la boîte. */ reperes?: { x: number; y: number; km: number }[]; compte: number; unite: number; reste?: number; lignes?: LigneSerie[] };
+export type Dessin = { L: number; H: number; genre: "bassin" | "colonnes" | "profil" | "voies" | "cadran" | "series" | "trace" | "depart"; fond: string; formes: Forme[]; compte: number; unite: number; reste?: number; lignes?: LigneSerie[] };
 type Boite = { L: number; H: number };
 export const Images = g.TitanImage as {
   /** Rend null sans mesure utile. */
   dessin(log: Partial<TrainingLog> & { sport: string; trace?: { v: number; w: number; h: number; lines: number[][] } }, o: Boite & { km?: { v: number }[]; minutes?: number; max?: number }): Dessin | null;
-  depart(o: Boite & { amis?: boolean }): Dessin;
+  depart(o: Boite): Dessin;
 };
 export type MesurePartage = { cle: "distance" | "denivele" | "duree" | "allure" | "vitesse" | "volume" | "exercices" | "series" | "repetitions"; valeur: string; unite: string };
 export const Partages = g.TitanPartage as {

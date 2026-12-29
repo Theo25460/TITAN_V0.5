@@ -1,10 +1,11 @@
-/* RPG artwork shipped inside the app (from assets/renaissance on the website), so the Adventure works offline. */
+/* Images shipped inside the app, so the Adventure works offline. The worlds are four real massifs computed from open terrain
+   (tools/relief/vue.py); the portraits come from assets/renaissance on the website. */
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const worldImages: Record<string, number> = {
-  valley: require("../../assets/rpg/valley-small.webp"),
-  archipelago: require("../../assets/rpg/archipelago-small.webp"),
-  forge: require("../../assets/rpg/forge-small.webp"),
-  aurora: require("../../assets/rpg/aurora-small.webp"),
+  valley: require("../../assets/relief/valley.webp"),
+  archipelago: require("../../assets/relief/archipelago.webp"),
+  forge: require("../../assets/relief/forge.webp"),
+  aurora: require("../../assets/relief/aurora.webp"),
 };
 /** L'entrée : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py à la racine). */
 export const vueEntree: number = require("../../assets/relief/entree.webp");

@@ -66,8 +66,8 @@
     hote.dataset.fiche = K.idOf(l);
     hote.dataset.pret = String(v.pret);
     hote.classList.toggle("avec-trace", Boolean(t || attend));
-    const html = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
-      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), carte: Boolean(t?.doc) && root.TitanRoutes.carteOuverte?.() === true, revoir: v.survol === true, envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), large: root.matchMedia("(min-width: 1000px)").matches, origines: root.TitanCompleter?.provenance(l) || [] })}`;
+    const gestes = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>`, surCarte = Boolean(t || attend);
+    const html = `${surCarte ? gestes : ""}${K.corps(l, { logs: logs(), actions: surCarte ? "" : gestes, trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), carte: Boolean(t?.doc) && root.TitanRoutes.carteOuverte?.() === true, revoir: v.survol === true, envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), large: root.matchMedia("(min-width: 1000px)").matches, origines: root.TitanCompleter?.provenance(l) || [] })}`;
     v.surTrace?.(Boolean(t || attend));
     // Rien n'a changé : la page reste telle quelle. Redessinée, elle retirait un bouton sous le doigt qui l'appuyait.
     if (v.ecrit === html) return;

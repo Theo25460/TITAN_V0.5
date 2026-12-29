@@ -172,15 +172,6 @@
   /** A name inside a line: « Record, plus longue distance ». An acronym keeps its capitals. */
   const inline = (/** @type {string} */ s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase("fr-FR") + s.slice(1));
 
-  /** What a beaten record adds to « Champ » (F7): its own figure, and the marks of the sessions before it, drawn as summits under the
-      new one (js/core/sommets.js). Null for a first mark, which beats nothing.
-      @param {any} hero [label, value] @param {any} previous @param {any} marks */
-  function summitOf(hero, previous, marks) {
-    if (!measured(previous) || !Array.isArray(hero) || !measured(hero[1])) return null;
-    const value = clip(hero[1], LIMITS.value);
-    return { hero: { value, label: clip(hero[0], LIMITS.label), ...splitUnit(value) }, marks: (Array.isArray(marks) ? marks : []).filter(Number.isFinite) };
-  }
-
   /** @param {any} o @param {{ name: boolean, date: boolean }} opt */
   const common = (o, opt) => ({
     date: opt.date ? dateText(o.date) : null,
@@ -192,8 +183,7 @@
 
   /** The card of one session.
       input: { sport, sportId?, family?, metrics: [label, value][] (the client's own list), extras?: { fields, values } (the
-      discipline's catalogue fields and the session's values), record?: { label, value, previous?, hero?: [label, value], marks?:
-      number[] } (a record this session set, its figure as the result screen writes it, what the sessions before it were worth),
+      discipline's catalogue fields and the session's values), record?: { label, value, previous? } (a record this session set),
       route?: { segs } (planar offsets, ends already trimmed), week?: (TitanProgram.week reduced: rows of { label, family, cells }
       and `mark`, the day of this session), date, name, historical? }.
       @param {any} input @param {unknown} [rawOptions] */
@@ -215,13 +205,12 @@
     return {
       kind: "session",
       tone: rec ? "amber" : "lime",
-      eyebrow: rec ? "Nouveau record" : "Séance",
+      eyebrow: "Séance",
       title: clip(o.sport, LIMITS.title) || "Séance",
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: lead ? { value: lead[1], label: lead[0], ...splitUnit(lead[1]) } : null,
       facts,
       record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null } : null,
-      summit: rec ? summitOf(rec.hero, rec.previous, rec.marks) : null,
       progress: null,
       route,
       week: opt.week ? weekGrid(o.week) : null,
@@ -231,7 +220,7 @@
   }
 
   /** The card of a success: a personal record or a milestone.
-      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, marks?, progress?, date, name }.
+      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, progress?, date, name }.
       @param {any} input @param {unknown} [rawOptions] */
   function achievement(input, rawOptions) {
     /** @type {any} */
@@ -245,12 +234,12 @@
       kind: "achievement",
       tone: type === "record" ? "amber" : "cyan",
       eyebrow: type === "record" ? (sport ? `Record personnel, ${sport}` : "Record personnel") : "Jalon atteint",
+      sport,
       title: clip(o.title, LIMITS.title) || (type === "record" ? "Record personnel" : "Jalon"),
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: value ? { value, label: clip(o.label, LIMITS.label) || "", ...splitUnit(value) } : null,
       facts: [],
       record: null,
-      summit: type === "record" ? summitOf([o.label || "", o.value], o.previous, o.marks) : null,
       progress,
       route: null,
       week: null,
@@ -345,14 +334,12 @@
     ground: "#090C10", panel: "#131920", tx: "#F1F3EF", tx2: "#AEB7BD", tx3: "#96A4AD",
     line: "rgba(226,234,236,0.17)", lime: "#3DD9E8", limeInk: "#02181B", amber: "#F4BB54", amberInk: "#1D1302", cyan: "#3DD9E8", cyanInk: "#02181B",
   };
-  const TONES = { lime: [C.lime, C.limeInk], amber: [C.amber, C.amberInk], cyan: [C.cyan, C.cyanInk] };
   /** A colour of the ink at a strength (text on a colour is its ink at 100 % or about 80 %, never grey). */
   const alpha = (/** @type {string} */ hex, /** @type {number} */ a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
   /** Operations: fill, rect (opt. `cut` = 45° lower-right corner, `opacity`, `stroke` and `dash`), line, text (one line in a box:
       x, y = top, w, lh; `size` already fitted; `align`), route (polylines in px), mark (the TITAN mark), icon (a glyph of the
-      shared icon set), relief (the brand's contour lines, inked in `color`, clipped to the box), summit (one mountain: `faces`,
-      [path, colour] on its own grid, moved to x, y and scaled by sx, sy). */
+      shared icon set), relief (the brand's contour lines, inked in `color`, clipped to the box). */
   function layout(/** @type {any} */ model, /** @type {unknown} */ style) {
     const s = STYLES.includes(/** @type {string} */ (style)) ? /** @type {string} */ (style) : DEFAULTS.style;
     /** @type {any[]} */
@@ -404,13 +391,9 @@
     };
 
     if (s === "champ") {
-      const [field, ink] = /** @type {any} */ (TONES)[model.tone] || TONES.lime;
-      const soft = alpha(ink, 0.8);
-      // A beaten record (F7): the same drawing as the end of the session, its figure over the summits, the new one above the others.
-      const S = model.summit ? /** @type {any} */ (root).TitanSommets : null;
-      const hero = S ? model.summit.hero : model.hero;
-      const told = S && model.hero && model.hero.value !== hero.value ? [[model.hero.label, model.hero.value], ...model.facts.filter((/** @type {string[]} */ [, v]) => v !== hero.value)] : model.facts;
-      const rangeH = S ? (model.route ? 190 : 270) : 0;
+      // F39: a record keeps the image of an ordinary session. The amber is on one line, « Record » and what it beat, over the dark ground.
+      const field = C.cyan, ink = C.cyanInk, record = model.tone === "amber";
+      const soft = alpha(ink, 0.8), hero = model.hero, told = model.facts;
       // Ground first, bottom-up: footer, week, record, facts. The field takes the rest of the height.
       /** @type {{ h: number, draw: (y: number) => void }[]} */
       const ground = [];
@@ -423,16 +406,17 @@
           text({ x, y: y + 50, w: col, text: v, font: "figureBold", size: 64, lh: 74, color: C.tx, min: 40 });
         }) });
       }
-      if (model.record) {
-        const r = model.record;
+      const won = model.record ? { label: `Record, ${inline(model.record.label)}`, value: model.record.previous ? `${model.record.value}, avant ${model.record.previous}` : model.record.value }
+        : record ? { label: "Record personnel", value: (model.progress || "").replace("avant : ", "avant ") } : null;
+      if (won) {
         ground.push({ h: 64, draw: (y) => {
           ops.push({ t: "line", x1: L, y1: y, x2: R, y2: y, color: C.line, width: 2 });
-          const label = text({ x: L, y: y + 18, w: W * 0.5, text: `Record, ${inline(r.label)}`, font: "bold", size: 36, lh: 44, color: C.amber, min: 28 });
+          const label = text({ x: L, y: y + 18, w: W * 0.5, text: won.label, font: "bold", size: 36, lh: 44, color: C.amber, min: 28 });
           const lw = measure(label.text, "bold", label.size) + 24;
-          text({ x: L + lw, y: y + 14, w: W - lw, text: r.previous ? `${r.value}, avant ${r.previous}` : r.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
+          if (won.value) text({ x: L + lw, y: y + 14, w: W - lw, text: won.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
         } });
       }
-      if (model.kind === "achievement" && model.progress) {
+      if (model.kind === "achievement" && model.progress && !record) {
         const p = wrap(model.progress, "semi", 40, W, 2);
         ground.unshift({ h: p.length * 50, draw: (y) => p.forEach((l, i) => text({ x: L, y: y + i * 50, w: W, text: l, font: "semi", size: 40, lh: 50, color: C.tx, fit: false })) });
       }
@@ -443,7 +427,7 @@
       const gap = 52;
       let groundH = ground.reduce((n, g) => n + g.h, 0) + gap * ground.length;
       // A field that keeps room for the route or the figure: the week goes first when space is short.
-      const minField = (model.route ? 880 : 660) + Math.round(rangeH * 0.8);
+      const minField = model.route ? 880 : 660;
       const tooTall = () => TOP + minField > BOTTOM - footerH - groundH;
       const last = ground[ground.length - 1];
       if (week && tooTall() && last && /** @type {any} */ (last).week && week.rows.length > 1 && week.rows[week.markRow]) {
@@ -458,18 +442,16 @@
       }
       const fieldBottom = Math.min(BOTTOM - footerH - groundH - 12, 1460);
       ops.push({ t: "fill", color: C.ground });
-      ops.push({ t: "rect", x: 0, y: 0, w: SIZE.width, h: fieldBottom, color: field, ...(S ? {} : { cut: 120 }) });
-      if (S) for (const m of S.chaine("record", model.summit.marks, { largeur: SIZE.width, hauteur: rangeH }))
-        ops.push({ t: "summit", x: m.x, y: fieldBottom - rangeH + m.y, sx: m.l / S.L, sy: m.h / S.H, last: m.dernier, faces: S.trace(m, "record").faces });
-      else ops.push({ t: "relief", x: 300, y: -140, w: 980, h: 735, color: ink, opacity: model.route ? 0.5 : 1, clip: { x: 0, y: 0, w: SIZE.width, h: Math.min(fieldBottom, 760) } });
+      ops.push({ t: "rect", x: 0, y: 0, w: SIZE.width, h: fieldBottom, color: field, cut: 120 });
+      ops.push({ t: "relief", x: 300, y: -140, w: 980, h: 735, color: ink, opacity: model.route ? 0.5 : 1, clip: { x: 0, y: 0, w: SIZE.width, h: Math.min(fieldBottom, 760) } });
       floor(C.cyan, C.line);
       brand(L, TOP, ink, ink, field);
       if (model.date) text({ x: L + 420, y: TOP + 11, w: W - 420, text: model.date, font: "semi", size: 36, lh: 42, color: soft, align: "right", min: 28 });
       // The figure sits on the lower edge of the field, the name of the discipline above it, the route above both.
-      let y = fieldBottom - (rangeH ? rangeH + 28 : 72);
+      let y = fieldBottom - 72;
       if (hero) {
         const unitSize = (/** @type {number} */ n) => Math.round(n * 0.4);
-        let size = model.route ? (S ? 220 : 250) : 330;
+        let size = model.route ? 250 : 330;
         const room = W - 24;
         while (size > 120 && measure(hero.number, "figure", size) + (hero.unit ? 10 + measure(hero.unit, "figure", unitSize(size)) : 0) > room) size -= 4;
         y -= size * 0.86;
@@ -489,9 +471,10 @@
       const titleTop = y;
       lines.forEach((l, i) => text({ x: L + 92, y: titleTop + i * Math.round(titleSize * 1.02), w: W - 92, text: l, font: "display", size: titleSize, lh: Math.round(titleSize * 1.02), color: ink, min: 56 }));
       ops.push({ t: "icon", name: iconName(model), x: L, y: titleTop + 10, size: 72, color: ink });
-      if (model.kind === "achievement" || model.eyebrow === "Nouveau record") text({ x: L, y: titleTop - 56, w: W, text: model.eyebrow, font: "bold", size: 38, lh: 46, color: soft, fit: false });
+      const above = model.kind !== "achievement" ? "" : record ? model.sport : model.eyebrow;
+      if (above) text({ x: L, y: titleTop - 56, w: W, text: above, font: "bold", size: 38, lh: 46, color: soft, fit: false });
       if (model.route) {
-        const top = TOP + 120, bottom = titleTop - (model.eyebrow === "Nouveau record" ? 96 : 56);
+        const top = TOP + 120, bottom = titleTop - 56;
         if (bottom - top > 160) route(model.route, L, top, W, bottom - top, ink, 9);
       }
       let gy = fieldBottom + gap;
@@ -501,7 +484,7 @@
     } else if (s === "feuille") {
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
-      floor(C.cyan, C.line);
+      floor(accent, C.line);
       brand(L, TOP, C.tx, "#05070A", "#3DD9E8"); // le logo garde ses couleurs partout
       text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
@@ -545,14 +528,14 @@
       }
       if (model.week && footer - 48 - y >= weekHeight(model.week) + 40) drawWeek(model.week, y + 56, accent);
       text({ x: L, y: footer, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
-      text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
+      text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: accent, align: "right", fit: false });
     } else {
       // Carnet: a dark page ruled every 80 px with a margin; text sits on the rules.
       const ink = C.tx, soft = C.tx2, pitch = 80, left = 186, room = R - left;
       ops.push({ t: "fill", color: C.panel });
       for (let ry = pitch; ry < SIZE.height; ry += pitch) ops.push({ t: "line", x1: 0, y1: ry, x2: SIZE.width, y2: ry, color: alpha(ink, 0.1), width: 2 });
       ops.push({ t: "line", x1: 150, y1: 0, x2: 150, y2: SIZE.height, color: alpha(C.cyan, 0.5), width: 3 });
-      floor(C.cyan, alpha(ink, 0.1));
+      floor(ink, alpha(ink, 0.1));
       const on = (/** @type {number} */ rule, /** @type {number} */ size) => rule * pitch - Math.round(size * 1.02) + Math.round(size * 0.2);
       let rule = 4; // first written rule: y = 320
       text({ x: left, y: on(rule, 38), w: room * 0.6, text: model.date || (model.kind === "achievement" ? model.eyebrow : "Séance"), font: "bold", size: 38, lh: Math.round(38 * 1.02), color: soft, min: 28 });
@@ -602,7 +585,7 @@
       const fy = (lastRule + 1) * pitch;
       ops.push({ t: "mark", x: left, y: fy - 64 - 8, size: 56, bg: C.ground, fg: C.cyan });
       text({ x: left + 74, y: fy - 64, w: 220, text: "TITAN", font: "display", size: 42, lh: 48, color: ink, tracking: 6, fit: false });
-      text({ x: left + 300, y: fy - 61, w: room - 300, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
+      text({ x: left + 300, y: fy - 61, w: room - 300, text: model.url, font: "semi", size: 36, lh: 42, color: ink, align: "right", fit: false });
     }
     return { width: SIZE.width, height: SIZE.height, style: s, ops };
   }

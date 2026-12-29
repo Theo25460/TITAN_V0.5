@@ -1,5 +1,5 @@
 """La vue de l'entrée : le lac d'Annecy et la Tournette, dessinés par le calcul depuis un relief ouvert. Aucune image peinte, aucune IA.
-   python3 tools/relief/vue.py <dossier des tuiles> <dossier de sortie>   (numpy, scipy, pillow)
+   python3 tools/relief/vue.py <dossier des tuiles> <dossier de sortie> [mondes]   (numpy, scipy, pillow)
    Relief : Terrain Tiles (Tilezen), EU-DEM, Copernicus. Le trait est un parcours inventé : le chemin le moins raide entre quelques points."""
 import math, os, sys, time, urllib.request
 import numpy as np
@@ -62,7 +62,7 @@ bruit = nd.gaussian_filter(np.random.default_rng(7).normal(size=fin.shape), 3); 
 arbres = nd.gaussian_filter(np.random.default_rng(11).normal(size=fin.shape), 0.8); arbres /= arbres.std()
 
 def melange(a, b, t): return a + (b - a) * np.clip(t, 0, 1)[..., None]
-def peindre(c):
+def peindre(c, courbes=True):
     z = fin + bruit * 45
     s = np.broadcast_to(HEX(c["pre"]), fin.shape + (3,)).copy()
     foret = np.clip((pente - 0.16) / 0.16, 0, 1) * np.clip((1650 - z) / 260, 0, 1) * np.clip((z - 455) / 60, 0, 1)
@@ -74,7 +74,7 @@ def peindre(c):
     lum = (0.30 + 1.12 * soleil) * (1 - 0.42 * portee) * (1 - 0.34 * np.clip(creux, 0, 1))
     s = s * lum[..., None] ** c["force"] + HEX(c["ombre"]) * np.clip(1 - lum, 0, 1)[..., None] * c["bleu"]
     # Les courbes de niveau, tous les 100 m, comme sur la carte d'une séance.
-    for ecart, ep, fo in ((100, 0.8, 0.18), (500, 1.2, 0.26)):
+    for ecart, ep, fo in ((100, 0.8, 0.18), (500, 1.2, 0.26)) if courbes else ():
         q = np.abs((fin + ecart / 2) % ecart - ecart / 2) / np.maximum(pente * pas, 0.6)
         s = melange(s, HEX(c["courbe"]), np.clip(ep - q, 0, 1) * fo * (fin > 460))
     eau = HEX(c["eau"]) * (1 - 0.10 * portee[..., None])
@@ -141,14 +141,27 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     pil.resize((W, HT), Image.LANCZOS).save(f"{SORTIE}/{nom}.webp", quality=qualite, method=6)
     print(nom, W, HT, os.path.getsize(f"{SORTIE}/{nom}.webp") // 1024, "Ko")
 
+# Vus de dessus : les quatre mondes de l'Aventure, quatre massifs autour du lac. Le chemin et les balises se posent dessus, sans courbe ni nom.
+def dessus(nom, sol, lat, lon, km, W, HT, qualite):
+    cx, cy = case(lat, lon); w = km * 1000 / PAS; yy, xx = np.mgrid[0:HT * 2, 0:W * 2].astype(np.float32); e = w / (W * 2)
+    px, py = cx + (xx - W) * e, cy + (yy - HT) * e
+    img = np.stack([nd.map_coordinates(sol[..., q], [py, px], order=1, mode="reflect") for q in range(3)], 2)
+    grand = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+    for suffixe, l in (("", W), ("-small", 800), ("-xs", 240)):
+        f = f"{SORTIE}/{nom}{suffixe}.webp"; grand.resize((l, round(l * HT / W)), Image.LANCZOS).save(f, quality=qualite, method=6); print(nom + suffixe, os.path.getsize(f) // 1024, "Ko")
+
 NUIT = dict(pre="#22333B", foret="#141F26", alpage="#33454E", roche="#53646E", neige="#B4C2C8", ombre="#05080B", courbe="#9DB2BA", eau="#0A1419", ciel="#090C10", horizon="#16262E", voile="#18272F",
             force=1.0, bleu=0.25, brume=0.55, relief=1.6, accent="#3DD9E8", bord="#090C10", trait=7)
 POINTS = [(45.8890, 6.1690), (45.8640, 6.1900), (45.8330, 6.2560), (45.8300, 6.2868)]   # le bord du lac, Talloires, la Tournette
 VUES = [("entree-large", 1440, 1800, 44, 0.40), ("entree", 780, 560, 50, 0.42), ("accueil-large", 2400, 1350, 62, 0.56)]
 SANS_TRAIT = [("lac", 1200, 640, 62, 0.52)]                        # une fiche publique, une image d'année : aucun parcours, il passerait pour celui de la personne
+MONDES = [("valley", 45.905, 6.335, 17), ("archipelago", 45.850, 6.185, 20), ("forge", 45.690, 6.200, 17), ("aurora", 45.868, 6.405, 13)]
 CAMERA = ((45.8850, 6.1350), (45.8350, 6.2450), 1600)
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
+    plan = peindre(dict(NUIT, pre="#2A3D46", foret="#1B2A32", eau="#0D2E38", force=0.9), courbes=False)
+    for m, lat, lon, km in MONDES: dessus(m, plan, lat, lon, km, 1600, 900, 74)
+    if "mondes" in sys.argv[3:]: sys.exit()
     trait = chemin(POINTS)
     sol = peindre(NUIT)
     for nom, W, HT, ouv, hz in VUES: vue(nom, sol, trait, *CAMERA, ouv, hz, W, HT, NUIT, 82)

@@ -1,5 +1,5 @@
 /* TITAN · L'image d'une séance (mission F39). Une sortie a sa carte ; les autres séances ont un dessin fait de leurs propres mesures, jamais
-   d'une photo ni d'un décor. Rien n'est inventé : une longueur nagée est un aller, un trait est un kilomètre, un pétale est une minute.
+   d'une photo ni d'un décor. Rien n'est inventé : une longueur nagée est un aller, un pétale est une minute. Une distance sans tracé n'en a pas.
    Le module calcule des formes ; le site et l'application les peignent avec les couleurs de la charte. Sans mesure utile, il rend null. */
 (function (root) {
   "use strict";
@@ -7,8 +7,6 @@
   const nombre = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
   const r1 = (x) => Math.round(x * 10) / 10;
   const NAGE = new Set(["swimming", "open_water", "natation"]);
-  const HAUT = new Set(["trail", "hiking", "alpinism", "ski_touring", "snowshoeing", "via_ferrata", "mountaineering"]);
-  const PISTE = new Set(["athletics", "para_athletics", "cycling_track", "short_track_speed_skating"]);
   /** Une forme : un chemin SVG, tracé (`trait`, `large`) ou rempli (`plein`), dans une couleur nommée. */
   const trace = (d, trait, large, plus = {}) => ({ d, trait, large, ...plus });
   const demi = (r, vers) => `a${r1(r)} ${r1(r)} 0 1 0 ${r1(vers)} 0`, rond = (x, y, r) => `M${r1(x - r)} ${r1(y)}${demi(r, r * 2)}${demi(r, -r * 2)}Z`;
@@ -31,52 +29,6 @@
     }
     formes.push(trace(d, "fond", 9), trace(d, "trace", 5), ...bouts([a, y0], fin));
     return { genre: "bassin", fond: "eau", formes, compte: Math.round(total), unite };
-  }
-
-  /** La distance : un ruban droit, un point par kilomètre fini, et leur nombre écrit dessous ; l'arrivée est à sa place exacte. Rien à expliquer.
-      Un ruban droit ne se prend pas pour un parcours : sans tracé, on n'en montre aucun. `reperes` : où écrire quoi, en parts de la boîte. */
-  function distance(km, L, boite) {
-    const H = Math.min(boite, Math.round(L > 500 ? 116 : 100)), a = 26, b = L - 26, y = Math.round(H * .4), large = (b - a) / km;
-    const unite = pas(km, km < 3 ? [.1, .5] : [1, 2, 5, 10, 20, 50, 100], 45);
-    const marques = (p, fin) => Array.from({ length: Math.floor(km / p + 1e-6) }, (_, i) => (i + 1) * p).filter((k) => (km - k) * large > fin);
-    // Trois nombres au plus : les points disent déjà chaque kilomètre.
-    const larges = (km < 3 ? [.5, 1] : [1, 2, 5, 10, 20, 50, 100, 200, 500]).filter((p) => p * large >= 58), ecrit = larges.find((p) => { const n = marques(p, 14).length; return n > 0 && n < 4; }) || larges[0] || 500;
-    const points = marques(unite, 14).map((k) => ({ d: rond(a + k * large, y, Math.min(2.4, unite * large * .22)), plein: "fond" }));
-    return { genre: "distance", fond: "terrain", H, compte: r1(km), unite, reperes: marques(ecrit, 14).map((k) => ({ x: (a + k * large) / L, y: (y + 16) / H, km: r1(k) })),
-      formes: [trace(`M${a} ${y}H${b}`, "fond", 13), trace(`M${a} ${y}H${b}`, "trace", 8), ...points, ...bouts([a, y], [b, y])] };
-  }
-
-  /** La piste, pour ce qui se court et se roule sur une piste : un ruban qui s'enroule. Un tour vaut 1, 2, 5, 10 kilomètres ou plus ; un point marque chaque kilomètre, ou chaque tour. */
-  function piste(km, L, H) {
-    const tour = pas(km, [.4, 1, 2, 5, 10, 20, 50, 100, 200], 8.6), n = km / tour, R = H / 2 - 20, ecart = Math.min(17, (R - 22) / Math.max(1, n)), droit = Math.min(L - 2 * R - 44, H * .95), cx = L / 2, cy = H / 2;
-    /** Un point de la piste : `t` tours depuis le départ, en bas, dans le sens de la course. */
-    const ou = (t) => {
-      // Le virage de gauche rapproche du centre : les lignes droites restent droites.
-      const fait = Math.floor(t), r = R - ecart * fait, h = droit / 2, vire = Math.PI * r, long = 2 * droit + 2 * vire; let s = (t - fait) * long;
-      if (s < droit) return [cx - h + s, cy + r]; s -= droit;
-      if (s < vire) { const a = Math.PI / 2 - s / r; return [cx + h + r * Math.cos(a), cy + r * Math.sin(a)]; } s -= vire;
-      if (s < droit) return [cx + h - s, cy - r]; s -= droit;
-      const p = Math.min(1, s / vire), a = -Math.PI / 2 - p * Math.PI, q = r - ecart * p * p * (3 - 2 * p); return [cx - h + q * Math.cos(a), cy + q * Math.sin(a)];
-    };
-    const N = Math.max(12, Math.ceil(n * L * .22)), pts = Array.from({ length: N + 1 }, (_, i) => ou(n * i / N)), d = pts.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("");
-    const marque = tour >= 5 ? tour : 1, formes = [trace(d, "trace", Math.min(6, ecart * .5))];
-    for (let k = marque; k < km - marque * .15; k += marque) { const [x, y] = ou(k / tour); formes.push({ d: rond(x, y, 2.4), plein: "fond" }); }
-    formes.push(...bouts(pts[0], pts[N]));
-    return { genre: "piste", fond: "terrain", formes, compte: r1(n), unite: tour };
-  }
-
-  /** Le sommet : une courbe de niveau par palier monté, du pied jusqu'en haut. Une forme régulière : ce n'est pas un lieu. */
-  function sommet(metres, L, H) {
-    const palier = pas(metres, [20, 50, 100, 200, 500, 1000], 11), n = Math.max(2, Math.round(metres / palier)), cx = L * .53, cy = H * .56, formes = [];
-    const courbe = (t) => {
-      const N = 40, k = 1 - t, X = L * .62 * k + 5, Y = H * .66 * k + 4, dx = -L * .075 * t, dy = -H * .1 * t, pts = [];
-      for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI, r = 1 + .13 * Math.sin(2 * a + .7) + .075 * Math.sin(3 * a + 1.9 + t) + .03 * Math.sin(5 * a + 3 * t); pts.push([cx + dx + X * r * Math.cos(a), cy + dy + Y * r * Math.sin(a)]); }
-      const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [sx, sy] = m(pts[N - 1], pts[0]);
-      return `M${r1(sx)} ${r1(sy)}${pts.map((p, i) => { const [x, y] = m(p, pts[(i + 1) % N]); return `Q${r1(p[0])} ${r1(p[1])} ${r1(x)} ${r1(y)}`; }).join("")}Z`;
-    };
-    for (let k = 0; k < n; k++) formes.push({ d: courbe(k / n), plein: "foret", opacite: .1, trait: "foret", large: k % 5 === 4 ? 2 : 1.1 });
-    const x = cx - L * .075, y = cy - H * .1; formes.push({ d: rond(x, y, 7), plein: "trace", trait: "fond", large: 2.5 });
-    return { genre: "sommet", fond: "bois", formes, compte: n, unite: palier };
   }
 
   /** Les kilomètres : une colonne chacun, haute comme la vitesse. Un point marque le plus rapide. @param {{ v: number }[]} km */
@@ -130,8 +82,8 @@
     return { genre: "series", fond: "roche", formes: [], compte: lus.length, reste: lus.length - montres.length, lignes: montres.map((e) => ({ nom: e.nom, kg: e.kg, reps: e.reps, secondes: e.secondes, part: Math.max(.3, e.total / large(e)), blocs: e.poids.map((p) => p / e.total) })) };
   }
 
-  /** Le premier jour : un relief en courbes de niveau et un point de départ. Rien n'est encore tracé. */
-  function depart({ L = 390, H = 230, amis = false } = {}) {
+  /** Le premier jour : un relief en courbes de niveau et un point de départ. Rien n'est encore tracé. L'Accueil seul le montre. */
+  function depart({ L = 390, H = 230 } = {}) {
     const pas_ = 10, nx = Math.ceil(L / pas_) + 1, ny = Math.ceil(H / pas_) + 1, k = L / 390;
     const monts = [[.68, .3, .30, .34, 1], [.93, .62, .22, .3, .62], [.36, .1, .26, .22, .5], [.12, .82, .2, .24, -.34], [.52, .86, .3, .16, .24]];
     const z = (i, j) => { const x = i * pas_ / L, y = j * pas_ / H; return monts.reduce((n, [a, b, c, d, h]) => n + h * Math.exp(-(((x - a) / c) ** 2) - ((y - b) / d) ** 2), .1 * Math.sin(x * 6 + y * 3)); };
@@ -155,9 +107,7 @@
         return `M${f[0].join(" ")}${f.slice(1, -1).map((p, m) => { const q = f[m + 2]; return `Q${p.join(" ")} ${milieu(p, q)}`; }).join("")}L${f[f.length - 1].join(" ")}`; }).join("");
       if (d) formes.push(trace(d, "foret", n % 4 === 3 ? 1.8 : 1, { opacite: n % 4 === 3 ? .75 : .5 }));
     }
-    const x = L * (amis ? .56 : .2), y = H * (amis ? .52 : .66);
-    // Personne encore : trois chemins, un seul point de rendez-vous.
-    if (amis) for (const [ton, a, b, c, d] of [["foret", 1.03, .3, .8, .02], ["encre", .4, 1.06, .62, .78], ["trace", -.03, .7, .24, .1]]) formes.push(trace(`M${r1(L * a)} ${r1(H * b)}Q${r1(L * c)} ${r1(H * d)} ${r1(x)} ${r1(y)}`, ton, 4));
+    const x = L * .2, y = H * .66;
     formes.push({ d: rond(x, y, 15 * Math.min(1.3, k)), plein: "trace", opacite: .16 }, { d: rond(x, y, 7.5), plein: "trace", trait: "fond", large: 3 });
     return { genre: "depart", fond: "bois", L, H, formes, compte: 0, unite: 0 };
   }
@@ -187,10 +137,10 @@
     const p = (Array.isArray(d.gpxStats?.profile) ? d.gpxStats.profile : []).filter((q) => Number.isFinite(q?.distanceKm) && Number.isFinite(q?.altitude)).map((q) => ({ x: q.distanceKm, y: q.altitude }));
     if (p.length > 7) { const v = profil(p, L, H); if (v) return fini(v); }
     if (km.length >= 2 && km.length <= 60) return fini(colonnes(km, L, H));
-    if (HAUT.has(sport) && nombre(d.elevation) >= 60) return fini(sommet(nombre(d.elevation), L, H));
-    if (metres >= 300 && metres <= 1.7e6) return fini((PISTE.has(sport) || x.surface === "Piste" ? piste : distance)(metres / 1000, L, H));
     const faites = nombre(x.successful_routes), essais = nombre(x.attempts);
     if (faites || essais) return fini(voies(faites, Math.max(faites, essais), L, H));
+    // Une distance sans tracé n'a pas de dessin : un trait bleu se prenait pour un parcours, des courbes pour un lieu (F39).
+    if (metres) return null;
     const m = nombre(minutes) || (u === "min" ? val : nombre(d.duration));
     if (m < 1) return null;
     return fini(famille === "mobilite" ? cadran(m, "foret", "bois", L, H) : famille === "jeu" ? cadran(m, "jeu", "terrain", L, H) : cadran(m, famille || "encre", "roche", L, H));

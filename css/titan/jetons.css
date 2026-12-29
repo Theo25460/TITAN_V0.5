@@ -44,9 +44,6 @@
   --e-qg: #3DD9E8;
   --e-qg-sur: #02181B;
   --e-qg-doux: rgba(61,217,232,0.12);
-  --e-aventure: #7FE0B0;
-  --e-aventure-sur: #032012;
-  --e-aventure-doux: rgba(127,224,176,0.12);
 }
 
 :root {
@@ -93,6 +90,8 @@ body[data-territory="seance"],
 [data-space="seance"],
 body[data-territory="progres"],
 [data-space="progres"],
+body[data-territory="aventure"],
+[data-space="aventure"],
 body[data-territory="communaute"],
 body[data-territory="coaching"],
 [data-space="cercle"],
@@ -103,12 +102,6 @@ body[data-territory="aide"],
   --espace: var(--e-qg);
   --sur-espace: var(--e-qg-sur);
   --espace-doux: var(--e-qg-doux);
-}
-body[data-territory="aventure"],
-[data-space="aventure"] {
-  --espace: var(--e-aventure);
-  --sur-espace: var(--e-aventure-sur);
-  --espace-doux: var(--e-aventure-doux);
 }
 
 /* Les styles de texte : une famille, deux largeurs. */

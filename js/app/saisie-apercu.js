@@ -15,7 +15,7 @@
   }
   function corps({ brouillon, avant, qui }) {
     const log = enSeance(brouillon) || avant, P = root.TitanPublication;
-    if (!log) return `<div class="ap-vide">${P.departHtml({ large: true })}<p class="t-texte">${ecrire(T("vide"))}</p></div>`;
+    if (!log) return `<div class="ap-vide">${P.reliefHtml()}<p class="t-texte">${ecrire(T("vide"))}</p></div>`;
     // Le tracé reste au journal : ici, le dessin des mesures. Aucune carte ne se charge pendant une saisie.
     const sans = { ...log, details: { ...log.details, gps: undefined, gpxStats: undefined } };
     return `<p class="t-ligne ap-quoi">${ecrire(T(log === avant ? "avant" : "maintenant"))}</p><div class="ap-carte">${P.html(sans, { qui, large: true })}</div>`;

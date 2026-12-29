@@ -281,7 +281,7 @@
     const e = encoursHtml(), attente = recusHtml(), commun = communRangee(), panne = `${Duo()?.panne?.() || ""}${Corde()?.panne?.() || ""}`;
     const rangees = `${e.montrees.join("")}${commun}`;
     return `${attente ? `<section class="cm-demandes" aria-label="${esc(T("recus"))}">${attente}</section>` : ""}
-      <section class="cm-encours" aria-label="${esc(T("encours"))}" data-ancre="defis">${e.bloc}${e.vide ? `${root.TitanPublication?.departHtml({ large: root.matchMedia("(min-width: 1000px)").matches }) || ""}<p class="t-texte">${ecrire(T("vide"))}</p>` : ""}${rangees ? `<div class="cm-liste">${rangees}</div>` : ""}${panne}${e.total > e.montrees.length ? UI.bouton({ libelle: T("voirTous", { n: e.total }), genre: "texte", petit: true, attrs: { "data-geste": "tous-defis", "aria-haspopup": "dialog" } }) : ""}</section>
+      <section class="cm-encours" aria-label="${esc(T("encours"))}" data-ancre="defis">${e.bloc}${e.vide ? `<p class="t-texte">${ecrire(T("vide"))}</p>` : ""}${rangees ? `<div class="cm-liste">${rangees}</div>` : ""}${panne}${e.total > e.montrees.length ? UI.bouton({ libelle: T("voirTous", { n: e.total }), genre: "texte", petit: true, attrs: { "data-geste": "tous-defis", "aria-haspopup": "dialog" } }) : ""}</section>
       <section aria-labelledby="cm-lancer"><h2 class="t-section" id="cm-lancer">${ecrire(T("lancer"))}</h2><div class="cm-liste">${["ensemble", "face", "lien"].map(lancerRangee).join("")}</div></section>${terminesHtml(attente)}`;
   }
   gestes["tous-defis"] = () => C.feuille({ titre: T("tes"), html: () => `<div class="cm-liste">${[Duo()?.rangee?.() || "", ...(Corde()?.rangees?.() || []), ...enCours().map(rangDefi)].join("")}</div>` });

@@ -175,7 +175,7 @@
     }).join("");
     const scenes = (root.TitanJourney?.worldStory?.(s, id, compte())?.scenes || []).filter((x) => x.earnedAt);
     const eclats = (Array.isArray(s?.quest_rewards) ? s.quest_rewards : []).filter((r) => r.world === id && root.TitanCampaignQuests?.rewardName(r.quest_id));
-    return `<img src="/assets/renaissance/${w.image}-small.webp" alt="" width="800" height="450" decoding="async">
+    return `<img src="/image/relief/${w.image}-small.webp" alt="" width="800" height="450" decoding="async">
       ${n === 9 ? `<div class="cr-sceau">${D().insigne(`${id}-9`, 88)}<div><p class="t-ligne">${ecrire(T("recit.complet"))}</p><p class="t-texte">${ecrire(w.ending)}</p></div></div>` : ""}${balises}
       ${scenes.length ? `<h3 class="t-section">${ecrire(T("recit.change"))}</h3><div data-monde-change>${scenes.map((x) => rangee({ visuel: visuel(x.icon), titre: x.name, detail: x.description })).join("")}</div>` : ""}
       ${eclats.length ? `<h3 class="t-section">${ecrire(T("recit.eclats"))}</h3><div data-eclats-gardes>${eclats.map((r) => rangee({ visuel: visuel("sparkle"), titre: root.TitanCampaignQuests.rewardName(r.quest_id), detail: T("recit.balise", { n: r.chapter }) })).join("")}</div>` : ""}`;

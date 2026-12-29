@@ -119,13 +119,13 @@
   const monde = () => { const s = A()?.snapshot, m = C()?.worlds || []; return (m.find((w) => w.id === s?.selected_world) || m[0])?.image || "valley"; };
   const vignette = (o) => (genre === "portrait" ? portrait(o.dessin, "", 72)
     : genre === "frame" ? portrait(root.titanShell.user().avatar || "scout", o.dessin, 64)
-    : genre === "map" ? `<span class="pf-vue at-map" data-ambiance="${esc(o.dessin)}"><img src="/assets/renaissance/${esc(monde())}-xs.webp" alt="" loading="lazy" decoding="async"></span>`
+    : genre === "map" ? `<span class="pf-vue at-map" data-ambiance="${esc(o.dessin)}"><img src="/image/relief/${esc(monde())}-xs.webp" alt="" loading="lazy" decoding="async"></span>`
     : `<span class="pf-vue at-card" data-card="${esc(o.dessin)}"><b>TITAN</b></span>`);
   const allure = (slot) => (essai && genre === slot ? objets(slot).find((o) => o.id === essai)?.dessin : "") || (data?.appearance || root.state?.user?.appearance || {})[slot] || "";
   function sceneHtml() {
     const u = root.titanShell.user(), vu = montre(objets(genre)), avatar = genre === "portrait" && vu ? vu.dessin : u.avatar || "scout";
     const centre = genre === "card" ? `<span class="pf-tirage" data-tirage="${esc(vu?.dessin || "card-default")}"></span>` : portrait(avatar, allure("frame"), 160);
-    return `<div class="pf-scene at-map" role="img" data-ambiance="${esc(allure("map") || "map-default")}" data-essai="${esc(vu?.id || "")}" aria-label="${esc(T("apercu", { nom: vu?.nom || "" }))}"><img src="/assets/renaissance/${esc(monde())}-small.webp" alt="" width="800" height="450">${centre}</div>`;
+    return `<div class="pf-scene at-map" role="img" data-ambiance="${esc(allure("map") || "map-default")}" data-essai="${esc(vu?.id || "")}" aria-label="${esc(T("apercu", { nom: vu?.nom || "" }))}"><img src="/image/relief/${esc(monde())}-small.webp" alt="" width="800" height="450">${centre}</div>`;
   }
   /** Mon dernier record, ou un exemple qui le dit : la carte est dessinée par le moteur du partage, dans le style essayé. */
   function modele() {

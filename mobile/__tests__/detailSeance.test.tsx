@@ -105,11 +105,12 @@ test("N4, carte ouverte : le tracé en couleur prend la place du dessin, et un t
   } finally { act(() => openCarte(false)); }
 });
 
-test("sans tracé : le dessin de ses mesures à la place de la carte, le nom, la date, six mesures au plus", async () => {
+// F39 (changé exprès) : une distance sans tracé n'a plus de dessin, le signe du sport suffit ; un trait bleu se prenait pour un parcours.
+test("sans tracé : aucun dessin de parcours, le signe du sport, le nom, la date, six mesures au plus", async () => {
   await show(course(1, "2026-12-22T07:10:00Z", 11.3, 62 + 14 / 60, { elevation: 96, bio: { rpe: 6 }, extras: { avg_hr: 151, stroke_rate: 170 } }));
   expect(screen.queryByTestId("detail-trace")).toBeNull();
-  expect(screen.getByTestId("detail-image")).toBeTruthy();
-  expect(screen.queryByTestId("detail-sport")).toBeNull();
+  expect(screen.queryByTestId("detail-image")).toBeNull();
+  expect(screen.getByTestId("detail-sport")).toBeTruthy();
   expect(textes()).toMatch(/Course à pied/);
   expect(textes()).toMatch(/Mardi 22 décembre, 07:10/);
   expect(mesures()).toEqual(["Distance, 11,3 km", "Durée, 1:02:14", "Allure, 5:30 /km", "Dénivelé, 96 m", "Cardio moyen, 151", "Ressenti, 6 sur 10, Assez soutenu"].map((s) => (s.startsWith("Ressenti") ? expect.stringMatching(/^Ressenti, 6 sur 10/) : s)));

@@ -90,12 +90,12 @@ export function Section({ title, first = false, children }: { title?: string; fi
 
 /** A tinted block says « this is the priority », and two at most on a screen. Amber is kept for a record. */
 export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
-  const record = tone === "record", inset = useContext(InsetContext);
+  const inset = useContext(InsetContext);
   return (
     <InkContext.Provider value={null}>
       <FillContext.Provider value={colors.bg}>
         <InsetContext.Provider value={inset + 2 * styles.block.padding}>
-          <View style={[styles.block, { backgroundColor: record ? colors.amBg : colors.bg2 }]}>{children}</View>
+          <View style={[styles.block, { backgroundColor: colors.bg2 }]}>{children}</View>
         </InsetContext.Provider>
       </FillContext.Provider>
     </InkContext.Provider>

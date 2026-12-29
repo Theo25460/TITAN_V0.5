@@ -15,6 +15,7 @@ import { sessionRoute } from "../lib/storyRoute";
 import { nomSeance } from "../lib/structure";
 import { colors, layout } from "../theme/tokens";
 import { Icon } from "./Icon";
+import { Sport } from "../ui/Rows";
 import { Figure, LARGE, Txt } from "../ui/Txt";
 import { Avatar } from "./Avatar";
 import { CarteApercu, useSuite } from "./CarteApercu";
@@ -58,7 +59,7 @@ export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: Tr
       <View style={styles.tete}>
         <Avatar id={aventure?.owner === owner ? aventure.avatar : null} person={owner} frame={typeof cadre === "string" ? cadre : null} size={36} />
         <View style={{ flex: 1, minWidth: 0 }}><Txt as="row" beside={100}>{t("image.moi")}</Txt><Txt as="secondary" beside={100}>{dit}</Txt></View>
-        {fontScale > LARGE ? null : <Icon name={Sports.iconOf(log.sport)} size={26} color={colors.tx} />}
+        {fontScale > LARGE ? null : suite || attend || dessin ? <Icon name={Sports.iconOf(log.sport)} size={26} color={colors.tx} /> : <Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed />}
       </View>
       <View><Txt as="section">{nomSeance(log)}</Txt>{note ? <Txt as="secondary">{note}</Txt> : null}</View>
       <Mesures liste={mesures.map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />

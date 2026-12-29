@@ -62,7 +62,7 @@ export const spaces: Record<SpaceId, SpaceTheme> = {
   qg: { id: "qg", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
   seance: { id: "seance", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
   progres: { id: "progres", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
-  aventure: { id: "aventure", accent: "#7FE0B0", ink: "#032012", soft: "rgba(127,224,176,0.12)", line: "rgba(127,224,176,0.40)", field: "#0A1B16" },
+  aventure: { id: "aventure", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
   cercle: { id: "cercle", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
   profil: { id: "profil", accent: "#3DD9E8", ink: "#02181B", soft: "rgba(61,217,232,0.12)", line: "rgba(61,217,232,0.38)", field: "#0A1B21" },
 };

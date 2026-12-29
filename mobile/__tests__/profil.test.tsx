@@ -253,8 +253,9 @@ test("sans séance : une phrase au futur et un bouton ; une lecture ratée propo
   mockLogs = [];
   const v = await ouvrir();
   expect(screen.getByText("Ton année se dessine séance après séance.")).toBeTruthy();
+  expect(screen.getByText("Exemple")).toBeTruthy(); // F39 : le graphique inventé le dit.
   expect(screen.queryByTestId("profile-sessions")).toBeNull();
-  expect(screen.getByTestId("couverture-dessin", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByTestId("couverture-relief")).toBeTruthy();
   fireEvent.press(screen.getByText("Nouvelle séance"));
   expect(mockNavigate).toHaveBeenLastCalledWith("NewSession");
   mockEtat.logs = { data: undefined, error: new Error("NETWORK") };

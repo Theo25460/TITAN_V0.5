@@ -34,8 +34,7 @@
 .sec > :is(h2, header) { margin-bottom: var(--m-titre-contenu); }
 .sec > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .bloc { background: var(--creux); border-radius: var(--r-grand); padding: 20px; }
-.bloc.record { background: var(--ambre-creux); }
-.bloc.record > :first-child { color: var(--ambre); }
+.bloc.record > :is(:first-child, .n) { color: var(--ambre); }
 
 /* Chiffres et unités : l'unité fait la moitié du chiffre, 20 px à côté d'un très grand. */
 .n { white-space: nowrap; }
@@ -202,6 +201,12 @@
 /* Au bord, la valeur s'aligne sur le cadre : elle ne sort pas de l'écran. */
 .titan .gr-dit.debut { left: 0 !important; transform: none; }
 .titan .gr-dit.fin { left: auto !important; right: 0; transform: none; }
+/* Les premières séances : une barre chacune, puis la place des suivantes. */
+.gr-places { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.asc .asc-main .gr-places > li { flex: 1 1 0; min-width: 0; max-inline-size: 140px; display: grid; grid-template-rows: auto var(--m-graphique) auto; gap: 6px; }
+.gr-places > li > i { grid-row: 2; align-self: end; inline-size: 100%; max-inline-size: 72px; border-radius: var(--r-petit) var(--r-petit) 0 0; background: var(--massif); }
+.gr-places > li:not(.libre):not(:has(~ li:not(.libre))) > i { background: var(--cyan); }
+.asc .asc-main .gr-places > .libre > i { background: none; box-sizing: border-box; block-size: 50%; border: 2px dashed var(--trait-ctl); border-block-end: 0; }
 .gr-crete.pousse svg { transform-origin: bottom; animation: crete var(--d-crete) cubic-bezier(.2, .7, .2, 1); }
 @keyframes crete { from { transform: scaleY(0); } }
 .gr-barres, .gr-ligne { --trace: var(--famille, var(--encre)); }
@@ -299,7 +304,8 @@
 @media (min-width: 1000px) { .vue-lac { height: 320px; margin: 0 0 24px; border-radius: var(--r-grand); background: var(--lac) center / cover no-repeat; } }
 .vide { display: grid; gap: 16px; }
 .vide-image { opacity: .9; }
-.vide .m, .vide .m.ici { fill: var(--creux-2); }
+/* Un exemple reste gris : la couleur est pour ce qui a été fait. */
+.vide .gr .m, .vide .gr .m.ici { stroke: var(--creux-2); }
 /* La place de ce qui viendra : les vrais visuels, une barre pour chaque mot, sans mouvement. S'efface vers le bas. */
 .a-venir { margin-top: 28px; -webkit-mask-image: linear-gradient(black 35%, transparent 128%); mask-image: linear-gradient(black 35%, transparent 128%); }
 .a-venir .lig { border-color: var(--creux-2); }

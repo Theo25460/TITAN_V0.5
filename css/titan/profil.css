@@ -32,7 +32,8 @@
 body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); gap: 6px; }
 .titan .pf-main[data-vue=""] > header :is(.coq-retour, .ib), body:has(.pf-main[data-vue=""]) .asc-topbar > a { background: var(--fond); border-radius: 50%; }
 .pf-couv { position: relative; height: clamp(180px, 27dvh, 280px); margin-inline: calc(-1 * var(--pad)); overflow: hidden; background: var(--terrain); }
-.titan .pf-couv > :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pf-couv[data-couverture="relief"] { background: var(--lac) center 62% / cover no-repeat; }
+.titan .pf-couv > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .titan .pf-couv > .im-credit { position: absolute; inset-inline-end: 0; bottom: 0; padding: 2px 6px; background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); text-decoration: underline; }
 .pf-moi { position: relative; display: flex; flex-wrap: wrap; align-items: end; gap: 0 16px; margin-top: -52px; }
 .pf-moi > div { flex: 1; min-inline-size: min(100%, 8.4rem); padding-top: clamp(4px, (20px - 1rem) * 999, 60px); overflow-wrap: anywhere; }
@@ -242,7 +243,7 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
   .pf-atelier > [data-zone="categories"] { top: 0; margin-inline: 0; padding: 0 0 16px; }
   .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 0; }
   .titan .pf-scene { height: min(520px, 100dvh - 2 * var(--haut) - var(--topbar)); border-radius: var(--r-grand); }
-  .titan .pf-scene > .pf-portrait > img { transform: scale(3); }
+  .titan .pf-scene > .pf-portrait > img { transform: scale(2); }
   .pf-tirage > canvas { height: min(440px, 70dvh); }
   .pf-gestes { bottom: 24px; }
 }

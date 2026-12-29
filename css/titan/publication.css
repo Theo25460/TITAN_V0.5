@@ -7,6 +7,8 @@
 .pub-tete > .av { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; }
 .titan .pub-tete > .c { flex: 1; min-width: 0; max-inline-size: none; margin: 0; display: grid; }
 .pub-tete > .sp { background: none; color: var(--encre); }
+/* Sans image : le signe du sport prend sa case de couleur, comme sur le Profil. */
+.pub:not(:has(> .im)) > .pub-tete > .sp { width: 48px; height: 48px; border-radius: var(--r-moyen); background: var(--teinte, var(--creux)); }
 .pub-titre { padding-top: 8px; }
 .titan .pub-titre > a { display: block; margin-block: -10px; padding-block: 10px; color: inherit; text-decoration: none; }
 /* Toute la publication se touche ; le crédit de la carte et les gestes restent au-dessus. */
@@ -21,7 +23,7 @@
 /* ---------- L'image ---------- */
 .im { position: relative; overflow: hidden; margin-inline: calc(-1 * var(--pad)); isolation: isolate; }
 .im > svg { width: 100%; height: 100%; }
-.im-km { position: absolute; top: 50%; transform: translateX(-50%); font: 500 var(--t-12)/1.4 var(--police); color: var(--encre); white-space: nowrap; }
+.im[data-image="relief"] { aspect-ratio: 390 / 200; background: var(--vue) center 38% / cover no-repeat; }
 .im.carte { aspect-ratio: 390 / 300; background: var(--terrain); }
 .im-dit { position: absolute; inset-inline-start: 10px; bottom: 8px; margin: 0; padding: 2px 8px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font: 500 var(--t-12)/1.5 var(--police); }
 .titan .im > .ct-hote.trace, .im > .ct-hote { position: absolute; inset: 0; height: auto; margin: 0; border-radius: 0; }
@@ -46,6 +48,7 @@
 @media (min-width: 1000px) {
   .im { margin-inline: 0; border-radius: var(--r-grand); }
   .im.carte { aspect-ratio: 720 / 400; }
+  .im[data-image="relief"] { aspect-ratio: 720 / 300; background-image: var(--vue-bande); }
   .im-series { padding: 28px 28px 30px; gap: 20px; }
   .im-series .b { height: 18px; }
   .im-series + .im-dit { padding: 0 28px 20px; }

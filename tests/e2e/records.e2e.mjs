@@ -21,7 +21,7 @@ test("PRO-24 : le dernier record en grand, sans défiler, puis la liste ; les pl
     try {
       const b = await grand(page).boundingBox();
       assert.ok(b.y + b.height <= height - (width < 700 ? 64 : 0), `le dernier record est visible à ${width} px`);
-      assert.match(plat(await grand(page).innerText()), /^Nouveau, .+ 15,8\s?km Plus longue distance, \+1,6 km\. Avant : 14,2 km en \p{L}+( \d{4})?\.$/u);
+      assert.match(plat(await grand(page).innerText()), /^Nouveau, .+ 15,8\s?km Plus longue distance \+1,6 km\. Avant : 14,2 km en \p{L}+( \d{4})?\.$/u);
       assert.equal(await page.locator("main [data-filtre], main select, main input:not(.gr-lecture)").count(), 1, "un seul filtre");
       const r = await releve(page);
       assert.ok(r.mots <= 80 || width > 700, `${r.mots} mots`);
@@ -61,10 +61,12 @@ test("PRO-25, PRO-26 : 5 km et 10 km d'abord, le gain sur chaque ligne, l'histoi
   } finally { await context.close(); }
 });
 
-test("PRO-26 : un coureur sans 5 km le lit sur sa ligne, qui ne s'ouvre pas", async () => {
+// F39 (changé exprès) : une distance jamais courue ne prend plus une ligne vide.
+test("PRO-26 : un coureur sans 5 km ne voit aucune ligne vide", async () => {
   const { page, context } = await ouvrir("regulier", "/records?sport=running", { changer: (d) => { carnet(d); d.history = d.history.filter((l) => ["c5", "c6"].includes(l.id)); } });
   try {
-    for (const km of [5, 10]) assert.match(plat(await page.locator("[data-marques]").innerText()), new RegExp(`${km} km Encore aucune course sur ${km} km`));
+    assert.doesNotMatch(plat(await page.locator("[data-marques]").innerText()), /(^| )(5|10) km/);
+    assert.equal(await page.locator("[data-marques] .lig").count(), 1);
     assert.equal(await page.locator("[data-marques] a").count(), 1, "seule la plus longue durée s'ouvre");
   } finally { await context.close(); }
 });

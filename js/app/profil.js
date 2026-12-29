@@ -92,7 +92,7 @@
         : cadre(UI.squelette({ forme: "graphique" }), false, true);
     }
     const a = annee(logs());
-    if (!a.seances) return cadre(UI.vide({ image: UI.crete({ nom: T("exemple"), minutes: EXEMPLE, tableau: false }), phrase: T("anneeVide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } }), logs().length > 0);
+    if (!a.seances) return cadre(UI.vide({ image: `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE, tableau: false })}`, phrase: T("anneeVide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } }), logs().length > 0);
     const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(root.state?.user?.id || ""), { online: navigator.onLine, loading: root.titanHistoryLoading === true });
     const partielle = c && c.state !== "complete" ? `<p class="t-secondaire" data-coverage="${esc(c.state)}">${ecrire(texte("progres.partielle"))}</p>` : "";
     return cadre(`${partielle}${UI.crete({ nom: T("anneeNom"), minutes: a.minutes, libelles: a.debuts.map((d) => T("semaineDu", { jour: d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) })), reperes: reperes(a.debuts), format: (m) => (m ? F().duration(m) : "0 min"), tableau: false })}`, true);

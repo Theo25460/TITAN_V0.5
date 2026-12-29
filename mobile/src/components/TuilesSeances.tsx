@@ -6,7 +6,6 @@ import { useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Sports, Training } from "../core";
-import { Images } from "../core/image";
 import type { TrainingLog } from "../core/types";
 import { useCarte } from "../data/carte";
 import { t } from "../i18n";
@@ -18,10 +17,10 @@ import { sessionRoute } from "../lib/storyRoute";
 import { nomSeance } from "../lib/structure";
 import { teinte } from "../theme/teintes";
 import { colors, radius } from "../theme/tokens";
+import { Lac } from "../ui/Lac";
 import { Txt } from "../ui/Txt";
 import { CartePlan } from "./CartePlan";
 import { Icon } from "./Icon";
-import { Peint } from "./ImageSeance";
 import { Tap } from "./Pressable";
 
 export const CASES = 9;
@@ -53,10 +52,9 @@ export function Couverture({ traces, attend, width, height }: { traces: (Route |
   // Les réponses arrivent une à une : la carte ne s'ouvre qu'une fois, quand toutes sont là.
   const cle = traces.map((r) => r?.id ?? "").join(), suite = useMemo(() => (attend ? null : reunir(traces)), [cle, attend]), fond = useFond(), accent = colors.cy;
   const traits = useMemo(() => { const C = carte(); return suite ? C.traits(suite, suite.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 0 })), Array.from({ length: C.NIVEAUX }, () => accent), accent) : null; }, [suite, accent]);
-  const r = useMemo(() => Images.depart({ L: width >= 600 ? 720 : 390, H: Math.round(((width >= 600 ? 720 : 390) * height) / Math.max(1, width)) }), [width, height]);
   if (suite && traits) return <View style={{ height, overflow: "hidden" }} testID="couverture-carte"><CartePlan suite={suite} nom={t("profil.couverture")} traits={traits} reperes={[]} fond={fond} marge={MARGE} /></View>;
   if (attend) return <View style={{ height, backgroundColor: colors.ground }} testID="couverture-attente" />;
-  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="couverture-dessin"><Peint r={r} width={width} dit="" montre={false} /></View>;
+  return <View testID="couverture-relief"><Lac height={height} rounded={false} /></View>;
 }
 
 function Trace({ track, cote }: { track: Track; cote: number }) {

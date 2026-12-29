@@ -170,6 +170,28 @@ export function GhostRidge({ minutes = [40, 70, 55, 90, 80, 120], height = 96 }:
   );
 }
 
+/** The first sessions, one bar each, then the place of the next ones, dashed. Each bar says its value and its day. */
+export function Places({ done, left }: { done: { value: number; text: string; day: string }[]; left: number }) {
+  const { width } = useWindowDimensions(), top = Math.max(1, ...done.map((x) => x.value)), height = chartHeight(width);
+  return (
+    <View style={{ flexDirection: "row", gap: 12 }} testID="chart-places">
+      {done.map((x, k) => (
+        <View key={k} accessible accessibilityLabel={`${x.day}, ${x.text}`} style={{ flex: 1, maxWidth: 140, gap: 6 }}>
+          <Txt as="row">{x.text}</Txt>
+          <View style={{ height, justifyContent: "flex-end" }}><View style={{ maxWidth: 72, height: Math.max(0.06, x.value / top) * height, borderTopLeftRadius: radius.r1, borderTopRightRadius: radius.r1, backgroundColor: k === done.length - 1 ? colors.cy : colors.bg4 }} /></View>
+          <Txt as="secondary">{x.day}</Txt>
+        </View>
+      ))}
+      {Array.from({ length: left }, (_, k) => (
+        <View key={`left-${k}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1, maxWidth: 140, gap: 6 }}>
+          <Txt as="row"> </Txt>
+          <View style={{ height, justifyContent: "flex-end" }}><View style={{ maxWidth: 72, height: height / 2, borderRadius: radius.r1, borderWidth: 2, borderStyle: "dashed", borderColor: colors.line2 }} /></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layout.chart);
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 

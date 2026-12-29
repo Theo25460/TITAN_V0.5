@@ -1,4 +1,4 @@
-/* « Balise allumée » (L2, SEA-22 and AVE-07): the one staged moment of TITAN. The painting of the world, the beacon that lights up, two
+/* « Balise allumée » (L2, SEA-22 and AVE-07): the one staged moment of TITAN. The computed terrain of the world, the beacon that lights up, two
    sentences of story, « Continuer ». 1.2 s, once; a touch shortens it, and the phone's « reduce motion » removes it. It shows only what the
    server has confirmed: the caller lights the beacon first, then asks for this moment. */
 import { useEffect, useRef } from "react";
@@ -11,7 +11,7 @@ import { localWorld } from "../lib/adventureAccess";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { SpaceProvider } from "../theme/space";
-import { colors, layout, motion } from "../theme/tokens";
+import { colors, layout, motion, spaces } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 import { Insigne } from "./Crest";
@@ -19,7 +19,7 @@ import { Shade } from "./Shade";
 
 export type Beacon = { world: string; number: number };
 
-/** The words and the painting of a beacon, or null when the world or the beacon does not exist. */
+/** The words and the terrain of a beacon, or null when the world or the beacon does not exist. */
 export function beaconWords({ world, number }: Beacon) {
   const w = Codex.worlds.find((x) => x.id === world), local = w ? localWorld(w) : null, c = local?.chapters[number - 1], next = local?.chapters[number];
   if (!w || !local || !c) return null;
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", top: 0, left: 0, right: 0 },
   body: { flexGrow: 1, width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin },
   stage: { flexGrow: 1, minHeight: 236, alignItems: "center", justifyContent: "center" },
-  disc: { position: "absolute", backgroundColor: colors.am },
+  disc: { position: "absolute", backgroundColor: spaces.aventure.accent },
   sign: { position: "absolute" },
 });

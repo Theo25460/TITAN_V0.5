@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-NK5kmiIgvd3jJuKMaXZQXvDGkNgBRXbrmUNXDFqocF0=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-3qXXgc3Isdn9ZwkZ/uiYu6X3Em055qLEAz0dDhn1xsM=' 'sha256-0AON/Yeqj2DwTQua6mz/sVqb4Boa1H0tAW6oj8g+y0o='; style-src 'sha256-02g9ISJlBTB/ppYN5KYz5MFuZntIZHMzQ+77HWl2Lvw='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-NK5kmiIgvd3jJuKMaXZQXvDGkNgBRXbrmUNXDFqocF0=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-3qXXgc3Isdn9ZwkZ/uiYu6X3Em055qLEAz0dDhn1xsM=' 'sha256-0AON/Yeqj2DwTQua6mz/sVqb4Boa1H0tAW6oj8g+y0o='; style-src 'sha256-GOliqU+1gM41hvKiIr5Te5zm+6qCDEA9sijRVZoPheo='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -55,9 +55,6 @@
   --e-qg: #3DD9E8;
   --e-qg-sur: #02181B;
   --e-qg-doux: rgba(61,217,232,0.12);
-  --e-aventure: #7FE0B0;
-  --e-aventure-sur: #032012;
-  --e-aventure-doux: rgba(127,224,176,0.12);
 }
 
 :root {
@@ -104,6 +101,8 @@ body[data-territory="seance"],
 [data-space="seance"],
 body[data-territory="progres"],
 [data-space="progres"],
+body[data-territory="aventure"],
+[data-space="aventure"],
 body[data-territory="communaute"],
 body[data-territory="coaching"],
 [data-space="cercle"],
@@ -114,12 +113,6 @@ body[data-territory="aide"],
   --espace: var(--e-qg);
   --sur-espace: var(--e-qg-sur);
   --espace-doux: var(--e-qg-doux);
-}
-body[data-territory="aventure"],
-[data-space="aventure"] {
-  --espace: var(--e-aventure);
-  --sur-espace: var(--e-aventure-sur);
-  --espace-doux: var(--e-aventure-doux);
 }
 
 /* Les styles de texte : une famille, deux largeurs. */

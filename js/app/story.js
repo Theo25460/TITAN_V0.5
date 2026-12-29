@@ -58,13 +58,13 @@
   /** A session as the moment and the journal sheet show it: the client's own measures and a record it set. */
   function sessionInput(log) {
     const F = window.TitanFormat;
-    const M = window.TitanMoment, rec = M?.recordBattu?.(log), dit = rec && M.chiffreDuRecord(rec);
+    const rec = window.TitanMoment?.recordBattu?.(log);
     return {
       sport: window.TitanSports?.label?.(log.sport) || log.sport,
       sportId: log.sport,
       metrics: window.TitanMoment?.metrics?.(log) || [],
       extras: extrasOf(log),
-      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), hero: [dit.nom, [dit.valeur, dit.unite].filter(Boolean).join(" ")], rec } : null,
+      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value) } : null,
       week: weekOf(log),
       date: log.date,
       name: userName(),
@@ -226,12 +226,6 @@
         ctx.restore();
       } else if (op.t === "mark") mark(ctx, op);
       else if (op.t === "relief") await relief(ctx, op);
-      else if (op.t === "summit") {
-        ctx.save();
-        ctx.translate(op.x, op.y); ctx.scale(op.sx, op.sy);
-        for (const [d, color] of op.faces) { ctx.fillStyle = color; ctx.fill(new Path2D(d)); }
-        ctx.restore();
-      }
       else if (op.t === "icon") { const img = await glyph(op.name, op.color); if (img) ctx.drawImage(img, op.x, op.y, op.size, op.size); }
       else if (op.t === "text") textOp(ctx, op);
     }
@@ -294,13 +288,6 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
     help.innerHTML = ecrire(T(navigator.share && navigator.canShare ? "seance.choix" : "seance.sansPartage"));
 
-    /** The marks before a beaten record: read once, when the drawing of the summits is there. */
-    async function completer() {
-      const porte = [input, input.record].find((x) => x?.rec);
-      if (!porte) return;
-      await sommets();
-      porte.marks ||= marques(porte.rec);
-    }
     async function paint() {
       if (pending || !live()) return;
       const seq = ++sequence;
@@ -309,7 +296,6 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
       status.textContent = T("creation");
       sync();
       try {
-        await completer();
         const next = await draw(build(), choice.style);
         if (seq !== sequence || !live()) return;
         canvas = next;

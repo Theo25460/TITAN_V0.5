@@ -41,7 +41,7 @@
     "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg"] },
     "seance": { "comme": "qg", "territoires": ["seance"] },
     "progres": { "comme": "qg", "territoires": ["progres"] },
-    "aventure": { "accent": "#7FE0B0", "encre": "#032012", "doux": "rgba(127,224,176,0.12)", "contour": "rgba(127,224,176,0.40)", "champ": "#0A1B16", "territoires": ["aventure"] },
+    "aventure": { "comme": "qg", "territoires": ["aventure"] },
     "cercle": { "comme": "qg", "territoires": ["communaute", "coaching"] },
     "profil": { "comme": "qg", "territoires": ["profil", "atelier", "aide"] }
   },

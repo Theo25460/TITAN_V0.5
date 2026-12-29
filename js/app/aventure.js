@@ -95,7 +95,7 @@
   function carteHtml(w, p) {
     const faits = K.allumees(p);
     const chemins = K.CHEMINS.map((d, i) => `<path${i + 1 <= (p.chapter >= 1 && p.chapter <= 9 ? faits : faits - 1) ? ' class="fait"' : ""} d="${d}"/>`).join("");
-    return `<div class="cr-plan"><img class="cr-fond" src="/assets/renaissance/${w.image}.webp" srcset="/assets/renaissance/${w.image}-small.webp 800w, /assets/renaissance/${w.image}.webp 1600w" sizes="(min-width: 1100px) 130vw, (min-width: 700px) 240vw, 370vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" draggable="false">
+    return `<div class="cr-plan"><img class="cr-fond" src="/image/relief/${w.image}.webp" srcset="/image/relief/${w.image}-small.webp 800w, /image/relief/${w.image}.webp 1600w" sizes="(min-width: 1100px) 130vw, (min-width: 700px) 240vw, 370vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" draggable="false">
       <div class="cr-sentier"><svg viewBox="0 0 ${K.LARGEUR} ${K.HAUTEUR}" preserveAspectRatio="none" aria-hidden="true">${chemins}</svg>${lieuxHtml(w)}${balisesHtml(w, p)}</div></div>`;
   }
 
@@ -354,7 +354,7 @@
       const s = releve(), ici = montre(s).id;
       const vus = C().worlds.map((w) => { const p = partie(s, w.id); return { w, p, etat: acces(s, w.id) !== "open" ? "ferme" : p.chapter >= 10 ? "fini" : p.chapter ? "encours" : "avenir" }; });
       return `<div class="cr-mondes">${[...vus.filter((v) => ["fini", "encours"].includes(v.etat)), ...vus.filter((v) => ["avenir", "ferme"].includes(v.etat))].map(({ w, p, etat }) => {
-        const dedans = `<img src="/assets/renaissance/${w.image}-small.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="t-section">${ecrire(w.name)}</span><span class="t-etiquette">${ecrire(T(`mondes.${etat}`, { n: K.allumees(p) }))}</span>`;
+        const dedans = `<img src="/image/relief/${w.image}-small.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="t-section">${ecrire(w.name)}</span><span class="t-etiquette">${ecrire(T(`mondes.${etat}`, { n: K.allumees(p) }))}</span>`;
         return etat === "ferme" ? `<div class="cr-monde" data-etat="ferme">${dedans}</div>` : `<button type="button" class="cr-monde" data-etat="${etat}" data-monde="${w.id}"${w.id === ici ? ' aria-current="true"' : ""}>${dedans}</button>`;
       }).join("")}</div>`;
     };
@@ -374,7 +374,7 @@
     const m = allumee ? null : K.mission({ monde: w, p, acces: "open", lancee: true });
     // Le gardien a deux conditions : la carte montre la plus en retard, la feuille dit les deux, chacune sur sa ligne.
     const deux = m && Number(p.effort_target) > 0 ? rangee({ titre: T("feuilleBalise.jours"), complement: T("mission.avance", { n: Math.min(p.evidence.days, p.target), de: p.target }) }) + rangee({ titre: T("feuilleBalise.effort"), complement: T("mission.avanceEffort", { n: F().number(Math.min(p.evidence.effort || 0, p.effort_target)), de: F().number(p.effort_target) }) }) : "";
-    return `${ch.boss ? `<img src="/assets/renaissance/guardian-${w.id}.webp" alt="" width="640" height="640" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
+    return `${ch.boss ? `<img class="gardien" src="/assets/renaissance/guardian-${w.id}-s.webp" alt="" width="96" height="96" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
       ${deux ? `<div data-conditions>${deux}</div>` : ""}<p class="t-texte">${ecrire(ch.story)}</p>
       ${seances ? `<h3 class="t-section">${ecrire(T(`feuilleBalise.${allumee ? "seances" : "encours"}`, { n: ids.length }))}</h3><div>${seances}</div>` : ""}
       ${allumee ? "" : eclats(p)}<h3 class="t-section">${ecrire(T("feuilleBalise.conseil"))}</h3><p class="t-secondaire">${ecrire(ch.practice)}</p>`;

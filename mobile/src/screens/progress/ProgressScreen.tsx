@@ -20,11 +20,12 @@ import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
 import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux, TOTAUX_IDS, totauxMontres } from "../../lib/progresPhrases";
+import { jourAnnee } from "../../lib/recordPhrases";
 import { useTotauxChoisis } from "../../lib/totauxChoisis";
 import { Coupure } from "../../ui/Coupure";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
-import { GhostRidge } from "../../ui/Charts";
+import { GhostRidge, Places } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -168,12 +169,14 @@ function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: Training
 
 /** Trop peu de séances : un exemple marqué comme tel, ce qu'il manque, un seul bouton. */
 function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; onTout: () => void }) {
+  // Dès la première séance, la vraie barre et la place des suivantes ; l'exemple ne sert qu'à qui n'a encore rien noté.
+  const premieres = faits.premieres ?? [];
   return (
     <View style={styles.vide} testID="progres-vide">
-      <Txt as="legend">{t("progres.exemple")}</Txt>
-      <GhostRidge minutes={EXEMPLE} />
+      {premieres.length ? null : <><Txt as="legend">{t("progres.exemple")}</Txt><GhostRidge minutes={EXEMPLE} /></>}
       {faits.manque && faits.seances ? <Txt as="section">{t("progres.dejaNotees", { seances: t("common.sessions", { count: faits.seances }), duree: ecrireValeur("min", faits.totaux.minutes) })}</Txt> : null}
       {faits.manque && faits.estimees ? <Txt as="secondary">{phraseEstimees(faits.estimees)}</Txt> : null}
+      {premieres.length ? <Places done={premieres.map((x) => ({ value: x.minutes, text: ecrireValeur("min", x.minutes), day: jourAnnee(x.date, new Date()) }))} left={faits.manque} /> : null}
       <Txt>{phraseManque(faits)}</Txt>
       {faits.manque ? <Button session icon="plus" label={t("progres.noter")} onPress={onNoter} testID="progres-noter" /> : <Button kind="secondary" label={t("progres.voirTout")} onPress={onTout} testID="progres-tout" />}
     </View>

@@ -6,7 +6,6 @@ import { useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Atlas, dit } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
-import { worldImages } from "../../core/images";
 import { Avatar } from "../../components/Avatar";
 import { Format, Sports } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
@@ -66,7 +65,7 @@ function RangeeMission() {
   const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), mission = a && missionDite(a);
   if (!a || !mission) return null;
   return (
-    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
+    <ListRow visual={<View style={styles.signe}><Icon name="compass" size={24} color={colors.tx} /></View>}
       title={mission.titre} detail={mission.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
   );
 }
@@ -169,7 +168,6 @@ export function RangeeCompte() {
 const styles = StyleSheet.create({
   signe: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   objectif: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 12, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.line },
-  monde: { width: 56, height: 56, borderRadius: radius.r1 },
   vallee: { width: 56, height: 43 },
   ami: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68 },
   quoi: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, minHeight: 48 },

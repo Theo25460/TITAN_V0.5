@@ -1,7 +1,7 @@
 /* Story cards (« Partager », before V2): the website's rules and layout (src/core/web/share-story.js, an unchanged copy) with their
    types, and the inputs the app builds from what its own screens already show. Nothing here writes: a card is a picture of known
    values, and the route is loaded separately (lib/storyRoute.ts) as a shape without coordinates. */
-import { Format, Sports, Summits, Training, type RecordEntry } from ".";
+import { Format, Sports, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { kmOf, markDistance, recordLabel } from "../lib/recordBook";
@@ -27,8 +27,7 @@ export type SessionStoryInput = {
   sportId?: string;
   metrics: [string, string][];
   extras?: { fields: unknown[]; values: Record<string, unknown> } | null;
-  /** `hero`: its figure as the result screen writes it; `marks`: what the sessions before it were worth (F7). */
-  record?: { label: string; value: string; previous?: string | null; hero?: [string, string]; marks?: number[] } | null;
+  record?: { label: string; value: string; previous?: string | null } | null;
   week?: WeekInput | null;
   route?: RouteShapeInput | null;
   /** The session's client_event_id: the preview loads its route from it (never drawn, never sent anywhere else). */
@@ -47,8 +46,6 @@ export type AchievementStoryInput = {
   sportId?: string | null;
   /** The previous value of a record (null: a first mark). */
   previous?: string | null;
-  /** What the sessions before it were worth, the oldest first. */
-  marks?: number[];
   progress?: string | null;
   date?: string | null;
   name?: string | null;
@@ -64,8 +61,6 @@ export type StoryCardModel = {
   hero: { value: string; label: string; number: string; unit: string } | null;
   facts: [string, string][];
   record: { label: string; value: string; previous: string | null } | null;
-  /** What a beaten record adds to « Champ »: its own figure over the summits of the sessions before it. */
-  summit: { hero: { value: string; label: string; number: string; unit: string }; marks: number[] } | null;
   progress: string | null;
   route: unknown;
   week: unknown;
@@ -85,8 +80,7 @@ export type StoryOp =
   | { t: "route"; segs: number[][][]; color: string; width: number }
   | { t: "mark"; x: number; y: number; size: number; bg: string; fg: string }
   | { t: "icon"; name: string; x: number; y: number; size: number; color: string }
-  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } }
-  | { t: "summit"; x: number; y: number; sx: number; sy: number; last: boolean; faces: [string, string][] };
+  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const g = globalThis as any;
@@ -251,7 +245,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), hero: recordHero(record), marks: Summits.marques(record, logs) } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,
@@ -261,7 +255,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
 }
 
 /** A record of the Records screen: its value, and the step before it in its own history when there is one. */
-export function recordStory(r: RecordEntry, { previous, marks, name }: { previous?: number | string | null; marks?: number[]; name?: string | null } = {}): AchievementStoryInput {
+export function recordStory(r: RecordEntry, { previous, name }: { previous?: number | string | null; name?: string | null } = {}): AchievementStoryInput {
   const text = (v: number | string) => (typeof v === "number" ? Format.recordValue(r.unit, v) : String(v));
   return {
     type: "record",
@@ -271,7 +265,6 @@ export function recordStory(r: RecordEntry, { previous, marks, name }: { previou
     sport: Sports.label(r.sport),
     sportId: r.sport,
     previous: previous === undefined || previous === null ? null : text(previous),
-    marks,
     date: r.log.date,
     name: name ?? null,
   };

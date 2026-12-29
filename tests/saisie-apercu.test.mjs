@@ -5,7 +5,7 @@ import { test } from "node:test";
 const require = createRequire(import.meta.url);
 const lues = [];
 globalThis.TitanUI = { ecrire: String, texte: (cle) => cle };
-globalThis.TitanPublication = { html: (log) => { lues.push(log); return `<b>${log.val}</b>`; }, departHtml: () => "<svg></svg>" };
+globalThis.TitanPublication = { html: (log) => { lues.push(log); return `<b>${log.val}</b>`; }, reliefHtml: () => "<svg></svg>" };
 const A = require("../js/app/saisie-apercu.js");
 const at = new Date("2026-12-23T10:00:00Z");
 

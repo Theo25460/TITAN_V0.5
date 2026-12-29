@@ -9,7 +9,7 @@
   const T = (cle, v) => texte(`accueil.${cle}`, v);
   const F = () => root.TitanFormat, P = () => root.TitanProgress, D = () => root.TitanData, A = () => root.TitanAccueil, K = () => root.TitanFiche, SP = () => root.TitanSports, N = () => root.TitanNouvelle, Y = () => root.TitanPublication, Q = () => root.TitanProchaine;
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
-  const IMAGE = /^[a-z]+$/, COURT = 10;
+  const COURT = 10;
 
   /* ---------- Écrire : chaque partie reçoit ce qu'elle montre et rend du HTML ---------- */
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
@@ -95,10 +95,10 @@
   /** La mission de l'aventure : la même que sur son écran (js/app/aventure-carte.js), avec le tableau du monde. */
   function aventureHtml(a, large = false) {
     if (!a) return "";
-    const { monde, mission: m } = a, image = IMAGE.test(monde.image || "") ? monde.image : "valley";
+    const { monde, mission: m } = a;
     const titre = m.titre || monde.name, detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
     if (m.etat === "ferme") return "";
-    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail: large && m.phrase !== "effort" ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
+    return UI.rangee({ visuel: `<span class="sp">${UI.icone("aventure")}</span>`, titre, detail: large && m.phrase !== "effort" ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
   /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */

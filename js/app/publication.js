@@ -14,18 +14,13 @@
   const BOITE = { petit: { L: 390, H: 200 }, large: { L: 720, H: 300 }, fil: { L: 720, H: 220 }, filPetit: { L: 390, H: 160 } };
 
   const forme = (f) => `<path d="${f.d}" style="fill:${f.plein ? ton(f.plein) : "none"}${f.trait ? `;stroke:${ton(f.trait)};stroke-width:${f.large}` : ""}${f.opacite ? `;${f.plein ? "fill-" : ""}opacity:${f.opacite}` : ""}"${f.tirets ? ` stroke-dasharray="${f.tirets.join(" ")}"` : ""}/>`;
-  const svg = (r, dit) => `<svg viewBox="0 0 ${r.L} ${r.H}" role="img" aria-label="${esc(dit)}" focusable="false"${r.reperes ? ' preserveAspectRatio="xMidYMid slice"' : ""} stroke-linecap="round" stroke-linejoin="round">${r.formes.map(forme).join("")}</svg>`;
+  const svg = (r, dit) => `<svg viewBox="0 0 ${r.L} ${r.H}" role="img" aria-label="${esc(dit)}" focusable="false" stroke-linecap="round" stroke-linejoin="round">${r.formes.map(forme).join("")}</svg>`;
   /** Ce que vaut le dessin, en quelques mots. */
   function legende(r) {
-    if (r.genre === "piste") return r.unite < 1 ? T("pisteCourte") : T("piste", { n: r.unite, km: F().number(r.unite) });
-    if (r.genre === "distance") return T("distance", { km: F().number(r.compte) });
     if (r.genre === "bassin") return T("bassin", { n: r.compte, m: r.unite });
-    if (r.genre === "sommet") return T("sommet", { m: F().number(r.unite) });
     if (r.genre === "voies") return T(r.compte ? "voies" : "essais", { n: r.compte });
     return r.genre === "cadran" ? T("cadran", { n: r.compte }) : T(r.genre);
   }
-  /** Les kilomètres écrits sous le ruban ; le premier dit l'unité. Placés depuis le milieu : la boîte peut se resserrer (cadrer). */
-  const reperes = (r) => (r.reperes || []).map((x, i) => `<span class="im-km" aria-hidden="true" style="left:${(x.x * 100).toFixed(2)}%;margin-top:${((x.y - .5) * r.H / r.L * 100).toFixed(2)}%">${ecrire(`${F().number(x.km)}${i ? "" : " km"}`)}</span>`).join("");
   const poids = (e) => (e.kg ? `${F().number(e.kg, 2)} kg` : e.reps ? texte("image.reps", { n: e.reps }) : `${e.secondes} s`);
   /** Musculation : le nom, la charge, les séries. C'est du texte : il grandit avec les réglages de la personne. */
   const seriesHtml = (r) => `<ul class="im-series">${r.lignes.map((e) => `<li class="im-l"><span class="n">${ecrire(e.nom)}</span><span class="v">${ecrire(poids(e))}</span><span class="hors-ecran">, ${esc(texte("progres.series", { n: e.blocs.length }))}</span><span class="b" aria-hidden="true" style="--part:${Math.round(e.part * 100)}%">${e.blocs.map((b) => `<i style="flex:${Math.round(b * 1000)}"></i>`).join("")}</span></li>`).join("")}</ul>${r.reste ? `<p class="im-dit">${ecrire(T("reste", { n: r.reste }))}</p>` : ""}`;
@@ -36,11 +31,13 @@
     const r = I()?.dessin(log, { ...BOITE[boite], H, minutes, km, max: large ? 5 : 4 });
     if (!r) return "";
     if (r.genre === "series") return `<div class="im" data-image="series" style="background:${ton(r.fond)}">${seriesHtml(r)}</div>`;
-    const dit = legende(r), montre = ["piste", "bassin"].includes(r.genre);
-    return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${reperes(r)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
+    const dit = legende(r), montre = r.genre === "bassin";
+    return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
   }
-  /** Le premier jour. */
-  const departHtml = ({ large = false, amis = false } = {}) => { const r = I().depart({ ...BOITE[!large ? "petit" : amis ? "fil" : "large"], amis }); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T(amis ? "rencontre" : "depart"))}</div>`; };
+  /** Rien à montrer encore, ailleurs qu'à l'Accueil : le relief calculé, celui de l'entrée. */
+  const reliefHtml = () => `<div class="im" data-image="relief" aria-hidden="true"></div>`;
+  /** Le premier jour, sur l'Accueil. */
+  const departHtml = ({ large = false } = {}) => { const r = I().depart(BOITE[large ? "large" : "petit"]); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
 
   /* ---------- La carte ---------- */
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
@@ -180,7 +177,7 @@
   }
 
   const photos = { lire: gardee, garder, mode, adresse: adressePhoto };
-  const api = { html, partage, signe, imageHtml, rappelHtml, departHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme, cadrer };
+  const api = { html, partage, signe, imageHtml, rappelHtml, departHtml, reliefHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme, cadrer };
   root.TitanPublication = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

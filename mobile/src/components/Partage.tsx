@@ -8,8 +8,9 @@ import { Partages } from "../core/image";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { layout, colors } from "../theme/tokens";
-import { Sport } from "../ui/Rows";
+import { Block, Sport } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
+import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { ImageSeance, useDessin } from "./ImageSeance";
 import { Tap } from "./Pressable";
@@ -45,7 +46,24 @@ export function Bravo({ nombre, donne, onPress, titre, testID }: { nombre: strin
 }
 export const Recus = ({ mot, testID }: { mot: string; testID: string }) => <View style={styles.bravo} testID={testID}><Icon name="bravo" size={22} color={colors.tx} /><Txt as="label">{mot}</Txt></View>;
 
+/** Ce qu'un partage donne à voir, avant le premier ami. La personne est inventée et le mot le dit ; rien ne s'y touche. */
+export function PartageExemple() {
+  const m = { id: "exemple", kind: "session", sport: "running", title: t("image.exempleTitre"), detail: "8,2 km, 45 min, 5:29 /km" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={`${t("image.exemple")}. ${m.title}`} pointerEvents="none" testID="partage-exemple">
+      <Block>
+        <View style={{ gap: 8 }}>
+          <Txt as="legend">{t("image.exemple")}</Txt>
+          <View style={styles.qui}><Avatar person="ami-8" size={40} /><View style={{ flex: 1 }}><Txt as="row">Camille</Txt><Txt as="secondary">{t("image.exempleQuand")}</Txt></View><SignePartage m={m} /></View>
+          <CorpsPartage m={m} geste={<Recus mot={t("community.shares.bravos", { n: 3 })} testID="exemple-bravo" />} />
+        </View>
+      </Block>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  qui: { flexDirection: "row", alignItems: "center", gap: 12 },
   partage: { gap: 8, paddingBottom: 14 },
   bande: { height: 8, marginHorizontal: -layout.margin, marginBottom: 6, backgroundColor: colors.bg2 },
   signe: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },

@@ -204,10 +204,12 @@ test("Comparer : les quatre dernières semaines, l'an dernier et les disciplines
   expect(textes()).not.toMatch(/retrait|médiane|seuil|Méthode|ressenti déclaré/i);
 });
 
-test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", async () => {
+// F39 (changé exprès) : dès la première séance, ses vraies barres ; l'exemple reste pour un carnet vide.
+test("trop peu de séances : les vraies barres, ce qu'il manque, un bouton ; un carnet vide garde l'exemple marqué", async () => {
   mockState.logs = [course(1, 5, 30), course(4, 9, 85)];
   await ouvrir(ProgressScreen);
-  expect(screen.getByText("Exemple")).toBeTruthy();
+  expect(screen.queryByText("Exemple")).toBeNull();
+  expect(screen.getByTestId("chart-places")).toHaveTextContent(/1 h 25.*30 min/);
   expect(textes()).toContain("2 séances, 1 h 55");
   expect(textes()).toContain("Encore une séance pour ta première courbe");
   fireEvent.press(screen.getByTestId("progres-noter"));

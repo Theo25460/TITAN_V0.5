@@ -117,7 +117,7 @@ export function ProfileScreen() {
                   </>
                 ) : (
                   <Section first title={t("profil.annee")}>
-                    <Empty image={<GhostRidge height={64} />} sentence={t("profil.anneeVide")} action={t("profil.noter")} onAction={() => navigation.navigate("NewSession")} />
+                    <Empty image={<View style={{ gap: 8 }}><Txt as="legend">{t("progres.exemple")}</Txt><GhostRidge height={64} /></View>} sentence={t("profil.anneeVide")} action={t("profil.noter")} onAction={() => navigation.navigate("NewSession")} />
                   </Section>
                 )}
           </View>

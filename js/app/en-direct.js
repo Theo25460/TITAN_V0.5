@@ -203,13 +203,13 @@
     return moteur;
   }
 
-  /* Le dessin de la dernière séance de ce sport, ou le point de départ la première fois. Ses fichiers arrivent après l'écran ; sans eux, la phrase suffit. */
+  /* Le dessin de la dernière séance de ce sport, ou le relief la première fois. Ses fichiers arrivent après l'écran ; sans eux, la phrase suffit. */
   const DESSIN = { TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1" };
   async function dessinerDerniere(place, { log = null }) {
     if (!place || root.matchMedia("(min-width: 1100px)").matches) return; // sur ordinateur, la dernière séance entière est à côté
     const N = root.TitanNouvelle;
     if (!root.TitanPublication || !root.TitanImage) try { await Promise.all([N.charger(DESSIN), N.style("/css/titan/publication.css?v=1")]); } catch { return; }
-    if (place.isConnected) place.innerHTML = log ? root.TitanPublication.rappelHtml(log, UI.texte("saisie.apercu.avant")) : root.TitanPublication.departHtml();
+    if (place.isConnected) place.innerHTML = log ? root.TitanPublication.rappelHtml(log, UI.texte("saisie.apercu.avant")) : root.TitanPublication.reliefHtml();
   }
 
   /* ---------- Garder la séance ---------- */

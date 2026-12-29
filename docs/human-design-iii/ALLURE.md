@@ -32,7 +32,8 @@ plus petit et son nom dessous. Trois langues, texte à 200 %, 320 px : rien ne s
 **Les pièces existent déjà.** Site : `TitanUI` dans `js/ui/` (`bouton`, `rangee`, `chiffre`, `barre`, `segments`, `feuille`, `interrupteur`, `vide`, `bandeau`),
 styles dans `css/titan/composants.css`. Application : `mobile/src/ui/` (`Txt`, `Figure`, `Button`, `ListRow`, `Section`, `ScreenHead`, `LocalSheet`, `Empty`,
 `Panne`). Une séance se montre avec `js/app/publication.js` ou `components/Publication.tsx` : sa carte s'il y a un tracé, sinon son dessin
-(`js/core/image-seance.js`). La carte et la 3D ne se chargent qu'au moment où on les voit ou les demande.
+(`js/core/image-seance.js`) : séries, longueurs, voies, minutes. Une distance sans tracé n'a pas de dessin, la case de couleur du sport suffit. Les
+courbes de niveau n'existent qu'à un endroit, l'Accueil du premier jour ; ailleurs, un écran sans rien à montrer prend le relief calculé (`tools/relief/`). La carte et la 3D ne se chargent qu'au moment où on les voit ou les demande.
 
 **Ce qui faisait lourd et ne revient pas.** L'image peinte en bandeau, la rangée de montagnes en décor, les dégradés et les lueurs, le petit texte au-dessus d'un titre, les
 pastilles d'état partout, les blocs sombres empilés, deux boutons pleins côte à côte.
@@ -65,7 +66,7 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Notifications | `/notifications` | `inbox/` | ✓ | ✓ |
 | Mon coach, Espace coach | `/coaching` | `community/Coach*`, `MyCoachScreen` | ✓ | ✓ |
 | TITAN+ | `/titan-plus` | `settings/` | ✓ | ✓ |
-| Porte de l'Aventure (le jeu appartient à une autre session) | `/adventure` | `adventure/` | ✓ | ✓ ; ses images peintes restent au jeu |
+| Porte de l'Aventure (le jeu appartient à une autre session) | `/adventure` | `adventure/` | ✓ | ✓ ; relief calculé et cyan. Les portraits, les gardiens et la rencontre attendent la finition visuelle |
 | Bienvenue, connexion, inscription, mot de passe | `/login`, `/onboarding`, `/update-password` | `auth/` | ✓ | ✓ |
 | Erreur réseau, page introuvable, recours | `/network-error`, `/404`, `/recours` | `ui/Panne` | ✓ | ✓ |
 | Administration | `/admin`, `/dynamic-page` | sans objet | ✓ | ✓ |
@@ -92,7 +93,14 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Réglages : une seconde liste de rubriques à côté de la première | Retirée : les titres des groupes suffisent |
 | Objectifs vides : quatre lignes | Quatre tuiles, même geste |
 | En direct, avant de partir : mesures à zéro en gris | Le sport et le temps à zéro, puis la dernière séance du sport : trois mesures et son dessin ; sur ordinateur, elle est à côté |
-| Distance sans tracé : barres et légende « 1 trait : 1 km » | Un ruban droit, ses kilomètres écrits dessous ; plus de légende |
+| Distance sans tracé : barres, puis ruban droit | Rien : le ruban se prenait pour un parcours. Les mesures et la case de couleur du sport suffisent |
+| Records : le gain en grand, « 5 km » et « 10 km » vides | La marque en grand, en ambre, le gain en petit ; une distance jamais courue ne s'affiche pas |
+| Records : une boucle personnelle en tête | Elle se lit depuis la séance qui l'a battue, avec sa page ; en tête et en liste, seulement une distance connue, la plus longue sortie ou une charge |
+| Statistiques, une ou deux séances : un graphique d'exemple | Leurs vraies barres et la place des suivantes en pointillé ; l'exemple reste pour un carnet vide, et le mot « Exemple » se lit |
+| Communauté sans compte ou sans ami : courbes de niveau | Un partage d'exemple, marqué « Exemple, personne inventée », puis un seul geste |
+| Ordinateur, séance sans carte : « Partager » et « … » posés sur le contenu | Au bout de la ligne du titre |
+| « Balise allumée » par-dessus le résultat, sur un paysage peint | Le résultat se ferme d'abord ; l'insigne en grand sur le relief calculé, une phrase, un bouton |
+| Image d'un record, modèle « Champ » : fond jaune | L'image d'une séance ordinaire, avec « Record » en ambre ; « Feuille » n'a pas changé |
 | TITAN+ (page publique) : « Commencer gratuitement » en tête | Dans l'offre Classique, juste dessous, et en bas de page ; la tête garde Google Play et la comparaison |
 | Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
 | Application : « Bilan », au bas de Comparer | Dans Statistiques, entre Comparer et Autres mesures, comme sur le site |
@@ -121,7 +129,7 @@ la suite arrive quand on descend, deux écrans avant le bas.
 - Ouvrir une séance puis revenir rend la même place.
 - Code : `js/app/fil-continu.js` et `mobile/src/components/FilContinu.tsx`. Essais : `tests/e2e/fil-continu.e2e.mjs` et `communeFil.test.tsx`.
 - Un partage peut porter un tracé simplifié : `trace`, au format de la mission F41 (`{ v, w, h, lines }`). Il est alors dessiné, sans carte ni lieu.
-  Personne n'en envoie encore ; sans lui, le dessin des mesures reste. F41 le demandera à part, juste avant que le partage arrive à l'écran, et
+  Personne n'en envoie encore ; sans lui, une distance n'a pas de dessin. F41 le demandera à part, juste avant que le partage arrive à l'écran, et
   posera « Retirer le tracé » dans le menu de son auteur.
 
 Essais dont la règle a changé : ceux qui attendaient « Voir les précédents » et un nombre fixe de partages après un geste (`communaute`,

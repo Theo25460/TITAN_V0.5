@@ -204,9 +204,9 @@ test("N6 : Atlas ouvert, la rangée suit la vallée ; refermé, l'ancienne missi
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
   await drapeau(false);
   expect(dit("accueil-aventure")).toMatch(/pour la balise 4\.$/);
-  // F39 : l'image peinte derrière le titre est partie ; seule la petite image de la mission reste, dans sa rangée.
-  expect(image("accueil-aventure")).toBe(worldImages.valley);
-  expect(screen.UNSAFE_getAllByType(Image).filter((x) => x.props.source === worldImages.valley || x.props.source === ATLAS_IMAGES["scenes/belvedere"])).toHaveLength(1);
+  // F39 (changé exprès) : plus aucune image peinte pour la mission, un signe suffit.
+  expect(within(screen.getByTestId("accueil-aventure", { includeHiddenElements: true })).UNSAFE_queryAllByType(Image)).toHaveLength(0);
+  expect(screen.UNSAFE_queryAllByType(Image).filter((x) => x.props.source === worldImages.valley || x.props.source === ATLAS_IMAGES["scenes/belvedere"])).toHaveLength(0);
 });
 
 test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {

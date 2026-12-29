@@ -298,8 +298,8 @@
   function dernier(r, now) {
     const ecart = Math.round((F().startOfDay(now).getTime() - F().startOfDay(r.date).getTime()) / JOUR), nom = nomMarque(r);
     const quand = ecart <= 0 ? T("marque.nouveauAujourdhui") : ecart < 7 ? T("marque.nouveau", { jour: r.date.toLocaleDateString("fr-FR", { weekday: "long" }) }) : T("marque.dernier", { jour: jourAnnee(r.date, now) });
-    if (r.kind === "mesure") return { quand, phrase: `${direRecord(r)} ${T("marque.avantLe", { valeur: ecrireMarque(r, r.avant.valeur), jour: jourDuMois(r.avant.date, now) })}` };
-    return { quand, phrase: `${r.gain ? T("marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : T("marque.sansGain", { nom })} ${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
+    if (r.kind === "mesure") return { quand, nom: direRecord(r), suite: `${T("marque.avantLe", { valeur: ecrireMarque(r, r.avant.valeur), jour: jourDuMois(r.avant.date, now) })}` };
+    return { quand, nom, suite: `${r.gain ? `${ecrireGain(r, r.gain)}. ` : ""}${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
   }
   /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */
   function precision(r) {
@@ -349,7 +349,9 @@
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
   function vide(f) {
     const nom = f.sport ? ` ${de(nomCourt(f.sport))}` : "";
-    const image = `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
+    // Dès la première séance, la vraie barre et la place des suivantes ; l'exemple ne sert qu'à qui n'a encore rien noté.
+    const now = new Date(), image = f.premieres?.length ? UI.places({ faites: f.premieres.map((x) => ({ valeur: x.minutes, texte: valeur("min", x.minutes), jour: jourAnnee(x.date, now) })), reste: f.manque })
+      : `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
     if (!f.manque) return UI.vide({ image, phrase: T("periodeVide", { sport: nom, periode: T(`surPeriode.${f.periode}`) }), bouton: { libelle: T("voirTout"), genre: "second", attrs: { "data-periode": "tout" } } });
     const faites = f.seances ? `<h2 class="t-section">${ecrire(f.totaux.minutes ? T("dejaNotees", { seances: T("seances", { n: f.seances }), duree: valeur("min", f.totaux.minutes) }) : T("seances", { n: f.seances }))}</h2>${estimees(f.estimees)}` : "";
     return `${faites}${UI.vide({ image, phrase: f.manque === 1 ? T("encoreUne", { sport: nom }) : T("encore", { n: f.manque, sport: nom }), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: f.sport ? `/training?sport=${encodeURIComponent(f.sport)}` : "/training" } })}`;

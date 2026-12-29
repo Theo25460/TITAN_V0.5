@@ -4,12 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { FilAVenir } from "../../components/AVenir";
-import { ImageDepart } from "../../components/ImageSeance";
-import { Bande, CorpsPartage, Recus, SignePartage } from "../../components/Partage";
+import { Bande, CorpsPartage, PartageExemple, Recus, SignePartage } from "../../components/Partage";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
 import { useFilContinu } from "../../components/FilContinu";
-import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
 import { Commune } from "../../core/commune";
@@ -40,7 +38,7 @@ type Props = { owner: string; social: api.SocialOverview; lue: ReturnType<typeof
 export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigation, onPerson, onInvite, onClubs }: Props) {
   const qc = useQueryClient(), cle = communeKey(owner, "fil"), fil = useFil(owner), bloques = useBlocked(owner);
   const { geste, act, busy } = useGeste(owner), sorties = useSorties(owner), propositions = usePropositions(owner);
-  const largeur = useLargeur(), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
+  const [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
   const liste = (fil.data?.moments ?? []).filter((m) => m.mine || !m.author.id || !bloques.has(m.author.id));
   const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
   // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil s'ouvre court.
@@ -89,9 +87,9 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
       <View style={styles.body}>
         {seul ? (
           <>
-            <View style={styles.image}><ImageDepart width={largeur} amis /></View>
             <Section title={t("community.shares.title")} first>
               <Txt>{t("community.shares.invite")}</Txt>
+              <PartageExemple />
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
             <ADeux />
@@ -158,7 +156,6 @@ function ReponsesSheet({ owner, moment, liste, onRetirer, onClose, onReponses }:
 const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
   haut: { gap: 20 },
-  image: { marginHorizontal: -layout.margin, marginTop: -8 },
   tete: { flexDirection: "row", alignItems: "center", gap: 2 },
   qui: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
   main: { flex: 1, gap: 2 },

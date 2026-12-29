@@ -289,12 +289,14 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
 }
 
 /* ---------- La balise s'allume : le seul moment mis en scène ---------- */
+/* Le résultat s'efface d'abord : un seul moment à la fois. Il revient si la personne ferme sans continuer. */
+body:has(> dialog.balise[open]) dialog.resultat { visibility: hidden; }
 dialog.balise[open] { display: grid; grid-template-rows: 1fr auto; overflow-y: auto; }
 .balise-paysage { position: relative; min-height: 220px; overflow: hidden; }
 .balise-paysage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .balise-paysage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--fond)); }
 .balise-signe { position: absolute; z-index: 1; top: 50%; left: 50%; width: min(220px, 56%); translate: -50% -50%; }
-.balise-signe .halo { fill: var(--ambre); opacity: .28; }
+.balise-signe .halo { fill: var(--espace); opacity: .22; }
 .balise-signe .halo.loin { opacity: .16; }
 .balise-signe > svg { display: block; width: 100%; }
 .balise-signe > .crest { position: absolute; top: 50%; left: 50%; width: 74%; height: auto; translate: -50% -50%; }
