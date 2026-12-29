@@ -94,6 +94,17 @@ test("strength and climbing lead with their own figure", () => {
   assert.deepEqual([climb.hero.number, climb.hero.unit], ["6b+", ""], "a grade is never split as a number and a unit");
 });
 
+test("F39 : l'ambre seulement quand il y a un record ; l'adresse et les courbes de niveau en cyan, avec ou sans lui", () => {
+  const { record: _, ...sans } = gps, AMBRE = "#F4BB54", CYAN = "#3DD9E8";
+  const cartes = [[S.session(gps), true], [S.session(sans), false], [S.achievement({ type: "record", title: "10 km", value: "52:10", previous: "54:02" }), true], [S.achievement({ type: "milestone", title: "Ma 100e séance", value: "100" }), false]];
+  for (const style of S.STYLES) for (const [carte, record] of cartes) {
+    const { ops } = S.layout(carte, style);
+    if (!record) assert.ok(ops.every((o) => o.color !== AMBRE), `${style} : aucun ambre sans record`);
+    assert.equal(ops.find((o) => o.t === "text" && o.text === S.SITE).color, CYAN, `${style} : l'adresse`);
+    assert.equal(ops.filter((o) => o.t === "relief").at(-1).color, CYAN, `${style} : les courbes`);
+  }
+});
+
 test("a record set by the session, and success cards", () => {
   const card = S.session(gps);
   assert.equal(card.tone, "amber");

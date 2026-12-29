@@ -73,20 +73,24 @@
     const suite = `<div class="rg-suite">${UI.rangee({ titre: T("lire"), detail: T("lireDetail"), href: "/lire-mon-carnet", attrs: { "data-carnet-lire": true } })}
       <a class="lig" href="${PAGE}" download="lire-mon-carnet-titan.html" data-carnet-garder><span class="c"><span class="t-ligne">${ecrire(T("garder"))}</span><span class="t-secondaire">${ecrire(T("garderDetail"))}</span></span>${UI.icone("download")}</a></div>`;
     if (etat.fait) return `<div class="rg-carnet" data-carnet-fait="${etat.fait.verdict.etat}"><span data-carnet-cachet></span><div role="status"><p class="t-ligne">${ecrire(T(`fait.${etat.fait.verdict.etat}`))}</p>${p(T("faitDetail", { n: etat.fait.n }))}${etat.fait.source === "appareil" && !invite() ? p(T("faitAppareil")) : ""}</div></div>${suite}`;
-    const promis = etat.promesse;
-    return `${p(T("intro"), "t-texte")}
-      <section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("dedans"))}</h3><ul class="t-secondaire">${root.TITAN_TEXTES.carnetScelle.contient.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>${p(T("absents"))}${p(T("relire"))}</section>
+    // Une phrase, l'avertissement, la mesure de santé, le bouton. Un carnet qui ne sera pas scellé le dit ici ; le reste est derrière « En savoir plus » (F39).
+    const promis = etat.promesse, dit = `<p class="t-secondaire" data-carnet-promesse="${promis}">${ecrire(promis === "scelle" ? T("prouve") : T(`sansSceau.${promis}`))}</p>`;
+    const local = promis === "invite" || promis === "horsLigne" || (promis === "cle" && (invite() || !navigator.onLine));
+    return `${p(T("intro"), "t-texte")}${p(T("relire"))}
       ${UI.interrupteur({ libelle: T("sante"), detail: T("santeDetail"), coche: etat.sante, inactif: occupe, attrs: { "data-carnet-sante": true } })}
-      <section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("sceau"))}</h3><p class="t-secondaire" data-carnet-promesse="${promis}">${ecrire(promis === "scelle" ? T("prouve") : T(`sansSceau.${promis}`))}</p>${promis === "invite" || promis === "horsLigne" || (promis === "cle" && (invite() || !navigator.onLine)) ? p(T("appareil")) : ""}</section>
+      ${promis === "scelle" ? "" : `<section class="rg-dedans">${dit}${local ? p(T("appareil")) : ""}</section>`}
       <p class="rg-erreur" role="alert">${ecrire(etat.erreur ? T(`refus.${etat.erreur}`) : "")}</p>
-      <div class="rg-pile">${UI.bouton({ libelle: T(occupe ? "enCours" : etat.erreur ? "encore" : "enregistrer"), icone: occupe ? "" : "download", inactif: occupe, attrs: { "data-carnet-enregistrer": true } })}${etat.erreur && etat.erreur !== "panne" ? UI.bouton({ libelle: T("sans"), genre: "second", inactif: occupe, attrs: { "data-carnet-sans": true } }) : ""}</div>${suite}`;
+      <div class="rg-pile">${UI.bouton({ libelle: T(occupe ? "enCours" : etat.erreur ? "encore" : "enregistrer"), icone: occupe ? "" : "download", inactif: occupe, attrs: { "data-carnet-enregistrer": true } })}${etat.erreur && etat.erreur !== "panne" ? UI.bouton({ libelle: T("sans"), genre: "second", inactif: occupe, attrs: { "data-carnet-sans": true } }) : ""}</div>
+      <details class="rg-plus" data-carnet-plus${etat.plus ? " open" : ""}><summary>${ecrire(T("plus"))}</summary>
+      <section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("dedans"))}</h3><ul class="t-secondaire">${root.TITAN_TEXTES.carnetScelle.contient.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>${p(T("absents"))}</section>
+      ${promis === "scelle" ? `<section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("sceau"))}</h3>${dit}</section>` : ""}${suite}</details>`;
   }
 
   async function ouvrir() {
     await charger();
     const ici = contexte(), corps = document.createElement("div");
     corps.className = "rg-corps"; corps.dataset.carnet = "";
-    const etat = { sante: root.TitanAccordsCompte?.accordee() === true, promesse: promesse(), occupe: false, erreur: "", fait: null };
+    const etat = { sante: root.TitanAccordsCompte?.accordee() === true, promesse: promesse(), occupe: false, erreur: "", fait: null, plus: false };
     const rendre = () => {
       corps.innerHTML = dessiner(etat);
       if (etat.fait?.verdict.etat === "scelle") corps.querySelector("[data-carnet-cachet]").append(root.TitanCarnetCachet.noeud(root.TitanCarnetCachet.dessin(etat.fait.verdict.empreinte), "rg-cachet"));
@@ -115,6 +119,7 @@
       if (b?.hasAttribute("data-carnet-enregistrer")) void faire(false);
       if (b?.hasAttribute("data-carnet-sans")) void faire(true);
     });
+    corps.addEventListener("toggle", (e) => { const v = /** @type {HTMLDetailsElement} */ (e.target); if (v.dataset.carnetPlus !== undefined && v.isConnected) etat.plus = v.open; }, true);
     corps.addEventListener("change", (e) => { const c = /** @type {HTMLInputElement} */ (e.target); if (c.dataset.carnetSante !== undefined) etat.sante = c.checked; });
     return d;
   }

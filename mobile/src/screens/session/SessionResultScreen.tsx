@@ -286,14 +286,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}>
           <InkContext.Provider value={ink ?? null}>
             <FillContext.Provider value={colors.bg}>
-              <View style={[styles.top, { backgroundColor: ink ? colors.amBg : ground }]} testID={success ? `result-success-${success.kind}` : undefined}>
+              <View style={[styles.top, { backgroundColor: ink ? colors.bg : ground }]} testID={success ? `result-success-${success.kind}` : undefined}>
                 {drawn ? <View>{suite ? <CarteApercu suite={suite} height={top} top={insets.top} /> : <RouteTrace track={track?.track ?? null} height={top} top={insets.top} ink={ink} />}<View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
                 <View style={[styles.column, styles.said]}>
                   {drawn ? null : <View style={[styles.head, styles.said, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} large ink={ink ? colors.am : undefined} />{share}</View>}
                   <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>
                   {lead ? (
                     <View accessible accessibilityLabel={`${lead.name}, ${lead.value}${lead.unit ? ` ${lead.unit}` : ""}`} testID="result-measure">
-                      <Figure size={lead.value.length + lead.unit.length > 7 ? "big" : success?.record ? "giant" : "huge"} value={lead.value} unit={lead.unit} />
+                      <Figure size={lead.value.length + lead.unit.length > 7 ? "big" : success?.record ? "giant" : "huge"} value={lead.value} unit={lead.unit} color={success?.record ? colors.am : undefined} />
                       {named ? <Txt as="secondary">{lead.name}</Txt> : null}
                     </View>
                   ) : null}
