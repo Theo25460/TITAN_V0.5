@@ -37,7 +37,8 @@ export const RECORD = {
   "plus-lourd": ["{valeur} lifted", "Your heaviest weight up to then."],
 };
 export const COMPTE = ["{n} session", "There were {avant} before this one."];
-export const CUMUL = { pied: ["{valeur} on foot", "Running and walking, all added up."], velo: ["{valeur} by bike", "All your rides, added up."], natation: ["{valeur} of swimming", "All your lengths, added up."] };
+export const TON_RECORD = "{nom}, your record";
+export const CUMUL = { pied: ["{valeur} on foot in total", "Running and walking, all added up."], velo: ["{valeur} by bike in total", "All your rides, added up."], natation: ["{valeur} swum in total", "All your lengths, added up."] };
 export const AUSSI = "That day too: {liste}.";
 
 export const ORDINAL = (n) => `${enChiffres(n)}th`; // tous les comptes finissent par 0 ou 5

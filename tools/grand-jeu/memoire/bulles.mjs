@@ -62,6 +62,8 @@ function moments(seances, jour, complet, nomDuSport, { mots: { enChiffres }, bul
     if (dernier[k] !== undefined && j.n - dernier[k] < RECORD_ECART) continue; // deux records de suite n'en font qu'un
     dernier[k] = j.n;
     dire(s, `${j.type} ${s.id}`, 2, "records", ...texte, { valeur: j.type === "plus-lourd" ? `${enChiffres(j.charge)} kg` : j.type === "plus-haut" ? `${enChiffres(j.denivele, 0)} m` : longueur(s, enChiffres) });
+    // « 1 575 m à la nage, ton record » : seulement si rien n'a été plus long depuis.
+    if (j.type === "plus-loin" && enKm(s) >= loin[j.famille]) out.at(-1).record = true;
   }
   return out;
 }
@@ -93,7 +95,7 @@ export function bulles({ seances, complet, jour, village = null, masques = [], n
     const [m, ...reste] = liste.sort((a, b) => rang(a) - rang(b) || b.taille - a.taille), s = m.s;
     const autres = reste.filter((x) => !(x.id.startsWith("plus-loin") && liste.some((y) => y.id.startsWith("distance")))).map((x) => T.petit(x.nom));
     out.push({
-      id: `seance ${s.id}`, quoi: m.id, jour: s.jour, debut: s.debut, nom: m.nom, phrase: autres.length ? `${m.phrase} ${remplir(T.AUSSI, { liste: autres.join(", ") })}` : m.phrase, chiffres: chiffres(s, langue),
+      id: `seance ${s.id}`, quoi: m.id, jour: s.jour, debut: s.debut, nom: m.record ? remplir(T.TON_RECORD, { nom: m.nom }) : m.nom, phrase: autres.length ? `${m.phrase} ${remplir(T.AUSSI, { liste: autres.join(", ") })}` : m.phrase, chiffres: chiffres(s, langue),
       taille: Math.max(...liste.map((x) => x.taille)), tris: ["tout", "sports", ...new Set(liste.flatMap((x) => x.tri.split(" ")).filter(Boolean))], groupe: s.famille, genre: genreDe(s.sport), seance: s.id,
     });
   }

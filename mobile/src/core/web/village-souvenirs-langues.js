@@ -72,7 +72,8 @@ const RECORD = {
   "plus-lourd": ["{valeur} lifted", "Your heaviest weight up to then."],
 };
 const COMPTE = ["{n} session", "There were {avant} before this one."];
-const CUMUL = { pied: ["{valeur} on foot", "Running and walking, all added up."], velo: ["{valeur} by bike", "All your rides, added up."], natation: ["{valeur} of swimming", "All your lengths, added up."] };
+const TON_RECORD = "{nom}, your record";
+const CUMUL = { pied: ["{valeur} on foot in total", "Running and walking, all added up."], velo: ["{valeur} by bike in total", "All your rides, added up."], natation: ["{valeur} swum in total", "All your lengths, added up."] };
 const AUSSI = "That day too: {liste}.";
 
 const ORDINAL = (n) => `${enChiffres(n)}th`; // tous les comptes finissent par 0 ou 5
@@ -92,7 +93,7 @@ const ECRAN = {
   vide: { records: "Your first record will settle here.", village: "The village will remember too.", autre: "Nothing here yet." },
 };
 const GROUPES = { course: "Running", velo: "Cycling", natation: "Swimming", marche: "Walking", muscu: "Strength training", yoga: "Yoga", grimpe: "Climbing", danse: "Dance", multi: "Several sports", village: "Village" };
-return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
+return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, TON_RECORD, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
   })();
   M["memoire/langues/en/souvenirs.mjs"] = (() => {
 /* Les souvenirs en anglais. Mêmes clés et mêmes rangs que ../../textes-souvenirs.mjs, ../../../progression/habitants.mjs et annee.mjs. */
@@ -231,7 +232,7 @@ const SPORT = {
   "plus-loin": ({ famille, valeur, jour, k }) => [`${valeur} ${EN[famille]}`, `A ${jour}, your longest ${SORTIE[famille]} so far. ${tour(k, "We’d left a lantern lit.", "We talked about it right through to dessert.", "There was some bread left, and we’d saved it.", "The road seemed shorter on the way back.", "Someone wanted to see that on a map.", "The bench had never felt so good.", "Everyone asked what it was like out there.", "Nobody said a word, but we got out the cheese.", "That evening, you got the best end of the bench.", "We wanted to know what there was at the far end.", "The soup had been waiting in the warm.", "Someone had counted the bends. It wasn’t you.")}`, `your longest ${SORTIE[famille]}: ${valeur}.`, `Your longest ${SORTIE[famille]} so far.`],
   "plus-lourd": ({ valeur, jour, k }) => [`${valeur} lifted`, `A ${jour}, your heaviest weight so far. ${tour(k, "The floor didn’t say a word.", "A beam suddenly felt light.", "Put back down ever so gently.", "Even the anvil was watching.", "Two people tried to lift the same. They sat down.", "We weighed Joren and his two buckets, to compare.", "A soft little thud, then calm.")}`, `your heaviest weight: ${valeur}.`, "Your heaviest weight so far."],
   "plus-haut": ({ valeur, jour, k }) => [`${valeur} of climbing`, `A ${jour}, your biggest climb so far. ${tour(k, "And then the way down.", "You must have seen everything from up there.", "The wind came along for the trip.")}`, `your biggest climb: ${valeur}.`, "Your biggest climb so far."],
-  cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi}`, tour(k, `In all, since ${mois}. No rush.`, `Since ${mois}, one stretch of road after another.`, `All that since ${mois}. End to end, it would make a fine road.`, `Since ${mois}. We looked on a map: it goes off the edge.`, `Since ${mois}. Nobody saw it go by, except the road.`), `${valeur} ${quoi} in all, since ${mois}.`],
+  cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi} in total`, tour(k, `Since ${mois}, without rushing.`, `Since ${mois}, one stretch of road after another.`, `All that since ${mois}. End to end, it would make a fine road.`, `Since ${mois}. We looked on a map: it goes off the edge.`, `Since ${mois}. Nobody saw it go by, except the road.`), `${valeur} ${quoi} in total, since ${mois}.`],
   semaines: ({ nombre, k }) => [`${nombre} weeks`, tour(k, "That’s how many weeks you’ve been moving. Not necessarily in a row.", "That many weeks when you moved. That many Sundays to talk about it.", "Weeks when you moved, one by one, each in its own way.", "Full ones, little ones: every week when you moved counts the same.", "Weeks when you moved. The ones before and the ones after are waiting their turn."), null],
   annee: ({ famille, an, jour, k }) => [`The first ${SORTIE[famille]} of ${an}`, tour(k, `A ${jour}. We hadn’t forgotten a thing.`, `A ${jour}. The year could begin.`, `A ${jour}. It smelled brand new.`), null],
 };
@@ -329,7 +330,8 @@ const RECORD = {
   "plus-lourd": ["{valeur} gehoben", "Dein bis dahin schwerstes Gewicht."],
 };
 const COMPTE = ["{n} Einheit", "Vor dieser gab es schon {avant}."];
-const CUMUL = { pied: ["{valeur} zu Fuß", "Gelaufen und gegangen, alles zusammengezählt."], velo: ["{valeur} mit dem Rad", "Alle deine Touren, zusammengezählt."], natation: ["{valeur} im Wasser", "Alle deine Bahnen, zusammengezählt."] };
+const TON_RECORD = "{nom}, dein Rekord";
+const CUMUL = { pied: ["Insgesamt {valeur} zu Fuß", "Gelaufen und gegangen, alles zusammengezählt."], velo: ["Insgesamt {valeur} mit dem Rad", "Alle deine Touren, zusammengezählt."], natation: ["Insgesamt {valeur} geschwommen", "Alle deine Bahnen, zusammengezählt."] };
 const AUSSI = "Am selben Tag: {liste}.";
 
 const ORDINAL = (n) => `${enChiffres(n)}.`;
@@ -339,7 +341,7 @@ const palier = (m) => (m < 60 ? `${m} Minuten` : m % 60 ? `${Math.floor(m / 60)}
 const montee = (m) => `${enChiffres(m, 0)} Höhenmeter`;
 const series = (n) => `${n} ${n > 1 ? "Sätze" : "Satz"}`;
 /** « erster Lauf », mais « 5 km unter 30 Minuten », « Halbmarathon ». */
-const petit = (t) => t.replace(/^Erste[rs]?(?= )/, (x) => x.toLowerCase());
+const petit = (t) => t.replace(/^(?:Erste[rs]?|Insgesamt)(?= )/, (x) => x.toLowerCase());
 const sport = (nom) => ({ sport: nom });
 
 const ECRAN = {
@@ -351,7 +353,7 @@ const ECRAN = {
   vide: { records: "Dein erster Rekord wird sich hier niederlassen.", village: "Auch das Dorf wird sich erinnern.", autre: "Hier ist noch nichts." },
 };
 const GROUPES = { course: "Laufen", velo: "Radfahren", natation: "Schwimmen", marche: "Gehen", muscu: "Krafttraining", yoga: "Yoga", grimpe: "Klettern", danse: "Tanz", multi: "Mehrere Sportarten", village: "Dorf" };
-return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
+return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, TON_RECORD, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
   })();
   M["memoire/langues/de/souvenirs.mjs"] = (() => {
 /* Les souvenirs en allemand. Mêmes clés et mêmes rangs que ../../textes-souvenirs.mjs, ../../../progression/habitants.mjs et annee.mjs. */
@@ -492,7 +494,7 @@ const SPORT = {
   "plus-loin": ({ famille, valeur, jour, k }) => [`${valeur} ${EN[famille]}`, `Ein ${jour}, ${PLUS_LONG[famille]} bis dahin. ${tour(k, "Wir hatten eine Laterne brennen lassen.", "Wir haben bis zum Nachtisch darüber geredet.", "Es war noch Brot da, und wir hatten es aufgehoben.", "Der Rückweg kam einem kürzer vor.", "Jemand wollte das auf einer Karte sehen.", "Noch nie war die Bank so bequem.", "Alle haben gefragt, wie es da draußen war.", "Niemand hat etwas gesagt, aber der Käse kam auf den Tisch.", "Am Abend hattest du das beste Ende der Bank.", "Wir wollten wissen, was es am anderen Ende gab.", "Die Suppe hatte im Warmen gewartet.", "Jemand hatte die Kurven gezählt. Du nicht.")}`, `${PLUS_LONG[famille]}: ${valeur}.`, `${grand(PLUS_LONG[famille])} bis dahin.`],
   "plus-lourd": ({ valeur, jour, k }) => [`${valeur} gehoben`, `Ein ${jour}, dein schwerstes Gewicht bis dahin. ${tour(k, "Der Boden hat nichts gesagt.", "Ein Balken fühlte sich plötzlich leicht.", "Ganz sanft wieder abgelegt.", "Sogar der Amboss hat zugeschaut.", "Zwei Leute wollten genauso viel heben. Sie haben sich hingesetzt.", "Zum Vergleich haben wir Joren gewogen, mit beiden Eimern.", "Ein leiser dumpfer Ton, dann Ruhe.")}`, `dein schwerstes Gewicht: ${valeur}.`, "Dein schwerstes Gewicht bis dahin."],
   "plus-haut": ({ valeur, jour, k }) => [`${valeur} bergauf`, `Ein ${jour}, dein höchster Anstieg bis dahin. ${tour(k, "Und dann der Weg hinunter.", "Von da oben muss man alles gesehen haben.", "Der Wind war auch dabei.")}`, `dein höchster Anstieg: ${valeur}.`, "Dein höchster Anstieg bis dahin."],
-  cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi}`, tour(k, `Insgesamt, seit ${mois}. Ganz ohne Eile.`, `Seit ${mois}, ein Stück Weg nach dem anderen.`, `Das alles seit ${mois}. Aneinandergelegt wäre das eine schöne Straße.`, `Seit ${mois}. Wir haben auf einer Karte nachgesehen: Es ragt über den Rand.`, `Seit ${mois}. Niemand hat es bemerkt, nur die Straße.`), `insgesamt ${valeur} ${quoi}, seit ${mois}.`],
+  cap: ({ quoi, valeur, mois, k }) => [`Insgesamt ${valeur} ${quoi}`, tour(k, `Seit ${mois}, ganz ohne Eile.`, `Seit ${mois}, ein Stück Weg nach dem anderen.`, `Das alles seit ${mois}. Aneinandergelegt wäre das eine schöne Straße.`, `Seit ${mois}. Wir haben auf einer Karte nachgesehen: Es ragt über den Rand.`, `Seit ${mois}. Niemand hat es bemerkt, nur die Straße.`), `insgesamt ${valeur} ${quoi}, seit ${mois}.`],
   semaines: ({ nombre, k }) => [`${nombre} Wochen`, tour(k, "In so vielen Wochen hast du dich bewegt. Nicht unbedingt am Stück.", "So viele Wochen, in denen du dich bewegt hast. So viele Sonntage, um davon zu erzählen.", "Wochen, in denen du dich bewegt hast, jede auf ihre Art.", "Volle und kleine. Jede Woche, in der du dich bewegt hast, zählt gleich viel.", "Wochen, in denen du dich bewegt hast. Die davor und die danach warten, bis sie dran sind."), null],
   annee: ({ famille, an, jour, k }) => [`${ANNEE[famille]} ${an}`, tour(k, `Ein ${jour}. Wir hatten nichts vergessen.`, `Ein ${jour}. Das Jahr konnte anfangen.`, `Ein ${jour}. Es roch ganz neu.`), null],
 };

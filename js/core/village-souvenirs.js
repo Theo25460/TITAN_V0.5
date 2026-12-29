@@ -574,7 +574,9 @@ const RECORD = {
   "plus-lourd": ["{valeur} soulevés", "Ta plus grosse charge jusque-là."],
 };
 const COMPTE = ["{n} séance", "Il y en a eu {avant} avant celle-ci."];
-const CUMUL = { pied: ["{valeur} à pied", "En courant et en marchant, tout mis bout à bout."], velo: ["{valeur} à vélo", "Toutes tes sorties, mises bout à bout."], natation: ["{valeur} à la nage", "Toutes tes longueurs, mises bout à bout."] };
+/** La plus longue sortie à ce jour, et elle seule. */
+const TON_RECORD = "{nom}, ton record";
+const CUMUL = { pied: ["{valeur} à pied en tout", "En courant et en marchant, tout mis bout à bout."], velo: ["{valeur} à vélo en tout", "Toutes tes sorties, mises bout à bout."], natation: ["{valeur} nagés en tout", "Toutes tes longueurs, mises bout à bout."] };
 const AUSSI = "Ce jour-là aussi : {liste}.";
 
 /* ---------- ce qui s'accorde ---------- */
@@ -598,7 +600,7 @@ const ECRAN = {
   vide: { records: "Ton premier record viendra se poser ici.", village: "Le village se souviendra aussi.", autre: "Rien ici pour l’instant." },
 };
 const GROUPES = { course: "Course", velo: "Vélo", natation: "Natation", marche: "Marche", muscu: "Musculation", yoga: "Yoga", grimpe: "Grimpe", danse: "Danse", multi: "Plusieurs sports", village: "Village" };
-return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
+return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRASE, SOUS_DEDANS, RECORD, COMPTE, TON_RECORD, CUMUL, AUSSI, ORDINAL, duree, palier, montee, series, petit, sport, ECRAN, GROUPES };
   })();
   M["memoire/textes-souvenirs.mjs"] = (() => {
 /* Les titres et les phrases des souvenirs. Une page doit rester belle relue seule, sans connaître personne : on y voit une scène, jamais une explication.
@@ -691,7 +693,7 @@ const SPORT = {
   "plus-loin": ({ famille, valeur, jour, k }) => [`${valeur} ${EN[famille]}`, `Un ${jour}, ta plus longue ${FEM[famille]} jusque-là. ${tour(k, "On avait laissé une lanterne allumée.", "On en a parlé jusqu’au dessert.", "Il restait du pain, et on l’avait gardé.", "La route avait l’air plus courte, au retour.", "Quelqu’un a voulu voir ça sur une carte.", "Le banc n’a jamais semblé aussi bon.", "Tout le monde a demandé comment c’était, là-bas.", "Personne n’a rien dit, mais on a sorti le fromage.", "Le soir, on t’a laissé le meilleur bout du banc.", "On a voulu savoir ce qu’il y avait au bout.", "La soupe avait attendu au chaud.", "Quelqu’un avait compté les virages. Pas toi.")}`, `ta plus longue ${FEM[famille]} : ${valeur}.`, `Ta plus longue ${FEM[famille]} jusque-là.`],
   "plus-lourd": ({ valeur, jour, k }) => [`${valeur} soulevés`, `Un ${jour}, ta plus grosse charge jusque-là. ${tour(k, "Le sol n’a rien dit.", "Une poutre s’est sentie légère.", "Reposée tout doucement.", "Même l’enclume a regardé.", "Deux personnes ont essayé de soulever pareil. Elles se sont assises.", "On a pesé Joren et ses deux seaux, pour comparer.", "Un petit bruit sourd, puis le calme.")}`, `ta plus grosse charge : ${valeur}.`, "Ta plus grosse charge jusque-là."],
   "plus-haut": ({ valeur, jour, k }) => [`${valeur} de montée`, `Un ${jour}, ta plus grande montée jusque-là. ${tour(k, "Et puis la descente.", "De là-haut, on devait tout voir.", "Le vent était du voyage.")}`, `ta plus grande montée : ${valeur}.`, "Ta plus grande montée jusque-là."],
-  cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi}`, tour(k, `En tout, depuis ${mois}. Sans se presser.`, `Depuis ${mois}, un bout de chemin après l’autre.`, `Tout ça depuis ${mois}. Bout à bout, ça ferait une belle route.`, `Depuis ${mois}. On a cherché sur une carte : ça dépasse.`, `Depuis ${mois}. Personne ne l’a vu passer, sauf la route.`), `${valeur} ${quoi} en tout, depuis ${mois}.`],
+  cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi} en tout`, tour(k, `Depuis ${mois}, sans se presser.`, `Depuis ${mois}, un bout de chemin après l’autre.`, `Tout ça depuis ${mois}. Bout à bout, ça ferait une belle route.`, `Depuis ${mois}. On a cherché sur une carte : ça dépasse.`, `Depuis ${mois}. Personne ne l’a vu passer, sauf la route.`), `${valeur} ${quoi} en tout, depuis ${mois}.`],
   semaines: ({ nombre, k }) => [`${nombre} semaines`, tour(k, "C’est le nombre de semaines où tu as bougé. Pas forcément de suite.", "Autant de semaines où tu as bougé. Autant de dimanches pour en parler.", "Des semaines où tu as bougé, chacune à sa façon.", "Des pleines, des petites. Toutes les semaines où tu as bougé comptent pareil.", "Des semaines où tu as bougé. Celles d’avant et celles d’après attendent leur tour."), null],
   annee: ({ famille, an, jour, k }) => [`${NOUVELLE[famille]} de ${an}`, tour(k, `Un ${jour}. On n’avait rien oublié.`, `Un ${jour}. L’année pouvait commencer.`, `Un ${jour}. Ça sentait le neuf.`), null],
 };
@@ -819,6 +821,8 @@ function moments(seances, jour, complet, nomDuSport, { mots: { enChiffres }, bul
     if (dernier[k] !== undefined && j.n - dernier[k] < RECORD_ECART) continue; // deux records de suite n'en font qu'un
     dernier[k] = j.n;
     dire(s, `${j.type} ${s.id}`, 2, "records", ...texte, { valeur: j.type === "plus-lourd" ? `${enChiffres(j.charge)} kg` : j.type === "plus-haut" ? `${enChiffres(j.denivele, 0)} m` : longueur(s, enChiffres) });
+    // « 1 575 m à la nage, ton record » : seulement si rien n'a été plus long depuis.
+    if (j.type === "plus-loin" && enKm(s) >= loin[j.famille]) out.at(-1).record = true;
   }
   return out;
 }
@@ -850,7 +854,7 @@ function bulles({ seances, complet, jour, village = null, masques = [], nomDuSpo
     const [m, ...reste] = liste.sort((a, b) => rang(a) - rang(b) || b.taille - a.taille), s = m.s;
     const autres = reste.filter((x) => !(x.id.startsWith("plus-loin") && liste.some((y) => y.id.startsWith("distance")))).map((x) => T.petit(x.nom));
     out.push({
-      id: `seance ${s.id}`, quoi: m.id, jour: s.jour, debut: s.debut, nom: m.nom, phrase: autres.length ? `${m.phrase} ${remplir(T.AUSSI, { liste: autres.join(", ") })}` : m.phrase, chiffres: chiffres(s, langue),
+      id: `seance ${s.id}`, quoi: m.id, jour: s.jour, debut: s.debut, nom: m.record ? remplir(T.TON_RECORD, { nom: m.nom }) : m.nom, phrase: autres.length ? `${m.phrase} ${remplir(T.AUSSI, { liste: autres.join(", ") })}` : m.phrase, chiffres: chiffres(s, langue),
       taille: Math.max(...liste.map((x) => x.taille)), tris: ["tout", "sports", ...new Set(liste.flatMap((x) => x.tri.split(" ")).filter(Boolean))], groupe: s.famille, genre: genreDe(s.sport), seance: s.id,
     });
   }

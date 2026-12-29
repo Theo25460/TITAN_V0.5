@@ -86,6 +86,21 @@ test("douze noms lisibles au plus, dans l'écran, où que l'on soit", () => {
     }
   }
 });
+test("un total ne se lit jamais comme une seule séance ; « ton record » seulement s'il l'est encore", () => {
+  const seances = journal().map(seanceDeSouvenir), metres = (s) => s.metres || 0, o = { complet: true, jour: JOUR };
+  for (const [langue, tout, record] of [[fr, /en tout$/, /, ton record$/], [en, /in total$/, /, your record$/], [de, /^Insgesamt /, /, dein Rekord$/]]) {
+    const L = bulles({ ...o, seances, langue }), cumuls = L.filter((b) => b.quoi.startsWith("cumul"));
+    assert.ok(cumuls.length > 8, langue.code);
+    for (const b of L) assert.equal(tout.test(b.nom), b.quoi.startsWith("cumul"), b.nom);
+    const nage = L.filter((b) => b.quoi.startsWith("plus-loin") && b.groupe === "natation"), max = Math.max(...seances.map(metres));
+    assert.ok(nage.length > 2);
+    for (const b of nage) assert.equal(record.test(b.nom), metres(seances.find((s) => s.id === b.seance)) === max, b.nom);
+  }
+  // Une séance plus longue arrive, même de peu : l'ancienne n'est plus « ton record ».
+  const [b] = bulles({ ...o, seances }).filter((x) => / ton record$/.test(x.nom)), s = seances.find((x) => x.id === b.seance);
+  const plus = { ...s, id: "plus", metres: s.metres + 10, km: s.km && s.km + 0.01, debut: Math.max(...seances.map((x) => x.debut)) + 1000, jour: JOUR };
+  assert.equal(bulles({ ...o, seances: [...seances, plus] }).find((x) => x.id === b.id).nom, b.nom.replace(", ton record", ""));
+});
 test("un seul souvenir : une grande bulle au milieu", () => {
   const { debut } = essai().fr; assert.equal(debut.souvenirs.length, 1); assert.equal(debut.souvenirs[0].nom, "Premier running");
   const c = cadre(390, 844), p = place(c, 0, -1, 3, 0.4, 1); assert.equal(p.x, 195); assert.ok(p.r > 80);

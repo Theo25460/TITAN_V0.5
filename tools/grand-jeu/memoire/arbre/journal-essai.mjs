@@ -31,7 +31,7 @@ export function journal() {
     if (h > 0.62 + 0.25 * t) continue;
     if (s === 1) ajouter(jour, "running", { km: Math.round((3 + 5.5 * t + 1.2 * h) * 100) / 100, min: Math.round((3 + 5.5 * t + 1.2 * h) * (7.6 - 1.5 * t)) });
     if (s === 3 && t > 0.14) ajouter(jour, "muscu_gym", { min: 45 + Math.round(h * 15), kg: Math.round((40 + 45 * t + 6 * h) / 2.5) * 2.5 });
-    if (s === 5 && t > 0.1) ajouter(jour, t > 0.35 && k % 3 === 0 ? "swimming" : "cycling_road", t > 0.35 && k % 3 === 0 ? { metres: 600 + Math.round(t * 40) * 25, min: 35 } : { km: Math.round((20 + 26 * t + 8 * h) * 10) / 10, min: 90, haut: 180 });
+    if (s === 5 && t > 0.1) ajouter(jour, t > 0.35 && k % 3 === 0 ? "swimming" : "cycling_road", t > 0.35 && k % 3 === 0 ? { metres: 600 + Math.min(39, Math.round(t * 40)) * 25, min: 35 } : { km: Math.round((20 + 26 * t + 8 * h) * 10) / 10, min: 90, haut: 180 });
   }
   return out;
 }

@@ -1732,7 +1732,7 @@ La première année de la première personne (une séance par semaine).
 - 7 novembre : **Anselme arrive.** Il a demandé qui avait réparé le puits. Puis il a ouvert un cahier.
 - 21 novembre : **8,3 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Solène s’assoit près d’Isaure. Elles se taisent, et c’est très bien.
 - 1er décembre : **C’est l’hiver.** Un hiver de gel : le bord du lac craque le matin.
-- 5 décembre : **250 km à pied.** Le même jour, Anselme demande à Joren son premier souvenir d’ici. Il en a deux.
+- 5 décembre : **250 km à pied en tout.** Le même jour, Anselme demande à Joren son premier souvenir d’ici. Il en a deux.
 - 18 décembre : **La longue soupe.** Chacun met un légume dans la marmite. Elle déborde.
 - 19 décembre : **Cinquante séances.** Le même jour, Basile reconnaît une assiette sur l’étal de Cyprien. C’était la sienne.
 - 2 janvier : **La première marche de 2028.** Le même jour, Maïa joue pour le lac. Gil affirme que les poissons ont aimé.
