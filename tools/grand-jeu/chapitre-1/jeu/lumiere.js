@@ -272,19 +272,20 @@ void main(){
   n = normalize(ng + (tg * r.x - bt * r.y) * k * .9);
 #endif
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
-  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1.;
+  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
+  Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.33, .95, .66), peau * .85);                 // le feu réchauffe la peau, il ne la peint pas en orange
 #ifdef TETE
   creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux);
 #endif
 #ifdef POIL
-  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .3;
+  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .3; soleil = .42;
 #endif
   float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
-  dif = mix(dif, max((nl + vec3(.42, .16, .08)) / vec3(1.42, 1.16, 1.08), 0.), peau);
+  dif = mix(dif, max((nl + vec3(.22, .09, .05)) / vec3(1.22, 1.09, 1.05), 0.), peau);
   vec3 c = alb * Ef * dif * o;
   float bord = pow(1. - max(dot(n, V), 0.), 3.);
   // rebond du sol éclairé par le feu, ciel, lune, aube
-  c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
+  c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * soleil * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
   float g = mix(18., 46., 1. - rude), sp = mix(.34, .10, rude);
   c += creux * sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + lune * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
   c += creux * (lune * .55 + cie * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, peau) * .7 * (1. - oeil);

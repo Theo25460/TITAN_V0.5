@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TITAN · La vallée de l’Aube</title>
+<meta name="claude:search" content="Le premier chapitre jouable du jeu TITAN, en 3D temps réel. Une nuit dans un village en ruine, Isaure raconte près du feu, puis on rallume, on répare le puits et on suit une bête dans la brume du lac. Se joue au toucher, en trois à cinq minutes, fond sombre et touches cyan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#05080f">
 <style>
@@ -26,6 +27,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 #anneau .rond { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; transform: scale(.30); opacity: .8; transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .28s; }
 #anneau.pres .rond { transform: scale(1); opacity: 1; }
 #anneau.tenu .rond { transform: scale(.92); }
+#anneau .vers { opacity: 0; fill: var(--cyan); transform: rotate(var(--a, 0deg)); transform-origin: 38px 38px; } #anneau.bord .vers { opacity: 1; } #anneau.bord .rond { transform: scale(.55); opacity: .95; }
 #anneau svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 7px rgba(0,0,0,.75)); }
 #anneau .fond { fill: rgba(5,12,18,.42); stroke: rgba(234,244,247,.75); stroke-width: 2; }
 #anneau .plein { fill: none; stroke: var(--cyan); stroke-width: 5; stroke-linecap: round; stroke-dasharray: calc(var(--k, 0) * 201) 201; transform: rotate(-90deg); transform-origin: 38px 38px; }
@@ -55,14 +57,14 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 <canvas id="toile" tabindex="0" aria-label="Le jeu : la vallée de l’Aube, la nuit"></canvas>
 <div id="gris"></div>
 <div id="stick" hidden><i></i></div>
-<button id="anneau" hidden><span class="rond"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="fond" cx="38" cy="38" r="32"/><circle class="plein" cx="38" cy="38" r="32"/><circle class="coeur" cx="38" cy="38" r="7"/></svg></span><span id="mot"></span></button>
+<button id="anneau" hidden><span class="rond"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="fond" cx="38" cy="38" r="32"/><circle class="plein" cx="38" cy="38" r="32"/><circle class="coeur" cx="38" cy="38" r="7"/><path class="vers" d="M80 38 L58 26 L58 50 Z"/></svg></span><span id="mot"></span></button>
 <div id="aide" aria-hidden="true"><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="36" fill="none" stroke="#eaf4f7" stroke-opacity=".4" stroke-width="1.5"/><circle class="pouce" cx="45" cy="45" r="13" fill="#4fe3f2" fill-opacity=".45" stroke="#4fe3f2" stroke-width="1.5"/></svg></div>
 <div id="voile"></div>
 <p id="sous" role="status" aria-live="polite"></p>
 <button id="passer" hidden>Passer</button>
 <button id="son" aria-pressed="false" aria-label="Mettre le son" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="muet" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-<div id="titre"><h1>La vallée de l’Aube</h1><div id="barre"><i></i></div><button id="avec" class="fort" hidden>Commencer</button><button id="sans" class="doux" hidden>Sans le son</button></div>
-<div id="final" hidden><p>Il reviendra demain soir.</p><button id="rester" class="fort">Rester près du feu</button><button id="rejouer" class="doux">Rejouer</button></div>
+<div id="titre"><h1>La vallée de l’Aube</h1><div id="barre"><i></i></div><button id="avec" class="fort" hidden>Commencer avec le son</button><button id="sans" class="doux" hidden>Sans le son</button></div>
+<div id="final" hidden><p>Qui a préparé ce feu ?</p><button id="rester" class="fort">Rester près du feu</button><button id="rejouer" class="doux">Rejouer</button></div>
 <div id="ips" hidden></div>
 <script type="module" src="jeu/main.js"></script>
 </body>

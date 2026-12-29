@@ -5,7 +5,7 @@ export class Sons {
   // à appeler dans un appui : le navigateur l'exige
   async ouvrir(actif) {
     this.actif = actif; if (!actif || this.x) { this.niveau(); return; }
-    try { const A = window.AudioContext || window.webkitAudioContext; this.x = new A(); this.x.resume(); this.tout = this.x.createGain(); this.tout.gain.value = 0; const c = this.x.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 4; this.tout.connect(c); c.connect(this.x.destination); this.fond = this.x.createGain(); this.fond.connect(this.tout); this.niveau();
+    try { const A = window.AudioContext || window.webkitAudioContext; this.x = new A(); this.x.resume(); this.tout = this.x.createGain(); this.tout.gain.value = 0; const c = this.x.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 4; this.tout.connect(c); c.connect(this.x.destination); document.addEventListener("visibilitychange", () => (document.hidden ? this.x.suspend() : this.x.resume())); this.fond = this.x.createGain(); this.fond.connect(this.tout); this.niveau();
       this.fiches = await (await fetch(base + "sons.json")).json(); this.pret = true; const urgents = ["vent", "feu", "souffle", "embrase", "pas_terre_1", "pas_terre_2", "pas_terre_3", "motif_nuit", "pas_geant_loin", "grillons", "lanterne"]; await Promise.all(urgents.map((n) => this.charger(n))); for (const n in this.vises) this.nappe(n, this.vises[n], 0.6); for (const n in this.fiches) await this.charger(n); } catch (e) { console.warn("sons :", e.message); this.actif = false; }
   }
   niveau() { if (this.x) this.tout.gain.setTargetAtTime(this.actif ? 0.9 : 0, this.x.currentTime, 0.15); }

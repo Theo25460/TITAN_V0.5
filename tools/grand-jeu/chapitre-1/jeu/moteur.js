@@ -24,7 +24,7 @@ export class Moteur {
     this.oeilFeu = new T.PerspectiveCamera(105, 1, 0.12, 14); this.oeilFeu.layers.set(1); this.viseOmbre = new T.Vector3(-1, 0.8, -0.7);
     this.niveau = options.qualite ?? 1; this.plafond = NIVEAUX.length - 1; this.temps = []; this.surNiveau = [];
     this.ips = 0; this.dernier = 0; this.mesures = { appels: 0, triangles: 0 };
-    this.boucles = []; this.temps0 = 0; this.pause = false;
+    this.boucles = []; this.gens = []; this.temps0 = 0; this.pause = false;
     addEventListener("resize", () => this.taille());
     // le téléphone reprend parfois l'image pour lui : on s'arrête proprement, et on repart quand il la rend
     toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.perdu = true; }); toile.addEventListener("webglcontextrestored", () => { this.perdu = false; this.appliquer(); });
@@ -48,13 +48,18 @@ export class Moteur {
   dessiner() {
     const { rendu: r, scene: s, camera: c } = this; r.info.reset();
     s.updateMatrixWorld(); c.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
-    if (U.uOmbreF.value > 0.01 && NIVEAUX[this.niveau].ombres) {
+    this.trier(); if (U.uOmbreF.value > 0.01 && NIVEAUX[this.niveau].ombres && c.position.distanceToSquared(U.uFeu.value) < 200) {
       const o = this.oeilFeu; o.position.copy(U.uFeu.value); o.lookAt(this.viseOmbre); o.updateMatrixWorld(); o.updateProjectionMatrix();
       U.uOmbreM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);
       s.overrideMaterial = profondeur; r.setRenderTarget(this.carteOmbre); r.clear(); r.render(s, o); r.setRenderTarget(null); s.overrideMaterial = null;
     }
     r.render(s, c); s.matrixWorldAutoUpdate = true;
     this.mesures.appels = r.info.render.calls; this.mesures.triangles = r.info.render.triangles;
+  }
+  // les personnages hors de l'image ne se dessinent pas ; loin du feu, ils n'y portent plus d'ombre
+  trier() {
+    const V = (this.cone ||= new T.Frustum()), B = (this.boule ||= new T.Sphere()); V.setFromProjectionMatrix((this.mx ||= new T.Matrix4()).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    for (const g of this.gens) { B.center.copy(g.racine.position).y += g.milieu; B.radius = g.rayon; const vu = V.intersectsSphere(B), pres = g.racine.position.distanceToSquared(U.uFeu.value) < 30; if (g.vu === vu && g.pres === pres) continue; g.vu = vu; g.pres = pres; g.racine.traverse((o) => { if (!o.isMesh) return; vu ? o.layers.enable(0) : o.layers.disable(0); pres && o.userData.ombre ? o.layers.enable(1) : o.layers.disable(1); }); }
   }
   avance(dt) { this.t = (this.t || 0) + dt; U.uTemps.value = this.t; for (const f of this.boucles) f(dt, this.t); }
   image(dt) { this.avance(dt); this.dessiner(); }

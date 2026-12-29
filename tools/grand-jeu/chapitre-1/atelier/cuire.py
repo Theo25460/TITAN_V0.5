@@ -16,7 +16,7 @@ D = os.path.join(ICI, '..', 'donnees')
 a = sys.argv[1:]
 FINAL = 'final' in a
 quoi = [q for q in a if q in ('sol', 'decor', 'sommets', 'glb')] or ['sol', 'decor', 'sommets', 'glb']
-COTE, PASSES = (2048, 128) if FINAL else (1024, 40)
+TAILLES = dict(sol=(1024, 96), decor=(2048, 48)) if FINAL else dict(sol=(1024, 40), decor=(1024, 40)); PASSES = 40
 J = lambda x, y, z: Vector((x, -z, y))
 from cuire_const import LUNE, SOLEIL
 FORCE = dict(lune=1., ciel=1., feu=60., soleil=1., cloche=60.)
@@ -168,7 +168,8 @@ for k, lettre in enumerate('ab'):
     regler(k)
     for n in ('sol', 'decor'):
         if n in quoi:
-            ranger(cuire_image(O[n], f'{n}-{lettre}', k, COTE), f'lumiere-{n}-{lettre}', k)
+            s.cycles.samples = TAILLES[n][1]
+            ranger(cuire_image(O[n], f'{n}-{lettre}', k, TAILLES[n][0]), f'lumiere-{n}-{lettre}', k)
     if 'sommets' in quoi:
         for n in ('pierres', 'arbres', 'rameaux'):
             me = O[n].data

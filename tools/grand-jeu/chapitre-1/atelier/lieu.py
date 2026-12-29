@@ -348,39 +348,6 @@ def ponton(m, g):
     planche(m, (c[0] - .1, EAU + 2.2, c[1]), (c[0] - .1, EAU + .5, c[1] - .9), .09, .09, g, haut=(1, 0, 0))
 
 
-def barque(m, g, c=(-9.4, 13.1), a=.5):
-    """La vieille barque retournée sur la rive, une planche ouverte."""
-    R = rot([0, 1, 0], a) @ rot([0, 0, 1], .10)
-    L, l, h = 3.6, .74, .52
-    y0 = float(hauteur(*c)) + .06
-    n, k = 13, 7
-    V, F, U = [], [], []
-    for i in range(n):
-        t = i / (n - 1) * 2 - 1
-        w = l * (1 - abs(t) ** 2.6) ** .8 + .02
-        q = h * (1 - .10 * (1 - t * t))
-        for j in range(k):
-            b = (j / (k - 1) - .5) * math.pi
-            p = np.array([t * L / 2, q * abs(math.cos(b)) ** .62 * (1 - .22 * abs(t) ** 3), w * math.copysign(abs(math.sin(b)) ** .8, b)])
-            p[1] += .006 * ((j * 7 + i) % 3)
-            V.append(R @ p + [c[0], y0, c[1]])
-    for i in range(n - 1):
-        for j in range(k - 1):
-            if (i, j) in ((8, 4), (8, 5), (7, 4)):
-                continue
-            q = [i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1]
-            F.append(q[::-1])
-            U.append([((q_ // k) * L / (n - 1), (q_ % k) * .32 * .5) for q_ in q[::-1]])
-    p = np.cross(np.subtract(V[F[40][1]], V[F[40][0]]), np.subtract(V[F[40][2]], V[F[40][1]]))
-    if p[1] < 0:
-        F = [f[::-1] for f in F]
-        U = [u[::-1] for u in U]
-    m.ajoute(V, F, U, 'bois', False)
-    m.ajoute(V, [f[::-1] for f in F], [u[::-1] for u in U], 'bois', False)
-    q = lambda *p: R @ np.array(p) + [c[0], y0, c[1]]
-    planche(m, q(-1.72, h * .80, 0), q(1.72, h * .80, 0), .07, .10, g, seg=6, plie=-.14)
-
-
 def rochers(m, g):
     L = [(6.9, 15.9, .8), (7.9, 16.6, .5), (-7.4, 16.4, .6), (12.8, 14.2, 1.1), (14.2, 12.8, .7), (-14.2, 15.0, .9), (-15.6, 14.4, .55), (2.2, 17.2, .45), (-6.1, 9.6, .5), (6.2, 8.4, .42), (13.4, -.6, .9), (12.2, -2.2, .6),
          (-7.4, -7.4, .9), (4.2, -8.8, .8), (17.6, 5.4, 1.3), (-19.2, 9.8, 1.2), (.8, 20.8, .75), (11.2, 19.4, .8), (-10.6, 20.2, .7), (7.9, 8.9, .25), (8.4, 9.3, .18), (-5.6, 10.1, .2)]
@@ -515,7 +482,7 @@ def construire():
     g = np.random.default_rng(7)
     d = M()
     d.P = M()
-    for f in (refuge, puits, maison, ponton, barque, rochers, cloture):
+    for f in (refuge, puits, maison, ponton, rochers, cloture):
         f(d, g)
     print('décor', len(d.F), 'faces')
     objet(d, 'decor', mats)

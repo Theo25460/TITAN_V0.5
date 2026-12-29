@@ -15,7 +15,7 @@ export class Lieu {
     this.m = moteur; const s = moteur.scene;
     const noms = NOMS, t = {}, plat = new T.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); plat.needsUpdate = true;
     const [glb, d, plantes, cases, m1, m2, feu, cime, ...im] = await Promise.all([
-      modele("donnees/lieu.glb"), texte("donnees/lieu.json"), image("plantes-c", { net: 2 }), texte("donnees/plantes.json"), image("montagnes-1"), image("montagnes-2"), image("feu", { net: 1 }), texte("donnees/cime.json"),
+      modele("donnees/lieu.glb"), texte("donnees/lieu.json"), image("plantes-c", { net: 2 }), texte("donnees/plantes.json"), image("montagnes-1"), new T.DataTexture(new Uint8Array([0, 0, 0, 128]), 1, 1), image("feu", { net: 1 }), texte("donnees/cime.json"),
       image("lum-sol-1", { net: 1 }), image("lum-sol-2", { net: 1 }), image("lum-decor-1", { net: 1 }), image("lum-decor-2", { net: 1 }), ...noms.map((n) => image(n + "-c", { boucle: true })),
     ]);
     const [s1, s2, d1, d2] = im.splice(0, 4); noms.forEach((n, i) => { t[n + "C"] = im[i]; t[n + "R"] = plat; });
@@ -25,9 +25,9 @@ export class Lieu {
     const P = { mur: [1 / 3, 0.16], bois: [1 / 1.6, 0.22], roche: [1 / 3, 0.5], ecorce: [1, 0.12] };
     const mats = { sol: L.sol(t), rameaux: L.feuilles(plantes) };
     for (const n in P) { mats["decor:" + n] = L.decor(t[n + "C"], t[n + "R"], ...P[n], d1, d2); mats["pierres:" + n] = L.parSommet(t[n + "C"], t[n + "R"], ...P[n]); }
-    this.mats = mats; this.objets = {};
+    this.mats = mats; m2.needsUpdate = true;
     for (const o of [...glb.scene.children]) {
-      const nom = o.name; this.objets[nom] = o; s.add(o);
+      const nom = o.name.match(/^(sol|decor|pierres|arbres|rameaux)/)?.[1] || o.name; s.add(o);   // le lieu est coupé en morceaux : on ne dessine que ceux que l'on voit
       o.traverse((q) => {
         if (!q.isMesh) return; const mt = q.material.name;
         q.material = nom === "sol" ? mats.sol : nom === "rameaux" ? mats.rameaux : nom === "arbres" ? mats["pierres:ecorce"] : mats[`${nom}:${mt}`] || mats["pierres:" + mt];
@@ -39,6 +39,9 @@ export class Lieu {
     moteur.surNiveau.push((q) => this.touffes?.forEach((h) => (h.geometry.instanceCount = Math.round(h.userData.n * q.herbe)))); moteur.appliquer();
     return this;
   }
+
+  // l'aube sur les montagnes : rien ne presse, il fait nuit
+  async suite() { this.uCiel.uM2.value = await image("montagnes-2"); }
 
   // le relief des matières arrive après la première image, et seulement si la qualité monte
   async relief(m) {
@@ -72,6 +75,7 @@ export class Lieu {
       x = Math.max(P.x - 0.62, Math.min(P.x + 0.62, x)); z = Math.min(z, P.z1 - 0.35);
       if (!this.troubouche && p.z < P.trou[0] + 0.3 && z > P.trou[0] - 0.25) z = P.trou[0] - 0.25;
     } else if (eau) { if (this.sol(x, p.z) >= this.eau - 0.12) z = p.z; else if (this.sol(p.x, z) >= this.eau - 0.12) x = p.x; else { x = p.x; z = p.z; } }
+    if (!this.cheminOuvert && x < -10.2 && z < 11.2 && z > 1.5) x = Math.max(x, Math.min(-10.2, p.x));                    // les ronces
     if (x < -23 || x > 19 || z < -9.5) { x = Math.max(-23, Math.min(19, x)); z = Math.max(-9.5, z); }
     p.x = x; p.z = z; return p;
   }
@@ -158,7 +162,7 @@ export class Lieu {
     // les étoiles : de vrais points, qui tremblent un peu près de l'horizon
     const g = hasard(3), P = [], S = []; for (let i = 0; i < 900; i++) { const a = g() * 6.283, y = 0.08 + Math.pow(g(), 0.8) * 0.92, r = Math.sqrt(1 - y * y); P.push(Math.cos(a) * r * 590, y * 590, Math.sin(a) * r * 590); S.push(Math.pow(g(), 7) * 2.2 + 0.5, g() * 6.28); }
     const e = new T.BufferGeometry(); e.setAttribute("position", new T.Float32BufferAttribute(P, 3)); e.setAttribute("aE", new T.Float32BufferAttribute(S, 2));
-    this.etoiles = new T.Points(e, new T.ShaderMaterial({ uniforms: { uTemps: U.uTemps, uF: { value: 1 }, uPx: { value: 1.5 }, uM1: this.uCiel.uM1 }, vertexShader: `attribute vec2 aE; varying float vA; uniform float uTemps, uPx; uniform sampler2D uM1; void main(){ vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; float y = position.y / 590.; vA = min(aE.x, 1.6) * (.75 + .25 * sin(uTemps * (1.5 + aE.y) + aE.y * 9.)) * smoothstep(.04, .26, y); vec3 d = normalize(position); vec2 u = vec2(atan(d.z, d.x) * .159155 + .5, 1. - (d.y + .02) / .52); if (u.y > 0.) vA *= 1. - smoothstep(.02, .2, textureLod(uM1, u, 1.).a); gl_PointSize = (1.2 + aE.x * .8) * uPx; }`,
+    this.etoiles = new T.Points(e, new T.ShaderMaterial({ uniforms: { uTemps: U.uTemps, uF: { value: 1 }, uPx: { value: 1.5 }, uM1: this.uCiel.uM1 }, vertexShader: `attribute vec2 aE; varying float vA; uniform float uTemps, uPx; uniform sampler2D uM1; void main(){ vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; float y = position.y / 590.; vA = min(aE.x, 1.6) * (.75 + .25 * sin(uTemps * (1.5 + aE.y) + aE.y * 9.)) * smoothstep(.04, .26, y); vec3 d = normalize(position); float s = (atan(d.z, d.x) - 1.41146) * .3183099; s -= 2. * floor(s * .5 + .5); vec2 u = vec2(.5 + 1.2 * s / (1. + 1.4 * abs(s)), 1. - (d.y + .02) / .54); if (u.y > 0.) vA *= 1. - smoothstep(.02, .14, textureLod(uM1, u, 1.).a); gl_PointSize = (1.2 + aE.x * .8) * uPx; }`,
       fragmentShader: `precision mediump float; varying float vA; uniform float uF; void main(){ vec2 p = gl_PointCoord - .5; gl_FragColor = vec4(vec3(.80, .90, 1.) * vA * 1.3 * uF * smoothstep(.5, .1, length(p)), 1.); }`, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
     this.etoiles.frustumCulled = false; this.etoiles.renderOrder = 2; this.m.scene.add(this.etoiles);
   }
@@ -167,13 +171,15 @@ export class Lieu {
 // le ciel et les montagnes, les mêmes dans l'air et dans l'eau
 const CIEL = /* glsl */ `
 uniform sampler2D uM1, uM2; uniform vec3 uZen, uHor; uniform float uLuneV;
+vec2 plan(vec3 d){ float s = (atan(d.z, d.x) - 1.41146) * .3183099; s -= 2. * floor(s * .5 + .5); return vec2(.5 + 1.2 * s / (1. + 1.4 * abs(s)), 1. - (d.y + .02) / .54); }
 vec3 ciel(vec3 d, float flou){
   float y = max(d.y, 0.); vec3 c = mix(uHor, uZen, 1. - exp(-y * 4.2));
   float ml = max(dot(d, uLuneD), 0.); c += uLuneC * (pow(ml, 9.) * .020 + pow(ml, 90.) * .06 + pow(ml, 900.) * .22 + smoothstep(.99987, .99991, ml) * 5. * uLuneV);
   float ma = max(dot(d, uAubeD), 0.); c += uAubeC * (pow(ma, 3.) * .10 + pow(ma, 24.) * .35);
-  vec2 q = vec2(atan(d.z, d.x) * .159155 + .5, (d.y + .02) / .52);
-  if (q.y < 1.) { q.y = 1. - q.y; vec4 a = texture2D(uM1, q, flou), b = texture2D(uM2, q, flou); a.rgb *= a.rgb; b *= b;
-    vec3 m = a.r * uLuneC * 1.15 + b.a * uCielC * .75 + b.r * uAubeC * 1.7; float v = exp(-max(d.y, 0.) * 13.); m = mix(m, uAirC + uAubeC * .05 * (.4 + ma), .30 + .55 * v); c = mix(c, m, a.a); }
+  // le tour des montagnes, serré vers la Cime (même formule que atelier/montagnes.py). uM1 : lune | présence et distance ; uM2 : aube | ciel
+  vec2 q = plan(d);
+  if (q.y > 0.) { float lod = max(0., log2(length(fwidth(d)) * 1100.)) + flou; vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
+    vec3 m = a.r * uLuneC * 1.9 + b.a * uCielC * .8 + b.r * uAubeC * 2.6; m = mix(m, uAirC * 1.25 + uAubeC * .07 * (.4 + ma), clamp(loin * .80 + .42 * exp(-max(d.y, 0.) * 26.), 0., .94)); c = mix(c, m, la); }
   return c;
 }
 `;

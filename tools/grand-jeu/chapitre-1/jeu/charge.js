@@ -11,7 +11,9 @@ export function preparer(rendu, surAvance, prevu) {
 }
 async function octets(f) {
   const r = await fetch(base + f); if (!r.ok) throw new Error(`${f} : ${r.status}`);
-  const b = await r.arrayBuffer(); poids.octets += b.byteLength; poids.fichiers[f] = b.byteLength; total.fait += b.byteLength; dire(Math.min(1, total.fait / total.prevu)); return b;
+  let b = await r.arrayBuffer(); poids.octets += b.byteLength; poids.fichiers[f] = b.byteLength; total.fait += b.byteLength; dire(Math.min(1, total.fait / total.prevu));
+  const t = new Uint8Array(b, 0, 2); if (t[0] === 0x1f && t[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();   // les modèles voyagent serrés
+  return b;
 }
 const repete = (t) => { t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
 export async function image(f, { boucle = false, net = 4 } = {}) {

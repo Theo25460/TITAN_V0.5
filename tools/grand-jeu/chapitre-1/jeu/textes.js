@@ -1,5 +1,5 @@
 // Ce qui se dit. « ouverture » et « gestes » : mot pour mot ouverture.json (branche claude/grand-jeu-histoire). « lac » : les textes du Grand Héron, 06-aube-completee.md.
-// « laine » : quatre répliques nouvelles, à valider par Théo.
+// « foyer » : le feu jamais allumé, 05-textes-des-marees.md, sans le phare. Rien n'est inventé ici.
 export const T = {
   isaure: ["Quatre murs, une braise et moi. C’est tout le village."],
   passeurs: ["Avant, il y avait les passeurs. Ils tenaient les chemins.", "Les meilleurs sont partis vers la Cime. Sans une halte."],
@@ -16,7 +16,7 @@ export const T = {
   trou: ["Il manque des planches. Il y en a près de la barque."],
   immobile: ["Ne bouge pas quand il regarde."],
   cloche: ["C’est l’heure. Il retourne au lac."],
-  laine: ["Cette laine, c’est la mienne. J’en avais fait des moufles.", "Un nœud, ça ne se fait pas en marchant.", "Quelqu’un s’est arrêté pour lui."],
-  cime: ["Il en reste peut-être deux."],
+  petit: ["Il ne partage pas son poisson."],
+  foyer: ["Un feu tout prêt, bois rangé par taille.", "Rien n’a brûlé. Quelqu’un l’a préparé, et n’est pas resté."],
   chemin: ["Le chemin du pont est encore là, sous les ronces.", "Va voir Osmin, au pont. Il grogne, c’est normal.", "Moi, je garde le feu. Quelqu’un doit surveiller la soupe."],
 };

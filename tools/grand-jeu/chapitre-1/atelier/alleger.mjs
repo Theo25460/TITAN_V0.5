@@ -4,12 +4,12 @@ import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import path from "node:path";
+import path from "node:path"; import { gzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const MOI = fileURLToPath(import.meta.url), ICI = path.dirname(MOI), OUTILS = process.env.JEU_OUTILS || "/opt/jeu", T = process.env.JEU_TRAVAIL || "/tmp/jeu", RECU = path.join(T, "..", "recu"), CACHE = path.join(T, "..", "cache-ktx"), SORTIE = path.join(ICI, "..", "donnees");
 const req = createRequire(path.join(OUTILS, "package.json")), charger = (await import(pathToFileURL(path.join(OUTILS, "charge.mjs")))).default, sharp = req("sharp");
 // côté des images et qualité : le visage et les mains sont vus de très près, le reste de plus loin
-const REGLES = [[/tete-couleur/, { cote: 2048, q: 175, srgb: true }], [/relief|normal/, { cote: 1024, q: 165, deux: true }], [/cheveu/, { cote: 512, q: 170, srgb: true }], [/orm|rough/, null], [/./, { cote: 2048, q: 130, srgb: true }]];
+const REGLES = [[/tete-couleur/, { cote: 1536, q: 170, srgb: true }], [/relief|normal/, { cote: 1024, q: 130, deux: true }], [/cheveu/, { cote: 512, q: 170, srgb: true }], [/orm|rough/, null], [/./, { cote: 1536, q: 125, srgb: true }]];
 
 if (process.argv[2] === "--image") {                                                                    // un processus par image : elles se préparent ensemble
   const [, , , src, dst, o] = process.argv, r = JSON.parse(o), { encodeToKTX2 } = await charger("ktx2-encoder");
@@ -33,5 +33,5 @@ for (const n of process.argv.slice(2)) {
   doc.createExtension(KHRTextureBasisu).setRequired(true); for (const e of R.listExtensionsUsed()) if (e.extensionName === "EXT_texture_webp") e.dispose();
   await doc.transform(F.resample({ tolerance: 2e-4 }), F.dedup(), F.weld(), F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 14, quantizeWeight: 8, quantizationVolume: "scene" }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
-  const d = path.join(SORTIE, n + ".glb"); await io.write(d, doc); let tri = 0; for (const m of R.listMeshes()) for (const p of m.listPrimitives()) tri += (p.getIndices()?.getCount() || 0) / 3; console.log(n, Math.round(fs.statSync(d).size / 1024) + " Ko", tri + " triangles");
+  const d = path.join(SORTIE, n + ".glb"); fs.writeFileSync(d, gzipSync(await io.writeBinary(doc), { level: 9 })); let tri = 0; for (const m of R.listMeshes()) for (const p of m.listPrimitives()) tri += (p.getIndices()?.getCount() || 0) / 3; console.log(n, Math.round(fs.statSync(d).size / 1024) + " Ko", tri + " triangles");
 }

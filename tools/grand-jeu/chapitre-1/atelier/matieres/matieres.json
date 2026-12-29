@@ -55,11 +55,11 @@
  },
  "roche": {
   "albedoMoyen": [
-   0.145,
-   0.133,
-   0.115
+   0.15,
+   0.138,
+   0.12
   ],
-  "reliefMetres": 0.295,
+  "reliefMetres": 0.3844,
   "tailleMetres": 3.0
  }
 }

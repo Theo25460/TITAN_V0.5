@@ -2,7 +2,7 @@
 // usage : node emballer.mjs [matieres] [lumieres] [plantes] [lieu] [ciel] [gens]      modules : three, sharp, ktx2-encoder, @gltf-transform (dossier JEU_OUTILS)
 import { createRequire } from "node:module";
 import fs from "node:fs";
-import path from "node:path";
+import path from "node:path"; import { gzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const ICI = path.dirname(fileURLToPath(import.meta.url)), OUTILS = process.env.JEU_OUTILS || "/opt/jeu", T = process.env.JEU_TRAVAIL || "/tmp/jeu", D = path.join(ICI, "..", "donnees"), M = path.join(ICI, "matieres");
 const req = createRequire(path.join(OUTILS, "package.json"));
@@ -23,7 +23,7 @@ async function ktx(nom, im, { srgb = false, q = 160, normale = false, uastc = fa
 }
 const canaux = (im, f) => { const s = im.d, r = Buffer.alloc(s.length); for (let i = 0; i < s.length; i += 4) f(s, i, r); return { ...im, d: r }; };
 
-if (veut("matieres")) for (const [n, c] of Object.entries({ mur: 1024, boue: 1024, herbe: 1024, chemin: 1024, bois: 1024, roche: 512, ecorce: 512 })) {
+if (veut("matieres")) for (const [n, c] of Object.entries({ mur: 1024, boue: 768, herbe: 768, chemin: 768, bois: 768, roche: 512, ecorce: 512 })) {
   if (!seul("matieres", n)) continue;
   if (!fs.existsSync(path.join(M, n + "-couleur.png"))) { console.log("manque", n); continue; }
   const a = await brut(path.join(M, n + "-couleur.png"), c), b = await brut(path.join(M, n + "-relief.png"), c), b2 = await brut(path.join(M, n + "-relief.png"), 512);     // le relief ne se charge que si le téléphone suit
@@ -34,9 +34,10 @@ if (veut("matieres")) for (const [n, c] of Object.entries({ mur: 1024, boue: 102
 if (veut("lumieres")) for (const n of ["sol", "decor"]) {
   if (!seul("lumieres", n)) continue;
   const a = await brut(path.join(T, `lumiere-${n}-a.png`)), b = await brut(path.join(T, `lumiere-${n}-b.png`));
-  await ktx(`lum-${n}-1`, canaux(a, (s, i, r) => { r[i] = r[i + 1] = r[i + 2] = s[i]; r[i + 3] = s[i + 2]; }), { q: 190 });      // lune | feu
+  const plus = async (im, c) => (im.l <= c ? im : { d: await sharp(im.d, { raw: { width: im.l, height: im.h, channels: 4 } }).resize(c, c, { kernel: "lanczos3" }).raw().toBuffer(), l: c, h: c });      // l'ombre de la lune reste nette, le ciel est doux
+  await ktx(`lum-${n}-1`, await plus( canaux(a, (s, i, r) => { r[i] = r[i + 1] = r[i + 2] = s[i]; r[i + 3] = s[i + 2]; }), 1536), { q: 150 });      // lune | feu
   const c = canaux(a, (s, i, r) => { r[i] = r[i + 1] = r[i + 2] = s[i + 1]; r[i + 3] = b.d[i]; });                               // ciel | aube
-  await ktx(`lum-${n}-2`, c, { q: 170 });
+  await ktx(`lum-${n}-2`, await plus(c, 1024), { q: 140 });
 }
 if (veut("plantes") && fs.existsSync(path.join(M, "plantes-couleur.png"))) {
   await ktx("plantes-c", await brut(path.join(M, "plantes-couleur.png"), 1024), { srgb: true, q: 170 });
@@ -69,7 +70,7 @@ async function modele(src, dst, { couleurs = false, garde = false } = {}) {
   if (couleurs) for (const m of racine.listMeshes()) for (const p of m.listPrimitives()) { const a = p.getAttribute("TEXCOORD_0"); if (!a || m.getName() === "rameaux") continue; const q = new Int16Array(a.getCount() * 2), v = []; let mx = 0; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); for (let j = 0; j < 2; j++) { mx = Math.max(mx, Math.abs(v[j])); q[i * 2 + j] = Math.round(Math.max(-1, Math.min(1, v[j] / 48)) * 32767); } } if (mx > 48) console.log("ATTENTION uv", m.getName(), mx); p.setAttribute("TEXCOORD_0", doc.createAccessor().setType("VEC2").setArray(q).setNormalized(true).setBuffer(racine.listBuffers()[0])); }      // les mètres tiennent sur deux octets
   await doc.transform(F.prune({ keepAttributes: true, keepLeaves: true, propertyTypes: garde ? [PropertyType.ACCESSOR] : undefined }), F.dedup({ propertyTypes: [PropertyType.ACCESSOR] }), F.weld(), F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 14, quantizeColor: 8, quantizationVolume: "scene" }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  await io.write(dst, doc);
+  fs.writeFileSync(dst, gzipSync(await io.writeBinary(doc), { level: 9 }));                    // serré une fois de plus : le jeu le desserre à l'arrivée
   let tri = 0; for (const m of racine.listMeshes()) for (const p of m.listPrimitives()) tri += (p.getIndices()?.getCount() || p.getAttribute("POSITION").getCount()) / 3;
   console.log(path.basename(dst), Math.round(fs.statSync(dst).size / 1024) + " Ko", tri + " triangles", racine.listMeshes().map((m) => m.getName() + ":" + m.listPrimitives().length + "[" + m.listPrimitives()[0].listSemantics().join(" ") + "]").join(" "));
 }

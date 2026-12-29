@@ -24,11 +24,12 @@ export class Corps {
   }
   // ---- poses
   prendre(p, vite) { for (const k in this.cible) this.cible[k] = p[k] || p[k.replace(/_[LR]$/, "")] || [0, 0, 0]; const h = p.bassin || [0, 0, 0]; this.hancheV.set(h[0], h[1], h[2]); if (vite === 0) for (const k in this.pose) this.pose[k] = [...this.cible[k]], this.hanche.copy(this.hancheV); else if (vite) this.vitesse = vite; }
-  jouer(nom, { fondu = 0.45, une = false, vitesse = 1 } = {}) {
-    const n = this.clips[nom]; if (!n) { this.poidsVise = 0; return false; } this.poidsVise = 1; if (this.actuel === n) return true;
-    n.reset(); n.setLoop(une ? T.LoopOnce : T.LoopRepeat, une ? 1 : Infinity); n.clampWhenFinished = une; n.timeScale = vitesse; n.enabled = true; n.setEffectiveWeight(1); n.play(); if (this.actuel) this.actuel.crossFadeTo(n, fondu, false); this.actuel = n; return true;
+  jouer(nom, { fondu = 0.45, une = false, vitesse = 1, phase = null } = {}) {
+    const n = this.clips[nom]; if (!n) { this.poidsVise = 0; return false; } this.poidsVise = 1; if (this.actuel === n) { n.timeScale = vitesse; return true; }
+    n.reset(); if (phase !== null) n.time = (phase % 1) * n.getClip().duration; n.setLoop(une ? T.LoopOnce : T.LoopRepeat, une ? 1 : Infinity); n.clampWhenFinished = une; n.timeScale = vitesse; n.enabled = true; n.setEffectiveWeight(1); n.play(); if (this.actuel) this.actuel.crossFadeTo(n, fondu, false); this.actuel = n; return true;
   }
   lacher() { this.poidsVise = 0; }
+  phase() { return this.actuel ? this.actuel.time / this.actuel.getClip().duration : 0; }
   point(nom, v = V()) { return this.os[nom] ? this.os[nom].getWorldPosition(v) : v.copy(this.racine.position).setY(this.racine.position.y + 1.4); }
   mainVers(s, p, f = 1) { this.main[s] ||= { p: V(), f: 0, v: 0 }; if (p) this.main[s].p.copy(p); this.main[s].v = p ? f : 0; }
 
@@ -108,7 +109,7 @@ export function habiller(racine, ici, vraie = {}) {
     if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;
     o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.55 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: /laine|atlas/.test(n) ? 1 : 0 });
-    o.frustumCulled = false; o.layers.enable(1);
+    o.frustumCulled = false; o.userData.ombre = !tete && !oeil && !poil;      // la capuche suffit à l'ombre de la tête
   });
 }
 

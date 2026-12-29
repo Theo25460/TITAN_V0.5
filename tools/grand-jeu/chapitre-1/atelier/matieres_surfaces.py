@@ -221,19 +221,19 @@ def roche():
     Y, X = np.mgrid[0:n, 0:n].astype(F) / n
     w1, w2 = spectre(n, 2, 24, 1.8, 1) * 0.0060, spectre(n, 2, 24, 1.8, 2) * 0.0060
     v1, v2 = spectre(n, 16, 260, 1.35, 3) * 0.0013, spectre(n, 16, 260, 1.35, 4) * 0.0013
-    # grands blocs, puis pans d'éclatement de plus en plus petits ; Y ou X ajoutés : familles de cassures obliques
-    A, _ = facettes(n, 13, 10, (1.0, 1.5), 210, 30, w1 + v1 + Y, w2 + v2, 700)
-    B, eb = pans(n, 90, 11, (1.0, 1.7), 330, 15, w1 + v1 + Y, w2 + v2, 500)
-    C, ec = pans(n, 900, 12, (1.7, 1.0), 380, 5.0, w1 + v1 * 1.3, w2 + v2 * 1.3 + X, 1500)
-    D, ed = pans(n, 9000, 13, (1.2, 1.0), 330, 1.5, v1 + Y, v2, 4000)
+    # grands blocs, puis pans d'éclatement de plus en plus petits , sans sens privilégié : un rocher se voit de tous les côtés
+    A, _ = facettes(n, 13, 10, (1.0, 1.5), 210, 30, w1 + v1, w2 + v2, 700)
+    B, eb = pans(n, 90, 11, (1.0, 1.7), 330, 15, w1 + v1, w2 + v2, 500)
+    C, ec = pans(n, 900, 12, (1.7, 1.0), 380, 5.0, w1 + v1 * 1.3, w2 + v2 * 1.3, 1500)
+    D, ed = pans(n, 9000, 13, (1.2, 1.0), 330, 1.5, v1, v2, 4000)
     gros, moyen, fin = spectre(n, 2, 20, 1.8, 5), spectre(n, 12, 140, 1.5, 6), spectre(n, 60, 700, 1.1, 7)
     grain = spectre(n, 90, 1000, 0.75, 8)
     casse = doux(-0.6, 0.8, spectre(n, 2, 10, 1.5, 9))        # zones fraîchement cassées, zones polies par l'eau
     rel = 0.85 * A + B * (0.75 + 0.45 * casse) + C * (0.35 + 0.85 * casse) + D * (0.25 + 0.75 * casse) + 5 * gros + 1.5 * moyen + 0.62 * fin + 0.26 * grain
     # ressauts : dalles décalées le long de cassures presque droites, ouvertes par endroits seulement
     ouv = spectre(n, 3, 14, 1.4, 23)
-    [f1, f2], fi, _ = cellules(n, 9, 21, etire=(1.0, 2.6), wx=w1 * 1.2 + v1 + Y, wy=w2 + v2)
-    [g1, g2], gi, _ = cellules(n, 26, 22, etire=(3.0, 1.0), wx=w1 + v1, wy=w2 * 1.2 + v2 + X)
+    [f1, f2], fi, _ = cellules(n, 9, 21, etire=(1.0, 1.35), wx=w1 * 1.2 + v1, wy=w2 + v2)
+    [g1, g2], gi, _ = cellules(n, 26, 22, etire=(1.4, 1.0), wx=w1 + v1, wy=w2 * 1.2 + v2)
     d1, d2 = (f2 - f1) * T * 500, (g2 - g1) * T * 500
     h1, h2 = np.random.default_rng(31).normal(0, 17, 9), np.random.default_rng(32).normal(0, 9, 26)
     rel = rel + h1[fi] + h2[gi]
@@ -256,7 +256,7 @@ def roche():
     alb = alb * (1 + 0.16 * doux(1.4, 0.1, ec) * casse)[..., None]
     rou = doux(1.0, 2.2, spectre(n, 3, 40, 1.5, 44, etire=(1, 1.6)) + 0.6 * cav2)
     alb = melange(alb, alb * np.array([1.15, .86, .60], F), rou * 0.65)
-    coul = doux(0.9, 2.2, spectre(n, 4, 70, 1.35, 45, etire=(1, 6)) + 0.6 * gros)
+    coul = doux(0.9, 2.2, spectre(n, 4, 70, 1.35, 45, etire=(1, 1.8)) + 0.6 * gros)
     alb = alb * (1 - 0.34 * coul)[..., None]
     alb = melange(alb, np.array([.040, .034, .027], F), np.clip(fis * 1.3 + fis2 * 0.9, 0, 1) * 0.85)
     permis = (1 - np.clip(fis * 3 + fis2 * 2, 0, 1)) * (1 - 0.8 * coul)
