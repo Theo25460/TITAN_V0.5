@@ -214,37 +214,82 @@ class Debout:
     def cape_au_feu(s, d, c):
         """Assise, penchée vers le feu : la cape passe par-dessus les cuisses et le dos au lieu de les laisser percer."""
         import isaure_finition as Fi
-        c.poser(TR.posture_assise(c, {k: np.asarray(q, float) for k, q in TR.BASE.items()}))
-        L, T_ = TR.etat(c)
-        for q in 'LR':
-            i, h = TR.NOMS.index(f'eye_{q}'), TR.NOMS.index('head')
-            L[i], T_[i] = L[h], T_[h]
-        S = s.suit(s.V, L, T_)
         k, inv, M = Fi.voisins(d, Fi.CAPE)
-        x = np.zeros((M.shape[0], 3))
-        x[inv] = S[k]
-        x0, F = x.copy(), s.F
-        obst = []
-        for piece in (Fi.PANTALON, Fi.GILET):
-            f = F[(s.P[F] == piece).all(1)]
-            a = np.unique(f)
-            rg = np.zeros(len(S), int)
-            rg[a] = np.arange(len(a))
-            obst.append((S[a], rg[f]))
-        for tour in range(6):
-            y = x
-            for V_, f in obst:
-                y = Fi.dehors(y, V_, f, .016, 1)
-            dx = y - x0
-            for _ in range(3):                                                 # le drap suit en entier, pas point par point
-                dx = np.where(np.linalg.norm(y - x0, axis=1, keepdims=True) > .004, dx * .7 + (M @ dx) * .3, M @ dx)
-            x = x0 + dx
+        F, n = s.F, M.shape[0]
+        zb = np.zeros(n)
+        zb[inv] = s.V[k, 2]
+        detend = (Fi.lisse(.40, .56, zb) * Fi.lisse(1.02, .86, zb))[:, None]     # la taille : c'est là que l'étoffe se pinçait
         D = np.zeros_like(s.V)
-        But = S.copy()
-        But[k] = x[inv]
-        D[k] = s.inverse(But, L, T_)[k]
-        e = np.linalg.norm(x - x0, axis=1)
-        print('cape au feu : déplacée de', round(float(e.max()) * 1000), 'mm au plus,', int((e > .004).sum()), 'points')
+        droite = dict(TR.BASE, bassin=(4, 0, 0), thorax=(12, 2, 1), tete=(14, 3, 8))
+        for q, (pose, tours) in enumerate(((TR.BASE, 26), (droite, 8), (TR.BASE, 5), (droite, 3))):
+            c.poser(TR.posture_assise(c, {a: np.asarray(b, float) for a, b in pose.items()}))
+            L, T_ = TR.etat(c)
+            for e in 'LR':
+                i, h = TR.NOMS.index(f'eye_{e}'), TR.NOMS.index('head')
+                L[i], T_[i] = L[h], T_[h]
+            S = s.suit(s.V + D, L, T_)
+            x = np.zeros((n, 3))
+            x[inv] = S[k]
+            x0, obst = x.copy(), []
+            for piece in (Fi.PANTALON, Fi.GILET, Fi.CEINTURE):
+                f = F[(s.P[F] == piece).all(1)]
+                a = np.unique(f)
+                rg = np.zeros(len(S), int)
+                rg[a] = np.arange(len(a))
+                obst.append((S[a], rg[f]))
+            from mathutils import Vector
+            from mathutils.bvhtree import BVHTree
+            tout = [BVHTree.FromPolygons(V_.tolist(), f.tolist()) for V_, f in obst]
+            b0 = S[(s.P == Fi.CEINTURE)].mean(0)                               # l'axe du corps, de la ceinture vers la poitrine
+            hanches, buste = b0 + [0, 0, -.16], b0 + [0, -.10, .26]
+            u = (buste - hanches) / np.linalg.norm(buste - hanches)
+
+            def rayonne(x):
+                """Le dos et les flancs : jamais plus près de l'axe que le corps lui-même, aussi profond que soit l'enfoncement."""
+                h = np.clip((x - hanches) @ u, 0, .42)
+                o = hanches + h[:, None] * u
+                e = x - o
+                R = np.linalg.norm(e, axis=1)
+                e = e / R[:, None]
+                y = x.copy()
+                for i in np.flatnonzero((detend[:, 0] > .02) & (e[:, 1] > -.10) & (np.abs((x - o) @ u) < .06) & (R < .30)):
+                    m = 0.
+                    for B in tout:
+                        q_, dq = Vector(o[i]), 0.
+                        for _ in range(4):
+                            p_, _, _, g = B.ray_cast(q_, Vector(e[i]), .26 - dq)
+                            if p_ is None:
+                                break
+                            dq += g + 1e-4
+                            m = max(m, dq)
+                            q_ = p_ + Vector(e[i]) * 1e-4
+                    if m and R[i] < m + .040:                       # le drap n'a qu'un point tous les 4 cm : la marge couvre la corde de l'arc
+                        y[i] = o[i] + e[i] * (m + .040)
+                return y
+
+            for t in range(tours):
+                if q == 0:
+                    for _ in range(2):                                         # lisser puis regonfler : l'étoffe se détend sans rétrécir
+                        x = x * (1 - detend * .60) + (M @ x) * detend * .60
+                        x = x * (1 + detend * .56) - (M @ x) * detend * .56
+                y = x
+                if t % 3 == 2 or t > tours - 4:
+                    for V_, f in obst:
+                        y = Fi.dehors(y, V_, f, .020, 1)
+                    y = rayonne(y)
+                dx = y - x0
+                for _ in range(2):                                             # le drap suit en entier, pas point par point
+                    dx = np.where(np.linalg.norm(y - x0, axis=1, keepdims=True) > .004, dx * .7 + (M @ dx) * .3, M @ dx)
+                x = x0 + dx
+            for _ in range(2):
+                for V_, f in obst:
+                    x = Fi.dehors(x, V_, f, .012, 1)
+                x = rayonne(x)
+            But = S.copy()
+            But[k] = x[inv]
+            D[k] = s.inverse(But, L, T_)[k]
+            e = np.linalg.norm(x - x0, axis=1)
+            print('cape au feu :', q, 'déplacée de', round(float(e.max()) * 1000), 'mm au plus,', int((e > .004).sum()), 'points')
         s.formes.append(('cape_feu', D))
 
     def corps_formes(s):
