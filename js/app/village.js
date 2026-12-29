@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
-  const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
+  const T = (cle, v) => { const dit = UI.texte(`village.${cle}`, v); return v?.n >= 1000 ? dit.replace(String(v.n), root.TitanFormat.number(v.n)) : dit; }, E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
   const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", TEXTES = ["/js/core/village-souvenirs.js?v=1", "/js/core/village-lettres.js?v=1"];
   const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
@@ -105,7 +105,7 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);
-      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.temps ? `<p class="t-secondaire" data-temps>${ecrire(f.temps)}</p>` : ""}${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
+      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.temps ? `<p class="t-secondaire" data-delai>${ecrire(f.temps)}</p>` : ""}${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
     }),
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {

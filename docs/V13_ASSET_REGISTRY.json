@@ -59083,6 +59083,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/core/village-phrases.js",
           "lines": [
             1795
@@ -59093,6 +59100,13 @@
           "source": "js/core/village-souvenirs.js",
           "lines": [
             249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
           ],
           "evidence": "literal"
         },
@@ -59127,8 +59141,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/core/village-lettres.js",
           "js/core/village-phrases.js",
           "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
           "mobile/src/core/web/village-phrases.js",
           "mobile/src/core/web/village-souvenirs.js"
         ]
@@ -120938,6 +120954,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/core/village-phrases.js",
           "lines": [
             1795
@@ -120948,6 +120971,13 @@
           "source": "js/core/village-souvenirs.js",
           "lines": [
             249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
           ],
           "evidence": "literal"
         },
@@ -120982,8 +121012,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/core/village-lettres.js",
           "js/core/village-phrases.js",
           "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
           "mobile/src/core/web/village-phrases.js",
           "mobile/src/core/web/village-souvenirs.js"
         ]
@@ -121291,7 +121323,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98184,
-      "version": "sha256:18dfc2729d5a85aa0b838ba28f9226e732b7443c0a4ee574e4cda3943f9684c5",
+      "version": "sha256:5cfc9fbdd87641880a2de8fd2db3df0e202cb5762fef7e8695a2cee23313089f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121416,8 +121448,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 45830,
-      "version": "sha256:b0cb29e9585551aeaa7b9dc82c1e87b155a90afb0be7275632b9dee5bdb10899",
+      "bytes": 46137,
+      "version": "sha256:adbfa488f47e2207f837c5eef65b6430bebf2bc8dff0f849186a6589b2273d8b",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -126216,6 +126248,11 @@
     },
     {
       "source": "js/app/analytics.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/annonces.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },

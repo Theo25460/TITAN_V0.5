@@ -67,6 +67,19 @@ test("la fiche d'un habitant : ce qu'il dit, qui il est, depuis quand ; ceux qui
   await axe(page);
 });
 
+test("un bâtiment : combien de temps à ton rythme, en petit, sous son niveau", async (t) => {
+  const depart = await partie({ il_y_a: 60, actifs: Array.from({ length: 30 }, (_, i) => i * 2), pieces: 5000, fin: (e) => ({ ...e, paye: e.ouvert, progres: { ...e.progres, etapes: 60 } }) });
+  const { page } = await village(t, { depart });
+  await page.waitForFunction(() => window.TitanVillageLettres && window.TitanVillageEtat.dossier()?.complet);
+  assert.match(await page.locator("header").first().innerText(), /\d\s\d{3} pièces/, "les milliers sont séparés, comme dans l'application");
+  await page.locator('[data-rang="batir"]').click();
+  await feuille(page).locator('[data-id="forge"]').click();
+  const delai = feuille(page).locator("[data-delai]");
+  assert.match(await texte(delai), /^Environ .+ à ton rythme$/);
+  assert.ok(await delai.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) <= 16);
+  await axe(page);
+});
+
 test("l'album s'ouvre depuis l'arbre ; sans TITAN+, la première page entière, puis une seule invitation", async (t) => {
   const { page } = await village(t);
   await page.locator('[data-rang="souvenirs"]').click();
