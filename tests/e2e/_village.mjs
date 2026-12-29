@@ -6,7 +6,7 @@ import { completer } from "./_completer.mjs";
 import { enTetes } from "../../tools/lib/en-tetes.mjs";
 export { demarrer, etat, plat, feuille, refermee, axe } from "./_aventure.mjs";
 
-/* Dans la page : le serveur garde le village du compte (localStorage). window.villageSrv.mode : "" | "echec" | "absente" | un code de refus. */
+/* Dans la page : le serveur garde le village du compte (localStorage). window.villageSrv.mode : "" | "echec" | "muette" (la mémoire et le journal seuls) | "absente" | un code de refus. */
 function serveurVillage({ depart, mode, seances, lignes, masques, plus, recu }) {
   const CLE = "__serveur_village", lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
   if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, lignes, masques, memoire: [], recu: { lettres: [], longs: [], pages: [], bilans: [], ...recu }, plus, mode });
@@ -18,7 +18,7 @@ function serveurVillage({ depart, mode, seances, lignes, masques, plus, recu }) 
       const s = lire(), V = window.TitanVillageMoteur, jour = window.TitanFormat.dateKey(new Date());
       s.appels.push(nom);
       ecrire(s);
-      if (s.mode === "echec") throw new TypeError("Failed to fetch");
+      if (s.mode === "echec" || (s.mode === "muette" && /_(memory|journal)_v1$/.test(nom))) throw new TypeError("Failed to fetch");
       if (s.mode === "absente") return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
       if (nom === "titan_village_seen_v1") { s.vu = p.p_seen; ecrire(s); return { data: s.vu, error: null }; }
       if (nom === "titan_village_memory_v1") {
