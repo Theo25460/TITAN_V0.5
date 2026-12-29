@@ -88,21 +88,30 @@ test("la colonne : le bouton, quatre groupes, Espace coach pour un coach, Régla
   }
 });
 
+// F39 : « Espace coach » n'a plus qu'une entrée visible. Ses deux portes d'avant, Profil et Mon coach, en font une : le Profil au téléphone, la
+// colonne sur ordinateur. La règle tenue reste la même : le lien, le titre et l'adresse disent la même chose, et le retour revient.
 test("« Mon coach » d'un côté, « Espace coach » de l'autre : le lien, le titre et l'adresse disent la même chose, et le retour les relie", async () => {
   const { page, context, aller } = await ouvrir({ nom: "regulier" });
   try {
     await aller("/profile");
     await page.getByRole("link", { name: "Mon coach" }).click();
     await page.waitForURL(/\/coaching$/);
-    // L8 : deux pages, plus deux onglets. Mon coach mène à l'espace coach par une rangée, et le retour revient.
+    // L8 : deux pages, plus deux onglets.
     await page.locator("[data-co-card]").waitFor();
     assert.equal(await page.locator("main h1").innerText(), "Mon coach");
-    await page.locator("main").getByRole("link", { name: "Espace coach", exact: true }).click();
-    assert.equal(await page.locator("main h1").innerText(), "Espace coach");
-    assert.equal(await adresse(page), "/coaching?vue=coach");
-    await page.goBack();
-    await page.waitForFunction(() => document.querySelector("main h1").textContent === "Mon coach");
     assert.equal(await adresse(page), "/coaching");
+    const espace = () => page.getByRole("link", { name: "Espace coach", exact: true }).filter({ visible: true });
+    const large = page.viewportSize().width >= 1100;
+    assert.equal(await espace().count(), large ? 1 : 0, "Mon coach ne la répète pas");
+    await page.goBack();
+    await page.waitForURL("**/profile");
+    await page.locator('[data-rangee="coach"]').waitFor();
+    assert.equal(await espace().count(), 1, "une seule entrée visible");
+    await espace().click();
+    await page.waitForURL("**/coaching?vue=coach");
+    await page.waitForFunction(() => document.querySelector("main h1")?.textContent === "Espace coach");
+    await page.goBack();
+    await page.waitForURL("**/profile");
   } finally { await context.close(); }
 });
 

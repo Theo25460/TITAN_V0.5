@@ -59,7 +59,7 @@
     entree: {
       titre: "Par quoi commences-tu ?",
       sports: "Sports",
-      noter: "Noter une séance : {sport}",
+      noter: "Nouvelle séance : {sport}",
       chercher: "Chercher",
       chercherTous: "Chercher parmi tous les sports",
       importer: "Importer",

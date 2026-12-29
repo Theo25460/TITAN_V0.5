@@ -86,7 +86,7 @@ test("AID-04 : une adresse jamais ouverte ici garde la navigation, une phrase et
       if (taille > 100) await page.addStyleTag({ content: `html { font-size: ${taille}%; }` });
       assert.equal(plat(await page.locator("[data-bandeau]").innerText()), PHRASE);
       assert.equal(await page.locator("main .bt.j").count(), 1, "un seul bouton plein");
-      assert.equal(await page.getByRole("link", { name: "Nouvelle séance" }).getAttribute("href"), "/training");
+      assert.equal(await page.getByRole("main").getByRole("link", { name: "Nouvelle séance" }).getAttribute("href"), "/training", "le même nom que dans le menu (F39)");
       assert.equal(await page.getByRole("navigation", { name: /navigation/i }).filter({ visible: true }).getByRole("link", { name: "Accueil", exact: true }).count(), 1, `${largeur} : la navigation reste`);
       assert.equal(await page.locator('script[src*="ga4"], [data-ga4-consent], #titan-ga4-consent').count(), 0, "aucun bandeau de consentement");
       const m = await page.evaluate(() => ({ deborde: document.documentElement.scrollWidth - innerWidth, mots: document.querySelector("main").innerText.split(/\s+/).filter(Boolean).length }));
@@ -197,7 +197,7 @@ for (const compte of [true, false]) test(`AID-04 : ${compte ? "avec" : "sans"} c
     assert.equal(page.url(), demandee);
     await page.getByRole("heading", { name: "Pas de réseau" }).waitFor();
 
-    await page.getByRole("link", { name: "Nouvelle séance" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Nouvelle séance" }).click();
     await page.waitForURL("**/training");
     await page.waitForFunction(() => window.state?.user && window.TitanQueue);
     if (compte) await page.evaluate(() => { const fx = window.__connected.fx; window.__garde = fx.rpc.titan_submit_training_session; delete fx.rpc.titan_submit_training_session; });

@@ -56,7 +56,7 @@
   .cr-main[data-vue="carte"][data-atlas-ouvert]::before { height: calc(var(--at-tete-h, 6rem) + 36px); background: linear-gradient(var(--fond), var(--fond)) top / 100% var(--at-tete-h, 6rem) no-repeat, linear-gradient(var(--fond), transparent) bottom / 100% 36px no-repeat; }
 }
 /* Avec le hameau, les outils prennent la ligne : le nom et sa phrase vont dessous, sur toute la largeur, au lieu de s'écraser à côté. */
-@media (max-width: 699.98px) { .cr-main[data-atlas-ouvert] > .asc-page-head:has([data-vers="hameau"]) > .cr-nom { flex-basis: 100%; } .cr-main[data-atlas-ouvert] > .asc-page-head > .cr-outils { margin-inline-start: auto; } }
+@media (max-width: 699.98px) { .cr-main[data-atlas-ouvert] > .asc-page-head:has([data-vers="hameau"]) > .cr-nom { flex-basis: 100%; padding-inline-start: 0; } .cr-main[data-atlas-ouvert] > .asc-page-head > .cr-outils { margin-inline-start: auto; } }
 .at-loupe { position: absolute; z-index: 1; right: 12px; bottom: calc(var(--mission-h, 224px) + 24px); display: grid; border-radius: var(--r-moyen); background: var(--voile); }
 /* Au doigt, on pince : il ne reste que « Revenir à toi ». */
 @media (pointer: coarse) { .at-loupe > :not([data-at="recentrer"]) { display: none; } }
