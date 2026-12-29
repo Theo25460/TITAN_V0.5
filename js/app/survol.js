@@ -9,6 +9,14 @@
   const RELIEF = "survol-relief", PENCHE = 62, EXAGERE = 1.35, MAX_TRAITS = 1200, MAX_DEVINE = 260;
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /** Sans carte graphique (machine distante, pilote refusé), le navigateur dessine lui-même et la page attend chaque image. Lu ici, envoyé nulle part. */
+  const sansGraphique = (gl) => {
+    const x = gl?.getExtension("WEBGL_debug_renderer_info");
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl?.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ""));
+  };
+  /** Le côté de l'image posée sur chaque morceau de relief. MapLibre en prend 2048 : là, le premier dessin figeait la page une seconde à la fois. */
+  const LEGER = 512;
+
   /** Vers où l'on va à cette distance : la direction du tracé un peu plus loin, pas celle du dernier point. */
   function cap(s, m) {
     const avance = Math.max(150, Math.min(700, s.total * .05)), a = C.au(s, Math.max(0, Math.min(m, s.total - avance) - avance * .3)), b = C.au(s, Math.min(s.total, m + avance));
@@ -115,6 +123,8 @@
       // Une source à part pour le sol : l'ombrage et le relief lisent les mêmes fichiers, pas aux mêmes zooms.
       carte.addSource(RELIEF, { ...source, attribution: "" });
       carte.setTerrain({ source: RELIEF, exaggeration: EXAGERE });
+      const pose = carte.painter?.renderToTexture;
+      if (pose?.rttSize > LEGER && sansGraphique(carte.painter.context?.gl)) pose.rttSize = LEGER;
       carte.setSky?.({ "sky-color": jeton("--eau"), "horizon-color": fond, "fog-color": fond, "sky-horizon-blend": .6, "horizon-fog-blend": .5, "fog-ground-blend": .85 });
       const devant = carte.getStyle().layers.find((l) => l.type === "symbol")?.id, rond = { "line-cap": "round", "line-join": "round" }, tout = C.collection(s.tronc.filter(([a, b]) => b > a).map(([a, b]) => C.trait(s.points.slice(a, b + 1))));
       carte.addSource("sv-tout", { type: "geojson", data: tout });
@@ -136,22 +146,21 @@
       if (!calme()) jouer(true);
     }
     curseur.addEventListener("input", () => { if (joue) jouer(false); m = Number(curseur.value) / 1000 * s.total; montrer(); });
-    d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("button") : null; if (b === bouton) jouer(!joue); else if (b?.hasAttribute("data-sv-fermer")) { d.close(); finir(); } });
+    d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("button") : null; if (b === bouton) jouer(!joue); else if (b?.hasAttribute("data-sv-fermer")) d.close(); });
     // Un onglet caché ne tourne pas dans le vide.
     const cache = () => { if (document.hidden && joue) jouer(false); };
     document.addEventListener("visibilitychange", cache);
     /* Fermer rend la place tout de suite. L'événement « close » attend une image, et rendre la carte attend la carte graphique :
-       sur un appareil chargé, la page restait figée une seconde ou plus. La carte s'en va donc après, hors de la page. */
+       sur un appareil chargé, la page restait figée une seconde ou plus. La carte s'en va donc après, hors de la page.
+       La fermeture se lit sur l'attribut « open » : le bouton, Échap et le retour passent tous par là, dans le geste même. */
+    const veille = new MutationObserver(() => { if (!d.open) finir(); });
     function finir() {
       if (fini) return;
-      fini = true; joue = false; cancelAnimationFrame(image); document.removeEventListener("visibilitychange", cache); d.remove();
+      fini = true; veille.disconnect(); joue = false; cancelAnimationFrame(image); document.removeEventListener("visibilitychange", cache); d.remove();
       if (actif?.isConnected) actif.focus({ preventScroll: true }); else /** @type {HTMLElement|null} */ (document.querySelector("[data-revoir]"))?.focus({ preventScroll: true });
       const rendue = carte; carte = null; if (rendue) setTimeout(() => rendue.remove());
     }
-    d.addEventListener("close", finir, { once: true });
-    // Échap ou le retour du téléphone : la boîte se ferme juste après cet événement.
-    d.addEventListener("cancel", () => setTimeout(() => { if (!d.open) finir(); }));
-    d.showModal(); UI.suivreRetour(d); dire();
+    d.showModal(); veille.observe(d, { attributes: true, attributeFilter: ["open"] }); UI.suivreRetour(d); dire();
     naitre().catch(() => { if (!fini) { d.close(); UI.message({ texte: T("panne") }); } });
     return d;
   }

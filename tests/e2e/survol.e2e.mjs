@@ -56,7 +56,7 @@ test("fermer rend la place tout de suite, sans attendre la carte graphique ; Éc
     await bouton(page).waitFor({ timeout: 20000 });
     const adresse = page.url(), ouvre = async () => { await bouton(page).click(); await pret(page); };
     await ouvre();
-    assert.deepEqual(await page.evaluate(() => { /** @type {any} */ (document.querySelector("[data-sv-fermer]")).click(); return [document.querySelectorAll("dialog.sv").length, document.activeElement.hasAttribute("data-revoir")]; }), [0, true], "dans le geste même, avant toute nouvelle image");
+    assert.deepEqual(await page.evaluate(async () => { /** @type {any} */ (document.querySelector("[data-sv-fermer]")).click(); await null; return [document.querySelectorAll("dialog.sv").length, document.activeElement.hasAttribute("data-revoir")]; }), [0, true], "dans le geste même, avant toute nouvelle image");
     for (const geste of [() => page.keyboard.press("Escape"), () => page.goBack()]) {
       await ouvre(); await geste();
       await page.locator("dialog.sv").waitFor({ state: "detached" });
