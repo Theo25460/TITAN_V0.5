@@ -10,7 +10,7 @@
   "use strict";
   const SIGNE = "titan-village", VERSION = 1;
   /** Ce que le jeu peut faire ouvrir à la page : ses feuilles, ou l'écran d'une séance. Jamais une adresse. */
-  const QUOI = Object.freeze(["seance", "batir", "vague", "reparer", "gens", "quete", "autres", "liste", "souvenirs", "taniere"]);
+  const QUOI = Object.freeze(["seance", "batir", "vague", "reparer", "gens", "quete", "autres", "liste", "souvenirs", "taniere", "boite"]);
   const NOM = /^[a-z][a-z0-9-]{0,47}$/, DITE = /^[a-z0-9/-]{1,80}$/, N_MAX = 1e9;
   /** Un souvenir de l'arbre, une séance, un jour : les mêmes formes que titan_village_memory_v1. La page vérifie ensuite que la séance est bien à la personne. */
   const SOUVENIR = /^(?:seance [A-Za-z0-9_:-]{1,64}|village [a-z0-9-]{1,40})$/, SEANCE = /^[A-Za-z0-9_:-]{1,64}$/, JOUR = /^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, REMIS_MAX = 50;

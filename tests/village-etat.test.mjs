@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-phrases.js", "js/core/village-souvenirs.js", "js/core/village-arbre.js", "js/core/village-lettres.js", "js/core/village-courrier.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
+const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-phrases.js", "js/core/village-souvenirs.js", "js/core/village-arbre.js", "js/core/village-lettres.js", "js/core/village-courrier.js", "js/core/annonces.js", "js/app/annonces.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
 const pur = (x) => JSON.parse(JSON.stringify(x)); // les objets viennent d'un autre contexte
 const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000000000", LUNDI = "2027-01-04";
 const jourN = (n) => new Date(Date.parse(`${LUNDI}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -23,7 +23,7 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
     crypto: { randomUUID: () => crypto.randomUUID(), getRandomValues: (t) => crypto.getRandomValues(t) },
     addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:village-updated") vus.push(pur(e.detail)); return evenements.dispatchEvent(e); },
     localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (etat.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
-    state: { user: { id, credits: 200 }, history }, saveState() {}, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.village" ? drapeau : d) },
+    state: { user: { id, credits: 200 }, history }, saveState() {}, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, navigator: { onLine: true }, titanAnnonces: () => w.TitanAnnoncesPage.rafraichir(), titanFlags: { enabled: (k, d) => (k === "screens.village" ? drapeau : d) },
     TitanFormat: { dateKey: (d) => new Date(d).toISOString().slice(0, 10) }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) }, TitanSports: { label: (s) => s }, TitanData: { logs: () => w.state.history },
   };
   w.window = w; w.globalThis = w;
@@ -390,7 +390,8 @@ test("les annonces : relues une fois par heure au plus, gardées pendant une pan
   assert.equal(f.E.courriersNeufs(), mots);
   f.horloge.n = 41; f.etat.panne = true;
   await f.E.relever(textes);
-  assert.equal(f.E.annonces().length, 1);
+  assert.equal(f.w.TitanAnnoncesPage.toutes().length, 1);
+  assert.ok(f.E.courrier().some((x) => x.id === "annonce/a"));
 });
 test("une réponse à une lettre, une page ouverte : gardées ici tout de suite, au compte ensuite, même après une panne", async () => {
   const f = await vieux();

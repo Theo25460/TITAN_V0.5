@@ -7,9 +7,9 @@ import { enTetes } from "../../tools/lib/en-tetes.mjs";
 export { demarrer, etat, plat, feuille, refermee, axe } from "./_aventure.mjs";
 
 /* Dans la page : le serveur garde le village du compte (localStorage). window.villageSrv.mode : "" | "echec" | "absente" | un code de refus. */
-function serveurVillage({ depart, mode, seances, lignes, masques }) {
+function serveurVillage({ depart, mode, seances, lignes, masques, plus, recu }) {
   const CLE = "__serveur_village", lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
-  if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, lignes, masques, memoire: [], mode });
+  if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, lignes, masques, memoire: [], recu: { lettres: [], longs: [], pages: [], bilans: [], ...recu }, plus, mode });
   window.villageSrv = { get tout() { return lire(); }, set mode(m) { ecrire({ ...lire(), mode: m }); } };
   const client = window.titanClient || window.initTitanSupabaseClient(), direct = client.rpc.bind(client);
   client.rpc = (nom, p) => {
@@ -23,9 +23,14 @@ function serveurVillage({ depart, mode, seances, lignes, masques }) {
       if (nom === "titan_village_seen_v1") { s.vu = p.p_seen; ecrire(s); return { data: s.vu, error: null }; }
       if (nom === "titan_village_memory_v1") {
         if (p.p_add) s.memoire.push(p.p_add);
-        s.masques = [...s.masques.filter((x) => !p.p_add?.remettre.includes(x)), ...(p.p_add?.masquer || []).filter((x) => !s.masques.includes(x))];
+        s.masques = [...s.masques.filter((x) => !p.p_add?.remettre?.includes(x)), ...(p.p_add?.masquer || []).filter((x) => !s.masques.includes(x))];
+        // Sans TITAN+, une nouvelle lettre, une page ou un bilan est laissé de côté sans rien dire ; ce qui est déjà reçu reste.
+        for (const sorte of ["lettres", "longs", "pages", "bilans"]) for (const x of p.p_add?.[sorte] || []) {
+          const la = s.recu[sorte].find((y) => (y.id || y) === (x.id || x));
+          if (la) { if (x.choix) la.choix ||= x.choix; } else if (s.plus || sorte === "longs") s.recu[sorte].push(x);
+        }
         ecrire(s);
-        return { data: { lettres: [], longs: [], pages: [], bilans: [], masques: s.masques, plus: false }, error: null };
+        return { data: { ...s.recu, masques: s.masques, plus: s.plus }, error: null };
       }
       if (nom === "titan_village_journal_v1") return { data: { version: 1, after: p.p_after, total: s.lignes.length, lines: s.lignes.slice(p.p_after, p.p_after + p.p_limit) }, error: null };
       const act = nom === "titan_village_act_v1";
@@ -83,7 +88,7 @@ export async function partie({ il_y_a = 0, actifs = [], pieces = 200, gestes = [
   return { etat: fin ? fin(etat, { V, jour }) : etat, seances, lignes, V, jour };
 }
 /** cadre : false sert une adresse vide à la place du jeu. reglesDuSite : false enlève celles de la page, qui refusent l'outil d'accessibilité. liste : la personne a choisi la liste. */
-export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, masques = [], ...options } = {}) {
+export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, masques = [], plus = false, recu = {}, ...options } = {}) {
   const p = depart || await partie({ actifs: [0] });
   const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
     if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
@@ -93,7 +98,7 @@ export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = 
     data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`, saisie = id.replace(/^0/, "a"); return { ...structuredClone(modele), id, client_event_id: saisie, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: saisie } }; });
   } });
   if (liste) await f.context.addInitScript(() => { if (window === top) localStorage.setItem("titan_village_liste", "1"); });
-  await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances, lignes: p.lignes || [], masques })});`));
+  await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances, lignes: p.lignes || [], masques, plus, recu })});`));
   if (soin) await f.context.addInitScript((jour) => { if (window === top && !localStorage.getItem("__soin_pose")) { localStorage.setItem("__soin_pose", "1"); localStorage.setItem("__serveur_soin", jour); } }, soin);
   await f.context.route((url) => url.pathname === "/js/app/convalescence.js", (route) => completer(route, `;(${serveurSoin.toString()})();`));
   // Les en-têtes du site publié, sans la règle qui force https : l'essai est servi en http.

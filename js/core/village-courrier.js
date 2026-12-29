@@ -1,5 +1,5 @@
-/* TITAN · Le courrier du village : les annonces de TITAN, le mot de chaque habitant à son arrivée, ses lettres, le bilan du mois et l'album. Pur : ni page, ni réseau,
-   ni horloge. Le site (js/app/village-etat.js, village.js, notifications.js) et l'application s'en servent. Les textes viennent de js/core/village-lettres.js.
+/* TITAN · Le courrier du village : les annonces de TITAN (js/core/annonces.js), le mot de chaque habitant à son arrivée, ses lettres, le bilan du mois et l'album. Pur : ni page, ni réseau,
+   ni horloge. Le site (js/app/village-etat.js, village.js) et l'application s'en servent. Les textes viennent de js/core/village-lettres.js.
    Ce qu'un compte a reçu le suit (titan_village_memory_v1), et l'appareil en garde une copie :
      lettres [{ id, jour, choix? }]   longs [{ id, jour }]   pages ["2027-03-14"]   bilans ["2027-03"]
      attend  la même forme : ce que le compte n'a pas encore reçu     plus  TITAN+, dit par le serveur     lu  cet appareil a déjà lu le compte
@@ -7,35 +7,8 @@
 (function (root) {
   "use strict";
   const L = () => root.TitanVillageLettres;
-  const BOITE = "mailbox", CLOCHE = ["all", "dashboard"], MAINTENANCE = "maintenance", LANGUES = ["en", "de"], PAR_ENVOI = 100, VUS = 300;
+  const PAR_ENVOI = 100, VUS = 300;
   const SORTES = ["lettres", "longs", "pages", "bilans"], nomDe = (x) => (typeof x === "string" ? x : x.id), liste = (v) => (Array.isArray(v) ? v : []);
-
-  /* ---------- Les annonces ---------- */
-  // Un caractère de contrôle ou un retournement du sens d'écriture n'a rien à faire dans une annonce ; un retour à la ligne, si.
-  // eslint-disable-next-line no-control-regex
-  const texte = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, max) : "");
-  /** Une page de TITAN, et elle seule : « /tarifs ». Le reste n'est pas un lien. */
-  const page = (v) => (/^\/(?![/\\])[A-Za-z0-9/_.?=&%#-]{0,300}$/.test(v || "") ? v : null);
-  const jourDe = (quand, decale) => (Number.isFinite(quand) ? new Date(quand - decale * 60000).toISOString().slice(0, 10) : null);
-  /**
-   * Les annonces en cours, prêtes à montrer. Une langue qui manque se lit en français.
-   * lignes : la table « announcements ». maintenant : en millisecondes. decale : getTimezoneOffset() de la personne.
-   * boite : au village. cloche : dans la cloche ; une maintenance y est toujours. bandeau : le jour même d'une maintenance.
-   */
-  function annonces(lignes, { maintenant, decale = 0, langue = "fr" }) {
-    const auj = jourDe(maintenant, decale);
-    return liste(lignes).flatMap((r) => {
-      const debut = Date.parse(r?.starts_at || r?.created_at), fin = r?.ends_at ? Date.parse(r.ends_at) : Infinity;
-      if (!r || r.is_active === false || !Number.isFinite(debut) || debut > maintenant || !(fin > maintenant)) return [];
-      const mots = LANGUES.includes(langue) && r.translations && typeof r.translations === "object" ? r.translations[langue] : null, traduite = mots && texte(mots.title, 120) && texte(mots.message, 2000);
-      const dit = traduite ? mots : r, titre = texte(dit.title, 120), message = texte(dit.message, 2000), href = page(r.cta_url), libelle = texte(traduite ? mots.cta_label : r.cta_label, 40);
-      const maintenance = r.type === MAINTENANCE;
-      return titre && message ? [{
-        id: `annonce/${r.id}`, genre: "annonce", jour: jourDe(debut, decale), titre, texte: message, lien: href && libelle ? { href, libelle } : null, maintenance,
-        boite: r.placement === BOITE, cloche: maintenance || CLOCHE.includes(r.placement), bandeau: maintenance && [jourDe(debut, decale), jourDe(fin, decale)].includes(auj),
-      }] : [];
-    }).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
-  }
 
   /* ---------- Ce que le compte a reçu ---------- */
   const VIDE = () => ({ lettres: [], longs: [], pages: [], bilans: [], attend: {}, plus: false, lu: false, vus: [] });
@@ -97,6 +70,8 @@
     if (mois >= v.ouvert.slice(0, 7) && !m.bilans.includes(mois) && L().bilan({ village: v, seances, complet, mois })) out.bilans = [mois];
     return out;
   }
+  /** Les deux réponses possibles d'une lettre, ou aucune. */
+  const reponses = (id, langue) => (L().M["memoire/langues/index.mjs"].langue(langue).lettres[id]?.choix || []).map((c) => ({ id: c.id, texte: c.reponse }));
   /**
    * Tout le courrier, du plus récent au plus ancien : { id, genre, jour, qui, texte, choix, choisi, titre?, lien?, mois?, neuf }[].
    * Une lettre devenue fausse (une séance supprimée) se corrige ou se retire, sans message. carnet incomplet : ce qui parle de sport attend.
@@ -105,7 +80,7 @@
     const m = memoire || VIDE(), vus = new Set(m.vus), o = { village: v, seances, complet, langue }, out = dites.filter((a) => a.boite).map((a) => ({ ...a, qui: null }));
     for (const jour of new Set(v.evenements.filter((e) => e.type === "habitant").map((e) => e.jour))) for (const x of L().motsDuJour(v, jour, langue)) out.push({ id: x.id, genre: "mot", jour, qui: x.qui, texte: x.texte });
     if (complet) {
-      for (const r of m.lettres) { const x = L().encoreVraie(r, o); if (x) out.push({ id: `lettre/${r.id}`, genre: "lettre", jour: r.jour, qui: x.qui, texte: x.texte, choix: x.choix, choisi: r.choix || null, lettre: r.id }); }
+      for (const r of m.lettres) { const x = L().encoreVraie(r, o); if (x) out.push({ id: `lettre/${r.id}`, genre: "lettre", jour: r.jour, qui: r.id.split("/")[0], texte: x.texte, choix: reponses(r.id, langue), choisi: r.choix || null, lettre: r.id }); }
       for (const mois of m.bilans) { const x = L().bilan({ ...o, mois }); if (x) out.push({ id: `bilan/${mois}`, genre: "bilan", jour: premierApres(mois), qui: x.qui, texte: x.texte, mois }); }
     }
     return out.map((x) => ({ ...x, neuf: !vus.has(x.id) })).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
@@ -120,10 +95,10 @@
   /** Ce que dit un habitant qui se souvient de plus loin, ou null. */
   const long = ({ habitant, v, seances, complet, jour, memoire, langue = "fr" }) => {
     const m = memoire || VIDE();
-    return L().souvenirLong({ habitant, village: v, seances, complet, jour, dits: m.longs, recues: m.lettres, langue });
+    return !complet ? null : L().souvenirLong({ habitant, village: v, seances, complet, jour, dits: m.longs, recues: m.lettres, langue });
   };
 
-  const api = { BOITE, VIDE, annonces, ajouter, envoi, recu, voir, suivre, village, duJour, courrier, album, long };
+  const api = { VIDE, ajouter, envoi, recu, voir, suivre, village, duJour, courrier, album, long };
   root.TitanVillageCourrier = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

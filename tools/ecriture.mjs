@@ -71,6 +71,8 @@ export const phrasesLongues = (t) => t.split(/(?<=[.!?…])\s+(?=[\p{Lu}«\d{])|
 const PAGES = readdirSync(RACINE).filter((f) => f.endsWith(".html") && !["admin.html", "sys_core_override_99.html", "dynamic-page.html"].includes(f) && lire(f).includes("/js/app/shell.js"));
 const SCRIPTS = [...dossier("js/app", /\.js$/), ...dossier("js/core", /\.js$/)].filter((f) => !/(adventure-chronicles|-worker)\.js$|js\/app\/(admin|public-)/.test(f));
 const NATIF = dossier("mobile/src/i18n/messages", /^(?!index)\w+\.ts$/);
+/** Les lettres des habitants sont des histoires : leurs phrases ont la longueur qu'il faut. Les mots refusés le restent. */
+const HISTOIRES = ["js/core/village-lettres.js"];
 /** Les nouveaux fichiers : zéro partout, dès aujourd'hui. */
 export const NOUVEAUX = [...dossier("js/ui", /\.js$/), ...dossier("js/textes", /\.js$/), "mobile/src/i18n/messages/ui.ts"];
 
@@ -91,7 +93,7 @@ export function releve() {
   const bilan = {};
   const compter = (f, textes, source) => {
     const bannies = textes.flatMap((t) => BANNIES.filter(([mot, re]) => { re.lastIndex = 0; return !PERMIS[mot]?.includes(f) && re.test(t); }).map(([mot]) => ({ mot, texte: t })));
-    const longues = textes.flatMap(phrasesLongues);
+    const longues = HISTOIRES.includes(f) ? [] : textes.flatMap(phrasesLongues);
     const volets = (source.match(/<details\b/g) || []).length, choix = (source.match(/<select\b/g) || []).length;
     bilan[f] = { bannies, longues, volets, choix };
   };

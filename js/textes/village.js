@@ -188,6 +188,12 @@
       approcheGrande: "La grande ombre arrive {jour}",
       arbre: "Arbre à souvenirs",
       arbreDetail: "Tes premières fois et tes records",
+      boite: "Boîte aux lettres",
+      boiteNeuf: {
+        un: "{n} courrier à lire",
+        plusieurs: "{n} courriers à lire"
+      },
+      boiteRien: "Rien de nouveau",
       taniere: "Trouvailles : {n} sur {sur}",
       taniereNeuve: "Nouvelle trouvaille : {nom}",
       autres: "Autres choix",
@@ -197,6 +203,25 @@
     arbre: {
       titre: "Souvenirs",
       non: "L’arbre ne s’ouvre pas. Réessaie dans un moment."
+    },
+    courrier: {
+      vide: "Pas encore de courrier.",
+      non: "Le courrier n’arrive pas. Réessaie dans un moment.",
+      neuf: "Pas encore lu",
+      mot: "Un mot de {nom}",
+      lettre: "Une lettre de {nom}",
+      bilan: "Le mois raconté par {nom}",
+      reponse: "Ta réponse : {texte}",
+      tout: "Tout le courrier"
+    },
+    album: {
+      titre: "Album",
+      avant: "Page d’avant",
+      apres: "Page d’après",
+      seance: "Voir la séance de ce jour",
+      plus: "TITAN+ garde l’histoire de ton village.",
+      plusDetail: "La première page est à toi. Tes séances et tes souvenirs aussi.",
+      voirPlus: "Voir TITAN+"
     },
     vague: {
       titre: "La vague",

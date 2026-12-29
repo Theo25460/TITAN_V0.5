@@ -6,7 +6,7 @@
   "use strict";
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
   const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
-  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", SOUVENIRS = "/js/core/village-souvenirs.js?v=1";
+  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", TEXTES = ["/js/core/village-souvenirs.js?v=1", "/js/core/village-lettres.js?v=1"];
   const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
   const grand = (t) => t.charAt(0).toLocaleUpperCase("fr-FR") + t.slice(1), metier = (id) => grand(W().HABITANTS[id].metier);
@@ -19,7 +19,14 @@
   let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null, arbre = null, mots = null, tanier = null;
   /** Hors ligne, le navigateur ne sert pas un cadre isolé depuis le cache du site : la liste prend le relais. Un jeu déjà ouvert continue. */
   const enListe = () => { if (casse || (!cadre && root.navigator.onLine === false)) return true; try { return root.localStorage.getItem(CLE_LISTE) === "1"; } catch { return false; } };
-  const AR = () => root.TitanVillageArbre;
+  const AR = () => root.TitanVillageArbre, C = () => root.TitanVillageCourrier, LE = () => root.TitanVillageLettres;
+  /** Les textes de la mémoire du village (l'arbre, le courrier, l'album) : demandés une fois, quand quelque chose les lit. */
+  const lesTextes = () => (mots ||= Promise.all(TEXTES.map((src) => new Promise((ok, non) => {
+    const s = document.createElement("script");
+    Object.assign(s, { src, async: false, onload: ok, onerror: () => { mots = null; s.remove(); non(new Error("reseau")); } });
+    document.head.append(s);
+  }))));
+  const dateDe = (j, depuis) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(j.slice(0, 4) !== depuis.slice(0, 4) && { year: "numeric" }) }).replace(/^1 /, "1er ");
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
 
   /** Ce que l'écran montre aujourd'hui, ou null. */
@@ -70,6 +77,11 @@
     if (b.attend) return b.attend.habitant ? T("bati.habitant") : b.attend.batiment ? T("bati.apres", { nom: nom(b.attend.batiment) }) : T("bati.niveaux", { n: b.attend.niveaux });
     return ou;
   }
+  /** « Environ deux semaines à ton rythme », ou rien : le rythme ne se dit que s'il est connu, sur tout le carnet. */
+  function tempsDe(id) {
+    const d = E().dossier();
+    return (d?.complet && LE().tempsDeConstruction(E().vue().etat, id, d.seances)) || "";
+  }
   /** Ce que dit la fiche d'un bâtiment, dans la feuille comme dans le jeu. bouton : le seul qui dépense, ou null. */
   function ficheDe(id, x) {
     const b = x.batiments.find((y) => y.id === id), petit = root.TitanVillageMoteur.BATIMENTS[id].prix.length === 1;
@@ -78,7 +90,7 @@
       ou: [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : T("bati.fini")].filter(Boolean).join(". "),
       bouton: b.non === null ? T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }) : null,
       manque: b.non === null || !b.vers ? "" : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
-      alerte: b.fragile ? T("bati.fragile") : "",
+      alerte: b.fragile ? T("bati.fragile") : "", temps: b.vers && !b.attend ? tempsDe(id) : "",
     };
   }
   const FEUILLES = {
@@ -93,7 +105,7 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);
-      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
+      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.temps ? `<p class="t-secondaire" data-temps>${ecrire(f.temps)}</p>` : ""}${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
     }),
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {
@@ -127,6 +139,7 @@
       return q?.etat !== "offerte" ? `<p class="t-texte">${ecrire(T("non.autre"))}</p>` : `<p class="t-titre">${ecrire(T("quete.phrase", { n: q.but }))}</p><p class="t-secondaire">${ecrire(T("quete.aide"))}</p><div class="vi-gestes">${bouton({ libelle: T("quete.oui"), attrs: { "data-vi": "accepter" } })}${bouton({ libelle: T("quete.non"), genre: "texte", attrs: { "data-vi": "refuser" } })}</div>`;
     }),
     souvenirs: () => void entrerDansArbre(),
+    boite: () => void ouvrirBoite(),
     /** La tanière est une page de l'Aventure (js/app/trouvailles.js) : ce que le renard a rapporté. */
     taniere: () => { if (lire()?.etat.batiments.renard) UI.quitter(() => { root.location.hash = "trouvailles"; }); },
     autres: () => ouvrir("autres", T("rang.autres"), () => {
@@ -141,6 +154,8 @@
     let dit = "";
     if (x.moment?.qui === id && jouer({ v: "vivre", id: x.moment.id })) dit = vie.moment.texte;
     else {
+      const d = soin() ? null : E().dossier(), long = d && C().long({ habitant: id, ...d }); // en convalescence, personne ne remonte le temps
+      if (long) { E().retenir({ longs: [{ id: long.id, jour }] }); return long.texte; }
       const seances = (root.TitanData?.logs?.() || []).map(P.seanceDeTitan).filter(Boolean), p = P.phrase({ habitant: id, derniere: seances[0] || null, historique: seances.slice(1), jour, dites: vu.dites });
       dit = p.texte;
       E().aVu({ dite: p.id });
@@ -149,8 +164,57 @@
   }
   function parler(id) {
     const dit = motDe(id);
-    ouvrir("parler", gens(id), () => `<p class="t-secondaire">${ecrire(metier(id))}</p><p class="t-titre">${ecrire(dit)}</p>`);
+    ouvrir("parler", gens(id), () => {
+      const d = E().dossier(), r = d && LE().registre(d.v, d.jour).find((x) => x.id === id); // le registre : gratuit, et seulement pour qui est arrivé
+      return `<p class="t-secondaire">${ecrire(metier(id))}</p><p class="t-titre">${ecrire(dit)}</p>${r ? `<p class="t-secondaire" data-registre>${ecrire(`${r.nom} ${r.caractere}. ${r.depuis}.`)}</p><div>${r.evenements.map((e) => rangee({ titre: e.titre, complement: dateDe(e.jour, d.jour) })).join("")}</div>` : ""}`;
+    });
   }
+
+  /* ---------- La boîte aux lettres ---------- */
+  const titreCourrier = (c) => { if (c.titre) return c.titre; const n = { nom: gens(c.qui) }; return c.genre === "mot" ? T("courrier.mot", n) : c.genre === "lettre" ? T("courrier.lettre", n) : T("courrier.bilan", n); };
+  /** Un seul toucher, une seule feuille : tout le courrier, du plus récent au plus ancien. */
+  async function ouvrirBoite() {
+    const moi = hote;
+    try { await E().relever(lesTextes, { tout: true }); } catch { if (hote === moi && !E().courrier().length) { UI.message({ texte: T("courrier.non") }); return; } }
+    if (!hote || hote !== moi) return;
+    ouvrir("boite", T("rang.boite"), () => {
+      const { jour } = lire(), la = E().courrier();
+      return la.length ? `<div>${la.map((c) => rangee({ titre: titreCourrier(c), detail: c.neuf ? "" : dateDe(c.jour, jour), alerte: c.neuf ? T("courrier.neuf") : "", complement: c.neuf ? dateDe(c.jour, jour) : "", action: true, attrs: { "data-vi": "courrier", "data-id": c.id } })).join("")}</div>` : `<p class="t-texte">${ecrire(T("courrier.vide"))}</p>`;
+    });
+  }
+  function lireCourrier(nom) {
+    const c = E().courrier().find((x) => x.id === nom);
+    if (!c) return;
+    ouvrir("courrier", titreCourrier(c), () => {
+      const x = E().courrier().find((y) => y.id === nom) || c, choisi = x.choix?.find((r) => r.id === x.choisi);
+      const suite = choisi ? `<p class="t-secondaire" data-choisi tabindex="-1">${ecrire(T("courrier.reponse", { texte: choisi.texte }))}</p>` : x.choix?.length ? x.choix.map((r) => bouton({ libelle: r.texte, genre: "second", attrs: { "data-vi": "repondre", "data-id": `${x.lettre} ${r.id}` } })).join("") : x.lien ? bouton({ libelle: x.lien.libelle, href: x.lien.href }) : "";
+      return `<p class="t-secondaire">${ecrire(dateDe(x.jour, lire().jour))}</p>${x.texte.split(/\n+/).map((p) => `<p class="t-texte">${ecrire(p)}</p>`).join("")}<div class="vi-gestes">${suite}${bouton({ libelle: T("courrier.tout"), genre: "texte", attrs: { "data-vi": "ouvrir", "data-id": "boite" } })}</div>`;
+    });
+    E().courrierVu(nom);
+  }
+  /** Une réponse se donne une fois. L'habitant s'en souviendra. */
+  function repondre(quoi) {
+    const [lettre, choix] = quoi.split(" "), jour = E().courrier().find((x) => x.lettre === lettre)?.jour;
+    if (!jour) return;
+    E().retenir({ lettres: [{ id: lettre, jour, choix }] });
+    if (feuille?.d.dataset.feuille === "village-courrier") { feuille.d.querySelector(".feuille-corps").innerHTML = feuille.contenu(); feuille.d.querySelector("[data-choisi]")?.focus(); }
+  }
+
+  /* ---------- L'album ---------- */
+  /** Une page : ce jour-là au village, et la séance de ce jour. Une seule invitation à TITAN+, ici et nulle part ailleurs au village. */
+  function ouvrirPage(jour) {
+    const pages = E().album(), i = pages.findIndex((p) => p.jour === jour), p = pages[i];
+    if (!p) return;
+    const aller = (libelle, x) => (x ? bouton({ libelle, genre: "texte", attrs: { "data-vi": "page", "data-id": x.jour } }) : "");
+    ouvrir("page", p.ouverte ? p.titre : T("album.titre"), () => {
+      const voisines = `<div class="vi-pages">${aller(T("album.avant"), pages[i - 1])}${p.ouverte ? aller(T("album.apres"), pages[i + 1]) : ""}</div>`;
+      if (!p.ouverte) return `<p class="t-titre">${ecrire(T("album.plus"))}</p><p class="t-secondaire">${ecrire(T("album.plusDetail"))}</p><div class="vi-gestes">${bouton({ libelle: T("album.voirPlus"), href: "/profile#titan-plus" })}</div>${voisines}`;
+      return `<p class="t-secondaire">${ecrire(dateDe(p.jour, lire().jour))}</p><p class="t-titre">${ecrire(p.phrase)}</p>${p.seance ? `<div class="vi-gestes">${bouton({ libelle: T("album.seance"), genre: "second", attrs: { "data-vi": "seance", "data-id": p.seance } })}</div>` : ""}${voisines}`;
+    });
+    if (p.ouverte && i > 0) E().retenir({ pages: [p.jour] }); // une page ouverte le reste, même sans abonnement ; la première est à tout le monde
+  }
+  /** Une séance du carnet, et elle seule. */
+  function ouvrirSeance(id) { const l = AR().seance(root.TitanData?.logs?.() || [], id); if (l) UI.quitter(() => root.location.assign(`/journal?session=${encodeURIComponent(l.id)}`)); }
 
   /* ---------- La liste ---------- */
   /** Lot K : le repos du village vient d'une convalescence (js/app/convalescence.js, en mémoire seulement). Le même bouton y met fin. */
@@ -179,12 +243,13 @@
     return tanier.attente(id) || !e.carnet.entier ? {} : neuve ? { alerte: T("rang.taniereNeuve", { nom: tanier.nom(neuve) }) } : { detail: T("rang.taniere", { n: e.carnet.total, sur: e.carnet.sur }) };
   }
   function listeHtml(v) {
-    const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
+    const x = v.ecran, neufs = E().courriersNeufs(), l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
       x.attaque && (!x.attaque.la || x.attaque.passent > 0 || x.attaque.pieges.length > 0) && l({ titre: x.attaque.la ? T("vague.titre") : T(x.attaque.grande ? "rang.approcheGrande" : "rang.approche", { jour: jourProche(x.attaque.arrive, v.jour) }), detail: presage(x.attaque), attrs: { "data-vi": "ouvrir", "data-id": "vague" } }),
       x.degats && l({ titre: T("reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }),
       x.quete && (x.quete.etat === "offerte" ? l({ titre: T("rang.quete"), detail: T("quete.phrase", { n: x.quete.but }), attrs: { "data-vi": "ouvrir", "data-id": "quete" } }) : rangee({ titre: T("rang.quetePrise"), detail: T("rang.queteFait", { n: x.quete.fait, de: x.quete.but }) })),
       x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.dehorsDetail", { n: x.expedition.dehors[0] }) }) : "",
       x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
+      l({ titre: T("rang.boite"), detail: neufs ? "" : T("rang.boiteRien"), alerte: neufs ? T("rang.boiteNeuf", { n: neufs }) : "", attrs: { "data-vi": "ouvrir", "data-id": "boite" } }),
       l({ titre: T("rang.gens"), detail: x.moment ? "" : T("rang.gensNombre", { n: x.gens.length }), alerte: x.moment ? T("rang.moment", { nom: gens(x.moment.qui) }) : "", attrs: { "data-vi": "ouvrir", "data-id": "gens" } }),
       l({ titre: T("rang.arbre"), detail: T("rang.arbreDetail"), attrs: { "data-vi": "ouvrir", "data-id": "souvenirs" } }),
       v.etat.batiments.renard > 0 && l({ titre: nom("renard"), ...taniereDit(), attrs: { "data-vi": "ouvrir", "data-id": "taniere" } }),
@@ -254,7 +319,7 @@
     function envoyer(evenements = []) {
       const v = pret && !seul && lire();
       if (!v) return;
-      dire("etat", { etat: v.etat, jour: v.jour, ecran: v.ecran, vie: v.vie, evenements, calme: calme(), langue: "fr", textes: textesDuJeu(v) });
+      dire("etat", { etat: v.etat, jour: v.jour, ecran: v.ecran, vie: v.vie, evenements, calme: calme(), langue: "fr", textes: textesDuJeu(v), courrier: E().courriersNeufs() });
     }
     // Un cadre qui se recharge ou qui part ailleurs n'est plus le nôtre.
     f.addEventListener("load", () => {
@@ -274,8 +339,7 @@
     if (arbre || !hote) return;
     const moi = (arbre = { dernier: "", la: false, minuterie: 0, sortir: () => {} }), encore = () => arbre === moi && hote;
     try {
-      mots ||= new Promise((ok, non) => { const s = document.createElement("script"); s.src = SOUVENIRS; s.onload = ok; s.onerror = () => { mots = null; s.remove(); non(new Error("reseau")); }; document.head.append(s); });
-      await Promise.all([mots, E().lireMemoire()]);
+      await Promise.all([lesTextes(), E().lireMemoire()]);
     } catch { if (encore()) { arbre = null; UI.message({ texte: T("arbre.non") }); } return; }
     if (!encore()) return;
     moi.sortir = UI.empiler({ fermer: () => finArbre(), vivante: () => arbre === moi });
@@ -308,8 +372,8 @@
     if (!arbre) return true;
     if (m.type === "arbre") { if (m.ouvert) { arbre.la = true; hote?.titre(T("arbre.titre"), "", ""); clearTimeout(arbre.minuterie); if (arbre.seul) { ouvert(); cadre.f.dataset.pret = ""; } } else finArbre(m.echec === true); return true; }
     if (m.type === "masquer" || m.type === "remettre") E().cacher(m.type === "masquer" ? [m.id] : m.ids, m.type === "masquer");
-    // Une séance du carnet, et elle seule. « page » attend l'écran de l'album : aucun bouton n'y mène encore.
-    else if (m.type === "seance") { const l = AR().seance(root.TitanData?.logs?.() || [], m.id); if (l) UI.quitter(() => root.location.assign(`/journal?session=${encodeURIComponent(l.id)}`)); }
+    else if (m.type === "seance") ouvrirSeance(m.id);
+    else ouvrirPage(m.jour);
     return true;
   }
   const quitterCadre = () => { cadre?.retirer(); cadre = null; };
@@ -375,6 +439,10 @@
     if (vi === "ouvrir") FEUILLES[id]();
     else if (vi === "fiche" || vi === "payer") FEUILLES[vi](id);
     else if (vi === "parler") parler(id);
+    else if (vi === "courrier") lireCourrier(id);
+    else if (vi === "repondre") repondre(id);
+    else if (vi === "page") ouvrirPage(id);
+    else if (vi === "seance") ouvrirSeance(id);
     else if (vi === "basculer") basculer(id === "liste");
     else if (vi === "relire") void E().relire();
     else depuisFeuille(GESTES[vi]?.(id) || { v: vi });
@@ -385,15 +453,18 @@
     const arrivee = hote?.zone !== zone;
     hote = { zone, titre };
     dessiner();
-    if (arrivee) void E().relire();
+    if (arrivee) void E().relire().then(releve);
   }
+  /** Le courrier du jour arrive sans rien ouvrir : le drapeau de la boîte se lève, c'est tout. */
+  const releve = () => { if (hote) void E().relever(lesTextes).catch(() => {}); };
   function quitter() { const a = arbre; arbre = null; clearTimeout(a?.minuterie); a?.sortir(); quitterCadre(); feuille?.d.close(); hote = null; dites = null; }
 
   root.addEventListener("titan:village-updated", (e) => {
     if (e.detail?.refuses?.length) UI.message({ texte: T("refuse") });
     if (cadre && e.detail?.evenements && hote) { cadre.envoyer(e.detail.evenements); if (arbre) envoyerArbre(); } else dessiner();
   });
-  for (const ev of ["online", "titan:convalescence"]) root.addEventListener(ev, () => { if (hote) dessiner(); });
+  root.addEventListener("titan:village-updated", (e) => { if (e.detail?.evenements) releve(); }); // un nouvel habitant laisse un mot
+  for (const ev of ["online", "titan:convalescence", "titan:annonces"]) root.addEventListener(ev, () => { if (hote) dessiner(); });
   void root.titanConvalescence?.();
   root.addEventListener("titan:account-changing", quitter);
   root.TitanVillagePage = { montrer, quitter, toucher };

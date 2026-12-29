@@ -5,7 +5,7 @@
    Tant que le serveur ne connaît pas ces fonctions, ouvert() rend faux et l'Aventure garde son écran. */
 (function (root) {
   "use strict";
-  const CLE = "titan_village_v1", DRAPEAU = "screens.village", PAUSE = 30000, PAUSE_VU = 4000, UNE_HEURE = 3600000;
+  const CLE = "titan_village_v1", DRAPEAU = "screens.village", PAUSE = 30000, PAUSE_VU = 4000;
   const P = () => root.TitanVillagePartie, V = () => root.TitanVillageMoteur, W = () => root.TitanVillageVie, AR = () => root.TitanVillageArbre, C = () => root.TitanVillageCourrier;
   const compte = () => root.state?.user?.id || "", invite = (id) => String(id).startsWith("guest_");
   const encore = (c) => c.id === compte() && c.epoch === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
@@ -257,19 +257,8 @@
       v: C().village({ etat: v.etat, lignes: journal?.id === id ? journal.lignes : null, changes: p.vu.changes }), annonces: annonces(),
     };
   }
-  /** Les annonces déjà lues sur cet appareil, celles qui sont en cours maintenant. */
-  function annonces() {
-    const la = partieDe(compte())?.annonces;
-    return C().annonces(la?.lignes, { maintenant: Date.now(), decale: new Date().getTimezoneOffset() });
-  }
-  /** Relues une fois par heure au plus. Une panne garde les dernières connues. */
-  async function lireAnnonces() {
-    const c = { id: compte(), epoch: root.titanAccountTransition?.epoch }, le = partieDe(c.id)?.annonces?.le;
-    if (!root.titanClient?.from || (le <= Date.now() && Date.now() - le < UNE_HEURE)) return;
-    const { data, error } = await root.titanClient.from("announcements").select("*").eq("is_active", true).order("starts_at", { ascending: false }).limit(40);
-    if (error || !Array.isArray(data) || !encore(c) || !partieDe(c.id)) return;
-    garder(c.id, { ...partieDe(c.id), annonces: { le: Date.now(), lignes: data } });
-  }
+  /** Les annonces en cours déjà lues par cet appareil (js/app/annonces.js). */
+  const annonces = () => root.TitanAnnoncesPage?.toutes() || [];
   /** Ce que la boîte annonce sans rien relire : combien de courriers pas encore ouverts. */
   const courriersNeufs = () => { const p = partieDe(compte()); return (p?.neufs?.n || 0) + annonces().filter((a) => a.boite && !p?.memoire?.vus.includes(a.id)).length; };
   /** Fait arriver le courrier du jour : la lettre, le bilan du mois fini. Une fois par jour, ou quand un habitant arrive ; « tout » : la personne ouvre sa boîte.
@@ -277,10 +266,10 @@
   async function relever(textes, { tout = false } = {}) {
     const c = { id: compte(), epoch: root.titanAccountTransition?.epoch }, v = vue(), cle = v && `${v.jour} ${Object.keys(v.etat.progres.habitants).length} ${complet(c.id)}`;
     if (!v) return;
-    await lireAnnonces().catch(() => {});
+    await root.titanAnnonces?.();
     const p = encore(c) && partieDe(c.id);
     if (!p) return;
-    if (!tout && p.neufs?.cle === cle) { annoncer(); return; }
+    if (!tout && p.neufs?.cle === cle) return;
     try {
       await Promise.all([textes(), journal?.id === c.id && p.neufs?.cle === cle ? null : lireMemoire(), root.titanConvalescence?.()]);
     } catch (e) { if (tout) throw e; return; }
@@ -315,6 +304,6 @@
   root.addEventListener?.("titan:account-changed", () => { memo = null; absente = false; });
   root.addEventListener?.("storage", (e) => { if (e.key === `${CLE}:${compte()}`) { memo = null; annoncer(); } });
 
-  root.TitanVillageEtat = { DRAPEAU, ouvert, vue, raconte, aVoir, aVu, agir, relire, lireMemoire, entreeArbre, relever, courrier, courriersNeufs, courrierVu, album, retenir, annonces, dossier, cacher, seances, aujourdhui, statut: () => statut };
+  root.TitanVillageEtat = { DRAPEAU, ouvert, vue, raconte, aVoir, aVu, agir, relire, lireMemoire, entreeArbre, relever, courrier, courriersNeufs, courrierVu, album, retenir, dossier, cacher, seances, aujourdhui, statut: () => statut };
   if (typeof module !== "undefined") module.exports = root.TitanVillageEtat;
 })(typeof window === "undefined" ? globalThis : window);

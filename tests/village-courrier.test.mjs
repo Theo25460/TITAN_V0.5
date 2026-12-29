@@ -7,7 +7,7 @@ globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
 const V = require("../js/core/village-moteur.js"); globalThis.TitanVillageVie = require("../js/core/village-vie.js");
 globalThis.TitanVillagePhrases = require("../js/core/village-phrases.js");
 require("../js/core/village-souvenirs.js"); require("../js/core/village-souvenirs-langues.js"); require("../js/core/village-lettres.js"); require("../mobile/src/core/village-langues.generated.js");
-const C = require("../js/core/village-courrier.js");
+const C = require("../js/core/village-courrier.js"), AN = require("../js/core/annonces.js");
 
 const OUVERT = "2026-01-05", SPORTS = ["course", "velo", "natation", "musculation"];
 /** Un an de village : trois jours par semaine, un bâtiment dès qu'on peut. */
@@ -30,35 +30,6 @@ const v = C.village({ etat: JEU.etat, lignes: JEU.lignes, changes: {} }), jour =
 const abonne = (m = C.VIDE()) => C.recu(m, { lettres: [], longs: [], pages: [], bilans: [], masques: [], plus: true });
 const jourLe = (n) => V.plus(OUVERT, n);
 
-const MAINTENANT = Date.parse("2026-12-29T10:00:00Z");
-const annonce = (o = {}) => ({ id: "a1", title: "Le village ouvre", message: "Il t'attend dans l'Aventure.", type: "info", placement: "mailbox", cta_label: null, cta_url: null, starts_at: "2026-12-20T08:00:00Z", ends_at: null, is_active: true, translations: {}, ...o });
-const lire = (o, reste = {}) => C.annonces([annonce(o)], { maintenant: MAINTENANT, ...reste });
-
-test("une annonce : au village ou dans la cloche ; une maintenance est toujours dans la cloche, et en bandeau le jour même", () => {
-  assert.deepEqual(lire().map((a) => [a.id, a.jour, a.boite, a.cloche, a.bandeau, a.lien]), [["annonce/a1", "2026-12-20", true, false, false, null]]);
-  assert.deepEqual(lire({ placement: "all" }).map((a) => [a.boite, a.cloche]), [[false, true]]);
-  assert.deepEqual(lire({ placement: "shop" }).map((a) => [a.boite, a.cloche]), [[false, false]]);
-  assert.deepEqual(lire({ type: "maintenance" }).map((a) => [a.boite, a.cloche, a.bandeau]), [[true, true, false]], "annoncée avant");
-  assert.equal(lire({ type: "maintenance", ends_at: "2026-12-29T20:00:00Z" })[0].bandeau, true, "le jour où elle a lieu");
-  assert.equal(lire({ type: "maintenance", starts_at: "2026-12-29T06:00:00Z" })[0].bandeau, true);
-  assert.equal(lire({ type: "maintenance", ends_at: "2026-12-29T23:30:00Z" }, { decale: -60 })[0].bandeau, false, "le jour de la personne, pas celui du serveur");
-});
-test("pas encore, déjà finie, éteinte ou vide : rien", () => {
-  for (const o of [{ starts_at: "2027-01-02T08:00:00Z" }, { ends_at: "2026-12-28T08:00:00Z" }, { is_active: false }, { title: "" }, { message: "   " }, { starts_at: "n'importe quoi" }]) assert.deepEqual(lire(o), [], JSON.stringify(o));
-  for (const mauvais of [null, undefined, {}, [null], [3]]) assert.deepEqual(C.annonces(mauvais, { maintenant: MAINTENANT }), []);
-});
-test("les trois langues : une traduction à moitié faite laisse le français entier", () => {
-  const translations = { en: { title: "The village opens", message: "It is waiting.", cta_label: "Go" }, de: { title: "Das Dorf öffnet" } }, lien = { cta_label: "J'y vais", cta_url: "/aventure" };
-  assert.deepEqual(lire({ translations, ...lien }, { langue: "en" }).map((a) => [a.titre, a.texte, a.lien]), [["The village opens", "It is waiting.", { href: "/aventure", libelle: "Go" }]]);
-  assert.equal(lire({ translations, ...lien }, { langue: "de" })[0].titre, "Le village ouvre");
-  assert.equal(lire({ translations: undefined }, { langue: "en" })[0].titre, "Le village ouvre", "avant la migration");
-});
-test("un lien d'annonce ne mène qu'à une page de TITAN, et le texte est du texte", () => {
-  for (const cta_url of ["https://ailleurs.example", "//ailleurs.example", "/\\ailleurs.example", "javascript:alert(1)", "/a b", " /a"]) assert.equal(lire({ cta_label: "Voir", cta_url })[0].lien, null, cta_url);
-  assert.equal(lire({ title: "A\u202eB\u0007", message: "un\ndeux" })[0].titre, "AB");
-  assert.equal(lire({ message: "un\ndeux" })[0].texte, "un\ndeux");
-});
-
 test("chaque habitant laisse un mot le jour où il arrive, pour tout le monde", () => {
   const c = C.courrier({ v, seances: [], complet: false, memoire: undefined }), mots = c.filter((x) => x.genre === "mot");
   assert.deepEqual(mots.map((x) => x.qui).sort(), globalThis.TitanVillageLettres.registre(v, jour).map((h) => h.id).sort(), "un mot par habitant du registre");
@@ -67,7 +38,8 @@ test("chaque habitant laisse un mot le jour où il arrive, pour tout le monde", 
   assert.equal(C.courrier({ v, seances: [], complet: false, memoire: C.voir(undefined, [mots[0].id]) }).find((x) => x.id === mots[0].id).neuf, false);
 });
 test("les annonces du village sont dans la boîte, celles de la cloche n'y sont pas", () => {
-  const annonces = [...lire(), ...C.annonces([annonce({ id: "a2", placement: "all" })], { maintenant: MAINTENANT })];
+  const ligne = (id, placement) => ({ id, title: "Le village ouvre", message: "Il t'attend.", type: "info", placement, starts_at: "2026-12-20T08:00:00Z", is_active: true });
+  const annonces = AN.lire([ligne("a1", "mailbox"), ligne("a2", "all")], { maintenant: Date.parse("2026-12-29T10:00:00Z") });
   assert.deepEqual(C.courrier({ v, seances: [], complet: false, memoire: undefined, annonces }).filter((x) => x.genre === "annonce").map((x) => x.id), ["annonce/a1"]);
 });
 
@@ -132,4 +104,19 @@ test("l'album : la première page est à tout le monde, une page ouverte le rest
   const garde = C.album({ ...o, memoire: { ...C.VIDE(), pages: [libre[3].jour] } });
   assert.deepEqual(garde.filter((p) => p.ouverte).map((p) => p.jour), [libre[0].jour, libre[3].jour]);
   assert.deepEqual(C.album({ ...o, complet: false, memoire: abonne() }), []);
+});
+
+test("une lettre dit qui l'écrit, et les deux réponses quand elle pose une question, dans la langue de la personne", () => {
+  let m = abonne();
+  for (let n = 0; n <= 330; n++) {
+    const j = jourLe(n), la = { v: { ...v, evenements: v.evenements.filter((e) => e.jour <= j) }, seances: JEU.seances.filter((s) => s.jour <= j), complet: true, jour: j };
+    m = C.ajouter(m, C.duJour({ ...la, memoire: m }), { compte: true });
+  }
+  const lettres = (langue) => C.courrier({ v, seances: JEU.seances, complet: true, memoire: m, langue }).filter((x) => x.genre === "lettre"), fr = lettres("fr"), questions = fr.filter((x) => x.choix.length);
+  assert.ok(fr.length >= 6 && questions.length >= 1, `${fr.length} lettres, ${questions.length} questions`);
+  assert.ok(fr.every((x) => JEU.etat.progres.habitants[x.qui] && x.choisi === null && Array.isArray(x.choix)));
+  assert.ok(questions.every((x) => x.choix.length === 2 && x.choix.every((r) => r.id && r.texte)));
+  for (const langue of ["en", "de"]) { const l = lettres(langue).find((x) => x.lettre === questions[0].lettre); assert.deepEqual(l.choix.map((r) => r.id), questions[0].choix.map((r) => r.id)); assert.notEqual(l.texte, questions[0].texte); }
+  const [q] = questions, apres = C.ajouter(m, { lettres: [{ id: q.lettre, jour: q.jour, choix: q.choix[1].id }] }, { compte: true });
+  assert.equal(C.courrier({ v, seances: JEU.seances, complet: true, memoire: apres }).find((x) => x.lettre === q.lettre).choisi, q.choix[1].id);
 });
