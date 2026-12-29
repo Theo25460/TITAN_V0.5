@@ -84,7 +84,7 @@ export class Corps {
     for (const k in this.visageV) this.visage[k] = (this.visage[k] || 0) + (this.visageV[k] - (this.visage[k] || 0)) * Math.min(1, dt * 2.6);
     const M = { cligne: Math.max(cl, this.visage.cligne || 0), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
       const c = m.morphTargetDictionary[n], geste = this.poidsClip * (m.userData.nu?.[c] || 0), mien = M[n] ?? this.visage[n] ?? 0;
-      m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) * 0.72 : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0) : Math.max(geste, mien);
+      m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) * 0.50 : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0) : Math.max(geste, mien);
     }
     if (this.os.jaw && !this.morphes.length) this.plus.jaw = [this.bouche * 7, 0, 0];
   }
@@ -103,12 +103,12 @@ export function poseMarche(ph, v, course = 0) {
 }
 
 // ---- les matières d'un modèle venu de Blender
-export function habiller(racine, ici, { voile = null } = {}) {
+export function habiller(racine, ici, { voile = null, noir = null } = {}) {
   const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true;
   racine.traverse((o) => {
     if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;
-    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.85 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: poil ? 0.7 : 0 });
+    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.85 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, noir, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, lin: !tete && !poil && !oeil && !voile, vraie: poil ? 0.7 : 0 });
     o.frustumCulled = false; o.userData.ombre = !tete && !oeil && !poil;      // la capuche suffit à l'ombre de la tête
   });
 }

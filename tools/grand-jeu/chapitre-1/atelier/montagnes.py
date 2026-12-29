@@ -26,6 +26,14 @@ def terrain(x, z, R):
     e = 230 * rampe(t, 40, 700); wx, wz = x + e * (fbm(x / 900 + 4, z / 900, 3, 71) - .5) * 2, z + e * (fbm(x / 900, z / 900 + 9, 3, 72) - .5) * 2      # l'eau a dessiné des lignes droites : on les tord
     c = [(wz + DEMI) / (2 * DEMI) * (n - 1), (wx + DEMI) / (2 * DEMI) * (n - 1)]
     y = map_coordinates(h, c, order=3, mode='nearest', prefilter=True); dr = map_coordinates(A, c, order=1, mode='nearest')
+    # l'eau seule donne des plis réguliers, comme un tissu : la vraie roche a des faces lisses, des bancs couchés, des vires et des éboulis
+    pic = rampe(y, 420, 900); lisse = map_coordinates(gaussian_filter(h, 5.0), c, order=1, mode='nearest'); large = map_coordinates(gaussian_filter(h, 1.8), c, order=1, mode='nearest'); n0 = int(np.argmax(h)); gr = np.linspace(-DEMI, DEMI, n); ds = np.hypot(x - gr[n0 % n], z - gr[n0 // n]); som = rampe(ds, 150, 760)
+    arete = lambda u, v, o, g: 1 - np.abs(2 * fbm(u, v, o, g) - 1) * 2.4
+    face = rampe(fbm(x / 480 + 2, z / 480 + y / 1100, 3, 131), .47, .56); y = y + (large - y) * pic * .55 * som; y = y + (lisse + 40 * (fbm(x / 130 + y / 260, z / 130, 4, 135) - .5) - y) * pic * face * .85 * som
+    y = y + pic * som * (105 * (arete(x / 760 + y / 1500, z / 760 - y / 1900, 4, 137) - .1) + 46 * (arete(x / 210 - y / 420, z / 210 + y / 380, 3, 139) - .1))      # des contreforts en travers des plis
+    b0 = y + .62 * x + .25 * z + 420 * (fbm(x / 1300 + 5, z / 1300, 3, 141) - .5); t0 = b0 / 205; t0 = t0 + 1.1 * (bruit(t0 * .61, 0 * t0 + .5, 143) - .5); f0 = t0 - np.floor(t0); g0 = np.where(f0 < .62, f0 * 1.40, .868 + (f0 - .62) * .3474)
+    y = y + 205 * (g0 - f0) * pic * som * .85 * rampe(fbm(x / 520, z / 520 + y / 1500, 3, 147), .46, .60)                                                       # des bancs couchés, rompus, jamais d'un bout à l'autre
+    y = y + 230 * np.exp(-ds / 190) + 90 * np.exp(-ds / 620)                                                                                                    # la pointe domine
     y = np.maximum(y, 0) * rampe(t, 0, 160) + 5 * rampe(t, 0, 40) + np.minimum(t, 400) * .05
     bord = rampe(np.maximum(np.abs(x), np.abs(z)), DEMI, DEMI - 1500); y = y * bord
     aa = np.abs(np.angle(np.exp(1j * (np.arctan2(z, x) - AZ)))); y = y * (1 - .60 * rampe(aa, .80, 1.6)); f = rampe(aa, .6, .9); y = y * (1 - f * rampe(R, 3600, 6400)); y = y * (1 - f) + f * R * .40 * np.tanh(y / (R * .40))      # dans le dos, des montagnes basses : rien n'écrase le village
@@ -63,6 +71,7 @@ def main_secteur(k, spp, fin):
     neige = rampe(y + 520 * (n1 - .5) + 260 * (n2 - .5) - 150 * rampe(dr, 9.5, 12), 860, 1180) * rampe(p2, 1.75, 1.0); neige = np.maximum(neige, rampe(y0 + 300 * (n2 - .5), 1150, 1550) * rampe(p, 3.1, 2.0) * rampe(p2, 3.6, 1.9))
     neige = np.maximum(neige, .9 * rampe(dr, 10.2, 11.4) * rampe(y0, 620, 900) * rampe(p2, 1.6, 1.0))   # des névés dans les ravins
     alb = .085 + .10 * bruit(x / 38 + y / 20, z / 38, 51) + .05 * bruit((y + .3 * x + .16 * z) / 23, x / 700, 52)
+    couche = np.floor((y0 + .62 * x + .25 * z + 420 * (fbm(x / 1300 + 5, z / 1300, 3, 141) - .5) + 60 * (n2 - .5)) / 88).astype(np.int64); alb = alb * (.72 + .60 * _h(couche, 0 * couche + 3, 0 * couche, 151))   # chaque banc a sa pierre
     herbe = rampe(p, .95, .6) * rampe(y0, 1050, 700); alb = alb * (1 - herbe) + (.050 + .03 * n2) * herbe; alb = alb * (1 - foret * .8) + .022 * foret * .8; alb = alb * (1 - neige) + .80 * neige
     print(k, 'relief', na, nr, round(time.time() - t0, 1), flush=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
@@ -124,8 +133,9 @@ def coudre():
     Image.fromarray(np.dstack([r8(e[..., 0])] * 3 + [r8(pres)])).save(os.path.join(T, 'montagnes-1.png')); Image.fromarray(np.dstack([r8(e[..., 2])] * 3 + [r8(e[..., 1])])).save(os.path.join(T, 'montagnes-2.png'))
     # le sentier des lanternes : il suit la pente, de la rive au sommet
     haut = np.array([np.argmax(al[:, i] > .5) for i in range(LARG)]); c = LARG // 2; som = int(np.argmin(haut[c - 260:c + 260])) + c - 260; ys = haut[som]; pts = []
-    for i in range(30):
-        k_ = i / 29; yy = ys + 3 + (1 - k_) ** 1.15 * (HAUTEUR * .90 - ys); xx = som + (math.sin(k_ * 11) * 34 + 26) * (1 - k_); xx = xx if haut[int(xx)] < yy else som; t = float(retour(np.array(xx / LARG))) + AZ; dy = (1 - yy / HAUTEUR) * .54 - .02; c_ = math.sqrt(1 - dy * dy); pts.append([round(math.cos(t) * c_, 5), round(dy + .001, 5), round(math.sin(t) * c_, 5)])
+    g = np.random.default_rng(8); B = [(24, 1.0), (-34, .86), (30, .74), (-16, .64), (34, .52), (-20, .41), (15, .31), (-13, .21), (7, .11), (0, 0.)]; pas_ = np.cumsum(.45 + g.random(36) ** 1.6 * 1.3); pas_ = (pas_ - pas_[0]) / (pas_[-1] - pas_[0])      # des lacets inégaux, des écarts inégaux
+    for i in range(36):
+        k_ = float(pas_[i]) * (len(B) - 1); j_ = min(int(k_), len(B) - 2); f_ = k_ - j_; (x0_, y0_), (x1_, y1_) = B[j_], B[j_ + 1]; yy = ys + 3 + (y0_ + (y1_ - y0_) * f_ ** 1.25) * (HAUTEUR * .90 - ys); xx = som + x0_ + (x1_ - x0_) * f_ + g.normal() * .8; xx = xx if haut[int(xx)] < yy else som; t = float(retour(np.array(xx / LARG))) + AZ; dy = (1 - yy / HAUTEUR) * .54 - .02; c_ = math.sqrt(1 - dy * dy); pts.append([round(math.cos(t) * c_, 5), round(dy + .001, 5), round(math.sin(t) * c_, 5)])
     json.dump(pts, open(os.path.join(D, 'cime.json'), 'w')); br = br[..., None]; ok = al[..., None]
     n = (pl[..., 0:1] * [.5, .68, 1.] * .9 + pl[..., 1:2] * [.10, .16, .30]) * (1 - br) + np.array([.05, .085, .15]) * br; n = n * ok + np.array([.02, .04, .09]) * (1 - ok); j = (pl[..., 2:3] * [1.5, .95, .6] + pl[..., 1:2] * [.22, .26, .36]) * (1 - br) + np.array([.42, .36, .36]) * br; j = j * ok + np.array([.62, .50, .46]) * (1 - ok)
     Image.fromarray(np.concatenate([r8(np.clip(n, 0, 1) ** .45), r8(np.clip(j, 0, 1) ** .45)])).save(os.path.join(T, 'montagnes-vue.png')); print("recousu")

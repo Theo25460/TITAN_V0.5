@@ -13,7 +13,7 @@ try {
   preparer(m.rendu, (k) => { const b = $("barre"); if (b) b.firstElementChild.style.transform = `scaleX(${k})`; }, 5.4e6);
   const l = await new Lieu().charger(m), f = new Feu(m, l.feuImage), h = new Heure(m, l), s = new Sons(), j = new Jeu(m, l, f, h, s, ui); await j.distribuer(modele); ui.brancher(j);
   // derrière le titre, le lieu est déjà là
-  j.titre(); m.demarrer(); ui.voile(0, 1.2); $("barre").hidden = true; $("avec").hidden = $("sans").hidden = false; window.J = { m, l, f, h, s, j, ui, poids }; window.PRET = true; poids.titre = poids.octets; j.suite();
+  j.titre(); m.demarrer(); ui.voile(0, 1.2); $("barre").hidden = true; $("avec").hidden = $("sans").hidden = false; window.J = { m, l, f, h, s, j, ui, poids }; window.PRET = true; poids.titre = poids.octets;      // la suite (joueur, bête, montagnes à l'aube) se charge pendant l'ouverture, dès que l'on commence
   const partir = (son) => { if (window.PARTI) return; window.PARTI = true; s.ouvrir(son); ui.son(son); $("titre").classList.add("fini"); $("son").hidden = false; setTimeout(() => $("titre").remove(), 900); if (!j.reprise && !options.aller) return j.jouer(); ui.voile(1, 0.7); j.attends(0.8).then(() => j.jouer()); }; const vu = lire(), reprend = vu.etape > 0 && !options.aller;
   if (reprend) { $("avec").textContent = "Reprendre"; $("sans").textContent = "Depuis le début"; }
   $("avec").onclick = () => { if (reprend) j.reprise = vu.etape; else noter({ son: true }); partir(reprend ? vu.son !== false : true); };

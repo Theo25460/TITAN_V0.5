@@ -3,6 +3,7 @@ import * as T from "../lib/three.js";
 import * as L from "./lumiere.js";
 import { NIVEAUX } from "./moteur.js";
 import { image, modele, texte } from "./charge.js";
+import { Ouest, creux, loin, nuees } from "./pont.js";
 
 const { U } = L;
 const hasard = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0) >>> 0) / 4294967296;
@@ -31,11 +32,11 @@ export class Lieu {
       o.traverse((q) => {
         if (!q.isMesh) return; const mt = q.material.name;
         q.material = nom === "sol" ? mats.sol : nom === "rameaux" ? mats.rameaux : nom === "arbres" ? mats["pierres:ecorce"] : mats[`${nom}:${mt}`] || mats["pierres:" + mt];
-        q.matrixAutoUpdate = false; q.updateMatrix();
+        q.matrixAutoUpdate = false; q.updateMatrix(); if (nom === "sol") this.creuser(o, q); if (nom === "arbres" || nom === "rameaux") this.elaguer(o, q);
       });
       o.matrixAutoUpdate = false; o.updateMatrix();
     }
-    this.planterHerbe(); this.poserEau(m1, m2); this.poserCiel(m1, m2);
+    this.nuees = nuees(); this.planterHerbe(); this.poserEau(m1, m2); this.poserCiel(m1, m2); this.ouest = new Ouest(moteur, this);
     moteur.surNiveau.push((q) => this.touffes?.forEach((h) => (h.geometry.instanceCount = Math.round(h.userData.n * q.herbe)))); moteur.appliquer();
     return this;
   }
@@ -54,7 +55,20 @@ export class Lieu {
     this.d = d; const b = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
     this.h16 = new Uint16Array(b(d.sol).buffer); this.couches = b(d.couches); this.eau = d.eau; [2.7, 2.4, 1.25, 1.5, 0.9, 0.45, 0.5, 0.7, 1.5, 1.7, 0.8, 0.55, 0.9, 0.9, 0.9].forEach((h, i) => { if (d.segments[i]) d.segments[i][5] = h; });
   }
-  sol(x, z) {
+  sol(x, z) { if (x < -32) return loin(x, z, this.solCuit(-32, z) - creux(-32, z)); return this.solCuit(x, z) - creux(x, z); }
+  // une branche basse barrait le chemin du pont, et la vue
+  elaguer(o, q) {
+    o.updateMatrixWorld(true); const g = q.geometry, p = g.attributes.position, I = g.index, v = new T.Vector3(), non = new Uint8Array(p.count); let n = 0;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); if (v.x > -23 && v.x < -13.2 && v.z > 2 && v.z < 10.15 && v.y < 5.4) { non[i] = 1; n++; } }
+    if (!n) return; const J = []; for (let i = 0; i < I.count; i += 3) if (!non[I.getX(i)] && !non[I.getX(i + 1)] && !non[I.getX(i + 2)]) J.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); g.setIndex(J);
+  }
+  // le terrain est cuit d'un bloc : on ouvre le col de l'ouest en déplaçant ses points
+  creuser(o, q) {
+    o.updateMatrixWorld(true); const g = q.geometry, p = g.attributes.position, n = g.attributes.normal, P = new Float32Array(p.count * 3), N = new Float32Array(p.count * 3), v = new T.Vector3(), w = new T.Vector3(), M = new T.Matrix3().getNormalMatrix(q.matrixWorld);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); w.fromBufferAttribute(n, i).applyMatrix3(M).normalize(); if (v.x < -19.5) { w.x += creux(v.x + 0.3, v.z) / 0.6 - creux(v.x - 0.3, v.z) / 0.6; w.z += (creux(v.x, v.z + 0.3) - creux(v.x, v.z - 0.3)) / 0.6; w.normalize(); v.y -= creux(v.x, v.z); } v.toArray(P, i * 3); w.toArray(N, i * 3); }
+    g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); for (const m of [q, o]) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix(); }
+  }
+  solCuit(x, z) {
     const d = this.d, n = d.n, u = Math.max(0, Math.min(n - 1.001, ((x - d.x0) / (d.x1 - d.x0)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - d.z0) / (d.z1 - d.z0)) * (n - 1)));
     const i = u | 0, j = v | 0, a = u - i, e = v - j, q = (k) => d.bas + (this.h16[k] / 65535) * (d.haut - d.bas), k = j * n + i;
     return (q(k) * (1 - a) + q(k + 1) * a) * (1 - e) + (q(k + n) * (1 - a) + q(k + n + 1) * a) * e;
@@ -93,7 +107,7 @@ export class Lieu {
     let essais = 0, n = 0;
     while (n < 3300 && essais++ < 30000) {
       const r = Math.sqrt(g()) * 24, a = g() * 6.283, x = -1 + Math.cos(a) * r * 1.05, z = 5 + Math.sin(a) * r * 0.82; if (x < -31 || x > 31 || z < -25 || z > 24) continue;
-      const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z) || (x < -20.3 && x > -32 && Math.abs(z - 5.62 - 0.09 * (-21.2 - x)) < 0.55) || Math.hypot(x + 20.1, z - 5.85) < 1.45 || Math.hypot(x + 18.9, z - 7.1) < 1.0) continue;
+      const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z) || (x < -19.6 && x > -23.4 && z < 5.4 && z > -2.2 && Math.abs(x + 20.72 + 0.022 * (5 - z) * (5 - z) + 0.07 * (5 - z)) < 0.80) || Math.hypot(x + 20.1, z - 5.85) < 1.45 || Math.hypot(x + 18.9, z - 7.1) < 1.0) continue;
       const paquet = Math.sin(x * 0.7 + 1.3) * Math.sin(z * 0.6) + Math.sin(x * 0.23 - z * 0.31); if (g() > 0.45 + paquet * 0.4) continue;
       const dedans = Math.abs(x) < 3.2 && Math.abs(z) < 2.8; if (dedans && g() < 0.7) continue;
       const q = g(), h = (0.26 + g() * 0.34) * (1 - use * 0.4) * (dedans ? 0.6 : 1);
@@ -104,7 +118,7 @@ export class Lieu {
       n++;
     }
     for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2 || Math.abs(x + 9.8) < 1.7 || Math.hypot(x + 6.9, z - 15.2) < 1.7) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
-    for (let i = 0; i < 74 && ronce.length; i++) { const x = -10.5 - g() * 13.5, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() - 0.5) * 3.2; pose(x, z, 1.35 + g() * 0.5, 0.75 + g() * 0.55, ronce[0], 0.95, 1); }
+    for (let i = 0; i < 210 && ronce.length; i++) { const x = -10.0 - Math.pow(g(), 1.25) * 14.0, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() + g() - 1) * 2.6; if (x < -19.4 && z < 5.4) continue; pose(x, z, 1.25 + g() * 0.7, 0.85 + g() * 0.75, ronce[0], 0.80 + g() * 0.35, 1); }
     this.touffes = [];
     for (const l of LOTS) {
       if (!l?.length) continue; l.sort(() => g() - 0.5);
@@ -123,13 +137,13 @@ export class Lieu {
     const n = 128, a = new Uint8Array(n * n * 4), g = hasard(5), O = Array.from({ length: 26 }, () => { const k = 1 + Math.floor(g() * 9); const t = g() * 6.283; return [Math.round(Math.cos(t) * k), Math.round(Math.sin(t) * k), g() * 6.283, 1 / (1 + k * 0.55)]; });
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = 0, y = 0; for (const [u, v, p, k] of O) { const c = Math.cos(((u * i + v * j) / n) * 6.28318 + p) * k; x += c * u; y += c * v; } a.set([128 + x * 7, 128 + y * 7, 0, 255].map((q) => Math.max(0, Math.min(255, q))), (j * n + i) * 4); }
     const N = new T.DataTexture(a, n, n, T.RGBAFormat); N.wrapS = N.wrapT = T.RepeatWrapping; N.minFilter = T.LinearMipmapLinearFilter; N.magFilter = T.LinearFilter; N.generateMipmaps = true; N.needsUpdate = true;
-    const X = [-420, -120, -50, ...Array.from({ length: 49 }, (_, i) => -32 + (i * 64) / 48), 50, 120, 420], Z = [8, ...Array.from({ length: 37 }, (_, i) => 11 + i * 0.75), 44, 60, 120, 420], P = [], F = [], I = [];
-    for (const z of Z) for (const x of X) { P.push(x, this.eau, z); F.push(Math.abs(x) > 32 || z > 38 ? 6 : this.eau - this.sol(x, z)); }
+    const X = [-420, -120, -50, ...Array.from({ length: 49 }, (_, i) => -32 + (i * 64) / 48), 50, 120, 420], Z = [-120, -44, 8, ...Array.from({ length: 37 }, (_, i) => 11 + i * 0.75), 44, 60, 120, 420], P = [], F = [], I = [];
+    for (const z of Z) for (const x of X) { P.push(x, this.eau, z); F.push(z < 8 ? (x < -32 ? 6 : -1) : Math.abs(x) > 32 || z > 38 ? 6 : this.eau - this.sol(x, z)); }
     for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < X.length - 1; i++) { const k = j * X.length + i; if (Math.max(F[k], F[k + 1], F[k + X.length], F[k + X.length + 1]) < -0.02) continue; I.push(k, k + X.length, k + 1, k + 1, k + X.length, k + X.length + 1); }
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("aFond", new T.Float32BufferAttribute(F, 1)); geo.setIndex(I);
     this.ronds = Array.from({ length: 5 }, () => new T.Vector4(0, 0, -100, 0));
     const { matiere, u } = L.morceaux;
-    this.uCiel = { uM1: u(m1), uM2: u(m2), uZen: u(new T.Vector3()), uHor: u(new T.Vector3()), uLuneV: u(1) };
+    this.uCiel = { uM1: u(m1), uM2: u(m2), uNu: u(this.nuees), uZen: u(new T.Vector3()), uHor: u(new T.Vector3()), uLuneV: u(1) };
     const m = matiere(/* glsl */ `attribute float aFond; varying float vF; void main(){ vF = aFond; sortie(position); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, CIEL + /* glsl */ `
       uniform sampler2D uN; uniform vec4 uRonds[5]; varying float vF;
       void main(){
@@ -170,17 +184,19 @@ export class Lieu {
 
 // le ciel et les montagnes, les mêmes dans l'air et dans l'eau
 const CIEL = /* glsl */ `
-uniform sampler2D uM1, uM2; uniform vec3 uZen, uHor; uniform float uLuneV;
+uniform sampler2D uM1, uM2, uNu; uniform vec3 uZen, uHor; uniform float uLuneV;
 vec2 plan(vec3 d){ float s = (atan(d.z, d.x) - 1.41146) * .3183099; s -= 2. * floor(s * .5 + .5); return vec2(.5 + 1.2 * s / (1. + 1.4 * abs(s)), 1. - (d.y + .02) / .54); }
 vec3 ciel(vec3 d, float flou){
   float y = max(d.y, 0.); vec3 c = mix(uHor, uZen, 1. - exp(-y * 4.2));
   float ml = max(dot(d, uLuneD), 0.); c += uLuneC * (pow(ml, 9.) * .020 + pow(ml, 90.) * .06 + pow(ml, 900.) * .22 + smoothstep(.99987, .99991, ml) * 5. * uLuneV);
   float ma = max(dot(d, uAubeD), 0.); c += uAubeC * (pow(ma, 3.) * .10 + pow(ma, 24.) * .35);
+  // des nuages étirés par le vent, haut dans le ciel
+  { vec2 e = mat2(.83, .56, -.56, .83) * d.xz / (y + .16); float n = textureLod(uNu, e * vec2(.055, .19) + uTemps * .0006, flou).r * .62 + textureLod(uNu, e * vec2(.17, .43) - uTemps * .0004, flou).r * .38; n = smoothstep(.44, .70, n) * smoothstep(.015, .20, y); c = mix(c, uHor * .80 + uAubeC * (.105 + .20 * pow(ma, 4.)) + uLuneC * (.012 + .07 * pow(ml, 8.)), n * .72); }
   // le tour des montagnes, serré vers la Cime (même formule que atelier/montagnes.py). uM1 : lune | présence et distance ; uM2 : aube | ciel
   vec2 q = plan(d);
   if (q.y > 0.) { float lod = max(0., log2(length(fwidth(d)) * 1100.)) + flou; vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
-    vec3 m = a.r * uLuneC * 1.9 + b.a * uCielC * .8 + b.r * uAubeC * 2.6; m = mix(m, uAirC * 1.25 + uAubeC * .07 * (.4 + ma), clamp(loin * .80 + .42 * exp(-max(d.y, 0.) * 26.) + .62 * smoothstep(.26, .46, abs(q.x - .5)), 0., .94)); c = mix(c, m, la); }
+    vec3 m = a.r * uLuneC * 1.9 + b.a * uCielC * .8 + b.r * uAubeC * 2.6; m = mix(m, uAirC * 1.25 + uAubeC * .07 * (.4 + ma), clamp(loin * .80 + .42 * exp(-max(d.y, 0.) * 26.) + .80 * smoothstep(.24, .42, abs(q.x - .5)), 0., .97)); c = mix(c, m, la); }
   return c;
 }
 `;
-export { doux, hasard };
+export { doux, hasard, CIEL };

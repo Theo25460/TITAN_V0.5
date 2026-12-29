@@ -1,10 +1,11 @@
 // Ce qui se dit. « ouverture » et « gestes » : mot pour mot ouverture.json (branche claude/grand-jeu-histoire). « lac » : les textes du Grand Héron, 06-aube-completee.md.
 // « foyer » : le feu jamais allumé, 05-textes-des-marees.md, sans le phare. Rien n'est inventé ici.
+// Une seule retouche : « bete » disait « celle-là » et « elle » ; le chapitre n'a qu'une bête, le Grand Héron, et l'on croyait en voir deux.
 export const T = {
   isaure: ["Quatre murs, une braise et moi. C’est tout le village."],
   passeurs: ["Avant, il y avait les passeurs. Ils tenaient les chemins.", "Les meilleurs sont partis vers la Cime. Sans une halte."],
   efface: ["Personne n’est revenu. Alors plus personne n’a marché.", "Un chemin vide s’efface. Les couleurs partent en premier."],
-  bete: ["Ne bouge pas. Celle‑là ne fait que passer.", "On l’a oubliée. Elle cherche qui s’en souvient."],
+  bete: ["Ne bouge pas. Celui‑là ne fait que passer.", "On l’a oublié. Il cherche qui s’en souvient."],
   atlas: ["Tu as l’Atlas. Alors il en reste un.", "Pose ton sac. On va commencer petit."],
   feu: ["Le feu, d’abord. On souffle, mais pas trop fort."],
   feuApres: ["Voilà. On nous verra de loin.", "J’espère que c’est une bonne nouvelle."],

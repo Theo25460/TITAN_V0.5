@@ -39,7 +39,8 @@ vec4 brume(vec3 P){
   vec3 d = P - cameraPosition; float L = length(d); d /= L;
   float h = .5 * (P.y + min(cameraPosition.y, uAir.w + 6.)) - uAir.w;
   float lac = smoothstep(9., 24., P.z) * uAir.y;
-  float t = exp(-L * uAir.x - (1. - exp(-L * .045)) * lac * exp(-max(P.y - uAir.w, 0.) / uAir.z));
+  float ouest = smoothstep(-25., -50., P.x) * .85 * exp(-max(P.y - .4, 0.) / 3.4);
+  float t = exp(-L * uAir.x - (1. - exp(-L * .045)) * lac * exp(-max(P.y - uAir.w, 0.) / uAir.z) - (1. - exp(-L * .030)) * ouest);
   vec3 c = uAirC + uAubeC * .22 * pow(max(dot(d, uAubeD), 0.), 6.);
   return vec4(c * (1. - t) + uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + uLantC * .010 * lueur(cameraPosition, d, L, uLant), t);
 }
@@ -252,7 +253,7 @@ void main(){
   sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`;
 const GENS_F = /* glsl */ `
 #ifdef VOILE
-uniform vec3 uVoile;
+uniform vec3 uVoile; uniform float uNoir;
 #endif
 uniform vec2 uPres; uniform vec3 uTeteP; uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
 varying vec2 vU; varying vec3 vN;
@@ -266,14 +267,18 @@ void main(){
   vec4 t = texture2D(uC, vU);
 #endif
 #ifdef DECOUPE
-  if (t.a < uSeuil) discard;
+  float couv = clamp((t.a - uSeuil) / max(fwidth(t.a), 1e-3) + .5, 0., 1.); if (couv < .02) discard;   // le bord des mèches est fondu par l'anticrénelage, pas taillé
 #endif
   float peau = uPeau, rude = uRude, oeil = 0.;
 #ifdef TETE
   // une seule image pour la tête : l'œil est en haut à droite, les cils en haut à gauche
   oeil = step(.835, vU.x) * step(vU.y, .16); float cil = step(vU.x, .61) * step(vU.y, .085), bouche = step(.62, vU.x) * step(vU.x, .838) * step(vU.y, .075); peau *= 1. - max(oeil, cil); rude = mix(rude, .06, oeil);
 #endif
-  vec3 a = t.rgb * uCouleur; a = mix(a, dot(a, vec3(.30, .50, .20)) * vec3(1.44, .92, .70), peau * .55);   // un teint égal : le sang se devine, il ne tache pas
+  vec3 a = t.rgb * uCouleur; float lin = 0.;
+#ifdef LIN
+  { float mx = max(a.r, max(a.g, a.b)), mn = min(a.r, min(a.g, a.b)); lin = smoothstep(.20, .42, mx) * smoothstep(.62, .38, (mx - mn) / max(mx, .01)); a = mix(a, dot(a, vec3(.30, .50, .20)) * vec3(1.02, 1.03, 1.06), lin * .85); }   // le lin reste du lin : clair et froid, jamais la couleur de la peau
+#endif
+  a = mix(a, dot(a, vec3(.30, .50, .20)) * vec3(1.44, .92, .70), peau * .55);   // un teint égal : le sang se devine, il ne tache pas
 #ifdef USE_COLOR
   a *= vTe;                                                                                      // chaque plume a sa teinte
 #endif
@@ -290,13 +295,18 @@ void main(){
 #endif
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
   float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
-  Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), peau * .88);                 // le feu réchauffe la peau, il ne la peint pas en orange
+#ifdef TETE
+  Ef *= 1.30;
+#elif defined(LIN)
+  Ef *= mix(1., mix(.58, 1., smoothstep(.10, .62, uTeteP.y - vP.y)), step(distance(vP.xz, uTeteP.xz), .55));   // sous le menton, l'ombre : c'est le visage qu'on regarde
+#endif
+  Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), max(peau * .88, lin * .72));                 // le feu réchauffe la peau, il ne la peint pas en orange
   vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.12, .97, .80), peau * .5);
 #ifdef TETE
-  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .55, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
+  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .80, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
 #endif
 #ifdef POIL
-  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .3; soleil = .42;
+  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .04 + .5 * smoothstep(.03, .16, t.g); soleil = .42; cie *= .35; lune *= .6;
 #endif
   float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
   dif = mix(dif, max((nl + vec3(.15, .08, .05)) / vec3(1.15, 1.08, 1.05), 0.), peau);
@@ -309,13 +319,16 @@ void main(){
   c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(.55, .50, peau) * .7 * (1. - oeil);
 #ifdef TETE
   // l'œil est mouillé : la flamme et le ciel s'y voient
-  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 160.) * 3.2 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .22) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }
+  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 220.) * .6 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .05) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }
 #endif
   c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
 #ifdef VOILE
-  c /= 1. + .9 * max(c.r, max(c.g, c.b));
+  c /= 1. + .9 * max(c.r, max(c.g, c.b)); c = c * uNoir - vBrume.rgb * .72 * (1. - uNoir) / max(vBrume.a, .15);   // de loin, une découpe noire dans la brume claire
 #endif
   gl_FragColor = vec4(finir(c), 1.);
+#ifdef DECOUPE
+  gl_FragColor.a = couv;
+#endif
 #ifdef VOILE
   gl_FragColor.a = 1. - uVoile.z * smoothstep(uVoile.x, uVoile.y, vP.y + .22 * sin(vP.x * 1.7 + uTemps * .35) + .15 * sin(vP.z * 2.3 - uTemps * .27));
 #endif
@@ -346,9 +359,9 @@ export const ronce = u(-1e3);
 export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce }, {}, { side: T.DoubleSide });
 U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
-export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false, cou = null, voile = null, teintes = false }) {
-  const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1;
-  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(voile ? { uVoile: u(voile) } : {}) }, d, { transparent: !!voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, lin = false, ici, deux = false, cou = null, voile = null, noir = null, teintes = false }) {
+  const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (lin) d.LIN = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1;
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(voile ? { uVoile: u(voile), uNoir: noir || u(1) } : {}) }, d, { transparent: !!voile, alphaToCoverage: decoupe && !voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
 }
 export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
 export const morceaux = { SOMMET, FRAGMENT, matiere, u };
