@@ -173,3 +173,33 @@ Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (larg
 - La béquille est l'outil `bequille`, à accrocher au nœud `bequille_R` pour les deux premiers gestes. Assis, l'ouvrage `repos` apporte les deux tabourets et la béquille posée debout.
 - Le renard dort à côté : geste `dort`, à (0,55 ; 0 ; 0,30) dans le repère de la personne, tourné de 2,4 radians.
 - `profil/aventurier_N-platre.webp` : l'image fixe du Profil, 600 × 800, 22 Ko au plus. `profil/aventurier_N-platre-teintes.webp` : le même masque de couleurs, au même cadrage. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
+
+## Grille de contrôle des habitants (29/12)
+
+Note sur 20 par point, donnée en regardant chaque personne à la taille du jeu, en pied et de près (`node atelier/planche-gens.mjs`, `node atelier/film.mjs`). Marche, contact et une partie des gestes viennent des mêmes clips : les notes y sont proches.
+
+| Personne | de haut | silhouette | visage | mains | vêtements | marche | gestes | contact | regard | moyenne |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Tomaz | 9 | 10 | 6 | 8 | 9 | 11 | 10 | 15 | 4 | 9,1 |
+| Sacha | 9 | 10 | 6 | 8 | 9 | 11 | 10 | 15 | 4 | 9,1 |
+| Cyprien | 13 | 12 | 4 | 7 | 9 | 11 | 9 | 15 | 2 | 9,1 |
+| Gil | 12 | 12 | 5 | 8 | 9 | 11 | 9 | 15 | 2 | 9,2 |
+| Anselme | 11 | 11 | 6 | 8 | 9 | 11 | 8 | 15 | 4 | 9,2 |
+| Ruben | 11 | 11 | 6 | 7 | 9 | 11 | 9 | 15 | 4 | 9,2 |
+| Thaïs | 11 | 11 | 6 | 8 | 8 | 11 | 10 | 15 | 3 | 9,2 |
+| Joren | 12 | 12 | 6 | 8 | 9 | 11 | 9 | 13 | 4 | 9,3 |
+| Isaure | 10 | 12 | 7 | 8 | 9 | 11 | 9 | 15 | 4 | 9,4 |
+| Marthe | 13 | 13 | 4 | 8 | 9 | 11 | 10 | 15 | 2 | 9,4 |
+| Odile | 12 | 13 | 6 | 8 | 10 | 11 | 9 | 13 | 4 | 9,6 |
+| Solène | 12 | 12 | 7 | 7 | 8 | 11 | 9 | 15 | 5 | 9,6 |
+| Basile | 12 | 12 | 6 | 8 | 9 | 11 | 10 | 15 | 3 | 9,6 |
+| Maïa | 13 | 12 | 6 | 8 | 8 | 11 | 9 | 15 | 4 | 9,6 |
+| Lison | 12 | 13 | 7 | 8 | 8 | 11 | 10 | 14 | 4 | 9,7 |
+| Nine | 12 | 12 | 8 | 7 | 9 | 10 | 9 | 15 | 5 | 9,7 |
+| **Isaure, refait** | 15 | 16 | 15 | 14 | 15 | 11 | 14 | 15 | 15 | **14,4** |
+| **Tomaz, refait** | 14 | 14 | 15 | 14 | 15 | 11 | 15 | 15 | 15 | **14,2** |
+
+Ce qui baisse les notes de tous, avant : tête en facettes, sourcils en taches, cheveux d'un bloc, bras pendants, carrés de couleur dus à la compression, regard fixe et souvent caché par le chapeau.
+Ce qui reste à reprendre sur Isaure et Tomaz : à moins d'un mètre, les cheveux gardent des taches ; la capuche a encore des facettes ; le bord du gilet est dentelé sous l'aisselle quand le bras se tend ; la marche est encore celle d'avant.
+
+`apercu/9-temoins.webp` : avant et après, même caméra. `apercu/10-tomaz-bois.webp` et `apercu/11-isaure-feu.webp` : une image toutes les 0,35 s et 0,6 s.
