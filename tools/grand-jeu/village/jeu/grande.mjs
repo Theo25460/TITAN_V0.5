@@ -1,11 +1,11 @@
 // La grande ombre : elle mène une vague sur quatre. Un héron géant, sombre comme les autres, sort de l'eau. Le faisceau doit le toucher trois fois : à chaque fois ses couleurs montent un peu plus haut. À la troisième, il les retrouve toutes et s'envole au-dessus du lac.
 import { Heron } from "./heron.mjs";
-const ARRETS = [[1.9, 28.6], [0.7, 24.2], [-0.9, 20.2]], DEPART = [2.6, 36.5], HAUT = [1.35, 2.7, 6.2], PAS = 1.25, borne = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const ARRETS = [[3.0, 27.4], [2.4, 23.4], [1.6, 20.0]], DEPART = [3.4, 34.0], HAUT = [1.35, 2.7, 6.2], PAS = 1.55, GRANDEUR = 1.6, borne = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Grande {
   constructor(jeu) { this.jeu = jeu; this.h = new Heron(jeu.m); this.o = null; }
   async charger() { if (!this.pret) { await this.h.charger(); this.pret = true; } }
   // o : ce que la tour voit d'elle, dans la même liste que les autres ombres (horde.mjs)
-  commencer() { const h = this.h; h.placer(...[DEPART[0], 0, DEPART[1]], Math.PI + 0.1); h.y = this.sol(h.x, h.z); h.uVie.value = -1; h.uOmbre.value = 1; h.uPresence.value = 0; h.but = 0; h.montrer(true); h.geste("marche", { fondu: 0, vitesse: 0.8 }); this.n = 0; this.va = "marche"; this.t = 0; this.vie = -0.6; return (this.o = { grande: true, q: { x: h.x, y: h.y, z: h.z, brume: 0 }, f: { h: 3.4 }, t: 1, etat: "vient", fin: null, pris: 0, attend: true }); }
+  commencer() { const h = this.h; h.placer(...[DEPART[0], 0, DEPART[1]], Math.PI + 0.1); h.y = this.sol(h.x, h.z); h.uVie.value = -1; h.uOmbre.value = 1; h.grandir(GRANDEUR); h.uPresence.value = 0; h.but = 0; h.montrer(true); h.geste("marche", { fondu: 0, vitesse: 0.8 }); this.n = 0; this.va = "marche"; this.t = 0; this.vie = -0.6; return (this.o = { grande: true, q: { x: h.x, y: h.y, z: h.z, brume: 0 }, f: { h: 3.4 * GRANDEUR }, t: 1, etat: "vient", fin: null, pris: 0, attend: true }); }
   sol(x, z) { return Math.max(this.jeu.l.haut(x, z), this.jeu.l.v.eau - 0.55); }
   finir() { this.h.montrer(false); if (this.o) this.o.etat = "fini"; this.o = null; }
   avance(dt, halos) {
