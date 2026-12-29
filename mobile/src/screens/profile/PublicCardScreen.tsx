@@ -116,10 +116,10 @@ function Apercu({ c }: { c: CardSettings }) {
   const semaines = useMemo(() => new Set(Regles.activeLogs(active).map((l) => Format.dateKey(Format.weekStart(Training.at(l))))).size, [active]);
   const level = adventure?.level ?? profile?.level, rang = level === undefined ? null : EffortRules.rank(level);
   const titre = montre("titles") && porte?.key ? dessiner({ key: porte.key, label: porte.label }).nom : "";
-  const minutes = sports.reduce((n, s) => n + s.minutes, 0), [heures = "0", unite = ""] = Format.hours(minutes).split(/\s/);
+  const minutes = sports.reduce((n, s) => n + s.minutes, 0);
   const totaux = [
     { id: "seances", valeur: Format.number(active.length), nom: t("profil.seances", { count: active.length }) },
-    { id: "temps", valeur: heures, nom: t("profil.heures", { unite }) },
+    { id: "temps", valeur: minutes ? Format.duration(minutes) : "0 min", nom: t("profil.heures") },
     { id: "semaines", valeur: Format.number(semaines), nom: t("profil.actives", { count: semaines }) },
   ];
   return (

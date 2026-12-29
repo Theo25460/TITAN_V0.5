@@ -11,6 +11,7 @@ import { Publication, useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
 import { Progress, Sports } from "../../core";
 import { Accueil, Prevision } from "../../core/planning";
+import { Reponses } from "../../core/reponses";
 import { useAuth } from "../../data/auth";
 import { placeCoach, useCoachMemory } from "../../data/coachMemory";
 import { useDrafts } from "../../data/drafts";
@@ -20,7 +21,9 @@ import { useSteps } from "../../data/steps";
 import { t, useLocale } from "../../i18n";
 import { useCadrer } from "../../lib/cadrer";
 import { useAfterPaint } from "../../lib/deferred";
+import { phraseSeance } from "../../lib/detailSeance";
 import { useOnline } from "../../lib/network";
+import { resultSuccess } from "../../lib/result";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import { usePremieres } from "../../lib/premiereSemaine";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
@@ -98,12 +101,18 @@ export function HomeScreen() {
     panne || !siennes.length ? null : <RangeeHameau key="hameau" />,
     premiere && premiere.quoi !== "posee" ? null : <RangeeAventure key="aventure" />,
   ];
-  const derniere = siennes[0], bloc = premiere ? <PremiereSemaine suite={premiere} logs={active} repondre={repondre} onPosee={setPosee} /> : (panne && propose?.etat === "premiere") || !propose ? null : <Aujourdhui propose={propose} />;
+  // La phrase de son détail : un record battu, sinon ce qu'elle vaut face aux séances semblables. Rien quand il n'y a rien de vrai à dire.
+  const recente = siennes[0], dite = useMemo(() => {
+    if (!recente) return null;
+    const reussie = resultSuccess(recente, { logs: active, now: maintenant });
+    return reussie?.kind === "record" ? reussie.sentence : phraseSeance(Reponses.seance(recente, active), recente, maintenant);
+  }, [recente, active, maintenant]);
+  const derniere = recente, bloc = premiere ? <PremiereSemaine suite={premiere} logs={active} repondre={repondre} onPosee={setPosee} /> : (panne && propose?.etat === "premiere") || !propose ? null : <Aujourdhui propose={propose} />;
   // Une séance prévue ou commencée passe avant l'image ; « Refaire », une question ou rien viennent après elle.
   const attendue = !premiere && Boolean(propose) && !["refaire", "premiere"].includes(propose!.etat);
   // Au téléphone, la barre ne coupe pas la rangée qui suit l'image.
   const { ref: rangees, moins } = useCadrer(attend || !derniere ? "" : [derniere.id, attendue, Boolean(bloc), Boolean(objectif)].join(), objectif ? 82 : undefined);
-  const image = panne ? null : derniere ? <Publication log={derniere} owner={owner ?? ""} lire={apres} moins={moins} onOuvrir={(id) => navigation.navigate("SessionDetail", { id })} /> : <View style={styles.depart}><ImageDepart width={largeur} /></View>;
+  const image = panne ? null : derniere ? <Publication log={derniere} phrase={dite} owner={owner ?? ""} lire={apres} moins={moins} onOuvrir={(id) => navigation.navigate("SessionDetail", { id })} /> : <View style={styles.depart}><ImageDepart width={largeur} /></View>;
   return (
     <Screen tab padded={false} refreshing={q.isRefetching} onRefresh={relire}>
       <View style={styles.corps}>

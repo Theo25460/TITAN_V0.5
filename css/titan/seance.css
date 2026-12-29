@@ -177,6 +177,9 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 .titan .direct-tete .sp { width: 28px; background: none; }
 .direct-centre { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-block: 20px; }
 .t-tres-grand-chiffre.long { font-size: var(--t-72); }
+/* Pendant l'effort, le temps se lit à bout de bras : il prend la largeur, quel que soit le nombre de chiffres. */
+.direct-centre { container-type: inline-size; }
+.titan [data-temps] { font-size: clamp(var(--t-72), min(170cqi / var(--n, 5), 30dvh), 236px); line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 .en-pause [data-temps], .eteint { color: var(--encre-2); }
 .eteint { opacity: .55; }
 /* Avant de partir : le sport et le temps à zéro, puis la dernière fois, en image. */

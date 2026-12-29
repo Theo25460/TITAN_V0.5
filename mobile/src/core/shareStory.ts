@@ -27,7 +27,7 @@ export type SessionStoryInput = {
   sportId?: string;
   metrics: [string, string][];
   extras?: { fields: unknown[]; values: Record<string, unknown> } | null;
-  record?: { label: string; value: string; previous?: string | null } | null;
+  record?: { label: string; value: string; previous?: string | null; /** A time and the one it beat, as on a watch. */ clock?: string[] } | null;
   week?: WeekInput | null;
   route?: RouteShapeInput | null;
   /** The session's client_event_id: the preview loads its route from it (never drawn, never sent anywhere else). */
@@ -60,7 +60,7 @@ export type StoryCardModel = {
   sportId: string | null;
   hero: { value: string; label: string; number: string; unit: string } | null;
   facts: [string, string][];
-  record: { label: string; value: string; previous: string | null } | null;
+  record: { label: string; value: string; previous: string | null; clock?: string[] } | null;
   progress: string | null;
   route: unknown;
   week: unknown;
@@ -167,6 +167,10 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
   if (m) return t("session.story.recordLine", { label: named(m[1]!), value: m[2]! });
   m = /^Record personnel, (.+)$/.exec(text);
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
+  m = /^Record sur (.+)$/.exec(text);
+  if (m) return t("session.story.recordOver", { distance: m[1]! });
+  m = /^(.+) avant$/.exec(text);
+  if (m) return t("session.story.valueEarlier", { value: m[1]! });
   m = /^Record, (.+)$/.exec(text);
   if (m) return t("session.story.recordLabel", { label: named(m[1]!) });
   m = /^(.+), avant (.+)$/.exec(text);
@@ -245,7 +249,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value) } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), ...(record.kind === "time" ? { clock: [Format.clock(Number(record.value)), Format.clock(Number(record.previous!.value))] } : {}) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,

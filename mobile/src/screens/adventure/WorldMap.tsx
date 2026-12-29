@@ -46,12 +46,12 @@ export function painting(world: string, width: number, tall: number) {
 const round = (size: number) => ({ width: size, height: size, borderRadius: size / 2 });
 const boxAt = ({ x, y }: { x: number; y: number }, size: number) => ({ position: "absolute" as const, left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: "center" as const, justifyContent: "center" as const });
 
-export function WorldMap({ world, part, journey, frame, onBeacon, onPlaces }: {
-  world: World; part: Campaign | undefined; journey: JourneyModel | null; frame: Frame; onBeacon: (n: number) => void; onPlaces: () => void;
+export function WorldMap({ world, part, fresh = false, journey, frame, onBeacon, onPlaces }: {
+  world: World; part: Campaign | undefined; /** The very first world, about to begin: its first beacon waits, as on the website. */ fresh?: boolean; journey: JourneyModel | null; frame: Frame; onBeacon: (n: number) => void; onPlaces: () => void;
 }) {
   const scroll = useRef<ScrollView>(null);
   const p = useMemo(() => plan(frame), [frame]);
-  const states = Carte.balises(part), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
+  const states = Carte.balises(part ?? (fresh ? { chapter: 1 } : null)), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
   const here = states.indexOf("ici"), hidden = p.tall - frame.height;
   const [moved, setMoved] = useState("");
   const key = `${world.id}:${here}`;

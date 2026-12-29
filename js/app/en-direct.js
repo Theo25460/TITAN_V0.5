@@ -112,7 +112,7 @@
       <header class="direct-tete">${pictogramme(etat.sport)}<h1 class="t-section" tabindex="-1">${ecrire(S_().label(etat.sport))}</h1><span class="t-secondaire" role="status" data-etat-direct>${pause ? ecrire(t("enPause")) : ""}</span></header>
       ${absence ? `<div class="absence" role="group" aria-label="${esc(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}"><p class="t-ligne">${ecrire(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}</p><div class="duo">${UI.bouton({ libelle: t("garder"), genre: "second", petit: true, attrs: { "data-direct": "garder-temps" } })}${UI.bouton({ libelle: t("retirer"), genre: "second", petit: true, attrs: { "data-direct": "retirer-temps" } })}</div>${absence.since && root.TitanNouvelle?.structuree?.() ? UI.bouton({ libelle: t("terminerA", { heure: root.TitanFormat.time(new Date(absence.since)) }), genre: "texte", petit: true, attrs: { "data-direct": "terminer-a" } }) : ""}</div>` : ""}
       <div class="direct-centre">
-        <p class="n t-tres-grand-chiffre${temps.length > 5 ? " long" : ""}" role="timer" aria-label="${esc(t("duree"))}" data-temps>${temps}</p>
+        <p class="n t-tres-grand-chiffre${temps.length > 5 ? " long" : ""}" role="timer" aria-label="${esc(t("duree"))}" data-temps style="--n:${temps.length}">${temps}</p>
         <div class="mesures-direct" data-mesures data-signature="${esc(signature(liste))}">${dessinerMesures(liste)}</div>
         <div class="direct-objectif" data-reste>${reste(etat, maintenant)}</div>
       </div>
@@ -293,7 +293,7 @@
     const racine = hote.racine(), m = Date.now(), temps = racine?.querySelector("[data-temps]");
     if (!affichee || !temps) return;
     const h = horloge(L().view(etat, m).activeS), liste = mesures(etat, m, saisie), zone = racine.querySelector("[data-mesures]");
-    if (temps.textContent !== h) { temps.textContent = h; temps.classList.toggle("long", h.length > 5); }
+    if (temps.textContent !== h) { temps.textContent = h; temps.classList.toggle("long", h.length > 5); temps.style.setProperty("--n", String(h.length)); }
     if (zone.dataset.signature !== signature(liste)) { zone.dataset.signature = signature(liste); zone.innerHTML = dessinerMesures(liste); }
     else liste.forEach((x) => { const v = zone.querySelector(`[data-mesure-direct="${x.cle}"] [data-valeur]`); if (v && v.textContent !== UI.insecables(x.valeur)) v.textContent = UI.insecables(x.valeur); });
     const objectif = racine.querySelector("[data-reste]"), r = reste(etat, m);

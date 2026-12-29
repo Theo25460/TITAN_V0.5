@@ -9,9 +9,10 @@ import { useCarte } from "../data/carte";
 import { adventureQuery, profileQuery } from "../data/hooks";
 import { t } from "../i18n";
 import { jourSeance } from "../lib/ligneSeance";
-import { resultMeasures, type Measure } from "../lib/result";
+import { resultMeasures, type Measure, type Sentence } from "../lib/result";
 import { routeKey } from "../lib/routeKey";
 import { sessionRoute } from "../lib/storyRoute";
+import { kilometres } from "../lib/detailSeance";
 import { nomSeance } from "../lib/structure";
 import { colors, layout } from "../theme/tokens";
 import { Icon } from "./Icon";
@@ -43,7 +44,7 @@ export function Mesures({ liste, children }: { liste: { cle: string; valeur: str
 /** Le début d'une longue note, coupé entre deux mots ; elle se lit en entier dans la séance. */
 export const debut = (note: string, max = 110) => (note.length > max ? `${note.slice(0, max).replace(/\s+\S*$/, "")}…` : note);
 
-export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: TrainingLog; owner: string; /** Après le premier affichage : la carte ne retarde pas l'écran. */ lire: boolean; /** Ce que l'image rend pour qu'aucune rangée ne soit coupée par la barre. */ moins?: number; onOuvrir: (id: string) => void }) {
+export function Publication({ log, owner, lire, moins = 0, phrase = null, onOuvrir }: { /** Ce que dit la séance quand rien ne la dessine : la phrase de son détail. */ phrase?: Sentence | null; log: TrainingLog; owner: string; /** Après le premier affichage : la carte ne retarde pas l'écran. */ lire: boolean; /** Ce que l'image rend pour qu'aucune rangée ne soit coupée par la barre. */ moins?: number; onOuvrir: (id: string) => void }) {
   const width = useLargeur(), { fontScale } = useWindowDimensions(), carte = useCarte(), d = log.details ?? {};
   const aventure = useQuery({ ...adventureQuery(owner), enabled: false }).data, cadre = (useQuery({ ...profileQuery(owner), enabled: false }).data?.appearance as Record<string, unknown> | undefined)?.frame;
   const eventId = log.client_event_id ?? null, promis = carte && Boolean(d.gpxStats || (d as { gps?: unknown }).gps);
@@ -54,6 +55,9 @@ export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: Tr
   // Une séance qui annonce un tracé lui garde sa place pendant la lecture.
   const attend = promis && !suite && (!lire || trace.isLoading), haut = Math.round(width * (width >= 600 ? 0.5 : 0.72)) - moins;
   const ouvrir = () => onOuvrir(log.id);
+  // Au-dessus des colonnes : ce qu'elles montrent, et leur meilleur kilomètre.
+  const vite = useMemo(() => (dessin?.genre === "colonnes" ? kilometres(log, trace.data?.track ?? null).find((k) => k.rapide) : undefined), [dessin, log, trace.data]);
+  const colonnes = vite && !suite && !attend ? { nom: t("image.colonnes"), valeur: t("image.mieux", { v: `${vite.temps} /km` }) } : null, muette = !suite && !attend && !dessin && phrase;
   const texte = (
     <View style={styles.texte}>
       <View style={styles.tete}>
@@ -63,9 +67,11 @@ export function Publication({ log, owner, lire, moins = 0, onOuvrir }: { log: Tr
       </View>
       <View><Txt as="section">{nomSeance(log)}</Txt>{note ? <Txt as="secondary">{note}</Txt> : null}</View>
       <Mesures liste={mesures.map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />
+      {muette ? <Txt testID="publication-phrase"><Txt as="row">{muette.strong}</Txt>{muette.rest}</Txt> : null}
+      {colonnes ? <View style={styles.colonnes} testID="publication-colonnes"><Txt as="secondary">{colonnes.nom}</Txt><Txt as="row">{colonnes.valeur}</Txt></View> : null}
     </View>
   );
-  const label = [nomSeance(log), dit, ...mesures.map((m) => `${m.name} ${m.value}${m.unit ? ` ${m.unit}` : ""}`)].join(", ");
+  const label = [nomSeance(log), dit, ...mesures.map((m) => `${m.name} ${m.value}${m.unit ? ` ${m.unit}` : ""}`), ...(muette ? [`${muette.strong}${muette.rest}`] : []), ...(colonnes ? [`${colonnes.nom}, ${colonnes.valeur}`] : [])].join(", ");
   return (
     <View style={styles.pub} testID="publication">
       <Tap onPress={ouvrir} accessibilityLabel={label} testID={`publication-${log.id}`} style={{ alignItems: "stretch" }}>
@@ -81,5 +87,6 @@ const styles = StyleSheet.create({
   pub: { marginHorizontal: -layout.margin },
   texte: { paddingHorizontal: layout.margin, paddingBottom: 14, gap: 8 },
   tete: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  colonnes: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 16 },
   mesures: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: 32, rowGap: 8 },
 });

@@ -5,6 +5,7 @@ export default defineMessages({
   fr: {
     "image.bassin": { one: "{count} longueur de {m} m", other: "{count} longueurs de {m} m" },
     "image.colonnes": "La vitesse de chaque kilomètre",
+    "image.mieux": "{v} au mieux",
     "image.profil": "Le relief de la sortie",
     "image.voies": { one: "{count} voie réussie", other: "{count} voies réussies" },
     "image.essais": { one: "{count} essai", other: "{count} essais" },
@@ -30,6 +31,7 @@ export default defineMessages({
   en: {
     "image.bassin": { one: "{count} length of {m} m", other: "{count} lengths of {m} m" },
     "image.colonnes": "The speed of each kilometre",
+    "image.mieux": "{v} at best",
     "image.profil": "The profile of the outing",
     "image.voies": { one: "{count} route climbed", other: "{count} routes climbed" },
     "image.essais": { one: "{count} attempt", other: "{count} attempts" },
@@ -55,6 +57,7 @@ export default defineMessages({
   de: {
     "image.bassin": { one: "{count} Bahn zu {m} m", other: "{count} Bahnen zu {m} m" },
     "image.colonnes": "Die Pace jedes Kilometers",
+    "image.mieux": "{v} am schnellsten",
     "image.profil": "Das Höhenprofil der Tour",
     "image.voies": { one: "{count} Route geschafft", other: "{count} Routen geschafft" },
     "image.essais": { one: "{count} Versuch", other: "{count} Versuche" },

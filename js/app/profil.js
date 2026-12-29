@@ -79,10 +79,11 @@
   /** Trois mois sous la crête, assez loin l'un de l'autre pour se lire. */
   const reperes = (debuts) => { const m = debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() !== d.getMonth() ? [{ index, texte: mois(d) }] : [])); return [1, 5, 9].flatMap((k) => (m[k] ? [m[k]] : [])); };
   /** Les trois chiffres de l'année : leur valeur, puis leur nom. */
-  const chiffres = (a) => { const [n, unite] = F().hours(a.total).split(" "); return [
+  const temps = (minutes) => (minutes ? F().duration(minutes) : "0 min");
+  const chiffres = (a) => [
     ["seances", F().number(a.seances), T("seances", { n: a.seances })],
-    ["temps", n, `${unite} ${T("heures")}`],
-    ["semaines", F().number(a.actives), T("actives", { n: a.actives })]]; };
+    ["temps", temps(a.total), T("heures")],
+    ["semaines", F().number(a.actives), T("actives", { n: a.actives })]];
   function anneeHtml() {
     const tete = (lien) => `<header><h2 class="t-section" id="pf-annee">${ecrire(T("annee"))}</h2>${lien ? `<a class="pf-lien" href="/stats">${ecrire(T("anneeVoir"))}</a>` : ""}</header>`;
     const cadre = (corps, lien = false, occupe = false) => `<section class="pf-sec" data-annee aria-labelledby="pf-annee"${occupe ? ' aria-busy="true"' : ""}>${tete(lien)}${corps}</section>`;
@@ -293,7 +294,7 @@
   function imageAnnee() {
     const a = annee(logs()), [seances, temps, semaines] = chiffres(a);
     image({ kind: "year", eyebrow: T("anneeImage"), title: T("annee"), minutes: a.minutes, filename: "titan-annee",
-      stats: [seances, [temps[0], F().hours(a.total), T("heures")], semaines].map(([, v, nom]) => [nom.charAt(0).toLocaleUpperCase("fr-FR") + nom.slice(1), v]) });
+      stats: [seances, temps, semaines].map(([, v, nom]) => [nom.charAt(0).toLocaleUpperCase("fr-FR") + nom.slice(1), v]) });
   }
   function imageExploit() {
     const h = root.TitanEndurance?.highlights(logs()), beau = h?.earned?.[0];

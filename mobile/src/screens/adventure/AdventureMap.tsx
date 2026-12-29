@@ -137,7 +137,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   return (
     <SpaceProvider space="aventure">
       <View style={styles.root} onLayout={(e) => size({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="adventure-map">
-        {s ? <WorldMap world={world} part={part} journey={model} frame={wide ? { ...frame, bottom: 24 } : frame} onBeacon={(n) => setSheet({ name: "beacon", n })} onPlaces={() => setSheet({ name: "places" })} /> : null}
+        {s ? <WorldMap world={world} part={part} fresh={mission?.etat === "preparation"} journey={model} frame={wide ? { ...frame, bottom: 24 } : frame} onBeacon={(n) => setSheet({ name: "beacon", n })} onPlaces={() => setSheet({ name: "places" })} /> : null}
         <View style={[styles.head, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} pointerEvents="box-none" onLayout={(e) => size({ top: e.nativeEvent.layout.height })} testID="adventure-head">
           <View style={[styles.bar, before ? { paddingLeft: 8 } : null]} pointerEvents="box-none">
             {before}

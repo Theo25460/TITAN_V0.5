@@ -241,7 +241,7 @@
     poser("jours", !perdu && (siennes.length || semaine.prevues || coach.size) ? joursHtml(semaine, coach, { large: large && siennes.length > 0 }) : "");
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
-    poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now }) : Y().departHtml({ large }));
+    poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now, phrase: phraseHtml(siennes[0], logs, now) }) : Y().departHtml({ large }));
     poser("messages", coachHtml(propose?.etat === "coach" ? ceJour.slice(1) : ceJour) + messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
@@ -258,6 +258,20 @@
   }
   /** Le même portrait que dans la colonne et en haut de l'écran. */
   const moi = (visiteur) => ({ nom: texte("image.moi"), avatar: root.titanShell?.user?.().avatar, id: visiteur ? null : root.state.user.id });
+  /** Une séance notée à la main n'a rien à dessiner : la phrase de son détail, vraie ou absente. Un record se sait déjà ici ; le reste se
+      lit après l'écran, et seulement si ce sport a déjà de quoi comparer. La ligne garde sa place en attendant. */
+  const COMPARER = { TitanQuestions: "/js/core/questions.js?v=300.1", TitanProgression: "/js/core/progression.js?v=2", TitanReponses: "/js/core/reponses.js?v=1" };
+  let comparer = null, sansReponse = false;
+  function phraseHtml(log, logs, now) {
+    if (!Y().muette(log)) return "";
+    const ligne = (x) => (x ? `<p class="t-texte pub-phrase" data-phrase><strong>${ecrire(x.fort)}</strong>${ecrire(x.suite)}</p>` : "");
+    const reussie = root.TitanMoment.reussite(log, { logs, maintenant: now });
+    if (reussie?.genre === "record") return ligne(reussie.phrase);
+    if (root.TitanReponses && root.TitanProgression && root.TitanQuestions) return ligne(K().phrase(log, logs, now));
+    if (sansReponse || logs.filter((l) => l.sport === log.sport).length < 3) return "";
+    comparer ||= N().charger(COMPARER).catch(() => { comparer = null; sansReponse = true; }).then(() => redessiner());
+    return '<p class="t-texte pub-phrase" aria-hidden="true"></p>';
+  }
   /** La carte de la dernière sortie arrive après l'écran, une fois. */
   function carte(log, large) {
     const el = /** @type {HTMLElement | null} */ (partie("pub").querySelector("[data-carte-de]:not([data-demandee])")), c = contexte;

@@ -1296,6 +1296,7 @@ direct: {
       bassin: { un: "{n} longueur de {m} m", plusieurs: "{n} longueurs de {m} m" },
       eauLibre: "En eau libre",
       colonnes: "La vitesse de chaque kilomètre",
+      mieux: "{v} au mieux",
       profil: "Le relief de la sortie",
       voies: { un: "{n} voie réussie", plusieurs: "{n} voies réussies" },
       essais: { un: "{n} essai", plusieurs: "{n} essais" },

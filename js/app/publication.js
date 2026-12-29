@@ -25,14 +25,20 @@
   /** Musculation : le nom, la charge, les séries. C'est du texte : il grandit avec les réglages de la personne. */
   const seriesHtml = (r) => `<ul class="im-series">${r.lignes.map((e) => `<li class="im-l"><span class="n">${ecrire(e.nom)}</span><span class="v">${ecrire(poids(e))}</span><span class="hors-ecran">, ${esc(texte("progres.series", { n: e.blocs.length }))}</span><span class="b" aria-hidden="true" style="--part:${Math.round(e.part * 100)}%">${e.blocs.map((b) => `<i style="flex:${Math.round(b * 1000)}"></i>`).join("")}</span></li>`).join("")}</ul>${r.reste ? `<p class="im-dit">${ecrire(T("reste", { n: r.reste }))}</p>` : ""}`;
 
+  const kmDe = (log, points = null) => K()?.kilometres?.(log, points)?.map((x) => ({ v: x.vitesse })) || [];
   /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. @param {any} log @param {{ large?: boolean, points?: any, boite?: string, H?: number }} [o] */
   function imageHtml(log, { large = false, points = null, boite = large ? "large" : "petit", H = BOITE[boite].H } = {}) {
-    const minutes = root.TitanProgress?.minutesOf?.(log)?.minutes || 0, km = K()?.kilometres?.(log, points)?.map((x) => ({ v: x.vitesse })) || [];
+    const minutes = root.TitanProgress?.minutesOf?.(log)?.minutes || 0, km = kmDe(log, points);
     const r = I()?.dessin(log, { ...BOITE[boite], H, minutes, km, max: large ? 5 : 4 });
     if (!r) return "";
     if (r.genre === "series") return `<div class="im" data-image="series" style="background:${ton(r.fond)}">${seriesHtml(r)}</div>`;
     const dit = legende(r), montre = r.genre === "bassin";
     return `<div class="im" data-image="${r.genre}" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, dit)}${montre ? `<span class="im-dit" aria-hidden="true">${ecrire(dit)}</span>` : ""}</div>`;
+  }
+  /** Au-dessus des colonnes : ce qu'elles montrent, et leur meilleur kilomètre. */
+  function titreHtml(log) {
+    const vite = aCarte(log) || I()?.dessin(log, { ...BOITE.petit, km: kmDe(log) })?.genre !== "colonnes" ? null : K().kilometres(log).find((x) => x.rapide);
+    return vite ? `<p class="im-titre"><span class="t-secondaire">${ecrire(T("colonnes"))}</span><span class="t-ligne">${ecrire(T("mieux", { v: `${vite.temps} /km` }))}</span></p>` : "";
   }
   /** Rien à montrer encore, ailleurs qu'à l'Accueil : le relief calculé, celui de l'entrée. */
   const reliefHtml = () => `<div class="im" data-image="relief" aria-hidden="true"></div>`;
@@ -138,13 +144,15 @@
     const note = debut(String(log.details?.note || "").trim());
     return `<p class="t-ligne rappel-tete"><span>${ecrire(titre)}</span><span class="t-secondaire">${ecrire(jour(log, root.TitanTraining.at(log), now))}</span></p>${note ? `<p class="t-secondaire pub-note">${esc(note)}</p>` : ""}${mesuresHtml(trois(K().mesures(log).grille))}${imageHtml(log)}`;
   }
-  /** La publication entière. qui : { nom, avatar, id }. @param {any} log @param {any} o */
-  function html(log, { qui, large = false, now = new Date(), niveau = 2 } = /** @type {any} */ ({})) {
+  /** Une séance sans dessin ni carte se raconte en une phrase, la sienne (js/app/accueil.js). */
+  const muette = (log) => !aCarte(log) && !imageHtml(log);
+  /** La publication entière. qui : { nom, avatar, id }. phrase : ce que dit la séance quand rien ne la dessine. @param {any} log @param {any} o */
+  function html(log, { qui, large = false, now = new Date(), niveau = 2, phrase = "" } = /** @type {any} */ ({})) {
     const id = K().idOf(log), quand = root.TitanTraining.at(log), note = debut(String(log.details?.note || "").trim()), mesures = trois(K().mesures(log).grille);
     return `<article class="pub" data-pub="${esc(id)}"><header class="pub-tete"><img class="av" src="${root.TitanCime.adresse(qui.avatar, qui.id)}" alt="" width="40" height="40" decoding="async"><p class="c"><span class="t-ligne">${ecrire(qui.nom)}</span><span class="t-secondaire">${ecrire(jour(log, quand, now))}</span></p>${UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) })}</header>
       <h${niveau} class="t-section pub-titre"><a href="${esc(K().adresse(id))}" data-open="${esc(id)}">${ecrire(root.TitanNouvelle?.titre(log) ?? SP().label(log.sport))}</a></h${niveau}>${note ? `<p class="t-secondaire pub-note">${esc(note)}</p>` : ""}
       ${mesuresHtml(mesures)}
-      ${aCarte(log) ? placeCarte(log) : imageHtml(log, { large })}</article>`;
+      ${aCarte(log) ? placeCarte(log) : `${titreHtml(log)}${imageHtml(log, { large }) || phrase}`}</article>`;
   }
 
   /** Un partage du Fil : son titre, ses chiffres quand la phrase en dit, puis le dessin de la séance (js/core/partage.js). Le serveur ne donne
@@ -177,7 +185,7 @@
   }
 
   const photos = { lire: gardee, garder, mode, adresse: adressePhoto };
-  const api = { html, partage, signe, imageHtml, rappelHtml, departHtml, reliefHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme, cadrer };
+  const api = { html, muette, partage, signe, imageHtml, rappelHtml, departHtml, reliefHtml, legende, aCarte, placeCarte, poserCarte, effacer, forme, photos, parcours, calme, cadrer };
   root.TitanPublication = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

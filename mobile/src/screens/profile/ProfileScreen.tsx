@@ -170,10 +170,9 @@ export function ProfileScreen() {
 /** Les trois chiffres de l'année : leur valeur, puis leur nom. */
 function Chiffres({ an }: { an: ReturnType<typeof annee> }) {
   const large = useWindowDimensions().fontScale > LARGE;
-  const [heures = "0", unite = ""] = Format.hours(an.total).split(/\s/);
   const chiffres = [
     { id: "seances", valeur: Format.number(an.seances), nom: t("profil.seances", { count: an.seances }) },
-    { id: "temps", valeur: heures, nom: t("profil.heures", { unite }) },
+    { id: "temps", valeur: an.total ? Format.duration(an.total) : "0 min", nom: t("profil.heures") },
     { id: "semaines", valeur: Format.number(an.actives), nom: t("profil.actives", { count: an.actives }) },
   ];
   return (
@@ -278,8 +277,8 @@ const styles = StyleSheet.create({
   outils: { flexDirection: "row" },
   corps: { paddingHorizontal: layout.margin },
   // Le portrait mord sur la carte ; le nom commence sous elle.
-  moi: { flexDirection: "row", alignItems: "flex-end", gap: 16, marginTop: -52 },
-  nom: { flex: 1, minHeight: 60 },
+  moi: { flexDirection: "row", alignItems: "flex-start", gap: 16, marginTop: -52 },
+  nom: { flex: 1, minHeight: 60, paddingTop: 60 },
   bord: { marginHorizontal: -layout.margin, marginTop: 16 },
   // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
   dessous: { flexDirection: "column", alignItems: "flex-start" },

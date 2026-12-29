@@ -18,7 +18,7 @@
   /** graine : ce qui dessine la montagne d'une personne sans portrait choisi. Dans l'application, son identifiant ; sur sa carte publique, qui
       ne le donne pas, son lien. */
   const portrait = (avatar, cadre, taille, graine = null) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="${root.TitanCime.adresse(avatar, graine)}" alt="" width="${taille}" height="${taille}"></span>`;
-  const chiffres = (t) => { const [n, unite] = F().hours(Number(t.minutes) || 0).split(" "); return `<ul class="pf-chiffres" data-carte-totaux>${[[F().number(t.sessions), texte("profil.seances", { n: t.sessions })], [n, `${unite} ${texte("profil.heures")}`], [F().number(t.weeks), texte("profil.actives", { n: t.weeks })]].map(([v, nom]) => `<li>${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>`; };
+  const chiffres = (t) => `<ul class="pf-chiffres" data-carte-totaux>${[[F().number(t.sessions), texte("profil.seances", { n: t.sessions })], [Number(t.minutes) > 0 ? F().duration(t.minutes) : "0 min", texte("profil.heures")], [F().number(t.weeks), texte("profil.actives", { n: t.weeks })]].map(([v, nom]) => `<li>${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>`; };
   const niveauSport = (s) => P().masteryLevel((Number(s.minutes) || 0) / 60, Number(s.weeks) || 0).level;
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
 
