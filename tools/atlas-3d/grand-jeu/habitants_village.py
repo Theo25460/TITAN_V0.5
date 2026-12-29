@@ -543,7 +543,7 @@ def cuire(nom):
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
-    K.deplier(parts, .006, dict(tete=2.6, mains=1.0, oeil=5., cheveux=2.6) if nom == 'voutee' else dict(tete=2.1 if nom in COUPES_AU_CHOIX else 1.5, mains=1.0))
+    K.deplier(parts, .006, dict(tete=2.6, mains=1.0, oeil=5., cheveux=2.6) if nom == 'voutee' else dict(tete=3.0 if nom in COUPES_AU_CHOIX else 1.5, mains=1.0))
     n, fois = (TEXTURE * 2, 2) if nom == 'voutee' else (TEXTURE, 4)
     gf = {o['part']: .018 for o in parts}
     gf.update({k: .003 for k in gf if k in ('chignon', 'barbe', 'cheveux', 'corde')}, mains=.006, oeil=.004, lien=.006)
@@ -573,6 +573,34 @@ def cuire(nom):
         if garde is not None:
             garde += h[..., 0]
         R['c'] = R['c'] * (1 - h) + h * np.array(couleur) * np.clip(1 + br / br.std() * .30, .4, 1.9)
+
+    def sourcils_fins(X_, couleur, garde):
+        """Deux sourcils en amande, poil par poil : épais au départ, effilés vers la tempe, plus clairs sur les bords. X_ : les poils du modèle, dont on ne garde que la ligne du milieu."""
+        f = F_[P_[F_[:, 0]] == noms.index('tete')]
+        G_ = V[f].mean(1)
+        f = f[cKDTree(X_).query(G_)[0] < .03]
+        q = np.repeat(np.arange(len(f)), 400000 // len(f))
+        w = r_.dirichlet((1, 1, 1), len(q))
+        Q, B = np.einsum('sk,ska->sa', w, V[f][q]), np.einsum('sk,ska->sa', w, U[f][q])
+        val, x0 = np.zeros(len(Q)), c.T['head'][0]
+        for sg in (-1, 1):
+            j = X_[(X_[:, 0] - x0) * sg > 0]
+            a = (j[:, 0] - x0) * sg
+            lo, hi = np.percentile(a, (3, 97))
+            t = (a - lo) / (hi - lo)
+            ligne = np.polyfit(t, j[:, 2], 3)                                  # le milieu du sourcil, lissé
+            u = ((Q[:, 0] - x0) * sg - lo) / (hi - lo)
+            z = np.polyval(ligne, np.clip(u, 0, 1))
+            ep = .0034 * np.clip((u + .06) / .16, 0, 1) ** .6 * np.clip((1.04 - u) / .80, 0, 1) ** .7
+            poil = .82 + .18 * np.sin((u * 46 + (Q[:, 2] - z) * 900) * 1.7)
+            val = np.maximum(val, np.clip(1.25 - np.abs(Q[:, 2] - z) / np.maximum(ep, 1e-6), 0, 1) * poil * (Q[:, 1] < j[:, 1].max() + .012) * (u > -.06) * (u < 1.04))
+        A_, N_ = np.zeros((N, N)), np.zeros((N, N))
+        ij = np.clip(((1 - B[:, 1]) * N).astype(int), 0, N - 1), np.clip((B[:, 0] * N).astype(int), 0, N - 1)
+        np.add.at(A_, ij, val)
+        np.add.at(N_, ij, 1)
+        h = gaussian_filter(A_, 1.6) / np.maximum(gaussian_filter(N_, 1.6), .05)
+        garde += h * .62
+        R['c'] = R['c'] * (1 - .72 * h[..., None]) + .72 * h[..., None] * np.array(couleur)
     ton = CHEVEUX[nom]
     if nom == 'voutee':
         AG.peindre(R, V, U, F_, P_, noms, AM[cKDTree(VM).query(V)[1]])
@@ -587,7 +615,10 @@ def cuire(nom):
         peindre('tete', q, .0045 if nom in RAS else .006, ton, .34 if nom in RAS else 1.)
     if 'sourcil' in H:
         fin = nom in M.NEUFS                        # un trait fin, sinon le visage se durcit de loin
-        peindre('tete', H['sourcil'], *((.0006, tuple(q * .6 for q in ton), .62) if nom in COUPES_AU_CHOIX else (.0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)), sourcils_)
+        if nom in COUPES_AU_CHOIX:
+            sourcils_fins(np.asarray(H['sourcil'], float), tuple(q * .6 for q in ton), sourcils_)
+        else:
+            peindre('tete', H['sourcil'], .0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)
     if nom in IRIS and nom != 'voutee':                                                            # l'iris, trop petit pour la cuisson, blanchissait le regard
         fronts = []
         for k in cl(('oeil',)):
@@ -950,14 +981,20 @@ def gestes(nom):
         pm = Image.new('RGB', (128, 128))                                       # les orteils qui dépassent : la seule peau de cette image, en bas à gauche ; le même masque pour les deux
         pm.paste((255, 0, 0), (0, round(128 * .94), 64, 128))
         pm.save(os.path.join(SORTIE, 'aventurier-platre-peau.png'), optimize=True)
+        pm = Image.new('RGB', (128, 128))                                       # le revers du pantalon, en bas à droite
+        pm.paste((0, 255, 0), (64, round(128 * .94), 128, 128))
+        pm.save(os.path.join(SORTIE, 'aventurier-platre-habits.png'), optimize=True)
         Np = TR.normales(Vp, Fp) @ jambe[0].T
         Wp = np.zeros((len(Vp), len(NOMS)), np.float32)
         Wp[:, NOMS.index('shin_R')] = 1
         g.maillage('platre', (Vp / ech @ jambe[0].T + jambe[1] - s) * ech, Np, np.c_[Up[:, 0], 1 - Up[:, 1]], Fp, *TR.quatre(Wp), g.matiere('platre', (1., 1., 1.), double=True))
         bord_de_cape(d, masque(d, len(c))).save(os.path.join(SORTIE, nom + '-teintes.png'), optimize=True)
-        pe = np.array(masque(d, len(c), (('tete', 'mains'), 'haut')).resize((256, 256)))      # la peau (rouge) ; les sourcils (vert), là où l'image s'assombrit sur le front
-        so = Image.fromarray((np.clip(d['poil'], 0, 1) * 255).astype(np.uint8)).resize((256, 256), Image.BOX)
-        pe[..., 1] = np.minimum(np.array(so), pe[..., 0])
+        pe = np.array(masque(d, len(c), (('tete', 'mains'), 'haut')).resize((256, 256)))      # la peau (rouge), les yeux (bleu) ; les sourcils, là où l'image s'assombrit sur le front
+        so = Image.fromarray((np.clip(d['poil'], 0, 1) * 255).astype(np.uint8)).resize((512, 512), Image.BOX)
+        ha = np.array(masque(d, len(c), ('gilet', 'pantalon')).resize((512, 512), Image.BILINEAR))                 # le gilet (rouge), le pantalon (vert), les sourcils (bleu)
+        ha[..., 2] = np.minimum(np.array(so), np.array(Image.fromarray(pe[..., 0]).resize((512, 512))))
+        Image.fromarray(ha).save(os.path.join(SORTIE, nom + '-habits.png'), optimize=True)
+        pe[..., 1], pe[..., 2] = 0, np.array(masque(d, len(c), ('oeil', 'haut')))[..., 0]
         Image.fromarray(pe).save(os.path.join(SORTIE, nom + '-peau.png'), optimize=True)
         import coques
         q = np.load(TR.dossier(f'v-{nom}-coupes.npz'))

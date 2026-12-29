@@ -1,5 +1,6 @@
-// L'auberge aux niveaux 2 et 3 : ce que le jeu doit savoir pour la brancher. La ruine et le niveau 1 restent ceux du village. Monde, en mètres ; h part du sol, y est absolu.
+// L'auberge aux niveaux 1 à 3 : ce que le jeu doit savoir pour la brancher. La ruine reste celle du village ; auberge-1.glb remplace le sien, aux mêmes places et dans le même ordre de pose. Monde, en mètres ; h part du sol, y est absolu.
 import { P, repere, etapes } from "./places.mjs";
+export { allumer } from "./places.mjs";
 export const SITE = { x: -10, z: 9.6, t: 0, base: 0.1 };
 const { ici, lieu } = repere(SITE);
 // Basile, dehors. Ses meubles sont ceux de village-habitants/outils.mjs (OUVRAGE) : ils ne sont pas dans le bâtiment. « galerie » est à n'importe qui, à l'étage, dès le niveau 2.

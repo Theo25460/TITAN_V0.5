@@ -18,3 +18,12 @@ export function atelier(f, t0 = 0) {
     table: (x, z, l, p, h, te, pied) => { for (const k of [-1, 0, 1]) f.barre([x - l / 2, h - 0.022, z + (k * p) / 3], [x + l / 2, h - 0.022, z + (k * p) / 3], p / 3 - 0.006, 0.044, te); for (const a of [-1, 1]) for (const b of [-1, 1]) f.barre([x + a * (l / 2 - 0.08), -0.05, z + b * (p / 2 - 0.06)], [x + a * (l / 2 - 0.08), h - 0.044, z + b * (p / 2 - 0.06)], 0.07, 0.07, pied || te); },
   };
 }
+// Le soir, les vitres s'allument : k, de 0 (le jour) à 1 (la nuit), par exemple le k de Soir. À appeler quand k change, pour tout bâtiment qui a des vitres (auberge, lanternes de la tour), à n'importe quel niveau. Aucune lampe, aucun dessin de plus : la teinte des vitres monte seule.
+const VITRE = [[0.70, 0.47, 0.27], [0.62, 0.42, 0.26], [0.34, 0.31, 0.31], [0.40, 0.37, 0.37]], FLAMME = [[1.84, 1.24, 0.22], [1.80, 1.18, 0.20], [1.66, 0.98, 0.14], [1.70, 1.02, 0.16]];
+export function allumer(o, k) {
+  let n = 0; o.traverse((x) => {
+    const a = x.geometry?.attributes._t; if (!a) return; const L = (x.userData.vitres ??= Array.from({ length: a.count }, (_, i) => [i, VITRE.findIndex((c) => c.every((v, j) => Math.abs(a.getComponent(i, j) * 2 - v) < 0.025))]).filter((q) => q[1] >= 0));
+    for (const [i, c] of L) for (let j = 0; j < 3; j++) a.setComponent(i, j, (VITRE[c][j] + (FLAMME[c][j] - VITRE[c][j]) * k) / 2); a.needsUpdate = true; n += L.length;
+  });
+  return n;
+}

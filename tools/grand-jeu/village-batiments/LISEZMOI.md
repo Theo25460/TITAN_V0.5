@@ -31,10 +31,12 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | infirmerie-1 | 2 139 | 486 | 39 Ko |
 | infirmerie-2 | 3 575 | 975 | 70 Ko |
 | infirmerie-3 | 4 908 | 1 271 | 93 Ko |
-| auberge-2 | 3 539 | 1 045 | 57 Ko |
-| auberge-3 | 4 959 | 1 479 | 85 Ko |
-| tour-2 | 2 438 | 792 | 44 Ko |
-| tour-3 | 3 147 | 1 094 | 59 Ko |
+| auberge-1 | 3 228 | 617 | 57 Ko |
+| auberge-2 | 3 441 | 1 092 | 67 Ko |
+| auberge-3 | 4 995 | 1 478 | 100 Ko |
+| tour-1 | 1 390 | 576 | 31 Ko |
+| tour-2 | 2 534 | 892 | 54 Ko |
+| tour-3 | 3 241 | 1 206 | 71 Ko |
 | four-0 | 241 | 183 | 8 Ko |
 | four-1 | 1 124 | 419 | 22 Ko |
 | moulin-0 | 366 | 123 | 11 Ko |
@@ -108,19 +110,21 @@ Au nord du puits, tourné vers la place : x 7,6 ; z 14,2 ; angle 0,1 ; base 0,07
 - `peser`, `compter` et `auner` se font au même comptoir : montrer `pieces` ou `etoffe` à la place de `poids`.
 - L'arbre en (12,8 ; 11,6) cache la fontaine : le déplacer aiderait. Les aperçus sont pris sans lui.
 
-## L'auberge, niveaux 2 et 3
+## L'auberge
 
-Les niveaux 0 et 1 restent ceux du village.
+La ruine reste celle du village.
 
 1. Niveau 2 : une aile à colombages, blanche, un étage, une galerie de bois et son escalier ; deux tables dehors.
 2. Niveau 3 : une seconde aile sur un passage voûté, un clocheton de bardeaux, une treille au-dessus des tables, une charrette et ses tonneaux.
 
 - La patine : `PATINE[0] = 1` dans le dessin d'un bâtiment, et `patine` (atelier/commun.py) peint le temps sommet par sommet, sans un triangle ni une image de plus : pied des murs terreux, bois grisé, mousse au nord et dans les bas de pente, chaux tachée, rangs de chaume qui ondulent. Une teinte rangée dans `FIXE` n'est jamais touchée (les volets). Avant et après : `apercu/auberge-patine.webp`. La nuit n'a pas été regardée : les vitres sont plus sombres le jour, à éclairer si elles paraissent éteintes le soir.
+- Le niveau 1 de l'auberge et de la tour est maintenant ici (`auberge-1.glb`, `tour-1.glb`) : mêmes murs, mêmes places et même ordre de pose que celui du jeu, avec la finition des niveaux 2 et 3. L'auberge gagne une lucarne sous le chaume, la tour perd ses toiles rouges pour une laine ocre rayée.
+- Le soir : `allumer(objet, k)`, dans `places.mjs`, monte la lumière des vitres de l'auberge et des lanternes de la tour, de 0 (jour) à 1 (nuit). Aucune lampe de plus : loin d'un feu, la vitre reste un peu pâle.
 - Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur l'auberge du jeu (niveau 1) et sur les niveaux 2 et 3. Au niveau 1, vu d'en haut, on voit surtout la porte changer : l'avancée du toit cache les volets.
 - L'escalier descend tout droit de la galerie vers la place, sans croiser le garde-corps. `ESCALIER.bas` et `ESCALIER.haut` donnent le pied et le palier, pour qui monte.
 - À retirer du décor : la clôture de (-15,0 ; 2,2) à (-18,2 ; 9,8), au pied de l'escalier, et les arbres en (-16,2 ; 6,6) et (-21,6 ; 12,2). Les aperçus sont pris sans eux.
 
-## La tour, niveaux 2 et 3
+## La tour
 
 1. Niveau 2 : une chambre de guet en bois sur la vieille pierre, un balcon devant, une cloche.
 2. Niveau 3 : le balcon fait le tour, une seconde chambre de pierre, un feu sous un petit toit, une poulie.

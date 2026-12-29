@@ -102,14 +102,19 @@ def bardeaux(m, a, b, c, d, nu, nv, g, te, lib=lambda x, y, z: True, ordre=None,
     """Un pan couvert de bardeaux, un par un. a, b : le bas (gauche, droite) ; d, c : le haut. Chacun a sa longueur, sa teinte et se soulève un peu."""
     a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d)); n = np.cross(b - a, d - a); n /= np.linalg.norm(n); n = n if n[1] > 0 else -n; Q = lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v; H = np.linalg.norm(d - a); L = np.linalg.norm(b - a)
     if LOIN[0]: nu, nv = max(3, round(nu * .42)), max(1, round(nv * .6))
+    vieux = PATINE[0]; R_ = np.cumsum(np.r_[0, g.uniform(*((.80, 1.24) if vieux else (1, 1)), nv)]); R_ /= R_[-1]      # un vieux toit : des rangs et des largeurs inégaux, des bardeaux cassés, d'autres refendus ou remplacés
     for j in range(nv):
         U = np.clip([(i + .5 * (j % 2) + (g.uniform(-.16, .16) if 0 < i < nu else 0)) / nu for i in range(nu + 1)], 0, 1); U[0] = 0; U[-1] = 1
+        if vieux: U = np.cumsum(np.r_[0, g.uniform(.5, 1.6, nu)]); U /= U[-1]
         for i in range(nu):
-            u0, u1 = U[i] + .0015, U[i + 1] - .0015; v0, v1 = (j - g.uniform(-.05, .20)) / nv, min(1, (j + 1.0) / nv); q = Q((u0 + u1) / 2, (v0 + v1) / 2)
+            u0, u1 = U[i] + .0015, U[i + 1] - .0015; v0, v1 = (j - g.uniform(-.05, .20)) / nv, min(1, (j + 1.0) / nv); biais = 0
+            if vieux: d_ = R_[j + 1] - R_[j]; casse = g.random() < .07 and j and not LOIN[0]; v0, v1 = R_[j] - d_ * g.uniform(-.10, .24) + d_ * .28 * casse, min(1, R_[j + 1] + d_ * .30); biais = d_ * (g.uniform(-.07, .07) + casse * g.uniform(-.16, .16))
+            q = Q((u0 + u1) / 2, (v0 + v1) / 2)
             if not lib(*q) or u1 - u0 < .004: continue
             if ordre: ordre(j / nv)
             h0, h1 = ep * g.uniform(1.0, 1.75), .004; m.t = tuple(np.array(te) * g.uniform(.74, 1.18) * (1 + np.array([.05, 0, -.05]) * g.uniform(-1, 1))); w0, k = g.uniform(0, 5), g.uniform(0, 5)
-            B = [Q(u0, v0) + n * h0, Q(u1, v0) + n * h0 * g.uniform(.8, 1.2), Q(u1, v1) + n * h1, Q(u0, v1) + n * h1, Q(u0, v0) - n * .01, Q(u1, v0) - n * .01]; l, h = (u1 - u0) * L, (v1 - v0) * H
+            if vieux: t_ = g.random(); m.t = tuple(np.array(te) * g.uniform(.66, 1.16) * np.array((.94, 1.0, 1.10) if t_ < .34 else (1.10, .98, .84) if t_ < .62 else (.70, .66, .62) if t_ < .74 else (1.42, 1.20, .92) if t_ > .955 else (1, 1, 1)))
+            B = [Q(u0, v0 + biais) + n * h0, Q(u1, v0 - biais) + n * h0 * g.uniform(.8, 1.2), Q(u1, v1) + n * h1, Q(u0, v1) + n * h1, Q(u0, v0 + biais) - n * .01, Q(u1, v0 - biais) - n * .01]; l, h = (u1 - u0) * L, (v1 - v0) * H
             F = [[0, 1, 2, 3], [4, 5, 1, 0]][:2 if BORDS[0] or not LOIN[0] else 1]; s = np.cross(B[1] - B[0], B[3] - B[0]) @ n; F = F if s > 0 else [f[::-1] for f in F]; k0 = len(m.F); uv = {0: (w0, k), 1: (w0, k + l), 2: (w0 + h, k + l), 3: (w0 + h, k), 4: (w0 - .05, k), 5: (w0 - .05, k + l)}; m.ajoute(B, F, [[uv[e] for e in f] for f in F], 'bois'); m.nappes.update(range(k0, len(m.F)))
     m.t = (1, 1, 1)
 
@@ -184,8 +189,8 @@ def patine(m):
     k = bois & toit; T_[k] *= (1 + .24 * grand + .15 * petit)[k][:, None]; mix(k, (.80, .88, 1.02), np.clip(.45 + .55 * grand, 0, 1) * .75); mix(k, (.46, .62, .28), mousse * .95)
     k = bois & ~toit; T_[k] *= (1 + .16 * petit + .12 * fin)[k][:, None]; mix(k, (.50, .47, .42), np.clip(1 - h / .40, 0, 1) * .8); mix(k, (.80, .86, .94), np.clip(grand, 0, 1) * .45)
     k = chaume; T_[k] *= (1 + .24 * grand + .16 * petit)[k][:, None]; mix(k, (.80, .84, .92), np.clip(.35 + .65 * _flou(V, 1.9, 8), 0, 1) * .55); mix(k, (.48, .66, .30), mousse * .95)
-    onde = .13 * _flou(V, 1.7, 9) + .05 * petit                                    # les rangs du chaume ondulent un peu : posés à la main, pas à la règle
-    m.U = [[(q[0], q[1] + onde[k]) for q, k in zip(u, f)] if mat == 'chaume' else u for u, f, mat in zip(m.U, m.F, m.m)]
+    onde = .11 * _flou(V, 2.2, 9) + .02 * petit                                    # les rangs du chaume ondulent un peu : posés à la main, pas à la règle
+    m.U = [[(q[0] * 1.15, q[1] * .27 + .31 + onde[k]) for q, k in zip(u, f)] if mat == 'chaume' else u for u, f, mat in zip(m.U, m.F, m.m)]
     bas, haut = {}, {}
     for i in np.where(chaux_)[0]: g_ = piece[i]; bas[g_] = min(bas.get(g_, 1e9), V[i, 1]); haut[g_] = max(haut.get(g_, -1e9), V[i, 1])
     v = np.array([(V[i, 1] - bas[piece[i]]) / (haut[piece[i]] - bas[piece[i]] + 1e-6) if chaux_[i] else 0 for i in range(n)]); mix(chaux_, (.86, .80, .70), np.clip(1 - v * 1.4, 0, 1) * .8 + .15 * (petit > 0)); mix(chaux_, (.86, .84, .80), np.clip(v * 1.6 - .8, 0, 1) * .6); T_[chaux_] *= (1 + .05 * grand)[chaux_][:, None]

@@ -1,5 +1,5 @@
-"""L'auberge aux niveaux 2 et 3. La ruine et le niveau 1 sont ceux du village (atelier/village.py du jeu) : la première salle ne bouge pas.
-usage : auberge.py [2 3], puis node emballer.mjs auberge
+"""L'auberge aux niveaux 1 à 3. La ruine est celle du village (atelier/village.py du jeu) ; le niveau 1 en garde les murs, les places et l'ordre de pose, avec la finition des deux autres.
+usage : auberge.py [1 2 3], puis node emballer.mjs auberge
 Repère du site : z négatif vers la caméra, x positif à gauche de l'écran."""
 from commun import *
 from commun import _tube, _planche
@@ -59,13 +59,38 @@ def premiere(m, g):
     x = L - .12; m.t = CHAUX; m.ajoute([(x, H - .05, -PR + .1), (x, H - .05, PR - .1), (x, 5.0, 0)], [[2, 1, 0]], None, 'toile'); m.t = BOIS; x += .03
     for a, b in (((x, H, -PR), (x, 5.05, 0)), ((x, H, PR), (x, 5.05, 0)), ((x, H + .02, -PR), (x, H + .02, PR)), ((x, H, 0), (x, 4.9, 0)), ((x, 3.5, -1.3), (x, 3.5, 1.3))): planche(m, a, b, .14, .10, g, haut=(1, 0, 0))
     m.t = (1, 1, 1); mur(m, (-2.9, .2), (-1.8, .2), .85, lambda t: 6.25, g, cel=(.42, .32), pied=3.6, pierres=0); m.t = (.7, .7, .72); planche(m, (-3.05, 6.36, .2), (-1.65, 6.36, .2), 1.1, .13, g, mat='roche'); m.t = (1, 1, 1)
-    W.toit(m, 4.35, 1.98, 5.42, 3.32, g, 'chaume', (.84, .76, .66), .10, 2 if LOIN[0] else 4, 3 if LOIN[0] else 7, 1., 0, 0); m.t = (.84, .72, .58); tube(m, [(-4.42, 5.44, 0), (-2.0, 5.52, 0), (0, 5.50, 0), (2.2, 5.52, 0), (4.42, 5.44, 0)], .20, 7, 'chaume', g); m.t = (.5, .38, .28)
+    W.toit(m, 4.35, 1.98, 5.42, 3.32, g, 'chaume', (.84, .76, .66), .10, 2 if LOIN[0] else 4, 3 if LOIN[0] else 7, 1., 0, 0); lucarne(m, g); m.t = (.84, .72, .58); tube(m, [(-4.42, 5.44, 0), (-2.0, 5.52, 0), (0, 5.50, 0), (2.2, 5.52, 0), (4.42, 5.44, 0)], .20, 7, 'chaume', g); m.t = (.5, .38, .28)
     for i in range(0 if LOIN[0] else 7): x = -3.9 + i * 1.15; [_tube(m, [(x + (s < 0), 5.18, -.36), (x + .5, 5.70, 0)], .03, 3, 'bois', g, bouts=False) for s in (-1, 1)]
     z = -PR - .27; v0 = len(m.V); m.t = VOLET; [planche(m, (-.40 + i * .245, 0, z + .06), (-.40 + i * .245, 1.93, z + .06), .23, .06, g, haut=(0, 0, 1)) for i in range(4)]; eclaire(m, v0, .6); m.t = (.52, .40, .30); planche(m, (-.75, 2.03, z), (.68, 2.03, z), .20, .16, g); [fenetre(m, u, .94, z + .02, g) for u in (-2.25, 1.95)]
     m.t = (1, 1, 1)
     for i in range(3): pierre(m, (g.uniform(-.1, .1), .02 - i * .05, z - .42 - i * .5), (.62 - i * .05, .08, .26), g, 1, .15, .06, 'roche', rot([0, 1, 0], g.uniform(-.1, .1)))
     table(m, 2.9, -4.6, .15, g); table(m, -2.35, -4.6, -.2, g); tonneau(m, 4.15, 0, -2.6, g); tonneau(m, 4.35, 0, -1.9, g, .66, .26)
     enseigne(m, g); m.t = (1, 1, 1)
+
+
+def lucarne(m, g, x=.15):
+    """Une lucarne sous une paupière de chaume : au soir, sa vitre se voit de loin."""
+    z, l, b = -2.42, 1.28, 3.02; pente = lambda y: -PR * 1.302 * (1 - (y - 1.98) / 3.44); fenetre(m, x, b + .10, z, g, .36, .58, volets=False); n = 4 if LOIN[0] else 8
+    a = np.linspace(-1, 1, n + 1); y = b + .02 + .98 * np.cos(a * math.pi / 2) ** .75; v0 = len(m.V); m.t = tuple(np.array(CHAUX) * .92); nappe(m, [(x + l * .86 * q, b - .12, z + .02) for q in a[::n // 2]] + [(x + l * .86 * q, h - .06, z + .02) for q, h in zip(a, y)], [[0, 3 + i, 3 + i + 1] if i < n // 2 else [2, 3 + i, 3 + i + 1] for i in range(n)] + [[0, 3 + n // 2, 2]], 'toile'); eclaire(m, v0, .7)
+    m.t = (.84, .76, .66); D = [(x + l * q, h + .10, z - .24) for q, h in zip(a, y)]; F = [(x + l * q * .96, h + .20 + .10 * (1 - q * q), min(pente(h + .30) + .20, -.15)) for q, h in zip(a, y)]; B = [(p[0], p[1] - .17, p[2] + .03) for p in D]; k = lambda i: (i / n * 2 * l, 0)
+    m.ajoute(D + F + B, [[i, n + 1 + i, n + 2 + i, i + 1] for i in range(n)] + [[2 * n + 2 + i, i, i + 1, 2 * n + 3 + i] for i in range(n)], [[(k(i)[0], 0), (k(i)[0], 1.6), (k(i + 1)[0], 1.6), (k(i + 1)[0], 0)] for i in range(n)] + [[(k(i)[0], 0), (k(i)[0], .2), (k(i + 1)[0], .2), (k(i + 1)[0], 0)] for i in range(n)], 'chaume', True); m.nappes.update(range(len(m.F) - 2 * n, len(m.F))); m.T[-(n + 1):] = [(.42, .36, .30)] * (n + 1); m.t = (1, 1, 1)
+
+
+def salle(m, g):
+    """Le niveau 1 : la salle seule, dans l'ordre de pose du jeu (les murs montent, puis les pignons, la cheminée, le chaume, la porte, les tables)."""
+    p, z = PR, -PR - .27; m.o = .05; cel = (.52, .38)
+    for a, b, tr, pi in (((-L, -p), (L, -p), ((3.2, 4.25, -.3, 1.95), (1.2, 2.1, .95, 1.75), (5.4, 6.3, .95, 1.75)), .3), ((L, -p), (L, p), ((2.0, 2.9, 1.0, 1.75),), .25), ((L, p), (-L, p), ((2.4, 3.2, 1.0, 1.7), (4.8, 5.6, 1.0, 1.7)), .15), ((-L, p), (-L, -p), (), .25)): mur(m, a, b, .5, lambda t: H, g, trous=tr, cel=cel, pierres=pi)
+    hi = max(v[1] for v in m.V); m.O = [.05 + .40 * max(0, v[1]) / hi for v in m.V]; m.monte = (len(m.O), hi); m.o = .46
+    for s in (-1, 1):
+        x = s * (L - .12); m.t = CHAUX; m.ajoute([(x, H - .05, -p + .1), (x, H - .05, p - .1), (x, 5.0, 0)], [[0, 1, 2] if s < 0 else [2, 1, 0]], None, 'toile'); m.t = BOIS; x += s * .03
+        for a, b in (((x, H, -p), (x, 5.05, 0)), ((x, H, p), (x, 5.05, 0)), ((x, H + .02, -p), (x, H + .02, p)), ((x, H, 0), (x, 4.9, 0)), ((x, 3.5, -1.3), (x, 3.5, 1.3))): planche(m, a, b, .14, .10, g, haut=(1, 0, 0))
+    m.t = (1, 1, 1); m.o = .5; mur(m, (-2.9, .2), (-1.8, .2), .85, lambda t: 6.25, g, cel=(.42, .32), pied=2.4, pierres=0); m.t = (.7, .7, .72); planche(m, (-3.05, 6.36, .2), (-1.65, 6.36, .2), 1.1, .13, g, mat='roche'); m.t = (1, 1, 1)
+    W.toit(m, 4.35, 1.98, 5.42, 3.32, g, 'chaume', (.84, .76, .66), .10, 2 if LOIN[0] else 6, 3 if LOIN[0] else 11, 1., .56, .84); m.o = .85; lucarne(m, g); m.o = .86; m.t = (.84, .72, .58); tube(m, [(-4.42, 5.44, 0), (-2.0, 5.52, 0), (0, 5.50, 0), (2.2, 5.52, 0), (4.42, 5.44, 0)], .20, 7, 'chaume', g); m.t = (.5, .38, .28)
+    for i in range(0 if LOIN[0] else 8): x = -3.9 + i * 1.0; [_tube(m, [(x + (s < 0), 5.18, -.36), (x + .5, 5.70, 0)], .03, 3, 'bois', g, bouts=False) for s in (-1, 1)]
+    m.o = .88; v0 = len(m.V); m.t = VOLET; [planche(m, (-.40 + i * .245, 0, z + .06), (-.40 + i * .245, 1.93, z + .06), .23, .06, g, haut=(0, 0, 1)) for i in range(4)]; eclaire(m, v0, .6); m.t = (.52, .40, .30); planche(m, (-.75, 2.03, z), (.68, 2.03, z), .20, .16, g); [fenetre(m, u, .94, z + .02, g) for u in (-2.25, 1.95)]
+    m.t = (1, 1, 1); m.o = .93
+    for i in range(3): pierre(m, (g.uniform(-.1, .1), .02 - i * .05, z - .42 - i * .5), (.62 - i * .05, .08, .26), g, 1, .15, .06, 'roche', rot([0, 1, 0], g.uniform(-.1, .1)))
+    table(m, 2.9, -4.6, .15, g); table(m, -2.35, -4.6, -.2, g); tonneau(m, 4.15, 0, -2.6, g); tonneau(m, 4.35, 0, -1.9, g, .66, .26); caisse(m, -4.3, 0, -2.4, .3, .5, g); m.o = .96; enseigne(m, g); m.o = 0.; m.t = (1, 1, 1)
 
 
 def table(m, x, z, a, g):
@@ -124,7 +149,7 @@ def deux(m, g, e, n):
     for z_ in (zt + .10, -1.6, 1.0) if not LOIN[0] else (zt + .10,): [planche(m, (AM + s * 2.72, AH - .22, z_), (AM, AF - .10, z_), .14, .15, g, haut=(0, 0, 1)) for s in (-1, 1)]
     if not LOIN[0]: m.t = (1.20, .92, .66); k(.1); eclairees(m, 4, .8); nappe(m, [(AX0, AH + .02, z), (AX1, AH + .02, z), (AX1, AH + .02, AZ1), (AX0, AH + .02, AZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 6), (0, 6)]])
     v0 = len(m.V)
-    for s in (-1, 1): bardeaux(m, (AM + s * 2.78, AH - .28, zt), (AM + s * 2.78, AH - .28, zb), (AM, AF, zb), (AM, AF, zt), 10, 7, g, VIEUX, ordre=lambda u: k(.2 + .6 * u))
+    for s in (-1, 1): bardeaux(m, (AM + s * 2.78, AH - .28, zt), (AM + s * 2.78, AH - .28, zb), (AM, AF, zb), (AM, AF, zt), 9, 7, g, VIEUX, ordre=lambda u: k(.2 + .6 * u))
     eclaire(m, v0, .62)                                                            # le pan à l'ombre reste lisible
     k(.85); m.t = (.70, .56, .44); planche(m, (AM, AF + .05, zt - .04), (AM, AF + .05, zb + .04), .22, .08, g)
     k(.7); m.t = NEUVE; R = rangs([(4.9, AM - 1.15, 1.75, .46, .40), (8.05, AM - 1.15, 1.75, .40, .35)], .5); souche(m, R, g, lambda y, c: tuple(np.array(NEUVE) * g.uniform(.92, 1.05)), .40); k(.92); m.t = (.7, .7, .72); bloc(m, (AM - 1.15, 8.12, 1.75), (1.02, .13, .90), g, 'roche'); m.t = (.86, .52, .36); [tube(m, [(AM - 1.15 + s * .2, 8.15, 1.75), (AM - 1.15 + s * .2, 8.55, 1.75)], [.13, .10], 7, 'uni', g) for s in (-1, 1)]
@@ -163,7 +188,7 @@ def porche(m, g, e):
     zc = (PZ0 + PZ1) / 2 - .07; dz = (PZ1 - PZ0) / 2 + .07; m.t = CHAUX; k(.7); chaux(m, [(PX0 - .08, PH, zc - dz), (PX0 - .08, PH, zc + dz), (PX0 - .08, PF - .12, zc)], [0, 1, 2]); m.t = BOIS; planche(m, (PX0 - .11, PH, zc), (PX0 - .11, PF - .1, zc), .14, .1, g, haut=(1, 0, 0))
     k = e(3); k(.05); m.t = PALE; [planche(m, (x, PH - .25, zc + s * (dz + .42)), (x, PF - .08, zc), .13, .14, g, haut=(1, 0, 0)) for s in (-1, 1) for x in ((PX0 - .42,) if LOIN[0] else (PX0 - .42, xm - .5, xm + .9))]
     if not LOIN[0]: m.t = (1.20, .92, .66); eclairees(m, 4, .8); nappe(m, [(PX0, PH + .02, z), (PX1, PH + .02, z), (PX1, PH + .02, PZ1), (PX0, PH + .02, PZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
-    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 9, 5, g, tuple(np.array(VIEUX) * .92), ordre=lambda u: k(.2 + .65 * u))
+    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 8, 5, g, tuple(np.array(VIEUX) * .92), ordre=lambda u: k(.2 + .65 * u))
     k(.92); m.t = (.60, .50, .42); planche(m, (PX0 - .55, PF + .05, zc), (PX1 + 1.3, PF + .05, zc), .20, .08, g)
     # la charrette attend sous l'arc, ses brancards dehors
     k = e(4); k(.1); y = Y(xm, PZ0) + .62; m.t = (.90, .72, .54); z0, z1 = PZ0 - .55, PZ0 + 1.45; [_planche(m, (xm + u * .23, y, z0), (xm + u * .23, y, z1), .22, .05, g, seg=1) for u in (-2, -1, 0, 1, 2)]
@@ -211,10 +236,11 @@ def treille(m, g, k, k2):
 
 
 def niveau(m, g, n):
+    if n == 1: salle(m, g); return
     E2, E3 = Etapes(m, 4), Etapes(m, 7); e2 = (lambda s: lambda u=0.: E2(s, u)) if n == 2 else (lambda s: lambda u=0.: E2.deja()); m.o = 0.; m.t = (1, 1, 1); premiere(m, g); m.o = 0.; deux(m, g, e2, n)
     if n > 2: e = lambda s: lambda u=0.: E3(s, u); porche(m, g, e); colombier(m, g, e(5)); treille(m, g, e(6), e(7))
     m.o = 0.; m.t = (1, 1, 1)
 
 
 if __name__ == '__main__':
-    fabriquer('auberge', SITE, [int(a) for a in sys.argv[1:]] or [2, 3], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU))
+    fabriquer('auberge', SITE, [int(a) for a in sys.argv[1:]] or [1, 2, 3], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU))

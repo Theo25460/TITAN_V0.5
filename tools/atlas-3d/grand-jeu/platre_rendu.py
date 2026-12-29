@@ -337,7 +337,7 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
     coupes.reteindre()
     for cp in coupe.split(','):
         coupes.montrer(cp)
-        for vu in vue.split(','):
+        for vu in vue.split(',') if masque < 2 else ():                         # masque=2 : les masques seuls
             p, c, lg = VUES[vu]
             camera(p, c, lg, l, h)
             sc = reglages_rendu(l, h, spp, rebonds=4)
@@ -345,7 +345,8 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
             bpy.ops.render.render(write_still=True)
     if masque:
         camera(*VUES['tout'], l, h)
-    if masque:                                                                 # deux masques par coupe. teintes : la tenue (rouge), la cape (vert). peau : la peau (rouge), les cheveux et les sourcils (vert)
+        sc = reglages_rendu(l, h, spp, rebonds=4)
+    if masque:                                                                 # trois masques par coupe. teintes : la chemise (rouge), la cape (vert), son bord (bleu). peau : la peau (rouge), les cheveux (vert), les yeux (bleu). habits : le gilet (rouge), le pantalon (vert), les sourcils (bleu)
         def uni(nom, col):
             m = bpy.data.materials.new(nom)
             m.use_nodes = True
@@ -354,7 +355,8 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
             m.node_tree.links.new(e_.outputs[0], m.node_tree.nodes['Material Output'].inputs[0])
             return m
         T_ = dict(noir=uni('noir', (0, 0, 0)), tee=uni('rouge', (1, 0, 0)), cape=uni('vert', (0, 1, 0)))
-        T2 = dict(noir=T_['noir'], corps=T_['tee'], orteil=T_['tee'], cheveux=T_['cape'], sourcil=T_['cape'])
+        T2 = dict(noir=T_['noir'], corps=T_['tee'], orteil=T_['tee'], cheveux=T_['cape'], oeil=uni('bleu', (0, 0, 1)))
+        T4 = dict(noir=T_['noir'], gilet=T_['tee'], pantalon=T_['cape'], revers=T_['cape'], sourcil=T2['oeil'])
         from scipy.spatial import cKDTree                                      # le bord de la cape (bleu) : la même bande que dans l'image du jeu
         me = bpy.data.objects['cape'].data
         Vc = np.zeros(len(me.vertices) * 3, np.float32)
@@ -371,13 +373,15 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
         T_['cape'], T_['cape-ourlet'] = bo, uni('ourlet', (0, 1, 1))
         sc.world = None
         sc.view_settings.view_transform, sc.view_settings.look, sc.cycles.use_denoising, sc.cycles.samples, sc.cycles.use_adaptive_sampling = 'Raw', 'None', False, 32, False
-        for quoi, T3 in (('teintes', T_), ('peau', T2)):
+        for quoi, T3 in (('teintes', T_), ('peau', T2), ('habits', T4)):
             for o in bpy.data.objects:
                 if hasattr(o.data, 'materials'):
                     n = o.name.split('.')[0].split('~')[0].rstrip('0123456789')
                     n = n if n in T3 else 'sourcil' if n.startswith('sourcil') else n.split('-')[0]
                     o.data.materials.clear()
                     o.data.materials.append(T3.get(n, T3['noir']))
+            if quoi == 'teintes':
+                print('objets', sorted({o.name for o in bpy.data.objects}))
             for cp in coupe.split(','):
                 coupes.montrer(cp)
                 sc.render.filepath = sortie.replace('.png', f'-{cp}-{quoi}.png')

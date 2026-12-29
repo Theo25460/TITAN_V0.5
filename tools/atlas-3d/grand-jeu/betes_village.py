@@ -600,6 +600,7 @@ def batir(nom, n=512, triangles=5200):
                 C = pose_(np.broadcast_to(np.array(T['roux']) * .8, (len(P), 3)), np.array(T['noir']) * 1.1, L_(.12, .40, h + .06 * bruit(P, 160, 5)) * (1 if nom == 'renard' else .45))
             else:
                 C = pose_(np.broadcast_to(np.array(T['dedans']) * .45, (len(P), 3)), np.array(T['clair']) * .85, L_(.30, .85, bo) * (1 - .4 * h))
+                C = pose_(C, np.array(T['noir'] if nom == 'renard' else T['roux']) * .9, L_(.72, .90, bo))      # le bord prend la couleur du dos : sans cela, un trait clair vu de derrière
             I[Mi] = C * st[:, None]
         M |= Mi
     k = distance_transform_edt(~M, return_distances=False, return_indices=True)

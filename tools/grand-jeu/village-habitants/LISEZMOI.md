@@ -137,7 +137,16 @@ Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`
 
 ## Les parures du renard
 
-`PARURE.renard` dans `outils.mjs` : `renard-1` le foulard bleu, `renard-2` le grelot, `renard-3` l'écharpe rayée, `renard-4` le collier de feuilles. Une à la fois, accrochée à l'os `neck_1` du renard du joueur, pendant tous ses gestes. Tracées par le code sur le tour de cou mesuré du renard. Aperçu : `apercu/renard-parures.webp`. Assis, son cou s'affine et l'écharpe bâille un peu sur les côtés.
+`renard-parures.glb` (357 Ko, sans image) : quatre maillages posés sur le pelage et cousus au squelette du renard, donc ils suivent son cou dans tous ses gestes. `parer(renard, parures, "renard-1")` d'`outils.mjs` en met un et retire l'ancien ; sans nom, il retire tout. `PARURE_RENARD` donne la liste.
+
+| | Triangles |
+|---|---|
+| `renard-1`, le foulard bleu, noué dans le dos | 1 658 |
+| `renard-2`, le collier de cuir et son grelot | 1 340 |
+| `renard-3`, l'écharpe verte et crème | 2 636 |
+| `renard-4`, le collier de feuilles | 2 454 |
+
+Le tissu est posé par lancer de rayons sur le corps, ses bords passent sous le poil et quelques mèches les recouvrent. Tracé par le code : `tools/atlas-3d/grand-jeu/renard_parures.py`. Aperçu : `apercu/renard-parures.webp` (debout, assis, endormi). Reste : assis, l'écharpe bâille un peu en bas du poitrail ; pas encore essayé dans le village.
 
 ## Les ombres du brouillard : cerf, chien de berger, personne voûtée
 
@@ -173,8 +182,9 @@ Les couleurs se posent une fois, au chargement, avec `habiller` de `teintes.mjs`
 | Choix | Liste | Où dans l'image |
 |---|---|---|
 | Peau, du très clair au très foncé (gratuit) | `PEAUX`, six | `aventurier_N-peau.png`, rouge ; les orteils du plâtre : `aventurier-platre-peau.png` |
-| Cheveux et sourcils (gratuit) | `CHEVEUX`, six ; `COUPES`, trois | `aventurier_N-peau.png`, vert ; l'image des cheveux : `TOUT_CHEVEUX()` |
-| Tenue | `TENUES`, `couleur-1` à `couleur-12` | `aventurier_N-teintes.png`, rouge |
+| Cheveux (gratuit) | `CHEVEUX`, six ; `COUPES`, trois | `aventurier_N-peau.png`, vert ; l'image des cheveux : `TOUT_CHEVEUX()` |
+| Yeux et sourcils | rien à choisir : ils suivent la peau et les cheveux | `aventurier_N-peau.png`, bleu ; `aventurier_N-habits.png`, bleu |
+| Tenue : la chemise, le gilet et le pantalon ensemble | `TENUES`, `couleur-1` à `couleur-12` : `{ nom, tenue, gilet, pantalon }` | `aventurier_N-teintes.png`, rouge ; `aventurier_N-habits.png`, rouge et vert ; le revers au-dessus du plâtre : `aventurier-platre-habits.png` |
 | Cape et son bord | `CAPES`, `cape-1` à `cape-4` | `aventurier_N-teintes.png`, vert et bleu |
 
 Repères de lumière : `REF` pour le jeu, `REF_PROFIL` pour l'image fixe. Aperçus : `apercu/aventurier-styles.webp`, `apercu/aventurier-coupes.webp`.
@@ -187,5 +197,5 @@ Repères de lumière : `REF` pour le jeu, `REF_PROFIL` pour l'image fixe. Aperç
 
 - La béquille est l'outil `bequille`, à accrocher au nœud `bequille_R` pour les deux premiers gestes. Assis, l'ouvrage `repos` apporte les deux tabourets et la béquille posée debout.
 - Le renard dort à côté : geste `dort`, à (0,55 ; 0 ; 0,30) dans le repère de la personne, tourné de 2,4 radians.
-- `profil/aventurier_N-platre-COUPE.webp` (`court`, `noue` ou `carre`) : l'image fixe du Profil, 600 × 800, 19 Ko. Au même cadrage, `…-COUPE-teintes.webp` et `…-COUPE-peau.webp`, les masques. `aventurier_N-platre.webp` est la coupe d'origine de chacun. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
-- Reste à voir : de tout près, les cheveux du jeu sont un volume et non des mèches ; assis, un petit jour blanc à l'épaule de la grande silhouette.
+- `profil/aventurier_N-platre-COUPE.webp` (`court`, `noue` ou `carre`) : l'image fixe du Profil, 600 × 800, 19 Ko. Au même cadrage, `…-COUPE-teintes.webp`, `…-COUPE-peau.webp` et `…-COUPE-habits.webp`, les masques. `aventurier_N-platre.webp` est la coupe d'origine de chacun (`noue` pour la 1, `court` pour la 2) : prendre les masques de cette coupe. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
+- Reste à voir : la coupe au carré cache la moitié du visage de la petite silhouette ; quelques points noirs au bord de son col ; de tout près, les cheveux du jeu sont un volume et non des mèches ; assis, un petit jour blanc à l'épaule de la grande silhouette.
