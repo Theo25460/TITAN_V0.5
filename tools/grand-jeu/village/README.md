@@ -118,6 +118,10 @@ Pendant une vague, on allège encore (`m.peu`) : une seule personne garde sa for
 Le brouillard, les ombres et le faisceau se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
+L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, 390 x 844 : cette image compte 81 appels et
+210 504 triangles, dont 103 537 pour cette ombre ; les suivantes, 57 appels et 107 023 triangles. La toute première image dépasse donc les deux
+limites, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
+
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
 
@@ -213,7 +217,8 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 
 Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt : la première vague, puis 12 ombres, une réparation
 payée, une laissée aux habitants, la remise à neuf, un piège, 38 ombres et « Passer ») et `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à
-la souris). Elles disent ce qui ne marche pas.
+la souris). Elles disent ce qui ne marche pas. Sur une machine lente, `LENT=6` devant la commande ne dessine qu'une image sur six ; le jeu, lui, avance
+à chaque pas.
 
 `node atelier/contacts.mjs` joue tous les ouvrages, les trois chantiers et sept vagues, et mesure la distance entre l'outil, ou la main, et sa cible au
 moment du contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse

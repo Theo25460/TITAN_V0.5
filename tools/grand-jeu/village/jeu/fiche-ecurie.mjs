@@ -6,6 +6,8 @@ export default {
   reserve: { L: 1.7, etabli: { x: 8.4, z: -26.3, n: 3 }, chevre: { x: 11.6, z: -26.2, quoi: "bois", n: 3 }, toit: { bois: [9.0, 3.6, -20.0] } },
   chantier: { d: 11, base: 0.1, vue: { x: 8.6, z: -21.6, zoom: 0.66 }, tour: 3.6, haut: [3.6, 5.5, 5.5], fete: [4.2, -24.6, 4.6] },
   trou: { L: 1.7, monte: [3.3, -18.2], sol: [[9.3, -26.4, 0.10], [7.9, -25.9, -0.30], [8.9, -27.6, 0.25]], attend: [9.6, -29.2], vue: { x: 8.4, z: -22.2, zoom: 0.60 }, haut: 0.5 },
+  // le bout de la barrière, au bord de la cour : on en fait le tour
+  clos: () => [[8.85, -24.5, 9.1, -24.3]],
   balai: lieu(0.36, -2.75, -P / 2), sans: ["balai"],
   gestes: {
     // la paille éparpillée part vers la barrière, poussée par le balai ; elle revient quand on ne regarde pas
