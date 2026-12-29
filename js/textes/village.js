@@ -92,8 +92,8 @@
         "3": "Il fait un tour avec un habitant."
       },
       marche: {
-        "1": "Quatre styles par semaine, en plus des couleurs.",
-        "2": "Six styles par semaine, en plus des couleurs.",
+        "1": "Deux styles par semaine, en plus des couleurs.",
+        "2": "Quatre styles par semaine, en plus des couleurs.",
         "3": "Huit styles par semaine, en plus des couleurs."
       },
       beau: "Plus grand, plus beau. Rien d’autre ne change."

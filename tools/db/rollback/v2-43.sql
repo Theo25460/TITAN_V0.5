@@ -26,6 +26,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_village_enter()', '89258fb73c815286c70f5c2a8d521f20'),
     ('private.titan_village_event_guard()', '3f49f9984796e75ab10677ea66557e2e'),
     ('private.titan_village_hinder(jsonb,jsonb,text,date,jsonb)', '7492977b12efed2968e4ec335c5c5ca3'),
+    ('private.titan_village_image(jsonb)', '83cccae0a9fa12d3c21ea8d51cde9f02'),
     ('private.titan_village_later(jsonb,jsonb,text)', 'c5aa8e5fbc48b975d7a1e6b79d3a4d32'),
     ('private.titan_village_level(jsonb,text)', '05b5bb99da2f3ba165e1f174b6107ee9'),
     ('private.titan_village_levels(jsonb)', 'b2a339eb13b1e7a6b8182648e1dc87d2'),
@@ -38,12 +39,12 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_village_repair(jsonb,jsonb,text)', '3e0f71ec1d0f983737b8a04d8f786531'),
     ('private.titan_village_round(double precision)', '88c9a9300184d654384fbeec20480a9d'),
     ('private.titan_village_sessions(uuid,date)', '80ea1da235c40025ababe30ed115350b'),
-    ('private.titan_village_turn(uuid,date,date,integer)', '0ca4d5280bb71473cb556745f1d4d7d4'),
+    ('private.titan_village_turn(uuid,date,date,integer)', 'a927c2fdf10e12f1bf201bfbed31e47c'),
     ('private.titan_village_view(uuid,jsonb)', 'f6503d317241ee3547f30b2ee42d4773'),
     ('private.titan_village_visitor(jsonb,bigint,integer)', '8fd1038d151ef860b8ad32e0253b8663'),
     ('private.titan_village_wait(jsonb,jsonb,jsonb)', 'df5d954c2a98d4e9fd4dbdacf87b4a84'),
     ('private.titan_village_weeks(jsonb)', '3859e5bafd7b82e89f5f5afac552557f'),
-    ('private.titan_village_write(uuid,text,uuid,jsonb,jsonb,jsonb,integer)', 'c2ae866607c9205b94f705a47b22822d'),
+    ('private.titan_village_write(uuid,text,uuid,jsonb,jsonb,jsonb,integer)', 'da02a4fb28d398785a9a84549930aa50'),
     ('public.titan_village_act_v1(uuid,jsonb,date)', 'f062f00dfa331639c7caa7c30f45ee22'),
     ('public.titan_village_seen_v1(jsonb)', 'c35a948548a32065aab8063629b231bc'),
     ('public.titan_village_v1(date,integer)', 'ea9aaff03dbc1b83dfc04deee1443777')
@@ -52,7 +53,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     mine := mine || r.oid;
   end loop;
   select p.oid::regprocedure::text as f into r from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_village_act_v1|titan_village_advance|titan_village_apply|titan_village_damage|titan_village_date_guard|titan_village_days|titan_village_draw|titan_village_enter|titan_village_event_guard|titan_village_hinder|titan_village_later|titan_village_level|titan_village_levels|titan_village_may|titan_village_mend|titan_village_moment|titan_village_monday|titan_village_mul|titan_village_refuse|titan_village_repair|titan_village_round|titan_village_seen_v1|titan_village_sessions|titan_village_turn|titan_village_v1|titan_village_view|titan_village_visitor|titan_village_wait|titan_village_weeks|titan_village_write|titan_export_extras_before_village_v1|village_rules|village_settings|village_state|village_events)\M'
+    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_village_act_v1|titan_village_advance|titan_village_apply|titan_village_damage|titan_village_date_guard|titan_village_days|titan_village_draw|titan_village_enter|titan_village_event_guard|titan_village_hinder|titan_village_image|titan_village_later|titan_village_level|titan_village_levels|titan_village_may|titan_village_mend|titan_village_moment|titan_village_monday|titan_village_mul|titan_village_refuse|titan_village_repair|titan_village_round|titan_village_seen_v1|titan_village_sessions|titan_village_turn|titan_village_v1|titan_village_view|titan_village_visitor|titan_village_wait|titan_village_weeks|titan_village_write|titan_export_extras_before_village_v1|village_rules|village_settings|village_state|village_events)\M'
       and p.oid <> all (mine)
     limit 1;
   if found then raise exception 'LATER_USE: % uses what release-v2-43 brought: undo its package first', r.f; end if;
@@ -71,6 +72,7 @@ drop function private.titan_village_advance(jsonb,jsonb,jsonb,date),
   private.titan_village_enter(),
   private.titan_village_event_guard(),
   private.titan_village_hinder(jsonb,jsonb,text,date,jsonb),
+  private.titan_village_image(jsonb),
   private.titan_village_later(jsonb,jsonb,text),
   private.titan_village_level(jsonb,text),
   private.titan_village_levels(jsonb),

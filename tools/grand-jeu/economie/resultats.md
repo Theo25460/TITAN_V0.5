@@ -19,7 +19,7 @@ des résultats sont dans `docs/human-design-iii/grand-jeu/economie.md`.
 | Trois séances, arrêt de 8 semaines, sans bouton pause | 246 | 19 | semaine 72 | 43 | 14 | 9,4 % | 196 | 12 sur 12 | 1 000 |
 | Le même arrêt, avec le bouton pause | 246 | 19 | semaine 72 | 43 | 14 | 9,4 % | 196 | 12 sur 12 | 1 000 |
 | Trois séances, tout en avatar | 247 | 0 | pas en deux ans | 51 | 40 | 20,4 % | 80 | 12 sur 12 | 1 170 |
-| Déjà avancé : six mois de TITAN, trois séances | 288 | 24 | semaine 34 | 43 | 15 | 7,0 % | 150 | 12 sur 12 | 177 |
+| Déjà avancé : six mois de TITAN, trois séances | 288 | 24 | semaine 34 | 43 | 15 | 7,0 % | 150 | 12 sur 12 | 757 |
 | Trois séances, mauvaise défense à chaque fois (témoin) | 275 | 17 | semaine 97 | 51 | 48 | 35,4 % | 196 | 12 sur 12 | 961 |
 | Une séance, mauvaise défense à chaque fois (témoin) | 190 | 17 | pas en deux ans | 16 | 15 | 13,4 % | 184 | 12 sur 12 | 318 |
 | Trois séances, ne paie jamais une réparation (témoin) | 279 | 20 | semaine 74 | 38 | 18 | 0,0 % | 224 | 12 sur 12 | 1 166 |
@@ -66,9 +66,9 @@ Sept graines, valeur du milieu : la semaine où le village est complet.
 
 | Rythme | Paie tout | Paie seulement la moins chère | Ne paie jamais |
 |---|---|---|---|
-| Une séance par semaine | semaine 90 | semaine 91 | semaine 95 |
+| Une séance par semaine | semaine 90 | semaine 92 | semaine 95 |
 | Deux séances | semaine 76 | semaine 77 | semaine 82 |
-| Trois séances | semaine 66 | semaine 67 | semaine 70 |
+| Trois séances | semaine 66 | semaine 67 | semaine 71 |
 | Cinq séances | semaine 56 | semaine 57 | semaine 61 |
 
 ## La semaine à un seul jour
@@ -656,23 +656,23 @@ Départ : 8 224 pièces.
 | 33 | 3 | 260 |  |  |  | 1 012 | 23 | 10 | repoussée |  | 1 | trouvaille de aurores-1, 2 |
 | 34 | 3 | 300 | 1300 |  |  | 12 | 24 | 10 |  |  | 1 | trouvaille de aurores-1, 3, forge 3 |
 | 35 | 3 | 260 |  | 140 |  | 132 | 24 | 10 | repoussée |  | 2 | voyageur 14, voyageur 15, il reste, une rumeur, route en couleurs : aurores-1 |
-| 36 | 3 | 320 |  | 280 |  | 172 | 24 | 10 | repoussée |  | 1 | voyageur 16 |
-| 37 | 3 | 260 |  | 280 | 60 | 92 | 24 | 10 | bien défendu, 1 à réparer | pacte | 1 | voyageur 17 |
-| 38 | 3 | 300 |  | 360 |  | 32 | 24 | 10 |  | pacte | 1 |  |
-| 39 | 3 | 260 |  | 220 |  | 72 | 24 | 10 | repoussée | pacte | 1 | trouvaille de aurores-2, 1 |
-| 40 | 3 | 320 |  | 290 |  | 102 | 24 | 10 | repoussée |  | 2 | trouvaille de aurores-2, 2, page rare 5, trouvaille de aurores-2, 3 |
-| 41 | 3 | 260 |  | 220 |  | 142 | 24 | 10 | repoussée |  | 1 | voyageur 18, une rumeur |
-| 42 | 3 | 300 |  | 220 |  | 222 | 24 | 10 |  |  | 1 |  |
-| 43 | 3 | 260 |  | 220 | 35 | 227 | 24 | 10 | bien défendu, 1 à réparer |  | 1 | voyageur 19 |
-| 44 | 3 | 320 |  | 290 |  | 257 | 24 | 10 | repoussée |  | 2 | voyageur 20, il reste, route en couleurs : aurores-2 |
-| 45 | 3 | 240 |  | 400 | 95 | 2 | 24 | 10 | battu, 2 à réparer | pacte | 1 |  |
-| 46 | 3 | 300 |  | 220 |  | 82 | 24 | 10 |  | pacte | 1 | trouvaille de aube-1, 3 |
-| 47 | 3 | 260 |  | 290 |  | 52 | 24 | 10 | repoussée | pacte | 2 |  |
-| 48 | 3 | 320 |  | 290 | 35 | 47 | 24 | 10 | bien défendu, 1 à réparer |  | 1 | page rare 6, trouvaille de aube-2, 1 |
-| 49 | 3 | 260 |  | 290 |  | 17 | 24 | 10 | repoussée |  | 1 | trouvaille de aube-2, 2 |
-| 50 | 3 | 300 |  |  |  | 317 | 24 | 10 |  |  | 1 |  |
-| 51 | 3 | 260 |  | 290 |  | 287 | 24 | 10 | repoussée |  | 1 |  |
-| 52 | 3 | 320 |  | 430 |  | 177 | 24 | 10 | repoussée |  | 2 |  |
+| 36 | 3 | 320 |  | 140 |  | 312 | 24 | 10 | repoussée |  | 1 | voyageur 16 |
+| 37 | 3 | 260 |  | 400 | 60 | 112 | 24 | 10 | bien défendu, 1 à réparer | pacte | 1 | voyageur 17 |
+| 38 | 3 | 300 |  |  |  | 412 | 24 | 10 |  | pacte | 1 |  |
+| 39 | 3 | 260 |  | 430 |  | 242 | 24 | 10 | repoussée | pacte | 1 | trouvaille de aurores-2, 1 |
+| 40 | 3 | 320 |  | 430 |  | 132 | 24 | 10 | repoussée |  | 2 | trouvaille de aurores-2, 2, page rare 5, trouvaille de aurores-2, 3 |
+| 41 | 3 | 260 |  |  |  | 392 | 24 | 10 | repoussée |  | 1 | voyageur 18, une rumeur |
+| 42 | 3 | 300 |  | 430 |  | 262 | 24 | 10 |  |  | 1 |  |
+| 43 | 3 | 260 |  | 430 | 35 | 57 | 24 | 10 | bien défendu, 1 à réparer |  | 1 | voyageur 19 |
+| 44 | 3 | 320 |  |  |  | 377 | 24 | 10 | repoussée |  | 2 | voyageur 20, il reste, route en couleurs : aurores-2 |
+| 45 | 3 | 240 |  | 450 | 95 | 72 | 24 | 10 | battu, 2 à réparer | pacte | 1 |  |
+| 46 | 3 | 300 |  |  |  | 372 | 24 | 10 |  | pacte | 1 | trouvaille de aube-1, 3 |
+| 47 | 3 | 260 |  | 600 |  | 32 | 24 | 10 | repoussée | pacte | 2 |  |
+| 48 | 3 | 320 |  |  | 35 | 317 | 24 | 10 | bien défendu, 1 à réparer |  | 1 | page rare 6, trouvaille de aube-2, 1 |
+| 49 | 3 | 260 |  |  |  | 577 | 24 | 10 | repoussée |  | 1 | trouvaille de aube-2, 2 |
+| 50 | 3 | 300 |  | 700 |  | 177 | 24 | 10 |  |  | 1 |  |
+| 51 | 3 | 260 |  |  |  | 437 | 24 | 10 | repoussée |  | 1 |  |
+| 52 | 3 | 320 |  |  |  | 757 | 24 | 10 | repoussée |  | 2 |  |
 
 ## Trois séances, mauvaise défense à chaque fois (témoin)
 

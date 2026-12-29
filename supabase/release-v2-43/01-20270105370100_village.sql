@@ -74,6 +74,10 @@ create table if not exists private.village_events (
   delta integer not null,
   balance integer not null,
   day date not null,
+  -- What it takes to draw the village of any past day again: the numbers of that day, and what stood after this line. The gestures alone are not enough:
+  -- a session can be corrected or removed later, and the numbers can change.
+  rules integer not null references private.village_rules (version),
+  image jsonb not null check (jsonb_typeof(image) = 'object' and octet_length(image::text) <= 4000),
   at timestamptz not null default clock_timestamp(),
   unique (user_id, action_id),
   check ((kind = 'act') = (action_id is not null))
@@ -94,6 +98,15 @@ end;
 $function$;
 drop trigger if exists village_events_final on private.village_events;
 create trigger village_events_final before update on private.village_events for each row execute function private.titan_village_event_guard();
+
+-- What is seen of a village: enough to draw it. The day each resident came is among them. A past day is the last line of the journal up to that day.
+create or replace function private.titan_village_image(s jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  select jsonb_strip_nulls(jsonb_build_object('batiments', s -> 'batiments', 'poses', s #> '{progres,poses}', 'habitants', s #> '{progres,habitants}',
+    'degats', s #> '{degats,choses}', 'rafistoles', nullif(s -> 'rafistoles', '{}'), 'bete', s #> '{attaque,arrive}', 'betes', s #> '{attaque,faites}',
+    'dehors', nullif(jsonb_array_length(s -> 'expeditions'), 0), 'malus', s #> '{malus,quoi}', 'pause', s -> 'pause',
+    'styles', nullif((select coalesce(jsonb_agg(k order by k), '[]') from jsonb_object_keys(s -> 'styles') k), '[]')))
+$$;
 
 -- 2. Small calculations, the same as in the shared module. Halves round up and the products are double precision, as in JavaScript.
 create or replace function private.titan_village_monday(p_day date)
@@ -655,6 +668,8 @@ returns void language plpgsql security definer set search_path = '' as $function
 declare
   v_after integer := (p_state ->> 'pieces')::integer;
   v_kept integer;
+  v_image jsonb := private.titan_village_image(p_state);
+  v_before jsonb := (select private.titan_village_image(state) from private.village_state where user_id = p_user);
 begin
   update private.village_state set state = p_state - 'pieces', updated_at = now() where user_id = p_user;
   if v_after <> p_before then
@@ -662,9 +677,9 @@ begin
     -- The guard of the profiles may keep the former balance without a word: then nothing of this happened.
     if v_kept is distinct from v_after then raise exception 'VILLAGE_BALANCE' using errcode = '55000'; end if;
   end if;
-  if p_kind = 'act' or v_after <> p_before or p_told <> '[]'::jsonb then
-    insert into private.village_events (user_id, action_id, kind, action, told, delta, balance, day)
-      values (p_user, p_action_id, p_kind, p_action, p_told, v_after - p_before, v_after, (p_state ->> 'jour')::date);
+  if p_kind = 'act' or v_after <> p_before or p_told <> '[]'::jsonb or v_image <> v_before then
+    insert into private.village_events (user_id, action_id, kind, action, told, delta, balance, day, rules, image)
+      values (p_user, p_action_id, p_kind, p_action, p_told, v_after - p_before, v_after, (p_state ->> 'jour')::date, (p_state ->> 'regles')::integer, v_image);
   end if;
 end;
 $function$;
@@ -688,7 +703,9 @@ begin
     v_state := ((v_rules -> 'neuve') - 'pieces') || jsonb_build_object('ouvert', p_opened, 'jour', p_opened,
       'graine', case when p_seed >= 0 then p_seed else floor(random() * 2147483647)::integer end);
     insert into private.village_state (user_id, state) values (p_user, v_state);
-    insert into private.village_events (user_id, kind, delta, balance, day) values (p_user, 'start', 0, v_coins, p_opened);
+    -- The seed too: with it, the journal alone tells the whole story.
+    insert into private.village_events (user_id, kind, action, delta, balance, day, rules, image)
+      values (p_user, 'start', jsonb_build_object('graine', v_state -> 'graine'), 0, v_coins, p_opened, (v_state ->> 'regles')::integer, private.titan_village_image(v_state));
   else
     select rules into strict v_rules from private.village_rules where version = (v_state ->> 'regles')::integer;
   end if;
@@ -815,7 +832,7 @@ revoke all on function private.titan_village_event_guard(), private.titan_villag
   private.titan_village_wait(jsonb, jsonb, jsonb), private.titan_village_mend(jsonb, jsonb, text), private.titan_village_weeks(jsonb), private.titan_village_days(jsonb), private.titan_village_may(jsonb, jsonb, text),
   private.titan_village_hinder(jsonb, jsonb, text, date, jsonb), private.titan_village_visitor(jsonb, bigint, integer), private.titan_village_moment(jsonb, jsonb, date), private.titan_village_advance(jsonb, jsonb, jsonb, date),
   private.titan_village_refuse(text), private.titan_village_apply(jsonb, jsonb, jsonb), private.titan_village_sessions(uuid, date), private.titan_village_write(uuid, text, uuid, jsonb, jsonb, jsonb, integer),
-  private.titan_village_turn(uuid, date, date, integer), private.titan_village_view(uuid, jsonb), private.titan_village_enter(), private.titan_export_extras_before_village_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
+  private.titan_village_turn(uuid, date, date, integer), private.titan_village_view(uuid, jsonb), private.titan_village_image(jsonb), private.titan_village_enter(), private.titan_export_extras_before_village_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
 revoke all on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
 grant execute on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
 
@@ -866,9 +883,9 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "habitude":6,
 "malus":{"arret":{"jours":14},"brume":{"jours":14,"balise":2},"rancune":{"jours":28,"force":1.25},"pacte":{"jours":21,"ecart":56}},
 "semainesSans":4,
-"styles":{"couleur-1":100,"couleur-2":100,"couleur-3":100,"couleur-4":100,"couleur-5":100,"couleur-6":100,"couleur-7":100,"couleur-8":100,"couleur-9":100,"couleur-10":100,"couleur-11":100,"couleur-12":100,"renard-1":140,"renard-2":140,"renard-3":140,"renard-4":140,"renard-5":140,"renard-6":140,"renard-7":140,"renard-8":140,"sac-1":220,"sac-2":220,"sac-3":220,"sac-4":220,"sac-5":220,"sac-6":220,"pose-1":290,"pose-2":290,"pose-3":290,"pose-4":290,"pose-5":290,"pose-6":290,"pose-7":290,"pose-8":290,"cape-1":430,"cape-2":430,"cape-3":430,"cape-4":430,"cape-5":430,"cape-6":430,"cape-7":430,"cape-8":430,"tenue-1":720,"tenue-2":720,"tenue-3":720,"tenue-4":720,"tenue-5":720,"tenue-6":720},
-"etal":[0,4,6,8],
-"tournants":["renard-1","sac-1","pose-1","cape-1","tenue-1","renard-2","sac-2","pose-2","cape-2","tenue-2","renard-3","sac-3","pose-3","cape-3","tenue-3","renard-4","sac-4","pose-4","cape-4","tenue-4","renard-5","sac-5","pose-5","cape-5","tenue-5","renard-6","sac-6","pose-6","cape-6","tenue-6","renard-7","pose-7","cape-7","renard-8","pose-8","cape-8"],
+"styles":{"couleur-1":100,"couleur-2":100,"couleur-3":100,"couleur-4":100,"couleur-5":100,"couleur-6":100,"couleur-7":100,"couleur-8":100,"couleur-9":100,"couleur-10":100,"couleur-11":100,"couleur-12":100,"renard-1":140,"renard-2":140,"renard-3":140,"renard-4":140,"cape-1":430,"cape-2":430,"cape-3":430,"cape-4":430},
+"etal":[0,2,4,8],
+"tournants":["renard-1","cape-1","renard-2","cape-2","renard-3","cape-3","renard-4","cape-4"],
 "rendre":7,
 "arrivees":[{"id":"isaure","jours":0},{"id":"joren","jours":0,"avec":"isaure"},{"id":"marthe","jours":2},{"id":"lison","jours":3},{"id":"tomaz","jours":6,"semaine":3},{"id":"ruben","semaine":4},{"id":"nine","semaine":4,"avec":"ruben"},{"id":"thais","semaine":6},{"id":"odile","semaine":11},{"id":"solene","semaine":15},{"id":"cyprien","semaine":19},{"id":"sacha","semaine":24},{"id":"basile","semaine":29},{"id":"gil","semaine":34},{"id":"maia","semaine":39},{"id":"anselme","semaine":44}],
 "moments":{"isaure":[{"avec":[]},{"avec":[]},{"avec":["joren"]},{"avec":["odile"]},{"avec":["tomaz"]},{"avec":["nine"]}],"joren":[{"avec":[]},{"avec":["marthe"]},{"avec":["lison"]},{"avec":["odile"]},{"avec":["sacha"]},{"avec":["anselme"]}],"marthe":[{"avec":[]},{"avec":["lison"]},{"avec":[]},{"avec":["solene"]},{"avec":["nine"]},{"avec":[]}],"lison":[{"avec":[]},{"avec":["joren"]},{"avec":["tomaz"]},{"avec":[]},{"avec":["basile"]},{"avec":["nine"]}],"tomaz":[{"avec":[]},{"avec":["marthe"]},{"avec":["thais"]},{"avec":["sacha"]},{"avec":["nine"]},{"avec":["thais"]}],"ruben":[{"avec":[]},{"avec":["isaure"]},{"avec":["solene"]},{"avec":["nine"]},{"avec":["gil"]},{"avec":[]}],"nine":[{"avec":["ruben"]},{"avec":["marthe"]},{"avec":["tomaz"]},{"avec":["thais"]},{"avec":["anselme"]},{"avec":["tomaz"]}],"thais":[{"avec":[]},{"avec":["joren"]},{"avec":["tomaz"]},{"avec":["solene"]},{"avec":["cyprien"]},{"avec":["maia"]}],"odile":[{"avec":[]},{"avec":["marthe"]},{"avec":["joren"]},{"avec":["basile"]},{"avec":["gil"]},{"avec":[]}],"solene":[{"avec":[]},{"avec":["tomaz"]},{"avec":["isaure"]},{"avec":["sacha"]},{"avec":["basile"]},{"avec":["nine"]}],"cyprien":[{"avec":[]},{"avec":["lison"]},{"avec":["sacha"]},{"avec":["odile"]},{"avec":["thais"]},{"avec":["nine"]}],"sacha":[{"avec":[]},{"avec":["isaure"]},{"avec":["joren"]},{"avec":["ruben"]},{"avec":["gil"]},{"avec":["nine"]}],"basile":[{"avec":[]},{"avec":["lison","isaure"]},{"avec":["cyprien"]},{"avec":["ruben"]},{"avec":["maia"]},{"avec":["anselme"]}],"gil":[{"avec":[]},{"avec":["joren"]},{"avec":["nine"]},{"avec":["cyprien"]},{"avec":["marthe"]},{"avec":["isaure"]}],"maia":[{"avec":["joren"]},{"avec":["sacha"]},{"avec":["gil"]},{"avec":["ruben"]},{"avec":["isaure"]},{"avec":[]}],"anselme":[{"avec":[]},{"avec":["joren"]},{"avec":["lison"]},{"avec":["isaure"]},{"avec":["tomaz"]},{"avec":[],"dernier":true}]},

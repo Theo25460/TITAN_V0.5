@@ -14,8 +14,8 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 | Occasionnel, 1 séance | semaine 102 | 7 jours | 16 | 8 en deux ans | 2 |
 | Régulier, 3 séances | semaine 71 | 12 jours | 24 | 14 en deux ans | 2 |
 | Très actif, 5 ou 6 séances | semaine 64 | 14 jours | 24 | 19 en deux ans | 2 |
-| Irrégulier, 0 à 4 séances | pas en deux ans | 28 jours | 19 | 11 en deux ans | 2 |
-| Interruption de 8 semaines | semaine 81 | 14 jours | 21 | 15 en deux ans | 2 |
+| Irrégulier, 0 à 4 séances | semaine 105 | 28 jours | 19 | 11 en deux ans | 2 |
+| Interruption de 8 semaines | semaine 80 | 14 jours | 21 | 15 en deux ans | 2 |
 | Constructeur, 3 séances | semaine 65 | 12 jours | 24 | 15 en deux ans | 2 |
 | Personnalisation, 3 séances | pas en deux ans | ne bâtit que le début | 24 | 21 en deux ans | 2 |
 
@@ -50,7 +50,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 | Occasionnel, 1 séance | 1 | 4 | 7 | 12 | 19 | 27 |
 | Régulier, 3 séances | 3 | 6 | 9 | 15 | 23 | 27 |
 | Très actif, 5 ou 6 séances | 3 | 6 | 10 | 16 | 24 | 27 |
-| Irrégulier, 0 à 4 séances | 0 | 4 | 8 | 12 | 19 | 26 |
+| Irrégulier, 0 à 4 séances | 0 | 4 | 8 | 12 | 19 | 27 |
 | Interruption de 8 semaines | 3 | 6 | 9 | 13 | 21 | 27 |
 | Constructeur, 3 séances | 3 | 6 | 10 | 16 | 24 | 27 |
 | Personnalisation, 3 séances | 3 | 5 | 6 | 10 | 10 | 10 |
@@ -74,7 +74,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 | Occasionnel, 1 séance | 3,0 | 4,3 | 2,3 | 2,0 | 1,8 | 1,3 |
 | Régulier, 3 séances | 7,0 | 4,0 | 2,3 | 2,0 | 1,8 | 1,4 |
 | Très actif, 5 ou 6 séances | 8,0 | 3,7 | 2,4 | 2,0 | 1,8 | 1,3 |
-| Irrégulier, 0 à 4 séances | 2,0 | 4,0 | 2,6 | 1,7 | 1,7 | 1,4 |
+| Irrégulier, 0 à 4 séances | 2,0 | 4,0 | 2,6 | 1,7 | 1,7 | 1,5 |
 | Interruption de 8 semaines | 7,0 | 4,0 | 2,3 | 1,2 | 1,9 | 1,4 |
 | Constructeur, 3 séances | 7,0 | 4,0 | 2,4 | 2,0 | 1,8 | 1,3 |
 | Personnalisation, 3 séances | 7,0 | 3,7 | 2,1 | 1,8 | 1,5 | 1,3 |
@@ -84,12 +84,12 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
 | Occasionnel, 1 séance | 100 % | 100 % | 79 % | 55 % | 59 % | 70 % |
-| Régulier, 3 séances | 100 % | 100 % | 55 % | 59 % | 54 % | 46 % |
-| Très actif, 5 ou 6 séances | 100 % | 96 % | 58 % | 55 % | 56 % | 42 % |
+| Régulier, 3 séances | 100 % | 100 % | 55 % | 59 % | 54 % | 44 % |
+| Très actif, 5 ou 6 séances | 100 % | 96 % | 58 % | 55 % | 56 % | 41 % |
 | Irrégulier, 0 à 4 séances | 100 % | 93 % | 66 % | 56 % | 61 % | 58 % |
-| Interruption de 8 semaines | 100 % | 100 % | 55 % | 54 % | 50 % | 49 % |
-| Constructeur, 3 séances | 100 % | 100 % | 55 % | 56 % | 56 % | 45 % |
-| Personnalisation, 3 séances | 100 % | 100 % | 53 % | 58 % | 51 % | 38 % |
+| Interruption de 8 semaines | 100 % | 100 % | 55 % | 54 % | 50 % | 47 % |
+| Constructeur, 3 séances | 100 % | 100 % | 55 % | 56 % | 56 % | 43 % |
+| Personnalisation, 3 séances | 100 % | 100 % | 53 % | 58 % | 46 % | 37 % |
 
 ## Le plus long moment sans rien de neuf, en jours
 
@@ -97,7 +97,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 |---|---|---|---|---|---|---|
 | Occasionnel, 1 séance | 2 | 5 | 7 | 7 | 7 | 7 |
 | Régulier, 3 séances | 1 | 2 | 5 | 5 | 5 | 6 |
-| Très actif, 5 ou 6 séances | 1 | 2 | 5 | 5 | 5 | 7 |
+| Très actif, 5 ou 6 séances | 1 | 2 | 5 | 5 | 5 | 6 |
 | Irrégulier, 0 à 4 séances | 2 | 4 | 5 | 5 | 7 | 10 |
 | Interruption de 8 semaines | 1 | 2 | 5 | 5 | 5 | 6 |
 | Constructeur, 3 séances | 1 | 2 | 4 | 5 | 5 | 6 |
@@ -155,13 +155,13 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 290 | 430 | 445 | 482 | 244 | 416 |
-| Régulier, 3 séances | 130 | 80 | 90 | 176 | 100 | 150 |
-| Très actif, 5 ou 6 séances | 100 | 120 | 90 | 149 | 103 | 703 |
-| Irrégulier, 0 à 4 séances | 200 | 50 | 120 | 60 | 123 | 116 |
-| Interruption de 8 semaines | 130 | 80 | 90 | 125 | 95 | 120 |
-| Constructeur, 3 séances | 130 | 20 | 40 | 88 | 135 | 1 395 |
-| Personnalisation, 3 séances | 30 | 260 | 1 335 | 279 | 408 | 271 |
+| Occasionnel, 1 séance | 290 | 430 | 445 | 482 | 244 | 306 |
+| Régulier, 3 séances | 130 | 80 | 90 | 176 | 100 | 710 |
+| Très actif, 5 ou 6 séances | 100 | 120 | 90 | 149 | 103 | 843 |
+| Irrégulier, 0 à 4 séances | 200 | 50 | 120 | 60 | 123 | 96 |
+| Interruption de 8 semaines | 130 | 80 | 90 | 125 | 95 | 230 |
+| Constructeur, 3 séances | 130 | 20 | 40 | 88 | 135 | 365 |
+| Personnalisation, 3 séances | 30 | 260 | 1 335 | 279 | 108 | 9 111 |
 
 ## Réparations, part des gains depuis le début
 

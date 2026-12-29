@@ -145,18 +145,20 @@ const ATELIER = Object.freeze({
   cos_card_chalk: 400, cos_frame_neon: 450, cos_map_mist: 600, cos_frame_crimson: 700, cos_card_ember: 800, cos_card_obsidian: 800,
   cos_frame_tide: 900, cos_map_night: 1000, cos_map_aurora: 1000, cos_frame_summit: 1400, cos_frame_aegis: 1400, cos_frame_frost: 1400,
 });
-/** Les styles nouveaux, par genre : [prix, nombre]. Les couleurs sont toujours là ; le reste passe au marché. */
+/** Les styles nouveaux, par genre : [prix, nombre prévu]. Les couleurs sont toujours là ; le reste passe au marché. */
 const GENRES = Object.freeze({ couleur: [100, 12], renard: [140, 8], sac: [220, 6], pose: [290, 8], cape: [430, 8], tenue: [720, 6] });
+/** Ceux de l'ouverture (décision du 29/12/2026) : les autres attendent leurs dessins. Un style fermé n'existe ni ici ni sur le serveur. */
+const OUVERTS = Object.freeze({ couleur: 12, renard: 4, cape: 4 });
 const STYLES = Object.freeze({
   ...ATELIER,
-  ...Object.fromEntries(Object.entries(GENRES).flatMap(([g, [prix, n]]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, prix]))),
+  ...Object.fromEntries(Object.entries(OUVERTS).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, GENRES[g][0]]))),
 });
 const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
-const ETAL = [0, 4, 6, 8];
+const ETAL = [0, 2, 4, 8]; // huit styles tournent : deux par semaine, puis quatre, puis tous
 const RENDRE_JOURS = 7;
 /** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
 const TOURNANTS = (() => {
-  const files = Object.keys(GENRES).filter((g) => g !== "couleur").map((g) => Array.from({ length: GENRES[g][1] }, (_, i) => `${g}-${i + 1}`)), out = [];
+  const files = Object.keys(OUVERTS).filter((g) => g !== "couleur").map((g) => Array.from({ length: OUVERTS[g] }, (_, i) => `${g}-${i + 1}`)), out = [];
   for (let i = 0; files.some((f) => i < f.length); i++) for (const f of files) if (i < f.length) out.push(f[i]);
   return out;
 })();
@@ -178,7 +180,7 @@ const cle = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 const plus = (jour, n) => cle(nombre(jour) + n);
 const lundi = Atlas.lundi;
 const numero = (semaine) => Math.floor((nombre(semaine) + 3) / 7);
-return { Atlas, PIECES_PAR_ELAN, PREMIER, SANS_CORRECTIF, BAREME, JOURS_MAX, piecesDe, semaineDe, BIENVENUE, PRIME_DEFENSE, PRIME_QUETE, PRIME_PAGE, CADEAU_ISAURE, BATIMENTS, NIVEAU_MAX, TRAVAUX_AVANT, TRAVAUX_TOTAL, PRIX_VILLAGE, travaux, prochain, FAIBLESSES, EFFACES, PREMIERE_ATTAQUE, JOURS_ENTRE, ECART_ATTAQUES, PREAVIS, GEANT_TOUTES, VIE, VIE_PAR_HABITANT, COUP_DEBUT, COUP_PAR_TRAVAIL, COUP_GEANT, TRACE_GEANT, ARRETE, POSES, coup, resoudre, tirage, quiVient, indices, CRANS_MAX, REPARER, CLOTURE, ENTRAIDE, PLUS_TARD, PLUS_TARD_MAX, prixPlusTard, REMISE, prixReparation, touches, QUETE_ECART, QUETE_MAX, HABITUDE_SEMAINES, demande, EXPEDITION_JOURS, PARTIS, TROUVAILLES_PAR_PAGE, PAGES_MAX, TROUVAILLES_MAX, ATELIER, GENRES, STYLES, PRIX_STYLES, ETAL, RENDRE_JOURS, TOUR_COMPLET, etal, enVente, nombre, cle, plus, lundi };
+return { Atlas, PIECES_PAR_ELAN, PREMIER, SANS_CORRECTIF, BAREME, JOURS_MAX, piecesDe, semaineDe, BIENVENUE, PRIME_DEFENSE, PRIME_QUETE, PRIME_PAGE, CADEAU_ISAURE, BATIMENTS, NIVEAU_MAX, TRAVAUX_AVANT, TRAVAUX_TOTAL, PRIX_VILLAGE, travaux, prochain, FAIBLESSES, EFFACES, PREMIERE_ATTAQUE, JOURS_ENTRE, ECART_ATTAQUES, PREAVIS, GEANT_TOUTES, VIE, VIE_PAR_HABITANT, COUP_DEBUT, COUP_PAR_TRAVAIL, COUP_GEANT, TRACE_GEANT, ARRETE, POSES, coup, resoudre, tirage, quiVient, indices, CRANS_MAX, REPARER, CLOTURE, ENTRAIDE, PLUS_TARD, PLUS_TARD_MAX, prixPlusTard, REMISE, prixReparation, touches, QUETE_ECART, QUETE_MAX, HABITUDE_SEMAINES, demande, EXPEDITION_JOURS, PARTIS, TROUVAILLES_PAR_PAGE, PAGES_MAX, TROUVAILLES_MAX, ATELIER, GENRES, OUVERTS, STYLES, PRIX_STYLES, ETAL, RENDRE_JOURS, TOUR_COMPLET, etal, enVente, nombre, cle, plus, lundi };
   })();
   M["economie/caravane.mjs"] = (() => {
 /* LE GRAND JEU, la caravane : ce que les pas font avancer. Proposition du 28/12/2026, branchée nulle part.

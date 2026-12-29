@@ -140,18 +140,20 @@ export const ATELIER = Object.freeze({
   cos_card_chalk: 400, cos_frame_neon: 450, cos_map_mist: 600, cos_frame_crimson: 700, cos_card_ember: 800, cos_card_obsidian: 800,
   cos_frame_tide: 900, cos_map_night: 1000, cos_map_aurora: 1000, cos_frame_summit: 1400, cos_frame_aegis: 1400, cos_frame_frost: 1400,
 });
-/** Les styles nouveaux, par genre : [prix, nombre]. Les couleurs sont toujours là ; le reste passe au marché. */
+/** Les styles nouveaux, par genre : [prix, nombre prévu]. Les couleurs sont toujours là ; le reste passe au marché. */
 export const GENRES = Object.freeze({ couleur: [100, 12], renard: [140, 8], sac: [220, 6], pose: [290, 8], cape: [430, 8], tenue: [720, 6] });
+/** Ceux de l'ouverture (décision du 29/12/2026) : les autres attendent leurs dessins. Un style fermé n'existe ni ici ni sur le serveur. */
+export const OUVERTS = Object.freeze({ couleur: 12, renard: 4, cape: 4 });
 export const STYLES = Object.freeze({
   ...ATELIER,
-  ...Object.fromEntries(Object.entries(GENRES).flatMap(([g, [prix, n]]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, prix]))),
+  ...Object.fromEntries(Object.entries(OUVERTS).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, GENRES[g][0]]))),
 });
 export const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
-export const ETAL = [0, 4, 6, 8];
+export const ETAL = [0, 2, 4, 8]; // huit styles tournent : deux par semaine, puis quatre, puis tous
 export const RENDRE_JOURS = 7;
 /** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
 const TOURNANTS = (() => {
-  const files = Object.keys(GENRES).filter((g) => g !== "couleur").map((g) => Array.from({ length: GENRES[g][1] }, (_, i) => `${g}-${i + 1}`)), out = [];
+  const files = Object.keys(OUVERTS).filter((g) => g !== "couleur").map((g) => Array.from({ length: OUVERTS[g] }, (_, i) => `${g}-${i + 1}`)), out = [];
   for (let i = 0; files.some((f) => i < f.length); i++) for (const f of files) if (i < f.length) out.push(f[i]);
   return out;
 })();

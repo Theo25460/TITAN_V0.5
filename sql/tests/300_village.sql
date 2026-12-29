@@ -157,6 +157,42 @@ begin
     '{"vues":[]}', '{"dites":["Bonjour tout le monde"]}', '{"dites":[3]}', '{"inedit":"demain"}', '{"changes":3}']) x), 'no free words';
 end $$;
 
+-- 6 bis. Any past day can be drawn again from the journal alone: what stood, who lived there, with which numbers. Neither a session removed afterwards nor
+-- new numbers change a past day.
+do $$
+declare u uuid := pg_temp.player(500); v_day date := pg_temp.today() - 12; log uuid; v_past jsonb; v_rules integer; l record;
+begin
+  log := pg_temp.session(u, v_day, 30);
+  perform pg_temp.session(u, v_day + 3, 30), pg_temp.session(u, v_day + 7, 30);
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(v_day, 4242);
+  perform public.titan_village_act_v1(gen_random_uuid(), '{"v":"batir","id":"tour"}', v_day + 3);
+  perform public.titan_village_act_v1(gen_random_uuid(), '{"v":"batir","id":"remparts"}', v_day + 7);
+  assert (select action ->> 'graine' from private.village_events where user_id = u and kind = 'start') = '4242', 'the seed is in the journal';
+  assert (select count(*) from private.village_events where user_id = u and (rules <> 1 or image is null)) = 0, 'every line has its numbers and its picture';
+  v_past := (select image from private.village_events where user_id = u and day <= v_day + 5 order by id desc limit 1);
+  assert v_past -> 'batiments' = '{"tour":1}' and v_past -> 'habitants' ? 'joren', 'five days in: the tower alone. ' || v_past::text;
+  assert (select image -> 'batiments' from private.village_events where user_id = u and day <= v_day + 8 order by id desc limit 1) = '{"tour":1,"remparts":1}', 'three days later, the rampart too';
+  -- What stands today is what the last line shows, and the day each resident came is the one of the village.
+  select image, day into l from private.village_events where user_id = u order by id desc limit 1;
+  assert l.image = private.titan_village_image((select state from private.village_state where user_id = u))
+    and l.image -> 'habitants' = (select state #> '{progres,habitants}' from private.village_state where user_id = u), 'the last line is the village of today';
+  -- A session removed, then other numbers: the past stays.
+  perform set_config('request.jwt.claims', '', true);
+  delete from public.training_logs where id = log;
+  insert into private.village_rules (version, rules) select 2, jsonb_set(rules, '{version}', '2') from private.village_rules where version = 1;
+  update private.village_state set state = jsonb_set(state, '{regles}', '2') where user_id = u;
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1();
+  perform pg_temp.act('{"v":"acheter","style":"couleur-1"}');
+  assert (select image from private.village_events where user_id = u and day <= v_day + 5 order by id desc limit 1) = v_past, 'the past does not move';
+  assert (select image -> 'styles' from private.village_events where user_id = u order by id desc limit 1) = '["couleur-1"]', 'and today shows the new style';
+  -- The styles that wait for their drawing do not exist here either.
+  assert pg_temp.err('select pg_temp.act(''{"v":"acheter","style":"renard-5"}'')') = 'VILLAGE_INCONNU' and pg_temp.err('select pg_temp.act(''{"v":"acheter","style":"sac-1"}'')') = 'VILLAGE_INCONNU', 'closed styles';
+  assert (select count(*) from private.village_rules r, jsonb_object_keys(r.rules -> 'styles') where r.version = 1) = 20, 'twelve colours, four capes, four outfits of the fox';
+  assert (select array_agg(distinct rules order by rules) from private.village_events where user_id = u) = '{1,2}', 'each line keeps the numbers it was played with';
+end $$;
+
 -- 7. A suspended account does nothing; the balance never goes wrong without a word; the export and the deletion.
 do $$
 declare u uuid := pg_temp.player(); x jsonb;
