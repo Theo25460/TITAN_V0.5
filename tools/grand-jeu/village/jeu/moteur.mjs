@@ -30,7 +30,7 @@ export class Moteur {
     if (this.aRefaire) { U.uOSM.value.copy(this.boite(this.soleilS, new T.Vector3(0, 0, 4), 46, 90)); this.ombrer(this.carteS, this.soleilS, this.porteurs.filter((o) => o.visible)); this.aRefaire = false; }
     else if (this.travail) this.tranche();
     const fixe = r.info.render.triangles; this.avantTri?.(); const g = [...this.gens, ...this.mobiles].filter((o) => o.visible && (!o.userData.vu || o.userData.vu())); U.uOGF.value = g.length ? 1 : 0;
-    if (g.length) { this.camG ||= new T.PerspectiveCamera(); U.uOGM.value.copy(this.boite(this.camG, this.viseG || new T.Vector3(), this.rayonG || 22, 40)); const y = this.camera.position.y, k = y > 16 ? 0 : y > 10 ? 1 : 2, t = g.filter((o) => o.userData.tailles); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[k]); for (const o of g) o.userData.part?.(true); this.ombrer(this.carteG, this.camG, g); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[2]); }
+    if (g.length) { this.camG ||= new T.PerspectiveCamera(); U.uOGM.value.copy(this.boite(this.camG, this.viseG || new T.Vector3(), this.rayonG || 22, 40)); const y = this.camera.position.y, k = this.peu || y > 16 ? 0 : y > 10 ? 1 : 2, t = g.filter((o) => o.userData.tailles); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[k]); for (const o of g) o.userData.part?.(true); this.ombrer(this.carteG, this.camG, g); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[2]); }
     for (const o of this.gens) o.userData.part?.(false);
     r.render(this.scene, this.camera); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe };
   }
