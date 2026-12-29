@@ -15,15 +15,15 @@ button.tr-scene:focus-visible { outline-offset: -4px; }
 .tr-mots { display: grid; gap: 4px; justify-items: start; }
 .tr-mots > .bt { margin-top: 8px; width: auto; }
 
-/* Une trouvaille en petit ; pas encore trouvée, il en reste la silhouette, claire sur le fond sombre. */
+/* Une trouvaille en petit ; pas encore trouvée, il en reste l'ombre (son fichier « -o ») : sa forme et son relief, sans ses couleurs. */
 .tr-vignette { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--r-moyen); background: var(--creux); }
 .tr-vignette > :is(img, .tr-sans) { width: 48px; height: 48px; }
 /* L'image n'est pas venue : un signe tient sa place. */
 .tr-sans { display: grid; place-items: center; width: 100%; max-width: 160px; aspect-ratio: 1; color: var(--encre-2); }
 .tr-sans > .i { width: 28px; height: 28px; }
 :is(.tr-scene, .tr-mini) > .tr-sans { position: absolute; inset: 0; max-width: none; height: 100%; aspect-ratio: auto; }
-[data-ombre] > img, .tr-vue[data-ombre] img { filter: brightness(0) invert(1); opacity: .2; }
-.tr-vignette[data-ombre] > img { opacity: .32; }
+[data-ombre] > img, .tr-vue[data-ombre] img { opacity: .42; }
+.tr-vignette[data-ombre] > img { opacity: .6; }
 
 /* Le carnet : huit pages, les mêmes onglets que sous le titre d'un écran, puis les trouvailles à même le fond. */
 .tr-livre { display: grid; gap: 16px; min-width: 0; }
@@ -46,7 +46,7 @@ button.tr-scene:focus-visible { outline-offset: -4px; }
 .tr-grille img { width: 100%; max-width: 160px; height: auto; aspect-ratio: 1; }
 .tr-grille [data-neuve]::before { content: ""; position: absolute; top: 12px; inset-inline-end: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--espace); }
 .tr-grille [data-neuve] > img { animation: tr-couleurs .9s ease-out both; }
-@keyframes tr-couleurs { from { filter: brightness(0) invert(1); opacity: .2; } }
+@keyframes tr-couleurs { from { filter: grayscale(1); opacity: .42; } }
 .tr-finie { display: grid; gap: 12px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--trait); }
 .tr-finie > p { margin: 0; font-size: var(--t-16); line-height: 1.38; font-weight: 600; }
 .titan .tr-finie .bt { width: auto; }
@@ -72,7 +72,7 @@ dialog.tr-dialogue::backdrop { background: var(--voile); }
 .tr-revele > img { width: min(100%, 52dvh); height: auto; aspect-ratio: 1; }
 .tr-dialogue:not([data-pret]) .tr-revele > img { visibility: hidden; }
 .tr-dialogue[data-pret] .tr-revele > img { animation: tr-trouver 1.4s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes tr-trouver { 0% { filter: brightness(0) invert(1); opacity: 0; scale: .92; } 35% { filter: brightness(0) invert(1); opacity: .2; scale: .97; } 100% { filter: brightness(1) invert(0); opacity: 1; scale: 1; } }
+@keyframes tr-trouver { 0% { filter: grayscale(1); opacity: 0; scale: .92; } 35% { filter: grayscale(1); opacity: .42; scale: .97; } 100% { filter: grayscale(0); opacity: 1; scale: 1; } }
 .tr-texte { display: flex; flex-direction: column; gap: 8px; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); }
 .tr-texte p { margin: 0; font-size: var(--t-14); line-height: 1.43; color: var(--encre-2); }
 .titan .tr-texte .tr-mot, .titan .tr-texte .tr-nom, .titan .tr-texte .tr-page-finie { font-size: var(--t-16); line-height: 1.44; color: var(--encre); }

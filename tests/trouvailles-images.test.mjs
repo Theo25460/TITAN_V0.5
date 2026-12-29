@@ -21,20 +21,20 @@ test("aucun carré vide : chaque trouvaille, chaque pose et chaque paysage a son
   assert.deepEqual(voulues.filter((n) => !scenes.includes(n)), []);
 });
 
-test("aucun fichier sans emploi ; chaque trouvaille a sa grande et sa petite version", () => {
-  assert.deepEqual(objets.filter((n) => !ids.includes(n.replace(/-p$/, ""))), []);
+test("aucun fichier sans emploi ; chaque trouvaille a sa grande et sa petite version, et son ombre", () => {
+  assert.deepEqual(objets.filter((n) => !ids.includes(n.replace(/-[op]$/, ""))), []);
   assert.deepEqual(scenes.filter((n) => !voulues.includes(n)), []);
-  for (const n of objets) assert.ok(objets.includes(n.endsWith("-p") ? n.slice(0, -2) : `${n}-p`), n);
+  for (const n of objets) for (const v of ["", "-p", "-o"]) assert.ok(objets.includes(`${n.replace(/-[op]$/, "")}${v}`), `${n}${v}`);
 });
 
 test("chaque image a son cadre : les deux couches d'une scène se superposent au point près", () => {
-  for (const n of objets) assert.deepEqual(taille(OBJETS, n), n.endsWith("-p") ? [240, 240] : [480, 480], n);
+  for (const n of objets) assert.deepEqual(taille(OBJETS, n), /-[op]$/.test(n) ? [240, 240] : [480, 480], n);
   for (const n of scenes) assert.deepEqual(taille(SCENES, n), [640, 824], n);
 });
 
 test("le poids : une page du carnet sous 130 Ko, une scène sous 100 Ko, le tout sous 6 Mo", () => {
   for (const p of C.PAGES) assert.ok(p.trouvailles.reduce((s, { id }) => s + (objets.includes(`${id}-p`) ? poids(OBJETS, `${id}-p`) : 0), 0) <= 130_000, p.id);
-  for (const n of objets) assert.ok(poids(OBJETS, n) <= 45_000, n);
+  for (const n of objets) assert.ok(poids(OBJETS, n) <= (n.endsWith("-o") ? 12_000 : 45_000), n);
   for (const n of scenes) assert.ok(poids(SCENES, n) <= 95_000, n);
   assert.ok([...objets.map((n) => poids(OBJETS, n)), ...scenes.map((n) => poids(SCENES, n))].reduce((s, x) => s + x, 0) <= 6_000_000);
 });

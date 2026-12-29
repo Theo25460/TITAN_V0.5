@@ -31,7 +31,7 @@
   const DERNIERES = 5;
   function compteesHtml(g, logs, now, toutes) {
     const p = root.TitanInsights.goalProgress(g, logs, new Date(now)), liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), sans = p.sources.length - p.contributors.length;
-    if (!liste.length) return p.upcoming ? "" : `<p class="t-secondaire">${ecrire(T("aucune"))}</p>`;
+    if (!liste.length) return p.upcoming ? "" : `<section class="oj-comptees"><p class="t-secondaire">${ecrire(T("aucune"))}</p></section>`;
     return `<section class="oj-comptees"><h2 class="t-section">${ecrire(T("comptees"))}</h2><div>${(toutes ? liste : liste.slice(0, DERNIERES)).map((l) => K().rangee(l, { now: new Date(now) })).join("")}</div>${g.metric === "minutes" && sans > 0 ? `<p class="t-secondaire">${ecrire(T("sansDuree", { n: sans }))}</p>` : ""}${!toutes && liste.length > DERNIERES ? UI.bouton({ libelle: T("toutes"), genre: "texte", attrs: { "data-toutes": true } }) : ""}</section>`;
   }
   /** crete : la crête du plan, ou sa place pendant qu'elle se lit ; vide, la courbe du rythme. */
@@ -154,19 +154,21 @@
     Promise.all([N().charger(CRETE), N().style("/css/titan/crete.css?v=1")])
       .then(() => root.TitanCreteVue.lire({ moi: c.compte, visiteur: visiteur(), client: c.client })).then((lu) => finir("lu", lu), () => finir("panne"));
   }
+  /** La place de la crête : celle de la barre au-dessus d'elle, à côté des séances sur un ordinateur. */
+  const place = () => zone.querySelector(".oj-page > .bar")?.clientWidth || zone.clientWidth;
   /** La crête de cet objectif, sa place, ou "" : la page garde alors sa forme d'avant. Une lecture ratée ne montre jamais une crête à moitié. */
   function creteHtml(g, logs) {
     if (!creteOuverte()) { suivi = null; return ""; }
     // Le suivi du coach s'ouvre ou se ferme : ce qui reste lisible change avec lui.
     if (!suivi || suivi.c !== contexte || suivi.ouvert !== suiviOuvert()) lireSuivi(contexte);
     if (suivi.etat === "lit") return suivi.tard ? "" : `<div data-crete="attente">${UI.squelette({ forme: "graphique" })}</div>`;
-    largeur = zone.clientWidth;
+    largeur = place();
     return suivi.etat === "lu" ? root.TitanCreteVue.page(g, logs, { lu: suivi.lu, largeur }) : "";
   }
   /** Le réseau revient, ou la page sort de la mémoire du navigateur : le coach a pu changer son plan. */
   const relireSuivi = () => { if (suivi && suivi.etat !== "lit") { suivi = null; dessiner(); } };
 
-  function dessiner() {
+  function dessiner(encore = true) {
     if (!courant(contexte)) return;
     if (panne) {
       UI.poser(zone, `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire-objectifs": true } } })}</div>`);
@@ -180,6 +182,8 @@
     document.querySelector("[data-retour]")?.setAttribute("href", g || ou.archives ? "/objectifs" : "/prevoir");
     if (outils) UI.poser(outils, g ? UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-menu": true, "aria-haspopup": "dialog" } }) : UI.boutonIcone({ icone: "plus", nom: T("nouvel"), attrs: { "data-nouveau": true, "aria-haspopup": "dialog" } }));
     UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes, crete: creteHtml(g, logs) }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
+    // Ouverte depuis la liste, la page n'avait pas encore sa colonne : la crête se redessine à sa taille, avant d'être vue.
+    if (encore && zone.querySelector(".oj-crete") && place() !== largeur) return dessiner(false);
     zone.dataset.vue = g ? "objectif" : ou.archives ? "archives" : "liste";
     zone.setAttribute("aria-busy", "false");
     if (aCreer) { aCreer = false; history.replaceState(history.state, "", "/objectifs"); requestAnimationFrame(() => editer()); }
@@ -359,6 +363,6 @@
   root.addEventListener("titan:flags-updated", redemander);
   root.addEventListener("online", () => { if (suivi?.etat === "panne") relireSuivi(); });
   root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) relireSuivi(); });
-  root.addEventListener("resize", () => { if (suivi?.etat === "lu" && zone.querySelector(".oj-crete") && zone.clientWidth !== largeur) redemander(); });
+  root.addEventListener("resize", () => { if (suivi?.etat === "lu" && zone.querySelector(".oj-crete") && place() !== largeur) redemander(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

@@ -385,7 +385,7 @@ pas de réparer en ligne.
   `Hameau`, `Profile`, `QG` et `SessionResult` avec `?journal=encore`, `panne` ou `entier`. Pas regardé : un vrai téléphone, Android ou iPhone.
 - **Les trouvailles et le compagnon** (F25) : `screens.trouvailles` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà
   enregistrées ; seul le paysage choisi reste sur l'appareil. Les images sont définitives : quatre-vingts trouvailles,
-  trente-six poses et neuf paysages, 4,6 Mo en tout sur le site. Une page du carnet en charge moins de 100 Ko, une scène moins de 120 Ko.
+  trente-six poses et neuf paysages, 5 Mo en tout sur le site, avec l'ombre de chacune. Une page du carnet en charge moins de 100 Ko, une scène moins de 120 Ko.
   `node --test tests/trouvailles-images.test.mjs` les vérifie, avec leur poids.
   1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune de ces images n'est chargée ;
   2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des séances, le carnet est rempli d'un coup, sans scène rejouée ;

@@ -39,6 +39,22 @@ test("le drapeau arrive tard : la courbe d'abord, puis la crête, sans recharger
   assert.equal(await courbe(page).count(), 0);
 });
 
+test("sur un ordinateur, les séances comptées sont à droite de la crête, qui remplit sa colonne, aussi depuis la liste", async (t) => {
+  for (const chemin of [PAGE, "/objectifs"]) {
+    const { page } = await page0(t, { largeur: 1440, chemin });
+    if (chemin !== PAGE) await page.locator(`a[href="${PAGE}"]`).click();
+    await crete(page).waitFor();
+    const [c, l, z, dessin] = await page.evaluate(() => {
+      const r = (s) => { const x = document.querySelector(s).getBoundingClientRect(); return [x.left, x.right, x.top]; };
+      return [r(".oj-crete"), r(".oj-comptees"), r("#objectifs"), document.querySelector(".oj-crete svg").viewBox.baseVal.width];
+    });
+    assert.ok(l[0] >= c[1] + 24, `${chemin} : à côté, pas dessous`);
+    assert.ok(l[2] < c[2], `${chemin} : la liste commence en haut`);
+    assert.ok(z[1] - l[1] < 2 && z[1] > 1300, `${chemin} : aucun vide à droite, ${z[1]}`);
+    assert.ok(Math.abs(dessin - (c[1] - c[0])) <= 1, `${chemin} : dessinée à la taille de sa colonne, ${dessin} ${c[1] - c[0]}`);
+  }
+});
+
 test("chaque semaine se lit au doigt et au clavier, sans sortir de l'écran", async (t) => {
   for (const largeur of [320, 390]) {
     const { page } = await page0(t, { largeur });

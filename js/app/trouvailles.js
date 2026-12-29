@@ -55,8 +55,9 @@
     return [varier, ici, ailleurs].filter(Boolean);
   }
   /* ---------- Les images ---------- */
-  const objet = (id, { grande = false, vite = false } = {}) => `<img src="${OBJETS}${id}${grande ? "" : "-p"}.webp" alt="" width="${grande ? 480 : 240}" height="${grande ? 480 : 240}" decoding="async"${vite ? "" : ' loading="lazy"'}>`;
-  const vignette = (id, eue) => `<span class="tr-vignette"${eue ? "" : " data-ombre"}>${objet(id)}</span>`;
+  /** eue : ses couleurs. Sinon son ombre, un fichier à part : sa forme en gris, son relief en creux. */
+  const objet = (id, eue = true, { grande = false, vite = false } = {}) => `<img src="${OBJETS}${id}${eue ? (grande ? "" : "-p") : "-o"}.webp" alt="" width="${eue && grande ? 480 : 240}" height="${eue && grande ? 480 : 240}" decoding="async"${vite ? "" : ' loading="lazy"'}>`;
+  const vignette = (id, eue) => `<span class="tr-vignette"${eue ? "" : " data-ombre"}>${objet(id, eue)}</span>`;
   /** Le compagnon devant son paysage : deux images de même cadre. Avant la première journée active, deux oreilles dépassent de l'herbe. */
   function sceneImage(c, decor, geste) {
     const la = c.age ? K().image(c, geste || c.geste) : "attend";
@@ -91,7 +92,7 @@
   function carnetHtml(e, { page, neuves: n = [] }) {
     const u = UI(), p = pageDe(e, page) || e.carnet.pages[0];
     const onglets = e.carnet.pages.map((x) => `<button type="button" role="tab" id="tr-onglet-${x.id}" data-tr="page" data-page="${x.id}" aria-selected="${x === p}" aria-controls="tr-feuillet"${x.complete ? " data-complete" : ""}${x === p ? "" : ' tabindex="-1"'}>${u.ecrire(T(`milieu.${x.id}`))}${x.complete ? `${u.icone("check")}<span class="hors-ecran">, ${u.ecrire(compter(x))}</span>` : ""}${x !== p && x.trouvailles.some((t) => n.includes(t.id)) ? '<i class="point" aria-hidden="true"></i>' : ""}</button>`).join("");
-    const cases = p.trouvailles.map((t) => `<li><button type="button" data-tr="voir" data-id="${t.id}" aria-haspopup="dialog"${t.eue ? "" : ` data-ombre aria-label="${u.esc(T("ombre", { nom: nom(t.id) }))}"`}${n.includes(t.id) ? " data-neuve" : ""}>${objet(t.id)}<span>${u.ecrire(nom(t.id))}</span>${n.includes(t.id) ? `<span class="hors-ecran">, ${u.ecrire(T("nouvelle"))}</span>` : ""}</button></li>`).join("");
+    const cases = p.trouvailles.map((t) => `<li><button type="button" data-tr="voir" data-id="${t.id}" aria-haspopup="dialog"${t.eue ? "" : ` data-ombre aria-label="${u.esc(T("ombre", { nom: nom(t.id) }))}"`}${n.includes(t.id) ? " data-neuve" : ""}>${objet(t.id, t.eue)}<span>${u.ecrire(nom(t.id))}</span>${n.includes(t.id) ? `<span class="hors-ecran">, ${u.ecrire(T("nouvelle"))}</span>` : ""}</button></li>`).join("");
     const fin = p.complete ? `<div class="tr-finie"><p>${u.ecrire(T("complete"))}</p>${e.decor === p.id ? "" : u.bouton({ libelle: T("mettre"), genre: "second", petit: true, attrs: { "data-tr": "mettre", "data-decor": p.id } })}</div>` : "";
     return `<section class="tr-livre" aria-label="${u.esc(T("pages"))}"><div class="tr-onglets" role="tablist" aria-label="${u.esc(T("pages"))}">${onglets}</div>
       <div class="tr-feuillet" id="tr-feuillet" role="tabpanel" aria-labelledby="tr-onglet-${p.id}" data-feuillet="${p.id}"><p class="tr-compte">${u.ecrire(compter(p))}</p><ul class="tr-grille">${cases}</ul>${fin}</div></section>`;
@@ -136,7 +137,7 @@
     const objets = m.trouvailles.map((x) => `<div class="tr-gain">${vignette(x, true)}<div><p class="tr-nom">${ecrire(nom(x))}</p><p>${ecrire(rangementDe(m.etat, x))}</p></div></div>`);
     if (g && (m.gagne.age || m.gagne.venus.length || !id)) return `<div class="tr-scene" role="img" data-qui="${g.c.qui}" data-geste="${g.c.geste}" aria-label="${u.esc(phraseDe(g.c))}">${sceneImage(g.c, m.etat.decor)}</div>
       <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2>${m.gagne.age && !m.gagne.venus.length && m.gagne.age !== K().AGES[0].id ? `<p>${ecrire(T(`age.${m.gagne.age}`))}</p>` : `<p data-phrase>${ecrire(phraseDe(g.c))}</p>`}${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
-    return `<div class="tr-revele">${objet(id, { grande: true, vite: true })}</div><div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(nom(id))}</h2><p class="tr-mot">${ecrire(T(`${id}.mot`))}</p><p>${ecrire(m.page ? T("complete") : rangementDe(m.etat, id))}</p>
+    return `<div class="tr-revele">${objet(id, true, { grande: true, vite: true })}</div><div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(nom(id))}</h2><p class="tr-mot">${ecrire(T(`${id}.mot`))}</p><p>${ecrire(m.page ? T("complete") : rangementDe(m.etat, id))}</p>
       ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre}. ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }
 
@@ -194,7 +195,7 @@
   function voir(id) {
     const u = UI(), { ecrire } = u, page = pageDe(etat, C().trouvaille(id).page), eue = page.trouvailles.find((t) => t.id === id).eue;
     const dit = eue ? [T(`${id}.mot`)] : etat.carnet.entier ? cheminsDe(etat, id, journal()) : [T("incomplet")];
-    const d = u.feuille({ titre: nom(id), espace: "aventure", contenu: `<div class="tr-vue" data-vue="${id}"${eue ? "" : " data-ombre"}><div class="tr-objet">${objet(id, { grande: true, vite: true })}</div>${dit.map((x) => `<p class="t-texte">${ecrire(x)}</p>`).join("")}<p class="t-secondaire">${ecrire(`${T(`milieu.${page.id}`)} : ${compter(page)}`)}</p></div>` });
+    const d = u.feuille({ titre: nom(id), espace: "aventure", contenu: `<div class="tr-vue" data-vue="${id}"${eue ? "" : " data-ombre"}><div class="tr-objet">${objet(id, eue, { grande: true, vite: true })}</div>${dit.map((x) => `<p class="t-texte">${ecrire(x)}</p>`).join("")}<p class="t-secondaire">${ecrire(`${T(`milieu.${page.id}`)} : ${compter(page)}`)}</p></div>` });
     d.dataset.feuille = "trouvaille";
   }
   /** Qui accompagne, et devant quel paysage. */

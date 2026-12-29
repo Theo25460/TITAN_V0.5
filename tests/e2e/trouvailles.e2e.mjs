@@ -51,6 +51,29 @@ for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) test(`la pa
   assert.ok(r.vus <= 130, `${r.vus} mots`);
 });
 
+test("ce qui reste à trouver montre son ombre : une image grise à part, avec son relief, jamais un aplat", async (t) => {
+  const { page } = await compte(t, { jours: 14, sports: ["running", "hiking"] });
+  await page_(page).waitFor();
+  assert.deepEqual(await page.locator(".tr-page [data-ombre] img").evaluateAll((l) => l.filter((i) => !i.getAttribute("src").endsWith("-o.webp")).length), 0);
+  assert.deepEqual(await page.locator(".tr-page button:not([data-ombre]) > img").evaluateAll((l) => l.filter((i) => i.getAttribute("src").endsWith("-o.webp")).length), 0);
+  // Une boussole pleine est un carré gris, une monnaie un rond gris : le relief doit se voir dans chacune des quatre-vingts.
+  const [couleurs, aplats, n] = await page.evaluate(async () => {
+    const ids = window.TitanTrouvailles.PAGES.flatMap((p) => p.trouvailles.map((x) => x.id)), couleurs = [], aplats = [];
+    for (const id of ids) {
+      const i = new Image(); i.src = `/assets/atlas/trouvailles/${id}-o.webp`; await i.decode();
+      const c = document.createElement("canvas"); c.width = c.height = 240; const x = c.getContext("2d"); x.drawImage(i, 0, 0, 240, 240);
+      const { data: d } = x.getImageData(0, 0, 240, 240), l = [];
+      let teinte = 0;
+      for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { l.push(d[k + 1]); teinte = Math.max(teinte, Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2])); }
+      const m = l.reduce((s, v) => s + v, 0) / l.length, ecart = Math.sqrt(l.reduce((s, v) => s + (v - m) ** 2, 0) / l.length);
+      if (teinte > 24) couleurs.push(id);
+      if (ecart < 20) aplats.push(id);
+    }
+    return [couleurs, aplats, ids.length];
+  });
+  assert.deepEqual([couleurs, aplats, n], [[], [], 80]);
+});
+
 test("texte agrandi à 200 % : rien ne déborde, aucun nom coupé", async (t) => {
   const { page } = await compte(t, { jours: 14 });
   await page_(page).waitFor();

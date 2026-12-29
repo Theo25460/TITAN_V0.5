@@ -58,7 +58,7 @@ function Revele({ id, pose }: { id: string; pose: boolean }) {
   const scale = temps.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0.92, 0.97, 1] });
   return (
     <Animated.View style={[styles.image, { transform: [{ scale }] }]} testID={`revele-${id}`}>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: temps.interpolate({ inputRange: [0, 0.35, 0.8, 1], outputRange: [0, OMBRE, 0, 0] }) }]}><Image source={source} style={styles.pleine} tintColor={colors.tx} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors /></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: temps.interpolate({ inputRange: [0, 0.35, 0.8, 1], outputRange: [0, OMBRE, 0, 0] }) }]}><Image source={ATLAS_IMAGES[`trouvailles/${id}-o`]} style={styles.pleine} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors /></Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: temps.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) }]} testID="revele-couleurs"><Image source={source} style={styles.pleine} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors onLoadEnd={() => lire(true)} testID="revele-image" /></Animated.View>
     </Animated.View>
   );
