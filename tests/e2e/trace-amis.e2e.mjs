@@ -49,7 +49,7 @@ async function page({ width = 390, drapeau = true, apercu = APERCU, partage = {}
   }, { MOI, SEANCE, drapeau, apercu, partage, saisie });
   const feuille = p.getByRole("dialog", { name: "Partager avec mes amis", exact: true });
   await feuille.waitFor();
-  return { p, context, erreurs, fichiers, feuille, boite: feuille.getByRole("switch", { name: /Montrer le tracé/ }), depart: feuille.getByRole("switch", { name: /Cacher le point de départ/ }), trait: () => feuille.getByRole("img", { name: "Le tracé que tes amis verront" }).locator("path").getAttribute("d"), titre: feuille.locator("[name=title]"), detail: feuille.locator("[name=detail]"),
+  return { p, context, erreurs, fichiers, feuille, boite: feuille.getByRole("switch", { name: /Montrer le tracé/ }), depart: feuille.getByRole("switch", { name: /Cacher le point de départ/ }), trait: () => feuille.getByRole("img", { name: "Le tracé que tes amis verront" }).locator("path").last().getAttribute("d"), titre: feuille.locator("[name=title]"), detail: feuille.locator("[name=detail]"),
     partager: () => feuille.getByRole("button", { name: "Partager", exact: true }).click(), appels: () => p.evaluate(() => window.appels), fini: () => p.waitForFunction(() => window.resultat === true) };
 }
 const calme = (p) => p.waitForFunction(() => window.appels.length > 0);
@@ -63,9 +63,13 @@ for (const width of [390, 1280]) cas(`éteinte d'abord ; allumée, elle montre l
   assert.equal(await x.depart.isChecked(), true, "le départ est caché d'avance");
   assert.equal(await x.trait(), CACHE);
   assert.equal(await x.detail.inputValue(), "9,6 km en 48 min");
-  assert.match(await x.feuille.innerText(), /Distance, durée et allure de la partie visible\. Toi, tu gardes tes vrais chiffres\./);
+  assert.match(await x.feuille.innerText(), /Tes amis voient les chiffres de la partie visible\./);
   assert.match(await x.feuille.innerText(), /Seuls tes amis le voient\. Ni note, ni santé, ni lieu\./);
   assert.ok(await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne déborde");
+  // Tout se lit sans défiler, le dessin juste au-dessus de ce qui le change, et d'un bord à l'autre au téléphone, comme dans le Fil.
+  const vu = await x.feuille.evaluate((d) => { const b = (s) => d.querySelector(s).getBoundingClientRect(), c = d.querySelector(".feuille-corps"), t = b("svg.tr-amis"); return { defile: c.scrollHeight - c.clientHeight, ordre: b("[data-partage-montrer]").bottom <= t.top && t.bottom <= b("[data-partage-cacher]").top, bords: [t.left - d.getBoundingClientRect().left, d.getBoundingClientRect().right - t.right].map(Math.round) }; });
+  assert.ok(vu.defile <= 1 && vu.ordre, JSON.stringify(vu));
+  if (width === 390) assert.ok(vu.bords.every((n) => n <= 1), JSON.stringify(vu));
   await x.partager(); await x.fini();
   assert.deepEqual((await x.appels()).slice(1), [["titan_moment_share_trace_v1", { p_title: "Course à pied", p_detail: "9,6 km en 48 min", p_sport: "running", p_log_id: SEANCE, p_hide_start: true }]]);
 });
@@ -75,7 +79,7 @@ cas("« Cacher le point de départ » décochée : le tracé part entier, avec l
   assert.ok(await x.depart.evaluate((el) => el === document.activeElement), "le focus reste");
   assert.equal(await x.trait(), TOUT);
   assert.equal(await x.detail.inputValue(), "10,42 km en 52 min");
-  assert.match(await x.feuille.innerText(), /Le tracé part entier, départ et arrivée compris\./);
+  assert.match(await x.feuille.innerText(), /Le départ et l’arrivée se voient\./);
   assert.doesNotMatch(await x.feuille.innerText(), /partie visible/);
   await x.depart.check();
   assert.deepEqual([await x.trait(), await x.detail.inputValue()], [CACHE, "9,6 km en 48 min"]);
@@ -86,14 +90,14 @@ cas("« Cacher le point de départ » décochée : le tracé part entier, avec l
 cas("une zone privée reste cachée même départ montré : la phrase et les chiffres le disent", { apercu: { ...APERCU, whole: { ...ENTIERE, km: 9.9, s: 2990 } } }, async (x) => {
   await x.boite.check(); await x.depart.uncheck();
   assert.equal(await x.detail.inputValue(), "9,9 km en 50 min");
-  assert.match(await x.feuille.innerText(), /Le tracé part avec son départ\. Tes zones privées restent cachées sur le dessin\./);
+  assert.match(await x.feuille.innerText(), /Le départ se voit\. Tes zones privées restent cachées\./);
 });
 
 cas("un groupe, un défi ou une carte publique montre les vrais chiffres : une phrase le dit, tant que le départ est caché", { width: 320, apercu: { ...APERCU, elsewhere: true } }, async (x) => {
-  const DEVINE = /Ton groupe, tes défis ou ta carte publique montrent tes vrais chiffres\. À force, un ami très attentif pourrait deviner d’où tu pars\./;
+  const DEVINE = /Ton groupe, tes défis ou ta carte publique montrent les vrais\. Ton départ peut se deviner\./;
   await x.boite.waitFor(); assert.doesNotMatch(await x.feuille.innerText(), DEVINE);
   await x.boite.check(); assert.match(await x.feuille.innerText(), DEVINE);
-  assert.match(await x.feuille.innerText(), /Distance, durée et allure de la partie visible\./); assert.doesNotMatch(await x.feuille.innerText(), /Toi, tu gardes/, "la même idée n'est pas dite deux fois");
+  assert.match(await x.feuille.innerText(), /Chiffres de la partie visible\./); assert.doesNotMatch(await x.feuille.innerText(), /Tes amis voient les chiffres/, "la même idée n'est pas dite deux fois");
   assert.ok(await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne déborde");
   await x.depart.uncheck(); assert.doesNotMatch(await x.feuille.innerText(), DEVINE);
   assert.equal(await x.p.getByRole("dialog").count(), 1, "pas de fenêtre en plus");

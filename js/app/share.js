@@ -110,7 +110,7 @@
       if (kind === "session" && UUID.test(String(logId || ""))) void traces().then(async (A) => {
         forme = A && live() ? await A.apercu(logId) : null;
         if (!forme || !live() || pending || done) return;
-        zone.innerHTML = `${UI.interrupteur({ libelle: t("trace"), detail: t("traceDetail"), attrs: { "data-partage-montrer": "" } })}<div data-partage-depart></div><div data-partage-dessin></div>`;
+        zone.innerHTML = `${UI.interrupteur({ libelle: t("trace"), attrs: { "data-partage-montrer": "" } })}<div data-partage-dessin></div><div data-partage-depart></div>`;
         zone.hidden = false;
         zone.addEventListener("change", (e) => { if (e.target.matches("[data-partage-cacher]")) montrer(true, e.target.checked); else montrer(e.target.checked); });
       });

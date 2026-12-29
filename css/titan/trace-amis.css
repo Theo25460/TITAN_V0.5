@@ -1,3 +1,5 @@
-/* F41 · Le tracé d'un ami : une ligne, sans carte. La même place avant et après la réponse. */
-.tr-amis { display: block; width: 100%; aspect-ratio: 1700 / 1060; max-height: 220px; border-radius: var(--r-grand); background: var(--creux); }
-.tr-amis path { fill: none; stroke: var(--cyan); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* F41 · Le tracé dans la feuille de partage : la même image que dans le Fil (js/app/publication.js), d'un bord à l'autre au téléphone. */
+.tr-amis { display: block; max-width: none; width: calc(100% + 2 * var(--m-marge)); margin: 4px calc(-1 * var(--m-marge)); aspect-ratio: 390 / 160; background: var(--terrain); }
+.tr-amis path { fill: none; stroke: var(--cyan); stroke-width: 4.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tr-amis .bord { stroke: var(--fond); stroke-width: 9px; }
+@media (min-width: 1000px) { .tr-amis { width: 100%; margin-inline: 0; border-radius: var(--r-grand); } }

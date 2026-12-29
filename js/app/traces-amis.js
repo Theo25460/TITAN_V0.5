@@ -4,12 +4,12 @@
      connu(id)      → ce qui est déjà lu, sans rien demander : un dessin, null s'il n'y en a pas, undefined si on ne sait pas encore ;
      apercu(seance) → { cache, entier, reelKm, reelMin } : le dessin exact que les amis verraient, départ caché ou non, avec les chiffres que les mots diront ; ou null ;
      retirer(id)    → par son auteur ; vrai si un tracé est parti ;
-     dessin(d, { nom }) → le <svg>, toujours aux mêmes proportions : la place peut être gardée avant la réponse.
+     dessin(d, { nom }) → le <svg> de la feuille de partage : la même image que dans le Fil (js/core/image-seance.js).
    Rien ne s'écrit sur l'appareil. Un serveur sans la migration, une panne ou une absence de réseau : pas de tracé, et le reste ne change pas. */
 (function (root) {
   "use strict";
   const T = root.TitanTraceAmis, FRAIS = 5 * 60_000, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const LARGE = 1700, HAUT = 1060; // la boîte du dessin : 1 000 au plus de côté, et de l'air autour
+  const LARGE = 390, HAUT = 160, AIR = [72, 48]; // la boîte d'une image du Fil au téléphone, et l'air autour du tracé
   let absent = false, compte = null, vus = new Map(), vols = new Map(); // partage → { d, t } ; partage → la demande en cours
   const contexte = () => ({ owner: root.state?.user?.id || null, client: root.titanClient || null, epoch: root.titanAccountTransition?.epoch });
   const courant = (j) => { const c = contexte(); return Boolean(j.owner && j.client) && !String(j.owner).startsWith("guest_") && !root.titanAccountTransition?.active && j.owner === c.owner && j.client === c.client && j.epoch === c.epoch; };
@@ -62,7 +62,8 @@
   function dessin(d, { nom = "" } = {}) {
     const bon = T.valide(d);
     if (!bon) return "";
-    return `<svg class="tr-amis" viewBox="${Math.round((bon.w - LARGE) / 2)} ${Math.round((bon.h - HAUT) / 2)} ${LARGE} ${HAUT}" role="img" aria-label="${esc(nom)}"><path d="${T.chemin(bon)}"/></svg>`;
+    const k = Math.min((LARGE - AIR[0]) / bon.w, (HAUT - AIR[1]) / bon.h), l = LARGE / k, h = HAUT / k, d_ = T.chemin(bon);
+    return `<svg class="tr-amis" viewBox="${[(bon.w - l) / 2, (bon.h - h) / 2, l, h].map(Math.round).join(" ")}" role="img" aria-label="${esc(nom)}"><path class="bord" d="${d_}"/><path d="${d_}"/></svg>`;
   }
   root.TitanTracesAmis = { ouverte, lire, connu, apercu, retirer, dessin };
 })(window);

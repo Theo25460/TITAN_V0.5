@@ -138,3 +138,39 @@ test("TRA-07 : le Fil d'avant, sans la Cordée commune, montre et retire de la m
   assert.equal(await f.page.locator(`[data-partage="${id(0)}"]`).count(), 1);
   assert.deepEqual(f.erreurs, []); await f.context.close();
 });
+
+const APERCU = { cut: { ...LIGNE, km: 9.6, s: 2870 }, whole: { ...LIGNE, lines: [LIGNE.lines[0]], km: null, s: null }, km: [10.42], min: [52], elsewhere: false }, COURSE = id(700);
+/** La page d'une sortie d'hier. recul : son âge en jours. */
+async function sortieOuverte({ drapeau = true, recul = 1, width = 390 } = {}) {
+  const f = await servi("/journal", { width, drapeaux: { "screens.traces_amis": drapeau }, donnees: { APERCU }, serveur: ({ APERCU }) => { window.reponses = { titan_moment_trace_preview_v1: () => APERCU, titan_moment_share_trace_v1: () => ({ id: "99999999-0000-4000-8000-000000000999", user_id: window.state.user.id }) }; },
+    changer: (d) => { const date = new Date(Date.now() - recul * 86400000).toISOString(); d.history = [{ id: COURSE, client_event_id: COURSE, sport: "running", unit: "km", val: 10.42, xp: 80, revision: 1, date, created_at: date, syncStatus: "confirmed", details: { duration: 52 } }]; } });
+  await f.page.goto(new URL(`/journal?session=${COURSE}`, f.page.url()).href, { waitUntil: "load" });
+  await f.page.locator('[data-fiche][data-pret="true"]').waitFor();
+  return { ...f, partager: f.page.getByRole("button", { name: "Partager", exact: true }).first() };
+}
+test("TRA-08 : depuis la page d'une sortie, « Partager » propose l'image ou les amis, et le tracé part de là", async () => {
+  for (const width of [390, 1440]) {
+    const f = await sortieOuverte({ width }), { page } = f;
+    await f.partager.click();
+    const choix = page.getByRole("dialog", { name: "Partager", exact: true });
+    assert.deepEqual(await fautes(page), []);
+    await choix.getByRole("button", { name: /Montrer à mes amis/ }).click();
+    const feuille = page.getByRole("dialog", { name: "Partager avec mes amis" });
+    await feuille.getByRole("switch", { name: "Montrer le tracé" }).check();
+    await feuille.getByRole("button", { name: "Partager", exact: true }).click();
+    const p = await envoye(page, "titan_moment_share_trace_v1");
+    assert.deepEqual([p.p_log_id, p.p_detail, p.p_hide_start], [COURSE, "9,6 km en 48 min", true]);
+    await page.getByText("Partagé dans le fil.").waitFor();
+    await fermee(page);
+    await finir(f);
+  }
+});
+test("TRA-09 : drapeau fermé, ou sortie de plus de trente jours : « Partager » ouvre l'image comme avant", async () => {
+  for (const o of [{ drapeau: false }, { recul: 40 }]) {
+    const f = await sortieOuverte(o);
+    await f.partager.click();
+    await f.page.locator("dialog[open]").getByRole("img").first().waitFor();
+    assert.equal(await f.page.getByRole("button", { name: /Montrer à mes amis/ }).count(), 0);
+    await finir(f);
+  }
+});
