@@ -319,7 +319,7 @@ class Bete:
         E['head'] = (rt, p)
         E['jaw'] = (Rt @ H.Rx(bec) @ Rt0.T, h + Rt @ np.array([0, -.018, -.006]))
         for k in 'LR':
-            E[f'eye_{k}'] = (rt, h + Rt @ HT.OEIL * [COTE[k], 1, 1])
+            E[f'eye_{k}'] = (rt, h + Rt @ (HT.OEIL * [COTE[k], 1, 1]))
         # pattes
         for k in 'LR':
             sg, F, re_ = COTE[k], np.asarray((pieds or s.pieds0)[k], float), (leve or {}).get(k, 0.)
