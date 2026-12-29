@@ -20,7 +20,7 @@ for (const width of [390, 1440]) test(`avant les scripts, à ${width} px : chaqu
   const f = await ouvrir("nouveau", "/aujourdhui", { width, height: 844 });
   t.after(() => f.context.close());
   // Les scripts du bas de page n'arrivent jamais : seuls ceux de l'en-tête sont servis.
-  const debut = new Set(["icons", "sport-icons", "crest", "cime", "shell-nav", "passage", "profil-adresses", "theme"].map((n) => `${n}.js`));
+  const debut = new Set(["avance", "icons", "sport-icons", "crest", "cime", "shell-nav", "passage", "profil-adresses", "theme"].map((n) => `${n}.js`));
   await f.context.route((u) => u.pathname.startsWith("/js/") && !debut.has(u.pathname.split("/").pop()), () => {});
   for (const nom of PAGES) {
     const page = await f.context.newPage();
