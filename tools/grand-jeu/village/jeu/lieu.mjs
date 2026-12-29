@@ -49,7 +49,7 @@ export class Lieu {
     // un modèle peut porter deux finesses : la forme complète, et une forme légère que l'on montre de loin (l'ombre reste celle de la forme complète)
     this.fins = []; this.legers = []; this.paires = [];                                      // paires : les bâtiments, chacun à sa distance
     const s = this.m.scene, pose = (...a) => this.pose(...a), morceaux = (g, mat, pas, ombre) => { const [f, l] = deux(g); if (l) for (const o of decouper(l, pas)) { o.material = mat; this.legers.push(o); s.add(o); } for (const o of decouper(f, pas)) { if (l) this.fins.push(o); o.material = mat; if (ombre) { o.userData.ombre = ombre; this.m.porteurs.push(o); } s.add(o); } };
-    joindre(sol.scene.children[0], butte()); morceaux(sol, L.sol(im, true), 42); morceaux(dec, L.decor(im, u(1), true), 24, L.profondeur.decor(u(1))); pose(lie, L.lierre(im.plantes)); this.refuge = pose(ref, L.decor(im, u(1), true), L.profondeur.decor(u(1)));
+    joindre(sol.scene.children[0], butte()); morceaux(sol, L.sol(im, true), 42); morceaux(dec, L.decor(im, u(1), true), 24, L.profondeur.decor(u(1))); const li = pose(lie, L.lierre(im.plantes)); this.m.boucles.push(() => (li.visible = this.m.camera.position.y < 16)); this.refuge = pose(ref, L.decor(im, u(1), true), L.profondeur.decor(u(1)));
     for (const [n, q] of Object.entries(FICHES)) { const S = q.modele?.SITE || q.site, w = v.sites[n], x = S?.x ?? w[0], z = S?.z ?? w[1]; this.sites[n] = new Site(n, x, z, w ? w[3] : this.haut(x, z)); await this.forme(n, etat[n] || 0); this.montrer(n, etat[n] || 0); this.sites[n].niveau = etat[n] || 0; }
     this.arbre = arbre; arbre.poser(this.m, im, (...a) => this.pose(...a));
     // le ciel et le lac
