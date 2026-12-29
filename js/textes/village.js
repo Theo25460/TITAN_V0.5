@@ -86,11 +86,6 @@
         "2": "Réparer coûte 35 % de moins.",
         "3": "Réparer coûte 50 % de moins."
       },
-      renard: {
-        "1": "Touche le renard, il fait un tour.",
-        "2": "Il montre où se cache la petite chose du jour.",
-        "3": "Il fait un tour avec un habitant."
-      },
       marche: {
         "1": "Deux styles par semaine, en plus des couleurs.",
         "2": "Quatre styles par semaine, en plus des couleurs.",

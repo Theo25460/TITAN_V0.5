@@ -97,7 +97,7 @@ test("ce que dit la fiche d'un bâtiment est ce que les règles font", () => {
   const PARTIS = V.M["economie/regles.mjs"].PARTIS;
   assert.equal(PARTIS[1], PARTIS[2]);
   assert.equal(PARTIS[3], 2);
-  assert.deepEqual(Object.keys(V.BATIMENTS).flatMap((id) => V.BATIMENTS[id].prix.map((_, i) => [id, i + 1])).filter(([id, n]) => L.effet(id, n) === "effet.beau").join(" "), "auberge,2 auberge,3 ecurie,2");
+  assert.deepEqual(Object.keys(V.BATIMENTS).flatMap((id) => V.BATIMENTS[id].prix.map((_, i) => [id, i + 1])).filter(([id, n]) => L.effet(id, n) === "effet.beau").join(" "), "auberge,2 auberge,3 ecurie,2 renard,2 renard,3");
   // Deux parties pareilles, avec et sans le niveau de plus : au bout de cent jours, rien d'autre ne diffère.
   const suivre = (id, n) => {
     const seances = Array.from({ length: 40 }, (_, i) => { const jour = V.plus("2027-01-04", i * 2 + 1); return { jour, minutes: 30, cree: jour }; });
@@ -108,7 +108,7 @@ test("ce que dit la fiche d'un bâtiment est ce que les règles font", () => {
     }
     return { ...s, batiments: null };
   };
-  for (const [id, a, b] of [["auberge", 1, 2], ["auberge", 1, 3], ["ecurie", 1, 2]]) assert.deepEqual(suivre(id, a), suivre(id, b), `${id} ${b}`);
+  for (const [id, a, b] of [["auberge", 1, 2], ["auberge", 1, 3], ["ecurie", 1, 2], ["renard", 1, 2], ["renard", 1, 3]]) assert.deepEqual(suivre(id, a), suivre(id, b), `${id} ${b}`);
   assert.notDeepEqual(suivre("ecurie", 1), suivre("ecurie", 3), "deux habitants dehors, cela se voit");
   // Le pacte : trois semaines, un rempart de moins, une page si une bête est venue.
   assert.equal(V.M["economie/malus.mjs"].MALUS.pacte.jours, nombres(langues.fr["village.autres.pacteDetail"])[0] * 7);

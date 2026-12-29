@@ -193,6 +193,26 @@ begin
   assert (select array_agg(distinct rules order by rules) from private.village_events where user_id = u) = '{1,2}', 'each line keeps the numbers it was played with';
 end $$;
 
+-- 6 ter. The journal read by its own player, by bounded pages, and by nobody else.
+do $$
+declare u uuid := pg_temp.player(500); other uuid := pg_temp.player(500); a jsonb; b jsonb;
+begin
+  perform pg_temp.session(u, pg_temp.today(), 30);
+  perform pg_temp.as_user(u);
+  perform pg_temp.act('{"v":"batir","id":"tour"}');
+  perform pg_temp.act('{"v":"acheter","style":"couleur-1"}');
+  a := public.titan_village_journal_v1();
+  assert (a ->> 'total')::integer = jsonb_array_length(a -> 'lines') and a #>> '{lines,0,kind}' = 'start' and a #>> '{lines,-1,action,v}' = 'acheter' and a #> '{lines,-1,image,styles}' = '["couleur-1"]', 'the whole story: ' || a::text;
+  assert a::text not like '%' || u || '%' and not (a #> '{lines,0}') ? 'id' and not (a #> '{lines,0}') ? 'balance', 'no identifier, no balance';
+  b := public.titan_village_journal_v1(1, 1);
+  assert jsonb_array_length(b -> 'lines') = 1 and b #> '{lines,0}' = a #> '{lines,1}' and b ->> 'after' = '1', 'one page';
+  assert jsonb_array_length(public.titan_village_journal_v1(-5, 100000) -> 'lines') = (a ->> 'total')::integer and public.titan_village_journal_v1(100000) -> 'lines' = '[]', 'outside the bounds';
+  perform pg_temp.as_user(other);
+  assert public.titan_village_journal_v1() ->> 'total' = '0', 'nothing of the neighbour';
+  perform set_config('request.jwt.claims', '', true);
+  assert pg_temp.err('select public.titan_village_journal_v1()') = 'AUTH_REQUIRED', 'nobody, nothing';
+end $$;
+
 -- 7. A suspended account does nothing; the balance never goes wrong without a word; the export and the deletion.
 do $$
 declare u uuid := pg_temp.player(); x jsonb;

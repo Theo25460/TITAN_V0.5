@@ -11,6 +11,8 @@
 --     village has seen, never after today;
 --   * public.titan_village_seen_v1(seen): what has been seen (names and dates only), so that a second device does not show it again.
 --
+--   * public.titan_village_journal_v1(after, limit): the player's own journal, oldest line first, by pages of 200 lines at most.
+--
 -- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
 -- nothing. Until the Monday of village_settings.paid_from, an active day gives a building step and no coin, and a defence, a quest or a page gives nothing
 -- either: sessions keep giving credits as they do today. That date cannot be written before the later migration that takes these credits away has brought
@@ -726,7 +728,7 @@ begin
 end;
 $function$;
 
--- 6. The three functions a player calls.
+-- 6. The four functions a player calls.
 create or replace function public.titan_village_v1(p_opened date default null, p_seed integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare
@@ -803,6 +805,24 @@ begin
 end;
 $function$;
 
+-- The story of one's own village, and of nobody else's. after: how many lines this device already has; the journal only grows, so a page never moves.
+create or replace function public.titan_village_journal_v1(p_after integer default 0, p_limit integer default 100)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  u uuid := private.titan_village_enter();
+  v_after integer := greatest(0, coalesce(p_after, 0));
+  v_limit integer := least(200, greatest(1, coalesce(p_limit, 100)));
+  v_lines jsonb;
+  v_total integer;
+begin
+  perform private.titan_rate_limit(u, 'village_journal', 300);
+  select count(*)::integer into v_total from private.village_events where user_id = u;
+  select coalesce(jsonb_agg(jsonb_build_object('day', e.day, 'kind', e.kind, 'action', e.action, 'told', e.told, 'rules', e.rules, 'image', e.image) order by e.id), '[]') into v_lines
+    from (select * from private.village_events where user_id = u order by id offset v_after limit v_limit) e;
+  return jsonb_build_object('version', 1, 'after', v_after, 'total', v_total, 'lines', v_lines);
+end;
+$function$;
+
 -- 7. The account export keeps every previous section and adds the village.
 do $$ begin
   if to_regprocedure('private.titan_export_extras_before_village_v1(uuid)') is null then
@@ -822,8 +842,8 @@ revoke all on function private.titan_village_event_guard(), private.titan_villag
   private.titan_village_hinder(jsonb, jsonb, text, date, jsonb), private.titan_village_visitor(jsonb, bigint, integer), private.titan_village_moment(jsonb, jsonb, date), private.titan_village_advance(jsonb, jsonb, jsonb, date),
   private.titan_village_refuse(text), private.titan_village_apply(jsonb, jsonb, jsonb), private.titan_village_sessions(uuid, date), private.titan_village_write(uuid, text, uuid, jsonb, jsonb, jsonb, integer),
   private.titan_village_turn(uuid, date, date, integer), private.titan_village_view(uuid, jsonb), private.titan_village_image(jsonb), private.titan_village_enter(), private.titan_export_extras_before_village_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
-revoke all on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
-grant execute on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
+revoke all on function public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
+grant execute on function public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
 
 -- 8. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
@@ -888,6 +908,7 @@ do $titan_village_guard$
 begin
   if has_table_privilege('authenticated', 'private.village_state', 'SELECT') or has_table_privilege('service_role', 'private.village_events', 'INSERT')
      or has_function_privilege('anon', 'public.titan_village_v1(date, integer)', 'EXECUTE') or has_function_privilege('anon', 'public.titan_village_act_v1(uuid, jsonb, date)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.titan_village_journal_v1(integer, integer)', 'EXECUTE')
      or has_function_privilege('anon', 'public.titan_village_seen_v1(jsonb)', 'EXECUTE') or has_function_privilege('authenticated', 'private.titan_village_apply(jsonb, jsonb, jsonb)', 'EXECUTE') then
     raise exception 'village privileges are not as expected';
   end if;

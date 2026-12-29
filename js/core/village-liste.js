@@ -30,9 +30,10 @@
     return cher ? { genre: "seance", id: cher.id, manque: cher.manque } : { genre: "seance" };
   }
 
-  /** Ce qu'apporte un niveau : la clé de sa phrase. Trois niveaux n'ont, dans les règles, aucun effet : on le dit, sans rien promettre. */
-  const POUR_LES_YEUX = { auberge: [2, 3], ecurie: [2] };
-  const effet = (id, niveau) => (V().BATIMENTS[id].prix.length === 1 ? `sert.${id}` : POUR_LES_YEUX[id]?.includes(niveau) ? "effet.beau" : `effet.${id}.${niveau}`);
+  /** Ce qu'apporte un niveau : la clé de sa phrase. Ces niveaux n'ont, dans les règles, aucun effet : on le dit, sans rien promettre.
+      Les tours du renard s'annonceront avec le vrai jeu, quand ils existeront. */
+  const POUR_LES_YEUX = { auberge: [2, 3], ecurie: [2], renard: [2, 3] };
+  const effet = (id, niveau) => (V().BATIMENTS[id].prix.length === 1 || (id === "renard" && niveau === 1) ? `sert.${id}` : POUR_LES_YEUX[id]?.includes(niveau) ? "effet.beau" : `effet.${id}.${niveau}`);
   /** « Construire » pour la toute première étape d'un bâtiment, « Continuer » ensuite. */
   const verbe = ({ niveau, etape }) => (niveau || etape > 1 ? "geste.continuer" : "geste.construire");
 
