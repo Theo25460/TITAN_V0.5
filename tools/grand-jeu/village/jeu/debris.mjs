@@ -35,3 +35,10 @@ export class Tas {
   montrer(plein, pris) { let vit = false; const A = this.g.attributes.position; for (const q of this.L) { const p = Math.max(0, Math.min(1, (pris - q.t) / (1 - q.t))), s = Math.max(0, Math.min(1, (plein * 1.12 - q.i) * 9)) * Math.max(0, Math.min(1, (1 - q.i - p * 1.06) * 9 + 1)); if (s === q.s) continue; q.s = s; vit = true; for (let i = q.a; i < q.b; i += 3) for (let k = 0; k < 3; k++) A.array[i + k] = q.o[k] + (this.P0[i + k] - q.o[k]) * s; } if (vit) A.needsUpdate = true; }
   fermer() { const i = this.m.mobiles.indexOf(this.o); if (i >= 0) this.m.mobiles.splice(i, 1); this.o.removeFromParent(); this.g.dispose(); this.o.material.dispose(); }
 }
+
+// La corde tendue entre deux personnes : elle suit leurs mains et se creuse un peu au milieu.
+export class Corde {
+  constructor(m, a, b) { this.m = m; this.a = a; this.b = b; const f = new Forme(); this.n = 14; f.tige([0, 0, 0], [1, 0, 0], 0.032, [0.44, 0.33, 0.20], 0.032, 6); this.g = f.geo(); const o = (this.o = new T.InstancedMesh(this.g, L.peintes(), this.n)); o.frustumCulled = false; m.scene.add(o); }
+  avance() { const A = this.a.getWorldPosition(V), B = this.b.getWorldPosition(W), P = []; for (let i = 0; i <= this.n; i++) { const k = i / this.n; P.push(new T.Vector3(A.x + (B.x - A.x) * k, A.y + (B.y - A.y) * k - 0.16 * 4 * k * (1 - k) + Math.sin(this.m.t * 21 + k * 9) * 0.012, A.z + (B.z - A.z) * k)); } for (let i = 0; i < this.n; i++) { const d = P[i + 1].clone().sub(P[i]), l = d.length(); Q.setFromUnitVectors(W2.set(1, 0, 0), d.normalize()); this.o.setMatrixAt(i, M.compose(P[i], Q, W2.set(l * 1.03, 1, 1))); } this.o.instanceMatrix.needsUpdate = true; }
+  fermer() { this.o.removeFromParent(); this.g.dispose(); this.o.material.dispose(); this.o.dispose(); }
+}

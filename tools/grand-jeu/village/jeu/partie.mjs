@@ -1,9 +1,9 @@
 // Le déroulement : l'ouverture, ce que l'on touche, les pièces, les chantiers.
-import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, BATIMENTS, ATTAQUE } from "./textes.mjs"; import { Chantier } from "./chantier.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { Attaque, REPARER, PLUS_TARD, OUVERTE } from "./attaque.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs";
+import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, BATIMENTS, ATTAQUE } from "./textes.mjs"; import { Chantier } from "./chantier.mjs"; import { Reserve, RESERVES } from "./reserve.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { Attaque, REPARER, PLUS_TARD, OUVERTE } from "./attaque.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs";
 // Les gains d'une semaine, dans l'ordre des jours où l'on a bougé, puis rien : regles-definitives.md, claude/grand-jeu-economie
 const GAINS = [160, 40, 40, 20, 20], DEPART_PIECES = 200, P = new Vector3();
 export class Partie {
-  constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; this.jours = 0; this.i.partie = this; this.i.compter(this.pieces); this.etat = "libre"; this.treuil = new Treuil(this.m, this.l.sites.puits); this.points = []; this.attaque = new Attaque(this); this.patience = 9; for (const [n, s] of Object.entries(this.l.sites)) if (s.bati) this.apres(n, true); }
+  constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; this.jours = 0; this.i.partie = this; this.i.compter(this.pieces); this.etat = "libre"; this.treuil = new Treuil(this.m, this.l.sites.puits); this.points = []; this.reserves = {}; Object.keys(RESERVES).forEach((n, i) => { const s = this.l.sites[n]; if (!s.bati) this.reserves[n] = new Reserve(this.m, this.l.im, this.ch, n, s, 17 + i * 6); }); this.attaque = new Attaque(this); this.patience = 9; for (const [n, s] of Object.entries(this.l.sites)) if (s.bati) this.apres(n, true); }
   commencer(mode) { const { v, i } = this; if (mode === "fixe") { v.poser(DEPART.x, DEPART.z, DEPART.zoom); return; } this.etat = "ouverture"; v.poser(LARGE.x, LARGE.z, LARGE.zoom); i.annoncer(T.ouverture[0], T.ouverture[1]); this.t = 0; }
   avance(dt) {
     if (this.etat === "ouverture") { this.t += dt; if (this.t > 1.5 && !this.descend) { this.descend = 1; this.v.aller(DEPART, 3.4, () => this.ouvert()); } }
@@ -45,9 +45,9 @@ export class Partie {
     this.chantier = new Chantier(this, n, () => { this.chantier = null; this.i.regarder(false); this.i.annoncer(b.fini, "", 5200); this.apres(n); this.recul = n === "puits" ? 10 : 6.5; });
   }
   apres(n, vite) {
-    if (n === "auberge") { this.cheminee = vite ? 0.98 : 0; this.voyageur(); } if (n !== "puits") return; this.treuil.montrer(true); this.vie.puits(this.l.sites.puits.x + PLACE.dx, this.l.sites.puits.z + PLACE.dz); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
+    if (n === "auberge") { this.cheminee = vite ? 0.98 : 0; this.voyageur(); } if (n !== "puits") return; this.treuil.montrer(true); this.vie.puits(this.l.sites.puits.x + PLACE.dx, this.l.sites.puits.z + PLACE.dz, this.treuil); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
   }
   // l'auberge ouvre : quelqu'un arrive par la route du sud. Ses formes se chargent à ce moment-là, pas à l'ouverture du jeu
   async voyageur() { if (this.venu) return; this.venu = 1; try { await this.h.lire("odile"); } catch { this.venu = 0; return; } if (this.m.fini) return; this.vie.arriver(this.h.villageois("odile"), 0.6, -24, "route"); }
-  puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.pris = false; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.pris = this.h.tous.some((q) => q.e?.porte === "soi" && q.lieu === "arroser") && !p; t.poser(); }
+  puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.poser(); }
 }

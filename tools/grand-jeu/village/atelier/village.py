@@ -18,9 +18,7 @@ lieu.hauteur = hauteur
 Y = lambda x, z: float(hauteur(x, z))
 
 
-class P(M):
-    """Un maillage qui retient la teinte et le tour de pose de chaque pièce."""
-    def sol_battu(X, Z, C, Te, A):
+def sol_battu(X, Z, C, Te, A):
     """à l'emplacement des trois bâtiments : de la terre battue claire, pas un trou noir quand la ruine s'en va"""
     on = .16 * np.sin(X * 2.3 + np.sin(Z * 1.7)) + .12 * np.sin(Z * 3.1 + X * .9)
     for x, z, a, b in ((-10., 9.6, 4.9, 3.3), (6.6, 5.4, 1.9, 1.9), (9.4, 23.4, 2.7, 2.7)):
@@ -29,7 +27,9 @@ class P(M):
     return C, Te, A
 
 
-def __init__(s): super().__init__(); s.t = (1, 1, 1); s.o = 0.; s.T, s.O, s.G = [], [], []; s.n = 0
+class P(M):
+    """Un maillage qui retient la teinte et le tour de pose de chaque pièce."""
+    def __init__(s): super().__init__(); s.t = (1, 1, 1); s.o = 0.; s.T, s.O, s.G = [], [], []; s.n = 0
     def ajoute(s, V, F, U=None, mat='mur', lisse=False):
         s.T += [s.t] * len(V); s.O += [s.o] * len(V); b = super().ajoute(V, F, U, mat, lisse); s.n += 1; s.G += [s.n] * len(F); return b
 
@@ -203,7 +203,7 @@ def puits_commun(m, g, neuf):
         for i in range(n):
             a = (i + r * .5) / n * 6.283
             if not neuf and r > 1 and math.sin(a * 1.0 + .6) > .1 - .5 * (r == 3): continue
-            m.o = .05 + .45 * (r * n + i) / (4 * n); pierre(m, (math.cos(a) * .98, -.02 + r * .23, math.sin(a) * .98), (.185, .12, .235), g, 2, .16, .06, 'mur', rot([0, 1, 0], -a + g.uniform(-.06, .06)))
+            m.o = .05 + .45 * (r * n + i) / (4 * n); pierre(m, (math.cos(a) * .85, -.02 + r * .23, math.sin(a) * .85), (.175, .12, .205), g, 2, .16, .06, 'mur', rot([0, 1, 0], -a + g.uniform(-.06, .06)))
 
 
 def puits_ruine(m, g):
@@ -228,11 +228,12 @@ def toit(m, L, h0, h1, p, g, mat, te, ep=.10, n=6, nu=8, rond=.0, o0=.7, o1=1.):
     m.t = (1, 1, 1)
 
 
+AZ = -.20                                                                           # le treuil est un peu en avant : on attrape le seau par-dessus la margelle
 def puits(m, g):
     puits_commun(m, g, True); m.t = (.92, .74, .56); m.o = .55
-    for s in (-1, 1): planche(m, (s * 1.22, -.3, 0), (s * 1.18, 2.15, 0), .17, .17, g, haut=(0, 0, 1)); planche(m, (s * 1.18, 1.5, -.05), (s * 1.18, 2.12, -.72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 1.5, .05), (s * 1.18, 2.12, .72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 2.12, -.95), (s * 1.18, 2.12, .95), .11, .11, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 2.1, 0), (s * 1.18, 2.85, 0), .10, .10, g, haut=(1, 0, 0)); m.o += .05
+    for s in (-1, 1): planche(m, (s * 1.10, -.3, AZ), (s * 1.06, 2.15, AZ), .17, .17, g, haut=(0, 0, 1)); planche(m, (s * 1.06, 1.5, AZ - .05), (s * 1.06, 2.12, AZ - .72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.06, 1.5, AZ + .05), (s * 1.06, 2.12, AZ + .72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.06, 2.12, AZ - .95), (s * 1.06, 2.12, AZ + .95), .11, .11, g, haut=(1, 0, 0)); planche(m, (s * 1.06, 2.1, AZ), (s * 1.06, 2.85, AZ), .10, .10, g, haut=(1, 0, 0)); m.o += .05
     m.t = (.52, .40, .30)                                                           # le treuil, sa corde et son seau bougent : jeu/treuil.mjs les dessine
-    toit(m, 1.50, 2.16, 2.84, .84, g, 'bois', (.50, .46, .40), .05, 1, 1, 0, .75, .95); m.t = (.42, .36, .30); m.o = .97; planche(m, (-1.55, 2.87, 0), (1.55, 2.87, 0), .16, .08, g); m.t = (1, 1, 1); m.o = 0
+    k0 = len(m.V); toit(m, 1.38, 2.16, 2.84, .84, g, 'bois', (.50, .46, .40), .05, 1, 1, 0, .75, .95); m.V[k0:] = [[x, y, z + AZ] for x, y, z in m.V[k0:]]; m.t = (.42, .36, .30); m.o = .97; planche(m, (-1.43, 2.87, AZ), (1.43, 2.87, AZ), .16, .08, g); m.t = (1, 1, 1); m.o = 0
 
 
 def auberge(m, g):
@@ -309,20 +310,23 @@ def decor(m, g):
         i0 = len(m.V); mur(m, a, b, .95, lambda t: f(t) + .1 * math.sin(t * 4), g, cel=(.40, .27), pierres=.4, pied=-1.0)
         for k in range(i0, len(m.V)): m.V[k][1] += Y(m.V[k][0], m.V[k][2])
     for x, z, r, n in ((-10.6, -26.5, 1.1, 18), (-1.4, -29.8, .8, 10), (14.4, -26.8, 1.1, 14), (5.6, -29.8, .7, 8), (-20.4, -19.6, 1.0, 12)): eboulis(m, (x, z), r, n, g, (.12, .32), tas=.2)
-    # le potager et sa clôture
+    # le potager et sa clôture ; ce que les habitants déplacent (linge, bûches, premier rang du potager) est dessiné par jeu/choses.mjs : ici on ne garde que le tirage au sort
+    rien = P()
     X, Z = -4.6, -18.2
     cloture(m, [(X - 3.4, Z - 2.4), (X - 1.7, Z - 2.5), (X, Z - 2.5), (X + 1.7, Z - 2.5), (X + 3.3, Z - 2.4), (X + 3.4, Z - .8), (X + 3.4, Z + .8), (X + 3.3, Z + 2.4)], g); cloture(m, [(X - 3.4, Z - 2.4), (X - 3.5, Z - .7), (X - 3.4, Z + .9), (X - 3.3, Z + 2.5), (X - 1.6, Z + 2.5), (X, Z + 2.5)], g)
     for r in range(4):
         for i in range(8):
             x, z = X - 2.7 + i * .76 + g.uniform(-.1, .1), Z - 1.65 + r * 1.08 + g.uniform(-.1, .1)
+            vrai, m = m, rien if r == 3 else m
             if r == 0 or (r == 3 and i > 3): citrouille(m, x, z, g.uniform(.17, .30), g)
             else:
                 te = (.42, .62, .26) if r == 1 else (.58, .40, .60) if r == 2 else (.62, .70, .28); y = Y(x, z)
                 for k in range(7): a = k * .9 + g.uniform(-.2, .2); m.t = tuple(np.array(te) * g.uniform(.8, 1.15)); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); w = .11; q = np.array([x, y + .04, z]); m.ajoute([q - s * w * .4, q + s * w * .4, q + d * .20 + s * w + [0, .15, 0], q + d * .20 - s * w + [0, .15, 0], q + d * .28 + [0, .10, 0]], [[0, 1, 2, 3], [3, 2, 4]], [[(0, 0)] * 4, [(0, 0)] * 3], 'toile', True)
                 m.t = (1, 1, 1)
+            m = vrai
     # la vie du village
-    tas_de_bois(m, -13.6, -5.0, .3, 5, g); tas_de_bois(m, 3.8, -3.9, -.5, 3, g); linge(m, (6.6, Y(6.6, -3.0) + 2.0, -3.0), (9.6, Y(9.6, -1.2) + 2.0, -1.2), g, [(.95, .92, .84), (.36, .52, .66), (.90, .42, .26), (.95, .80, .44), (.94, .90, .82)])
-    linge(m, (-6.9, Y(-6.9, -5.4) + 2.0, -5.4), (-7.5, Y(-7.5, -2.2) + 2.0, -2.2), g, [(.90, .62, .34), (.95, .92, .85), (.44, .60, .50)])
+    tas_de_bois(m, -13.6, -5.0, .3, 5, g); tas_de_bois(rien, 3.8, -3.9, -.5, 3, g); linge(rien, (6.6, Y(6.6, -3.0) + 2.0, -3.0), (9.6, Y(9.6, -1.2) + 2.0, -1.2), g, [(.95, .92, .84), (.36, .52, .66), (.90, .42, .26), (.95, .80, .44), (.94, .90, .82)])
+    linge(rien, (-6.9, Y(-6.9, -5.4) + 2.0, -5.4), (-7.5, Y(-7.5, -2.2) + 2.0, -2.2), g, [(.90, .62, .34), (.95, .92, .85), (.44, .60, .50)])
     for x, z, a, t in ((-3.0, 4.6, .3, .5), (-3.6, 4.2, .9, .42), (4.2, -1.9, .2, .5)): caisse(m, x, Y(x, z), z, a, t, g)
     for x, z in ((-3.9, 4.9), (4.7, -2.4), (8.8, 5.0)): tonneau(m, x, Y(x, z), z, g)
     # la charrette de bois

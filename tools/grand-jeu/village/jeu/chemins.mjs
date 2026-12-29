@@ -4,12 +4,15 @@ export class Chemins {
     this.d = d; this.haut = haut; const n = d.nx * d.nz, g = (this.g = new Uint8Array(n)); let k = 0; for (const r of d.m) { const q = Math.floor(r / 3); g.fill(r % 3, k, k + q); k += q; }
     for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) if (Math.hypot(this.X(i), this.Z(j)) < 1.05) g[j * d.nx + i] = 2;                       // personne ne marche dans le feu
     this.plus = new Uint8Array(n); for (const L of Object.values(d.sites)) for (let q = 0; q < L.length; q += 2) this.plus.fill(1, L[q], L[q] + L[q + 1]);
-    this.c = new Float32Array(n); this.v = new Int32Array(n); this.t = new Int32Array(n); this.tour = 0;
+    this.pris = new Uint8Array(n); this.c = new Float32Array(n); this.v = new Int32Array(n); this.t = new Int32Array(n); this.tour = 0;
   }
   X(i) { return this.d.x0 + (i + 0.5) * this.d.pas; } Z(j) { return this.d.z0 + (j + 0.5) * this.d.pas; }
+  // des cases prises pour un temps : un tas de pierres, un établi
+  bloquer([x0, z0, x1, z1], v) { const d = this.d, m = 0.17, i0 = Math.floor((x0 - m - d.x0) / d.pas), i1 = Math.floor((x1 + m - d.x0) / d.pas), j0 = Math.floor((z0 - m - d.z0) / d.pas), j1 = Math.floor((z1 + m - d.z0) / d.pas); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.pris[j * d.nx + i] += v; }
   // la hauteur sous les pieds : le sol, ou les planches du ponton
   sol(x, z) { const p = this.d.pont, h = this.haut(x, z); return x > p[0] - 0.2 && x < p[1] + 0.2 && z > p[2] && z < p[3] + 0.6 ? Math.max(h, p[4]) : h; }
-  libre(i, j) { const { nx, nz } = this.d; return i >= 0 && j >= 0 && i < nx && j < nz && this.g[j * nx + i] < 2 && !this.plus[j * nx + i]; }
+  libre(i, j) { const { nx, nz } = this.d; return i >= 0 && j >= 0 && i < nx && j < nz && this.g[j * nx + i] < 2 && !this.plus[j * nx + i] && !this.pris[j * nx + i]; }
+  ferme(x, z) { return !this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas)); }
   case(x, z) { const d = this.d; let i = Math.floor((x - d.x0) / d.pas), j = Math.floor((z - d.z0) / d.pas); if (this.libre(i, j)) return [i, j]; for (let r = 1; r < 9; r++) { let m = null, md = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && this.libre(i + a, j + b)) { const q = Math.hypot(this.X(i + a) - x, this.Z(j + b) - z); if (q < md) { md = q; m = [i + a, j + b]; } } if (m) return m; } return null; }
   vue(a, b) { const d = this.d.pas * 0.4, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / d); for (let k = 0; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; if (!this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas))) return false; } return true; }
   // de A à B : une suite de points, sans les coudes inutiles ; les derniers pas vont droit à la place, même contre un banc

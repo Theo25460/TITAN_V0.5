@@ -33,8 +33,20 @@ export function matiere(vs, fs, uniforms = {}, defines = {}, o = {}) { return ne
 // de 0 à 1 : les pièces se posent d'en haut, une à une ; de 2 à 3 : on déblaie, elles s'enfoncent en commençant par le haut
 const POSER = /* glsl */ `float poser(vec3 P, vec4 m, float p){ float y = P.y, o = m.y; if (m.z > 0. && p < 1.5) { float h = max(0., (p * 1.12 - .05) / .4) * m.z * 16., r = h / .26; h = (floor(r) + smoothstep(.15, .85, fract(r))) * .26; h += (fract(sin(dot(floor(P.xz * 1.8), vec2(12.9, 78.2))) * 437.5) - .5) * .5 * smoothstep(0., .3, h) * step(p, .5); return p <= .04 ? -60. : min(y, m.w * 4. + h); } float q = p > 1.5 ? 3. - p : p, k = clamp((q * 1.12 - o) * 9., 0., 1.), r = (1. - k) * (1. - k); return k <= 0. ? -60. : p > 1.5 ? y - r * 1.1 : y + r * 1.6; }`;
 // ---------------------------------------------------------------- tout ce qui est bâti : une seule matière, six images, un seul appel
-const DECOR_V = POSER + /* glsl */ `attribute vec4 _t, _m; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM; uniform float uPose;
-void main(){ vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); vP = P.xyz; vN = mat3(modelMatrix) * normal; vU = uv * 24.; vT = vec4(_t.rgb * 2., _t.a); vM = int(_m.x * 16. + .5); gl_Position = projectionMatrix * viewMatrix * P; }`;
+// Des pièces qui bougent (une bûche, une planche, un pain) : même matière, un seul appel de dessin pour tout un endroit. La place de chaque pièce est lue dans une petite image, trois points par pièce.
+const PIECE = /* glsl */ `attribute float _o; uniform highp sampler2D uPieces; mat4 piece(){ int i = int(_o + .5); return transpose(mat4(texelFetch(uPieces, ivec2(0, i), 0), texelFetch(uPieces, ivec2(1, i), 0), texelFetch(uPieces, ivec2(2, i), 0), vec4(0., 0., 0., 1.))); }`;
+const DECOR_V = POSER + /* glsl */ `
+#ifdef CHOSES
+${PIECE}
+#endif
+attribute vec4 _t, _m; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM; uniform float uPose;
+void main(){
+#ifdef CHOSES
+  mat4 mo = piece(); vec4 P = mo * vec4(position, 1.); vP = P.xyz; vN = mat3(mo) * normal; vU = uv;
+#else
+  vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); vP = P.xyz; vN = mat3(modelMatrix) * normal; vU = uv * 24.;
+#endif
+  vT = vec4(_t.rgb * 2., _t.a); vM = int(_m.x * 16. + .5); gl_Position = projectionMatrix * viewMatrix * P; }`;
 const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; uniform float uPose; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;
 #ifdef TROU
 uniform vec4 uTrou; uniform vec2 uRefait;                                                      // le trou d'un toit : son milieu, sa taille ; ce qui est déjà refait (0 à 1) ; refait avec les moyens du bord (1)
@@ -52,21 +64,26 @@ void main(){
 #ifdef RELIEF
     r = textureGrad(uBoisR, k, dx, dy).ra * 2. - 1.;
 #endif
-  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { t = textureGrad(uEcorce, k, dx, dy); t.rgb *= vec3(2.3, 2.0, 1.7); } else if (vM == 4) t = textureGrad(uChaume, k, dx, dy); else { t = textureGrad(uToile, k, dx, dy); t.rgb = pow(t.rgb, vec3(1.3)); }
+  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { t = textureGrad(uEcorce, k, dx, dy); t.rgb *= vec3(2.3, 2.0, 1.7); } else if (vM == 4) t = textureGrad(uChaume, k, dx, dy); else if (vM == 6) t = vec4(1.); else { t = textureGrad(uToile, k, dx, dy); t.rgb = pow(t.rgb, vec3(1.3)); }
   vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
 #ifdef RELIEF
   if (vM < 2) { vec3 px = dFdx(vP), py = dFdy(vP); vec3 a = cross(py, ng), b = cross(ng, px); vec3 tg = a * dx.x + b * dy.x, bt = a * dx.y + b * dy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); n = normalize(ng + (tg * r.x + bt * r.y) * q * .95); }
 #endif
-  vec3 te = vM == 5 ? vT.rgb * vT.rgb : vT.rgb; vec3 alb = t.rgb * te; float ao = mix(max(vT.a, .66), vT.a, smoothstep(.5, .95, uPose));                    // tant que le toit n'est pas posé, les murs n'ont pas son ombre
+  vec3 te = vM > 4 ? vT.rgb * vT.rgb : vT.rgb; vec3 alb = t.rgb * te; float ao = mix(max(vT.a, .66), vT.a, smoothstep(.5, .95, uPose));                    // tant que le toit n'est pas posé, les murs n'ont pas son ombre
 #ifdef TROU
   if (vM != 0 && vM != 2) alb *= mix(vec3(1.), vec3(.62, .52, .46), dansTrou * uRefait.y);
 #endif
+#ifdef CHOSES
+  float mousse = 0.;
+#else
   float mousse = vM == 0 || vM == 2 && vT.r > .95 ? smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r) : 0.; alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8);      // la mousse sur le dessus des vieux murs
+#endif
   float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
   vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
   gl_FragColor = vec4(finir(alb * L), 1.);
 }`;
-export function decor(im, uPose = u(1), relief = false, trou = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou }, { ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
+export const choses = (im, uPieces) => decor(im, u(1), true, null, { uPieces });
+export function decor(im, uPose = u(1), relief = false, trou = null, plus = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou, ...plus }, { ...(plus ? { CHOSES: 1 } : {}), ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
 
 // ---------------------------------------------------------------- le sol
 const SOL_F = /* glsl */ `uniform sampler2D uHerbe, uTerre, uChemin, uTombees; uniform float uMoy; varying vec3 vN;
@@ -162,10 +179,11 @@ void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFaci
 export function heron(carte, uVie, uSolY) {
   return matiere(GENS_V, /* glsl */ `uniform sampler2D uC; uniform float uVie, uSolY; varying vec2 vU; varying vec3 vN;
 void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .06), lu = dot(alb, vec3(.3, .55, .15)), h = vP.y - uSolY, k = smoothstep(-.35, .35, uVie - h), fr = exp(-abs(uVie - h) * 5.) * step(0., uVie) * step(uVie, 5.5);
-  alb = mix(pow(lu / .35, .6) * .19 * vec3(.92, 1., 1.1) + .025, max(mix(vec3(lu), alb, 1.15), 0.) * 1.12, k); vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.66 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L + vec3(.10, .62, .70) * fr), 1.); }`, { uC: u(carte), uVie, uSolY, uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
+  alb = mix(pow(lu / .35, .6) * .19 * vec3(.92, 1., 1.1) + .025, max(mix(vec3(lu), alb, 1.15), 0.) * 1.12, k); vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.80 + .25 * max(dot(n, V), 0.)) + lueur(vP, n); float bord = pow(1. - max(dot(n, V), 0.), 3.) * max(n.y * .5 + .6, 0.); gl_FragColor = vec4(finir(alb * L + vec3(.30, .34, .38) * bord * .55 + vec3(.10, .62, .70) * fr), 1.); }`, { uC: u(carte), uVie, uSolY, uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
 }
 // les outils et les petites pièces qui bougent : une teinte par point
-export function peint() { return matiere(/* glsl */ `attribute vec3 aTeinte; varying vec3 vN, vT; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; vN = mat3(modelMatrix) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec3 vN, vT; void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .04) * nuage(vP.xz) + autour(n) * .85 + lueur(vP, n); gl_FragColor = vec4(finir(vT * vT * 1.6 * L), 1.); }`, {}, {}, { side: T.DoubleSide }); }
+export const peintes = () => peint(true);
+export function peint(instances = false) { return matiere(/* glsl */ `attribute vec3 aTeinte; varying vec3 vN, vT; void main(){ ${instances ? "mat4 mo = modelMatrix * instanceMatrix;" : "mat4 mo = modelMatrix;"} vec4 P = mo * vec4(position, 1.); vP = P.xyz; vN = mat3(mo) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec3 vN, vT; void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .04) * nuage(vP.xz) + autour(n) * .85 + lueur(vP, n); gl_FragColor = vec4(finir(vT * vT * 1.6 * L), 1.); }`, {}, {}, { side: T.DoubleSide }); }
 
 // ---------------------------------------------------------------- les ombres portées
 const VIDE = "precision mediump float; void main(){ gl_FragColor = vec4(1.); }";
@@ -173,10 +191,11 @@ export const profondeur = {
   decor: (uPose) => new T.ShaderMaterial({ uniforms: { uPose }, vertexShader: POSER + `attribute vec4 _m; uniform float uPose; void main(){ vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); gl_Position = projectionMatrix * viewMatrix * P; }`, fragmentShader: VIDE, side: T.DoubleSide }),
   arbre: (carte) => new T.ShaderMaterial({ uniforms: { ...U, uC: u(carte) }, vertexShader: COMMUN + ARBRE_V, fragmentShader: "precision mediump float; uniform sampler2D uC; varying vec2 vU; void main(){ if (texture2D(uC, vU).a < .45) discard; gl_FragColor = vec4(1.); }", side: T.DoubleSide }),
   tronc: () => new T.ShaderMaterial({ uniforms: U, vertexShader: COMMUN + ARBRE_V, fragmentShader: VIDE }),
+  choses: (uPieces) => new T.ShaderMaterial({ uniforms: { uPieces }, vertexShader: PIECE + `void main(){ gl_Position = projectionMatrix * viewMatrix * piece() * vec4(position, 1.); }`, fragmentShader: VIDE, side: T.DoubleSide }),
   uni: () => new T.ShaderMaterial({ vertexShader: "void main(){ gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
   gens: () => new T.ShaderMaterial({ vertexShader: "varying vec3 vP;" + GENS_V, fragmentShader: VIDE, side: T.DoubleSide }),
 };
 
 // la poussière d'une pierre qui se pose, l'écume, la fumée : des bouffées qui gonflent et s'effacent
 export function bouffees() { return matiere(/* glsl */ `attribute vec4 aOu, aVie; attribute vec3 aTon; varying vec2 vU; varying float vK; varying vec3 vT; void main(){ float k = (uTemps - aVie.x) / aVie.y; vK = k; vU = position.xy * 2.; vT = aTon; if (k < 0. || k > 1.) { gl_Position = vec4(0., 0., 3., 1.); return; } float e = 1. - pow(1. - k, 3.); vec3 c = aOu.xyz + vec3(cos(aVie.z), .55 + .4 * sin(aVie.z * 3.), sin(aVie.z)) * vec3(1., .8, 1.) * e * aVie.w; vP = c; vec4 q = viewMatrix * vec4(c, 1.); q.xy += position.xy * aOu.w * (.45 + e); q.z += .25; gl_Position = projectionMatrix * q; }`,
-  /* glsl */ `varying vec2 vU; varying float vK; varying vec3 vT; void main(){ float r = length(vU), a = smoothstep(1., .25, r + .35 * (textureLod(uBruit, vU * .11 + vP.xz * .3, 1.).r - .5) * 2.); a *= smoothstep(0., .08, vK) * (1. - vK) * .62; if (a < .01) discard; vec3 L = uSolC * .55 * ombre(vP, vec3(0., 1., 0.), .2) + autour(vec3(0., 1., 0.)) * .8; gl_FragColor = vec4(finir(vT * L), a); }`, {}, {}, { transparent: true, depthWrite: false }); }
+  /* glsl */ `varying vec2 vU; varying float vK; varying vec3 vT; void main(){ float r = length(vU), a = smoothstep(1., .25, r + .35 * (textureLod(uBruit, vU * .11 + vP.xz * .3, 1.).r - .5) * 2.); a *= smoothstep(0., .08, vK) * (1. - vK) * .62; if (vT.r > 1.5) { float q = atan(vU.y, abs(vU.x)); a = smoothstep(.10, .03, abs(r - .88)) * smoothstep(.95, .7, abs(q)) * (1. - vK) * .95; gl_FragColor = vec4(1., .97, .86, a); if (a < .01) discard; return; } if (a < .01) discard; vec3 L = uSolC * .55 * ombre(vP, vec3(0., 1., 0.), .2) + autour(vec3(0., 1., 0.)) * .8; gl_FragColor = vec4(finir(vT * L), a); }`, {}, {}, { transparent: true, depthWrite: false }); }
