@@ -162,7 +162,7 @@
             activeField: 'is_active',
             archive: { field: 'is_active', value: false, action: 'disable_announcement' },
             filters: [
-                { key: 'placement', label: 'Placement', options: ['', 'all', 'homepage', 'dashboard', 'premium', 'shop', 'login'] },
+                { key: 'placement', label: 'Placement', options: ['', 'all', 'mailbox', 'homepage', 'dashboard', 'premium', 'shop', 'login'] },
                 { key: 'type', label: 'Type', options: ['', 'info', 'warning', 'success', 'event', 'maintenance', 'premium'] },
                 { key: 'is_active', label: 'Actif', options: YES_NO }
             ],
@@ -178,14 +178,21 @@
                 { key: 'title', label: 'Titre', required: true, full: true },
                 { key: 'message', label: 'Message', type: 'textarea', required: true, full: true },
                 { key: 'type', label: 'Type', type: 'select', options: ['info', 'warning', 'success', 'event', 'maintenance', 'premium'] },
-                { key: 'placement', label: 'Placement', type: 'select', options: ['all', 'homepage', 'dashboard', 'premium', 'shop', 'login'] },
+                { key: 'placement', label: 'Placement', type: 'select', options: ['all', 'mailbox', 'homepage', 'dashboard', 'premium', 'shop', 'login'], labels: { all: 'Cloche (all)', dashboard: 'Cloche (dashboard)', mailbox: 'Boîte aux lettres du village' } },
                 { key: 'priority', label: 'Priorite', type: 'number' },
-                { key: 'cta_label', label: 'CTA label' },
-                { key: 'cta_url', label: 'CTA URL' },
+                { key: 'cta_label', label: 'Texte du bouton' },
+                { key: 'cta_url', label: 'Page du bouton (/adventure)' },
                 { key: 'starts_at', label: 'Debut', type: 'datetime' },
                 { key: 'ends_at', label: 'Fin', type: 'datetime' },
-                { key: 'is_active', label: 'Actif', type: 'boolean' }
+                { key: 'is_active', label: 'Actif', type: 'boolean' },
+                ...[['en', 'Anglais'], ['de', 'Allemand']].flatMap(([langue, nom]) => [
+                    { key: `translations.${langue}.title`, label: `${nom} : titre`, full: true },
+                    { key: `translations.${langue}.message`, label: `${nom} : message`, type: 'textarea' },
+                    { key: `translations.${langue}.cta_label`, label: `${nom} : texte du bouton`, full: true }
+                ])
             ],
+            prepare: annonceComplete,
+            preview: annonceApercu,
             updatedAt: 'updated_at',
             createdBy: 'created_by'
         },
@@ -1833,6 +1840,7 @@
             title: `${isCreate ? 'Ajouter' : 'Modifier'} ${config.title}`,
             kicker: config.table,
             fields: config.fields,
+            preview: config.preview,
             row: row || {},
             saveLabel: isCreate ? 'Creer' : 'Sauvegarder',
             sensitive: CATALOG_TABLES.has(config.table),
@@ -1847,7 +1855,7 @@
     async function saveAdminRow(config, row, payload, reason) {
         const isCreate = !row;
         const pk = config.pk || 'id';
-        const cleanPayload = normalizeFormPayload(payload, config.fields || [], isCreate);
+        const cleanPayload = normalizeFormPayload(config.prepare ? config.prepare(payload, row) : payload, config.fields || [], isCreate);
 
         if (!isCreate) cleanPayload[pk] = getRowKey(row, config);
         if (config.updatedAt && !cleanPayload[config.updatedAt]) cleanPayload[config.updatedAt] = new Date().toISOString();
@@ -1994,6 +2002,7 @@
                         <textarea class="admin-textarea" data-reason placeholder="Raison visible dans les logs"></textarea>
                     </label>
                 ` : ''}
+                ${options.preview ? '<div class="form-field full" data-form-preview aria-live="polite"></div>' : ''}
             </form>
         `;
         openModal({
@@ -2005,6 +2014,11 @@
                 buttonMarkup(options.saveLabel || 'Sauvegarder', 'ri-save-line', 'primary', 'data-modal-save')
             ]
         });
+        if (options.preview) {
+            const montrer = () => { try { $('[data-form-preview]').innerHTML = options.preview(readFormPayload(options.fields)); } catch (_) { /* une date à moitié tapée */ } };
+            $('#admin-edit-form').addEventListener('input', montrer);
+            montrer();
+        }
         $('[data-modal-save]').onclick = async () => {
             try {
                 const payload = readFormPayload(options.fields);
@@ -2023,8 +2037,41 @@
         };
     }
 
+    /* Une annonce : le français dans ses colonnes, l'anglais et l'allemand dans « translations » (migration v2-43 ; un serveur plus ancien ignore cette clé).
+       Une langue commencée est complète, sinon l'application lirait un titre anglais au-dessus d'un texte français. */
+    function annonceComplete(payload, row = null) {
+        const out = {}, translations = {};
+        for (const [key, value] of Object.entries(payload)) {
+            const [racine, langue, champ] = key.split('.');
+            if (racine !== 'translations') out[key] = value;
+            else if (value) (translations[langue] ||= {})[champ] = value;
+        }
+        for (const [langue, mots] of Object.entries(translations)) {
+            if (!mots.title || !mots.message) throw new Error(`${langue === 'en' ? 'Anglais' : 'Allemand'} : écris le titre et le message, ou vide les trois champs.`);
+        }
+        if (Object.keys(translations).length || Object.keys(row?.translations || {}).length) out.translations = translations;
+        return out;
+    }
+    /* Ce que les gens liront, avec la règle de l'application (js/core/annonces.js) : où, à partir de quand, et dans chaque langue. */
+    function annonceApercu(payload) {
+        const A = window.TitanAnnonces, note = (t) => `<p><small>${escapeHtml(t)}</small></p>`;
+        if (!payload.title || !payload.message) return `<div class="panel"><h3>Aperçu</h3>${note('Écris un titre et un message.')}</div>`;
+        const translations = {};
+        for (const langue of ['en', 'de']) translations[langue] = { title: payload[`translations.${langue}.title`], message: payload[`translations.${langue}.message`], cta_label: payload[`translations.${langue}.cta_label`] };
+        const now = Date.now(), debut = Date.parse(payload.starts_at || '') || now, row = { ...payload, id: 'apercu', starts_at: new Date(debut).toISOString(), is_active: true, translations };
+        const lue = (langue) => A.lire([row], { maintenant: Math.max(now, debut), decale: new Date().getTimezoneOffset(), langue })[0], fr = lue('fr');
+        const ou = !fr ? 'Déjà finie : personne ne la verra.' : [fr.boite && 'dans la boîte aux lettres du village', fr.cloche && 'dans la cloche', fr.maintenance && 'en une ligne en haut de l’écran, le jour où elle commence ou finit'].filter(Boolean).join(', ') || 'nulle part dans l’application';
+        const quand = payload.is_active === false ? 'Éteinte pour l’instant.' : debut > now ? `À partir du ${new Date(debut).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}.` : 'Dès maintenant.';
+        const blocs = !fr ? '' : [['fr', 'Français'], ['en', 'Anglais'], ['de', 'Allemand']].map(([langue, nom]) => {
+            const a = lue(langue), francais = langue !== 'fr' && a.titre === fr.titre && a.texte === fr.texte;
+            return `<div data-preview-langue="${langue}"><p><small>${nom}${francais ? ' : pas traduit, se lit en français' : ''}</small></p>${francais ? '' : `<strong>${escapeHtml(a.titre)}</strong><div class="json-preview">${escapeHtml(a.texte)}</div>${a.lien ? `<p>${escapeHtml(a.lien.libelle)} → ${escapeHtml(a.lien.href)}</p>` : ''}`}</div>`;
+        }).join('');
+        const lien = fr && (payload.cta_url || payload.cta_label) && !fr.lien ? note('Le bouton ne se montrera pas : il faut un texte et une page de TITAN, par exemple /adventure.') : '';
+        return `<div class="panel"><h3>Aperçu</h3>${note(fr ? `Se lit ${ou}. ${quand}` : ou)}${lien}${blocs}</div>`;
+    }
+
     function renderFormField(field, row) {
-        const value = row[field.key] ?? field.value ?? '';
+        const value = field.key.split('.').reduce((v, k) => v?.[k], row) ?? field.value ?? '';
         const required = field.required ? 'required' : '';
         const full = field.full || field.type === 'textarea' || field.type === 'json' ? ' full' : '';
         if (field.type === 'boolean') {
@@ -2043,7 +2090,7 @@
                 <label class="form-field${full}">
                     <span>${escapeHtml(field.label)}</span>
                     <select class="admin-select" data-field="${escapeHtml(field.key)}" data-type="select" ${required}>
-                        ${(field.options || []).map((option) => `<option value="${escapeHtml(option)}" ${String(value || '') === String(option) ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}
+                        ${(field.options || []).map((option) => `<option value="${escapeHtml(option)}" ${String(value || '') === String(option) ? 'selected' : ''}>${escapeHtml(field.labels?.[option] || option)}</option>`).join('')}
                     </select>
                 </label>
             `;
