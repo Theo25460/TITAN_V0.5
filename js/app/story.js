@@ -64,7 +64,7 @@
       sportId: log.sport,
       metrics: window.TitanMoment?.metrics?.(log) || [],
       extras: extrasOf(log),
-      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), ...(rec.kind === "time" ? { clock: [F.clock(rec.value), F.clock(rec.previous.value)] } : {}) } : null,
+      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), ...(rec.kind === "time" ? { clock: [rec.value, rec.previous.value] } : {}) } : null,
       week: weekOf(log),
       date: log.date,
       name: userName(),

@@ -174,6 +174,12 @@
 
   /** « Record sur 5 km », « Record, charge maximale ». @param {string} label */
   const recordTitle = (label) => { const m = /^(?:Durée sur )?([\d., ]+\s?(?:km|m)|semi-marathon|marathon)$/iu.exec(label); return m ? `Record sur ${m[1]}` : `Record, ${inline(label)}`; };
+  /** A time as a watch shows it, always to the second: 27.17 minutes is « 27:10 », 28 is « 28:00 ». @param {unknown} x */
+  function face(x) {
+    if (typeof x !== "number" || !(x > 0)) return "";
+    const t = Math.round(x * 60), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+    return h ? `${h}:${two(m)}:${two(t % 60)}` : `${m}:${two(t % 60)}`;
+  }
   /** What a record shows on « Champ »: its name, its value, the one it beat. Null for a first mark: nothing was beaten. @param {any} model */
   function beaten(model) {
     if (model.record) { const [now, before] = model.record.clock || []; return { title: recordTitle(model.record.label), value: now || model.record.value, previous: before || model.record.previous }; }
@@ -192,7 +198,7 @@
 
   /** The card of one session.
       input: { sport, sportId?, family?, metrics: [label, value][] (the client's own list), extras?: { fields, values } (the
-      discipline's catalogue fields and the session's values), record?: { label, value, previous?, clock? } (a record this session set; clock: a time and the one it beat, « 27:10 »),
+      discipline's catalogue fields and the session's values), record?: { label, value, previous?, clock? } (a record this session set; clock: a time and the one it beat, in minutes),
       route?: { segs } (planar offsets, ends already trimmed), week?: (TitanProgram.week reduced: rows of { label, family, cells }
       and `mark`, the day of this session), date, name, historical? }.
       @param {any} input @param {unknown} [rawOptions] */
@@ -219,7 +225,7 @@
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: lead ? { value: lead[1], label: lead[0], ...splitUnit(lead[1]) } : null,
       facts,
-      record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null, ...(Array.isArray(rec.clock) ? { clock: rec.clock.slice(0, 2).map((/** @type {unknown} */ v) => clip(v, LIMITS.value)) } : {}) } : null,
+      record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null, ...(Array.isArray(rec.clock) ? { clock: rec.clock.slice(0, 2).map(face) } : {}) } : null,
       progress: null,
       route,
       week: opt.week ? weekGrid(o.week) : null,
@@ -229,7 +235,7 @@
   }
 
   /** The card of a success: a personal record or a milestone.
-      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, clock?, progress?, date, name }. clock: a time and the one it beat, « 27:10 ».
+      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, clock?, progress?, date, name }. clock: a time and the one it beat, in minutes.
       @param {any} input @param {unknown} [rawOptions] */
   function achievement(input, rawOptions) {
     /** @type {any} */
@@ -250,7 +256,7 @@
       facts: [],
       record: null,
       progress,
-      ...(value && Array.isArray(o.clock) && o.clock[0] ? { clock: o.clock.slice(0, 2).map((/** @type {unknown} */ x) => (measured(x) ? clip(x, LIMITS.value) : "")) } : {}),
+      ...(value && Array.isArray(o.clock) && o.clock[0] ? { clock: o.clock.slice(0, 2).map(face) } : {}),
       route: null,
       week: null,
       historical: false,

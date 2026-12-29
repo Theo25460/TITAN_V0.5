@@ -27,7 +27,7 @@ export type SessionStoryInput = {
   sportId?: string;
   metrics: [string, string][];
   extras?: { fields: unknown[]; values: Record<string, unknown> } | null;
-  record?: { label: string; value: string; previous?: string | null; /** A time and the one it beat, as on a watch. */ clock?: string[] } | null;
+  record?: { label: string; value: string; previous?: string | null; /** A time and the one it beat, in minutes. */ clock?: number[] } | null;
   week?: WeekInput | null;
   route?: RouteShapeInput | null;
   /** The session's client_event_id: the preview loads its route from it (never drawn, never sent anywhere else). */
@@ -46,8 +46,8 @@ export type AchievementStoryInput = {
   sportId?: string | null;
   /** The previous value of a record (null: a first mark). */
   previous?: string | null;
-  /** A time and the one it beat, « 27:10 »: the large figure of « Champ ». */
-  clock?: [string, string | null];
+  /** A time and the one it beat, in minutes: the large figure of « Champ ». */
+  clock?: [number, number | null];
   progress?: string | null;
   date?: string | null;
   name?: string | null;
@@ -63,6 +63,8 @@ export type StoryCardModel = {
   hero: { value: string; label: string; number: string; unit: string } | null;
   facts: [string, string][];
   record: { label: string; value: string; previous: string | null; clock?: string[] } | null;
+  /** The time of a record and the one it beat, « 27:10 ». */
+  clock?: string[];
   progress: string | null;
   route: unknown;
   week: unknown;
@@ -251,7 +253,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), ...(record.kind === "time" ? { clock: [Format.clock(Number(record.value)), Format.clock(Number(record.previous!.value))] } : {}) } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), ...(record.kind === "time" ? { clock: [Number(record.value), Number(record.previous!.value)] } : {}) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,
@@ -271,7 +273,7 @@ export function recordStory(r: RecordEntry, { previous, name }: { previous?: num
     sport: Sports.label(r.sport),
     sportId: r.sport,
     previous: previous === undefined || previous === null ? null : text(previous),
-    ...(r.kind === "time" ? { clock: [Format.clock(r.value), typeof previous === "number" ? Format.clock(previous) : null] as [string, string | null] } : {}),
+    ...(r.kind === "time" ? { clock: [Number(r.value), typeof previous === "number" ? previous : null] as [number, number | null] } : {}),
     date: r.log.date,
     name: name ?? null,
   };

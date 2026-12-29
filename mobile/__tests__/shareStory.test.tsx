@@ -92,6 +92,11 @@ describe("what a session card may show", () => {
     expect(model.tone).toBe("amber");
     expect(model.progress).toMatch(/^avant : 10,3/);
     expect(buildStory({ kind: "achievement", input: recordStory(r) }).progress).toBe("Premier repère");
+    // F39 : un temps est le grand chiffre du « Champ », « 27:10 », et l'ancien dessous.
+    const temps = { ...r, id: "running:5", kind: "time", unit: "min", value: 27 + 1 / 6 } as typeof r;
+    expect(buildStory({ kind: "achievement", input: recordStory(temps, { previous: 28 }) }).clock).toEqual(["27:10", "28:00"]);
+    expect(buildStory({ kind: "achievement", input: recordStory(temps) }).clock).toEqual(["27:10", ""]);
+    expect(recordStory(r, { previous: 10.3 }).clock).toBeUndefined();
   });
 
   test("the route handed to the card is planar metres from its south-west corner, not coordinates", () => {

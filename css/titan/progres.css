@@ -147,7 +147,7 @@
 .pg-deux .pg-actions { inset-block-start: 12px; inset-inline-end: 12px; }
 /* Sans carte, les gestes tiennent sur la ligne du titre : ils ne couvrent aucun dessin. */
 .pg-deux .pg-titre { position: relative; }
-.pg-deux .pg-titre > .pg-actions { inset-block-start: -4px; inset-inline-end: -10px; }
+.pg-deux .pg-titre > .pg-actions { inset-block-start: -4px; inset-inline-end: 0; }
 @media (min-width: 700px) and (max-width: 1099.98px) { .pg-actions { inset-inline-end: calc(var(--outils) + 12px); } }
 .pg-corps, .pg-tete, .pg-suite-fiche, .pg-fin { display: grid; align-content: start; gap: 20px; min-width: 0; }
 .pg-corps > *, .pg-tete > *, .pg-suite-fiche > *, .pg-fin > * { min-width: 0; }
@@ -168,7 +168,7 @@
 .pg-titre > .sp { margin-bottom: 8px; }
 /* À 320 px, « Musculation » tient sur la ligne au texte le plus grand. */
 .pg-titre > h2 { outline: none; font-size: min(var(--t-28), 16.3vw); }
-.pg-deux .pg-titre:has(> .pg-actions) { padding-inline-end: 104px; }
+.pg-deux .pg-titre:has(> .pg-actions) { padding-inline-end: 108px; }
 /* Trois mesures par ligne ; deux, puis une, quand le texte agrandi ne tient plus. */
 .pg-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 24.5px) / 3), min(4.3rem, 100%)), 1fr)); gap: 16px 12px; margin: 0; }
 .pg-grille > div { display: flex; flex-direction: column; }
