@@ -4,7 +4,7 @@
 -- Kept: the cairns of the last four months: sports, measures, words, days, and the figures people were showing to somebody. No application reads them
 --   any more, the usual cleaning still takes those lines after four months (the cairn keeps its number of stones), and an erased account takes its lines away. The account export does not list
 --   them meanwhile. A departure or a block of that time takes back what was shown when the package is applied again, before anybody can read it.
--- Undo first: v2-43, v2-42. Refused as long as one of them is applied.
+-- Undo first: v2-44, v2-43, v2-42. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-38/00-check-before.sql says ok = true once every later package is undone too.
 -- The lines that start with --ERASE also delete these cairns. Only the owner decides that.

@@ -57,6 +57,11 @@ on:
         required: false
         default: true
         type: boolean
+      e2e_village_only:
+        description: "Émulateur : seulement le village (essai court, sans effet avec signing=upload, qui exige le parcours entier)"
+        required: false
+        default: false
+        type: boolean
       e2e_post_migrations:
         description: "Rejouer aussi le parcours sur une réplique avec les migrations du commit testé"
         required: false
@@ -115,6 +120,8 @@ jobs:
     env:
       EXPO_PUBLIC_TITAN_ADS: ${{ (inputs.ads == 'test' || inputs.ads == 'live') && '1' || '' }}
       EXPO_PUBLIC_TITAN_ADS_LIVE: ${{ inputs.ads == 'live' && '1' || '' }}
+      # The rewarded unit of Android, once the owner has created it (repository variable, not a secret). Empty: a live build shows no such ad.
+      EXPO_PUBLIC_TITAN_AD_REWARDED: ${{ inputs.ads == 'live' && vars.TITAN_ANDROID_AD_REWARDED || '' }}
       EXPO_PUBLIC_TITAN_BILLING: ${{ inputs.billing && '1' || '' }}
       EXPO_PUBLIC_TITAN_HC_DISTANCE: ${{ inputs.health_distance && '1' || '' }}
       EXPO_PUBLIC_TITAN_GOOGLE: ${{ inputs.google_signin && '1' || '' }}
@@ -418,6 +425,8 @@ jobs:
           done
           exit 1
       - name: Parcours sur émulateur (Android 14)
+        env:
+          TITAN_E2E_ONLY: ${{ inputs.e2e_village_only && inputs.signing != 'upload' && 'village' || '' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -444,7 +453,7 @@ jobs:
           python3 ../mobile/e2e/ecrans-en-echec.py echec
           python3 ../mobile/e2e/captures-dans-le-journal.py echec
       - name: Vérifications côté serveur (séances, XP, aventure, isolation)
-        if: always()
+        if: always() && !(inputs.e2e_village_only && inputs.signing != 'upload')
         # bash (not the default sh -e) adds pipefail: a failed check must fail the step despite tee.
         shell: bash
         run: mkdir -p ../e2e-out && e2e/verify-backend.sh | tee ../e2e-out/server-checks.txt

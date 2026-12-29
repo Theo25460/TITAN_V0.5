@@ -27,12 +27,12 @@ export const PRIME_PAGE = 40;
 export const CADEAU_ISAURE = 4;
 
 /* ---------------------------------------------------------------- les bâtiments */
-/** prix : niveaux 1, 2 et 3. effets : ce que chaque niveau ouvre. Aucun bâtiment ne rapporte de pièces : rien ne s'emballe. */
+/** prix : niveaux 1, 2 et 3. effets : ce que chaque niveau ouvre ; pour la tour, le rempart et la forge, avec les vagues de ../progression/vagues.mjs. Aucun bâtiment ne rapporte de pièces : rien ne s'emballe. */
 export const BATIMENTS = Object.freeze({
-  tour: { prix: [70, 580, 1100], effets: ["dit quel Effacé approche et d'où il vient", "montre son point faible, sauf celui d'un géant", "le montre pour tous, quatre jours avant au lieu de deux"] },
-  remparts: { prix: [110, 650, 1270], effets: ["bois : 60 points de vie", "pierre : 90 points de vie", "pierre et fer : 120 points de vie"] },
+  tour: { prix: [70, 580, 1100], effets: ["sa lumière arrête 4 ombres", "sa lumière arrête 12 ombres", "sa lumière arrête 21 ombres"] },
+  remparts: { prix: [110, 650, 1270], effets: ["bois : retient 3 ombres", "pierre : retient 10 ombres", "pierre et fer : retient 16 ombres"] },
   auberge: { prix: [130, 620, 1060], effets: ["l'aventurier passe, une semaine sur deux", "il laisse le choix entre deux quêtes", "ses quêtes mènent à un lieu caché"] },
-  forge: { prix: [160, 740, 1300], effets: ["la bonne défense arrête 60 % du coup au lieu de 50 %", "deux défenses posées au lieu d'une", "la bonne défense arrête 70 % du coup"] },
+  forge: { prix: [160, 740, 1300], effets: ["les pièges ralentissent 10 % de plus", "20 % de plus", "30 % de plus"] },
   ecurie: { prix: [180, 700, 1150], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
   infirmerie: { prix: [200, 670, 1080], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
   renard: { prix: [230, 620, 1030], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },
@@ -51,7 +51,7 @@ export function prochain(batiments, id) {
   return n < NIVEAU_MAX ? { niveau: n + 1, prix: BATIMENTS[id].prix[n], avant: TRAVAUX_AVANT[n] } : null;
 }
 
-/* ---------------------------------------------------------------- les attaques */
+/* ---------------------------------------------------------------- les attaques : remplacées le 29/12/2026 par les vagues d'ombres de ../progression/vagues.mjs. Ce qui suit ne sert plus qu'à ce dossier. */
 export const FAIBLESSES = Object.freeze(["lumiere", "bruit", "eau", "corde"]);
 /** Trois Effacés par région, chacun avec son point faible. Les noms viendront de la mission « histoire ». */
 export const EFFACES = Object.freeze([{ id: "aube-1", faible: "bruit" }, { id: "aube-2", faible: "lumiere" }, { id: "aube-3", faible: "corde" }]);
@@ -140,18 +140,22 @@ export const ATELIER = Object.freeze({
   cos_card_chalk: 400, cos_frame_neon: 450, cos_map_mist: 600, cos_frame_crimson: 700, cos_card_ember: 800, cos_card_obsidian: 800,
   cos_frame_tide: 900, cos_map_night: 1000, cos_map_aurora: 1000, cos_frame_summit: 1400, cos_frame_aegis: 1400, cos_frame_frost: 1400,
 });
-/** Les styles nouveaux, par genre : [prix, nombre]. Les couleurs sont toujours là ; le reste passe au marché. */
+/** Les styles nouveaux, par genre : [prix, nombre prévu]. Les couleurs sont toujours là ; le reste passe au marché. */
 export const GENRES = Object.freeze({ couleur: [100, 12], renard: [140, 8], sac: [220, 6], pose: [290, 8], cape: [430, 8], tenue: [720, 6] });
+/** Ceux de l'ouverture (décision du 29/12/2026) : les autres attendent leurs dessins. Un style fermé n'existe ni ici ni sur le serveur. */
+export const OUVERTS = Object.freeze({ couleur: 12, renard: 4, cape: 4 });
 export const STYLES = Object.freeze({
   ...ATELIER,
-  ...Object.fromEntries(Object.entries(GENRES).flatMap(([g, [prix, n]]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, prix]))),
+  ...Object.fromEntries(Object.entries(OUVERTS).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, GENRES[g][0]]))),
 });
 export const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
-export const ETAL = [0, 4, 6, 8];
+/** Le même total une fois tous les styles prévus dessinés et ouverts. */
+export const PRIX_STYLES_PREVUS = Object.values(ATELIER).reduce((a, b) => a + b, 0) + Object.values(GENRES).reduce((t, [prix, n]) => t + prix * n, 0);
+export const ETAL = [0, 2, 4, 8]; // huit styles tournent : deux par semaine, puis quatre, puis tous
 export const RENDRE_JOURS = 7;
 /** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
 const TOURNANTS = (() => {
-  const files = Object.keys(GENRES).filter((g) => g !== "couleur").map((g) => Array.from({ length: GENRES[g][1] }, (_, i) => `${g}-${i + 1}`)), out = [];
+  const files = Object.keys(OUVERTS).filter((g) => g !== "couleur").map((g) => Array.from({ length: OUVERTS[g] }, (_, i) => `${g}-${i + 1}`)), out = [];
   for (let i = 0; files.some((f) => i < f.length); i++) for (const f of files) if (i < f.length) out.push(f[i]);
   return out;
 })();

@@ -11,6 +11,9 @@
   const F = () => root.TitanFormat, A = () => root.TitanAdventure, C = () => root.TitanCodex;
   const { contexte, tient } = Plus;
   const guest = () => root.TitanData.isGuest();
+  /** Le village ouvert, le solde s'appelle comme au village. Les montants, eux, viennent du serveur (« gains »), à partir du lundi des pièces. */
+  const pieces = () => root.titanFlags?.enabled?.("screens.village", false) === true;
+  const mot = (cle) => T(pieces() ? `${cle}Pieces` : cle);
   const dire = (phrase) => UI.message({ texte: phrase });
   const GENRES = ["portrait", "frame", "map", "card"];
   const DELAI = 15000;
@@ -21,6 +24,8 @@
   /** Le catalogue lu, à qui il est, et ce qui empêche de le lire (« absent » : ce serveur ne l'a pas). */
   let data = null, dataDe = null, panne = "", absent = false;
   let demande = null, tour = 0, achat = false;
+  /** Ce que TITAN donne depuis le lundi des pièces, ou null : avant lui, village fermé, ou illisible. */
+  let gains = null;
   /** L'envoi en cours, avec le compte qui l'a demandé : il ne bloque que lui. */
   let envoi = null;
   const occupe = () => Boolean(envoi && tient(envoi));
@@ -30,10 +35,10 @@
   const CAUSES = [["NO_FUNDS", "credits"], ["RATE_LIMITED", "trop"], ["PURCHASE_LIMIT_ONCE", "dejaAToi"], ["NOT_FOR_SALE", "pasEnVente"], ["NOT_OWNED", "pasAToi"], ["ACCOUNT_SUSPENDED", "suspendu"], ["ACCOUNT_CHANGED", "compte"]];
   function phraseDe(e) {
     const m = String(e?.message || "");
-    if (manque(e)) return T("refus.absent");
+    if (manque(e)) return mot("refus.absent");
     const cause = CAUSES.find(([code]) => m.includes(code));
-    if (cause) return T(`refus.${cause[1]}`);
-    return T(navigator.onLine ? "refus.panne" : "refus.reseau");
+    if (cause) return cause[1] === "credits" ? mot("refus.credits") : T(`refus.${cause[1]}`);
+    return navigator.onLine ? mot("refus.panne") : T("refus.reseau");
   }
   function arreter() {
     if (!demande) return;
@@ -70,6 +75,7 @@
       if (error) throw error;
       data = d; dataDe = c.owner; panne = ""; absent = false;
       Plus.recevoir(d, c);
+      void lireGains(c);
     } catch (e) {
       if (!vaut()) return;
       panne = phraseDe(e);
@@ -82,7 +88,15 @@
     // Un serveur sans catalogue dit encore qui est abonné, dans le profil : un achat commencé ici se constate quand même.
     if (absente && !data) await Plus.lireProfil(c, vaut);
   }
-  function oublier() { data = null; dataDe = null; panne = ""; absent = false; essai = null; }
+  /** Rien n'est demandé tant que le village est fermé, et une panne ne montre rien : l'écran reste celui d'avant. */
+  async function lireGains(c) {
+    if (!pieces()) return;
+    const r = await Promise.resolve(c.client.rpc("titan_ad_reward_status_v1")).catch(() => null);
+    if (!tient(c) || dataDe !== c.owner) return;
+    gains = r && !r.error && r.data?.coins === true ? r.data : null;
+    rendre();
+  }
+  function oublier() { gains = null; data = null; dataDe = null; panne = ""; absent = false; essai = null; }
   /** Le compte change : rien de l'ancien ne reste, ni à l'écran ni en route. */
   function changer() { ++tour; arreter(); oublier(); envoi = null; rendre(); }
 
@@ -110,7 +124,7 @@
     const l = (root.state?.history || []).filter((x) => !x.archived_at && Number(x.xp) > 0).slice(-12);
     return l.length ? Math.max(5, Math.round(l.reduce((n, x) => n + Number(x.xp) * 0.1, 0) / l.length)) : 45;
   }
-  const enCredits = (n) => texte("profil.credits", { n }).replace(/^-?\d+/, F().number(n));
+  const enCredits = (n) => texte(pieces() ? "profil.pieces" : "profil.credits", { n }).replace(/^-?\d+/, F().number(n));
 
   /* ---------- Les dessins ---------- */
   const moi = () => { const u = root.titanShell.user(); return u.guest ? null : u.id; };
@@ -165,10 +179,25 @@
     let phrase = "", suite = "";
     if (o.prete) { phrase = garder ? T("garderPour", { prix: enCredits(o.prix) }) : T("prete"); suite = garder ? b(T("garder"), "debloquer", choisir ? "second" : "principal") : ""; }
     else if (o.etat === "credits" && reste >= 0) { phrase = T("restera", { prix: enCredits(o.prix), reste: F().number(reste) }); suite = b(T("debloquer"), "debloquer"); }
-    else if (o.etat === "credits") phrase = T("manque", { prix: enCredits(-reste), seances: T("seances", { n: Math.ceil(-reste / parSeance()) }) });
+    else if (o.etat === "credits") phrase = gains ? T("manquePieces", { prix: enCredits(-reste) }) : T("manque", { prix: enCredits(-reste), seances: T("seances", { n: Math.ceil(-reste / parSeance()) }) });
     else if (o.etat === "niveau") phrase = T("encoreNiveaux", { n: Math.max(1, o.niveau - niveau()) });
     else if (o.etat === "plus") { phrase = T("avecPlus"); suite = bouton({ libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" }); }
     return `<div class="pf-geste bloc"><p><strong class="t-ligne">${ecrire(o.nom)}</strong>${phrase ? `<span class="t-secondaire">${ecrire(phrase)}</span>` : ""}</p>${choisir}${suite}</div>`;
+  }
+  /** Où un compte gratuit prend ses pièces du jour : les téléphones dont la pub au choix est ouverte. Elle demande 15 ans déclarés. */
+  const TELEPHONES = { iphone: ["ads.ios", "ads.ios.rewarded"], android: ["ads.android.rewarded"] };
+  function telephones() {
+    if (root.TitanAccordsCompte?.age?.() !== "15+") return "";
+    const la = Object.keys(TELEPHONES).filter((t) => TELEPHONES[t].every((d) => root.titanFlags?.enabled?.(d, false) === true));
+    return la.length > 1 ? "deux" : la[0] || "";
+  }
+  /** TITAN+ : les pièces du jour, sans pub. Prises, la ligne s'en va sans un mot ; un jour manqué ne se dit jamais.
+      Compte gratuit : le site n'a pas de pub, une ligne dit que l'application les donne. Payer n'est jamais le seul chemin. */
+  function duJourHtml() {
+    if (!gains?.coins || !gains.ready) return "";
+    const n = enCredits(Number(gains.bonusCredits) || 0);
+    if (!gains.direct) { const ou = telephones(); return ou ? `<p class="t-secondaire pf-ailleurs" data-du-jour-ailleurs>${ecrire(T(`duJour.ailleurs.${ou}`, { pieces: n }))}</p>` : ""; }
+    return `<div class="pf-jour bloc" data-du-jour><p><strong class="t-ligne">${ecrire(T("duJour.titre"))}</strong><span class="t-secondaire">${ecrire(T("duJour.plus", { pieces: n }))}</span></p>${bouton({ libelle: T("duJour.prendre", { pieces: n }), genre: "second", inactif: occupe(), attrs: { "data-prendre": true } })}</div>`;
   }
   const categories = () => `<div class="pf-categories" data-categories>${UI.choix({ nom: T("categories"), options: GENRES.map((id) => ({ id, libelle: T(`genres.${id}`) })), actif: genre })}</div>`;
 
@@ -187,7 +216,7 @@
     if (!zone) return;
     if (!zone.firstElementChild?.matches("[data-zone]")) zone.innerHTML = `<div data-zone="scene"></div><div data-zone="categories"></div><p class="hors-ecran" role="status" tabindex="-1" data-zone="attente"></p><div data-zone="objets"></div><div class="pf-gestes" role="status" data-zone="geste"></div>`;
     if (guest()) genre = "portrait";
-    const outils = document.querySelector("[data-outils]"), solde = data ? `<button type="button" class="pf-solde" data-solde aria-haspopup="dialog" aria-label="${esc(T("solde", { credits: enCredits(credits()) }))}">${icone("sparkle")}<span class="t-ligne">${ecrire(F().number(credits()))}</span></button>` : "";
+    const outils = document.querySelector("[data-outils]"), solde = data ? `<button type="button" class="pf-solde" data-solde aria-haspopup="dialog" aria-label="${esc(T(pieces() ? "soldePieces" : "solde", { credits: enCredits(credits()) }))}">${icone("sparkle")}<span class="t-ligne">${ecrire(F().number(credits()))}</span></button>` : "";
     if (outils && dits.solde !== solde) {
       const tenait = outils.contains(document.activeElement);
       outils.innerHTML = solde;
@@ -198,7 +227,7 @@
     poser("categories", guest() ? "" : categories());
     zone.toggleAttribute("data-sans-categories", guest());
     poser("attente", demande && !data && genre !== "portrait" ? esc(texte("commun.chargement")) : "");
-    poser("objets", `${objetsHtml()}${guest() ? `<div class="pf-invite"><p class="t-secondaire">${ecrire(T("sansCompte"))}</p>${bouton({ libelle: texte("profil.creer"), genre: "second", href: "/login?mode=signup&next=%2Fboutique" })}</div>` : ""}`);
+    poser("objets", `${guest() ? "" : duJourHtml()}${objetsHtml()}${guest() ? `<div class="pf-invite"><p class="t-secondaire">${ecrire(T("sansCompte"))}</p>${bouton({ libelle: texte("profil.creer"), genre: "second", href: "/login?mode=signup&next=%2Fboutique" })}</div>` : ""}`);
     poser("geste", gesteHtml());
     zone.setAttribute("aria-busy", "false");
   }
@@ -257,6 +286,22 @@
       }
     }
   }
+  /** Le serveur vérifie TITAN+ et le jour : demandé deux fois, il ne donne rien de plus. */
+  async function prendre() {
+    if (!navigator.onLine) return dire(T("refus.reseau"));
+    await envoyer(async (c) => {
+      let r = null;
+      try { r = await ecrireServeur(c, "titan_day_coins_claim_v1", {}); } catch { if (tient(c)) dire(T("duJour.echec")); return false; }
+      if (!r) return false;
+      const recu = Number(r.data?.coins) || 0;
+      data.credits = Number(r.data?.balance ?? data.credits);
+      if (gains) gains = { ...gains, ready: false };
+      Plus.recevoir(data, c);
+      dire(recu > 0 ? T("duJour.recu", { pieces: enCredits(recu) }) : T("duJour.deja"));
+      return false;
+    });
+    if (document.activeElement === document.body) curseur();
+  }
   function choisir() {
     const o = objets(genre).find((x) => x.id === essai), slot = genre;
     if (!o) return;
@@ -268,7 +313,7 @@
   async function debloquer() {
     const c = contexte(), slot = genre, o = objets(slot).find((x) => x.id === essai);
     if (!o || achat || occupe() || !tient(c) || dataDe !== c.owner) return;
-    if (!navigator.onLine) return dire(T("refus.reseauAchat"));
+    if (!navigator.onLine) return dire(pieces() ? T("reseauPieces") : T("refus.reseauAchat"));
     const reste = credits() - o.prix;
     achat = true;
     let oui = false;
@@ -288,9 +333,9 @@
   /** D'où viennent les crédits : la semaine et son plafond, puis les deux sources. */
   function ouvrirSolde() {
     const cap = Number(data?.week_credit_cap) || 960, gagnes = Number(data?.week_credits) || 0;
-    UI.feuille({ titre: T("mesCredits"), contenu: `<div class="pf-corps"><div class="pf-avancee">${UI.chiffre({ valeur: F().number(credits()), unite: T("unite"), taille: "grand" })}
-      ${UI.barre({ valeur: gagnes, max: cap, nom: T("semaine") })}<p class="t-secondaire">${ecrire(T(gagnes >= cap ? "plafond" : "gagnes", { n: F().number(gagnes), total: F().number(cap) }))}</p></div>
-      <div>${UI.rangee({ visuel: icone("bolt"), titre: T("parSeance"), detail: T("parSeanceDetail") })}${UI.rangee({ visuel: icone("calendar"), titre: T("semaineTenue"), detail: T("semaineTenueDetail") })}</div></div>` });
+    UI.feuille({ titre: pieces() ? T("mesPieces") : T("mesCredits"), contenu: `<div class="pf-corps"><div class="pf-avancee">${UI.chiffre({ valeur: F().number(credits()), unite: pieces() ? T("unitePieces") : T("unite"), taille: "grand" })}
+      ${gains ? "" : `${UI.barre({ valeur: gagnes, max: cap, nom: T("semaine") })}<p class="t-secondaire">${ecrire(T(gagnes >= cap ? "plafond" : "gagnes", { n: F().number(gagnes), total: F().number(cap) }))}</p>`}</div>
+      <div>${UI.rangee({ visuel: icone("bolt"), titre: T(gains ? "jourActif" : "parSeance"), detail: T(gains ? "jourActifDetail" : "parSeanceDetail") })}${UI.rangee({ visuel: icone("calendar"), titre: T("semaineTenue"), detail: gains?.week ? T("semainePieces", { pieces: enCredits(gains.week) }) : T("semaineTenueDetail") })}</div></div>` });
   }
 
   function brancher() {
@@ -307,6 +352,7 @@
       if ("solde" in b.dataset) return ouvrirSolde();
       if (!zone.contains(b)) return;
       if ("relire" in b.dataset) return relire();
+      if ("prendre" in b.dataset) return void prendre();
       if (b.dataset.geste) return void (b.dataset.geste === "choisir" ? choisir() : debloquer());
       // Toucher de nouveau l'objet porté mais prêté montre comment le garder.
       if (b.dataset.choix && !essai && b.getAttribute("aria-checked") === "true" && objets(genre).find((o) => o.id === b.dataset.choix)?.prete) { essai = b.dataset.choix; rendre(); }
@@ -315,6 +361,7 @@
     root.addEventListener("titan:account-changing", changer);
     root.addEventListener("titan:account-changed", () => void charger());
     root.addEventListener("titan:adventure-updated", rendre);
+    root.addEventListener("titan:flags-updated", () => { if (!pieces()) gains = null; rendre(); if (data && tient(contexte())) void lireGains(contexte()); });
   }
   let pret = false;
   function demarrer() {

@@ -22145,7 +22145,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            112
+            115
           ],
           "evidence": "literal"
         },
@@ -23771,7 +23771,7 @@
           "lines": [
             67,
             68,
-            164
+            160
           ],
           "evidence": "literal"
         },
@@ -24062,7 +24062,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            162
+            158
           ],
           "evidence": "literal"
         },
@@ -58971,7 +58971,22 @@
       "ratio": null,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [],
+      "usage": [
+        {
+          "source": "js/core/village-phrases.js",
+          "lines": [
+            1787
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-phrases.js",
+          "lines": [
+            1787
+          ],
+          "evidence": "literal"
+        }
+      ],
       "platform": "web",
       "distribution": "store-marketing-reference",
       "expectedDeliveredBytes": 0,
@@ -58987,7 +59002,10 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
+        "sourceEvidence": [
+          "js/core/village-phrases.js",
+          "mobile/src/core/web/village-phrases.js"
+        ]
       },
       "rpgUsage": false,
       "decision": "fix",
@@ -91431,7 +91449,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            112
+            115
           ],
           "evidence": "literal"
         },
@@ -93057,7 +93075,7 @@
           "lines": [
             67,
             68,
-            164
+            160
           ],
           "evidence": "literal"
         },
@@ -93348,7 +93366,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            162
+            158
           ],
           "evidence": "literal"
         },
@@ -120569,6 +120587,108 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/village/donnees.bin",
+      "family": "brand",
+      "bytes": 7075282,
+      "sha256": "2d5253f0a3a8f5c18f901fb7f530db0f6fa8b5e605ea8200320dd4d6560a3e79",
+      "version": "sha256:2d5253f0a3a8f5c18f901fb7f530db0f6fa8b5e605ea8200320dd4d6560a3e79",
+      "format": "bin",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/village.js",
+          "lines": [
+            9
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 7075282,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/village.js",
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/village/jeu.html",
+      "family": "brand",
+      "bytes": 1631256,
+      "sha256": "bbf9b7015bac19372ba158570247b9ec0e11dc5eb40fe96b25dc8cbae8b82ef4",
+      "version": "sha256:bbf9b7015bac19372ba158570247b9ec0e11dc5eb40fe96b25dc8cbae8b82ef4",
+      "format": "html",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            12
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1631256,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/docs/play-store/README.md",
       "family": "store-listing",
       "bytes": 1588,
@@ -120580,7 +120700,22 @@
       "ratio": null,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [],
+      "usage": [
+        {
+          "source": "js/core/village-phrases.js",
+          "lines": [
+            1787
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-phrases.js",
+          "lines": [
+            1787
+          ],
+          "evidence": "literal"
+        }
+      ],
       "platform": "native",
       "distribution": "store-marketing-reference",
       "expectedDeliveredBytes": 0,
@@ -120596,7 +120731,10 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
+        "sourceEvidence": [
+          "js/core/village-phrases.js",
+          "mobile/src/core/web/village-phrases.js"
+        ]
       },
       "rpgUsage": false,
       "decision": "fix",
@@ -120901,7 +121039,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98002,
-      "version": "sha256:697f339bc1f71dd3a56c27bd04da6b9c26b782fc0e1f609b948571b30dd65830",
+      "version": "sha256:d5863599acbed4a3ff4e748853e8d2d14a9ba1c9e85ddaa584bf0de321d29457",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -120953,8 +121091,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 26292,
-      "version": "sha256:3f34ec8b4761274580675bc3618dca42a7aa6c115e73f60ec39e8002cc9654b5",
+      "bytes": 26610,
+      "version": "sha256:6ae0214804f3abe71b2c419c32aca03c30fe2b1f004071476f4834aa0ffd1146",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121026,8 +121164,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 43541,
-      "version": "sha256:60a1170a1627a8ce47c89b553a4302f90f280b3c6be817a8c4b0275a84c9c361",
+      "bytes": 45797,
+      "version": "sha256:2526994f5324f2e2f0dcb26b729bd5824643788b146fdc0b3c5ee973abaf9b4f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121116,8 +121254,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 22805,
-      "version": "sha256:3136b0fb8dc4edda2a871869b6766d4ececf0f3877cbdb991faa97c69cf8b946",
+      "bytes": 26515,
+      "version": "sha256:6c5070a1574bc5349545556637a84a92fe7cd05e1f91b16746d54965f507a82c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -126532,12 +126670,27 @@
       "capture": null
     },
     {
+      "source": "js/app/traces-amis.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/trouvailles.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/update-password.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/village-etat.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/village.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -127347,6 +127500,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/session/ChoixPartage.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/session/ClimbingEditor.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -127373,6 +127531,11 @@
     },
     {
       "source": "mobile/src/screens/session/NewSession.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/PartageTrace.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -127633,6 +127796,16 @@
     },
     {
       "source": "mobile/src/screens/trouvailles/fin.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/village/Jeu.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/village/VillageAventure.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

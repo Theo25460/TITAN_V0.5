@@ -216,7 +216,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   const SITE = /titan-app|\bsite\b|\bwebsite\b|\bwebseite\b|https?:/i;
   assert.deepEqual(androidPlan("titan_plus").perks.filter((p) => SITE.test(p)), [], "the perks of the purchase card");
   const said = [...read("mobile/src/i18n/messages/profil.ts").matchAll(/"(profil\.offre\.avantages\.\w+)":\s*"([^"]*)"/g)];
-  assert.equal(said.length, 24, "eight advantage texts in three languages");
+  assert.equal(said.length, 27, "nine advantage texts in three languages");
   assert.deepEqual(said.filter(([, , text]) => SITE.test(text)).map(([, key, text]) => `${key} : ${text}`), []);
   // Each row of the offer has a destination in the application, and the file opens no web address.
   const screen = read("mobile/src/screens/settings/TitanPlusScreen.tsx"), offer = read("mobile/src/screens/settings/Offre.tsx");
@@ -225,6 +225,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   assert.deepEqual(listed, ids, "an advantage of the card without a destination");
   assert.match(screen, /navigate\("Routines"\)/);
   assert.match(screen, /navigate\("Laboratoire"\)/);
+  assert.match(screen, /navigate\("Atelier"\)/);
   assert.match(screen, /navigate\("Analyse", \{ kind: id === "bilans" \? "report" : "comparison" \}\)/);
   for (const [name, code] of [["Offre", offer], ["TitanPlusScreen", screen]]) assert.doesNotMatch(code, /Linking|siteUrl|openBrowser/, name);
 });
@@ -359,7 +360,7 @@ test("credits: the weekly reward of the server is the one the rules and the term
   assert.equal(frenchCatalogue()["community.events.claimCredits"], "Récupérer +{reward} crédits");
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, /crédits se gagnent uniquement avec les séances/, `${name}: a held week also earns credits`);
   assert.ok(page("legal_cgu.html").includes("ne s’achètent pas, ne se vendent pas, ne s’échangent pas"));
-  assert.match(offre, /testID="plus-fairplay">\{"Aucun avantage dans l’aventure ni dans les défis\."\}/);
+  assert.match(offre, /testID="plus-fairplay">\{village \? "Aucun avantage dans les défis ni dans les classements\." : "Aucun avantage dans l’aventure ni dans les défis\."\}/);
   assert.ok(page("titan-plus.html").includes("Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé"));
 });
 

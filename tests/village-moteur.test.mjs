@@ -37,7 +37,7 @@ test("rien n'est perdu en route : chaque export des sources est dans le module, 
     const source = await import(`../tools/grand-jeu/${chemin}`);
     const ailleurs = AILLEURS[chemin] || [];
     assert.deepEqual(Object.keys(exports).sort(), Object.keys(source).filter((nom) => !ailleurs.includes(nom)).sort(), chemin);
-    for (const nom of ailleurs) assert.ok(nom in source && nom in M["partage/phrases.mjs"], `${chemin} : ${nom} est redit dans partage/phrases.mjs`);
+    for (const nom of ailleurs) assert.ok(nom in source && nom in M["progression/phrases.mjs"], `${chemin} : ${nom} est redit dans progression/phrases.mjs`);
     for (const [nom, v] of Object.entries(source)) if (!ailleurs.includes(nom) && nom !== "Atlas") assert.equal(plat(exports[nom]), plat(v), `${chemin} : ${nom}`);
   }
   assert.ok(MODULES.every((m) => !/\b(document|window\.|fetch|localStorage|Date\.now|Math\.random)\b/.test(lire(m.fichier).replace(/typeof window[^\n]*/g, ""))), "ni page, ni réseau, ni horloge, ni hasard");
@@ -45,8 +45,8 @@ test("rien n'est perdu en route : chaque export des sources est dans le module, 
 
 test("un geste a une forme exacte ; le reste est refusé, et ce qui n'est pas ouvert le dit", () => {
   const { s } = vivreJusqua(neuf(), 1);
-  for (const x of [null, undefined, [], "batir", {}, { v: 3 }, { v: "constructor" }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: "constructor" }, { v: "batir", id: "tour", prix: 0 }, { v: "visite", jour: "2030-01-01" }, { v: "regarder" },
-    { v: "regarder", defenses: ["feu"] }, { v: "regarder", defenses: ["eau", "eau", "eau"] }, { v: "acheter", style: "cos_card_chalk" }, { v: "vivre", id: "joren-99" }]) assert.equal(code(() => V.agir(s, x)), "INCONNU", JSON.stringify(x));
+  for (const x of [null, undefined, [], "batir", {}, { v: 3 }, { v: "constructor" }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: "constructor" }, { v: "batir", id: "tour", prix: 0 }, { v: "visite", jour: "2030-01-01" }, { v: "regarder", defenses: ["eau"] },
+    { v: "poser" }, { v: "poser", piege: "filet" }, { v: "poser", piege: ["lanternes"] }, { v: "retirer", piege: "constructor" }, { v: "poser", id: "lanternes" }, { v: "acheter", style: "cos_card_chalk" }, { v: "vivre", id: "joren-99" }]) assert.equal(code(() => V.agir(s, x)), "INCONNU", JSON.stringify(x));
   for (const v of V.FERMES) assert.equal(code(() => V.agir(s, { v })), "FERME", v);
   assert.equal(code(() => V.agir(s, { v: "batir", id: "tour" })), "ok");
 });
@@ -68,9 +68,11 @@ test("les pièces : rien avant leur lundi, une fois après, et jamais deux fois 
 });
 
 test("laisser faire les habitants ne coûte rien, et l'écran ne repose plus la question", () => {
-  const faire = (s) => (s.attaque.arrive && s.attaque.arrive <= s.jour ? { v: "regarder", defenses: [] } : null);
-  let { s } = vivreJusqua(neuf(), 60, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x)));
-  for (let g = 8; !s.degats && g < 60; g++) s = vivreJusqua(neuf({ graine: g }), 40, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x))).s;
+  const faire = (s) => (s.attaque.arrive && s.attaque.arrive <= s.jour ? { v: "regarder" } : null);
+  // Un village grand et sans tour : les ombres passent.
+  const grand = (o) => ({ ...neuf(o), batiments: { auberge: 2, forge: 2, marche: 2, infirmerie: 1 } });
+  let { s } = vivreJusqua(grand(), 60, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x)));
+  for (let g = 8; !s.degats && g < 60; g++) s = vivreJusqua(grand({ graine: g }), 40, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x))).s;
   assert.ok(s.degats, "il faut des dégâts pour l'essai");
   const avant = s.pieces, r = V.agir(s, { v: "laisser" }).etat;
   assert.equal(r.pieces, avant);
@@ -103,13 +105,14 @@ test("ce qu'on raconte au retour : une arrivée, des pièces, un Effacé annonc�
 });
 
 test("les primes attendent la même date que les pièces : le geste réussit, rien n'est versé", () => {
-  const s = { ...neuf(), batiments: { auberge: 1, ecurie: 1, remparts: 3, forge: 3 }, avance: 10, trouvailles: 3, expeditions: [5], quete: { etat: "prise", but: 1, depuis: 5 }, visite: "2027-06-01" };
+  const s = { ...neuf(), batiments: { auberge: 1, ecurie: 1, tour: 3, remparts: 3 }, avance: 10, trouvailles: 3, expeditions: [5], quete: { etat: "prise", but: 1, depuis: 5 }, visite: "2027-06-01" };
   const primes = (x) => { const r = V.avancer(x, [], x.jour); return [r.etat.pieces - x.pieces, r.evenements.filter((e) => ["quete", "page"].includes(e.type)).map((e) => [e.type, e.n]), r.etat.trouvailles, r.etat.quete]; };
   assert.deepEqual(primes(s), [0, [["quete", 0], ["page", 0]], 4, null]);
   assert.deepEqual(primes({ ...s, paye: "2027-01-11" }), [0, [["quete", 0], ["page", 0]], 4, null], "la veille non plus");
   assert.deepEqual(primes({ ...s, paye: "2027-01-04" }), [100, [["quete", 60], ["page", 40]], 4, null]);
-  const attaquee = { ...s, attaque: { ...s.attaque, arrive: s.jour } }, defendre = (x) => V.agir(x, { v: "regarder", defenses: [V.approche(x).faible] }).etat.pieces - x.pieces;
-  assert.deepEqual([defendre(attaquee), defendre({ ...attaquee, paye: "2027-01-04" })], [0, 20]);
+  const attaquee = { ...s, attaque: { ...s.attaque, arrive: s.jour } }, defendre = (x, v = "regarder") => { const r = V.agir(x, { v }); return [r.etat.pieces - x.pieces, r.evenements[0].type, r.evenements[0].passent, r.evenements[0].n]; };
+  assert.deepEqual([defendre(attaquee), defendre({ ...attaquee, paye: "2027-01-04" })], [[0, "regarder", 0, 0], [V.GAGNEE, "regarder", 0, V.GAGNEE]]);
+  assert.deepEqual([defendre(attaquee, "pause"), defendre({ ...attaquee, paye: "2027-01-04" }, "pause")], [[0, "regarder", 0, 0], [V.GAGNEE, "regarder", 0, V.GAGNEE]], "se mettre au repos quand les ombres sont là les fait passer d'abord");
 });
 
 test("les expéditions : l'écurie les ouvre, trois jours actifs les ramènent, sans pas ni lieu", () => {
@@ -129,46 +132,47 @@ test("les expéditions : l'écurie les ouvre, trois jours actifs les ramènent, 
   assert.deepEqual([s.expeditions, s.trouvailles], [[], 1]);
 });
 
-test("les phrases courtes disent les mêmes nombres que les longues", async () => {
-  const longues = await import("../tools/grand-jeu/economie/phrases.mjs"), courtes = V.M["partage/phrases.mjs"];
-  const nombres = (t) => (t.match(/\d+(?: \d{3})*|1er/g) || []).sort();
-  const batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 };
-  for (const casses of [["tour"], ["marche", "tour", "forge"]]) for (const ferme of [true, false]) {
-    const s = { ...neuf(), batiments, degats: { choses: casses, reste: 3, ferme } };
-    assert.deepEqual(nombres(courtes.laisserFaire(s)), nombres(longues.laisserFaire(s)));
+test("les phrases disent les nombres des règles, jamais un trou", () => {
+  const dit = V.M["progression/phrases.mjs"], nombres = (t) => (t.match(/\d+(?: \d{3})*|1er/g) || []).sort(), batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 };
+  {
+    const s = { ...neuf(), batiments, malus: { quoi: "pacte", fin: "2027-02-01" } }, phrase = dit.malus(s);
+    assert.ok(phrase.includes("1er février"), phrase);
+    assert.doesNotMatch(phrase, /undefined|NaN|null/);
   }
-  for (const quoi of ["arret", "brume", "rancune", "pacte"]) {
-    const s = { ...neuf(), batiments, rafistoles: { tour: 1 }, malus: { quoi, id: "tour", fin: "2027-02-01" } }, dit = courtes.malus(s);
-    // La brume et sa balise se paient en Élan, un mot que seul l'Atlas affiche : la phrase courte dit la date.
-    assert.deepEqual(nombres(dit), quoi === "brume" ? ["1"] : nombres(longues.malus(s)), dit);
-    assert.doesNotMatch(dit, /undefined|NaN|null/);
+  assert.equal(dit.malus(neuf()), null);
+  // Une partie commencée avant peut porter un bâtiment à l'arrêt : il s'efface à la première lecture.
+  assert.equal(V.avancer({ ...neuf(), malus: { quoi: "arret", id: "tour", fin: "2027-12-01" } }, [], neuf().jour).etat.malus, null);
+  assert.deepEqual(nombres(dit.signerPacte()), [String(V.M["economie/malus.mjs"].MALUS.pacte.jours / 7)]);
+  // Trois vagues : sans rien, avec une tour, avec des pièges. La phrase, la prévision et ce que joue la règle sont d'accord.
+  for (const [b, pieges] of [[{ auberge: 2, forge: 1 }, []], [{ tour: 3, remparts: 3 }, []], [{ auberge: 3, forge: 3, marche: 2 }, ["braises", "lanternes"]]]) {
+    const n = neuf(), s = { ...n, batiments: b, attaque: { ...n.attaque, faites: 4, arrive: n.jour }, progres: { ...n.progres, pieges } }, p = V.prevision(s), e = V.agir(s, { v: "regarder" }).evenements.find((x) => x.type === "regarder");
+    assert.deepEqual([e.ombres, e.passent, e.choses], [p.ombres, p.passent, p.choses]);
+    assert.ok(dit.approche(s).startsWith(String(p.ombres)), dit.approche(s));
+    assert.equal(nombres(dit.prevue(s)).join(), p.cout ? String(p.cout) : "", dit.prevue(s));
   }
-  assert.equal(courtes.malus(neuf()), null);
-  assert.deepEqual(nombres(courtes.signerPacte()), nombres(longues.signerPacte()));
 });
 
-test("les nombres des phrases courtes sont ceux que les règles appliquent ensuite", () => {
-  const courtes = V.M["partage/phrases.mjs"], nombres = (t) => (t.match(/\d+(?: \d{3})*/g) || []).map((n) => Number(n.replace(/ /g, "")));
-  const depart = (casses, ferme) => ({ ...neuf({ pieces: 9000 }), batiments: { tour: 3, forge: 2, marche: 1, remparts: 2 }, degats: { choses: casses, semaine: "2027-01-04", reste: 3, ferme } });
-  for (const casses of [["tour"], ["marche", "tour", "forge"]]) for (const ferme of [true, false]) {
-    const s = depart(casses, ferme), dit = nombres(courtes.laisserFaire(s));
-    const repare = V.agir(s, { v: "reparer" }).etat, laisse = V.agir(s, { v: "laisser" }).etat;
-    // Payer tout de suite coûte le second prix annoncé ; laisser faire ne coûte rien ce jour-là.
-    assert.equal(9000 - repare.pieces, dit.at(-1));
-    assert.equal(laisse.pieces, 9000);
-    // Le village rouvre après le nombre annoncé de semaines où l'on bouge, celle des dégâts non comprise ; tout finit par tenir debout.
+test("les nombres des phrases sont ceux que les règles appliquent ensuite", () => {
+  const dit = V.M["progression/phrases.mjs"], nombres = (t) => (t.match(/\d+(?: \d{3})*/g) || []).map((n) => Number(n.replace(/ /g, "")));
+  const batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 };
+  for (const casses of [["tour"], ["marche", "tour", "forge"], ["cloture"]]) {
+    const s = { ...neuf({ pieces: 9000 }), batiments, degats: { choses: casses, semaine: "2027-01-04", reste: 1, ferme: false } }, plusTard = nombres(dit.laisserFaire(s)), laisse = V.agir(s, { v: "laisser" }).etat;
+    assert.equal(9000 - V.agir(s, { v: "reparer" }).etat.pieces, V.note(s), "tout réparer coûte la note");
+    assert.equal(laisse.pieces, 9000, "laisser faire est gratuit");
+    // Rien ne ferme : on bâtit pendant que les habitants réparent. Une chose par semaine où l'on bouge, et tout finit par tenir debout.
+    assert.notEqual(V.empeche(V.avancer(laisse, [{ jour: laisse.jour, minutes: 30, cree: laisse.jour }], laisse.jour).etat, "auberge", laisse.jour), "ABIME");
     const seances = [];
-    let s2 = laisse, fermees = 0;
-    for (let n = 7; s2.degats && n < 120; n += 7) { const jour = jourN("2027-01-04", n); seances.push({ jour, minutes: 30, cree: jour }); if (s2.degats.ferme) fermees++; s2 = V.avancer(s2, seances, jour).etat; }
+    let s2 = laisse, semaines = 0;
+    for (let n = 7; s2.degats && n < 120; n += 7) { const jour = jourN("2027-01-04", n); seances.push({ jour, minutes: 30, cree: jour }); semaines++; s2 = V.avancer({ ...s2, attaque: { ...s2.attaque, arrive: null } }, seances, jour).etat; }
     assert.equal(s2.degats, null);
-    assert.equal(fermees, ferme ? dit[0] : 0);
-    // Remettre à neuf coûte alors le premier prix annoncé.
-    let remis = { ...s2, pieces: 9000, attaque: { ...s2.attaque, arrive: null }, degats: null };
+    assert.equal(semaines, casses.length);
+    // Remettre à neuf coûte alors le prix annoncé.
+    let remis = { ...s2, pieces: 9000, attaque: { ...s2.attaque, arrive: null } };
     for (const id of Object.keys(remis.rafistoles)) remis = V.agir(remis, { v: "finir", id }).etat;
-    assert.equal(9000 - remis.pieces, dit.at(-2));
+    assert.equal(9000 - remis.pieces, plusTard.at(-1) || 0);
   }
   // Le pacte : la durée annoncée est celle que la règle écrit.
   const { s } = vivreJusqua(neuf(), 70, (d) => d % 3 === 0), jour = jourN(s.ouvert, 69);
   const pacte = V.agir({ ...s, malus: null, degats: null, attaque: { ...s.attaque, arrive: null }, batiments: { tour: 1, auberge: 1, remparts: 2 } }, { v: "pactiser" }).etat;
-  assert.equal(nombre(pacte.malus.fin) - nombre(jour), nombres(courtes.signerPacte())[0] * 7);
+  assert.equal(nombre(pacte.malus.fin) - nombre(jour), nombres(dit.signerPacte())[0] * 7);
 });

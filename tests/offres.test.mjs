@@ -37,7 +37,7 @@ test("être suivi, la Communauté et l'XP sont les mêmes pour tous", () => {
 });
 test("drapeau fermé, en retard ou inconnu : la ligne n'est pas promise", () => {
   const attente = O.LIGNES.filter((l) => l.drapeau).map((l) => l.id);
-  assert.deepEqual(attente, ["laboratoire", "series", "rapports"]);
+  assert.deepEqual(attente, ["laboratoire", "piecesDuJour", "series", "rapports"]);
   assert.deepEqual(O.lignes().filter((l) => attente.includes(l.id)), []);
   assert.deepEqual(O.lignes(null, () => undefined).length, O.lignes().length);
   assert.equal(O.donne("laboratoire", "titan_plus"), false);
@@ -82,7 +82,7 @@ test("l'application lit la même matrice, et ne propose que ce que la matrice do
   // Aucun nombre d'une offre écrit à la main dans les trois langues : ils viennent de la matrice.
   for (const [ligne, cle] of textes.matchAll(/"(profil\.offre\.avantages\.[\w]+)": .*/g)) assert.doesNotMatch(ligne.replace("TITAN+", ""), /\d/, cle);
   // Les pièces prêtées ne se comprennent pas hors du jeu : elles sont dans le tableau de /titan-plus et dans ce qui s'arrête, pas ici.
-  assert.doesNotMatch(offre, /pieces/);
+  assert.doesNotMatch(offre, /\bpieces\b/); // les pièces d'apparence prêtées, pas celles du jour
   for (const id of ["routines", "vues"]) assert.match(offre, new RegExp(`Offres\\.nombre\\("${id}", "titan_plus"\\)`), id);
   assert.match(offre, /useServerFlag\("screens\.laboratoire"\)/);
   assert.match(feuille, /Offres\.changement\(/);

@@ -14,7 +14,7 @@ import { isOnline, onReconnect } from "../lib/network";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { ownerRpc } from "./api";
 import { useAuth, useOwner } from "./auth";
-import { flagsKey, flagsQuery } from "./flags";
+import { flagIn, flagsKey, flagsQuery } from "./flags";
 import { queryClient } from "./queryClient";
 
 export const ATLAS_FLAG = "screens.atlas";
@@ -116,7 +116,7 @@ function send(owner: string, read = false): Promise<void> {
 }
 
 /* ---------- What the screens use ---------- */
-const openFor = (owner: string) => !missing && queryClient.getQueryData<{ flags?: Record<string, boolean> }>(flagsKey(owner))?.flags?.[ATLAS_FLAG] === true;
+const openFor = (owner: string) => !missing && flagIn(queryClient.getQueryData<{ flags?: Record<string, boolean> }>(flagsKey(owner))?.flags, ATLAS_FLAG);
 /** An account never read on this phone, and no answer: the old map stays for a player the phone knows (its copy: `keys.adventure`, data/hooks.ts). */
 const unreachable = (owner: string) => front(owner) && store.statut === "erreur" && !store.partie
   && !!queryClient.getQueryData<{ campaigns?: { chapter: number }[] } | null>(["adventure", owner])?.campaigns?.some((c) => c.chapter > 0);
@@ -148,7 +148,7 @@ export const vueAtlas = (owner: string) => (front(owner) ? store.vue : null);
 function useAtlasPermis(): boolean {
   const owner = useOwner(), q = useQuery({ ...flagsQuery(owner), enabled: false }, queryClient);
   useSyncExternalStore(subscribe, () => store.statut);
-  return q.data?.flags?.[ATLAS_FLAG] === true && !missing;
+  return flagIn(q.data?.flags, ATLAS_FLAG) && !missing;
 }
 /** The screens show the Atlas: it is open, and there is something to show or no old map to keep. */
 export function useAtlasOuvert(): boolean {

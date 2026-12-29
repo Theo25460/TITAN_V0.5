@@ -2,13 +2,14 @@
    Le cadre n'a ni le compte, ni la session, ni le stockage du site : il reçoit l'état du village et demande des gestes. Ce qu'il envoie est tenu
    pour hostile : une forme inconnue, une clé de trop, un texte trop long, et le message est ignoré. Rien n'est repris tel quel : le message lu est
    reconstruit. Les règles (js/core/village-moteur.js), puis le serveur, jugent ensuite le geste.
-   Le jeu dit :   pret · geste { n, action } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
-   La page dit :  etat { … } · refus { n, code } */
+   Le jeu dit :   pret · debout { dessine } · geste { n, action } · parler { id } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
+   La page dit :  donnees { octets, part } puis { fin } · etat { … } · refus { n, code, phrase } · parole { id, texte }
+   « pret » : le programme est là, il attend ses données et l'état. « debout » : le village est à l'écran, avec les bâtiments qu'il sait dessiner. Le détail est dans tools/village/CONTRAT-JEU.md. */
 (function (root) {
   "use strict";
   const SIGNE = "titan-village", VERSION = 1;
   /** Ce que le jeu peut faire ouvrir à la page : ses feuilles, ou l'écran d'une séance. Jamais une adresse. */
-  const QUOI = Object.freeze(["seance", "batir", "defendre", "reparer", "gens", "quete", "autres", "liste"]);
+  const QUOI = Object.freeze(["seance", "batir", "vague", "reparer", "gens", "quete", "autres", "liste"]);
   const NOM = /^[a-z][a-z0-9-]{0,47}$/, DITE = /^[a-z0-9/-]{1,80}$/, N_MAX = 1e9;
 
   const objet = (x) => Boolean(x) && typeof x === "object" && !Array.isArray(x) && [Object.prototype, null].includes(Object.getPrototypeOf(x));
@@ -16,14 +17,16 @@
   const nom = (x) => typeof x === "string" && NOM.test(x);
   const noms = (x, max) => Array.isArray(x) && x.length <= max && x.every(nom);
 
-  /** Un geste a un verbe, et au plus un identifiant, un style ou des défenses. Le sens, lui, est jugé par les règles. */
+  /** Un geste a un verbe, et au plus un identifiant, un style ou un piège. Le sens, lui, est jugé par les règles. */
   function geste(a) {
-    if (!objet(a) || !cles(a, ["v", "id", "style", "defenses"]) || !nom(a.v)) return null;
-    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("defenses" in a && !noms(a.defenses, 2))) return null;
-    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("defenses" in a && { defenses: [...a.defenses] }) };
+    if (!objet(a) || !cles(a, ["v", "id", "style", "piege"]) || !nom(a.v)) return null;
+    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("piege" in a && !nom(a.piege))) return null;
+    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("piege" in a && { piege: a.piege }) };
   }
   const CORPS = {
     pret: () => ({}),
+    debout: (m) => (noms(m.dessine, 24) ? { dessine: [...m.dessine] } : null),
+    parler: (m) => (nom(m.id) ? { id: m.id } : null),
     panne: () => ({}),
     geste(m) { const action = geste(m.action); return Number.isInteger(m.n) && m.n >= 0 && m.n <= N_MAX && action ? { n: m.n, action } : null; },
     ouvrir: (m) => (QUOI.includes(m.quoi) ? { quoi: m.quoi } : null),
@@ -32,7 +35,7 @@
       return { ...("change" in m && { change: m.change }), ...("surprises" in m && { surprises: [...m.surprises] }), ...("dite" in m && { dite: m.dite }), ...("nouvelles" in m && { nouvelles: true }) };
     },
   };
-  const PORTE = { pret: [], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], vu: ["change", "surprises", "dite", "nouvelles"] };
+  const PORTE = { pret: [], debout: ["dessine"], parler: ["id"], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], vu: ["change", "surprises", "dite", "nouvelles"] };
 
   /** Un message du jeu, reconstruit, ou null. */
   function lire(data) {

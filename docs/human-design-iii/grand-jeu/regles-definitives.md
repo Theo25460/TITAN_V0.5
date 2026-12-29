@@ -29,6 +29,8 @@ Le code de référence est dans `tools/grand-jeu/economie/`. En cas de doute, c'
 
 ## Bâtir
 
+**Prix remplacés le 29/12/2026** pour les niveaux 2 et 3 : 30 % de plus, dans `progression.md`, B1. Ce tableau reste celui de `economie/`.
+
 Un travail par semaine, une semaine où l'on a bougé. Fini tout de suite, annulable le jour même. Le niveau 2 s'ouvre après 5 travaux, le niveau 3 après 14.
 
 | Bâtiment | Niveau 1 | Niveau 2 | Niveau 3 | Effet |
@@ -40,11 +42,13 @@ Un travail par semaine, une semaine où l'on a bougé. Fini tout de suite, annul
 | Écurie | 180 | 700 | 1 150 | une expédition ; on choisit où ; deux à la fois |
 | Infirmerie | 200 | 670 | 1 080 | réparer coûte 20 ; 35 ; 50 % de moins |
 | Tanière du renard | 230 | 620 | 1 030 | un tour ; une piste ; un tour à deux |
-| Marché | 250 | 720 | 1 130 | 4 ; 6 ; 8 styles par semaine |
+| Marché | 250 | 720 | 1 130 | 2 ; 4 ; 8 styles par semaine |
 
-Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720. L'Atelier garde ses prix. Un style se rend une fois, dans les sept jours. Aucun ne change le jeu.
+Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720. À l'ouverture, seulement 12 couleurs, 4 parures de renard et 4 capes. L'Atelier garde ses prix. Un style se rend une fois, dans les sept jours. Aucun ne change le jeu.
 
 ## Se défendre
+
+**Remplacé le 29/12/2026** par les vagues d'ombres : `progression.md`, B5 et suivants. Les effets de la tour, des remparts et de la forge aussi. Ce qui suit ne décrit plus que `economie/`.
 
 - Le premier Effacé vient après 4 jours actifs. Les suivants : 2 jours actifs et 7 jours de calendrier au moins. Annoncé 2 jours avant. Un sur quatre est un géant.
 - Son coup : 40, plus 5 par travail fini, une fois et demie pour un géant. La bonne défense en arrête la moitié.

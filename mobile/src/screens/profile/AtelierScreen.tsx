@@ -16,6 +16,7 @@ import { CARD_STYLES, MAP_OVERLAYS } from "../../core/cosmetics";
 import { worldImages } from "../../core/images";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { montant, useGains, usePieces } from "../../data/gains";
 import { keys, useAdventure, useAdventureAction, useAtelier, useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -43,14 +44,13 @@ type Objet = { id: string; nom: string; dessin: string; etat: Etat; prix: number
 const plusOffered = () => Platform.OS !== "ios" || IOS_BILLING_BUILD;
 // i18n-dynamic: "profil.objets.genres."
 const nomGenre = (g: Genre) => t(`profil.objets.genres.${g}` as MessageKey);
-const enCredits = (n: number) => t("profil.credits", { count: n, n: Format.number(n) });
 /** Un ancien serveur n'a pas de champ « permanent » : un achat y est déjà définitif. */
 const definitif = (i: api.AtelierItem) => (typeof i.permanent === "boolean" ? i.permanent : i.owned && i.unlock !== "plus" && !i.plus_access);
 
-function mention(o: Objet) {
+function mention(o: Objet, pieces: boolean) {
   if (o.etat === "porte") return t("profil.objets.porte");
   if (o.etat === "acquis") return t("profil.objets.aToi");
-  if (o.etat === "credits") return enCredits(o.prix);
+  if (o.etat === "credits") return montant(o.prix, pieces);
   if (o.etat === "niveau") return t("common.level", { level: o.niveau });
   return o.etat === "ferme" ? t("profil.objets.ferme") : "TITAN+";
 }
@@ -75,6 +75,8 @@ export function AtelierScreen() {
   const [envoi, setEnvoi] = useState(false);
   const [credits, setCredits] = useState(false);
   const a = q.data;
+  // From the Monday of the village: the amounts come from the server, and the balance is called by its name in the village.
+  const pieces = usePieces(), gains = useGains(), enCredits = (n: number) => montant(n, pieces);
   const qui = useRef(owner);
   qui.current = owner;
   useEffect(() => { setEssai(null); setEnvoi(false); setCredits(false); }, [owner]);
@@ -82,11 +84,11 @@ export function AtelierScreen() {
   const solde = a?.credits;
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: () => (solde === undefined ? null : (
-      <Tap onPress={() => setCredits(true)} accessibilityLabel={t("profil.objets.solde", { credits: enCredits(solde) })} style={styles.solde} testID="atelier-credits">
+      <Tap onPress={() => setCredits(true)} accessibilityLabel={t(pieces ? "profil.objets.soldePieces" : "profil.objets.solde", { credits: enCredits(solde) })} style={styles.solde} testID="atelier-credits">
         <Icon name="sparkle" size={20} color={colors.tx2} /><Txt as="row">{Format.number(solde)}</Txt>
       </Tap>
     )) });
-  }, [navigation, solde]);
+  }, [navigation, solde, pieces]);
 
   const avatar = adventure?.avatar ?? "scout", level = adventure?.level ?? a?.level ?? 1;
   const apparence = a?.appearance ?? (profile?.appearance as Record<string, string> | undefined) ?? {};
@@ -129,7 +131,7 @@ export function AtelierScreen() {
   };
   /** Débloquer : une question, puis le serveur décide. Sans réseau, rien ne s'ouvre et rien n'est débité. */
   const debloquer = (o: Objet) => {
-    if (!online) return dire({ text: t("profil.objets.reseauAchat") });
+    if (!online) return dire({ text: t(pieces ? "profil.objets.reseauPieces" : "profil.objets.reseauAchat") });
     const slot = genre, pour = owner, reste = (a?.credits ?? 0) - o.prix;
     Alert.alert(t("profil.objets.question", { nom: o.nom }), t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }), [
       { text: t("common.cancel"), style: "cancel" },
@@ -154,7 +156,7 @@ export function AtelierScreen() {
       </View>
     </View>
   );
-  const geste = vu && essai === vu.id && !(vu.etat === "porte" && !vu.prete) ? <Geste o={vu} credits={a?.credits ?? 0} level={level} logs={active} envoi={envoi} onChoisir={() => choisir(vu)} onDebloquer={() => debloquer(vu)} onPlus={() => navigation.navigate("TitanPlus")} /> : undefined;
+  const geste = vu && essai === vu.id && !(vu.etat === "porte" && !vu.prete) ? <Geste o={vu} pieces={pieces} estime={!gains} credits={a?.credits ?? 0} level={level} logs={active} envoi={envoi} onChoisir={() => choisir(vu)} onDebloquer={() => debloquer(vu)} onPlus={() => navigation.navigate("TitanPlus")} /> : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -162,8 +164,8 @@ export function AtelierScreen() {
         {[
           entete,
           <View key="objets" style={styles.corps}>
-            {/* E3, iPhone only: the optional rewarded ad (server switch ads.ios.rewarded). Renders nothing anywhere else. */}
-            {Platform.OS === "ios" ? <RpgBonusCard /> : null}
+            {/* E3: the optional rewarded ad on iPhone (server switch ads.ios.rewarded), or the same coins without an ad for TITAN+. Renders nothing anywhere else. */}
+            <RpgBonusCard />
             {genre !== "portrait" && q.isLoading && !a ? <Skeleton rows={4} />
               : genre !== "portrait" && !a ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />
                 : liste.length ? (
@@ -171,11 +173,11 @@ export function AtelierScreen() {
                     {liste.map((o) => {
                       const choisi = o === vu;
                       return (
-                        <Tap key={o.id} onPress={() => setEssai(o.id)} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={`${o.nom}, ${mention(o)}`} testID={`atelier-preview-${o.id}`}
+                        <Tap key={o.id} onPress={() => setEssai(o.id)} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={`${o.nom}, ${mention(o, pieces)}`} testID={`atelier-preview-${o.id}`}
                           style={[styles.objet, { width: fontScale > LARGE || width < ETROIT ? "50%" : "33.33%" }, choisi && styles.choisi]}>
                           <View style={styles.vue} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Vignette person={owner} genre={genre} o={o} avatar={avatar} monde={monde} /></View>
                           <Txt as="row" center>{o.nom}</Txt>
-                          <View style={styles.mention}>{o.etat === "porte" ? <Icon name="check" size={16} color={colors.tx} strokeWidth={2} /> : null}<Txt as="secondary" center>{mention(o)}</Txt></View>
+                          <View style={styles.mention}>{o.etat === "porte" ? <Icon name="check" size={16} color={colors.tx} strokeWidth={2} /> : null}<Txt as="secondary" center>{mention(o, pieces)}</Txt></View>
                         </Tap>
                       );
                     })}
@@ -184,15 +186,17 @@ export function AtelierScreen() {
           </View>,
         ]}
       </Screen>
-      <LocalSheet visible={credits && !!a} onClose={() => setCredits(false)} title={t("profil.objets.mesCredits")}>
+      <LocalSheet visible={credits && !!a} onClose={() => setCredits(false)} title={t(pieces ? "profil.objets.mesPieces" : "profil.objets.mesCredits")}>
         {a ? (
           <View style={{ gap: 12 }}>
-            <Figure size="mid" value={Format.number(a.credits)} unit={t("profil.objets.unite")} />
+            <Figure size="mid" value={Format.number(a.credits)} unit={t(pieces ? "profil.objets.unitePieces" : "profil.objets.unite")} />
+            {gains ? null : <>
             <Progress value={a.week_credits} max={a.week_credit_cap} label={t("profil.objets.semaine")} />
             <Txt as="secondary">{a.week_credits >= a.week_credit_cap ? t("profil.objets.plafond", { total: Format.number(a.week_credit_cap) }) : t("profil.objets.gagnes", { n: Format.number(a.week_credits), total: Format.number(a.week_credit_cap) })}</Txt>
+            </>}
             <View>
-              <ListRow title={t("profil.objets.parSeance")} detail={t("profil.objets.parSeanceDetail")} />
-              <ListRow title={t("profil.objets.semaineTenue")} detail={t("profil.objets.semaineTenueDetail")} last />
+              <ListRow title={t(gains ? "profil.objets.jourActif" : "profil.objets.parSeance")} detail={t(gains ? "profil.objets.jourActifDetail" : "profil.objets.parSeanceDetail")} />
+              <ListRow title={t("profil.objets.semaineTenue")} detail={gains?.week ? enCredits(gains.week) : t("profil.objets.semaineTenueDetail")} last />
             </View>
           </View>
         ) : null}
@@ -252,10 +256,11 @@ const parSeance = (logs: { xp?: number | null }[]) => {
 };
 
 /** Ce qu'on peut faire de l'objet essayé, en une phrase et un bouton. Un objet hors de portée dit ce qu'il manque. */
-function Geste({ o, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus }: { o: Objet; credits: number; level: number; logs: { xp?: number | null }[]; envoi: boolean; onChoisir: () => void; onDebloquer: () => void; onPlus: () => void }) {
+function Geste({ o, pieces, estime, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus }: { o: Objet; pieces: boolean; estime: boolean; credits: number; level: number; logs: { xp?: number | null }[]; envoi: boolean; onChoisir: () => void; onDebloquer: () => void; onPlus: () => void }) {
   const reste = credits - o.prix, garder = o.prete && o.vendu && reste >= 0;
+  const enCredits = (n: number) => montant(n, pieces);
   const phrase = o.prete ? (garder ? t("profil.objets.garderPour", { prix: enCredits(o.prix) }) : t("profil.objets.prete"))
-    : o.etat === "credits" ? (reste >= 0 ? t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }) : t("profil.objets.manque", { prix: enCredits(-reste), seances: t("common.sessions", { count: Math.ceil(-reste / parSeance(logs)) }) }))
+    : o.etat === "credits" ? (reste >= 0 ? t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }) : !estime ? t("profil.objets.manquePieces", { prix: enCredits(-reste) }) : t("profil.objets.manque", { prix: enCredits(-reste), seances: t("common.sessions", { count: Math.ceil(-reste / parSeance(logs)) }) }))
       : o.etat === "niveau" ? t("profil.objets.encoreNiveaux", { count: Math.max(1, o.niveau - level) })
         : o.etat === "plus" ? t("profil.objets.avecPlus") : "";
   const choisir = o.etat === "acquis" || o.etat === "prete" ? <Button label={t("profil.objets.choisir")} loading={envoi} onPress={onChoisir} testID="atelier-choisir" /> : null;

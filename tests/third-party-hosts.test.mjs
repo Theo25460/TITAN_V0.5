@@ -64,6 +64,8 @@ test('the Content-Security-Policy matches the inventory: every host and every sc
       for (const source of sources) {
         if (/^(https?|wss?):$/i.test(source)) cspOpen.add(`${name} ${source.toLowerCase()}`);
         else for (const host of hostsIn(source)) cspHosts.add(host);
+        // Compiled WebAssembly is not text run as code; only the isolated village frame, which reaches no network, may use it.
+        if (source === "'wasm-unsafe-eval'" && policy.startsWith("sandbox allow-scripts; default-src 'none';") && policy.endsWith("connect-src 'none'")) continue;
         if (/unsafe-eval/.test(source)) assert.fail("the CSP must not allow 'unsafe-eval'");
       }
     }

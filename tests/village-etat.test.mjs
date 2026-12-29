@@ -79,9 +79,9 @@ test("sans compte : le village naît, se bâtit sans réseau, et le solde montr�
   const f = page({ id: VISITEUR, history: [seance(0)] });
   await f.E.relire();
   const v = f.E.vue();
-  assert.deepEqual([v.etat.ouvert, v.etat.pieces, f.V.etapesEnMain(v.etat)], [LUNDI, 200, 1]);
+  assert.deepEqual([v.etat.ouvert, v.etat.pieces, f.V.etapesEnMain(v.etat)], [LUNDI, 200, 2]);
   f.E.agir({ v: "batir", id: "tour" });
-  assert.equal(f.E.vue().etat.progres.etapes, 1);
+  assert.equal(f.E.vue().etat.progres.etapes, 2);
   assert.ok(f.E.vue().etat.pieces < 200); assert.equal(f.w.state.user.credits, f.E.vue().etat.pieces);
   assert.equal(refuse(() => f.E.agir({ v: "batir", id: "remparts" })), "BOUGER");
   assert.deepEqual(f.appels, []);
@@ -105,11 +105,11 @@ test("avec un compte : le geste s'affiche avant la réponse, part avec son jour,
   assert.equal(f.E.statut(), "pret");
   f.etat.reponsePerdue = true;
   f.E.agir({ v: "batir", id: "tour" });
-  assert.deepEqual([f.E.vue().etat.progres.etapes, f.E.vue().attend, f.srv.etat.progres.etapes], [1, 1, 0]);
+  assert.deepEqual([f.E.vue().etat.progres.etapes, f.E.vue().attend, f.srv.etat.progres.etapes], [2, 1, 0]);
   await calme();
-  assert.deepEqual([f.srv.etat.progres.etapes, f.E.statut(), f.E.vue().attend], [1, "attend", 1]);
+  assert.deepEqual([f.srv.etat.progres.etapes, f.E.statut(), f.E.vue().attend], [2, "attend", 1]);
   await f.E.relire();
-  assert.deepEqual([f.srv.etat.progres.etapes, f.E.vue().etat.progres.etapes, f.E.vue().attend, f.E.vue().etat.pieces], [1, 1, 0, f.srv.pieces]);
+  assert.deepEqual([f.srv.etat.progres.etapes, f.E.vue().etat.progres.etapes, f.E.vue().attend, f.E.vue().etat.pieces], [2, 2, 0, f.srv.pieces]);
   assert.deepEqual(f.appels.filter((x) => x.startsWith("batir")), [`batir ${LUNDI}`, `batir ${LUNDI}`]);
   assert.equal(f.w.state.user.credits, f.srv.pieces, "une seule monnaie");
 });
@@ -164,7 +164,7 @@ test("les séances d'abord : un geste attend que la séance dont il dépend soit
   assert.deepEqual([f.E.statut(), f.E.vue().attend, f.appels], ["attend", 1, ["lire"]]);
   f.envoyer("titan:history-updated");
   await calme();
-  assert.deepEqual([f.srv.etat.progres.etapes, f.E.vue().attend], [1, 0]);
+  assert.deepEqual([f.srv.etat.progres.etapes, f.E.vue().attend], [2, 0]);
   // Une séance refusée pour de bon ne retient pas le village.
   attente.push({ ownerId: COMPTE, status: "error" });
   await f.E.relire();
@@ -201,16 +201,16 @@ test("ce qui a été vu se partage entre les appareils ; un refus de cette liste
   a.bouger(0); a.E.aVu({ dite: "joren/pluie/def" });
   a.E.agir({ v: "batir", id: "tour" });
   await calme();
-  assert.deepEqual([a.E.statut(), srv.etat.progres.etapes, a.partie().vuAttend], ["pret", 1, false]);
+  assert.deepEqual([a.E.statut(), srv.etat.progres.etapes, a.partie().vuAttend], ["pret", 2, false]);
 });
 
 test("un appareil qui n'a qu'une partie du journal ne retire rien de ce que le compte a compté", async () => {
   const f = page();
   for (let n = 0; n < 4; n++) { f.srv.jour = f.horloge.n = n; f.srv.seances.push(seance(n)); await f.E.relire(); }
-  assert.equal(f.V.etapesEnMain(f.E.vue().etat), 4, "aucune séance n'est sur l'appareil");
+  assert.equal(f.V.etapesEnMain(f.E.vue().etat), 8, "aucune séance n'est sur l'appareil");
   f.srv.jour = f.horloge.n = 4; f.etat.panne = true; f.w.state.history.push(seance(4));
   await f.E.relire();
-  assert.equal(f.V.etapesEnMain(f.E.vue().etat), 5, "la séance d'aujourd'hui s'ajoute, sans réseau");
+  assert.equal(f.V.etapesEnMain(f.E.vue().etat), 10, "la séance d'aujourd'hui s'ajoute, sans réseau");
 });
 
 test("ce qui a changé se raconte une fois : une arrivée, même si elle a eu lieu hors de l'écran", async () => {

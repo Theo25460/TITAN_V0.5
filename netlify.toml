@@ -1201,6 +1201,7 @@ status = 200
 # The village game (js/app/village.js) runs in a frame that the browser treats as another origin: "sandbox" without allow-same-origin, in the
 # frame's attribute and again here, so that this address opened alone is isolated too. This rule covers /village/ only; the site's own rule
 # above does not change. The files are public and hold no data: an isolated origin has no name, so they answer to any origin.
+# The game reaches no network at all: the page that shows it hands it its data. It decodes its shapes and textures with WebAssembly in a worker.
 [[headers]]
   for = "/village/*"
   [headers.values]
@@ -1210,7 +1211,7 @@ status = 200
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "public, max-age=0, must-revalidate"
-    Content-Security-Policy = "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'"
+    Content-Security-Policy = "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src data:; font-src data:; worker-src blob:; connect-src 'none'"
 
 [[headers]]
   for = "/sitemap.xml"

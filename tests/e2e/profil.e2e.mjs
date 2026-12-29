@@ -389,6 +389,17 @@ test("TITAN+ : le laboratoire n'est promis que si son drapeau est ouvert, même 
   await page.locator('[data-avantage="laboratoire"]').waitFor();
   assert.equal(await page.locator("[data-avantage]").count(), 5);
 });
+test("TITAN+ : les pièces du jour ne sont promises que si le village est ouvert ; la phrase d'équité suit", async (t) => {
+  const { page } = await compte(t, "regulier", "/profile#titan-plus");
+  const offre = page.locator('[data-plus="offre"]');
+  await offre.waitFor();
+  assert.doesNotMatch(await offre.innerText(), /pièces du jour/i);
+  assert.match(await offre.innerText(), /Aucun avantage dans l’aventure ni dans les défis\./);
+  await page.evaluate(() => { const vrai = window.titanFlags.enabled; window.titanFlags.enabled = (cle, sinon) => (cle === "screens.village" ? true : vrai.call(window.titanFlags, cle, sinon)); window.dispatchEvent(new CustomEvent("titan:flags-updated")); });
+  await page.locator('[data-avantage="piecesDuJour"]').waitFor();
+  assert.match(await offre.innerText(), /Les pièces du jour, sans pub[\s\S]*Aucun avantage dans les défis ni dans les classements\./);
+  assert.doesNotMatch(await offre.innerText(), /dans l’aventure/);
+});
 test("TITAN+ : résilier ouvre le magasin d'un geste, sans écran entre les deux, à la taille de s'abonner (N10)", async (t) => {
   const { page } = await compte(t, "abonne", "/profile#titan-plus");
   await page.getByText(/^Prochain renouvellement le \d/).waitFor();

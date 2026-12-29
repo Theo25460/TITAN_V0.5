@@ -1,11 +1,12 @@
-// E3: server-side verification (SSV) of a rewarded ad on iOS (AdMob unit TITAN_iOS_Rewarded_RPG, reward « Bonus RPG »).
+// E3: server-side verification (SSV) of a rewarded ad: iOS (AdMob unit TITAN_iOS_Rewarded_RPG, reward « Bonus RPG ») and, once the owner has
+// created its unit, Android. One rule for both: the database counts per account and per day, never per phone.
 // After a player has watched a rewarded ad to its end, GOOGLE calls this URL (configured on the ad unit in AdMob) with a signed query
 // string. This function is the only way a reward is ever granted:
 //   1. the signature (ECDSA P-256 / SHA-256) is verified with the public key Google publishes for `key_id`
 //      (https://www.gstatic.com/admob/reward/verifier-keys.json, cached one day): a callback that Google did not sign is refused;
-//   2. the ad unit must be TITAN's rewarded unit, and `user_id` must be a TITAN account id (the app sets it when it loads the ad);
+//   2. the ad unit must be one of TITAN's rewarded units, and `user_id` must be a TITAN account id (the app sets it when it loads the ad);
 //   3. the database grants once per Google transaction_id, inside the daily and weekly ceilings (titan_ad_reward_grant_v1).
-// Nothing personal is logged. Off unless ADMOB_SSV_ENABLED=true and ADMOB_IOS_REWARDED_UNIT names the unit (owner's values).
+// Nothing personal is logged. Off unless ADMOB_SSV_ENABLED=true and ADMOB_IOS_REWARDED_UNIT or ADMOB_ANDROID_REWARDED_UNIT names a unit (owner's values).
 // Google's documentation: https://developers.google.com/admob/ios/ssv (signed content = the query string up to "&signature=";
 // `signature` and `key_id` are always the last two parameters).
 import crypto from 'node:crypto';
@@ -54,10 +55,10 @@ export default async function handler(request) {
     const url = env('SUPABASE_URL').trim().replace(/\/+$/, '');
     const key = env('SUPABASE_SECRET_KEY').trim();
     // The unit is written "ca-app-pub-…/1234567890" in AdMob; Google sends the part after the slash.
-    const unit = (env('ADMOB_IOS_REWARDED_UNIT').trim().split('/').pop() || '');
+    const units = ['ADMOB_IOS_REWARDED_UNIT', 'ADMOB_ANDROID_REWARDED_UNIT'].map(name => env(name).trim().split('/').pop() || '').filter(unit => /^[0-9]{6,20}$/.test(unit));
     let validUrl = false;
     try { const parsed = new URL(url); validUrl = parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.pathname === '/' && !parsed.search && !parsed.hash; } catch (_) { /* Fail closed. */ }
-    if (env('ADMOB_SSV_ENABLED') !== 'true' || !validUrl || !key || !/^[0-9]{6,20}$/.test(unit)) { trace({ outcome: 'not-configured' }); return reply(503); }
+    if (env('ADMOB_SSV_ENABLED') !== 'true' || !validUrl || !key || !units.length) { trace({ outcome: 'not-configured' }); return reply(503); }
 
     const rawQuery = new URL(request.url).search.slice(1);
     if (rawQuery.length < 40 || rawQuery.length > 4096) return reply(400);
@@ -71,7 +72,7 @@ export default async function handler(request) {
     const once = new Set(params.keys()).size === [...params.keys()].length;
     const adUnit = params.get('ad_unit') || '', userId = params.get('user_id') || '', transactionId = params.get('transaction_id') || '';
     // A signed callback for another unit, without a TITAN account or malformed is acknowledged (Google would only re-send the same) and grants nothing.
-    if (!once || adUnit !== unit || !ACCOUNT_ID.test(userId) || !TRANSACTION.test(transactionId)) { trace({ outcome: 'ignored' }); return reply(200); }
+    if (!once || !units.includes(adUnit) || !ACCOUNT_ID.test(userId) || !TRANSACTION.test(transactionId)) { trace({ outcome: 'ignored' }); return reply(200); }
     const amount = Number.parseInt(params.get('reward_amount') || '0', 10);
     const databaseHeaders = { apikey: key, 'Content-Type': 'application/json', Accept: 'application/json' };
     if (!key.startsWith('sb_secret_')) databaseHeaders.Authorization = `Bearer ${key}`;

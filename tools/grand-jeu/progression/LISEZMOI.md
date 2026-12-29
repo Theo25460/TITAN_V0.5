@@ -16,7 +16,7 @@ import { aVoir, village, vu } from "./visite.mjs";
 let v = village({ ouvert: "2027-01-04", graine: 7 });
 const jour = "2027-01-04", seances = [{ jour, minutes: 45, cree: jour }], pas = [];
 
-// 1. Relire le journal : gains, arrivées, Effacé annoncé. Sans danger si on le rappelle.
+// 1. Relire le journal : gains, arrivées, vague annoncée. Sans danger si on le rappelle.
 const r = avancer(v.partie, seances, jour, pas);
 v = { ...v, partie: r.etat };
 
@@ -40,16 +40,37 @@ v = { ...v, partie: agir(v.partie, { v: "batir", id: "tour" }, { jour }).etat };
 ## Bâtir
 
 - `choix(s)` : les bâtiments ouverts. `prochain(s, id)` : `{ niveau, etape, sur, prix }`. `empeche(s, id, jour)` : un code, ou `null` si on peut.
-- `s.progres.poses[id]` : étapes déjà posées. La hauteur du chantier est `poses / sur`.
+- Un jour où l'on a bougé donne deux étapes ; un premier niveau prend les deux.
+- `s.progres.poses[id]` : étapes déjà posées. La hauteur du chantier est `poses / sur`. `prochain(s, id).phase` : « les fondations », « les murs » ou « le toit », à dessiner.
 - Phrases, ici dans `phrases.mjs` : `enMain(s)`, `etape(s, id)`, `attend(s, id, jour)`. **Ne pas prendre `batir` de `../economie/phrases.mjs`** : il annonce le prix du niveau entier.
 - `{ v: "annuler" }` reprend la dernière étape, le jour même.
 
-## L'attaque
+## La vague d'ombres
 
-1. `s.attaque.arrive` : le jour. `approche(s)` (`../economie/partie.mjs`) : qui vient. `indices(s, qui)` (`../economie/regles.mjs`) : les points faibles possibles.
-2. Le jour venu : `agir(s, { v: "regarder", defenses: ["…"] }, { jour, rallumes })`. L'événement donne `bonne`, `crans`, `note`, `geant`, et `premiere: true` pour la première qui abîme.
-3. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)`, `laisserFaire(s)` (`../economie/phrases.mjs`). La première fois, la note est de 80 au plus, et laisser faire ne laisse rien à payer.
-4. Payer : `{ v: "reparer" }`, ou `{ v: "reparer", id }`. Laisser faire : ne rien appeler.
+Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent. Le calcul est dans `vagues.mjs`, les phrases dans `phrases.mjs`.
+
+1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
+   `prevue(s)`.
+2. Les pièges : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`. `{ v: "retirer", piege }` rend les pièces. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
+   `PAS_ENCORE`, `PAUSE`. `poses(s)` : ce qui est posé, avec les lanternes offertes par la caravane. `conseil(s)` et `conseiller(s)` : ce qui coûte le moins en tout.
+3. Le jour venu : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
+   `premiere: true` pour la première qui abîme. Phrase : `apres(e)`.
+4. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)` (`../economie/phrases.mjs`) et `laisserFaire(s)` (ici). Le village reste ouvert : on peut bâtir ailleurs.
+   Si `chantierDabord(s, id, jour)` est vrai pour le chantier en cours, proposer d'abord l'étape : `etapeDabord()`. La personne reste libre.
+5. Payer : `{ v: "reparer" }`, ou `{ v: "reparer", id }`. Laisser faire : ne rien appeler.
+6. Avant de bâtir : `fragile(s, id)` prévient si les vagues ordinaires passeront. `null` : rien à dire.
+
+## Le repos : pause ou blessure
+
+Les deux boutons font le même geste, `{ v: "pause" }` puis `{ v: "reprendre" }`. **Ne pas enregistrer la raison** : c'est une donnée de santé, et le village n'en a pas besoin.
+
+- Avant l'appui, montrer `avantArret()` en entier. Se raviser le jour même n'a aucun effet. Relire le journal avant l'appui : une séance déjà faite ce jour-là reste payée.
+- Si les ombres sont déjà là, `pause` joue d'abord cette vague : ses `evenements` contiennent alors `regarder`, puis `pause`.
+- Pendant le repos : `batir`, `reparer`, `finir`, `acheter` et `rendre` marchent, avec les pièces déjà gagnées. Les autres gestes sont refusés avec `PAUSE`.
+- `sansPieces(s, jour)` : ce jour-là, **TITAN ne donne aucune pièce non plus** (niveau, semaine tenue, pub ou don de TITAN+), et rien ne se rattrape. Les séances comptent toujours dans les statistiques.
+- `reprendre` rend `pieces` (le jour où elles reviennent) et `vague` (sa date, ou le premier jour où elle peut venir). Phrase : `rouvert(e, jour)`. Relire le journal juste après, pour payer la séance du jour.
+
+`temoins.json` : quatre parties entières, geste par geste, avec leur résultat attendu, pour comparer un autre moteur. `rejouer` de `temoins.mjs` montre comment les lire.
 
 Les autres gestes sont ceux de l'économie : `accepter`, `refuser`, `partir`, `choisir`, `finir`, `acheter`, `rendre`, `lever`, `pactiser`, `pause`, `reprendre`.
 

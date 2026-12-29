@@ -209,6 +209,16 @@ test("N6 : Atlas ouvert, la rangée suit la vallée ; refermé, l'ancienne missi
   expect(screen.UNSAFE_queryAllByType(Image).filter((x) => x.props.source === worldImages.valley || x.props.source === ATLAS_IMAGES["scenes/belvedere"])).toHaveLength(0);
 });
 
+test("Village ouvert : la rangée y mène, sans l'ancienne mission ni l'Atlas, même si son drapeau restait ouvert", async () => {
+  mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
+  await act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true, "screens.atlas": true, "screens.hameau": true } }); jest.advanceTimersByTime(20); });
+  await ouvrir();
+  expect(dit("accueil-village")).toBe("Ton village, Voir où il en est");
+  expect(screen.queryByTestId("accueil-aventure")).toBeNull();
+  fireEvent.press(screen.getByTestId("accueil-village"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
+});
+
 test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   await ouvrir();

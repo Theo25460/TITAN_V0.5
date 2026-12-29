@@ -34,6 +34,6 @@ test("la migration n'ouvre rien et ne copie aucun solde", () => {
   assert.equal(tables.length, 4);
   for (const nom of tables) assert.ok(sql.includes(`alter table private.${nom} enable row level security`), nom);
   assert.match(sql, /not state \? 'pieces'/);
-  for (const nom of ["titan_village_v1", "titan_village_act_v1", "titan_village_seen_v1"]) assert.match(sql, new RegExp(`function public\\.${nom}[^$]*\\$function\\$[^$]*private\\.titan_village_enter\\(\\)`), `${nom} passe par la porte commune`);
+  for (const nom of ["titan_village_v1", "titan_village_act_v1", "titan_village_seen_v1", "titan_village_journal_v1"]) assert.match(sql, new RegExp(`function public\\.${nom}[^$]*\\$function\\$[^$]*private\\.titan_village_enter\\(\\)`), `${nom} passe par la porte commune`);
   assert.match(sql, /not private\.titan_flag_on\('screens\.village'\)/);
 });

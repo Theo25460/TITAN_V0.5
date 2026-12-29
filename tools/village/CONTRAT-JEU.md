@@ -1,0 +1,69 @@
+# Ce que le jeu du village reçoit et renvoie
+
+Le jeu (`tools/grand-jeu/village`) est repris tel quel, à chaque version acceptée, et emballé par `node tools/build-village-jeu.mjs`. Il tourne dans
+un cadre isolé, le même sur le site et dans l'application : aucun réseau, aucun stockage, aucun compte. `tools/village/liaison-jeu.mjs` fait le lien :
+c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux de `js/core/village-messages.js`.
+
+## Le jeu reçoit
+
+| Message | Contenu |
+|---|---|
+| `donnees` | Ses fichiers : `{ octets, part }` dans l'ordre, puis `{ fin: true }`. Le jeu les demande comme avant (`fetch(ou(f))`) : l'emballage répond à la place du réseau. |
+| `etat` | L'état complet, à l'arrivée puis après chaque changement. Ses champs sont juste dessous. |
+| `parole` | `{ id, texte }` : la phrase d'un habitant touché. Vide : montrer ce qu'il fait. |
+| `refus` | `{ n, code, phrase }` : le geste `n` est refusé. Montrer `phrase`. |
+
+`etat` contient :
+
+- `jour` (aaaa-mm-jj), `langue` (`fr`, `en`, `de`), `calme` (vrai : pas de voyage de caméra, pas d'animation d'interface) ;
+- `ecran.pieces` ; `ecran.gens` : les habitants arrivés, et eux seuls ;
+- `ecran.batiments[]` : `id`, `niveau` (0 à 3, ce qui est debout), `vers` (le niveau en cours, ou null), `etape` et `sur` (« étape 2 sur 3 »), `prix`, `manque`,
+  `commence`, `non` (null : on peut construire ; sinon la raison), `attend`, `phase` (0 à 3 : fondations, murs, toit), `fragile` (une réparation reste à finir) ;
+- `ecran.geste` : la seule chose à faire maintenant. `genre` : `batir`, `choisir`, `defendre`, `reprendre`, `seance` ;
+- `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment` ;
+- `ecran.pause` : le village se repose, sans jamais dire pourquoi. Ni vague ni pièce ; on peut bâtir et réparer ;
+- `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les ombres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
+  (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
+  Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
+- `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…) ;
+- `vie` : ce que le village a de nouveau à montrer aujourd'hui ;
+- `textes` : `bouton` et `phrase` du geste du moment, `nouvelles[]`, `noms[id]`, `faits[id]` (« Auberge : niveau 1 terminé. ») et `fiches[id]`
+  (`titre`, `dit`, `prix`, `ou`, `manque`, `bouton`).
+
+## Le jeu renvoie
+
+| Message | Quand |
+|---|---|
+| `pret` | Le programme est là, il attend ses données et l'état. |
+| `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
+| `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
+| `parler` `{ id }` | Un habitant est touché. |
+| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`. |
+| `vu` `{ nouvelles?, change?, surprises? }` | Ce qui a été montré, pour ne pas le montrer deux fois. |
+| `panne` | Il ne peut pas continuer (carte graphique perdue, erreur) : la liste prend sa place. |
+
+Une autre forme, une clé de trop : le message est ignoré.
+
+## Une vague
+
+1. `ecran.attaque.la` est vrai : la scène peut commencer. Du cor de Ruben à l'arrivée des ombres sur la place, chaque piège touché envoie `poser` ; la réponse
+   redonne `ecran.attaque`, et avec elle les offres, ce qui passe et ce qui sera abîmé.
+2. Les ombres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
+3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
+
+La page fermée entre les deux : les pièges payés restent posés, et la vague attend la prochaine ouverture. Un piège inutile est refusé, jamais payé.
+
+## Ce que la page décide, et le jeu jamais
+
+Les pièces, les prix, ce qui est possible, qui est arrivé, les textes des fiches et des boutons, le résultat d'une vague. Le jeu montre l'état reçu,
+même si une animation disait autre chose : un geste annulé pendant un chantier revient à la ruine.
+
+## Ce que le lien attend du jeu
+
+- `Partie`, `Interface`, `Vue`, `Paroles` gardent leurs méthodes : `commencer`, `ouvert`, `montrer`, `appui`, `voir`, `construire`, `apres`,
+  `annoncer`, `ouvrir`, `habitant`, `aller`. `window.J` reste, avec `J.quitter()`.
+- `options.etat` (bâtiments debout au départ), `VILLAGEOIS` (habitants présents), `textes.mjs` (objets modifiables), `#voile` et sa barre.
+- `attaque.mjs` garde `OUVERTE = true` écrit ainsi tant que l'ancienne attaque existe : l'emballage le ferme. Les versions qui jouent les vagues n'ont plus ce fichier.
+- Aucun `eval`, aucun fichier demandé hors de `donnees/` et du chapitre 1, aucune adresse.
+
+La fabrication s'arrête si l'une des formes qu'elle change a disparu. `tests/village-jeu.test.mjs` et `tests/e2e/village.e2e.mjs` disent le reste.

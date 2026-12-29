@@ -13,8 +13,8 @@ require("./web/village-liste.js");
 require("./web/village-messages.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-export type VillageAction = { v: string; id?: string; style?: string; defenses?: string[] };
-export type VillageEvent = { type: string; id?: string; fini?: boolean; niveau?: number; etape?: number; sur?: number; crans?: number };
+export type VillageAction = { v: string; id?: string; style?: string; piege?: string };
+export type VillageEvent = { type: string; id?: string; fini?: boolean; niveau?: number; etape?: number; sur?: number; piege?: string; passent?: number; n?: number; pieces?: string; vague?: string };
 export type VillageSeance = { jour: string; minutes: number; cree: string };
 /** The whole state is the rules' own: the screens read `ecran()`, never this. */
 export type VillageEtatJeu = { ouvert: string; jour: string; pieces: number; degats: { choses: string[] } | null; progres: { etapes: number }; [k: string]: unknown };
@@ -22,20 +22,24 @@ export type VillageBase = { etat: VillageEtatJeu; le: string };
 export type VillageAttente = { id: string; action: VillageAction; le: string };
 export type VillageVu = { memoire: { vues?: Record<string, string>; inedit?: string }; changes: Record<string, string>; dites: string[] };
 export type VillagePartieGardee = { base: VillageBase; file: VillageAttente[]; actes: []; vu: VillageVu; montre: unknown; vuAttend?: boolean };
-export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; prix: number; manque: number; commence: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
+export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; phase: number; prix: number; manque: number; commence: boolean; fragile: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
+/** The wave announced, as it will go if nothing changes. offres: the traps, only when they would help. */
+export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; non: string | null }[]; conseil: { pieges: string[]; prix: number } | null };
+export type VillagePhrase = { cle: string; n?: number; jour?: string };
+export type VillageVerbe = "geste.construire" | "geste.continuer";
 export type VillageEcran = {
-  pieces: number; etapes: number; geste: { genre: "reprendre" | "defendre" | "reparer" | "batir" | "choisir" | "seance"; id?: string; prix?: number; etape?: number; sur?: number; manque?: number };
-  batiments: VillageBatiment[]; degats: { ferme: boolean; laisse: boolean; reste: number; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
-  finir: { id: string; prix: number; manque: number }[]; attaque: { arrive: string; la: boolean; geant: boolean; indices: string[]; poses: number } | null;
+  pieces: number; etapes: number; geste: { genre: "reprendre" | "defendre" | "batir" | "choisir" | "seance"; id?: string; prix?: number; etape?: number; sur?: number; phase?: number; manque?: number; verbe?: VillageVerbe };
+  batiments: VillageBatiment[]; degats: { laisse: boolean; dabord: string | null; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
+  finir: { id: string; prix: number; manque: number }[]; attaque: VillageVague | null;
   quete: { etat: string; but: number; fait: number } | null; expedition: { dehors: number[]; libre: boolean } | null; gens: string[]; moment: { id: string; qui: string; texte: string } | null;
-  pause: boolean; malus: { quoi: string; id: string | null; fin: string | null } | null; pacte: boolean; annuler: boolean;
+  pause: boolean; sansPieces: string | null; malus: { quoi: string; id: string | null; fin: string | null } | null; pacte: boolean; annuler: boolean;
 };
-export type VillageVie = { change: { id: string; texte: string } | null; moment: { id: string; texte: string; qui: string[] } | null; surprises: { id: string; texte: string }[] };
+export type VillageVie = { change: { id: string; texte: string; nom?: string } | null; moment: { id: string; texte: string; qui: string[] } | null; surprises: { id: string; texte: string }[] };
 export type VillageNouvelles = { arrivees: string[]; gain: number; reparees: string[] };
-export type VillageMessage = { type: "pret" } | { type: "panne" } | { type: "geste"; n: number; action: VillageAction } | { type: "ouvrir"; quoi: string } | { type: "vu"; change?: string; surprises?: string[]; dite?: string; nouvelles?: true };
+export type VillageMessage = { type: "pret" } | { type: "debout"; dessine: string[] } | { type: "parler"; id: string } | { type: "panne" } | { type: "geste"; n: number; action: VillageAction } | { type: "ouvrir"; quoi: string } | { type: "vu"; change?: string; surprises?: string[]; dite?: string; nouvelles?: true };
 
 const g = globalThis as unknown as Record<string, unknown>;
-export const VillageMoteur = g.TitanVillageMoteur as { FAIBLESSES: string[]; EXPEDITION_JOURS: number; BATIMENTS: Record<string, unknown>; nouvelle(o: { ouvert: string; graine: number; pieces: number }): VillageEtatJeu; nouvelles(avant: unknown, etat: VillageEtatJeu): VillageNouvelles; avancer(e: VillageEtatJeu, s: VillageSeance[], jour: string): { etat: VillageEtatJeu }; agir(e: VillageEtatJeu, a: VillageAction): { etat: VillageEtatJeu; evenements: VillageEvent[] }; plus(jour: string, n: number): string };
+export const VillageMoteur = g.TitanVillageMoteur as { PIEGES: Record<string, { prix: number }>; EXPEDITION_JOURS: number; BATIMENTS: Record<string, { prix: number[] }>; nouvelle(o: { ouvert: string; graine: number; pieces: number }): VillageEtatJeu; nouvelles(avant: unknown, etat: VillageEtatJeu): VillageNouvelles; avancer(e: VillageEtatJeu, s: VillageSeance[], jour: string): { etat: VillageEtatJeu }; agir(e: VillageEtatJeu, a: VillageAction): { etat: VillageEtatJeu; evenements: VillageEvent[] }; plus(jour: string, n: number): string; nombre(jour: string): number };
 export const VillageVies = g.TitanVillageVie as {
   HABITANTS: Record<string, { nom: string; metier: string }>;
   aVoir(o: { partie: VillageEtatJeu; memoire: VillageVu["memoire"]; changes: VillageVu["changes"] }, o2: { jour: string; bouge?: boolean }): VillageVie;
@@ -48,7 +52,7 @@ export const VillagePartie = g.TitanVillagePartie as {
   jouer(p: VillagePartieGardee, a: VillageAction, o: { id: string; le: string; compte: boolean; seances: VillageSeance[] }): { partie: VillagePartieGardee; evenements: VillageEvent[] };
   visiter(p: VillagePartieGardee, o: { id: string; le: string }): VillagePartieGardee; joindre(ici: VillageVu, la: VillageVu): VillageVu; envoi(v: VillageVu): Record<string, unknown>; verdict(e: unknown): "garder" | "jeter" | "ferme"; codeDe(e: unknown): string;
 };
-export const VillageListe = g.TitanVillageListe as { ecran(e: VillageEtatJeu, jour: string, o?: { moment: VillageVie["moment"] }): VillageEcran };
+export const VillageListe = g.TitanVillageListe as { ecran(e: VillageEtatJeu, jour: string, o?: { moment: VillageVie["moment"] }): VillageEcran; effet(id: string, niveau: number): string; verbe(b: VillageBatiment): VillageVerbe; presage(a: VillageVague): VillagePhrase; retour(e: VillageEvent, jour: string): VillagePhrase[] };
 export const VillageMessages = g.TitanVillageMessages as { lire(d: unknown): VillageMessage | null; ecrire(type: string, corps?: object): object; debit(): (maintenant: number) => boolean };
 
 /** The journal as the village counts it: the day of a session, its minutes, and the day it was added, at the person's own hour. */

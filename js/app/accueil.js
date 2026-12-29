@@ -109,6 +109,9 @@
     try { faits = JSON.parse(garde.getItem(`titan_atlas_v1:${id}`) || "null")?.base?.etat?.regions?.aube?.faits; } catch { /* sans copie, la ligne reste vraie */ }
     return { balises: Object.keys(faits || {}).filter((k) => k.startsWith("balise.")).length };
   }
+  /** Le village (« screens.village ») a pris la place de l'ancienne mission. Son état reste dans son écran : l'Accueil n'en demande rien. */
+  const villageOuvert = () => root.titanFlags?.enabled?.("screens.village", false) === true;
+  const villageHtml = () => UI.rangee({ visuel: `<span class="sp">${UI.icone("home")}</span>`, titre: texte("aventure.village.titre"), detail: texte("aventure.village.ouvrir"), href: "/adventure", attrs: { "data-aventure": "village" } });
   const atlasHtml = ({ balises: n }) => UI.rangee({ visuel: '<img class="ac-monde atlas" src="/assets/atlas/monde/aube.webp" alt="" width="640" height="486" loading="lazy" decoding="async">',
     titre: texte(n ? "aventure.atlas.vallee" : "aventure.titre"), detail: n ? texte("aventure.atlas.balises", { n }) : texte("aventure.atlas.ouvrir"), href: "/adventure", attrs: { "data-aventure": "atlas" } });
 
@@ -157,7 +160,7 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, coachHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, dernieresHtml, amiHtml, amisHtml, bandeHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
+  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, coachHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, villageHtml, dernieresHtml, amiHtml, amisHtml, bandeHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -223,7 +226,7 @@
     if (!adopter() || !root.state?.user || !P()) return;
     const now = new Date();
     if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.textContent = j; }
-    const la = atlasOuvert(), av = la ? null : aventure(root.TitanAdventure?.snapshot);
+    const vi = villageOuvert(), la = atlasOuvert(), av = vi || la ? null : aventure(root.TitanAdventure?.snapshot);
     const perdu = inconnu();
     if (perdu && !panne && navigator.onLine) return;
     const logs = D().logs(), comptees = P().activeLogs(logs, now), large = grand.matches, semaine = root.TitanPrevision.semaine(D().weekPlan(null, now), comptees, { today: F().dateKey(now), zone: null });
@@ -246,7 +249,7 @@
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     poser("jeu", perdu ? "" : jeuHtml(logs, { seance: siennes.length > 0 }));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
-    poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av, large));
+    poser("aventure", suite?.question ? "" : vi ? villageHtml() : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av, large));
     poser("dernieres", dernieresHtml(siennes.slice(1), { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : large ? amisHtml(A().amis(ami?.moments, { now }), A().ami(ami?.moments, { now }), partie("aujourdhui").firstChild ? 2 : 3) : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
@@ -297,6 +300,7 @@
     });
   }
   function jeuHtml(logs, { seance }) {
+    if (villageOuvert()) return ""; // Le village est le jeu de l'Accueil : le personnage garde sa place dans le Profil.
     const noms = Object.keys(JEUX).filter((nom) => ouvert(`screens.${nom}`) && (seance || nom === "personnage"));
     noms.forEach(demander);
     if (noms.some((nom) => !jeux[nom] && !rates.has(nom))) return ecrits.get(partie("jeu")) || "";

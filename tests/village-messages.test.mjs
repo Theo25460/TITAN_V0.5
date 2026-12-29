@@ -11,12 +11,14 @@ const dit = (type, corps) => M.lire(M.ecrire(type, corps));
 test("les messages du jeu se lisent, reconstruits et sans rien de plus", () => {
   assert.deepEqual(dit("pret"), { type: "pret" });
   assert.deepEqual(dit("geste", { n: 1, action: { v: "batir", id: "tour" } }), { type: "geste", n: 1, action: { v: "batir", id: "tour" } });
-  assert.deepEqual(dit("geste", { n: 2, action: { v: "regarder", defenses: ["eau"] } }).action, { v: "regarder", defenses: ["eau"] });
+  assert.deepEqual(dit("geste", { n: 2, action: { v: "poser", piege: "lanternes" } }).action, { v: "poser", piege: "lanternes" });
+  assert.deepEqual(dit("debout", { dessine: ["auberge", "tour"] }), { type: "debout", dessine: ["auberge", "tour"] });
+  assert.deepEqual(dit("parler", { id: "isaure" }), { type: "parler", id: "isaure" });
   assert.deepEqual(dit("ouvrir", { quoi: "seance" }), { type: "ouvrir", quoi: "seance" });
   assert.deepEqual(dit("vu", { change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true }), { type: "vu", change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true });
-  const defenses = ["eau"], lu = dit("geste", { n: 2, action: { v: "regarder", defenses } });
-  defenses.push("corde");
-  assert.deepEqual(lu.action.defenses, ["eau"], "une copie, pas le même objet");
+  const dessine = ["tour"], lu = dit("debout", { dessine });
+  dessine.push("forge");
+  assert.deepEqual(lu.dessine, ["tour"], "une copie, pas le même objet");
 });
 
 test("toute autre forme est ignorée, sans jamais lever d'erreur", () => {
@@ -24,7 +26,9 @@ test("toute autre forme est ignorée, sans jamais lever d'erreur", () => {
   const mauvais = [undefined, null, 0, "", "geste", [], [bon], new Map(), new Date(), () => bon, piege, {}, Object.create(bon), { ...bon, titan: "titan" }, { ...bon, version: "1" }, { ...bon, version: 2 },
     ...["__proto__", "constructor", "toString", "hasOwnProperty", "etat", "refus", 1, null].map((type) => ({ ...bon, type })), { ...bon, compte: "x" }, ...[-1, 1.5, NaN, Infinity, "1", null, 1e12].map((n) => ({ ...bon, n })),
     ...[null, "batir", [], {}, { id: "tour" }, { v: 3 }, { v: "" }, { v: "Batir" }, { v: "a".repeat(60) }, { v: "batir", id: 3 }, { v: "batir", id: null }, { v: "batir", id: { toString: () => "tour" } }, { v: "batir", id: "tour", prix: 0 }, { v: "batir", id: "../tour" }, { v: "batir", id: "<b>" },
-      { v: "acheter", style: ["cape-1"] }, { v: "regarder", defenses: "eau" }, { v: "regarder", defenses: ["eau", "corde", "bruit"] }, { v: "regarder", defenses: [{}] }].map((action) => ({ ...bon, action })),
+      { v: "acheter", style: ["cape-1"] }, { v: "regarder", defenses: ["eau"] }, { v: "poser", piege: ["lanternes"] }, { v: "poser", piege: {} }, { v: "poser", piege: "../braises" }].map((action) => ({ ...bon, action })),
+    ...[undefined, null, "", "Isaure", "../isaure", ["isaure"], "a".repeat(60)].map((id) => M.ecrire("parler", { id })), M.ecrire("parler", { id: "isaure", texte: "x" }),
+    ...[undefined, "tour", [1], ["<b>"], Array(25).fill("tour")].map((dessine) => M.ecrire("debout", { dessine })), M.ecrire("parole", { id: "isaure", texte: "x" }), M.ecrire("donnees", { fin: true }),
     ...["", "https://example.com", "javascript:alert(1)", "constructor", 1, null, ["seance"]].map((quoi) => M.ecrire("ouvrir", { quoi })),
     ...[{ change: { id: "x" } }, { change: "" }, { surprises: "passe" }, { surprises: Array(9).fill("passe") }, { dite: "x".repeat(81) }, { dite: "<b>" }, { nouvelles: false }, { memoire: {} }].map((x) => M.ecrire("vu", x)), M.ecrire("pret", { origine: "x" })];
   for (const m of mauvais) assert.equal(M.lire(m), null);
@@ -43,7 +47,7 @@ test("le cadre a sa propre règle de sécurité ; celle du site est la même qu'
   const cadre = enTetes(toml, "/village/"), page = enTetes(toml, "/adventure"), general = regles(toml).find((r) => r.pour === "/*").valeurs;
   // Isolé même si quelqu'un ouvre l'adresse seule, sans aucun réseau, et posé seulement par le site.
   for (const d of ["sandbox allow-scripts", "default-src 'none'", "connect-src 'none'", "frame-ancestors 'self'", "form-action 'none'"]) assert.ok(cadre["Content-Security-Policy"].split("; ").includes(d), d);
-  assert.doesNotMatch(cadre["Content-Security-Policy"], /allow-same-origin|unsafe|https?:|\*/);
+  assert.doesNotMatch(cadre["Content-Security-Policy"], /allow-same-origin|unsafe-inline|'unsafe-eval'|https?:|\*/);
   assert.equal(page["Content-Security-Policy"], general["Content-Security-Policy"]);
   assert.match(general["Content-Security-Policy"], /frame-ancestors 'none'/);
   assert.equal(page["X-Frame-Options"], "DENY");

@@ -6,10 +6,10 @@ import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { MessagePlace } from "../../components/Toast";
-import { VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
+import { VillageListe, VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
 import { useVillage, type Village, type VueVillage } from "../../data/village";
 import { useLogs } from "../../data/hooks";
-import { t, useLocale } from "../../i18n";
+import { getLocale, t, useLocale } from "../../i18n";
 import { useReducedMotion } from "../../lib/motion";
 import { readJSON, writeJSON } from "../../lib/storage";
 import { SpaceProvider } from "../../theme/space";
@@ -20,9 +20,11 @@ import { ListRow } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { defense, detailBatiment, geste, habitant, jourDit, liste, nomDe, nouvellesDe, parlent, type Vers } from "./mots";
+import { detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, parlent, piege, pieges, presage, retour, type Vers } from "./mots";
 
-type Nom = "batir" | "defendre" | "reparer" | "gens" | "quete" | "autres" | "parler";
+type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche";
+/** What is about to be paid: a building repaired, a repair finished, or everything. */
+type Paiement = { titre: string; prix: number; action: VillageAction; dit?: string };
 const CHOIX = "titan.village-liste.v1";
 const refusDit = (e: unknown) => t((e as { code?: string })?.code === "PIECES" ? "village.non.PIECES" : "village.non.autre");
 
@@ -41,7 +43,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   useLocale();
   const { active } = useLogs(), village = useVillage(active), { vue, statut, refuses, plein, relire } = village, say = useMessage(), navigation = useNavigation(), focused = useIsFocused(), insets = useSafeAreaInsets(), calme = useReducedMotion();
   const [voulue, setVoulue] = useChoixListe(), [casse, setCasse] = useState(false), [feuille, setFeuille] = useState<{ nom: Nom; id?: string; dit?: string } | null>(null), [evenements, setEvenements] = useState<VillageEvent[]>([]);
-  const la = voulue === true || casse, vus = useRef(refuses);
+  const la = voulue === true || casse, vus = useRef(refuses), dessine = useRef<string[]>([]);
   useEffect(() => { if (focused) relire(); }, [focused, relire]);
   useEffect(() => { if (refuses > vus.current) say({ text: t("village.refuse") }); vus.current = refuses; }, [refuses, say]);
 
@@ -53,10 +55,16 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   }, [village, say]);
   function raconter(a: VillageAction) {
     setFeuille(null);
-    const r = jouer(a);
+    dire(jouer(a));
+  }
+  function dire(r: ReturnType<typeof jouer>) {
     for (const e of r?.evenements ?? []) {
-      if (e.type === "batir") say({ text: e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
-      else if (e.type === "regarder") say({ text: e.crans ? t("village.defense.abime", { choses: liste(r!.etat.degats?.choses ?? []) }) : t("village.defense.gagne") });
+      if (e.type === "batir") say({ text: e.fini && !la && dessine.current.includes(e.id!) ? leur(e.id!) : e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
+      else if (e.type === "regarder") say({ text: e.passent ? t("village.vague.abime", { choses: liste(r!.etat.degats?.choses ?? []) }) : e.n ? t("village.vague.gagnePieces", { count: e.n }) : t("village.vague.gagne") });
+      else if (e.type === "poser") say({ text: t("village.vague.pose", { nom: piege(e.piege!) }), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "retirer", piege: e.piege! })) } });
+      else if (e.type === "retirer") say({ text: t("village.vague.rendu") });
+      else if (e.type === "pause") say({ text: t("village.repos.pose"), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "reprendre" })) } });
+      else if (e.type === "reprendre") say({ text: retour(e, r!.etat.jour) });
       else if (e.type === "reparer" || e.type === "finir") say({ text: t("village.reparer.fait") });
       else if (e.type === "laisser") say({ text: t("village.reparer.laisse") });
       else if (e.type === "partir") say({ text: t("village.partir.fait") });
@@ -64,21 +72,26 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   }
   const seance = () => { setFeuille(null); navigation.navigate("NewSession"); };
   const aller = (v: Vers) => { if ("seance" in v) seance(); else if ("feuille" in v) setFeuille({ nom: v.feuille }); else raconter(v.action); };
-  /** Someone speaks. If they have something to show, it is that: the moment is lived once. */
-  function parler(id: string) {
-    if (!vue) return;
+  /** What someone says. If they have something to show, it is that: the moment is lived once. The game only gets the sentence, never a session. */
+  function motDe(id: string): string {
+    if (!vue || !parlent()) return "";
     const m = vue.ecran.moment;
-    if (m?.qui === id && jouer({ v: "vivre", id: m.id })) return setFeuille({ nom: "parler", id, dit: m.texte });
+    if (m?.qui === id && jouer({ v: "vivre", id: m.id })) return m.texte;
     const seances = [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(VillagePhrases.seanceDeTitan).filter(Boolean), p = VillagePhrases.phrase({ habitant: id, derniere: seances[0] ?? null, historique: seances.slice(1), jour: vue.jour, dites: vue.dites });
     village.aVu({ dite: p.id });
-    setFeuille({ nom: "parler", id, dit: p.texte });
+    return p.texte;
   }
+  const parler = (id: string) => setFeuille({ nom: "parler", id, dit: motDe(id) });
 
   // What the game receives: the village and its words. Nothing about the person, the account or a session.
-  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, nouvelles: vue.nouvelles, evenements, calme, textes: { ...(({ titre, phrase, bouton }) => ({ titre, phrase, bouton }))(geste(vue.ecran)), genre: vue.ecran.geste.genre, noms: Object.fromEntries(vue.ecran.batiments.map((b) => [b.id, nomDe(b.id)])) } }, [vue, evenements, calme]);
-  function entendre(m: JeuDit, dire: Dire) {
+  const [nouvelles, setNouvelles] = useState<string[] | null>(null);
+  useEffect(() => { if (vue && focused && !la) setNouvelles((avant) => avant ?? nouvellesDe(vue)); if (!focused) setNouvelles(null); }, [vue, focused, la]);
+  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? []) }, [vue, evenements, calme, nouvelles]);
+  function entendre(m: JeuDit, repondre: Dire) {
     if (m.type === "geste") {
-      try { setEvenements(village.agir(m.action).evenements); } catch (e) { dire("refus", { n: m.n, code: String((e as { code?: string })?.code ?? "INCONNU"), phrase: refusDit(e) }); }
+      try { const r = village.agir(m.action); setEvenements(r.evenements); dire(r); } catch (e) { repondre("refus", { n: m.n, code: String((e as { code?: string })?.code ?? "INCONNU"), phrase: refusDit(e) }); }
+    } else if (m.type === "parler") {
+      if (vue?.ecran.gens.includes(m.id)) repondre("parole", { id: m.id, texte: motDe(m.id) });
     } else if (m.type === "ouvrir") {
       if (m.quoi === "seance") seance(); else if (m.quoi === "liste") setVoulue(true); else if (m.quoi !== "gens" || parlent()) setFeuille({ nom: m.quoi as Nom });
     } else if (vue) {
@@ -92,7 +105,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
       <View style={styles.root} testID="village">
         <View style={{ paddingTop: insets.top }}>
           <View style={styles.barre}>
-            <View style={styles.titre}><Txt as="screen" testID="village-titre">{t("village.titre")}</Txt>{vue ? <Txt as="label" testID="village-pieces">{t("village.pieces", { count: vue.ecran.pieces })}</Txt> : null}</View>
+            <View style={styles.titre}><Txt as="screen" testID="village-titre">{t("village.titre")}</Txt>{vue && la ? <Txt as="label" testID="village-pieces">{t("village.pieces", { count: vue.ecran.pieces })}</Txt> : null}</View>
             {vue ? <IconButton icon={la ? "map" : "menu"} label={t(la ? "village.versJeu" : "village.versListe")} onPress={() => { setCasse(false); setVoulue(!la); }} testID="village-basculer" /> : null}
             <IconButton icon="journal" label={t("adventure.map.carnet")} onPress={() => navigation.navigate("Carnet")} testID="village-carnet" />
             {after}
@@ -100,11 +113,11 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
           <OfflineBanner />
         </View>
         {!vue ? <Absent statut={statut} relire={relire} />
-          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} faire={raconter} />
-          // Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
-          : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} onPanne={() => setCasse(true)} /> : null}
+          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} faire={raconter} rouvrir={casse ? () => { setCasse(false); setVoulue(false); } : null} />
+          // The coins are counted in the game: once on the screen. Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
+          : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} onPanne={() => setCasse(true)} onDebout={(ids) => { dessine.current = ids; }} /> : null}
         <MessagePlace active={focused} />
-        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} /> : null}
+        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} ouvrir={(nom, id) => setFeuille({ nom, id })} /> : null}
       </View>
     </SpaceProvider>
   );
@@ -116,7 +129,7 @@ function Absent({ statut, relire }: { statut: Village["statut"]; relire: () => v
 }
 
 /** Everything there is to do today. One strong button; the rest are rows. */
-function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
+function Liste({ village, vue, vers, ouvrir, faire, rouvrir }: { /** The game stopped by itself: the only way back is a touch, so a phone short of memory never loops. */ rouvrir: (() => void) | null; village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
   const x = vue.ecran, g = geste(x), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
   useEffect(() => {
     if (dit.current) return;
@@ -125,17 +138,18 @@ function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: V
     village.raconte();
   }, [village, vue]);
   const rangs = [
-    x.attaque && !x.attaque.la ? { id: "approche", title: t(x.attaque.geant ? "village.rang.approcheGeant" : "village.rang.approche"), detail: t("village.rang.arrive", { jour: jourDit(x.attaque.arrive) }) } : null,
-    x.degats && x.geste.genre !== "reparer" ? { id: "reparer", title: t("village.reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
+    x.attaque && (!x.attaque.la || x.attaque.passent > 0 || x.attaque.pieges.length > 0) ? { id: "vague", title: x.attaque.la ? t("village.vague.titre") : t(x.attaque.grande ? "village.rang.approcheGrande" : "village.rang.approche", { jour: jourProche(x.attaque.arrive, vue.jour) }), detail: presage(x.attaque), onPress: () => ouvrir("vague") } : null,
+    x.degats ? { id: "reparer", title: t("village.reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
     x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
-    x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.partirDetail", { count: x.expedition.dehors[0]! }) } : null,
+    x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.dehorsDetail", { count: x.expedition.dehors[0]! }) } : null,
     x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
     parlent() ? { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") } : null,
-    x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), onPress: () => ouvrir("batir") } : null,
-    !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), onPress: () => ouvrir("autres") } : null,
+    x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), detail: t("village.rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), onPress: () => ouvrir("batir") } : null,
+    !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), detail: t(x.pacte || x.malus?.quoi === "pacte" ? "village.rang.autresPacte" : "village.rang.autresPause"), onPress: () => ouvrir("autres") } : null,
   ].filter((r) => r !== null);
   return (
     <ScrollView contentContainerStyle={styles.page} testID="village-liste">
+      {rouvrir ? <View accessibilityLiveRegion="polite"><ListRow title={t("village.rang.rouvrir")} detail={t("village.rang.rouvrirDetail")} onPress={rouvrir} last testID="village-rouvrir" /></View> : null}
       {dites.length ? <View style={{ gap: 8 }} testID="village-nouvelles">{dites.map((d) => <Txt key={d}>{d}</Txt>)}</View> : null}
       <View style={{ gap: 8 }} testID={`village-geste-${x.geste.genre}`}>
         <Txt as="section">{g.titre}</Txt><Txt as="secondary">{g.phrase}</Txt>
@@ -147,40 +161,51 @@ function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: V
   );
 }
 
-function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler }: { feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void }) {
-  const x = vue.ecran, [poses, setPoses] = useState<string[]>([]), pieces = (n: number) => t("village.pieces", { count: n });
+function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvrir }: { feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void; ouvrir: (nom: Nom, id: string) => void }) {
+  const [paie, setPaie] = useState<Paiement | null>(null);
+  const x = vue.ecran, pieces = (n: number) => t("village.pieces", { count: n });
   const cadre = (titre: string, contenu: ReactNode) => <AdventureSheet visible title={titre} onClose={fermer}>{contenu}</AdventureSheet>;
-  const paye = (cle: string, titre: string, prix: number, manque: number, action: VillageAction, detail?: string) => <ListRow key={cle} title={titre} detail={manque ? t("village.bati.manque", { count: manque }) : detail} note={pieces(prix)} chevron={false} onPress={manque ? undefined : () => faire(action)} testID={`village-${cle}`} />;
+  const paye = (cle: string, titre: string, prix: number, manque: number, action: VillageAction, detail?: string) => <ListRow key={cle} title={titre} detail={manque ? t("village.bati.manque", { count: manque }) : detail} note={pieces(prix)} onPress={manque ? undefined : () => setPaie({ titre, prix, action })} testID={`village-${cle}`} />;
+  // A repair is paid in two touches: its row, then this button that says the price again.
+  if (paie) return cadre(paie.titre, <View style={{ gap: 8 }}><Txt as="section">{paie.dit ?? t(paie.action.v === "finir" ? "village.bati.finir" : "village.reparer.titre")}</Txt><Txt as="secondary">{t("village.geste.restera", { count: x.pieces - paie.prix })}</Txt>
+    <Button label={t("village.geste.payer", { count: paie.prix })} onPress={() => faire(paie.action)} style={{ marginTop: 8 }} testID="village-payer" /></View>);
+  // A building: what the next level brings, where it stands, and the only button that spends. A row touched by mistake costs nothing.
+  if (nom === "fiche") {
+    const f = ficheDe(x.batiments.find((y) => y.id === id)!);
+    return cadre(f.titre, <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{f.dit}</Txt><Txt as="secondary">{f.ou}</Txt>{f.alerte ? <Txt as="secondary" testID="village-fragile">{f.alerte}</Txt> : null}
+      {f.bouton ? <Button label={f.bouton} onPress={() => faire({ v: "batir", id: id! })} style={{ marginTop: 8 }} testID="village-construire" /> : f.manque ? <Txt as="secondary">{f.manque}</Txt> : null}</View>);
+  }
   if (nom === "batir") {
     const rang = (b: (typeof x.batiments)[number]) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3), tous = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
     return cadre(t("village.rang.batiments"), <>
       {x.finir.map((r) => paye(`finir-${r.id}`, nomDe(r.id), r.prix, r.manque, { v: "finir", id: r.id }, t("village.bati.finir")))}
-      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} chevron={false} onPress={b.non === null ? () => faire({ v: "batir", id: b.id }) : undefined} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
+      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} onPress={() => ouvrir("fiche", b.id)} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
     </>);
   }
-  if (nom === "defendre") {
+  // The wave announced: what comes, how it will go, and three traps, offered only when they help. A trap is taken back at its price.
+  if (nom === "vague") {
     const a = x.attaque;
-    if (!a?.la) return cadre(t("village.defense.titre"), <Txt>{t("village.non.autre")}</Txt>);
-    const vu = a.indices.length < VillageMoteur.FAIBLESSES.length;
-    const toucher = (f: string) => (a.poses === 1 ? faire({ v: "regarder", defenses: [f] }) : setPoses((p) => (p.includes(f) ? p.filter((y) => y !== f) : p.length < a.poses ? [...p, f] : p)));
-    return cadre(t("village.defense.titre"), <>
-      <Txt>{a.poses > 1 ? t("village.defense.poses", { count: a.poses }) : t("village.defense.phrase")}</Txt>
-      {VillageMoteur.FAIBLESSES.map((f, i) => <ListRow key={f} title={defense(f)} detail={vu && a.indices.includes(f) ? t("village.defense.indice") : undefined} chevron={false} selected={a.poses > 1 ? poses.includes(f) : undefined} onPress={() => toucher(f)} last={i === VillageMoteur.FAIBLESSES.length - 1} testID={`village-defense-${f}`} />)}
-      {a.poses > 1 ? <Button label={t("village.geste.defendreBouton")} disabled={!poses.length} onPress={() => faire({ v: "regarder", defenses: poses })} testID="village-regarder" /> : null}
+    if (!a) return cadre(t("village.vague.titre"), <Txt>{t("village.non.autre")}</Txt>);
+    const complet = a.offres.some((o) => o.non === "COMPLET"), offres = complet ? [] : a.offres;
+    return cadre(t("village.vague.titre"), <>
+      <View style={{ gap: 8 }}><Txt as="section" testID="village-presage">{presage(a)}</Txt>
+        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : ""].filter(Boolean).join(" ")}</Txt></View>
+      {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque ? t("village.bati.manque", { count: o.manque }) : t("village.vague.plus", { count: o.plus })} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: t("village.vague.plus", { count: o.plus }) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
+      {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: pieges([p]) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
     </>);
   }
   if (nom === "reparer") {
     const d = x.degats;
     if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
-    const suite = [d.ferme ? t("village.reparer.ferme", { count: d.reste }) : t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
+    const suite = [t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
     return cadre(t("village.reparer.titre"), <>
-      {d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
+      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
       {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);
   }
-  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={habitant(g).metier} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
-  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{habitant(id!).metier}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
+  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={metier(g)} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
+  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{metier(id!)}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
   if (nom === "quete") {
     if (x.quete?.etat !== "offerte") return cadre(t("village.rang.quete"), <Txt>{t("village.non.autre")}</Txt>);
     return cadre(t("village.rang.quete"), <View style={{ gap: 8 }}><Txt as="section">{t("village.quete.phrase", { count: x.quete.but })}</Txt><Txt as="secondary">{t("village.quete.aide")}</Txt>

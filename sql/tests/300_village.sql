@@ -43,7 +43,7 @@ insert into private.titan_feature_flags(key, enabled, rollout, description) valu
 do $$
 declare t text;
 begin
-  foreach t in array array['village_rules', 'village_settings', 'village_state', 'village_events'] loop
+  foreach t in array array['village_rules', 'village_settings', 'village_state', 'village_events', 'convalescence'] loop
     assert (select relrowsecurity from pg_class where oid = ('private.' || t)::regclass), 'row security on ' || t;
     assert not has_table_privilege('authenticated', 'private.' || t, 'SELECT, INSERT, UPDATE, DELETE') and not has_table_privilege('anon', 'private.' || t, 'SELECT'), t || ' is closed';
   end loop;
@@ -51,6 +51,8 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))), 'the inner functions are closed';
   perform set_config('request.jwt.claims', '', true);
   assert pg_temp.err('select public.titan_village_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
+  -- v2-44 brings that function: without it, as here, the base refuses.
+  drop function if exists private.titan_village_replaces_credits_v1();
   assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-04''') = 'VILLAGE_CREDITS_STILL_GIVEN', 'no date as long as sessions give credits';
   assert pg_temp.err('delete from private.village_settings; insert into private.village_settings (paid_from) values (date ''2027-01-04'')') = 'VILLAGE_CREDITS_STILL_GIVEN', 'nor by another way';
   assert (select paid_from is null from private.village_settings), 'still no date';
@@ -157,6 +159,62 @@ begin
     '{"vues":[]}', '{"dites":["Bonjour tout le monde"]}', '{"dites":[3]}', '{"inedit":"demain"}', '{"changes":3}']) x), 'no free words';
 end $$;
 
+-- 6 bis. Any past day can be drawn again from the journal alone: what stood, who lived there, with which numbers. Neither a session removed afterwards nor
+-- new numbers change a past day.
+do $$
+declare u uuid := pg_temp.player(500); v_day date := pg_temp.today() - 12; log uuid; v_past jsonb; v_rules integer; l record;
+begin
+  log := pg_temp.session(u, v_day, 30);
+  perform pg_temp.session(u, v_day + 3, 30), pg_temp.session(u, v_day + 7, 30);
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(v_day, 4242);
+  perform public.titan_village_act_v1(gen_random_uuid(), '{"v":"batir","id":"tour"}', v_day + 3);
+  perform public.titan_village_act_v1(gen_random_uuid(), '{"v":"batir","id":"remparts"}', v_day + 7);
+  assert (select action ->> 'graine' from private.village_events where user_id = u and kind = 'start') = '4242', 'the seed is in the journal';
+  assert (select count(*) from private.village_events where user_id = u and (rules <> 1 or image is null)) = 0, 'every line has its numbers and its picture';
+  v_past := (select image from private.village_events where user_id = u and day <= v_day + 5 order by id desc limit 1);
+  assert v_past -> 'batiments' = '{"tour":1}' and v_past -> 'habitants' ? 'joren', 'five days in: the tower alone. ' || v_past::text;
+  assert (select image -> 'batiments' from private.village_events where user_id = u and day <= v_day + 8 order by id desc limit 1) = '{"tour":1,"remparts":1}', 'three days later, the rampart too';
+  -- What stands today is what the last line shows, and the day each resident came is the one of the village.
+  select image, day into l from private.village_events where user_id = u order by id desc limit 1;
+  assert l.image = private.titan_village_image((select state from private.village_state where user_id = u))
+    and l.image -> 'habitants' = (select state #> '{progres,habitants}' from private.village_state where user_id = u), 'the last line is the village of today';
+  -- A session removed, then other numbers: the past stays.
+  perform set_config('request.jwt.claims', '', true);
+  delete from public.training_logs where id = log;
+  insert into private.village_rules (version, rules) select 2, jsonb_set(rules, '{version}', '2') from private.village_rules where version = 1;
+  update private.village_state set state = jsonb_set(state, '{regles}', '2') where user_id = u;
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1();
+  perform pg_temp.act('{"v":"acheter","style":"couleur-1"}');
+  assert (select image from private.village_events where user_id = u and day <= v_day + 5 order by id desc limit 1) = v_past, 'the past does not move';
+  assert (select image -> 'styles' from private.village_events where user_id = u order by id desc limit 1) = '["couleur-1"]', 'and today shows the new style';
+  -- The styles that wait for their drawing do not exist here either.
+  assert pg_temp.err('select pg_temp.act(''{"v":"acheter","style":"renard-5"}'')') = 'VILLAGE_INCONNU' and pg_temp.err('select pg_temp.act(''{"v":"acheter","style":"sac-1"}'')') = 'VILLAGE_INCONNU', 'closed styles';
+  assert (select count(*) from private.village_rules r, jsonb_object_keys(r.rules -> 'styles') where r.version = 1) = 20, 'twelve colours, four capes, four outfits of the fox';
+  assert (select array_agg(distinct rules order by rules) from private.village_events where user_id = u) = '{1,2}', 'each line keeps the numbers it was played with';
+end $$;
+
+-- 6 ter. The journal read by its own player, by bounded pages, and by nobody else.
+do $$
+declare u uuid := pg_temp.player(500); other uuid := pg_temp.player(500); a jsonb; b jsonb;
+begin
+  perform pg_temp.session(u, pg_temp.today(), 30);
+  perform pg_temp.as_user(u);
+  perform pg_temp.act('{"v":"batir","id":"tour"}');
+  perform pg_temp.act('{"v":"acheter","style":"couleur-1"}');
+  a := public.titan_village_journal_v1();
+  assert (a ->> 'total')::integer = jsonb_array_length(a -> 'lines') and a #>> '{lines,0,kind}' = 'start' and a #>> '{lines,-1,action,v}' = 'acheter' and a #> '{lines,-1,image,styles}' = '["couleur-1"]', 'the whole story: ' || a::text;
+  assert a::text not like '%' || u || '%' and not (a #> '{lines,0}') ? 'id' and not (a #> '{lines,0}') ? 'balance', 'no identifier, no balance';
+  b := public.titan_village_journal_v1(1, 1);
+  assert jsonb_array_length(b -> 'lines') = 1 and b #> '{lines,0}' = a #> '{lines,1}' and b ->> 'after' = '1', 'one page';
+  assert jsonb_array_length(public.titan_village_journal_v1(-5, 100000) -> 'lines') = (a ->> 'total')::integer and public.titan_village_journal_v1(100000) -> 'lines' = '[]', 'outside the bounds';
+  perform pg_temp.as_user(other);
+  assert public.titan_village_journal_v1() ->> 'total' = '0', 'nothing of the neighbour';
+  perform set_config('request.jwt.claims', '', true);
+  assert pg_temp.err('select public.titan_village_journal_v1()') = 'AUTH_REQUIRED', 'nobody, nothing';
+end $$;
+
 -- 7. A suspended account does nothing; the balance never goes wrong without a word; the export and the deletion.
 do $$
 declare u uuid := pg_temp.player(); x jsonb;
@@ -173,5 +231,45 @@ begin
   perform set_config('request.jwt.claims', '', true);
   delete from auth.users where id = u;
   assert not exists (select 1 from private.village_state where user_id = u) and not exists (select 1 from private.village_events where user_id = u), 'nothing stays after the account';
+end $$;
+-- Convalescence: one date, for the person alone, erased when they come back. The village rests by its ordinary rule, and its journal does not say why.
+do $$
+declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; n integer;
+begin
+  assert not has_function_privilege('anon', 'public.titan_convalescence_v1(boolean)', 'execute') and has_function_privilege('authenticated', 'public.titan_convalescence_v1(boolean)', 'execute'), 'signed in only';
+  assert (select array_agg(attname::text order by attnum) from pg_attribute where attrelid = 'private.convalescence'::regclass and attnum > 0) = '{user_id,since}', 'one date, and nothing about the body';
+  perform pg_temp.as_user(u);
+  assert public.titan_convalescence_v1() = '{"convalescence":null}' and not exists (select 1 from private.village_state where user_id = u), 'reading opens nothing';
+  v := public.titan_convalescence_v1(false);
+  assert v ->> 'convalescence' is null and v ->> 'told' = '[]' and v #>> '{state,pause}' is null, 'nothing to end';
+  v := public.titan_convalescence_v1(true);
+  assert v ->> 'convalescence' = pg_temp.today()::text and v #>> '{state,pause}' = pg_temp.today()::text and v #>> '{told,0,type}' = 'pause', 'it rests: ' || v::text;
+  n := (select count(*) from private.village_events where user_id = u);
+  v := public.titan_convalescence_v1(true);
+  assert v ->> 'told' = '[]' and (select count(*) from private.village_events where user_id = u) = n, 'pressed twice';
+  assert public.titan_village_v1() ->> 'convalescence' = pg_temp.today()::text, 'the other device knows';
+  -- What an ordinary rest writes, and nothing more.
+  perform pg_temp.as_user(w);
+  perform public.titan_village_v1(), pg_temp.act('{"v":"pause"}');
+  assert public.titan_village_v1() ->> 'convalescence' is null, 'a rest is not a convalescence';
+  assert (select jsonb_agg(jsonb_build_object('k', kind, 'a', action, 't', told) order by id) from private.village_events where user_id = u and kind = 'act')
+       = (select jsonb_agg(jsonb_build_object('k', kind, 'a', action, 't', told) order by id) from private.village_events where user_id = w and kind = 'act'), 'the journal cannot tell them apart';
+  assert not exists (select 1 from private.village_state where user_id = u and (state::text ~* 'convalescence|since')), 'nor the village itself';
+  assert private.titan_export_extras_v1(u) #>> '{village,convalescence}' = pg_temp.today()::text and private.titan_export_extras_v1(w) #>> '{village,convalescence}' is null, 'the export of the person has it';
+  -- Three weeks later.
+  update private.convalescence set since = since - 21 where user_id = u;
+  update private.village_state set state = jsonb_set(jsonb_set(state, '{progres,repos,0,le}', to_jsonb(pg_temp.today() - 21)), '{progres,repos,0,du}', to_jsonb(pg_temp.today() - 21)) || jsonb_build_object('pause', pg_temp.today() - 21) where user_id = u;
+  perform pg_temp.as_user(u);
+  v := public.titan_convalescence_v1(false);
+  assert v ->> 'convalescence' is null and not exists (select 1 from private.convalescence where user_id = u), 'the date is erased';
+  assert v #>> '{state,pause}' is null and v #>> '{told,0,type}' = 'reprendre' and v #>> '{told,0,pieces}' = pg_temp.today()::text, 'the coins are back today: ' || (v ->> 'told');
+  -- Back by the button of the village: the same end.
+  perform public.titan_convalescence_v1(true), pg_temp.act('{"v":"reprendre"}');
+  assert not exists (select 1 from private.convalescence where user_id = u), 'erased too';
+  perform set_config('request.jwt.claims', '', true);
+  perform pg_temp.as_user(w);
+  perform public.titan_convalescence_v1(true);
+  delete from auth.users where id = w;
+  assert not exists (select 1 from private.convalescence where user_id = w), 'erased with the account';
 end $$;
 rollback;

@@ -1,0 +1,5 @@
+/* Le lien avec TITAN (tools/village/liaison-jeu.mjs) : la barre des données reçues, le bouton du moment et sa phrase. */
+#voile u[hidden] { display: none; }
+.seance { padding: 9px 14px 11px; } .seance small { display: block; margin-top: 1px; font-size: 15px; line-height: 1.28; font-weight: 500; }
+.fermer { font-size: 26px !important; line-height: 1; }
+[data-calme] #jeu *, [data-calme] #jeu *::after { animation: none !important; transition: none !important; }

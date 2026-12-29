@@ -13,6 +13,7 @@ import { Codex, Format } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useAttente } from "../../data/commune";
+import { usePieces } from "../../data/gains";
 import { keys, useSocial } from "../../data/hooks";
 import { useInbox, type InboxItem } from "../../data/inbox";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -37,7 +38,7 @@ const day = (iso: string) => formatDate(iso.length === 10 ? `${iso}T12:00:00` : 
 /** « Un sportif t'a écrit », « Hélène t'a écrit »: the same sentence as on the Accueil. */
 export const messageOf = (m: { coach: string; athletes: number }) => (m.athletes ? t("common.inbox.athletes", { count: m.athletes }) : t("common.inbox.message", { coach: m.coach || t("common.inbox.yourCoach") }));
 /** The words of a line and where it leads. A friend request has its own answer, below. */
-function lineOf(item: InboxItem, navigation: Nav): Line {
+function lineOf(item: InboxItem, navigation: Nav, pieces: boolean): Line {
   const community = (vue: "amis" | "defis") => () => navigation.navigate("Tabs", { screen: "Community", params: { vue } });
   switch (item.kind) {
     case "cordee": {
@@ -54,7 +55,7 @@ function lineOf(item: InboxItem, navigation: Nav): Line {
     case "message": return { icon: "group", text: messageOf(item), open: () => navigation.navigate(item.athletes ? "Coach" : "MyCoach") };
     case "match": return { icon: "layers", text: t("common.inbox.match", { count: item.count }), detail: t("common.inbox.matchHint"), open: () => navigation.navigate("SessionDetail", { id: item.log }) };
     case "beacon": return { icon: "compass", text: t("common.inbox.beacon", { chapter: item.chapter }), detail: localWorlds().find((w) => w.id === item.world)?.name ?? Codex.worlds.find((w) => w.id === item.world)?.name, open: () => navigation.navigate("World", { id: item.world }) };
-    case "week": return { icon: "check", text: t(item.now ? "community.events.weekHeld" : "community.events.lastWeekHeld"), detail: t("common.inbox.week", { count: item.days, goal: item.goal, reward: item.reward }) };
+    case "week": return { icon: "check", text: t(item.now ? "community.events.weekHeld" : "community.events.lastWeekHeld"), detail: t(pieces ? "common.inbox.weekPieces" : "common.inbox.week", { count: item.days, goal: item.goal, reward: item.reward }) };
     case "cheer": return { icon: "heart", text: t("common.inbox.cheers", { count: item.count, title: item.title }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined };
   }
 }
@@ -71,6 +72,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const message = useMessage();
   const { items } = useInbox();
   const [busy, setBusy] = useState<string | null>(null);
+  const pieces = usePieces();
   const [problem, setProblem] = useState<string | null>(null);
   // The community could not be read, or only an old answer is here: « nothing is waiting » would be a guess, and a short list a partial one.
   const unread = held.failed || cordee.panne || (!social.isFetching && (social.isError || !social.data || (!online && social.isStale)));
@@ -98,7 +100,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
     } catch (e) {
       // A refusal often means that another device moved first: the server is read again, and the line shows where things are now.
       void qc.invalidateQueries({ queryKey });
-      setProblem(String((e as Error)?.message).includes("WEEK_ALREADY_CLAIMED") ? t("common.inbox.already") : errorMessage(e));
+      setProblem(String((e as Error)?.message).includes("WEEK_ALREADY_CLAIMED") ? t(pieces ? "common.inbox.alreadyPieces" : "common.inbox.already") : errorMessage(e));
     } finally {
       answering.current = false;
       setBusy(null);
@@ -106,7 +108,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   };
 
   const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }), true);
-  const collect = (week: string, reward: number) => answer(week, () => api.cadenceClaim(owner, week), cadenceKey(owner), t("community.events.creditsToast", { reward }));
+  const collect = (week: string, reward: number) => answer(week, () => api.cadenceClaim(owner, week), cadenceKey(owner), t(pieces ? "community.events.creditsToastPieces" : "community.events.creditsToast", { reward }));
 
   return (
     <Screen refreshing={social.isRefetching && !busy} onRefresh={again}>
@@ -117,7 +119,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
       ) : (
         <View>
           {items.map((item, i) => {
-            const line = lineOf(item, navigation);
+            const line = lineOf(item, navigation, pieces);
             const words = (
               <>
                 {item.kind === "friend" ? <Avatar id={item.avatar} person={item.user} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
@@ -134,7 +136,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
                   : <View style={[styles.main, grand && styles.seul]} accessible>{words}</View>}
                 {item.kind === "friend"
                   ? <Button label={t("common.inbox.accept")} accessibilityLabel={t("common.inbox.acceptA11y", { name: item.name })} loading={busy === item.user} onPress={() => accept(item.user, item.name)} style={styles.action} />
-                  : item.kind === "week" ? <Button label={t("common.inbox.collect")} accessibilityLabel={t("community.events.claimCredits", { reward: item.reward })} loading={busy === item.week} onPress={() => collect(item.week, item.reward)} style={styles.action} />
+                  : item.kind === "week" ? <Button label={t("common.inbox.collect")} accessibilityLabel={pieces ? t("community.events.claimCreditsPieces", { reward: item.reward }) : t("community.events.claimCredits", { reward: item.reward })} loading={busy === item.week} onPress={() => collect(item.week, item.reward)} style={styles.action} />
                   : line.open ? <Button kind="secondary" label={t("common.inbox.see")} accessibilityLabel={t("common.inbox.seeA11y", { what: line.text })} onPress={line.open} style={styles.action} /> : null}
               </View>
             );

@@ -65,6 +65,19 @@ test('a signed callback for another unit, without a TITAN account or malformed i
     });
 });
 
+test('Android has its own unit, for the same reward; an unset or wrong value opens nothing', async () => {
+    const android = { ADMOB_ANDROID_REWARDED_UNIT: 'ca-app-pub-0000000000000000/5224354917' };
+    await run(async calls => {
+        assert.equal((await call(signedQuery({ ad_unit: '5224354917' }))).status, 200);
+        assert.equal((await call(signedQuery())).status, 200);
+        assert.deepEqual(grants(calls).map(c => c.body.p_ad_unit), ['5224354917', '1712485313'], 'both phones reach the same rule of the database');
+    }, { env: android });
+    await run(async calls => { await call(signedQuery({ ad_unit: '5224354917' })); assert.equal(grants(calls).length, 1); }, { env: { ...android, ADMOB_IOS_REWARDED_UNIT: '' } });
+    for (const env of [{}, { ADMOB_ANDROID_REWARDED_UNIT: 'TITAN_Android_Rewarded' }]) {
+        await run(async calls => { assert.equal((await call(signedQuery({ ad_unit: '5224354917' }))).status, 200); assert.equal(grants(calls).length, 0); }, { env });
+    }
+});
+
 test('every value is read once, in the part Google signed', async () => {
     await run(async calls => {
         const sign = content => `${content}&signature=${crypto.sign('sha256', Buffer.from(content), google.privateKey).toString('base64url')}&key_id=3335741209`;

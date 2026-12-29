@@ -9,6 +9,8 @@ function walk(dir) {
   for (const entry of readdirSync(dir)) {
     if (ignoredDirs.has(entry)) continue;
     const full = join(dir, entry);
+    // The village game's own source, copied as it is and never served: what the site serves is village/, checked here.
+    if (relative(root, full).replaceAll('\\', '/') === 'tools/grand-jeu/village') continue;
     const stat = statSync(full);
     if (stat.isDirectory()) {
       walk(full);

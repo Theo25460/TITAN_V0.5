@@ -7,8 +7,8 @@ TITAN screens; external links (legal texts, help centre) open in the browser on 
 **One exception, for the village game and nothing else** (`src/screens/village/Jeu.tsx`). The owner, 29/12/2026, relayed by the session
 that follows the missions: « oui embarque le jeu du site dans l'appli ». Its limits:
 
-- every file of the game ships in the application, as one text without an address (`src/core/villageJeu.generated.ts`, built by
-  `node tools/build-village-app.mjs` at the root); no network, no storage, no link, no window, no navigation;
+- every file of the game ships in the application (`assets/village`, built by `node tools/build-village-jeu.mjs` at the root): one page without
+  an address and its data, which the screen hands over slice by slice; no network, no storage, no link, no window, no navigation;
 - it never receives the account, the session or a health value; what it says goes through `src/core/web/village-messages.js`;
 - if it is missing, silent or broken, the native list takes its place, and everything can be played from it;
 - it is taken down when the tab is left.

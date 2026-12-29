@@ -59,3 +59,12 @@ test("hors ligne : rien ne part, la ligne reste, l'écran dit pourquoi ; au reto
   expect(s.demandes).toHaveLength(1);
   expect(screen.queryByTestId("inbox-week-2026-12-14")).toBeNull();
 });
+
+test("le village ouvert : la même ligne parle de pièces, avec le montant du serveur", async () => {
+  const s = semaine(), lire = s.serveur.titan_cadence_week_status_v1;
+  const a = await ouvrirAppli({ lieu: "Planning", drapeaux: { "screens.village": true }, serveur: { ...s.serveur, titan_cadence_week_status_v1: () => { const r = lire(); r.data.previous.reward = 25; return r; } } });
+  await a.toucher("tab-inbox-button");
+  const rangee = within(screen.getByTestId("inbox-week-2026-12-14"));
+  expect(rangee.getByText(/^3 jours sur 3, 25.pièces$/)).toBeTruthy();
+  expect(rangee.getByRole("button", { name: /^Récupérer \+25.pièces$/ })).toBeTruthy();
+});
