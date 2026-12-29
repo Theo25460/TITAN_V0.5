@@ -7,10 +7,10 @@ export function soir(r, g, b) { const E = 0.86; r *= E; g *= E; b *= E; const l 
 export function jour(r, g, b) {
   const E = 0.90; r *= E; g *= E; b *= E; const l = lum(r, g, b) + 1e-6, f = film(l) / l; let c = [r, g, b].map((x) => 0.62 * film(x) + 0.38 * Math.min(1, x * f));                  // la courbe garde la teinte dans les lumières fortes au lieu de la jaunir
   c = c.map(ecran); const y = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
-  const o = 1 - doux(0.02, 0.46, y), h = doux(0.48, 0.92, y); c = [c[0] * (1 - 0.055 * o + 0.030 * h), c[1] * (1 - 0.008 * o + 0.006 * h), c[2] * (1 + 0.085 * o - 0.045 * h) + 0.010 * o];   // ombres froides, lumières chaudes
+  const o = 1 - doux(0.02, 0.46, y), h = doux(0.36, 0.84, y); c = [c[0] * (1 - 0.055 * o + 0.055 * h), c[1] * (1 - 0.006 * o + 0.012 * h), c[2] * (1 + 0.075 * o - 0.085 * h) + 0.010 * o];   // ombres froides, lumières chaudes
   const mx = Math.max(...c), mn = Math.min(...c), s = mx - mn; if (s > 1e-4) {                    // le jaune-vert : ramené vers l'olive, un peu moins vif ; les autres teintes gardent leur force
-    const t = ((mx === c[0] ? (c[1] - c[2]) / s : mx === c[1] ? 2 + (c[2] - c[0]) / s : 4 + (c[0] - c[1]) / s) * 60 + 360) % 360, k = doux(44, 62, t) * (1 - doux(92, 120, t)), v = 1.05 - 0.20 * k, m = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = c.map((x) => m + (x - m) * v); c[0] -= 0.022 * k * s; }
-  return c.map((x) => { x = borne(x); return x + 0.075 * (x * x * (3 - 2 * x) - x) * 2; });
+    const t = ((mx === c[0] ? (c[1] - c[2]) / s : mx === c[1] ? 2 + (c[2] - c[0]) / s : 4 + (c[0] - c[1]) / s) * 60 + 360) % 360, k = doux(44, 62, t) * (1 - doux(92, 120, t)), v = 1.07 - 0.20 * k, m = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = c.map((x) => m + (x - m) * v); c[0] += 0.012 * k * s; }
+  return c.map((x) => { x = borne(x); x += 0.10 * (x * x * (3 - 2 * x) - x); return x + 0.055 * x * (1 - x) ** 3 * 4; });
 }
 export class Palette {
   constructor(uTable) {

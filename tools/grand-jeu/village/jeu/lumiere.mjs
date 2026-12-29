@@ -2,7 +2,7 @@
 import * as T from "../../chapitre-1/lib/three.mjs";
 const V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a); export const u = (value) => ({ value });
 export const U = {
-  uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.50, 0.68, 1.02)), uCielB: u(V3(0.40, 0.33, 0.17)), uExpo: u(1),
+  uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.56, 0.74, 1.06)), uCielB: u(V3(0.47, 0.39, 0.21)), uExpo: u(1),
   uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 12 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45), uTable: u(null), uContact: u(null), uSolH: u(null), uSolR: u(V4(-44, -44, 1 / 89, 0.5 / 89)), uEcran: u(new T.Vector2(1 / 390, 1 / 844)),
 };
 export const COMMUN = /* glsl */ `
@@ -41,7 +41,7 @@ vec3 finir(vec3 c){
 vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
 vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
 // la couleur des prés : un vert profond dans les creux, un vert de sauge, et la paille par endroits ; l'herbe haute et le sol disent la même
-vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, t = a * .62 + b * .38; return mix(mix(vec3(.064, .096, .027), vec3(.122, .136, .037), smoothstep(.26, .52, t)), vec3(.245, .180, .062), smoothstep(.48, .74, t) * .80) * (.86 + .30 * b) * (1.48 - .30 * uJour.g); }
+vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, t = a * .62 + b * .38; return mix(mix(vec3(.064, .096, .027), vec3(.140, .144, .036), smoothstep(.26, .52, t)), vec3(.275, .196, .058), smoothstep(.48, .74, t) * .80) * (.86 + .30 * b) * (1.48 - .30 * uJour.g); }
 float auSol(vec2 p){ return texture2D(uSolH, (p - uSolR.xy) * uSolR.z + uSolR.w).r; }
 // x : ce qui touche le sol ici ; y : ce qui le couvre de près (creux.mjs)
 vec2 creux(vec2 p){ vec2 q = (p - uCarteR.xy) / uCarteR.zw; return max(abs(q.x - .5), abs(q.y - .5)) < .498 ? textureLod(uContact, q, 0.).rg : vec2(0.); }
@@ -112,27 +112,31 @@ const SOL_F = /* glsl */ `uniform sampler2D uHerbe, uTerre, uChemin, uTombees; v
 vec4 lire(sampler2D s, vec2 p, float metres, float fin){ return textureLod(s, p / metres, max(0., fin + log2(float(textureSize(s, 0).x) / metres))); }      // une finesse calculée une fois pour toutes : lisible dans une branche
 void main(){
   vec2 p = vP.xz; vec3 b1 = textureLod(uBruit, p * .29, 0.).rgb, b2 = textureLod(uBruit, p.yx * 1.07, 0.).rgb; vec2 q = (p - uCarteR.xy) / uCarteR.zw, qd = (p + (b1.xy - .5) * .85 + (b2.xy - .5) * .30 - uCarteR.xy) / uCarteR.zw, qc = clamp(qd, .002, .998) * vec2(1., .5);
-  float hors = smoothstep(.47, .5, max(abs(q.x - .5), abs(q.y - .5))); vec4 c = mix(vec4(texture2D(uCarte, qc).rgb, texture2D(uCarte, clamp(q, .002, .998) * vec2(1., .5) + vec2(0., .5)).r), vec4(0., 0., 0., .86), hors);
+  float hors = smoothstep(.47, .5, max(abs(q.x - .5), abs(q.y - .5))); vec4 c = mix(vec4(textureLod(uCarte, qc, 0.).rgb, textureLod(uCarte, clamp(q, .002, .998) * vec2(1., .5) + vec2(0., .5), 0.).r), vec4(0., 0., 0., .86), hors);
+  // le potager : de la terre retournée, quatre rangs (les mêmes places que dans atelier/village.py)
+  float jar = smoothstep(.14, -.10, max(abs(p.x + 4.6) - 3.2, abs(p.y + 18.23) - 2.15) + (b2.z - .5) * .5), rang = (p.y + 16.61) * 5.818; c.g = max(c.g, jar); c.b *= 1. - jar;
   // l'herbe : la même matière à deux échelles, choisie par taches, jamais mélangée en gris
   vec2 u = p / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec4 h = texture2D(uHerbe, u), h2 = texture2D(uHerbe, u2); float gr = textureLod(uBruit, p * .045, 0.).r, ch = smoothstep(-.12, .12, (textureLod(uBruit, p * .083 + .2, 0.).g - .5) * 1.6 + (h2.a - h.a) * .35); h = mix(h, h2, ch);
   vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9); vec3 n = normalize(vN);
   // du milieu du chemin vers le pré : gravier tassé, terre, herbe usée, herbe
   float nu = max(c.r, c.g * .95), roc = smoothstep(.80, .62, n.y), v = nu + (.42 - h.a) * .42 + (b1.z - .5) * .34 + (b2.z - .5) * .20, wp = smoothstep(.36, .47, v), use = smoothstep(.02, .46, nu + (b1.z - .5) * .30) * (1. - wp); vec4 b = vec4(.2), g = vec4(.2, .2, .2, .5); if (wp + roc > .004) { b = lire(uTerre, p, 2.7, fin); g = lire(uChemin, p, 2.3, fin); }                      // chaque matière n'est lue que là où elle se voit
   float coeur = smoothstep(.52, .95, c.r + (g.a - .5) * .35), ourlet = wp * smoothstep(.66, .38, v);
-  vec3 her = pre(p) * (h.rgb * 2.05 + .16) * (.80 + .40 * h.a); her = mix(her, vec3(.150, .118, .056) * (.42 + 1.35 * dot(h.rgb, vec3(.4))), use * .72);
+  // de loin le grain s'efface ; près des chemins, de la place et par grandes taches, l'herbe est rase et calme
+  float loin = smoothstep(-6.7, -4.7, fin), calme = clamp(smoothstep(.02, .30, textureLod(uCarte, clamp(q, .02, .98) * vec2(1., .5), 4.6).r) * .8 + smoothstep(.46, .60, textureLod(uBruit, p.yx * .027 + .7, 1.).g) * .7, 0., 1.) * (1. - smoothstep(.10, .5, c.b)), grain = (1. - .62 * loin) * (1. - .52 * calme); vec3 gz = mix(vec3(.41, .42, .33), h.rgb, grain); float hh = mix(.52, h.a, grain);
+  vec3 her = pre(p) * (gz * 2.05 + .16) * (.80 + .40 * hh) * mix(vec3(1.), vec3(1.06, 1.02, 1.0), calme); her = mix(her, vec3(.150, .118, .056) * (.42 + 1.35 * dot(h.rgb, vec3(.4))), use * .72);
   float rive = smoothstep(1.15, .28, vP.y - uEau + (b1.x - .5) * .35), caillou = smoothstep(.55, .80, g.a);
-  vec3 ter = b.rgb * vec3(1.95, 1.60, 1.18) * (.74 + .5 * gr), che = g.rgb * vec3(1.86, 1.62, 1.31) * (.82 + .36 * gr); vec3 nue = mix(ter, che, max(coeur, caillou * .8)); nue = mix(nue, g.rgb * vec3(1.80, 1.72, 1.55), rive * .9); nue *= 1. - .52 * ourlet;                     // au bord, l'herbe fait de l'ombre à la terre
+  vec3 ter = b.rgb * vec3(1.95, 1.60, 1.18) * (.74 + .5 * gr), che = g.rgb * vec3(1.86, 1.62, 1.31) * (.82 + .36 * gr); vec3 nue = mix(ter, che, max(coeur, caillou * .8)); nue = mix(nue, g.rgb * vec3(1.80, 1.72, 1.55), rive * .9); nue *= mix(vec3(1.), vec3(.60, .53, .48) * (1. + .16 * cos(rang) + .34 * sin(rang)), jar); nue *= 1. - .52 * ourlet;                     // au bord, l'herbe fait de l'ombre à la terre
   vec3 alb = mix(her, nue, wp); float ht = mix(h.a, g.a, wp);
   // les feuilles tombées : en tas sous les arbres, quelques-unes partout ailleurs
   float k = c.b * 1.25 + smoothstep(.60, .80, textureLod(uBruit, p * .11 + .5, 0.).b) * .26; if (k > .15) { vec4 f = lire(uTombees, p, 1.7, fin), f2 = lire(uTombees, p.yx + 1.04, 2.6, fin); float af = max(f.a * smoothstep(.15, .5, k), f2.a * smoothstep(.45, .85, k)); vec3 fe = f.a > f2.a * step(.45, k) ? f.rgb : f2.rgb; fe = mix(vec3(dot(fe, vec3(.33))), fe, .78) * vec3(.78, .74, .72); alb = mix(alb, fe, af * .90); }
   float prof = max(uEau - vP.y, 0.), mouille = smoothstep(.30, .0, vP.y - uEau + (b1.y - .5) * .16); alb *= 1. - .50 * mouille; alb *= exp(-prof * vec3(1.05, .26, .30));                                                                   // la rive mouillée, puis le fond qui verdit
   alb = mix(alb, g.rgb * vec3(1.5, 1.45, 1.35), roc);
 #ifdef RELIEF
-  { vec2 e = uSol.xz * -.011; float a = h.a, t = g.a; if (wp < .99) { bool q2 = ch > .5; a = lire(uHerbe, q2 ? u2 - vec2(e.y, -e.x) * .74 : u - e, 1., fin - (q2 ? 2.02 : 1.585)).a; } if (wp > .01) t = lire(uChemin, p - e * 2.76, 2.3, fin).a; alb *= clamp(1. + mix((h.a - a) * .85, (g.a - t) * 1.5, wp), .55, 1.5); }                          // chaque motte et chaque caillou a son côté au soleil
+  { vec2 e = uSol.xz * -.011; float a = h.a, t = g.a; if (wp < .99) { bool q2 = ch > .5; a = lire(uHerbe, q2 ? u2 - vec2(e.y, -e.x) * .74 : u - e, 1., fin - (q2 ? 2.02 : 1.585)).a; } if (wp > .01) t = lire(uChemin, p - e * 2.76, 2.3, fin).a; alb *= clamp(1. + mix((h.a - a) * .85 * grain, (g.a - t) * 1.5, wp), .55, 1.5); }                          // chaque motte et chaque caillou a son côté au soleil
 #endif
   float cendre = 1. - smoothstep(.35, .95, length(p) + ht * .2); alb = mix(alb, vec3(.05, .045, .04) * (.6 + ht), cendre);
-  vec2 cr = creux(p); float ao = mix(1., c.a, .55) * (.70 + .30 * smoothstep(.0, .55, ht)) * (1. - .60 * cr.x) * (1. - .55 * cr.y);
-  vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, normalize(vN), .02) * nuage(p) * (1. - .55 * cr.x) + autour(n) * ao * ao + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
+  vec2 cr = creux(p); float ao = mix(1., c.a, .55) * (.70 + .30 * smoothstep(.0, .55, mix(hh, g.a, wp))) * (1. - .60 * cr.x) * (1. - .55 * cr.y);
+  vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, normalize(vN), .02) * nuage(p) * (1. - .55 * cr.x) + autour(n) * ao * mix(ao, 1., .3) + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
 }`;
 export function sol(im, relief) { return matiere(/* glsl */ `varying vec3 vN; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * P; }`, SOL_F, { uHerbe: u(im.herbe), uTerre: u(im.boue), uChemin: u(im.chemin), uTombees: u(im.tombees) }, relief ? { RELIEF: 1 } : {}); }
 
@@ -154,7 +158,7 @@ export function herbes(carte, sol = 0) {
   return matiere(VENT + /* glsl */ `attribute vec4 aLieu, aForme, aCase; varying vec2 vU; varying float vH, vG, vS; varying vec2 vR; void main(){ float c = cos(aLieu.w), s = sin(aLieu.w); vec3 q = position * vec3(aForme.x, aForme.y, aForme.x); q.xz += normal.xz * position.y * aForme.y * .42; vec3 P = vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) + aLieu.xyz; P += vent(P, aLieu.xz, position.y * position.y * aForme.y * .16); vP = P; vH = position.y; vG = aForme.z; vS = aForme.w; vR = aLieu.xz; vU = aCase.xy + vec2(uv.x, 1. - uv.y) * aCase.zw; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
     /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying float vH, vG, vS; varying vec2 vR; void main(){ vec4 t = texture2D(uC, vU, -.5); vec2 cr = creux(vR);
 #ifdef DU_SOL
-      float a = bord(t.a, vU, 512.) * smoothstep(-.02, .16, vH); if (a < .06) discard; vec3 alb = pre(vP.xz) * mix(vec3(1.), vec3(1.16, 1.02, .92), vS); float l = dot(t.rgb, vec3(.333)); vec3 br = mix(alb, vec3(.190, .162, .084), vS * .55 * vH) * (.26 + 5.2 * l * l + (t.rgb - l) * .9); alb = mix(alb * .80, br, smoothstep(.02, .38, vH)) * mix(.92, 1.22, vH);
+      float a = bord(t.a, vU, 512.) * smoothstep(-.02, .16, vH); if (a < .06) discard; vec3 alb = pre(vP.xz) * mix(vec3(1.), vec3(1.16, 1.02, .92), vS); float l = dot(t.rgb, vec3(.333)); vec3 br = mix(alb, vec3(.190, .162, .084), vS * .55 * vH) * (.26 + 5.2 * l * l + (t.rgb - l) * .9); alb = mix(mix(alb * .80, br, smoothstep(.02, .38, vH)) * mix(.95, 1.24, vH), alb * (.92 + .5 * l), smoothstep(13., 34., distance(cameraPosition, vP)) * .85);
 #else
       float a = smoothstep(.12, .52, t.a); if (a < .06) discard; float l = dot(t.rgb, vec3(.33)) * 12.; vec3 alb = vG < .5 ? pre(vP.xz) * (.45 + .95 * l) * mix(.60, 1.12, vH) : vG < 1.5 ? t.rgb * vec3(2.7, 2.6, 2.0) * mix(.5, 1.15, vH) : t.rgb * vec3(2.75, 2.65, 2.5);
 #endif
@@ -177,10 +181,10 @@ vec3 ciel(vec3 d, float flou){
 export function voute(uC) { return matiere(/* glsl */ `varying vec3 vD; void main(){ vD = position; vP = cameraPosition; vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }`, CIEL + /* glsl */ `varying vec3 vD; void main(){ gl_FragColor = vec4(finir(ciel(normalize(vD), 0.) * 1.08), 1.); }`, uC, {}, { side: T.BackSide, depthWrite: false }); }
 export function eau(uC) {
   return matiere(/* glsl */ `void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; gl_Position = projectionMatrix * viewMatrix * P; }`, CIEL + /* glsl */ `uniform sampler2D uFond; void main(){
-    vec2 p = vP.xz; float d = distance(cameraPosition, vP), pr = exp(-d * .008), pres = exp(-d * .035); vec2 f = (p + 44.5) / 89.; float bo_ = max(abs(f.x - .5), abs(f.y - .5)), fond = mix(texture2D(uFond, clamp(f, .006, .994)).r, -7.5, smoothstep(.435, .497, bo_)), pf = max(uEau - fond, 0.);
+    vec2 p = vP.xz; float d = distance(cameraPosition, vP), pr = exp(-d * .008), pres = exp(-d * .035); vec2 f = (p + 44.5) / 89.; float bo_ = max(abs(f.x - .5), abs(f.y - .5)), fond = mix(texture2D(uFond, clamp(f, .006, .994)).r, -7.5, smoothstep(.41, .50, bo_)), pf = max(uEau - fond, 0.);
     // trois rides de tailles différentes, plus fortes là où le vent passe
     float vt = smoothstep(.34, .66, textureLod(uBruit, p * .013 + uTemps * vec2(.0022, .0012), 0.).g); vec2 a = texture2D(uBruit, p * .043 + uTemps * vec2(.010, .006)).gb, b = texture2D(uBruit, p.yx * .13 - uTemps * vec2(.014, .020)).gb, e = texture2D(uBruit, p * vec2(.37, .43) + uTemps * vec2(.035, -.026)).gb; vec2 r = ((a - .5) * 1.0 + (b - .5) * .9 + (e - .5) * .8 * pres) * mix(.10, .30, pr) * (.45 + .85 * vt); vec3 n = normalize(vec3(r.x, 1., r.y)), V = normalize(cameraPosition - vP);
-    float so = ombre(vP, vec3(0., 1., 0.), .02) * nuage(p); vec2 cr = creux(p); float k = 1. - exp(-pf * .85); vec3 c = mix(vec3(.150, .330, .260), vec3(.012, .072, .092), k) * (uSolC * .30 * (.40 + .60 * so) + uCielH * .30);
+    float so = ombre(vP, vec3(0., 1., 0.), .02) * nuage(p); vec2 cr = creux(p); vec3 c = mix(mix(vec3(.150, .330, .260), vec3(.040, .165, .165), 1. - exp(-pf * .75)), vec3(.012, .072, .092), smoothstep(.6, 5.2, pf)) * (uSolC * .30 * (.40 + .60 * so) + uCielH * .30);
     // le filet de lumière qui danse sur le fond, là où l'eau est claire
     { float x = texture2D(uBruit, p * .21 + r * .8 + uTemps * vec2(.013, .009)).r, y = texture2D(uBruit, p.yx * .27 - r * .8 - uTemps * vec2(.011, .015)).g; c += vec3(.34, .46, .34) * pow(1. - abs(x - y), 14.) * exp(-pf * 1.1) * so * .55 * uJour; }
     vec3 R = reflect(-V, normalize(vec3(r.x * .8, 1., r.y * .8))); R.y = abs(R.y); float fr = .05 + .95 * pow(1. - max(dot(n, V), 0.), 4.); vec3 re = ciel(R, 1.5); c = mix(c, re, clamp(fr * .92, 0., .78)); c += uCielH * uJour * max(r.x * -.55 + r.y * -.85, 0.) * .85 * (.4 + .6 * so);                       // la face des rides tournée vers le ciel
@@ -189,7 +193,7 @@ export function eau(uC) {
     // le bord : deux lignes d'écume qui vont et viennent, cassées par le bruit
     float q = texture2D(uBruit, p * .33 + uTemps * .012).r, fin = texture2D(uBruit, p * 1.3 - uTemps * vec2(.03, .02)).b, va = .5 + .5 * sin(uTemps * .7 + q * 7.), e1 = smoothstep(.060, .0, abs(pf - .06 - .06 * va)), e2 = smoothstep(.05, .0, abs(pf - .24 - .12 * va)) * .60; float ec = clamp((e1 + e2) * smoothstep(.34, .60, q * .55 + fin * .5), 0., 1.) + cr.x * smoothstep(.52, .70, fin) * .35 * step(.2, pf); ec *= 1. - smoothstep(60., 110., d);
     c = mix(c, vec3(.86, .92, .93) * uJour * (.55 + .95 * so), ec * .85);
-    float al = max(1. - exp(-pf * 1.15), max(ec * .85, fr * .8)); al *= smoothstep(-uPiedM + .0005, -uPiedM - .0015, -V.y);                 // l'autre rive : le lac finit au pied des montagnes
+    float al = max(1. - exp(-pf * .95), max(ec * .85, fr * .8)); al *= smoothstep(-uPiedM + .0005, -uPiedM - .0015, -V.y);                 // l'autre rive : le lac finit au pied des montagnes
     gl_FragColor = vec4(finir(c), al * smoothstep(0., .03, pf + ec * .02)); }`, uC, {}, { transparent: true, depthWrite: false });
 }
 
