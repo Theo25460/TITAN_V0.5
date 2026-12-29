@@ -471,7 +471,7 @@ class Debout:
                 v = V0[manche[e]]
                 z, t = au_plus_pres(v, p, q)
                 r = np.linalg.norm(v - z, axis=1)
-                ray[e, m] = [float(np.quantile(r[(t > g - .2) & (t < g + .2)], .93)) + .009 for g in (.15, .5, .85)]
+                ray[e, m] = [float(np.quantile(r[(t > max(g - .2, .001)) & (t < min(g + .2, .999))], .93)) + .009 for g in (.15, .5, .85)]      # sans l'autre moitié du bras, repliée au bout du segment : elle gonflait la cape en deux ailes
             libre = np.full(n, 9.)                                             # seul bouge ce que les bras approchent
             for i in range(0, len(E), 5):
                 for p, q, e, m in segments(E[i][1]):
