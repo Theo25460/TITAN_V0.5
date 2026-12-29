@@ -59,7 +59,7 @@ tour et un rempart entretenus, deux vagues sur trois passent sans piège.
 |---|---|---|
 | Vagues en un an, à trois séances | 24 | **51**, une par semaine où l'on a bougé |
 | Qui défend | La personne choisit une défense | La tour, le rempart, et trois pièges si l'on veut |
-| Vagues qui abîment quelque chose, en deux ans | 15 | 25 |
+| Vagues qui abîment quelque chose, en deux ans | 15 | 24 |
 | Pièges et réparations, part des gains sur deux ans, à trois séances | 5,5 % | **13 %** |
 | Prix de tous les bâtiments | 17 010 pièces | **21 350** : 30 % de plus aux niveaux 2 et 3, accord de Théo du 29/12 |
 | Plus longue attente entre deux étapes, à trois séances | 11 jours | **9 jours** |
@@ -70,15 +70,15 @@ où l'on ouvre le jeu, quatre jours de repos sur cinq ; c'est la même chose ave
 
 | Séances par semaine | Avant, sans pub | Avant, avec pub | Maintenant, sans pub | Maintenant, avec pub | Plus longue attente entre deux étapes, sans et avec pub |
 |---|---|---|---|---|---|
-| Une | 102 | 102 | **127** | **102** | 14 et 7 jours |
-| Trois | 57 | 46 | **79** | **63** | 9 et 7 jours |
-| Cinq | 48 | 39 | **65** | **53** | 7 et 6 jours |
+| Une | 102 | 102 | **122** | **102** | 14 et 7 jours |
+| Trois | 57 | 46 | **77** | **62** | 9 et 7 jours |
+| Cinq | 48 | 39 | **64** | **52** | 7 et 6 jours |
 
-**Plus d'un an, sauf une exception.** Les vagues seules n'y suffisaient pas : avec les anciens prix, trois séances avec la pub finissaient en 50 semaines, cinq en 42. Une seule exception :
-quelqu'un qui ne s'habille jamais, bouge cinq fois par semaine et regarde la pub finit en 48 semaines. À trois séances avec la pub, cette personne met 57 semaines.
+**Plus d'un an, sauf à cinq séances avec la pub.** Ces durées comptent les vingt styles réels de l'ouverture. À cinq séances avec la pub, le village finit pendant la 52e semaine : au jour 358 au milieu, entre les
+jours 352 et 365 sur sept parties. C'est une année, à une semaine près. Décision du 29/12/2026 : la limite est « pas avant la 52e semaine » pour ce cas, et aucun prix ne monte. Quelqu'un qui, en plus, ne
+s'habille jamais finit en 48 semaines ; à trois séances avec la pub, en 57. Si la liste des styles change avant la sortie, on recalcule.
 
-**À l'ouverture, il n'y a que vingt styles nouveaux** sur les 48 prévus : on dépense moins à s'habiller, donc on bâtit un peu plus vite. Sans pub puis avec : 122 et 102 semaines à une séance, 77 et 62 à trois,
-64 et **52** à cinq, tout juste un an. L'attente ne change pas : 14, 11 et 7 jours au pire. Les autres styles doivent donc arriver avant la fin de la première année.
+Les vagues seules n'y suffisaient pas : avec les anciens prix, trois séances avec la pub finissaient en 50 semaines, cinq en 42.
 
 **L'attente ne dépasse pas deux semaines**, même à une séance par semaine sans la pub, dans les sept parties. Avec les nouveaux prix, elle montait d'abord à 28 jours, 42 au pire. Deux changements l'ont
 réduite, sans baisser le total : des étapes deux fois plus petites, et le chantier proposé avant les réparations quand il attend depuis deux semaines.
@@ -95,7 +95,7 @@ réduite, sans baisser le total : des étapes deux fois plus petites, et le chan
 | 3 mois | Thaïs, Odile : 9 | La forge, jour 43 : 6. L'auberge, la tanière et les remparts au niveau 2 | Le printemps. Les amitiés se voient |
 | 6 mois | Solène, Cyprien, Sacha : 12 | L'infirmerie (jour 106), puis le marché, huitième, au jour 166 | L'été. 25 moments de vie vécus |
 | 1 an | Basile, Gil, Maïa, Anselme : 16 | Le four (jour 222), le moulin (232), la scène (285) : 11. 23 niveaux sur 27 | 51 moments. Le tour des saisons |
-| Vers 18 mois | 16 | **Tout est bâti**, semaine 79 (71 sans rien dépenser en styles) | Un moment tous les huit jours |
+| Vers 18 mois | 16 | **Tout est bâti**, semaine 77 (71 sans rien dépenser en styles) | Un moment tous les huit jours |
 | 2 ans | 16 | Rien à bâtir depuis six mois | Les 96 moments. Nine touche enfin la corde du puits |
 
 ## B. Les règles
@@ -243,26 +243,26 @@ fête ou un changement.
 
 | Personne | Habitants à 7 j, 30 j, 1 an | Bâtiments à 7 j, 30 j, 1 an | Tout bâti | Sans rien de neuf, au plus long : an 1, an 2 | Sans grande nouveauté : an 1, an 2 | Attente entre deux étapes, au plus long |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 2, 7, 16 | 1, 4, 11 | semaine 127 | 7 et 7 jours | 7 et 13 jours | 14 jours |
-| Régulier, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 79 | 5 et 6 jours | 7 et 9 jours | 9 jours |
-| Très actif, 5 ou 6 séances | 4, 7, 16 | 3, 5, 11 | semaine 64 | 5 et 5 jours | 7 et 10 jours | 7 jours |
-| Irrégulier, 0 à 4 séances | 2, 5, 14 | 0, 4, 10 | semaine 114 | 7 et 8 jours | 9 et 12 jours | 24 jours |
-| Interruption de 8 semaines | 4, 7, 16 | 3, 5, 11 | semaine 87 | 5 et 6 jours | 7 et 9 jours | 7 jours |
+| Occasionnel, 1 séance | 2, 7, 16 | 1, 4, 11 | semaine 122 | 7 et 7 jours | 7 et 13 jours | 14 jours |
+| Régulier, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 77 | 5 et 6 jours | 7 et 9 jours | 9 jours |
+| Très actif, 5 ou 6 séances | 4, 7, 16 | 3, 5, 11 | semaine 63 | 5 et 6 jours | 7 et 10 jours | 7 jours |
+| Irrégulier, 0 à 4 séances | 2, 5, 14 | 0, 4, 10 | semaine 113 | 7 et 9 jours | 9 et 12 jours | 24 jours |
+| Interruption de 8 semaines | 4, 7, 16 | 3, 5, 11 | semaine 86 | 5 et 6 jours | 7 et 9 jours | 7 jours |
 | Constructeur, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 71 | 5 et 5 jours | 7 et 9 jours | 7 jours |
 | Personnalisation, 3 séances | 4, 7, 16 | 3, 5, 8 | ne bâtit que le début | 5 et 6 jours | 7 et 9 jours | sans objet |
-| Blessure de 6 semaines, avec le bouton | 4, 7, 16 | 3, 5, 11 | semaine 85 | 5 et 6 jours | 8 et 9 jours | 45 jours, le repos compris |
+| Blessure de 6 semaines, avec le bouton | 4, 7, 16 | 3, 5, 11 | semaine 84 | 5 et 6 jours | 8 et 9 jours | 45 jours, le repos compris |
 | Tricheur : un repos la veille de chaque vague | 4, 5, 9 | 3, 3, 6 | jamais | 6 et 16 jours | 26 et 32 jours | 105 jours |
 
 Valeurs du milieu sur sept graines pour les quatre dernières colonnes ; les autres viennent de la graine de référence. Tous les tableaux : `tools/grand-jeu/progression/resultats.md`.
 
 - **Premier mois**, à trois séances : jamais plus de 14 jours sans arrivée ni bâtiment pendant les 45 premiers jours.
 - **Récompenses.** Une tous les 2 jours en moyenne à trois séances, tous les 3 à 6 jours à une séance ; jamais plus de 3 et 7 jours. L'irrégulier peut attendre 16 jours : ses semaines vides ne paient pas.
-- **Équilibre.** Pièges et réparations ensemble, sur deux ans : 13 % des gains pour le régulier, 12 % pour le très actif et l'irrégulier (11,8 et 11,5), **19 % pour l'occasionnel**, un peu au-dessus du but de
-  12 à 18 %. La première année, 10 % environ à trois séances. Avec la pub : 12,2 % à trois séances, 10,9 % à cinq, 14,7 % à une.
+- **Équilibre.** Pièges et réparations ensemble, sur deux ans : 13 % des gains pour le régulier, 12 % pour le très actif et l'irrégulier, **18,5 % pour l'occasionnel**, un peu au-dessus du but de
+  12 à 18 %. La première année, 10 % environ à trois séances. Avec la pub : 12,6 % à trois séances, 11 % à cinq, 14,7 % à une.
 - **La blessure ne perd rien** : pièces, étapes, chantiers, habitants et pièges posés sont les mêmes au retour, et le village finit six semaines plus tard, pour six de repos.
 - **Ennui** (plus de dix jours sans grande nouveauté), sept graines : aucun la première année, sauf chez l'irrégulier pour une graine et chez le tricheur ; la seconde, une à cinq fois chez l'occasionnel, deux fois
   au plus chez l'irrégulier, une fois au plus chez le très actif, jamais chez les autres, sauf le tricheur. Il reste alors les petites surprises.
-- **La preuve que le contenu porte la deuxième année** : sans les moments, les fêtes ni les surprises, le régulier passe 208 jours sans grande nouveauté, le très actif 302.
+- **La preuve que le contenu porte la deuxième année** : sans les moments, les fêtes ni les surprises, le régulier passe 208 jours sans grande nouveauté, le très actif 310.
 - **Passer chaque jour ne rapporte rien** : même nombre de pièces, à 2 % près, que passer seulement les jours de séance.
 
 Les essais échouent si l'une de ces exigences n'est plus tenue.
@@ -279,5 +279,5 @@ Les essais échouent si l'une de ces exigences n'est plus tenue.
 2. **L'irrégulier attend 24 jours entre deux étapes au plus long, 26 dans le pire cas** : ses semaines vides ne paient pas. Il garde deux choix et des moments de vie pendant ce temps.
 3. **Qui passe tous les jours a vu presque toutes les surprises en deux ans.** Il faudra en écrire d'autres pour la troisième année.
 4. **Une vague sur quatre abîme quelque chose**, un peu plus qu'avec les grosses étapes : on dépense plus vite, donc on garde moins de pièces pour les pièges.
-5. **Une séance par semaine dépense 19 % en pièges et réparations** : les vagues coûtent pareil à tous, et cette personne gagne moins. Laisser faire les habitants reste gratuit.
+5. **Une séance par semaine dépense 18,5 % en pièges et réparations** : les vagues coûtent pareil à tous, et cette personne gagne moins. Laisser faire les habitants reste gratuit.
 6. **Thaïs suit Ruben de deux semaines seulement**, au lieu de trois : c'est ce qui garde le premier mois et demi plein.

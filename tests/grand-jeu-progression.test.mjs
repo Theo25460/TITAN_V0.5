@@ -59,11 +59,12 @@ const personne = (n, o = {}) => ({ id: `${n}`, n: () => n, passe: 0.8, but: Math
 test("plusieurs séances par semaine : plus d'un an pour tout bâtir avec les pièces du village, même en ne faisant que ça", () => {
   for (const id of SOUVENT) for (const graine of GRAINES) { const p = S.partie(S.PROFILS.find((x) => x.id === id), { graine, quotidien: false, dehors: null }); assert.ok((p.fin ?? Infinity) > 7 * 72, `${id} : fini au jour ${p.fin}`); }
 });
-test("les durées annoncées dans progression.md, avec les gains de TITAN, sans et avec la pub : toujours plus d'un an", () => {
+test("les durées annoncées dans progression.md, avec les gains de TITAN, sans et avec la pub : plus d'un an, et pas avant la 52e semaine à cinq séances avec la pub", () => {
   const page = readFileSync(new URL("../docs/human-design-iii/grand-jeu/progression.md", import.meta.url), "utf8");
   for (const [n, nom] of [[1, "Une"], [3, "Trois"], [5, "Cinq"]]) {
     const [sans, avec] = [false, true].map((pub) => S.milieu(sept((graine) => Math.ceil(S.partie(personne(n), { graine, quotidien: false, jours: 1000, dehors: S.titan({ but: Math.min(3, n), pub }) }).fin / 7))));
-    assert.ok(sans > 52 && avec > 52, `${nom} : ${sans} et ${avec}`);
+    // Avec les vingt styles réels de l'ouverture, cinq séances avec la pub finissent pendant la 52e semaine : une année. Décision du 29/12/2026 : aucun prix ne monte pour cela.
+    assert.ok(sans > 52 && (n === 5 ? avec >= 52 : avec > 52), `${nom} : ${sans} et ${avec}`);
     assert.match(page, new RegExp(`\\| ${nom} \\|[^\\n]*\\| \\*\\*${sans}\\*\\* \\| \\*\\*${avec}\\*\\* \\|`), `${nom} : ${sans} et ${avec}`);
   }
 });
