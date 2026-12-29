@@ -1,9 +1,10 @@
-/* La page d'essai seulement : le village y est une image du jeu, prise le 29/12/2026. Dans TITAN, c'est le jeu lui-même. */
+/* La page d'essai seulement : le village y est un film de son vrai arbre, pris dans le jeu le 29/12/2026. Dans TITAN, c'est le jeu lui-même. */
 @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(../../../../css/fonts/archivo-latin-variable.woff2) format("woff2-variations"); }
 html, body { height: 100%; margin: 0; background: #090c10; overflow: hidden; }
 #village { position: fixed; inset: 0; overflow: hidden; color: #f1f3ef; font: 400 16px/23px Archivo, system-ui, sans-serif; }
-#village > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#entrer { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: inherit; font: 600 20px/25px Archivo, system-ui, sans-serif; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)); cursor: pointer; text-shadow: 0 0 4px #090c10, 0 0 18px #090c10; }
+#village > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#entrer { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: inherit; font: 600 20px/25px Archivo, system-ui, sans-serif; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 19vh; cursor: pointer; transition: opacity .2s; text-shadow: 0 0 4px #090c10, 0 0 18px #090c10; }
+#entrer.parti { opacity: 0; pointer-events: none; }
 #entrer:focus-visible { outline: 2px solid #3dd9e8; outline-offset: -6px; }
 #dit { position: absolute; left: 0; right: 0; bottom: 84px; margin: 0; text-align: center; z-index: 9; pointer-events: none; text-shadow: 0 0 12px #090c10; }
 .arbre-souvenirs { z-index: 5; }

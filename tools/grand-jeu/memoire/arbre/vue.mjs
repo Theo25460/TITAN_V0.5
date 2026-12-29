@@ -82,10 +82,13 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
     noms.set(b.id, e); e.dataset.i = b.i; E.bulles.insertBefore(e, [...E.bulles.children].find((x) => Number(x.dataset.i) > b.i) || null);
     return e;
   }
+  /** La largeur de ce qui est écrit : sur deux lignes, un nom ne remplit pas sa boîte. */
+  const regle = document.createRange(), lignes = (n) => { regle.selectNodeContents(n.firstChild); return [...regle.getClientRects()].map((x) => x.width); };
+  const ecrit = (e) => { const boite = e.getBoundingClientRect().width; return boite ? Math.ceil((Math.max(...[...e.children].flatMap(lignes)) * e.offsetWidth) / boite) + 1 : Infinity; };
   /** Les mises en page d'un nom, mesurées une fois : à côté de sa bulle, puis plus étroit, puis dessous. avecDate : loin, la date attend. */
   function tailles(e, seule, avecDate, k) {
     const cle = `${seule}${avecDate}`; if (e.sorte !== cle) { e.sorte = cle; e.tailles = null; e.toggleAttribute("data-seule", seule); e.toggleAttribute("data-court", !avecDate); }
-    e.tailles ||= (seule ? [280] : [190, 148, 112]).map((large) => { e.style.maxWidth = `${large}px`; return { large, l: e.offsetWidth, h: e.offsetHeight }; });
+    e.tailles ||= (seule ? [280] : [190, 148, 126]).map((large) => { e.style.maxWidth = `${large}px`; return { large, l: Math.min(e.offsetWidth, ecrit(e)), h: e.offsetHeight }; });
     const l = (seule ? ["cote"] : PLACES).flatMap((ou) => e.tailles.map((t) => ({ large: t.large, ou, l: t.l * k, h: t.h * k }))), i = l.findIndex((t) => t.large === e.large && t.ou === e.ou);
     return i > 0 && e.pose > 0 ? [l[i], ...l.filter((_, j) => j !== i)] : l; // déjà écrit : il reste comme il est tant qu'il le peut
   }

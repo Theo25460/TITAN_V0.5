@@ -66,10 +66,10 @@ de TITAN ne garde pas ses kilomètres avec la séance : seul son temps total com
 
 **Une séance, une bulle.** La première fois donne le nom, le reste se lit dedans. Pas de bulle pour une pause, un retour, une vague d'ombres.
 Le masquage est une liste d'identifiants que l'appelant garde ; l'essai ne garde rien. Textes : `textes-bulles.mjs`, `langues/en/bulles.mjs`,
-`langues/de/bulles.mjs`. L'image du village de la page d'essai vient du jeu ; le vrai arbre est dessiné par la finition visuelle.
+`langues/de/bulles.mjs`. La page d'essai entre par le vrai arbre, filmé dans le jeu
+(`village-essai.mp4`, `village-essai-large.mp4` : la plongée puis le retour ; à refaire si l'arbre change).
 
-**À reprendre (29/12/2026)** : produire les règles et l'écran pour le site et l'application (`tools/build-village.mjs`), refaire le film (`film.mjs`), mettre à
-jour la page privée. Puis traduire les phrases de la progression (vagues, repos, chantiers : `ba910cc7c`, où `malus()` n'a plus que la phrase du pacte) et ses 191 petites choses.
+**Prêt à brancher (29/12/2026)** : `js/core/village-souvenirs.js`, `js/core/village-souvenirs-langues.js` et `arbre/emballer.mjs`. Rien ne les charge encore.
 
 ## Ajouter une lettre
 
@@ -93,6 +93,6 @@ Le site connecté est en français seulement. L'application parle français, ang
 - Ajouter ou retirer un texte français demande le même geste dans les deux autres langues, au même rang : `tests/grand-jeu-memoire-langues.test.mjs` le refuse sinon. Une relecture par une personne de langue maternelle reste à faire.
 
 Le vrai arbre est prêt (`claude/finition-visuelle`, `80d0da8ef`, `village-batiments/arbre.mjs`) : sa caméra entre elle-même dans le creux et finit sur une lumière unie,
-rgb(255, 242, 199). À ajouter à `ouvrirArbre` : commencer et finir sur cette couleur, sans image, pour qu'on ne voie pas la couture ; l'image reçue reste le secours.
+rgb(255, 242, 199). `ouvrirArbre` commence et finit sur cette couleur (`LUMIERE`).
 Les noms des événements des vagues sont fixés par l'installation : `journal.mjs` peut suivre (`regarder` avec `choses`, `crans`, `grande`, `premiere` ; `annonce`,
 `poser`, `retirer` ; `batir` avec `etape`, `sur`, `fini` ; `reprendre`, dont on ne dit jamais la raison ; `defendre` a disparu).

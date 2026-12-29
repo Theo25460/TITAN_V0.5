@@ -28,7 +28,7 @@
 .arbre-souvenirs .bulle[data-cote="sous"] { text-align: center; transform-origin: 50% 0; }
 .arbre-souvenirs .bulle b { display: block; font-weight: 600; font-size: 16px; line-height: 20px; text-wrap: balance; }
 .arbre-souvenirs .bulle[data-court] span { display: none; }
-.arbre-souvenirs .bulle span { display: block; font-size: 14px; line-height: 19px; color: var(--encre-2); }
+.arbre-souvenirs .bulle span { display: block; font-size: 14px; line-height: 19px; color: var(--encre-2); white-space: nowrap; }
 .arbre-souvenirs .bulle[data-taille="3"] b { font-size: 18px; line-height: 22px; }
 .arbre-souvenirs .bulle[data-seule] b { font-size: 24px; line-height: 29px; }
 
