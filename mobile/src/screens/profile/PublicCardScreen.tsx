@@ -25,6 +25,7 @@ import { useOnline } from "../../lib/network";
 import { colors, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -115,14 +116,15 @@ function Apercu({ c }: { c: CardSettings }) {
   const semaines = useMemo(() => new Set(Regles.activeLogs(active).map((l) => Format.dateKey(Format.weekStart(Training.at(l))))).size, [active]);
   const level = adventure?.level ?? profile?.level, rang = level === undefined ? null : EffortRules.rank(level);
   const titre = montre("titles") && porte?.key ? dessiner({ key: porte.key, label: porte.label }).nom : "";
-  const minutes = sports.reduce((n, s) => n + s.minutes, 0), [heures = "0", unite = ""] = Format.hours(minutes).split(/\s/);
+  const minutes = sports.reduce((n, s) => n + s.minutes, 0);
   const totaux = [
     { id: "seances", valeur: Format.number(active.length), nom: t("profil.seances", { count: active.length }) },
-    { id: "temps", valeur: heures, nom: t("profil.heures", { unite }) },
+    { id: "temps", valeur: minutes ? Format.duration(minutes) : "0 min", nom: t("profil.heures") },
     { id: "semaines", valeur: Format.number(semaines), nom: t("profil.actives", { count: semaines }) },
   ];
   return (
     <View style={[styles.carte, !c.enabled && { opacity: 0.5 }]} accessibilityLabel={t("profil.publique.apercu")} testID="card-preview">
+      <View style={styles.couverture}><Lac height={150} rounded={false} /></View>
       <View style={styles.moi}>
         <Avatar id={adventure?.avatar} person={c.slug ?? owner} frame={String((profile?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={72} />
         <View style={{ flex: 1 }}>
@@ -147,7 +149,8 @@ function Apercu({ c }: { c: CardSettings }) {
 }
 
 const styles = StyleSheet.create({
-  carte: { gap: 16, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
+  carte: { gap: 16, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2, overflow: "hidden" },
+  couverture: { margin: -16, marginBottom: 0 },
   moi: { flexDirection: "row", alignItems: "center", gap: 16 },
   totaux: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   sports: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

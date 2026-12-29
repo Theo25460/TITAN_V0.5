@@ -32,19 +32,18 @@
 /* Composition : une marge, 32 px entre deux sections, 12 px entre un titre et son contenu. */
 .sec { padding-inline: var(--m-marge); margin-top: var(--m-section); }
 .sec > :is(h2, header) { margin-bottom: var(--m-titre-contenu); }
-.sec > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sec > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .bloc { background: var(--creux); border-radius: var(--r-grand); padding: 20px; }
-.bloc.record { background: var(--ambre); color: var(--sur-ambre); }
-.bloc.record :is(.t-secondaire, .t-legende) { color: inherit; }
+.bloc.record > :is(:first-child, .n) { color: var(--ambre); }
 
 /* Chiffres et unités : l'unité fait la moitié du chiffre, 20 px à côté d'un très grand. */
 .n { white-space: nowrap; }
-.n small { font-size: var(--t-14); font-weight: 650; font-stretch: 100%; margin-inline-start: .22em; }
+.n small { font-size: var(--t-14); font-weight: 600; font-stretch: 100%; margin-inline-start: .22em; }
 .t-chiffre small, .t-grand-chiffre small { font-size: var(--t-20); }
 .t-tres-grand-chiffre small { font-size: var(--t-28); }
 
 /* Boutons */
-.bt { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--m-bouton); padding: 6px 20px; border-radius: var(--r-moyen); font-size: var(--t-16); line-height: 1.375; font-weight: 700; font-stretch: 100%; text-align: center; transition: background-color var(--d-fondu) ease-out, opacity var(--d-fondu) ease-out; }
+.bt { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--m-bouton); padding: 6px 20px; border-radius: var(--r-moyen); font-size: var(--t-16); line-height: 1.375; font-weight: 600; font-stretch: 100%; text-align: center; transition: background-color var(--d-fondu) ease-out, opacity var(--d-fondu) ease-out; }
 .titan .bt { padding: 6px 20px; text-align: center; }
 .titan .bt.j { background: var(--espace); color: var(--sur-espace); }
 .titan .bt.j.s { background: var(--citron); color: var(--sur-citron); }
@@ -62,7 +61,7 @@
 .duo.a > :first-child { flex-grow: 3; }
 .titan .ib { position: relative; width: var(--m-cible); height: var(--m-cible); flex: none; display: grid; place-items: center; border-radius: var(--r-moyen); }
 .ib:active { background: var(--creux); }
-.ib .pt { position: absolute; top: 8px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--espace); border: 2px solid var(--fond); }
+.ib .pt { position: absolute; top: 8px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--cyan); border: 2px solid var(--fond); }
 
 /* Rangée */
 /* Les grades et les insignes (js/app/crest.js). À plat : 24 px ; éteint : pas encore gagné. */
@@ -87,23 +86,23 @@
 .lig > .d + .fin { position: absolute; inset-inline-end: 0; top: calc(50% - 10px); }
 .lig .bt { width: auto; flex: none; }
 .oj-rangee > .c { gap: 6px; }
-.sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--famille, var(--encre)); }
+.sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--encre); }
 .sp .i { width: 28px; height: 28px; }
-.sp.cadre { width: 44px; height: 44px; background: var(--creux); border-radius: var(--r-moyen); }
-[data-famille="endurance"] { --famille: var(--endurance); }
-[data-famille="force"] { --famille: var(--force); }
-[data-famille="technique"] { --famille: var(--technique); }
-[data-famille="jeu"] { --famille: var(--jeu); }
-[data-famille="mobilite"] { --famille: var(--mobilite); }
+.sp.cadre { width: 44px; height: 44px; background: var(--teinte, var(--creux)); border-radius: var(--r-moyen); }
+[data-famille="endurance"] { --famille: var(--endurance); --teinte: var(--teinte-endurance); }
+[data-famille="force"] { --famille: var(--force); --teinte: var(--teinte-force); }
+[data-famille="technique"] { --famille: var(--technique); --teinte: var(--teinte-technique); }
+[data-famille="jeu"] { --famille: var(--jeu); --teinte: var(--teinte-jeu); }
+[data-famille="mobilite"] { --famille: var(--mobilite); --teinte: var(--teinte-mobilite); }
 .av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--creux-2); }
 
-/* Segments et filtres : un seul style de choix (DES-14). Le choix se voit au fond et au soulignement, pas à la seule couleur. */
+/* Segments et filtres : un seul style de choix (DES-14). Le choix se voit au fond, au contour et à la graisse, pas à la seule couleur. */
 .seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--creux); border-radius: var(--r-moyen); }
-.titan .seg > * { flex: 1; min-width: min-content; display: flex; align-items: center; justify-content: center; min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); font-size: var(--t-14); line-height: 1.3; font-weight: 650; text-align: center; color: var(--encre-2); transition: background-color var(--d-fondu) ease-out; }
-.titan .seg > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
+.titan .seg > * { flex: 1; min-width: min-content; display: flex; align-items: center; justify-content: center; min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); font-size: var(--t-14); line-height: 1.3; font-weight: 500; text-align: center; color: var(--encre-2); transition: background-color var(--d-fondu) ease-out; }
+.titan .seg > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--fond); color: var(--encre); font-weight: 600; box-shadow: inset 0 0 0 1px var(--trait-ctl); }
 .seg > :focus-visible { position: relative; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.titan .puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-filtre); margin-block: 2px; padding: 4px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); font-size: var(--t-14); line-height: 1.3; font-weight: 650; }
+.titan .puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-filtre); margin-block: 2px; padding: 4px 12px; border: 1px solid transparent; background: var(--creux); border-radius: var(--r-moyen); font-size: var(--t-14); line-height: 1.3; font-weight: 600; }
 .puce::after { content: ""; position: absolute; inset: -3px 0; }
 .titan .puce.on { background: var(--espace-doux); color: var(--espace); border-color: var(--espace); }
 .puce .i { width: 18px; height: 18px; }
@@ -120,7 +119,7 @@
 .choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 /* Sept choix ne tiennent à 44 px qu'à partir de 384 px : en dessous, ils passent sur deux lignes, à leur taille. */
 @media (max-width: 383.98px) { .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(var(--m-cible), 1fr)); } }
-.titan .choix button { min-height: var(--m-bouton); border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-20); font-weight: 750; font-stretch: 84%; text-align: center; }
+.titan .choix button { min-height: var(--m-bouton); border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-20); font-weight: 600; font-stretch: 100%; text-align: center; }
 .titan .choix button[aria-checked="true"] { background: var(--espace); color: var(--sur-espace); }
 .choix.liste { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .titan .choix.liste button { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); padding-block: 8px; border-radius: 0; background: none; color: var(--encre); text-align: start; font-stretch: 100%; }
@@ -157,7 +156,7 @@
 .serie { display: grid; grid-template-columns: 20px minmax(52px, 1.2fr) minmax(56px, 1fr) minmax(48px, .9fr) 44px; gap: 8px; align-items: center; min-height: var(--m-rangee-tableau); }
 .serie.h { min-height: 28px; font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
 .serie.h > :nth-child(n + 3) { text-align: center; }
-.titan .serie .v { width: 100%; height: var(--m-cible); padding: 0 4px; border: 0; border-radius: var(--r-moyen); background: var(--creux); text-align: center; font-size: var(--t-20); font-weight: 750; font-stretch: 84%; font-variant-numeric: tabular-nums; }
+.titan .serie .v { width: 100%; height: var(--m-cible); padding: 0 4px; border: 0; border-radius: var(--r-moyen); background: var(--creux); text-align: center; font-size: var(--t-20); font-weight: 600; font-stretch: 100%; font-variant-numeric: tabular-nums; }
 .titan .serie.a .v { background: var(--fond); box-shadow: inset 0 0 0 2px var(--espace); }
 .titan .serie .ok { width: var(--m-cible); height: var(--m-cible); display: grid; place-items: center; border: 1.5px solid var(--trait-ctl); border-radius: var(--r-moyen); color: transparent; }
 .titan .serie .ok[aria-pressed="true"] { background: var(--espace); border-color: var(--espace); color: var(--sur-espace); }
@@ -166,12 +165,17 @@
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .titan .jours :is(a, button, div) { position: relative; color: inherit; text-decoration: none; display: grid; justify-items: center; gap: 6px; width: 100%; min-height: 66px; text-align: center; }
 .jours b { font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
-.carre { display: grid; place-items: center; width: var(--m-jour); height: var(--m-jour); max-width: calc(100% - 4px); border-radius: var(--r-moyen); font-size: var(--t-14); font-weight: 650; color: var(--encre-2); }
+.carre { display: grid; place-items: center; width: var(--m-jour); height: var(--m-jour); max-width: calc(100% - 4px); border-radius: var(--r-moyen); font-size: var(--t-14); font-weight: 600; color: var(--encre-2); }
 .carre .i { width: 22px; height: 22px; }
 .carre.fait { background: var(--famille); color: var(--fond); }
-.carre.prevu { border: 1.5px dashed var(--trait-ctl); color: var(--encre); }
+.carre.prevu { border: 1.5px solid var(--trait-ctl); color: var(--encre); }
 .carre.auj { outline: 2px solid var(--espace); outline-offset: -2px; color: var(--encre); }
 .carre.fait.auj { outline-offset: 2px; color: var(--fond); }
+
+/* Une semaine est une suite de ronds, comme les portraits : pleins quand c'est fait, un anneau quand c'est prévu. */
+.jours .carre { height: auto; aspect-ratio: 1; border-radius: 50%; }
+.jours .carre.fait { background: var(--cyan); color: var(--sur-cyan); }
+.jours .carre.fait.auj { outline-color: var(--encre); }
 
 /* Barre d'avancement */
 .bar { height: var(--m-barre); border-radius: var(--r-petit); background: var(--creux-2); overflow: hidden; }
@@ -185,9 +189,24 @@
 .gr-cadre { position: relative; margin-top: var(--m-titre-contenu); }
 .gr-dessin { position: relative; }
 .gr svg { width: 100%; height: 100%; overflow: visible; }
-.gr-crete .gr-dessin { height: 92px; }
-.gr .m { fill: var(--massif); stroke: var(--fond); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.gr .m.ici { fill: var(--espace); }
+.gr-crete .gr-dessin { height: 92px; container-type: inline-size; }
+.gr-crete svg { clip-path: inset(-12px 0 0); }
+.gr :is(.m, .v) { --large: clamp(2px, 48cqi / var(--n), 14px); fill: none; stroke: var(--massif); stroke-width: var(--large); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr .v { --large: 3px; stroke: var(--trait-ctl); }
+.gr .m.ici { stroke: var(--cyan); }
+/* La grande crête : des barres larges et claires, la dernière dans l'accent. Les valeurs sont écrites, elles ne reposent pas sur la teinte. */
+.gr-large .gr-dessin { height: var(--m-graphique); border-bottom: 1px solid var(--trait); }
+.gr-large .m { --large: clamp(3px, 74cqi / var(--n), 72px); stroke: var(--massif); stroke-linecap: butt; }
+.gr-dit { position: absolute; margin-bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
+/* Au bord, la valeur s'aligne sur le cadre : elle ne sort pas de l'écran. */
+.titan .gr-dit.debut { left: 0 !important; transform: none; }
+.titan .gr-dit.fin { left: auto !important; right: 0; transform: none; }
+/* Les premières séances : une barre chacune, puis la place des suivantes. */
+.gr-places { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.asc .asc-main .gr-places > li { flex: 1 1 0; min-width: 0; max-inline-size: 140px; display: grid; grid-template-rows: auto var(--m-graphique) auto; gap: 6px; }
+.gr-places > li > i { grid-row: 2; align-self: end; inline-size: 100%; max-inline-size: 72px; border-radius: var(--r-petit) var(--r-petit) 0 0; background: var(--massif); }
+.gr-places > li:not(.libre):not(:has(~ li:not(.libre))) > i { background: var(--cyan); }
+.asc .asc-main .gr-places > .libre > i { background: none; box-sizing: border-box; block-size: 50%; border: 2px dashed var(--trait-ctl); border-block-end: 0; }
 .gr-crete.pousse svg { transform-origin: bottom; animation: crete var(--d-crete) cubic-bezier(.2, .7, .2, 1); }
 @keyframes crete { from { transform: scaleY(0); } }
 .gr-barres, .gr-ligne { --trace: var(--famille, var(--encre)); }
@@ -207,7 +226,7 @@
 .gr-p { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--trace); }
 .gr-p.ici { width: 14px; height: 14px; margin: -7px; border: 2px solid var(--fond); }
 .gr-fin, .gr-debut { position: absolute; font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
-.gr-fin { inset-inline-end: calc(-1 * var(--axe)); width: calc(var(--axe) - 12px); margin-top: -.67em; text-align: end; font-weight: 700; color: var(--encre); }
+.gr-fin { inset-inline-end: calc(-1 * var(--axe)); width: calc(var(--axe) - 12px); margin-top: -.67em; text-align: end; font-weight: 600; color: var(--encre); }
 .gr-fin.attendu { color: var(--encre-2); font-weight: 500; }
 .gr-debut { inset-inline-start: 0; margin-top: 8px; }
 .gr-debut.haut { margin-top: calc(-1.33em - 8px); }
@@ -224,13 +243,15 @@
 .gr-cadre:has(.gr-lecture:focus-visible) { outline: 3px solid var(--espace); outline-offset: 2px; }
 .gr-bulle { position: absolute; top: -8px; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: var(--r-moyen); background: var(--creux-2); white-space: nowrap; pointer-events: none; z-index: 1; }
 .gr-bulle[hidden] { display: none; }
-.gr-bulle b { margin-inline-end: 8px; color: var(--encre); font-weight: 700; }
+.gr-bulle b { margin-inline-end: 8px; color: var(--encre); font-weight: 600; }
 .gr-bulle.debut { transform: translate(-12px, -100%); }
 .gr-bulle.fin { transform: translate(calc(-100% + 12px), -100%); }
-.parts { display: grid; grid-template-columns: minmax(64px, 104px) minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: var(--m-titre-contenu); }
-.parts > i { height: 20px; }
-.parts b { display: block; height: 100%; min-width: 4px; border-radius: 0 var(--r-petit) var(--r-petit) 0; background: var(--famille); }
-.parts > .n { text-align: end; }
+.parts { display: grid; gap: 12px; margin-top: var(--m-titre-contenu); }
+.parts > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.parts > div > .i { grid-row: span 2; width: 24px; height: 24px; color: var(--famille); }
+.parts > div > i { grid-column: -3 / -1; height: 6px; border-radius: var(--r-petit); background: var(--creux); }
+.parts b { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: var(--famille); }
+.parts .n { text-align: end; }
 /* F6 : une case et sa lettre par résultat. Gagné est plein, nul est gris, perdu garde son contour : la lettre le dit aussi. */
 .bilan { display: flex; gap: 8px; margin: var(--m-titre-contenu) 0 0; padding: 0; list-style: none; }
 .bilan > li { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); color: var(--encre); }
@@ -238,6 +259,8 @@
 .bilan > [data-resultat="nul"] { border-color: transparent; background: var(--creux-2); }
 .prog { display: grid; grid-template-columns: minmax(64px, 104px) minmax(0, 1fr); gap: 10px; align-items: center; margin-top: var(--m-titre-contenu); }
 .prog > div:not(.gr-x) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.prog:has(> .sp) { grid-template-columns: 24px minmax(0, 1fr); gap: 6px 12px; }
+.prog > .sp, .prog > .sp .i { width: 24px; height: 24px; }
 .prog i { height: 20px; border-radius: var(--r-petit); background: var(--famille); }
 .prog i[data-force="1"] { opacity: .34; }
 .prog i[data-force="2"] { opacity: .56; }
@@ -274,9 +297,15 @@
 .bandeau > span:first-child { position: relative; padding-block: 10px; padding-inline-start: 18px; }
 .bandeau > span:first-child::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
 .bandeau.e > span:first-child::before { background: var(--erreur); }
+/* La vue : le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py). Elle ouvre l'entrée, et
+   les écrans qui n'ont rien d'autre à montrer : sans réseau, sortie GPS fermée, recours fermé. Chargée seulement là. */
+:root { --vue: url(/image/relief/entree.webp); --vue-large: url(/image/relief/entree-large.webp); --vue-bande: url(/image/relief/accueil-large.webp); --lac: url(/image/relief/lac.webp); }
+.vue-lac { justify-self: stretch; height: clamp(120px, 30dvh, 280px); margin: calc(-1 * var(--haut)) calc(-1 * var(--m-marge)) 20px; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--lac) center / cover no-repeat; }
+@media (min-width: 1000px) { .vue-lac { height: 320px; margin: 0 0 24px; border-radius: var(--r-grand); background: var(--lac) center / cover no-repeat; } }
 .vide { display: grid; gap: 16px; }
 .vide-image { opacity: .9; }
-.vide .m, .vide .m.ici { fill: var(--creux-2); }
+/* Un exemple reste gris : la couleur est pour ce qui a été fait. */
+.vide .gr .m, .vide .gr .m.ici { stroke: var(--creux-2); }
 /* La place de ce qui viendra : les vrais visuels, une barre pour chaque mot, sans mouvement. S'efface vers le bas. */
 .a-venir { margin-top: 28px; -webkit-mask-image: linear-gradient(black 35%, transparent 128%); mask-image: linear-gradient(black 35%, transparent 128%); }
 .a-venir .lig { border-color: var(--creux-2); }
@@ -327,9 +356,11 @@
 /* La crête : une ligne de sommets, comme celle du graphique. */
 .sq .sq-mont { height: 64px; border-radius: 0; clip-path: polygon(0 100%, 7% 12%, 14% 88%, 21% 52%, 28% 92%, 36% 40%, 44% 90%, 52% 48%, 59% 88%, 67% 24%, 75% 90%, 82% 44%, 89% 88%, 95% 56%, 100% 100%); }
 .sq-chiffre + .sq-mont { margin-top: 24px; }
+.sq .sq-image { height: auto; aspect-ratio: 390 / 200; border-radius: 0; margin-inline: calc(-1 * var(--pad, 0px)); background: var(--terrain); }
 .sq-cases { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 .sq-cases > i { aspect-ratio: 1; max-height: 40px; }
 .sq-cases.jours { margin-bottom: 16px; }
+.sq-cases.jours > i { width: 40px; justify-self: center; border-radius: 50%; }
 .sq-cartes { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 8px; overflow: hidden; }
 .sq-cartes > i { height: 88px; }
 .sq-tetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
@@ -361,6 +392,7 @@
   .sq-deux.scene { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .sq-deux.fiche > div + div { display: block; }
   .sq .sq-mont { height: 120px; }
+  .sq .sq-image { aspect-ratio: 720 / 380; margin-inline: 0; border-radius: var(--r-grand); }
   .sq-scene { height: 480px; }
   .sq-jour { display: none; }
   .sq-cases.mois { display: grid; gap: 1px; }
@@ -372,6 +404,7 @@
   .titan { --m-marge: var(--m-marge-large); }
   .gr-barres .gr-dessin, .gr-ligne .gr-dessin { height: var(--m-graphique-large); }
   .gr-crete .gr-dessin { height: 120px; }
+  .gr-large .gr-dessin { height: 240px; }
   .feuille { inset: 0; width: min(560px, calc(100vw - 48px)); height: fit-content; max-height: min(92dvh, 860px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); }
   .feuille.large { width: min(720px, calc(100vw - 48px)); }
   .feuille::before { display: none; }

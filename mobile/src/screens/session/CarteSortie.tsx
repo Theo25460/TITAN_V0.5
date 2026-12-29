@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { AccessibilityInfo, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
-import { CartePlan, COULEURS, NEUTRE, type PlanRef } from "../../components/CartePlan";
+import { CartePlan, couleursEffort, neutre, type PlanRef } from "../../components/CartePlan";
 import { CarteProfil, type Curseur } from "../../components/CarteProfil";
 import { ask } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
@@ -59,7 +59,7 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
   }, [C, s]);
   const [mesure, setMesure] = useState<Mesure | "">(() => (derniere && lu.mesures.includes(derniere) ? derniere : lu.mesures[0] ?? ""));
   const echelle = useMemo(() => (mesure ? C.echelle(s, mesure) : null), [C, s, mesure]);
-  const traits = useMemo<Traits>(() => C.traits(s, echelle ? C.morceaux(s, echelle) : s.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), COULEURS, NEUTRE), [C, s, echelle]);
+  const traits = useMemo<Traits>(() => C.traits(s, echelle ? C.morceaux(s, echelle) : s.tronc.map(([de, a]): Morceau => ({ de, a, niveau: 6 })), couleursEffort(), neutre()), [C, s, echelle]);
   const [ici, setIci] = useState(() => haut(s)), [[de, a], setBout] = useState<[number, number]>([0, s.total]), [nomme, setNomme] = useState("");
   // Ce que le doigt a lâché : les listes et la recherche des passages ne suivent pas chaque pixel.
   const [pose, setPose] = useState<[number, number]>([0, s.total]);
@@ -152,7 +152,7 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
         {grand ? null : <Txt as="secondary">{T("aide")}</Txt>}
       </Lecture>
       <LocalSheet visible={calques && plein === grand} onClose={() => setCalques(false)} title={T("calques")}>
-        <View style={{ marginHorizontal: -16 }}>
+        <View>
           {avecFond ? <ToggleRow label={T("reliefCourbes")} value={montrer.relief} onChange={(relief) => setMontrer((x) => ({ ...x, relief }))} testID="carte-relief" /> : <Txt as="secondary" style={{ paddingHorizontal: 16 }}>{T("sansFond")}</Txt>}
           <ToggleRow label={T(lu.pauses.length ? "bornesPauses" : "bornes")} value={montrer.reperes} onChange={(x) => setMontrer((y) => ({ ...y, reperes: x }))} last testID="carte-bornes" />
         </View>
@@ -205,7 +205,7 @@ function Legende({ mesure, bas, haut: fin, r }: { mesure: Mesure; bas: number; h
   return (
     <View style={styles.legende} testID="carte-legende">
       {bout("bas", bas)}
-      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{COULEURS.map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>
+      <View style={styles.rampe} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{couleursEffort().map((c, k) => <View key={k} style={{ flex: 1, backgroundColor: c }} />)}</View>
       {bout("haut", fin)}
     </View>
   );

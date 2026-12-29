@@ -48,3 +48,7 @@ export function describeSync(input: SyncInput): LocalSyncView {
     actions: view.actions.map((a) => ({ ...a, label: t(`session.sync.action.${a.id}` as MessageKey) })),
   };
 }
+
+/** Où en est l'envoi d'une séance du carnet, en deux mots (« Sur cet appareil ») ; rien quand le serveur l'a. */
+export const envoiCourt = (log: TrainingLog) => (log.syncStatus && log.syncStatus !== "confirmed"
+  ? describeSync({ log, item: { status: log.syncStatus === "error" ? "error" : "pending", attempts: log.syncAttempts, reason: log.syncReason, code: log.syncCode } }).short : "");

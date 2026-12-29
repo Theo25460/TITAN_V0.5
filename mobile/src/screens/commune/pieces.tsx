@@ -2,7 +2,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Polyline } from "react-native-svg";
-import { CartePlan, NEUTRE } from "../../components/CartePlan";
+import { CartePlan, neutre } from "../../components/CartePlan";
 import { Tap } from "../../components/Pressable";
 import { Sports } from "../../core";
 import { Commune, type Trace } from "../../core/commune";
@@ -112,7 +112,7 @@ function SurCarte({ suite, arrivee, nom }: { suite: Suite; arrivee: boolean; nom
   const { traits, reperes } = useMemo(() => {
     const C = carte(), a = suite.points[0]!, b = suite.points.at(-1)!;
     return {
-      traits: C.traits(suite, suite.tronc.map(([de, a]) => ({ de, a, niveau: C.NIVEAUX / 2 })), C.rampe({ fond: colors.bg, accent, encre: colors.tx }), NEUTRE),
+      traits: C.traits(suite, suite.tronc.map(([de, a]) => ({ de, a, niveau: C.NIVEAUX / 2 })), C.rampe({ fond: colors.bg, accent, encre: colors.tx }), neutre()),
       reperes: [...C.bornes(suite).map((x): Repere => ({ lat: x.lat, lon: x.lon, genre: "borne", texte: String(x.km) })), ...(arrivee ? [{ lat: b.lat, lon: b.lon, genre: "fin", texte: "" } as Repere] : []), { lat: a.lat, lon: a.lon, genre: "bout", texte: "" } as Repere],
     };
   }, [suite, arrivee, accent]);

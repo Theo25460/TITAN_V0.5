@@ -76,9 +76,9 @@
     `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau-action": true } }) : ""}</div>`;
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton, puis la place des choses à venir. image et formes : du HTML
-      déjà dessiné par un composant, qui ne se touche pas et ne se lit pas. */
-  const vide = ({ image = "", phrase, bouton: b = null, formes = "" }) =>
-    `<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>${formes}`;
+      déjà dessiné par un composant, qui ne se touche pas et ne se lit pas. vue : le lac de l'entrée, pour un écran qui n'a rien d'autre. */
+  const vide = ({ image = "", vue = false, phrase, bouton: b = null, formes = "" }) =>
+    `${vue ? `<div class="vue-lac" aria-hidden="true"></div>` : ""}<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>${formes}`;
 
   /** Une barre à la place d'un mot, sur une part de la largeur : longue pour un nom, courte pour un détail. */
   const trace = (part, genre = "") => `<i class="tr${genre ? ` ${genre}` : ""}" style="width:${part}%"></i>`;

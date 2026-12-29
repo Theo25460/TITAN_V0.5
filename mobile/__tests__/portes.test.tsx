@@ -51,7 +51,7 @@ const PORTES: Porte[] = [
   // Progrès
   ["Séances", ["tab-progress"], "Progress", "seances-menu"],
   ["Séances en attente d’envoi", [...REGLAGES, "set-pending"], "Pending", undefined, undefined, enAttente],
-  ["Statistiques", ["accueil-crete"], "Progress"],
+  ["Statistiques", ["tab-progress", "progress-view-stats"], "Progress"],
   ["Records", ["tab-progress", "progress-view-records"], "Progress"],
   ["Depuis le début", ["tab-progress", "progress-view-stats", "progres-periode", "progres-periode-tout"], "Progress"],
   ["Objectifs", ["accueil-objectif"], "Goals"],
@@ -91,7 +91,7 @@ const PORTES: Porte[] = [
 /* « Où va chaque fonction » (docs/human-design-iii/FONCTIONS.md) : les lignes de la mission que l'annuaire ne nommait pas. Mêmes règles : depuis
    l'Accueil, on touche ce qui se voit, et le nombre de touchers est celui du tableau. */
 type Suite = NonNullable<Parameters<typeof ouvrirAppli>[0]> & { absent?: Cible[] };
-const HIER = "seance-p0000000-0000-4000-8000-000000000034", CARNET = ["tab-adventure", "map-carnet"], STATS = ["tab-progress", "progress-view-stats"], COURSE = ["tab-record", "sport-running"];
+const HIER = "publication-p0000000-0000-4000-8000-000000000034", CARNET = ["tab-adventure", "map-carnet"], STATS = ["tab-progress", "progress-view-stats"], COURSE = ["tab-record", "sport-running"];
 const DEFIS = ["tab-community", "community-view-defis"], CLUBS = ["tab-community", "community-view-clubs"], AVENTURE = { lieu: "Adventure" };
 const donne = (data: unknown) => () => ({ data });
 const saison = { current: { id: "s1", name: "Saison des neiges", rules: "Chaque jour de sport compte.", startsOn: "2026-12-01", endsOn: "2026-12-31", state: "running", participants: 12, joined: false, myMinutes: 0, myDays: 0 }, archive: [] };
@@ -114,6 +114,7 @@ const FONCTIONS: [string, Cible[], string, Cible, Suite?][] = [
   ["Calendrier du Planning, le mois", [REPOS, "planning-vue"], "Plan", "planning-mois"],
   ["Archives", ["tab-progress", "seances-menu", "journal-archives"], "Journal", "seance-00000000-0000-4000-8000-000000000007"],
   ["Comparer deux périodes", [...STATS, "mesure-comparer"], "Compare", "progression-periods"],
+  ["Bilan du mois ou de l'année", [...STATS, "mesure-bilan"], "Analyse", "analyse-bilan"],
   ["Analyse par discipline", [...STATS, "progres-autres", "mesure-discipline"], "Discipline", "discipline-analysis"],
   ["Laboratoire de performances", [...STATS, "progres-autres", "mesure-laboratoire"], "Laboratoire", "laboratoire", { drapeaux: { "screens.laboratoire": true } }],
   ["Autres mesures, le laboratoire fermé", [...STATS, "progres-autres"], "Progress", "mesure-discipline", { absent: ["mesure-laboratoire"] }],

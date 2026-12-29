@@ -92,6 +92,8 @@ export const MODULES = [
   "js/core/prevision.js",
   "js/core/programme.js",
   "js/core/accueil.js",
+  "js/core/image-seance.js",
+  "js/core/partage.js",
   "js/core/prochaine.js",
   "js/core/discipline-analysis.js",
   "js/core/gps-engine.js",

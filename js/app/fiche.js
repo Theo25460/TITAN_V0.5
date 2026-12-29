@@ -140,25 +140,49 @@
     const bons = lus.filter((x) => x.km > 0 && x.s > 0);
     if (bons.length < 2) return [];
     const entier = (x) => x.km >= 0.999, vite = Math.max(...bons.filter(entier).map((x) => x.km / x.s));
-    return bons.map((x, k) => ({ nom: entier(x) ? String(k + 1) : `${F().number(x.km, 1)} km`, dit: entier(x) ? D("km", { n: k + 1 }) : `${F().number(x.km, 1)} km`, temps: chrono(x.s), vitesse: x.km / x.s, rapide: entier(x) && x.km / x.s === vite }));
+    const monte = montees(log, trace, bons.length);
+    return bons.map((x, k) => ({ monte: monte?.[k] >= 5 ? D("monte", { n: F().number(monte[k]) }) : "", nom: entier(x) ? String(k + 1) : F().number(x.km, 1), dit: entier(x) ? D("km", { n: k + 1 }) : `${F().number(x.km, 1)} km`, temps: chrono(x.s), vitesse: x.km / x.s, rapide: entier(x) && x.km / x.s === vite }));
   }
   const VISIBLES = 12;
   const dessinKm = (km, famille) => UI.kilometres({ lignes: km, famille, rapide: D("plusRapide") });
 
-  /* ---------- Le profil d'altitude ---------- */
-  function relief(log) {
-    const segments = []; let dernier = null;
-    for (const p of Array.isArray(log.details?.gpxStats?.profile) ? log.details.gpxStats.profile.slice(0, 160) : []) {
-      if (!p || !Number.isFinite(p.distanceKm) || !Number.isFinite(p.altitude) || p.altitude < -500 || p.altitude > 10000) { dernier = null; continue; }
-      if (dernier === null || dernier !== p.segment) segments.push([]);
-      segments[segments.length - 1].push(p); dernier = p.segment;
+  /* ---------- Le relief et le cardio ---------- */
+  const COLONNES = 200;
+  /** Ce qui dessine la sortie, le long de sa distance : le profil gardé avec un fichier, sinon les points du tracé. Une altitude ou un pouls
+      absents restent absents. @returns {{ km: number, alt: number|null, fc: number|null, seg: any }[]} */
+  function points(log, trace = null) {
+    const segs = trace?.segs || [], hr = trace?.doc?.v === 2 && Array.isArray(trace.doc.hr) && trace.doc.hr.length === segs.reduce((n, s) => n + s.length, 0) ? trace.doc.hr : null, d = root.TitanGpsNav?.haversine;
+    const sain = (a) => (Number.isFinite(a) && a >= -500 && a <= 10000 ? a : null);
+    if (segs.length && d) {
+      const lus = []; let m = 0, k = 0;
+      segs.forEach((s, seg) => s.forEach((p, i) => { if (i) m += d(s[i - 1], p); const fc = hr?.[k++]; lus.push({ km: m / 1000, alt: sain(p.alt), fc: fc >= 30 && fc <= 250 ? fc : null, seg }); }));
+      if (lus.some((p) => p.alt !== null || p.fc !== null)) return lus;
     }
-    const points = segments.flat();
-    if (points.length < 2) return "";
-    const xs = points.map((p) => p.distanceKm), ys = points.map((p) => p.altitude), [x0, x1, bas, haut] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    if (!(haut - bas >= 1) || !(x1 > x0)) return "";
-    const ou = (p) => `${(((p.distanceKm - x0) / (x1 - x0)) * 100).toFixed(1)},${(38 - ((p.altitude - bas) / (haut - bas)) * 36).toFixed(1)}`;
-    return section(D("relief"), `<p class="t-secondaire">${ecrire(D("profil", { bas: F().number(bas), haut: F().number(haut) }))}</p><svg class="pg-relief" data-gpx-profile viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">${segments.filter((s) => s.length > 1).map((s) => `<polyline points="${s.map(ou).join(" ")}"/>`).join("")}</svg>`);
+    let coupe = 0;
+    return (Array.isArray(log.details?.gpxStats?.profile) ? log.details.gpxStats.profile.slice(0, 160) : []).flatMap((p) => { if (!Number.isFinite(p?.distanceKm) || sain(p.altitude) === null) { coupe++; return []; } return [{ km: p.distanceKm, alt: p.altitude, fc: null, seg: `${coupe}-${p.segment}` }]; });
+  }
+  /** Le relief en aplat, le pouls en ligne par-dessus : deux échelles séparées, chacune dite par ses bornes. */
+  function relief(log, trace = null) {
+    const p = points(log, trace), x1 = p.at(-1)?.km || 0, x0 = p[0]?.km || 0;
+    if (p.length < 2 || !(x1 > x0)) return "";
+    const bornes = (cle) => { const v = p.map((q) => q[cle]).filter((n) => n !== null); return v.length > 1 ? [Math.min(...v), Math.max(...v)] : null; };
+    const alt = bornes("alt"), fc = bornes("fc"), haut = Boolean(alt) && alt[1] - alt[0] >= 1, bat = Boolean(fc) && fc[1] - fc[0] >= 5;
+    if (!haut && !bat) return "";
+    const pas = Math.max(1, Math.floor(p.length / COLONNES)), garde = p.filter((q, i) => i % pas === 0 || i === p.length - 1 || q.seg !== p[i + 1]?.seg || q.seg !== p[i - 1]?.seg);
+    const suites = (cle) => { const l = []; let avant = null; for (const q of garde) { if (q[cle] === null) { avant = null; continue; } if (avant !== q.seg) l.push([]); l.at(-1).push(q); avant = q.seg; } return l.filter((t) => t.length > 1); };
+    const x = (q) => ((q.km - x0) / (x1 - x0) * 100).toFixed(2), y = (v, [bas, dessus], marge) => (94 - (v - bas) / Math.max(dessus - bas, marge) * 84).toFixed(1);
+    const trait = (l, cle, b, marge) => l.map((q) => `${x(q)},${y(q[cle], b, marge)}`).join(" ");
+    const aires = haut ? suites("alt").map((l) => `<polygon points="${x(l[0])},100 ${trait(l, "alt", alt, 20)} ${x(l.at(-1))},100"/><polyline points="${trait(l, "alt", alt, 20)}"/>`).join("") : "", pouls = bat ? suites("fc").map((l) => `<polyline class="fc" points="${trait(l, "fc", fc, 20)}"/>`).join("") : "";
+    const n = (v) => F().number(Math.round(v)), quart = [0, 1 / 3, 2 / 3, 1].map((k) => F().number(x0 + (x1 - x0) * k, k === 1 || x1 - x0 < 10 ? 1 : 0));
+    const dits = [haut && ["alt", D("profil", { bas: n(alt[0]), haut: n(alt[1]) })], bat && ["fc", D("pouls", { bas: n(fc[0]), haut: n(fc[1]) })]].filter(Boolean);
+    return section(D(haut && bat ? "reliefPouls" : haut ? "relief" : "courbePouls"), `<ul class="pg-cles">${dits.map(([c, dit]) => `<li class="t-secondaire" data-cle="${c}">${ecrire(dit)}</li>`).join("")}</ul><svg class="pg-relief"${haut ? " data-gpx-profile" : ""} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${aires}${pouls}</svg><p class="pg-axe t-legende" aria-hidden="true">${quart.map((q, i) => `<span>${ecrire(i === 3 ? `${q} km` : q)}</span>`).join("")}</p>`, " data-relief");
+  }
+  /** Ce que chaque kilomètre a fait monter. Trois mètres au moins entre deux altitudes : en dessous, c'est le bruit de la montre. */
+  function montees(log, trace, n) {
+    const p = points(log, trace).filter((q) => q.alt !== null), monte = new Array(n).fill(0); let repere = null;
+    if (p.length < n * 4) return null;
+    for (const q of p) { if (repere === null || q.alt < repere) { repere = q.alt; continue; } if (q.alt - repere >= 3) { monte[Math.min(n - 1, Math.floor(q.km))] += q.alt - repere; repere = q.alt; } }
+    return monte.map(Math.round);
   }
 
   /* ---------- Les séries ---------- */
@@ -196,21 +220,22 @@
   const dateDite = (log, now) => { const d = root.TitanTraining.shown(log), an = d.getFullYear() === now.getFullYear() ? {} : /** @type {const} */ ({ year: "numeric" }); return `${majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...an })).replace(/ 1 (?=\p{L})/u, " 1er ")}, ${F().time(d)}`; };
   /** trace : null (aucune), "attend" (sa place est gardée) ou le dessin. envoi : ce qui empêche la séance d'être dans le compte.
       records : [{ nom, detail, valeur, href }]. origines : d'où viennent les valeurs ajoutées par une autre source (R9). @param {any} log @param {any} [o] */
-  function corps(log, { logs = [], trace = null, points = null, parcours = false, carte: carte_ = false, envoi = "", verifier = false, records = [], origines = [], now = new Date() } = {}) {
-    const { grille, autres } = mesures(log), dit = phrase(log, logs, now), km = kilometres(log, points), famille = SP().familyOf(log.sport), ou = lieu(log), gagne = xp(log), note = log.details?.note;
-    const carte = trace === "attend" ? '<div class="trace" data-trace="attend"></div>' : trace ? (carte_ ? `<div class="trace"><div data-plan>${trace}</div><button type="button" class="ct-ouvrir" data-trace data-menu="parcours" aria-label="${esc(texte("carte.apercu"))}"></button></div>` : parcours ? `<button type="button" class="trace" data-trace data-menu="parcours" aria-label="${esc(D("voirParcours"))}">${trace}</button>` : `<div class="trace" data-trace>${trace}</div>`) : "";
-    return `${carte}<div class="pg-corps">
-      <header class="pg-titre">${carte ? "" : UI.sport({ icone: SP().iconOf(log.sport), famille, cadre: true })}<h2 class="t-titre" tabindex="-1">${ecrire(nommer(log))}</h2>
+  function corps(log, { logs = [], trace = null, points: lus = null, parcours = false, carte: carte_ = false, revoir = false, envoi = "", verifier = false, records = [], origines = [], actions = "", large = false, now = new Date() } = {}) {
+    const { grille, autres } = mesures(log), dit = phrase(log, logs, now), km = kilometres(log, lus), famille = SP().familyOf(log.sport), ou = lieu(log), gagne = xp(log), note = log.details?.note;
+    const carte = trace === "attend" ? '<div class="trace" data-trace="attend"></div>' : trace ? (carte_ ? `<div class="trace"><div data-plan>${trace}</div><button type="button" class="ct-ouvrir" data-trace data-menu="parcours" aria-label="${esc(texte("carte.apercu"))}"></button>${revoir ? `<button type="button" class="pg-revoir" data-revoir aria-haspopup="dialog">${UI.icone("play")}<span>${ecrire(D("revoir"))}</span></button>` : ""}</div>` : parcours ? `<button type="button" class="trace" data-trace data-menu="parcours" aria-label="${esc(D("voirParcours"))}">${trace}</button>` : `<div class="trace" data-trace>${trace}</div>`) : "";
+    const dessin = carte ? "" : root.TitanPublication?.imageHtml?.(log, { large, points: lus }) || "";
+    const suite = `${relief(log, lus)}${km.length ? section(D("kilometres"), `${dessinKm(km.slice(0, VISIBLES), famille)}${km.length > VISIBLES ? UI.bouton({ libelle: D("tousKm", { n: km.length }), genre: "texte", petit: true, attrs: { "data-tous-km": true } }) : ""}`) : ""}${series(log)}`;
+    return `${carte}${dessin ? `<div class="pg-image">${dessin}</div>` : ""}<div class="pg-corps${suite ? " deux" : ""}"><div class="pg-tete">
+      <header class="pg-titre">${carte || dessin ? "" : UI.sport({ icone: SP().iconOf(log.sport), famille, cadre: true })}<h2 class="t-titre" tabindex="-1">${ecrire(nommer(log))}</h2>${actions}
         <p class="t-secondaire">${ecrire(dateDite(log, now))}</p>${ou ? `<p class="t-secondaire">${ecrire(ou)}</p>` : ""}${log.archived_at ? `<p class="t-secondaire alerte">${ecrire(D("archivee"))}</p>` : ""}${gagne ? `<p class="t-secondaire" data-xp>${ecrire(gagne)}</p>` : ""}</header>
+      ${note ? `<section data-note><h3 class="hors-ecran">${ecrire(D("note"))}</h3><p class="t-texte">${esc(note)}</p></section>` : ""}
       <dl class="pg-grille">${grille.map((m) => `<div data-mesure><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite })}${m.dit ? `<span class="hors-ecran">, ${esc(m.dit)}</span>` : ""}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>${origines.map((o) => `<p class="t-secondaire" data-origine>${ecrire(o)}</p>`).join("")}
       ${envoi}${verifier ? UI.rangee({ visuel: UI.icone("alert", "alerte"), titre: D("aVerifier"), action: true, attrs: { "data-verifier": true } }) : ""}
-      ${records.length ? `<div data-records>${records.map((r) => UI.rangee({ visuel: UI.icone("trophy", "marque"), titre: r.nom, detail: r.detail, valeur: couper(r.valeur)[1], unite: couper(r.valeur)[2], href: r.href, attrs: { "data-record": true } })).join("")}</div>` : ""}
-      ${dit ? `<p class="t-texte pg-phrase" data-phrase><strong>${ecrire(dit.fort)}</strong>${ecrire(dit.suite)}</p>` : ""}
-      ${km.length ? section(D("kilometres"), `${dessinKm(km.slice(0, VISIBLES), famille)}${km.length > VISIBLES ? UI.bouton({ libelle: D("tousKm", { n: km.length }), genre: "texte", petit: true, attrs: { "data-tous-km": true } }) : ""}`) : ""}
-      ${relief(log)}${series(log)}
-      ${autres.length ? section(T("autres"), autres.map(([nom, valeur, marque]) => UI.rangee({ titre: nom, complement: valeur, attrs: marque ? { [marque]: true } : {} })).join("")) : ""}
-      ${note ? section(D("note"), `<p class="t-texte">${esc(note)}</p>`, " data-note") : ""}
-      ${UI.bouton({ libelle: D("refaire"), genre: "second", attrs: { "data-refaire": true } })}${root.TitanNouvelle?.structuree?.() && root.TitanStructure ? UI.bouton({ libelle: MO("garder"), genre: "texte", attrs: { "data-garder-modele": true, "aria-haspopup": "dialog" } }) : ""}</div>`;
+      ${records.length ? `<div class="pg-records" data-records>${records.map((r) => UI.rangee({ visuel: UI.icone("trophy", "marque"), titre: r.nom, detail: r.detail, valeur: couper(r.valeur)[1], unite: couper(r.valeur)[2], href: r.href, attrs: { "data-record": true } })).join("")}</div>` : ""}
+      ${dit ? `<p class="t-texte pg-phrase" data-phrase><strong>${ecrire(dit.fort)}</strong>${ecrire(dit.suite)}</p>` : ""}</div>
+      ${suite ? `<div class="pg-suite-fiche">${suite}</div>` : ""}
+      <div class="pg-fin">${autres.length ? section(T("autres"), autres.map(([nom, valeur, marque]) => UI.rangee({ titre: nom, complement: valeur, attrs: marque ? { [marque]: true } : {} })).join("")) : ""}
+      ${UI.bouton({ libelle: D("refaire"), genre: "second", attrs: { "data-refaire": true } })}${root.TitanNouvelle?.structuree?.() && root.TitanStructure ? UI.bouton({ libelle: MO("garder"), genre: "texte", attrs: { "data-garder-modele": true, "aria-haspopup": "dialog" } }) : ""}</div></div>`;
   }
 
   const api = { idOf, nommer, adresse, jour, mesure, couper, rangee, mesures, lieu, phrase, xp, kilometres, dessinKm, relief, series, corps };

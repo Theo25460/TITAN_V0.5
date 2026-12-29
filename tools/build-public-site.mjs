@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, header, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
 import { ecran } from "./lib/public-images.mjs";
-import { scene, annee } from "./lib/vitrine.mjs";
+import { scene, annee, deuxPeriodes } from "./lib/vitrine.mjs";
 
 /* Server figures quoted by the pages below. They are written once here and tests/coherence-offers.test.mjs compares them with the SQL
    that enforces them (supabase/migrations/20261102090000_coach_seats.sql and 20261117120000_cadence_week_reward.sql). */
@@ -347,7 +347,7 @@ writeFileSync(
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: `Abonnement optionnel : comparaisons sur ${S2} et ${S3} semaines, bilans avec CSV agrégé, routines et cosmétiques, sans avantage de progression.`, brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/titan/offre.css?v=1"],
     header: header("/titan-plus", { attrs: " data-sans-compte", connu: "Ouvrir TITAN" }),
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${inconnu(playLink)}<a data-avec-compte class="asc-btn asc-btn-primary" href="/profile#titan-plus">Voir mon offre ${icon("arrow")}</a><a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free" data-sans-compte><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine" data-avec-compte>Ton profil montre si TITAN+ est actif, et jusqu’à quand.</p><p class="pub-fine" data-sans-compte>Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p><p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></header>
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><div class="tp-copie"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${inconnu(playLink)}<a data-avec-compte class="asc-btn asc-btn-primary" href="/profile#titan-plus">Voir mon offre ${icon("arrow")}</a><a class="pub-link" href="#comparer">Comparer les offres</a></div><p class="pub-fine" data-avec-compte>Ton profil montre si TITAN+ est actif, et jusqu’à quand.</p><p class="pub-fine" data-sans-compte>Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div><div class="tp-image">${deuxPeriodes()}<p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
         <div class="pub-head"><h2>Classique ou TITAN+</h2></div>
         <div class="tp-plans">${planFree(true).replace(/<a class="asc-btn/, '<a data-sans-compte class="asc-btn')}${planPlus(true)}</div>

@@ -236,15 +236,17 @@ const said = (m: Measure) => {
   return m.note ? t("live.gps.cellA11yNote", { label: m.label, value, note: m.note }) : t("live.gps.cellA11y", { label: m.label, value });
 };
 
-/** The figure that counts, 104 high while it fits, 72 otherwise or beside a map: never cut, whatever the size of the text. */
+/** The figure that counts, 104 high while it fits, then 72, then 44, its size beside a map: never cut, whatever the size of the text. */
 function Main({ measure: m, room, small }: { measure: Measure; room: number; small: boolean }) {
-  const em = (as: "figureHuge" | "figureBig") => widthOf(m.value) * textStyles[as].fontSize + (m.unit ? 8 + m.unit.length * 0.62 * textStyles[as === "figureHuge" ? "screen" : "section"].fontSize : 0);
-  const as = !small && em("figureHuge") <= room ? "figureHuge" : "figureBig";
-  const scale = Math.max(1, Math.min(1.3, room / em(as)));
+  const em = (as: "figureGiant" | "figureHuge" | "figureBig") => widthOf(m.value) * textStyles[as].fontSize + (m.unit ? 8 + m.unit.length * 0.62 * textStyles[as === "figureBig" ? "section" : "screen"].fontSize : 0);
+  const as = small ? "figureBig" : em("figureGiant") <= room ? "figureGiant" : em("figureHuge") <= room ? "figureHuge" : "figureBig";
+  // Without a position the time is alone: it takes the width, up to half as large again, and nothing grows it further.
+  const wide = !small && !m.unit ? Math.min(textStyles.figureGiant.fontSize * 1.5, Math.floor((room / widthOf(m.value)) * 0.86)) : 0; // 0.86: a digit is a little wider than half an em
+  const scale = wide ? 1 : Math.max(1, Math.min(1.3, room / em(as)));
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={said(m)} testID={m.testID}>
-      <Txt as={as} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={scale}>
-        {m.value}{m.unit ? <Txt as={as === "figureHuge" ? "screen" : "section"} accessibilityRole="text" maxFontSizeMultiplier={scale}>{`\u00a0${m.unit}`}</Txt> : null}
+      <Txt as={as} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={scale} style={wide ? { fontSize: wide, lineHeight: wide } : undefined}>
+        {m.value}{m.unit ? <Txt as={as === "figureBig" ? "section" : "screen"} accessibilityRole="text" maxFontSizeMultiplier={scale}>{`\u00a0${m.unit}`}</Txt> : null}
       </Txt>
     </View>
   );

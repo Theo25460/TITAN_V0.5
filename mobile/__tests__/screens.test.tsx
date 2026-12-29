@@ -131,7 +131,7 @@ describe("with account data", () => {
   afterEach(sansAccolade);
   test("Accueil : la semaine, une proposition, les dernières séances ; aucune demande d'autorisation (ACC-01 à ACC-08)", () => {
     show(<S.Home />);
-    for (const id of ["accueil-jours", "accueil-crete", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ["accueil-jours", "accueil-temps", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
     // Le niveau, l'XP et les pas se lisent ailleurs : Aventure, Profil, Statistiques.
     expect(dit()).not.toMatch(/XP|Niveau|pas aujourd/i);
     for (const id of ["steps-start-open", "steps-connect-open"]) expect(screen.queryByTestId(id)).toBeNull();

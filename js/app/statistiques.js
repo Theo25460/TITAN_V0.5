@@ -70,8 +70,8 @@
     if (!faits.reponses.length) return `${V.couverture()}${etiquettes}${V.vide(faits)}`;
     // Un abonné n'a pas besoin qu'on lui dise ce qui vient de TITAN+.
     const abonne = root.state.user.is_elite === true, ouvre = (cle, attr, libre = false) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}><span>${ecrire(T(cle))}</span>${abonne || libre ? "" : `<span class="repere-plus">${ecrire(T("titanPlus"))}</span>`}</button>`;
-    return `${V.couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
-      ${totaux()}${V.estimees(faits.estimees)}
+    return `${V.couverture()}${etiquettes}${totaux()}${V.estimees(faits.estimees)}
+      <div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
       <div class="pg-suite">${ouvre("comparer", "data-comparer", true)}${ouvre("bilan", "data-bilan")}${UI.bouton({ libelle: T("autres"), genre: "second", attrs: { "data-autres": true, "aria-haspopup": "dialog" } })}</div>`;
   }
   function rendre() {

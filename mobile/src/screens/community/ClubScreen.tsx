@@ -13,6 +13,7 @@ import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
+import { Lac } from "../../ui/Lac";
 import { Block, Empty, ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
@@ -41,7 +42,7 @@ export function ClubScreen({ route, navigation }: Props) {
         {c ? <Page key={`${owner}-${c.id}`} c={c} owner={owner} invited={rdv.club === c.id ? rdv.slot : null} />
           : clubs.failed || flags.failed ? <Failed text={t("community.clubs.error")} onRetry={() => { void (flags.failed ? flags : clubs).refetch(); }} />
           : clubs.loading || flags.loading ? <Skeleton rows={4} />
-          : <Empty sentence={t("community.clubs.gone")} action={t("community.clubs.title")} onAction={() => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } })} />}
+          : <Empty image={<Lac />} sentence={t("community.clubs.gone")} action={t("community.clubs.title")} onAction={() => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } })} />}
       </View>
     </Screen>
   );

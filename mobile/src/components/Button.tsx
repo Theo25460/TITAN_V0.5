@@ -27,7 +27,7 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
     primary: { bg: theme.accent, fg: theme.ink, border: theme.accent },
     secondary: { bg: colors.bg3, fg: colors.tx, border: colors.bg3 },
     ghost: { bg: "transparent", fg: theme.accent, border: "transparent" },
-    danger: { bg: colors.errSoft, fg: colors.err, border: "rgba(242,102,95,0.4)" },
+    danger: { bg: colors.errSoft, fg: colors.err, border: "transparent" },
     amber: { bg: colors.am, fg: colors.amInk, border: colors.am },
     ink: { bg: theme.ink, fg: theme.accent, border: theme.ink },
   }[kind];
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   base: { minHeight: TOUCH + 4, borderRadius: radius.r2, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 6, justifyContent: "center", overflow: "hidden" },
   small: { minHeight: TOUCH, paddingHorizontal: 14 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  label: { fontFamily: fonts.textBold, flexShrink: 1, textAlign: "center" },
+  label: { fontFamily: fonts.textSemi, flexShrink: 1, textAlign: "center" },
   tight: { fontSize: 14, lineHeight: 20 },
   tightSmall: { fontSize: 12, lineHeight: 16 },
 });

@@ -84,10 +84,12 @@ test("5 km reste 5 km, un trajet et une descente à ski n’ont pas de boucle à
   assert.deepEqual(temps([tour(30, 28, 5), tour(20, 27, 5.02), tour(10, 26, 4.98)]), ["time:running:5"]);
   for (const sport of ["velotaf", "alpine_skiing"]) assert.deepEqual(temps([30, 20, 10].map((k, i) => seance(sport, k, { val: 7.3, unit: "km", duree: 25 - i }))), [], sport);
 });
-test("un repère personnel se lit dans Records avec sa suite, et pas plus de cinq par sport", () => {
-  const { liste, dernier } = R.records([tour(30, 48), tour(20, 47), tour(10, 46)], { sport: "running", now: NOW });
-  assert.deepEqual([dernier.id, dernier.km, dernier.valeur, dernier.suite.map((m) => m.valeur)], ["time:running:8.42", 8.42, 46, [48, 47, 46]]);
-  assert.ok(liste.some((r) => r.km === 5 && r.valeur === null));
+// F39 (changé exprès) : une boucle à soi garde sa suite et sa page ; elle ne prend plus une rangée ni la grande place de l'écran Records.
+test("un repère personnel garde sa suite sans prendre la place d'une distance connue, et pas plus de cinq par sport", () => {
+  const { liste, dernier, connues } = R.records([tour(30, 48), tour(20, 47), tour(10, 46)], { sport: "running", now: NOW });
+  const mien = liste.find((r) => r.kind === "time"); assert.equal(dernier, null); assert.ok(!connues.includes(mien));
+  assert.deepEqual([mien.id, mien.km, mien.valeur, mien.suite.map((m) => m.valeur)], ["time:running:8.42", 8.42, 46, [48, 47, 46]]);
+  assert.ok(liste.every((r) => r.valeur !== null), "aucune ligne vide");
   const beaucoup = Array.from({ length: 8 }, (_, d) => [1, 2, 3].map((k) => tour(k * 9 + d, 50, 6 + d * 0.7))).flat();
   assert.equal(I.records(beaucoup, "running", NOW.getTime()).filter((r) => r.kind === "time" && r.perso).length, 5);
 });

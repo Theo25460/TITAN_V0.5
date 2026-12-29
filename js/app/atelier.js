@@ -114,18 +114,18 @@
 
   /* ---------- Les dessins ---------- */
   const moi = () => { const u = root.titanShell.user(); return u.guest ? null : u.id; };
-  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="${root.TitanCime.adresse(avatar, moi())}"${taille > 96 && root.TitanCime.choisi(avatar) ? ` srcset="/assets/renaissance/${esc(avatar)}-s.webp 192w, /assets/renaissance/${esc(avatar)}.webp 640w" sizes="(min-width: 1000px) 240px, ${taille}px"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
+  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="${root.TitanCime.adresse(avatar, moi())}"${root.TitanCime.choisi(avatar) ? ` srcset="/assets/renaissance/${esc(avatar)}-s.webp 192w, /assets/renaissance/${esc(avatar)}.webp 640w" sizes="${taille > 96 ? `(min-width: 1000px) 240px, ${taille}px` : "(min-width: 1000px) 144px, 64px"}"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
   /** La carte d'aventure montre le monde où la personne se trouve. */
   const monde = () => { const s = A()?.snapshot, m = C()?.worlds || []; return (m.find((w) => w.id === s?.selected_world) || m[0])?.image || "valley"; };
   const vignette = (o) => (genre === "portrait" ? portrait(o.dessin, "", 72)
     : genre === "frame" ? portrait(root.titanShell.user().avatar || "scout", o.dessin, 64)
-    : genre === "map" ? `<span class="pf-vue at-map" data-ambiance="${esc(o.dessin)}"><img src="/assets/renaissance/${esc(monde())}-xs.webp" alt="" loading="lazy" decoding="async"></span>`
+    : genre === "map" ? `<span class="pf-vue at-map" data-ambiance="${esc(o.dessin)}"><img src="/image/relief/${esc(monde())}-xs.webp" srcset="/image/relief/${esc(monde())}-xs.webp 240w, /image/relief/${esc(monde())}-small.webp 800w" sizes="(min-width: 1000px) 200px, 80px" alt="" loading="lazy" decoding="async"></span>`
     : `<span class="pf-vue at-card" data-card="${esc(o.dessin)}"><b>TITAN</b></span>`);
   const allure = (slot) => (essai && genre === slot ? objets(slot).find((o) => o.id === essai)?.dessin : "") || (data?.appearance || root.state?.user?.appearance || {})[slot] || "";
   function sceneHtml() {
     const u = root.titanShell.user(), vu = montre(objets(genre)), avatar = genre === "portrait" && vu ? vu.dessin : u.avatar || "scout";
     const centre = genre === "card" ? `<span class="pf-tirage" data-tirage="${esc(vu?.dessin || "card-default")}"></span>` : portrait(avatar, allure("frame"), 160);
-    return `<div class="pf-scene at-map" role="img" data-ambiance="${esc(allure("map") || "map-default")}" data-essai="${esc(vu?.id || "")}" aria-label="${esc(T("apercu", { nom: vu?.nom || "" }))}"><img src="/assets/renaissance/${esc(monde())}-small.webp" alt="" width="800" height="450">${centre}</div>`;
+    return `<div class="pf-scene at-map" role="img" data-ambiance="${esc(allure("map") || "map-default")}" data-essai="${esc(vu?.id || "")}" aria-label="${esc(T("apercu", { nom: vu?.nom || "" }))}"><img src="/image/relief/${esc(monde())}-small.webp" srcset="/image/relief/${esc(monde())}-small.webp 800w, /image/relief/${esc(monde())}.webp 2400w" sizes="(min-width: 1000px) 1400px, 400px" alt="" width="800" height="450">${centre}</div>`;
   }
   /** Mon dernier record, ou un exemple qui le dit : la carte est dessinée par le moteur du partage, dans le style essayé. */
   function modele() {

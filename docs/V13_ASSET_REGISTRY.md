@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1978 fichiers physiques, 17 familles en code, 347 glyphes, 260 entrées sport du catalogue hors ligne et 422 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1988 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 426 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,18 +9,18 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1475 | 25832263 | 25832263 |
+| brand | 1480 | 26064050 | 26064050 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 19 | 817140 | 817140 |
+| public-auth-hero | 17 | 770878 | 770878 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
-| subscription | 6 | 214604 | 214604 |
-| typography | 12 | 604239 | 604239 |
+| subscription | 6 | 218060 | 218060 |
+| typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
-| worlds | 22 | 3180262 | 3180262 |
+| worlds | 34 | 3606240 | 3606240 |
 
 Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP existe. Les valeurs de distribution indiquent le coût brut des fichiers candidats. Le poids du bundle natif et le trafic du premier écran requièrent leurs propres mesures.
 
@@ -777,7 +777,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
-| `assets/carnet/lire-mon-carnet-titan.html` | brand | 128994 | sans dimension raster | retain |
+| `assets/carnet/lire-mon-carnet-titan.html` | brand | 129180 | sans dimension raster | retain |
 | `assets/insignes/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `assets/insignes/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |
 | `assets/insignes/aube-2-256.webp` | insignes | 15112 | 256×256 | retain |
@@ -957,17 +957,14 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/ranks/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `assets/ranks/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `assets/ranks/titan-512.webp` | ranks | 50986 | 512×512 | retain |
-| `assets/renaissance/archipelago-1200.webp` | worlds | 195266 | 1200×675 | retain |
 | `assets/renaissance/archipelago-small.webp` | worlds | 112454 | 800×450 | retain |
 | `assets/renaissance/archipelago-xs.webp` | worlds | 44338 | 480×270 | retain |
 | `assets/renaissance/archipelago.webp` | worlds | 386128 | 1600×900 | retain |
 | `assets/renaissance/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `assets/renaissance/artisan.webp` | avatars | 73826 | 640×640 | retain |
-| `assets/renaissance/aurora-1200.webp` | worlds | 166026 | 1200×675 | retain |
 | `assets/renaissance/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
 | `assets/renaissance/aurora-xs.webp` | worlds | 39816 | 480×270 | retain |
 | `assets/renaissance/aurora.webp` | worlds | 301100 | 1600×900 | retain |
-| `assets/renaissance/forge-1200.webp` | worlds | 198830 | 1200×675 | retain |
 | `assets/renaissance/forge-small.webp` | worlds | 106664 | 800×450 | retain |
 | `assets/renaissance/forge-xs.webp` | worlds | 44022 | 480×270 | retain |
 | `assets/renaissance/forge.webp` | worlds | 357338 | 1600×900 | retain |
@@ -989,7 +986,6 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/scout.webp` | avatars | 74752 | 640×640 | retain |
 | `assets/renaissance/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `assets/renaissance/sentinel.webp` | avatars | 57572 | 640×640 | retain |
-| `assets/renaissance/valley-1200.webp` | worlds | 139382 | 1200×675 | retain |
 | `assets/renaissance/valley-small.webp` | worlds | 83722 | 800×450 | retain |
 | `assets/renaissance/valley-xs.webp` | worlds | 32900 | 480×270 | retain |
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
@@ -1110,50 +1106,66 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
 | `image/og-titan.jpg` | public-auth-hero | 88658 | 1200×630 | retain |
-| `image/produit/accueil-petite.webp` | brand | 34842 | 760×834 | retain |
-| `image/produit/accueil.webp` | brand | 58656 | 1240×1360 | retain |
-| `image/produit/accueilDe-petite.webp` | brand | 37824 | 760×834 | fix |
-| `image/produit/accueilDe.webp` | brand | 58346 | 1240×1360 | fix |
-| `image/produit/accueilEn-petite.webp` | brand | 36888 | 760×834 | fix |
-| `image/produit/accueilEn.webp` | brand | 58282 | 1240×1360 | fix |
-| `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
-| `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
-| `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
-| `image/produit/coach.webp` | subscription | 39954 | 780×1280 | retain |
-| `image/produit/communaute-petite.webp` | brand | 19538 | 440×722 | retain |
-| `image/produit/communaute.webp` | brand | 39080 | 780×1280 | retain |
-| `image/produit/course-petite.webp` | brand | 15454 | 440×722 | retain |
-| `image/produit/course.webp` | brand | 29378 | 780×1280 | retain |
-| `image/produit/defis-petite.webp` | brand | 19530 | 440×722 | retain |
-| `image/produit/defis.webp` | brand | 39034 | 780×1280 | retain |
-| `image/produit/escalade-petite.webp` | brand | 15430 | 440×722 | retain |
-| `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
-| `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
-| `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
-| `image/produit/muscu-petite.webp` | brand | 15510 | 440×722 | retain |
-| `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
-| `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
-| `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
-| `image/produit/profil-petite.webp` | brand | 19594 | 440×722 | retain |
-| `image/produit/profil.webp` | brand | 42296 | 780×1280 | retain |
-| `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
-| `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
-| `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
-| `image/produit/reglagesDe.webp` | brand | 42022 | 780×1280 | fix |
-| `image/produit/reglagesEn-petite.webp` | brand | 18820 | 440×722 | fix |
-| `image/produit/reglagesEn.webp` | brand | 39014 | 780×1280 | fix |
-| `image/produit/saisie-petite.webp` | brand | 10086 | 440×722 | retain |
-| `image/produit/saisie.webp` | brand | 19296 | 780×1280 | retain |
-| `image/produit/saisieDe-petite.webp` | brand | 9960 | 440×722 | fix |
-| `image/produit/saisieDe.webp` | brand | 19656 | 780×1280 | fix |
-| `image/produit/saisieEn-petite.webp` | brand | 9798 | 440×722 | fix |
-| `image/produit/saisieEn.webp` | brand | 19168 | 780×1280 | fix |
-| `image/produit/seances-petite.webp` | brand | 19734 | 440×722 | retain |
-| `image/produit/seances.webp` | brand | 38928 | 780×1280 | retain |
-| `image/produit/statistiques-petite.webp` | brand | 18574 | 440×722 | retain |
-| `image/produit/statistiques.webp` | brand | 35142 | 780×1280 | retain |
-| `image/produit/velo-petite.webp` | brand | 14596 | 440×722 | retain |
-| `image/produit/velo.webp` | brand | 28332 | 780×1280 | retain |
+| `image/produit/accueil-petite.webp` | brand | 33068 | 760×834 | retain |
+| `image/produit/accueil.webp` | brand | 58130 | 1240×1360 | retain |
+| `image/produit/accueilDe-petite.webp` | brand | 34760 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 58824 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 33536 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 57888 | 1240×1360 | fix |
+| `image/produit/aventure-petite.webp` | brand | 40400 | 440×722 | retain |
+| `image/produit/aventure.webp` | brand | 54706 | 780×1280 | retain |
+| `image/produit/coach-petite.webp` | subscription | 20928 | 440×722 | retain |
+| `image/produit/coach.webp` | subscription | 42290 | 780×1280 | retain |
+| `image/produit/communaute-petite.webp` | brand | 27108 | 440×722 | retain |
+| `image/produit/communaute.webp` | brand | 48274 | 780×1280 | retain |
+| `image/produit/course-petite.webp` | brand | 16596 | 440×722 | retain |
+| `image/produit/course.webp` | brand | 32464 | 780×1280 | retain |
+| `image/produit/defis-petite.webp` | brand | 19838 | 440×722 | retain |
+| `image/produit/defis.webp` | brand | 39826 | 780×1280 | retain |
+| `image/produit/escalade-petite.webp` | brand | 16590 | 440×722 | retain |
+| `image/produit/escalade.webp` | brand | 32704 | 780×1280 | retain |
+| `image/produit/monCoach-petite.webp` | brand | 18650 | 440×722 | retain |
+| `image/produit/monCoach.webp` | brand | 37902 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 17794 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 36196 | 780×1280 | retain |
+| `image/produit/planning-petite.webp` | brand | 15390 | 440×722 | retain |
+| `image/produit/planning.webp` | brand | 30004 | 780×1280 | retain |
+| `image/produit/profil-petite.webp` | brand | 22084 | 440×722 | retain |
+| `image/produit/profil.webp` | brand | 47418 | 780×1280 | retain |
+| `image/produit/reglages-petite.webp` | brand | 18702 | 440×722 | retain |
+| `image/produit/reglages.webp` | brand | 37994 | 780×1280 | retain |
+| `image/produit/reglagesDe-petite.webp` | brand | 21928 | 440×722 | fix |
+| `image/produit/reglagesDe.webp` | brand | 43968 | 780×1280 | fix |
+| `image/produit/reglagesEn-petite.webp` | brand | 19048 | 440×722 | fix |
+| `image/produit/reglagesEn.webp` | brand | 39358 | 780×1280 | fix |
+| `image/produit/saisie-petite.webp` | brand | 9386 | 440×722 | retain |
+| `image/produit/saisie.webp` | brand | 18138 | 780×1280 | retain |
+| `image/produit/saisieDe-petite.webp` | brand | 10138 | 440×722 | fix |
+| `image/produit/saisieDe.webp` | brand | 19984 | 780×1280 | fix |
+| `image/produit/saisieEn-petite.webp` | brand | 9884 | 440×722 | fix |
+| `image/produit/saisieEn.webp` | brand | 19586 | 780×1280 | fix |
+| `image/produit/seances-petite.webp` | brand | 19864 | 440×722 | retain |
+| `image/produit/seances.webp` | brand | 39776 | 780×1280 | retain |
+| `image/produit/statistiques-petite.webp` | brand | 16948 | 440×722 | retain |
+| `image/produit/statistiques.webp` | brand | 32644 | 780×1280 | retain |
+| `image/produit/velo-petite.webp` | brand | 16404 | 440×722 | retain |
+| `image/produit/velo.webp` | brand | 31540 | 780×1280 | retain |
+| `image/relief/accueil-large.webp` | brand | 57812 | 2400×1350 | retain |
+| `image/relief/archipelago-small.webp` | worlds | 22290 | 800×450 | fix |
+| `image/relief/archipelago-xs.webp` | worlds | 3924 | 240×135 | retain |
+| `image/relief/archipelago.webp` | worlds | 123756 | 2400×1350 | retain |
+| `image/relief/aurora-small.webp` | worlds | 25080 | 800×450 | retain |
+| `image/relief/aurora-xs.webp` | worlds | 4352 | 240×135 | retain |
+| `image/relief/aurora.webp` | worlds | 139280 | 2400×1350 | retain |
+| `image/relief/entree-large.webp` | brand | 49434 | 1440×1800 | retain |
+| `image/relief/entree.webp` | brand | 16902 | 780×560 | retain |
+| `image/relief/forge-small.webp` | worlds | 22690 | 800×450 | fix |
+| `image/relief/forge-xs.webp` | worlds | 4244 | 240×135 | retain |
+| `image/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
+| `image/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
+| `image/relief/valley-small.webp` | worlds | 22440 | 800×450 | fix |
+| `image/relief/valley-xs.webp` | worlds | 3830 | 240×135 | retain |
+| `image/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
@@ -1162,8 +1174,6 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/vitrine/aube-1600.webp` | public-auth-hero | 79614 | 1600×900 | retain |
 | `image/vitrine/aube-800.webp` | public-auth-hero | 36126 | 800×450 | retain |
 | `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40410 | 780×1521 | retain |
-| `image/vitrine/cretes-1200.webp` | public-auth-hero | 29476 | 1200×540 | retain |
-| `image/vitrine/cretes-780.webp` | public-auth-hero | 16786 | 780×347 | retain |
 | `image/vitrine/force-1600.webp` | public-auth-hero | 46814 | 1600×800 | retain |
 | `image/vitrine/force-800.webp` | public-auth-hero | 20374 | 800×400 | retain |
 | `image/vitrine/force-haut-780.webp` | public-auth-hero | 25384 | 780×858 | retain |
@@ -1880,19 +1890,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/adaptive-foreground.png` | brand | 15561 | 1024×1024 | retain |
 | `mobile/assets/brand/adaptive-monochrome.png` | brand | 16169 | 1024×1024 | retain |
 | `mobile/assets/brand/icon.png` | brand | 16531 | 1024×1024 | retain |
-| `mobile/assets/brand/mark.png` | brand | 4363 | 256×256 | retain |
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
 | `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
-| `mobile/assets/fonts/TitanDisplay-Bold.ttf` | typography | 40620 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40624 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanFigure-Bold.ttf` | typography | 40456 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanFigure-Light.ttf` | typography | 40448 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-Bold.ttf` | typography | 40696 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-ExtraBold.ttf` | typography | 40740 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanNumber-Medium.ttf` | typography | 40688 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Medium.ttf` | typography | 40808 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Regular.ttf` | typography | 40796 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40724 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40720 | sans dimension raster | retain |
 | `mobile/assets/fonts/archivo-OFL.txt` | typography | 4503 | sans dimension raster | fix |
 | `mobile/assets/insigne/aube-1-256.webp` | insignes | 14706 | 256×256 | retain |
 | `mobile/assets/insigne/aube-1-512.webp` | insignes | 36434 | 512×512 | retain |
@@ -2028,10 +2032,16 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rank/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `mobile/assets/rank/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `mobile/assets/rank/titan-512.webp` | ranks | 50986 | 512×512 | retain |
-| `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | retain |
+| `mobile/assets/relief/archipelago.webp` | worlds | 123756 | 2400×1350 | retain |
+| `mobile/assets/relief/aurora.webp` | worlds | 139280 | 2400×1350 | retain |
+| `mobile/assets/relief/entree.webp` | brand | 49434 | 1440×1800 | retain |
+| `mobile/assets/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
+| `mobile/assets/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
+| `mobile/assets/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
+| `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | fix |
 | `mobile/assets/rpg/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `mobile/assets/rpg/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
-| `mobile/assets/rpg/forge-small.webp` | worlds | 106664 | 800×450 | retain |
+| `mobile/assets/rpg/forge-small.webp` | worlds | 106664 | 800×450 | fix |
 | `mobile/assets/rpg/guardian-aube-s.webp` | guardians | 18940 | 256×256 | retain |
 | `mobile/assets/rpg/guardian-aurores-s.webp` | guardians | 17652 | 256×256 | retain |
 | `mobile/assets/rpg/guardian-forge-s.webp` | guardians | 17508 | 256×256 | retain |
@@ -2042,7 +2052,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/ranger-s.webp` | avatars | 11200 | 192×192 | retain |
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
-| `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | retain |
+| `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80919 | 1080×2160 | fix |

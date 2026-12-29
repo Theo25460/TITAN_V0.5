@@ -13,9 +13,10 @@
   function codeHtml() {
     return `<form class="co-forme" data-forme="code" data-join novalidate>${P.champ({ id: "co-code", nom: "token", libelle: T("inviter.code"), gris: T("inviter.codeExemple"), max: 400, attrs: { autocapitalize: "none", spellcheck: "false" } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("inviter.coller"), icone: "copy", attrs: { "data-coller": true } })}</form>`;
   }
-  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${P.liste([porteCoach()])}`;
-  /** Un sportif peut aussi accompagner : la même page, l'autre côté. */
-  const porteCoach = () => UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), detail: C.acces().ouvert ? "" : T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } });
+  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${porteCoach() ? P.liste([porteCoach()]) : ""}`;
+  /** Un sportif peut aussi accompagner : la même page, l'autre côté. Qui accompagne déjà a « Espace coach » dans son Profil, ou dans la colonne d'un
+      ordinateur : une seule entrée visible (F39). */
+  const porteCoach = () => C.acces().ouvert || C.acces().pause || root.titanShellNav?.estCoach?.(root.state?.user) ? "" : UI.rangee({ visuel: UI.icone("group"), titre: T("accompagner"), detail: T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } });
   C.gestes["data-coller"] = async (b) => {
     const champ = /** @type {HTMLInputElement} */ (b.closest("form").querySelector("#co-code"));
     let lu = champ.value;

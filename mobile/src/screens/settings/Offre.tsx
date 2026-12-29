@@ -19,7 +19,7 @@ import type { PLANS } from "../../lib/playBilling";
 import { useSpace } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
-import { ridge } from "../../ui/Charts";
+import { RidgeBars as Bars } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -173,7 +173,7 @@ function DeuxPeriodes({ e }: { e: ReturnType<typeof useExemple> }) {
       <View style={styles.periodes}>{cote(e.avant, "avant")}{cote(e.recent, "recentes")}</View>
       <View accessible accessibilityRole="image" accessibilityLabel={t("profil.offre.exemple.nom")} style={{ height: HAUT }} onLayout={(x) => setLarge(x.nativeEvent.layout.width)}>
         <Svg width={large} height={HAUT}>
-          {ridge([...e.avant.semaines, ...e.recent.semaines], large, HAUT, e.semaines).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+          <Bars minutes={[...e.avant.semaines, ...e.recent.semaines]} width={large} height={HAUT} recent={e.semaines} />
         </Svg>
       </View>
       <Txt as="legend">{`${t("profil.offre.exemple.bornes", { du: jour(e.avant.du), au: jour(e.recent.au, 1) })}${estimees ? `. ${t("profil.offre.exemple.estimees")}` : ""}`}</Txt>

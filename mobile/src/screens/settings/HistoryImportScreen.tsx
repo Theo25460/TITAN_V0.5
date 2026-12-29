@@ -267,7 +267,7 @@ export function HistoryImportScreen() {
     <Screen>
       {/* F21: a carnet once read, its result comes first. */}
       {carnet || simple ? null : <T tone="muted" testID="history-intro">{t("settings.history.intro")}</T>}
-      {carnet || simple ? null : <Card style={{ gap: space.s2 }}>
+      {carnet || simple ? null : <Card tone="plain" style={{ gap: space.s2 }}>
         <T variant="bodyStrong">{t("settings.history.acceptedTitle")}</T>
         {carnets ? <T variant="small">{t("settings.carnet.accepte")}</T> : null}
         <T variant="small">{t("settings.history.acceptedText")}</T>
@@ -305,7 +305,7 @@ export function HistoryImportScreen() {
       ) : null}
 
       {parsed && !report && !carnet ? (
-        <Card style={{ gap: space.s2 }}>
+        <Card tone="plain" style={{ gap: space.s2 }}>
           {batch ? <ProgressBar value={done / Math.max(1, total)} accessibilityLabel={t("settings.history.progressLabel")} /> : null}
           {batch ? <T variant="small" testID="history-progress">{t("settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
           {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
@@ -353,7 +353,7 @@ export function HistoryImportScreen() {
       ) : null}
 
       {!file && !report ? (
-        <Card style={{ gap: 6 }} testID="history-batches">
+        <Card tone="ruled" style={{ gap: 6 }} testID="history-batches">
           <T variant="bodyStrong">{t("settings.history.myImports")}</T>
           {batches === null ? <T variant="small" tone="muted">{t("common.loading")}</T> : !batches.length ? <T variant="small" tone="muted">{t("settings.history.noImports")}</T> : batches.map((b) => (
             <View key={b.id} style={{ gap: 4 }}>

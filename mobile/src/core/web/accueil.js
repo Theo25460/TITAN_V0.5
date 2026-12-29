@@ -160,7 +160,13 @@
     return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && !m.cheered && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a))[0] || null;
   }
 
-  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };
+  /** Sur un ordinateur, la place d'en voir trois : les derniers partages d'une semaine, un par personne. */
+  function amis(partages, { now = new Date(), max = 3 } = {}) {
+    const depuis = new Date(now).getTime() - 7 * JOUR, quand = (m) => Date.parse(m.created_at), vus = new Set();
+    return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a)).filter((m) => { const qui = m.author?.id || m.author?.name || m.id; return !vus.has(qui) && vus.add(qui); }).slice(0, max);
+  }
+
+  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami, amis };
   root.TitanAccueil = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

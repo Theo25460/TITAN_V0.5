@@ -1,5 +1,5 @@
-/* Le Profil (L7 : PRF-01, 02, 03, 05, AVE-16), le même que js/app/profil.js sur le site : le portrait, l'année, la vitrine, puis une rangée par
-   endroit qui m'appartient. Le niveau, le titre porté et la vitrine s'ouvrent dans une feuille ; les réglages sont derrière la roue. */
+/* Le Profil (L7 : PRF-01, 02, 03, 05, AVE-16), le même que js/app/profil.js sur le site : la carte de mes sorties, le portrait,
+   l'année en trois chiffres, mes séances en images (F39), le niveau, la vitrine, puis une rangée par endroit qui m'appartient. Le niveau, le titre porté et la vitrine s'ouvrent dans une feuille ; les réglages sont derrière la roue. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
@@ -8,7 +8,9 @@ import { CoverageNote } from "../../components/CoverageNote";
 import { Insigne, RankCrest, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
+import { useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
+import { Couverture, Tuiles, useDernieres } from "../../components/TuilesSeances";
 import { TitanSwitch } from "../../components/Toggle";
 import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
 import type { AdventureSnapshot } from "../../core/types";
@@ -23,6 +25,7 @@ import { offreVisible } from "../../lib/offreVisible";
 import { errorMessage } from "../../lib/errors";
 import { dessiner, gagnes, type Gagne } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
+import { Coupure } from "../../ui/Coupure";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge, Ridge } from "../../ui/Charts";
@@ -35,7 +38,7 @@ import { useCoachLearning } from "../community/coachPlaces";
 import { PersonnageProfil } from "./PersonnageProfil";
 import { Trio } from "./Vitrine";
 
-const VITRINE = 3;
+const VITRINE = 3, COUVERTURE = 200;
 type Feuille = "niveau" | "titre" | "vitrine" | null;
 const grade = (level: number) => { const r = EffortRules.rank(level); return rankName(r.level, r.name); };
 const nomNiveau = (level: number) => t("profil.niveau", { n: level, grade: grade(level) });
@@ -61,7 +64,12 @@ export function ProfileScreen() {
   const liste = useMemo(() => gagnes(recompenses, titres.data), [recompenses, titres.data]);
   const porteNom = dessiner(porte.data?.key ? { key: porte.data.key, label: porte.data.label } : null).nom;
   const an = useMemo(() => annee(logs.active), [logs.active]);
-  const pleine = an.seances > 0;
+  const attend = logs.isLoading && !logs.data, lues = !attend && !(logs.error && !logs.data);
+  const pleine = lues && an.seances > 0;
+  // Les tracés et la carte viennent après l'écran.
+  const width = useLargeur(), [apres, setApres] = useState(false);
+  useEffect(() => { const a = setTimeout(() => setApres(true), 0); return () => clearTimeout(a); }, []);
+  const images = useDernieres(owner ?? "", logs.active, apres);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: () => (
@@ -80,11 +88,11 @@ export function ProfileScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
+        <Couverture traces={images.traces} attend={images.attend || attend} width={width} height={COUVERTURE} />
         <View style={styles.corps}>
-          <PersonnageProfil />
           <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
-            <Avatar id={a?.avatar} person={owner} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
-            <View style={large ? undefined : { flex: 1 }}>
+            <Avatar id={a?.avatar} person={owner} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={104} />
+            <View style={large ? undefined : styles.nom}>
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (
                 <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
@@ -95,6 +103,27 @@ export function ProfileScreen() {
               {pionnier.data ? <Txt as="secondary" testID="profile-pioneer">{t("profil.pionnier", { cohorte: pionnier.data })}</Txt> : null}
             </View>
           </View>
+          {pleine ? <Chiffres an={an} /> : null}
+          <CoverageNote coverage={logs.coverage} loading={logs.isFetching} />
+          {lues && images.dernieres.length ? <View style={styles.bord}><Tuiles dernieres={images.dernieres} traces={images.traces} width={width} onOuvrir={(id) => navigation.navigate("SessionDetail", { id })} /></View> : null}
+          <View style={styles.annee} testID="profile-year">
+            {attend ? <Section first title={t("profil.annee")}><Skeleton rows={2} /></Section>
+              : !lues ? <Section first title={t("profil.annee")}><Empty sentence={t("profil.anneeErreur")} action={t("common.retry")} onAction={() => void logs.refetch()} /></Section>
+                : pleine ? (
+                  <>
+                    <Ridge sentence={t("profil.annee")} height={64} minutes={an.minutes} labels={an.debuts.map((d) => t("profil.semaineDu", { jour: formatDate(d, { day: "numeric", month: "long" }) }))}
+                      marks={reperes(an.debuts, (d) => formatDate(d, { month: "short" }))}
+                      action={<IconButton icon="chart" label={t("common.tab.stats")} color={colors.tx2} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })} testID="profile-stats" />} />
+                  </>
+                ) : (
+                  <Section first title={t("profil.annee")}>
+                    <Empty image={<View style={{ gap: 8 }}><Txt as="legend">{t("progres.exemple")}</Txt><GhostRidge height={64} /></View>} sentence={t("profil.anneeVide")} action={t("profil.noter")} onAction={() => navigation.navigate("NewSession")} />
+                  </Section>
+                )}
+          </View>
+
+          {lues ? <Coupure /> : null}
+          <PersonnageProfil />
           {level !== undefined ? (
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} /></View>
@@ -105,24 +134,6 @@ export function ProfileScreen() {
               <Icon name="chevron" size={20} color={colors.tx2} />
             </Tap>
           ) : null}
-
-          <View style={styles.annee} testID="profile-year">
-            {logs.isLoading && !logs.data ? <Section first title={t("profil.annee")}><Skeleton rows={2} /></Section>
-              : logs.error && !logs.data ? <Section first title={t("profil.annee")}><Empty sentence={t("profil.anneeErreur")} action={t("common.retry")} onAction={() => void logs.refetch()} /></Section>
-                : pleine ? (
-                  <>
-                    <Ridge sentence={t("profil.annee")} height={64} minutes={an.minutes} labels={an.debuts.map((d) => t("profil.semaineDu", { jour: formatDate(d, { day: "numeric", month: "long" }) }))}
-                      marks={reperes(an.debuts, (d) => formatDate(d, { month: "short" }))}
-                      action={<IconButton icon="chart" label={t("common.tab.stats")} color={colors.tx2} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })} testID="profile-stats" />} />
-                    <Chiffres an={an} />
-                    <CoverageNote coverage={logs.coverage} loading={logs.isFetching} />
-                  </>
-                ) : (
-                  <Section first title={t("profil.annee")}>
-                    <Empty image={<GhostRidge height={64} />} sentence={t("profil.anneeVide")} action={t("profil.noter")} onAction={() => navigation.navigate("NewSession")} />
-                  </Section>
-                )}
-          </View>
 
           {vitrine.data ? (
             <View style={styles.vitrine} testID="profile-showcase">
@@ -138,11 +149,11 @@ export function ProfileScreen() {
 
           <View style={styles.rangees} testID="profile-rows">
             {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
-            <ListRow visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
-            {coaching?.space ? <ListRow visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
-            <ListRow visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
-            <ListRow visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
-            {offre ? <ListRow visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
+            <ListRow dense visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+            {coaching?.space ? <ListRow dense visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
+            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
+            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
           </View>
         </View>
       </Screen>
@@ -159,10 +170,9 @@ export function ProfileScreen() {
 /** Les trois chiffres de l'année : leur valeur, puis leur nom. */
 function Chiffres({ an }: { an: ReturnType<typeof annee> }) {
   const large = useWindowDimensions().fontScale > LARGE;
-  const [heures = "0", unite = ""] = Format.hours(an.total).split(/\s/);
   const chiffres = [
     { id: "seances", valeur: Format.number(an.seances), nom: t("profil.seances", { count: an.seances }) },
-    { id: "temps", valeur: heures, nom: t("profil.heures", { unite }) },
+    { id: "temps", valeur: an.total ? Format.duration(an.total) : "0 min", nom: t("profil.heures") },
     { id: "semaines", valeur: Format.number(an.actives), nom: t("profil.actives", { count: an.actives }) },
   ];
   return (
@@ -265,14 +275,17 @@ function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible
 
 const styles = StyleSheet.create({
   outils: { flexDirection: "row" },
-  corps: { paddingHorizontal: layout.margin, paddingTop: 12 },
-  moi: { flexDirection: "row", alignItems: "center", gap: 18 },
+  corps: { paddingHorizontal: layout.margin },
+  // Le portrait mord sur la carte ; le nom commence sous elle.
+  moi: { flexDirection: "row", alignItems: "flex-start", gap: 16, marginTop: -52 },
+  nom: { flex: 1, minHeight: 60, paddingTop: 60 },
+  bord: { marginHorizontal: -layout.margin, marginTop: 16 },
   // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
   dessous: { flexDirection: "column", alignItems: "flex-start" },
   porte: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, alignSelf: "flex-start" },
-  niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, marginTop: 8 },
+  niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row },
   annee: { marginTop: 16, gap: 4 },
-  chiffres: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 4 },
+  chiffres: { flexDirection: "row", flexWrap: "wrap", columnGap: 32, rowGap: 8, marginTop: 12 },
   vitrine: { marginTop: 16, gap: 8 },
   tete: { flexDirection: "row", alignItems: "center" },
   rangees: { marginTop: 12, borderTopWidth: 1, borderTopColor: colors.line2 },

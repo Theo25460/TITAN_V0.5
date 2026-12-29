@@ -42,7 +42,7 @@
             button.type = 'button';
             button.textContent = 'Nouvelle version : recharger';
             // TITAN design (same tokens as the pages); sits above the tab bar when there is one, and above the consent card (z-index below it is never needed: it stacks).
-            button.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (document.querySelector('.asc-tabbar') ? 'var(--tabbar,68px) + ' : '') + '16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;max-width:calc(100% - 32px);min-height:44px;border:1px solid var(--cy,#3dd9e8);background:var(--bg-2,#0e141a);color:var(--tx,#eef3f7);border-radius:999px;padding:0 18px;font:700 14px var(--font-text,system-ui,sans-serif);box-shadow:0 12px 34px rgba(0,0,0,.45);cursor:pointer;';
+            button.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (document.querySelector('.asc-tabbar') ? 'var(--tabbar,68px) + ' : '') + '16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;max-width:calc(100% - 32px);min-height:44px;border:0;background:var(--encre,#13242a);color:var(--fond,#fff);border-radius:var(--r-moyen,12px);padding:0 18px;font:600 14px var(--police,system-ui,sans-serif);cursor:pointer;';
             document.body.appendChild(button);
         }
         button.hidden = false;

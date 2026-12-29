@@ -5,7 +5,7 @@
 .st h1 { max-width: 25ch; margin-block: 8px 12px; }
 .st h2 { margin-bottom: 8px; font-size: min(var(--t-20), 10vw); line-height: 1.2; font-weight: 750; }
 .st p { max-width: 68ch; margin-bottom: 16px; }
-.st :is(a:not(.asc-btn), button) { color: var(--cyan); }
+.st :is(a:not(.asc-btn), button) { color: var(--encre); }
 .st p a:not(.asc-btn) { text-decoration: underline; text-underline-offset: 3px; }
 .st :is(a:not(.asc-btn), button):hover { text-decoration: underline; }
 .st-calc, .st-notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding-block: 16px; }
@@ -19,7 +19,7 @@
 .st-result { min-width: 0; padding-inline-start: 16px; border-inline-start: 2px solid var(--cyan); }
 .st-result h2 { margin: 0; font-size: var(--t-16); line-height: 1.375; font-weight: 650; font-stretch: 100%; }
 /* Le grand texte s'arrête où « longueurs » tient encore sur la ligne d'un petit téléphone. */
-.st output { display: block; margin-block: 8px 14px; color: var(--cyan); font-size: min(var(--t-28), 14.5vw); font-weight: 750; font-stretch: 84%; line-height: 1.16; }
+.st output { display: block; margin-block: 8px 14px; color: var(--cyan); font-size: min(var(--t-28), 14.5vw); font-weight: 600; line-height: 1.16; }
 .st dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 12px; max-height: 18rem; margin: 0; overflow: auto; scrollbar-gutter: stable; }
 .st dd { margin: 0; color: var(--encre); font-weight: 650; }
 .st-notes h2:not(:first-child) { margin-top: 28px; }

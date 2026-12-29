@@ -40,7 +40,7 @@ function Cachet({ empreinte }: { empreinte: string }) {
 export function MonCarnetScreen() {
   useLocale();
   const owner = useOwner(), online = useOnline(), { healthAgreed } = useAccords(), { logs, archived } = useLogs(), profile = useProfile().data;
-  const [sante, setSante] = useState<boolean | null>(null), [occupe, setOccupe] = useState<"" | "carnet" | "page">(""), [erreur, setErreur] = useState<Erreur>(""), [fait, setFait] = useState<CarnetPret | null>(null);
+  const [sante, setSante] = useState<boolean | null>(null), [occupe, setOccupe] = useState<"" | "carnet" | "page">(""), [erreur, setErreur] = useState<Erreur>(""), [fait, setFait] = useState<CarnetPret | null>(null), [plus, setPlus] = useState(false);
   const la = useRef(owner), avec = sante ?? healthAgreed, promis = promesse(online);
   // A carnet that arrives once the screen is left, or for another account, is neither shown nor shared.
   useEffect(() => { la.current = owner; return () => { la.current = ""; }; }, [owner]);
@@ -99,26 +99,29 @@ export function MonCarnetScreen() {
       {suite}
     </Screen>
   );
+  // One sentence, the warning, the health measures, the button. A file that will carry no seal says so here; the rest is behind « En savoir plus » (F39).
+  const promesseDite = <Txt as="secondary" testID={`carnet-promesse-${promis}`}>{t(PROMIS[promis])}</Txt>;
   return (
     <Screen testID="carnet">
       <Txt>{t("settings.carnet.intro")}</Txt>
-      <View style={{ gap: 6 }}>
-        <Txt as="section">{t("settings.carnet.dedans")}</Txt>
-        {CONTIENT.map((k) => <View key={k} style={{ flexDirection: "row", gap: 10 }}><Txt as="secondary" accessible={false}>•</Txt><Txt as="secondary" beside={18} style={{ flex: 1 }}>{t(k)}</Txt></View>)}
-        <Txt as="secondary">{t("settings.carnet.absents")}</Txt>
-        <Txt as="secondary">{t("settings.carnet.relire")}</Txt>
-      </View>
+      <Txt as="secondary">{t("settings.carnet.relire")}</Txt>
       <ListRow title={t("settings.carnet.sante")} detail={t("settings.carnet.santeDetail")} last
         control={<TitanSwitch value={avec} onValueChange={setSante} disabled={!!occupe} label={t("settings.carnet.sante")} hint={t("settings.carnet.santeDetail")} testID="carnet-sante" />} />
-      <View style={{ gap: 6 }}>
-        <Txt as="section">{t("settings.carnet.sceau")}</Txt>
-        <Txt as="secondary" testID={`carnet-promesse-${promis}`}>{t(PROMIS[promis])}</Txt>
-        {!online ? <Txt as="secondary">{t("settings.carnet.appareil")}</Txt> : null}
-      </View>
+      {promis === "scelle" ? null : <View style={{ gap: 6 }}>{promesseDite}{!online ? <Txt as="secondary">{t("settings.carnet.appareil")}</Txt> : null}</View>}
       {alerte}
       <Button icon="download" loading={occupe === "carnet"} disabled={!!occupe} label={t(occupe === "carnet" ? "settings.carnet.enCours" : erreur && erreur !== "garderRate" ? "settings.carnet.reessayer" : "settings.carnet.enregistrer")} onPress={() => faire(false)} testID="carnet-enregistrer" />
       {erreur === "refusSceau" || erreur === "refusGros" ? <Button kind="secondary" label={t("settings.carnet.sans")} disabled={!!occupe} onPress={() => faire(true)} testID="carnet-sans" /> : null}
-      {suite}
+      {plus ? (
+        <>
+          <View style={{ gap: 6 }} testID="carnet-dedans">
+            <Txt as="section">{t("settings.carnet.dedans")}</Txt>
+            {CONTIENT.map((k) => <View key={k} style={{ flexDirection: "row", gap: 10 }}><Txt as="secondary" accessible={false}>•</Txt><Txt as="secondary" beside={18} style={{ flex: 1 }}>{t(k)}</Txt></View>)}
+            <Txt as="secondary">{t("settings.carnet.absents")}</Txt>
+          </View>
+          {promis === "scelle" ? <View style={{ gap: 6 }}><Txt as="section">{t("settings.carnet.sceau")}</Txt>{promesseDite}</View> : null}
+          {suite}
+        </>
+      ) : <Button kind="text" label={t("settings.carnet.plus")} onPress={() => setPlus(true)} testID="carnet-plus" />}
     </Screen>
   );
 }

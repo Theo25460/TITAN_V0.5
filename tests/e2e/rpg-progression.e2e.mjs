@@ -49,7 +49,7 @@ test("RPG departure: one sentence says when a session starts counting, with noth
       assert.match(await texte(mission), /Ta prochaine séance compte pour la première balise\./);
       assert.doesNotMatch(await texte(mission), /\bXP\b|crédit|insigne/i, "no reward promised by the mission");
       assert.equal(await page.locator("[data-depart]").count(), 0, "no question before the first world");
-      assert.equal(await mission.getByRole("link", { name: "Faire une séance" }).count(), 1);
+      assert.equal(await mission.getByRole("link", { name: "Nouvelle séance" }).count(), 1);
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }

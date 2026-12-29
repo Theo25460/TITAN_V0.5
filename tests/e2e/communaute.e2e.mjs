@@ -34,7 +34,7 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
     const nav = page.getByRole("navigation", { name: "Vues de la Communauté" });
     assert.deepEqual(await nav.getByRole("link").allTextContents(), ["Fil", "Défis", "Clubs"]);
     assert.equal(await vueActive(page), "Fil");
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     const place = await page.evaluate(() => { scrollTo(0, 300); return scrollY; });
     assert.ok(place > 100, String(place));
     await page.waitForTimeout(350);
@@ -70,7 +70,7 @@ test("COM-02 : aucune donnée supprimée : les douze structures d'avant se lisen
   const garde = (structure, texte, mots) => assert.deepEqual(mots.map(plat).filter((m) => !texte.includes(m)), [], `${structure} : ce qui manque dans « ${texte.slice(0, 300)} »`);
   const s = d.titan_social_overview, defi = (id) => s.challenges.find((c) => c.status === id || c.my_status === id);
   try {
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     garde("1. les moments", await lu(main), s.moments.map((m) => m.title));
 
     await va("/social?vue=amis", '[data-geste="tous-amis"]');
@@ -284,7 +284,8 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
     assert.equal(await page.evaluate(() => { const zone = document.querySelector("#communaute"); return zone.querySelector("article").contains(zone.querySelector("img, h2, p, button")); }), true, "rien avant le premier partage");
     assert.equal(await premier.locator("img.av").count(), 1); assert.equal(await premier.locator(".sp svg").count(), 1);
     assert.equal(plat(await premier.locator("h2").textContent()), "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin");
-    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 km, 2 h 04/, "deux mesures, une virgule (DES-10)");
+    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 ?km Distance 2 h 04 Durée/, "deux mesures, chacune avec son nom (F39)");
+    assert.deepEqual(await premier.locator("dl > div").evaluateAll((d) => d.map((x) => [x.querySelector("dt").textContent, x.querySelector("dd").textContent.replace(/\s/g, " ").trim()])).then((l) => l.map(([n]) => n)), ["Distance", "Durée"], "un nom par mesure, pour un lecteur d'écran aussi");
     assert.doesNotMatch(await page.locator("#communaute").innerText(), /·/, "aucun point médian dans le fil, même dans un ancien titre");
     for (const b of await page.locator('[data-geste="bravo"]').all()) assert.match(plat(await b.textContent()), /^Bravo(, \d+)?/);
     const autre = page.locator('[data-geste="bravo"][aria-pressed="false"]').first(), id = await autre.getAttribute("data-id");
@@ -348,13 +349,14 @@ test("COM-12 : un défi commun se dit en deux nombres au plus, et la rangée suf
   } finally { await context.close(); }
 });
 
-test("COM-13 : sur un ordinateur, une colonne de 640 px et les amis à droite ; rien ne défile de côté, de 320 à 1440 px", async () => {
+test("COM-13 : sur un ordinateur, le fil au large et les amis à droite ; rien ne défile de côté, de 320 à 1440 px", async () => {
   const { page, context, aller } = await ouvrir("regulier", "/social", { width: 1440, height: 900 });
   try {
     await prete(page);
     const [colonne, cote] = await page.evaluate(() => ["#communaute", "#cm-cote"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, l: r.width }; }));
-    assert.equal(Math.round(colonne.l), 640); assert.ok(cote.x >= colonne.x + 640 && cote.l < 640);
-    assert.match(await page.locator("#cm-cote").innerText(), /Tes amis[\s\S]*Tes défis/);
+    assert.ok(colonne.l >= 640 && colonne.l <= 760, `le fil : ${colonne.l} px`); assert.ok(cote.x >= colonne.x + colonne.l && cote.l < colonne.l);
+    assert.ok(cote.x + cote.l >= 1440 - 48, "la page va jusqu'au bord : aucun grand vide à droite (F39)");
+    assert.match(await page.locator("#cm-cote").innerText(), /Chercher quelqu’un[\s\S]*Tes défis/);
     for (const width of [320, 360, 390, 412, 834, 1100, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       for (const [, ou] of [...VUES, ["", "/social?vue=amis"], ["", "/social?vue=equipe"]]) {
@@ -370,8 +372,11 @@ test("COM-13 : sur un ordinateur, une colonne de 640 px et les amis à droite ; 
 test("COM-14 : sans compte, une phrase, un bouton, un écran", async () => {
   const { page, context, erreurs } = await ouvrir(null, "/social");
   try {
+    // F39 (changé exprès) : un partage d'exemple montre ce qu'on y trouve. Il est nommé, ne se touche pas, et ses mots se comptent à part.
+    const exemple = page.locator("[data-exemple-partage]"), dits = (await exemple.innerText()).split(/\s+/).filter(Boolean).length;
+    assert.match(await exemple.innerText(), /^Exemple/); assert.equal(await exemple.evaluate((e) => e.inert), true); assert.ok(dits <= 26, String(dits));
     const r = await releve(page);
-    assert.ok(r.ecrans <= 1 && r.mots <= 20, JSON.stringify(r)); assert.equal(r.commandes - await page.locator("main nav a:visible").count(), 1);
+    assert.ok(r.ecrans <= 1 && r.mots - dits <= 20, JSON.stringify(r)); assert.equal(r.commandes - await page.locator("main nav a:visible").count(), 1);
     assert.equal(await page.getByRole("navigation", { name: "Vues de la Communauté" }).isVisible(), false);
     assert.equal(await page.locator("#communaute").getByRole("link").getAttribute("href"), "/login?mode=signup&next=%2Fsocial");
     assert.deepEqual(erreurs, []);
@@ -440,7 +445,7 @@ test("une lecture tardive ne prend ni le focus, ni le toucher, ni ce que la pers
     assert.equal(await vueActive(page), "Défis");
     // Ce que la personne a ouvert dans le fil reste ouvert.
     await page.getByRole("link", { name: "Fil", exact: true }).click();
-    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     await tarder(); await arriver();
     assert.equal(await page.locator("[data-partage]").count(), 7);
     assert.deepEqual(erreurs, []);

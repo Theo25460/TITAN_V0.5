@@ -4,7 +4,8 @@
   "use strict";
   const CARNET = {
     titre: "Mon carnet",
-    intro: "Tes séances dans un fichier à toi. Il se lit même sans TITAN.",
+    intro: "Tes séances dans un fichier à toi, lisible sans TITAN.",
+    plus: "En savoir plus",
     dedans: "Ce qu’il contient",
     contient: [
       "Tes séances, avec leurs exercices et leurs corrections.",

@@ -1,5 +1,5 @@
 /* TITAN · La séance (HUMAN DESIGN III, lot L2) : Nouvelle séance, saisie, en direct, Terminer, résultat, balise allumée.
-   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). Citron = ce qui note ou démarre une séance, rien d'autre. */
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). « citron » est le cyan du bouton qui note ou démarre une séance. */
 
 /* La recherche des sports prend tout l'écran du téléphone. */
 .feuille.pleine { height: 100dvh; max-height: 100dvh; border-top: 0; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
@@ -103,12 +103,39 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
   .saisie-pied { position: static; margin: 0; padding: 0; border: 0; }
 }
 
+/* Un ordinateur : la saisie à gauche, la séance telle qu'elle se lira à droite, jusqu'au bord et sur toute la hauteur. */
+.apercu { display: none; }
+@media (min-width: 1100px) {
+  body[data-apercu] .asc-main { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 11fr); padding-block: 0; padding-inline-end: 0; max-width: none; }
+  body[data-apercu] #seance { padding-block: calc(var(--safe-t) + var(--haut)) 40px; padding-inline-end: 40px; max-width: 640px; }
+  body[data-apercu] :is(.saisie, .asc-page-head.fille) { max-width: none; }
+  .apercu { display: grid; align-content: start; gap: 12px; position: sticky; top: 0; box-sizing: border-box; height: 100dvh; padding: 24px 40px; overflow: hidden; background: var(--creux); }
+  .ap-quoi { margin: 0; color: var(--encre-2); }
+  .ap-carte { padding: 20px 20px 0; border-radius: var(--r-grand); background: var(--fond); overflow: hidden; }
+  .ap-carte .im { margin-inline: -20px; border-radius: 0; }
+  .ap-vide { display: grid; gap: 20px; }
+
+  /* Choisir son sport : de grands boutons à gauche, ce qu'on refait souvent à droite. */
+  #seance > .nouvelle-page:has(> .grille4) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 16px 40px; max-width: none; align-items: start; }
+  #seance > .nouvelle-page:has(> .grille4) > * { grid-column: 1; margin-block: 0; }
+  #seance > .nouvelle-page:has(> .grille4) > .refaire { grid-column: 2; grid-row: 1 / span 8; grid-auto-flow: row; gap: 12px; margin-inline: 0; padding: 0; overflow: visible; }
+  #seance > .nouvelle-page:not(:has(> .refaire)):has(> .grille4) { grid-template-columns: minmax(0, 1fr); }
+  .titan #seance > .nouvelle-page > .refaire a { grid-template-columns: 40px minmax(0, 1fr); align-content: center; align-items: center; min-height: 96px; }
+  #seance > .nouvelle-page > .grille4 { grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 36.5px) / 4), 8.4rem), 1fr)); gap: 12px; }
+  .titan #seance > .nouvelle-page > .grille4 a { align-content: center; gap: 14px; min-height: clamp(148px, 27dvh, 260px); border-radius: var(--r-grand); background: var(--creux); }
+  .titan #seance > .nouvelle-page > .grille4 a:hover { background: var(--creux-2); }
+  .titan #seance > .nouvelle-page > .grille4 .sp.cadre { background: none; }
+  .titan #seance > .nouvelle-page > .grille4 .sp > .i { width: 48px; height: 48px; }
+  .titan #seance > .nouvelle-page > .grille4 .t-etiquette { font-size: var(--t-16); }
+}
+@media (min-width: 1100px) { body[data-apercu] .principales { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); } }
+
 /* ---------- Les exercices ---------- */
 .ex > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-inline-end: -10px; }
 .ex + .ex { margin-top: 8px; }
 .ex.plie + .ex.plie { margin-top: 0; border-top: 1px solid var(--trait); }
 .ex > .bt { margin-top: 8px; }
-.titan .ex.plie .c .t-ligne { font-size: var(--t-20); font-weight: 750; font-stretch: 84%; line-height: 1.2; }
+.titan .ex.plie .c .t-ligne { font-size: var(--t-20); font-weight: 600; font-stretch: 100%; line-height: 1.2; }
 .titan .serie .v { height: 48px; }
 .titan .serie .der { width: 100%; min-height: var(--m-cible); text-align: start; }
 .titan .serie .v::placeholder { color: var(--encre-2); opacity: .55; }
@@ -150,8 +177,22 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 .titan .direct-tete .sp { width: 28px; background: none; }
 .direct-centre { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-block: 20px; }
 .t-tres-grand-chiffre.long { font-size: var(--t-72); }
+/* Pendant l'effort, le temps se lit à bout de bras : il prend la largeur, quel que soit le nombre de chiffres. */
+.direct-centre { container-type: inline-size; }
+.titan [data-temps] { font-size: min(calc(170cqi / var(--n, 5)), 30dvh); line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 .en-pause [data-temps], .eteint { color: var(--encre-2); }
 .eteint { opacity: .55; }
+/* Avant de partir : le sport et le temps à zéro, puis la dernière fois, en image. */
+.direct-carton { flex: none; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 16px; margin-block: 16px; padding: 28px 20px; border-radius: var(--r-grand); background: var(--teinte, var(--creux)); }
+.titan .direct-carton > .sp { width: 72px; height: 72px; background: none; }
+.titan .direct-carton > .sp > .i { width: 72px; height: 72px; }
+.direct-derniere { flex: 1; display: grid; align-content: start; gap: 6px; padding-block: 8px 16px; }
+.direct-derniere > * { margin: 0; min-width: 0; }
+.titan .rappel-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; max-inline-size: none; }
+.direct-derniere .im { border-radius: var(--r-grand); margin-inline: 0; }
+.direct-derniere .im-series { padding-inline: 20px; }
+/* Sur ordinateur, la dernière séance entière est à côté. */
+@media (min-width: 1100px) { .direct-derniere { display: none; } }
 .mesures-direct { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
 .mesures-direct:empty, .direct-objectif:empty { display: none; }
 .titan .mesure-direct { display: grid; gap: 4px; align-content: start; min-height: var(--m-cible); text-align: start; }
@@ -193,12 +234,20 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 dialog.resultat, dialog.balise { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
 dialog.resultat[open] { display: flex; flex-direction: column; animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }
 dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
-.resultat-corps { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--m-marge) 20px; }
+.resultat-corps { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 var(--m-marge) 20px; }
+.resultat-corps > * { flex: none; }
+/* La séance finie garde la couleur et le grand signe du départ (.direct-carton) ; elle prend la place que rien d'autre ne demande. */
+.resultat-corps > .resultat-haut { flex: 1 0 auto; display: flex; flex-direction: column; padding-block-end: 20px; background: var(--teinte, var(--creux)); }
+.resultat-tete:not(.avec-trace) { flex: 1; align-items: flex-start; padding-top: 16px; }
+.titan .resultat-tete > .sp.cadre { width: 96px; height: 96px; background: none; }
+.titan .resultat-tete > .sp.cadre > .i { width: 96px; height: 96px; margin-inline-start: -4px; }
 .resultat-haut { margin-inline: calc(var(--m-marge) * -1); padding: env(safe-area-inset-top, 0px) var(--m-marge) 0; }
 .resultat-tete { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 72px; margin-bottom: 12px; }
 .resultat-tete.avec-trace { display: block; margin-inline: calc(var(--m-marge) * -1); }
 .resultat-tete .trace { height: min(30dvh, 250px); background: var(--creux); }
-.titan .resultat-tete .ib { background: var(--creux); }
+.titan .resultat-tete .ib { background: var(--fond); }
+.resultat-mesure .t-grand-chiffre { font-size: var(--t-72); line-height: 1; }
+.resultat-mesure .t-tres-grand-chiffre:not(.long) { font-size: min(var(--t-104), 27vw); line-height: 1; }
 .titan .resultat-tete.avec-trace .ib { position: absolute; top: 12px; right: 12px; background: var(--fond); }
 #resultat-titre { outline: none; }
 .resultat-mesure { display: grid; gap: 4px; margin-top: 6px; }
@@ -215,20 +264,18 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
 .resultat-compte { display: grid; gap: 12px; }
 .resultat-pied { padding: 12px var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
 .resultat-pied .bt[aria-busy="true"] { opacity: .7; }
-/* Une réussite se voit avant de se lire (F7). Record : le fond ambre, son chiffre en très grand, un sommet plus haut que les précédents.
+/* Une réussite se voit avant de se lire (F7). Record : son chiffre en très grand et sa montagne en ambre, sur le fond de l'écran, un sommet plus haut que les précédents.
    Semaine tenue : son sommet se pose au bout de la chaîne. 400 ms au plus, en même temps que l'écran ; rien si les animations sont réduites. */
 .resultat [data-zone="sommets"] { margin-inline: calc(var(--m-marge) * -1); }
 .resultat [data-zone="sommets"] svg { display: block; width: 100%; height: 100%; }
-[data-reussite="record"] .resultat-haut { background: var(--ambre); color: var(--sur-ambre); }
-[data-reussite="record"] .resultat-haut :is(.t-secondaire, .resultat-phrase, .resultat-phrase strong, small) { color: inherit; }
-[data-reussite="record"] .resultat-haut .t-secondaire { opacity: .84; }
+[data-reussite="record"] .resultat-haut { background: none; }
+[data-reussite="record"] .resultat-mesure :is(.t-grand-chiffre, .t-tres-grand-chiffre, small) { color: var(--ambre); }
 [data-reussite="record"] .resultat-tete .trace { background: none; }
-[data-reussite="record"] .resultat-tete .trace svg { stroke: var(--sur-ambre); }
-.titan[data-reussite="record"] .resultat-tete :is(.ib, .sp.cadre) { background: var(--ambre-creux); color: var(--sur-ambre); }
+[data-reussite="record"] .resultat-tete .trace svg { stroke: var(--ambre); }
+.titan[data-reussite="record"] .resultat-tete .sp.cadre { color: var(--ambre); }
 [data-reussite="record"] .resultat-phrase { margin-top: 18px; }
 [data-reussite="record"] [data-zone="sommets"] { height: clamp(84px, 17dvh, 150px); margin-top: 14px; }
 [data-reussite="semaine"] [data-zone="sommets"] { height: clamp(68px, 13dvh, 110px); margin-top: 16px; }
-[data-reussite="semaine"] .resultat-haut { border-bottom: 1px solid var(--trait); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) [data-reussite="record"] .dernier { animation: gravir var(--d-crete) cubic-bezier(.2, .7, .2, 1) both; }
   :root:not([data-motion="reduced"]) [data-reussite="semaine"] .dernier { animation: se-poser var(--d-crete) cubic-bezier(.3, 0, .2, 1) both; }
@@ -245,12 +292,14 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
 }
 
 /* ---------- La balise s'allume : le seul moment mis en scène ---------- */
+/* Le résultat s'efface d'abord : un seul moment à la fois. Il revient si la personne ferme sans continuer. */
+body:has(> dialog.balise[open]) dialog.resultat { visibility: hidden; }
 dialog.balise[open] { display: grid; grid-template-rows: 1fr auto; overflow-y: auto; }
 .balise-paysage { position: relative; min-height: 220px; overflow: hidden; }
 .balise-paysage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .balise-paysage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--fond)); }
 .balise-signe { position: absolute; z-index: 1; top: 50%; left: 50%; width: min(220px, 56%); translate: -50% -50%; }
-.balise-signe .halo { fill: var(--ambre); opacity: .28; }
+.balise-signe .halo { fill: var(--espace); opacity: .22; }
 .balise-signe .halo.loin { opacity: .16; }
 .balise-signe > svg { display: block; width: 100%; }
 .balise-signe > .crest { position: absolute; top: 50%; left: 50%; width: 74%; height: auto; translate: -50% -50%; }

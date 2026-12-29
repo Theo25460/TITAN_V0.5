@@ -1,18 +1,18 @@
 import { Children, useRef, useState, type ReactNode, type Ref } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
+import { type GestureResponderEvent, Platform, Pressable, StyleSheet, TextInput, type TextInputProps, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { haptic } from "../lib/haptics";
 import { useSpace } from "../theme/space";
-import { colors, familyColors, layout, radius, textStyles } from "../theme/tokens";
+import { colors, familyColors, fonts, layout, radius, textStyles } from "../theme/tokens";
 import { TARGET } from "./Button";
 import { LARGE, Txt } from "./Txt";
 
-/** Two or three views of one subject, never more. The active one has a lighter ground and a line in the colour of the space. */
-export function Segmented<V extends string>({ label, options, value, onChange, testID }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
-  const space = useSpace();
+/** Two or three views of one subject, never more. The active one is the ground of the screen, set in the hollow of the others. `tabs`: the
+    views of a whole screen, under its title: words on a line, the open one underlined, as on the website (.asc-subnav). */
+export function Segmented<V extends string>({ label, options, value, onChange, testID, tabs = false }: { label: string; tabs?: boolean; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
   // With a very large text three words no longer fit side by side: they go one under the other instead of being cut.
   const { fontScale, width } = useWindowDimensions();
   const stacked = fontScale > 1.6;
@@ -20,14 +20,14 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
   // each view is as wide as its word, on a second line if it must.
   const natural = !stacked && (fontScale > 1 || width < 360 || options.length > 3);
   return (
-    <View style={[styles.segments, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={[styles.segments, tabs ? styles.tabs : styles.bloc, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Tap key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { if (!on) { haptic("selection"); onChange(o.value); } }}
-            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, on && { backgroundColor: colors.bg4, borderBottomColor: space.accent }]}>
-            <Txt as="label" color={on ? colors.tx : colors.tx2} center>{o.label}</Txt>
+            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, tabs ? [styles.tab, on && styles.tabOn] : [styles.arrondi, on && styles.segmentOn]]}>
+            <Txt as="label" color={on ? colors.tx : colors.tx2} center style={on ? undefined : styles.quiet}>{o.label}</Txt>
           </Tap>
         );
       })}
@@ -41,7 +41,7 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, ac
   const ink = selected ? space.accent : colors.tx;
   return (
     <Tap testID={testID} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityState={{ selected }} style={styles.chipTarget}>
-      <View style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
+      <View style={[styles.chip, opens && styles.chipOpens, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
         {icon ? <Icon name={icon} size={18} color={ink} /> : null}
         <Txt as="label" beside={2 * styles.chip.paddingHorizontal + (icon ? 24 : 0) + (opens ? 24 : 0)} color={ink} style={styles.chipWord}>{label}</Txt>
         {opens ? <Icon name="chevronDown" size={18} color={ink} /> : null}
@@ -77,6 +77,8 @@ export function MeasureField({ label, unit, size = "mid", error, inputRef, onFoc
   );
 }
 
+/** La largeur d'un chiffre aligné de TitanNumber, en part de sa taille : 543 millièmes, lue dans la police. */
+const CHIFFRE = 0.543;
 type Time = { h: string; m: string; s: string };
 /** Hours, minutes and seconds on one line, under one name. The seconds wait, invisible, until there are minutes: their place is kept, so
     nothing moves. `last`: the last time, in grey. */
@@ -104,7 +106,7 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
           testID={`${testID}-${key}`} editable={shown} value={value[key]} onChangeText={(v) => onChange({ [key]: v })} keyboardType="number-pad" maxLength={key === "m" ? 4 : 2} selectTextOnFocus={!android}
           placeholder={grey} placeholderTextColor={LAST_TIME} maxFontSizeMultiplier={cap} selectionColor={space.accent} cursorColor={space.accent}
           accessibilityLabel={`${label}, ${name}`} accessibilityHint={error} onFocus={() => { setFocused(true); if (android && value[key]) fields.current[key]?.setSelection(0, value[key].length); onFocus?.(); }} onBlur={() => setFocused(false)}
-          style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * 0.41) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
+          style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * CHIFFRE) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
         />
         <Txt as="secondary" accessible={false} maxFontSizeMultiplier={cap}>{unit}</Txt>
       </Pressable>
@@ -303,10 +305,19 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
 }
 
 const styles = StyleSheet.create({
-  segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4 },
+  bloc: { borderRadius: radius.r2, backgroundColor: colors.bg2 },
   natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
-  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderBottomWidth: 2, borderBottomColor: "transparent", overflow: "hidden" },
+  segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent", overflow: "hidden" },
+  arrondi: { borderRadius: radius.r1 },
+  segmentOn: { backgroundColor: colors.bg, borderColor: colors.line4 },
+  tabs: { padding: 0, gap: 0, borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  tab: { borderWidth: 0, borderBottomWidth: 2, marginBottom: -1 },
+  tabOn: { borderBottomColor: colors.cy },
+  quiet: { fontFamily: fonts.textMedium },
   /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */
+  // What opens a choice is a filled label, as on the site; what is a choice keeps its outline.
+  chipOpens: { backgroundColor: colors.bg2, borderColor: colors.bg2 },
   chipWord: { flexShrink: 1 },
   chipTarget: { maxWidth: "100%", minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },

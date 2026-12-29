@@ -159,5 +159,5 @@ const styles = StyleSheet.create({
   world: { minHeight: 112, padding: 14, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, borderRadius: radius.r2, overflow: "hidden", backgroundColor: colors.bg },
   here: { borderWidth: 2, borderColor: spaces.aventure.accent },
   art: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  portrait: { width: "100%", height: 180, borderRadius: radius.r2 },
+  portrait: { width: 96, height: 96, borderRadius: 48 },
 });

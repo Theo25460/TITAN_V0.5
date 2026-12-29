@@ -870,7 +870,7 @@ writeFileSync(
     description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
     gabarit: "perdu",
-    body: `<div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
+    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

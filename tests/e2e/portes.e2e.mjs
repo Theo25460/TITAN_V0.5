@@ -104,7 +104,7 @@ const PORTES = [
   ["Atelier, personnalisation", 2, async ({ page, toucher }) => { await toucher(portrait(page)); await toucher(lien(page, /^Personnaliser/)); await titre(page, "Personnaliser"); }],
   ["TITAN+", 2, async ({ page, toucher }) => { await toucher(portrait(page)); await toucher(lien(page, "TITAN+")); await titre(page, /TITAN\+/); }],
   ["Coaching, côté sportif", 2, async ({ page, toucher }) => { await toucher(portrait(page)); await toucher(lien(page, "Mon coach")); await titre(page, "Mon coach"); }],
-  ["Coaching, côté coach", 3, async ({ page, toucher }) => { await toucher(portrait(page)); await toucher(lien(page, "Mon coach")); await toucher(lien(page, "Espace coach")); await titre(page, "Espace coach"); }],
+  ["Coaching, côté coach", 2, async ({ page, toucher }) => { await toucher(portrait(page)); await toucher(lien(page, "Espace coach")); await titre(page, "Espace coach"); }],
 
   // Profil et compte
   ["Profil", 1, async ({ page, toucher }) => { await toucher(portrait(page)); await page.waitForURL("**/profile"); }],

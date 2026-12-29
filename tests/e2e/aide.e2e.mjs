@@ -654,12 +654,14 @@ test("assistance labels: sidebar and Plus expose Assistance and keep navigation 
     const { page, context, errors } = await newPage(width); t.after(() => context.close());
     await page.goto(BASE + "/aujourdhui", { waitUntil: "load" });
     const rail = page.locator('.asc-rail');
-    assert.equal(await rail.locator('a[aria-current="page"]').getAttribute('href'), '/aujourdhui');
-    assert.deepEqual(await rail.locator('.asc-rail-sub a').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [
+    // F39: the wide column and the narrow one each hold their links; one of the two is drawn. The settings close the last group of the wide one.
+    assert.deepEqual(await rail.locator('a[aria-current="page"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href')))]), ['/aujourdhui']);
+    if (width === 1280) assert.equal(await rail.locator('a[aria-current="page"]').filter({ visible: true }).count(), 1);
+    assert.deepEqual(await rail.locator('.coq-groupes a[href="/reglages"], .asc-rail-foot').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [
       ['Réglages', '/reglages'], ['Découverte', '/profile'],
     ]);
     if (width === 1280) {
-      await rail.locator('a[href="/reglages"]').focus(); await page.keyboard.press('Enter');
+      await rail.locator('a[href="/reglages"]').filter({ visible: true }).focus(); await page.keyboard.press('Enter');
     } else {
       // L1: Réglages is behind the portrait, in the Profil's own bar.
       assert.equal(await page.locator('.asc-tabbar a[href="/social"]').isVisible(), true);
@@ -668,7 +670,6 @@ test("assistance labels: sidebar and Plus expose Assistance and keep navigation 
       await page.locator('.asc-topbar .coq-roue').focus(); await page.keyboard.press('Enter');
     }
     await page.waitForURL(BASE + '/reglages');
-    if (width === 1280) await page.locator('[data-rubrique="compte"]').click();
     const aide = page.getByRole('link', { name: 'Aide', exact: true });
     await aide.focus(); await page.keyboard.press('Enter');
     await page.waitForURL(BASE + '/service');
@@ -743,7 +744,6 @@ test("assistance: from the Profil, the help is two visible presses away on mobil
     // L1: the wheel of the Profil on a phone, « Réglages » in the column on a computer.
     await page.locator('a[href="/reglages"]').filter({ visible: true }).first().click();
     await page.waitForURL(BASE + "/reglages");
-    if (width === 1440) await page.locator('[data-rubrique="compte"]').click();
     const link = page.getByRole("link", { name: "Aide", exact: true });
     assert.equal(await link.count(), 1);
     assert.equal(await link.isVisible(), true);
