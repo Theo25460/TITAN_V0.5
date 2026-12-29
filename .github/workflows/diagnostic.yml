@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [base, lot1, sans-css-aventure, sans-allegement, sans-pwa, sans-textes]
+        cas: [lot1, base]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -42,5 +42,5 @@ jobs:
       - run: pnpm exec playwright install chromium
       - run: pnpm run build
         continue-on-error: true
-      - run: node tools/run-tests.mjs parcours tests/e2e/zz-diag.e2e.mjs
+      - run: node tools/run-tests.mjs parcours tests/e2e/zz-diag.e2e.mjs tests/e2e/atlas-passage.e2e.mjs tests/e2e/fuseau-import.e2e.mjs
         continue-on-error: true

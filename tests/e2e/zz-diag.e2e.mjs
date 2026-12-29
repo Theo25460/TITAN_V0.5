@@ -94,21 +94,16 @@ test("0 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
-      const encore = await page.screenshot({ clip, animations: "disabled" });
-      const infos = await page.evaluate(async ([x, y]) => {
-        const lire = async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
-        const p = await lire(x), q = await lire(y); let n = 0, max = 0, b = [1e9, 1e9, -1, -1];
-        for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))); if (d) { n++; max = Math.max(max, d); const X = (i / 4) % p.width, Y = Math.floor(i / 4 / p.width); b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; } }
-        const r = document.querySelector(".cr-nom").getBoundingClientRect(), h = document.querySelector(".asc-page-head").getBoundingClientRect();
-        return JSON.stringify({ taille: [p.width, p.height], pixels: n, ecartMax: max, boite: n ? b : null, nom: [r.x, r.y, r.width, r.height], tete: h.bottom, bande: document.body.style.getPropertyValue("--at-tete-h"), ua: navigator.userAgent.match(/Chrom\S+/)[0] });
-      }, [avec.toString("base64"), sans.toString("base64")]);
-      console.log("MESURE", width, lettres, "avec=sans", avec.equals(sans), "avec=encore", avec.equals(encore), infos);
-      if (!avec.equals(sans) && !globalThis.montre) { globalThis.montre = true; console.log("IMAGE-AVEC", avec.toString("base64")); console.log("IMAGE-SANS", sans.toString("base64")); }
-      continue;
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
@@ -139,21 +134,16 @@ test("1 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
-      const encore = await page.screenshot({ clip, animations: "disabled" });
-      const infos = await page.evaluate(async ([x, y]) => {
-        const lire = async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
-        const p = await lire(x), q = await lire(y); let n = 0, max = 0, b = [1e9, 1e9, -1, -1];
-        for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))); if (d) { n++; max = Math.max(max, d); const X = (i / 4) % p.width, Y = Math.floor(i / 4 / p.width); b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; } }
-        const r = document.querySelector(".cr-nom").getBoundingClientRect(), h = document.querySelector(".asc-page-head").getBoundingClientRect();
-        return JSON.stringify({ taille: [p.width, p.height], pixels: n, ecartMax: max, boite: n ? b : null, nom: [r.x, r.y, r.width, r.height], tete: h.bottom, bande: document.body.style.getPropertyValue("--at-tete-h"), ua: navigator.userAgent.match(/Chrom\S+/)[0] });
-      }, [avec.toString("base64"), sans.toString("base64")]);
-      console.log("MESURE", width, lettres, "avec=sans", avec.equals(sans), "avec=encore", avec.equals(encore), infos);
-      if (!avec.equals(sans) && !globalThis.montre) { globalThis.montre = true; console.log("IMAGE-AVEC", avec.toString("base64")); console.log("IMAGE-SANS", sans.toString("base64")); }
-      continue;
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
@@ -184,21 +174,16 @@ test("2 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
-      const encore = await page.screenshot({ clip, animations: "disabled" });
-      const infos = await page.evaluate(async ([x, y]) => {
-        const lire = async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
-        const p = await lire(x), q = await lire(y); let n = 0, max = 0, b = [1e9, 1e9, -1, -1];
-        for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))); if (d) { n++; max = Math.max(max, d); const X = (i / 4) % p.width, Y = Math.floor(i / 4 / p.width); b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; } }
-        const r = document.querySelector(".cr-nom").getBoundingClientRect(), h = document.querySelector(".asc-page-head").getBoundingClientRect();
-        return JSON.stringify({ taille: [p.width, p.height], pixels: n, ecartMax: max, boite: n ? b : null, nom: [r.x, r.y, r.width, r.height], tete: h.bottom, bande: document.body.style.getPropertyValue("--at-tete-h"), ua: navigator.userAgent.match(/Chrom\S+/)[0] });
-      }, [avec.toString("base64"), sans.toString("base64")]);
-      console.log("MESURE", width, lettres, "avec=sans", avec.equals(sans), "avec=encore", avec.equals(encore), infos);
-      if (!avec.equals(sans) && !globalThis.montre) { globalThis.montre = true; console.log("IMAGE-AVEC", avec.toString("base64")); console.log("IMAGE-SANS", sans.toString("base64")); }
-      continue;
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
@@ -229,21 +214,16 @@ test("3 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
-      const encore = await page.screenshot({ clip, animations: "disabled" });
-      const infos = await page.evaluate(async ([x, y]) => {
-        const lire = async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
-        const p = await lire(x), q = await lire(y); let n = 0, max = 0, b = [1e9, 1e9, -1, -1];
-        for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))); if (d) { n++; max = Math.max(max, d); const X = (i / 4) % p.width, Y = Math.floor(i / 4 / p.width); b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; } }
-        const r = document.querySelector(".cr-nom").getBoundingClientRect(), h = document.querySelector(".asc-page-head").getBoundingClientRect();
-        return JSON.stringify({ taille: [p.width, p.height], pixels: n, ecartMax: max, boite: n ? b : null, nom: [r.x, r.y, r.width, r.height], tete: h.bottom, bande: document.body.style.getPropertyValue("--at-tete-h"), ua: navigator.userAgent.match(/Chrom\S+/)[0] });
-      }, [avec.toString("base64"), sans.toString("base64")]);
-      console.log("MESURE", width, lettres, "avec=sans", avec.equals(sans), "avec=encore", avec.equals(encore), infos);
-      if (!avec.equals(sans) && !globalThis.montre) { globalThis.montre = true; console.log("IMAGE-AVEC", avec.toString("base64")); console.log("IMAGE-SANS", sans.toString("base64")); }
-      continue;
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
@@ -274,24 +254,300 @@ test("4 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
-      const encore = await page.screenshot({ clip, animations: "disabled" });
-      const infos = await page.evaluate(async ([x, y]) => {
-        const lire = async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
-        const p = await lire(x), q = await lire(y); let n = 0, max = 0, b = [1e9, 1e9, -1, -1];
-        for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))); if (d) { n++; max = Math.max(max, d); const X = (i / 4) % p.width, Y = Math.floor(i / 4 / p.width); b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; } }
-        const r = document.querySelector(".cr-nom").getBoundingClientRect(), h = document.querySelector(".asc-page-head").getBoundingClientRect();
-        return JSON.stringify({ taille: [p.width, p.height], pixels: n, ecartMax: max, boite: n ? b : null, nom: [r.x, r.y, r.width, r.height], tete: h.bottom, bande: document.body.style.getPropertyValue("--at-tete-h"), ua: navigator.userAgent.match(/Chrom\S+/)[0] });
-      }, [avec.toString("base64"), sans.toString("base64")]);
-      console.log("MESURE", width, lettres, "avec=sans", avec.equals(sans), "avec=encore", avec.equals(encore), infos);
-      if (!avec.equals(sans) && !globalThis.montre) { globalThis.montre = true; console.log("IMAGE-AVEC", avec.toString("base64")); console.log("IMAGE-SANS", sans.toString("base64")); }
-      continue;
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
   } finally { await f.context.close(); }
 });
 
+test("5 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("6 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("7 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("8 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("9 sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("ROUGE ATTENDU, bande retiree : sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await page.addStyleTag({ content: '.cr-main[data-vue="carte"][data-atlas-ouvert]::before { background: none !important; }' });
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
+
+test("ROUGE ATTENDU, bande a peine transparente : sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et en grandes lettres", async () => {
+  const depart = ancien({ aube: aube(9) });
+  depart.depart.etat.regions.aube.faits["scene.debut"] = 1;
+  const f = await ouvrir("regulier", "/adventure", depart), { page } = f;
+  try {
+    await ecran(page).locator("[data-fin]").click();
+    await plein(page, "creation").locator("[data-fin]").click();
+    await carte(page);
+    await page.addStyleTag({ content: '.cr-main[data-vue="carte"][data-atlas-ouvert]::before { opacity: .97 !important; }' });
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
+    const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
+    /** Les noms que l'on voit encore alors que le titre les coupe. */
+    const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
+    assert.deepEqual(await coupes(), [], "à l'ouverture");
+    for (const [width, height, lettres] of [[390, 844, "100%"], [320, 568, "100%"], [390, 844, "200%"]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((t) => { document.documentElement.style.setProperty("font-size", t, "important"); }, lettres);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // Le ponton glisse sous le titre, comme avec un doigt.
+      const { versX, versY } = await titre(), sol = await page.evaluate(() => { const b = document.querySelector("[data-at-feuille]").getBoundingClientRect(); return b.top; });
+      await page.evaluate(({ dx, dy, y }) => {
+        const c = document.querySelector("[data-at-carte]"), e = (type, px, py) => c.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: px, clientY: py, buttons: type === "pointerup" ? 0 : 1 }));
+        e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
+      }, { dx: versX, dy: versY, y: sol - 20 });
+      await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
+      const sans = await page.screenshot({ clip, animations: "disabled" });
+      await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
+      assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
+      assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
+    }
+  } finally { await f.context.close(); }
+});
