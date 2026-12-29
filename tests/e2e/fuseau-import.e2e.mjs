@@ -202,7 +202,9 @@ test("le lieu du départ ne sert qu'à nommer le fuseau : il n'est ni envoyé, n
         const l = structuredClone(window.state.history.at(-1)), vus = {};
         for (const k of ["timezone", "zoneSource", "deviceZone"]) delete l.details[k];
         for (const k of ["id", "client_event_id", "created_at", "clientEventId"]) { delete l[k]; delete l.details[k]; }
-        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = (localStorage.getItem(k).match(/14[.]6\d*|-61(?![\d:])/g) || []).length; if (n) vus[k] = n; }
+        // Un identifiant tiré au hasard (« …-61ab-… ») n'est pas une longitude : il est retiré avant de chercher.
+        const texte = (k) => localStorage.getItem(k).replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "");
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = (texte(k).match(/14[.]6\d*|-61(?![\d:])/g) || []).length; if (n) vus[k] = n; }
         return { seance: l, vus };
       });
       assert.deepEqual(corps.filter((c) => /14[.]6\d|-61[.,"]|America.Martinique/.test(c)), [], "rien ne part");

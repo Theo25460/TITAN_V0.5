@@ -19,7 +19,7 @@ import { Txt } from "../../ui/Txt";
 import { Chips, Face, useMyFace } from "../community/parts";
 import { portraitOf } from "../community/words";
 import { TousSports } from "../planning/Commun";
-import { image, km, nomOuvrage } from "./mots";
+import { environ, image, km, nomOuvrage } from "./mots";
 
 /** Le visage de quelqu'un que le serveur nomme ; le mien est celui de ce téléphone. */
 export function Visage({ p, size }: { p: Partial<Qui> | null | undefined; size?: number }) {
@@ -80,7 +80,7 @@ export function Dessin({ line, metres, surCarte = false }: { line: Trace | undef
   const suite = useMemo(() => (ouverte && line?.segs ? carte().suite({ segs: line.segs.map((s) => s.map(([lat, lon]) => ({ lat: lat / 1e5, lon: lon / 1e5 }))), laps: [], pauses: [] }) : null), [ouverte, line]);
   if (!vu) return null;
   const rond = !suite && vu.rapport < 1.35, large = rond ? H : L, trait = rond ? Commune.tracer(line!, large, H)! : vu;
-  const distance = km(metres || trait.metres), dit = trait.arrivee ? distance : t("commune.sorties.boucle", { distance }), nom = `${t("commune.sorties.dessin")}, ${dit}`;
+  const distance = environ(metres) || km(trait.metres), dit = trait.arrivee ? distance : t("commune.sorties.boucle", { distance }), nom = `${t("commune.sorties.dessin")}, ${dit}`;
   const cle = (repere: ReactNode, mot: string) => <View style={styles.cle}><View style={styles.repere}>{repere}</View><Txt as="secondary">{mot}</Txt></View>;
   return (
     <View style={rond ? styles.trajetRond : styles.trajet} testID="parcours">

@@ -17,7 +17,8 @@ end $titan_guard$;
 -- divided by 1,000, nothing for the rest (a load carried over 200 m is a measure of its own). The ceiling of 300 km a session is unchanged. Read by:
 --   * private.titan_challenge_progress: the challenges « distance_km »;
 --   * private.titan_day_facts: the kilometres of the days of an event;
---   * private.titan_club_agenda_slot: the kilometres of the report of an outing. Copied from 20261130104600, one line changed.
+--   * private.titan_club_agenda_slot: the kilometres of the report of an outing, in whole kilometres. Copied from 20261130104600, one line
+--     changed.
 -- The applications already show the same rule (TitanTraining.distanceKm). The achievements « courir » keep reading kilometres only.
 --
 -- The applications work with and without it. No table, no column, no flag, no row read or changed by the file itself: a challenge still running
@@ -134,7 +135,7 @@ begin
     if v_linked >= 3 then
       v_report := v_report || (select jsonb_build_object(
           'minutes', round(sum(least(90, coalesce(public.titan_numeric_from_json(l.details -> 'effort', 'effort_minutes'), 0))))::integer,
-          'km', round(sum(private.titan_session_km(l.sport, l.unit, l.val)), 1),
+          'km', round(sum(private.titan_session_km(l.sport, l.unit, l.val)))::integer,
           'sports', count(distinct l.sport))
         from private.titan_club_event_answers x join public.training_logs l on l.id = x.log_id
        where x.slot_id = s.id and x.log_id is not null);

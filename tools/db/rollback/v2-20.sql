@@ -13,7 +13,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105140100') then raise exception 'NOT_APPLIED: release-v2-20 is not in the registry'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_challenge_progress(uuid,uuid)', '2aec931b3870ff518759c6bc3880131a'),
-    ('private.titan_club_agenda_slot(uuid,uuid,text)', 'ec7a2a555e51412c5e90631e0e58d288'),
+    ('private.titan_club_agenda_slot(uuid,uuid,text)', '1755229f7240f4e2f4361be8a9ddb2b6'),
     ('private.titan_day_facts(uuid,timestamp with time zone,timestamp with time zone,timestamp with time zone,numeric)', '8765d649a20e70e9df93a4eac40fc56a'),
     ('private.titan_session_km(text,text,numeric)', '0e3c93e2d6677af7e1d645d846c11cc0')
   ) as v(f, body) left join pg_catalog.pg_proc p on p.oid = to_regprocedure(v.f) loop

@@ -52,7 +52,7 @@ end $$;
 -- 3. The report of an outing of the club adds the swims of its members.
 do $$
 declare c uuid := gen_random_uuid(); e uuid := gen_random_uuid(); s uuid := gen_random_uuid(); u uuid; k integer; r jsonb; h timestamptz := now() - interval '3 hours';
-  v_vals numeric[] := array[1500, 2500, 6]; v_sports text[] := array['swimming', 'open_water_swimming', 'running']; v_units text[] := array['m', 'm', 'km'];
+  v_vals numeric[] := array[1500, 2500, 6.4]; v_sports text[] := array['swimming', 'open_water_swimming', 'running']; v_units text[] := array['m', 'm', 'km'];
 begin
   u := pg_temp.player();
   insert into private.titan_clubs(id, name, join_code, created_by) values (c, 'QA nage', 'QANAGE23', u);
@@ -63,7 +63,8 @@ begin
     insert into private.titan_club_event_answers(slot_id, user_id, answer, attended, log_id) values (s, u, 'yes', true, pg_temp.session(u, h, v_sports[k], v_vals[k], v_units[k]));
   end loop;
   r := private.titan_club_agenda_slot(s, u, 'member')->'report';
-  assert (r->>'km')::numeric = 10 and (r->>'sports')::integer = 3, 'four kilometres swum and six run are ten: ' || r::text;
+  assert (r->>'km')::numeric = 10 and (r->>'sports')::integer = 3, 'four kilometres swum and 6.4 run are ten, told in whole kilometres: ' || r::text;
+  assert r->>'km' = '10', 'no decimal leaves: ' || r::text;
 end $$;
 
 -- 4. The helper is the server's own.

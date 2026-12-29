@@ -51,11 +51,61 @@ test("the name is off by default; the date, the route and the week can be hidden
   assert.match(S.session(gps).date, /26 novembre 2026/);
   assert.equal(S.session(gps, { date: false }).date, null);
   assert.equal(S.session(gps, { week: false }).week, null);
-  assert.deepEqual(S.options("anything"), { style: "champ", name: false, date: true, route: true, week: true });
-  assert.deepEqual(S.options({ name: "yes", style: "poster" }), { style: "champ", name: false, date: true, route: true, week: true });
+  assert.deepEqual(S.options("anything"), { style: "champ", name: false, date: true, route: true, start: true, week: true });
+  assert.deepEqual(S.options({ name: "yes", style: "poster" }), { style: "champ", name: false, date: true, route: true, start: true, week: true });
   assert.deepEqual(S.availableOptions(gps, "champ"), ["route", "week", "date", "name"]);
   assert.deepEqual(S.availableOptions(gps, "carnet"), ["route", "date", "name"], "the notebook has no week");
   assert.deepEqual(S.availableOptions({ sport: "Yoga" }), []);
+});
+
+// The same session once its ends are hidden: the shape and the figures of that part, and the whole trace for whoever asks for it.
+const visible = [["Distance", "8,9 km"], ["Durée", "45:30"], ["Allure", "5:07 /km"], ["Dénivelé", "+120 m"]];
+const entier = { segs: [[[-400, -300], ...loop.segs[0], [200, -500]]] };
+const cachee = { ...gps, metrics: [["Distance", "10,2 km"], ["Durée", "52:10"], ["Allure", "5:07 /km"], ["Dénivelé", "+120 m"]], extras: null,
+  record: { label: "Plus longue distance", value: "10,2 km", previous: "9,8 km", hero: ["Distance", "10,2 km"], marks: [8, 9, 9.8] }, route: { ...loop, metrics: visible, whole: entier } };
+/** Every text the picture draws. */
+const ecrit = (card, style) => S.layout(card, style).ops.filter((o) => o.t === "text").map((o) => o.text).join(" | ");
+
+test("« Cacher le point de départ »: on by default, the picture tells the part it shows and nothing of the whole session", () => {
+  assert.equal(S.DEFAULTS.start, true);
+  assert.equal(S.OPTION_LABELS.start, "Cacher le point de départ");
+  for (const choice of [undefined, {}, { start: true }]) {
+    const card = S.session(cachee, choice);
+    assert.deepEqual(card.route, S.routeShape(loop));
+    assert.deepEqual([card.hero.value, ...card.facts.map(([, v]) => v)], ["8,9 km", "45:30", "5:07 /km", "+120 m"]);
+    // F39 (changé exprès) : plus aucun sommet sur ces images, donc plus de champ `summit` du tout.
+    assert.deepEqual([card.tone, card.eyebrow, card.record, card.summit ?? null], ["amber", "Nouveau record", null, null], "still a record, without its figure");
+    for (const style of S.STYLES) {
+      const text = ecrit(card, style);
+      assert.doesNotMatch(text, /10,2|52:10|9,8/, style);
+      assert.match(text, /Nouveau record/, style);
+    }
+  }
+  // Without times, the part has no time: nothing takes its place.
+  assert.doesNotMatch(JSON.stringify(S.session({ ...cachee, route: { ...cachee.route, metrics: [["Distance", "8,9 km"]] } })), /10,2|52:10|5:07/);
+  // An elevation record says nothing of the distance: it stays.
+  assert.equal(S.session({ ...cachee, record: { ...cachee.record, kind: "elevation", label: "Plus grand dénivelé", value: "+120 m", previous: "+90 m", hero: ["Dénivelé", "+120 m"] } }).record.value, "+120 m");
+});
+
+test("start shown, or no route at all: the figures of the session; a private zone still tells its own part", () => {
+  const montre = S.session(cachee, { start: false });
+  assert.deepEqual(montre.route, S.routeShape(entier));
+  assert.deepEqual([montre.hero.value, montre.record.value, montre.facts[0][1]], ["10,2 km", "10,2 km", "52:10"]);
+  const sans = S.session(cachee, { route: false });
+  assert.deepEqual([sans.route, sans.hero.value, sans.record.value], [null, "10,2 km", "10,2 km"]);
+  const zone = S.session({ ...cachee, route: { ...cachee.route, whole: { ...entier, metrics: [["Distance", "9,4 km"]] } } }, { start: false });
+  assert.deepEqual([zone.hero.value, zone.record], ["9,4 km", null]);
+  // The whole trace did not arrive: the choice is not offered, and asking for it shows the part.
+  const seule = { ...cachee, route: { ...loop, metrics: visible } };
+  assert.deepEqual([S.session(seule, { start: false }).route, S.session(seule, { start: false }).hero.value], [S.routeShape(loop), "8,9 km"]);
+  assert.deepEqual(S.availableOptions(seule, "carnet"), ["route", "date", "name"]);
+  assert.deepEqual(S.availableOptions(cachee, "champ"), ["route", "start", "week", "date", "name"], "right under the route");
+  assert.deepEqual(S.availableOptions(cachee, "champ", { route: false }), ["route", "week", "date", "name"], "nothing to hide without a route");
+  assert.equal(S.hintOf("start", { start: true }), "start");
+  assert.equal(S.hintOf("start", { start: false }), "startOff");
+  assert.equal(S.hintOf("route", {}), "route");
+  assert.equal(S.hintOf("week", {}), null);
+  for (const k of ["route", "start", "startOff"]) assert.ok(S.OPTION_HINTS[k].length > 10);
 });
 
 test("every discipline brings its own measures; body signals, self-ratings and free text stay off", () => {
@@ -114,6 +164,7 @@ test("long texts are cut on one line, at a word, with an ellipsis", () => {
 
 /* ---------- Layout: every text inside the safe area, none over another, for every style and every kind of card ---------- */
 const CASES = {
+  cachee: [S.session, cachee, { name: true }],
   gps: [S.session, gps, { name: true }],
   manual: [S.session, { sport: "Yoga", sportId: "yoga", metrics: [["Durée", "45 min"]], week, date: "2026-11-20" }],
   football: [S.session, { sport: "Football", sportId: "football", metrics: [["Durée", "1 h 30"]], extras: extrasOf("football", { position: "Milieu", goals: 2, assists: 1, shots: 5, score_for: 3, score_against: 1 }), week, date: "2026-11-20" }],

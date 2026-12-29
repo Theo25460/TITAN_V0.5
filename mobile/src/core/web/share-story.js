@@ -7,8 +7,8 @@
    under it), « Feuille » (a results sheet on the night ground) and « Carnet » (a ruled training notebook, dark since F39).
 
    The card is a picture the athlete chooses to send. It shows only values the client already displays, in plain units. The
-   route is a shape: the client trims its first and last 300 m and hands over planar offsets, never coordinates, and no map is
-   drawn under it. Never drawn: a place, an address, a note, a body signal (perceived effort, heart rate, pain, body weight), the
+   route is a shape: its ends are hidden (300 m at least) unless the athlete asks for the whole trace, and the card then tells the
+   figures of the part it shows. The client hands over planar offsets, never coordinates, and no map is drawn under it. Never drawn: a place, an address, a note, a body signal (perceived effort, heart rate, pain, body weight), the
    time of day. The name is off until the athlete ticks it. Building a card changes nothing on the server. */
 (function (root) {
   "use strict";
@@ -22,9 +22,15 @@
   const STYLES = ["champ", "feuille", "carnet"];
   const STYLE_LABELS = Object.freeze({ champ: "Champ", feuille: "Feuille", carnet: "Carnet" });
   /** The athlete's choices, and their defaults. The route is shown when there is one (the owner's decision of 26 November 2026). */
-  const DEFAULTS = Object.freeze({ style: "champ", name: false, date: true, route: true, week: true });
-  const OPTION_LABELS = Object.freeze({ route: "Afficher le tracé", week: "Afficher ma semaine", date: "Afficher la date", name: "Afficher mon nom" });
-  const OPTION_HINTS = Object.freeze({ route: "Sans fond de carte ni coordonnées ; 300 m masqués au départ et à l’arrivée." });
+  const DEFAULTS = Object.freeze({ style: "champ", name: false, date: true, route: true, start: true, week: true });
+  const OPTION_LABELS = Object.freeze({ route: "Afficher le tracé", start: "Cacher le point de départ", week: "Afficher ma semaine", date: "Afficher la date", name: "Afficher mon nom" });
+  const OPTION_HINTS = Object.freeze({
+    route: "Sans fond de carte ni coordonnées.",
+    start: "Au moins 300 m cachés à chaque bout. L’image donne les chiffres de la partie visible.",
+    startOff: "Le tracé part entier, départ et arrivée compris.",
+  });
+  /** The hint of an option as it is set now: a name in OPTION_HINTS, or null. @param {string} id @param {any} choices */
+  const hintOf = (id, choices) => (id === "start" && choices?.start === false ? "startOff" : id in OPTION_HINTS ? id : null);
 
   /** Product analytics of the flow (consent applies on each client). Never a sport, a value or a name: only `kind`. */
   const EVENTS = Object.freeze({ preview: "share_preview_opened", exported: "share_export_succeeded", failed: "share_export_failed", sheet: "share_sheet_opened" });
@@ -63,7 +69,7 @@
     /** @type {any} */
     const o = raw && typeof raw === "object" ? raw : {};
     const flag = (/** @type {string} */ k) => (o[k] === undefined ? /** @type {any} */ (DEFAULTS)[k] : o[k] === true);
-    return { style: STYLES.includes(o.style) ? o.style : DEFAULTS.style, name: o.name === true, date: flag("date"), route: flag("route"), week: flag("week") };
+    return { style: STYLES.includes(o.style) ? o.style : DEFAULTS.style, name: o.name === true, date: flag("date"), route: flag("route"), start: flag("start"), week: flag("week") };
   }
 
   /** @param {unknown} date @param {"long" | "short"} [form] @returns {string | null} */
@@ -198,16 +204,21 @@
 
   /** The card of one session.
       input: { sport, sportId?, family?, metrics: [label, value][] (the client's own list), extras?: { fields, values } (the
-      discipline's catalogue fields and the session's values), record?: { label, value, previous?, clock? } (a record this session set; clock: a time and the one it beat, in minutes),
-      route?: { segs } (planar offsets, ends already trimmed), week?: (TitanProgram.week reduced: rows of { label, family, cells }
+      discipline's catalogue fields and the session's values), record?: { label, value, previous?, clock?, kind? } (a record this session set; clock: a time and the one it beat, in minutes),
+      route?: { segs, metrics?, whole? } (planar offsets, ends already hidden; `metrics`: the client's list for the part shown, when
+      something is hidden; `whole`: { segs, metrics? }, the same route when the athlete shows its start), week?: (TitanProgram.week reduced: rows of { label, family, cells }
       and `mark`, the day of this session), date, name, historical? }.
       @param {any} input @param {unknown} [rawOptions] */
   function session(input, rawOptions) {
     /** @type {any} */
     const o = input && typeof input === "object" ? input : {};
     const opt = options(rawOptions);
+    const drawn = !opt.route ? null : !opt.start && routeShape(o.route?.whole) ? o.route.whole : o.route;
+    const route = routeShape(drawn);
+    // Something is hidden: the figures are those of what is drawn, and a record of the distance or the time stays without its own.
+    const part = route && Array.isArray(drawn.metrics) ? drawn.metrics : null;
     /** @type {[string, string][]} */
-    const metrics = (Array.isArray(o.metrics) ? o.metrics : [])
+    const metrics = (part || (Array.isArray(o.metrics) ? o.metrics : []))
       .filter((/** @type {unknown} */ m) => Array.isArray(m) && FACTS.includes(m[0]) && measured(m[1]))
       .map((/** @type {[string, unknown]} */ m) => [m[0], clip(m[1], LIMITS.value)]);
     const extras = extraFacts(o.extras?.fields, o.extras?.values);
@@ -215,12 +226,12 @@
     const all = [...metrics, ...extras].filter(([k], i, a) => a.findIndex(([j]) => j === k) === i);
     const lead = HERO.map((k) => all.find(([j]) => j === k)).find(Boolean) || all[0];
     const facts = all.filter((m) => m !== lead).slice(0, 6);
-    const rec = o.record && measured(o.record.value) && clip(o.record.label, LIMITS.label) ? o.record : null;
-    const route = opt.route ? routeShape(o.route) : null;
+    const set = o.record && measured(o.record.value) && clip(o.record.label, LIMITS.label) ? o.record : null;
+    const rec = part && set?.kind !== "elevation" ? null : set;
     return {
       kind: "session",
-      tone: rec ? "amber" : "lime",
-      eyebrow: "Séance",
+      tone: set ? "amber" : "lime",
+      eyebrow: set ? "Nouveau record" : "Séance",
       title: clip(o.sport, LIMITS.title) || "Séance",
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: lead ? { value: lead[1], label: lead[0], ...splitUnit(lead[1]) } : null,
@@ -264,14 +275,15 @@
     };
   }
 
-  /** The choices that make sense for an input and a style: the route needs a route, the week a week, the name a name.
-      @param {any} input @param {string} [style] @returns {("route" | "week" | "date" | "name")[]} */
-  function availableOptions(input, style = DEFAULTS.style) {
+  /** The choices that make sense for an input and a style: the route needs a route, its start a whole route, the week a week, the name a name.
+      @param {any} input @param {string} [style] @param {any} [choices] @returns {("route" | "start" | "week" | "date" | "name")[]} */
+  function availableOptions(input, style = DEFAULTS.style, choices = DEFAULTS) {
     /** @type {any} */
     const o = input && typeof input === "object" ? input : {};
-    /** @type {("route" | "week" | "date" | "name")[]} */
+    /** @type {("route" | "start" | "week" | "date" | "name")[]} */
     const out = [];
     if (routeShape(o.route)) out.push("route");
+    if (out.length && options(choices).route && routeShape(o.route.whole)) out.push("start");
     if ((style === "champ" || style === "feuille") && weekGrid(o.week)) out.push("week");
     if (dateText(o.date)) out.push("date");
     if (clip(o.name, LIMITS.name)) out.push("name");
@@ -425,7 +437,7 @@
         }) });
       }
       // The amber line comes first, right under the figure it explains.
-      const under = won ? (won.previous ? `${won.previous} avant` : "") : record ? model.progress || "Record personnel" : "";
+      const under = won ? (won.previous ? `${won.previous} avant` : "") : record ? model.progress || (model.kind === "session" ? model.eyebrow : "Record personnel") : "";
       if (under) ground.unshift({ h: 74, draw: (y) => { text({ x: L, y, w: W, text: under, font: "figureBold", size: 64, lh: 74, color: C.amber, min: 40 }); } });
       if (model.kind === "achievement" && model.progress && !record) {
         const p = wrap(model.progress, "semi", 40, W, 2);
@@ -500,7 +512,7 @@
       text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
       let y = TOP + 128;
-      if (model.kind === "achievement") { text({ x: L, y, w: W, text: model.eyebrow, font: "bold", size: 38, lh: 46, color: accent, min: 28 }); y += 60; }
+      if (model.kind === "achievement" || (model.tone === "amber" && !model.record)) { text({ x: L, y, w: W, text: model.eyebrow, font: "bold", size: 38, lh: 46, color: accent, min: 28 }); y += 60; }
       const titleSize = fit(model.title.split(" ").sort((a, b) => b.length - a.length)[0] || "", "display", 112, W, 72);
       const tl = wrap(model.title, "display", titleSize, W, 2);
       const step = Math.round(titleSize * 0.96);
@@ -559,7 +571,7 @@
       ops.push({ t: "icon", name: iconName(model), x: 52, y: on(rule, titleSize) + titleSize * 0.22, size: 72, color: ink });
       tl.forEach((l, i) => { text({ x: left, y: on(rule, titleSize), w: room, text: l, font: "display", size: titleSize, lh: Math.round(titleSize * 1.02), color: ink, min: 56 }); if (i < tl.length - 1) rule += 1; });
       rule += 1;
-      if (model.kind === "achievement" && model.eyebrow) { text({ x: left, y: on(rule, 38), w: room, text: model.eyebrow, font: "bold", size: 38, lh: 39, color: soft, min: 28 }); rule += 1; }
+      if ((model.kind === "achievement" || (model.tone === "amber" && !model.record)) && model.eyebrow) { text({ x: left, y: on(rule, 38), w: room, text: model.eyebrow, font: "bold", size: 38, lh: 39, color: soft, min: 28 }); rule += 1; }
       // Lines left for the route, the figure, the measures, the record, above the footer rule (BOTTOM).
       const lastRule = Math.floor(BOTTOM / pitch) - 1;
       const rest = (model.hero ? 2 : 0) + Math.min(model.facts.length, 4) + (model.record ? 1 : 0) + (model.progress ? 1 : 0);
@@ -601,7 +613,7 @@
     return { width: SIZE.width, height: SIZE.height, style: s, ops };
   }
 
-  const api = { SIZE, SAFE, SITE, TAGLINE, STYLES, STYLE_LABELS, DEFAULTS, OPTION_LABELS, OPTION_HINTS, EVENTS, FACTS, LIMITS, clip, measured, options, dateText, splitUnit, extraFacts, routeShape, weekGrid, session, achievement, availableOptions, fileName, layout, measure, wrap };
+  const api = { SIZE, SAFE, SITE, TAGLINE, STYLES, STYLE_LABELS, DEFAULTS, OPTION_LABELS, OPTION_HINTS, hintOf, EVENTS, FACTS, LIMITS, clip, measured, options, dateText, splitUnit, extraFacts, routeShape, weekGrid, session, achievement, availableOptions, fileName, layout, measure, wrap };
   /** @type {any} */ (root).TitanShareStory = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

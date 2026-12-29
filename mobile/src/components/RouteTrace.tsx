@@ -1,5 +1,5 @@
 /* The route of a session, drawn on the brand's contour lines: a shape, no map under it, nothing asked from a map server. Private to the
-   athlete: the image to share has its own drawing, without the first and last 300 metres (lib/storyRoute.ts). */
+   athlete: the image to share has its own drawing, without its two ends (lib/storyRoute.ts). */
 import { useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
