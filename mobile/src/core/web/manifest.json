@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "6bf0367d9e1e42a3359804cc3342e70fe66b0d1c",
+  "sha": "ae2c7b6f2791f9020d9d7ab00a77d26fcbf5a51c",
   "files": {
     "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -70,7 +70,7 @@
     "semaine-amis.js": "ddd48cb2c3b0f65668c381b02ab9b34da77d06ffa91cc0675badf05efe99b39f",
     "meme-seance.js": "90c54a4454f47215af988f28621d3ae2da030622893b1c37f6427720ddb02de9",
     "sync-state.js": "1ccec1cccd1a003d6e6f17f7e2215fb98823ac0264f0008407b2d75e826110a8",
-    "accords.js": "566b2c942457012439300e52f608dada20d1d4aa939f6f1eb91f2e18b9a16a75",
+    "accords.js": "cde59c5570171d0480b6f6c589572edad4c637f7dd08603a11aff38af8c17012",
     "session-match.js": "5ca368d38b786c7a4f721717f5deca3db9b74e1e0486f01165f89657da2c48fc",
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
     "history-migration.js": "8e20f916f422ae09c7f9bbd66cb564af8dc2c80c3814cdd6b4174af3c0a29629",

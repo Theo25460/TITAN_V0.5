@@ -2,7 +2,7 @@
   "_": "État commercial de TITAN : la seule source des pages publiques et des essais (tests/etat-commercial.test.mjs). Une valeur inconnue vaut null et figure dans « attendu ». Après un changement : node tools/build-public-docs.mjs && node tools/build-public-site.mjs && node tools/build-public-i18n.mjs, puis node tools/update-page-dates.mjs.",
   "vente": { "site": false, "android": true, "iphone": false },
   "publicite": { "site": false, "android": true, "iphone": false },
-  "age": { "minimum": 13, "publicite": 15 },
+  "age": { "minimum": 13, "publicite": 13, "suivi": 15 },
   "vendeur": { "nom": null, "adresse": null, "telephone": null, "immatriculation": null, "tva": null },
   "mediateur": { "nom": null, "adresse": null, "site": null },
   "hebergeurs": {

@@ -5,7 +5,7 @@ create or replace function pg_temp.player(p_credits integer default 200, p_plus 
 declare u uuid := gen_random_uuid();
 begin
   perform set_config('request.jwt.claims', '', true);
-  insert into auth.users(id, raw_user_meta_data) values (u, '{}');
+  insert into auth.users(id, raw_user_meta_data) values (u, '{"age_band": "15+"}');
   update public.profiles set credits = p_credits, is_elite = p_plus where id = u;
   return u;
 end $f$;
@@ -238,5 +238,18 @@ begin
   perform pg_temp.as_user(u);
   perform public.titan_village_v1(), public.titan_apply_progression_reward(u, 2000, 0), public.titan_apply_progression_reward(u, 2000, 0);
   assert pg_temp.coins(u) = h, 'the same amount';
+end $$;
+-- 10. The age, as the applications show the ads: declared, and at 13 and 14 only once « ads.teens » is open. TITAN+ takes its coins without an ad, at any age.
+do $$
+declare u uuid; x record;
+begin
+  for x in select * from (values ('15+', false, 'granted'), ('13-14', false, 'not_eligible'), ('13-14', true, 'granted'), (null, true, 'not_eligible'), ('10-12', true, 'not_eligible'), ('15+', true, 'granted')) v(age, teens, said) loop
+    perform set_config('request.jwt.claims', '', true);
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('ads.teens', x.teens, 1, 'QA') on conflict (key) do update set enabled = excluded.enabled, rollout = 1;
+    u := pg_temp.player(0);
+    update auth.users set raw_user_meta_data = case when x.age is null then '{}' else jsonb_build_object('age_band', x.age) end where id = u;
+    assert public.titan_ad_reward_grant_v1(u, 'txn-age-' || u::text, '1712485313', 'Bonus RPG', 1) = x.said, format('%s, switch %s', x.age, x.teens);
+    assert pg_temp.coins(u) = case x.said when 'granted' then 12 else 0 end, 'an ad or nothing';
+  end loop;
 end $$;
 rollback;

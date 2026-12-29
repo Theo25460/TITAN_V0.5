@@ -14,13 +14,14 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105380100') then raise exception 'NOT_APPLIED: release-v2-44 is not in the registry'; end if;
   if exists (select 1 from private.village_settings where paid_from is not null) then raise exception 'COINS_DATE_SET: take the Monday of the coins away first'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
+    ('private.titan_ad_age_v1(uuid)', 'ac5c9806db31f72c5aac31baf2658844'),
     ('private.titan_cadence_week(uuid,date)', 'e21a43d9b1110f997ad516d833af6c6e'),
     ('private.titan_coins_on_v1(uuid)', 'e14159a45461dbaa609e8fbdc9b4c2f2'),
     ('private.titan_coins_rest_v1(uuid,date)', '0b906a16937972d4f52d82fa05298f27'),
     ('private.titan_coins_wake()', 'b217bc9df1fd079e24474dae757a3927'),
     ('private.titan_gains_v1(boolean)', '2e467c105c8c24842e5567c625ea279a'),
     ('private.titan_village_replaces_credits_v1()', '7330325ebbea3b41b64113c40e7a7d39'),
-    ('public.titan_ad_reward_grant_v1(uuid,text,text,text,integer)', '471af9bcd5c2ecf91824308ea47c88f9'),
+    ('public.titan_ad_reward_grant_v1(uuid,text,text,text,integer)', '1409141ce07bc5e0a4988a185abab8f7'),
     ('public.titan_ad_reward_status_v1()', 'de0df3c66a311c1557cb3079d0bcfdcc'),
     ('public.titan_apply_progression_reward(uuid,integer,integer)', '3f2ca56be9c4587c85326ad3e14b9ad4'),
     ('public.titan_cadence_week_claim_v1(date)', '0f857ce5a5df7bd721426d864e4144bd'),
@@ -33,7 +34,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   end loop;
   -- The guard of the date (v2-43) looks for one of them by its name: it finds nothing again, as before.
   select p.oid::regprocedure::text as f into r from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_coins_on_v1|titan_coins_rest_v1|titan_gains_v1|titan_village_replaces_credits_v1|titan_day_coins_claim_v1|titan_coins_wake)\M'
+    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_ad_age_v1|titan_coins_on_v1|titan_coins_rest_v1|titan_gains_v1|titan_village_replaces_credits_v1|titan_day_coins_claim_v1|titan_coins_wake)\M'
       and p.oid <> all (mine) and p.proname <> 'titan_village_date_guard'
     limit 1;
   if found then raise exception 'LATER_USE: % uses what release-v2-44 brought: undo its package first', r.f; end if;
@@ -449,7 +450,7 @@ $function$;
 
 drop trigger titan_coins_wake on private.village_state;
 drop table private.coins_held;
-drop function private.titan_coins_wake(), public.titan_day_coins_claim_v1(), private.titan_coins_rest_v1(uuid,date), private.titan_coins_on_v1(uuid), private.titan_gains_v1(boolean), private.titan_village_replaces_credits_v1();
+drop function private.titan_coins_wake(), public.titan_day_coins_claim_v1(), private.titan_coins_rest_v1(uuid,date), private.titan_coins_on_v1(uuid), private.titan_ad_age_v1(uuid), private.titan_gains_v1(boolean), private.titan_village_replaces_credits_v1();
 drop index private.titan_ad_rewards_one_a_day_idx;
 alter table private.titan_ad_rewards drop column day;
 

@@ -15,6 +15,7 @@
     ["ads.android.rewarded", [S, A], "Publicité au choix contre les pièces du jour, sur Android. N'ouvre aucune autre publicité. Rien ne s'affiche avant le lundi des pièces."],
     ["ads.ios", [S, A], "Toutes les publicités de l'application iPhone."],
     ["ads.ios.rewarded", [S, A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
+    ["ads.teens", [S, A, B], "Les publicités à 13 et 14 ans : jamais personnalisées, sans formulaire de suivi. N'ouvre aucune publicité à lui seul. À ouvrir après la relecture d'un avocat et l'essai sur un vrai téléphone."],
     ["auth.anonymous", [A], "Découvrir l'application sans créer de compte."],
     ["auth.google", [S], "Bouton « Continuer avec Google » du site."],
     ["content_report_v1", [S, A], "Signaler un membre, un Moment, un défi ou une guilde."],

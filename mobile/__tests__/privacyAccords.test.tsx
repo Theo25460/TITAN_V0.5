@@ -9,7 +9,8 @@ jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: (name: string, p: unk
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", isDiscovery: false }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
 jest.mock("../src/data/coachMemory", () => ({ useCoachMemory: () => null }));
-jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false }));
+jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false, useTeenAds: () => mockTeen.on }));
+const mockTeen = { on: false };
 const mockAds = { phase: "idle" };
 jest.mock("../src/ads/sdk", () => ({ adsManager: { subscribe: () => () => undefined, get: () => mockAds } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }) }));
@@ -30,7 +31,7 @@ jest.mock("../src/data/hooks", () => ({
 const { PrivacyScreen } = require("../src/screens/settings/PrivacyScreen");
 const { ToastProvider } = require("../src/components/Toast");
 const { DialogHost } = require("../src/components/Dialog");
-const { declaredAdult, healthAgreed, undeclared } = require("../test-fixtures/accords");
+const { declaredAdult, declaredTeen, healthAgreed, undeclared } = require("../test-fixtures/accords");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const show = () => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><ToastProvider><PrivacyScreen /></ToastProvider><DialogHost /></SafeAreaProvider>);
@@ -53,6 +54,14 @@ test("a declared adult keeps the advertising settings", () => {
   show();
   expect(screen.getByText("15 ans ou plus")).toBeTruthy();
   expect(screen.getByTestId("ads-privacy-options")).toBeTruthy();
+});
+
+test("13 and 14, once their ads are open: said in words, and no form about tracking to open", () => {
+  declaredTeen("owner-a"); mockTeen.on = true;
+  show();
+  mockTeen.on = false;
+  expect(screen.getByText(/Avant 15 ans, elles ne sont pas choisies d’après toi\./)).toBeTruthy();
+  expect(screen.queryByTestId("ads-privacy-options")).toBeNull();
 });
 
 test("the agreement on health data is given, shown with its date and taken back; only the health values of sent sessions are erased", async () => {

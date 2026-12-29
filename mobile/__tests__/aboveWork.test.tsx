@@ -22,7 +22,7 @@ jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks
 jest.mock("../src/data/drafts", () => ({ useDrafts: () => ({ ready: true, timer: { elapsed: 0, started: null } }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => true }));
 jest.mock("../src/lib/gpsNative", () => ({ recorder: { load: async () => null, subscribe: () => () => undefined } }));
-jest.mock("../src/ads/sdk", () => { const s = { phase: "ready", canRequestAds: true, privacyOptions: false }; return {
+jest.mock("../src/ads/sdk", () => { const s = { phase: "ready", canRequestAds: true, privacyOptions: false, teen: false }; return {
   adsManager: { subscribe: () => () => undefined, get: () => s, start: () => Promise.resolve() },
   bannerParts: () => ({ size: "X", BannerAd: (p: Record<string, unknown>) => { const { Text } = jest.requireActual("react-native"); const R = jest.requireActual("react"); R.useEffect(() => { mockRequested.push(String(p.unitId)); }, []); return <Text testID="fake-banner">pub</Text>; } }),
 }; });

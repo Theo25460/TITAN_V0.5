@@ -8,14 +8,23 @@ import { phoneInEurope } from "./region";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const lib = () => require("react-native-google-mobile-ads") as typeof import("react-native-google-mobile-ads");
 
+/** Whom the SDK is set for: an ad for an account of 13 or 14 is never personalised. */
+let teenNow = false;
+
 const real = (): AdsSdk => {
   const g = lib();
   return {
     consent: g.AdsConsent as unknown as AdsSdk["consent"],
-    async configure() {
+    async configure(teen) {
       const ads = g.default();
-      // Rated for teens and above, never child-directed; the app is for 13+.
-      await ads.setRequestConfiguration({ maxAdContentRating: g.MaxAdContentRating.PG, tagForChildDirectedTreatment: false, tagForUnderAgeOfConsent: false });
+      // An ad loaded for the account before is not shown to this one.
+      if (teen !== teenNow) sessionInterstitial.dispose();
+      teenNow = teen;
+      // The app is for 13+, never child-directed. TEEN is what Google puts in the place of tagForUnderAgeOfConsent: personalised ads and remarketing
+      // stop for every request (support.google.com/admob/answer/6219315, 29 Dec 2026). Said each time: the SDK keeps what it was told last.
+      await ads.setRequestConfiguration(teen
+        ? { maxAdContentRating: g.MaxAdContentRating.G, ageRestrictedTreatment: g.AgeRestrictedTreatment.TEEN }
+        : { maxAdContentRating: g.MaxAdContentRating.PG, ageRestrictedTreatment: g.AgeRestrictedTreatment.UNSPECIFIED });
       await ads.initialize();
     },
   };
@@ -25,7 +34,7 @@ export const adsManager = createAdsManager(real, Date.now, phoneInEurope);
 
 export const sessionInterstitial = createInterstitial((): FullscreenAd => {
   const g = lib();
-  const ad = g.InterstitialAd.createForAdRequest(interstitialUnit(), { requestNonPersonalizedAdsOnly: false });
+  const ad = g.InterstitialAd.createForAdRequest(interstitialUnit(), { requestNonPersonalizedAdsOnly: teenNow });
   return {
     load: () => ad.load(),
     show: () => ad.show(),
@@ -88,7 +97,7 @@ export type RewardedHandle = {
   onClosed(l: () => void): () => void;
   onError(l: () => void): () => void;
 };
-/** One rewarded ad, on either phone, never personalised: the athlete may be 15 to 17. `userId` travels to Google and comes back in the signed
+/** One rewarded ad, on either phone, never personalised: the athlete may be 13 to 17. `userId` travels to Google and comes back in the signed
     server-side verification callback: the server grants. */
 export function createRewarded(unitId: string, userId: string): RewardedHandle {
   const g = lib();

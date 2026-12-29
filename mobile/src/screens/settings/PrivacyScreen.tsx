@@ -4,7 +4,7 @@ import { Linking, Platform } from "react-native";
 import { ADS_BUILD } from "../../ads/adIds";
 import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { adsManager } from "../../ads/sdk";
-import { useAdsRemote, useRewardedRemote } from "../../ads/useAds";
+import { useAdsRemote, useRewardedRemote, useTeenAds } from "../../ads/useAds";
 import { ageName } from "../../components/AgeChoice";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -93,7 +93,7 @@ export function PrivacyScreen() {
   const navigation = useNavigation<{ navigate: (name: "MyCoach" | "PrivateZones", params?: RootParams["MyCoach"]) => void }>(), mapped = useCarte(), coaching = useCoachMemory(useOwner());
   const p = profile.data;
   const ads = useSyncExternalStore(adsManager.subscribe, adsManager.get);
-  const adsRemote = useAdsRemote(), rewarded = useRewardedRemote(), { adsAge } = useAccords();
+  const adsRemote = useAdsRemote(), rewarded = useRewardedRemote(), { adsAge } = useAccords(), teen = useTeenAds();
   if (profile.isLoading && !p) return <Screen><LoadingCards count={1} /></Screen>;
   if (!p) return <Screen><ErrorState error={profile.error} onRetry={() => profile.refetch()} /></Screen>;
   const ITEMS = items();
@@ -135,7 +135,7 @@ export function PrivacyScreen() {
         <ListRow icon="shield" title={t("coach.mien")} onPress={() => navigation.navigate("MyCoach")} last testID="privacy-coaching" />
       </Group>
       <T variant="small" tone="faint">
-        {Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
+        {teen ? t("settings.privacy.adsNoteTeen") : Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>
       {(adsRemote.banners || rewarded) && !p.is_elite && adsAge ? (
         <Card style={{ gap: space.s3 }}>
