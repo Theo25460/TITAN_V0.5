@@ -26,7 +26,7 @@ export function batir(s, id) {
   const p = prochain(s.batiments, id), total = prixTravail(s, id), enPlus = total - p.prix;
   return `${grand(NOMS[id])}, niveau ${p.niveau} : ${pieces(total)}${enPlus ? `, dont ${fr(enPlus)} pour finir ses réparations` : ""}.`;
 }
-/** Même la bonne défense laisserait-elle passer un Effacé ordinaire ? id : le bâtiment que la personne s'apprête à monter. */
+/** Une vague ordinaire passerait-elle quand même ? id : le bâtiment que la personne s'apprête à monter. */
 export function rempartFaible(s, id = null) {
   const b = id ? { ...s.batiments, [id]: (s.batiments[id] || 0) + 1 } : s.batiments;
   return coup(travaux(b)) * (1 - ARRETE[b.forge || 0]) > VIE[b.remparts || 0];
@@ -36,22 +36,22 @@ export function rempart(s, id = null) {
   if (!rempartFaible(s, id)) return null;
   const p = prochain(s.batiments, "remparts"), quoi = id && !rempartFaible(s) ? `Si tu bâtis ${NOMS[id]} d'abord, ton rempart deviendra trop faible` : "Ton rempart est trop faible";
   const suite = !p ? "" : travaux(s.batiments) < TRAVAUX_AVANT[p.niveau - 1] ? ` ; il pourra monter après ${TRAVAUX_AVANT[p.niveau - 1] - travaux(s.batiments)} travaux de plus` : ` ; le monter au niveau ${p.niveau} coûte ${pieces(prixTravail(s, "remparts"))}`;
-  return `${quoi} : même la bonne défense laissera passer un dégât${suite}.`;
+  return `${quoi} : une vague d'ombres laissera un dégât${suite}.`;
 }
 /* ---------------------------------------------------------------- les malus */
-export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines, contre une page rare si tu reçois au moins un Effacé.`;
+export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines, contre une page rare si une vague d'ombres vient pendant ce temps.`;
 export function malus(s) {
   const m = s.malus, fin = m && date(m.fin);
   if (!m) return null;
   if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}, sauf si tu finis ses réparations pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
   if (m.quoi === "brume") return `La brume tient jusqu'au ${fin} : chaque chemin coûte un Élan de plus, sauf si tu rallumes la balise pour ${MALUS.brume.balise} Élan.`;
-  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : s'il revient, il frappera plus fort une fois, sauf si tu rallumes son lieu.`;
+  if (m.quoi === "rancune") return `Les ombres sont en colère jusqu'au ${fin} : la prochaine vague frappera plus fort une fois, sauf si tu rallumes leur lieu.`;
   return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare ; tu peux le rompre, sans la page.`;
 }
 /* ---------------------------------------------------------------- la caravane */
 export const CARAVANE = Object.freeze({
   planches: `Des planches : ${PLANCHES} pièces de moins sur ta prochaine réparation.`,
-  renseignement: "Un renseignement : le point faible du prochain Effacé.",
+  renseignement: "Un renseignement : par où viendra la vague, donc des lanternes déjà posées.",
   voyageur: "Un voyageur : une rencontre, parfois un lieu caché ou un nouvel habitant.",
   trouvaille: "Une trouvaille de cette route, à garder dans ton carnet.",
   recit: "Un récit de la route.",

@@ -1,19 +1,23 @@
 # Le grand jeu : la progression, règles de référence
 
-**Version du 29/12/2026.** Cette page fait foi pour bâtir, ouvrir, réparer, accueillir et surprendre. **Rien n'est encore branché.** Le mode d'emploi pour coder est dans
+**Version du 29/12/2026.** Cette page fait foi pour bâtir, ouvrir, défendre, réparer, s'arrêter, accueillir et surprendre. **Rien n'est encore branché.** Le mode d'emploi pour coder est dans
 `tools/grand-jeu/progression/LISEZMOI.md`. En cas de doute, le code de ce dossier a raison ; `tests/grand-jeu-progression.test.mjs` le vérifie.
 
 ### Ce qu'elle remplace dans `regles-definitives.md`
 
 | Passage | Devient |
 |---|---|
-| « Bâtir », premier paragraphe : un travail par semaine, niveau 2 après 5 travaux, niveau 3 après 14 | B1, B2, B3 ci-dessous. **Le tableau des prix et des effets reste valable** |
-| « Se défendre », premier point : 2 jours actifs et 7 jours entre deux Effacés | B5. Le premier Effacé vient toujours après 4 jours actifs |
-| « Réparer », le tableau des prix | B6. Le délai, la fermeture et les trois choix ne changent pas |
+| « Bâtir », premier paragraphe : un travail par semaine, niveau 2 après 5 travaux, niveau 3 après 14 | B1, B2, B3 ci-dessous. Le tableau des prix reste valable. **Les effets de la tour, des remparts et de la forge deviennent ceux de B5** |
+| « Se défendre », en entier : un Effacé, un géant, un point faible, une défense à choisir | B5 : une vague d'ombres par semaine, sans rien à choisir. Trois pièges |
+| « Gagner » : 20 pièces pour un Effacé bien reçu | 10 pièces pour une vague arrêtée |
+| « Réparer », le tableau et la fermeture du village | B6. Le village ne ferme plus ; plus tard coûte le même prix, une seule fois |
+| Les malus « brume » et « rancune » | Supprimés : ils punissaient une mauvaise défense. Le pacte et le bâtiment à l'arrêt restent |
+| La caravane, « renseignement » | Des lanternes déjà posées pour la prochaine vague |
+| La pause | B7 : pause et blessure, une seule règle |
 | « Réparer », dernier point : complet à 24 travaux | 27 niveaux, avec les trois petits bâtiments |
 | « Les phrases », les exemples de prix | Les mêmes phrases, avec les prix de B6 ; les étapes sont dans `progression/phrases.mjs` |
 
-Tout le reste de `regles-definitives.md` tient : ce qui ne change jamais, les gains, les styles, les malus, la caravane, l'aventurier.
+Tout le reste de `regles-definitives.md` tient : ce qui ne change jamais, les gains, les styles, la caravane, l'aventurier.
 
 ## En une minute
 
@@ -22,8 +26,8 @@ Tout le reste de `regles-definitives.md` tient : ce qui ne change jamais, les ga
 **Le premier mois reste plein.** Tomaz arrive au douzième jour. Au vingt-deuxième, Ruben monte à la tour, avec sa fille Nine, sept ans, et ses cailloux. Jamais plus de deux semaines sans une arrivée ou un
 bâtiment.
 
-**Ensuite, ça ralentit doucement.** Un habitant toutes les quatre ou cinq semaines, jusqu'à la fin de la première année. Tout finir demande environ seize mois à trois séances par semaine, et plus d'un an même en
-bougeant six fois.
+**Ensuite, ça ralentit doucement.** Un habitant toutes les quatre ou cinq semaines, jusqu'à la fin de la première année. La durée totale est
+juste en dessous : elle dépend des pièces que TITAN donne en plus.
 
 **On ne regarde jamais une barre qui se remplit.** Chaque jour où tu bouges te donne une étape de chantier. Un gros bâtiment monte morceau par morceau.
 
@@ -34,11 +38,49 @@ tu ne perds rien.
 
 **La deuxième année vit aussi.** Quand tout est bâti, il reste les moments, neuf fêtes par an, les saisons qui ne reviennent pas pareilles, un arbre qui grandit, et Nine aussi.
 
-**Les attaques font mal, mais rarement.** Deux par mois au plus, et réparer coûte plus cher. La toute première coûte 80 pièces au plus. On peut toujours laisser faire les habitants.
+**Une fois par semaine, les ombres sortent du brouillard.** Les habitants courent au refuge. La lumière de la tour et le rempart défendent. Tu n'as rien à choisir. Plus le village est grand, plus les ombres
+sont nombreuses : trois au début, quarante à la fin.
+
+**Tu sais tout avant.** Deux jours avant, le jeu dit combien d'ombres viennent et ce qui sera abîmé. Tu peux poser des pièges : des lanternes, des clochettes, des braises. Ils ralentissent les ombres. Avec une
+tour et un rempart entretenus, deux vagues sur trois passent sans piège.
+
+**Une vague abîme parfois quelque chose.** Une vague sur cinq, environ. Tu répares, ou les habitants le font gratuitement. Aucun niveau n'est jamais perdu, et personne ne meurt.
+
+**Blessé, tu arrêtes le village avec toi.** Aucune ombre ne vient, aucune pièce ne rentre, rien ne se perd.
 
 **Se reposer n'est jamais puni.** La sixième séance de la semaine ne donne rien de plus. Un jour de repos montre toujours quelque chose. Après deux mois d'absence, personne n'est parti et rien n'a cassé.
 
 **Ce qu'on ne sait pas.** Un ordinateur a compté les nouveautés. Il ne sait pas si elles font sourire. Pour cela, il faut des gens qui jouent.
+
+## Avant et après, le 29/12/2026
+
+| | Avant | Maintenant |
+|---|---|---|
+| Vagues en un an, à trois séances | 24 | **51**, une par semaine où l'on a bougé |
+| Qui défend | La personne choisit une défense | La tour, le rempart, et trois pièges si l'on veut |
+| Vagues qui abîment quelque chose, en deux ans | 15 | 19 |
+| Pièges et réparations, part des gains sur deux ans, à trois séances | 5,5 % | **14,5 %** |
+| Plus longue attente entre deux étapes, à trois séances | 11 jours | 15 jours |
+| Première semaine | 4 habitants, 3 bâtiments, aucune attaque | La même |
+
+**Combien de temps pour tout bâtir ?** En semaines, avec les gains de TITAN déjà décidés : la moitié d'un gain de niveau, 25 pièces par semaine tenue, rien pour un succès. « Avec pub » : 12 pièces chaque jour
+où l'on ouvre le jeu, quatre jours de repos sur cinq ; c'est la même chose avec TITAN+.
+
+| Séances par semaine | Avant, sans pub | Avant, avec pub | Maintenant, sans pub | Maintenant, avec pub |
+|---|---|---|---|---|
+| Une | 102 | 102 | **102** | **102** |
+| Trois | 57 | 46 | **62** | **50** |
+| Cinq | 48 | 39 | **51** | **42** |
+
+**Les vagues rallongent, mais pas assez.** Les nouveaux gains de TITAN raccourcissent plus que les pièges n'allongent : sans eux, trois séances demandaient 72 semaines. Avec la pub, trois et cinq séances passent
+**sous un an**, ce que Théo ne voulait pas. Dépenser plus en pièges ferait attendre entre deux étapes. **Proposition, à décider par Théo** : augmenter de 30 % les prix des niveaux 2 et 3 des huit grands bâtiments
+(17 010 pièces en tout deviennent 21 350). La première semaine et les trois petits bâtiments ne bougent pas.
+
+| Séances par semaine | Avec 30 % de plus, sans pub | Avec 30 % de plus, avec pub |
+|---|---|---|
+| Une | 129 | 102 |
+| Trois | 78 | 63 |
+| Cinq | 65 | 53 |
 
 ## A. Le calendrier, à trois séances par semaine
 
@@ -47,17 +89,17 @@ tu ne perds rien.
 | Jour 1 | Isaure et Joren | Le puits (offert), la tour | Le village vit déjà ; chacun a une manie |
 | Jour 3 | Marthe | Les remparts | Qui parle à qui |
 | Jour 7 | Lison : **4 habitants** | L'auberge : **3 bâtiments** | Une ou deux petites choses par jour |
-| Semaine 2 | Tomaz, jour 12 | La tour passe au niveau 2 au jour 15 | Le premier Effacé, le premier moment de vie, une première fête |
-| Semaine 4 | **Ruben et Nine**, jour 22 : 7 | L'écurie ; la tanière au jour 29 : **5 bâtiments** | Un père qui guette, une fille qui compte ses cailloux |
-| 3 mois | Thaïs, Odile : 9 | La forge : 6. L'auberge et la tanière au niveau 2 | Le printemps. Les amitiés se voient |
-| 6 mois | Solène, Cyprien, Sacha : 12 | L'infirmerie, puis le marché, huitième, au jour 141 | L'été. 25 moments de vie vécus |
-| 1 an | Basile, Gil, Maïa, Anselme : 16 | Le four (jour 225), le moulin (239), la scène (283) : 11. 23 niveaux sur 27 | 51 moments. Le tour des saisons |
-| Vers 16 mois | 16 | **Tout est bâti**, semaine 72 (65 sans rien dépenser en styles) | Un moment tous les huit jours |
-| 2 ans | 16 | Rien à bâtir depuis sept mois | Les 96 moments. Nine touche enfin la corde du puits |
+| Semaine 2 | Tomaz, jour 12 | La tour passe au niveau 2 au jour 15 | **La première vague, trois ombres, jour 10**, le premier moment de vie, une première fête |
+| Semaine 4 | **Ruben et Nine**, jour 22 : 7 | L'écurie au jour 17, la tanière au jour 19 : **5 bâtiments** | Un père qui guette, une fille qui compte ses cailloux. La première grande ombre, jour 31 |
+| 3 mois | Thaïs, Odile : 9 | La forge, jour 64 : 6. L'auberge, la tanière et les remparts au niveau 2 | Le printemps. Les amitiés se voient |
+| 6 mois | Solène, Cyprien, Sacha : 12 | L'infirmerie, puis le marché, huitième, au jour 138 | L'été. 25 moments de vie vécus |
+| 1 an | Basile, Gil, Maïa, Anselme : 16 | Le four (jour 204), le moulin (218), la scène (302) : 11. 25 niveaux sur 27 | 51 moments. Le tour des saisons |
+| Vers 14 mois | 16 | **Tout est bâti**, semaine 62 (56 sans rien dépenser en styles) | Un moment tous les huit jours |
+| 2 ans | 16 | Rien à bâtir depuis neuf mois | Les 96 moments. Nine touche enfin la corde du puits |
 
 ## B. Les règles
 
-**Les gains, les prix des huit bâtiments, les malus, les styles et la caravane ne bougent pas.**
+**Les gains, les prix des huit bâtiments et les styles ne bougent pas.**
 
 | | Avant | Règle | Pourquoi |
 |---|---|---|---|
@@ -65,13 +107,54 @@ tu ne perds rien.
 | 2. Gros travaux | Un niveau se paie d'un coup | Même prix, en **quatre étapes** au niveau 2, **sept** au niveau 3. Le bâtiment sert pendant les travaux | On ne regarde plus ses économies pendant cinq semaines. Qui a des semaines vides attend moins |
 | 3. Ouvrir | Tout le niveau 1 dès le début | Tour, remparts, auberge d'abord. Écurie avec Tomaz, forge avec Thaïs, infirmerie avec Solène, marché avec Cyprien, four avec Basile, scène avec Maïa. Tanière après l'écurie, moulin après le four. Niveau 2 après 2 niveaux finis, niveau 3 après 8 | Étaler les découvertes sans rien augmenter. Il reste toujours deux choix au moins |
 | 4. Habitants | Dix, tous là en huit semaines | Seize. Les premiers selon les jours où l'on a bougé, puis selon les **semaines où l'on a bougé** : 4, 6, 11, 15, 19, 24, 29, 34, 39, 44. Tomaz au sixième jour, ou à la troisième semaine | La régularité compte, pas la quantité : une ou six séances font venir les gens au même rythme |
-| 5. Effacés | 7 jours et 2 jours actifs entre deux | **10 jours et 3 jours actifs, deux au plus en 30 jours** | 51 attaques par an deviennent 24 |
-| 6. Réparer | 40, 50, 90, 120 | **80 la clôture, 110, 190, 250 selon le niveau.** Plus tard, le double, comme avant. **La première attaque qui abîme ne touche qu'une chose et coûte 80 au plus**, même sur un gros bâtiment ; laissée aux habitants, elle ne laisse rien à payer | Moins d'attaques, donc chacune compte. Les réparations prennent environ 7 % des gains |
-| 7. Absence | L'Effacé annoncé frappe le jour du retour | Après sept jours sans séance, il laisse deux jours | **Défaut constaté** : après 68 jours d'absence, le village était abîmé au retour |
+| 5. Vagues d'ombres | Un Effacé, une défense à choisir | **Une par semaine où l'on a bougé.** Voir plus bas | Théo, 29/12 : pas un jeu à choix ; des ombres mystérieuses, de plus en plus nombreuses |
+| 6. Réparer | 40, 50, 90, 120, puis le double plus tard | **60 la clôture, 100, 160, 300 selon le niveau**, moins avec l'infirmerie. Laissé aux habitants : gratuit, une chose par semaine où l'on bouge ; avant le niveau suivant, le même prix, **une seule fois par bâtiment**. **La première vague qui abîme : une chose, 80 pièces au plus, rien à payer plus tard.** Le village reste ouvert | Avec une vague par semaine, une dette au double et un village fermé bloquaient jusqu'à 54 jours |
+| 7. Absence et arrêt | L'Effacé annoncé frappait le jour du retour | Après sept jours sans séance, la vague laisse deux jours. Pause et blessure : voir plus bas | L'absence ne coûte rien et n'attire personne |
 | 8. Trois petits bâtiments | Rien | Four 320, moulin 420, scène 520. Un seul niveau, deux étapes. Aucun effet sur les pièces ni les attaques | De quoi bâtir entre sept et dix mois |
 | 9. Chaque jour | Rien de prévu | Une ou deux petites choses à voir, un moment de vie quand il est prêt, un changement du village quand il y en a un. **Aucune pièce, aucune série, aucun compte à rebours** | Une raison de passer, jamais une obligation |
 
-**Laisser faire les habitants reste gratuit ce jour-là, et s'affiche en même temps que les prix**, avant tout appui (`laisserFaire`). Personne n'est jamais obligé de payer.
+**Laisser faire les habitants reste gratuit, et s'affiche en même temps que les prix**, avant tout appui (`laisserFaire`). Personne n'est jamais obligé de payer.
+
+### Les vagues d'ombres
+
+- **Quand.** Une par semaine où l'on a bougé, jamais deux la même semaine, quatre jours au moins entre deux. Annoncée deux jours avant. La première vient après quatre jours actifs : trois ombres, que le feu
+  de la place arrête seul.
+- **Combien.** De 3 à 40 ombres. La taille suit les niveaux finis du village, jamais le sport ni le niveau TITAN. Elle varie d'un quart en plus ou en moins. **Une fois sur quatre, une grande ombre mène la
+  vague** : elle pèse alors 2,3 fois plus.
+- **Ce qui les arrête, sans rien faire.** Le feu de la place : 3 ombres.
+
+| Niveau | La tour arrête | Le rempart retient | La forge rend les pièges |
+|---|---|---|---|
+| 1 | 4 | 3 | 10 % plus forts |
+| 2 | 12 | 10 | 20 % plus forts |
+| 3 | 21 | 16 | 30 % plus forts |
+
+- **Une tour et un rempart finis arrêtent quarante ombres** : toutes les vagues ordinaires, pour toujours. Une grande ombre demande encore des pièges.
+- **La prévision dit exactement ce qui arrivera**, avec les pièges déjà posés. Il n'y a pas de hasard caché. Avant de bâtir autre chose, le jeu prévient si les vagues ordinaires passeront (`fragile`).
+- **Trois pièges à usage unique.** Ils donnent du temps à la tour : elle arrête plus d'ombres. Trois au plus par vague. On les paie avec les pièces gagnées, on peut les reprendre au même prix avant la vague, et
+  le jeu refuse d'en vendre un inutile.
+
+| Piège | Prix | La tour et le feu arrêtent |
+|---|---|---|
+| Lanternes | 50 | 40 % de plus |
+| Clochettes | 85 | 70 % de plus |
+| Braises | 140 | 110 % de plus |
+
+- **Si des ombres passent** : une chose abîmée. Deux si plus de 40 % de la vague passe. Trois si plus de 60 % passe et qu'une grande ombre est là. Jamais plus de trois choses à réparer en même temps.
+- Une vague arrêtée donne 10 pièces. Un bâtiment abîmé garde son niveau, et la tour comme le rempart défendent toujours.
+
+### L'arrêt : pause ou blessure
+
+**Une seule règle pour les deux boutons : le village s'arrête en entier, ou pas du tout.** Tant qu'il est arrêté, aucune vague, aucune réparation qui presse, aucun pacte qui s'use, et **aucune pièce** : ni
+séance, ni niveau, ni semaine tenue, ni pub. Rien ne se rattrape ensuite. Les séances restent dans les statistiques.
+
+- La vague prévue est reportée, une seule : trois jours au moins après le retour des pièces, sept après un arrêt de plus de deux semaines.
+- **Les pièces s'arrêtent quatorze jours au moins**, même si l'on rouvre plus tôt. Se raviser le jour même ne change rien.
+- **Pourquoi quatorze jours.** Sans ce délai, la règle avait un trou. Arrêter le village à chaque vague et le rouvrir au passage suivant évitait **toutes** les vagues, en perdant peu de pièces : à trois séances,
+  le tricheur finissait quatre semaines plus tôt que les autres. Avec quatorze jours, il avance deux à trois fois moins vite.
+- **Ce que cela coûte.** Quelqu'un qui appuie pour un petit bobo et reprend au bout de cinq jours ne gagne rien pendant neuf jours de plus. Le jeu le dit avant l'appui : pour quelques jours de repos, pas besoin
+  du bouton, l'absence protège déjà.
+- **La raison ne s'enregistre pas.** Une blessure est une donnée de santé ; le village n'en a pas besoin.
 
 ## C. Les surprises
 
@@ -82,7 +165,7 @@ tu ne perds rien.
 - **Une ou deux par jour.** Le premier mois, presque tout est inédit. Ensuite, une chose jamais vue tous les cinq jours environ : la réserve dure deux ans.
 - **Pas de répétition visible** : 24 jours au moins avant de revoir une courante, 60 une rare, 200 une très rare. Jamais moins de 14 jours, même quand le village est petit.
 - La météo est **inventée** d'après la saison. L'application ne demande aucun lieu. Les saisons sont celles de l'hémisphère nord.
-- Les fausses alertes (une ombre au loin, Ruben qui sonne pour un nuage) comblent l'espace entre deux Effacés.
+- Les fausses alertes (une ombre au loin, Ruben qui sonne pour un nuage) comblent l'espace entre deux vagues.
 - **98 surprises et 23 moments de vie sont faisables avec les gestes et les objets relevés dans le prototype.** Ils n'y ont pas été essayés. Les autres portent la liste de ce qu'il faut dessiner
   (`dessins.mjs`) ; le moteur sait se limiter à ce qui est dessiné.
 
@@ -135,26 +218,31 @@ corriger dans les textes de l'histoire et de l'Atlas. Les identifiants `basile` 
 
 ## E. La simulation
 
-Sept personnes, deux ans, jour après jour. « Grande nouveauté » : un habitant, un bâtiment, un niveau, un Effacé jamais vu, un moment de vie, une fête ou un changement.
+Neuf personnes, deux ans, jour après jour, avec les gains de TITAN et sans la pub. « Grande nouveauté » : un habitant, un bâtiment, un niveau, la première vague, la première grande ombre, un moment de vie, une
+fête ou un changement.
 
 | Personne | Habitants à 7 j, 30 j, 1 an | Bâtiments à 7 j, 30 j, 1 an | Tout bâti | Sans rien de neuf, au plus long : an 1, an 2 | Sans grande nouveauté : an 1, an 2 | Attente entre deux étapes, au plus long |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 2, 7, 16 | 1, 4, 11 | semaine 103 | 7 et 7 jours | 7 et 13 jours | 14 jours |
-| Régulier, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 72 | 5 et 6 jours | 7 et 9 jours | 14 jours |
-| Très actif, 5 ou 6 séances | 4, 7, 16 | 3, 5, 11 | semaine 63 | 5 et 7 jours | 7 et 10 jours | 13 jours |
-| Irrégulier, 0 à 4 séances | 2, 5, 14 | 0, 3, 10 | semaine 97 | 7 et 9 jours | 9 et 11 jours | 26 jours |
-| Interruption de 8 semaines | 4, 7, 16 | 3, 5, 11 | semaine 81 | 5 et 6 jours | 7 et 9 jours | 14 jours |
-| Constructeur, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 65 | 5 et 6 jours | 7 et 9 jours | 12 jours |
+| Occasionnel, 1 séance | 2, 7, 16 | 1, 4, 11 | semaine 102 | 7 et 7 jours | 7 et 13 jours | 7 jours |
+| Régulier, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 62 | 5 et 6 jours | 7 et 9 jours | 15 jours |
+| Très actif, 5 ou 6 séances | 4, 7, 16 | 3, 5, 11 | semaine 51 | 5 et 7 jours | 7 et 10 jours | 14 jours |
+| Irrégulier, 0 à 4 séances | 2, 5, 14 | 0, 4, 10 | semaine 90 | 7 et 8 jours | 9 et 12 jours | 26 jours |
+| Interruption de 8 semaines | 4, 7, 16 | 3, 5, 11 | semaine 71 | 6 et 6 jours | 7 et 9 jours | 17 jours |
+| Constructeur, 3 séances | 4, 7, 16 | 3, 5, 11 | semaine 56 | 5 et 6 jours | 7 et 9 jours | 11 jours |
 | Personnalisation, 3 séances | 4, 7, 16 | 3, 5, 8 | ne bâtit que le début | 5 et 6 jours | 7 et 9 jours | sans objet |
+| Blessure de 6 semaines, avec le bouton | 4, 7, 16 | 3, 5, 11 | semaine 67 | 5 et 6 jours | 8 et 9 jours | 45 jours, l'arrêt compris |
+| Tricheur : l'arrêt avant chaque vague | 4, 5, 11 | 3, 3, 7 | jamais | 6 et 6 jours | 17 et 10 jours | 19 jours |
 
 Valeurs du milieu sur sept graines pour les quatre dernières colonnes ; les autres viennent de la graine de référence. Tous les tableaux : `tools/grand-jeu/progression/resultats.md`.
 
 - **Premier mois**, à trois séances : jamais plus de 14 jours sans arrivée ni bâtiment pendant les 45 premiers jours.
 - **Récompenses.** Une tous les 2 jours en moyenne à trois séances, tous les 3 à 6 jours à une séance ; jamais plus de 3 et 7 jours. L'irrégulier peut attendre 16 jours : ses semaines vides ne paient pas.
-- **Équilibre.** Les réparations prennent 6 à 8 % des gains la première année : 7,0 % pour le régulier, 7,4 % pour le très actif, 6,6 % pour l'irrégulier.
-- **Ennui** (plus de dix jours sans grande nouveauté), sept graines : aucun la première année, sauf chez l'irrégulier pour deux graines ; la seconde, deux à cinq fois chez l'occasionnel, une fois au plus
-  chez l'irrégulier et le très actif, jamais chez les autres. Il reste alors les petites surprises.
-- **La preuve que le contenu porte la deuxième année** : sans les moments, les fêtes ni les surprises, le régulier passe 240 jours sans grande nouveauté, le très actif 289.
+- **Équilibre.** Pièges et réparations ensemble, sur deux ans : 14,5 % des gains pour le régulier, 12,4 % pour le très actif, 14,7 % pour l'irrégulier, **19,0 % pour l'occasionnel**, un peu au-dessus du but de
+  12 à 18 %. Les pièges en font un tiers à la moitié. La première année, 11 % environ à trois séances. Avec la pub : 12,4 % à trois séances, 10,4 % à cinq, 14,7 % à une.
+- **La blessure ne perd rien** : pièces, étapes, chantiers, habitants et pièges posés sont les mêmes au retour, et le village finit cinq semaines plus tard, pour six d'arrêt.
+- **Ennui** (plus de dix jours sans grande nouveauté), sept graines : aucun la première année, sauf chez l'irrégulier pour une graine et chez le tricheur ; la seconde, deux à cinq fois chez l'occasionnel, deux fois
+  au plus chez l'irrégulier, une fois au plus chez le très actif et le tricheur, jamais chez les autres. Il reste alors les petites surprises.
+- **La preuve que le contenu porte la deuxième année** : sans les moments, les fêtes ni les surprises, le régulier passe 310 jours sans grande nouveauté, le très actif toute l'année.
 - **Passer chaque jour ne rapporte rien** : même nombre de pièces, à 2 % près, que passer seulement les jours de séance.
 
 Les essais échouent si l'une de ces exigences n'est plus tenue.
@@ -168,6 +256,8 @@ Les essais échouent si l'une de ces exigences n'est plus tenue.
 ### Ce qui reste faible
 
 1. **L'occasionnel démarre lentement** : deux habitants et un bâtiment la première semaine, puisqu'il ne bouge qu'une fois. Marthe arrive la deuxième.
-2. **L'irrégulier attend 26 jours entre deux étapes au plus long, 32 dans le pire cas** (37 avant le passage à quatre et sept étapes). Il garde deux choix et des moments de vie pendant ce temps.
+2. **L'irrégulier attend 26 jours entre deux étapes au plus long, 29 dans le pire cas.** Il garde deux choix et des moments de vie pendant ce temps.
 3. **Qui passe tous les jours a vu presque toutes les surprises en deux ans.** Il faudra en écrire d'autres pour la troisième année.
-4. **Thaïs suit Ruben de deux semaines seulement**, au lieu de trois : c'est ce qui garde le premier mois et demi plein.
+4. **Avec la pub, trois et cinq séances finissent en moins d'un an**, et cinq séances sans pub en 51 semaines. Voir la proposition sur les prix, en haut.
+5. **Une séance par semaine dépense 19 % en pièges et réparations** : les vagues coûtent pareil à tous, et cette personne gagne moins. Laisser faire les habitants reste gratuit.
+6. **Thaïs suit Ruben de deux semaines seulement**, au lieu de trois : c'est ce qui garde le premier mois et demi plein.

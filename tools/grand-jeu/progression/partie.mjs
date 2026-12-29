@@ -2,21 +2,29 @@
      avancer(etat, seances, jour, pas)   agir(etat, action, o)
    L'état est celui de l'économie, plus « progres ». Le temps est toujours donné, jamais lu. */
 import * as Eco from "../economie/partie.mjs";
-import { Atlas, ENTRAIDE, JOURS_ENTRE, plus, nombre, prixPlusTard, prixReparation } from "../economie/regles.mjs";
+import { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { ABSENCE, ARRIVEES, BATIMENTS, BOUGER, ECART, FENETRE, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PAR_FENETRE, PREMIERE, REPARER, REPIT, etapesDe, niveaux, prixEtape } from "./regles.mjs";
+import { ABSENCE, ARRIVEES, BATIMENTS, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, SANS_PIECES, SOUFFLE, etapesDe, niveaux, prixEtape } from "./regles.mjs";
+import { jours, poses, prevision } from "./vagues.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
 
+/** La brume et la rancune venaient d'une mauvaise défense choisie : il n'y a plus de choix, donc plus de brume ni de rancune. */
+export const PERMIS = Object.freeze(["arret", "pacte"]);
+
 export function nouvelle(o) {
-  return { ...Eco.nouvelle({ tarif: REPARER, ...o }), progres: {
+  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
     poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
     etapes: 0, // toutes les étapes posées depuis le début
     habitants: {}, // { habitant: jour d'arrivée }
-    attaques: [], // les jours des deux derniers passages
-    dit: null, // le jour où l'Effacé qui approche a été annoncé
-    abime: false, // un Effacé a-t-il déjà abîmé quelque chose ?
+    semaine: null, // la dernière semaine active qui a fait venir une vague
+    dit: null, // le jour où la vague qui approche a été annoncée
+    pieges: [], // les pièges posés pour elle
+    abime: false, // une vague a-t-elle déjà abîmé quelque chose ?
+    arrets: [], // les arrêts du village : [{ du, au }], sans pièces entre les deux. au : null tant qu'il dure. La raison ne s'écrit nulle part
+    calme: null, // aucune vague avant ce jour
+    pacte: null, // un pacte signé attend la fin de l'arrêt
     moments: {}, moment: null, // { habitant: moments vus }, et le jour du dernier vu : voir habitants.mjs
   } };
 }
@@ -27,12 +35,30 @@ export const semainesActives = (s) => Object.values(s.comptes).filter((n) => n >
 /** Les étapes gagnées et pas encore posées. */
 export const etapesEnMain = (s) => Math.max(0, joursComptes(s) - s.progres.etapes);
 
+/** Ce jour-là ne donne aucune pièce, ni au village ni ailleurs dans TITAN (niveau, semaine tenue, pub) : le village est à l'arrêt. Le jour où l'on arrête compte encore, celui où les pièces reviennent aussi. */
+export const sansPieces = (s, jour) => s.progres.arrets.some((a) => jour > a.du && (!a.au || jour < a.au));
+
 /** Le prix doux de la première attaque ne vaut que pour elle. Modifie l'état donné. */
 const tarif = (s) => { if (!s.degats?.sansSuite) s.tarif = [...REPARER]; return s; };
 
-/** Relit le journal, comme l'économie, puis fait venir les habitants et place l'Effacé suivant. */
-export function avancer(etat, seances, jour, pas = []) {
-  const { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
+/** Prévoit la vague suivante : une par semaine active, jamais deux la même semaine du calendrier. Modifie l'état donné. */
+function guetter(s, jour) {
+  const a = s.attaque, p = s.progres, semaine = Object.keys(s.comptes).filter((k) => s.comptes[k] > 0).sort().at(-1);
+  if (s.pause || a.arrive || !semaine || semaine <= (p.semaine || "") || (!a.faites && s.avance < PREMIERE_ATTAQUE)) return;
+  let le = plus(jour, PREAVIS);
+  if (a.finie && le < plus(a.finie, SOUFFLE)) le = plus(a.finie, SOUFFLE);
+  if (a.finie && lundi(le) === lundi(a.finie)) le = plus(lundi(le), 7);
+  a.arrive = p.calme && le < p.calme ? p.calme : le;
+  p.semaine = semaine;
+}
+
+/** Relit le journal, comme l'économie, puis fait venir les habitants et prévoit la vague suivante. */
+export function avancer(etat, toutes, jour, tousPas = []) {
+  const seances = toutes.filter((x) => !sansPieces(etat, x.jour)), pas = tousPas.filter((x) => !sansPieces(etat, x.jour)), { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
+  // La tour et le rempart ne sont jamais à l'arrêt : une vague passée n'affaiblit pas la défense contre la suivante.
+  if (["tour", "remparts"].includes(actif(s, "arret")?.id)) s.malus = null;
+  // Ce que les habitants ont réparé se finit une seule fois, même après dix vagues : la dette ne monte pas.
+  for (const id of Object.keys(s.rafistoles)) s.rafistoles[id] = DETTE;
   for (const a of ARRIVEES) {
     if (p.habitants[a.id]) continue;
     if (joursComptes(s) < (a.jours ?? Infinity) && semainesActives(s) < (a.semaine ?? Infinity)) break; // toujours dans l'ordre
@@ -40,19 +66,19 @@ export function avancer(etat, seances, jour, pas = []) {
     p.habitants[a.id] = jour;
     evenements.push({ type: "habitant", id: a.id });
   }
+  // L'économie prévoit ses propres attaques : on garde son compte des jours, pas ses dates.
   const i = evenements.findIndex((e) => e.type === "annonce");
-  if (i >= 0) {
-    // Dix jours au moins depuis le dernier, et jamais plus de deux en trente jours.
-    evenements.splice(i, 1);
-    const [avant, dernier] = p.attaques.length > 1 ? p.attaques : [null, p.attaques[0]];
-    for (const d of [dernier && plus(dernier, ECART), avant && plus(avant, FENETRE)]) if (d && d > s.attaque.arrive) s.attaque.arrive = d;
-  }
+  if (i >= 0) { evenements.splice(i, 1); s.attaque.arrive = null; }
+  guetter(s, jour);
   if (s.attaque.arrive && !s.pause) {
-    // Une absence n'attire personne : l'Effacé attend, puis laisse deux jours au retour. Le jour même ne compte pas : on regarde la dernière fois d'avant.
+    // Une absence n'attire personne : la vague attend dans le brouillard, puis laisse deux jours au retour. Le jour même ne compte pas : on regarde la dernière fois d'avant.
     const avant = Object.values(Atlas.semaines(seances, { ouvert: s.ouvert, aujourdhui: jour })).flat().filter((j) => j < jour).sort().at(-1);
-    if (avant && nombre(jour) - nombre(avant) > ABSENCE && s.attaque.arrive < plus(jour, REPIT)) { s.attaque.arrive = plus(jour, REPIT); p.dit = null; }
-    const preavis = (s.batiments.tour || 0) >= 3 ? 4 : 2;
-    if (!p.dit && jour >= plus(s.attaque.arrive, -preavis)) { p.dit = jour; evenements.push({ type: "annonce", arrive: s.attaque.arrive }); }
+    if (avant && jours(avant, jour) > ABSENCE && s.attaque.arrive < plus(jour, REPIT)) {
+      s.attaque.arrive = plus(jour, REPIT);
+      p.dit = null;
+      if (s.comptes[lundi(jour)] > 0) p.semaine = lundi(jour); // c'est la vague de cette semaine : pas une de plus
+    }
+    if (!p.dit && jour >= plus(s.attaque.arrive, -PREAVIS)) { p.dit = jour; evenements.push({ type: "annonce", arrive: s.attaque.arrive }); }
   }
   return { etat: s, evenements };
 }
@@ -115,17 +141,80 @@ export function agir(etat, action, o) {
     if (!s.batiments.auberge) s.quete = null;
     return { etat: s, evenements: [{ type: "annuler" }] };
   }
-  const habitants = Object.keys(etat.progres.habitants).length, r = Eco.agir(etat, action, { habitants, ...o });
-  if (action.v === "regarder") { r.etat.progres.attaques = [...r.etat.progres.attaques, jour].slice(-2); r.etat.progres.dit = null; r.etat.attaque.depuis += BOUGER - JOURS_ENTRE; }
-  if (action.v === "regarder" && r.evenements[0].crans && !r.etat.progres.abime) {
-    const s = r.etat;
-    s.progres.abime = true;
-    s.tarif = REPARER.map(() => PREMIERE);
-    s.degats = { ...s.degats, choses: s.degats.choses.slice(0, 1), sansSuite: true };
-    s.degats.reste = ENTRAIDE[s.batiments[s.degats.choses[0]] || 0];
-    Object.assign(r.evenements[0], { crans: 1, note: Eco.note(s), premiere: true });
-  }
+  if (action.v === "poser" || action.v === "retirer") return pieger(etat, action);
+  if (action.v === "regarder") return regarder(etat, jour);
+  const r = Eco.agir(etat, action, o);
   tarif(r.etat);
-  if (action.v === "reprendre") r.etat.progres.dit = null;
+  if (action.v === "pause") arreter(r.etat, jour);
+  if (action.v === "reprendre") Object.assign(r.evenements[0], rouvrir(r.etat, etat, jour));
   return r;
+}
+
+/** Le village s'arrête : ni pièce, ni étape, ni vague, ni réparation qui avance, ni pacte qui s'use. Modifie l'état donné, comme rouvrir. */
+function arreter(s, jour) {
+  s.progres.arrets.push({ du: jour, au: null });
+  if (actif(s, "pacte")) { s.progres.pacte = s.malus; s.malus = null; }
+}
+/** Rend ce qu'il faut dire : le jour où les pièces reviennent, et le premier jour où une vague peut venir. */
+function rouvrir(s, avant, jour) {
+  const p = s.progres, arret = p.arrets.at(-1), duree = jours(arret.du, jour), a = s.attaque;
+  if (p.pacte) { s.malus = { ...p.pacte, fin: plus(p.pacte.fin, duree) }; p.pacte = null; }
+  if (!duree) { p.arrets.pop(); a.arrive = avant.attaque.arrive; return { pieces: jour }; } // le même jour : rien ne s'est passé
+  const tot = plus(arret.du, SANS_PIECES);
+  arret.au = jour > tot ? jour : tot;
+  p.calme = plus(arret.au, duree > LONG ? REPORT_LONG : REPORT);
+  if (a.arrive) {
+    if (a.arrive < p.calme) a.arrive = p.calme;
+    p.semaine = lundi(a.arrive); // la vague reportée est celle de la semaine où elle vient : jamais deux pour rattraper
+  }
+  p.dit = null;
+  return { pieces: arret.au, vague: p.calme };
+}
+
+/** Un piège, pour la vague annoncée. Posé, il peut se reprendre jusqu'à ce qu'on la regarde, et il est rendu à son prix. */
+function pieger(etat, { v, piege }) {
+  const s = copie(etat), p = s.progres;
+  if (!Object.hasOwn(PIEGES, piege)) throw refus("INCONNU");
+  const { prix } = PIEGES[piege];
+  if (v === "retirer") {
+    if (!p.pieges.includes(piege)) throw refus("PAS_POSE");
+    p.pieges.splice(p.pieges.indexOf(piege), 1);
+    s.pieces += prix;
+    return { etat: s, evenements: [{ type: v, piege, prix }] };
+  }
+  if (s.pause) throw refus("PAUSE");
+  if (!s.attaque.arrive) throw refus("PAS_ENCORE");
+  if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
+  if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
+  if (s.pieces < prix) throw refus("PIECES");
+  p.pieges.push(piege);
+  s.pieces -= prix;
+  s.dernier = null;
+  return { etat: s, evenements: [{ type: v, piege, prix }] };
+}
+
+/** La vague sort du brouillard. Rien à choisir : ce que la prévision disait arrive. */
+function regarder(etat, jour) {
+  const s = copie(etat), a = s.attaque, p = s.progres;
+  if (s.pause) throw refus("PAUSE");
+  if (!a.arrive || a.arrive > jour) throw refus("PAS_ENCORE");
+  const v = prevision(s), offert = poses(s).length > p.pieges.length && prevision(s, p.pieges).passent > 0, pieges = offert ? poses(s) : p.pieges, la = s.degats?.choses || [], id = v.grande ? "grande" : "ombre";
+  // Les lanternes de la caravane ne brûlent que si elles servent.
+  if (offert) s.caravane.renseigne = false;
+  s.attaque = { faites: a.faites + 1, depuis: s.avance, arrive: null, finie: jour };
+  Object.assign(p, { dit: null, pieges: [] });
+  s.dernier = null;
+  if (!s.connus.includes(id)) s.connus.push(id);
+  if (actif(s, "pacte")) s.malus.vues = (s.malus.vues || 0) + 1;
+  if (!v.passent) s.pieces += GAGNEE;
+  if (v.choses.length) {
+    p.abime = true;
+    const doux = v.premiere || s.degats?.sansSuite; // tant que la première n'est pas réparée, son prix doux vaut pour tout
+    // Le village reste ouvert : avec une vague par semaine, fermer bloquerait les travaux.
+    s.degats = { choses: [...la, ...v.choses], semaine: lundi(jour), reste: 1, ferme: false, ...(doux && { sansSuite: true }) };
+    if (doux) s.tarif = REPARER.map((x) => Math.min(x, PREMIERE));
+  }
+  guetter(s, jour);
+  // geant : l'ancien nom de « grande », que lit encore la mémoire du village.
+  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
 }

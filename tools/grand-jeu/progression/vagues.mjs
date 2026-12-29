@@ -1,0 +1,43 @@
+/* LE GRAND JEU : les vagues d'ombres. Elles sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent.
+   Pur et sans hasard : ce que la prévision annonce est exactement ce qui arrive. Les nombres sont dans regles.mjs. */
+import { nombre, prixReparation, tirage, touches } from "../economie/regles.mjs";
+import { actif } from "../economie/malus.mjs";
+import { A_REPARER_MAX, DEUX, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, TROIS, VARIE, niveaux } from "./regles.mjs";
+
+/** Les ombres d'une vague ordinaire, sans la variation. */
+export const taille = (batiments) => OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe;
+/** La n-ième vague (à partir de 1) : { ombres, grande, force }. force : ce qu'il faut arrêter. */
+export function vague({ graine, batiments }, n) {
+  const grande = n % GRANDE_TOUTES === 0, varie = n === 1 ? 0 : (tirage(graine ^ 0x0b5e, n) * 2 - 1) * VARIE;
+  const ombres = n === 1 ? OMBRES.debut : Math.max(OMBRES.debut, Math.min(OMBRES.fin, Math.round(taille(batiments) * (1 + varie))));
+  return { ombres, grande, force: Math.round(ombres * (grande ? GRANDE_FORCE : 1)) };
+}
+/** Ce que le village arrête avec ces pièges. Un pacte retire un niveau de rempart ; un bâtiment abîmé défend toujours. */
+export function arret(s, pieges = []) {
+  const b = s.batiments, tour = FEU + TOUR[b.tour || 0], mur = REMPART[Math.max(0, (b.remparts || 0) - (actif(s, "pacte") ? 1 : 0))];
+  return tour + mur + Math.round(tour * pieges.reduce((t, p) => t + PIEGES[p].part, 0) * FORGE[b.forge || 0]);
+}
+/** Les pièges de la prochaine vague : ceux qui sont posés, et les lanternes offertes par la caravane. */
+export const poses = (s) => [...(s.caravane.renseigne && s.progres.pieges.length < PIEGES_MAX ? ["lanternes"] : []), ...s.progres.pieges];
+
+/** Ce qui arrivera, tel que le village est aujourd'hui : { ombres, grande, force, arret, passent, choses, premiere, cout }. pieges : pour essayer autre chose que ce qui est posé. */
+export function prevision(s, pieges = poses(s)) {
+  const n = s.attaque.faites + 1, v = vague(s, n), a = arret(s, pieges), passent = Math.max(0, v.force - a), part = passent / v.force, la = s.degats?.choses || [], premiere = !s.progres.abime;
+  const combien = !passent ? 0 : premiere || part <= DEUX ? 1 : v.grande && part > TROIS ? 3 : 2;
+  const choses = touches(s.graine, n, combien, s.batiments).filter((id) => !la.includes(id)).slice(0, Math.max(0, A_REPARER_MAX - la.length));
+  const tarif = premiere || s.degats?.sansSuite ? REPARER.map((x) => Math.min(x, PREMIERE)) : REPARER;
+  return { ...v, arret: a, passent, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
+}
+/** Ce qui coûte le moins en tout, pièges et réparations ensemble, en plus de ce qui est posé : { pieges, prix, reste }. pieges vide : autant laisser venir. reste : les réparations qui resteraient. */
+export function conseil(s) {
+  const la = poses(s), noms = Object.keys(PIEGES), essais = [[]];
+  for (let i = 0; i < essais.length; i++) if (essais[i].length + la.length < PIEGES_MAX) for (const p of noms.slice(noms.indexOf(essais[i].at(-1) || noms[0]))) essais.push([...essais[i], p]);
+  return essais.map((pieges) => ({ pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), reste: prevision(s, [...la, ...pieges]).cout }))
+    .sort((a, b) => a.prix + a.reste - b.prix - b.reste || a.pieges.length - b.pieges.length)[0];
+}
+/** Ce qu'une vague ordinaire laisserait passer sans piège. id : après avoir fini le prochain niveau de ce bâtiment. */
+export const debord = (s, id = null) => {
+  const b = id ? { ...s.batiments, [id]: (s.batiments[id] || 0) + 1 } : s.batiments;
+  return Math.max(0, Math.round(taille(b)) - arret({ ...s, batiments: b }));
+};
+export const jours = (a, b) => nombre(b) - nombre(a);

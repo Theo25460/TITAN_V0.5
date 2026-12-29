@@ -379,7 +379,7 @@ test("laisser faire : le délai et le prix annoncés sont ceux qu'on trouve ensu
 test("les phrases : l'écran prévient avant que le rempart ne devienne trop faible", () => {
   const s = { ...nouvelle({ ouvert: DEBUT }), batiments: { tour: 1, auberge: 1, forge: 0, ecurie: 1, renard: 1 } };
   assert.equal(P.rempart(s), null);
-  assert.equal(P.rempart(s, "marche"), "Si tu bâtis le marché d'abord, ton rempart deviendra trop faible : même la bonne défense laissera passer un dégât ; le monter au niveau 1 coûte 110 pièces.");
+  assert.equal(P.rempart(s, "marche"), "Si tu bâtis le marché d'abord, ton rempart deviendra trop faible : une vague d'ombres laissera un dégât ; le monter au niveau 1 coûte 110 pièces.");
   assert.equal(P.rempart(s, "remparts"), null);
   // Elle dit vrai : l'attaque du lendemain, bien défendue, abîme le village averti et pas l'autre.
   for (const [b, crans] of [[s.batiments, false], [{ ...s.batiments, marche: 1 }, true]]) assert.equal(R.resoudre({ batiments: b, faible: "eau", defenses: ["eau"] }).crans > 0, crans);

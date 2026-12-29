@@ -1,7 +1,11 @@
-/* Les phrases des étapes, avec les vrais nombres. Les autres (réparer, malus, caravane) restent dans ../economie/phrases.mjs. */
+/* Les phrases des étapes, des vagues et de l'arrêt, avec les vrais nombres. Tout réparer et réparer une chose restent dans ../economie/phrases.mjs ; laisserFaire, signerPacte et malus sont ici. */
 import { NOMS as HUIT } from "../economie/phrases.mjs";
+import { note } from "../economie/partie.mjs";
+import { CLOTURE, prixPlusTard } from "../economie/regles.mjs";
+import { MALUS } from "../economie/malus.mjs";
 import { empeche, etapesEnMain, ouvert, prochain } from "./partie.mjs";
-import { NIVEAUX_AVANT, OUVRE, niveaux } from "./regles.mjs";
+import { DETTE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } from "./regles.mjs";
+import { conseil, debord, poses, prevision } from "./vagues.mjs";
 import { HABITANTS } from "./habitants.mjs";
 
 export const NOMS = Object.freeze({ ...HUIT, four: "le four", moulin: "le moulin", scene: "la petite scène" });
@@ -20,5 +24,56 @@ export function attend(s, id, jour) {
   if (non === "PIECES") return `Il manque ${pieces(prochain(s, id).prix - s.pieces)}. Ça attendra.`;
   if (non === "TROP_TOT" && !(s.batiments[id] || ouvert(s, id))) return o.habitant ? `${grand(NOMS[id])} attend l’arrivée de quelqu’un : ${HABITANTS[o.habitant].metier}.` : `${grand(NOMS[id])} viendra après ${NOMS[o.batiment]}.`;
   if (non === "TROP_TOT") { const n = NIVEAUX_AVANT[s.batiments[id]] - niveaux(s.batiments); return `Encore ${n} niveau${n > 1 ? "x" : ""} à finir ailleurs, et ce sera possible.`; }
-  return { FINI: "C’est fini, et c’est beau.", PAUSE: "Le village est en pause.", ABIME: "On répare d’abord.", ATTAQUE: "Un Effacé est là. On regarde d’abord.", BOUGER: "La prochaine étape viendra un jour où tu bouges." }[non] || "";
+  return { FINI: "C’est fini, et c’est beau.", PAUSE: "Le village est en pause.", ABIME: "On répare d’abord.", ATTAQUE: "Les ombres sont là. On va d’abord au refuge.", BOUGER: "La prochaine étape viendra un jour où tu bouges." }[non] || "";
 }
+
+/* ---------------------------------------------------------------- les vagues d'ombres */
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LETTRES = ["", "Une chose", "Deux choses", "Trois choses"];
+const date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`, ombres = (n) => `${n} ombre${n > 1 ? "s" : ""}`, liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0]);
+export const NOMS_PIEGES = Object.freeze({ lanternes: "des lanternes", clochettes: "des clochettes", braises: "des braises" });
+/** La vague annoncée. */
+export const approche = (s) => { const v = prevision(s); return `${grand(ombres(v.ombres))} sortiront du brouillard le ${date(s.attaque.arrive)}.${v.grande ? " Une grande ombre les mène." : ""}`; };
+/** La prévision, à montrer dès l'annonce. Elle dit toujours vrai, avec les pièges déjà posés. */
+export function prevue(s) {
+  const v = prevision(s), n = v.choses.length, avec = poses(s).length > 0;
+  if (!v.passent) return avec ? "La lumière de la tour et tes pièges suffiront." : "La tour et le rempart suffiront, sans piège.";
+  return `La vague est trop forte pour le village.${n ? ` ${LETTRES[n]} ser${n > 1 ? "ont" : "a"} à réparer, pour ${pieces(v.cout)}.` : ""}`;
+}
+/** Un piège et son prix, avant l'appui. */
+export const piege = (id) => `${grand(NOMS_PIEGES[id])} : ${pieces(PIEGES[id].prix)}. Les ombres ralentissent, et la tour a plus de temps.`;
+/** Ce qui coûte le moins, ou null quand il n'y a rien à acheter. Jamais un ordre. */
+export function conseiller(s) {
+  const c = conseil(s), L = Object.entries(c.pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})).map(([p, n]) => `${["", "", "deux fois ", "trois fois "][n]}${NOMS_PIEGES[p]}`);
+  return L.length ? `Le moins cher : ${liste(L)}, pour ${pieces(c.prix)}. ${c.reste ? "Il restera un peu à réparer." : "Rien ne passerait."}` : null;
+}
+/** L'avertissement, sur la page du village et avant de bâtir autre chose. null : rien à dire. id : ce que la personne s'apprête à monter. */
+export function fragile(s, id = null) {
+  const n = debord(s, id);
+  if (!n) return null;
+  return `${id && !debord(s) ? `Après ${NOMS[id]}, une vague ordinaire passera.` : "Une vague ordinaire passe déjà."} La tour ou le rempart l’arrêteraient.`;
+}
+/** Après la vague. e : l'événement de « regarder ». */
+export function apres(e) {
+  if (!e.passent) return `Les ombres sont reparties dans le brouillard. Rien n’est cassé. ${grand(pieces(e.n))} pour le village.`;
+  return `Tout le monde est sorti du refuge.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sont" : "est"} à réparer.` : " Rien de plus n’est cassé."}`;
+}
+/** Laisser faire : gratuit. Finir plus tard coûte le prix d'une réparation, une seule fois par bâtiment. */
+export function laisserFaire(s) {
+  const n = s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0), k = s.degats.choses.length;
+  return `Laisser faire les habitants : gratuit. ${k > 1 ? "Ils réparent une chose par semaine où tu bouges." : "Ce sera fait la prochaine semaine où tu bouges."}${n ? ` Avant le niveau suivant, il restera ${pieces(n)} à payer.` : ""}`;
+}
+export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si une vague vient.`;
+export function malus(s) {
+  const m = s.malus, fin = m && date(m.fin);
+  if (!m) return null;
+  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l’avantage de son dernier niveau jusqu’au ${fin}. Finir ses réparations le rend tout de suite, pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
+  return `Le pacte tient jusqu’au ${fin}. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
+}
+export const RENSEIGNEMENT = "Un renseignement : la route de la prochaine vague. Des lanternes l’attendent déjà.";
+
+/* ---------------------------------------------------------------- l'arrêt : pause ou blessure */
+/** Avant l'appui, toujours en entier : ce qui s'arrête, et pour combien de temps. */
+export const avantArret = () => `Le village s’arrête avec toi. Aucune ombre ne vient, et rien ne se perd. Les pièces s’arrêtent aussi, ${SANS_PIECES} jours au moins. Pour quelques jours de repos, pas besoin d’appuyer.`;
+export const arrete = () => "Le village t’attend. Prends le temps qu’il faut.";
+/** Au retour. e : l'événement de « reprendre ». jour : aujourd'hui. */
+export const rouvert = (e, jour) => (e.vague ? `Le village reprend. ${e.pieces > jour ? `Les pièces reviennent le ${date(e.pieces)}. ` : ""}Aucune ombre avant le ${date(e.vague)}.` : "Le village reprend. Rien n’a changé.");
