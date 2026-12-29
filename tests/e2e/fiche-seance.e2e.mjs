@@ -97,7 +97,14 @@ test("PRO-19, PRO-20 : Partager et le menu sont visibles à l'ouverture, « Refa
     try {
       await pose(page);
       const haut = [page.locator('[data-action="partager"]'), page.locator('[data-action="menu"]')];
-      for (const b of haut) { const r = await b.boundingBox(); assert.ok(r.y >= 0 && r.y + r.height < 200, `${width} px : ${r.y}`); assert.ok(r.x > (width < 1100 ? width / 2 : width * 0.6)); }
+      // F39 (changé exprès, avis du 28/12) : sur ordinateur, ils ne couvrent plus l'image. Ils sont sur la ligne du titre, à sa droite, dans la fenêtre.
+      const titre = await fiche(page).locator("h1, h2").first().boundingBox();
+      for (const b of haut) {
+        const r = await b.boundingBox();
+        assert.ok(r.x > (width < 1100 ? width / 2 : width * 0.6), `${width} px : ${r.x}`);
+        if (width < 1100) assert.ok(r.y >= 0 && r.y + r.height < 200, `${width} px : ${r.y}`);
+        else { assert.ok(r.y >= 0 && r.y + r.height <= height, `${width} px : ${r.y}`); assert.ok(Math.abs(r.y + r.height / 2 - titre.y - titre.height / 2) < 30 && r.x >= titre.x + titre.width - 1, JSON.stringify({ r, titre })); }
+      }
       assert.equal(await fiche(page).locator(".bt").count(), 1);
       assert.equal(plat(await fiche(page).locator(".bt").innerText()), "Refaire cette séance");
       const r = await releve(page);

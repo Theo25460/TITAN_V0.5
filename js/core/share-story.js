@@ -178,7 +178,7 @@
   function beaten(model) {
     if (model.record) { const [now, before] = model.record.clock || []; return { title: recordTitle(model.record.label), value: now || model.record.value, previous: before || model.record.previous }; }
     const m = model.kind === "achievement" && model.tone === "amber" && model.hero && /^avant : (.+)$/.exec(model.progress || "");
-    return m ? { title: recordTitle(model.title), value: model.hero.value, previous: m[1] } : null;
+    return m ? { title: recordTitle(model.title), value: (model.clock || [])[0] || model.hero.value, previous: (model.clock || [])[1] || m[1] } : null;
   }
 
   /** @param {any} o @param {{ name: boolean, date: boolean }} opt */
@@ -229,7 +229,7 @@
   }
 
   /** The card of a success: a personal record or a milestone.
-      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, progress?, date, name }.
+      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, clock?, progress?, date, name }. clock: a time and the one it beat, « 27:10 ».
       @param {any} input @param {unknown} [rawOptions] */
   function achievement(input, rawOptions) {
     /** @type {any} */
@@ -250,6 +250,7 @@
       facts: [],
       record: null,
       progress,
+      ...(value && Array.isArray(o.clock) && o.clock[0] ? { clock: o.clock.slice(0, 2).map((/** @type {unknown} */ x) => (measured(x) ? clip(x, LIMITS.value) : "")) } : {}),
       route: null,
       week: null,
       historical: false,
@@ -402,7 +403,7 @@
     if (s === "champ") {
       // F39: a record keeps the ground of an ordinary session. Its value is the large figure; what it beat is the one amber line, under it.
       const field = C.cyan, ink = C.cyanInk, record = model.tone === "amber";
-      const soft = alpha(ink, 0.8), won = beaten(model), hero = won ? { value: won.value, label: "", ...splitUnit(won.value) } : model.hero;
+      const soft = alpha(ink, 0.8), won = beaten(model), big = won ? won.value : (model.clock || [])[0], hero = big ? { value: big, label: "", ...splitUnit(big) } : model.hero;
       // The name of the record already says its distance, and its value is the large figure: neither is written twice.
       const told = won && model.kind === "session" ? [[model.hero?.label, model.hero?.value], ...model.facts].filter(([, v]) => v && v !== won.value && v !== model.record.value && !won.title.endsWith(` ${v}`)) : model.facts;
       // Ground first, bottom-up: footer, week, record, facts. The field takes the rest of the height.

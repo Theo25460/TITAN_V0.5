@@ -201,6 +201,12 @@ test("F39: a record keeps the ground of an ordinary session; its value is the la
   const seul = S.layout(S.achievement({ type: "record", title: "Charge maximale", value: "120 kg", sport: "Musculation", previous: "115 kg" }), "champ").ops;
   assert.deepEqual(seul.filter((o) => o.color === AMBRE).map((o) => o.text), ["115 kg avant"]);
   assert.ok(seul.some((o) => o.text === "Musculation"), "the sport stays above its name");
+  // Depuis la page Records aussi, un temps est le grand chiffre du « Champ » ; « Feuille » et « Carnet » gardent son écriture entière.
+  const temps = { type: "record", title: "5 km", value: "27 min 10 s", sport: "Course à pied", previous: "28 min", clock: ["27:10", "28:00"] };
+  const champ = S.layout(S.achievement(temps), "champ").ops.map((o) => o.text);
+  assert.ok(champ.includes("Record sur 5 km") && champ.includes("27:10") && champ.includes("28:00 avant"), champ.join(" | "));
+  assert.ok(S.layout(S.achievement({ ...temps, previous: null, clock: ["27:10", null] }), "champ").ops.some((o) => o.text === "27:10"));
+  for (const style of ["feuille", "carnet"]) assert.deepEqual(S.layout(S.achievement(temps), style).ops, S.layout(S.achievement({ ...temps, clock: undefined }), style).ops, style);
   assert.ok(S.layout(S.achievement({ type: "milestone", title: "Ma 100e séance", value: "100" }), "champ").ops.every((o) => o.color !== AMBRE));
 });
 

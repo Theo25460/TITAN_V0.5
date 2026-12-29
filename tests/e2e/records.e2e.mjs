@@ -131,13 +131,14 @@ test("Partager : une image, une carte ou ses amis, toujours avec la marque affic
     await page.waitForFunction(() => window.envois.length === 1);
     let [nom, o] = (await page.evaluate(() => window.envois))[0];
     assert.equal(nom, "TitanStory"); assert.equal(plat(o.input.value), "15,8 km"); assert.equal(plat(o.input.previous), "14,2 km");
-    // F7 : le sommet du record est peint sur l'image, puis sur la carte.
-    await feuille(page).waitFor(); await page.waitForFunction(() => window.sommets.includes(1920)); await page.keyboard.press("Escape");
+    // F7 : le sommet du record est peint sur la carte. F39 (changé exprès, avis du 28/12) : l'image « Champ » d'un record est celle d'une séance
+    // ordinaire, sans sommet ; le record y est le grand chiffre (tests/share-story.test.mjs).
+    await feuille(page).waitFor(); await page.waitForFunction(() => document.querySelector("dialog[open] .st-preview img")?.naturalWidth > 0); await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && document.activeElement?.hasAttribute("data-partager"));
     await partir("carte");
     await page.waitForFunction(() => document.querySelector("dialog[open] .cd-preview img")?.naturalWidth > 0);
     [nom, o] = (await page.evaluate(() => window.envois))[1];
-    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(plat(o.detail), "avant : 14,2 km");
+    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(o.rec.previous.value, 14.2); assert.equal(plat(o.detail), "avant : 14,2 km");
     assert.ok((await page.evaluate(() => window.sommets)).includes(1350), "le sommet est sur la carte");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));

@@ -121,11 +121,12 @@
   const cle = (r) => (r ? JSON.stringify([r.id, r.valeur, r.avant?.valeur, X().idOf(r.log), r.log.syncStatus]) : "");
   function partager() {
     const r = montree, c = vu, avant = r.avant ? M.ecrire(r, r.avant.valeur) : "", ecrit = M.ecrire(r, r.valeur), sport = SP().label(r.sport), nom = r.kind === "climbing" ? M.nom(r) : r.nom;
+    const rec = r.avant ? { id: r.id, kind: r.kind, sens: r.sens, perso: r.perso, log: r.log, previous: { kind: r.kind, value: r.avant.valeur, log: r.avant.log } } : null;
     const actuelle = () => encore(c) && cle(montree) === cle(r);
     const retour = () => { if (encore(c) && !document.querySelector("dialog[open]") && document.activeElement === document.body) /** @type {HTMLElement | null} */ (page.querySelector("[data-partager]"))?.focus({ preventScroll: true }); };
     const apres = (f) => { if (f?.open) f.addEventListener("close", () => setTimeout(retour, 0), { once: true }); else retour(); };
     const FAIRE = {
-      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
+      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, ...(r.kind === "time" ? { clock: [root.TitanFormat.clock(r.valeur), r.avant ? root.TitanFormat.clock(r.avant.valeur) : null] } : {}), date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
       carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r), rec,
         name: root.TitanCard.userName(), filename: "titan-record", isCurrent: actuelle }).then(apres),
       amis: () => root.TitanShare.open({ kind: "record", title: `${sport} : ${V.minuscule(nom)} ${ecrit}`, detail: avant ? T("marque.avantImage", { valeur: avant }) : "", sport: r.sport, logId: r.log.syncStatus === "confirmed" ? r.log.id : null }).then(retour),

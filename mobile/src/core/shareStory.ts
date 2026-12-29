@@ -46,6 +46,8 @@ export type AchievementStoryInput = {
   sportId?: string | null;
   /** The previous value of a record (null: a first mark). */
   previous?: string | null;
+  /** A time and the one it beat, « 27:10 »: the large figure of « Champ ». */
+  clock?: [string, string | null];
   progress?: string | null;
   date?: string | null;
   name?: string | null;
@@ -269,6 +271,7 @@ export function recordStory(r: RecordEntry, { previous, name }: { previous?: num
     sport: Sports.label(r.sport),
     sportId: r.sport,
     previous: previous === undefined || previous === null ? null : text(previous),
+    ...(r.kind === "time" ? { clock: [Format.clock(r.value), typeof previous === "number" ? Format.clock(previous) : null] as [string, string | null] } : {}),
     date: r.log.date,
     name: name ?? null,
   };
