@@ -97,6 +97,25 @@ Au nord du puits, tourné vers la place : x 7,6 ; z 14,2 ; angle 0,1 ; base 0,07
 - `peser`, `compter` et `auner` se font au même comptoir : montrer `pieces` ou `etoffe` à la place de `poids`.
 - L'arbre en (12,8 ; 11,6) cache la fontaine : le déplacer aiderait. Les aperçus sont pris sans lui.
 
+## L'arbre à souvenirs
+
+Au nord de la place, derrière le feu : x 2,4 ; z 6,4 ; base 0,363. Le creux regarde le feu et la caméra, vers z négatif. Changer de place : une ligne, `NEUFS` dans `atelier/commun.py`, puis refaire.
+
+- Fichiers : `arbre-N.glb` (bois, banc, pierres : format des bâtiments), `arbre-N-feuilles.bin` (cartes de feuillage), `arbre.mjs` (tout ce qu'il faut pour le brancher), `arbre-donnees.mjs` (écrit par l'outil).
+- Quatre tailles, `taille(jour)` : 1 au premier jour, 2 à 120 jours, 3 à 330, 4 à 560. Une grosse branche de plus à chaque fois, le banc s'allonge, les fruits viennent à la troisième ; à la quatrième, quelqu'un a étayé la branche basse.
+- Trois états, `etat(souvenirs)` : 5, 14 puis 30 lueurs dans le feuillage, à partir de 0, 5 et 12 souvenirs. Le creux s'éclaire avec elles. `regler({ lueurs })` prend un nombre à virgule : le faire monter doucement fait naître les lueurs une à une.
+- Le soir : `regler({ soir })` de 0 à 1, et `lampe(taille, etat)` à ajouter aux lampes de `Soir.poser`.
+- Quelqu'un passe derrière, ou une vague arrive : `regler({ efface })` de 0 à 1. Feuilles, fruits et lueurs s'en vont ; le tronc, le banc et le creux restent.
+- La plongée : `entree(taille)` donne trois plans pour `Vue.filmer`. Pendant le dernier, `regler({ plonge })` de 0 à 1 : la lumière couvre l'image, l'intérieur prend la suite.
+- S'asseoir : `BANC`, quatre places, geste `assis`, dos au tronc.
+- Retirer les herbes hautes à moins de 1,7 m du pied et à moins de 0,8 m de (2,4 ; 4,7).
+- Les triangles, tout compris, taille 4 : environ 3 400 de près, 1 100 de loin. Trois appels de dessin.
+
+```js
+const octets = await brut("../../village-batiments/arbre-4-feuilles.bin");
+const h = habiller(T, L, im, 4, octets); m.scene.add(h.feuilles, h.lueurs); m.porteurs.push(h.feuilles);
+```
+
 ## Brancher
 
 - Étapes : `ETAPES[n].pose[k]` est la pose après k journées. Au début des travaux du niveau 2 ou 3, remplacer la forme par la nouvelle à la pose .10 : rien ne bouge, les pièces déjà là ont le tour 0. Deux détails s'en vont à ce moment : au niveau 3 des remparts, les pieux que le mur cachait ; au niveau 3 de l'écurie, les quatre pierres posées sur les planches.

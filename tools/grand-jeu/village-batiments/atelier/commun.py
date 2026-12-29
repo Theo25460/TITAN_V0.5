@@ -174,13 +174,13 @@ def ecrire(nom, site, m, trou=None, suite=''):
         return False
     for i, f in enumerate(m.F):
         q = V[f]; n = sum(np.cross(q[k] - q[0], q[(k + 1) % len(f)] - q[0]) for k in range(len(f))); l = np.linalg.norm(n)
-        if l > 1e-7 and (i in m.nappes or (YEUX @ (n / l)).max() > .03) and vue(i, n / l): K.append(i)
+        if l > 1e-7 and (i in getattr(m, 'garde', ()) or (i in m.nappes or (YEUX @ (n / l)).max() > .03) and vue(i, n / l)): K.append(i)
     m.U = [u if max(abs(c) for q in u for c in q) < 20 else [tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]      # l'image se répète : on la ramène près de zéro
     m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in K] for L in (m.F, m.G, m.U, m.m, m.lisse)); n = W.ecrire(site + nom[-2:], m, ao); f = os.path.join(W.T, 'batiments'); os.makedirs(f, exist_ok=True); os.replace(os.path.join(W.T, site + nom[-2:] + '.glb'), os.path.join(f, nom + suite + '.glb')); return n
 
 
 # les bâtiments que le plan du jeu ne connaît pas encore : x, z, angle. Leur sol n'est pas aplani, ils suivent le terrain ; la base est la hauteur du sol au milieu.
-NEUFS = dict(marche=(7.6, 14.2, .10), taniere=(-4.7, -12.8, .05), scene=(-8.2, 1.2, -.25), four=(-12.8, 1.6, .10), moulin=(4.8, 30.4, .0))
+NEUFS = dict(marche=(7.6, 14.2, .10), taniere=(-4.7, -12.8, .05), scene=(-8.2, 1.2, -.25), four=(-12.8, 1.6, .10), moulin=(4.8, 30.4, .0), arbre=(2.4, 6.4, .0))
 def ou_base(site): return (NEUFS[site], float(W.hauteur(*NEUFS[site][:2]))) if site in NEUFS else (W.SITES[site], W.base(site))
 
 
