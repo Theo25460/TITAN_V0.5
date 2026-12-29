@@ -15,24 +15,28 @@ export const SORTIE = "sql/tests/300_village_parity.sql";
 
 /** Un hasard rejouable. */
 export const hasard = (graine) => { let n = 0; return () => V.tirage(graine * 7919 + 13, n++); };
-/** Les manières de jouer. jours : combien de jours actifs par semaine. soin : la part des gestes sensés. defend : la part des bonnes défenses. */
+/** Les manières de jouer. jours : combien de jours actifs par semaine. soin : la part des gestes sensés. defend : la part des vagues trop fortes où elle pose des pièges. */
 const PROFILS = [
-  { nom: "régulier", jours: 3, soin: 0.95, defend: 0.7 }, { nom: "assidu", jours: 6, soin: 0.95, defend: 0.9 }, { nom: "rare", jours: 1, soin: 0.9, defend: 0.3 }, { nom: "désordre", jours: 4, soin: 0.35, defend: 0.4 },
-  { nom: "absences", jours: 3, soin: 0.9, defend: 0.5, trous: true }, { nom: "jamais de paiement", jours: 4, soin: 0.95, defend: 0, avare: true },
+  { nom: "régulier", jours: 3, soin: 0.95, defend: 0.7, repos: 0.05 }, { nom: "assidu", jours: 6, soin: 0.95, defend: 0.9, repos: 0.6 }, { nom: "rare", jours: 1, soin: 0.9, defend: 0.3, repos: 0.15 }, { nom: "désordre", jours: 4, soin: 0.35, defend: 0.4, repos: 0.3 },
+  { nom: "absences", jours: 3, soin: 0.9, defend: 0.5, repos: 0.03, trous: true }, { nom: "jamais de paiement", jours: 4, soin: 0.95, defend: 0, repos: 0.1, avare: true },
 ];
-const BETISES = [{}, { v: "voler" }, { v: 3 }, { v: null }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: 4 }, { v: "batir", id: "tour", de: 1 }, { v: "visite", id: "tour" }, { v: "regarder" }, { v: "regarder", defenses: "bruit" }, { v: "regarder", defenses: ["feu"] },
-  { v: "regarder", defenses: ["bruit", "eau", "corde"] }, { v: "reparer", id: null }, { v: "reparer", id: "four" }, { v: "finir" }, { v: "finir", id: "cloture" }, { v: "acheter", style: "cos_card_chalk" }, { v: "acheter" }, { v: "rendre", style: "cape-99" }, { v: "vivre" }, { v: "vivre", id: "isaure-9" },
+const BETISES = [{}, { v: "voler" }, { v: 3 }, { v: null }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: 4 }, { v: "batir", id: "tour", de: 1 }, { v: "visite", id: "tour" }, { v: "regarder", defenses: ["bruit"] }, { v: "poser" }, { v: "poser", piege: "filet" }, { v: "poser", piege: ["lanternes"] },
+  { v: "poser", id: "lanternes" }, { v: "retirer", piege: "braises" }, { v: "retirer", piege: "constructor" }, { v: "reparer", id: null }, { v: "reparer", id: "four" }, { v: "finir" }, { v: "finir", id: "cloture" }, { v: "acheter", style: "cos_card_chalk" }, { v: "acheter" }, { v: "rendre", style: "cape-99" }, { v: "vivre" }, { v: "vivre", id: "isaure-9" },
   { v: "vivre", id: "constructor" }, { v: "partir" }, { v: "choisir", quoi: "planches" }, { v: "accueillir" }, { v: "constructor" }, { v: "batir", id: "constructor" }];
-const STYLES = Object.keys(V.STYLES).filter((x) => !Object.hasOwn(V.ATELIER, x));
+const PIEGES = Object.keys(V.PIEGES), STYLES = Object.keys(V.STYLES).filter((x) => !Object.hasOwn(V.ATELIER, x));
 
 /** Ce que ferait la personne maintenant. */
 function geste(s, de, p) {
   const pris = (l) => l[Math.floor(de() * l.length)], jour = s.jour, n = de();
   if (n > 0.995) return pris(BETISES);
-  if (n > p.soin) return pris([{ v: "batir", id: pris(Object.keys(V.BATIMENTS)) }, { v: "annuler" }, { v: "regarder", defenses: [pris(V.FAIBLESSES), pris(V.FAIBLESSES)] }, { v: "reparer" }, { v: "reparer", id: pris(["cloture", "tour", "auberge", "remparts"]) }, { v: "laisser" }, { v: "finir", id: pris(Object.keys(V.BATIMENTS)) },
+  if (n > p.soin) return pris([{ v: "batir", id: pris(Object.keys(V.BATIMENTS)) }, { v: "annuler" }, { v: "regarder" }, { v: "poser", piege: pris(PIEGES) }, { v: "retirer", piege: pris(PIEGES) }, { v: "reparer" }, { v: "reparer", id: pris(["cloture", "tour", "auberge", "remparts"]) }, { v: "laisser" }, { v: "finir", id: pris(Object.keys(V.BATIMENTS)) },
     { v: "vivre", id: pris(MOMENTS).id }, { v: "accepter" }, { v: "refuser" }, { v: "acheter", style: pris(STYLES) }, { v: "rendre", style: pris([...Object.keys(s.styles), ...s.rendus, pris(STYLES)]) }, { v: "lever" }, { v: "pactiser" }, { v: s.pause ? "reprendre" : "pause" }, { v: "reprendre" }, pris(BETISES)]);
-  if (s.pause) return de() < 0.15 ? { v: "reprendre" } : null;
-  if (s.attaque.arrive && s.attaque.arrive <= jour) return { v: "regarder", defenses: de() < p.defend ? [V.approche(s).faible] : [pris(V.FAIBLESSES), pris(V.FAIBLESSES)].slice(0, 1 + Math.round(de())) };
+  // Au repos, on revient au bout d'un jour, d'une semaine ou de trois, et l'on dépense parfois ce qu'on a.
+  if (s.pause) return de() < p.repos ? { v: "reprendre" } : de() < 0.2 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : de() < 0.1 ? { v: "reparer" } : null;
+  if (s.attaque.arrive && s.attaque.arrive <= jour) return de() < 0.03 ? { v: "pause" } : { v: "regarder" };
+  if (s.attaque.arrive && V.prevision(s).passent && s.progres.pieges.length < 3 && de() < p.defend) return { v: "poser", piege: pris(PIEGES) };
+  if (s.progres.pieges.length && de() < 0.05) return { v: "retirer", piege: pris(s.progres.pieges) };
+  if (s.attaque.arrive && de() < 0.04) return { v: "pause" };
   if (s.degats && !p.avare) { const r = de(); if (r < 0.6) return { v: "reparer" }; if (r < 0.75) return { v: "reparer", id: pris(s.degats.choses) }; if (r < 0.9) return { v: "laisser" }; }
   if (s.degats && !s.degats.laisse) return { v: "laisser" };
   const m = V.M["progression/habitants.mjs"].momentPret(s, jour);
@@ -48,6 +52,18 @@ function geste(s, de, p) {
   return de() < 0.03 ? pris([{ v: "annuler" }, { v: "pause" }, { v: "lever" }]) : null;
 }
 
+/** Les gestes des quatre parties témoins de tools/grand-jeu/progression/temoins.json, 26 semaines chacune. La caravane est fermée dans TITAN : ses gestes sont refusés des deux côtés. */
+export function temoin({ graine, ouvert, seances, gestes }) {
+  const debut = { ouvert, graine, pieces: V.BIENVENUE, paye: ouvert }, coups = [], jours = seances.map((i) => ({ jour: cle(nombre(ouvert) + i), minutes: 45, cree: cle(nombre(ouvert) + i) }));
+  let s = V.nouvelle(debut), dites = 0;
+  for (const [i, x] of gestes) {
+    const jour = cle(nombre(ouvert) + i), plus = x ? [] : jours.slice(dites).filter((y) => y.jour <= jour), quoi = x || { j: jour, ...(plus.length && { plus }) };
+    try { const r = x ? V.agir(s, x) : V.avancer(s, jours.slice(0, dites += plus.length), jour); s = r.etat; coups.push([quoi, "ok", s.pieces, r.evenements]); }
+    catch (e) { if (!e.code) throw e; coups.push([quoi, e.code, s.pieces]); }
+  }
+  return { debut, coups, fin: s };
+}
+export const TEMOINS = JSON.parse(readFileSync(RACINE + "tools/grand-jeu/progression/temoins.json", "utf8"));
 /** Une partie : { debut, coups, fin }. Un coup : [ce qui arrive, « ok » ou le refus, pièces, événements]. Ce qui arrive : un jour { j, plus, moins }, ou un geste. */
 export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.length]) {
   const de = hasard(graine), ouvert = cle(nombre("2027-01-01") + Math.floor(de() * 500)), quand = de();
@@ -58,7 +74,7 @@ export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.le
   const noter = (quoi, faire) => { try { const r = faire(); s = r.etat; coups.push([quoi, "ok", s.pieces, r.evenements]); } catch (e) { if (!e.code) throw e; coups.push([quoi, e.code, s.pieces]); } };
   for (let d = 0; d < jours; d++) {
     const jour = cle(nombre(ouvert) + d), plus = [];
-    if (profil.trous && de() < 0.04) trou = 5 + Math.floor(de() * 25);
+    if (profil.trous && de() < 0.04) trou = de() < 0.04 ? 130 + Math.floor(de() * 60) : 5 + Math.floor(de() * 25); // parfois plus long que ce qui est relu
     if (trou-- > 0) continue;
     if (de() * 7 < profil.jours) for (let k = 0; k <= Math.floor(de() * 1.3); k++) plus.push({ jour, minutes: [4, 9.9, 9.95, 10, 25, 45, 200][Math.floor(de() * 7)] + (de() < 0.7 ? 20 : 0), cree: jour });
     // Une séance ancienne ajoutée aujourd'hui, une importée qui a été créée avant l'ouverture, et une retirée.
@@ -75,7 +91,7 @@ export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.le
   }
   return { debut, coups, fin: s };
 }
-export const parties = () => [...Array.from({ length: 12 }, (_, i) => partie(i + 1, 130)), partie(101, 560, PROFILS[1]), partie(102, 420, PROFILS[5]), partie(103, 420, PROFILS[4])];
+export const parties = () => [...Array.from({ length: 12 }, (_, i) => partie(i + 1, 130)), partie(101, 560, PROFILS[1]), partie(102, 420, PROFILS[5]), partie(103, 420, PROFILS[4]), ...TEMOINS.map(temoin)];
 
 export function essai(p = parties()) {
   const coups = p.reduce((t, x) => t + x.coups.length, 0), codes = [...new Set(p.flatMap((x) => x.coups.map((c) => c[1])))].sort();

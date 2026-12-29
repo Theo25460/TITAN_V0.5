@@ -1,6 +1,6 @@
 /* LE GRAND JEU, la progression : ce qui change par rapport à ../economie/regles.mjs, et rien d'autre. Branchée nulle part.
    Pur : ni page, ni réseau, ni horloge, ni hasard. Le pourquoi de chaque nombre est dans docs/human-design-iii/grand-jeu/progression.md. */
-import { BATIMENTS as HUIT } from "../economie/regles.mjs";
+import { BATIMENTS as HUIT, PLUS_TARD } from "../economie/regles.mjs";
 
 /* ---------------------------------------------------------------- bâtir */
 /** Un jour où l'on a bougé donne une étape de chantier : cinq par semaine au plus, comme les pièces. Elle ne se perd jamais. */
@@ -9,8 +9,9 @@ export const ETAPES_PETIT = 2;
 
 /** Les trois petits bâtiments : un seul niveau. Ils font vivre le village ; ils ne changent ni les pièces, ni les attaques. */
 export const PETITS = Object.freeze({ four: { prix: [320] }, moulin: { prix: [420] }, scene: { prix: [520] } });
-/** Les prix des huit grands ne bougent pas. */
-export const BATIMENTS = Object.freeze({ ...Object.fromEntries(Object.entries(HUIT).map(([id, b]) => [id, { prix: b.prix }])), ...PETITS });
+/** Les huit grands : le niveau 1 garde son prix ; les niveaux 2 et 3 coûtent 30 % de plus, à la dizaine (accord de Théo, 29/12/2026), pour que tout bâtir demande plus d'un an. */
+export const HAUSSE = 1.3;
+export const BATIMENTS = Object.freeze({ ...Object.fromEntries(Object.entries(HUIT).map(([id, b]) => [id, { prix: b.prix.map((x, i) => (i ? Math.round((x * HAUSSE) / 10) * 10 : x)) }])), ...PETITS });
 export const NIVEAUX_TOTAL = Object.values(BATIMENTS).reduce((t, b) => t + b.prix.length, 0);
 export const PRIX_TOTAL = Object.values(BATIMENTS).flatMap((b) => b.prix).reduce((a, b) => a + b, 0);
 
@@ -31,16 +32,39 @@ export function prixEtape(id, niveau, k) {
   return k < n ? part : prix - part * (n - 1);
 }
 
-/* ---------------------------------------------------------------- les Effacés */
-export const BOUGER = 3; // jours où l'on a bougé, au moins, entre deux (deux dans l'économie) : qui bouge moins en voit moins
-export const ECART = 10; // jours au moins entre deux
-export const FENETRE = 30, PAR_FENETRE = 2; // deux au plus en trente jours
-export const ABSENCE = 7; // au-delà de ce nombre de jours sans bouger, l'Effacé annoncé attend
+/* ---------------------------------------------------------------- les vagues d'ombres : le calcul est dans vagues.mjs */
+/** Une vague par semaine où l'on a bougé, jamais deux dans la même semaine du calendrier. La première vient après PREMIERE_ATTAQUE jours actifs (../economie). */
+export const PREAVIS = 2; // jours entre l'annonce et l'arrivée
+export const SOUFFLE = 4; // jours au moins entre une vague regardée et la suivante
+export const ABSENCE = 7; // au-delà de ce nombre de jours sans bouger, la vague annoncée attend
 export const REPIT = 2; // jours laissés au retour
-/** Réparer une clôture, un niveau 1, 2 ou 3. Deux fois moins d'attaques qu'avant : chacune compte davantage, et la part des gains reste la même. */
-export const REPARER = [80, 110, 190, 250];
-/** La première attaque qui abîme : une seule chose, à ce prix au plus, quel que soit le bâtiment. Laissée aux habitants, elle est remise à neuf sans rien à payer plus tard. */
+/** La taille suit les niveaux finis du village, jamais le sport ni le niveau TITAN : trois ombres jusqu'à trois niveaux, quarante quand tout est bâti.
+    courbe : sous 1, les vagues grossissent d'abord vite, puis de moins en moins. */
+export const OMBRES = Object.freeze({ debut: 3, fin: 40, des: 3, courbe: 0.6 });
+export const VARIE = 0.25; // une vague ordinaire fait jusqu'à un quart de plus ou de moins
+export const GRANDE_TOUTES = 4, GRANDE_FORCE = 2.3; // une fois sur quatre, une grande ombre : la vague pèse 2,3 fois plus
+/** Ce que le village arrête sans piège : le feu de la place, la tour et le rempart selon leur niveau. Finis, ils arrêtent à eux seuls les quarante ombres d'une vague ordinaire. */
+export const FEU = 3, TOUR = [0, 4, 12, 21], REMPART = [0, 3, 10, 16];
+/** Les pièges : un usage. Ils ralentissent les ombres, donc la tour a plus de temps. part : ce que le feu et la tour arrêtent en plus. */
+export const PIEGES = Object.freeze({ lanternes: { prix: 50, part: 0.4 }, clochettes: { prix: 85, part: 0.7 }, braises: { prix: 140, part: 1.1 } });
+export const PIEGES_MAX = 3; // par vague
+export const FORGE = [1, 1.1, 1.2, 1.3]; // la forge prépare de meilleurs pièges
+export const GAGNEE = 10; // pièces pour une vague arrêtée
+/** Au-delà de cette part de la vague passée au travers : une deuxième chose abîmée, puis une troisième, avec une grande ombre seulement. */
+export const DEUX = 0.4, TROIS = 0.6, A_REPARER_MAX = 3;
+/** Réparer une clôture, un niveau 1, 2 ou 3. */
+export const REPARER = [60, 100, 160, 300];
+/** Les habitants réparent seuls une chose par semaine où l'on a bougé, quel que soit son niveau : une vague par semaine ne doit pas les dépasser. */
+export const ENTRAIDE = [1, 1, 1, 1];
+/** Finir pour de bon ce qu'ils ont réparé, avant le niveau suivant : le prix d'une réparation, une seule fois par bâtiment, quel que soit le nombre de vagues. */
+export const DETTE = 1 / PLUS_TARD;
+/** La première vague qui abîme : une seule chose, à ce prix au plus. Laissée aux habitants, elle est remise à neuf sans rien à payer plus tard. */
 export const PREMIERE = 80;
+/** Le repos du village : le bouton « pause » et le bouton « blessure » font la même chose, et le village ne sait pas lequel. Ni vague, ni pièce ; les pièces déjà gagnées se dépensent.
+    SANS_PIECES : les pièces reviennent le jour du retour, mais jamais moins de cinq jours après l'appui. Avec moins, se reposer entre deux séances ne coûtait rien et faisait gagner jusqu'à
+    deux semaines sur soixante-quinze. Un vrai repos de cinq jours ou plus n'en voit rien.
+    La vague attendue recule une fois : tant de jours au moins après le retour des pièces, davantage après un repos de plus de LONG jours. */
+export const SANS_PIECES = 5, REPORT = 3, LONG = 14, REPORT_LONG = 7;
 
 /* ---------------------------------------------------------------- les habitants */
 /** Quand chacun arrive. jours : jours où l'on a bougé. semaine : la énième semaine où l'on a bougé. Les deux : la première des deux conditions remplie. avec : arrive le même jour. */

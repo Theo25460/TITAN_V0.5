@@ -53,10 +53,10 @@ export function brancher({ paquet, lancer }) {
   const P = Partie.prototype, I = Interface.prototype, avant = { commencer: P.commencer, voir: P.voir, construire: P.construire, annoncer: I.annoncer, apres: P.apres, montrer: P.montrer, aller: Vue.prototype.aller };
   const geste = (action) => dire("geste", { n: ++n, action });
   function presser() {
-    const g = S.ecran.geste, quoi = { choisir: "batir", defendre: "defendre", reparer: "reparer", seance: "seance" }[g.genre];
+    const g = S.ecran.geste, quoi = { choisir: "batir", seance: "seance" }[g.genre];
     J.p.sons.ouvrir();
     J.i.cacherDoigt();
-    if (quoi) dire("ouvrir", { quoi }); else geste(g.genre === "batir" ? { v: "batir", id: g.id } : { v: g.genre });
+    if (quoi) dire("ouvrir", { quoi }); else geste(g.genre === "batir" ? { v: "batir", id: g.id } : { v: g.genre === "defendre" ? "regarder" : g.genre });
   }
   Vue.prototype.aller = function (b, duree, fin) { return avant.aller.call(this, b, S.calme ? 0.01 : duree, fin); };
   Object.assign(P, {

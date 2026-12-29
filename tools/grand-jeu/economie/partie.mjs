@@ -14,9 +14,9 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif }) {
+export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif, entraide }) {
   return {
-    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), // tarif : une autre table de réparations que celle de regles.mjs
+    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), ...(entraide && { entraide: [...entraide] }), // d'autres tables que REPARER et ENTRAIDE de regles.mjs
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
     livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
     acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
@@ -111,7 +111,7 @@ export function avancer(etat, seances, jour, pas = []) {
 
 /** Les choses à réparer, de la moins chère à la plus chère. */
 const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments, s.tarif) - prixReparation(b, s.batiments, s.tarif));
-const attente = (s, choses) => Math.max(...choses.map((id) => ENTRAIDE[s.batiments[id] || 0]));
+const attente = (s, choses) => Math.max(...choses.map((id) => (s.entraide || ENTRAIDE)[s.batiments[id] || 0]));
 /** Enlève des choses réparées, payées ou non : le village rouvre, et les habitants passent à la suivante. Modifie l'état donné. */
 function retirer(s, ids) {
   const enCours = parPrix(s).at(-1), choses = s.degats.choses.filter((id, i, tous) => !ids.includes(id) || (id === CLOTURE && tous.indexOf(id) !== i));

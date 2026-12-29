@@ -7,7 +7,7 @@
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
   const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
   const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste";
-  const nom = (id) => T(`nom.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
+  const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
   const grand = (t) => t.charAt(0).toLocaleUpperCase("fr-FR") + t.slice(1), metier = (id) => grand(W().HABITANTS[id].metier);
   /** Dans la semaine qui vient, le nom du jour suffit. */
@@ -25,6 +25,8 @@
     return v && { ...v, vie: E().aVoir(), ecran: L().ecran(v.etat, v.jour, { moment: E().aVoir()?.moment }) };
   }
 
+  const presage = (a) => { const p = L().presage(a); return T(p.cle, p.n && { n: p.n }); };
+
   /* ---------- Jouer ---------- */
   const refusDit = (code) => T(code === "PIECES" ? "non.PIECES" : "non.autre");
   /** Joue un geste depuis la page. Rend ses événements, ou null : la raison est alors dite. */
@@ -35,7 +37,11 @@
   function raconter(evenements) {
     for (const e of evenements || []) {
       if (e.type === "batir") UI.message({ texte: e.fini && cadre?.dessine.includes(e.id) ? T("bati.leur", { le: T(`le.${e.id}`) }) : T(e.fini ? "bati.leve" : "bati.pose", { nom: nom(e.id), n: e.fini ? e.niveau : e.etape, de: e.sur }), action: annuler });
-      else if (e.type === "regarder") UI.message({ texte: e.crans ? T("defense.abime", { choses: liste(E().vue().etat.degats?.choses || []) }) : T("defense.gagne") });
+      else if (e.type === "regarder") UI.message({ texte: e.passent ? T("vague.abime", { choses: liste(E().vue().etat.degats?.choses || []) }) : e.n ? T("vague.gagnePieces", { n: e.n }) : T("vague.gagne") });
+      else if (e.type === "poser") UI.message({ texte: T("vague.pose", { nom: piege(e.piege) }), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "retirer", piege: e.piege })) } });
+      else if (e.type === "retirer") UI.message({ texte: T("vague.rendu") });
+      else if (e.type === "pause") UI.message({ texte: T("repos.pose"), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "reprendre" })) } });
+      else if (e.type === "reprendre") { const { jour } = E().vue(); UI.message({ texte: L().retour(e, jour).map((x) => T(x.cle, x.jour && { jour: jourProche(x.jour, jour) })).join(" ") }); }
       else if (["reparer", "finir"].includes(e.type)) UI.message({ texte: T("reparer.fait") });
       else if (e.type === "laisser") UI.message({ texte: T("reparer.laisse") });
       else if (e.type === "partir") UI.message({ texte: T("partir.fait") });
@@ -69,6 +75,7 @@
       ou: [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : "") : T("bati.fini")].filter(Boolean).join(", "),
       bouton: b.non === null ? T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }) : null,
       manque: b.non === null || !b.vers ? "" : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
+      alerte: b.fragile ? T("bati.fragile") : "",
     };
   }
   const FEUILLES = {
@@ -83,26 +90,29 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);
-      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}`;
+      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}`;
     }),
-    /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour » ou « reparer. » pour tout. */
+    /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {
-      const [v, id] = quoi.split("."), { ecran: x } = lire(), prix = v === "finir" ? x.finir.find((r) => r.id === id).prix : id ? x.degats.choses.find((c) => c.id === id).prix : x.degats.total;
+      const [v, id] = quoi.split("."), { ecran: x } = lire(), offre = v === "poser" && x.attaque?.offres.find((o) => o.id === id);
+      if (offre) return ouvrir("payer", piege(id), () => `<p class="t-titre">${ecrire(T("vague.plus", { n: offre.plus }))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - offre.prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: offre.prix }), attrs: { "data-vi": "poser", "data-id": id } })}</div>`);
+      const prix = v === "finir" ? x.finir.find((r) => r.id === id).prix : id ? x.degats.choses.find((c) => c.id === id).prix : x.degats.total;
       return ouvrir("payer", id ? nom(id) : T("reparer.tout"), () => `<p class="t-titre">${ecrire(T(v === "finir" ? "bati.finir" : "reparer.titre"))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: prix }), attrs: { "data-vi": v, ...(id && { "data-id": id }) } })}</div>`);
     },
-    defendre: () => ouvrir("defendre", T("defense.titre"), () => {
+    /** La vague annoncée : ce qui vient, ce que cela donnera, et trois pièges qui ne s'offrent que s'ils servent. Un piège se reprend à son prix. */
+    vague: () => ouvrir("vague", T("vague.titre"), () => {
       const { attaque: a } = lire().ecran;
-      if (!a?.la) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
-      const vu = a.indices.length < root.TitanVillageMoteur.FAIBLESSES.length;
-      return `<p class="t-texte">${ecrire(a.poses > 1 ? T("defense.poses", { n: a.poses }) : T("defense.phrase"))}</p><div class="vi-defenses" data-poses="${a.poses}">${root.TitanVillageMoteur.FAIBLESSES.map((f) => rangee({
-        titre: T(`defense.${f}`), detail: vu && a.indices.includes(f) ? T("defense.indice") : "", action: true, chevron: false, attrs: { "data-vi": "defense", "data-id": f, "aria-pressed": "false" },
-      })).join("")}</div>${a.poses > 1 ? bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "regarder" } }) : ""}`;
+      if (!a) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
+      const complet = a.offres.some((o) => o.non === "COMPLET"), conseil = a.conseil && T("vague.conseil", { pieges: a.conseil.pieges.map((id) => piege(id).toLocaleLowerCase("fr-FR")).join(", "), n: a.conseil.prix });
+      return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : conseil].filter(Boolean).join(" "))}</p><div>${complet ? "" : a.offres.map((o) => rangee({
+        titre: piege(o.id), detail: o.manque ? T("bati.manque", { n: o.manque }) : T("vague.plus", { n: o.plus }), complement: T("pieces", { n: o.prix }), action: !o.non, attrs: o.non ? {} : { "data-vi": "payer", "data-id": `poser.${o.id}` },
+      })).join("")}${a.pieges.map((id) => rangee({ titre: T("vague.reprendre", { nom: piege(id).toLocaleLowerCase("fr-FR") }), complement: T("pieces", { n: root.TitanVillageMoteur.PIEGES[id].prix }), action: true, chevron: false, attrs: { "data-vi": "retirer", "data-id": id } })).join("")}</div>`;
     }),
     reparer: () => ouvrir("reparer", T("reparer.titre"), () => {
       const { degats: d } = lire().ecran;
       if (!d) return `<p class="t-texte">${ecrire(T("reparer.fait"))}</p>`;
       const ligne = (titre, prix, manque, attrs) => rangee({ titre, detail: manque ? T("bati.manque", { n: manque }) : "", complement: T("pieces", { n: prix }), action: !manque, attrs: manque ? {} : { "data-vi": "payer", ...attrs } });
-      const suite = d.ferme ? T("reparer.ferme", { n: d.reste }) : T("reparer.ouvert");
+      const suite = `${T("reparer.ouvert")}${d.plusTard ? ` ${T("reparer.plusTard", { n: d.plusTard })}` : ""}`;
       return `<div>${d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-id": "reparer." }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-id": `reparer.${c.id}` })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
     }),
     gens: () => ouvrir("gens", T("rang.gens"), () => {
@@ -143,8 +153,7 @@
     switch (g.genre) {
       case "batir": return bloc(nom(g.id), g.sur > 1 ? T("bati.etape", { n: g.etape, de: g.sur }) : T(`sert.${g.id}`), bouton({ libelle: T(g.verbe, { le: T(`le.${g.id}`), n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
       case "choisir": return bloc(T("geste.choisir"), T("geste.choisirPhrase", { n: x.etapes }), bouton({ libelle: T("geste.choisirBouton"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }));
-      case "defendre": return bloc(T(x.attaque.geant ? "geste.defendreGeant" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "ouvrir", "data-id": "defendre" } }));
-      case "reparer": return bloc(T("geste.reparer"), T("geste.reparerPhrase"), bouton({ libelle: T("geste.reparerBouton"), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }));
+      case "defendre": return bloc(T(x.attaque.grande ? "geste.defendreGrande" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "regarder" } }));
       case "reprendre": return bloc(T("geste.reprendre"), T("geste.reprendrePhrase"), bouton({ libelle: T("geste.reprendreBouton"), attrs: { "data-vi": "reprendre" } }));
       default: return g.id ? bloc(T("geste.manque", { nom: nom(g.id) }), T("geste.manquePhrase", { n: g.manque }), seance()) : bloc(T("geste.seance"), T("geste.seancePhrase"), seance());
     }
@@ -152,13 +161,13 @@
   /** Ce qui a changé depuis la dernière fois : trois lignes au plus, dites une fois par visite. */
   function nouvellesDe(v) {
     const n = v.nouvelles, m = v.ecran.malus;
-    return [...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
-      m && ["arret", "rancune", "pacte"].includes(m.quoi) && T(`malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nom(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
+    return [v.ecran.sansPieces && T("repos.pieces", { jour: jourProche(v.ecran.sansPieces, v.jour) }), ...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
+      m && ["arret", "pacte"].includes(m.quoi) && T(`malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nom(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
   }
   function listeHtml(v) {
     const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
-      x.attaque && !x.attaque.la && rangee({ titre: T(x.attaque.geant ? "rang.approcheGeant" : "rang.approche", { jour: jourProche(x.attaque.arrive, v.jour) }), detail: T(x.attaque.indices.length < root.TitanVillageMoteur.FAIBLESSES.length ? "rang.approcheTour" : "rang.approcheSans"), attrs: { "data-approche": true } }),
-      x.degats && x.geste.genre !== "reparer" && l({ titre: T("reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }),
+      x.attaque && (!x.attaque.la || x.attaque.passent > 0 || x.attaque.pieges.length > 0) && l({ titre: x.attaque.la ? T("vague.titre") : T(x.attaque.grande ? "rang.approcheGrande" : "rang.approche", { jour: jourProche(x.attaque.arrive, v.jour) }), detail: presage(x.attaque), attrs: { "data-vi": "ouvrir", "data-id": "vague" } }),
+      x.degats && l({ titre: T("reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }),
       x.quete && (x.quete.etat === "offerte" ? l({ titre: T("rang.quete"), detail: T("quete.phrase", { n: x.quete.but }), attrs: { "data-vi": "ouvrir", "data-id": "quete" } }) : rangee({ titre: T("rang.quetePrise"), detail: T("rang.queteFait", { n: x.quete.fait, de: x.quete.but }) })),
       x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.dehorsDetail", { n: x.expedition.dehors[0] }) }) : "",
       x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
@@ -290,7 +299,7 @@
     else { UI.poser(zone, ""); poserCadre(zone); }
   }
 
-  const GESTES = { batir: (id) => ({ v: "batir", id }), finir: (id) => ({ v: "finir", id }), reparer: (id) => ({ v: "reparer", ...(id && { id }) }) };
+  const GESTES = { batir: (id) => ({ v: "batir", id }), finir: (id) => ({ v: "finir", id }), reparer: (id) => ({ v: "reparer", ...(id && { id }) }), poser: (piege) => ({ v: "poser", piege }), retirer: (piege) => ({ v: "retirer", piege }) };
   /** Rend vrai si le bouton est à nous. */
   function toucher(b) {
     const { vi, id } = b.dataset;
@@ -300,11 +309,6 @@
     else if (vi === "parler") parler(id);
     else if (vi === "basculer") basculer(id === "liste");
     else if (vi === "relire") void E().relire();
-    else if (vi === "defense") {
-      const zone = b.closest(".vi-defenses"), max = Number(zone.dataset.poses), pose = b.getAttribute("aria-pressed") === "true";
-      if (max === 1) depuisFeuille({ v: "regarder", defenses: [id] });
-      else if (pose || zone.querySelectorAll('[aria-pressed="true"]').length < max) b.setAttribute("aria-pressed", String(!pose));
-    } else if (vi === "regarder") depuisFeuille({ v: "regarder", defenses: [...feuille.d.querySelectorAll('[aria-pressed="true"]')].map((x) => x.dataset.id) });
     else depuisFeuille(GESTES[vi]?.(id) || { v: vi });
     return true;
   }

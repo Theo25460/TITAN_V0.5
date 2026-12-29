@@ -11,11 +11,11 @@ const RACINE = fileURLToPath(new URL("..", import.meta.url)), JEU = join(RACINE,
 
 /** Un module : ses entrées (nom public → source), et le nom global des modules déjà chargés dont il se sert. */
 export const MODULES = [
-  { fichier: "js/core/village-moteur.js", nom: "TitanVillageMoteur", quoi: "les règles et le calcul d'une partie", entrees: ["partage/partie.mjs", "progression/partie.mjs", "progression/regles.mjs", "progression/phrases.mjs", "economie/regles.mjs", "economie/phrases.mjs", "economie/partie.mjs", "partage/phrases.mjs"] },
+  { fichier: "js/core/village-moteur.js", nom: "TitanVillageMoteur", quoi: "les règles et le calcul d'une partie", entrees: ["partage/partie.mjs", "progression/partie.mjs", "progression/regles.mjs", "progression/vagues.mjs", "progression/phrases.mjs", "economie/regles.mjs", "economie/phrases.mjs", "economie/partie.mjs"] },
   { fichier: "js/core/village-vie.js", nom: "TitanVillageVie", quoi: "les habitants, les surprises, les fêtes et les saisons", avec: "TitanVillageMoteur", entrees: ["progression/visite.mjs", "progression/habitants.mjs", "progression/surprises.mjs"] },
   { fichier: "js/core/village-phrases.js", nom: "TitanVillagePhrases", quoi: "ce que disent les habitants quand on les touche", entrees: ["phrases/choisir.mjs", "phrases/depuis-titan.mjs"] },
 ];
-/** Ce que la source dit en une phrase trop longue pour l'application : partage/phrases.mjs le dit en phrases courtes. */
+/** Ce que la source dit en une phrase trop longue pour l'application : progression/phrases.mjs le dit en phrases courtes. */
 export const AILLEURS = { "economie/phrases.mjs": ["laisserFaire", "signerPacte", "malus"] };
 export const MIGRATION = "supabase/migrations/20270105370100_village.sql";
 const DEBUT = "-- BEGIN GENERATED SEED (tools/build-village.mjs)\n", FIN = "-- END GENERATED SEED";
@@ -89,23 +89,25 @@ export function regles() {
   const require = createRequire(import.meta.url);
   globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
   delete require.cache[require.resolve("../js/core/village-moteur.js")];
-  const V = require("../js/core/village-moteur.js"), E = V.M["economie/regles.mjs"], P = V.M["progression/regles.mjs"], H = V.M["progression/habitants.mjs"], K = V.M["economie/malus.mjs"], A = V.Atlas;
+  const V = require("../js/core/village-moteur.js"), E = V.M["economie/regles.mjs"], P = V.M["progression/regles.mjs"], H = V.M["progression/habitants.mjs"], K = V.M["economie/malus.mjs"], A = V.Atlas, W = V.M["progression/vagues.mjs"];
   const tous = E.etal, genres = Object.keys(E.STYLES).filter((x) => !Object.hasOwn(E.ATELIER, x));
   // L'ordre du marché, relu semaine par semaine dans le plus petit étal.
   const lundis = Array.from({ length: E.TOUR_COMPLET[1] }, (_, i) => E.cle(((i * 7) - 3))), tournants = lundis.flatMap((l) => tous(l, 1));
   return {
     version: V.REGLES, neuve: V.nouvelle({ ouvert: null, graine: 0, pieces: 0 }), gestes: V.GESTES, fermes: V.FERMES,
     elan: [0, 1, 2, 3, 4, 5].map((n) => A.elanDe(n)), parElan: E.PIECES_PAR_ELAN, accueil: A.ACCUEIL, retard: A.RETARD_JOURS, relecture: A.RELECTURE_JOURS, actif: A.ACTIF_MINUTES, joursMax: E.JOURS_MAX,
-    primes: { defense: E.PRIME_DEFENSE, quete: E.PRIME_QUETE, page: E.PRIME_PAGE },
+    primes: { vague: P.GAGNEE, quete: E.PRIME_QUETE, page: E.PRIME_PAGE },
     expedition: { jours: E.EXPEDITION_JOURS, partis: E.PARTIS, parPage: E.TROUVAILLES_PAR_PAGE, max: E.TROUVAILLES_MAX },
     grands: Object.keys(E.BATIMENTS),
     batiments: Object.entries(P.BATIMENTS).map(([id, b]) => ({ id, ouvre: P.OUVRE[id], etapes: b.prix.map((_, i) => Array.from({ length: P.etapesDe(id, i + 1) }, (_x, k) => P.prixEtape(id, i + 1, k + 1))) })),
     niveauxAvant: P.NIVEAUX_AVANT,
-    faiblesses: E.FAIBLESSES, effaces: E.EFFACES, geantToutes: E.GEANT_TOUTES, premiere: E.PREMIERE_ATTAQUE, entre: E.JOURS_ENTRE, bouger: P.BOUGER, ecartAttaques: E.ECART_ATTAQUES, ecart: P.ECART, fenetre: P.FENETRE, preavis: E.PREAVIS, absence: P.ABSENCE, repit: P.REPIT,
-    vie: E.VIE, vieHabitant: E.VIE_PAR_HABITANT, coup: [E.COUP_DEBUT, E.COUP_PAR_TRAVAIL, E.COUP_GEANT], traceGeant: E.TRACE_GEANT, arrete: E.ARRETE, poses: E.POSES,
-    reparer: P.REPARER, reparerPremiere: P.PREMIERE, remise: E.REMISE, entraide: E.ENTRAIDE, plusTard: E.PLUS_TARD, plusTardMax: E.PLUS_TARD_MAX,
+    premiere: E.PREMIERE_ATTAQUE, preavis: P.PREAVIS, souffle: P.SOUFFLE, absence: P.ABSENCE, repit: P.REPIT, sansPieces: P.SANS_PIECES, report: P.REPORT, long: P.LONG, reportLong: P.REPORT_LONG,
+    // La taille d'une vague pour 0, 1, 2… niveaux finis : le serveur la lit, sans refaire la puissance.
+    tailles: Array.from({ length: P.NIVEAUX_TOTAL + 1 }, (_, n) => W.taille({ tour: n })), ombres: [P.OMBRES.debut, P.OMBRES.fin], varie: P.VARIE, grande: { toutes: P.GRANDE_TOUTES, force: P.GRANDE_FORCE },
+    feu: P.FEU, tour: P.TOUR, rempart: P.REMPART, forge: P.FORGE, pieges: P.PIEGES, piegesMax: P.PIEGES_MAX, deux: P.DEUX, trois: P.TROIS, aReparerMax: P.A_REPARER_MAX,
+    reparer: P.REPARER, reparerPremiere: P.PREMIERE, remise: E.REMISE, plusTard: E.PLUS_TARD, dette: P.DETTE,
     queteEcart: E.QUETE_ECART, queteMax: E.QUETE_MAX, habitude: E.HABITUDE_SEMAINES,
-    malus: K.MALUS, semainesSans: K.SEMAINES_SANS,
+    malus: Object.fromEntries(V.PERMIS.map((x) => [x, K.MALUS[x]])), semainesSans: K.SEMAINES_SANS,
     styles: Object.fromEntries(genres.map((x) => [x, E.STYLES[x]])), etal: E.ETAL, tournants, rendre: E.RENDRE_JOURS,
     arrivees: P.ARRIVEES, moments: Object.fromEntries(P.ARRIVEES.map((a) => [a.id, H.HABITANTS[a.id].moments.map((m) => ({ avec: m.avec, ...(m.dernier && { dernier: true }) }))])), momentDebut: P.MOMENT_DEBUT, momentEcart: P.MOMENT_ECART, momentRepos: P.MOMENT_REPOS,
   };

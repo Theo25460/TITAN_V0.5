@@ -13,7 +13,6 @@
 .vi-geste > h2:focus { outline: none; }
 .vi-geste > .bt { margin-top: 8px; }
 .vi-gestes { display: grid; gap: 8px; margin-top: 16px; }
-.vi-defenses > .lig[aria-pressed="true"] { background: var(--creux); box-shadow: inset 3px 0 var(--espace); }
 /* Un message se pose au bas de l'écran : il n'y a pas de mission sous la carte. */
 body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); height: auto; align-items: end; }
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }

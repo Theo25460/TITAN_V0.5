@@ -1,5 +1,5 @@
 /* The words of the village, and what a screen shows of it. Same sentences as js/app/village.js on the website. */
-import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageEcran } from "../../core/village";
+import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageEcran, type VillageEvent, type VillageVague } from "../../core/village";
 import type { VueVillage } from "../../data/village";
 import { formatDate, getLocale, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -9,12 +9,14 @@ import type { MessageKey } from "../../i18n/messages";
    i18n-dynamic: "village.effet." — what a level brings (core/web/village-liste.js, effet)
    i18n-dynamic: "village.geste." — « Construire » for the first step, « Continuer » after
    i18n-dynamic: "village.sert." — what each building is for
-   i18n-dynamic: "village.defense." — the four defences
+   i18n-dynamic: "village.piege." — the three traps
+   i18n-dynamic: "village.vague." — what the wave will do (core/web/village-liste.js, presage)
+   i18n-dynamic: "village.repos." — what is said when the village is back (core/web/village-liste.js, retour)
    i18n-dynamic: "village.malus." — what holds for a while */
 const calcule = (cle: string, v?: Record<string, string | number>) => t(cle as MessageKey, v as { count: number });
 export const nomDe = (id: string) => calcule(`village.nom.${id}`);
 export const sert = (id: string) => calcule(`village.sert.${id}`);
-export const defense = (id: string) => calcule(`village.defense.${id}`);
+export const piege = (id: string) => calcule(`village.piege.${id}`);
 export const effet = (id: string, niveau: number) => calcule(`village.${VillageListe.effet(id, niveau)}`);
 export const construire = (id: string, verbe: string, prix: number) => calcule(`village.${verbe}`, { le: calcule(`village.le.${id}`), count: prix });
 export const metier = (id: string) => { const m = VillageVies.HABITANTS[id]!.metier; return m.charAt(0).toLocaleUpperCase("fr-FR") + m.slice(1); };
@@ -23,8 +25,13 @@ export const jourProche = (j: string, depuis: string) => (VillageMoteur.nombre(j
 export const habitant = (id: string) => VillageVies.HABITANTS[id]!;
 /** The residents speak French only for now: in another language the village shows their names, never a sentence nobody translated. */
 export const parlent = () => getLocale() === "fr";
+/** What the wave will do, in one sentence; and what is said when the village is back. */
+export const presage = (a: VillageVague) => { const p = VillageListe.presage(a); return calcule(`village.${p.cle}`, p.n ? { count: p.n } : undefined); };
+export const retour = (e: VillageEvent, jour: string) => VillageListe.retour(e, jour).map((p) => calcule(`village.${p.cle}`, p.jour ? { jour: jourProche(p.jour, jour) } : undefined)).join(" ");
 /** Inside a sentence, French and English write a name without its capital; German nouns keep theirs. */
-export const liste = (ids: string[]) => ids.map((id) => (getLocale() === "de" ? nomDe(id) : nomDe(id).toLocaleLowerCase(getLocale()))).join(", ");
+const dedans = (nom: string) => (getLocale() === "de" ? nom : nom.toLocaleLowerCase(getLocale()));
+export const liste = (ids: string[]) => ids.map((id) => dedans(nomDe(id))).join(", ");
+export const pieges = (ids: string[]) => ids.map((id) => dedans(piege(id))).join(", ");
 export const jourDit = (j: string) => formatDate(`${j}T12:00:00`, { weekday: "long", day: "numeric", month: "long" });
 
 export function detailBatiment(b: VillageBatiment): string {
@@ -42,6 +49,7 @@ export function ficheDe(b: VillageBatiment) {
     titre: nomDe(b.id), dit: effet(b.id, b.vers ?? b.niveau), prix: b.vers && !b.attend ? b.prix : 0,
     ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(", "),
     bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : detailBatiment(b),
+    alerte: b.fragile ? t("village.bati.fragile") : "",
   };
 }
 /** The words of the game: the button of the moment, the sheet of each building, and what changed, said once per visit. */
@@ -51,20 +59,19 @@ export function motsDuJeu(x: VillageEcran, nouvelles: string[]) {
 }
 export const leur = (id: string) => t("village.bati.leur", { le: calcule(`village.le.${id}`) });
 
-export type Vers = { action: { v: string; id?: string } } | { feuille: "batir" | "defendre" | "reparer" } | { seance: true };
+export type Vers = { action: { v: string; id?: string } } | { feuille: "batir" } | { seance: true };
 /** The one thing to do now: its title, a sentence, its button. The game shows the same words. */
 export function geste({ geste: g, etapes, attaque }: VillageEcran): { titre: string; phrase: string; bouton: string; vers: Vers } {
   switch (g.genre) {
     case "batir": return { titre: nomDe(g.id!), phrase: g.sur! > 1 ? t("village.bati.etape", { n: g.etape!, de: g.sur! }) : sert(g.id!), bouton: construire(g.id!, g.verbe!, g.prix!), vers: { action: { v: "batir", id: g.id! } } };
     case "choisir": return { titre: t("village.geste.choisir"), phrase: t("village.geste.choisirPhrase", { count: etapes }), bouton: t("village.geste.choisirBouton"), vers: { feuille: "batir" } };
-    case "defendre": return { titre: t(attaque?.geant ? "village.geste.defendreGeant" : "village.geste.defendre"), phrase: t("village.geste.defendrePhrase"), bouton: t("village.geste.defendreBouton"), vers: { feuille: "defendre" } };
-    case "reparer": return { titre: t("village.geste.reparer"), phrase: t("village.geste.reparerPhrase"), bouton: t("village.geste.reparerBouton"), vers: { feuille: "reparer" } };
+    case "defendre": return { titre: t(attaque?.grande ? "village.geste.defendreGrande" : "village.geste.defendre"), phrase: t("village.geste.defendrePhrase"), bouton: t("village.geste.defendreBouton"), vers: { action: { v: "regarder" } } };
     case "reprendre": return { titre: t("village.geste.reprendre"), phrase: t("village.geste.reprendrePhrase"), bouton: t("village.geste.reprendreBouton"), vers: { action: { v: "reprendre" } } };
     default: return { titre: g.id ? t("village.geste.manque", { nom: nomDe(g.id) }) : t("village.geste.seance"), phrase: g.id ? t("village.geste.manquePhrase", { count: g.manque ?? 0 }) : t("village.geste.seancePhrase"), bouton: t("village.seance"), vers: { seance: true } };
   }
 }
 /** What changed since the last visit: three lines at most, said once. */
-export function nouvellesDe({ nouvelles: n, vie, ecran: { malus: m } }: VueVillage): string[] {
-  return [...n.arrivees.slice(-2).map((id) => t("village.nouvelle.arrivee", { nom: habitant(id).nom })), n.gain ? t("village.nouvelle.gain", { count: n.gain }) : "", n.reparees.length ? t("village.nouvelle.reparees", { choses: liste(n.reparees) }) : "",
-    parlent() && vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m && ["arret", "rancune", "pacte"].includes(m.quoi) ? calcule(`village.malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nomDe(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
+export function nouvellesDe({ jour, nouvelles: n, vie, ecran: { malus: m, sansPieces } }: VueVillage): string[] {
+  return [sansPieces ? t("village.repos.pieces", { jour: jourProche(sansPieces, jour) }) : "", ...n.arrivees.slice(-2).map((id) => t("village.nouvelle.arrivee", { nom: habitant(id).nom })), n.gain ? t("village.nouvelle.gain", { count: n.gain }) : "", n.reparees.length ? t("village.nouvelle.reparees", { choses: liste(n.reparees) }) : "",
+    parlent() && vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m && ["arret", "pacte"].includes(m.quoi) ? calcule(`village.malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nomDe(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
 }
