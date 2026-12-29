@@ -43,7 +43,7 @@ export class Objets {
     this.cloche.add(new T.Mesh(fusion([[tour([[0.0, -0.05], [0.07, -0.055], [0.12, -0.09], [0.145, -0.17], [0.16, -0.3], [0.2, -0.4], [0.235, -0.45], [0.225, -0.462], [0.185, -0.41], [0.14, -0.3], [0.1, -0.1], [0, -0.08]], 22)], [new T.TorusGeometry(0.04, 0.013, 6, 12), M(0, -0.02, 0)], [new T.SphereGeometry(0.042, 10, 8), M(0, -0.45, 0)]]), bronze)); this.cordeC = new T.Mesh(fusion([[tube([[0, -0.42, 0], [0.01, -0.8, 0.01], [-0.02, -1.3, 0.02], [0.02, -1.72, 0]], 0.012, 14, 5)], [new T.SphereGeometry(0.03, 8, 6), M(0.02, -1.74, 0)]]), uni([0.34, 0.27, 0.17], vc, { rude: 0.95 })); this.cloche.add(this.cordeC); s.add(this.cloche); this.branle = 0; this.vc = vc;
 
     // les trois planches : dans l'herbe près de la barque, puis sur le trou
-    const vb = pour(-7, 11.6); this.planches = Array.from({ length: 6 }, (_, i) => { const o = new T.Mesh(boite(1.82 - (i % 3) * 0.09, 0.032, 0.235), bois(i ? vb : vb, V(1.25, 1.2, 1.12))); s.add(o); return o; }); this.vPl = vb; const pb = this.planchesBas = V(-6.9, 0, 12.3);
+    const vb = pour(-7, 11.6); this.planches = Array.from({ length: 6 }, (_, i) => { const o = new T.Mesh(boite(1.82 - (i % 3) * 0.09, 0.032, 0.235), bois(i ? vb : vb, V(0.72, 0.62, 0.12))); s.add(o); return o; }); this.vPl = vb; const pb = this.planchesBas = V(-6.9, 0, 12.3);
     this.planches.forEach((o, i) => { o.position.set(pb.x + (i % 2) * 0.05, this.l.sol(pb.x, pb.z) + 0.05 + i * 0.034, pb.z + ((i * 7) % 3) * 0.05 - 0.05); o.rotation.set(0.02, 0.5 + ((i * 5) % 4) * 0.07 - 0.1, 0.02); });
 
     // la marmite de la soupe et son bol

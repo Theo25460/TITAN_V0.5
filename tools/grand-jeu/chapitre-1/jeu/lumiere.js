@@ -226,10 +226,16 @@ const GENS_V = /* glsl */ `
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 varying vec2 vU; varying vec3 vN;
+#ifdef USE_COLOR
+varying vec3 vTe;
+#endif
 #ifdef COU
 uniform vec3 uCou[4];
 #endif
 void main(){
+#ifdef USE_COLOR
+  vTe = color.rgb;
+#endif
   vec3 objectNormal = normal, transformed = position;
 #ifdef COU
   { float t = position.y, s = 1. - t; vec3 c = uCou[0] * s * s * s + uCou[1] * 3. * s * s * t + uCou[2] * 3. * s * t * t + uCou[3] * t * t * t;
@@ -250,17 +256,28 @@ uniform vec3 uVoile;
 #endif
 uniform vec2 uPres; uniform vec3 uTeteP; uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
 varying vec2 vU; varying vec3 vN;
+#ifdef USE_COLOR
+varying vec3 vTe;
+#endif
 void main(){
+#ifdef VOILE
+  vec4 t = texture2D(uC, vU, -.8);                                                                // les barbes des plumes tiennent de loin
+#else
   vec4 t = texture2D(uC, vU);
+#endif
 #ifdef DECOUPE
   if (t.a < uSeuil) discard;
 #endif
   float peau = uPeau, rude = uRude, oeil = 0.;
 #ifdef TETE
   // une seule image pour la tête : l'œil est en haut à droite, les cils en haut à gauche
-  oeil = step(.835, vU.x) * step(vU.y, .16); float cil = step(vU.x, .61) * step(vU.y, .085); peau *= 1. - max(oeil, cil); rude = mix(rude, .06, oeil);
+  oeil = step(.835, vU.x) * step(vU.y, .16); float cil = step(vU.x, .61) * step(vU.y, .085), bouche = step(.62, vU.x) * step(vU.x, .838) * step(vU.y, .075); peau *= 1. - max(oeil, cil); rude = mix(rude, .06, oeil);
 #endif
-  vec3 a = t.rgb * uCouleur; vec3 alb = mix(teinte(a), a, uVraie); vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
+  vec3 a = t.rgb * uCouleur;
+#ifdef USE_COLOR
+  a *= vTe;                                                                                      // chaque plume a sa teinte
+#endif
+  vec3 alb = mix(teinte(a), a, max(uVraie, uPeau * .30)); vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
 #ifdef CARTE_N
 #ifdef CARTE_NA
   vec2 r = texture2D(uR, vU).ra * 2. - 1.;
@@ -273,15 +290,15 @@ void main(){
 #endif
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
   float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
-  Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.33, .95, .66), peau * .85);                 // le feu réchauffe la peau, il ne la peint pas en orange
+  Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), peau * .88);                 // le feu réchauffe la peau, il ne la peint pas en orange
 #ifdef TETE
-  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux);
+  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .55, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
 #endif
 #ifdef POIL
   n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .3; soleil = .42;
 #endif
   float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
-  dif = mix(dif, max((nl + vec3(.22, .09, .05)) / vec3(1.22, 1.09, 1.05), 0.), peau);
+  dif = mix(dif, max((nl + vec3(.15, .08, .05)) / vec3(1.15, 1.08, 1.05), 0.), peau);
   vec3 c = alb * Ef * dif * o;
   float bord = pow(1. - max(dot(n, V), 0.), 3.);
   // rebond du sol éclairé par le feu, ciel, lune, aube
@@ -325,9 +342,9 @@ export const ronce = u(-1e3);
 export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce }, {}, { side: T.DoubleSide });
 U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
-export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false, cou = null, voile = null }) {
+export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, ici, deux = false, cou = null, voile = null, teintes = false }) {
   const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1;
-  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(voile ? { uVoile: u(voile) } : {}) }, d, { transparent: !!voile, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(voile ? { uVoile: u(voile) } : {}) }, d, { transparent: !!voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
 }
 export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
 export const morceaux = { SOMMET, FRAGMENT, matiere, u };

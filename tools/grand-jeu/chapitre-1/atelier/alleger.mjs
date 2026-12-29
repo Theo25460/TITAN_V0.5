@@ -22,6 +22,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
 for (const n of process.argv.slice(2)) {
   const doc = await io.read(path.join(RECU, n + ".glb")), R = doc.getRoot();
+  for (const o of R.listNodes()) if (o.getName() === "laine") { o.getMesh()?.dispose(); o.dispose(); }                       // le brin de laine n'est pas dans l'histoire écrite
   for (const m of R.listMaterials()) { m.setMetallicRoughnessTexture(null); m.setOcclusionTexture(null); }                       // ce que notre lumière ne lit pas
   for (const m of R.listMeshes()) for (const p of m.listPrimitives()) for (const c of p.listTargets()) { c.setAttribute("NORMAL", null); c.setAttribute("TANGENT", null); }
   await doc.transform(F.prune({ keepLeaves: true, keepAttributes: true }));
