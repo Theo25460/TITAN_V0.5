@@ -32,6 +32,22 @@ def fige(o):
     return q
 
 
+def reunir(objs):
+    """Une seule pièce fine : la cuisson relit chaque objet pour chaque point de l'image."""
+    import bpy
+    objs = list(objs)
+    if len(objs) < 2:
+        return objs
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:                                                             # les coordonnées de texture portent le même nom partout, sinon l'union en perd
+        for i, l in enumerate(o.data.uv_layers):
+            l.name = f'uv{i}'
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    return [objs[0]]
+
+
 def reduire(nom, morceaux, n, garde=None):
     """morceaux : [(V, F)]. Un seul maillage, soudé, réduit à n triangles."""
     import bmesh
@@ -140,14 +156,14 @@ def cuire(quoi, nom, n, paires, echant, gonfle=.010, gonfles=None):
         q.name, q.image = 'cible', im
         N.active = q
         defaire = [seul(m_) for m_ in {m_ for h in hauts for m_ in h.data.materials if m_}] if quoi == 'EMIT' else []
+        for o in bpy.data.objects:                                             # chaque morceau est cuit seul : la cape n'écrit pas sur la chemise
+            if o.type in ('MESH', 'CURVES', 'CURVE'):
+                o.hide_render = o.hide_viewport = not (o in hauts or o is bas)
         bpy.ops.object.select_all(action='DESELECT')
         for h in hauts:
             h.select_set(True)
         bas.select_set(True)
         bpy.context.view_layer.objects.active = bas
-        for o in bpy.data.objects:                                             # chaque morceau est cuit seul : la cape n'écrit pas sur la chemise
-            if o.type in ('MESH', 'CURVES', 'CURVE'):
-                o.hide_render = not (o in hauts or o is bas)
         g = (gonfles or {}).get(bas['part'], gonfle)
         bpy.ops.object.bake(type=quoi, use_selected_to_active=True, cage_extrusion=g, max_ray_distance=g * 3, margin=6, use_clear=i == 0, normal_space='TANGENT')
         for f in defaire:
@@ -156,6 +172,53 @@ def cuire(quoi, nom, n, paires, echant, gonfle=.010, gonfles=None):
     im.pixels.foreach_get(A)
     dit(quoi, nom)
     return A.reshape(n, n, 4)[::-1, :, :3].copy()
+
+
+def redresser(n):
+    """Dans un pli serré, le rayon touche l'envers du drap d'en face : un relief qui regarde vers l'intérieur n'a pas de sens, on le remplace par celui d'à côté."""
+    from scipy.ndimage import gaussian_filter
+    v = n.astype(np.float32) * 2 - 1
+    bon = (v[..., 2] > .30).astype(np.float32)
+    p = gaussian_filter(bon, 4)[..., None]
+    m = np.stack([gaussian_filter(v[..., i] * bon, 4) for i in range(3)], -1) + np.array([0, 0, .02], np.float32) * (1 - p)
+    v = np.where(bon[..., None] > 0, v, m)
+    v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
+    return v * .5 + .5
+
+
+def normales(V, F):
+    n = np.zeros_like(V)
+    t = np.array([(f[0], f[i], f[i + 1]) for f in F for i in range(1, len(f) - 1)])
+    k = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])
+    for i in range(3):
+        np.add.at(n, t[:, i], k)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def verser(o, A, NA, W, k=16):
+    """Les poids des pièces fines vers la pièce légère : seulement depuis une étoffe tournée du même côté (une manche ne prend rien au flanc qu'elle touche)."""
+    from scipy.spatial import cKDTree
+    L = pts(o)
+    N = np.zeros(len(L) * 3, np.float32)
+    o.data.vertices.foreach_get('normal', N)
+    e, j = cKDTree(A).query(L, k)
+    d = np.einsum('vka,va->vk', NA[j], N.reshape(-1, 3))
+    w = 1 / (e + 1e-3) ** 2 * np.clip(d, 0, 1) ** 2 + 1e-6 / (e + 1e-3) ** 2
+    return np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), W[j])
+
+
+def enveloppe(nom, V, n):
+    """La coque tendue autour d'une pièce compliquée (une couverture roulée)."""
+    import bmesh
+    bm = bmesh.new()
+    for q in V:
+        bm.verts.new(q)
+    r = bmesh.ops.convex_hull(bm, input=bm.verts)
+    bmesh.ops.delete(bm, geom=[g for g in r['geom_interior'] if isinstance(g, bmesh.types.BMVert)], context='VERTS')
+    bm.verts.index_update()
+    P, F = np.array([v.co[:] for v in bm.verts]), [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return reduire(nom, [(P, F)], n)
 
 
 def nu(o):

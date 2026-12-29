@@ -44,7 +44,7 @@ def miroir(p):
     return r
 
 
-POING = G.POING * .86
+POING, POUCE = np.array(((68, 40, 30), *(G.POING[1:] * .94))), -30.                 # le pouce se referme par-dessus les doigts
 
 
 def lanterne(p, balance=0., q=1.):
@@ -54,7 +54,7 @@ def lanterne(p, balance=0., q=1.):
         a = np.asarray(p[k], float) if k in p else np.asarray(v)
         p[k] = a / np.linalg.norm(a) * (1 - q) + T @ (np.asarray(v) / np.linalg.norm(v)) * q
     p['paume.R'] = ((-.05, -.88, -.46), (.72, .10, -.66))
-    p['doigts.R'] = POING
+    p['doigts.R'], p['pouce.R'] = POING, POUCE
     return p
 
 
@@ -90,7 +90,7 @@ def ramasse(c, t, al, qui=''):
     p['main_vers.R'] = G.melange(mR, (-.33, -.34, .56), q)
     p['coude.L'], p['coude.R'] = G.melange((.35, 1, -.2), (.9, .5, .1), q), G.melange((-.45, 1, -.4), (-.95, .5, -.1), q)
     p['doigts.L'] = G.melange(G.REPOS, G.POING * (.25 if t < .44 else .70), G.lisse((t - .1) / .3) if t < .54 else q)
-    p['doigts.R'] = POING
+    p['doigts.R'], p['pouce.R'] = POING, POUCE
     p['paume.L'] = (G.melange((-.05, -.25, -1), (-.12, -.55, -.85), q), G.melange((-1, 0, 0), (-.45, .75, -.35), q))
     p['paume.R'] = ((-.05, -.88, -.46), (.72, .10, -.66))
     return p
@@ -111,13 +111,14 @@ def tourne_manivelle(c, t, al, qui=''):
     p = campe(c, {'bassin': rot(X, 7 + 3 * e) @ rot(Z, 2 * e), 'thorax': rot(X, 15 + 7 * e - 4 * math.cos(a)) @ rot(Z, -3 * e), 'tete': rot(X, 12 - 3 * math.cos(a)), 'origine': (0, .03 - .040 * e, -.060 + .020 * math.cos(a))}, .15, .15)
     for k, sg in (('R', -1), ('L', 1)):
         p[f'main_vers.{k}'], p[f'coude.{k}'] = (sg * .085, y + .075, z + .02), (sg * .95, .45, -.55)
-        p[f'paume.{k}'], p[f'doigts.{k}'] = ((-sg * .10, -.93, -.10 + .25 * math.cos(a)), (0, .10, -1)), G.POING
+        p[f'paume.{k}'], p[f'doigts.{k}'] = ((-sg * .10, -.93, -.10 + .25 * math.cos(a)), (0, .10, -1)), POING
+        p[f'pouce.{k}'] = POUCE
     return p
 
 
 def tire_corde(c, t, al, qui=''):
     """Les bras en haut, il prend, tout son poids descend, puis il laisse remonter."""
-    return G.sonner(c, t, al)
+    return {**G.sonner(c, t, al), 'pouce.R': POUCE, 'pouce.L': POUCE}
 
 
 def sursaut(c, t, al, qui=''):
@@ -205,7 +206,7 @@ def cuire(petit=''):
         o.parent = None
     bpy.context.view_layer.update()
     m = .5 if petit else 1
-    fin = {n: K.fige(o) for n, o in v.O.items()}
+    v.O['cape'].data.materials[0].node_tree.nodes['couleur'].outputs[0].default_value = (.046, .078, .092, 1)      # bleu-gris, un peu moins vert
     Wc = Wd['corps'] @ Gg
     main = Wc[:, [NOMS.index(k) for k in NOMS if k.startswith(('hand', 'thumb', 'index', 'fingers'))]].sum(1)
     zc = VS['corps'][:, 2]
@@ -217,20 +218,34 @@ def cuire(petit=''):
     sacs = [n for n in v.O if b_(n).startswith(('sac', 'couverture'))]
     cordes = [n for n in v.O if b_(n).startswith('corde')]
     lots = [('cape', ['cape'], cl('cape', 'cape-ourlet', 'fermail', 'fermail-lacet'), 2300, None), ('tee', ['tee'], cl('tee', 'tee-ourlet'), 1150, None), ('pantalon', ['pantalon'], cl('pantalon', 'pantalon-ourlet'), 1050, None),
-            ('sac', [n for n in sacs if b_(n) in ('sac', 'sac-rabat', 'sac-poche', 'sac-poche-rabat', 'couverture', 'sac-sangle', 'couverture-sangle')], sacs + [n for n in v.O if b_(n) in ('boucle', 'ardillon') and VS[n][:, 2].mean() > .5], 1000, None),
+            ('couverture', cl('couverture'), cl('couverture', 'couverture-sangle'), 220, None), ('sac', [n for n in sacs if b_(n) in ('sac', 'sac-rabat', 'sac-poche', 'sac-poche-rabat', 'sac-sangle')], [n for n in sacs if b_(n)[:3] == 'sac'] + [n for n in v.O if b_(n) in ('boucle', 'ardillon') and VS[n][:, 2].mean() > .5], 1000, None),
             ('corde', [n for n in cordes if b_(n) == 'corde'], cordes, 420, None), ('bretelle', cl('bretelle'), cl('bretelle'), 160, None),
-            ('tete', ['corps'], ['corps'], 900, tete), ('mains', ['corps'], ['corps'], 900, mains)]
+            ('tete', ['corps'], ['corps'], 900, tete), ('mains', ['corps'], ['corps'], 900, mains), ('oeil', cl('oeil'), cl('oeil'), 240, None)]
     for k, sg in (('G', 1), ('D', -1)):
         lots.append((f'botte-{k}', cote(bottes, sg), cote([n for n in v.O if b_(n) in ('chaussure', 'tige', 'chaussure-semelle', 'chaussure-languette', 'tige-bord', 'sangle', 'tirette', 'couture', 'boucle', 'ardillon', 'lacet') and VS[n][:, 2].mean() < .4], sg), 520, None))
     parts, paires, WL = [], [], []
     for a, b, f, n, g in lots:
-        o = K.reduire(a, [(VS[k], F[k]) for k in b], n * m, g)
+        if a == 'corde':                                                       # une corde se redessine : moins de tours, plus gros, jamais en lambeaux
+            o = K.reduire(a, [corde(VS[k]) for k in b[::2]], 9999)
+        elif a == 'couverture':
+            o = K.enveloppe(a, VS[b[0]], n * m)
+        else:
+            o = K.reduire(a, [(VS[k], F[k]) for k in b], n * m, g)
+        if a == 'tee':                                                         # sous la cape, la chemise rentre : elle ne perce plus le drap
+            glisser(o, VS['cape'], v.c)
+        if a == 'tete':
+            racines = np.concatenate([racine(h) for h in v.tetes])
+            cr = np.clip(1.25 - cKDTree(racines).query(K.pts(o))[0] / .009, 0, 1)
+            L = K.pts(o)
+            N_ = np.zeros(len(L) * 3, np.float32)
+            o.data.vertices.foreach_get('normal', N_)
+            o.data.vertices.foreach_set('co', (L + N_.reshape(-1, 3) * .011 * cr[:, None]).astype(np.float32).ravel())
+            o.data.update()
         L = K.pts(o)
         A = np.concatenate([VS[k] for k in b])
         W = np.concatenate([Wd[k] @ Gg for k in b])
-        e, j = cKDTree(A).query(L, 4)
-        w = 1 / (e + 1e-4) ** 2
-        WL.append(np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), W[j]))
+        NA = np.concatenate([K.normales(VS[k], F[k]) for k in b])
+        WL.append(K.verser(o, A, NA, W))
         if a == 'cape':
             nc = 132
             o.data.uv_layers.new(name='UV')
@@ -239,14 +254,33 @@ def cuire(petit=''):
             o.data.uv_layers.active.uv.foreach_set('vector', plan(VS['cape'], nc)[cKDTree(VS['cape']).query(L)[1]][lv].astype(np.float32).ravel())
             o['grille'] = True
         parts.append(o)
-        paires.append((o, [fin[k] for k in f]))
+        paires.append((o, K.reunir([K.fige(v.O[k]) for k in f])))
         K.dit(a, K.triangles(o), 'triangles')
     K.deplier(parts, .005, dict(tee=.75, tete=1.2, mains=1.1, bretelle=.8, corde=.8))
     n = 512 if petit else 1024
-    gf = {k: .022 for k in ('botte-G', 'botte-D', 'sac', 'corde')}
-    q = 2 if not petit else 1                                                  # cuit deux fois plus grand, puis réduit : pas d'escaliers
+    gf = {k: .022 for k in ('botte-G', 'botte-D', 'sac', 'corde', 'cape', 'couverture', 'tete')}
+    gf['tee'], gf['couverture'] = .034, .034
+    q = 4 if not petit else 2                                                  # cuit deux fois plus grand, puis réduit : pas d'escaliers
     R = dict(c=K.cuire('EMIT', 'c', n * q, paires, 1, .012, gf), n=K.cuire('NORMAL', 'n', n * q, paires, 1, .012, gf), a=K.cuire('AO', 'a', n, paires, 24, .012, gf))
     V, U, W, F_, P = K.souder(list(zip(parts, WL)))
+    # les cheveux, peints sur le crâne regonflé, avec des mèches
+    f = F_[P[F_[:, 0]] == [o['part'] for o in parts].index('tete')]
+    r_ = np.random.default_rng(2)
+    w = r_.dirichlet((1, 1, 1), (len(f), 900))
+    Q, B = np.einsum('fsk,fka->fsa', w, V[f]).reshape(-1, 3), np.einsum('fsk,fka->fsa', w, U[f]).reshape(-1, 2)
+    e = cKDTree(racines).query(Q)[0]
+    k = e < .0165
+    N_ = R['c'].shape[0]
+    h = np.zeros((N_, N_))
+    h[np.clip(((1 - B[k, 1]) * N_).astype(int), 0, N_ - 1), np.clip((B[k, 0] * N_).astype(int), 0, N_ - 1)] = 1
+    from scipy.ndimage import gaussian_filter
+    h = np.clip(gaussian_filter(h, N_ / 700) * 5, 0, 1)[..., None]
+    br = gaussian_filter(r_.normal(0, 1, (N_, N_)), (N_ / 90, N_ / 900))[..., None]
+    R['c'] = R['c'] * (1 - h) + h * np.array([.030, .019, .012]) * np.clip(1 + br / br.std() * .35, .3, 2)
+    moitie = lambda A: (A[::2, ::2] + A[1::2, ::2] + A[::2, 1::2] + A[1::2, 1::2]) / 4
+    for _ in range(int(math.log2(q))):
+        R['c'], R['n'] = moitie(R['c']), moitie(R['n'])
+    R['n'] = K.redresser(R['n'])
     np.savez(TR.dossier(f'joueur{petit}-cuit.npz'), **R, V=V, U=U, W=W, F=F_, P=P, parts=np.array([o['part'] for o in parts]))
     K.dit('fini', len(F_), 'triangles')
 
@@ -258,6 +292,35 @@ def plan(V, n):
     la = np.median(np.linalg.norm(np.diff(G2, axis=1), axis=2)[len(G2) // 2:].sum(1))
     i = np.arange(len(V))
     return np.c_[(i % n) / (n - 1) * la, lg[i // n]]
+
+
+def racine(h):
+    P = np.zeros(len(h.data.points) * 3, np.float32)
+    h.data.attributes['position'].data.foreach_get('vector', P)
+    i = np.array([k.first_point_index for k in h.data.curves])
+    return P.reshape(-1, 3)[i][::3]
+
+
+def corde(V, tour=8, n=26, cotes=5, gros=1.7):
+    A = V.reshape(-1, tour, 3)
+    A = A[np.linspace(0, len(A) - 1, n + 1).astype(int)]
+    ce = A.mean(1, keepdims=True)
+    A = (ce + (A - ce) * gros)[:, np.linspace(0, tour, cotes + 1)[:-1].round().astype(int)]
+    F = [(i * cotes + j, i * cotes + (j + 1) % cotes, (i + 1) * cotes + (j + 1) % cotes, (i + 1) * cotes + j) for i in range(n) for j in range(cotes)]
+    return A.reshape(-1, 3), F
+
+
+def glisser(o, C, c, jeu=.020):
+    import cuisson as K
+    L = K.pts(o)
+    N_ = np.zeros(len(L) * 3, np.float32)
+    o.data.vertices.foreach_get('normal', N_)
+    N_ = N_.reshape(-1, 3)
+    d, j = cKDTree(C).query(L, 6)
+    u = C[j].mean(1) - L
+    k = np.clip((.075 - d[:, 0]) / .03, 0, 1) * ((u * N_).sum(1) > 0) * np.clip((L[:, 2] - .95) / .08, 0, 1)
+    o.data.vertices.foreach_set('co', (L - N_ * (jeu * k)[:, None]).astype(np.float32).ravel())
+    o.data.update()
 
 
 # ------------------------------------------------------------------ gestes
@@ -324,7 +387,7 @@ def gestes(sortie=None, petit=''):
     n = len(d['c'])
     from PIL import Image
     gr = lambda a, m: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((m, m), 4 if m < len(a) else 3)) for i in range(a.shape[-1])], -1)
-    m = n // 2 if not petit else n
+    m = n
     c = gr(d['c'].astype(np.float32), m)
     nn = gr(d['n'].astype(np.float32), m) * 2 - 1
     nn = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6) * .5 + .5

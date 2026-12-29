@@ -77,12 +77,14 @@ class Glb:
         s.j['textures'].append(t)
         return len(s.j['textures']) - 1
 
-    def matiere(s, nom, couleur, normale=None, orm=None, rug=.9, force=1., alpha=None, double=False):
-        m = dict(name=nom, pbrMetallicRoughness=dict(baseColorTexture=dict(index=couleur), metallicFactor=0. if orm is None else 1., roughnessFactor=rug if orm is None else 1.), doubleSided=double)
+    def matiere(s, nom, couleur, normale=None, orm=None, rug=.9, force=1., alpha=None, double=False, lueur=None):
+        m = dict(name=nom, pbrMetallicRoughness=dict(**(dict(baseColorTexture=dict(index=couleur)) if isinstance(couleur, int) else dict(baseColorFactor=[*couleur, 1.])), metallicFactor=0. if orm is None else 1., roughnessFactor=rug if orm is None else 1.), doubleSided=double)
         if orm is not None:
             m['pbrMetallicRoughness']['metallicRoughnessTexture'] = dict(index=orm)
         if normale is not None:
             m['normalTexture'] = dict(index=normale, scale=force)
+        if lueur is not None:
+            m['emissiveFactor'] = list(lueur)
         if alpha is not None:
             m['alphaMode'], m['alphaCutoff'] = 'MASK', alpha
         s.j['materials'].append(m)
@@ -126,7 +128,7 @@ class Glb:
                 t[:, i] = np.einsum('fba,fb->fa', R[:, p], P[:, i] - P[:, p])
         return l, t
 
-    def maillage(s, nom, V, N, UV, F, J, W, mat, formes=()):
+    def maillage(s, nom, V, N, UV, F, J, W, mat, formes=(), couleur=None):
         """V, N en repère Blender, posture de pose. formes : [(nom, dV, dN)]."""
         c = 34962
         W = np.round(W * 255).astype(int)
@@ -134,6 +136,8 @@ class Glb:
         J = np.where(W > 0, J, 0)
         p = dict(attributes=dict(POSITION=s.acc(V @ K.T, 'VEC3', cible=c, bornes=True), NORMAL=s.acc(N @ K.T, 'VEC3', cible=c), TEXCOORD_0=s.acc(UV, 'VEC2', cible=c),
                                  JOINTS_0=s.acc(J, 'VEC4', 5121, c), WEIGHTS_0=s.acc(W, 'VEC4', 5121, c, True)), indices=s.acc(F.reshape(-1), 'SCALAR', 5123 if len(V) < 65535 else 5125, 34963), material=mat)
+        if couleur is not None:                                               # teinte par point, multipliée à la texture (linéaire)
+            p['attributes']['COLOR_0'] = s.acc(np.round(np.clip(np.c_[couleur, np.ones(len(V))], 0, 1) * 65535).astype(int), 'VEC4', 5123, c, True)
         m = dict(name=nom, primitives=[p])
         if formes:
             p['targets'] = [dict(POSITION=s.acc(d @ K.T, 'VEC3', cible=c, bornes=True), NORMAL=s.acc(n @ K.T, 'VEC3', cible=c)) for _, d, n in formes]

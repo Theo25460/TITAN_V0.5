@@ -201,11 +201,11 @@ def cuire(petit=''):
     cles = list(H)
     pres = lambda deb, sg=0, z=None: [k for k in cles if k.split('.')[0] in deb and (not sg or H[k][1][:, 0].mean() * sg > 0) and (z is None or H[k][1][:, 2].mean() > z)]
     m = .35 if petit else 1
-    lots_ = [('cape', ['cape'], ['cape'], 4600, None), ('gilet', ['gilet'], pres(('gilet', 'gilet-ourlet'), 0, .3) + pres(('lacet', 'oeillet'), 0, .5), 1900, bas),
-             ('tee', ['tee'], pres(('tee', 'tee-ourlet')), 2700, lambda q, n: not sous(gi, q, n)), ('pantalon', ['pantalon'], ['pantalon'], 1900, lambda q, n: not (sous(gi, q, n) or sous(ti[0], q, n) or sous(ti[1], q, n))),
-             ('ceinture', ['ceinture'], ['ceinture'] + pres(('boucle', 'ardillon'), 0, .5), 260, None)]
+    lots_ = [('cape', ['cape'], ['cape'], 3500, None), ('gilet', ['gilet'], pres(('gilet', 'gilet-ourlet'), 0, .3) + pres(('lacet', 'oeillet'), 0, .5), 1500, bas),
+             ('tee', ['tee'], pres(('tee', 'tee-ourlet')), 2500, lambda q, n: not sous(gi, q, n)), ('pantalon', ['pantalon'], ['pantalon'], 1500, lambda q, n: not (sous(gi, q, n) or sous(ti[0], q, n) or sous(ti[1], q, n))),
+             ('ceinture', ['ceinture'], ['ceinture'] + pres(('boucle', 'ardillon'), 0, .5), 220, None)]
     for k, sg in (('G', 1), ('D', -1)):
-        lots_.append((f'botte-{k}', pres(('chaussure', 'tige', 'chaussure-semelle'), sg), pres(('chaussure', 'tige', 'chaussure-semelle', 'chaussure-languette', 'tige-bord', 'sangle', 'tirette', 'couture', 'boucle', 'ardillon', 'lacet'), sg, None), 900, None))
+        lots_.append((f'botte-{k}', pres(('chaussure', 'tige', 'chaussure-semelle'), sg), pres(('chaussure', 'tige', 'chaussure-semelle', 'chaussure-languette', 'tige-bord', 'sangle', 'tirette', 'couture', 'boucle', 'ardillon', 'lacet'), sg, None), 640, None))
     lots_ = [(a, b, [k for k in f if a[:5] != 'botte' or H[k][1][:, 2].mean() < .4], n, g) for a, b, f, n, g in lots_]
     parts, fins, WL = [], [], []
     for a, b, f, n, g in lots_:
@@ -213,9 +213,8 @@ def cuire(petit=''):
         V = np.concatenate([H[k][1] for k in b])
         W = np.concatenate([H[k][2] for k in b])
         L = IV.pts(o)
-        e, j = cKDTree(V).query(L, 4)
-        w = 1 / (e + 1e-4) ** 2
-        W = np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), W[j])
+        import cuisson as K
+        W = K.verser(o, V, np.concatenate([K.normales(H[k][1], [tuple(q.vertices) for q in H[k][0].data.polygons]) for k in b]), W)
         o['part'] = a
         parts.append(o)
         WL.append(W)
@@ -224,6 +223,8 @@ def cuire(petit=''):
             q = fige(H[k][0])
             tri(q, k)
             F_.append(q)
+        nf = len(F_)
+        F_ = K.reunir(F_)
         fins.append(F_)
         dit(a, sum(len(q.vertices) - 2 for q in o.data.polygons), 'triangles,', len(f), 'sources')
     # ---- la tête et les mains
@@ -249,6 +250,34 @@ def cuire(petit=''):
     for v in bm.verts:
         v[li] = v.index
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not vis[v.index]], context='VERTS')
+    la_ = set(u[vis].tolist())                                                 # sous le col, la peau avait été retirée : on la remet, le col bâille quand elle bouge
+    ici, zn, yn = c.peau(), c.tete['neck01'][2], c.tete['neck01'][1]
+    lu = bm.loops.layers.uv[0]
+    neufs, n0, Wm = {}, len(u), _poids(c) @ G_
+    for k, (f, g_) in enumerate(zip(c.F, c.G)):
+        if g_ != 'body' or all(i in la_ for i in f):
+            continue
+        q_ = c.V[f].mean(0)
+        if not (zn - .125 < q_[2] < zn + .09 and abs(q_[0]) < .125):
+            continue
+        vs = []
+        for i in f:
+            if i not in neufs:
+                w = bm.verts.new(ici[i])
+                w[li] = n0 + len(neufs)
+                neufs[i] = w
+            vs.append(neufs[i])
+        try:
+            nf = bm.faces.new(vs)
+        except ValueError:
+            continue
+        for l_, t_ in zip(nf.loops, c.FT[k]):
+            l_[lu].uv = c.UV[t_]
+    u = np.r_[u, np.array(list(neufs), int)]
+    Wc = np.concatenate([Wc, Wm[list(neufs)]]) if neufs else Wc
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    dit('cou remis', len(neufs), 'points')
     me = bpy.data.meshes.new('tete')
     bm.to_mesh(me)
     bm.free()
@@ -361,14 +390,14 @@ def cuire(petit=''):
             if quoi == 'EMIT':
                 for m_ in {m_ for h in (hauts or [bas_]) for m_ in h.data.materials if m_}:
                     defaire.append(seul(m_))
+            for o in bpy.data.objects:                                         # chaque morceau est cuit seul : la cape n'écrit pas sur la chemise
+                if o.type in ('MESH', 'CURVES', 'CURVE'):
+                    o.hide_render = o.hide_viewport = not (o in hauts or o is bas_)
             bpy.ops.object.select_all(action='DESELECT')
             for h in hauts:
                 h.select_set(True)
             bas_.select_set(True)
             bpy.context.view_layer.objects.active = bas_
-            for o in bpy.data.objects:                                         # chaque morceau est cuit seul : la cape n'écrit pas sur la chemise
-                if o.type in ('MESH', 'CURVES', 'CURVE'):
-                    o.hide_render = not (o in hauts or o is bas_)
             gonfle_ = gonfle * (2. if bas_.get('part', '')[:5] == 'botte' else 1.6 if bas_.get('part') == 'ceinture' else 1.)
             bpy.ops.object.bake(type=quoi, use_selected_to_active=bool(hauts), cage_extrusion=gonfle_, max_ray_distance=gonfle_ * 3, margin=6, use_clear=i == 0, normal_space='TANGENT', uv_layer='' if hauts else 'cuit')
             for f in defaire:
@@ -382,7 +411,8 @@ def cuire(petit=''):
     pv = list(zip(parts, fins))
     pt = [(t, [])]
     s.t = t
-    R = dict(corps_c=cuit('EMIT', 'corps-c', nb, pv, 1), corps_n=cuit('NORMAL', 'corps-n', nb, pv, 1), corps_a=cuit('AO', 'corps-a', nb // 2, pv, 24),
+    moitie = lambda A: (A[::2, ::2] + A[1::2, ::2] + A[::2, 1::2] + A[1::2, 1::2]) / 4      # cuit deux fois plus fin, puis moyenné : la toile ne fait plus de vagues
+    R = dict(corps_c=moitie(cuit('EMIT', 'corps-c', nb * 2, pv, 1)), corps_n=moitie(cuit('NORMAL', 'corps-n', nb * 2, pv, 1)), corps_a=cuit('AO', 'corps-a', nb // 2, pv, 24),
              tete_c=cuit('EMIT', 'tete-c', nt, pt, 1), tete_n=cuit('NORMAL', 'tete-n', nt, pt, 1), tete_a=cuit('AO', 'tete-a', nt // 2, pt, 32))
     # ---- maillages : un point par (sommet, coordonnée de texture)
     def nu(o):
@@ -408,6 +438,25 @@ def cuire(petit=''):
             b += len(a)
         return [np.concatenate(q) for q in (V, N, U, W, F, I_)]
     corps = souder([(nu(o), w) for o, w in zip(parts, WL)])
+    P0 = IV.pts(t)
+    qv = c.V[u[iu]]
+    Wt = Wc[iu]
+    face = (qv[:, 1] < yf + .062) & (qv[:, 2] > ze - .115) & (Wt[:, [NOMS.index('head'), NOMS.index('jaw')]].sum(1) > .5)
+    bout_ = Wt[:, [i for i, k in enumerate(NOMS) if k.startswith(('hand', 'thumb', 'index', 'fingers', 'ring', 'pinky'))]].sum(1) > .5
+    g = t.vertex_groups.new(name='allege')
+    for i in np.flatnonzero(~face):
+        g.add([int(i)], .45 if bout_[i] else 1., 'REPLACE')
+    q = t.modifiers.new('d', 'DECIMATE')
+    q.vertex_group = 'allege'
+    q.vertex_group_factor = 1.
+    n0 = sum(len(f.vertices) - 2 for f in me.polygons)
+    q.ratio = min(1, 9300 / n0)
+    me2 = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    t.modifiers.clear()
+    t.data = me2
+    me2.uv_layers.active = me2.uv_layers['cuit']
+    dit('tête', n0, '→', sum(len(f.vertices) - 2 for f in me2.polygons), 'triangles, visage', int(face.sum()), 'points')
+    iu = iu[cKDTree(P0).query(IV.pts(t))[1]]
     tm = souder([(nu(t), Wc[iu])])
     ur = u[iu][tm[5]]                                                         # vers les 19 000 points de MakeHuman
     dR = np.einsum('vj,jab->vab', tm[3], LB)
@@ -607,8 +656,9 @@ def grandir(a, n):
     return np.asarray(Image.fromarray(np.asarray(a[..., 0], np.float32)).resize((n, n), 3))[..., None]
 
 
-def assembler(G, c, petit=''):
+def assembler(G, c, petit='', debout=None):
     """Les trois maillages et leurs textures, dans le fichier."""
+    import cuisson as K
     d = dict(np.load(dossier(f'isaure{petit}-cuit.npz')))
     LB, TB = d['LB'].copy(), d['TB'].copy()
     ih = NOMS.index('head')
@@ -617,14 +667,20 @@ def assembler(G, c, petit=''):
         i = NOMS.index(f'eye_{k}')
         LB[i], TB[i] = LB[ih], TB[ih] + LB[ih] @ (oe[k][0] - c.tete['head'])
     G.squelette(NOMS, PARENTS, LB, TB)
+    fc = ()
+    if debout:
+        from isaure_debout import Debout
+        G.debout = Debout(d, LB, TB)
+        fc = G.debout.corps_formes()
     # le corps
     n = len(d['corps_c'])
     ao = grandir(d['corps_a'], n)
     col = srgb(d['corps_c'] * (.34 + .66 * np.clip(ao * 1.15, 0, 1)))
-    m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(d['corps_n'], 92), nom='corps-relief'), rug=.92, force=1., double=True)
+    m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(K.redresser(d['corps_n']), 92), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
-    G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m)
+    G.corps = G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m, fc)
+    G.nf = len(fc)
     # la tête
     n = len(d['tete_c'])
     V, F, U = d['tete_V'], d['tete_F'], d['tete_U']
@@ -633,6 +689,8 @@ def assembler(G, c, petit=''):
     a = np.ones((n, n))
     orm = np.dstack([np.ones((n, n)), .56 + .06 * gaussian_filter(np.random.default_rng(1).normal(0, 1, (n, n)), 5) * 12, np.zeros((n, n))])
     nor = d['tete_n'].copy()
+    creux = np.clip(1 - (ao[..., 0] - .015) / .10, 0, 1)                      # un creux noir ne renvoie aucun reflet : c'est ce que fait un métal noir
+    orm[..., 2] = creux
     # sourcils, poil par poil, dans la peau
     S = d['h_sourcils'].reshape(-1, 6, 4)[..., :3]
     ar_ = np.concatenate([U[F[k]] for k in ()]) if False else None
@@ -758,15 +816,19 @@ def assembler(G, c, petit=''):
     # les cheveux
     ctr = Lh @ np.array([0, c.V[c.grp['helper-l-eye'], 1].min() + .092, c.V[c.grp['helper-l-eye'], 2].mean() + .018]) + Th
     av = -Lh[:, 1]
-    dev = lambda S: (S[:, 4, 3] > 0) & (((S[:, 5, :3] - ctr) @ av) > -.012)
-    A1 = cartes(d['h_cheveux'], int(d['n_cheveux']), 14, 120, .0200, 5, ctr, dev, 1, 170)
+    oy = c.V[c.grp['helper-l-eye']].mean(0)[1:]
+
+    def dev(S):                                                                # tout part de la raie ou du front : aucune racine ne se voit ailleurs
+        r_ = (S[:, 0, :3] - Th) @ Lh - [.0145, *oy]
+        return (S[:, 4, 3] > 0) & (((np.abs(r_[:, 0]) < .012) & (r_[:, 1] < .10)) | ((r_[:, 1] < .022) & (np.abs(r_[:, 0]) > .012)))
+    A1 = cartes(d['h_cheveux'], int(d['n_cheveux']), 14, 96, .0230, 6, ctr, dev, 1, 60)
     A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 18, .0085, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
     Vh, Nh, Uh = (np.concatenate([a_, b_]) for a_, b_ in zip(A1[:3], A2[:3]))
     Fh = np.concatenate([A1[3], A2[3] + len(A1[0])])
     Wh = np.zeros((len(Vh), len(NOMS)), np.float32)
     Wh[:, ih] = 1
     J, W = quatre(Wh)
-    mh = G.matiere('cheveux', G.image(webp(meches_carte(), 90), nom='cheveux'), rug=.55, alpha=.38, double=True)
+    mh = G.matiere('cheveux', G.image(webp(meches_carte(), 90), nom='cheveux'), rug=.72, alpha=.38, double=True)
     G.maillage('cheveux', Vh, Nh, uv(Uh), Fh, J, W, mh)
     print('triangles : corps', len(d['corps_F']), 'tête et mains', sum(map(len, PF)), 'cheveux', len(Fh), flush=True)
     return LB, TB
@@ -817,6 +879,21 @@ def jouer(cles, duree, boucle, ips=30, vie=None):
 def montrer(c, R, i, t, duree, boucle, oe, soupir=1.):
     """La posture du corps à l'image i."""
     q = {k: v[i] for k, v in R.items()}
+    c.poser(posture_assise(c, q, t, duree, boucle, soupir))
+    L, T_ = etat(c)
+    ih = NOMS.index('head')
+    for k in 'LR':
+        j = NOMS.index(f'eye_{k}')
+        T_[j] = T_[ih] + L[ih] @ (oe[k][0] - c.tete['head'])
+        L[j] = L[ih] @ rot(Z, q['oeil'][1]) @ rot(X, q['oeil'][0])
+    w = {k: float(q['f:' + k]) for k in FORMES}
+    w['cligne'] = max(w['cligne'], .13 - .10 * w['sourcils_haut'])              # des paupières de quarante ans, un peu lourdes ; elles suivent le regard
+    w['regard_bas'] = max(w['regard_bas'], float(np.clip(q['oeil'][0] / 14, 0, 1)) * .8)
+    return L, T_, [w[k] for k in FORMES]
+
+
+def posture_assise(c, q, t=0., duree=6., boucle=True, soupir=1.):
+    """Ce que Corps.poser attend, à partir des réglages d'un geste."""
     sou = math.sin(TAU * t * round(duree / 3.6 + .01 if boucle else 1) / duree) if boucle else math.sin(TAU * t / 3.6)
     ch = c.tete['foot.L'][2]
     b = lambda a: rot(Z, a[2]) @ rot(Y, a[1]) @ rot(X, a[0])
@@ -829,17 +906,7 @@ def montrer(c, R, i, t, duree, boucle, oe, soupir=1.):
         n = unit(q['n' + k] - (q['n' + k] @ d) * d)
         f[f'paume.{k}'] = (d, n)
         f[f'doigts.{k}'], f[f'ecart.{k}'], f[f'pouce.{k}'] = q['f' + k].reshape(5, 3).tolist(), float(q['e' + k]), float(q['p' + k])
-    c.poser(f)
-    L, T_ = etat(c)
-    ih = NOMS.index('head')
-    for k in 'LR':
-        j = NOMS.index(f'eye_{k}')
-        T_[j] = T_[ih] + L[ih] @ (oe[k][0] - c.tete['head'])
-        L[j] = L[ih] @ rot(Z, q['oeil'][1]) @ rot(X, q['oeil'][0])
-    w = {k: float(q['f:' + k]) for k in FORMES}
-    w['cligne'] = max(w['cligne'], .13 - .10 * w['sourcils_haut'])              # des paupières de quarante ans, un peu lourdes ; elles suivent le regard
-    w['regard_bas'] = max(w['regard_bas'], float(np.clip(q['oeil'][0] / 14, 0, 1)) * .8)
-    return L, T_, [w[k] for k in FORMES]
+    return f
 
 
 def cligner(tt, duree, instants, boucle):
@@ -897,7 +964,7 @@ def gestes(sortie=None, petit=''):
     from glb import Glb
     c = pickle.load(open(travail('isaure-corps.pickle'), 'rb'))
     G = Glb()
-    assembler(G, c, petit)
+    assembler(G, c, petit, True)
     oe = yeux_de(c)
     G.vide('prise_R', 'hand_R', np.array([-.010, -.075, -.020]))
     G.vide('prise_L', 'hand_L', np.array([.010, -.075, -.020]))
@@ -910,8 +977,13 @@ def gestes(sortie=None, petit=''):
         if voix:
             w[:, no.index('bouche_ouverte')] = parole(tt, duree, *voix)
             w[:, no.index('souffle')] = .30 * parole(tt, duree, *voix, 5) * (w[:, no.index('bouche_ouverte')] < .4)
-        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1)})
+        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: np.zeros((len(tt), G.nf))})
         print(n, len(tt), 'images', 'raccord' if boucle else '', round(float(np.abs(q[0][1] - q[-1][1]).max()), 4) if boucle else '', flush=True)
+    for n in ('debout_repos', 'marche', 'se_leve'):
+        L, T_, wc, wt = G.debout.geste(n)
+        G.geste(n, L, T_, {G.tete: np.clip(wt, 0, 1), G.corps: wc})
+        print(n, len(L), 'images, hanches', T_[0, 1].round(3), '→', T_[-1, 1].round(3), flush=True)
+    print('foulée debout', round(G.debout.pas, 3), 'm par boucle')
     f = sortie or os.path.join(SORTIE, 'isaure.glb')
     print(f, G.ecrire(f), 'octets')
 
