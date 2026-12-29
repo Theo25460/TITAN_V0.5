@@ -4,7 +4,7 @@
 import * as Eco from "../economie/partie.mjs";
 import { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
+import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DABORD, DETTE, ENTRAIDE, EQUIPE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
 import { jours, poses, prevision } from "./vagues.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
@@ -16,7 +16,7 @@ export const PERMIS = Object.freeze(["pacte"]);
 const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 
 export function nouvelle(o) {
-  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
+  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, dabord: DABORD, equipe: EQUIPE, permis: PERMIS, ...o }), progres: {
     poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
     etapes: 0, // toutes les étapes prises depuis le début : un premier niveau en prend deux
     pose: null, // le jour de la dernière étape posée
@@ -128,7 +128,7 @@ export function empeche(s, id, jour) {
   if (etapesEnMain(s) < compte(id, p.niveau)) return "BOUGER";
   return s.pieces < p.prix ? "PIECES" : null;
 }
-/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date de deux semaines et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
+/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date d'une semaine et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
 export const chantierDabord = (s, id, jour) => Boolean(s.degats && s.progres.pose && prochain(s, id) && jours(s.progres.pose, jour) >= CHANTIER_DABORD && s.pieces >= prochain(s, id).prix && s.pieces - Eco.note(s) < prochain(s, id).prix);
 export const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
 
@@ -244,5 +244,5 @@ function regarder(etat, jour) {
   }
   guetter(s, jour);
   // geant : l'ancien nom de « grande », que lit encore la mémoire du village.
-  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
+  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, entrent: v.entrent, coups: v.coups, fuient: v.fuient, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
 }

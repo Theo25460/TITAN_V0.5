@@ -4,7 +4,7 @@ import { note } from "../economie/partie.mjs";
 import { CLOTURE, prixPlusTard } from "../economie/regles.mjs";
 import { MALUS } from "../economie/malus.mjs";
 import { empeche, etapesEnMain, ouvert, prochain } from "./partie.mjs";
-import { DETTE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } from "./regles.mjs";
+import { DETTE, EQUIPE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } from "./regles.mjs";
 import { conseil, debord, poses, prevision } from "./vagues.mjs";
 import { HABITANTS } from "./habitants.mjs";
 
@@ -30,7 +30,7 @@ export function attend(s, id, jour) {
 }
 
 /* ---------------------------------------------------------------- les vagues d'ombres */
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LETTRES = ["", "Une chose", "Deux choses", "Trois choses"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LETTRES = ["", "Une chose", "Deux choses", "Trois choses", "Quatre choses", "Cinq choses", "Six choses", "Sept choses", "Huit choses", "Neuf choses", "Dix choses", "Onze choses", "Douze choses"];
 const date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`, ombres = (n) => `${n} ombre${n > 1 ? "s" : ""}`, liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0]);
 export const NOMS_PIEGES = Object.freeze({ lanternes: "des lanternes", clochettes: "des clochettes", braises: "des braises" });
 /** La vague annoncée. */
@@ -39,6 +39,7 @@ export const approche = (s) => { const v = prevision(s); return `${grand(ombres(
 export function prevue(s) {
   const v = prevision(s), n = v.choses.length, avec = poses(s).length > 0;
   if (!v.passent) return avec ? "La lumière de la tour et tes pièges suffiront." : "La tour et le rempart suffiront, sans piège.";
+  if (v.fuient && !v.premiere && n > 1) return `La vague est trop forte pour le village. Tout sera à réparer, pour ${pieces(v.cout)}.`;
   return `La vague est trop forte pour le village.${n ? ` ${LETTRES[n]} ser${n > 1 ? "ont" : "a"} à réparer, pour ${pieces(v.cout)}.` : ""}`;
 }
 /** Un piège et son prix, avant l'appui. */
@@ -57,12 +58,12 @@ export function fragile(s, id = null) {
 /** Après la vague. e : l'événement de « regarder ». */
 export function apres(e) {
   if (!e.passent) return `Les ombres sont reparties dans le brouillard. Rien n’est cassé. ${grand(pieces(e.n))} pour le village.`;
-  return `Tout le monde est sorti du refuge.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sont" : "est"} à réparer.` : " Rien de plus n’est cassé."}`;
+  return `${e.fuient ? "Les ombres se sont enfuies dans la forêt. " : ""}Tout le monde est sorti du refuge.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sont" : "est"} à réparer.` : " Rien de plus n’est cassé."}`;
 }
 /** Laisser faire : gratuit. Finir plus tard coûte le prix d'une réparation, une seule fois par bâtiment. */
 export function laisserFaire(s) {
-  const n = s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0), k = s.degats.choses.length;
-  return `Laisser faire les habitants : gratuit. ${k > 1 ? "Ils réparent une chose par semaine où tu bouges." : "Ce sera fait la prochaine semaine où tu bouges."}${n ? ` Avant le niveau suivant, il restera ${pieces(n)} à payer.` : ""}`;
+  const n = s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0), k = s.degats.choses.length, equipe = Math.ceil(k / EQUIPE);
+  return `Laisser faire les habitants : gratuit. ${k > 1 ? `Ils réparent ${equipe > 1 ? `${LETTRES[equipe].toLowerCase()} la prochaine semaine où tu bouges` : "une chose par semaine où tu bouges"}.` : "Ce sera fait la prochaine semaine où tu bouges."}${n ? ` Avant le niveau suivant, il restera ${pieces(n)} à payer.` : ""}`;
 }
 export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si une vague vient.`;
 export function malus(s) {

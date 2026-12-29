@@ -22,7 +22,7 @@ export function rejouer({ graine, ouvert, jours, seances, pas, gestes }) {
       if (!geste) { s = avancer(s, journal.filter((x) => x.jour <= jour), jour, pas.slice(0, i + 1).map((n, j) => ({ jour: plus(ouvert, j), pas: n, minutes: seances.includes(j) ? 45 : 0 }))).etat; continue; }
       const r = agir(s, geste, { jour });
       s = r.etat;
-      for (const e of r.evenements) if (e.type === "regarder") vagues.push({ jour, ombres: e.ombres, grande: e.grande, force: e.force, passent: e.passent, pieges: e.pieges, choses: e.choses });
+      for (const e of r.evenements) if (e.type === "regarder") vagues.push({ jour, ombres: e.ombres, grande: e.grande, force: e.force, passent: e.passent, pieges: e.pieges, coups: e.coups.map((c) => [c.tour, c.ombre, c.chose]), fuient: e.fuient });
       if (geste.v === "pause" || geste.v === "reprendre") repos.push({ jour, geste: geste.v, vague: s.attaque.arrive });
     }
     if (i % 7 === 6) semaines.push({ jour, pieces: s.pieces, vague: s.attaque.arrive, sansPieces: sansPieces(s, jour) });
