@@ -36,7 +36,15 @@ Sur la vague d'ombres et l'arbre à souvenirs, mot pour mot, le 29 décembre :
 
 > oui l'arbre me plaît, continue comme ça, par contre pour les vagues la les ombres arrivent toutes en mêmes temps cest un bordel...
 
-Les ombres arrivent donc par petits groupes, l'un après l'autre. Les nombres, les prix et le résultat n'ont pas changé : seule la mise en scène change.
+Sur la vague par petits groupes, mot pour mot, le 29 décembre :
+
+> pour l'attaque, le meme son se repete en boucle, […] trouve des nouveaux sons, cest très mou et très lent, faut que ce soit rapide on va pas passer
+> 30min a regarder une attaque tu vois et faut qupn puisse passer et que ca simule les dégâts, fin jsp je trouve l'attaque pas chouette du tout et en
+> plus on les vois meme pas faire des degats genre ca se casse tout seul sans contexte a lautre bout tu sais pas pq et oublie les objets et les animaux
+> juste des monstres qui s'évapore quand elles sont battue tant que cest pas battue ca reste en vie donc le village peut etre détruit a 100% une fois
+> que cest fait elles s'enfuient dans la foret
+
+L'attaque a donc été refaite : des monstres qui courent, frappent et s'évaporent, en quinze secondes pour douze. Un bâtiment ne casse que sous un coup.
 
 Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le village lui emprunte ses matières, ses personnages et leurs gestes.
 

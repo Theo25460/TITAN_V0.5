@@ -9,10 +9,10 @@ export class Reparation extends Chantier {
   }
   toit() { const [x, y, z] = this.trou.ou; return cadre(x, y + 0.10, z, [1, 0, 0.12], [0, 1, 0]).scale(new V3(0.8, 0.8, 0.8)); }
   // les morceaux volent, tombent là où ils doivent, rebondissent un peu et restent
-  tomber() {
-    const { metiers, pou, sons } = this.jeu, { c, A } = this.r, [x, y, z] = this.plan.de || this.trou.ou, vite = this.plan.de ? 1.1 : 2.2, g = (a) => (Math.random() - 0.5) * a; this.oublier(); this.enTas = 0; this.cases.forEach((q, k) => { if (!this.pris[k]) this.jeu.ch.bloquer(q, 1); this.pris[k] = true; }); pou.souffler(x, y, z, { n: 14, r: 0.9, t: 0.9, v: 1.6, ton: PAILLE });
+  tomber(vite) {
+    const { metiers, pou, sons } = this.jeu, { c, A } = this.r, [x, y, z] = this.plan.de || this.trou.ou, elan = this.plan.de ? 1.1 : 2.2, g = (a) => (Math.random() - 0.5) * a; this.oublier(); this.enTas = 0; this.cases.forEach((q, k) => { if (!this.pris[k]) this.jeu.ch.bloquer(q, 1); this.pris[k] = true; }); if (vite) return A.charge.forEach((i, k) => c.mettre(i, this.sol[k])); pou.souffler(x, y, z, { n: 14, r: 0.9, t: 0.9, v: 1.6, ton: PAILLE });
     A.charge.forEach((i, k) => {
-      const fin = this.sol[k], p1 = new V3().setFromMatrixPosition(fin), q1 = new Quaternion().setFromRotationMatrix(fin), p0 = new V3(x + g(0.7), y + 0.15 + k * 0.12, z + g(this.plan.de ? 0.1 : 0.7)), vy = vite + k * 0.7, d = (vy + Math.sqrt(vy * vy + 2 * G * (p0.y - p1.y))) / G, axe = new V3(g(1), g(1), g(1)).normalize(), tours = (k % 2 ? -1 : 1) * (2.6 + Math.random() * 2), q = new Quaternion(), p = new V3(), M = new Matrix4(), UN = new V3(1, 1, 1); let sol = 0;
+      const fin = this.sol[k], p1 = new V3().setFromMatrixPosition(fin), q1 = new Quaternion().setFromRotationMatrix(fin), p0 = new V3(x + g(0.7), y + 0.15 + k * 0.12, z + g(this.plan.de ? 0.1 : 0.7)), vy = elan + k * 0.7, d = (vy + Math.sqrt(vy * vy + 2 * G * (p0.y - p1.y))) / G, axe = new V3(g(1), g(1), g(1)).normalize(), tours = (k % 2 ? -1 : 1) * (2.6 + Math.random() * 2), q = new Quaternion(), p = new V3(), M = new Matrix4(), UN = new V3(1, 1, 1); let sol = 0;
       const e_ = { t: 0, d: d + 0.34, f: () => {
         const u = e_.t; if (u < d) { const e = u / d; p.lerpVectors(p0, p1, e); p.y = p0.y + vy * u - (G * u * u) / 2; q.setFromAxisAngle(axe, tours * (1 - e)).multiply(q1); } else { if (!sol) { sol = 1; sons.jouer(this.plan.bois ? "planche" : "ramasse", { g: 1.1, x: p1.x, z: p1.z, vitesse: 0.75 + Math.random() * 0.2 }); pou.souffler(p1.x, p1.y, p1.z, { n: 3, r: 0.4, t: 0.7, v: 0.6 }); } const e = Math.min(1, (u - d) / 0.34); p.copy(p1); p.y += 0.10 * 4 * e * (1 - e); q.copy(q1); }
         c.mettre(i, M.compose(p, q, UN)); } }; metiers.pousse.push(e_);

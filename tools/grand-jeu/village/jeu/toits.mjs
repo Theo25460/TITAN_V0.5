@@ -11,7 +11,8 @@ export class Toits {
   }
   get enCours() { return Object.values(this.reps).find((r) => ["batir", "joie"].includes(r.etape)); }
   // un toit perd un morceau, qui tombe devant
-  abimer(n) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; t.uRefait.value.set(0, 0); this.peindre(n, t.perce); this.reps[n].tomber(); this.jeu.sons.jouer("planche", { g: 1.5, x: t.ou[0], z: t.ou[2], vitesse: 0.6 }); return true; }
+  // vite : on ne regarde pas, les morceaux sont déjà par terre
+  abimer(n, vite) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; t.uRefait.value.set(0, 0); this.peindre(n, t.perce); this.reps[n].tomber(vite); return true; }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
   vue(n) { const { x, z, zoom } = this.reps[n].plan.vue; return [x, z, zoom]; }
   reparer(n, fin) { this.reps[n].commencer(this.jeu.l.sites[n].bord, fin); }
