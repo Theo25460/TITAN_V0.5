@@ -21,13 +21,13 @@ GRIS = dict(anselme=(.40, .385, .355), gil=(.30, .275, .24), cyprien=(.36, .345,
 BANC = os.environ.get('BANC')                                                  # un dossier : cuire s'arrête aux cheveux et y laisse de quoi les essayer seuls
 FINS = ('isaure', 'tomaz', 'sacha', 'cyprien', 'gil', 'anselme', 'ruben', 'thais', 'joren', 'marthe', 'odile', 'solene', 'basile', 'maia', 'lison', 'nine')
 N_IMAGE = 768
-BRAS_NUS = ('tomaz', 'joren', 'sacha', 'gil', 'ruben', 'basile', 'cyprien', 'thais', 'marthe')          # manches retroussées : l'avant-bras se voit
+BRAS_NUS = ('tomaz', 'sacha', 'gil', 'ruben', 'basile', 'cyprien', 'thais', 'marthe')          # manches retroussées : l'avant-bras se voit
 PEAU, OEIL, POIL, CUIR, LAINE, LIN = range(6)
-MATIERES = dict(tete=PEAU, mains=PEAU, oeil=OEIL, cheveux=POIL, barbe=POIL, tresse=POIL, chignon=POIL, cape=LAINE, chale=LAINE, coiffe=LAINE, gilet=CUIR, ceinture=CUIR, lien=CUIR, pantalon=LAINE, haut=LIN, revers=LIN, tablier=LIN, jupe=LAINE,
+MATIERES = dict(bas=LAINE, tete=PEAU, mains=PEAU, oeil=OEIL, cheveux=POIL, barbe=POIL, tresse=POIL, chignon=POIL, cape=LAINE, chale=LAINE, coiffe=LAINE, gilet=CUIR, ceinture=CUIR, lien=CUIR, pantalon=LAINE, haut=LIN, revers=LIN, tablier=LIN, jupe=LAINE,
                 foulard=LIN, bretelle=CUIR, corde=LIN)
 AUTRE = dict(gil=dict(coiffe=LIN), marthe=dict(coiffe=LIN), lison=dict(coiffe=LIN), cyprien=dict(coiffe=LIN), basile=dict(tablier=CUIR), thais=dict(tablier=CUIR), odile=dict(gilet=LAINE), maia=dict(gilet=LAINE), nine=dict(gilet=LAINE), solene=dict(gilet=LAINE))
 EPAIS = dict(cape=.010, gilet=.008, haut=.005, revers=.005, tablier=.005, jupe=.008, chale=.009, pantalon=.005, coiffe=.007)      # mètres : ce qu'on voit au bord d'un habit
-PLUS = dict(haut=1.35, gilet=1.2, pantalon=1.05, cape=1.35, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
+PLUS = dict(chale=1.35, haut=1.35, gilet=1.2, pantalon=1.05, cape=1.35, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
 IRIS = dict(isaure=(.060, .085, .050), tomaz=(.105, .055, .024), sacha=(.050, .026, .014), gil=(.095, .125, .150), anselme=(.080, .115, .150), joren=(.070, .115, .125), marthe=(.110, .080, .036), lison=(.075, .110, .135), odile=(.045, .024, .013))
 lisse = AG.lisse
 
@@ -223,12 +223,17 @@ def tete(K, V, F, garde, yeux, n=1500, caches=()):
     for seuil in (2, 2, 2, 2, 1, 2, 2):                                          # un pli de la joue cache quelques facettes : on rebouche, puis on garde une rangée de plus au bord
         k = np.bincount(A2[:, 0], voit[A2[:, 1]], len(voit)) + np.bincount(A2[:, 1], voit[A2[:, 0]], len(voit))
         voit = voit | (k >= seuil)
+    cou = np.array([V[list(f)][:, 2].mean() for f, _ in G_]) < yeux[0][0][2] - .10      # la peau descend sous le col : sinon le jour passe entre les deux
+    for _ in range(4):
+        voit = voit | cou & (np.bincount(A2[:, 0], voit[A2[:, 1]], len(voit)) + np.bincount(A2[:, 1], voit[A2[:, 0]], len(voit)) > 0)
     o = K.reduire('tete', [(V, sans_iles_f(V, [f for (f, _), v in zip(G_, voit) if v], 30))], 10 ** 9)
     ze, ye = yeux[0][0][2], yeux[0][0][1]
     P_ = K.pts(o)
     ax = np.abs(P_[:, 0])
     p = np.exp(-(((ax - abs(yeux[0][0][0])) / .024) ** 2 + ((P_[:, 2] - ze) / .017) ** 2)) + .8 * np.exp(-((ax / .030) ** 2 + ((P_[:, 2] - ze + .062) / .020) ** 2)) + .6 * np.exp(-((ax / .019) ** 2 + ((P_[:, 2] - ze + .032) / .020) ** 2))
     p = np.clip(p, 0, 1) * (P_[:, 1] < ye + .010)
+    if n > 1700:                                                               # une tête rase : le crâne se découpe sur le ciel
+        p = np.maximum(p, .75 * lisse(ze + .035, ze + .075, P_[:, 2]))
     alleger(K, o, n, p, .35)
     o['part'] = 'tete'
     return o
@@ -459,7 +464,7 @@ def peindre_visage(R, V, U, F, N_, yeux, B, ton, iris, N, nom, ferme=0.):
             d = cKDTree(B[k].reshape(-1, 3)[::2]).query(q, 6)[0].mean(1)
             s = lisse(p * 1.7, p * .55, d) * (.92 if k == 'cheveux' else .80)
             if k in F:                                                         # l'ombre s'arrête avec la masse : un brin isolé, sans rien dessus, ferait une tache
-                s = s * lisse(.015, .008, cKDTree(np.concatenate([V[F[k]].reshape(-1, 3), V[F[k]].mean(1)])).query(q)[0])
+                s = s * lisse(.0085, .0040, cKDTree(np.concatenate([V[F[k]].reshape(-1, 3), V[F[k]].mean(1), (V[F[k]] + V[F[k][:, [1, 2, 0]]]).reshape(-1, 3) / 2])).query(q)[0])
             c = c * (1 - s[:, None]) + s[:, None] * np.array(ton) * (.75 if k == 'cheveux' else .9)
     R['c'][t.m] = c
     # les yeux
@@ -575,8 +580,15 @@ def cuire(nom):
         b = bras_[arb_te.query(q)[1]]
         a_ = aisselle[arb.query(q)[1]]                                             # sous l'aisselle, la chemise reste : le bras se lève. Sous le revers roulé, elle s'arrête
         return (v(q, n) or b > .14 or a_ > .10) and not (zr and b > .5 and q[2] < max(zr) - .004)
-    lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), chemise if a == 'haut' else visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
+    col = max(VS[n][:, 2].max() for n in cl(('chale',))) - .075 if cl(('chale',)) else 9.
+
+    def sous_le_chale(q, n):                                                   # le col de la chemise, tout entier sous le châle, n'en dépasse pas en lambeaux
+        return chemise(q, n) and not (q[2] > col and abs(q[0]) < .125)
+    lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), sous_le_chale if a == 'haut' else visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
     lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, lambda q, n: main[arb.query(q)[1]] > .5 and se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee']))]
+    if cl(('jupe',)):                                                          # des bas de laine entre la jupe et les bottes
+        ourlet = min(VS[n][:, 2].min() for n in cl(('jupe',)))
+        lots.append(('bas', ['corps'], ['corps'], 170, lambda q, n: .15 < q[2] < ourlet + .16 and main[arb.query(q)[1]] < .05))
     for k, sg in (('G', 1), ('D', -1)):
         cote = lambda m: [n for n in cl(m) if VS[n][:, 0].mean() * sg > 0 and VS[n][:, 2].mean() < .4]
         lots.append((f'botte-{k}', cote(('chaussure', 'tige', 'chaussure-semelle')), cote(HV.BOTTE), 260, None))
@@ -616,6 +628,17 @@ def cuire(nom):
             K.dit('cheveux visibles', int(vu.sum()), 'sur', len(vu))
             Bc = Bc[vu]
         Bc = coiffer(Bc, centre)
+        bandeau = cl(('foulard',)) if nue else []
+        if bandeau:                                                            # un bandeau serre les cheveux : rien ne le perce, rien n'en retombe sur le front
+            Q = np.concatenate([VS[n] for n in bandeau])
+            zf = np.median(Q[Q[:, 1] < Q[:, 1].min() + .02, 2])
+            devant = lisse(.085, .065, np.abs(Bc[..., 0])) * (Bc[..., 1] < centre[1] - .045)
+            Bc[..., 2] = np.maximum(Bc[..., 2], devant * (zf + .012) + (1 - devant) * Bc[..., 2])
+            aq = cKDTree(Q)
+            d, j = aq.query(Bc.reshape(-1, 3))
+            e, f_ = Bc.reshape(-1, 3) - centre, Q[j] - centre
+            le, lf = np.linalg.norm(e, axis=1), np.linalg.norm(f_, axis=1)
+            Bc = (centre + e * np.where(d < .022, np.minimum(1, (lf - .0085) / le), 1)[:, None]).reshape(Bc.shape)
         ME['cheveux'] = Meches(Bc, 620 if nue else 320)
         if BANC:
             import pickle
@@ -623,7 +646,7 @@ def cuire(nom):
             os._exit(0)
         o = cheveux = chevelure(K, 'cheveux', Bc, Meches(Bc, 140 if nue else 90), 1350 if nue else 700, VS['corps'], F['corps'], garde=None if nue else (lambda c, m: abs(c[0]) <= .108 and se_voit(np.asarray(c, float), np.asarray(m, float), [BV[n] for n in capuche])), bas=-9. if nue else ze - .088)      # sous la capuche : rien plus bas que la mâchoire, la tête tourne et la cape non
         BV['cheveux'] = BVHTree.FromPolygons(K.pts(o).tolist(), [tuple(p.vertices) for p in o.data.polygons])
-    o = tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .45, yeux, caches=[BV[n] for n in BV if base(n) in dessus['tete']])
+    o = tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .12, yeux, n=1900 if nom in HV.RAS else 1600, caches=[BV[n] for n in BV if base(n) in dessus['tete']])
     ajoute(o, K.verser(o, VS['corps'], K.normales(VS['corps'], F['corps']), Wc), K.reunir([K.fige(v.O['corps'])]))
     o = globes(yeux)
     ajoute(o, os_tete(o), [K.fige(o)])
@@ -636,7 +659,7 @@ def cuire(nom):
             from mathutils import Vector
             o = tailler(K, a, [(P_, G_)], n, lambda c, m: a == 'revers' or T_.ray_cast(Vector(c + m * .002), Vector(m), .12)[0] is None)
         else:
-            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else None, fort=.95 if a in ('mains', 'cape') else .5)      # une capuche se découpe sur le ciel : pas d'angles
+            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else (lambda P: lisse(.125, .085, np.hypot(P[:, 0], P[:, 1] - centre[1]))) if a == 'chale' else None, fort=.95 if a in ('mains', 'cape', 'chale') else .5)      # une capuche se découpe sur le ciel : pas d'angles
         if a == 'gilet':                                                       # le cuir passe franchement par-dessus la chemise
             m_ = np.zeros(len(o.data.vertices) * 3, np.float32)
             o.data.vertices.foreach_get('normal', m_)
@@ -655,7 +678,7 @@ def cuire(nom):
         o = chevelure(K, 'barbe', B['barbe'], Meches(B['barbe'], 60), 620, VS['corps'], F['corps'], .0055, yeux=yeux)
         ajoute(o, os_tete(o), [K.fige(o)])
     import depliage
-    depliage.deplier(parts, dict(tete=3, mains=8, oeil=2, cape=5, haut=7, gilet=4, pantalon=6, revers=6, tablier=2, jupe=4, chale=4, coiffe=3, cheveux=7, barbe=4, **{'botte-G': 5, 'botte-D': 5}), dict(tete=2.5, oeil=3.6, cheveux=1.5, barbe=1.6, mains=1.25))
+    depliage.deplier(parts, dict(tete=3, bas=2, mains=8, oeil=2, cape=5, haut=7, gilet=4, pantalon=6, revers=6, tablier=2, jupe=4, chale=4, coiffe=3, cheveux=7, barbe=4, **{'botte-G': 5, 'botte-D': 5}), dict(tete=2.5, oeil=3.6, cheveux=1.5, barbe=1.6, mains=1.25))
     K.dit('déplié')
     n = N_IMAGE
     gf = {o['part']: .018 for o in parts}
@@ -668,6 +691,10 @@ def cuire(nom):
     Fp = {q: F_[P_[F_[:, 0]] == i] for i, q in enumerate(noms)}
     R['n'] = K.redresser(R['n'])
     combler(R, V, U, Fp, N)
+    if 'bas' in Fp:
+        m_ = AG.Toile(V, U, Fp['bas'], N, 2).m
+        g_ = R['c'][m_].mean(1, keepdims=True)
+        R['c'][m_] = np.array((.36, .31, .245)) * np.clip(g_ / g_.mean(), .8, 1.2)
     for q in ('cheveux', 'barbe'):
         if q in noms:
             peindre_poils(R, V, U, Fp[q], N_, ME[q], (GRIS.get(nom) or HV.CHEVEUX[nom]) if q == 'cheveux' else np.array((GRIS.get(nom) or HV.CHEVEUX[nom])) * 1.05, N, racine=.55 if q == 'cheveux' else .8)
