@@ -67,6 +67,14 @@ adb shell am start -W -n fr.titanapp.app/.MainActivity > "$OUT/startup-resume.tx
 adb shell am force-stop fr.titanapp.app
 cd "$OUT"
 status=0
+# What Android itself wrote about a stop of the application, native or not. The live journal is not enough: its lines read « AndroidRuntime( 1234): ».
+crash_trace() { adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
+if [ "${TITAN_E2E_ONLY:-}" = village ]; then
+  "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
+  echo "::group::Traces d'arrêt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView" "$OUT/logcat.txt" | tail -n 80 || true; echo "::endgroup::"
+  kill "$LOGCAT" 2>/dev/null || true
+  exit "$status"
+fi
 echo "screens.live for A: ${E2E_LIVE_FOR_A:?missing replica capability check}" > "$OUT/live-capability.txt"
 "$HOME/.maestro/bin/maestro" test -e LIVE_FOR_A="$E2E_LIVE_FOR_A" "$ROOT/mobile/e2e/flows" --format junit --output "$OUT/maestro-report.xml" --test-output-dir "$OUT/maestro" || status=$?
 # Exercise the same installed APK at 320 and 800 dp, including search with the keyboard open.
@@ -115,13 +123,15 @@ if [ "$status" -ne 0 ]; then
   echo "--- éléments visibles (texte, identifiant, description) ---"
   adb shell cat /sdcard/ui.xml 2>/dev/null | sed 's/></>\n</g' | grep -oE '(text|resource-id|content-desc)="[^"]+"' | sort -u | head -80 || true
   echo "--- journal de l'application ---"
-  grep -E "ReactNativeJS|AndroidRuntime|ReactNative|fr\.titanapp" "$OUT/logcat.txt" | grep -vE "chatty|ActivityManager" | tail -70 || true
+  grep -E "ReactNativeJS|AndroidRuntime|ReactNative|fr\.titanapp" "$OUT/logcat.txt" | grep -vE "chatty|ActivityManager|uiautomator|RuntimeInit|Using default boot image|lock profiling|Shutting down VM" | tail -70 || true
+  echo "--- traces d'arrêt ---"
+  crash_trace
   echo "::endgroup::"
 fi
 kill "$LOGCAT" 2>/dev/null || true
 # A crash or an uncaught JavaScript error fails the run even if every screen was reached.
 # Only a crash of OUR process counts: a generic "FATAL EXCEPTION" also matches the test driver's own threads (Maestro), which is not the app.
-if grep -E "AndroidRuntime: Process: fr.titanapp.app|ReactNativeJS.*(TypeError|ReferenceError|Unhandled)" "$OUT/logcat.txt" > "$OUT/crashes.txt"; then
+if grep -E "AndroidRuntime ?(\( *[0-9]+\))?: Process: fr.titanapp.app|ReactNativeJS.*(TypeError|ReferenceError|Unhandled)" "$OUT/logcat.txt" > "$OUT/crashes.txt"; then
   echo "::error::crash or JavaScript error in logcat (see crashes.txt)"; cat "$OUT/crashes.txt" | head -40; status=1
 fi
 exit $status
