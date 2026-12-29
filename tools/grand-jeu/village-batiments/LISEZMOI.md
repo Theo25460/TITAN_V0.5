@@ -115,7 +115,7 @@ Les niveaux 0 et 1 restent ceux du village.
 1. Niveau 2 : une aile à colombages, blanche, un étage, une galerie de bois et son escalier ; deux tables dehors.
 2. Niveau 3 : une seconde aile sur un passage voûté, un clocheton de bardeaux, une treille au-dessus des tables, une charrette et ses tonneaux.
 
-- Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur les niveaux 2 et 3 seulement.
+- Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur l'auberge du jeu (niveau 1) et sur les niveaux 2 et 3. Au niveau 1, vu d'en haut, on voit surtout la porte changer : l'avancée du toit cache les volets.
 - L'escalier descend tout droit de la galerie vers la place, sans croiser le garde-corps. `ESCALIER.bas` et `ESCALIER.haut` donnent le pied et le palier, pour qui monte.
 - À retirer du décor : la clôture de (-15,0 ; 2,2) à (-18,2 ; 9,8), au pied de l'escalier, et les arbres en (-16,2 ; 6,6) et (-21,6 ; 12,2). Les aperçus sont pris sans eux.
 

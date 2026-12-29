@@ -135,6 +135,10 @@ Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`
 
 `PARURE` dans `outils.mjs` : `nez` (outil `lunettes`) ou `front` (outil `lunettes_front`), tous deux accrochés à l'os `head`, comme un outil `manche`. Il les a perdues : n'accrocher ni l'un ni l'autre. Elles restent en place pendant tous les gestes, sans rien percer. Tracées par le code.
 
+## Les parures du renard
+
+`PARURE.renard` dans `outils.mjs` : `renard-1` le foulard bleu, `renard-2` le grelot, `renard-3` l'écharpe rayée, `renard-4` le collier de feuilles. Une à la fois, accrochée à l'os `neck_1` du renard du joueur, pendant tous ses gestes. Tracées par le code sur le tour de cou mesuré du renard. Aperçu : `apercu/renard-parures.webp`. Assis, son cou s'affine et l'écharpe bâille un peu sur les côtés.
+
 ## Les ombres du brouillard : cerf, chien de berger, personne voûtée
 
 Trois formes pour la vague, dessinées pour être vues en noir, puis en couleurs quand la lumière les rend. Aperçu : `apercu/ombres.webp`.

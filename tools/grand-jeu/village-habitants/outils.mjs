@@ -17,7 +17,9 @@ export const PORTE = {
   nine: { ...deux(["poupee", "prise_L"]), fleurs: [["bouquet", "manche_L"]] },
 };
 // PARURE : ce qui reste sur la personne pendant tous les gestes. Les lunettes d'Anselme sont sur son nez, remontées sur son front, ou perdues : au jeu de montrer l'un, l'autre, ou rien, selon sa phrase.
-export const PARURE = { anselme: { nez: ["lunettes", "head"], front: ["lunettes_front", "head"] } };
+export const PARURE = { anselme: { nez: ["lunettes", "head"], front: ["lunettes_front", "head"] },
+  // les quatre parures du renard du joueur : une à la fois, autour du cou
+  renard: { "renard-1": ["renard_foulard", "neck_1"], "renard-2": ["renard_grelot", "neck_1"], "renard-3": ["renard_echarpe", "neck_1"], "renard-4": ["renard_feuilles", "neck_1"] } };
 // OUVRAGE : ce que chacun travaille, et qui doit être là. Posé aux pieds de la personne, tourné comme elle (x à sa gauche, y en haut, z devant). Sans lui, le geste se ferait dans le vide : ne jamais jouer l'un sans l'autre.
 export const OUVRAGE = {
   chauffer: "brasero", entailler: "poteau", piler: "table_mortier", verser: "table_bol", cueillir: "massif", tonneau: "tonneau", remuer: "marmite", essuyer: "table", trancher: "table_pain",
@@ -59,8 +61,25 @@ export const modeles = (T) => {
   const S = (o, c, x, y, z, a, b, d, ry = 0, n = 12, m = 8) => o.pousse(new T.SphereGeometry(1, n, m), c, M(a, b, d, ry, x, y, z));
   const anneau = (o, x, y, z, r, e, c, n = 16) => o.pousse(new T.TorusGeometry(r, e, 6, n), c, new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z));
   const LAITON = [0.56, 0.42, 0.20], NOIR = [0.13, 0.125, 0.13], ACIER = [0.46, 0.48, 0.51], BRAISE = [1.0, 0.42, 0.12], PIERRE = [0.42, 0.40, 0.36], VERT = [0.24, 0.33, 0.17], LIN = [0.66, 0.62, 0.53], EAU = [0.16, 0.26, 0.28], GRES = [0.47, 0.33, 0.24];
+  // le cou du renard : seize rayons mesurés sur son pelage, à quatre hauteurs. a : l'angle (un quart de tour, la nuque ; trois quarts, la gorge) ; s : la place le long du cou ; j : le jeu au-dessus du poil
+  const COU = [[0, -0.0061, [80, 82, 88, 96, 99, 96, 90, 82, 80, 77, 91, 94, 100, 92, 85, 77]], [0.02, -0.0128, [72, 80, 81, 89, 91, 90, 86, 86, 76, 77, 82, 92, 92, 90, 80, 72]], [0.04, -0.0172, [70, 75, 79, 82, 83, 82, 78, 76, 69, 68, 79, 84, 84, 80, 74, 72]], [0.055, -0.0221, [65, 71, 75, 80, 80, 80, 76, 74, 65, 64, 75, 75, 81, 76, 74, 67]]];
+  const cou = (a, s, j = 0.004) => {
+    const k = Math.min(2, Math.max(0, COU.findIndex((q, i) => i === 2 || s < COU[i + 1][0]))), u = (s - COU[k][0]) / (COU[k + 1][0] - COU[k][0]), t = (((a / (Math.PI * 2)) % 1) + 1) % 1 * 16, i = Math.floor(t), f = t - i;
+    const R = (q) => { const g = (m) => (q[2][(m + 16) % 16] * 2 + q[2][(m + 15) % 16] + q[2][(m + 1) % 16]) / 4000; return g(i) * (1 - f) + g(i + 1) * f; }, r = R(COU[k]) * (1 - u) + R(COU[k + 1]) * u + j, y = Math.sin(a) * r + COU[k][1] * (1 - u) + COU[k + 1][1] * u, x = Math.cos(a) * r;
+    return new T.Vector3(x, 0.751 * s + 0.661 * y, 0.661 * s - 0.751 * y);
+  };
+  // une nappe de points : P[i][j], refermée ou non ; c : une couleur, ou une couleur par rangée
+  const nappe = (o, P, c, ferme = false) => {
+    const n = P.length, m = P[0].length, V = P.flat().flatMap((p) => p.toArray()), g = new T.BufferGeometry(), rangee = (i) => { const I = []; for (let k = 0; k < (ferme ? m : m - 1); k++) { const q = (k + 1) % m; I.push(i * m + k, i * m + q, i * m + m + q, i * m + k, i * m + m + q, i * m + m + k); } return I; };
+    g.setAttribute("position", new T.Float32BufferAttribute(V, 3)); g.setIndex(Array.from({ length: n - 1 }, (_, i) => rangee(i)).flat()); g.computeVertexNormals(); const N = g.attributes.normal;
+    if (P[0][0].distanceTo(P[n - 1][0]) < 1e-6) for (let k = 0; k < m; k++) { const a = new T.Vector3().fromBufferAttribute(N, k).add(new T.Vector3().fromBufferAttribute(N, (n - 1) * m + k)).normalize(); N.setXYZ(k, a.x, a.y, a.z); N.setXYZ((n - 1) * m + k, a.x, a.y, a.z); }
+    for (let i = 0; i < n - 1; i++) { const r = new T.BufferGeometry(); r.setAttribute("position", new T.Float32BufferAttribute(V.slice(i * m * 3, (i + 2) * m * 3), 3)); r.setAttribute("normal", new T.Float32BufferAttribute(Array.from(N.array.slice(i * m * 3, (i + 2) * m * 3)), 3)); r.setIndex(rangee(i).map((k) => k - i * m)); o.pousse(r, typeof c === "function" ? c(i) : c, new T.Matrix4()); }
+    return o;
+  };
+  // un tour de cou en boudin aplati : il part de s, large de l, épais de e ; par angle, pour qu'on puisse le rayer
+  const tour = (o, s, l, e, c, onde = 0, n = 32) => nappe(o, Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 2; return Array.from({ length: 7 }, (_, j) => { const b = (j / 7) * Math.PI * 2, w = onde * Math.sin(a * 5 + b); return cou(a, s + (l / 2) * Math.cos(b) + w * 0.4, 0.001 + e * (0.5 + 0.5 * Math.sin(b)) + w); }); }), c, true);
   // deux verres ronds cerclés de laiton, un pont, deux branches jusqu'aux oreilles ; un reflet clair dit qu'il y a du verre. q place un point dans le repère de la tête
-  const OR = [0.36, 0.24, 0.09];
+  const OR = [0.36, 0.24, 0.09], OR_VIF = [0.52, 0.32, 0.075];
   const lunettes = (o, q) => {
     const arc = (cx, r, e, a0, a1, n, c) => { for (let i = 0; i < n; i++) { const p = (k) => { const a = a0 + ((a1 - a0) * k) / n; return q(cx + r * Math.cos(a), 0.033 + r * Math.sin(a), 0.115 - Math.abs(cx + r * Math.cos(a)) * 0.16); }; o.tige(p(i - 0.06), p(i + 1.06), e, c, e, 5); } };
     for (const s of [-1, 1]) {
@@ -102,6 +121,30 @@ export const modeles = (T) => {
     rame_epaule: { manche: 1, f: (o) => rame(o, -0.42) },
     // une poutre équarrie à la hache : arêtes rabattues, faces qui ondulent, fil du bois, bouts en cernes
     poutre_epaule: { manche: 1, f: poutre },
+    renard_foulard: { manche: 1, f: (o) => {
+      const B = [0.055, 0.145, 0.205], C = [0.46, 0.44, 0.36]; tour(o, 0.026, 0.026, 0.013, B, 0.002);
+      nappe(o, Array.from({ length: 7 }, (_, i) => { const u = i / 6; return Array.from({ length: 9 }, (_, j) => { const w = (j / 8 - 0.5) * 2, d = (1 - u) * 1.15 + 0.04, p = cou(Math.PI * 1.5 + w * d, 0.022 - 0.022 * Math.min(1, u * 1.4), 0.012 + 0.003 * Math.cos(w * 7)); p.y -= Math.max(0, u - 0.5) * 0.10; p.z += Math.max(0, u - 0.5) * 0.012; return p; }); }), (i) => (i === 5 ? C : B));
+      const k = cou(Math.PI / 2, 0.026, 0.012); S(o, B, k.x, k.y, k.z, 0.014, 0.011, 0.012, 0, 8, 6); for (const q of [-1, 1]) o.tige([k.x, k.y, k.z], [k.x + q * 0.034, k.y + 0.002, k.z - 0.026], 0.006, B, 0.013, 6); return o;
+    } },
+    renard_grelot: { manche: 1, f: (o) => {
+      tour(o, 0.030, 0.015, 0.006, [0.115, 0.050, 0.024]); const p = cou(Math.PI * 1.5, 0.030, 0.012); o.pousse(new T.TorusGeometry(0.0065, 0.0016, 5, 10), LAITON, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(p.x, p.y - 0.006, p.z)); S(o, OR_VIF, p.x, p.y - 0.022, p.z + 0.002, 0.0145, 0.0140, 0.0145, 0, 12, 8);
+      o.bloc(p.x, p.y - 0.0285, p.z + 0.0125, 0.0030, 0.014, 0.0080, [0.10, 0.07, 0.04]); for (let i = 0; i < 9; i++) { const q = cou((i / 9) * Math.PI * 2 + 0.35, 0.030, 0.0075); S(o, OR_VIF, q.x, q.y, q.z, 0.0028, 0.0028, 0.0028, 0, 6, 4); } return o;
+    } },
+    renard_echarpe: { manche: 1, f: (o) => {
+      const A = [0.400, 0.195, 0.042], B = [0.520, 0.440, 0.310]; tour(o, 0.012, 0.026, 0.017, (i) => (i % 6 < 2 ? B : A), 0.0025, 36); tour(o, 0.036, 0.026, 0.018, (i) => (i % 6 < 2 ? B : A), 0.0025, 36);
+      const h = cou(Math.PI * 1.80, 0.020, 0.018), n = 9; nappe(o, Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return Array.from({ length: 9 }, (_, j) => { const b = (j / 9) * Math.PI * 2; return new T.Vector3(h.x + 0.012 * Math.sin(u * 2.2) + 0.006 * Math.cos(b), h.y - 0.115 * u + 0.006, h.z - 0.006 + 0.006 * u + 0.020 * Math.sin(b)); }); }), (i) => (i % 3 === 1 ? B : A), true);
+      for (let j = 0; j < 6; j++) { const z = h.z - 0.017 + 0.0068 * j; o.tige([h.x + 0.0097, h.y - 0.107, z], [h.x + 0.011, h.y - 0.130, z + 0.002 * (j - 2.5) * 0.4], 0.0022, B, 0.0012, 4); } return o;
+    } },
+    renard_feuilles: { manche: 1, f: (o) => {
+      tour(o, 0.028, 0.010, 0.007, [0.10, 0.065, 0.035]); const K = [[0.50, 0.215, 0.030], [0.33, 0.105, 0.028], [0.48, 0.32, 0.055], [0.20, 0.185, 0.045]], N = 44;
+      for (let i = 0; i < N; i++) {                                                         // une feuille : cinq pointes, pliée sur sa nervure, couchée vers l'arrière ou vers l'avant
+        const a = (i / N) * Math.PI * 2 + 0.05 * Math.sin(i * 7), s = i % 2 ? 1 : -1, l = 0.040 + 0.008 * Math.sin(i * 3.1), p = cou(a, 0.028, 0.006), q = cou(a, 0.028 + s * 0.02, 0.020 + 0.006 * Math.sin(i * 5)), t = q.clone().sub(p).normalize(), c = cou(a + 0.05, 0.028).sub(cou(a - 0.05, 0.028)).normalize(), m = t.clone().cross(c).normalize();
+        const at = (x, y, z) => p.clone().addScaledVector(t, y * l).addScaledVector(c, x * l).addScaledVector(m, z * l), bord = [[0, 0], [0.20, 0.16], [0.52, 0.22], [0.36, 0.46], [0.48, 0.68], [0.20, 0.70], [0, 1.05]], g = new T.BufferGeometry(), V = [], I = [];
+        for (const d of [1, -1]) { const b = V.length / 3; V.push(...at(0, 0.45, 0).toArray()); for (const [x, y] of bord) V.push(...at(d * x, y, 0.35 * x).toArray()); for (let k = 1; k < 7; k++) d > 0 ? I.push(b, b + k, b + k + 1) : I.push(b, b + k + 1, b + k); }
+        g.setAttribute("position", new T.Float32BufferAttribute(V, 3)); g.setIndex([...I, ...I.map((_, k) => I[k - (k % 3) + 2 - (k % 3)])]); g.computeVertexNormals(); if (g.attributes.normal.array.every((v) => Math.abs(v) < 1e-6)) { g.setIndex(I); g.computeVertexNormals(); } o.pousse(g, K[(i * 3 + (i >> 2)) % 4], new T.Matrix4());
+      }
+      for (const d of [-0.13, 0.13]) { const p = cou(Math.PI * 1.5 + d, 0.028, 0.020); S(o, [0.25, 0.125, 0.040], p.x, p.y - 0.006, p.z, 0.0095, 0.0125, 0.0095, 0, 8, 6); S(o, [0.12, 0.075, 0.035], p.x, p.y + 0.004, p.z, 0.0110, 0.0065, 0.0110, 0, 8, 5); } return o;
+    } },
     lunettes: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, y, z]) },
     lunettes_front: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, 0.093 + (y - 0.033) * 0.86 + (z - 0.115) * 0.30, 0.131 - (y - 0.033) * 0.50 + (z - 0.115) * 0.93]) },
     cahier: { manche: 1, f: (o) => o.bloc(0, 0, 0, 0.185, 0.245, 0.030, [0.30, 0.21, 0.16]).bloc(0.004, 0, 0, 0.183, 0.232, 0.022, [0.78, 0.73, 0.60]).bloc(-0.05, 0, 0.001, 0.014, 0.247, 0.032, [0.52, 0.40, 0.25]) },
