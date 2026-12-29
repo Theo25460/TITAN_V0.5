@@ -10,7 +10,7 @@ export const CONTACT = {
   verser: { t: [1.75, 3.1], ou: [0.055, 1.085, 0.425], outil: "cruche", main: "R", change: "l'eau tombe dans le bol" },
   cueillir: { t: [1.12], ou: [0.04, 0.185, 0.53], outil: "serpe", main: "R", change: "un brin de plus dans le panier ; au huitième, elle le pend sous la galerie" },
   bander: { t: [], ou: [0.045, 1.085, 0.385], outil: "bande", main: "L", change: "un rouleau de plus dans la corbeille" },
-  sonner: { t: [0.85], ou: [0, 1.15, 0.36], outil: null, change: "la cloche sonne une fois", niveaux: [1] },
+  sonner: { t: [0.65], ou: [0, 1.14, 0.36], outil: null, change: "la cloche sonne une fois", niveaux: [1] },
 };
 // Le feu sous le chaudron, et la vapeur des bains au niveau 3.
 const chaudron = ici(-3.75, -2.75);

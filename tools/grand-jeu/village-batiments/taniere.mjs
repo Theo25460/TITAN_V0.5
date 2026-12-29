@@ -7,7 +7,7 @@ export const LIEUX = { caresser: lieu(0.35, -1.72, -P / 2), nourrir: lieu(-0.85,
 export const GESTE = { nourrir: "pencher" };
 export const CONTACT = {
   caresser: { ou: [0.07, 0, 0.42], outil: null, change: "le renard y joue « caresse » au même instant, tourné de +90 degrés" },
-  nourrir: { ou: [0, 0.46, 0.47], outil: "seau", change: "l'écuelle se remplit ; le renard vient boire quand la personne s'éloigne" },
+  nourrir: { t: [1.5], ou: [-0.08, 0.46, 0.48], outil: "seau", change: "l'écuelle se remplit ; le renard vient boire quand la personne s'éloigne" },
   imiter: { ou: [0, 0, 0.9], outil: null, change: "le renard passe les haies puis le cerceau, au trot ; Nine l'imite", niveaux: [2, 3] },
 };
 // Les places du renard lui-même. h : au-dessus du sol. Le saut n'est pas un geste du renard : il passe à côté des haies, ou dessous.

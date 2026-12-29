@@ -27,6 +27,10 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | infirmerie-1 | 2 097 | 486 | 39 Ko |
 | infirmerie-2 | 3 556 | 975 | 70 Ko |
 | infirmerie-3 | 4 963 | 1 271 | 94 Ko |
+| marche-0 | 1 581 | 443 | 32 Ko |
+| marche-1 | 2 444 | 724 | 44 Ko |
+| marche-2 | 3 578 | 892 | 65 Ko |
+| marche-3 | 4 993 | 1 485 | 90 Ko |
 
 ## La forge
 
@@ -80,6 +84,18 @@ L'arche de la vieille chapelle ne bouge pas : on la reconnaît à chaque niveau.
 
 - À retirer du décor : l'arche et ses murs, les touffes d'herbe à moins de 2,4 m de (-13,2 ; 24,8), et deux arbres, en (-17,4 ; 17,6) et (-9,8 ; 28,0). Le premier cache tout le bâtiment. Les images d'aperçu sont prises sans eux.
 - Au début du niveau 2, la toile et la potence s'en vont d'un coup.
+
+## Le marché
+
+Au nord du puits, tourné vers la place : x 7,6 ; z 14,2 ; angle 0,1 ; base 0,07. Rien à aplanir.
+
+1. Ruine : six bouts de piles, le vieux pavage, un comptoir écroulé, une toile déchirée.
+2. Niveau 1 : deux étals sous des toiles rayées, bleue et ocre, un fanion.
+3. Niveau 2 : une halle de bois à quatre pans derrière les étals.
+4. Niveau 3 : des piles de pierre, un lanterneau à carreaux de couleur, une fontaine, la balance du village, des guirlandes.
+
+- `peser`, `compter` et `auner` se font au même comptoir : montrer `pieces` ou `etoffe` à la place de `poids`.
+- L'arbre en (12,8 ; 11,6) cache la fontaine : le déplacer aiderait. Les aperçus sont pris sans lui.
 
 ## Brancher
 

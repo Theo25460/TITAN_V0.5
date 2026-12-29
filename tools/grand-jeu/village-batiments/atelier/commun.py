@@ -180,7 +180,7 @@ def ecrire(nom, site, m, trou=None, suite=''):
 
 
 # les bâtiments que le plan du jeu ne connaît pas encore : x, z, angle. Leur sol n'est pas aplani, ils suivent le terrain ; la base est la hauteur du sol au milieu.
-NEUFS = dict(marche=(7.6, 13.2, .10), taniere=(-4.7, -12.8, .05), scene=(-8.2, 1.2, -.25), four=(-12.8, 1.6, .10), moulin=(4.8, 30.4, .0))
+NEUFS = dict(marche=(7.6, 14.2, .10), taniere=(-4.7, -12.8, .05), scene=(-8.2, 1.2, -.25), four=(-12.8, 1.6, .10), moulin=(4.8, 30.4, .0))
 def ou_base(site): return (NEUFS[site], float(W.hauteur(*NEUFS[site][:2]))) if site in NEUFS else (W.SITES[site], W.base(site))
 
 

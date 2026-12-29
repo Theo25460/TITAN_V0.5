@@ -6,10 +6,10 @@ const { ici, lieu } = repere(SITE);
 export const LIEUX = { balayer: lieu(1.9, -3.05, P), abreuver: lieu(2.75, -3.42, P), hisser: lieu(-1.0, -4.05, 0), cirer: lieu(0.92, -4.1, -P / 2) };
 export const GESTE = { balayer: "balayer", abreuver: "pencher", hisser: "tirer", cirer: "ouvrage" };
 export const CONTACT = {
-  balayer: { ou: [0, 0.02, 0.62], outil: "balai", change: "les brins de paille partent un à un vers la barrière" },
-  abreuver: { ou: [0, 0.46, 0.47], outil: "seau", change: "le seau se vide, l'eau de l'auge remue" },
-  hisser: { ou: [0, 1.15, 0.36], outil: null, change: "à partir du niveau 2 : la botte (piece « botte ») monte de 0,4 m par tirée, jusqu'à la porte à foin", niveaux: [2, 3] },
-  cirer: { ou: [0, 1.02, 0.47], outil: "chiffon", change: "rien ne se voit : on passe à la seconde selle" },
+  balayer: { t: [], ou: [0, 0.02, 0.62], outil: "balai", change: "les brins de paille partent un à un vers la barrière" },
+  abreuver: { t: [1.5], ou: [-0.1, 0.4, 0.42], outil: "seau", change: "le seau se vide, l'eau de l'auge remue" },
+  hisser: { t: [0.95], ou: [0, 1.15, 0.37], outil: null, change: "à partir du niveau 2 : la botte (piece « botte ») monte de 0,4 m par tirée, jusqu'à la porte à foin", niveaux: [2, 3] },
+  cirer: { t: [0.45, 1.55], ou: [0, 1.13, 0.4], outil: "chiffon", change: "rien ne se voit : on passe à la seconde selle" },
 };
 export const FEU = {}, FUMEE = {};
 export const ETAPES = {
@@ -24,12 +24,12 @@ export function pieces(f) {
   const seau = (plein) => { f.tour([[0.02, 0], [0.115, 0], [0.150, 0.285], [0.138, 0.285], [0.12, plein ? 0.22 : 0.04], [0.02, plein ? 0.22 : 0.04]], [BOIS, BOIS, BOIS, VIEUX, plein ? EAU : VIEUX, plein ? EAU : VIEUX], { n: 10, mat: "bois" }); f.tour([[0.142, 0.17], [0.147, 0.185], [0.144, 0.2]], SOMBRE, { n: 10 }); };
   met("seau", ici(2.2, -3.75), () => seau(1)); met("seau", ici(0.75, -2.5), () => seau(0));
   // la selle, à cheval sur la lisse de l'enclos, son tapis bleu dessous
-  const selle = { ...ici(0.33, -3.95), cap: SITE.t + P / 2 + 0.05 };
+  const selle = { ...ici(0.4, -4.04), cap: SITE.t + P / 2 + 0.05 };
   met("selle", selle, () => {
     f.faces([[-0.24, 0.02, 0.05], [0.24, 0.02, 0.05], [0.26, -0.34, 0.17], [-0.26, -0.34, 0.17], [-0.24, 0.02, -0.05], [0.24, 0.02, -0.05], [0.26, -0.34, -0.17], [-0.26, -0.34, -0.17]], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4]], () => [0, 0], "toile", [0.34, 0.52, 0.78]);
     f.boule([0, 0.07, 0], [0.19, 0.055, 0.12], CUIR, { n: 9, m: 5 }); f.boule([-0.17, 0.13, 0], [0.045, 0.075, 0.11], CUIR, { n: 7, m: 4 }); f.boule([0.17, 0.14, 0], [0.035, 0.07, 0.05], CUIR, { n: 6, m: 4 });
     for (const s of [-1, 1]) { f.barre([0.02, 0.05, s * 0.10], [0.02, -0.26, s * 0.20], 0.17, 0.02, CUIR, uni(CUIR)); tige([0.03, -0.22, s * 0.215], [0.03, -0.42, s * 0.225], 0.008, SOMBRE, 0.008, 4); bloc(0.03, -0.43, s * 0.225, 0.10, 0.018, 0.05, FER); }
-  }, { h: 0.98 });
+  }, { h: 1.0 });
   // la brouette de fumier et de paille, et sa fourche plantée dedans
   met("brouette", { ...ici(-0.35, -3.55), cap: SITE.t + 0.55 }, () => {
     f.barre([-0.27, 0.42, 0], [0.27, 0.42, 0], 0.62, 0.03, VIEUX); for (const s of [-1, 1]) { f.barre([s * 0.28, 0.53, -0.32], [s * 0.28, 0.53, 0.32], 0.03, 0.22, BOIS); f.barre([s * 0.22, 0.40, 0.42], [s * 0.30, 0.52, -0.95], 0.05, 0.05, BOIS); f.barre([s * 0.25, 0.40, -0.26], [s * 0.26, -0.03, -0.32], 0.05, 0.05, VIEUX); }
