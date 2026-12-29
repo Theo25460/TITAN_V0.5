@@ -37,6 +37,7 @@ function geste(s, de, p) {
   if (s.degats && !s.degats.laisse) return { v: "laisser" };
   const m = V.M["progression/habitants.mjs"].momentPret(s, jour);
   if (m && de() < 0.8) return { v: "vivre", id: m.id };
+  if (s.batiments.ecurie && s.expeditions.length < 1 + (s.batiments.ecurie >= 3) && de() < 0.6) return { v: "partir" };
   if (s.quete?.etat === "offerte") return { v: de() < 0.85 ? "accepter" : "refuser" };
   const finir = Object.keys(s.rafistoles);
   if (finir.length && de() < 0.3) return { v: "finir", id: pris(finir) };
@@ -52,7 +53,7 @@ export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.le
   const de = hasard(graine), ouvert = cle(nombre("2027-01-01") + Math.floor(de() * 500)), quand = de();
   // Un tiers des parties commence avant le passage aux pièces, un sixième n'y passe jamais.
   const paye = quand < 0.17 ? null : quand < 0.5 ? cle(nombre(V.lundi(ouvert)) + 7 * (1 + Math.floor(de() * 8))) : V.lundi(cle(nombre(ouvert) - 7 * Math.floor(de() * 3)));
-  const debut = { ouvert, graine: Math.floor(de() * 2147483647), pieces: Math.floor(de() * 5) * 100, paye }, coups = [];
+  const debut = { ouvert, graine: Math.floor(de() * 2147483647), pieces: Math.floor(de() * 5) * (paye ? 100 : 2000), paye }, coups = [];
   let s = V.nouvelle(debut), seances = [], trou = 0;
   const noter = (quoi, faire) => { try { const r = faire(); s = r.etat; coups.push([quoi, "ok", s.pieces, r.evenements]); } catch (e) { if (!e.code) throw e; coups.push([quoi, e.code, s.pieces]); } };
   for (let d = 0; d < jours; d++) {

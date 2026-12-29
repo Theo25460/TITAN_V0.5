@@ -23,8 +23,10 @@ end $titan_guard$;
 --   * public.titan_village_seen_v1(seen): what has been seen (names and dates only), so that a second device does not show it again.
 --
 -- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
--- nothing. While village_settings.paid_from is null, an active day gives a building step and no coin: sessions keep giving credits as they do today.
--- Closed in this version, their columns already in the state: the caravan (steps), the expeditions, and what needs the Élan of the Atlas.
+-- nothing. Until the Monday of village_settings.paid_from, an active day gives a building step and no coin, and a defence, a quest or a page gives nothing
+-- either: sessions keep giving credits as they do today. That date cannot be written before the later migration that takes these credits away has brought
+-- private.titan_village_replaces_credits_v1(): a session would give both.
+-- Closed in this version, its columns already in the state: the caravan (steps), and what needs the Élan of the Atlas.
 --
 -- Everything is behind the server flag « screens.village », not created here: absent means closed, and the functions answer FEATURE_DISABLED. The
 -- applications work with and without this file. No existing row changes. Needs 20261226040100 (active days), 20270105310100 (the clock of a player) and
@@ -43,6 +45,17 @@ create table if not exists private.village_settings (
   paid_from date check (extract(isodow from paid_from) = 1)
 );
 insert into private.village_settings (only_line) values (true) on conflict (only_line) do nothing;
+create or replace function private.titan_village_date_guard()
+returns trigger language plpgsql set search_path = '' as $function$
+begin
+  if new.paid_from is not null and to_regprocedure('private.titan_village_replaces_credits_v1()') is null then
+    raise exception 'VILLAGE_CREDITS_STILL_GIVEN' using errcode = '55000', hint = 'Sessions still give credits. Apply first the migration that brings private.titan_village_replaces_credits_v1().';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists village_settings_date on private.village_settings;
+create trigger village_settings_date before insert or update on private.village_settings for each row execute function private.titan_village_date_guard();
 create table if not exists private.village_state (
   user_id uuid primary key references auth.users (id) on delete cascade,
   state jsonb not null check (jsonb_typeof(state) = 'object' and not state ? 'pieces' and octet_length(state::text) <= 65536),
@@ -225,6 +238,7 @@ declare
   v_gap date;
   v_last date;
   v_one jsonb;
+  v_pays boolean := coalesce(greatest(p_day, (p_state ->> 'jour')::date) >= (p_state ->> 'paye')::date, false);
 begin
   with x as (select (t.value ->> 'jour')::date as day, (t.value ->> 'minutes')::numeric as minutes, coalesce(t.value ->> 'cree', t.value ->> 'jour')::date as made
                from jsonb_array_elements(p_sessions) t),
@@ -306,9 +320,10 @@ begin
 
   if s ->> 'pause' is null and not coalesce((s #>> '{degats,ferme}')::boolean, false) then
     if s #>> '{quete,etat}' = 'prise' and v_steps - (s #>> '{quete,depuis}')::integer >= (s #>> '{quete,but}')::integer then
-      v_coins := v_coins + (r #>> '{primes,quete}')::integer;
+      v_n := case when v_pays then (r #>> '{primes,quete}')::integer else 0 end;
+      v_coins := v_coins + v_n;
       s := s || '{"quete":null}';
-      v_events := v_events || jsonb_build_object('type', 'quete', 'n', r #> '{primes,quete}');
+      v_events := v_events || jsonb_build_object('type', 'quete', 'n', v_n);
     end if;
     if jsonb_typeof(s -> 'quete') = 'null' and private.titan_village_level(s, 'auberge') > 0 and coalesce(v_day >= (s ->> 'visite')::date, true) then
       -- The usual number of active days of the player, one to three.
@@ -317,6 +332,20 @@ begin
       s := s || jsonb_build_object('quete', jsonb_build_object('etat', 'offerte', 'but', v_n, 'depuis', v_steps), 'visite', v_day + (r ->> 'queteEcart')::integer);
       v_events := v_events || jsonb_build_object('type', 'aventurier', 'but', v_n);
     end if;
+    -- Those who left on an expedition come back after a few active days, always with a find; so many finds make a page. After the last one, a story.
+    for v_from in select x.value::integer from jsonb_array_elements_text(s -> 'expeditions') with ordinality x(value, n) where v_steps - x.value::integer >= (r #>> '{expedition,jours}')::integer order by x.n loop
+      s := jsonb_set(s, '{expeditions}', (s -> 'expeditions') - (select min(x.n)::integer - 1 from jsonb_array_elements_text(s -> 'expeditions') with ordinality x(value, n) where x.value::integer = v_from));
+      v_n := (s ->> 'trouvailles')::integer;
+      v_events := v_events || jsonb_build_object('type', 'retour', 'trouve', v_n < (r #>> '{expedition,max}')::integer);
+      if v_n < (r #>> '{expedition,max}')::integer then
+        s := s || jsonb_build_object('trouvailles', v_n + 1);
+        if (v_n + 1) % (r #>> '{expedition,parPage}')::integer = 0 then
+          v_n := case when v_pays then (r #>> '{primes,page}')::integer else 0 end;
+          v_coins := v_coins + v_n;
+          v_events := v_events || jsonb_build_object('type', 'page', 'n', v_n);
+        end if;
+      end if;
+    end loop;
     -- The next Effacé: never in a closed village, one at a time, never without a move of the player since the last one, twice in thirty days at most.
     if a ->> 'arrive' is null and v_steps - (a ->> 'depuis')::integer >= (case when (a ->> 'faites')::integer > 0 then r ->> 'entre' else r ->> 'premiere' end)::integer then
       v_soon := v_day + (r -> 'preavis' ->> coalesce((private.titan_village_levels(s) ->> 'tour')::integer, 0))::integer;
@@ -507,7 +536,7 @@ begin
       select v_things || coalesce(jsonb_agg(coalesce(v_order[k], 'cloture') order by k) filter (where not v_things ? coalesce(v_order[k], 'cloture')), '[]') into v_new from generate_series(1, v_notches) k;
       s := s || jsonb_build_object('degats', jsonb_build_object('choses', v_new, 'semaine', v_week, 'reste', private.titan_village_wait(r, s, v_new), 'ferme', true));
     end if;
-    if v_good or v_notches = 0 then v_coins := v_coins + (r #>> '{primes,defense}')::integer; end if;
+    if (v_good or v_notches = 0) and coalesce(v_day >= (s ->> 'paye')::date, false) then v_coins := v_coins + (r #>> '{primes,defense}')::integer; end if;
     if v_angry then s := s || '{"malus":null}'; end if;
     if s #>> '{malus,quoi}' = 'pacte' then s := jsonb_set(s, '{malus,vues}', to_jsonb(coalesce((s #>> '{malus,vues}')::integer, 0) + 1)); end if;
     if not v_good and (v_who ->> 'geant')::boolean then s := private.titan_village_hinder(r, s, 'brume', v_day); end if;
@@ -569,6 +598,11 @@ begin
     if not v_paused then perform private.titan_village_refuse('PAS_EN_PAUSE'); end if;
     s := jsonb_set(s || '{"pause":null}', '{progres,dit}', 'null');
     if (s #>> '{attaque,arrive}')::date < v_day + (r #>> '{preavis,0}')::integer then s := jsonb_set(s, '{attaque,arrive}', to_jsonb(v_day + (r #>> '{preavis,0}')::integer)); end if;
+
+  elsif v_verb = 'partir' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if jsonb_array_length(s -> 'expeditions') >= (r #> '{expedition,partis}' ->> private.titan_village_level(s, 'ecurie'))::integer then perform private.titan_village_refuse('PERSONNE_DE_LIBRE'); end if;
+    s := jsonb_set(s, '{expeditions}', (s -> 'expeditions') || (s -> 'avance'));
 
   elsif v_verb = 'accepter' then
     if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
@@ -776,7 +810,7 @@ returns jsonb language sql stable security definer set search_path = '' as $func
     'events', coalesce((select jsonb_agg(to_jsonb(e) - 'user_id' - 'id' order by e.id) from private.village_events e where e.user_id = p_uid), '[]'::jsonb)));
 $function$;
 
-revoke all on function private.titan_village_event_guard(), private.titan_village_monday(date), private.titan_village_round(double precision), private.titan_village_mul(bigint, bigint), private.titan_village_draw(bigint, integer),
+revoke all on function private.titan_village_event_guard(), private.titan_village_date_guard(), private.titan_village_monday(date), private.titan_village_round(double precision), private.titan_village_mul(bigint, bigint), private.titan_village_draw(bigint, integer),
   private.titan_village_level(jsonb, text), private.titan_village_levels(jsonb), private.titan_village_repair(jsonb, jsonb, text), private.titan_village_later(jsonb, jsonb, text), private.titan_village_damage(jsonb, jsonb),
   private.titan_village_wait(jsonb, jsonb, jsonb), private.titan_village_mend(jsonb, jsonb, text), private.titan_village_weeks(jsonb), private.titan_village_days(jsonb), private.titan_village_may(jsonb, jsonb, text),
   private.titan_village_hinder(jsonb, jsonb, text, date, jsonb), private.titan_village_visitor(jsonb, bigint, integer), private.titan_village_moment(jsonb, jsonb, date), private.titan_village_advance(jsonb, jsonb, jsonb, date),
@@ -789,8 +823,8 @@ grant execute on function public.titan_village_v1(date, integer), public.titan_v
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
 insert into private.village_rules (version, rules) values (1, $village${"version":1,
 "neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[80,110,190,250],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["arret","rancune","pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"habitants":{},"attaques":[],"dit":null,"abime":false,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
-"gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":["defenses"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
-"fermes":["choisir","partir","accueillir"],
+"gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":["defenses"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"partir":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
+"fermes":["choisir","accueillir"],
 "elan":[0,6,10,12,13,14],
 "parElan":20,
 "accueil":14,
@@ -798,7 +832,8 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "relecture":120,
 "actif":10,
 "joursMax":5,
-"primes":{"defense":20,"quete":60},
+"primes":{"defense":20,"quete":60,"page":40},
+"expedition":{"jours":3,"partis":[0,1,1,2],"parPage":4,"max":24},
 "grands":["tour","remparts","auberge","forge","ecurie","infirmerie","renard","marche"],
 "batiments":[{"id":"tour","ouvre":null,"etapes":[[70],[150,150,150,130],[160,160,160,160,160,160,140]]},{"id":"remparts","ouvre":null,"etapes":[[110],[160,160,160,170],[180,180,180,180,180,180,190]]},{"id":"auberge","ouvre":null,"etapes":[[130],[160,160,160,140],[150,150,150,150,150,150,160]]},{"id":"forge","ouvre":{"habitant":"thais"},"etapes":[[160],[190,190,190,170],[190,190,190,190,190,190,160]]},{"id":"ecurie","ouvre":{"habitant":"tomaz"},"etapes":[[180],[180,180,180,160],[160,160,160,160,160,160,190]]},{"id":"infirmerie","ouvre":{"habitant":"solene"},"etapes":[[200],[170,170,170,160],[150,150,150,150,150,150,180]]},{"id":"renard","ouvre":{"batiment":"ecurie"},"etapes":[[230],[160,160,160,140],[150,150,150,150,150,150,130]]},{"id":"marche","ouvre":{"habitant":"cyprien"},"etapes":[[250],[180,180,180,180],[160,160,160,160,160,160,170]]},{"id":"four","ouvre":{"habitant":"basile"},"etapes":[[160,160]]},{"id":"moulin","ouvre":{"batiment":"four"},"etapes":[[210,210]]},{"id":"scene","ouvre":{"habitant":"maia"},"etapes":[[260,260]]}],
 "niveauxAvant":[0,2,8],

@@ -51,6 +51,12 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))), 'the inner functions are closed';
   perform set_config('request.jwt.claims', '', true);
   assert pg_temp.err('select public.titan_village_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
+  assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-04''') = 'VILLAGE_CREDITS_STILL_GIVEN', 'no date as long as sessions give credits';
+  assert pg_temp.err('delete from private.village_settings; insert into private.village_settings (paid_from) values (date ''2027-01-04'')') = 'VILLAGE_CREDITS_STILL_GIVEN', 'nor by another way';
+  assert (select paid_from is null from private.village_settings), 'still no date';
+  -- What the later migration will bring, for the rest of this test only.
+  create function private.titan_village_replaces_credits_v1() returns boolean language sql immutable as 'select true';
+  revoke all on function private.titan_village_replaces_credits_v1() from public, anon, authenticated;
   assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-05''') like '%check%', 'the coins start on a Monday';
 end $$;
 
@@ -73,7 +79,7 @@ begin
   -- A refusal writes nothing.
   n := (select count(*) from private.village_events where user_id = u);
   assert pg_temp.err('select pg_temp.act(''{"v":"batir","id":"remparts"}'')') = 'VILLAGE_BOUGER' and pg_temp.err('select pg_temp.act(''{"v":"voler"}'')') = 'VILLAGE_INCONNU'
-    and pg_temp.err('select pg_temp.act(''{"v":"partir"}'')') = 'VILLAGE_FERME' and pg_temp.err('select pg_temp.act(''[]'')') = 'VILLAGE_INCONNU'
+    and pg_temp.err('select pg_temp.act(''{"v":"choisir"}'')') = 'VILLAGE_FERME' and pg_temp.err('select pg_temp.act(''[]'')') = 'VILLAGE_INCONNU'
     and pg_temp.err(format('select pg_temp.act(%L)', jsonb_build_object('v', 'visite', 'x', repeat('a', 500)))) = 'VILLAGE_INCONNU', 'refused';
   assert (select count(*) from private.village_events where user_id = u) = n and pg_temp.coins(u) = 130, 'and nothing moves';
   perform pg_temp.act('{"v":"annuler"}');

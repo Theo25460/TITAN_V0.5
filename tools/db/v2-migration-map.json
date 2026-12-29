@@ -2262,11 +2262,11 @@
         "version": "20270105370100",
         "package": "supabase/release-v2-43",
         "present": true,
-        "sha256": "94d4242fe605aec7846702c3a6ac780d3707ccf684bec3713cae9f5ac9c8abdc"
+        "sha256": "57406f216b4965c6094f39673476a96883308a8b514f6cc10021f1eea76b1486"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Four private tables and three functions called by the applications. The state of a village, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
+      "note": "Four private tables and three functions called by the applications. The state of a village, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
       "edit": null
     }
   ]

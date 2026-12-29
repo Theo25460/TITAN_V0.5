@@ -4,6 +4,7 @@
 //   node tools/ecriture.mjs --baisser  → abaisse les plafonds au niveau atteint (tests/fixtures/ecriture-plafonds.json) ; ne les remonte jamais
 // Les nouveaux fichiers partent de zéro ; les anciens ont un plafond qui ne peut que descendre, lot après lot, jusqu'à zéro en L10.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
@@ -26,8 +27,11 @@ export const PERMIS = { Élan: ["js/textes/atlas.js", "mobile/src/i18n/messages/
 export const MOTS_PAR_PHRASE = 12;
 
 const LETTRE = /\p{L}/u;
+/** Une liste d'identifiants de sports (« judo krav_maga ») n'est pas une phrase. Un seul mot qui n'est pas un sport du catalogue, et le texte se relit comme les autres. */
+const SPORTS = new Set(createRequire(import.meta.url)("../js/core/sports-catalog.js").map((s) => s[0]));
+export const listeDeSports = (t) => { const mots = t.trim().split(/\s+/); return mots.length > 1 && mots.every((m) => SPORTS.has(m)); };
 /** Un texte affiché, pas un identifiant : « sport-running », « data-guilde » ou « /journal?id= » n'en sont pas, ni une liste de sports (« judo krav_maga »). */
-const affiche = (t) => LETTRE.test(t) && !/^(?=.*\w_\w)[a-z0-9_ ]+$/.test(t) && (/\s/.test(t.trim()) || /^[\p{Lu}\d«]/u.test(t.trim()) || /[à-ÿœ’]/i.test(t));
+const affiche = (t) => LETTRE.test(t) && !listeDeSports(t) && (/\s/.test(t.trim()) || /^[\p{Lu}\d«]/u.test(t.trim()) || /[à-ÿœ’]/i.test(t));
 /** Le HTML écrit dans une chaîne : on garde ce qui se voit ou se lit (texte, aria-label, placeholder, title, alt). */
 const sansBalises = (t) => {
   const dits = [...t.matchAll(/\s(?:aria-label|placeholder|title|alt)="([^"]*)"/g)].map((m) => m[1]);

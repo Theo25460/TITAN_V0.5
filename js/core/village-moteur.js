@@ -991,10 +991,11 @@ return { HABITANTS, MOMENTS, momentPret, vivre };
   })();
   M["partage/partie.mjs"] = (() => {
 /* LE VILLAGE, branché : les règles de ../progression telles que TITAN les joue, avec un compte, deux appareils et du hors ligne.
-   Aucun nombre ici. Trois choses seulement :
+   Aucun nombre ici. Quatre choses seulement :
      - les gestes permis et leur forme exacte : tout le reste est refusé, ici comme sur le serveur ;
      - deux gestes de plus : « laisser » (laisser faire les habitants, gratuit) et « vivre » (un moment de vie, à son tour) ;
-     - « paye » : le lundi où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant.
+     - « paye » : le lundi où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant ;
+     - les primes (une bonne défense, une quête, une page) suivent la même date : avant elle, le geste réussit et rien n'est versé.
    Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
 const { nouvelle: neuve, avancer: relire, agir: faire } = M["progression/partie.mjs"];
 const { ARRIVEES, BATIMENTS } = M["progression/regles.mjs"];
@@ -1007,10 +1008,10 @@ const PERMIS = Object.freeze(["arret", "rancune", "pacte"]);
 /** Les gestes, et ce que chacun porte. */
 const GESTES = Object.freeze({
   visite: [], batir: ["id"], annuler: [], regarder: ["defenses"], reparer: ["id"], laisser: [], finir: ["id"], vivre: ["id"],
-  accepter: [], refuser: [], acheter: ["style"], rendre: ["style"], lever: [], pactiser: [], pause: [], reprendre: [],
+  accepter: [], refuser: [], partir: [], acheter: ["style"], rendre: ["style"], lever: [], pactiser: [], pause: [], reprendre: [],
 });
-/** Écrits dans les règles, pas encore ouverts : la caravane, les expéditions, et le cadeau d'Isaure, qui se compte en Élan. */
-const FERMES = Object.freeze(["choisir", "partir", "accueillir"]);
+/** Écrits dans les règles, pas encore ouverts : la caravane, et le cadeau d'Isaure, qui se compte en Élan. */
+const FERMES = Object.freeze(["choisir", "accueillir"]);
 
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code) => Object.assign(new Error(code), { code });
@@ -1024,6 +1025,8 @@ function ranger(etat) {
   return { ...etat, progres: { ...etat.progres, habitants: Object.fromEntries(ARRIVEES.filter((a) => la[a.id]).map((a) => [a.id, la[a.id]])) } };
 }
 
+/** Les primes sont-elles versées, le jour du dernier passage ? */
+const verse = (s) => Boolean(s.paye) && s.jour >= s.paye;
 const payee = (s, semaine) => Boolean(s.paye) && (s.ouvert >= s.paye || semaine >= s.paye);
 /** Relit le journal jusqu'à « jour ». Un jour plus ancien que le dernier vu est lu comme ce dernier : le temps du village ne recule pas. */
 function avancer(etat, seances, jour) {
@@ -1034,6 +1037,7 @@ function avancer(etat, seances, jour) {
   const r = relire(s, seances, le);
   for (const k of hors) { delete r.etat.livre[k]; delete r.etat.acquis[k]; }
   r.etat.jour = le;
+  if (!verse(r.etat)) for (const e of r.evenements) if (e.type === "quete" || e.type === "page") { r.etat.pieces -= e.n; e.n = 0; }
   return r;
 }
 
@@ -1075,7 +1079,9 @@ function agir(etat, action) {
       break;
     default:
   }
-  return faire(etat, action, { jour });
+  const r = faire(etat, action, { jour });
+  if (action.v === "regarder" && !verse(etat)) r.etat.pieces = etat.pieces; // une défense ne coûte rien et ne rapporte que sa prime
+  return r;
 }
 
 /** Ce qui a changé entre deux états, à raconter : { arrivees, gain, annonce, quete, reparees }. */
@@ -1091,7 +1097,7 @@ function nouvelles(avant, apres) {
 }
 
 /** Le lundi de la semaine d'un jour. */
-return { lundi, REGLES, PERMIS, GESTES, FERMES, nouvelle, ranger, avancer, forme, agir, nouvelles };
+return { lundi, REGLES, PERMIS, GESTES, FERMES, nouvelle, ranger, verse, avancer, forme, agir, nouvelles };
   })();
   M["economie/phrases.mjs"] = (() => {
 /* LE GRAND JEU : ce que coûte chaque choix, dit en une phrase. Proposition du 28/12/2026, branchée nulle part.

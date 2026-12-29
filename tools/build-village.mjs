@@ -96,7 +96,8 @@ export function regles() {
   return {
     version: V.REGLES, neuve: V.nouvelle({ ouvert: null, graine: 0, pieces: 0 }), gestes: V.GESTES, fermes: V.FERMES,
     elan: [0, 1, 2, 3, 4, 5].map((n) => A.elanDe(n)), parElan: E.PIECES_PAR_ELAN, accueil: A.ACCUEIL, retard: A.RETARD_JOURS, relecture: A.RELECTURE_JOURS, actif: A.ACTIF_MINUTES, joursMax: E.JOURS_MAX,
-    primes: { defense: E.PRIME_DEFENSE, quete: E.PRIME_QUETE },
+    primes: { defense: E.PRIME_DEFENSE, quete: E.PRIME_QUETE, page: E.PRIME_PAGE },
+    expedition: { jours: E.EXPEDITION_JOURS, partis: E.PARTIS, parPage: E.TROUVAILLES_PAR_PAGE, max: E.TROUVAILLES_MAX },
     grands: Object.keys(E.BATIMENTS),
     batiments: Object.entries(P.BATIMENTS).map(([id, b]) => ({ id, ouvre: P.OUVRE[id], etapes: b.prix.map((_, i) => Array.from({ length: P.etapesDe(id, i + 1) }, (_x, k) => P.prixEtape(id, i + 1, k + 1))) })),
     niveauxAvant: P.NIVEAUX_AVANT,

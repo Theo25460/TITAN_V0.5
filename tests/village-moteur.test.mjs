@@ -102,6 +102,33 @@ test("ce qu'on raconte au retour : une arrivée, des pièces, un Effacé annonc�
   assert.deepEqual(V.nouvelles(b, b), { arrivees: [], gain: 0, annonce: null, quete: false, reparees: [] });
 });
 
+test("les primes attendent la même date que les pièces : le geste réussit, rien n'est versé", () => {
+  const s = { ...neuf(), batiments: { auberge: 1, ecurie: 1, remparts: 3, forge: 3 }, avance: 10, trouvailles: 3, expeditions: [5], quete: { etat: "prise", but: 1, depuis: 5 }, visite: "2027-06-01" };
+  const primes = (x) => { const r = V.avancer(x, [], x.jour); return [r.etat.pieces - x.pieces, r.evenements.filter((e) => ["quete", "page"].includes(e.type)).map((e) => [e.type, e.n]), r.etat.trouvailles, r.etat.quete]; };
+  assert.deepEqual(primes(s), [0, [["quete", 0], ["page", 0]], 4, null]);
+  assert.deepEqual(primes({ ...s, paye: "2027-01-11" }), [0, [["quete", 0], ["page", 0]], 4, null], "la veille non plus");
+  assert.deepEqual(primes({ ...s, paye: "2027-01-04" }), [100, [["quete", 60], ["page", 40]], 4, null]);
+  const attaquee = { ...s, attaque: { ...s.attaque, arrive: s.jour } }, defendre = (x) => V.agir(x, { v: "regarder", defenses: [V.approche(x).faible] }).etat.pieces - x.pieces;
+  assert.deepEqual([defendre(attaquee), defendre({ ...attaquee, paye: "2027-01-04" })], [0, 20]);
+});
+
+test("les expéditions : l'écurie les ouvre, trois jours actifs les ramènent, sans pas ni lieu", () => {
+  assert.equal(code(() => V.agir(neuf(), { v: "partir" })), "PERSONNE_DE_LIBRE", "sans écurie, personne ne part");
+  assert.equal(code(() => V.agir(neuf(), { v: "partir", ou: "nord" })), "INCONNU");
+  let s = V.agir({ ...neuf(), batiments: { ecurie: 1 } }, { v: "partir" }).etat;
+  assert.equal(code(() => V.agir(s, { v: "partir" })), "PERSONNE_DE_LIBRE");
+  assert.equal(code(() => V.agir(V.agir({ ...s, batiments: { ecurie: 3 } }, { v: "partir" }).etat, { v: "partir" })), "PERSONNE_DE_LIBRE", "deux à la fois au plus");
+  const seances = [];
+  for (let d = 0; d < 4; d++) {
+    const jour = jourN(s.ouvert, d);
+    if (d !== 1) seances.push({ jour, minutes: 30, cree: jour });
+    const r = V.avancer(s, seances, jour);
+    s = r.etat;
+    assert.deepEqual(r.evenements.filter((e) => e.type === "retour"), d === 3 ? [{ type: "retour", trouve: true }] : [], `jour ${d}`);
+  }
+  assert.deepEqual([s.expeditions, s.trouvailles], [[], 1]);
+});
+
 test("les phrases courtes disent les mêmes nombres que les longues", async () => {
   const longues = await import("../tools/grand-jeu/economie/phrases.mjs"), courtes = V.M["partage/phrases.mjs"];
   const nombres = (t) => (t.match(/\d+(?: \d{3})*|1er/g) || []).sort();

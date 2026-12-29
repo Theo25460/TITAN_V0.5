@@ -17,9 +17,10 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_export_extras_before_village_v1(uuid)', 'bf2c45b6b9f4a0603398910e65f7a604'),
     ('private.titan_export_extras_v1(uuid)', '43c4e9e7118b5bf68a5b41e43428a7c0'),
-    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', '6e29d1d46063d8f0ee6a4606ae7af870'),
-    ('private.titan_village_apply(jsonb,jsonb,jsonb)', '0feb2f2d82163748ea1054c65c505b09'),
+    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', '62dcffc33f1ee06c9d92eb7d8542f60d'),
+    ('private.titan_village_apply(jsonb,jsonb,jsonb)', 'bd42f269453e6708b602c6280465d608'),
     ('private.titan_village_damage(jsonb,jsonb)', '6fa43daf388e0756643de1cd33090e74'),
+    ('private.titan_village_date_guard()', 'd8becef0348ba96a9eb3104d53bbbcd2'),
     ('private.titan_village_days(jsonb)', 'db5d08c447e9298d3e8c62ccc186c6fe'),
     ('private.titan_village_draw(bigint,integer)', '4be3dd255fea5ea2c4d4f745d4275e17'),
     ('private.titan_village_enter()', '89258fb73c815286c70f5c2a8d521f20'),
@@ -51,7 +52,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     mine := mine || r.oid;
   end loop;
   select p.oid::regprocedure::text as f into r from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_village_act_v1|titan_village_advance|titan_village_apply|titan_village_damage|titan_village_days|titan_village_draw|titan_village_enter|titan_village_event_guard|titan_village_hinder|titan_village_later|titan_village_level|titan_village_levels|titan_village_may|titan_village_mend|titan_village_moment|titan_village_monday|titan_village_mul|titan_village_refuse|titan_village_repair|titan_village_round|titan_village_seen_v1|titan_village_sessions|titan_village_turn|titan_village_v1|titan_village_view|titan_village_visitor|titan_village_wait|titan_village_weeks|titan_village_write|titan_export_extras_before_village_v1|village_rules|village_settings|village_state|village_events)\M'
+    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_village_act_v1|titan_village_advance|titan_village_apply|titan_village_damage|titan_village_date_guard|titan_village_days|titan_village_draw|titan_village_enter|titan_village_event_guard|titan_village_hinder|titan_village_later|titan_village_level|titan_village_levels|titan_village_may|titan_village_mend|titan_village_moment|titan_village_monday|titan_village_mul|titan_village_refuse|titan_village_repair|titan_village_round|titan_village_seen_v1|titan_village_sessions|titan_village_turn|titan_village_v1|titan_village_view|titan_village_visitor|titan_village_wait|titan_village_weeks|titan_village_write|titan_export_extras_before_village_v1|village_rules|village_settings|village_state|village_events)\M'
       and p.oid <> all (mine)
     limit 1;
   if found then raise exception 'LATER_USE: % uses what release-v2-43 brought: undo its package first', r.f; end if;
@@ -61,10 +62,11 @@ drop function public.titan_village_act_v1(uuid,jsonb,date), public.titan_village
 drop function private.titan_export_extras_v1(uuid);
 alter function private.titan_export_extras_before_village_v1(uuid) rename to titan_export_extras_v1;
 drop trigger village_events_final on private.village_events;
+drop trigger village_settings_date on private.village_settings;
 drop function private.titan_village_advance(jsonb,jsonb,jsonb,date),
   private.titan_village_apply(jsonb,jsonb,jsonb),
   private.titan_village_damage(jsonb,jsonb),
-  private.titan_village_days(jsonb),
+  private.titan_village_date_guard(), private.titan_village_days(jsonb),
   private.titan_village_draw(bigint,integer),
   private.titan_village_enter(),
   private.titan_village_event_guard(),
