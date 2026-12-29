@@ -167,7 +167,7 @@ def plumes_peintes(h, w):
                 if r.random() < trou * .14:                                    # des barbes manquent, par paquets
                     saute = int(r.integers(3, 16))
                 lg = l * demi * (math.sin(math.pi * min(1, max(0, t * .90 + .06)) ** .72) ** .6) * r.uniform(.74, 1.05)
-                y0 = t * h * g * .985
+                y0 = t * h * g * .93
                 mont = lg * r.uniform(.75, 1.15)
                 q = np.linspace(0, 1, 7)
                 P = [(cx + sg * lg * a, y0 + mont * a ** 1.5) for a in q]
@@ -175,8 +175,13 @@ def plumes_peintes(h, w):
                 for a in range(6):
                     da.line([P[a], P[a + 1]], fill=255, width=4 if a < 3 else 3)
                     dl.line([P[a], P[a + 1]], fill=v, width=4 if a < 3 else 3)
+        coeur = l * (.075, .13, .20)[k]                                        # le cœur de la plume, plein : de loin, c'est lui qu'on voit, pas le bord du ruban
+        da.polygon([(cx - coeur * .5, 0), (cx - coeur, h * g * .35), (cx - coeur * .7, h * g * .7), (cx, h * g * .95), (cx + coeur * .7, h * g * .7), (cx + coeur, h * g * .35), (cx + coeur * .5, 0)], fill=255)
         da.line([(cx, 0), (cx, h * g * .93)], fill=255, width=7 if k < 2 else 5)
         dl.line([(cx, 0), (cx, h * g * .93)], fill=205, width=6 if k < 2 else 4)
+        for x in (x0 * w * g, x1 * w * g):                                     # une marge vide : les petites tailles de l'image ne mélangent rien
+            da.rectangle([x - .035 * l, 0, x + .035 * l, h * g], fill=0)
+    da.rectangle([0, h * g * .965, w * g, h * g], fill=0)
     f = lambda I: np.asarray(I.resize((w, h), 1), float) / 255
     return f(L) * 2, f(A)
 
@@ -227,6 +232,7 @@ def peindre(d, Cl, gorge):
     h, w = c[s].shape[:2]
     g, a = plumes_peintes(h, w)
     c[s] = np.clip(.62 * g, 0, 1)[..., None]
+    al[px((Z_PLUME[0] - .009, -.01, 1.01, Z_PLUME[3] + .012))] = 0             # rien d'opaque autour des plumes
     al[s] = a
     nor[s] = relief(gaussian_filter(g, 1), .9)
     rug[s] = .62
@@ -714,13 +720,13 @@ def gestes(sortie=None, petit=''):
     G = Glb()
     L0, T0 = b.r0
     G.squelette(NOMS, PARENTS, L0, T0 * e)
-    m = G.matiere('heron', G.image(TR.webp(col, 88), nom='heron-couleur'), G.image(TR.webp(nor, 90), nom='heron-relief'), G.image(TR.webp(orm[::2, ::2], 80), nom='heron-orm'), alpha=.42, double=True)
+    m = G.matiere('heron', G.image(TR.webp(col, 88), nom='heron-couleur'), G.image(TR.webp(TR.reduire(nor), 91), nom='heron-relief'), G.image(TR.webp(orm[::4, ::4], 80), nom='heron-orm'), alpha=.42, double=True)
     J, W = TR.quatre(A['W'])
     z = np.zeros_like(A['V'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
     co = np.clip(A['C'] / .62 * .72, 0, 1)
     co[(A['C'] == 1).all(1)] = 1
-    corps = G.maillage('heron', A['V'] * e, A['N'], uv(A['U']), A['F'], J, W, m, [('ailes', A['a'] * e, z), ('vent_a', A['v1'] * e, z), ('vent_b', A['v2'] * e, z), ('cligne', A['cl'] * e, z)], co)
+    corps = G.maillage('heron', A['V'] * e, A['N'], uv(A['U']), A['F'], J, W, m, [('ailes', A['a'] * e, None), ('vent_a', A['v1'] * e, None), ('vent_b', A['v2'] * e, None), ('cligne', A['cl'] * e, None)], co)
     # les yeux : une lueur pâle, à part, pour que le jeu puisse l'éteindre
     mo = G.matiere('oeil', (.40, .45, .47), rug=.10, lueur=(.13, .165, .18))
     Vy, Ny, Fy, Wy, k0 = [], [], [], [], 0
@@ -743,7 +749,7 @@ def gestes(sortie=None, petit=''):
     J, W = TR.quatre(W)
     ml = G.matiere('laine', (.150, .020, .014), rug=.95, double=True)
     q = li ** 1.5 * .020
-    fl = G.maillage('laine', Vl * e, TR.normales(Vl, Fl), np.zeros((len(Vl), 2)), Fl, J, W, ml, [('vent_a', np.c_[q, 0 * q, 0 * q] * e, 0 * Vl), ('vent_b', np.c_[0 * q, q, .3 * q] * e, 0 * Vl)])
+    fl = G.maillage('laine', Vl * e, TR.normales(Vl, Fl), np.zeros((len(Vl), 2)), Fl, J, W, ml, [('vent_a', np.c_[q, 0 * q, 0 * q] * e, None), ('vent_b', np.c_[0 * q, q, .3 * q] * e, None)])
     print('triangles :', len(A['F']), '+ yeux', k0, '+ laine', len(Fl), '· échelle', round(e, 3), '· foulée', round(PAS * e, 3), 'm en 4 s', flush=True)
     for nom, (f, duree, boucle) in LISTE.items():
         ni = int(round(duree * 30))

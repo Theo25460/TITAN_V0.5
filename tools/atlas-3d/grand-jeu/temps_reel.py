@@ -651,6 +651,12 @@ def webp(a, q=90):
     return f.getvalue()
 
 
+def reduire(n):
+    """Un relief deux fois plus petit : le jeu ne le lit pas plus fin."""
+    q = (n[::2, ::2] + n[1::2, ::2] + n[::2, 1::2] + n[1::2, 1::2]) / 2 - 1
+    return q / (np.linalg.norm(q, axis=-1, keepdims=True) + 1e-9) * .5 + .5
+
+
 def grandir(a, n):
     from PIL import Image
     return np.asarray(Image.fromarray(np.asarray(a[..., 0], np.float32)).resize((n, n), 3))[..., None]
@@ -684,6 +690,7 @@ def assembler(G, c, petit='', debout=None):
     Fi.tomber(d)
     Fi.taille(d)
     Fi.coudre(d, LB, TB)
+    Fi.poser_col(d['corps_V'], d['corps_F'], Fi.pieces(d))
     Fi.effiler(d)
     fc = ()
     if debout:
@@ -697,7 +704,7 @@ def assembler(G, c, petit='', debout=None):
     Fi.defroisser(d, d['corps_c'], d['corps_n'], ao)
     Fi.tisser(d, d['corps_c'], d['corps_n'], ao)
     col = srgb(d['corps_c'] * (.34 + .66 * np.clip(ao * 1.15, 0, 1)))
-    m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(K.redresser(d['corps_n']), 92), nom='corps-relief'), rug=.92, force=1., double=True)
+    m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(reduire(K.redresser(d['corps_n'])), 92), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
     G.corps = G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m, fc)
@@ -786,7 +793,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             DV[q].append(np.zeros_like(Ve)); DN[q].append(np.zeros_like(Ve))
     # les dents et la langue, dans la bande libre elles aussi
-    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.300, .240, .160), 'head', (.700, .955)), ('helper-lower-teeth', (.085, .058, .034), 'jaw', (.760, .955)), ('helper-tongue', (.110, .026, .021), 'jaw', (.820, .955))):
+    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.400, .335, .245), 'head', (.700, .955)), ('helper-lower-teeth', (.130, .098, .064), 'jaw', (.760, .955)), ('helper-tongue', (.110, .026, .021), 'jaw', (.820, .955))):
         Fq = [f for f, g_ in zip(c.F, c.G) if g_ == gr]
         if not Fq:
             print('absent', gr)
@@ -859,10 +866,10 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             x = morts[q][j].mean(1)
             DV[q].append(np.concatenate([x, x, x])); DN[q].append(np.zeros_like(Vb))
-    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(nor, 92), nom='tete-relief'), G.image(webp(orm[::2, ::2], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
+    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(reduire(nor), 92), nom='tete-relief'), G.image(webp(orm[::4, ::4], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
     J, W = quatre(np.concatenate(PW))
     N_ = np.concatenate(PN)
-    G.tete = G.maillage('tete', np.concatenate(PV), N_ / (np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9), uv(np.concatenate(PU)), np.concatenate(PF), J, W, mt, [(k, np.concatenate(DV[k]), np.concatenate(DN[k])) for k in noms])
+    G.tete = G.maillage('tete', np.concatenate(PV), N_ / (np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9), uv(np.concatenate(PU)), np.concatenate(PF), J, W, mt, [(k, np.concatenate(DV[k]), None) for k in noms])       # le jeu ne lit pas les normales des formes du visage
     # les cheveux
     ctr = Lh @ np.array([0, c.V[c.grp['helper-l-eye'], 1].min() + .092, c.V[c.grp['helper-l-eye'], 2].mean() + .018]) + Th
     av = -Lh[:, 1]

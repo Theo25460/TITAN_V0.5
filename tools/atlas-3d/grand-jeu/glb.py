@@ -68,6 +68,20 @@ class Glb:
         s.j['accessors'].append(a)
         return len(s.j['accessors']) - 1
 
+    def acc_forme(s, A, bornes=False):
+        """Une forme ne déplace souvent que quelques points : seuls ceux-là sont écrits (accesseur creux du format glTF)."""
+        A = np.asarray(A, np.float32)
+        k = np.flatnonzero(np.abs(A).max(1) > 1e-6)
+        if len(k) > .7 * len(A):
+            return s.acc(A, 'VEC3', cible=34962, bornes=bornes)
+        if not len(k):
+            k = np.array([0])
+        a = dict(componentType=5126, count=len(A), type='VEC3', sparse=dict(count=len(k), indices=dict(bufferView=s.vue(k.astype(np.uint16).tobytes()), componentType=5123), values=dict(bufferView=s.vue(np.ascontiguousarray(A[k]).tobytes()))))
+        if bornes:
+            a['min'], a['max'] = np.minimum(A[k].min(0), 0).tolist(), np.maximum(A[k].max(0), 0).tolist()
+        s.j['accessors'].append(a)
+        return len(s.j['accessors']) - 1
+
     def image(s, octets, mime='image/webp', nom=''):
         s.j['images'].append(dict(bufferView=s.vue(octets), mimeType=mime, name=nom))
         t = dict(sampler=0, source=len(s.j['images']) - 1)
@@ -140,7 +154,7 @@ class Glb:
             p['attributes']['COLOR_0'] = s.acc(np.round(np.clip(np.c_[couleur, np.ones(len(V))], 0, 1) * 65535).astype(int), 'VEC4', 5123, c, True)
         m = dict(name=nom, primitives=[p])
         if formes:
-            p['targets'] = [dict(POSITION=s.acc(d @ K.T, 'VEC3', cible=c, bornes=True), NORMAL=s.acc(n @ K.T, 'VEC3', cible=c)) for _, d, n in formes]
+            p['targets'] = [dict(POSITION=s.acc_forme(d @ K.T, True), **({} if n is None else dict(NORMAL=s.acc_forme(n @ K.T)))) for _, d, n in formes]
             m['weights'], m['extras'] = [0.] * len(formes), dict(targetNames=[q[0] for q in formes])
         s.j['meshes'].append(m)
         s.j['nodes'].append(dict(name=nom, mesh=len(s.j['meshes']) - 1, skin=0))
@@ -154,12 +168,18 @@ class Glb:
         tm = s.acc(np.arange(n) / ips, 'SCALAR', bornes=True)
         a = dict(name=nom, channels=[], samplers=[])
 
+        bouts = []
+
         def piste(noeud, chemin, A, genre):
-            a['samplers'].append(dict(input=tm, output=s.acc(A, genre), interpolation='LINEAR'))
+            fixe = chemin != 'weights' and n > 2 and np.abs(A - A[:1]).max() < 1e-6     # un os qui ne bouge pas : deux clés suffisent
+            if fixe and not bouts:
+                bouts.append(s.acc(np.array([0, (n - 1) / ips]), 'SCALAR', bornes=True))
+            A = A[[0, -1]] if fixe else A
+            a['samplers'].append(dict(input=bouts[0] if fixe else tm, output=s.acc(A, genre), interpolation='LINEAR'))
             a['channels'].append(dict(sampler=len(a['samplers']) - 1, target=dict(node=noeud, path=chemin)))
         for i in range(len(s.noms)):
             q = continu(quat(l[:, i]))
-            piste(s.base + i, 'rotation', q[[0, -1]] if False else q, 'VEC4')
+            piste(s.base + i, 'rotation', q, 'VEC4')
             if np.abs(t[:, i] - s.t0[i]).max() > 4e-4:
                 piste(s.base + i, 'translation', t[:, i], 'VEC3')
         for k, w in (formes or {}).items():

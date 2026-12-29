@@ -654,7 +654,7 @@ def coudre(d, LB, TB):
     lg = np.linalg.norm(b - a)
     fr = np.exp(-(((th + math.pi / 2 + math.pi) % TAU - math.pi) / .55) ** 2)  # 1 devant
     z1 = lg * .52 - .010 * fr
-    z0 = lg * .10 - .030 * fr
+    z0 = lg * .10 - .010 * fr
     cou = np.stack([rayon(peau, a, u, x, y, th, h, .012, .9, .055) for h in (lg * .05, lg * .28, lg * .50)])
     rb, rm, rh = cou[0], cou[1] + .0045 + .003 * fr, cou[2] + .0034 + .0065 * fr
     base = np.maximum(rayon(tee, a, u, x, y, th, float(z0.mean()), .014, .6, .07), rb + .006)
@@ -791,6 +791,67 @@ def coudre(d, LB, TB):
 
 
 # ------------------------------------------------------------------ mains et bouche
+def poser_col(V, F, P):
+    """Le bas du col repose sur la chemise tout autour : son bord est une couture nette, pas le croisement de deux étoffes."""
+    from mathutils.bvhtree import BVHTree
+    from scipy.ndimage import maximum_filter1d
+    k = np.flatnonzero(P == P.max() - 3)
+    A = V[k].reshape(-1, 21, 3)[:, :20].copy()
+    c0, u = A[0].mean(0), A[3].mean(0) - A[0].mean(0)
+    u /= np.linalg.norm(u)
+    x = A[0, 0] - c0
+    x -= u * (x @ u)
+    x /= np.linalg.norm(x)
+    y = np.cross(u, x)
+
+    def polaire(Q):
+        q = Q - c0
+        return np.arctan2(q @ y, q @ x) % TAU, q @ u, np.hypot(q @ x, q @ y)
+    T, H, R = polaire(A[:4])
+    fois = np.linspace(0, TAU, 81)[:-1]
+
+    def autour(t, i, v):
+        o = np.argsort(T[i])
+        return np.interp(t, np.r_[T[i][o] - TAU, T[i][o], T[i][o] + TAU], np.r_[v[o], v[o], v[o]])
+    # la chemise, au-dessus de l'ourlet, rentre sous le col
+    s = np.flatnonzero(np.isin(P, (TEE, P.max())))
+    t, h, r = polaire(V[s])
+    hs, rs = np.array([autour(t, i, H[i]) for i in range(4)]), np.array([autour(t, i, R[i]) for i in range(4)])
+    but = np.array([np.interp(h[i], hs[:, i], rs[:, i]) for i in range(len(s))]) - .004
+    m = lisse(-.002, .010, h - hs[0]) * (h < hs[3]) * (r < rs[0] + .05)
+    e = np.maximum(r - but, 0) * m
+    d = P[s] == P.max()                                                        # le devant neuf est une grille : il s'enfonce en pente douce
+    g = e[d].reshape(-1, 21)
+    e[d] = np.maximum(g, gaussian_filter(g, (2.5, 1.2), mode='nearest')).ravel()
+    V[s] -= (V[s] - c0 - np.outer(h, u)) / np.maximum(r, 1e-6)[:, None] * e[:, None]
+    # puis l'ourlet se pose sur ce qui dépasse encore
+    B = BVHTree.FromPolygons(V.tolist(), F[np.isin(P[F[:, 0]], (TEE, P.max()))].tolist())
+    G_ = BVHTree.FromPolygons(V.tolist(), F[(P[F] == GILET).all(1)].tolist())
+    for i, jeu in ((0, .0030), (1, .0035), (2, .0020)):
+        e = np.zeros(80)
+        for q, l in ((i, 0), (i, .5)):
+            hh, rr = (autour(fois, i, v[i]) * (1 - l) + autour(fois, i + 1, v[i + 1]) * l for v in (H, R))
+            for j, a in enumerate(fois):
+                d = x * math.cos(a) + y * math.sin(a)
+                p = B.ray_cast((c0 + u * hh[j] + d * (rr[j] + .045)).tolist(), (-d).tolist(), .060)[0]
+                if p is not None:
+                    e[j] = max(e[j], (np.asarray(p) - c0) @ d + jeu - rr[j])
+        e = np.minimum(e, .030)
+        e = gaussian_filter1d(maximum_filter1d(e, 13, mode='wrap'), 2.5, mode='wrap')
+        for j, a in enumerate(fois):                                           # mais il reste sous les bretelles du gilet
+            d = x * math.cos(a) + y * math.sin(a)
+            for l in (0, .5):
+                hh, rr = (autour(a, i, v[i]) * (1 - l) + autour(a, i + 1, v[i + 1]) * l for v in (H, R))
+                p = G_.ray_cast((c0 + u * hh + d * .03).tolist(), d.tolist(), .11)[0]
+                if p is not None:
+                    e[j] = min(e[j], (np.asarray(p) - c0) @ d - .004 - rr)
+        w = np.interp(T[i], np.r_[fois, TAU], np.r_[e, e[:1]])
+        A[i] += (A[i] - c0 - np.outer(H[i], u)) / R[i][:, None] * w[:, None]
+        print('col', i, 'écarté de', (np.array([w.mean(), w.max()]) * 1000).round(1), 'mm')
+    V[k] = np.concatenate([A, A[:, :1]], 1).reshape(-1, 3)
+    return V
+
+
 def mains(d, c):
     """Doigts repliés, la peau d'un doigt touche celle du voisin : l'allègement avait pris le mauvais. Chaque point retrouve sa place dans le corps d'origine, celle qui garde les distances."""
     import isaure_corps as I

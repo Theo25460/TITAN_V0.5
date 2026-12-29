@@ -166,6 +166,7 @@ class Debout:
         for t in range(16):
             x += (w if t % 2 == 0 else -w * .94) * (M @ x - x)
         But[k] = x[inv]
+        Fi.poser_col(But, s.F, s.P)
         h = TR.NOMS.index('head')
         Fi.loger(s.d, But, (s.d['cheveux_V'] - s.TB[h]) @ s.LB[h] @ L[h].T + T_[h])
         return Fi.taille(s.d, But)
