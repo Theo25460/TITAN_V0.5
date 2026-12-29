@@ -61,7 +61,9 @@ def rides(s, fort=1.):
         ang = np.where(m > 0, np.arctan2(d[:, 2], np.maximum(np.hypot(d[:, 0], d[:, 1] * .7), 1e-4)), ang)
     lion = np.exp(-((np.abs(x) - .0065) / .003) ** 2) * rond(z, .008, .014) * rond(.034 - z, 0, .010) * (y < .02)
     me = s.corps.data
-    for n, a in (('haut', z), ('front', front), ('oie', oie), ('angle', ang), ('lion', lion)):
+    nez = np.exp(-((x / .015) ** 2 + ((z + .036) / .016) ** 2)) * (y < .012)
+    pom = np.exp(-(((np.abs(x) - .042) / .017) ** 2 + ((z + .030) / .015) ** 2)) * (y < .06)
+    for n, a in (('rouge', np.clip(nez + .75 * pom, 0, 1)), ('haut', z), ('front', front), ('oie', oie), ('angle', ang), ('lion', lion)):
         me.attributes.new(n, 'FLOAT', 'POINT').data.foreach_set('value', a.astype(np.float32))
     m = next(q for q in me.materials if q.name.startswith('peau'))
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -89,12 +91,23 @@ def rides(s, fort=1.):
     o = calc('MULTIPLY', calc('POWER', calc('SUBTRACT', 1., calc('ABSOLUTE', calc('SINE', calc('ADD', calc('MULTIPLY', at('angle'), 7.5), calc('MULTIPLY', br, 1.6))))), 5.), at('oie'))
     creux = calc('ADD', calc('ADD', calc('MULTIPLY', f, .8), o), calc('MULTIPLY', at('lion'), .55))
     A.relief(N, L, b, calc('MULTIPLY', creux, -1.), min(1, .75 * fort), .0019 * fort)
-    A.relief(N, L, b, A.bruit(N, L, tc, 430, 4, .7), .55, .0014)              # le grain de la peau, vu de près
-    A.relief(N, L, b, A.bruit(N, L, tc, 95, 4, .6), .42, .0022)
+    gros = A.rampe(N, L, A.bruit(N, L, tc, 19, 3, .6), .34, .66, .15, .9)       # le grain de la peau : gros par endroits, presque lisse ailleurs
+    A.relief(N, L, b, calc('MULTIPLY', A.bruit(N, L, tc, 430, 4, .7), gros), .75, .0017)
+    A.relief(N, L, b, calc('MULTIPLY', A.bruit(N, L, tc, 120, 5, .7), calc('SUBTRACT', 1.25, gros)), .45, .0022)
+    A.relief(N, L, b, A.bruit(N, L, tc, 42, 3, .5), .35, .0030)
+    po = N.new('ShaderNodeTexVoronoi')                                         # des pores ouverts sur le nez et les pommettes
+    po.inputs['Scale'].default_value = 620
+    L.new(tc.outputs['Object'], po.inputs['Vector'])
+    A.relief(N, L, b, calc('MULTIPLY', A.rampe(N, L, po.outputs['Distance'], .0, .34, -1., 0), at('rouge')), .45, .0012)
     c0 = b.inputs['Base Color'].links[0].from_socket
     t_ = np.array(GENS_TON[0])
     c0 = A.melange(N, L, A.rampe(N, L, A.bruit(N, L, tc, 24, 6, .65), .44, .68, 0, .55), c0, tuple(t_ * (1.12, .74, .66)))      # la peau n'a jamais une seule couleur
     c0 = A.melange(N, L, A.rampe(N, L, A.bruit(N, L, tc, 150, 3, .7), .54, .70, 0, .45), c0, tuple(t_ * (.66, .54, .50)))
+    c0 = A.melange(N, L, calc('MULTIPLY', at('rouge'), A.rampe(N, L, A.bruit(N, L, tc, 46, 5, .7), .36, .62, .15, .42)), c0, tuple(t_ * (1.10, .56, .50)))
+    ta = N.new('ShaderNodeTexVoronoi')                                         # des taches de soleil, rares, de toutes les tailles
+    ta.inputs['Scale'].default_value = 115
+    L.new(tc.outputs['Object'], ta.inputs['Vector'])
+    c0 = A.melange(N, L, calc('MULTIPLY', A.rampe(N, L, ta.outputs['Distance'], .10, .24, .55, 0), A.rampe(N, L, A.bruit(N, L, tc, 70, 2), .52, .60)), c0, tuple(t_ * (.58, .44, .38)))
     L.new(A.melange(N, L, calc('MULTIPLY', creux, .16 * fort), c0, tuple(np.array(GENS_TON[0]) * (.55, .42, .40))), b.inputs['Base Color'])
 
 
@@ -377,18 +390,20 @@ def reposer(s, sangles):
     V = np.array([v.co for v in me.vertices])
     ar = P.arbre([s.corps, s.che])
     cou = s.c.T['neck01']
+    x = V[:, 0] - cou[0]                                                      # des bouts plus courts : ils ne dépassent plus comme des ailes
+    V[:, 0] = cou[0] + np.where(np.abs(x) > .100, np.sign(x) * (.100 + (np.abs(x) - .100) * .45), x)
     d = np.hypot(V[:, 0] - cou[0], V[:, 1] - cou[1])
     dz = np.zeros(len(V))
     for i in np.flatnonzero(d > .070):
         h = ar.ray_cast(G.Vector((*V[i][:2], V[i][2] + .002)), G.Vector((0, 0, -1)), .3)
         if h[0] is not None:
             e = V[i][2] - h[0].z
-            dz[i] = min(0, (.014 + .12 * e) - e) * min(1, max(0, (abs(V[i][0] - cou[0]) - .080) / .025))
+            dz[i] = min(0, (.008 + .05 * e) - e) * min(1, max(0, (abs(V[i][0] - cou[0]) - .078) / .022))
     A_ = [set() for _ in V]
     for a, b in np.array([e.vertices[:] for e in me.edges]).tolist():
         A_[a].add(b); A_[b].add(a)
     vo = [np.array(sorted(q)) for q in A_]
-    for _ in range(6):
+    for _ in range(3):
         dz = np.array([.4 * dz[i] + .6 * dz[q].mean() for i, q in enumerate(vo)])
     V[:, 2] += dz
     for _ in range(3):
@@ -405,6 +420,29 @@ def reposer(s, sangles):
         V += mo
     me.vertices.foreach_set('co', V.astype(np.float32).ravel())
     me.update()
+
+
+def maillot(s):
+    """Sous la veste, un vieux maillot de lin clair : il n'en paraît qu'un doigt, au creux du cou."""
+    c = s.c
+    cou = c.T['neck01']
+    ar = P.arbre([s.corps])
+    n, m = 96, 9
+    a = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    V = np.zeros((m, n, 3))
+    for i in range(m):
+        for j in range(n):
+            d = np.array([math.sin(a[j]), -math.cos(a[j]), 0])
+            z = cou[2] + .004 - .045 * math.cos(a[j]) + .0012 * math.sin(9 * a[j]) - .020 + .068 * i / (m - 1)
+            o_ = np.array([cou[0], cou[1] + .006, z])
+            h = ar.ray_cast(G.Vector(o_ + d * .3), G.Vector(-d), .3)
+            ray = .3 - h[3] if h[0] is not None else .06
+            V[i, j] = o_ + d * (min(ray, .105) + .0035 + .0010 * math.sin(23 * a[j] + i))
+    for _ in range(4):
+        V = V * .5 + (np.roll(V, 1, 1) + np.roll(V, -1, 1)) * .25
+    o = A.maille('maillot', V.reshape(-1, 3), [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)], P.etoffe((.40, .345, .26), 'maillot', .95, 2600, .22, None, .15, .008))
+    s.dessus(o, s.corps, .0025, 4)
+    G.epaissir(o, .0024, 2)
 
 
 def cuir(col, nom='cuir-portrait'):
@@ -508,10 +546,10 @@ def veste(s, fil, ton):
         ais = ep + [-sg * .012, -.030, -.115]                                  # le creux de l'aisselle, devant
         ro, q, v = rayons(ais, 2.6, .24)                                        # des rayons qui montent vers l'épaule et vers la poitrine
         w = np.clip(ro / .035, 0, 1) * np.clip((.26 - ro) / .14, 0, 1) * (q[:, 1] < .10)
-        D += w * (.0125 * np.exp(-(v / .36) ** 2) + .0045 * v)                 # des arêtes fines, des creux larges : un pli, pas une bosse
+        D += w * (.0160 * np.exp(-(v / .34) ** 2) + .0045 * v)                 # des arêtes fines, des creux larges : un pli, pas une bosse
         ro, q, v2 = rayons(np.array([sg * .105, 0, ep[2] + .055]), 3.4, .20)      # la bretelle tire la toile : des plis descendent d'elle vers le bras
         w = np.clip(ro / .03, 0, 1) * np.clip((.19 - ro) / .10, 0, 1) * (V[:, 0] * sg > .085) * (q[:, 1] < .06)
-        D += w * (.0115 * np.exp(-(v2 / .36) ** 2) + .0040 * v2)
+        D += w * (.0165 * np.exp(-(v2 / .34) ** 2) + .0040 * v2)
         u = (co - ep) / np.linalg.norm(co - ep)                                # et la manche se casse en anneaux de travers
         h = (V - ep) @ u
         a = np.arctan2((V - ep)[:, 1], (V - ep)[:, 0] * sg)
@@ -520,7 +558,9 @@ def veste(s, fil, ton):
         # la tête de manche retombe : l'épaule d'un vêtement a un angle, pas un dôme
         h_ = np.clip((np.abs(V[:, 0]) - abs(ep[0]) + .035) / .06, 0, 1) * np.clip((V[:, 2] - ep[2] + .02) / .05, 0, 1) * (V[:, 0] * sg > 0)
         V[:, 2] -= .012 * h_
-    print('plis de la veste :', len(V), 'points', np.percentile(D, (1, 50, 99)).round(4), 'aisselle', ais.round(3), 'boite', V.min(0).round(2), V.max(0).round(2), [m.type for m in o.modifiers])
+        ro, q, v3 = rayons(np.array([sg * .150, 0, ep[2] + .10]), 1.5, .26)     # et de petites cassures, là où la toile a pris l'habitude de plier
+        D += np.clip(ro / .05, 0, 1) * np.clip((.24 - ro) / .10, 0, 1) * (V[:, 0] * sg > .10) * (.0062 * np.exp(-(v3 / .30) ** 2) - .0012)
+    D *= 1 + .7 * np.clip(V[:, 0] / .05, 0, 1)                                 # l'épaule tournée vers le jour en demande plus pour se lire
     V += N * D[:, None]
     me.vertices.foreach_set('co', V.astype(np.float32).ravel())
     me.update()
@@ -593,6 +633,7 @@ def coiffer(q):
     G.cuirs_(s, D['cuir'])
     peau_, fil = cuir(D['cuir']), P.etoffe((.30, .22, .13), 'fil', .9)
     veste(s, P.etoffe((.13, .105, .075), 'fil-veste', .9), D['chemise'])
+    maillot(s)
     S_ = []
     for x in (.105, -.105):
         S_.append(sangle(s, x, peau_, s.laiton, fil))

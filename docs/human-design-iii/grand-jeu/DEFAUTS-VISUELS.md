@@ -123,7 +123,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 
 | Élément | Défauts vus | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| Portraits : artisan | style d'image faite par une IA | en cours | deuxième essai devant la forge ; un regard neuf préférait encore l'ancien au tour précédent : peau trop régulière, épaules trop lisses, bouts du foulard raides | |
+| Portraits : artisan | style d'image faite par une IA | en cours | troisième essai devant la forge ; jugé deux fois à l'aveugle, l'ancien préféré nettement : regard perdu, traits sans os, cheveux et sourcils posés, foulard trop orange, feu trop vif au bord ; cadrage jugé meilleur que l'ancien. Rien n'est remplacé, décision de Théo attendue | |
 | Portraits : scout, ranger, keeper, navigator, sentinel | id. | à faire | après l'accord sur l'artisan | |
 | Mondes : valley, archipelago, forge, aurora | id. | à faire | le sentier et les balises se posent par-dessus : garder le sol au même endroit | |
 | Gardiens : aube, marees, forge, aurores | id. | à faire | même créature | |
