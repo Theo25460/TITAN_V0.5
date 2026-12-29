@@ -12,6 +12,17 @@ export const modeles = (T) => {
   // une bêche : s = 1, le fer en haut (sur l'épaule) ; s = -1, le fer en bas (posée) ; a : où la main tient, depuis la poignée
   const beche = (o, s, a) => { const y = (v) => s * (v - a); return o.tige([0, y(0), 0], [0, y(1.05), 0], 0.017, CLAIR).tige([-0.06, y(0), 0], [0.06, y(0), 0], 0.016, CLAIR).tige([0, y(0.93), 0], [0, y(1.07), 0], 0.022, FER, 0.022).bloc(0, y(1.13), 0, 0.200, 0.17, 0.010, FER).pousse(new T.SphereGeometry(1, 16, 8), FER, M(0.100, 0.115, 0.006, 0, 0, y(1.21), 0)).bloc(0, y(1.045), 0, 0.212, 0.014, 0.026, FER); };
   const rame = (o, d) => o.tige([0, -1.12 + d, 0], [0, 0.62 + d, 0], 0.020, CLAIR, 0.018).bloc(0, 0.90 + d, 0, 0.150, 0.56, 0.022, [0.56, 0.47, 0.36]).pousse(new T.CylinderGeometry(0.075, 0.075, 0.022, 14), [0.56, 0.47, 0.36], new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 1.18 + d, 0)).tige([0, 0.62 + d, 0], [0, 1.08 + d, 0], 0.016, CLAIR, 0.008).bloc(0, 1.08 + d, 0, 0.153, 0.09, 0.025, [0.26, 0.31, 0.34]);
+  const poutre = (o) => {
+    let g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, L = 2.10, z0 = -1.15, N = 14, D = 0.065;
+    // le tour de la poutre : quatre faces de six fils, une arête rabattue entre deux
+    const tour = [], ton = []; for (let f = 0; f < 4; f++) { const a = (f * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a); for (let k = 0; k <= 6; k++) { const u = -0.052 + (0.104 * k) / 6; tour.push([c * u + s * D, s * u - c * D]); if (k < 6) ton.push(0.80 + 0.34 * h()); } ton.push(1.20); }
+    const n = tour.length, creux = Array.from({ length: (N + 1) * 4 }, () => (h() - 0.5) * 0.009), use = Array.from({ length: (N + 1) * 4 }, () => 1 - 0.10 * h() * h());
+    const pt = (i, k) => { const f = Math.floor(k / 7), q = (k % 7) / 6, [x, y] = tour[k], b = q === 0 || q === 1 ? use[i * 4 + f] : 1, a = (f * Math.PI) / 2, d = creux[i * 4 + f] * Math.sin(Math.PI * q); return new T.Vector3(x * b + Math.sin(a) * d, y * b - Math.cos(a) * d + 0.065, z0 + (L * i) / N); };
+    const plan = (P, c) => { const e = new T.BufferGeometry(), I = []; for (let i = 1; i < P.length - 1; i++) I.push(0, i, i + 1); e.setAttribute("position", new T.Float32BufferAttribute(P.flatMap((v) => v.toArray()), 3)); e.setIndex(I); e.computeVertexNormals(); o.pousse(e, c, new T.Matrix4()); };
+    for (let k = 0; k < n; k++) { let t = ton[k]; for (let i = 0; i < N; i++) { if (k % 7 !== 6 && h() < 0.22) t = 0.74 + 0.42 * h(); const m = (k + 1) % n; plan([pt(i, k), pt(i, m), pt(i + 1, m), pt(i + 1, k)], [0.44 * t, 0.325 * t, 0.225 * t]); } }
+    for (const [i, s] of [[0, -1], [N, 1]]) for (let r = 0; r < 4; r++) { const e = 1 - r * 0.25, P = Array.from({ length: n }, (_, k) => { const v = pt(i, k); return new T.Vector3(0.012 * r + v.x * e, 0.065 + (v.y - 0.065) * e, v.z + s * 0.002 * r); }); plan(s > 0 ? P : P.reverse(), r % 2 ? [0.46, 0.34, 0.22] : [0.62, 0.50, 0.35]); }
+    return o;
+  };
   // une miche : une boule de croûte, un dos plus doré, trois entailles claires
   const miche = (o, x, y, z, a, k) => { o.pousse(new T.SphereGeometry(1, 14, 9), CROUTE, M(0.150 * k, 0.078 * k, 0.092 * k, a, x, y, z)).pousse(new T.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, 1.05), DOREE, M(0.151 * k, 0.081 * k, 0.093 * k, a, x, y, z)); const c = Math.cos(a), s = Math.sin(a); for (const d of [-0.070, 0, 0.070]) { const u = d * k, h = y + 0.081 * k * Math.sqrt(1 - (d / 0.150) ** 2) - 0.004; o.pousse(new T.SphereGeometry(1, 8, 5), MIE, M(0.013 * k, 0.010, 0.052 * k, a + 0.55, x + c * u, h, z - s * u)); } return o; };
   return {
@@ -23,8 +34,8 @@ export const modeles = (T) => {
     // la rame : debout à côté de lui, pale en l'air ; sur l'épaule quand il marche
     rame: { manche: 1, f: (o) => rame(o, 0) },
     rame_epaule: { manche: 1, f: (o) => rame(o, -0.42) },
-    // une poutre équarrie, aubier clair aux deux bouts, un peu plus longue derrière
-    poutre_epaule: { manche: 1, f: (o) => o.bloc(0, 0.065, -0.10, 0.13, 0.13, 2.10, [0.47, 0.35, 0.25]).bloc(0, 0.065, 0.955, 0.118, 0.118, 0.012, [0.62, 0.50, 0.36]).bloc(0, 0.065, -1.155, 0.118, 0.118, 0.012, [0.62, 0.50, 0.36]) },
+    // une poutre équarrie à la hache : arêtes rabattues, faces qui ondulent, fil du bois, bouts en cernes
+    poutre_epaule: { manche: 1, f: poutre },
     cahier: { manche: 1, f: (o) => o.bloc(0, 0, 0, 0.185, 0.245, 0.030, [0.30, 0.21, 0.16]).bloc(0.004, 0, 0, 0.183, 0.232, 0.022, [0.78, 0.73, 0.60]).bloc(-0.05, 0, 0.001, 0.014, 0.247, 0.032, [0.52, 0.40, 0.25]) },
     lanterne: { pend: 1, f: (o) => { o.tige([-0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0, -0.165, 0], [0, -0.115, 0], 0.088, [0.15, 0.13, 0.11], 0.045, 8).tige([0, -0.345, 0], [0, -0.165, 0], 0.056, [1.0, 0.78, 0.42], 0.056, 8).tige([0, -0.370, 0], [0, -0.340, 0], 0.084, [0.15, 0.13, 0.11], 0.080, 8); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) o.tige([x * 0.05, -0.345, z * 0.05], [x * 0.05, -0.165, z * 0.05], 0.006, [0.15, 0.13, 0.11]); return o; } },
     panier_pommes: { pend: 1, f: (o) => { o.tige([0, -0.40, 0], [0, -0.22, 0], 0.13, OSIER, 0.185, 14).tige([0, -0.225, 0], [0, -0.205, 0], 0.190, BOIS, 0.190, 14).tige([-0.18, -0.21, 0], [-0.09, -0.03, 0], 0.011, BOIS).tige([0.18, -0.21, 0], [0.09, -0.03, 0], 0.011, BOIS).tige([-0.09, -0.03, 0], [0.09, -0.03, 0], 0.012, BOIS);

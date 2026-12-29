@@ -159,7 +159,7 @@ TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme')                             # 
 TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.9, .9, .8), pantalon=(.9, .9, .85)), joren=dict(haut=(.66, .56, .42), gilet=(.26, .42, .78), pantalon=(1.05, .92, .74), coiffe=(.46, .66, .82), barbe=(.50, .50, .62)),
                marthe=dict(haut=(.60, .64, .66), revers=(.60, .64, .66), tablier=(.46, .40, .38), lien=(.46, .40, .34), coiffe=(.84, .78, .92), pantalon=(.8, .75, .6)),
                lison=dict(haut=(.235, .25, .15), tablier=(.74, .68, .58), lien=(.74, .68, .58), coiffe=(1.0, .95, .84), jupe=(.92, .70, .56)),
-               tomaz=dict(haut=(1.05, 1.0, .92), revers=(1.05, 1.0, .92), gilet=(.95, .84, .80), pantalon=(.95, .97, .82)),
+               tomaz=dict(haut=(.20, .235, .36), revers=(.26, .30, .44), gilet=(2.6, 1.85, 1.45), pantalon=(.95, .97, .82)),
                odile=dict(chale=(.66, .76, 1.35), haut=(.8, .78, .72), jupe=(.80, .72, .70), gilet=(.80, .72, .70)),
                sacha=dict(haut=(.92, .58, .52), revers=(.92, .58, .52), pantalon=(1.25, 1.05, .90)),
                gil=dict(coiffe=(.40, .44, .62), gilet=(1.00, .80, .46), pantalon=(.95, .78, .66), haut=(.72, .72, .74), revers=(.72, .72, .74)),
