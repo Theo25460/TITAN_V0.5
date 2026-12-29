@@ -363,6 +363,84 @@ def glisser(o, C, c, jeu=.020):
     o.data.update()
 
 
+def propre(d, tee):
+    """Efface la couleur de peau cuite par erreur sur la chemise ; rend un endroit de toile claire et unie, pour le bord de l'encolure."""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import binary_erosion, uniform_filter
+    n = len(d['c'])
+    m = Image.new('1', (n, n))
+    g = ImageDraw.Draw(m)
+    for t in d['F'][d['P'][d['F'][:, 0]] == tee]:
+        g.polygon([(u * n, (1 - v) * n) for u, v in d['U'][t].tolist()], fill=1, outline=1)
+    m = np.asarray(m)
+    c = d['c'].astype(np.float32)
+    q = np.median(c[m], 0)
+    r = c[..., 0] / (c[..., 2] + 1e-4)
+    x = m & (r > q[0] / q[2] * 1.35)
+    from scipy.ndimage import binary_dilation
+    x = binary_dilation(x, iterations=2) & m
+    c[x] = q
+    d['c'] = c
+    cl = np.where(m, c.mean(2) * d['a'][..., 0], 0)
+    but = np.quantile(cl[m], .62)
+    cl = np.where(binary_erosion(m, iterations=14), uniform_filter(np.abs(cl - but), 25), 9)
+    y, x_ = np.unravel_index(cl.argmin(), cl.shape)
+    print('chemise :', int(x.sum()), 'points couleur peau effacés ; toile unie en', x_, y)
+    return np.array([(x_ + .5) / n, 1 - (y + .5) / n])
+
+
+def encolure(V, U, W, F, P, clair, tee, tete, bretelle, n=30):
+    """La peau perçait la chemise au ras du cou : le tissu passe par-dessus, et un vrai bord d'encolure le termine."""
+    f = F[P[F[:, 0]] == tete]
+    peau, Np = V[f].mean(1), np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]])
+    Np /= np.linalg.norm(Np, axis=1, keepdims=True) + 1e-12
+    ar = cKDTree(peau)
+
+    def dehors(X, jeu):
+        e, j = ar.query(X, 4)
+        h = np.einsum('vka,vka->vk', X[:, None] - peau[j], Np[j]).mean(1)
+        return X + Np[j].mean(1) * (np.clip(jeu - h, 0, .02) * (e[:, 0] < .035))[:, None]
+    k = np.flatnonzero((P == tee) & (V[:, 2] > 1.30))
+    V[k] = dehors(V[k], .006)
+    q = np.flatnonzero(P == tee)                                               # sous la bretelle, la toile s'écrase au lieu de la traverser
+    N_ = TR.normales(V, F)[q]
+    B = V[F[P[F[:, 0]] == bretelle]].mean(1)
+    w = np.clip((.050 - cKDTree(B).query(V[q])[0]) / .025, 0, 1) * np.clip((V[q, 2] - 1.02) / .05, 0, 1)
+    V[q] -= N_ * (.012 * w)[:, None]
+    _, a, inv = np.unique(np.round(V * 1e5).astype(int), axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel()
+    f = inv[F[P[F[:, 0]] == tee]]
+    e = {(x, y) for x, y in np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).tolist()}
+    b = np.unique([x for x, y in e if (y, x) not in e and V[a[x], 2] > 1.38])
+    B = V[a[b]]
+    ce = B.mean(0)
+    t = np.arctan2(B[:, 1] - ce[1], B[:, 0] - ce[0])
+    A = lambda t: np.stack([np.ones_like(t), np.cos(t), np.sin(t), np.cos(2 * t), np.sin(2 * t), np.cos(3 * t), np.sin(3 * t)], 1)
+    q = np.linalg.solve(A(t).T @ A(t) + np.eye(7) * .02, A(t).T @ (B - ce))
+    x = np.arange(n) / n * TAU
+    L = dehors(A(x) @ q + ce, .007)
+    for _ in range(3):
+        L = L * .5 + (np.roll(L, 1, 0) + np.roll(L, -1, 0)) * .25
+    q = np.flatnonzero((P == tete) & (V[:, 2] < L[:, 2].max()))               # la peau cachée recule sous la toile
+    i = cKDTree(L[:, :2]).query(V[q, :2])[1]
+    V[q] -= TR.normales(V, F)[q] * (.014 * np.clip((L[i, 2] - .004 - V[q, 2]) / .012, 0, 1))[:, None]
+    d_ = L - L.mean(0)
+    d_[:, 2] = 0
+    d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
+    tours = [L + d_ * r + [0, 0, z] for r, z in ((.013, -.016), (.0075, -.004), (.0035, .006), (-.004, .009), (-.006, .000))]
+    m = len(tours)
+    R = np.concatenate(tours)
+    j = k[cKDTree(V[k]).query(R, 3)[1]]
+    Uc = clair + np.c_[np.tile(np.sin(x) * .010, m), np.repeat(np.arange(m) * .0025, n)]
+    f2 = []
+    for r in range(m - 1):
+        for i in range(n):
+            p, s_ = r * n + i, r * n + (i + 1) % n
+            f2 += [(p, s_ + n, s_), (p, p + n, s_ + n)]
+    print('encolure :', len(b), 'points de bord,', len(f2), 'triangles')
+    return np.concatenate([V, R]), np.concatenate([U, Uc.astype(U.dtype)]), np.concatenate([W, W[j].mean(1)]), np.concatenate([F, np.array(f2) + len(V)]), np.r_[P, np.full(len(R), tee)]
+
+
 def rentrer(o, C, jeu=.016):
     """Une sangle mince s'éloigne du drap d'un bloc : ses deux faces gardent leur écart."""
     import cuisson as K
@@ -430,6 +508,7 @@ def gestes(sortie=None, petit=''):
     LB, TB = np.concatenate([LB[PRIS], np.tile(np.eye(3), (ncape, 1, 1))]), np.concatenate([TB[PRIS], p0])
     # maillage
     V, U, W, F_, P = (d[k] for k in 'VUWFP')
+    V, U, W, F_, P = encolure(V.astype(float), U, W, F_, P, propre(d, list(d['parts']).index('tee')), *(list(d['parts']).index(q) for q in ('tee', 'tete', 'bretelle')))
     W = np.c_[W, np.zeros((len(W), ncape), np.float32)]
     k = np.flatnonzero(P == list(d['parts']).index('cape'))
     e, j = cKDTree(V0[r]).query(V[k], 3)
