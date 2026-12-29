@@ -1,0 +1,200 @@
+/* Aventure, when the village is open: the game in its isolated view, or the same thing as a list, with real buttons. The list is not a spare
+   wheel: with a screen reader, without a web view or on a weak phone, everything is played from it. Same screen as js/app/village.js. */
+import { useIsFocused, useNavigation } from "@react-navigation/native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OfflineBanner } from "../../components/OfflineBanner";
+import { MessagePlace } from "../../components/Toast";
+import { VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
+import { useVillage, type Village, type VueVillage } from "../../data/village";
+import { useLogs } from "../../data/hooks";
+import { t, useLocale } from "../../i18n";
+import { useReducedMotion } from "../../lib/motion";
+import { readJSON, writeJSON } from "../../lib/storage";
+import { SpaceProvider } from "../../theme/space";
+import { colors, layout } from "../../theme/tokens";
+import { Button, IconButton, TARGET } from "../../ui/Button";
+import { useMessage } from "../../ui/Message";
+import { ListRow } from "../../ui/Rows";
+import { Txt } from "../../ui/Txt";
+import { AdventureSheet } from "../adventure/sheets";
+import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
+import { defense, detailBatiment, geste, habitant, jourDit, liste, nomDe, nouvellesDe, parlent, type Vers } from "./mots";
+
+type Nom = "batir" | "defendre" | "reparer" | "gens" | "quete" | "autres" | "parler";
+const CHOIX = "titan.village-liste.v1";
+const refusDit = (e: unknown) => t((e as { code?: string })?.code === "PIECES" ? "village.non.PIECES" : "village.non.autre");
+
+/** true: the list was chosen on this phone, or a screen reader is on. null while the phone has not said. */
+function useChoixListe(): [boolean | null, (v: boolean) => void] {
+  const [voulue, setVoulue] = useState<boolean | null>(null);
+  useEffect(() => {
+    let la = true;
+    void Promise.all([readJSON<boolean | null>(CHOIX, null), AccessibilityInfo.isScreenReaderEnabled().catch(() => false)]).then(([v, lecteur]) => { if (la) setVoulue((avant) => avant ?? v ?? !!lecteur); });
+    return () => { la = false; };
+  }, []);
+  return [voulue, (v) => { setVoulue(v); void writeJSON(CHOIX, v); }];
+}
+
+export function VillageAventure({ after }: { after?: ReactNode }) {
+  useLocale();
+  const { active } = useLogs(), village = useVillage(active), { vue, statut, refuses, plein, relire } = village, say = useMessage(), navigation = useNavigation(), focused = useIsFocused(), insets = useSafeAreaInsets(), calme = useReducedMotion();
+  const [voulue, setVoulue] = useChoixListe(), [casse, setCasse] = useState(false), [feuille, setFeuille] = useState<{ nom: Nom; id?: string; dit?: string } | null>(null), [evenements, setEvenements] = useState<VillageEvent[]>([]);
+  const la = voulue === true || casse, vus = useRef(refuses);
+  useEffect(() => { if (focused) relire(); }, [focused, relire]);
+  useEffect(() => { if (refuses > vus.current) say({ text: t("village.refuse") }); vus.current = refuses; }, [refuses, say]);
+
+  useEffect(() => { if (plein) say({ text: t("village.place") }); }, [plein, say]);
+
+  /** Plays an action; null when the rules refuse it, and then the person has been told why. */
+  const jouer = useCallback((a: VillageAction) => {
+    try { const r = village.agir(a); setEvenements(r.evenements); return r; } catch (e) { say({ text: refusDit(e) }); return null; }
+  }, [village, say]);
+  function raconter(a: VillageAction) {
+    setFeuille(null);
+    const r = jouer(a);
+    for (const e of r?.evenements ?? []) {
+      if (e.type === "batir") say({ text: e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
+      else if (e.type === "regarder") say({ text: e.crans ? t("village.defense.abime", { choses: liste(r!.etat.degats?.choses ?? []) }) : t("village.defense.gagne") });
+      else if (e.type === "reparer" || e.type === "finir") say({ text: t("village.reparer.fait") });
+      else if (e.type === "laisser") say({ text: t("village.reparer.laisse") });
+      else if (e.type === "partir") say({ text: t("village.partir.fait") });
+    }
+  }
+  const seance = () => { setFeuille(null); navigation.navigate("NewSession"); };
+  const aller = (v: Vers) => { if ("seance" in v) seance(); else if ("feuille" in v) setFeuille({ nom: v.feuille }); else raconter(v.action); };
+  /** Someone speaks. If they have something to show, it is that: the moment is lived once. */
+  function parler(id: string) {
+    if (!vue) return;
+    const m = vue.ecran.moment;
+    if (m?.qui === id && jouer({ v: "vivre", id: m.id })) return setFeuille({ nom: "parler", id, dit: m.texte });
+    const seances = [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(VillagePhrases.seanceDeTitan).filter(Boolean), p = VillagePhrases.phrase({ habitant: id, derniere: seances[0] ?? null, historique: seances.slice(1), jour: vue.jour, dites: vue.dites });
+    village.aVu({ dite: p.id });
+    setFeuille({ nom: "parler", id, dit: p.texte });
+  }
+
+  // What the game receives: the village and its words. Nothing about the person, the account or a session.
+  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, nouvelles: vue.nouvelles, evenements, calme, textes: { ...(({ titre, phrase, bouton }) => ({ titre, phrase, bouton }))(geste(vue.ecran)), genre: vue.ecran.geste.genre, noms: Object.fromEntries(vue.ecran.batiments.map((b) => [b.id, nomDe(b.id)])) } }, [vue, evenements, calme]);
+  function entendre(m: JeuDit, dire: Dire) {
+    if (m.type === "geste") {
+      try { setEvenements(village.agir(m.action).evenements); } catch (e) { dire("refus", { n: m.n, code: String((e as { code?: string })?.code ?? "INCONNU"), phrase: refusDit(e) }); }
+    } else if (m.type === "ouvrir") {
+      if (m.quoi === "seance") seance(); else if (m.quoi === "liste") setVoulue(true); else if (m.quoi !== "gens" || parlent()) setFeuille({ nom: m.quoi as Nom });
+    } else if (vue) {
+      if (m.nouvelles) village.raconte();
+      village.aVu({ change: vue.vie.change?.id === m.change ? vue.vie.change : undefined, surprises: vue.vie.surprises.filter((s) => m.surprises?.includes(s.id)), dite: m.dite });
+    }
+  }
+
+  return (
+    <SpaceProvider space="aventure">
+      <View style={styles.root} testID="village">
+        <View style={{ paddingTop: insets.top }}>
+          <View style={styles.barre}>
+            <View style={styles.titre}><Txt as="screen" testID="village-titre">{t("village.titre")}</Txt>{vue ? <Txt as="label" testID="village-pieces">{t("village.pieces", { count: vue.ecran.pieces })}</Txt> : null}</View>
+            {vue ? <IconButton icon={la ? "map" : "menu"} label={t(la ? "village.versJeu" : "village.versListe")} onPress={() => { setCasse(false); setVoulue(!la); }} testID="village-basculer" /> : null}
+            <IconButton icon="journal" label={t("adventure.map.carnet")} onPress={() => navigation.navigate("Carnet")} testID="village-carnet" />
+            {after}
+          </View>
+          <OfflineBanner />
+        </View>
+        {!vue ? <Absent statut={statut} relire={relire} />
+          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} faire={raconter} />
+          // Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
+          : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} onPanne={() => setCasse(true)} /> : null}
+        <MessagePlace active={focused} />
+        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} /> : null}
+      </View>
+    </SpaceProvider>
+  );
+}
+
+function Absent({ statut, relire }: { statut: Village["statut"]; relire: () => void }) {
+  if (statut !== "erreur") return <View style={styles.page} testID="village-attente" accessibilityState={{ busy: true }} />;
+  return <View style={styles.page} testID="village-absent"><View accessibilityLiveRegion="polite"><Txt>{t("village.absent")}</Txt></View><Button label={t("common.retry")} onPress={relire} testID="village-relire" /></View>;
+}
+
+/** Everything there is to do today. One strong button; the rest are rows. */
+function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
+  const x = vue.ecran, g = geste(x), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
+  useEffect(() => {
+    if (dit.current) return;
+    dit.current = true;
+    if (parlent() && vue.vie.change) village.aVu({ change: vue.vie.change });
+    village.raconte();
+  }, [village, vue]);
+  const rangs = [
+    x.attaque && !x.attaque.la ? { id: "approche", title: t(x.attaque.geant ? "village.rang.approcheGeant" : "village.rang.approche"), detail: t("village.rang.arrive", { jour: jourDit(x.attaque.arrive) }) } : null,
+    x.degats && x.geste.genre !== "reparer" ? { id: "reparer", title: t("village.reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
+    x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
+    x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.partirDetail", { count: x.expedition.dehors[0]! }) } : null,
+    x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
+    parlent() ? { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") } : null,
+    x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), onPress: () => ouvrir("batir") } : null,
+    !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), onPress: () => ouvrir("autres") } : null,
+  ].filter((r) => r !== null);
+  return (
+    <ScrollView contentContainerStyle={styles.page} testID="village-liste">
+      {dites.length ? <View style={{ gap: 8 }} testID="village-nouvelles">{dites.map((d) => <Txt key={d}>{d}</Txt>)}</View> : null}
+      <View style={{ gap: 8 }} testID={`village-geste-${x.geste.genre}`}>
+        <Txt as="section">{g.titre}</Txt><Txt as="secondary">{g.phrase}</Txt>
+        <Button label={g.bouton} session={"seance" in g.vers} onPress={() => vers(g.vers)} style={{ marginTop: 8 }} testID="village-geste" />
+      </View>
+      <View>{rangs.map(({ id, ...r }, i) => <ListRow key={id} {...r} last={i === rangs.length - 1} testID={`village-rang-${id}`} />)}</View>
+      {vue.attend ? <View accessibilityLiveRegion="polite"><Txt as="secondary" testID="village-attend">{t("village.attend", { count: vue.attend })}</Txt></View> : null}
+    </ScrollView>
+  );
+}
+
+function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler }: { feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void }) {
+  const x = vue.ecran, [poses, setPoses] = useState<string[]>([]), pieces = (n: number) => t("village.pieces", { count: n });
+  const cadre = (titre: string, contenu: ReactNode) => <AdventureSheet visible title={titre} onClose={fermer}>{contenu}</AdventureSheet>;
+  const paye = (cle: string, titre: string, prix: number, manque: number, action: VillageAction, detail?: string) => <ListRow key={cle} title={titre} detail={manque ? t("village.bati.manque", { count: manque }) : detail} note={pieces(prix)} chevron={false} onPress={manque ? undefined : () => faire(action)} testID={`village-${cle}`} />;
+  if (nom === "batir") {
+    const rang = (b: (typeof x.batiments)[number]) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3), tous = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
+    return cadre(t("village.rang.batiments"), <>
+      {x.finir.map((r) => paye(`finir-${r.id}`, nomDe(r.id), r.prix, r.manque, { v: "finir", id: r.id }, t("village.bati.finir")))}
+      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} chevron={false} onPress={b.non === null ? () => faire({ v: "batir", id: b.id }) : undefined} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
+    </>);
+  }
+  if (nom === "defendre") {
+    const a = x.attaque;
+    if (!a?.la) return cadre(t("village.defense.titre"), <Txt>{t("village.non.autre")}</Txt>);
+    const vu = a.indices.length < VillageMoteur.FAIBLESSES.length;
+    const toucher = (f: string) => (a.poses === 1 ? faire({ v: "regarder", defenses: [f] }) : setPoses((p) => (p.includes(f) ? p.filter((y) => y !== f) : p.length < a.poses ? [...p, f] : p)));
+    return cadre(t("village.defense.titre"), <>
+      <Txt>{a.poses > 1 ? t("village.defense.poses", { count: a.poses }) : t("village.defense.phrase")}</Txt>
+      {VillageMoteur.FAIBLESSES.map((f, i) => <ListRow key={f} title={defense(f)} detail={vu && a.indices.includes(f) ? t("village.defense.indice") : undefined} chevron={false} selected={a.poses > 1 ? poses.includes(f) : undefined} onPress={() => toucher(f)} last={i === VillageMoteur.FAIBLESSES.length - 1} testID={`village-defense-${f}`} />)}
+      {a.poses > 1 ? <Button label={t("village.geste.defendreBouton")} disabled={!poses.length} onPress={() => faire({ v: "regarder", defenses: poses })} testID="village-regarder" /> : null}
+    </>);
+  }
+  if (nom === "reparer") {
+    const d = x.degats;
+    if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
+    const suite = [d.ferme ? t("village.reparer.ferme", { count: d.reste }) : t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
+    return cadre(t("village.reparer.titre"), <>
+      {d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
+      {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
+      {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
+    </>);
+  }
+  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={habitant(g).metier} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
+  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{habitant(id!).metier}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
+  if (nom === "quete") {
+    if (x.quete?.etat !== "offerte") return cadre(t("village.rang.quete"), <Txt>{t("village.non.autre")}</Txt>);
+    return cadre(t("village.rang.quete"), <View style={{ gap: 8 }}><Txt as="section">{t("village.quete.phrase", { count: x.quete.but })}</Txt><Txt as="secondary">{t("village.quete.aide")}</Txt>
+      <Button label={t("village.quete.oui")} onPress={() => faire({ v: "accepter" })} style={{ marginTop: 8 }} testID="village-accepter" /><Button kind="text" label={t("village.quete.non")} onPress={() => faire({ v: "refuser" })} testID="village-refuser" /></View>);
+  }
+  return cadre(t("village.rang.autres"), <>
+    {x.malus?.quoi === "pacte" ? <ListRow title={t("village.autres.rompre")} detail={t("village.autres.rompreDetail")} chevron={false} onPress={() => faire({ v: "lever" })} testID="village-rompre" /> : x.pacte ? <ListRow title={t("village.autres.pacte")} detail={t("village.autres.pacteDetail")} chevron={false} onPress={() => faire({ v: "pactiser" })} testID="village-pacte" /> : null}
+    {x.pause ? null : <ListRow title={t("village.autres.pause")} detail={t("village.autres.pauseDetail")} chevron={false} onPress={() => faire({ v: "pause" })} last testID="village-pause" />}
+  </>);
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  barre: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
+  titre: { flex: 1, paddingTop: (TARGET - 31) / 2 },
+  page: { padding: layout.margin, gap: 24, maxWidth: 600, width: "100%" },
+});

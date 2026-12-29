@@ -73,7 +73,7 @@
     ["screens.traces", [S, A], "Garder le tracé d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.traces_amis", [S, A, B], "Communauté : la case « Montrer le tracé » d'un partage, et le dessin que voient les amis. Rien ne s'affiche tant que le serveur n'a pas la version 2.42."],
     ["screens.trouvailles", [S, A], "Aventure : le carnet de quatre-vingts trouvailles et le compagnon qui grandit, leur ligne sur l'Accueil et leur scène de fin de séance."],
-    ["screens.village", [S, B], "Aventure : le village vu de dessus, bâti avec les jours actifs. Rien ne s'affiche tant que le serveur n'a pas la version 2.43."],
+    ["screens.village", [S, A, B], "Aventure : le village vu de dessus, bâti avec les jours actifs. Rien ne s'affiche tant que le serveur n'a pas la version 2.43."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 

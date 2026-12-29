@@ -1,9 +1,8 @@
-/* Village d'essai, dans le cadre isolé : il dessine l'état reçu et demande un geste. Il ne connaît aucune règle, aucun compte et aucune adresse.
-   La vraie version prendra cette place et parlera de la même façon (contrat : js/core/village-messages.js). */
+/* Village d'essai, dans son cadre isolé : il dessine l'état reçu et demande un geste. Il ne connaît aucune règle, aucun compte et aucune adresse.
+   La vraie version prendra cette place et parlera de la même façon (village/pont.js). */
 (function () {
   "use strict";
-  const SIGNE = "titan-village", VERSION = 1, PAGE = location.origin, zone = document.getElementById("village");
-  const dire = (type, corps = {}) => parent.postMessage({ titan: SIGNE, version: VERSION, type, ...corps }, PAGE);
+  const { dire, entendre } = window.TitanPont, zone = document.getElementById("village");
   const PLACES = { tour: [195, 170], remparts: [195, 560], auberge: [110, 270], forge: [285, 290], ecurie: [80, 380], infirmerie: [310, 400], renard: [60, 490], marche: [200, 400], four: [130, 500], moulin: [320, 195], scene: [270, 495] };
   let n = 0, etat = null;
 
@@ -39,10 +38,9 @@
     zone.replaceChildren(carte(etat), geste(etat));
     if (avait) zone.querySelector("button").focus();
   }
-  addEventListener("message", (e) => {
-    if (e.source !== parent || e.origin !== PAGE || e.data?.titan !== SIGNE || e.data.version !== VERSION) return;
-    if (e.data.type === "etat") { etat = e.data; dessiner(); if (etat.nouvelles?.gain || etat.nouvelles?.arrivees?.length) dire("vu", { nouvelles: true }); }
-    else if (e.data.type === "refus" && etat) { const p = zone.querySelector("#geste p"); p.setAttribute("role", "alert"); p.textContent = e.data.phrase; }
+  entendre((m) => {
+    if (m.type === "etat") { etat = m; dessiner(); if (etat.nouvelles?.gain || etat.nouvelles?.arrivees?.length) dire("vu", { nouvelles: true }); }
+    else if (m.type === "refus" && etat) { const p = zone.querySelector("#geste p"); p.setAttribute("role", "alert"); p.textContent = m.phrase; }
   });
   dire("pret");
 })();

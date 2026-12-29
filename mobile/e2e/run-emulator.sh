@@ -104,6 +104,10 @@ fi
 if [ "$status" -eq 0 ]; then
   "$ROOT/mobile/e2e/demonstration-android.sh" "$OUT/demonstration" || status=$?
 fi
+# The village: the only web view of the application, what it refuses, and the memory it gives back.
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
+fi
 # On failure, print what the device was showing and the app's errors, so the cause is readable in the job log itself.
 if [ "$status" -ne 0 ]; then
   echo "::group::Diagnostic : écran de l'appareil et erreurs de l'application"

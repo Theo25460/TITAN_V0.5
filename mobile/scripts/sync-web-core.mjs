@@ -130,6 +130,7 @@ export const MODULES = [
   "js/core/village-phrases.js",
   "js/core/village-partie.js",
   "js/core/village-liste.js",
+  "js/core/village-messages.js",
   "js/core/hameau.js",
   "js/core/hameau-calques.js",
   "js/core/trouvailles.js",

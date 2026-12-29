@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The isolated web view of the village on a real Android, in the test APK (demo/Village.tsx): it draws, it answers a touch, a page that tries to
+# get out stays inside, and the memory comes back when it is left. No account, no network: everything on this screen is invented.
+set -euo pipefail
+OUT="${1:?output folder}"; mkdir -p "$OUT"
+APP=fr.titanapp.app
+open_place() { adb shell am start -W -a android.intent.action.VIEW -d "titan://demonstration/$1" "$APP" > /dev/null; }
+photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
+screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
+# Waits for a text, up to 40 seconds; the last hierarchy stays in the evidence.
+wait_for() { for _ in $(seq 1 20); do screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
+pages() { adb shell ps -A -o NAME | tr -d '\r' | grep -c "sandboxed_process" || true; }
+memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | grep -m1 -oE 'TOTAL( PSS:)? +[0-9]+' | grep -oE '[0-9]+$'; }
+
+adb shell am force-stop "$APP"
+open_place aventure/contenu/0; sleep 8; before="$(memory)"; pages_before="$(pages)"
+open_place aventure/village; wait_for "Le village répond"; photo village; during="$(memory)"; pages_during="$(pages)"
+# A touch in the game reaches the application through the filter.
+read -r x y < <(grep -oE '"Poser l’étape"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
+[ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
+adb shell input tap "$x" "$y"
+wait_for 'text="ouvrir\|text="[a-z]*batir\|text="tour\|text="auberge'
+# Left ten times: a view that stayed alive would add its memory each time.
+for _ in $(seq 1 10); do open_place aventure/contenu/0; sleep 1; open_place aventure/village; sleep 1; done
+open_place aventure/contenu/0; sleep 8; after="$(memory)"; pages_after="$(pages)"
+echo "memory (PSS, KB): before $before, village $during, after ten visits $after; web processes: $pages_before, $pages_during, $pages_after" | tee "$OUT/memory.txt"
+if [ "$after" -gt $((before + 80000)) ]; then echo "::error::village: the memory did not come back ($before then $after KB)"; exit 1; fi
+
+open_place aventure/evasion; wait_for "toujours-la"; photo evasion
+for x in reseau image stockage temoin position fenetre; do grep -q "$x-ferme" "$OUT/screen.xml" || { echo "::error::village: « $x » is not refused"; exit 1; }; done
+if grep -qE "[a-z]+-ouvert|panne" "$OUT/screen.xml"; then echo "::error::village: the page got something it must not have"; exit 1; fi
+# No link took the person elsewhere: neither the browser, nor the dialler, nor another screen of the application.
+adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | tee "$OUT/front.txt" | grep -q "$APP" || { echo "::error::village: a link left the application"; exit 1; }
+adb shell am force-stop "$APP"
+echo "village: draws, answers, stays inside, gives its memory back"
