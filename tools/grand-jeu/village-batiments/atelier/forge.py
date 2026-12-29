@@ -198,7 +198,31 @@ def trois(m, g, E):
     for i in range(2 - LOIN[0]): planche(m, (-4.75 + .1 * i, y + .03, -1.50 - .13 * i), (-3.35 + .16 * i, y + .04, -1.62 - .10 * i), .042, .042, g, mat='uni')
 
 
+# ---- les dégâts : le toit cède devant la hotte, la cheminée s'abat dans la cour, le bas fourneau se fend. Les grosses pièces de charpente restent en l'air.
+V_ = 1.9; HO = ('mur', 'roche', 'uni', 'bois')
+abime_ = [(2.15, pente(1.05) + .1, .95, 1.05, ('bois', 'ecorce')), (-2.75, pente(.4) + .1, .35, .62, ('bois',))]
+ravage = [DG.tuile(-3.95, 3.95, -.6, 3.6, 2.25), lambda c, mat: c[1] > 4.55 and abs(c[0] - FX) < 1 and c[2] > 1, (3.2, 1.6, 1.2, 1.25, HO), lambda c, mat, t: mat == 'ecorce' and c[1] > 2.3 and c[0] > .8, lambda c, mat: mat == 'ecorce' and c[0] > 2.4 and c[1] > .9, lambda c, mat: mat == 'roche' and 2.5 < c[1] < 3.6 and c[2] < 2.2]
+DEGATS = {1: {1: abime_, 2: ravage},
+          2: {1: abime_ + [(-4.3, 2.05, .2, .62, ('bois',))], 2: ravage + [DG.boite(-5.6, -3.45, 1.35, 3, -1, 1.9), lambda c, mat, t: mat == 'bois' and c[1] > 2.2 and c[0] > 1.5 and t < 4]}}
+DEGATS[3] = {1: DEGATS[2][1], 2: DEGATS[2][2] + [DG.boite(-3.3, -.4, 2.9, 5, .2, 2.4), DG.boite(FB[0] - 1.5, FB[0] + 1.5, V_, 9, FB[1] - 1.5, FB[1] + .15), DG.boite(FB[0] - .2, FB[0] + 1.5, 1.0, 9, FB[1] - 1.6, FB[1] - .2, ('mur', 'uni')), lambda c, mat: c[1] > 2.3 and abs(c[0] - FB[0]) < 1.6 and c[2] < .5]}
+ECLATS = {1: [(1, (2.2, 3.0, .7), 3), (1, (-2.75, 2.7, .3), 2), (2, (FX, 5.4, 1.7), -6), (2, (-.9, 2.9, .9), 4), (2, (3.2, 1.6, 1.2), -4)]}
+ECLATS[2] = [(1, (2.1, 3.1, .8), 9), (1, (-2.75, 2.8, .3), 6)] + ECLATS[1][2:3] + [(2, (-.9, 3.0, .8), 12)] + ECLATS[1][4:]; ECLATS[3] = ECLATS[2][:4] + [(2, (FB[0], 2.8, FB[1] - .5), -6)]
+
+
+def tombe(d, m, g, n):
+    toit = lambda c, mat: mat == 'bois' and c[1] > 2.25 and abs(c[0]) < 3.95 and -.6 < c[2] < 2.45; te = PLANCHE if n == 1 else (.44, .46, .50); os_ = (.74, .60, .46)
+    d.etat(3); bris(m, g, 2.1, -1.0, .8, 7, te, (.4, .8) if n > 1 else (.6, 1.2), (.16, .035)); poutre(m, g, (1.55, pente(.2) - .05, .2), (1.5, pente(.75) - .12, .75), .10, (1.1, .88, .62), .3)
+    d.etat(5); d.effondre(toit, 2.4, .10, .52 if n > 1 else .40, .35, .42); gravats(m, g, .9, -.9, 1.2, 15); gravats(m, g, 3.4, .5, .7, 7); bris(m, g, -1.4, -.8, 1.5, 9, te, (.4, 1.1), (.17, .035), .5)
+    poutre(m, g, (-2.95, pente(.3) - .15, .3), (-1.0, 1.2, -.1), .19, os_); poutre(m, g, (2.0, .15, -.4), (2.9, 1.15, 1.5), .18, os_); poutre(m, g, (-1.9, 3.35, 2.2), (-1.8, 2.75, 1.0), .12, os_); poutre(m, g, (1.7, 3.35, 2.2), (1.75, 2.95, 1.35), .12, os_)
+    for k in range(5): a = k * 1.3; m.t = tuple(np.array(SUIE if k % 2 else VIEILLE) * g.uniform(.8, 1.1)); pierre(m, (FX + .44 * math.cos(a), 4.58 + g.uniform(0, .20), 1.76 + .38 * math.sin(a)), (.26, .16, .22), g, 1, .15, .1, 'mur', rot([0, 1, 0], a))
+    if n > 1: bris(m, g, -4.4, .3, .8, 7, PLANCHE, (.6, 1.3), (.24, .04), .5); poutre(m, g, (-3.5, 2.0, .4), (-4.5, 1.0, .1), .12, os_)
+    if n < 3: return
+    x, z = FB; y = float(W.lieu.hauteur(x, z)); gravats(m, g, x - .5, z - 1.5, 1.0, 12, (1.0, .86, .70))
+    for k in range(16): a, q = g.uniform(0, 6.28), g.uniform(.1, 1.0); X, Z = x - .3 + math.cos(a) * q, z - .9 + math.sin(a) * q * .8; eclat(m, (X, float(W.lieu.hauteur(X, Z)) + .10 + .5 * max(0, .7 - q), Z), g.uniform(.09, .17), g, BRAISE2 if k % 3 == 0 else (.24, .20, .20), 'uni')
+    for k in range(6): a = 1.0 + k * .55; m.t = tuple(np.array((1.0, .84, .66)) * g.uniform(.7, 1)); pierre(m, (x + .95 * math.cos(a), y + 1.9 + .28 * (k % 3), z + .95 * math.sin(a)), (.26, .20, .34), g, 1, .15, .08, 'mur', rot([0, 1, 0], -a))
+
+
 if __name__ == '__main__':
     FUMEES += [(*monde(SITE, FX, 3.5, 1.2), 2.1, 1.), (*monde(SITE, FX, 7.6, 1.76), 2.3, 1.), (*monde(SITE, FX, 1.7, .9), 1.0, .5), (*monde(SITE, -1.75, 3.5, 1.2), 1.1, .5), (*monde(SITE, FB[0], 3.3, FB[1]), 1.6, 1.), (*monde(SITE, FB[0] - .1, .7, FB[1] - 1.25), .6, .8)]
-    fabriquer('forge', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), [*monde(SITE, *TROU[:3]), TROU[3]])
+    fabriquer('forge', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), [*monde(SITE, *TROU[:3]), TROU[3]], (DEGATS, tombe, ECLATS))
     print('trou', monde(SITE, *TROU[:3]), 'fumée', monde(SITE, FX, 5.8, 1.76), monde(SITE, FX, 7.4, 1.76), 'gueule', monde(SITE, FB[0], 3.3, FB[1]))

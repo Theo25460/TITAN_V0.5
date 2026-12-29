@@ -133,8 +133,38 @@ def ailes(m, g):
     for i in range(4): bras(m, g, .42 + i * math.pi / 2, LA)
 
 
+# ---- les dégâts : le toit pointu se perce, puis tombe ; la tour s'ouvre à gauche de la porte ; deux ailes sont perdues. L'arbre et ses appuis tiennent, les ailes restantes aussi.
+ang = lambda c: math.atan2(c[0], -c[2]); fente = lambda c: abs(ang(c) - .80) < .20 + .17 * max(0, c[1] - 2.6) + .07 * DG.bruit(np.round(c * 2.7)) and c[1] > 2.4 and math.hypot(c[0], c[2]) > .9
+DEGATS = {1: {1: [(.65, 6.35, -.75, .62, ('bois',)), (.95, 5.75, -1.15, .45, ('bois',))], 2: [lambda c, mat: c[1] < 5.95 and fente(c), lambda c, mat: mat in ('bois', 'uni') and c[1] > HT + S0 - .4 and not (c[2] < -1.0 and abs(c[0]) < .8) and (c[0] > -.75 or c[1] > 7.1 + .4 * DG.bruit(np.round(c * 3)))]}}
+ECLATS = {1: [(1, (.7, 6.3, -.8), 7), (2, (-.2, 7.0, -.4), 9), (2, (.9, 6.2, .3), 9), (2, (1.1, 4.6, -1.2), -6), (2, (1.0, 4.3, -1.4), 5)]}
+_u = lambda i: (math.sin(.42 + i * math.pi / 2), math.cos(.42 + i * math.pi / 2)); _r = lambda c, i: c[0] * _u(i)[0] + c[1] * _u(i)[1]; _t = lambda c, i: abs(c[0] * _u(i)[1] - c[1] * _u(i)[0]) < .95
+AILES = {1: [lambda c, mat, t: mat == 'toile' and _r(c, 0) > 1.6 and _t(c, 0), lambda c, mat, t: mat == 'bois' and t < 1.2 and _r(c, 0) > 2.2 and _t(c, 0)], 2: [lambda c, mat, t: _r(c, 1) > .5 and _t(c, 1), lambda c, mat, t: _r(c, 2) > .5 and _t(c, 2) and mat == 'toile', lambda c, mat, t: _r(c, 3) > 1.9 and _t(c, 3) and t < 1.2, lambda c, mat, t: _r(c, 0) > .5 and _t(c, 0) and mat == 'toile']}
+
+
+def tombe(d, m, g, n):
+    te = (.66, .66, .66); H = HT + S0; p = lambda y, r, a: P_(y, r, a); R_ = lambda y: ray(y - S0)
+    d.etat(3); bris(m, g, 1.4, -2.9, .7, 7, te, (.3, .7), (.17, .03)); poutre(m, g, p(H + .1, 1.35, .75), p(H + .75, 1.0, .72), .10, BOIS, .3)
+    # dedans : le mur nu, de l'autre côté de la fente, et un plancher rompu
+    d.etat(5)
+    for i in range(16):
+        a, b = i / 16 * 6.2832, (i + 1) / 16 * 6.2832; c = (a + b) / 2; dl = abs((c - .80 + math.pi) % 6.2832 - math.pi)
+        for y0, y1 in ((1.6, 3.4), (3.4, H)):
+            if dl < .9: continue
+            q = .30 + .10 * (y0 > 3); m.t = tuple(np.array((1.0, .92, .80)) * g.uniform(.86, 1.08) * (q + .15)); nappe(m, [p(y0, R_(y0) - .34, a), p(y0, R_(y0) - .34, b), p(y1, R_(y1) - .34, b), p(y1, R_(y1) - .34, a)], [[0, 1, 2, 3]], 'mur')
+        if dl > .72: m.t = tuple(np.array(NEUVE) * g.uniform(.8, 1.02)); pierre(m, p(H - .02 + g.uniform(-.06, .10), R_(H) - .12, c), (.30, .15, .24), g, 1, .12, .06, 'mur', rot([0, 1, 0], -c))
+    for i in range(7): x = -1.15 + .36 * i; z0, z1 = -math.sqrt(max(.1, 1.45 - x * x)), math.sqrt(max(.1, 1.45 - x * x)); m.t = tuple(np.array(BOIS) * g.uniform(.6, 1)); (planche(m, (x, 3.15, z0), (x, 3.15, z1), .33, .07, g) if x < .2 else poutre(m, g, (x, 3.15, z1), (x, 3.05 - .2 * x, z1 * .1), .16, BOIS, .3))
+    for y in np.arange(2.6, 5.6, .42):
+        for s in (-1, 1): a = .80 + s * (.26 + .17 * max(0, y - 2.6)); m.t = tuple(np.array(NEUVE) * g.uniform(.62, .95)); pierre(m, p(y, R_(y) - .16, a), (.26, .20, .30), g, 1, .15, .08, 'mur', rot([0, 1, 0], -a))
+    poutre(m, g, p(H, 1.2, -1.2), (-.25, H + 1.25, -.1), .13, BOIS); poutre(m, g, p(H, 1.2, 2.4), (.2, H + .9, .4), .13, BOIS); poutre(m, g, (.9, 3.2, .4), (.3, 4.9, .1), .13, BOIS)
+    gravats(m, g, 1.75, -2.3, 1.1, 17, NEUVE); eclaboussure(m, g, 1.5, -2.7, 1.2, 12, CHAUX); bris(m, g, .2, -3.3, 1.3, 11, te, (.3, .8), (.17, .03), .45)
+    # l'aile arrachée, couchée devant
+    i0 = len(m.V); bras(m, g, 0, LA * .86, True); c, s = math.cos(2.0), math.sin(2.0)
+    for i in range(i0, len(m.V)): x, y, z = m.V[i]; X, Z = -.6 + y * c + x * s, -4.1 + y * s * .35 - x * c; m.V[i] = [X, W.lieu.hauteur(X, Z) + .10 - z + .10 * x, Z]
+    poutre(m, g, (-.5, W.lieu.hauteur(-.5, -4) + .1, -4.0), (.35, W.lieu.hauteur(.3, -4.2) + .16, -4.3), .13, (.92, .74, .56), .4)
+
+
 if __name__ == '__main__':
-    fabriquer('moulin', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU))
+    fabriquer('moulin', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU), (DEGATS, tombe, ECLATS))
     P.monte = (0, 0)
-    for LOIN[0] in (0, 1): m, g = P(), np.random.default_rng(31); m.nappes = set(); m.o = 0.; ailes(m, g); m.garde = set(range(len(m.F))); m.franc = {i: .92 for i in range(len(m.V))}; ecrire('moulin-ailes', SITE, m, None, '-loin' if LOIN[0] else '')
+    for LOIN[0] in (0, 1): m, g = P(), np.random.default_rng(31); m.nappes = set(); m.o = 0.; ailes(m, g); m.garde = set(range(len(m.F))); m.franc = {i: .92 for i in range(len(m.V))}; m.pose = lambda p: p; ecrire('moulin-ailes', SITE, m, None, '-loin' if LOIN[0] else '', AILES)
     LOIN[0] = 0; print('trous', trous(SITE, TROU), 'moyeu', monde(SITE, MOYEU[0], MOYEU[1] + S0, MOYEU[2]), 'base', ou_base(SITE))

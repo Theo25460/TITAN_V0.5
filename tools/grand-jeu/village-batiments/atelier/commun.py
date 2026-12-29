@@ -219,7 +219,7 @@ def ecrire(nom, site, m, trou=None, suite='', casse=None):
     trou : (x, y, z, rayon) dans le monde. Ce qu'un toit percé laisserait voir est gardé."""
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
     if PATINE[0]: patine(m)
-    sain = copy.copy(m); sain.F, sain.G, sain.U, sain.m, sain.lisse, sain.V, sain.T, sain.O = ([*L] for L in (m.F, m.G, m.U, m.m, m.lisse, m.V, m.T, m.O)); classe = DG.classer(sain, casse, pose(site)) if casse else None
+    sain = copy.copy(m); sain.F, sain.G, sain.U, sain.m, sain.lisse, sain.V, sain.T, sain.O = ([*L] for L in (m.F, m.G, m.U, m.m, m.lisse, m.V, m.T, m.O)); classe = DG.classer(sain, casse, getattr(m, 'pose', None) or pose(site)) if casse else None
     ao = W.occlusion([W.sol(), m]); V, K = np.asarray(m.V, float), []; C = [V[f].mean(0) for f in m.F]; ruine = max(m.O) == 0
     if getattr(m, 'franc', None):                                                  # un mur derrière ses colombages : un sommet caché par un bois noircissait tout le panneau
         cle, brut = lambda p: tuple(np.round(np.float32(p), 3)), ao; clair = {cle(m.V[i]): q for i, q in m.franc.items()}
@@ -270,6 +270,19 @@ def bris(m, g, x, z, r, n, te, l=(.5, 1.5), e=(.13, .035), haut=.30):
         nappe(m, V, [[0, 1, 2, 3, 4], [5, 7, 4, 0]], 'bois', [uv, [(0, w), (L, w), (L, w + .05), (0, w + .05)]]); m.T[b0 + 3] = tuple(np.array(t) * 1.7)
 
 
+def lambris(m, g, P4, n, te=(.60, .48, .36), haut=None):
+    """Des planches sur l'envers d'un mur ou d'un toit ouvert. P4 : bas gauche, bas droite, haut droite, haut gauche ; haut(u) : la part de hauteur de chacune."""
+    a, b, c, d = (np.array(p, float) for p in P4)
+    for i in range(n): u, v = i / n + .006, (i + 1) / n - .006; h0, h1 = (haut(u), haut(v)) if haut else (1, 1); w = g.uniform(0, 5); p, q = a + (b - a) * u, a + (b - a) * v; r, s = b * v + a * (1 - v), d * (1 - u) + c * u; t = d * (1 - v) + c * v; H = np.linalg.norm(d - a); L = np.linalg.norm(b - a) / n; m.t = tuple(np.array(te) * g.uniform(.66, 1.14)); nappe(m, [p, q, q + (t - q) * h1, p + (s - p) * h0], [[0, 1, 2, 3]], 'bois', [[(0, w), (0, w + L), (H * h1, w + L), (H * h0, w)]])
+
+
+def eclaboussure(m, g, x, z, r, n, te=(1.0, .96, .88)):
+    """Un enduit qui s'est brisé en tombant : quelques plaques irrégulières, puis des miettes et de la poussière autour."""
+    for i in range(n):
+        a, d = g.uniform(0, 6.28), r * g.random() ** .7; k = (g.uniform(.22, .48) if i < n * .3 else g.uniform(.05, .13)) ; X, Z = x + math.cos(a) * d, z + math.sin(a) * d; c = g.integers(4, 7) if i < n * .3 else 3; B = np.sort(g.uniform(0, 6.28, c)) if c == 3 else (np.arange(c) + g.uniform(-.3, .3, c)) / c * 6.28; pente_ = g.uniform(-.22, .22, 2); y = float(W.lieu.hauteur(X, Z)) + .05 + .10 * g.random() * (i < n * .3)
+        m.t = tuple(np.array(te) * g.uniform(.56, .92)); nappe(m, [(X + math.cos(b) * k * q, y + (math.cos(b) * pente_[0] + math.sin(b) * pente_[1]) * k, Z + math.sin(b) * k * q) for b, q in zip(B, g.uniform(.7, 1.25, c))], [list(range(c))[::-1]], 'toile')
+
+
 def poutre(m, g, a, b, e=.14, te=(.56, .44, .34), bout=.45):
     """Une poutre rompue : le bout b éclaté en trois échardes claires."""
     a, b = np.array(a, float), np.array(b, float); u = (b - a) / np.linalg.norm(b - a); m.t = te; planche(m, a, b, e, e, g); s = np.cross(u, (0, 1, 0) if abs(u[1]) < .9 else (1, 0, 0)); s /= np.linalg.norm(s); h = np.cross(s, u); m.t = tuple(np.array(te) * 1.9)
@@ -284,6 +297,7 @@ def botte(m, g, x, z, r, n, te=(.84, .76, .66), y=0.):
 
 
 def monde(site, x, y, z):
+    if site not in NEUFS and site not in W.SITES: return [round(float(v), 2) for v in (x, y, z)]      # les remparts : dessinés dans le monde
     (a, c, t), b = ou_base(site); ca, sa = math.cos(t), math.sin(t); return [round(float(v), 2) for v in (a + x * ca + z * sa, y + b, c - x * sa + z * ca)]
 def trous(site, T): return {n: (*monde(site, *t[:3]), t[3]) for n, t in T.items()}
 
@@ -317,6 +331,7 @@ def fabriquer(nom, site, niveaux, dessiner, trou=None, degats=None):
 
 def pose(site):
     """Du monde vers le repère du site."""
+    if site not in NEUFS and site not in W.SITES: return lambda p: (p[0], p[1], p[2])
     (a, c, t), b = ou_base(site); ca, sa = math.cos(t), math.sin(t); return lambda p: ((p[0] - a) * ca - (p[2] - c) * sa, p[1] - b, (p[0] - a) * sa + (p[2] - c) * ca)
 
 
@@ -335,7 +350,7 @@ def casser(nom, site, n, sain, classe, ecrites, debris, eclats):
     V1, V2 = vues(1), vues(2); m = P(); m.nappes = set(); d = DG.Casse(m, sain, classe, site)
     # les faces découvertes : si un mur entier cachait ses dos, on les prend seulement près d'une brèche
     near = [np.array([sain.C[i] for i in range(len(sain.F)) if 0 < classe[i] <= e] or [(0, 99, 0)]) for e in (1, 2)]
-    with place(m, site) if site in NEUFS else local(m, site):
+    with place(m, site) if site in NEUFS else local(m, site) if site in W.SITES else contextlib.nullcontext():
         for i in sorted(V1 | V2):
             c = 4 if i in V1 and i in V2 else 3 if i in V1 else 5
             loin = lambda e: np.linalg.norm(near[e] - sain.C[i], axis=1).min()
@@ -345,15 +360,16 @@ def casser(nom, site, n, sain, classe, ecrites, debris, eclats):
         d.fin(); dec = len(m.F); [(DG.levres(d, sain, classe, g, pierre, e), DG.franges(d, sain, classe, g, nappe, e)) for e in (1, 2)]; d.fin(); debris(d, m, g, n); d.fin()
     m.U = [[tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]
     # l'ombre des creux : le bâtiment ravagé, et ce qui est tombé
-    reste = copy.copy(sain); reste.F = [f for f, k in zip(sain.F, classe) if k == 0]; ao = W.occlusion([W.sol(), reste, m]); DG.marquer(m, d.K); W.ecrire(site + '-%d' % n, m, ao); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, base + '-degats.glb')); print(base, 'découvert', dec, 'faces, tombé', len(m.F) - dec)
+    reste = copy.copy(sain); reste.F = [f for f, k in zip(sain.F, classe) if k == 0]; brut = W.occlusion([W.sol(), reste, m]); ao = lambda Pn, Nn: np.maximum(brut(Pn, Nn), .38); DG.marquer(m, d.K); W.ecrire(site + '-%d' % n, m, ao); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, base + '-degats.glb')); print(base, 'découvert', dec, 'faces, tombé', len(m.F) - dec)      # .38 : une pierre prise dans une autre devenait toute noire
     for q in [q for q in os.listdir(f_) if q.startswith(base + '-eclat')]: os.remove(os.path.join(f_, q))
     table = []; pris = set(); G = {}
     for i, k in enumerate(sain.G): G.setdefault((k, i) if sain.m[i] in ('mur', 'roche', 'chaume') else k, []).append(i)
-    for r, (etat, ou, combien) in enumerate(eclats.get(n, ())):                    # un morceau : les pièces parties les plus proches d'un point, ensemble
-        pierres = combien < 0; L = [] if pierres else sorted((k for k in G if k not in pris and classe[G[k][0]] == etat and len(G[k]) < 40 and sain.m[G[k][0]] not in ('mur', 'roche')), key=lambda k: np.linalg.norm(sain.C[G[k]].mean(0) - ou))[:combien]; pris |= set(L); e = P(); e.nappes = set()
-        for i in range(-combien if pierres else 0): e.t = tuple(np.array(NEUVE) * g.uniform(.7, 1.05)); pierre(e, np.array(monde(site, *ou)) + g.uniform(-.34, .34, 3) * (i > 0), g.uniform((.26, .18, .22), (.46, .30, .36)), g, 1, .18, .08, 'mur', rot([0, 1, 0], g.uniform(0, 3)))        # un nombre négatif : des pierres entières, un mur n'en a que la peau
+    for r, (etat, ou, combien, *k_) in enumerate(eclats.get(n, ())):                    # un morceau : les pièces parties les plus proches d'un point, ensemble
+        pierres = combien < 0; L = [] if pierres else sorted((k for k in G if k not in pris and classe[G[k][0]] == etat and len(G[k]) < 40 and np.linalg.norm(np.ptp(V[[v for i in G[k] for v in sain.F[i]]], 0)) < 3.5 and sain.m[G[k][0]] not in ('mur', 'roche', 'toile')), key=lambda k: np.linalg.norm(sain.C[G[k]].mean(0) - ou))[:combien]; pris |= set(L); e = P(); e.nappes = set()
+        for i in range(-combien if pierres else 0): e.t = tuple(np.array(NEUVE) * g.uniform(.7, 1.05)); pierre(e, np.array(monde(site, *ou)) + g.uniform(-.44, .44, 3) * (i > 0) * (k_ or [1])[0], g.uniform((.20, .15, .18), (.38, .25, .30)) * (k_ or [1])[0], g, 1, .18, .08, 'mur', rot([0, 1, 0], g.uniform(0, 3)))        # un nombre négatif : des pierres entières, un mur n'en a que la peau ; un quatrième nombre : leur taille
         for i in [i for k in L for i in G[k]]: f = sain.F[i]; b = len(e.V); e.V += V[f].tolist(); e.T += [sain.T[k] for k in f]; e.O += [0.] * len(f); e.F.append(list(range(b, b + len(f)))); e.m.append(sain.m[i]); e.lisse.append(False); u = sain.U[i]; e.U.append([tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u]); e.n += 1; e.G.append(e.n)
         # par terre, devant : à plat, tourné au hasard ; eclats.mjs garde d'où il part et où il est
+        if not e.V: print('PAS DE MORCEAU', nom, n, r + 1); continue
         Q = np.array(e.V); c = (Q.min(0) + Q.max(0)) / 2; l = pose(site)(c); a_ = g.uniform(-.8, .8); R = np.asarray(rot([0, 1, 0], a_)) @ (np.eye(3) if pierres else a_plat(Q)); Q = (Q - c) @ R.T; X, Z = l[0] + (-.9, .8, -.2, .5, 1.3)[r], min(l[2], -2.6) - (1.0, 1.5, 2.3, 1.2, 1.9)[r]
         fin = np.array(monde(site, X, 0, Z)); fin[1] = float(W.hauteur(fin[0], fin[2])) - Q[:, 1].min() - .03; e.V = (Q + fin).tolist(); table.append(dict(piece=r + 1, de=[round(float(v), 2) for v in c], vers=[round(float(v), 2) for v in fin], etat=etat)); DG.marquer(e, [4 if etat == 1 else 5] * len(e.F))
         W.ecrire(site + '-%d' % n, e, W.occlusion([W.sol(), e])); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, '%s-eclat-%d.glb' % (base, r + 1)))

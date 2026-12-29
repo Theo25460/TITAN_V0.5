@@ -106,7 +106,7 @@ def fronton(m, z, ep, bas, w, te, k, n=16, g=None):
         a, b = X[i], X[i + 1]; ya, yb, ha, hb = bas(a), bas(b), haut(a), haut(b)
         if max(ha - ya, hb - yb) < .03: continue
         ha, hb = max(ha, ya), max(hb, yb); k(.35 + .5 * ((ha + hb) / 2 - 2.5) / 3.4); m.t = tuple(np.array(te) * g.uniform(.95, 1.04)); V = [(a, ya, z), (b, yb, z), (b, hb, z), (a, ha, z), (b, hb, z + ep), (a, ha, z + ep)]
-        nappe(m, V, [[0, 3, 2, 1], [3, 5, 4, 2]], 'mur', [[(p[0], p[1]) for p in (V[0], V[3], V[2], V[1])], [(a, 0), (a, ep), (b, ep), (b, 0)]])
+        nappe(m, V, [[0, 3, 2, 1], [2, 4, 5, 3]], 'mur', [[(p[0], p[1]) for p in (V[0], V[3], V[2], V[1])], [(b, 0), (b, ep), (a, ep), (a, 0)]])
 
 
 def deux(m, g, e, n):
@@ -180,7 +180,7 @@ def trois(m, g, e):
     for a, b_ in ((SX0, xm - .37), (xm + .37, SX1)): c = (a + b_) / 2; [carreau([(p, SM, z0), (q, SM, z0), (q, SE, z0), (p, SE, z0)]) for p, q in (((a, b_),) if LOIN[0] else ((a, c), (c, b_)))]
     carreau([(SX0, SE, z0), (xm - .37, SE, z0), (xm - .37, 1.90, z0), (xm - .37, SE + (SR - SE) * .72, z0)]); carreau([(xm + .37, SE, z0), (SX1, SE, z0), (xm + .37, SE + (SR - SE) * .72, z0), (xm + .37, 1.90, z0)]); carreau([(xm - .37, 1.90, z0), (xm + .37, 1.90, z0), (xm + .10, SR - .06, z0), (xm - .10, SR - .06, z0)])
     k = e(4); k(.1); m.t = (.14, .20, .13); nappe(m, [(xm - .35, .02, z0 + .03), (xm + .35, .02, z0 + .03), (xm + .35, 1.88, z0 + .03), (xm - .35, 1.88, z0 + .03)], [[0, 1, 2, 3]])
-    for i, (x, h) in enumerate(((xm - .22, 1.0), (xm + .16, .8), (xm - .02, 1.25))): k(.3); touffe(m, x, z0 - .02, h, (SOUCI, REINE, MENTHE)[i], g, 6, Y(x, z0), .11)
+    for i, (x, h) in enumerate(((xm - .22, 1.0), (xm + .16, .8), (xm - .02, 1.25))): k(.3); touffe(m, x, z0 - .02, h, (SOUCI, REINE, MENTHE)[i], g, 4, Y(x, z0), .11)
     for i, (x, z) in enumerate(((SX0 + .35, SZ0 - .45), (SX0 + .80, SZ0 - .50), (SX1 - .40, SZ0 - .45), (SX1 - .05, SZ0 - .62))): k(.6); y = Y(x, z); m.t = (.98, .54, .34); _tube(m, [(x, y - .02, z), (x, y + .26, z)], [.10, .145], 5 if LOIN[0] else 8, 'uni', g); touffe(m, x, z, .46, (LAVANDE, MENTHE, SOUCI, REINE)[i], g, 6, y + .22, .11)
     # les bains
     f0 = len(m.F); e(5)(.1); m.t = NEUVE; x0, x1, z0, z1 = BX - BL, BX + BL, BZ - BP, BZ + BP; mur(m, (x1, z0), (x0, z0), .34, lambda t: BH, g, trous=((.62, 1.32, -.5, 1.42),), cel=(.46, .34), pierres=.15); mur(m, (x0, z0), (x0, z1), .34, lambda t: BH, g, cel=(.46, .34), pierres=.15); mur(m, (x1, z1), (x1, z0), .34, lambda t: BH, g, cel=(.46, .34), pierres=.15); par_blocs(m, f0, lambda u: e(5)(.1 + .8 * u))
@@ -194,5 +194,39 @@ def trois(m, g, e):
     c_ = (a + b_) / 2 + np.array([-.03, -.56, -.05]); d = (b_ - a) / np.linalg.norm(b_ - a); m.t = (1.35, 1.28, 1.05); LOIN[0] or [nappe(m, [c_ + [0, -.30, 0], c_ + d * s * .17 + [0, -.02, 0], c_ + [0, .30, 0], c_ + d * s * .02], [[0, 1, 2, 3]], 'uni') for s in (-1, 1)]       # une feuille
 
 
+# ---- les dégâts : le toit de la nef, son mur de gauche, la galerie, puis la serre et les bains. L'arche, elle, ne bouge jamais : on la reconnaît encore.
+ouv = lambda c, mat: mat in ('mur', 'roche') and abs(c[0] - NX) < .5 and c[2] > .45 and c[1] > .55 + 1.25 * abs(c[2] - 1.75) + .3 * DG.bruit(np.round(c * 2.3)) and c[1] < HE + .3
+planc = lambda c, mat, t: mat == 'bois' and t > 2.4 and 2.9 < c[1] < 3.7 and .7 < c[0] < 1.6 and c[2] > .3
+serre = lambda k: lambda c, mat, t: mat == 'uni' and SX0 - .1 < c[0] < SX1 + .1 and c[1] > SM and SZ0 - .1 < c[2] < SZ1 + .1 and DG.bruit(np.round(c * 5)) > k and t < 2
+DEGATS = {1: {1: [lambda c, mat, t: planc(c, mat, t) and 1.0 < c[2] < 1.95, (-1.55, 3.0, .8, .62, ('toile',))], 2: [lambda c, mat, t: planc(c, mat, t) and c[2] > .75, lambda c, mat: mat == 'toile' and c[1] > .9, (3.1, 1.7, .1, .75, ('mur', 'roche')), (4.2, .95, .2, .45, ('mur', 'roche')), DG.boite(3.1, 4.6, 1.0, 2.7, -1, -.5), lambda c, mat, t: mat == 'ecorce' and c[0] < -3 and c[2] < 1 and c[1] > .5, lambda c, mat, t: mat == 'uni' and c[0] < -3.4 and c[2] < 1, (NX, 1.3, 1.0, .5, ('mur', 'roche'))]},
+          2: {1: [(3.7, 2.45, -.85, .85, ('bois',)), (1.45, 4.2, 1.5, .85, ('bois',))],
+              2: [DG.tuile(.05, 3, .2, 3.9, 2.3, 6.4, 1.2), DG.tuile(-1.5, .05, .2, 2.4, 2.3, 6.4, 1.2), planc, ouv, DG.boite(-.95, .95, HR - .32, HR + 1.7, -.6, .6), DG.boite(.62, 3, 3.55, 6, -.6, .5, ('mur', 'roche')), DG.boite(-.3, .7, 4.9, 6, -.6, .5, ('mur', 'roche')), DG.tuile(1.7, 5.3, -2.1, .2, 1.95, 3.1, 1.6), DG.boite(4.5, 5.2, .5, 2.0, GZ - .2, GZ + .2, ('bois',)),
+                  lambda c, mat, t: mat == 'bois' and abs(c[0]) < .62 and .9 < c[1] < 1.4 and -1.2 < c[2] < -.15 and t > 2, lambda c, mat, t: mat == 'uni' and abs(c[0]) < .7 and .4 < c[1] < 2 and c[2] < -.24 and t < 1.2, lambda c, mat, t: mat == 'bois' and t > 3 and 4 < c[1] < 4.7 and c[0] > .5 and c[2] < 2]}}
+DEGATS[3] = {1: DEGATS[2][1][:1] + [(-3.35, 2.25, .0, .75, ('uni',))], 2: DEGATS[2][2] + [DG.boite(.3, 2.6, 3.2, 5.6, .9, 2.2, ('bois',)), serre(.28), DG.boite(-3.75, -2.4, 1.7, 2.75, -.9, .65, ('bois',)), (-4.5, .45, SZ0, .5, ('mur', 'roche')), DG.tuile(BX - 1.5, BX + 1.5, BZ - 1.5, BZ + .2, 1.5, 3.2, 1.0), lambda c, mat, t: c[1] > BH + .62 and abs(c[0] - BX) < .6, (BX + .75, 1.45, BZ - BP, .62, ('mur', 'roche'))]}
+ECLATS = {1: [(1, (1.2, 3.3, 1.5), 1), (2, (1.2, 3.3, 2.6), 3), (2, (3.1, 1.7, .1), -5), (2, (3.55, 1.6, -.75), 1)],
+          2: [(1, (3.7, 2.5, -.9), 7), (1, (1.45, 4.2, 1.4), 8), (2, (0, HR + .5, 0), -6), (2, (2.0, 3.35, 2.3), 9), (2, (0, 1.2, -.5), 5)],
+          3: [(1, (3.7, 2.5, -.9), 7), (1, (-3.3, 2.2, -.2), 5), (2, (0, HR + .5, 0), -6), (2, (2.0, 3.35, 2.3), 9), (2, (BX, BH + .5, BZ - .7), 9)]}
+
+
+def tombe(d, m, g, n):
+    P2 = (.98, .78, .56); nef = lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > 2.4 and abs(c[0]) < 3 and c[2] > .1
+    if n == 1:
+        d.etat(3); bris(m, g, .9, -1.2, .7, 4, P2, (.6, 1.2), (.18, .035)); d.etat(5); bris(m, g, 1.2, 1.6, 1.0, 7, P2, (.7, 1.7), (.18, .04), .8); gravats(m, g, 3.2, -.9, .9, 12); gravats(m, g, NX - .3, 1.0, .5, 5)
+        # la toile s'est affalée sur les couches
+        d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'toile' and c[1] > .9, (0, 0, 0), (0, 1, 0), .04, (.1, 0, -.15), aussi=lambda p: (p[0] * .93, .12 + .16 * max(0, p[1] - 1.9) + .42 * max(0, math.sin(p[0] * 2.6 + .8)) * (.4 + .6 * abs(math.sin(p[2] * 1.4))) + .06 * math.sin(p[2] * 6), p[2] * .92), trous=.08)
+        m.t = (.86, .70, .54); poutre(m, g, (-3.6, -.2, .24), (-3.5, .7, .1), .10, (.86, .70, .54), .3); poutre(m, g, (-3.3, .08, -.6), (-2.0, .14, -.95), .09, (.86, .70, .54), .3); poutre(m, g, (4.35, .9, -.75), (4.3, 1.35, -.8), .11, (.86, .70, .54), .4); poutre(m, g, (4.3, .08, -1.4), (3.2, .22, -1.75), .10, (.86, .70, .54), .3)
+        d.deplace(lambda c, mat, k: k == 2 and mat == 'uni' and 3.2 < c[0] < 3.9 and c[1] > 1.1, (3.55, 1.5, -.75), (.2, 0, 1), 1.35, (-.3, -1.32, -.55)); return
+    d.etat(3); bris(m, g, 3.9, -2.0, .6, 6, (.86, .84, .80), (.3, .6), (.17, .035)); poutre(m, g, (3.75, 2.2, -1.3), (3.75, 2.42, -.75), .09, P2, .25)
+    d.etat(5); m.t = (1.10, 1.05, .95); [pierre(m, p, t, g, 1, .12, .06, 'mur', rot([0, 0, 1], -.85)) for p, t in (((1.88, 3.50, -.02), (.52, .17, .66)), ((2.16, 3.24, .02), (.34, .16, .62)), ((.66, 5.02, -.02), (.40, .16, .66)))]
+    d.effondre(lambda c, mat: mat == 'bois' and c[1] > 2.4 and abs(c[0]) < 3 and c[2] > .1, 2.6, .10, .60, .34, .40); gravats(m, g, .9, -1.15, 1.0, 13, NEUVE); gravats(m, g, NX + .1, 1.5, .7, 8, NEUVE); cloche(m, g, -.35, Y(-.35, -1.6) + .14, -1.6, 1.35, 1.2)
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and 1.9 < c[1] < 3.1 and c[0] > 1.7 and c[2] < .2, (0, 0, 0), (0, 1, 0), 0, (.1, 0, -.35), aussi=lambda p: (p[0], Y(p[0], p[2]) + .10 + .35 * max(0, p[1] - 2.1) + .12 * max(0, math.sin(p[0] * 3)), p[2]), dos=False, trous=.45)
+    for x, h, s in ((2.0, 1.4, 1), (-1.9, 2.0, -1)): poutre(m, g, (s * (NX + .1), HE - .1, ZF * .5), (s * (NX + .1 - h * .62), HE - .1 + h * .8, ZF * .5), .13, P2)
+    poutre(m, g, (1.7, 2.7, 2.6), (-.4, .7, 1.2), .15, P2); poutre(m, g, (GX1 - .05, -.1, GZ), (GX1 - .02, .8, GZ - .05), .13, P2, .4); poutre(m, g, (-.5, .08, -1.1), (.5, .16, -2.0), .13, (.78, .60, .44)); d.deplace(lambda c, mat, k: k == 2 and mat == 'bois' and abs(c[0]) < .7 and c[1] < 2.3 and c[2] < -.15, (0, .05, -.4), (1, 0, .2), -1.36, (-.9, .10, -.9))
+    if n == 2: return
+    xm = (SX0 + SX1) / 2; d.etat(3); eclaboussure(m, g, -3.1, -1.4, .5, 7, (.62, .80, .82)); d.etat(5); eclaboussure(m, g, xm, SZ0 - .7, 1.1, 14, (.62, .80, .82)); eclaboussure(m, g, xm, .5, .9, 9, (.50, .70, .72)); gravats(m, g, -4.6, SZ0 - .4, .5, 5, NEUVE, (.14, .26))
+    for a, b in (((SX1, SE, .1), (SX1 - .5, SE + .4, .1)), ((xm + .1, .1, -.2), (SX1 - .2, .9, .6)), ((-3.2, .1, -1.6), (-2.3, .2, -1.2))): poutre(m, g, a, b, .06, (1.2, 1.14, 1.0), .2)
+    d.effondre(lambda c, mat: mat == 'bois' and abs(c[0] - BX) < 1.6 and c[1] > 1.6, BH, .30, .55, .3, .15, serre=1); gravats(m, g, BX + .7, BZ - 1.5, .6, 7, NEUVE); poutre(m, g, (BX - .8, BH, BZ + .3), (BX - .1, BH + .7, BZ - .1), .10, P2, .3)
+
+
 if __name__ == '__main__':
-    fabriquer('infirmerie', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU)); print('trou', trous(SITE, TROU), 'vapeur', monde(SITE, BX, BH + 1.4, BZ))
+    fabriquer('infirmerie', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trou', trous(SITE, TROU), 'vapeur', monde(SITE, BX, BH + 1.4, BZ))

@@ -197,7 +197,7 @@ def trois(m, g, e):
 BO = ('bois', 'ecorce', 'uni', 'toile')
 haut_ = lambda y, x0=-9: lambda c, mat: c[1] > y and c[0] > x0
 DEGATS = {
-    1: {1: [(.75, 7.9, -1.15, 1.05, ('bois',)), (.9, 6.2, -1.8, .7, BO), (1.2, 7.5, -1.35, .2)], 2: [lambda c, mat: c[1] > 7.0 and mat != 'ecorce' or c[1] > 8.2, lambda c, mat: 5.2 < c[1] < 6.9 and c[0] > .35 and mat != 'ecorce' and c[2] < 1.2, lambda c, mat: mat == 'toile']},
+    1: {1: [(.75, 7.9, -1.15, 1.05, ('bois',)), (.9, 6.2, -1.8, .7, BO), (1.2, 7.5, -1.35, .2)], 2: [lambda c, mat: mat == 'ecorce' and c[1] > 5.7 and not (c[0] > 0 and c[2] < 0) and abs(c[0]) < 1.6, lambda c, mat: c[1] > 7.0 and mat != 'ecorce' or c[1] > 8.2, lambda c, mat: 5.2 < c[1] < 6.9 and c[0] > .35 and mat != 'ecorce' and c[2] < 1.2, lambda c, mat: mat == 'toile']},
     2: {1: [(.75, 8.7, -1.55, 1.35, ('bois',)), (.95, PL + .4, -2.0, .75, ('bois',)), (-1.2, YG + .6, -GR, .95, ('bois',))], 2: [haut_(CH - .25), lambda c, mat: mat == 'bois' and c[1] > PL - .5 and c[0] > -.3 and c[2] < .6, (.95, 1.5, -1.3, 1.75, ('mur', 'roche', 'uni', 'bois')), (.5, 3.6, -1.3, 1.25, ('mur', 'roche', 'uni')), lambda c, mat: mat == 'toile' or c[0] > 1.9 and c[1] > 3.2 or c[2] < -1.99 and c[1] > 2.4 or c[0] < -3 and c[1] > .4]},
 }
 DEGATS[3] = {1: DEGATS[2][1] + [(1.9, YG + .5, -2.6, .9, ('bois', 'uni'))], 2: DEGATS[2][2] + [lambda c, mat: c[1] > S0 - .8]}
@@ -208,7 +208,9 @@ def tombe(d, m, g, n):
     toit = lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > (7.1 if n == 1 else CH - .2) and (n == 1 or c[1] < TF + .1) and (n < 3 or abs(c[0]) + abs(c[2]) > .0)
     if n == 1:
         d.etat(3); d.deplace(lambda c, mat, k: k == 1 and mat == 'bois' and c[1] > 7.2 and c[0] < .9, (.8, 7.3, -2.1), (1, 0, .3), -1.25, (.1, -.25, -.05)); bris(m, g, 1.0, -3.0, .9, 7, ARDOISE, (.3, .6), (.15, .03)); d.etat(4); poutre(m, g, (1.5, 7.22, -1.95), (1.42, 7.75, -1.2), .10)
-        d.etat(5); d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > 7.2 and c[2] < .0, (0, 7.25, -2.12), (1, .1, .12), .42, (.5, -7.0, -1.6), dos=False); bris(m, g, .9, -2.4, 1.7, 13, PALE, (.5, 1.6)); [poutre(m, g, (c[0] * 1.38, 7.3, c[1] * 1.38), (c[0] * 1.36, 7.5 + h, c[1] * 1.36), .17, (.86, .74, .62), .4) for c, h in zip(C4, (.1, .35, .5, .2))]
+        d.etat(5); d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > 7.2 and c[2] < .0, (0, 7.25, -2.12), (1, .1, .12), .42, (.5, -7.0, -1.6), dos=False); bris(m, g, .9, -2.4, 1.7, 13, PALE, (.5, 1.6))
+        A, B_, C, D = ([c[0] * 1.355, 5.6, c[1] * 1.355] for c in C4); T_ = (.80, .68, .56)                       # quatre troncs, quatre cassures : un cassé net, un entier, un plié, un fendu dont la tête pend
+        poutre(m, g, A, (A[0] + .10, 6.35, A[2] - .22), .23, T_, .7); poutre(m, g, (B_[0], 7.4, B_[2]), (B_[0] + .02, 7.62, B_[2]), .16, T_, .3); poutre(m, g, C, (C[0] + .06, 6.0, C[2]), .22, T_, .4); poutre(m, g, (C[0] + .16, 5.95, C[2] - .1), (C[0] + 1.15, 5.52, C[2] - .9), .19, T_, .5); poutre(m, g, D, (D[0] + .34, 7.05, D[2] - .12), .20, T_, .55)
         return
     d.etat(3); d.deplace(lambda c, mat, k: k == 1 and c[1] < 7 and mat == 'bois' and c[0] < 0, (-2.2, YG + .9, -GR), (0, .2, 1), .75, (.1, -.15, -.02))      # la rambarde pend
     bris(m, g, .4, -3.6, 1.2, 9, ARDOISE, (.3, .7), (.16, .03))

@@ -254,14 +254,18 @@ def tombe(d, m, g, n):
     d.deplace(lambda c, mat, k: volet_(*VO)(c, mat), (VO[0] + .17, .98, VO[2]), (0, .12, 1), .42, (0, -.03, -.03))
     d.etat(5); d.deplace(paille, (0, 1.98, 0), (0, 0, 1), .03, (0, 0, 0), aussi=lambda p: (p[0] * .93, .22 + .20 * max(0, p[1] - 1.98) + .55 * max(0, math.sin(p[0] * 1.7 + .6)) + .12 * math.sin(p[0] * 4 + p[2] * 3), p[2] * .66), dos=False)       # le chaume est tombé dans la salle
     for x, h, s in ((-2.3, 1.7, -1), (-.9, .5, -1), (3.2, 1.3, -1), (-1.2, 1.5, 1), (.6, 2.1, 1), (2.4, 1.0, 1)): poutre(m, g, (x, 2.32, s * (PR - .05)), (x + .1, 2.32 + 1.05 * h, s * (PR - .05 - h)), .13, (.74, .58, .42))
-    poutre(m, g, (3.4, 2.2, .4), (.3, .9, -.9), .20, (.60, .47, .35)); poutre(m, g, (-.6, 1.6, 1.8), (1.1, .7, -2.2), .17, (.60, .47, .35)); gravats(m, g, 1.7, -3.5, 1.15, 13); botte(m, g, .2, -3.9, 1.5, 8); bris(m, g, 1.3, -3.7, 1.3, 7, PALE)
+    poutre(m, g, (3.4, 2.2, .4), (.3, .9, -.9), .20, (.60, .47, .35)); poutre(m, g, (-.6, 1.6, 1.8), (1.1, .7, -2.2), .17, (.60, .47, .35)); gravats(m, g, 1.7, -3.5, 1.15, 13); botte(m, g, .2, -3.9, 1.5, 8); bris(m, g, 1.3, -3.7, 1.3, 9 - n, PALE)
     if n == 1: return
     d.etat(3); d.deplace(lambda c, mat, k: volet_(*VA)(c, mat), (VA[0] - .15, AS + 1.72, VA[2]), (0, .1, 1), -.5, (0, -.04, -.04)); poutre(m, g, (AX1 + .1, AH - .2, -1.6), (AX1 - .55, AH + .55, -1.6), .13, (1.1, .86, .62)); bris(m, g, -4.1, -4.9, .7, 7, VIEUX, (.3, .7), (.16, .03))
     d.etat(5); d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > AH - .2 and c[2] < .6 and c[0] > AM and c[0] < AX1 + .7, (AX1, AH, -1.6), (0, .3, 1), -.18, (.5, -AH + .75, -2.0), aussi=lambda p: (p[0], max(.10 + Y(p[0], p[2]), p[1] * .55), p[2]), dos=False, trous=.62)
     for z, h in ((-2.9, 1.0), (-1.6, 1.8), (.2, 2.2)): poutre(m, g, (AX0 + .1, AH - .1, z), (AX0 + .1 + h * .62, AH - .1 + h * .80, z), .14, PALE)
     poutre(m, g, (AX1 - .1, AH - .1, -.6), (AX1 - .9, AH + .9, -.6), .14, PALE); bris(m, g, AM + .6, AZ0 + .9, 1.1, 7, PALE, (.6, 1.4), (.15, .04), .5) if 0 else None; poutre(m, g, (AX1, AS + .1, AZ0 - .1), (AX1 + .1, AS - .6, AZ0 - 1.3), .15, PALE)
+    # l'envers : des planches sur le pignon du fond et sur le long mur ; devant, le pignon tombé s'est brisé
+    lambris(m, g, ((AX0, AS + .1, AZ1 - .10), (AX1, AS + .1, AZ1 - .10), (AX1, AF, AZ1 - .10), (AX0, AF, AZ1 - .10)), 11, (.98, .80, .62), haut=lambda u: (AH - AS + (AF - AH - .3) * (1 - abs(u - .5) * 2)) / (AF - AS)); lambris(m, g, ((AX0 + .06, AS + .1, AZ0), (AX0 + .06, AS + .1, AZ1), (AX0 + .06, AH, AZ1), (AX0 + .06, AH, AZ0)), 12, (.90, .72, .55))
+    eclaboussure(m, g, AM + .35, AZ0 - 2.35, 1.5, 24 - 3 * n)
+    for a, b, e in (((AM - .5, .30, -5.3), (AM + .5, .12, -6.6), .15), ((AM + 1.3, .16, -5.2), (AM + .1, .34, -5.9), .14), ((AM + .2, .10, -6.9), (AM + 1.4, .22, -6.5), .13))[:4 - n + 1]: poutre(m, g, a, b, e, BOIS, .35)
     if n == 2: return
-    d.etat(3); bris(m, g, -10.8, -3.1, .8, 6, VIEUX, (.3, .7), (.16, .03)); d.etat(5); [poutre(m, g, (x, PH - .1, .1 + s * 1.9), (x, PH - .1 + h * .8, .1 + s * (1.9 - h)), .13, PALE) for x, s, h in ((-12.3, 1, 1.3), (-10.9, 1, .7), (-9.4, -1, 1.2), (-9.3, 1, 1.6))]; bris(m, g, -11.4, -3.2, 1.3, 6, VIEUX, (.4, 1.2), (.16, .035), .5); gravats(m, g, -12.2, -2.6, .7, 6)
+    d.etat(3); bris(m, g, -10.8, -3.1, .8, 6, VIEUX, (.3, .7), (.16, .03)); d.etat(5); [poutre(m, g, (x, PH - .1, .1 + s * 1.9), (x, PH - .1 + h * .8, .1 + s * (1.9 - h)), .13, PALE) for x, s, h in ((-12.3, 1, 1.3), (-10.9, 1, .7), (-9.4, -1, 1.2), (-9.3, 1, 1.6))]; bris(m, g, -11.4, -3.2, 1.3, 2, VIEUX, (.4, 1.2), (.16, .035), .5); gravats(m, g, -12.2, -2.6, .7, 2)
 
 
 def niveau(m, g, n):

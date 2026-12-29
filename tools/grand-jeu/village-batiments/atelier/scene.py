@@ -101,7 +101,30 @@ def niveau(m, g, n):
     m.o = 0.; m.t = (1, 1, 1)
 
 
+# ---- les dégâts : un poteau casse, le soleil tombe sur le plancher crevé, le rideau s'affale. Le poteau de droite et la moitié du rideau tiennent.
+guir = lambda c, mat: mat in ('uni', 'toile') and c[1] > 1.9 and c[2] < ZB - .35
+DEGATS = {1: {1: [lambda c, mat: mat == 'toile' and -.95 < c[0] < -.2 and .4 < c[1] < 2.5 and c[2] > ZB - .3, lambda c, mat: guir(c, mat) and c[2] < -.5],
+              2: [lambda c, mat: mat == 'toile' and c[0] > -.95 and c[2] > ZB - .4 and c[1] > .5, lambda c, mat, t: mat == 'ecorce' and c[0] > 1.5 and c[2] > .7 and t > 2, lambda c, mat, t: mat == 'bois' and c[1] > HP - .5 and c[2] > .6, lambda c, mat: guir(c, mat) and c[0] > -1.4, lambda c, mat, t: mat == 'ecorce' and c[0] > 1.8 and c[2] < -.4 and t > 2, lambda c, mat, t: mat == 'bois' and abs(c[1] - HS) < .1 and .15 < c[0] < 1.1 and t > 1.4,
+                  lambda c, mat, t: mat in ('bois', 'toile') and c[1] < HS and .25 < c[0] < 1.0 and c[2] < -1.4 and t < .9]}}
+ECLATS = {1: [(1, (.3, 2.5, -.7), 5), (2, (0, HP + .6, ZB), 6), (2, (.6, HS, -.6), 2), (2, (.6, .3, -1.9), 3), (2, (1.5, HP - .3, ZB), 1)]}
+
+
+def tombe(d, m, g, n):
+    def pan(x, y0, l, w, te, z):                                                  # un lambeau de rideau, déchiré en biais
+        m.t = tuple(np.array(te) * g.uniform(.85, 1)); nappe(m, [(x, y0, z), (x + w, y0, z), (x + w * .9, y0 - l * .5, z - .08), (x + w * .5, y0 - l, z - .03), (x + w * .1, y0 - l * .62, z - .10)], [[4, 3, 2, 1, 0]], 'toile', [[(0, l * .6), (w / 2, l), (w, l / 2), (w, 0), (0, 0)]])
+    d.etat(3); pan(-.92, HP - .16, .9, .34, BLEU, ZB - .12); pan(-.55, HP - .16, .55, .33, CREME, ZB - .12)
+    d.etat(5); drap = lambda c, mat, k: k in (1, 2) and mat == 'toile' and c[2] > ZB - .4 and c[1] > .5
+    d.deplace(drap, (0, HS + .1, ZB - .1), (1, 0, 0), -1.5, (.1, .02, -.05), aussi=lambda p: (p[0], HS + .06 + .16 * max(0, math.sin(p[0] * 4.2 + 1)) * (1 + .6 * math.sin(p[2] * 3)) + .05 * math.sin(p[2] * 7), ZB - .1 + (p[2] - ZB + .1) * .62), trous=.10)
+    # le soleil, debout de travers, planté dans le plancher
+    d.deplace(lambda c, mat, k: k == 2 and mat == 'bois' and c[1] > HP + .02 and c[2] > .6, (0, HP + .05, ZB), (.12, 0, 1), -.55, (-.25, -HP + HS - .02, -1.15)); poutre(m, g, (1.72, -.1, ZB), (1.66, 1.35, ZB), .17, BOIS, .5); poutre(m, g, (1.75, HS + .15, .5), (.45, Y(.4, -2.6) + .2, -2.6), .15, BOIS, .4)
+    poutre(m, g, (-1.94, HP - .04, ZB), (-.35, HP - .22, ZB), .15, PALE, .5); poutre(m, g, (-.1, 1.2, ZB - .05), (1.6, HS + .12, ZB - .3), .14, PALE, .4); pan(-1.0, HP - .30, 1.2, .36, CREME, ZB - .12); pan(-.68, HP - .32, .6, .34, BLEU, ZB - .12)
+    for x in (.32, .62, .92): z = -bord(x) + .2; poutre(m, g, (x, HS, ZB + .1), (x, HS - .05, -.15 - .3 * g.random()), .20, PALE, .35); poutre(m, g, (x, HS, z), (x + .03, HS - .16, z + .5 + .3 * g.random()), .20, PALE, .3)
+    poutre(m, g, (2.03, -.2, -.76), (2.0, .75, -.74), .08, BOIS, .25); poutre(m, g, (2.3, Y(2.3, -1.2) + .06, -1.2), (1.5, Y(1.5, -2.7) + .08, -2.8), .08, BOIS, .3); bris(m, g, .9, -2.6, .8, 8, PALE, (.4, 1.0), (.18, .035), .4); bris(m, g, .6, -2.4, .5, 4, BLEU, (.3, .5), (.2, .03))
+    T = [(1.7, Y(1.7, -2.4) + .04, -2.4), (.6, Y(.6, -2.9) + .05, -3.0), (-.7, Y(-.7, -2.6) + .04, -2.7), (-1.9, .9, -.9), (-2.03, 2.6, -.76)]; m.t = (.70, .60, .44); tube(m, [np.array(p, float) for p in T], [.013] * 5, 3, 'uni', g, bouts=False)
+    for i in range(9): p = np.array(T[i // 4], float) + (np.array(T[i // 4 + 1]) - T[i // 4]) * ((i % 4 + .5) / 4); m.t = tuple(np.array((OCRE, CREME, BLEU)[i % 3]) * g.uniform(.85, 1)); nappe(m, [p + [-.11, .01, 0], p + [.11, .01, 0], p + [.03, .015, -.24]], [[0, 1, 2]], 'toile')
+
+
 if __name__ == '__main__':
-    fabriquer('scene', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU)); m = P()
+    fabriquer('scene', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU), (DEGATS, tombe, ECLATS)); m = P()
     with place(m, SITE): print('sol', {q: round(Y(*q), 3) for q in ((0, -.3), (0, -3.55), (-1.25, -3.55), (1.25, -3.55), (0, -2.6), (2, -2))})
     print('trous', trous(SITE, TROU), 'base', ou_base(SITE))

@@ -45,9 +45,9 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | scene-0 | 318 | 154 | 9 Ko |
 | scene-1 | 1 082 | 323 | 18 Ko |
 
-## Les dégâts (tour et auberge ; les autres suivront)
+## Les dégâts
 
-Aperçu : `apercu/degats.webp`. Deux états par niveau, tirés du modèle sain : 1, abîmé (toit percé, planches arrachées, volet qui pend) ; 2, ravagé (toit tombé, mur ouvert, débris).
+Aperçus : `apercu/degats.webp` (tour, auberge), `degats-2.webp` (puits, remparts, forge, écurie), `degats-3.webp` (les six autres). Deux états par niveau, tirés du modèle sain : 1, abîmé (toit percé, planches arrachées, volet qui pend) ; 2, ravagé (toit tombé, mur ouvert, débris).
 
 - `nom-N.glb` : chaque pièce sait quand elle part. Sa classe (0 tient, 1 part à l'état 1, 2 part à l'état 2) est dans la place libre de l'octet de matière, `_M.x`. Le jeu actuel l'ignore sans dommage.
 - `nom-N-degats.glb` : à charger seulement pour une attaque. Un seul maillage : l'intérieur découvert, les bords de brèche, ce qui est tombé, les morceaux qui volent (`_PIECE`, 1 à 5). Il se montre avec la matière et la place du bâtiment.
@@ -56,8 +56,22 @@ Aperçu : `apercu/degats.webp`. Deux états par niveau, tirés du modèle sain :
 
 | Fichier | Triangles | Poids |
 |---|---|---|
-| tour-1, 2, 3 -degats | 547, 1 684, 1 924 | 12, 33, 36 Ko |
-| auberge-1, 2, 3 -degats | 1 418, 1 970, 2 460 | 29, 37, 44 Ko |
+| puits-1 -degats | 1 514 | 27 Ko |
+| auberge-1, 2, 3 -degats | 1 425, 2 073, 2 492 | 29, 38, 44 Ko |
+| tour-1, 2, 3 -degats | 574, 1 656, 1 886 | 12, 32, 35 Ko |
+| remparts-1, 2, 3 -degats | 1 745, 2 396, 2 407 | 29, 38, 39 Ko |
+| forge-1, 2, 3 -degats | 1 353, 1 734, 2 156 | 26, 33, 40 Ko |
+| ecurie-1, 2, 3 -degats | 1 021, 1 349, 1 567 | 20, 25, 29 Ko |
+| taniere-1, 2, 3 -degats | 416, 1 154, 1 471 | 8, 20, 26 Ko |
+| infirmerie-1, 2, 3 -degats | 1 735, 1 486, 2 151 | 28, 27, 37 Ko |
+| marche-1, 2, 3 -degats | 728, 1 091, 1 763 | 13, 20, 29 Ko |
+| four-1 -degats | 1 494 | 24 Ko |
+| moulin-1 -degats | 1 355 | 25 Ko |
+| scene-1 -degats | 706 | 13 Ko |
+
+- **Puits** : `puits-1.glb` remplace celui du jeu (même dessin, mêmes 1 712 triangles, classes en plus). Ses deux poteaux restent debout, car le jeu y accroche le treuil. Sa fiche n'a pas encore de `trou` : sans lui, le jeu ne le casse pas.
+- **Moulin** : `moulin-ailes.glb` porte les mêmes classes. Appeler `degats` aussi sur les ailes : à l'état 1, une toile manque ; à l'état 2, une aile entière et deux toiles.
+- Ce que le jeu pose lui-même sur un bâtiment (pains, paniers, outils, habitants) reste en l'air quand la pièce tombe : à cacher à l'état 2.
 
 Dans un script de bâtiment : `DEGATS`, `tombe` et `ECLATS` (mode d'emploi en tête de `atelier/degats.py`).
 

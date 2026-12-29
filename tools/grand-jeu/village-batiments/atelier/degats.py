@@ -4,7 +4,7 @@ Chaque sommet du bâtiment porte une classe, rangée dans la place libre de l'oc
 Un second fichier, nom-N-degats.glb, n'est chargé que pour une attaque : ce que la casse découvre (l'intérieur, le bord des brèches) et ce qui est tombé.
   3 se voit à l'état 1 seulement   4 aux deux   5 à l'état 2 seulement
 Le même maillage porte trois à cinq morceaux qui volent : l'attribut _piece vaut 0 pour ce qui ne vole pas, 1 à 5 pour eux. Ils y sont posés par terre ; eclats.mjs dit d'où ils partent.
-Dans un script de bâtiment :  DEGATS = {niveau: {1: [brèche…], 2: [brèche…]}},  une brèche : (x, y, z, rayon[, matières]) ou une fonction (milieu, matière) -> bool, dans le repère du site
+Dans un script de bâtiment :  DEGATS = {niveau: {1: [brèche…], 2: [brèche…]}},  une brèche : (x, y, z, rayon[, matières]) ou une fonction (milieu, matière[, longueur de la pièce]) -> bool, dans le repère du site
                               DEBRIS = lambda d, m, g, n: …      dessine ce qui est tombé, avec d.etat(3 | 4 | 5) avant chaque pièce ; d.deplace(…) remploie un morceau du modèle sain
                               ECLATS = {niveau: [(état, (x, y, z), combien de pièces)]}"""
 import json, math, os
@@ -12,10 +12,21 @@ import numpy as np
 from outils import rot
 
 
+def tuile(x0, x1, z0, z1, y0=1.5, y1=99., t0=1.75):
+    """Les tuiles et les planches d'un toit, sans sa charpente : du bois de moins de t0 mètres."""
+    return lambda c, mat, t: mat == 'bois' and t < t0 and x0 < c[0] < x1 and z0 < c[2] < z1 and y0 < c[1] < y1
+
+
+def boite(x0, x1, y0, y1, z0, z1, mats=None): return lambda c, mat: x0 < c[0] < x1 and y0 < c[1] < y1 and z0 < c[2] < z1 and (not mats or mat in mats)
+
+
 class Casse:
     def __init__(s, m, sain, classe, site): s.m, s.sain, s.classe, s.c = m, sain, classe, 5; s.K = []; s.site = site
     def etat(s, c): s.fin(); s.c = c
     def fin(s): s.K += [s.c] * (len(s.m.F) - len(s.K))
+    def effondre(s, m0, y0, sol=.12, part=.5, tas=.30, bosse=.40, etats=(1, 2), serre=.94, de=(0, 0, 0)):
+        """Un toit tombé droit dedans : ses pièces, à plat, en vagues, une partie perdue. m0 : ce qu'on reprend (milieu, matière) -> bool ; y0 : la hauteur de l'égout."""
+        return s.deplace(lambda c, mat, k: k in etats and m0(c, mat), (0, 0, 0), (0, 1, 0), .06, de, aussi=lambda p: (p[0] * serre, sol + tas * max(0, p[1] - y0) + bosse * max(0, math.sin(p[0] * 1.9 + p[2] * 1.1)) + .06 * math.sin(p[0] * 7 + p[2] * 5), p[2] * serre), dos=False, trous=part)
     def deplace(s, prend, pivot, axe, angle, de=(0, 0, 0), aussi=None, dos=True, trous=0):
         """Reprend les pièces du bâtiment dont le milieu plaît à prend(milieu, matière, classe), les fait tourner autour du pivot et les pousse. aussi : une déformation des points, après. dos=False : les tuiles qui tournent alors le dos à la caméra ne sont pas reprises. trous : la part des pièces perdues en route."""
         S, m = s.sain, s.m; R = np.asarray(rot(list(axe), angle)); V = S.L; n = 0; vus = {}
@@ -37,14 +48,14 @@ def classer(m, B, pose):
     m.L = np.array([pose(p) for p in m.V]); C = m.C = np.array([m.L[f].mean(0) for f in m.F]); G = {}
     for i, g in enumerate(m.G): G.setdefault(g, []).append(i)
     K = np.zeros(len(m.F), int)
-    def dans(b, c, mat):
-        if callable(b): return b(c, mat)
+    def dans(b, c, mat, t):
+        if callable(b): return b(c, mat, t) if b.__code__.co_argcount == 3 else b(c, mat)
         x, y, z, r = b[:4]
         return (len(b) < 5 or mat in b[4]) and np.linalg.norm(c - (x, y, z)) < r * (.80 + .40 * bruit(np.round(c * 1.7)))
     for g, L in G.items():
-        mur = m.m[L[0]] in ('mur', 'roche', 'chaume') and len(L) > 20; milieu = m.C[L].mean(0)
+        mur = m.m[L[0]] in ('mur', 'roche', 'chaume', 'ecorce', 'toile') and len(L) > 20; milieu = m.C[L].mean(0); q = m.L[[k for i in L for k in m.F[i]]]; t = np.linalg.norm(np.ptp(q, 0))
         for i in L if mur else [None]:
-            c, mat = (C[i], m.m[i]) if mur else (milieu, m.m[L[0]]); k = 1 if any(dans(b, c, mat) for b in B.get(1, ())) else 2 if any(dans(b, c, mat) for b in B.get(2, ())) else 0
+            c, mat = (C[i], m.m[i]) if mur else (milieu, m.m[L[0]]); k = 1 if any(dans(b, c, mat, t) for b in B.get(1, ())) else 2 if any(dans(b, c, mat, t) for b in B.get(2, ())) else 0
             if k: K[[i] if mur else L] = k
     return K
 
@@ -62,10 +73,13 @@ class Matieres(list):
     def index(s, ma): n, _, c = ma.partition('#'); return list.index(s, n) + (int(c) * 16 / 255 if c else 0)
 
 
+LEVRES = [1]                                                                       # 0 : le bâtiment dessine lui-même les bords de ses brèches (terre, coupole)
+
+
 def levres(d, sain, K, g, pierre, etat):
     """Le bord d'une brèche dans un mur : des pierres à moitié sorties, là où une face qui tient touchait une face partie."""
     M = [i for i in range(len(K)) if sain.m[i] in ('mur', 'roche')]; P = [i for i in M if 0 < K[i] <= etat]; R = [i for i in M if not 0 < K[i] <= etat]
-    if not P or not R: return
+    if not P or not R or not LEVRES[0]: return
     A, B = sain.C[P], sain.C[R]; T_ = [sain.T[sain.F[i][0]] for i in R]; faits = []; d.etat(5 if etat == 2 else 4)
     for j in np.argsort(sain.C[R][:, 1]):
         e = np.linalg.norm(A - B[j], axis=1); i = e.argmin()

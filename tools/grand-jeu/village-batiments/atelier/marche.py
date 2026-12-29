@@ -180,5 +180,40 @@ def balance(m, g, k):
         else: m.t = FER; [_tube(m, [q + [u, .01, w], q + [u, r * 1.5, w]], [r, r * .85], 7, 'uni', g) for u, w, r in ((-.10, .05, .10), (.09, .08, .08), (.02, -.12, .065))]
 
 
+# ---- les dégâts : l'étal de gauche est renversé, la toile de l'autre se déchire, la halle s'ouvre par son coin de gauche.
+gauche = DG.boite(.55, 3.32, .28, 2.75, -2.8, -.65); bois_ = lambda c, mat: mat == 'bois'
+toile_ = lambda a, b: lambda c, mat: mat == 'toile' and a < c[0] < b and 1.6 < c[1] < 2.6 and -2.7 < c[2] < -.6
+DEGATS = {1: {1: [toile_(1.5, 2.45), toile_(-1.6, -1.1)], 2: [gauche, toile_(-2.4, -.6), lambda c, mat, t: mat == 'ecorce' and -1.2 < c[0] < -.7 and c[2] < -1.6, lambda c, mat, t: mat == 'ecorce' and -2.3 < c[0] < -1.6 and c[2] < -1.7 and c[1] > 1.8]}}
+DEGATS[2] = {1: [(1.55, 3.15, .75, 1.0, ('bois',)), toile_(1.5, 2.45)], 2: DEGATS[1][2] + [DG.tuile(-1.0, 3.6, -.4, 1.9, 2.2, 4.5, 1.2), DG.tuile(1.2, 3.6, -.4, 4, 2.2, 4.5, 1.2), lambda c, mat, t: mat == 'bois' and t > 1.8 and c[0] > .5 and c[2] < 1.4 and 2.9 < c[1] < 4, lambda c, mat, t: mat == 'bois' and t > 5 and abs(c[2] - Z0) < .2 and 2.3 < c[1] < 2.8, DG.boite(2.3, 3.2, .75, 2.65, Z0 - .5, Z0 + .5), DG.boite(1.6, 2.7, 1.7, 2.6, Z0 - .2, Z0 + .2, ('bois',))]}
+DEGATS[3] = {1: DEGATS[2][1] + [DG.boite(.2, 1.1, TY, TY + .9, TA - .2, TA + .1, ('uni',))], 2: DEGATS[2][2] + [DG.boite(-1.0, 2.2, TY + .05, TY + .85, TA - .3, TB + .2, ('uni', 'bois')), lambda c, mat, t: mat == 'bois' and t < 1.2 and c[1] > TY + .7 and (c[2] < (TA + TB) / 2 or c[0] > .5) and c[0] > -1.4, lambda c, mat: mat == 'uni' and abs(c[0] - .55) < .25 and c[1] > TF - .2, lambda c, mat, t: mat == 'bois' and c[0] > .1 and TY - 1.05 < c[1] < TY and c[2] < 2,
+    lambda c, mat, t: c[0] > 3.0 and 1.9 < c[1] < 3.4 and c[2] > -.7 and mat in ('toile', 'uni') and t < 1.6, DG.boite(FTX - .6, FTX + .7, .85, 2.2, FTZ - .7, FTZ + .7), lambda c, mat, t: abs(c[0] - BAX) < 1.7 and abs(c[2] - BAZ) < 1.2 and c[1] > .55 and mat != 'bois']}
+ECLATS = {1: [(1, (2.2, 1.9, -1.7), 0), (2, (1.95, .8, -2.2), 3), (2, (1.9, .95, -2.2), 14), (2, (3.0, 1.3, -1.0), 1), (2, (-1.0, 1.3, -2.0), 1)],
+          2: [(1, (1.55, 3.1, .6), 9), (2, (.4, 3.1, .7), 12), (2, (2.6, 3.1, 1.2), 9), (2, (1.95, .8, -2.2), 3), (2, (1.9, .95, -2.2), 14)]}
+ECLATS[3] = ECLATS[2][:3] + [(2, (.6, TY + 1.4, TA), 12), (2, (FTX, 1.3, FTZ), -4, .6)]; ECLATS[1] = ECLATS[1][1:]
+
+
+def tombe(d, m, g, n):
+    B_ = (1.0, .80, .58); fr = (POMME, POIRE, CHOU, PRUNE)
+    def fruits(x, z, r, k):
+        for i in range(k): a, q = g.uniform(0, 6.28), r * g.random() ** .7; X, Z = x + math.cos(a) * q, z + math.sin(a) * q; s = (.055, .05, .095, .046)[i % 4]; boulette(m, g, (X, Y(X, Z) + s * .3, Z), s, tuple(np.array(fr[i % 4]) * g.uniform(.8, 1.15)))
+    pend = lambda x, y, z, l, te: (setattr(m, 't', tuple(np.array(te) * g.uniform(.8, 1))), nappe(m, [(x, y, z), (x + .24, y, z), (x + .20, y - l * .6, z - .05), (x + .10, y - l, z - .02), (x + .02, y - l * .55, z - .06)], [[4, 3, 2, 1, 0]], 'toile'))
+    d.etat(3); [pend(x, 1.94, -1.98, l, c) for x, l, c in ((1.45, .7, ECRU), (1.72, .4, BLEU), (2.2, .85, ECRU))]
+    if n == 1: [pend(x, 1.94, -2.02, l, c) for x, l, c in ((-1.62, .6, OCRE), (-1.3, .8, ECRU))]
+    fruits(1.9, -2.9, .5, 6)
+    # l'étal renversé : le plateau penche, la toile est retombée dessus, les fruits ont roulé
+    d.etat(5); d.deplace(lambda c, mat, k: k == 2 and gauche(c, mat) and mat == 'bois' and .3 < c[1] < .95, (3.0, .8, -1.7), (0, 0, 1), .27, (0, -.05, -.05), aussi=lambda p: (p[0], max(p[1], Y(p[0], p[2]) + .04), p[2]), trous=.12)
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'toile' and c[0] > .5 and 1.6 < c[1] < 2.7, (0, 0, 0), (0, 1, 0), 0, (.1, 0, -.2), aussi=lambda p: (p[0], .28 + .20 * (p[0] - .7) + .35 * max(0, p[1] - 1.95) + .10 * math.sin(p[0] * 5) + .12 * math.sin(p[2] * 4 + p[0]), p[2]), trous=.12)
+    fruits(1.5, -3.0, .95, 20); [poutre(m, g, (x, y0, z), (x + a, y1, z + b), .085, (.94, .76, .56), .25) for x, y0, z, a, y1, b in ((3.02, -.1, -1.0, .1, .9, -.1), (.86, -.1, -1.0, -.05, .55, 0), (.7, .1, -2.2, 1.5, .16, -.5), (-.95, -.1, -1.95, .1, .8, -.1), (-1.0, .1, -2.6, -1.3, .15, -.35))]; [pend(x, 2.36, -1.06, l, c) for x, l, c in ((-2.2, .7, OCRE), (-1.7, 1.0, ECRU), (-1.2, .6, OCRE))]
+    if n == 1: return
+    toit = lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > 2.3 and c[2] > -.5 and c[0] > -1.6
+    d.etat(3); poutre(m, g, (1.9, HE + .1, Z0 - .2), (1.75, HE + .62, .3), .10, B_, .3); d.etat(5)
+    d.deplace(lambda c, mat, k: toit(c, mat, k) and c[1] < 4.4, (0, 0, 0), (0, 1, 0), .05, (0, 0, -.25), aussi=lambda p: (p[0] * .97, Y(p[0], p[2]) + .10 + .34 * max(0, p[1] - 2.4) + .32 * max(0, math.sin(p[0] * 2.0 + p[2])), p[2]), dos=False, trous=.52)
+    poutre(m, g, (-HX - .2, HE + .12, Z0), (.55, HE + .10, Z0), .19, B_, .6); poutre(m, g, (.75, 1.9, Z0 - .05), (3.0, .3, Z0 - .5), .19, B_, .5); poutre(m, g, (HX, .7, Z0), (HX - .05, 1.15 if n == 2 else .95, Z0), .21, B_, .5); poutre(m, g, (.9, HF - .3, 1.75), (1.5, HE + .9, 1.2), .13, B_, .5)
+    if n == 2: return
+    gravats(m, g, HX - .1, Z0 - .7, .6, 6, NEUVE, (.16, .28)); eclaboussure(m, g, .6, -.4, 1.1, 14, (.95, .90, .62)); gravats(m, g, FTX - .3, FTZ - .9, .5, 5, NEUVE, (.12, .24)); a = np.array((BAX, Y(BAX, BAZ), BAZ))
+    d.deplace(lambda c, mat, k: k == 2 and mat == 'uni' and abs(c[0] - BAX) < 1.7 and abs(c[2] - BAZ) < 1.2, a + [0, 2.18, 0], (0, 0, 1), .16, (.15, -1.98, -.55), aussi=lambda p: (p[0], max(p[1], Y(p[0], p[2]) + .03), p[2]))
+    poutre(m, g, (TX, TY + .1, TA), (TX - .1, TY + .6, TA), .13, B_, .3); poutre(m, g, (-TX, TY + .78, TA), (-.5, TY + .74, TA), .12, B_, .4)
+
+
 if __name__ == '__main__':
-    fabriquer('marche', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU)); print('trou', trous(SITE, TROU), 'base', ou_base(SITE))
+    fabriquer('marche', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trou', trous(SITE, TROU), 'base', ou_base(SITE))

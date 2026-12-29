@@ -155,5 +155,39 @@ def trois(m, g, e):
     e(7)(.6); m.t = (.35, .36, .40); x, z = BX + .62, BF - .28; LOIN[0] or planche(m, (x, 1.16, BF + .1), (x, 1.18, z - .05), .035, .03, g, mat='uni'); m.t = (1.5, 1.05, .45); bloc(m, (x, 1.00, z), (.11, .16, .11), g); m.t = (.35, .36, .40); LOIN[0] or bloc(m, (x, 1.10, z), (.15, .03, .15), g)
 
 
+# ---- les dégâts : le chapeau de la souche s'envole, la butte s'effondre sur le terrier, la tourelle est décoiffée. La souche tient.
+DG.LEVRES[0] = 0; CH = BH * .84; chap = lambda x, z, y0: lambda c, mat: mat in ('chaume', 'bois') and c[1] > y0 and math.hypot(c[0] - x, c[2] - z) < 1.05
+porte = lambda x, y, r, z: lambda c, mat: mat in ('bois', 'uni') and abs(c[0] - x) < r + .25 and y - r - .1 < c[1] < y + r + .1 and z - .75 < c[2] < z + .02
+creux = lambda r: lambda c, mat: mat != 'mur' and c[1] > .42 and math.hypot(c[0] - BX - .1, (c[2] - BZ + .15) * 1.05) < r + .14 * DG.bruit(np.round(c * 3.1)) and c[1] < 1.7
+s_ = [chap(SX, SZ, 1.17), porte(SX, .33, .27, SZ - SR * 1.16)]
+DEGATS = {1: {1: [(SX + .1, 1.5, SZ - .4, .50, ('chaume',))], 2: s_ + [lambda c, mat: mat == 'ecorce' and 1.0 < c[1] < 1.2 and c[0] > SX]},
+          2: {1: [(SX + .1, 1.5, SZ - .4, .50, ('chaume',)), lambda c, mat: c[1] > CH + .28 and math.hypot(c[0] - CX_, c[2] - CZ_) < .3], 2: s_ + [creux(1.12), porte(BX, .46, .44, BF - .10), lambda c, mat: mat == 'mur' and c[1] > .72 and abs(c[2] - BF) < .3 and c[0] > BX - .35, lambda c, mat: mat in ('mur', 'uni') and c[1] > CH - .1 and math.hypot(c[0] - CX_, c[2] - CZ_) < .3]}}
+pont = lambda c, mat: mat in ('ecorce', 'uni') and -.45 < c[0] < 1.75 and c[1] > 1.35 and abs(c[2] - .3) < 1.1
+DEGATS[3] = {1: DEGATS[2][1] + [(TX + .1, TH + .75, TZ - .35, .45, ('chaume',))], 2: DEGATS[2][2] + [chap(TX, TZ, TH + .2), pont, lambda c, mat: math.hypot(c[0] - TX, c[2] - TZ) < .7 and c[1] > 1.25 + .5 * (c[0] - TX + .4) and mat != 'ecorce', lambda c, mat: mat == 'bois' and abs(c[1] - PH) < .06 and c[0] - PX < -.05 and abs(c[0] - PX) < .6, lambda c, mat: abs(c[0] - BX - .62) < .2 and .9 < c[1] < 1.3 and c[2] < BF + .1 and mat == 'uni']}
+ECLATS = {1: [(1, (SX + .1, 1.5, SZ - .5), 6), (2, (SX - .4, 1.7, SZ), 6), (2, (SX, .33, SZ - .75), 5)]}
+ECLATS[2] = ECLATS[1][:1] + [(1, (CX_, CH + .5, CZ_), -2, .5), (2, (BX, .46, BF - .15), 7), (2, (BX, .9, BF), -4, .55)]; ECLATS[3] = ECLATS[2][:3] + [(2, (TX, TH + .8, TZ - .2), 7), (2, (.8, 2.0, .2), 6)]
+
+
+def tombe(d, m, g, n):
+    G_ = lambda x, z, h=.0: (x, Y(x, z) + h, z); paille = (.95, .84, .62)
+    d.etat(3); botte(m, g, SX + .5, SZ - 1.35, .45, 5, paille)
+    if n > 1: gravats(m, g, CX_ + .1, CZ_ - .5, .3, 3, NEUVE, (.10, .15))
+    d.etat(5); botte(m, g, SX + .2, SZ - 1.2, .8, 6, paille)
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'chaume' and math.hypot(c[0] - SX, c[2] - SZ) < 1, (SX, 1.24, SZ), (1, 0, .35), -.30, (.95, -1.20, -1.55), aussi=lambda p: (p[0], max(p[1], Y(p[0], p[2]) + .03), p[2]), trous=.18)
+    d.deplace(lambda c, mat, k: k == 2 and s_[1](c, mat), (SX, .05, SZ - .72), (1, 0, .1), -1.35, (-.25, .03, -.25))
+    if n == 1: return
+    # la butte crevée : une cuvette de terre noire, les étais rompus, les pierres du mur devant
+    n_ = 13; R = [(1.22, .62), (.80, .36), (.34, .20)]; V = [(BX + .1 + r * math.cos(i / n_ * 6.2832) * (1 + .1 * math.sin(i * 2.3)), max(h + .10 * math.sin(i * 1.7 + r * 5), .10), max(BF + .04, BZ - .15 + r * .95 * math.sin(i / n_ * 6.2832))) for r, h in R for i in range(n_)] + [(BX + .1, .16, BZ - .2)]
+    f = [[j * n_ + (i + 1) % n_, j * n_ + i, (j + 1) * n_ + i, (j + 1) * n_ + (i + 1) % n_] for j in range(2) for i in range(n_)] + [[2 * n_ + (i + 1) % n_, 2 * n_ + i, 3 * n_] for i in range(n_)]
+    for q in f: m.t = tuple(np.array((.46, .36, .27)) * g.uniform(.7, 1.15)); v = [V[i] for i in q]; nappe(m, v, [list(range(len(q)))], 'roche', [[(p[0], p[2]) for p in v]])
+    for a, b in (((BX - .9, .75, .5), (BX + .1, .30, .3)), ((BX + .95, .80, 1.2), (BX + .2, .35, .5)), ((BX - .35, .25, 1.5), (BX - .15, 1.05, .9))): poutre(m, g, a, b, .10, (.80, .64, .48), .25)
+    for k in range(9): a = k * .72; r = g.uniform(1.0, 1.25); X, Z = BX + .1 + r * math.cos(a), BZ - .15 + r * math.sin(a); m.t = tuple(np.array((.62, .74, .24) if k % 2 else (.50, .38, .28)) * g.uniform(.8, 1.1)); Z > BF + .1 and pierre(m, (X, .62 + .1 * g.random(), Z), (.22, .11, .18), g, 1, .25, .1, 'roche', rot([0, 1, 0], a))
+    gravats(m, g, BX + .15, BF - .55, .7, 12, NEUVE, (.12, .20)); d.deplace(lambda c, mat, k: k == 2 and porte(BX, .46, .44, BF - .10)(c, mat), (BX, .02, BF - .12), (1, 0, .16), -1.30, (.45, .10, -.55))
+    if n == 2: return
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'chaume' and math.hypot(c[0] - TX, c[2] - TZ) < 1, (TX, TH + .34, TZ), (1, 0, -.6), -.45, (-1.05, -TH - .22, -1.05), aussi=lambda p: (p[0], max(p[1], Y(p[0], p[2]) + .03), p[2]), trous=.2)
+    for x, z, a, h in ((.75, -1.5, .4, .1), (1.7, -1.35, 1.3, .1), (.2, -1.0, .1, .3), (1.35, -.55, 2.0, .15), (.45, -.45, .9, .5)): p = np.array([math.cos(a), 0, math.sin(a)]) * .24; q = np.array([x, Y(x, z) + .05, z]); m.t = tuple(np.array((1.0, .82, .62)) * g.uniform(.8, 1.1)); perche(m, q - p, q + p + [0, h * .4, 0], .058, g, 5)
+    m.t = (.80, .66, .44); [tube(m, [np.array(p, float) for p in L], [.018] * len(L), 3, 'uni', g, bouts=False) for L in ([(1.88, 2.2, -.55), (1.72, 1.5, -.60), (1.70, .75, -.62)], [(1.88, 2.2, -.12), (1.75, 1.3, -.14), (1.62, .5, -.2)])]      # les deux cordes du pont pendent
+
+
 if __name__ == '__main__':
-    fabriquer('taniere', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU)); print('trou', trous(SITE, TROU), 'base', ou_base(SITE), 'fumée', monde(SITE, CX_, BH * .84 + .95, CZ_))
+    fabriquer('taniere', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trou', trous(SITE, TROU), 'base', ou_base(SITE), 'fumée', monde(SITE, CX_, BH * .84 + .95, CZ_))

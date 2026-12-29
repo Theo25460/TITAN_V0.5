@@ -106,6 +106,26 @@ def niveau(m, g, n):
     m.o = 0.; m.t = (1, 1, 1)
 
 
+# ---- les dégâts : la cheminée tombe, puis la coupole s'ouvre comme un œuf, du côté de l'étal. Le socle tient.
+part = lambda c: c[0] * .85 - (c[2] - CZ) * .75; COUP = ('roche', 'toile', 'uni', 'mur'); DG.LEVRES[0] = 0
+DEGATS = {1: {1: [lambda c, mat: c[1] > 2.02 and abs(c[0]) < .4 and abs(c[2] - CZ + .8) < .4, lambda c, mat: mat == 'roche' and c[1] > HB + .3 and math.hypot(c[0] - .55, c[2] - CZ + .1) < .42],
+              2: [lambda c, mat: mat in COUP and c[1] > HB + .16 + .35 * max(0, .35 - part(c)) and part(c) > -.12 + .22 * DG.bruit(np.round(c * 3)) and abs(c[0]) < 1.15 and abs(c[2] - CZ) < 1.4 and not (c[0] < -.2 and c[2] < CZ - 1.05), lambda c, mat: c[1] > HB + .75 and abs(c[0]) < .45 and c[2] < CZ - .4, DG.boite(.75, 1.75, .25, 1.4, -2.1, -.2)]}}
+ECLATS = {1: [(1, (0, 2.2, CZ - .8), -3, .5), (1, (.6, 1.6, CZ - .1), 4), (2, (.3, 1.6, CZ), 12), (2, (.1, 1.5, CZ - .9), -5, .6), (2, (1.25, 1.0, -1.1), 5)]}
+
+
+def tombe(d, m, g, n):
+    d.etat(3); gravats(m, g, .55, -1.5, .4, 4, NEUVE, (.10, .18)); d.etat(5); D = [(0, .90), (.26, .90), (.50, .82), (.70, .66), (.84, .44)]; h0 = HB + .06
+    for i in range(16):                                                            # l'envers de la coupole, noir de suie
+        a, b = i / 16 * 6.2832, (i + 1) / 16 * 6.2832; c = P_(0, .9, (a + b) / 2)
+        for j in range(4):
+            if part(c) * D[j][1] / .9 < .02 - .10 * j: q = .55 - .09 * j; m.t = tuple(np.array((.34, .24, .18)) * g.uniform(.7, 1.2) * (1.2 - q)); nappe(m, [P_(h0 + D[j][0], D[j][1], a), P_(h0 + D[j][0], D[j][1], b), P_(h0 + D[j + 1][0], D[j + 1][1], b), P_(h0 + D[j + 1][0], D[j + 1][1], a)], [[0, 1, 2, 3]], 'toile')
+    m.t = (.30, .25, .22); nappe(m, [P_(HB + .10, .86, i / 12 * 6.2832) for i in range(12)], [list(range(12))[::-1]], 'roche')
+    for k in range(20): a, q = g.uniform(0, 6.28), .6 * math.sqrt(g.random()); eclat(m, (.1 + q * math.cos(a), HB + .14 + .10 * (1 - q), CZ + .05 + q * math.sin(a)), g.uniform(.05, .10), g, BRAISE if k % 4 == 0 else BRAISE2 if k % 4 == 1 else (.22, .19, .19), 'uni')
+    for k in range(9): a = 1.0 + k * .28; m.t = tuple(np.array((.80, .62, .46) if k % 2 else NEUVE) * g.uniform(.7, 1)); pierre(m, (.86 * math.cos(a - 1.9), HB + .17, CZ + .86 * math.sin(a - 1.9)), (.17, .10, .14), g, 1, .2, .08, 'mur', rot([0, 1, 0], a))
+    gravats(m, g, .65, -1.45, .8, 14, NEUVE, (.12, .24)); gravats(m, g, .9, -.9, .5, 7, (.84, .64, .48), (.10, .20))
+    d.deplace(lambda c, mat, k: k == 2 and .75 < c[0] < 1.8 and c[2] < -.2 and mat == 'bois' and c[1] < 1.0, (1.25, .1, -1.15), (0, 0, 1), -.62, (.45, -.12, -.3), aussi=lambda p: (p[0], max(p[1], Y(p[0], p[2]) + .03), p[2])); [pain(m, x, Y(x, z) + .02, z, .30, .075, a, g) for x, z, a in ((1.9, -1.9, .4), (1.5, -2.3, 1.9), (2.3, -1.4, 2.8), (.9, -2.2, .9))]
+
+
 if __name__ == '__main__':
     FUMEES += [(*monde(SITE, 0, HB + .75, CZ - 1.16), .62, 1.), (*monde(SITE, 0, HB + 1.75, CZ - .8), .60, .95), (*monde(SITE, 0, .45, CZ - RB - .1), .45, .7)]
-    fabriquer('four', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU), 'feu', monde(SITE, 0, HB + .2, CZ - .85), 'fumee', monde(SITE, 0, HB + .06 + .72 + 1.05, CZ - .8), 'base', ou_base(SITE))
+    fabriquer('four', SITE, [int(a) for a in sys.argv[1:]] or [0, 1], niveau, trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trous', trous(SITE, TROU), 'feu', monde(SITE, 0, HB + .2, CZ - .85), 'fumee', monde(SITE, 0, HB + .06 + .72 + 1.05, CZ - .8), 'base', ou_base(SITE))

@@ -179,4 +179,6 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Forge, trois niveaux | bois neuf et fer clair, cheminée propre | repris | cour encore à l'ombre ; à voir dans une vraie partie | 4f7143050 |
 | Four | coupole orange, lisse | repris : lauzes en rangs | les pierres de la coupole restent anguleuses de près | 4f7143050 |
 | Moulin | blanc uni, bardeaux trop longs | repris | auvent de l'axe encore fait de longues planches | 4f7143050 |
-| Tour et auberge : dégâts | un trou rond pour tout dégât | deux états par niveau | pignon tombé trop propre ; vus en image fixe, pas dans l'attaque ; les autres bâtiments attendent | voir la branche |
+| Tour et auberge : dégâts | un trou rond pour tout dégât ; pignon tombé en grand triangle blanc, envers du toit gris | deux états par niveau, pignon en morceaux, bois sous les toits, poteaux tous différents | vus en image fixe, pas pendant l'attaque | voir la branche |
+| Puits, remparts, forge, écurie : dégâts | aucun état abîmé | deux états par niveau | au puits, les poteaux restent (treuil du jeu) ; un sapin cache une partie de la brèche des remparts | voir la branche |
+| Tanière, infirmerie, marché, four, moulin, scène : dégâts | aucun état abîmé | deux états par niveau | porte de l'infirmerie : un rectangle noir uni ; toiles du marché déchirées en bandes trop régulières ; terre du terrier un peu anguleuse | voir la branche |

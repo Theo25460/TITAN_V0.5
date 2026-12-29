@@ -184,6 +184,48 @@ def galerie(m, g, E, te):
         bardeaux(m, A, B, C, D, 15, 4, g, te, ordre=lambda v: E(5, .6 + .35 * v))
 
 
+# ---- les dégâts : le pan de gauche s'ouvre, l'arc de la porte tombe. La tour de droite et le pan de droite tiennent.
+BX, BZ = -4.25, -28.75; YB, YP, YT = Y(BX, BZ), Y(2.35, ZG), Y(TOURS[0][0], ZG) + TOURS[0][1]; axe = lambda x: -29.5 - (x + 2.0) / 3.0       # le milieu du pan de gauche
+breche = lambda l, h0=.25: lambda c, mat: mat in ('mur', 'roche') and -9.4 < c[0] < -2.2 and abs(c[2] - axe(c[0])) < .9 and c[1] - YB > h0 and abs(c[0] - BX) < l + .62 * (c[1] - YB) + .25 * DG.bruit(np.round(c * 1.9))
+pieux = lambda a, b, x0=-99.: lambda c, mat: mat in ('ecorce', 'bois') and a < c[0] < b and c[2] > ZG + .35 and c[2] - (axe(c[0]) if c[0] > -9.5 else -25.2 - (c[0] + 13) * .72 if c[0] < -13 else -26.1 - (c[0] + 11.25) * .51) > .35
+arc = DG.boite(-.2, 4.9, YP + 2.32, YP + 4.2, ZG - .8, ZG + .45); vant = DG.boite(.55, 2.35, YP - .1, YP + 2.7, ZG + .08, ZG + 1.9)
+DEGATS = {1: {1: [pieux(-5.5, -3.8)], 2: [pieux(-9.6, -2.5), breche(1.0, .35), arc, vant, pieux(8.6, 10.4)]},
+          2: {1: [pieux(-12.3, -10.3), (-4.6, YB + 2.9, axe(-4.6), .85, ('mur', 'roche'))], 2: [breche(.35), arc, vant, pieux(-13.2, -9.4)]},
+          3: {1: [(-5.6, YB + 3.9, -28.7, 1.35, ('bois',)), (-5.6, YB + 2.9, -29.0, .8, ('bois',))],
+              2: [breche(.35), DG.tuile(-9.6, -2.55, -31, -25.5, YB + 3.55, YB + 6), lambda c, mat, t: mat == 'bois' and -6.4 < c[0] < -2.5 and YB + 1.7 < c[1] < YB + 4.6 and c[2] < -26,
+                  lambda c, mat, t: abs(c[0] - TOURS[0][0]) < 2.4 and abs(c[2] - ZG) < 2.4 and c[1] > YT + (.9 if c[0] > -1.6 and c[2] > ZG - .6 else -.2), lambda c, mat: mat in ('mur', 'roche') and c[1] > YT - .2 + 1.7 * (c[0] + 1.55) and c[0] < -1.5 and abs(c[2] - ZG) < 2, lambda c, mat, t: mat == 'bois' and abs(c[1] - YT) < .12 and abs(c[0] + 1.15) < .3 and t > 3,
+                  lambda c, mat, t: .1 < c[0] < 4.7 and c[1] > YP + 3.3 and abs(c[2] - ZG) < 1.4 and (c[0] < 2.9 or c[1] > YP + 4.5) and c[1] < YP + 5.6, DG.boite(-.2, 4.9, YP + 1.6, YP + 3.45, ZG - .6, ZG - .1, ('uni',)), vant]}}
+ECLATS = {1: [(1, (-4.6, YB + 1.9, -28.0), 4), (1, (-5.2, YB + 1.8, -27.8), 3), (2, (-7.5, YB + 1.6, -27.0), 5), (2, (BX, YB + 1.2, BZ), -4), (2, (1.4, YP + 1.4, ZG + .6), 5)],
+          2: [(1, (-11.3, YB + 2.0, -25.2), 4), (1, (-4.6, YB + 2.9, axe(-4.6)), -3), (2, (BX, YB + 2.2, BZ), -6), (2, (2.3, YP + 3.4, ZG), -5), (2, (1.4, YP + 1.4, ZG + .6), 5)],
+          3: [(1, (-5.6, YB + 4.0, -28.8), 10), (1, (-5.6, YB + 2.9, -29.0), 4), (2, (-1.15, YT + 2.4, ZG - .8), 16), (2, (BX, YB + 2.2, BZ), -6), (2, (1.2, YP + 4.0, ZG - .7), 6)]}
+
+
+def tombe(d, m, g, n):
+    BOIS_ = (.96, .80, .62); te = (.46, .52, .62)
+    def souches(a, b, L, e, h=(.35, 1.1)):
+        for x, z, _ in le_long(L, .29):
+            if a < x < b: y = Y(x, z); q = g.uniform(-.12, .12); poutre(m, g, (x, y - .2, z + .72), (x + q, y + g.uniform(*h), z + .72 + q * .5), .24, tuple(np.array(BOIS_) * g.uniform(.8, 1.05)), .35)
+    def couches(P_, l=2.1):
+        for x, z, a in P_: y = Y(x, z); q = np.array([math.cos(a), 0, math.sin(a)]) * l / 2; A, B = np.array([x, 0, z]) - q, np.array([x, 0, z]) + q; A[1], B[1] = Y(A[0], A[2]) + .12, Y(B[0], B[2]) + .14 + .2 * g.random(); poutre(m, g, A, B, .24, tuple(np.array(BOIS_) * g.uniform(.8, 1.05)), .35)
+    def flancs(l):                                                                # le cœur du mur, visible des deux côtés de la brèche
+        for s in (-1, 1):
+            for h in np.arange(.15, 2.5, .36): x = BX + s * (l + .62 * h + .34); m.t = tuple(np.array(VIEILLE if h < 1.2 else NEUVE) * g.uniform(.62, .9)); pierre(m, (x, YB + h, axe(x) + g.uniform(-.1, .1)), (.34, .23, .50), g, 1, .14, .08, 'mur', rot([0, 1, 0], .32 + g.uniform(-.2, .2)))
+    if n == 1: d.etat(3); souches(-5.5, -3.8, FIL[0], 3); couches([(-4.9, -29.6, .5), (-3.9, -29.9, -.2)]); d.etat(5); souches(-9.6, -2.5, FIL[0], 5); souches(8.6, 10.4, FIL[1], 5); couches([(-8.4, -28.6, .3), (-6.9, -29.6, -.5), (-3.3, -30.6, .9), (-7.4, -26.4, 1.2), (-4.4, -27.0, .2), (9.4, -30.0, .6)])
+    if n == 2: d.etat(3); souches(-12.3, -10.3, FIL[0], 3); couches([(-11.6, -27.0, .4), (-10.4, -27.4, -.3)]); gravats(m, g, -4.6, -30.4, .7, 6, NEUVE); d.etat(5); souches(-13.2, -9.4, FIL[0], 5); couches([(-12.2, -26.9, .2), (-10.6, -27.7, -.6), (-9.7, -26.9, .9), (-11.8, -24.0, .5)])
+    if n == 3: d.etat(3); bris(m, g, -5.4, -30.6, .9, 9, te, (.3, .7), (.17, .035)); poutre(m, g, (-6.5, YB + 4.1, -29.2), (-6.0, YB + 4.25, -29.1), .10, BOIS_, .3)
+    d.etat(5); gravats(m, g, BX, BZ - 1.3, 1.6, 17, NEUVE); gravats(m, g, BX + .2, BZ + .9, 1.0, 8, VIEILLE); flancs(1.0 if n == 1 else .35)
+    if n > 1: gravats(m, g, 1.9, ZG - .9, 1.0, 9, NEUVE, (.16, .30))
+    # le battant tombé à plat sur le chemin, la traverse rompue
+    d.deplace(lambda c, mat, k: vant(c, mat) and mat == 'bois', (G0 + .1, YP, ZG + .12), (math.cos(1.12), 0, math.sin(1.12)), -1.46, (.15, .16, -.9)); poutre(m, g, (G0 - .3, YP + 2.92, ZG + .1), (G0 + .75, YP + 2.72, ZG + .1), .26, (.92, .76, .58), .6)
+    if n < 3: return
+    d.deplace(lambda c, mat, k: k == 2 and mat == 'uni' and 0 < c[0] < 4.6 and YP + 1.6 < c[1] < YP + 3.45, (2.35, YP + 1.7, ZG - .3), (1, 0, .12), -1.25, (.6, -1.45, -.6))
+    x, z, r = TOURS[0][0], ZG + .15, TOURS[0][2]; d.deplace(lambda c, mat, k: k == 2 and mat == 'bois' and abs(c[0] - x) < 2.3 and abs(c[2] - z) < 2.3 and c[1] > YT + 1.3, (x, YT, z), (1, 0, .5), -.55, (-1.2, -YT + Y(-3.2, -31.6) - .3, -1.9), aussi=lambda p: (p[0], max(Y(p[0], p[2]) + .07, Y(p[0], p[2]) + (p[1] - Y(p[0], p[2])) * .42), p[2]), dos=False, trous=.42)
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and -9.6 < c[0] < -2.6 and c[1] > YB + 3.5, (BX, YB, BZ), (0, 1, 0), .05, (-.3, 0, -1.0), aussi=lambda p: (p[0], Y(p[0], p[2]) + .10 + .30 * max(0, p[1] - YB - 3.9) + .22 * max(0, math.sin(p[0] * 2.1)), p[2]), dos=False, trous=.62)
+    for k, (a, b, c) in enumerate(((-1.62, 1.62, 1.35), (-1.62, 1.1, 1.0), (-1.3, 1.62, .64), (-1.62, .3, .28), (-.2, 1.62, -.08), (-1.62, -.4, -.44))): m.t = tuple(np.array((.92, .76, .60)) * g.uniform(.7, 1)); planche(m, (x + c, YT, z + a), (x + c, YT - .1 * (k > 2), z + b), .33, .10, g, haut=(0, 1, 0))      # ce qui reste du plancher
+    gravats(m, g, x - .6, z - 2.0, .9, 9, NEUVE); [poutre(m, g, (x + a, YT - .1, z + b), (x + a + c, YT + h, z + b), .15, (.92, .76, .60), .4) for a, b, c, h in ((1.4, -1.4, .2, .8), (-1.4, 1.4, -.3, 1.0))]
+    for k in range(9): a = k * .7; m.t = tuple(np.array(NEUVE) * g.uniform(.66, .95)); X = x + r * .9 * math.cos(a); pierre(m, (X, YT - .2 - max(0, -1.6 * (X + 1.6)) + g.uniform(-.12, .12), z + r * .9 * math.sin(a)), (.30, .22, .30), g, 1, .15, .08, 'mur', rot([0, 1, 0], a))
+
+
 if __name__ == '__main__':
-    fabriquer('remparts', 'remparts', [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), TROU)
+    fabriquer('remparts', 'remparts', [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), TROU, (DEGATS, tombe, ECLATS))
     print('trous', {n: tuple(round(v, 2) for v in t) for n, t in TROU.items()})

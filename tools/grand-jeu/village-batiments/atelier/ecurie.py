@@ -146,7 +146,7 @@ def grange(m, g, e, n):
     m.t = (.17, .14, .13); e(2, .2); bloc(m, (CX, 1.0, GZ + .55), (1.5, 2.0, .02), g); bloc(m, (CX, 3.3, GZ + .62), (1.04, 1.3, .02), g)
     z0, z1 = GZ - .62, GF + .30; b = .34; y0 = GH - b * (GT - GH) / DX
     for s in (-1, 1):
-        A, B, C, D = (CX + s * (DX + b), y0 + .10, z0), (CX + s * (DX + b), y0 + .10, z1), (CX, GT + .10, z1), (CX, GT + .10, z0); A, B, C, D = (A, B, C, D) if s < 0 else (B, A, D, C); bardeaux(m, A, B, C, D, 13, 8, g, GRANGE, ordre=lambda v: e(3, .05 + .8 * v))
+        A, B, C, D = (CX + s * (DX + b), y0 + .10, z0), (CX + s * (DX + b), y0 + .10, z1), (CX, GT + .10, z1), (CX, GT + .10, z0); A, B, C, D = (A, B, C, D) if s < 0 else (B, A, D, C); bardeaux(m, A, B, C, D, 13 if n < 3 else 12, 8, g, GRANGE, ordre=lambda v: e(3, .05 + .8 * v))
     e(3, .93); m.t = tuple(np.array(GRANGE) * 1.1); [planche(m, (CX + s * .10, GT + .10, z0), (CX + s * .10, GT + .10, z1), .22, .05, g, haut=(s * .8, .6, 0)) for s in (-1, 1)]
     e(3, .97); m.t = OS; [planche(m, (CX + s * (DX + b), y0 + .02, z0 + .03), (CX, GT + .02, z0 + .03), .17, .05, g, haut=(0, 0, 1)) for s in (-1, 1)]
     # la potence : une poutre qui sort du faîte, la poulie, la corde, une botte en l'air
@@ -196,5 +196,29 @@ def girouette(m, g, k, x, y, z):
     F = [[0, 1, 22], [1, 2, 21, 22], [2, 3, 15, 16], [2, 16, 21], [21, 16, 17, 20], [20, 17, 18, 19], [3, 4, 10, 15], [4, 5, 9, 10], [5, 6, 9], [6, 7, 8, 9], [15, 10, 11, 14], [14, 11, 12, 13]]; nappe(m, V, F)
 
 
+# ---- les dégâts : le toit des stalles, puis la grange. Les portiques de charpente restent debout.
+stal = DG.tuile(SX0 - .6, SX1 + .6, SZ - .9, SF + .5, 2.0, 3.6, 2.7); grav = DG.tuile(CX - DX - .6, CX + DX + .6, GZ - .9, .75, GH - .45); clos = lambda c, mat, t: mat == 'ecorce' and c[2] < -3.0 and .1 < c[0] < 1.6 and t < 2.4
+DEGATS = {1: {1: [(2.2, 2.62, -.75, 1.0, ('bois', 'ecorce')), (.3, .9, -3.2, .5, ('ecorce',))], 2: [stal, clos, lambda c, mat, t: mat == 'bois' and c[0] > 3.4 and c[1] > .6 and c[2] < 1, lambda c, mat, t: mat == 'bois' and c[0] < .6 and c[1] > 2.6, DG.boite(2.2, 3.6, 0, 2.1, SZ - .5, SZ + .02, ('bois',)), DG.boite(-3, -1.6, 1.0, 3, -2, 2.4, ('mur', 'roche'))]},
+          2: {1: [(CX + .95, 3.62, -1.0, 1.15, ('bois',)), (2.6, 2.62, -.75, .72, ('bois',)), (CX + .85, 3.3, GZ - .3, .35, ('bois',))],
+              2: [stal, grav, clos, DG.boite(2.2, 3.6, 0, 2.1, SZ - .5, SZ + .02, ('bois',)), lambda c, mat, t: mat == 'bois' and c[2] < GZ + .1 and c[0] > CX - .1 and c[0] < CX + DX - .05 and t < 3.6, lambda c, mat, t: c[2] < GZ - .02 and c[1] > GH + .25 and abs(c[0] - CX) < DX + .4, lambda c, mat, t: c[2] < GZ - .5 and c[1] > 1.1 and abs(c[0] - CX) < .7, DG.boite(CX + DX - .1, CX + DX + .2, 1.6, 2.6, GZ, .6, ('bois',)), lambda c, mat, t: mat == 'chaume' and c[1] > 2.4 and c[2] < GZ + .4, DG.boite(CX - .98, CX + .98, .2, 4.2, GZ - .4, GZ + .8, ('uni',))]}}
+DEGATS[3] = {1: DEGATS[2][1], 2: DEGATS[2][2] + [lambda c, mat, t: c[1] > GT - .6 and abs(c[0] - CX) < 1.2 and abs(c[2] - .25) < 1.2, DG.tuile(-4.8, CX - DX + .1, -9, 1.0, 1.6, 2.8), lambda c, mat, t: c[1] > 1.9 and c[2] < -4.2]}
+ECLATS = {1: [(1, (2.2, 2.6, -.8), 3), (1, (.3, .9, -3.2), 1), (2, (1.4, 2.7, .6), 4), (2, (2.9, 1.0, SZ - .1), 5), (2, (3.5, 1.2, -.2), 3)],
+          2: [(1, (CX + 1., 3.6, -1.0), 9), (1, (2.6, 2.6, -.8), 2), (2, (CX - .7, 3.9, -1.2), 12), (2, (CX + .8, 1.4, GZ - .1), 4), (2, (2.9, 1.0, SZ - .1), 5)]}
+ECLATS[3] = ECLATS[2][:1] + [(1, (2.6, 2.6, -.8), 7)] + ECLATS[2][2:4] + [(2, (CX, GT + .6, -.2), 14)]
+
+
+def tombe(d, m, g, n):
+    te = (.66, .58, .50) if n < 3 else APPENTIS; stalle = lambda c, mat: mat == 'bois' and 2.0 < c[1] < 3.7 and c[0] > SX0 - .5 and -2.7 < c[2] < 2.5
+    d.etat(3); poutre(m, g, (1.65, pente(-.1) - .05, -.1), (1.62, pente(-.85) - .14, -.85), .11, (1.1, .88, .62), .3)
+    if n == 1: bris(m, g, 1.9, -2.7, .7, 5, te, (.5, 1.1), (.2, .035))
+    else: bris(m, g, CX + 1.0, -3.2, .8, 8, GRANGE, (.3, .7), (.17, .035)); poutre(m, g, (CX + DX - .1, GH + .25, -1.0), (CX + DX - .55, GH + .85, -1.0), .13, (1.1, .88, .62), .35)
+    d.etat(5); d.effondre(stalle, 2.2, .25, .30 if n < 3 else .52, .25, .35); bris(m, g, 2.6, -2.5, 1.2, 8, PORTE_, (.4, 1.2), (.18, .045), .6); bris(m, g, .7, -4.2, 1.0, 5, CLOS, (.7, 1.3), (.09, .07), .4)
+    poutre(m, g, (SX1, SB - .2, 1.7), (SX1 - .1, SH - .1, -.4), .12, OS); poutre(m, g, (SX0 + .1, .2, -1.2), (2.2, 1.2, .9), .15, OS); m.t = FOIN2; botte(m, 2.0, .15, -.4, .7, g)
+    if n == 1: gravats(m, g, -3.0, -.2, .9, 9); return
+    d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > GH - .4 and c[1] < GT and CX + .05 < c[0] < CX + DX + .5 and -2.8 < c[2] < .8, (CX + DX, GH, 0), (0, .1, 1), .90, (.35, -GH + .22, -2.35), aussi=lambda p: (p[0], max(.07, p[1] * .7) + .05 * math.sin(p[0] * 5 + p[2] * 4), p[2]), dos=False, trous=.36)
+    d.effondre(lambda c, mat: mat == 'bois' and c[1] > GH - .4 and CX - DX - .5 < c[0] < CX and -2.8 < c[2] < .8, GH, .12, .55, .28, .35); bris(m, g, CX + .3, -3.6, 1.3, 9, tuple(MUR_), (.6, 1.8), (.2, .045), .6); botte(m, CX - .5, 0, -3.5, .5, g); botte_ = None
+    poutre(m, g, (CX, GT - .15, 1.2), (CX, GT - .22, -.2), .16, OS, .5); poutre(m, g, (CX - DX, GH, -.6), (CX - .7, 1.0, -1.2), .15, OS); poutre(m, g, (CX + DX, GH, -1.8), (CX + .75, GH + .75, -1.8), .14, OS)
+
+
 if __name__ == '__main__':
-    fabriquer('ecurie', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), {n: (*monde(SITE, *TROU[n][:3]), TROU[n][3]) for n in TROU}); print('trou', {n: (*monde(SITE, *TROU[n][:3]), TROU[n][3]) for n in TROU})
+    fabriquer('ecurie', SITE, [int(a) for a in sys.argv[1:]] or [0, 1, 2, 3], lambda m, g, n: ruine(m, g) if n == 0 else niveau(m, g, n), {n: (*monde(SITE, *TROU[n][:3]), TROU[n][3]) for n in TROU}, (DEGATS, tombe, ECLATS)); print('trou', {n: (*monde(SITE, *TROU[n][:3]), TROU[n][3]) for n in TROU})
