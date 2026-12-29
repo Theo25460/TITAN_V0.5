@@ -1,0 +1,650 @@
+"""Isaure, les finitions de temps_reel.py qui n'ont pas besoin d'une nouvelle cuisson : cheveux en nappes, col et poignets cousus, taille nette, étoffe moins gonflée, peau qui a vécu dehors."""
+import math
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
+from scipy.spatial import cKDTree
+
+import temps_reel as TR
+
+TAU = math.tau
+CAPE, GILET, TEE, PANTALON, CEINTURE = range(5)
+i_ = TR.NOMS.index
+
+
+def pieces(d):
+    return np.r_[0, np.cumsum(np.diff(d['corps_I']) < 0)]
+
+
+def lisse(a, b, x):
+    q = np.clip((x - a) / (b - a), 0, 1)
+    return q * q * (3 - 2 * q)
+
+
+# ------------------------------------------------------------------ étoffe
+def amincir(d, TB):
+    """Le pantalon et les manches bouffaient : chaque point se rapproche de l'os qu'il habille."""
+    P, V, W = pieces(d), d['corps_V'], d['corps_W']
+    for k in 'LR':
+        for piece, os_, bout, q in ((PANTALON, 'thigh', 'shin', .13), (PANTALON, 'shin', 'foot', .13), (TEE, 'upper_arm', 'forearm', .15), (TEE, 'upper_arm_twist', 'forearm', .15), (TEE, 'forearm', 'hand', .20), (TEE, 'forearm_twist', 'hand', .20)):
+            s = P == piece
+            a, b = TB[i_(f'{os_.replace("_twist", "")}_{k}')], TB[i_(f'{bout}_{k}')]
+            u = b - a
+            t = np.clip((V[s] - a) @ u / (u @ u), 0, 1.1)
+            V[s] += (a + t[:, None] * u - V[s]) * (q * W[s, i_(f'{os_}_{k}')])[:, None]
+
+
+def dehors(V, Vp, Fp, marge, tours=3):
+    """Pousse les points V hors de la surface Vp, à marge près."""
+    import bpy  # noqa: F401
+    from mathutils.bvhtree import BVHTree
+    B = BVHTree.FromPolygons(Vp.tolist(), Fp.tolist())
+    N = TR.normales(Vp, Fp)
+    V = V.copy()
+    for _ in range(tours):
+        for i, q in enumerate(V):
+            p, _, f, e = B.find_nearest(q, .05)
+            if p is None:
+                continue
+            p = np.array(p)
+            n = N[Fp[f]].mean(0)
+            n /= np.linalg.norm(n) + 1e-9
+            m = (q - p) @ n
+            if m < marge:
+                V[i] += n * (marge - m) * .8
+    return V
+
+
+def accorder(M, V, cand, base, X, tours=14):
+    """Pour chaque point, le candidat qui garde avec ses voisins les distances de la pièce d'origine X : dans un pli, le plus proche est souvent celui de l'autre bord."""
+    cur = cand[np.arange(len(V)), base.argmin(1)]
+    vo = [M.indices[M.indptr[i]:M.indptr[i + 1]] for i in range(len(V))]
+    for _ in range(tours):
+        ch = 0
+        for i, v in enumerate(vo):
+            r = np.linalg.norm(X[cand[i]][:, None] - X[cur[v]][None], axis=2)
+            n = cand[i][(base[i] + np.minimum(np.abs(r - np.linalg.norm(V[i] - V[v], axis=1)), .06).mean(1)).argmin()]
+            ch += n != cur[i]
+            cur[i] = n
+        if not ch:
+            break
+    return cur
+
+
+def voisins(d, piece):
+    """(points de la pièce, numéros soudés, matrice de moyenne entre voisins)."""
+    from scipy.sparse import coo_matrix, diags
+    P, F, V = pieces(d), d['corps_F'], d['corps_V']
+    k = np.flatnonzero(P == piece)
+    _, inv = np.unique(np.round(V[k] * 1e5).astype(int), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    f = inv[F[(P[F] == piece).all(1)] - k[0]]
+    i, j = np.concatenate([f[:, 0], f[:, 1], f[:, 2], f[:, 1], f[:, 2], f[:, 0]]), np.concatenate([f[:, 1], f[:, 2], f[:, 0], f[:, 0], f[:, 1], f[:, 2]])
+    n = inv.max() + 1
+    M = coo_matrix((np.ones(len(i)), (i, j)), (n, n)).tocsr()
+    M.data[:] = 1
+    return k, inv, diags(1 / np.maximum(np.asarray(M.sum(1)).ravel(), 1)) @ M
+
+
+def fermer(suit, X, bon):
+    """Referme les trous dont bon(boucle) veut bien : suit = {point: [suivants]} le long des bords."""
+    neuf, faits = [], 0
+    while suit:
+        d0 = next(iter(suit))
+        b, x = [d0], suit[d0].pop()
+        while x != d0 and len(b) < 400:
+            b.append(x)
+            if not suit.get(x):
+                break
+            x = suit[x].pop()
+        suit = {q: w for q, w in suit.items() if w}
+        if x == d0 and bon(b):
+            faits += 1
+            while len(b) > 2:                                                  # l'oreille la plus courte d'abord
+                q = min(range(len(b)), key=lambda q: np.linalg.norm(X[b[q - 1]] - X[b[(q + 1) % len(b)]]))
+                neuf.append([b[q - 1], b[q], b[(q + 1) % len(b)]])
+                b.pop(q)
+    return neuf, faits
+
+
+def reboucher(d):
+    """Le pantalon avait été ouvert là où le gilet et les bottes le cachaient, assise : debout, on voyait au travers."""
+    P, F, V = pieces(d), d['corps_F'], d['corps_V']
+    k, inv, _ = voisins(d, PANTALON)
+    f = inv[F[(P[F] == PANTALON).all(1)] - k[0]]
+    a = np.unique(inv, return_index=True)[1]
+    cle = {(x, y) for x, y in np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).tolist()}
+    suit = {}
+    for x, y in cle:
+        if (y, x) not in cle:
+            suit.setdefault(y, []).append(x)
+    X = V[k][a]
+    tour = lambda b: sum(np.linalg.norm(X[b[q - 1]] - X[b[q]]) for q in range(len(b)))
+    vus = []
+
+    def bon(b):
+        m = X[b].mean(0)
+        g = np.ptp(X[b][:, 0])
+        vus.append((len(b), round(tour(b), 2), m.round(2).tolist()))
+        return m[2] > .26 and not (g > .24)                                    # ni la taille, ni les chevilles
+    neuf, n = fermer(suit, X, bon)
+    print('pantalon :', n, 'trous refermés sur', vus)
+    if neuf:
+        d['corps_F'] = np.concatenate([F, k[a[np.array(neuf)]]])
+
+
+def assouplir(d):
+    """La cape était pincée à la taille : ses poids passent en douceur d'un os à l'autre."""
+    k, inv, M = voisins(d, CAPE)
+    n = M.shape[0]
+    W, z = np.zeros((n, d['corps_W'].shape[1])), np.zeros(n)
+    W[inv], z[inv] = d['corps_W'][k], d['corps_V'][k, 2]
+    m = lisse(1.02, .88, z)[:, None]
+    for _ in range(14):
+        W = W * (1 - m * .6) + (M @ W) * (m * .6)
+    d['corps_W'][k] = (W / W.sum(1, keepdims=True))[inv]
+
+
+def taille(d, V=None):
+    """Sous la ceinture : le gilet passe par-dessus le pantalon."""
+    P, F = pieces(d), d['corps_F']
+    bind = V is None
+    V = d['corps_V'] if bind else V
+    g, p = np.flatnonzero(P == GILET), np.flatnonzero(P == PANTALON)
+    Fp = F[(P[F] == PANTALON).all(1)] - p[0]
+    zc = d['corps_V'][P == CEINTURE][:, 2].mean()
+    if bind:
+        q, cc = V[p], V[P == CEINTURE].mean(0)
+        d['pantalon_sans'] = q.copy()
+        _, inv = np.unique(np.round(q * 1e5).astype(int), axis=0, return_inverse=True)
+        f = inv.ravel()[Fp]
+        E = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+        e, n_ = np.unique(E, axis=0, return_counts=True)
+        b = np.isin(inv.ravel(), e[n_ == 1]) & (q[:, 2] > .46)
+        e, j = cKDTree(q[b]).query(q)
+        k = lisse(.060, 0, e)
+        V[p, 2] += k * np.maximum(zc + .006 - q[b][j, 2], 0)
+        V[p, :2] += (k * .10)[:, None] * (cc - V[p])[:, :2]
+    g = g[d['corps_V'][g, 2] < zc + .01]
+    n = TR.normales(V[p], Fp)
+    c = V[p].mean(0)
+    if ((V[p] - c) * n).sum() < 0:
+        Fp = Fp[:, ::-1]
+    V[g] = dehors(V[g], V[p], Fp, .007)
+    return V
+
+
+def carre_libre(d, piece, w, h, n=512):
+    """Un rectangle de la texture entièrement couvert par une étoffe : on y prend le lin du col et des poignets."""
+    from PIL import Image, ImageDraw
+    P, F, U = pieces(d), d['corps_F'], d['corps_U']
+    im = Image.new('L', (n, n), 0)
+    dr = ImageDraw.Draw(im)
+    for f in F[(P[F] == piece).all(1)]:
+        dr.polygon([(U[k, 0] * n, (1 - U[k, 1]) * n) for k in f], fill=1)
+    M = np.asarray(im, float)
+    c = np.asarray(TR.grandir(d['corps_c'][::4, ::4], n)).mean(2)
+    S = np.pad(M.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    a, b = int(w * n), int(h * n)
+    R = S[b:, a:] - S[:-b, a:] - S[b:, :-a] + S[:-b, :-a]
+    v = gaussian_filter(c, 6)
+    et = np.abs(c - v).cumsum(0).cumsum(1)
+    et = np.pad(et, ((1, 0), (1, 0)))
+    E = et[b:, a:] - et[:-b, a:] - et[b:, :-a] + et[:-b, :-a]
+    E = np.where(R >= R.max() - .5, E, 1e9)
+    y, x = np.unravel_index(E.argmin(), E.shape)
+    return (x / n, 1 - (y + b) / n, w, h), float(R.max() / a / b)
+
+
+def rayon(V, a, u, x, y, th, h, dh, q, defaut):
+    """Le rayon d'une pièce autour d'un axe, à la hauteur h, pour chaque angle."""
+    r = V - a
+    z = r @ u
+    s = np.abs(z - h) < dh
+    r = r[s]
+    A, R = np.arctan2(r @ y, r @ x), np.hypot(r @ x, r @ y)
+    s = R < .16
+    A, R = A[s], R[s]
+    out = np.full(len(th), np.nan)
+    for i, t in enumerate(th):
+        m = np.abs((A - t + math.pi) % TAU - math.pi) < .30
+        if m.any():
+            out[i] = np.quantile(R[m], q)
+    ok = np.isfinite(out)
+    if not ok.any():
+        return np.full(len(th), defaut)
+    k = np.arange(len(th))
+    out = np.interp(k, np.r_[k[ok] - len(th), k[ok], k[ok] + len(th)], np.r_[out[ok], out[ok], out[ok]])
+    return gaussian_filter1d(out, 1.0, mode='wrap')
+
+
+def bande(a, u, x, y, th, profil, z0, W_, d, sens=1):
+    """Un anneau d'étoffe : profil = [(rayon par angle, hauteur par angle)]. Rend V, F, U, W."""
+    n, m = len(profil), len(th)
+    V = np.stack([a + u * np.asarray(h)[..., None] + (x * np.cos(th)[:, None] + y * np.sin(th)[:, None]) * r[:, None] for r, h in profil])
+    V = np.concatenate([V, V[:, :1]], 1)
+    lg = np.linalg.norm(np.diff(V[0], axis=0), axis=1)
+    s = np.r_[0, np.cumsum(lg)]
+    s = (s / s[-1] * 4) % 2
+    s = np.where(s > 1, 2 - s, s)
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V.mean(1), axis=0), axis=1) + .002)]
+    t = t / t[-1]
+    U = np.stack(np.broadcast_arrays(z0[0] + z0[2] * (.03 + .94 * s)[None], z0[1] + z0[3] * (.05 + .9 * t)[:, None]), -1).reshape(-1, 2)
+    l = m + 1
+    F = np.array([[i * l + j, i * l + j + 1, (i + 1) * l + j + 1, i * l + j, (i + 1) * l + j + 1, (i + 1) * l + j] for i in range(n - 1) for j in range(m)]).reshape(-1, 3)
+    V = V.reshape(-1, 3)
+    N = TR.normales(V, F)
+    k = slice(0, l)
+    if (N[k] * (V[k] - a - u * ((V[k] - a) @ u)[:, None])).sum() < 0:
+        F = F[:, ::-1]
+    return V, F, U, W_(V)
+
+
+def coudre(d, LB, TB):
+    """Le col droit et les deux poignets, à la place des bords déchiquetés."""
+    P, V, F, W = pieces(d), d['corps_V'], d['corps_F'], d['corps_W']
+    for w in (.07, .06, .05, .042, .036):
+        lin, plein = carre_libre(d, TEE, w, w * .42)
+        if plein > .999:
+            break
+    th = np.linspace(0, TAU, 21)[:-1]
+    tee = V[P == TEE]
+    peau = d['tete_V']
+    AJ, oter = [], np.zeros(len(F), bool)
+    ft = (P[F] == TEE).all(1)
+    voisin = cKDTree(peau)
+
+    def poids(corr):
+        def f(Q):
+            e, j = voisin.query(Q, 6)
+            w = 1 / (e + 2e-3)
+            w /= w.sum(1, keepdims=True)
+            return np.einsum('vk,vkj->vj', w, d['tete_W'][j]) if corr is None else corr(Q)
+        return f
+    # le col
+    a, b = TB[i_('neck')], TB[i_('head')]
+    u = (b - a) / np.linalg.norm(b - a)
+    x = np.cross([0, 1., 0], u); x /= np.linalg.norm(x)
+    y = np.cross(u, x)                                                         # y : vers l'arrière ; le devant est à -90 degrés
+    lg = np.linalg.norm(b - a)
+    fr = np.exp(-(((th + math.pi / 2 + math.pi) % TAU - math.pi) / .55) ** 2)  # 1 devant
+    z1 = lg * .42 - .012 * fr
+    z0 = lg * .10 - .030 * fr
+    cou = np.stack([rayon(peau, a, u, x, y, th, h, .012, .9, .055) for h in (lg * .05, lg * .25, lg * .42)])
+    rb, rm, rh = cou[0], cou[1] + .003 * fr, cou[2] + .0075 * fr
+    base = np.maximum(rayon(tee, a, u, x, y, th, float(z0.mean()), .014, .6, .07), rb + .006)
+    base = np.minimum(base, rb + .022)
+    print('cou', rh.round(3)[::5], 'chemise', base.round(3)[::5], 'longueur', round(lg, 3))
+    zc = lambda Q: np.interp((np.arctan2((Q - a) @ y, (Q - a) @ x)) % TAU, np.r_[th, TAU], np.r_[z0, z0[:1]])
+    AJ.append(bande(a, u, x, y, th, [(base + .0065, z0 - .016), (base + .0045, z0 - .002), (rm + .0085, (z0 + z1) / 2), (rh + .0070, z1), (rh + .0050, z1 + .0018), (rh + .0025, z1), (rh + .0008, z1 - .016)], lin, poids(None), d))
+    z = (V[F].mean(1) - a) @ u
+    oter |= ft & (z > zc(V[F].mean(1)) + .003) & (np.linalg.norm(np.cross(V[F].mean(1) - a, u), axis=1) < .13)
+    s = np.flatnonzero((P == TEE) & (((V - a) @ u) > zc(V) - .014) & (np.linalg.norm(np.cross(V - a, u), axis=1) < .11))      # l'encolure passe sous le col
+    q = V[s] - a
+    h = q @ u
+    ra = q - h[:, None] * u
+    R = np.linalg.norm(ra, axis=1)
+    but = np.interp(np.arctan2(q @ y, q @ x) % TAU, np.r_[th, TAU], np.r_[base, base[:1]]) + .001
+    V[s] = a + h[:, None] * u + ra / R[:, None] * np.minimum(R, but)[:, None]
+    q = peau - a                                                               # et la peau passe sous la chemise
+    h = q @ u
+    ra = q - h[:, None] * u
+    R = np.linalg.norm(ra, axis=1)
+    m = lisse(.010, -.012, h - zc(peau)) * (R < .20) * (d['tete_W'][:, [i_('hand_L'), i_('hand_R'), i_('forearm_twist_L'), i_('forearm_twist_R'), i_('forearm_L'), i_('forearm_R')]].sum(1) < .01)
+    peau -= ra / np.maximum(R, 1e-6)[:, None] * (m * np.minimum(.012, R * .4))[:, None]
+    # les poignets
+    for k in 'LR':
+        av = [i_(f'forearm_{k}'), i_(f'forearm_twist_{k}')]
+        b, u = TB[i_(f'hand_{k}')], TB[i_(f'hand_{k}')] - TB[av[1]]
+        lg = np.linalg.norm(b - TB[av[0]])
+        u /= np.linalg.norm(u)
+        a = b - u * lg
+        x = np.cross(u, [0, 0, 1.]); x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        main = peau[d['tete_W'][:, [i_(f'hand_{k}'), *av]].sum(1) > .5]
+        bras = tee[W[P == TEE][:, av].sum(1) > .5]
+        r1 = np.minimum(rayon(main, a, u, x, y, th, lg * .93, .012, .75, .028), .034)
+        r0 = rayon(bras, a, u, x, y, th, lg * .80, .016, .6, .045)
+        r0 = np.clip(r0, r1 + .006, r1 + .020)
+        o = np.ones(len(th))
+        fo = lambda Q: np.eye(len(TR.NOMS), dtype=np.float32)[np.full(len(Q), av[1])]
+        AJ.append(bande(a, u, x, y, th, [(r0 + .001, o * lg * .765), (r0 + .0055, o * lg * .790), (r1 * .5 + r0 * .5 + .0055, o * lg * .86), (r1 + .0070, o * lg * .925), (r1 + .0072, o * lg * .975), (r1 + .0055, o * (lg * .975 + .0016)), (r1 + .0032, o * lg * .970), (r1 + .0002, o * lg * .90)], lin, fo, d))
+        z = (V[F].mean(1) - a) @ u
+        pr = W[F].mean(1)[:, [i_(f'hand_{k}'), *av]].sum(1) > .4
+        oter |= ft & pr & (z > lg * .84)
+        s = np.flatnonzero((P == TEE) & (W[:, av].sum(1) > .5) & ((V - a) @ u > lg * .74))
+        q = V[s] - a
+        h = q @ u
+        ra = q - h[:, None] * u
+        R = np.linalg.norm(ra, axis=1)
+        but = np.interp(np.arctan2(q @ y, q @ x) % TAU, np.r_[th, TAU], np.r_[r0, r0[:1]]) + .0015
+        V[s] = a + h[:, None] * u + ra / R[:, None] * np.minimum(R, but + .03 * lisse(lg * .79, lg * .74, h))[:, None]
+        d.setdefault('bracelets', []).append((k, a, u, lg))
+    # plus de chemise sous la ceinture
+    zc_ = V[P == CEINTURE][:, 2].mean()
+    c = V[F].mean(1)
+    bras = W[F].mean(1)[:, [i_(f'{q}_{k}') for q in ('upper_arm', 'upper_arm_twist', 'forearm', 'forearm_twist', 'hand') for k in 'LR']].sum(1)
+    oter |= ft & (c[:, 2] < zc_ - .004) & (bras < .3)
+    print('chemise :', int(oter.sum()), 'triangles retirés')
+    b, V_, F_, U_, W_ = len(V), [V], [F[~oter]], [d['corps_U']], [W]
+    I_ = [d['corps_I']]
+    for v, f, uv, w in AJ:
+        V_.append(v); F_.append(f + b); U_.append(uv); W_.append(w.astype(np.float32))
+        I_.append(np.arange(len(v)))
+        b += len(v)
+    d['corps_V'], d['corps_F'], d['corps_U'], d['corps_W'], d['corps_I'] = np.concatenate(V_), np.concatenate(F_), np.concatenate(U_), np.concatenate(W_), np.concatenate(I_)
+
+
+# ------------------------------------------------------------------ mains et bouche
+def mains(d, c):
+    """Doigts repliés, la peau d'un doigt touche celle du voisin : l'allègement avait pris le mauvais. Chaque point retrouve sa place dans le corps d'origine, celle qui garde les distances."""
+    import isaure_corps as I
+    from corps import X, rot
+    p, _ = I.posture(c, 1, 0)
+    p['tete'] = rot(X, 4)
+    c.poser(p)
+    P = c.peau()
+    Wm = TR._poids(c) @ TR.reunir(c.os)
+    noms = [i for i, k in enumerate(TR.NOMS) if k.startswith(('hand', 'thumb', 'index', 'fingers', 'ring', 'pinky', 'forearm'))]
+    Fc = np.array([[f[0], f[i], f[i + 1]] for f, g in zip(c.F, c.G) if g == 'body' for i in range(1, len(f) - 1)])
+    Nc = TR.normales(P, Fc)
+    cor = np.zeros(len(c.V), bool)
+    cor[np.unique(Fc)] = True
+    ids = np.flatnonzero(cor & (Wm[:, noms].sum(1) > .5))
+    ar = cKDTree(P[ids])
+    k = np.flatnonzero(d['tete_W'][:, noms].sum(1) > .5)
+    V, F = d['tete_V'], d['tete_F']
+    _, a, inv = np.unique(np.round(V[k] * 2e5).astype(int), axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel()
+    rg = np.full(len(V), -1)
+    rg[k] = inv
+    Q, N = V[k][a], TR.normales(V, F)[k]
+    Nq = np.zeros_like(Q)
+    np.add.at(Nq, inv, N)
+    Nq /= np.linalg.norm(Nq, axis=1, keepdims=True) + 1e-9
+    e, j = ar.query(Q, 32)
+    j = ids[j]
+    so = np.einsum('vka,va->vk', Nc[j], Nq)
+    base = e * 1.5 + .010 * np.clip(.5 - so, 0, 1)
+    cur = j[np.arange(len(Q)), base.argmin(1)]
+    f = rg[F]
+    f = f[(f >= 0).all(1)]
+    vo = [set() for _ in Q]
+    for x in f:
+        for u in range(3):
+            vo[x[u]] |= {x[(u + 1) % 3], x[(u + 2) % 3]} - {x[u]}
+    vo = [np.array(sorted(v), int) for v in vo]
+    ch = 0
+    for tour in range(12):
+        ch = 0
+        for i, v in enumerate(vo):
+            if not len(v):
+                continue
+            r = np.linalg.norm(c.V[j[i]][:, None] - c.V[cur[v]][None], axis=2)
+            b = np.linalg.norm(Q[i] - Q[v], axis=1)
+            n = j[i][(base[i] + np.minimum(np.abs(r - b), .03).mean(1)).argmin()]
+            ch += n != cur[i]
+            cur[i] = n
+        if not ch:
+            break
+    av = d['tete_W'][k].argmax(1)
+    Wf = Wm[cur]
+    for _ in range(2):
+        Wf = np.stack([Wf[i] * .6 + Wf[v].mean(0) * .4 if len(v) else Wf[i] for i, v in enumerate(vo)])
+    Wf = Wf[inv]
+    d['tete_W'][k] = Wf
+    # la forme de la main ouverte, posée par les mêmes os que dans le jeu : rouverte, elle est intacte
+    Jq, Wq = TR.quatre(Wf)
+    T0 = np.array([np.zeros(3) if r_[2] is None else c.tete[r_[2]] for r_ in TR.TABLE])
+    x = c.V[cur[inv]]
+    nr = TR.normales(c.V, Fc)[cur[inv]]
+    V[k] = np.einsum('vk,vka->va', Wq, np.einsum('vkab,vkb->vka', d['LB'][Jq], x[:, None] - T0[Jq]) + d['TB'][Jq])
+    nb = np.einsum('vk,vka->va', Wq, np.einsum('vkab,vb->vka', d['LB'][Jq], nr))
+    d['mains_N'] = (k, nb / (np.linalg.norm(nb, axis=1, keepdims=True) + 1e-9))
+    print('mains :', len(Q), 'points,', int((d['tete_W'][k].argmax(1) != av).sum()), 'rattachés à un autre os,', tour + 1, 'tours')
+    d['est_main'] = np.isin(np.arange(len(V)), k)
+    # la peau posée contre la cuisse avait été retirée : on referme
+    f = rg[F]
+    f = f[(f >= 0).all(1)]
+    E = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    cle = {(x, y) for x, y in E.tolist()}
+    suit = {}
+    for x, y in cle:
+        if (y, x) not in cle:
+            suit.setdefault(y, []).append(x)
+    neuf, faits = fermer(suit, c.V[cur], lambda b: 3 <= len(b) <= 26)
+    neuf = [[k[a[q]] for q in t] for t in neuf]
+    if neuf:
+        d['tete_F'] = np.concatenate([F, np.array(neuf)])
+    print('mains : trous refermés', faits, 'par', len(neuf), 'triangles')
+
+
+def bouche(d, Lh, Th):
+    """Retire le fond de bouche mal fermé : les dents étaient derrière."""
+    V, F, U = (d['tete_V'] - Th) @ Lh, d['tete_F'], d['tete_U']
+    a = d['tete_a'][..., 0]
+    n = len(a)
+    m = V[F].mean(1)
+    q = np.clip((U[F].mean(1) * [n, n]).astype(int), 0, n - 1)
+    ao = np.stack([a[n - 1 - np.clip((U[F[:, i]][:, 1] * n).astype(int), 0, n - 1), np.clip((U[F[:, i]][:, 0] * n).astype(int), 0, n - 1)] for i in range(3)]).mean(0) * .5 + a[n - 1 - q[:, 1], q[:, 0]] * .5
+    x = (np.abs(m[:, 0]) < .0285) & (m[:, 1] > -.1475) & (m[:, 1] < -.05) & (np.abs(m[:, 2] - 1.487) < .032) & (ao < .05)
+    d['tete_F'] = F[~x]
+    print('fond de bouche :', int(x.sum()), 'triangles retirés')
+
+
+def fond():
+    """Une poche sombre derrière les dents, ouverte vers l'avant : (V, F) dans le repère de la tête."""
+    a, b = np.meshgrid(np.linspace(0, TAU, 13), np.linspace(.0, .5 * math.pi, 5), indexing='ij')
+    V = np.stack([.0265 * np.cos(b) * np.cos(a), -.132 + .060 * np.sin(b), 1.486 + .0205 * np.cos(b) * np.sin(a)], -1).reshape(-1, 3)
+    F = np.array([[i * 5 + j, i * 5 + j + 1, (i + 1) * 5 + j + 1, i * 5 + j, (i + 1) * 5 + j + 1, (i + 1) * 5 + j] for i in range(12) for j in range(4)]).reshape(-1, 3)
+    N = TR.normales(V, F)
+    return V, F if (N * (V - [0, -.12, 1.486])).sum() < 0 else F[:, ::-1]
+
+
+# ------------------------------------------------------------------ peau
+def places(V, F, U, n):
+    """Pour chaque point de la texture, l'endroit de la peau qu'il couvre."""
+    R = np.full((n, n, 3), np.nan, np.float32)
+    P = U[F] * [n, n]
+    P[..., 1] = n - P[..., 1]
+    for p, q in zip(P, V[F]):
+        x0, y0 = np.maximum(np.floor(p.min(0)).astype(int) - 1, 0)
+        x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int) + 2, n)
+        yy, xx = np.mgrid[y0:y1, x0:x1] + .5
+        (ax, ay), (bx, by), (cx, cy) = p
+        D = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(D) < 1e-9:
+            continue
+        a = ((by - cy) * (xx - cx) + (cx - bx) * (yy - cy)) / D
+        b = ((cy - ay) * (xx - cx) + (ax - cx) * (yy - cy)) / D
+        c = 1 - a - b
+        k = (a > -.08) & (b > -.08) & (c > -.08)
+        R[y0:y1, x0:x1][k] = (a[..., None] * q[0] + b[..., None] * q[1] + c[..., None] * q[2])[k]
+    return R
+
+
+def peindre(lin, nor, rug, R, oeil, racines):
+    """R : places des points dans le repère de la tête. Joues et nez rougis par le froid, cernes, rides, grain, et le cuir chevelu sous les cheveux."""
+    n = len(lin)
+    ok = np.isfinite(R[..., 0]) & (R[..., 2] > oeil[2] - .13)
+    X, Y, Z = (np.where(ok, R[..., i], 9.) for i in range(3))
+    ax, z = np.abs(X), Z - oeil[2]
+    av = lisse(.05, .02, Y - oeil[1]) * ok
+    r = np.random.default_rng(4)
+    br = lambda s: (lambda b: b / b.std())(gaussian_filter(r.normal(0, 1, (n, n)), s))
+    g = lambda dx, dz, sx, sz: np.exp(-(dx / sx) ** 2 - (dz / sz) ** 2) * av
+    teinte = lambda m, k: lin.__imul__(1 - m[..., None] * (1 - np.array(k)))
+    rou = (.85 * g(ax - .038, z + .032, .019, .016) + .8 * g(X, z + .030, .013, .012) + .35 * g(X, z + .100, .018, .012) + .25 * g(X, z - .040, .035, .014)) * np.clip(.85 + .22 * br(n / 170) + .10 * br(n / 600), .3, 1.4)
+    teinte(np.clip(rou, 0, 1), (1.10, .74, .68))
+    cer = g(ax - .027 - .003 * (z + .012) / .01, z + .0145, .0135, .0050) + .6 * g(ax - .0145, z + .0060, .0050, .0070)
+    teinte(np.clip(cer, 0, 1), (.70, .60, .66))
+    teinte(np.clip(.7 * g(ax - .029, z - .0095, .015, .0042), 0, 1), (.80, .66, .62))
+    lin *= (1 + .045 * br(n / 60) + .035 * br(n / 380))[..., None]
+    # rides : la distance à quelques courbes, en creux
+    rides = np.zeros((n, n))
+
+    def ride(e, larg, prof, masque):
+        nonlocal rides
+        rides = rides + prof * np.exp(-(e / larg) ** 2) * masque * av
+    vx = np.where(X < 5, X, 0)
+    for i, (h, p) in enumerate(((.0385, .55), (.0465, .8), (.0545, .6))):
+        ride(z - h - .0030 * np.sin(vx * 60 + i) - .0016 * np.sin(vx * 170 + 2 * i) + 6 * vx ** 2, .0011, p, lisse(.036, .020, ax) * (.6 + .4 * np.sin(vx * 210 + i * 2)))
+    for s_, p in ((1, .7), (-1, .5)):
+        ride(vx - s_ * (.0060 + .10 * (z - .018)), .0010, p, lisse(.004, .012, z) * lisse(.032, .022, z))
+    cx, cz = ax - .0455, z + .0005                                             # le coin de l'œil
+    an, ra = np.arctan2(cz, cx), np.hypot(cx, cz)
+    for a_, p in ((.55, .6), (.16, .8), (-.24, .8), (-.62, .6)):
+        ride((an - a_ - 6 * ra * np.sign(a_)) * ra, .00085, p, lisse(.002, .005, ra) * lisse(.021, .010, ra) * (np.abs(an - a_) < .5))
+    t = np.clip((-.026 - z) / .032, 0, 1)                                      # du nez au coin de la bouche
+    ride(ax - (.0175 + .0125 * t ** .8), .0016, .9, lisse(-.024, -.030, z) * lisse(-.062, -.054, z))
+    ride(ax - (.0265 + .002 * np.clip((-.062 - z) / .02, 0, 1)), .0013, .45, lisse(-.060, -.065, z) * lisse(-.084, -.076, z))
+    for h, p in ((-.0180, .7), (-.0225, .5)):                                  # sous les yeux
+        ride(z - h - 14 * (ax - .029) ** 2, .0009, p, lisse(.013, .019, ax) * lisse(.045, .038, ax))
+    lin *= (1 - .20 * np.clip(rides, 0, 1))[..., None]
+    grain = -.07 * np.abs(br(1.1)) * av - .045 * br(2.4) * av
+    h = grain - 2.6 * gaussian_filter(rides, .8)
+    gy, gx = np.gradient(h)
+    v = nor * 2 - 1
+    v[..., 0] -= gx * .55 * ok
+    v[..., 1] += gy * .55 * ok
+    v /= np.linalg.norm(v, axis=2, keepdims=True)
+    nor[:] = v * .5 + .5
+    rug[:] = np.clip(rug + .08 * av - .10 * g(X, z + .02, .012, .03) - .06 * g(X, z - .045, .03, .012) + .03 * br(3) * av, .3, .9)
+    # le cuir chevelu prend la couleur des racines
+    k = np.flatnonzero(ok.ravel() & (z.ravel() > -.09))
+    e = np.full(n * n, 9.)
+    e[k] = cKDTree(racines).query(R.reshape(-1, 3)[k])[0]
+    m = lisse(.0055, .0015, e.reshape(n, n)) * .85
+    lin *= (1 - m)[..., None]
+    lin += TR.BRUN * .8 * m[..., None]
+
+
+def dents(n, ivoire, haut):
+    """Une rangée de dents : le bord en bas si haut, la gencive de l'autre côté, un peu usées, jamais d'un blanc égal."""
+    r = np.random.default_rng(6 if haut else 7)
+    l = np.array([.8, .8, .85, .9, .95, .95, .9, .9, 1.0, .9, 1.25 if haut else .8] * 1)
+    l = np.r_[l, l[::-1]] * r.uniform(.94, 1.06, 22)
+    b = np.r_[0, np.cumsum(l)] / l.sum() * n
+    y, x = np.mgrid[0:n, 0:n] + .5
+    k = np.clip(np.searchsorted(b, x) - 1, 0, 21)
+    q = (x - b[k]) / (b[k + 1] - b[k])
+    v = y / n if haut else 1 - y / n                                           # 0 à la gencive, 1 au bord
+    bord = .93 + r.uniform(-.03, .03, 22)[k] - .10 * np.abs(q - .5) ** 2 * 4
+    gen = .34 + .10 * (np.abs(q - .5) * 2) ** 2
+    d = lisse(.0, .10, np.minimum(q, 1 - q)) * lisse(0, .03, bord - v)
+    c = np.array(ivoire) * (r.uniform(.82, 1.05, 22)[k] * (.62 + .38 * d) * (1 - .25 * lisse(.6, .2, v)))[..., None]
+    c = c * d[..., None] + np.array([.045, .026, .018]) * (1 - d[..., None])
+    g = lisse(gen + .03, gen - .03, v)[..., None]
+    return c * (1 - g) + np.array([.150, .040, .036]) * g * (.5 + .5 * v / .34)[..., None]
+
+
+# ------------------------------------------------------------------ cheveux
+def texture_nappe(n=1024):
+    """À gauche les quatre bandes des mèches, à droite une nappe pleine : (couleur et transparence, relief)."""
+    from PIL import Image, ImageDraw
+    m = TR.meches_carte(n // 2)
+    r = np.random.default_rng(12)
+    w, h, g = n // 2, n, 2
+    C, A = Image.new('L', (w * g, h * g), 70), Image.new('L', (w * g, h * g), 0)
+    dc, da = ImageDraw.Draw(C), ImageDraw.Draw(A)
+    for i in range(2600):
+        me = int(r.integers(0, 26))
+        x0 = (me + .5 + r.normal(0, .26)) / 26 * w * g
+        l = r.uniform(.86, 1.0) if r.random() < .8 else r.uniform(.6, .9)
+        t = np.linspace(0, l, 16)
+        cen = (me + .5) / 26 * w * g
+        ph = me * 2.4
+        x = x0 + (cen - x0) * .75 * t ** 2.2 + w * g / 26 * .55 * np.sin(t * 5 + ph) * t + r.normal(0, .8)
+        q = [(float(a), float(b * h * g)) for a, b in zip(x, t)]
+        v = int(np.clip(128 + 26 * math.sin(me * 1.9) + r.normal(0, 38), 25, 252))
+        dc.line(q, fill=v, width=3 if i % 5 else 2)
+        da.line(q, fill=255, width=5)
+        if x0 < 30 or x0 > w * g - 30:                                         # le motif se referme sur ses bords
+            s = w * g if x0 < 30 else -w * g
+            dc.line([(a + s, b) for a, b in q], fill=v, width=3)
+    c = np.asarray(C.resize((w, h), 1), float) / 128
+    a = np.asarray(A.resize((w, h), 1), float) / 255
+    y = np.linspace(0, 1, h)[:, None]
+    a = np.where(y < .62, 1, a)
+    col = TR.BRUN * (c * (.55 + .55 * lisse(0, .16, y) + .12 * np.sin(y * 7)))[..., None] ** 1.05
+    col = col * (1 + np.array([.35, .12, 0]) * lisse(.55, 1, y)[..., None])
+    N = np.zeros((n, n, 4))
+    N[..., :3] = TR.srgb(TR.BRUN)
+    N[:, :w] = np.asarray(TR.grandir(m, n))[:, ::2] if False else np.repeat(m, 2, 0)[:n, :w]
+    N[:, w:] = np.dstack([TR.srgb(col), a])
+    H = np.zeros((n, n))
+    H[:, w:] = gaussian_filter(c, (3, .8)) * 1.0
+    gy, gx = np.gradient(H)
+    v = np.dstack([-gx * 1.6, gy * .5, np.ones_like(H)])
+    v[:, w - 2:w + 2] = (0, 0, 1)
+    return N, v / np.linalg.norm(v, axis=2, keepdims=True) * .5 + .5
+
+
+def nappes(S, peau, Fpeau, xr=.0145, nu=24, nv=12):
+    """S : mèches (n, 14, 3) dans le repère de la tête, racines près de la raie. Deux nappes, une par côté : (V, N, U, F)."""
+    ct = np.array([xr, S[:, 0, 1].min() + .085, S[:, 0, 2].max() - .085])
+    V_, U_, F_, b = [], [], [], 0
+    r = np.random.default_rng(2)
+    for sg in (-1, 1):
+        k = (np.abs(S[:, 0, 0] - xr) < .013) & ((S[:, 3, 0] - xr) * sg > .004)
+        s = S[k]
+        ph = np.arctan2(s[:, 0, 2] - ct[2], -(s[:, 0, 1] - ct[1]))
+        ph = np.where(ph < -1.6, ph + TAU, ph)
+        p0, p1 = np.quantile(ph, .004), min(np.quantile(ph, .985), math.radians(172))
+        t = np.linspace(0, 1, nv) ** 1.25 * 13
+        t0 = np.minimum(t.astype(int), 12)
+        q = s[:, t0] * (1 - (t - t0))[None, :, None] + s[:, t0 + 1] * (t - t0)[None, :, None]
+        G_ = []
+        for i, c in enumerate(np.linspace(p0, p1, nu)):
+            w = np.exp(-((ph - c) / .055) ** 2)
+            w /= w.sum()
+            m = np.einsum('k,kvd->vd', w, q)
+            axe = np.array([xr * .3, ct[1] + .01, ct[2] - .02])
+            o = m - axe
+            o[:, 2] = np.maximum(o[:, 2], 0)
+            o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9
+            mo = np.linspace(0, 1, nv)
+            m = m + o * (.0045 * np.clip(mo * 6, 0, 1) + .0026 * math.sin(i * 2.1) * np.clip(mo * 3, 0, 1))[:, None]
+            m[0] = q[:, 0][np.argmin(np.abs(ph - c))] * .5 + m[0] * .5
+            G_.append(m)
+        G_ = np.array(G_)
+        q = G_.reshape(-1, 3)
+        h = q[:, 2] > ct[2] - .105
+        q[h] = dehors(q[h], peau, Fpeau, .0085, 4)
+        G_ = q.reshape(nu, nv, 3)
+        G_ = np.concatenate([G_[:1], gaussian_filter1d(G_, .9, axis=0)[1:-1], G_[-1:]])
+        for i in range(nu):                                                    # une mèche ne fait pas de coude
+            G_[i, 1:-1] = gaussian_filter1d(G_[i], .7, axis=0)[1:-1]
+        G_[:, 0] = gaussian_filter1d(G_[:, 0], 1.2, axis=0)
+        G_[:, 0, 0] = xr - sg * .0015
+        G_[:, 0, 2] += .0012
+        V_.append(G_.reshape(-1, 3))
+        lg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G_[:, nv // 2], axis=0), axis=1))]
+        u = .5 + .5 * (.02 + .96 * np.abs(((lg / .17 + .5 * (sg > 0)) % 2) - 1))
+        v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G_.mean(0), axis=0), axis=1))]
+        U_.append(np.stack(np.broadcast_arrays(u[:, None], 1 - .995 * (v / v[-1])[None]), -1).reshape(-1, 2))
+        f = np.array([[i * nv + j, i * nv + j + 1, (i + 1) * nv + j + 1, i * nv + j, (i + 1) * nv + j + 1, (i + 1) * nv + j] for i in range(nu - 1) for j in range(nv - 1)]).reshape(-1, 3)
+        N = TR.normales(V_[-1], f)
+        if (N * (V_[-1] - ct)).sum() < 0:
+            f = f[:, ::-1]
+        F_.append(f + b)
+        b += len(V_[-1])
+        for j, (dv, la, ba) in enumerate(((.0005, .013, 0), (.0035, .012, 1), (.0060, .010, 2), (.0085, .009, 3))):      # le bord du front : des cheveux de plus en plus rares
+            c = G_[0] + (G_[0] - G_[2]) / np.maximum(np.linalg.norm(G_[0] - G_[2], axis=1, keepdims=True), 1e-6) * (dv * np.clip(np.linspace(.4, 3, nv), 0, 1))[:, None]
+            c = c - (c - ct) * [[.004 * j, .004 * j, .004 * j]]
+            la_ = (G_[0] - G_[2]) / np.maximum(np.linalg.norm(G_[0] - G_[2], axis=1, keepdims=True), 1e-6)
+            Q = np.concatenate([c - la_ * la / 2, c + la_ * la / 2])
+            V_.append(Q)
+            x0 = (ba + (.04 if (j + (sg > 0)) % 2 else .96)) / 8
+            x1 = (ba + (.96 if (j + (sg > 0)) % 2 else .04)) / 8
+            vv = 1 - .985 * np.linspace(0, 1, nv)
+            U_.append(np.concatenate([np.c_[np.full(nv, x0), vv], np.c_[np.full(nv, x1), vv]]))
+            f = np.array([[i, i + 1, nv + i + 1, i, nv + i + 1, nv + i] for i in range(nv - 1)]).reshape(-1, 3)
+            N = TR.normales(Q, f)
+            if (N * (Q - ct)).sum() < 0:
+                f = f[:, ::-1]
+            F_.append(f + b)
+            b += len(Q)
+        print('nappe', sg, 'mèches', int(k.sum()), 'de', round(math.degrees(p0)), 'à', round(math.degrees(p1)), 'degrés')
+    V, F = np.concatenate(V_), np.concatenate(F_)
+    return V, TR.normales(V, F), np.concatenate(U_), F

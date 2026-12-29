@@ -26,9 +26,9 @@ def melee(J, W, A, t):
 
 
 class Debout:
-    def __init__(s, d, LB, TB):
+    def __init__(s, d, LB, TB, assise):
         s.v = v = G.Vivant('isaure', False)
-        s.LB, s.TB = LB, TB
+        s.LB, s.TB, s.sans, s.d = LB, TB, d['pantalon_sans'].astype(float), d
         s.pas = G.PAS['marcher'] / v.c.ech
         V, F = d['corps_V'].astype(float), d['corps_F']
         J, W = TR.quatre(d['corps_W'])
@@ -43,6 +43,7 @@ class Debout:
         s.formes = [('debout', s.D)]
         s.films = {}
         s.cape_qui_bouge()
+        s.cape_au_feu(d, assise)
 
     def etat(s):
         """Les os du jeu ; les yeux suivent la tête."""
@@ -65,6 +66,7 @@ class Debout:
         import isaure_vive as IV
         from communs import travail
         S0 = s.suit(s.V, L, T_)
+        s.L0, s.T0 = L, T_
         But = S0.copy()
         K_ = np.load(travail(os.environ.get('ISAURE_CAPE', 'isaure-cape-i.npz')))
         n, ca = int(K_['cols']), int(K_['cou'])
@@ -82,6 +84,7 @@ class Debout:
         d = np.load(travail('isaure-vive.npz'))
         for i, nom in ((3, 'pantalon'),):
             k = np.flatnonzero(s.P == i)
+            Vp = s.sans
             A = d['A:' + nom].astype(float)
             St = s.v.D['V:' + nom].astype(float)
             if len(A) != len(St):
@@ -89,12 +92,17 @@ class Debout:
                 continue
             import corps  # noqa: F401
             Ab = s.assis(d, nom)
-            e, j = cKDTree(Ab).query(s.V[k], 4)
-            w = 1 / (e + 1e-3) ** 2
-            w /= w.sum(1, keepdims=True)
+            import isaure_finition as Fi
+            _, inv, M = Fi.voisins(s.d, i)
+            a = np.unique(inv, return_index=True)[1]
+            e, j = cKDTree(Ab).query(Vp[a], 40)
+            j = Fi.accorder(M, Vp[a], j, e * 1.2, St)
             R, _ = melee(s.J[k], s.W[k], *matrices(L, T_, s.LB, s.TB))
-            reste = np.einsum('vab,vb->va', R, s.V[k] - (Ab[j] * w[..., None]).sum(1))
-            But[k] = (St[j] * w[..., None]).sum(1) + reste
+            reste = np.einsum('vab,vb->va', R, Vp - Ab[j][inv])
+            x = np.zeros((len(a), 3))
+            x[inv] = St[j][inv] + reste
+            x = s.deplisser(x, Vp[a], M, inv, k, d['F:' + nom] if 'F:' + nom in d else None, St, Fi)
+            But[k] = x[inv]
         # le buste : il glisse jusqu'à l'étoffe cousue debout
         tronc = s.W * np.isin(s.J, [TR.NOMS.index(q) for q in ('hips', 'spine', 'chest')])
         for i, nom in ((1, 'gilet'), (2, 'tee')):
@@ -108,7 +116,41 @@ class Debout:
             g = cKDTree(S0[k]).query(S0[k], 24)[1]                              # adouci : la couture ne casse pas
             m = (m * q[:, None])[g].mean(1)
             But[k] = S0[k] + m * (.9 if nom == 'gilet' else .75)
-        return But
+        import isaure_finition as Fi
+        return Fi.taille(s.d, But)
+
+    def deplisser(s, x, x0, M, inv, k, Fs, St, Fi):
+        """Le pli de l'aine s'ouvre : on détend la toile et on la repose sur le pantalon cousu debout, plusieurs fois."""
+        f = inv[s.F[(s.P[s.F] == Fi.PANTALON).all(1)] - k[0]]
+        E = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+        e, n = np.unique(E, axis=0, return_counts=True)
+        bord = np.isin(np.arange(len(x)), e[n == 1])
+        haut = bord & (x0[:, 2] > .46)
+        c = s.V[s.P == Fi.CEINTURE]
+        But = s.suit(s.V, s.L0, s.T0)[s.P == Fi.CEINTURE]
+        cz, cc = But[:, 2].mean(), But.mean(0)
+        # le bord du haut va se cacher sous la ceinture, chaque point de son côté
+        th = np.arctan2(*(x0[haut] - c.mean(0))[:, 1::-1].T)
+        tc = np.arctan2(*(c - c.mean(0))[:, 1::-1].T)
+        j = np.abs((th[:, None] - tc[None] + np.pi) % (2 * np.pi) - np.pi).argmin(1)
+        but = But[j].copy()
+        but[:, :2] = cc[:2] + (but[:, :2] - cc[:2]) * .93
+        but[:, 2] = cz + .004
+        m = np.clip((x[:, 2] - .60) / .10, 0, 1)[:, None]
+        fixe = bord & ~haut
+        arbre = cKDTree(St)
+        for tour in range(60):
+            x[haut] = but
+            y = x * .4 + (M @ x) * .6
+            y = np.where(fixe[:, None], x, x * (1 - m) + y * m)
+            if tour < 56:
+                d_, j_ = arbre.query(y, 6)
+                w = 1 / (d_ + .004)
+                p = (St[j_] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+                y += (p - y) * m * .35 * (~haut)[:, None] * np.clip((cz - .03 - y[:, 2:]) / .06, 0, 1)
+            x = y
+        x[haut] = but
+        return x
 
     def cou_debout(s, Gs):
         import bpy  # noqa: F401
@@ -169,6 +211,42 @@ class Debout:
             s.formes.append((f'cape_{i + 1}', D))
         s.films = {k: w / m for k, w in s.films.items()}
 
+    def cape_au_feu(s, d, c):
+        """Assise, penchée vers le feu : la cape passe par-dessus les cuisses et le dos au lieu de les laisser percer."""
+        import isaure_finition as Fi
+        c.poser(TR.posture_assise(c, {k: np.asarray(q, float) for k, q in TR.BASE.items()}))
+        L, T_ = TR.etat(c)
+        for q in 'LR':
+            i, h = TR.NOMS.index(f'eye_{q}'), TR.NOMS.index('head')
+            L[i], T_[i] = L[h], T_[h]
+        S = s.suit(s.V, L, T_)
+        k, inv, M = Fi.voisins(d, Fi.CAPE)
+        x = np.zeros((M.shape[0], 3))
+        x[inv] = S[k]
+        x0, F = x.copy(), s.F
+        obst = []
+        for piece in (Fi.PANTALON, Fi.GILET):
+            f = F[(s.P[F] == piece).all(1)]
+            a = np.unique(f)
+            rg = np.zeros(len(S), int)
+            rg[a] = np.arange(len(a))
+            obst.append((S[a], rg[f]))
+        for tour in range(6):
+            y = x
+            for V_, f in obst:
+                y = Fi.dehors(y, V_, f, .016, 1)
+            dx = y - x0
+            for _ in range(3):                                                 # le drap suit en entier, pas point par point
+                dx = np.where(np.linalg.norm(y - x0, axis=1, keepdims=True) > .004, dx * .7 + (M @ dx) * .3, M @ dx)
+            x = x0 + dx
+        D = np.zeros_like(s.V)
+        But = S.copy()
+        But[k] = x[inv]
+        D[k] = s.inverse(But, L, T_)[k]
+        e = np.linalg.norm(x - x0, axis=1)
+        print('cape au feu : déplacée de', round(float(e.max()) * 1000), 'mm au plus,', int((e > .004).sum()), 'points')
+        s.formes.append(('cape_feu', D))
+
     def corps_formes(s):
         n0 = TR.normales(s.V, s.F)
         return [(n, D, TR.normales(s.V + D, s.F) - n0) for n, D in s.formes]
@@ -196,7 +274,7 @@ class Debout:
                 T_ = T_ - [0, 0, v.sol]
                 a = TAU * t
                 s.visage(L, T_, (2, 2 * math.sin(a)) if nom == 'marche' else (2 * math.sin(a + 1), 5 * math.sin(a - .3)))
-                R.append((L, T_, [1.] + (s.films[nom][i % n]).tolist(), F(cligne=max(.12, cl[i]), sourire=.06)))
+                R.append((L, T_, [1.] + (s.films[nom][i % n]).tolist() + [0.], F(cligne=max(.12, cl[i]), sourire=.06)))
         else:
             n = 60
             tt = np.arange(n + 1) / 30
@@ -204,7 +282,7 @@ class Debout:
             for i in range(n + 1):
                 L, T_, q = s.leve(tt[i])
                 k = G.lisse((tt[i] - 1.45) / .55)
-                R.append((L, T_, [q] + (s.films['debout_repos'][0] * k).tolist(), F(cligne=max(.12, cl[i]), sourcils_haut=.12 * k, souffle=.25 * math.exp(-((tt[i] - .75) / .25) ** 2))))
+                R.append((L, T_, [q] + (s.films['debout_repos'][0] * k).tolist() + [1 - q], F(cligne=max(.12, cl[i]), sourcils_haut=.12 * k, souffle=.25 * math.exp(-((tt[i] - .75) / .25) ** 2))))
         return [np.stack([np.asarray(r[k]) for r in R]) for k in range(4)]
 
     AVANCE = .40                                                               # assise, ses pieds sont devant ses hanches : debout, elle est au-dessus d'eux

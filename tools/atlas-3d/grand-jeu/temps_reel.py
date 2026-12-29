@@ -667,10 +667,18 @@ def assembler(G, c, petit='', debout=None):
         i = NOMS.index(f'eye_{k}')
         LB[i], TB[i] = LB[ih], TB[ih] + LB[ih] @ (oe[k][0] - c.tete['head'])
     G.squelette(NOMS, PARENTS, LB, TB)
+    import isaure_finition as Fi
+    Fi.mains(d, c)
+    Fi.bouche(d, LB[ih], TB[ih] - LB[ih] @ c.tete['head'])
+    Fi.reboucher(d)
+    Fi.assouplir(d)
+    Fi.amincir(d, TB)
+    Fi.taille(d)
+    Fi.coudre(d, LB, TB)
     fc = ()
     if debout:
         from isaure_debout import Debout
-        G.debout = Debout(d, LB, TB)
+        G.debout = Debout(d, LB, TB, c)
         fc = G.debout.corps_formes()
     # le corps
     n = len(d['corps_c'])
@@ -685,12 +693,18 @@ def assembler(G, c, petit='', debout=None):
     n = len(d['tete_c'])
     V, F, U = d['tete_V'], d['tete_F'], d['tete_U']
     ao = grandir(d['tete_a'], n)
-    lin = d['tete_c'] * (.40 + .60 * np.clip(ao * 1.1, 0, 1) ** np.array([.8, 1.05, 1.1])) * np.clip((ao - .015) / .10, .02, 1)      # le fond de la bouche et des narines reste noir, même si la lune le traverse
+    em = np.nan_to_num(Fi.places(np.repeat(d['est_main'][:, None], 3, 1).astype(float), d['tete_F'], U, n)[..., :1])
+    ao = ao * (1 - em) + (.52 + .48 * ao) * em                                 # les creux d'une main fermée ne restent pas noirs quand elle s'ouvre
+    lin = d['tete_c'] * (.40 + .60 * np.clip(ao * 1.1, 0, 1) ** np.array([.8, 1.05, 1.1])) * np.clip((ao - .015) / .06, .06, 1)      # le fond de la bouche et des narines reste noir, même si la lune le traverse
     a = np.ones((n, n))
     orm = np.dstack([np.ones((n, n)), .56 + .06 * gaussian_filter(np.random.default_rng(1).normal(0, 1, (n, n)), 5) * 12, np.zeros((n, n))])
     nor = d['tete_n'].copy()
-    creux = np.clip(1 - (ao[..., 0] - .015) / .10, 0, 1)                      # un creux noir ne renvoie aucun reflet : c'est ce que fait un métal noir
-    orm[..., 2] = creux
+    creux = np.clip(1 - (ao[..., 0] - .015) / .10, 0, 1)
+    orm[..., 1] += (1 - orm[..., 1]) * creux                                   # le fond de la bouche ne brille pas
+    Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
+    tetes = lambda q: (q - Th) @ Lh
+    He = tetes(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3)
+    Fi.peindre(lin, nor, orm[..., 1], Fi.places(tetes(V), F, U, n), np.array([0, *c.V[c.grp['helper-l-eye']].mean(0)[1:]]), He[:, 0])
     # sourcils, poil par poil, dans la peau
     S = d['h_sourcils'].reshape(-1, 6, 4)[..., :3]
     ar_ = np.concatenate([U[F[k]] for k in ()]) if False else None
@@ -730,12 +744,13 @@ def assembler(G, c, petit='', debout=None):
     a[yy:yy + ch, xx:xx + cw] = ci
     lin[yy - 2:yy + ch + 10, xx - 6:xx + cw + 6] = (.006, .0035, .002)
     orm[yy - 2:yy + ch + 10, xx - 6:xx + cw + 6, 1] = .8
-    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(nor, 92), nom='tete-relief'), G.image(webp(orm[::2, ::2], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
     morts = {k[2:]: v for k, v in d.items() if k.startswith('f_')}
     noms = list(FORMES)
-    PV, PN, PU, PF, PW = [V], [normales(V, F)], [U], [F], [d['tete_W']]
+    N0 = normales(V, F)
+    N0[d['mains_N'][0]] = d['mains_N'][1]
+    PV, PN, PU, PF, PW = [V], [N0], [U], [F], [d['tete_W']]
     DV = {k: [morts[k]] for k in noms}
-    DN = {k: [normales(V + morts[k], F) - PN[0]] for k in noms}
+    DN = {k: [(normales(V + morts[k], F) - PN[0]) * (np.abs(morts[k]).max(1, keepdims=True) > 1e-6)] for k in noms}
     b = len(V)
     Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
     for k in 'LR':
@@ -758,7 +773,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             DV[q].append(np.zeros_like(Ve)); DN[q].append(np.zeros_like(Ve))
     # les dents et la langue, dans la bande libre elles aussi
-    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.42, .36, .27), 'head', (.700, .955)), ('helper-lower-teeth', (.36, .30, .22), 'jaw', (.760, .955)), ('helper-tongue', (.20, .055, .045), 'jaw', (.820, .955))):
+    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.235, .190, .128), 'head', (.700, .955)), ('helper-lower-teeth', (.165, .132, .088), 'jaw', (.760, .955)), ('helper-tongue', (.115, .026, .022), 'jaw', (.820, .955))):
         Fq = [f for f, g_ in zip(c.F, c.G) if g_ == gr]
         if not Fq:
             print('absent', gr)
@@ -766,14 +781,19 @@ def assembler(G, c, petit='', debout=None):
         ids = np.unique(np.concatenate(Fq))
         rg = {v: i for i, v in enumerate(ids)}
         Fd = np.array([[rg[f[0]], rg[f[i]], rg[f[i + 1]]] for f in Fq for i in range(1, len(f) - 1)])
-        Vd = c.V[ids] @ Lh.T + Th
+        Vr = c.V[ids] + {'helper-upper-teeth': [0, -.0006, -.0036], 'helper-lower-teeth': [0, .0015, -.0030], 'helper-tongue': [0, .0135, -.0065]}[gr]
+        Vd = Vr @ Lh.T + Th
         py, px = int((1 - ty) * n), int(tx * n)
         z = int(.024 * n)
-        lin[py - z:py + z, px - z:px + z] = np.array(coul) * np.linspace(.45, 1, 2 * z)[:, None, None]
-        orm[py - z:py + z, px - z:px + z, 1] = .28
+        lin[py - z:py + z, px - z:px + z] = np.array(coul) * np.linspace(.45, 1, 2 * z)[:, None, None] if 'teeth' not in gr else Fi.dents(2 * z, coul, 'upper' in gr)
+        orm[py - z:py + z, px - z:px + z, 1] = .34 if 'teeth' in gr else .70
         nor[py - z:py + z, px - z:px + z] = (.5, .5, 1)
         pr = np.clip((Vd[:, 1] - Vd[:, 1].min()) / .030, 0, 1)                  # du devant, clair, vers le fond de la bouche, sombre
         Ud = np.c_[np.full(len(Vd), tx), ty - .020 + .040 * pr]
+        if 'teeth' in gr:                                                      # autour de l'arc, et de la gencive au bord
+            an = np.arctan2(Vr[:, 0], Vr[:, 1].max() + .004 - Vr[:, 1])
+            q_ = (Vr[:, 2] - Vr[:, 2].min()) / np.ptp(Vr[:, 2])
+            Ud = np.c_[tx + .0225 * an / np.abs(an).max(), ty - .0225 + .045 * q_]
         Wd = np.zeros((len(Vd), len(NOMS)), np.float32)
         Wd[:, NOMS.index(os_)] = 1
         PV.append(Vd); PN.append(normales(Vd, Fd)); PU.append(Ud); PF.append(Fd + b); PW.append(Wd)
@@ -783,6 +803,22 @@ def assembler(G, c, petit='', debout=None):
             if os_ == 'jaw' and q == 'bouche_ouverte':                          # la forme ouvre la bouche sans tourner la mâchoire : le menton donne la descente
                 x += np.median(morts[q][np.argsort(np.linalg.norm(V - (Vd.mean(0) + [0, -.012, -.030]), axis=1))[:60]], 0)
             DV[q].append(x); DN[q].append(np.zeros_like(Vd))
+    Vd, Fd = Fi.fond()
+    py, px, z = int((1 - .955) * n), int(.650 * n), int(.020 * n)
+    lin[py - z:py + z, px - z:px + z] = (.018, .0045, .0035)
+    orm[py - z:py + z, px - z:px + z, 1] = .95
+    nor[py - z:py + z, px - z:px + z] = (.5, .5, 1)
+    Vb = Vd @ Lh.T + Th
+    Wd = np.zeros((len(Vd), len(NOMS)), np.float32)
+    k_ = np.clip((1.490 - Vd[:, 2]) / .012, 0, 1)
+    Wd[:, ih], Wd[:, NOMS.index('jaw')] = 1 - k_, k_
+    PV.append(Vb); PN.append(normales(Vb, Fd)); PU.append(np.tile([.650, .955], (len(Vd), 1))); PF.append(Fd + b); PW.append(Wd)
+    b += len(Vd)
+    for q in noms:
+        x = np.zeros_like(Vb)
+        if q == 'bouche_ouverte':
+            x += k_[:, None] * np.median(morts[q][np.argsort(np.linalg.norm(V - (np.array([0, -.130, 1.450]) @ Lh.T + Th), axis=1))[:60]], 0)
+        DV[q].append(x); DN[q].append(np.zeros_like(Vb))
     # les cils : une bande au bord de chaque paupière du haut, qui descend avec elle
     import isaure_corps as I
     class S_:
@@ -810,6 +846,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             x = morts[q][j].mean(1)
             DV[q].append(np.concatenate([x, x, x])); DN[q].append(np.zeros_like(Vb))
+    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(nor, 92), nom='tete-relief'), G.image(webp(orm[::2, ::2], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
     J, W = quatre(np.concatenate(PW))
     N_ = np.concatenate(PN)
     G.tete = G.maillage('tete', np.concatenate(PV), N_ / (np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9), uv(np.concatenate(PU)), np.concatenate(PF), J, W, mt, [(k, np.concatenate(DV[k]), np.concatenate(DN[k])) for k in noms])
@@ -818,17 +855,16 @@ def assembler(G, c, petit='', debout=None):
     av = -Lh[:, 1]
     oy = c.V[c.grp['helper-l-eye']].mean(0)[1:]
 
-    def dev(S):                                                                # tout part de la raie ou du front : aucune racine ne se voit ailleurs
-        r_ = (S[:, 0, :3] - Th) @ Lh - [.0145, *oy]
-        return (S[:, 4, 3] > 0) & (((np.abs(r_[:, 0]) < .012) & (r_[:, 1] < .10)) | ((r_[:, 1] < .022) & (np.abs(r_[:, 0]) > .012)))
-    A1 = cartes(d['h_cheveux'], int(d['n_cheveux']), 14, 96, .0230, 6, ctr, dev, 1, 60)
     A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 18, .0085, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
-    Vh, Nh, Uh = (np.concatenate([a_, b_]) for a_, b_ in zip(A1[:3], A2[:3]))
-    Fh = np.concatenate([A1[3], A2[3] + len(A1[0])])
+    Vn, Nn, Un, Fn = Fi.nappes(He, tetes(V), F)
+    demi = lambda u_: u_ * [.5, 1]
+    Vh, Nh, Uh = np.concatenate([A2[0], Vn @ Lh.T + Th]), np.concatenate([A2[1], Nn @ Lh.T]), np.concatenate([demi(A2[2]), Un])
+    Fh = np.concatenate([A2[3], Fn + len(A2[0])])
     Wh = np.zeros((len(Vh), len(NOMS)), np.float32)
     Wh[:, ih] = 1
     J, W = quatre(Wh)
-    mh = G.matiere('cheveux', G.image(webp(meches_carte(), 90), nom='cheveux'), rug=.72, alpha=.38, double=True)
+    tc, tn = Fi.texture_nappe()
+    mh = G.matiere('cheveux', G.image(webp(tc, 90), nom='cheveux'), G.image(webp(tn, 88), nom='cheveux-relief'), rug=.80, alpha=.42, double=True)
     G.maillage('cheveux', Vh, Nh, uv(Uh), Fh, J, W, mh)
     print('triangles : corps', len(d['corps_F']), 'tête et mains', sum(map(len, PF)), 'cheveux', len(Fh), flush=True)
     return LB, TB
@@ -846,10 +882,11 @@ def yeux_de(c):
 from corps import X, Y, Z, rot, unit, repere                                   # noqa: E402
 
 MAINS = dict(molle=((14, 14, 8), (22, 26, 14), (24, 30, 16), (28, 32, 18), (30, 32, 18)), ouverte=((4, 6, 4), (4, 8, 5), (7, 11, 6), (10, 14, 8), (14, 17, 10)), pend=((14, 18, 10), (24, 30, 16), (32, 38, 20), (38, 42, 22), (42, 44, 24)),
-             montre=((24, 34, 20), (3, 5, 3), (52, 70, 40), (60, 76, 42), (64, 78, 42)), pince=((22, 26, 16), (40, 42, 22), (44, 44, 24), (40, 40, 22), (34, 36, 20)), tient=((44, 30, 24), (54, 80, 46), (56, 82, 46), (58, 84, 46), (60, 84, 46)))
-BASE = dict(bassin=(4, 0, 0), thorax=(23, 2, 1), tete=(31, 3, 8), oeil=(6, 0),
-            mR=(-.158, -.405, .592), dR=(.30, -.84, -.40), nR=(.12, .40, -.92), fR=MAINS['molle'], cR=(-1, .35, -.20), eR=2., pR=-6.,
-            mL=(.182, -.375, .598), dL=(-.32, -.82, -.42), nL=(-.10, .42, -.92), fL=MAINS['molle'], cL=(1, .35, -.35), eL=2., pL=-4.,
+             montre=((24, 34, 20), (3, 5, 3), (52, 70, 40), (60, 76, 42), (64, 78, 42)), pince=((22, 26, 16), (40, 42, 22), (44, 44, 24), (40, 40, 22), (34, 36, 20)), tient=((68, 40, 30), (54, 80, 46), (56, 82, 46), (58, 84, 46), (60, 84, 46)))
+# assise : les coudes sur les cuisses, les mains l'une près de l'autre, tournées vers le feu
+BASE = dict(bassin=(8, 0, 0), thorax=(31, 2, 1), tete=(29, 3, 8), oeil=(6, 0),
+            mR=(-.095, -.545, .640), dR=(.42, -.88, -.10), nR=(.50, .20, -.84), fR=MAINS['molle'], cR=(-.75, .25, -1), eR=2., pR=-6.,
+            mL=(.100, -.520, .655), dL=(-.46, -.86, -.06), nL=(-.42, .20, -.88), fL=MAINS['molle'], cL=(.80, .25, -1), eL=2., pL=-4.,
             **{'f:' + k: 0. for k in FORMES})
 RETARD = dict(oeil=-.10, tete=.0, thorax=.03, bassin=.05, mR=.07, mL=.07, cR=.05, cL=.05, dR=.12, dL=.12, nR=.12, nL=.12, fR=.17, fL=.17, eR=.17, eL=.17, pR=.17, pL=.17)      # le regard part le premier, les doigts arrivent les derniers
 
@@ -887,7 +924,7 @@ def montrer(c, R, i, t, duree, boucle, oe, soupir=1.):
         T_[j] = T_[ih] + L[ih] @ (oe[k][0] - c.tete['head'])
         L[j] = L[ih] @ rot(Z, q['oeil'][1]) @ rot(X, q['oeil'][0])
     w = {k: float(q['f:' + k]) for k in FORMES}
-    w['cligne'] = max(w['cligne'], .13 - .10 * w['sourcils_haut'])              # des paupières de quarante ans, un peu lourdes ; elles suivent le regard
+    w['cligne'] = max(w['cligne'], .21 - .10 * w['sourcils_haut'])              # des paupières de quarante ans, un peu lourdes ; elles suivent le regard
     w['regard_bas'] = max(w['regard_bas'], float(np.clip(q['oeil'][0] / 14, 0, 1)) * .8)
     return L, T_, [w[k] for k in FORMES]
 
@@ -953,7 +990,7 @@ def liste():
     H['assise_paume'] = (3., False, [(0, {}), (.9, dict(mR=v(-.165, -.560, .800), dR=(.12, -.98, .12), nR=(.10, .10, .99), fR=MAINS['ouverte'], cR=(-.9, .4, -.7), eR=5., pR=-14., tete=(17, 2, -4), oeil=(10, -5), thorax=(20, 1, -3))),
                                      (1.7, dict(mR=v(-.165, -.575, .812), tete=(8, 3, -2), oeil=(-1, 0), f_sourcils_haut=.3)), (3., dict(mR=v(-.165, -.572, .808), f_sourire=.18))], (1.3,), None)
     a = [k * .5 for k in range(8)]
-    H['assise_remue'] = (4., True, [(t, dict(mR=v(-.315 + .050 * math.cos(TAU * t / 2), -.560 + .042 * math.sin(TAU * t / 2), .770), dR=(.62, -.70, .10), nR=(.10, -.10, -.98) if False else (-.55, -.45, -.70), fR=MAINS['tient'], pR=-24., cR=(-1, .4, -.35),
+    H['assise_remue'] = (4., True, [(t, dict(mR=v(-.315 + .050 * math.cos(TAU * t / 2), -.560 + .042 * math.sin(TAU * t / 2), .770), dR=(.62, -.70, .10), nR=(.10, -.10, -.98) if False else (-.55, -.45, -.70), fR=MAINS['tient'], pR=-30., cR=(-1, .4, -.35),
                                              tete=(27 + 1.5 * math.sin(TAU * t / 4), 2, -13 + 2 * math.cos(TAU * t / 4)), oeil=(5, -5), thorax=(21, 3, -4 + 1.2 * math.cos(TAU * t / 2)))) for t in a], (1.1, 3.4), None)
     return H
 
@@ -977,7 +1014,7 @@ def gestes(sortie=None, petit=''):
         if voix:
             w[:, no.index('bouche_ouverte')] = parole(tt, duree, *voix)
             w[:, no.index('souffle')] = .30 * parole(tt, duree, *voix, 5) * (w[:, no.index('bouche_ouverte')] < .4)
-        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: np.zeros((len(tt), G.nf))})
+        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: np.tile(np.eye(G.nf)[-1], (len(tt), 1))})
         print(n, len(tt), 'images', 'raccord' if boucle else '', round(float(np.abs(q[0][1] - q[-1][1]).max()), 4) if boucle else '', flush=True)
     for n in ('debout_repos', 'marche', 'se_leve'):
         L, T_, wc, wt = G.debout.geste(n)
