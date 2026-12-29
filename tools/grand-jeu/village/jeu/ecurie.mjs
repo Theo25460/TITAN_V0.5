@@ -1,7 +1,10 @@
 // L'écurie, sur la grange de l'entrée : ce que le jeu doit savoir pour la brancher. Monde du village, en mètres ; h part du sol, y est absolu.
 import { P, repere, atelier, etapes, TON } from "./places.mjs";
+export { allumer } from "./places.mjs";
 export const SITE = { x: 8.2, z: -19.5, t: 0.1, base: 0.95 };
 const { ici, lieu } = repere(SITE);
+// La lanterne de la grande porte (niveau 3), un peu devant son verre : pour une place libre de soir.poser, [x, y, z, f].
+export const LAMPE = { 3: [{ ...ici(-2.14, -2.85), y: 2.8, f: 0.8 }] };
 // Des gestes que tout le monde connaît déjà : balayer la cour, verser l'eau, hisser le foin, étriller la selle.
 export const LIEUX = { balayer: lieu(1.9, -3.05, P), abreuver: lieu(2.75, -3.42, P), hisser: lieu(-1.0, -4.05, 0), cirer: lieu(0.92, -4.1, -P / 2), brosser: lieu(2.0, -3.68, 0), brosser_ane: lieu(2.0, -3.68, 0) };
 // Où se tiennent les bêtes : le geste, la place, le cap. L'âne de Joren est là dès le niveau 1 (stalle 1), le cheval arrive au niveau 2 (stalle 2). « brosse » et le « brosser » ou « brosser_ane » de Joren partent au même instant.

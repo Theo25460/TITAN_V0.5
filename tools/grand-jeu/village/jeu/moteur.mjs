@@ -35,7 +35,7 @@ export class Moteur {
     for (const o of this.gens) o.userData.part?.(false);
     // vu de haut, un objet plus petit qu'un avant-bras ne se distingue plus : on ne le dessine pas
     const petits = this.camera.position.y > 19 ? this.mobiles.filter((o) => o.visible && o.userData.tailles) : []; for (const o of petits) o.geometry.setDrawRange(0, o.userData.tailles[1]);
-    r.render(this.scene, this.camera); for (const o of petits) o.geometry.setDrawRange(0, o.userData.tailles[2]); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe };
+    r.render(this.scene, this.camera); for (const o of petits) o.geometry.setDrawRange(0, o.userData.tailles[2]); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe }; this.premiere ||= this.mesures;
   }
   avance(dt) { this.t += dt; const doux = CALME?.matches; U.uTemps.value = this.t * (doux ? 0.25 : 1); U.uVent.value = doux ? 0 : 1; for (const f of this.boucles) f(dt, this.t); }
   image(dt) { this.avance(dt); this.dessiner(); }

@@ -1,5 +1,6 @@
 """Où l'on peut marcher : une grille d'un demi-mètre, lue dans les formes déjà fabriquées par village.py (rien n'est redessiné).
-usage : JEU_TRAVAIL=… passages.py      écrit donnees/passages.json : 0 libre, 1 chemin, 2 fermé, en longueurs répétées"""
+usage : JEU_TRAVAIL=… passages.py      écrit donnees/passages.json : 0 libre, 1 chemin, 2 fermé, en longueurs répétées
+        passages.py sites  seulement ce que ferme chaque bâtiment, quand ses formes changent et pas le décor"""
 import json, math, os, struct, sys
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
@@ -22,8 +23,9 @@ def couvre(f, bas=.32, haut=1.8, marge=0.):
     return m
 
 
+SITES = 'sites' in sys.argv[1:]
 xs, zs = GX + (np.arange(NX) + .5) * PAS, GZ + (np.arange(NZ) + .5) * PAS; XX, ZZ = np.meshgrid(xs, zs); h = hauteur(XX, ZZ); M = np.zeros((NZ, NX), int); c, _, _ = champ(XX, ZZ); M[c > .35] = 1
-ferme = couvre('decor', marge=.13) | couvre('refuge', marge=.13) | (h < EAU + .10); gy, gx = np.gradient(h, PAS); ferme |= np.hypot(gx, gy) > .75
+ferme = (h < 0) if SITES else couvre('decor', marge=.13) | couvre('refuge', marge=.13) | (h < EAU + .10); gy, gx = np.gradient(h, PAS); ferme |= np.hypot(gx, gy) > .75
 for q in json.load(open(os.path.join(D, 'village.json')))['arbres']: ferme |= np.hypot(XX - q[0], ZZ - q[2]) < .55 * q[3] + .15
 # ce que jeu/metiers.mjs pose sur le sol : billot, tas, table, linge, muret, crochet, carrés de terre
 for x, z, a, b in ((4.15, -4.4, .3, .3), (4.95, -5.1, .4, .3), (4.95, -3.86, .5, .22), (1.4, 11.2, 1.0, .25), (6.9, 8.8, 1.0, .25), (-2.2, -8.4, .55, .3), (-6.2, -9.4, .55, .3), (5.6, -7.35, .5, .3), (3.9, -7.35, .7, .25), (-3.52, 1.0, .85, .27), (7.42, -2.0, .15, 1.3), (6.28, -2.0, .2, .2), (2.4, -8.4, .2, .2), (-6.3, -17.0, 1.1, .12), (-2.8, -16.6, 1.3, .1), (-3.0, -15.3, .2, .1), (.92, 4.35, .02, .02), (-4.0, 4.75, .5, .5)): ferme |= (abs(XX - x) < a + .16) & (abs(ZZ - z) < b + .16)
@@ -38,14 +40,16 @@ def couvert(n, k):
     if n == 'remparts': m &= ~((XX > 1.6) & (XX < 3.3))                               # la porte reste un passage, quel que soit son seuil
     return m
 sites = {n: L for n in NOMS if (L := [[int(q) for q in np.flatnonzero(couvert(n, k).ravel())] for k in range(4) if os.path.exists(os.path.join(T, f'{n}-{k}.glb'))])}
+SORTIE = os.path.join(D, 'passages.json')
+if SITES: d = json.load(open(SORTIE))
 def suite(a):                                                                     # longueurs répétées
     r, k = [], 0
     for i in range(1, len(a) + 1):
         if i == len(a) or a[i] != a[k]: r.append(int(a[k]) + 3 * (i - k)); k = i
     return r
 def bandes(L): r = []; [r.append([i, 1]) if not r or r[-1][0] + r[-1][1] != i else r[-1].__setitem__(1, r[-1][1] + 1) for i in L]; return [x for q in r for x in q]
-json.dump(dict(x0=GX, z0=GZ, pas=PAS, nx=NX, nz=NZ, pont=PONT, m=suite(M.ravel()), sites={k: [bandes(q) for q in v] for k, v in sites.items()}), open(os.path.join(D, 'passages.json'), 'w'), separators=(',', ':'))
-print('libre', int((M == 0).sum()), 'chemin', int((M == 1).sum()), 'fermé', int((M == 2).sum()), os.path.getsize(os.path.join(D, 'passages.json')), 'octets')
+json.dump({**d, 'sites': {k: [bandes(q) for q in v] for k, v in sites.items()}} if SITES else dict(x0=GX, z0=GZ, pas=PAS, nx=NX, nz=NZ, pont=PONT, m=suite(M.ravel()), sites={k: [bandes(q) for q in v] for k, v in sites.items()}), open(SORTIE, 'w'), separators=(',', ':'))
+print('libre', int((M == 0).sum()), 'chemin', int((M == 1).sum()), 'fermé', int((M == 2).sum()), os.path.getsize(SORTIE), 'octets')
 if '--voir' in sys.argv:
     from PIL import Image
     A = np.array([(90, 140, 60), (200, 180, 130), (40, 40, 50)], np.uint8)[M]
