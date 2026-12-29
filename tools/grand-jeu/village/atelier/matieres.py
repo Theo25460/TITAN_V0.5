@@ -68,19 +68,4 @@ def tombees(n=512):
     sauve('tombees', np.asarray(o.resize((n, n), Image.LANCZOS), float) / 255)
 
 
-def sapin(l=512, h=256):
-    """Une branche de sapin, dense : un axe, des rameaux de chaque côté, des aiguilles partout ; les bouts sont clairs."""
-    g = np.random.default_rng(41); k = 3; L, H = l * k, h * k; o = Image.new('RGBA', (L, H), (66, 104, 50, 0)); dr = ImageDraw.Draw(o)
-    def aiguilles(x0, y0, x1, y1, n, la, v):
-        dx, dy = x1 - x0, y1 - y0; d = math.hypot(dx, dy); a = math.atan2(dy, dx)
-        for i in range(n):
-            t = i / n; s = g.choice([-1, 1]); b = a + s * g.uniform(.45, .85); q = la * g.uniform(.7, 1.1) * (1 - .45 * t); c = v * (.62 + .55 * t) * g.uniform(.85, 1.15); x, y = x0 + dx * t, y0 + dy * t
-            dr.line([(x, y), (x + math.cos(b) * q, y + math.sin(b) * q)], fill=(int(min(255, 92 * c)), int(min(255, 148 * c)), int(min(255, 74 * c)), 255), width=5)
-    axe = lambda t: (L * (.01 + .95 * t), H * (.5 + .03 * math.sin(t * 5)))
-    for i in range(34):
-        t = (i + .5) / 34; x, y = axe(t); s = -1 if i % 2 else 1; q = H * .50 * (1 - t) ** .55 * (.35 + .65 * min(1, t * 5)) * g.uniform(.85, 1.05); a = s * g.uniform(.72, .95); x1, y1 = x + math.cos(a) * q, y + math.sin(a) * q; dr.line([(x, y), (x1, y1)], fill=(70, 62, 40, 255), width=5); aiguilles(x, y, x1, y1, int(60 + q * .34), H * .085, .95)
-        for w in (.35, .62): u, v_ = x + (x1 - x) * w, y + (y1 - y) * w; r = q * (.42 - .2 * w); b = a * .35; aiguilles(u, v_, u + math.cos(b) * r, v_ + math.sin(b) * r, int(26 + r * .3), H * .07, 1.05)
-    dr.line([axe(t) for t in np.linspace(0, 1, 20)], fill=(84, 66, 44, 255), width=9); aiguilles(*axe(0.02), *axe(1), 330, H * .085, 1.0); sauve('sapin', np.asarray(o.resize((l, h), Image.LANCZOS), float) / 255)
-
-
-chaume(); toile(); feuillage(); tombees(); sapin()
+chaume(); toile(); feuillage(); tombees()

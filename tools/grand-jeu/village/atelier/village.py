@@ -48,6 +48,42 @@ class local:
 
 
 # ------------------------------------------------------------------ petits objets
+# Ce qui est dessiné ici a son propre hasard (H) : le tirage commun g ne bouge pas, donc rien d'autre ne se déplace dans le village.
+def galet(m, x, y, z, t, H):
+    """Un galet : un dôme de sept côtés, lisse, à moitié pris dans le sable."""
+    n = 7; a0, e, c = H.uniform(0, 6.3), H.uniform(.62, .95), H.uniform(.40, .62); k = H.uniform(0, 6.3); V = []
+    for r_, h in ((1.0, -.35), (.86, .42 * c)):
+        for j in range(n): a = a0 + j / n * 6.283; q = t * r_ * (1 + .10 * math.sin(a * 2 + k)); u, v = math.cos(a) * q, math.sin(a) * q * e; V.append((x + u * math.cos(k) - v * math.sin(k), y + t * h, z + u * math.sin(k) + v * math.cos(k)))
+    V.append((x, y + t * c, z)); F = [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)] + [[n + i, 2 * n, n + (i + 1) % n] for i in range(n)]; o = H.uniform(0, 9, 2); te = H.uniform(.72, 1.12); m.t = (te, te * H.uniform(.94, 1.0), te * H.uniform(.88, 1.0))
+    m.ajoute(V, F, [[(V[q][0] + o[0], V[q][2] + o[1]) for q in f] for f in F], 'roche', True); m.t = (1, 1, 1)
+
+
+def chou(m, x, z, te, H):
+    """Un chou : un cœur rond, deux couronnes de feuilles larges qui s'ouvrent, creusées, le bord plus clair."""
+    y = Y(x, z); a0 = H.uniform(0, 6.3); T_ = np.array(te)
+    for n, r0, r1, h0, h1, w, l in ((6, .04, .235, .03, .085, .115, .80), (5, .03, .165, .05, .165, .095, 1.0)):
+        for k in range(n):
+            a = a0 + (k + .5 * (n == 5)) / n * 6.283 + H.uniform(-.12, .12); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); o = np.array([x, y, z]); m.t = tuple(T_ * l * H.uniform(.86, 1.14)); rm = (r0 + r1) / 2; hm = (h0 + h1) / 2 + .012
+            V = [o + d * r0 + [0, h0, 0], o + d * rm + s * w * .92 + [0, hm + .035, 0], o + d * rm + [0, hm - .012, 0], o + d * rm - s * w * .92 + [0, hm + .035, 0], o + d * r1 + s * w * .62 + [0, h1 + .02, 0], o + d * (r1 + .035) + [0, h1 - .015, 0], o + d * r1 - s * w * .62 + [0, h1 + .02, 0]]
+            m.ajoute(V, [[0, 2, 1], [0, 3, 2], [1, 2, 5, 4], [2, 3, 6, 5]], [[(0, 0)] * 3] * 2 + [[(0, 0)] * 4] * 2, 'toile', True)
+    n = 7; V = [(x + math.cos(j / n * 6.283) * .085, y + .07, z + math.sin(j / n * 6.283) * .085) for j in range(n)] + [(x + math.cos(j / n * 6.283 + .4) * .062, y + .145, z + math.sin(j / n * 6.283 + .4) * .062) for j in range(n)] + [(x, y + .172, z)]; m.t = tuple(T_ * 1.18)
+    F = [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)] + [[n + i, 2 * n, n + (i + 1) % n] for i in range(n)]; m.ajoute(V, F, [[(0, 0)] * len(f) for f in F], 'toile', True); m.t = (1, 1, 1)
+
+
+def dalle(m, r0, r1, a0, a1, H):
+    """Une dalle du pavage : la place entre deux rangs et deux rayons, moins le joint ; des coins cassés, le bord usé, deux centimètres au plus au-dessus du sol."""
+    rm, am = (r0 + r1) / 2, (a0 + a1) / 2; x, z = math.cos(am) * rm, math.sin(am) * rm; j = H.uniform(.020, .036); C = []
+    for r_, a_, sr, sa in ((r0, a0, 1, 1), (r0, a1, 1, -1), (r1, a1, -1, -1), (r1, a0, -1, 1)): r_ += sr * j + H.normal(0, .016); a_ += (sa * j + H.normal(0, .016)) / r_; C.append(np.array([math.cos(a_) * r_, math.sin(a_) * r_]))
+    B = []
+    for k in range(4):                                                             # chaque coin est cassé, plus ou moins
+        p, av, ap = C[k], C[k - 1], C[(k + 1) % 4]; c1, c2 = H.uniform(.03, .11) * (1.9 if H.random() < .22 else 1), H.uniform(.03, .11); B += [p + (av - p) / np.linalg.norm(av - p) * c1, p + (ap - p) / np.linalg.norm(ap - p) * c2]
+    n = 8; o0 = np.array([x, z]); y = Y(x, z); p = H.uniform(-.016, .016, 2); V = []
+    for k, h in ((1.0, -.05), (.985, .004), (.915, .016)):
+        for b in B: q = o0 + (b - o0) * k; V.append((q[0], y + h + p @ (q - o0), q[1]))
+    F = [[i * n + e, (i + 1) * n + e, (i + 1) * n + (e + 1) % n, i * n + (e + 1) % n] for i in range(2) for e in range(n)] + [[2 * n + e for e in range(n)][::-1]]; te = H.uniform(.78, 1.16); m.t = tuple(np.array(DALLE) * te * np.array([1, H.uniform(.96, 1.01), H.uniform(.88, 1.02)])); o = H.uniform(0, 9, 2)
+    m.ajoute(V, F, [[(V[q][0] + o[0], V[q][2] + o[1]) for q in f] for f in F], 'roche', False); m.t = (1, 1, 1)
+
+
 def tonneau(m, x, y, z, g, h=.78, r=.29):
     m.t = (.86, .66, .46); tube(m, [(x, y + h * t, z) for t in (0, .25, .5, .75, 1)], [r * k for k in (.84, .97, 1.02, .97, .84)], 10, 'bois', g); m.t = (.30, .28, .27)
     for t in (.16, .84): tube(m, [(x, y + h * (t - .035), z), (x, y + h * (t + .035), z)], [r * .96] * 2, 10, 'bois', g, bouts=False)
@@ -63,12 +99,12 @@ def caisse(m, x, y, z, a, t, g):
 
 
 def citrouille(m, x, z, r, g, y=None):
-    y = Y(x, z) if y is None else y; n = 10; V, F = [], []; te = g.uniform(0, 1); m.t = (1.0, .43 + .14 * te, .10)
-    for i, (h, k) in enumerate(((0, .45), (.28, .95), (.55, 1.0), (.82, .72), (.90, .16))):
-        for j in range(n): a = j / n * 6.283; q = r * k * (1 + (.09 if j % 2 else -.05)); V.append((x + math.cos(a) * q, y + h * r * 1.35, z + math.sin(a) * q))
-    for i in range(4):
+    y = Y(x, z) if y is None else y; n, c = 20, 10; V, F, U = [], [], []; te = g.uniform(0, 1); m.t = (1.0, .40 + .12 * te, .085)
+    for i, (h, k) in enumerate(((0, .42), (.16, .84), (.46, 1.0), (.74, .82), (.88, .46), (.82, .10))):
+        for j in range(n): a = j / n * 6.283; q = r * k * (1 + .055 * math.cos(a * c)); V.append((x + math.cos(a) * q, y + h * r * 1.35, z + math.sin(a) * q))
+    for i in range(5):
         for j in range(n): F.append([i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n])
-    F.append([4 * n + j for j in range(n)][::-1]); m.ajoute(V, F, [[(.3, .3)] * len(f) for f in F], 'toile', True); m.t = (.42, .46, .20); tube(m, [(x, y + r * 1.15, z), (x + r * .1, y + r * 1.55, z + r * .1)], [r * .14, r * .08], 5, 'toile', g); m.t = (1, 1, 1)
+    F.append([5 * n + j for j in range(n)][::-1]); m.ajoute(V, F, [[(.3, .3)] * len(f) for f in F], 'toile', True); m.t = (.42, .46, .20); tube(P(), [(0, 0, 0), (0, 1, 0)], [1, 1], 5, 'toile', g); tube(m, [(x, y + r * 1.10, z), (x + r * .06, y + r * 1.35, z), (x + r * .22, y + r * 1.52, z + r * .1)], [r * .15, r * .09, r * .08], 6, 'toile', np.random.default_rng(3)); m.t = (1, 1, 1)
 
 
 def tissu(m, A, B, C, D_, creux, n, g, te, mat='toile', bord=0.):
@@ -81,6 +117,23 @@ def tissu(m, A, B, C, D_, creux, n, g, te, mat='toile', bord=0.):
     for i in range(n):
         for j in range(n): a = i * (n + 1) + j; F.append([a, a + 1, a + n + 2, a + n + 1]); U.append([(o[0] + (i + p) / n * L1, o[1] + (j + q) / n * L2) for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))])
     m.t = te; m.ajoute(V, F, U, mat, True); m.t = (1, 1, 1)
+
+
+def bache(m, A, B, C, D_, creux, g, te):
+    """Une grande bâche : cinq lés cousus bord à bord, chacun passé à sa façon, des ourlets, deux pièces rapportées. Elle pend entre ses attaches."""
+    A, B, C, D_ = (np.asarray(q, float) for q in (A, B, C, D_)); g.uniform(0, 5, 2); L1, L2 = np.linalg.norm(B - A), np.linalg.norm(D_ - A); te = np.array(te); N = 5
+    def pt(u, v, h=0.):
+        q = A * (1 - u) * (1 - v) + B * u * (1 - v) + C * u * v + D_ * (1 - u) * v; k = u * N % 1
+        return q - np.array([0, creux * 16 * u * (1 - u) * v * (1 - v) + .11 * 4 * k * (1 - k) * (.35 + .65 * abs(2 * v - 1)) - .02 * math.sin(v * 11 + u * 7) - h, 0])
+    def pan(u0, u1, v0, v1, nu, nv, h, t, dep=(0, 0)):
+        V = [pt(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv, h) for i in range(nu + 1) for j in range(nv + 1)]; F, U = [], []
+        for i in range(nu):
+            for j in range(nv): a = i * (nv + 1) + j; F.append([a, a + 1, a + nv + 2, a + nv + 1]); U.append([(dep[0] + (u0 + (i + p) * (u1 - u0) / nu) * L1, dep[1] + (v0 + (j + q) * (v1 - v0) / nv) * L2) for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))])
+        m.t = tuple(np.clip(t, 0, 1.9)); m.ajoute(V, F, U, 'toile', True)
+    for k, f in enumerate((1.0, 1.13, .93, 1.07, .97)): pan(k / N, (k + 1) / N, 0, 1, 4, 7, 0, te * f + np.array([0, .02, .03]) * (k % 2), (k * 1.7, k * .9))
+    for k in range(1, N): pan(k / N - .006, k / N + .006, 0, 1, 1, 7, .014, te * .62)
+    for v in (0., .972): pan(0, 1, v, v + .028, 20, 1, .012, te * .74)
+    pan(.255, .345, .52, .66, 2, 2, .02, np.array((.78, .66, .46))); pan(.655, .73, .22, .37, 2, 2, .02, np.array((.52, .50, .46))); m.t = (1, 1, 1)
 
 
 def linge(m, a, b, g, couleurs):
@@ -165,7 +218,7 @@ def abri(m, g):
     """Une ruine habitée : la toile tendue d'un mur à l'autre, là où dorment les habitants en attendant mieux."""
     quatre_murs(m, g, 2.9, 2.4, .52, [None, lambda t: 1.9 - .8 * r_(t, 1.6, .0) + .1 * math.sin(t * 4), lambda t: 2.5 + .3 * math.sin(t * 1.4) + .1 * math.sin(t * 5), lambda t: 1.8 - .9 * r_(t, 2.6, 4.2) + .12 * math.sin(t * 5)], [(), (), ((3.7, 4.4, 1.0, 1.8),), ()])
     mur(m, (-2.9, -2.4), (-1.7, -2.4), .52, lambda t: 1.0 - .5 * r_(t, .3, 1.2), g, cel=(.33, .22)); eboulis(m, (-1.4, -2.9), .7, 9, g, (.09, .2)); eboulis(m, (3.3, 1.6), .6, 8, g, (.09, .2))
-    tissu(m, (-2.7, 2.35, 2.2), (2.6, 2.45, 2.2), (2.3, 1.75, -1.7), (-2.0, 1.85, -1.9), .16, 8, g, (.86, .42, .26))
+    bache(m, (-2.7, 2.35, 2.2), (2.6, 2.45, 2.2), (2.3, 1.75, -1.7), (-2.0, 1.85, -1.9), .16, g, (.80, .47, .33))
     for x, z, h in ((2.3, -1.72, 1.78), (-2.0, -1.92, 1.88)): planche_ronde(m, (x, -.2, z), (x, h, z), .055, g)
     m.t = (.8, .72, .6); tube(m, [(2.3, 1.75, -1.7), (3.0, .02, -3.3)], .014, 3, 'toile', g, bouts=False); tube(m, [(-2.0, 1.85, -1.9), (-2.6, .02, -3.5)], .014, 3, 'toile', g, bouts=False); m.t = (1, 1, 1)
     tissu(m, (-1.6, .34, 1.6), (-.7, .34, 1.6), (-.7, .30, -.2), (-1.6, .30, -.2), -.02, 4, g, (.40, .55, .66)); tissu(m, (.5, .34, 1.7), (1.4, .34, 1.7), (1.4, .30, 0), (.5, .30, 0), -.02, 4, g, (.86, .72, .42))
@@ -298,7 +351,7 @@ def local_xz(x, z): return x, z
 # ------------------------------------------------------------------ ce qui est toujours là
 def decor(m, g):
     # Les ruines de la maison, de l'arche, de la grange et du rempart sont devenues des bâtiments à part (jeu/batiments.mjs). On les dessine encore dans un maillage jeté : le tirage au sort reste le même, et rien d'autre ne bouge
-    rien = P()
+    rien = P(); H = np.random.default_rng(101)
     for n, f in (('maison', maison_ruine), ('abri', abri), ('arche', arche), ('grange', grange)):
         q = m if n == 'abri' else rien
         with local(q, n): f(q, g)
@@ -324,8 +377,8 @@ def decor(m, g):
             vrai, m = m, rien if r == 3 else m
             if r == 0 or (r == 3 and i > 3): citrouille(m, x, z, g.uniform(.17, .30), g)
             else:
-                te = (.42, .62, .26) if r == 1 else (.58, .40, .60) if r == 2 else (.62, .70, .28); y = Y(x, z)
-                for k in range(7): a = k * .9 + g.uniform(-.2, .2); m.t = tuple(np.array(te) * g.uniform(.8, 1.15)); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); w = .11; q = np.array([x, y + .04, z]); m.ajoute([q - s * w * .4, q + s * w * .4, q + d * .20 + s * w + [0, .15, 0], q + d * .20 - s * w + [0, .15, 0], q + d * .28 + [0, .10, 0]], [[0, 1, 2, 3], [3, 2, 4]], [[(0, 0)] * 4, [(0, 0)] * 3], 'toile', True)
+                for k in range(7): g.uniform(-.2, .2); g.uniform(.8, 1.15)
+                if m is not rien: chou(m, x, z, (.44, .66, .26) if r == 1 else (.62, .36, .62), H)
                 m.t = (1, 1, 1)
             m = vrai
     # la vie du village
@@ -340,7 +393,12 @@ def decor(m, g):
     m.t = (.66, .50, .38)
     for s in (-1, 1):
         c = np.array([-.1, .48, s * .74]); n = 12
-        for i in range(n): a, b = i / n * 6.283, (i + 1) / n * 6.283; planche(m, w(c + [math.cos(a) * .47, math.sin(a) * .47, 0]), w(c + [math.cos(b) * .47, math.sin(b) * .47, 0]), .09, .08, g, haut=w((0, 0, 1)) - w((0, 0, 0)))
+        for i in range(n): a, b = i / n * 6.283, (i + 1) / n * 6.283; planche(rien, w(c), w(c + [math.cos(b), math.sin(b), 0]), .09, .08, g)
+        n = 28; V, F, U = [], [], []                                                 # la jante : un vrai cercle, même centre et même rayon
+        for i in range(n): a = i / n * 6.283; V += [w(c + [math.cos(a) * q, math.sin(a) * q, e]) for q, e in ((.425, -.04), (.515, -.04), (.515, .04), (.425, .04))]
+        for i in range(n):
+            for k in range(4): F.append([i * 4 + k, i * 4 + (k + 1) % 4, ((i + 1) % n) * 4 + (k + 1) % 4, ((i + 1) % n) * 4 + k]); U.append([(i * .105, k * .09), (i * .105, k * .09 + .09), (i * .105 + .105, k * .09 + .09), (i * .105 + .105, k * .09)])
+        m.ajoute(V, F, U, 'bois', False); tube(m, [w(c + [0, 0, -.09]), w(c + [0, 0, .09])], [.085, .085], 10, 'bois', H)
         for i in range(4): a = i * math.pi / 4; planche(m, w(c + [math.cos(a) * .44, math.sin(a) * .44, 0]), w(c - [math.cos(a) * .44, math.sin(a) * .44, 0]), .05, .05, g, haut=w((0, 0, 1)) - w((0, 0, 0)))
     m.t = (1, 1, 1)
     for i in range(6): planche_ronde(m, w((-1.0, .74 + .13 * (i > 3), -.36 + (i % 4) * .22 + .1 * (i > 3))), w((1.2, .74 + .13 * (i > 3), -.36 + (i % 4) * .22 + .1 * (i > 3))), .085, g)
@@ -355,16 +413,17 @@ def decor(m, g):
     for x, zz in ((px + 1.2, z1 - 3.3), (px + 3.1, z1 - 3.3), (px + 3.1, z1 - 1.1)): tube(m, [(x, EAU - 3.5, zz), (x, y + .5, zz)], [.11, .10], 7, 'ecorce', g, uL=.5)
     m.t = (1, 1, 1); barque(m, px - 2.1, 39.2, 1.45, g, (.46, .66, .74)); barque(m, px + 2.6, 41.2, 1.85, g, (.92, .52, .32)); barque(m, 6.4, float(rive(6.4)) - 1.3, .5, g, (.92, .84, .66), Y(6.4, float(rive(6.4)) - 1.3) + .10, .22)
     tonneau(m, px + 2.8, y + .03, z1 - 1.5, g, .7, .26); caisse(m, px + 2.2, y + .03, z1 - 1.4, .3, .42, g)
-    cloture(m, [(-15.0, 2.2), (-16.4, 3.8), (-17.4, 5.6), (-18.0, 7.6), (-18.2, 9.8)], g); cloture(m, [(9.6, 9.6), (11.6, 9.9), (13.6, 9.7), (15.6, 9.0), (17.4, 7.8)], g)
+    # l'escalier de la grande auberge descend là : la clôture n'est plus gardée, mais son tirage au sort reste
+    cloture(P(), [(-15.0, 2.2), (-16.4, 3.8), (-17.4, 5.6), (-18.0, 7.6), (-18.2, 9.8)], g); cloture(m, [(9.6, 9.6), (11.6, 9.9), (13.6, 9.7), (15.6, 9.0), (17.4, 7.8)], g)
     # un îlot sur le lac
     for x, z, a, h, b in ((11.0, 88.0, 7.0, 2.2, 4.6), (5.8, 90.0, 3.8, 1.5, 3.0), (17.2, 86.5, 3.4, 1.3, 2.4), (3.0, 86.0, 1.4, .9, 1.1)): pierre(m, (x, EAU + .1, z), (a, h, b), g, 8, .55, .16, 'roche', rot([0, 1, 0], g.uniform(-.3, .3)))
     # les rochers
     for x, z, s in ((-20.5, 20.5, 1.5), (-19.0, 21.8, .8), (19.5, 25.5, 1.7), (21.2, 23.8, 1.0), (18.0, -11, 1.2), (19.4, -9.8, .7), (-18.6, -3.0, 1.3), (-19.7, -1.4, .8), (3.2, 30.4, .5), (9.8, 32.6, .9), (11.0, 33.4, .55), (-8.8, 32.9, .8), (-10.0, 33.6, .5), (17.0, 12.5, .7), (-15.8, 15.6, .8), (15.2, -15.2, .9), (-15.2, -16.0, 1.1), (8.6, 25.5, .45), (-6.4, 27.0, .4), (12.5, 38.0, .9), (-13.0, 38.0, 1.1), (-14.5, 37.2, .6)):
         yy = max(Y(x, z), EAU - .3); pierre(m, (x, yy + s * .2, z), (s * g.uniform(.85, 1.2), s * g.uniform(.55, .85), s * g.uniform(.75, 1.1)), g, 4 if s > .6 else 3, .42, .17, 'roche')
-        for _ in range(3): a = g.uniform(0, 6.3); q = s * g.uniform(1.0, 1.6); X_, Z_ = x + math.cos(a) * q, z + math.sin(a) * q; t = s * g.uniform(.12, .3); pierre(m, (X_, max(Y(X_, Z_), EAU - .1) + t * .2, Z_), (t, t * .7, t * .9), g, 1, .45, .12, 'roche')
-    for _ in range(190):
+        for _ in range(3): a = g.uniform(0, 6.3); q = s * g.uniform(1.0, 1.6); X_, Z_ = x + math.cos(a) * q, z + math.sin(a) * q; t = s * g.uniform(.12, .3); pierre(rien, (0, 0, 0), (t, t, t), g, 1, .45, .12, 'roche'); galet(m, X_, max(Y(X_, Z_), EAU - .1), Z_, t, H)
+    for k in range(190):
         x = g.uniform(-24, 24); z = float(rive(x)) + g.normal(-.5, .55); t = g.uniform(.06, .17)
-        if abs(x + 2.6) > 1.3: pierre(m, (x, Y(x, z) + t * .15, z), (t * 1.2, t * .55, t), g, 1, .6, .08, 'roche')
+        if abs(x + 2.6) > 1.3: pierre(rien, (0, 0, 0), (t, t, t), g, 1, .6, .08, 'roche'); k % 5 and galet(m, x, Y(x, z), z, t * 1.15, H)
     for L, l in SENTIERS[:2]:                                                      # quelques dalles usées dans le chemin
         for (a, b), (c, d) in zip(L[:-1], L[1:]):
             for t in np.arange(0, 1, .5 / max(.5, math.hypot(c - a, d - b))):
@@ -374,7 +433,7 @@ def decor(m, g):
         r = 2.75 + k * .78; n = int(6.283 * r / .74)
         for i in range(n):
             a = (i + .5 * (k % 2)) / n * 6.283 + g.normal(0, .03); q = float(fbm2(np.array([math.cos(a) * r / 2.2 + 7]), np.array([math.sin(a) * r / 2.2]), 2, 77)[0])
-            if q > -.05 - .10 * k: x, z = math.cos(a) * r, math.sin(a) * r; pierre(m, (x, Y(x, z) - .035, z), (.37, .06, .33), g, 2, .30, .10, 'roche', rot([0, 1, 0], -a + math.pi / 2 + g.normal(0, .08)))
+            if q > -.05 - .10 * k: x, z = math.cos(a) * r, math.sin(a) * r; b = -a + math.pi / 2 + g.normal(0, .08); pierre(rien, (0, 0, 0), (1, 1, 1), g, 2, .30, .10, 'roche', rot([0, 1, 0], b)); c = (i + .5 * (k % 2)) / n * 6.283; dalle(m, r - .39, r + .39, c - 3.1416 / n, c + 3.1416 / n, H)
     m.t = (1, 1, 1)
 
 
