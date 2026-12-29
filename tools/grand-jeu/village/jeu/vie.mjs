@@ -101,7 +101,7 @@ export class Vie {
   barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const k = Math.min(1, p.t / e.d), x = p.de[0] + (e.vers[0] - p.de[0]) * k, z = p.de[1] + (e.vers[1] - p.de[1]) * k; if (!this.h.tous.some((o) => { if (o === p || o.absent) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
   // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
   contourner(p, o) {
-    const b = [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = R.length > 1 || this.ch.vue([p.x, p.z], R[0]); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+    const b = [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = !R.coupe && (R.length > 1 || this.ch.vue([p.x, p.z], R[0])); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
     if (!va || l > Math.hypot(p.but[0] - p.x, p.but[1] - p.z) * 1.6 + 6) return false; p.route = R; p.patience = 0; return true;
   }
   finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }

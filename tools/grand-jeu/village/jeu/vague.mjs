@@ -76,7 +76,7 @@ export class Vague {
   eventail(k) {
     const L = [], ch = this.jeu.ch; for (const [r, A] of [[2.1, [-60, -28, 4, 36]], [3.5, [-70, -44, -14, 20, 48, 72]], [4.9, [-56, -30, -4, 32, 58]], [6.2, [-42, -16, 14, 44]], [7.5, [-60, -30, -6, 24, 54]], [8.8, [-46, -20, 6, 34]]]) for (const d of A) { const a = (d * P) / 180, q = dansRefuge(r * Math.sin(a), -2.0 - r * Math.cos(a)); let ok = true; for (let i = 1; i <= 24 && ok; i++) if (ch.ferme(SEUIL[0] + ((q[0] - SEUIL[0]) * i) / 24, SEUIL[1] + ((q[1] - SEUIL[1]) * i) / 24)) ok = false; if (ok) L.push(q); }
     // au-delà, on contourne ce qui gêne : des places libres, un peu plus loin, jamais à moins d'un mètre et demi l'une de l'autre
-    for (let r = 4; r < 13 && L.length < k; r += 1.1) for (let d = -80; d <= 80 && L.length < k; d += 20) { const a = (d * P) / 180, q = dansRefuge(r * Math.sin(a), -2.0 - r * Math.cos(a)); if (!ch.ferme(...q) && ch.aller(...SEUIL, ...q).length && !L.some((p) => entre2(p, q) < 1.5)) { q.loin = true; L.push(q); } }
+    for (let r = 4; r < 13 && L.length < k; r += 1.1) for (let d = -80; d <= 80 && L.length < k; d += 20) { const a = (d * P) / 180, q = dansRefuge(r * Math.sin(a), -2.0 - r * Math.cos(a)); if (!ch.ferme(...q) && !ch.aller(...SEUIL, ...q).coupe && !L.some((p) => entre2(p, q) < 1.5)) { q.loin = true; L.push(q); } }
     return L.slice(0, k).reverse();
   }
   // quand le jour revient : la porte s'ouvre, on sort un par un, on se disperse ; quelqu'un rallume les lanternes
