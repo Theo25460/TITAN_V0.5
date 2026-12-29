@@ -291,6 +291,17 @@
     cairn ||= window.TitanCairnSuivi ? Promise.resolve() : Promise.all(["/js/core/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1"].map((src) => poserTete("script", { src, async: false })));
     cairn.then(() => window.TitanCairnSuivi.apresSeance(), () => { cairn = null; });
   });
+  /** « Une blessure ? » (lot K) : un compte connecté, le village ouvert ; sinon null, et aucune page n'en parle. */
+  let convalescence = null;
+  window.titanConvalescence = () => {
+    const id = window.state?.user?.id;
+    if (!id || String(id).startsWith("guest_") || !window.titanFlags.enabled("screens.village", false)) return Promise.resolve(null);
+    return (convalescence ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/convalescence.css?v=1" }),
+      ...["/js/core/convalescence.js?v=1", "/js/textes/convalescence.js?v=1", "/js/app/convalescence.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanConvalescence, () => { convalescence = null; return null; })).then((c) => c && c.lire().then(() => c));
+  };
+  // Une séance enregistrée pendant la convalescence : « Tu reprends ? », depuis n'importe quelle page de saisie.
+  window.addEventListener("titan:session-stored", () => void window.titanConvalescence().then((c) => c?.apresSeance()));
   /** Les trouvailles et le compagnon (F25) : même règle. */
   let trouvailles = null;
   window.titanTrouvailles = () => {

@@ -28,9 +28,32 @@ function serveurVillage({ depart, mode, seances }) {
         try { s.etat = V.agir(s.etat, p.p_action).etat; } catch (e) { ecrire(s); return { data: null, error: { code: "P0001", message: `VILLAGE_${e.code}` } }; }
         s.recus[p.p_action_id] = true;
         s.gestes.push(p.p_action);
+        if (p.p_action.v === "reprendre") localStorage.removeItem("__serveur_soin");
       }
       ecrire(s);
-      return { data: structuredClone({ state: s.etat, seen: s.vu, today: jour }), error: null };
+      return { data: structuredClone({ state: s.etat, seen: s.vu, today: jour, convalescence: localStorage.getItem("__serveur_soin") }), error: null };
+    };
+    const r = faire(), q = { setHeader: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
+    return q;
+  };
+}
+
+/* La convalescence du compte, seule : une date, ou rien. window.soinSrv.appels garde ce que la page a demandé. mode : "echec" coupe le réseau. */
+function serveurSoin() {
+  const CLE = "__serveur_soin", client = window.titanClient || window.initTitanSupabaseClient(), direct = client.rpc.bind(client);
+  window.soinSrv = { appels: [], mode: "" };
+  client.rpc = (nom, p) => {
+    if (nom !== "titan_convalescence_v1") return direct(nom, p);
+    window.soinSrv.appels.push(p);
+    const faire = async () => {
+      if (window.soinSrv.mode === "echec") throw new TypeError("Failed to fetch");
+      const jour = window.TitanFormat.dateKey(new Date()), avant = localStorage.getItem(CLE), told = [];
+      if (p.p_on === true && !avant) { localStorage.setItem(CLE, jour); told.push({ type: "pause" }); }
+      if (p.p_on === false && avant) {
+        const pieces = new Date(Date.parse(`${avant}T00:00:00Z`) + 5 * 86400000).toISOString().slice(0, 10);
+        localStorage.removeItem(CLE); told.push({ type: "reprendre", ...(pieces > jour && { pieces }) });
+      }
+      return { data: { convalescence: localStorage.getItem(CLE), told }, error: null };
     };
     const r = faire(), q = { setHeader: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
     return q;
@@ -51,7 +74,7 @@ export async function partie({ il_y_a = 0, actifs = [], pieces = 200, gestes = [
   return { etat: fin ? fin(etat, { V, jour }) : etat, seances, V, jour };
 }
 /** cadre : false sert une adresse vide à la place du jeu. reglesDuSite : false enlève celles de la page, qui refusent l'outil d'accessibilité. liste : la personne a choisi la liste. */
-export async function ouvrir({ depart = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, ...options } = {}) {
+export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, ...options } = {}) {
   const p = depart || await partie({ actifs: [0] });
   const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
     if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
@@ -62,6 +85,8 @@ export async function ouvrir({ depart = null, mode = "", drapeau = true, liste =
   } });
   if (liste) await f.context.addInitScript(() => { if (window === top) localStorage.setItem("titan_village_liste", "1"); });
   await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances })});`));
+  if (soin) await f.context.addInitScript((jour) => { if (window === top && !localStorage.getItem("__soin_pose")) { localStorage.setItem("__soin_pose", "1"); localStorage.setItem("__serveur_soin", jour); } }, soin);
+  await f.context.route((url) => url.pathname === "/js/app/convalescence.js", (route) => completer(route, `;(${serveurSoin.toString()})();`));
   // Les en-têtes du site publié, sans la règle qui force https : l'essai est servi en http.
   const poser = (route, chemin) => fetch(route.request().url()).then(async (r) => route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type"), ...enTetes(readFileSync(new URL("../../netlify.toml", import.meta.url), "utf8"), chemin, { local: true }) }, body: Buffer.from(await r.arrayBuffer()) })).catch(() => route.abort());
   await f.context.route((url) => url.pathname === "/adventure" || url.pathname.startsWith("/village/"), (route) => {

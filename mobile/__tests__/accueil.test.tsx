@@ -510,3 +510,20 @@ test("F36 : l'écart de la semaine dit qu'il compare le même moment, dans les t
   }
   setLocaleForTests("fr");
 });
+
+test("lot K : pendant une convalescence, seulement ce qui est fait ; ni but, ni séance proposée, et « Je reprends » tout en haut", async () => {
+  mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 90 }, saturday: { sport: "trail", minutes: 120 } } };
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
+  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true } });
+  queryClient.setQueryData(["convalescence", "owner-a"], { depuis: "2026-12-20" });
+  await ouvrir();
+  expect(textes()).toMatch(/^\s*Tu es en convalescence\. Je reprends 2 jours /);
+  expect(textes()).not.toMatch(/sur 4|encore \d|que ta moyenne|Prévue/);
+  for (const id of ["accueil-aujourdhui", "accueil-objectif", "accueil-habitude"]) expect(screen.queryByTestId(id)).toBeNull();
+  expect(within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel)).join()).not.toMatch(/prévu/);
+  // Une séance commencée reste à finir.
+  mockState.direct = { sport: "running", status: "paused" };
+  screen.unmount(); await ouvrir();
+  expect(screen.getByTestId("accueil-aujourdhui")).toBeTruthy();
+  queryClient.removeQueries({ queryKey: ["convalescence", "owner-a"] });
+});

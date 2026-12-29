@@ -6,7 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 const mockUpdateUser = jest.fn(), mockErase = jest.fn();
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: (name: string, p: unknown) => ({ setHeader: async () => mockRpc(name, p) ?? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } }), auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }), updateUser: async ({ data }: { data: unknown }) => { mockUpdateUser(data); return { data: { user: { user_metadata: data } }, error: null }; } } } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", isDiscovery: false }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
 jest.mock("../src/data/coachMemory", () => ({ useCoachMemory: () => null }));
 jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false }));

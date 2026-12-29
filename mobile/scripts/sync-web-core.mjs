@@ -135,6 +135,7 @@ export const MODULES = [
   "js/core/hameau-calques.js",
   "js/core/trouvailles.js",
   "js/core/compagnon.js",
+  "js/core/convalescence.js",
   "js/app/coach-tableau.js",
   "js/core/coach-traiter.js",
   "js/app/coach-apres.js",

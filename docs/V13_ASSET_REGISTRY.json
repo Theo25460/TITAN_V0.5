@@ -58258,6 +58258,61 @@
       "capture": null
     },
     {
+      "path": "assets/village/platre-1.webp",
+      "family": "brand",
+      "bytes": 21816,
+      "sha256": "00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "version": "sha256:00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "format": "webp",
+      "width": 600,
+      "height": 800,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 21816,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "css/fonts/archivo-latin-variable.woff2",
       "family": "typography",
       "bytes": 90104,
@@ -113083,6 +113138,61 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/convalescence/platre-1.webp",
+      "family": "brand",
+      "bytes": 21816,
+      "sha256": "00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "version": "sha256:00338ec5956071d841fff9ffc52aac8841f76c3392d08a5931abf5de9860ddb0",
+      "format": "webp",
+      "width": 600,
+      "height": 800,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 21816,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/fonts/TitanNumber-Medium.ttf",
       "family": "typography",
       "bytes": 40688,
@@ -120644,9 +120754,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 1631256,
-      "sha256": "bbf9b7015bac19372ba158570247b9ec0e11dc5eb40fe96b25dc8cbae8b82ef4",
-      "version": "sha256:bbf9b7015bac19372ba158570247b9ec0e11dc5eb40fe96b25dc8cbae8b82ef4",
+      "bytes": 1631253,
+      "sha256": "ab77a8f8747524f66e533b4a66d240c47038e3879aef05ed59e2ca912f591c57",
+      "version": "sha256:ab77a8f8747524f66e533b4a66d240c47038e3879aef05ed59e2ca912f591c57",
       "format": "html",
       "width": null,
       "height": null,
@@ -120664,7 +120774,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 1631256,
+      "expectedDeliveredBytes": 1631253,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -121008,8 +121118,8 @@
       ],
       "source": "js/app/icons.js",
       "description": "Shared vector icon catalogue",
-      "bytes": 10408,
-      "version": "sha256:68eae229f2138736a44c5464425982fae8ca2c7e21833d21b66924dcd34fcff4",
+      "bytes": 10480,
+      "version": "sha256:6a17d0a76ffb334e6ae94de8f9d6738aabb8ce7397eb98237a33e134c651ba44",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121038,8 +121148,8 @@
       ],
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
-      "bytes": 98002,
-      "version": "sha256:d5863599acbed4a3ff4e748853e8d2d14a9ba1c9e85ddaa584bf0de321d29457",
+      "bytes": 98075,
+      "version": "sha256:8c9adcc034a86f7c03990bad3860f4a7507738901b3208c9e03f1bb1a795c91a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121145,8 +121255,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 28584,
-      "version": "sha256:ded88fa2b52fbf0ff424a61f1434630a87df44eb9af3c44df4ee39a8f44250ba",
+      "bytes": 29305,
+      "version": "sha256:63fbcab5eebe29eea5383691dcc73c8cdd35d59af126feb930c832bd01c55a13",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121363,6 +121473,14 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "dc45222955534678c4b7016e262a000f5671dafcc329c730f80495ad132738f3",
+      "capture": null
+    },
+    {
+      "name": "bequille",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "0675c2feec3844fd6af58c8cb87d60562fc944d273f4672d8434a992bb2ccd89",
       "capture": null
     },
     {
@@ -126286,6 +126404,11 @@
     },
     {
       "source": "js/app/consultations.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/convalescence.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },

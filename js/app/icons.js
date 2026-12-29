@@ -34,6 +34,7 @@
     trophy: '<path d="M8 3h8v7a4 4 0 0 1-8 0Zm0 2H3v3a5 5 0 0 0 5 5m8-8h5v3a5 5 0 0 1-5 5m-4 1v5m-5 2h10"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+    bequille: '<path d="M8 3h8M9 3l2 12v6h2v-6l2-12M10 9h4m-4 12h4"/>',
     leaf: '<path d="M20 3C7 2 2 8 5 15s15 3 15-12ZM3 22 15 9"/>',
     layers: '<path d="m12 3 10 5-10 5L2 8Zm-9 10 9 5 9-5M3 18l9 5 9-5"/>',
     download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',

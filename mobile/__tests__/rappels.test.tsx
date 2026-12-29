@@ -16,7 +16,7 @@ jest.mock("expo-notifications", () => ({
 jest.mock("../src/lib/notificationChannels", () => ({ ACCENT: "#000", CATEGORY_REMINDER: "r", CHANNELS: { recap: { id: "recap" }, reminders: { id: "reminders" } }, ensureChannels: jest.fn() }));
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setLocaleForTests } from "../src/i18n";
-import { applyReminders, cancelReminders, DEFAULT_REMINDERS, localDayOf, nextMonday, planLetters, planSession, readReminders, reminderText, type ReminderSettings } from "../src/lib/reminders";
+import { applyReminders, cancelReminders, DEFAULT_REMINDERS, localDayOf, nextMonday, planLetters, planNouvelles, planSession, readReminders, reminderText, type ReminderSettings } from "../src/lib/reminders";
 import { momentsDe } from "../src/lib/rappelSeance";
 import { ownerKey, writeJSON } from "../src/lib/storage";
 
@@ -114,4 +114,17 @@ test.each(["fr", "en", "de"] as const)("aucun rappel ne presse (%s)", (langue) =
   setLocaleForTests(langue);
   const { title } = reminderText(new Date(2026, 11, 25, 18), new Set(["2026-12-21"]), 2);
   expect(title).toBe({ fr: "Encore un jour actif si tu en as envie", en: "One more active day if you feel like it", de: "Noch ein aktiver Tag, wenn du Lust hast" }[langue]);
+});
+
+test("« Des nouvelles du village » : ses jours à dix-huit heures, dans les trois langues sans jamais dire pourquoi, et elles s'en vont seules", async () => {
+  await planLetters([{ id: "l1", deliverOn: "2027-06-24" }], JEUDI);
+  for (const langue of ["fr", "en", "de"] as const) {
+    setLocaleForTests(langue);
+    await planNouvelles(["2026-12-20", "2027-01-07", "2027-02-06"], JEUDI);
+    const dites = mockTel.filter((n) => n.identifier.startsWith("titan.nouvelles."));
+    expect(dites.map((n) => [localDayOf(n.trigger.date), n.trigger.date.getHours()])).toEqual([["2027-01-07", 18], ["2027-02-06", 18]]);
+    for (const n of dites) expect(`${n.content.title} ${n.content.body}`).not.toMatch(/bless|convalesc|injur|verletz|repos|rest\\b|santé|health|gesund/i);
+  }
+  await planNouvelles([], JEUDI);
+  expect(noms()).toEqual(["titan.lettre.l1"]);
 });

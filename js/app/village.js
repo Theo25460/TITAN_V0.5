@@ -104,7 +104,7 @@
       const { attaque: a } = lire().ecran;
       if (!a) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
       const complet = a.offres.some((o) => o.non === "COMPLET"), conseil = a.conseil && T("vague.conseil", { pieges: a.conseil.pieges.map((id) => piege(id).toLocaleLowerCase("fr-FR")).join(", "), n: a.conseil.prix });
-      return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : conseil].filter(Boolean).join(" "))}</p><div>${complet ? "" : a.offres.map((o) => rangee({
+      return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.la && a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : conseil, conseil && !a.la && T("vague.attendre")].filter(Boolean).join(" "))}</p><div>${complet ? "" : a.offres.map((o) => rangee({
         titre: piege(o.id), detail: o.manque ? T("bati.manque", { n: o.manque }) : T("vague.plus", { n: o.plus }), complement: T("pieces", { n: o.prix }), action: !o.non, attrs: o.non ? {} : { "data-vi": "payer", "data-id": `poser.${o.id}` },
       })).join("")}${a.pieges.map((id) => rangee({ titre: T("vague.reprendre", { nom: piege(id).toLocaleLowerCase("fr-FR") }), complement: T("pieces", { n: root.TitanVillageMoteur.PIEGES[id].prix }), action: true, chevron: false, attrs: { "data-vi": "retirer", "data-id": id } })).join("")}</div>`;
     }),
@@ -147,6 +147,8 @@
   }
 
   /* ---------- La liste ---------- */
+  /** Lot K : le repos du village vient d'une convalescence (js/app/convalescence.js, en mémoire seulement). Le même bouton y met fin. */
+  const soin = () => root.TitanConvalescence?.depuis() || null;
   function gesteHtml(x) {
     const g = x.geste, bloc = (titre, phrase, b) => `<section class="vi-geste" data-geste="${g.genre}"><h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2><p class="t-secondaire">${ecrire(phrase)}</p>${b}</section>`;
     const seance = () => bouton({ libelle: T("seance"), seance: true, href: "/training" });
@@ -154,7 +156,7 @@
       case "batir": return bloc(nom(g.id), g.sur > 1 ? etape(g) : T(`sert.${g.id}`), bouton({ libelle: T(g.verbe, { le: T(`le.${g.id}`), n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
       case "choisir": return bloc(T("geste.choisir"), T("geste.choisirPhrase", { n: x.etapes }), bouton({ libelle: T("geste.choisirBouton"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }));
       case "defendre": return bloc(T(x.attaque.grande ? "geste.defendreGrande" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "regarder" } }));
-      case "reprendre": return bloc(T("geste.reprendre"), T("geste.reprendrePhrase"), bouton({ libelle: T("geste.reprendreBouton"), attrs: { "data-vi": "reprendre" } }));
+      case "reprendre": return bloc(soin() ? UI.texte("convalescence.ligne") : T("geste.reprendre"), T("geste.reprendrePhrase"), bouton({ libelle: soin() ? UI.texte("convalescence.reprendre") : T("geste.reprendreBouton"), attrs: { "data-vi": "reprendre" } }));
       default: return g.id ? bloc(T("geste.manque", { nom: nom(g.id) }), T("geste.manquePhrase", { n: g.manque }), seance()) : bloc(T("geste.seance"), T("geste.seancePhrase"), seance());
     }
   }
@@ -264,7 +266,7 @@
     const x = v.ecran, h = document.createElement("div"), nouvelles = (dites ??= nouvellesDe(v));
     h.innerHTML = gesteHtml(x);
     return {
-      titre: h.querySelector("h2").textContent, phrase: h.querySelector("p").textContent, bouton: h.querySelector(".bt").textContent, nouvelles,
+      titre: h.querySelector("h2").textContent, phrase: h.querySelector(x.geste.genre === "reprendre" && soin() ? "h2" : "p").textContent, bouton: h.querySelector(".bt").textContent, nouvelles,
       noms: Object.fromEntries(x.batiments.map((b) => [b.id, nom(b.id)])), fiches: Object.fromEntries(x.batiments.map((b) => [b.id, ficheDe(b.id, x)])),
       faits: Object.fromEntries(x.batiments.map((b) => [b.id, T("bati.leve", { nom: nom(b.id), n: Math.max(1, b.niveau) })])),
     };
@@ -325,7 +327,8 @@
     if (e.detail?.refuses?.length) UI.message({ texte: T("refuse") });
     if (cadre && e.detail?.evenements && hote) cadre.envoyer(e.detail.evenements); else dessiner();
   });
-  root.addEventListener("online", () => { if (hote) dessiner(); });
+  for (const ev of ["online", "titan:convalescence"]) root.addEventListener(ev, () => { if (hote) dessiner(); });
+  void root.titanConvalescence?.();
   root.addEventListener("titan:account-changing", quitter);
   root.TitanVillagePage = { montrer, quitter, toucher };
 })(window);

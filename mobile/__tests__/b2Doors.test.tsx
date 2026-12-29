@@ -23,7 +23,7 @@ const isClaimed = (url: string) => { const u = new URL(url); return u.host === "
 jest.setTimeout(20000);
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", isDiscovery: false }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock("../src/data/hooks", () => {

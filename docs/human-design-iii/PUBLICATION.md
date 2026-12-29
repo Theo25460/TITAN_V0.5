@@ -330,6 +330,9 @@ pas de réparer en ligne.
 
 ## Ce qui reste à décider par toi
 
+- **« Une blessure ? »** (village, avant d'ouvrir `screens.village`) : TITAN garde la date de début d'une convalescence, une donnée de santé. La
+  personne donne son accord en appuyant, après l'avoir lu ; la date s'efface à la reprise. Un juriste doit relire cet accord, son texte dans les trois
+  langues et la confidentialité, pour les 13 à 15 ans aussi. La déclaration de données de Google Play et d'Apple doit la citer.
 - **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
   et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
 - **Signalements** (R7) : les pages promettent une lecture sous 48 heures. Il faut regarder la file au moins un jour sur deux avant d'ouvrir

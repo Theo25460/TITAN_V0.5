@@ -242,8 +242,26 @@ describe("the list", () => {
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("500 pièces");
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "batir", id: "tour" }, { v: "annuler" }]));
   });
-  test("a wave too strong is announced: a trap is paid in two touches, taken back at its price", async () => {
+  test("a rest that comes from a convalescence says so, in the list as in the game, and the same button ends it", async () => {
+    const depart = partieVillage({ il_y_a: 6, actifs: [0, 2], gestes: [[3, { v: "pause" }]] });
+    (depart as { soin?: string }).soin = VillageMoteur.plus(depart.etat.jour, -3);
+    await ouvrir(depart, { liste: true });
+    await liste();
+    expect(screen.getByText("Tu es en convalescence.")).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText("Je reprends")); });
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reprendre" }]));
+    expect(screen.queryByText("Tu es en convalescence.")).toBeNull();
+  });
+  test("before the day of the wave: its number and one piece of advice, no trap to pay for", async () => {
     await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, ...VAGUE(e, 2), pieces: 300 }) }), { liste: true });
+    await liste();
+    await touch("village-rang-vague");
+    expect(screen.getByTestId("village-presage")).toHaveTextContent(/^Trop forte : \d choses? sera?(?:ont)? à réparer\.$/);
+    expect(screen.getByText("8 ombres sortiront du brouillard.")).toBeTruthy();
+    expect(screen.queryByTestId("village-piege-lanternes")).toBeNull();
+  });
+  test("the day of the wave: a trap is paid in two touches, taken back at its price", async () => {
+    await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, ...VAGUE(e, 0), pieces: 300 }) }), { liste: true });
     await liste();
     const { attaque: a } = VillageListe.ecran(mockServer.etat, mockServer.etat.jour), cher = a!.offres.find((o) => o.id === "lanternes")!;
     expect(a!.passent).toBeGreaterThan(0);

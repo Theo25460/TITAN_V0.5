@@ -235,3 +235,8 @@ test("un changement de compte pendant un envoi : rien ne s'écrit chez l'autre",
   assert.deepEqual([...f.disque.keys()], [`titan_village_v1:${COMPTE}`]);
   assert.equal(f.E.vue(), null);
 });
+test("ce que deux appareils ont vu : le jour le plus ancien d'un changement reste", () => {
+  const P = page().w.TitanVillagePartie, vu = (changes) => ({ ...P.VU(), changes }), ici = vu({ fumee: "2027-01-09", porte: "2027-01-04" }), la = vu({ fumee: "2027-01-06", porte: "2027-01-08" });
+  assert.deepEqual(pur(P.joindre(ici, la).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
+  assert.deepEqual(pur(P.joindre(la, ici).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
+});

@@ -7,6 +7,7 @@ import { readIntention } from "../lib/intention";
 import { applyReminders, localDayOf, type ReminderSettings, type WeekStats } from "../lib/reminders";
 import { useRappel } from "../lib/rappelSeance";
 import { useOwner } from "./auth";
+import { useConvalescence } from "./convalescence";
 import { useLogs, usePrefs } from "./hooks";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -25,12 +26,14 @@ export function useReminderPlan(today = localDayOf(new Date())) {
   const monday = useMemo(() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return localDayOf(t); }, [today]);
   const days = useMemo(() => [...Progress.activeDays(active)].filter((d) => d >= monday).sort().join(","), [active, monday]);
   const except = rappel?.jour ?? "";
+  // Convalescence (lot K): nothing on this phone calls to sport, whatever the settings say. They ring again once the person is back.
+  const calme = Boolean(useConvalescence().depuis);
   return {
     /** Changes when a reminder would say or do something else. */
-    key: JSON.stringify([owner, today, target, days, scheduleKey, lastSession, week, lastWeek, except]),
+    key: JSON.stringify([owner, today, target, days, scheduleKey, lastSession, week, lastWeek, except, calme]),
     apply: async (s: ReminderSettings) => {
       const intention = await readIntention(owner);
-      return applyReminders(s, {
+      return applyReminders(calme ? { ...s, training: false, weeklyRecap: false } : s, {
         activeDays: new Set(days ? days.split(",") : []), weekTarget: target, week, lastWeek, except,
         habits: { planned: (day) => plannedFor(prefs.schedule ?? {}, day, Sports.label), intention, comeback: comebackDates(active) },
       });

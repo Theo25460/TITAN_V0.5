@@ -115,6 +115,7 @@
     const r = await root.titanClient.rpc(nom, params).setHeader("Authorization", `Bearer ${s.access_token}`);
     if (!encore(c)) throw new Error("AUTH_REQUIRED");
     if (r.error) throw r.error;
+    if (r.data && "convalescence" in r.data) root.TitanConvalescence?.recu(c.id, r.data.convalescence); // en mémoire seulement
     return r.data;
   }
   const etatDe = (data) => { const la = P().lireServeur(data); if (!la) throw new Error("ANSWER_UNREADABLE"); return la; }; // pas un refus : le geste attend

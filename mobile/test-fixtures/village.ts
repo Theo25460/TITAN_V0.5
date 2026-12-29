@@ -18,7 +18,7 @@ export const journal = (seances: VillageSeance[]) => seances.map((s, i) => ({ id
 
 /** `mode`: "" works; "echec" no network; "absente" functions unknown; anything else, the refusal of every action. */
 export function serveurVillage(depart = partieVillage()) {
-  const s = { ...depart, mode: "", appels: [] as { nom: string; args: Record<string, unknown> }[], recus: new Set<string>(), vu: {} as unknown };
+  const s = { ...depart, mode: "", appels: [] as { nom: string; args: Record<string, unknown> }[], recus: new Set<string>(), vu: {} as unknown, /** « Une blessure ? »: the date the account keeps. */ soin: (depart as { soin?: string }).soin ?? null as string | null };
   return Object.assign(s, {
     gestes: () => s.appels.filter((a) => a.nom === "titan_village_act_v1").map((a) => a.args.p_action as VillageAction),
     rpc(nom: string, args: Record<string, unknown>): { data: unknown; error: { code: string; message: string } | null } {
@@ -33,8 +33,9 @@ export function serveurVillage(depart = partieVillage()) {
       if (act && !s.recus.has(String(args.p_action_id))) {
         try { s.etat = VillageMoteur.agir(s.etat, args.p_action as VillageAction).etat; } catch (e) { return refus("P0001", `VILLAGE_${(e as { code: string }).code}`); }
         s.recus.add(String(args.p_action_id));
+        if ((args.p_action as VillageAction).v === "reprendre") s.soin = null;
       }
-      return { data: copie({ state: s.etat, seen: s.vu, today: jourVillage() }), error: null };
+      return { data: copie({ state: s.etat, seen: s.vu, today: jourVillage(), convalescence: s.soin }), error: null };
     },
   });
 }

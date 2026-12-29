@@ -211,13 +211,21 @@ test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du r
 /** Une vague trop forte pour ce village, dans tant de jours. */
 const vagueDans = (n) => partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (s, { jour, V }) => ({ ...s, pieces: 300, degats: null, malus: null, batiments: { auberge: 2, forge: 1, marche: 1 }, attaque: { ...s.attaque, faites: 5, finie: V.plus(jour, -6), arrive: V.plus(jour, n) }, progres: { ...s.progres, dit: jour, pieges: [], poses: {} } }) });
 
-test("une vague trop forte est annoncée : un piège se paie en deux touches, et se rend à son prix", async (t) => {
-  const depart = await vagueDans(2), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, a = depart.V.prevision(depart.etat);
+test("avant le jour de la vague : son nombre et un conseil, aucun piège à payer", async (t) => {
+  const depart = await vagueDans(2), { page } = await village(t, { liste: true, reglesDuSite: false, depart });
+  await page.locator('[data-rang="vague"]').click();
+  await feuille(page).getByText(/^Trop forte\s: /).waitFor();
+  assert.equal(await feuille(page).locator('[data-id^="poser."]').count(), 0);
+  await axe(page, "village, la vague annoncée");
+});
+
+test("le jour de la vague : un piège se paie en deux touches, et se rend à son prix", async (t) => {
+  const depart = await vagueDans(0), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, a = depart.V.prevision(depart.etat);
   assert.ok(a.passent > 0 && a.choses.length > 0);
   await page.locator('[data-rang="vague"]').click();
   await feuille(page).getByText(`Trop forte : ${a.choses.length} chose`).waitFor();
   assert.ok(plat(await feuille(page).innerText()).includes(`Réparer coûtera ${a.cout} pièces.`));
-  await axe(page, "village, la vague annoncée");
+  await axe(page, "village, la vague est là");
   await feuille(page).locator('[data-id="poser.lanternes"]').click();
   await feuille(page).getByText("Il te restera 250 pièces.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);

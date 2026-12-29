@@ -21,6 +21,9 @@ export const VILLAGE_FLAG = "screens.village";
 export const villageKey = (owner: string) => ownerKey("village", owner);
 export const villageFileKey = (owner: string) => ownerKey("village-outbox", owner);
 const RETRY_MS = 30_000;
+/** « Une blessure ? » (data/convalescence.tsx): its answer also comes with each one of the village. In memory only. */
+export const convalescenceKey = (owner: string) => ["convalescence", owner] as const;
+export type ReponseConvalescence = { convalescence?: string | null; told?: { type: string; pieces?: string }[] };
 
 export type VillageStatut = "attente" | "pret" | "attend" | "erreur" | "ferme";
 type Store = { owner: string | null; partie: VillagePartieGardee | null; statut: VillageStatut; /** How many actions the account refused after they were shown. */ refuses: number; /** The phone could not keep the last change. */ plein: boolean };
@@ -52,8 +55,9 @@ async function load(owner: string) {
 /* ---------- The server ---------- */
 const sessionsFirst = (owner: string) => queueSnapshot().items.some((i) => i.ownerId === owner && i.status !== "error");
 async function ask(owner: string, name: string, params: Record<string, unknown>) {
-  const answer = VillagePartie.lireServeur(await ownerRpc<unknown>(owner, name, params, () => front(owner)));
+  const raw = await ownerRpc<ReponseConvalescence>(owner, name, params, () => front(owner)), answer = VillagePartie.lireServeur(raw);
   if (!answer) throw new Error("ANSWER_UNREADABLE"); // not a refusal: the action waits
+  if ("convalescence" in raw) queryClient.setQueryData(convalescenceKey(owner), { depuis: raw.convalescence ?? null });
   return answer;
 }
 async function lay(owner: string, { base, vu }: Awaited<ReturnType<typeof ask>>, done = "") {

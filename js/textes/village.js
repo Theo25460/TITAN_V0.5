@@ -210,6 +210,7 @@
         un: "Le moins cher : {pieges}, pour {n} pièce.",
         plusieurs: "Le moins cher : {pieges}, pour {n} pièces."
       },
+      attendre: "Les pièges se posent quand les ombres sont là.",
       complet: "Trois pièges au plus par vague.",
       plus: {
         un: "Arrête {n} ombre de plus",

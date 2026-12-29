@@ -10,7 +10,8 @@ screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xm
 # Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.
 wait_for() { for _ in $(seq 1 "${2:-20}"); do [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
 pages() { adb shell ps -A -o NAME | tr -d '\r' | grep -c "sandboxed_process" || true; }
-memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | grep -m1 -oE 'TOTAL( PSS:)? +[0-9]+' | grep -oE '[0-9]+$'; }
+# awk reads to the end: a command that stops at its first line closes the pipe on adb, and « pipefail » then stops the whole journey (141).
+memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | awk '!n && /TOTAL( PSS:)? +[0-9]+/ { match($0, /TOTAL( PSS:)? +[0-9]+/); n = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", n) } END { if (!n) exit 1; print n }'; }
 
 adb shell am force-stop "$APP"
 open_place aventure/contenu/0; sleep 8; before="$(memory)"; pages_before="$(pages)"
@@ -38,6 +39,7 @@ open_place aventure/evasion; wait_for "toujours-la"; photo evasion
 for x in reseau image stockage temoin position fenetre; do grep -q "$x-ferme" "$OUT/screen.xml" || { echo "::error::village: « $x » is not refused"; exit 1; }; done
 if grep -qE "[a-z]+-ouvert|panne" "$OUT/screen.xml"; then echo "::error::village: the page got something it must not have"; exit 1; fi
 # No link took the person elsewhere: neither the browser, nor the dialler, nor another screen of the application.
-adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | tee "$OUT/front.txt" | grep -q "$APP" || { echo "::error::village: a link left the application"; exit 1; }
+adb shell dumpsys activity activities | tr -d '\r' | awk '!n && /topResumedActivity|mResumedActivity/ { n = 1; print }' > "$OUT/front.txt"
+grep -q "$APP" "$OUT/front.txt" || { echo "::error::village: a link left the application"; exit 1; }
 adb shell am force-stop "$APP"
 echo "village: draws, answers, stays inside, gives its memory back"

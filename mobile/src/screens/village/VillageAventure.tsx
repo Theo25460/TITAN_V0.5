@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { MessagePlace } from "../../components/Toast";
 import { VillageListe, VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
+import { useConvalescence } from "../../data/convalescence";
 import { useVillage, type Village, type VueVillage } from "../../data/village";
 import { useLogs } from "../../data/hooks";
 import { getLocale, t, useLocale } from "../../i18n";
@@ -83,10 +84,11 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   }
   const parler = (id: string) => setFeuille({ nom: "parler", id, dit: motDe(id) });
 
+  const soin = Boolean(useConvalescence().depuis);
   // What the game receives: the village and its words. Nothing about the person, the account or a session.
   const [nouvelles, setNouvelles] = useState<string[] | null>(null);
   useEffect(() => { if (vue && focused && !la) setNouvelles((avant) => avant ?? nouvellesDe(vue)); if (!focused) setNouvelles(null); }, [vue, focused, la]);
-  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? []) }, [vue, evenements, calme, nouvelles]);
+  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? [], soin) }, [vue, evenements, calme, nouvelles, soin]);
   function entendre(m: JeuDit, repondre: Dire) {
     if (m.type === "geste") {
       try { const r = village.agir(m.action); setEvenements(r.evenements); dire(r); } catch (e) { repondre("refus", { n: m.n, code: String((e as { code?: string })?.code ?? "INCONNU"), phrase: refusDit(e) }); }
@@ -130,7 +132,7 @@ function Absent({ statut, relire }: { statut: Village["statut"]; relire: () => v
 
 /** Everything there is to do today. One strong button; the rest are rows. */
 function Liste({ village, vue, vers, ouvrir, faire, rouvrir }: { /** The game stopped by itself: the only way back is a touch, so a phone short of memory never loops. */ rouvrir: (() => void) | null; village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
-  const x = vue.ecran, g = geste(x), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
+  const x = vue.ecran, soin = Boolean(useConvalescence().depuis), g = geste(x, soin), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
   useEffect(() => {
     if (dit.current) return;
     dit.current = true;
@@ -189,7 +191,7 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
     const complet = a.offres.some((o) => o.non === "COMPLET"), offres = complet ? [] : a.offres;
     return cadre(t("village.vague.titre"), <>
       <View style={{ gap: 8 }}><Txt as="section" testID="village-presage">{presage(a)}</Txt>
-        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : ""].filter(Boolean).join(" ")}</Txt></View>
+        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.la && a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : "", a.conseil && !a.la ? t("village.vague.attendre") : ""].filter(Boolean).join(" ")}</Txt></View>
       {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque ? t("village.bati.manque", { count: o.manque }) : t("village.vague.plus", { count: o.plus })} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: t("village.vague.plus", { count: o.plus }) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
       {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: pieges([p]) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
     </>);

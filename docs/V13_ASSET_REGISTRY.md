@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 2482 fichiers physiques, 17 familles en code, 349 glyphes, 260 entrées sport du catalogue hors ligne et 444 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 2484 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 445 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1974 | 44031192 | 44031192 |
+| brand | 1976 | 44074821 | 44074821 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1275,6 +1275,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/valley-small.webp` | worlds | 83722 | 800×450 | retain |
 | `assets/renaissance/valley-xs.webp` | worlds | 32900 | 480×270 | retain |
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
+| `assets/village/platre-1.webp` | brand | 21816 | 600×800 | retain |
 | `css/fonts/archivo-latin-variable.woff2` | typography | 90104 | sans dimension raster | retain |
 | `css/fonts/remixicon.woff2` | typography | 143720 | sans dimension raster | retain |
 | `docs/play-store/README.md` | store-listing | 1468 | sans dimension raster | fix |
@@ -2385,6 +2386,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
 | `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
+| `mobile/assets/convalescence/platre-1.webp` | brand | 21816 | 600×800 | retain |
 | `mobile/assets/fonts/TitanNumber-Medium.ttf` | typography | 40688 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Medium.ttf` | typography | 40808 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Regular.ttf` | typography | 40796 | sans dimension raster | retain |
@@ -2546,7 +2548,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/assets/village/donnees.bin` | brand | 7075282 | sans dimension raster | retain |
-| `mobile/assets/village/jeu.html` | brand | 1631256 | sans dimension raster | retain |
+| `mobile/assets/village/jeu.html` | brand | 1631253 | sans dimension raster | retain |
 | `mobile/docs/play-store/README.md` | store-listing | 1588 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 143936 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-02-seance.png` | store-listing | 82530 | 1080×2160 | fix |

@@ -130,6 +130,7 @@
         ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique", credits),
         ...(S.etat().carteAbsente ? [] : [ligne("public", "eye", T("carte"), "#public", carte ? T(carte.enabled ? "carteActive" : "carteInactive") : "")]),
         ligne("titan-plus", "star", T("plus"), "#titan-plus", s?.plus === true ? T("plusActif") : "")];
+    if (soin?.ouvert()) lignes.push(rangee({ visuel: icone("bequille"), titre: root.TitanUI.texte("convalescence.rangee"), complement: soin.depuis() ? root.TitanUI.texte("convalescence.auRepos") : "", action: true, attrs: { "data-rangee": "blessure", "data-cv-ouvrir": true, "aria-haspopup": "dialog" } }));
     return `<nav class="pf-rangees" aria-label="${esc(T("titre"))}">${lignes.join("")}</nav>`;
   }
   const compteHtml = () => (guest() ? `<div class="duo pf-compte">${bouton({ libelle: T("creer"), href: "/login?mode=signup&next=%2Fprofile", attrs: { "data-rangee": "creer" } })}${bouton({ libelle: T("connexion"), genre: "second", href: "/login?next=%2Fprofile", attrs: { "data-rangee": "connexion" } })}</div>` : "");
@@ -139,8 +140,15 @@
     if (!perso || root.titanFlags?.enabled?.("screens.personnage", false) !== true) { void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; plusTard(); } }); return ""; }
     return perso.profil(root.state.user.id, logs());
   }
+  /** Lot K : « Une blessure ? », tout en bas ; pendant la convalescence, le personnage plâtré et « Je reprends », en haut. */
+  let soin = null;
+  const demanderSoin = () => void root.titanConvalescence?.().then((c) => { if (c && !soin) { soin = c; plusTard(); } });
+  function soinHtml() {
+    if (!soin) { demanderSoin(); return ""; }
+    return soin.ligneHtml();
+  }
   /** À gauche d'un ordinateur, ce qui se regarde ; à droite, ce qui s'ouvre. Au téléphone, l'un après l'autre. */
-  const profilHtml = () => { const p = D().progression(); return `${couvertureHtml()}${moiHtml(p)}<div class="pf-vu">${chiffresHtml()}${tuilesHtml()}${anneeHtml()}</div><div class="pf-ouvre">${compteHtml()}${personnageHtml()}${niveauLigne(p)}${vitrineHtml()}${rangeesHtml()}</div>`; };
+  const profilHtml = () => { const p = D().progression(); return `${couvertureHtml()}${moiHtml(p)}<div class="pf-vu">${chiffresHtml()}${tuilesHtml()}${anneeHtml()}</div><div class="pf-ouvre">${compteHtml()}${soinHtml()}${personnageHtml()}${niveauLigne(p)}${vitrineHtml()}${rangeesHtml()}</div>`; };
 
   /* ---------- Redessiner sans rien déplacer ----------
      Le Profil se redessine à chaque nouvelle du compte, une dizaine de fois pendant qu'il se charge. Seul ce qui diffère change : un
@@ -364,7 +372,7 @@
     dessine = null;
   }
   root.addEventListener("titan:account-changing", effacer);
-  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "titan:flags-updated", "titan:journal-attente", "online", "offline"]) root.addEventListener(ev, plusTard);
+  for (const ev of ["titan:account-changed", "titan:adventure-updated", "titan:pending-changed", "titan:profil-serveur", "titan:flags-updated", "titan:convalescence", "titan:journal-attente", "online", "offline"]) root.addEventListener(ev, plusTard);
   root.addEventListener("titan:history-updated", () => { panne = false; plusTard(); });
   root.addEventListener("titan:history-error", () => { panne = true; plusTard(); });
   root.addEventListener("popstate", () => { if (parti) changeVue(false); });

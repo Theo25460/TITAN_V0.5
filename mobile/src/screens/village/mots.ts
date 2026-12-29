@@ -56,20 +56,24 @@ export function ficheDe(b: VillageBatiment) {
   };
 }
 /** The words of the game: the button of the moment, the sheet of each building, and what changed, said once per visit. */
-export function motsDuJeu(x: VillageEcran, nouvelles: string[]) {
-  const { titre, phrase, bouton } = geste(x), par = <T>(f: (b: VillageBatiment) => T) => Object.fromEntries(x.batiments.map((b) => [b.id, f(b)]));
+export function motsDuJeu(x: VillageEcran, nouvelles: string[], soin = false) {
+  const g = geste(x, soin), { titre, bouton } = g, phrase = soin && x.geste.genre === "reprendre" ? titre : g.phrase,
+    // The game shows the sentence alone.
+    par = <T>(f: (b: VillageBatiment) => T) => Object.fromEntries(x.batiments.map((b) => [b.id, f(b)]));
   return { titre, phrase, bouton, nouvelles, noms: par((b) => nomDe(b.id)), fiches: par(ficheDe), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
 }
 export const leur = (id: string) => t("village.bati.leur", { le: calcule(`village.le.${id}`) });
 
 export type Vers = { action: { v: string; id?: string } } | { feuille: "batir" } | { seance: true };
 /** The one thing to do now: its title, a sentence, its button. The game shows the same words. */
-export function geste({ geste: g, etapes, attaque }: VillageEcran): { titre: string; phrase: string; bouton: string; vers: Vers } {
+export function geste({ geste: g, etapes, attaque }: VillageEcran, soin = false): { titre: string; phrase: string; bouton: string; vers: Vers } {
   switch (g.genre) {
     case "batir": return { titre: nomDe(g.id!), phrase: g.sur! > 1 ? etape(g) : sert(g.id!), bouton: construire(g.id!, g.verbe!, g.prix!), vers: { action: { v: "batir", id: g.id! } } };
     case "choisir": return { titre: t("village.geste.choisir"), phrase: t("village.geste.choisirPhrase", { count: etapes }), bouton: t("village.geste.choisirBouton"), vers: { feuille: "batir" } };
     case "defendre": return { titre: t(attaque?.grande ? "village.geste.defendreGrande" : "village.geste.defendre"), phrase: t("village.geste.defendrePhrase"), bouton: t("village.geste.defendreBouton"), vers: { action: { v: "regarder" } } };
-    case "reprendre": return { titre: t("village.geste.reprendre"), phrase: t("village.geste.reprendrePhrase"), bouton: t("village.geste.reprendreBouton"), vers: { action: { v: "reprendre" } } };
+    // Lot K: this rest comes from a convalescence. The same button ends both.
+    case "reprendre": if (soin) return { titre: t("convalescence.ligne"), phrase: t("village.geste.reprendrePhrase"), bouton: t("convalescence.reprendre"), vers: { action: { v: "reprendre" } } };
+      return { titre: t("village.geste.reprendre"), phrase: t("village.geste.reprendrePhrase"), bouton: t("village.geste.reprendreBouton"), vers: { action: { v: "reprendre" } } };
     default: return { titre: g.id ? t("village.geste.manque", { nom: nomDe(g.id) }) : t("village.geste.seance"), phrase: g.id ? t("village.geste.manquePhrase", { count: g.manque ?? 0 }) : t("village.geste.seancePhrase"), bouton: t("village.seance"), vers: { seance: true } };
   }
 }

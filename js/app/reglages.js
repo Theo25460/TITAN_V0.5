@@ -563,6 +563,10 @@
     const r = root.TitanAccords.santeDe(root.TitanAccordsCompte.reponse());
     return `${A("sante.reglageAide")}${r ? ` ${A(r.granted ? "sante.accepte" : "sante.refuse", { jour: new Date(r.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}` : ""}`;
   }
+  /** Lot K : la date de la convalescence, quand il y en a une. La retirer, c'est reprendre. */
+  let soin = null;
+  root.addEventListener("titan:convalescence", () => render());
+  const demanderSoin = () => void root.titanConvalescence?.().then((c) => { if (c && !soin) { soin = c; if (c.depuis()) render(); } });
   const memeCompte = () => { const id = root.state?.user?.id; return () => root.state?.user?.id === id && !root.titanAccountTransition?.active; };
   async function changerAge() {
     const la = memeCompte();
@@ -624,6 +628,7 @@
       ${guest() ? "" : rangee({ titre: A("age.titre"), detail: AGES()[root.TitanAccordsCompte.age()] || A("age.aDire"), action: true, attrs: { "data-age": true, "aria-haspopup": "dialog" } })}
       ${zonesOuvertes() ? rangee({ titre: root.titanTexte("carte.zones.titre"), detail: root.titanTexte("carte.zones.rangee"), action: true, attrs: { "data-zones-privees": true, "aria-haspopup": "dialog" } }) : ""}
       ${interrupteur({ libelle: A("sante.reglage"), detail: santeDetail(), coche: root.TitanAccordsCompte.accordee(), attrs: { "data-sante": true } })}
+      ${soin?.depuis() ? rangee({ titre: root.titanTexte("convalescence.reglage.titre"), detail: root.titanTexte("convalescence.reglage.depuis", { jour: soin.jourDit(soin.depuis()) }), action: true, attrs: { "data-cv-ouvrir": true, "aria-haspopup": "dialog" } }) : ""}
       ${interrupteur({ libelle: "Statistiques d’usage", detail: "Jamais ta santé, ton poids, ton GPS ni tes notes.", coche: root.TitanAnalytics?.consent() === "granted", attrs: { "data-analytics": true } })}
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}
       ${rangee({ titre: t("cache"), detail: t("cacheDetail"), action: true, attrs: { "data-clear-cache": true } })}</div>`;
@@ -716,6 +721,7 @@
   }
   function render() {
     if (!hote || !root.state?.user) return;
+    demanderSoin();
     const s = root.TitanAdventure?.snapshot, privacy = root.state.user.privacy || {}, invite = guest();
     const plan = groupes({
       invite, sports: mesSports(), jours: D().cadenceSettings().target,
