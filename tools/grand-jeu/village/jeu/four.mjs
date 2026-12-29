@@ -2,6 +2,9 @@
 import { P, repere, etapes } from "./places.mjs";
 export const SITE = { x: -12.8, z: 1.6, t: 0.1, base: 0.458 };
 const { ici, lieu } = repere(SITE);
+// La nuit : la lueur devant l'ouverture, pour une place libre de soir.poser, [x, y, z, f].
+export const LAMPE = { 1: [{ ...ici(0, -1.55), y: 1.75, f: 0.6 }] };
+export { allumer } from "./places.mjs";
 // Basile enfourne : la planche aux pâtons est à sa gauche, la bouche du four devant lui.
 export const LIEUX = { enfourner: lieu(0, -2.2, 0), attendre: lieu(-1.25, -2.35, 0.5) };
 export const GESTE = { attendre: "ciel" };

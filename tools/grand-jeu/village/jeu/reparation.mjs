@@ -4,7 +4,7 @@ const P = Math.PI, G = 9.8, PAILLE = [0.60, 0.50, 0.32];
 export class Reparation extends Chantier {
   // trou : ce que dit sa fiche (trouDe, dans batiments.mjs), avec ses réglages (toits.mjs)
   constructor(jeu, n, trou, graine) {
-    super(); const s = jeu.l.sites[n], plan = trou; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.la, etape: "rien", pris: [] }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
+    super(); const s = jeu.l.sites[n], plan = trou; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.la, etape: "rien", pris: [] }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false); r.c.o.userData.vu = () => jeu.m.camera.position.y < 17;                       // de haut, l'ombre de trois planches couchées ne se voit pas, et il peut y avoir onze tas
     this.cases = plan.sol.map(([x, z]) => [x - 0.42, z - 0.18, x + 0.42, z + 0.18]); this.sol = plan.sol.map(([x, z, a]) => { const y = (u) => r.sol(x + Math.cos(a) * u, z - Math.sin(a) * u) + r.rayon, l = 0.42, p = (y(l) - y(-l)) / (2 * l); return cadre(x, (y(l) + y(-l)) / 2 + 0.005, z, [Math.cos(a), p, -Math.sin(a)], haut()); });
   }
   toit() { const [x, y, z] = this.trou.ou; return cadre(x, y + 0.10, z, [1, 0, 0.12], [0, 1, 0]).scale(new V3(0.8, 0.8, 0.8)); }
@@ -38,8 +38,8 @@ export class Reparation extends Chantier {
     F.push({ aller: qui ? [ax + 0.4, az - 0.9] : [D[0] - 1.1, D[1] - 1.3], dit: "chantier" }, this.regarder(Math.atan2(this.trou.ou[0] - ax, this.trou.ou[2] - az))); return F;
   }
   avance(dt) {
-    if (!["batir", "joie"].includes(this.etape)) return; this.t += dt; const { h, vie, sons, pou, v, metiers } = this.jeu, u = this.trou.uRefait.value, [x, y, z] = this.trou.ou;
-    if (this.etape === "batir") { const tout = this.mis >= this.total || this.t > 60, plafond = tout ? 1 : this.mis / this.total, a = this.k; this.k = Math.min(1, Math.max(this.k, Math.min(plafond, this.k + dt / 2.6))); if (this.bord) u.set(1, 1 - this.k); else u.set(this.k, 0); if (this.k > a && (this.nu = (this.nu || 0) - dt) < 0) { this.nu = 0.3; pou.souffler(x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 1.5, { n: 2, r: 0.3, t: 0.55, v: 0.5, ton: PAILLE }); }
+    if (!["batir", "joie"].includes(this.etape)) return; this.t += dt; const { h, vie, sons, pou, v, metiers } = this.jeu, [x, y, z] = this.trou.vise;
+    if (this.etape === "batir") { const tout = this.mis >= this.total || this.t > 60, plafond = tout ? 1 : this.mis / this.total, a = this.k; this.k = Math.min(1, Math.max(this.k, Math.min(plafond, this.k + dt / 2.6))); this.jeu.vague.toits.refaire(this.n, this.k, this.bord); if (this.k > a && (this.nu = (this.nu || 0) - dt) < 0) { this.nu = 0.3; pou.souffler(x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 1.5, { n: 2, r: 0.3, t: 0.55, v: 0.5, ton: PAILLE }); }
       if (this.k >= 1) { this.etape = "joie"; this.t = 0; sons.jouer("motif_laine", { g: 1.0 }); this.refait?.(); for (const n of this.noms) { const p = h.par[n]; vie.donner(p, [{ faire: "joie", cap: Math.atan2(v.x - p.x, -14), d: 3.4, dit: "joie", vitesse: 0.9 + Math.random() * 0.2 }]); } } }
     else if (this.t > 3.0) { this.etape = "fini"; vie.liberer(this.noms); this.ranger(); this.fin?.(); }
   }

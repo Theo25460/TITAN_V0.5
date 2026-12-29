@@ -1,5 +1,6 @@
-// L'auberge aux niveaux 2 et 3 : ce que le jeu doit savoir pour la brancher. La ruine et le niveau 1 restent ceux du village. Monde, en mètres ; h part du sol, y est absolu.
-import { P, repere, etapes } from "./places.mjs";
+// L'auberge aux niveaux 1 à 3 : ce que le jeu doit savoir pour la brancher. La ruine reste celle du village ; auberge-1.glb remplace le sien, aux mêmes places et dans le même ordre de pose. Monde, en mètres ; h part du sol, y est absolu.
+import { P, repere, etapes, reteindre, allumer as nuit } from "./places.mjs";
+export { allumer } from "./places.mjs";
 export const SITE = { x: -10, z: 9.6, t: 0, base: 0.1 };
 const { ici, lieu } = repere(SITE);
 // Basile, dehors. Ses meubles sont ceux de village-habitants/outils.mjs (OUVRAGE) : ils ne sont pas dans le bâtiment. « galerie » est à n'importe qui, à l'étage, dès le niveau 2.
@@ -22,10 +23,11 @@ export const REPARER = { 2: [lieu(0.6, -6.6, -P / 2)], 3: [lieu(-10.5, -4.2, 0),
 // Les volets et les portes : une seule teinte, à remplacer d'un coup (la fête des volets). o : le bâtiment chargé, à n'importe quel niveau ; teinte : une des VOLETS, ou trois nombres.
 export const VOLETS = { bleu: [0.30, 0.50, 0.62], vert: [0.36, 0.56, 0.38], ocre: [0.86, 0.62, 0.26], lavande: [0.54, 0.48, 0.70], creme: [0.92, 0.86, 0.70], lie: [0.50, 0.24, 0.27] };
 export function repeindre(o, teinte) {
-  const t = VOLETS[teinte] || teinte; let n = 0;
+  const t = VOLETS[teinte] || teinte; let n = 0, soir = 0;
   o.traverse((x) => {                                                               // dans le fichier, une teinte est rangée à la moitié de sa valeur
     const a = x.geometry?.attributes._t; if (!a) return; const L = (x.userData.volets ??= Array.from({ length: a.count }, (_, i) => i).filter((i) => VOLETS.bleu.every((v, k) => Math.abs(a.getComponent(i, k) * 2 - v) < 0.025)));
-    for (const i of L) for (let k = 0; k < 3; k++) a.setComponent(i, k, t[k] / 2); a.needsUpdate = true; n += L.length;
+    for (const i of L) { for (let k = 0; k < 3; k++) a.setComponent(i, k, t[k] / 2); reteindre(x, i, t); } a.needsUpdate = true; n += L.length; if (x.userData.nuit?.k) soir = x.userData.nuit.k;
   });
+  if (soir) nuit(o, soir);
   return n;
 }

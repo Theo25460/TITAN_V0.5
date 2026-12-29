@@ -11,8 +11,8 @@ export default {
     2: { r: M.TROU[2].r, sol: [[8.1, 18.9, 0.10], [6.6, 19.6, -0.30], [5.2, 20.0, 0.25]], vue: { x: 8.0, z: 24.0, zoom: 0.68 } }, 3: { r: M.TROU[3].r, sol: [[8.1, 18.9, 0.10], [6.6, 19.6, -0.30], [5.2, 20.0, 0.25]], vue: { x: 8.0, z: 24.4, zoom: 0.72 } },
   },
   // d'où part chaque faisceau. Au niveau 3, du feu du sommet
-  faisceau: { 1: [{ x: 7.6, y: 7.9, z: 21.9 }], 2: LAMPE[2], 3: [{ x: FEU[3].x - 0.35, y: FEU[3].y, z: FEU[3].z }, { x: FEU[3].x + 0.35, y: FEU[3].y, z: FEU[3].z }] },
-  flamme: { 3: { x: FEU[3].x, y: FEU[3].y, z: FEU[3].z, haut: 0.75 } }, fumees: { 3: [{ x: FEU[3].x, y: FEU[3].y + 0.9, z: FEU[3].z, force: 0.45 }] }, lampes: { 1: [[7.6, 7.4, 21.4, 3]], 2: LAMPE[2].map((q) => [q.x, q.y - 0.5, q.z - 0.5, 5]), 3: [...LAMPE[3].map((q) => [q.x, q.y - 0.4, q.z - 0.3, 3]), [FEU[3].x, FEU[3].y + 0.4, FEU[3].z, 6]] },
+  faisceau: { 1: [{ x: 7.6, y: 7.9, z: 21.9 }], 2: [{ ...ici(-1.35, -1.9), y: 7.9 }], 3: [{ x: FEU[3].x - 0.35, y: FEU[3].y, z: FEU[3].z }, { x: FEU[3].x + 0.35, y: FEU[3].y, z: FEU[3].z }] },
+  flamme: { 3: { x: FEU[3].x, y: FEU[3].y, z: FEU[3].z, haut: 0.75 } }, fumees: { 3: [{ x: FEU[3].x, y: FEU[3].y + 0.9, z: FEU[3].z, force: 0.45 }] }, lampes: { 1: [[7.6, 7.4, 21.4, 3]], 2: LAMPE[2].map((q) => [q.x, q.y, q.z, 4 * q.f]), 3: [...LAMPE[3].map((q) => [q.x, q.y, q.z, 3 * q.f]), [FEU[3].x, FEU[3].y + 0.4, FEU[3].z, 6]] },
   // l'échelle, du sol au balcon
   etages: { balcon: { bas: [B.x, B.z], haut: [H.x, H.z, Y], d: 7, cap: L.echelle.cap, barreaux: { y: M.SITE.base + 0.275, pas: 0.3924, n: 14, loin: 0.24, penche: 0.185 } } },
   gestes: {

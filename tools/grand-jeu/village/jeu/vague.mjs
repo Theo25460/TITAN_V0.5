@@ -1,6 +1,6 @@
 // Une attaque. Une fiche dit qui arrive et ce que l'on risque ; on choisit ses pièges, on lance. Ruben sonne, tout le monde rentre au refuge, les monstres sortent du brouillard en courant, la tour en bat, les autres cassent. Puis ils s'enfuient dans la forêt, le jour revient et l'on répare. Personne n'est blessé.
 // Tout est décidé au moment où l'on lance (attaque.mjs) : ce que l'on regarde et ce que montre « Passer » sont la même chose.
-import { PIEGES as PRIX, essais, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES, trouDe } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { options } from "./moteur.mjs";
+import { PIEGES as PRIX, essais, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { options } from "./moteur.mjs";
 const P = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 // là où Ruben sonne : sur la place, tourné vers le lac ; la fenêtre de l'auberge ; la nuit la plus noire
 const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +32,7 @@ export class Vague {
   calculer(poses) { const pr = prevision(this.vil, poses), coups = pr.coups.filter((c) => this.vil.dessines.includes(c.chose)); return { ...pr, coups, choses: coups.map((c) => c.chose) }; }
   // ------------------------------------------------------------------ la fiche : qui arrive, ce que l'on risque, ses pièges
   commencer() {
-    const { i, h } = this.jeu; this.vil = this.village; this.poses = []; this.prevu = this.calculer([]); this.garde = !!this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.bruits.charger(); this.monde = h.tous.filter((p) => !p.absent); this.aller("fiche"); this.rassembler(); i.ouvrirAttaque();
+    const { i, h } = this.jeu; this.vil = this.village; this.poses = []; this.prevu = this.calculer([]); this.garde = !!this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.bruits.charger(); this.monde = h.tous.filter((p) => !p.absent); this.aller("fiche"); this.toits.charger(this.vil.dessines); this.rassembler(); i.ouvrirAttaque();
   }
   // on ferme la fiche sans lancer : chacun retourne à ce qu'il faisait, et la fiche reviendra
   remettre() { if (this.etape !== "fiche") return; this.etape = "loin"; this.refuge.ouvrir(false); this.jeu.vie.liberer(this.monde.map((p) => p.nom)); this.jeu.patience = 25; }
@@ -61,14 +61,14 @@ export class Vague {
   cacher(p) { p.absent = true; p.etage = null; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
   // ------------------------------------------------------------------ on lance
   lancer() {
-    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu, casse = pr.choses; j.pieces -= this.cout; i.compter(j.pieces); this.toits.preparer(casse); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
+    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu, casse = pr.choses; j.pieces -= this.cout; i.compter(j.pieces); this.toits.preparer(this.vil.dessines); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
     // ceux qui n'étaient pas encore arrivés sont à leur place : derrière la caméra, personne ne les voit
     for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = this.garde ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }];
     // ce qu'ils visent : les bâtiments qui casseront ; si la tour les bat tous, ils courent quand même vers un bâtiment, ou vers la place
-    const vises = casse.length ? casse : this.vil.dessines.filter((n) => n !== "tour"), T = Object.fromEntries(vises.map((n) => [n, trouDe(n, j.l.sites[n].niveau)])), lieux = Object.fromEntries(vises.map((n) => [n, T[n].monte || [T[n].ou[0], T[n].ou[2]]])), S = Object.fromEntries(vises.map((n) => [n, { fichier: FICHES[n].fichier, trou: T[n].ou, z: j.l.sites[n].z }]));
+    const vises = casse.length ? casse : this.vil.dessines.filter((n) => n !== "tour"), S = Object.fromEntries(vises.map((n) => [n, { fichier: FICHES[n].fichier, trou: this.toits.trous[n].vise, z: j.l.sites[n].z }]));
     // les pièges : combien chacun en arrête, dans l'ordre où on les a posés
     let av = this.calculer([]).entrent; const pieges = this.poses.map((n, q) => { const v = this.calculer(this.poses.slice(0, q + 1)).entrent, k = av - v; av = v; return { n, k, ou: [PIEGES[n].x, PIEGES[n].z] }; });
-    this.plan = plan({ ombres: pr.ombres, entrent: pr.entrent, fuient: pr.fuient, coups: pr.coups, lieux, pieges, tentes: casse.length ? [] : vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan, S); this.aller("attaque");
+    this.plan = plan({ ombres: pr.ombres, entrent: pr.entrent, fuient: pr.fuient, coups: pr.coups, ...this.horde.reperer(S), pieges, tentes: casse.length ? [] : vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan); this.aller("attaque");
     i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.souffles = this.foulee = 0; this.tirs = []; i.vague(true);
   }
   // ------------------------------------------------------------------ ce qui répond aux monstres
@@ -76,16 +76,17 @@ export class Vague {
   // la course de la meute s'entend d'un bloc, à peine une fois par seconde, et de temps en temps un grognement ; le grand, lui, on entend chacun de ses pas
   pas(o) { const d = { x: o.q.x, z: o.q.z }; if (o.m.grand) { this.bruits.jouer("course", { ...d, haut: 0.6 }); this.trembler(0.25); } else if (this.t > (this.foulee || 0)) { this.foulee = this.t + 0.8 + Math.random() * 0.25; this.bruits.jouer("course", { ...d, g: 1.3 }); } if (Math.random() < 0.035) this.bruits.jouer("souffle", { ...d, haut: o.m.grand ? 0.55 : 1 }); }
   // un coup sur un mur : le bruit du coup, celui du mur, des éclats, de la poussière, le bâtiment tremble
-  coup(o, [px, py, pz]) {
+  coup(o, [px, py, pz], premier) {
     const { x, z } = o.q, [mx, mz] = o.place.mur, a = Math.atan2(mx - x, mz - z), dx = Math.sin(a), dz = Math.cos(a), k = o.m.grand ? 2 : o.m.sorte === "massif" ? 1.4 : 1, [mur] = MURS[o.n] || ["bois"], F = this.fracas, d = { x: px, z: pz };
     this.bruits.jouer(mur, { ...d, haut: k > 1 ? 0.7 : 1 }); F.eclater(px, py, pz, mur, Math.round(4 * k), 0.75 * k, -dx, -dz); F.poudrer(px, py - 0.2, pz, mur, { n: Math.round(5 * k), r: 0.4, t: 1.2 * k, v: 1.2, d: 0.6 }); F.secouer(o.n, 0.55 * k, dx, dz); this.trembler(0.16 * k);
+    if (premier) for (const [x, y, z] of this.toits.entamer(o.n)) { F.eclater(x, y, z, MURS[o.n]?.[1] || "bois", 5, 1.1, 0, -0.8); F.poudrer(x, y, z, MURS[o.n]?.[1] || "bois", { n: 4, r: 0.7, t: 1.5, v: 1.6, d: 0.8 }); }
   }
   // le toit cède sous ce coup-là
   casser(n, o) {
-    const { ou: [x, y, z] } = this.toits.trous[n], F = this.fracas, [mur, toit] = MURS[n] || ["bois", "bois"], a = Math.atan2(x - o.q.x, z - o.q.z); if (!this.abimer(n)) return; F.eclater(x, y + 0.2, z, toit, 14, 1.7, 0, -0.8); F.eclater(x, y, z, mur, 10, 1.4, 0, -0.6); F.poudrer(x, y, z, toit, { n: 9, r: 1.1, t: 2.2, v: 2.2, d: 1.1 }); F.poudrer(x, y - 1.2, z - 1.2, mur, { n: 7, r: 1.4, t: 2.0, v: 1.6, d: 1.2 }); F.secouer(n, 1.5, Math.sin(a), Math.cos(a)); this.bruits.jouer("casse", { x, z }); if (mur === "pierre" || toit === "pierre") this.bruits.jouer("eboulis", { x, z, retard: 0.12 }); this.trembler(0.55);
+    const t = this.toits.trous[n], [x, y, z] = t.vise, F = this.fracas, [mur, toit] = MURS[n] || ["bois", "bois"], a = Math.atan2(x - o.q.x, z - o.q.z); if (!this.abimer(n)) return; F.eclater(x, y + 0.2, z, toit, 14, 1.7, 0, -0.8); F.eclater(x, y, z, mur, 10, 1.4, 0, -0.6); F.poudrer(x, y, z, toit, { n: 9, r: 1.1, t: 2.2, v: 2.2, d: 1.1 }); F.poudrer(x, y - 1.2, z - 1.2, mur, { n: 7, r: 1.4, t: 2.0, v: 1.6, d: 1.2 }); for (const [u, v, w] of t.cede || []) { F.eclater(u, v, w, toit, 4, 1.2, 0, -0.8); F.poudrer(u, v * 0.6, w - 0.6, toit, { n: 5, r: 1.1, t: 2.4, v: 1.8, d: 1.2 }); } F.secouer(n, 1.5, Math.sin(a), Math.cos(a)); this.bruits.jouer("casse", { x, z }); if (mur === "pierre" || toit === "pierre") this.bruits.jouer("eboulis", { x, z, retard: 0.12 }); this.trembler(0.55);
   }
   // un toit que les habitants avaient bouché, et qui n'était pas encore payé : les deux prix s'ajoutent, et le toit sera comme neuf
-  abimer(n, vite) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; return true; }
+  abimer(n, vite) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite, n === "tour" && !this.plan?.fuient ? 1 : 2)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; return true; }
   // la tour : un trait de lumière, court, et le monstre s'évapore. Sans tour, c'est une gerbe du feu de la place
   tirer(o, battu) {
     const { q } = o, C = { x: q.x, y: q.y + o.haut * 0.6, z: q.z }, F = this.fracas, de = this.feux[(this.cote = 1 - this.cote) % this.feux.length]; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y, C.z, 2.2, 0.3); if (!battu) this.trembler(0.3);
@@ -100,16 +101,18 @@ export class Vague {
   // l'image tremble un peu : jamais quand on a demandé moins de mouvement
   trembler(f) { const F = this.jeu.v.film; if (CALME || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
   // ------------------------------------------------------------------ la caméra : toujours du sud vers le nord, on ne perd jamais le sens du village
-  viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = Math.max(large / a, large * 0.72) / (2 * Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? -D * 0.035 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); }
+  viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = Math.max(large / a, large * 0.72) / (2 * Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? -D * 0.06 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); }
   cadrer() {
     const t = this.t, C = this.plan.casses, L = this.horde.L.filter((o) => o.q.presence > 0.3 && !["fini", "battu"].includes(o.etat) && !o.ecarte); if (t < 0.85 && this.jeu.h.par.ruben && !this.jeu.h.par.ruben.absent) return; const moy = (M) => [M.reduce((a, o) => a + o.q.x, 0) / M.length, M.reduce((a, o) => a + o.q.z, 0) / M.length];
     // le bâtiment frappé : on y est avant le coup qui casse, et l'on reste le temps de voir ce qui tombe
     const j = C.findIndex((c) => !c.fait || t < c.la + 0.55), c = C[j], pres = c && L.filter((o) => o.n === c.n), la = c && (c.fait || pres.some((o) => o.etat === "frappe" || o.R.length < 3) || t > c.t - 1.1);
-    if (la) { const T = this.toits.trous[c.n].ou, [mx, mz] = pres.length ? moy(pres) : [T[0], T[2]]; return this.viser(T[0] * 0.62 + mx * 0.38, 1.2, T[2] * 0.62 + mz * 0.38, 10.6, 4.2); }
+    if (la) { const T = this.toits.trous[c.n].vise, K = pres.filter((o) => o.etat === "frappe"), A = K.length ? K : pres.filter((o) => o.R.length < 3), [mx, mz] = A.length ? moy(A) : [T[0], T[2]]; const x = T[0] + borne(mx - T[0], -6, 6) * 0.55, z = T[2] + borne(mz - T[2], -6, 6) * 0.4; return this.viser(x, 1.2, z, 11.8, 4.2); }
     // tout est cassé : la lisière, où les survivants se retournent ; ou l'endroit où le dernier est tombé
-    if (j < 0 && C.length) { if (this.plan.fuient) { const [x, z] = this.horde.milieu; return this.viser(x, 1.4, z, 13, 5, 36); } const [mx, mz] = L.length ? moy(L) : this.fin || [0, 0]; this.fin = [mx, mz]; return this.viser(borne(mx, -19, 19), 0.8, mz, 13, 4.2); }
+    if (j < 0 && C.length) { if (this.plan.fuient) { const [x, z] = this.horde.milieu; return this.viser(x - Math.sign(x) * 1.2, 1.2, z, 11.5, 6, 34); } const [mx, mz] = L.length ? moy(L) : this.fin || [0, 0]; this.fin = [mx, mz]; return this.viser(borne(mx, -19, 19), 0.8, mz, 13, 4.2); }
     // le piège : on le voit de près quand ils arrivent dessus, et le temps qu'il agisse
     const p = this.plan.pieges.find((p, i) => (p.fait ? this.horde.t - p.quand < 1.1 : p.t0 !== undefined || L.some((o) => o.m.piege === i && entre2([o.q.x, o.q.z], p.ou) < 5))); if (p) return this.viser(p.ou[0], 1, p.ou[1] + 1, 8.5, 6);
+    // rien ne cassera : on suit celui que la lumière va frapper, puis le temps qu'il parte en fumée
+    if (!C.length) { const V = this.horde.L.filter((o) => o.q.presence > 0.3 && (o.etat === "battu" ? o.tb < 0.75 : o.etat !== "fini")), v = V.slice().sort((a, b) => (a.m.meurt ?? 99) - (b.m.meurt ?? 99))[0], [ax, az] = V.length ? moy(V) : this.fin || [0, 14]; if (v) this.fin = [v.q.x * 0.65 + ax * 0.35, v.q.z * 0.65 + az * 0.35]; const [x, z] = this.fin || [ax, az]; return this.viser(borne(x, -14, 14), 0.8, borne(z - 0.8, -30, 26), V.length > 5 ? 12.5 : 10.5, 3.2); }
     // sinon la meute : ceux qui courent devant
     let M = L.filter((o) => o.etat !== "fuit" && (!c || o.n === c.n)); if (!M.length) M = L.filter((o) => o.etat !== "fuit"); const [mx, mz] = M.length ? moy(M) : [-0.6, 27]; this.viser(borne(mx * 0.7 + 1.2, -12, 12), 0.8, borne(mz - 2.5, -30, 24), 13.5, 4);
   }
@@ -127,10 +130,10 @@ export class Vague {
   e_attaque(dt) {
     this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); for (const c of this.plan.casses) if (c.fait && c.la === undefined) c.la = this.t; this.cadrer(); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
     if (!this.claque && this.dedans >= this.monde.length) { this.claque = true; this.refuge.ouvrir(false); this.jeu.sons.jouer("planche", { g: 1.0, x: REFUGE.x, z: REFUGE.z, vitesse: 0.75 }); }
-    if (this.t > this.plan.fuite && this.horde.finie) this.calmer();
+    if (this.t > this.plan.fuite && (this.horde.finie || this.t > this.plan.duree + 0.2)) this.calmer();
   }
   // c'est fini : le jour revient, la fiche du bilan vient tout de suite, et l'on ressort pendant qu'on la lit
-  calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
+  calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
   e_calme(dt) { this.k = this.noir * (1 - doux(0, 1.1, this.t)); if (this.t > 0.55) this.finir(); }
   finir() { this.aller("reste"); this.retour = this.k; if (this.abima) this.dejaAbime = true; this.jeu.m.peu = false; this.jeu.apresVague(this.touches); }
   // où l'on va en sortant : des places libres en éventail devant la porte, les plus loin d'abord
@@ -149,7 +152,7 @@ export class Vague {
   vider() { const { vie, h, ch } = this.jeu; for (const [n, [x, z]] of Object.entries(this.sorties || {})) { const p = h.par[n]; if (!p.absent) continue; vie.donner(p, [{ faire: "debout", d: 0.5, dit: "abri" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P, assis: 0 }); vie.appels.delete(n); } this.sorties = null; }
   // « Passer » : tout de suite le même résultat, les mêmes bâtiments
   sauter() {
-    if (this.etape !== "attaque") return; const { vie, h, ch } = this.jeu, F = this.fracas; for (const c of this.plan.casses) if (!c.fait) { c.fait = true; if (!this.abimer(c.n, true)) continue; const [x, y, z] = this.toits.trous[c.n].ou, [mur, toit] = MURS[c.n] || ["bois", "bois"]; F.eclater(x, y, z, toit, 9, 1.15, 0, -0.6); F.eclater(x, y, z, mur, 7, 1, 0, -0.4); } for (let i = 0; i < 80; i++) F.avance(1 / 30);
+    if (this.etape !== "attaque") return; const { vie, h, ch } = this.jeu, F = this.fracas; for (const c of this.plan.casses) if (!c.fait) { c.fait = true; if (!this.abimer(c.n, true)) continue; const [x, y, z] = this.toits.trous[c.n].vise, [mur, toit] = MURS[c.n] || ["bois", "bois"]; F.eclater(x, y, z, toit, 9, 1.15, 0, -0.6); F.eclater(x, y, z, mur, 7, 1, 0, -0.4); } for (let i = 0; i < 80; i++) F.avance(1 / 30);
     const L = [...this.ordre, "ruben"].filter((n) => this.monde.includes(h.par[n])), E = this.eventail(L.length); L.forEach((n, i) => { const p = h.par[n], [x, z] = E[i]; vie.donner(p, [{ faire: "debout", d: 0.5 + i * 0.2, dit: "pause" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P - 0.5 + (i % 5) * 0.25, assis: 0 }); vie.appels.delete(n); }); this.refuge.ouvrir(false); this.refuge.poser(0); this.tirs = []; this.calmer(true); this.k = 0; this.finir();
   }
 }
