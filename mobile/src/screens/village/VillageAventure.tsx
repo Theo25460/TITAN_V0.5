@@ -4,15 +4,20 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AnnonceBanner } from "../../components/AnnonceBanner";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { MessagePlace } from "../../components/Toast";
-import { VillageArbre, VillageListe, VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
+import { VillageArbre, VillageListe, VillageMoteur, VillagePhrases, type VillageAction, type VillageCourrierRecu, type VillageEvent } from "../../core/village";
 import { useConvalescence } from "../../data/convalescence";
 import { useVillage, type Village, type VueVillage } from "../../data/village";
+import { useOwner } from "../../data/auth";
+import { useCoverage } from "../../data/historyCoverage";
 import { useLogs } from "../../data/hooks";
 import { useTrouvaillesDuRenard } from "../../data/trouvailles";
 import { getLocale, t, useLocale } from "../../i18n";
+import { ouvrirPageDeTitan } from "../../lib/pageDeTitan";
 import { useReducedMotion } from "../../lib/motion";
+import { offreVisible } from "../../lib/offreVisible";
 import { readJSON, writeJSON } from "../../lib/storage";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
@@ -23,10 +28,10 @@ import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { nomDe as nomTrouvaille } from "../trouvailles/dire";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, type Vers } from "./mots";
+import { dateDe, detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
 import { ecranDit, vieDite, voix } from "./langues";
 
-type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche";
+type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
 /** What is about to be paid: a building repaired, a repair finished, or everything. */
 type Paiement = { titre: string; prix: number; action: VillageAction; dit?: string };
 /** The tree alone receives nothing of the village. */
@@ -76,6 +81,22 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
       else if (e.type === "partir") say({ text: t("village.partir.fait") });
     }
   }
+  /* The mail of the day arrives without opening anything: the flag of the mailbox goes up, that is all. */
+  const { relever } = village, arrives = vue && Object.keys(vue.etat.progres.habitants).length, complet = useCoverage(useOwner())?.complete === true;
+  useEffect(() => { if (focused && statut === "pret") void relever().catch(() => undefined); }, [focused, statut, relever, vue?.jour, arrives, complet]);
+  /** One touch, one sheet: all the mail, the latest first. */
+  async function ouvrirBoite() {
+    try { await relever(true); } catch { if (!village.courrier().length) { say({ text: t("village.courrier.non") }); return; } }
+    setFeuille({ nom: "boite" });
+  }
+  /** A page of the album. The first one is for everybody; one already opened stays open, TITAN+ or not. */
+  function ouvrirPage(jour: string) {
+    const pages = village.album(), i = pages.findIndex((p) => p.jour === jour);
+    if (i < 0) return;
+    setFeuille({ nom: "page", id: jour });
+    if (pages[i]!.ouverte && i > 0) village.retenir({ pages: [jour] });
+  }
+  const versSeance = (id: string) => { const log = VillageArbre.seance(active, id); if (log) { setFeuille(null); navigation.navigate("SessionDetail", { id: log.id }); } };
   /* The memory tree: over the game, or alone from the list. The bubbles are for everybody. It opens nothing by itself: it says what was touched. */
   const [arbre, setArbre] = useState<{ seul: boolean; liste: boolean; la?: boolean } | null>(null), demande = useRef(false), { lireArbre, entreeArbre } = village;
   useEffect(() => { if (!focused) { demande.current = false; setArbre(null); } }, [focused]);
@@ -95,30 +116,35 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   function entendreArbre(m: JeuDit): boolean {
     if (m.type === "arbre") { if (arbre) { if (m.ouvert) setArbre({ ...arbre, la: true }); else if (m.echec) arbreRate(); else setArbre(null); } return true; }
     if (m.type === "masquer" || m.type === "remettre") { if (arbre) village.cacher(m.type === "masquer" ? [m.id] : m.ids, m.type === "masquer"); return true; }
-    // A session of the journal, and only one of them. « page » waits for the screen of the album: no button leads there yet.
-    if (m.type === "seance") { const log = arbre && VillageArbre.seance(active, m.id); if (log) navigation.navigate("SessionDetail", { id: log.id }); return true; }
-    return m.type === "page";
+    // A session of the journal, and only one of them; a page of the album, over the tree.
+    if (m.type === "seance") { if (arbre) versSeance(m.id); return true; }
+    if (m.type === "page") { if (arbre) ouvrirPage(m.jour); return true; }
+    return false;
   }
   /** The den is a screen of its own: what the fox brought back. */
   const taniere = () => { if (Number((vue?.etat.batiments as Record<string, number>)?.renard) > 0) { setFeuille(null); navigation.navigate("Trouvailles"); } };
   const seance = () => { setFeuille(null); navigation.navigate("NewSession"); };
   const aller = (v: Vers) => { if ("seance" in v) seance(); else if ("feuille" in v) setFeuille({ nom: v.feuille }); else raconter(v.action); };
+  const soin = Boolean(useConvalescence().depuis);
   /** What someone says. If they have something to show, it is that: the moment is lived once. The game only gets the sentence, never a session. */
   function motDe(id: string): string {
     if (!vue) return "";
     const m = ecranDit(vue).moment;
     if (m?.qui === id && jouer({ v: "vivre", id: m.id })) return m.texte;
+    // Someone recovering is not taken back in time.
+    const long = soin ? null : village.long(id);
+    if (long) { village.retenir({ longs: [{ id: long.id, jour: vue.jour }] }); return long.texte; }
     const seances = [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(VillagePhrases.seanceDeTitan).filter(Boolean), p = VillagePhrases.phrase({ habitant: id, derniere: seances[0] ?? null, historique: seances.slice(1), jour: vue.jour, dites: vue.dites, langue: voix() });
     village.aVu({ dite: p.id });
     return p.texte;
   }
   const parler = (id: string) => setFeuille({ nom: "parler", id, dit: motDe(id) });
 
-  const soin = Boolean(useConvalescence().depuis);
   // What the game receives: the village and its words. Nothing about the person, the account or a session.
   const [nouvelles, setNouvelles] = useState<string[] | null>(null);
   useEffect(() => { if (vue && focused && !la) setNouvelles((avant) => avant ?? nouvellesDe(vue)); if (!focused) setNouvelles(null); }, [vue, focused, la]);
-  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: ecranDit(vue), vie: vieDite(vue.vie), evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? [], soin) }, [vue, evenements, calme, nouvelles, soin]);
+  const { temps, neufs: courrier } = village;
+  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: ecranDit(vue), vie: vieDite(vue.vie), evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? [], soin, temps), courrier }, [vue, evenements, calme, nouvelles, soin, temps, courrier]);
   function entendre(m: JeuDit, repondre: Dire) {
     if (entendreArbre(m) || seul) return;
     if (m.type === "geste") {
@@ -126,7 +152,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
     } else if (m.type === "parler") {
       if (vue?.ecran.gens.includes(m.id)) repondre("parole", { id: m.id, texte: motDe(m.id) });
     } else if (m.type === "ouvrir") {
-      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(); else if (m.quoi === "taniere") taniere(); else if (m.quoi === "liste") setVoulue(true); else setFeuille({ nom: m.quoi as Nom });
+      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(); else if (m.quoi === "taniere") taniere(); else if (m.quoi === "boite") void ouvrirBoite(); else if (m.quoi === "liste") setVoulue(true); else setFeuille({ nom: m.quoi as Nom });
     } else if (m.type === "vu" && vue) {
       if (m.nouvelles) village.raconte();
       village.aVu({ change: vue.vie.change?.id === m.change ? vue.vie.change : undefined, surprises: vue.vie.surprises.filter((s) => m.surprises?.includes(s.id)), dite: m.dite });
@@ -146,14 +172,15 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
             </>}
           </View>
           <OfflineBanner />
+          <AnnonceBanner />
         </View>
         {!vue ? <Absent statut={statut} relire={relire} />
           : seul && plante && focused ? <JeuVillage key="arbre" titre={t("village.arbre.titre")} etat={VIDE} arbre={plante} onDit={entendre} onPanne={arbreRate} onArbreRate={arbreRate} />
-          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} arbre={() => void entrerDansArbre()} taniere={taniere} faire={raconter} rouvrir={casse ? () => { setCasse(false); setVoulue(false); } : null} />
+          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} arbre={() => void entrerDansArbre()} taniere={taniere} boite={() => void ouvrirBoite()} faire={raconter} rouvrir={casse ? () => { setCasse(false); setVoulue(false); } : null} />
           // The coins are counted in the game: once on the screen. Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
           : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} arbre={plante} onArbreRate={arbreRate} onPanne={() => { setArbre(null); setCasse(true); }} onDebout={(ids) => { dessine.current = ids; }} /> : null}
         <MessagePlace active={focused} />
-        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} ouvrir={(nom, id) => setFeuille({ nom, id })} taniere={taniere} /> : null}
+        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} village={village} vue={vue} page={ouvrirPage} versSeance={versSeance} versPlus={() => { setFeuille(null); navigation.navigate("TitanPlus"); }} versLien={(href) => { setFeuille(null); ouvrirPageDeTitan(navigation, href); }} fermer={() => setFeuille(null)} faire={raconter} parler={parler} ouvrir={(nom, id) => setFeuille({ nom, id })} taniere={taniere} /> : null}
       </View>
     </SpaceProvider>
   );
@@ -165,7 +192,7 @@ function Absent({ statut, relire }: { statut: Village["statut"]; relire: () => v
 }
 
 /** Everything there is to do today. One strong button; the rest are rows. */
-function Liste({ village, vue, vers, ouvrir, arbre, taniere, faire, rouvrir }: { arbre: () => void; taniere: () => void; /** The game stopped by itself: the only way back is a touch, so a phone short of memory never loops. */ rouvrir: (() => void) | null; village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
+function Liste({ village, vue, vers, ouvrir, boite, arbre, taniere, faire, rouvrir }: { boite: () => void; arbre: () => void; taniere: () => void; /** The game stopped by itself: the only way back is a touch, so a phone short of memory never loops. */ rouvrir: (() => void) | null; village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
   const renard = useTrouvaillesDuRenard(), carnet = renard && !renard.attente ? renard.etat.carnet : null, neuve = carnet ? renard!.neuves.at(-1) : undefined;
   const x = vue.ecran, soin = Boolean(useConvalescence().depuis), g = geste(x, soin), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
   useEffect(() => {
@@ -182,6 +209,7 @@ function Liste({ village, vue, vers, ouvrir, arbre, taniere, faire, rouvrir }: {
     x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
     x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.dehorsDetail", { count: x.expedition.dehors[0]! }) } : null,
     x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
+    { id: "boite", title: t("village.rang.boite"), ...(village.neufs ? { alert: t("village.rang.boiteNeuf", { count: village.neufs }) } : { detail: t("village.rang.boiteRien") }), onPress: boite },
     { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") },
     { id: "arbre", title: t("village.rang.arbre"), detail: t("village.rang.arbreDetail"), onPress: arbre },
     x.batiments.some((b) => b.id === "renard" && b.niveau) ? { id: "taniere", title: nomDe("renard"), ...(neuve ? { alert: t("village.rang.taniereNeuve", { nom: nomTrouvaille(neuve) }) } : carnet?.entier ? { detail: t("village.rang.taniere", { n: carnet.total, sur: carnet.sur }) } : {}), onPress: taniere } : null,
@@ -202,7 +230,7 @@ function Liste({ village, vue, vers, ouvrir, arbre, taniere, faire, rouvrir }: {
   );
 }
 
-function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvrir, taniere }: { taniere: () => void; feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void; ouvrir: (nom: Nom, id: string) => void }) {
+function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parler, ouvrir, taniere, page, versSeance, versPlus, versLien }: { village: Village; page: (jour: string) => void; versSeance: (id: string) => void; versPlus: () => void; versLien: (href: string) => void; taniere: () => void; feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void; ouvrir: (nom: Nom, id?: string) => void }) {
   const [paie, setPaie] = useState<Paiement | null>(null);
   const x = vue.ecran, pieces = (n: number) => t("village.pieces", { count: n });
   const cadre = (titre: string, contenu: ReactNode) => <AdventureSheet visible title={titre} onClose={fermer}>{contenu}</AdventureSheet>;
@@ -212,8 +240,8 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
     <Button label={t("village.geste.payer", { count: paie.prix })} onPress={() => faire(paie.action)} style={{ marginTop: 8 }} testID="village-payer" /></View>);
   // A building: what the next level brings, where it stands, and the only button that spends. A row touched by mistake costs nothing.
   if (nom === "fiche") {
-    const f = ficheDe(x.batiments.find((y) => y.id === id)!);
-    return cadre(f.titre, <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{f.dit}</Txt><Txt as="secondary">{f.ou}</Txt>{f.alerte ? <Txt as="secondary" testID="village-fragile">{f.alerte}</Txt> : null}
+    const f = ficheDe(x.batiments.find((y) => y.id === id)!, village.temps);
+    return cadre(f.titre, <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{f.dit}</Txt><Txt as="secondary">{f.ou}</Txt>{f.temps ? <Txt as="secondary" testID="village-temps">{f.temps}</Txt> : null}{f.alerte ? <Txt as="secondary" testID="village-fragile">{f.alerte}</Txt> : null}
       {f.bouton ? <Button label={f.bouton} onPress={() => faire({ v: "batir", id: id! })} style={{ marginTop: 8 }} testID="village-construire" /> : f.manque ? <Txt as="secondary">{f.manque}</Txt> : null}
       {id === "renard" && x.batiments.some((b) => b.id === id && b.niveau) ? <Button kind="secondary" label={t("village.bati.trouvailles")} onPress={taniere} testID="village-trouvailles" /> : null}</View>);
   }
@@ -247,7 +275,28 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
     </>);
   }
   if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={metier(g)} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
-  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{metier(id!)}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
+  if (nom === "parler") {
+    // The register: free, and only for who has arrived.
+    const r = village.fiche(id!);
+    return cadre(habitant(id!).nom, <><View style={{ gap: 8 }}><Txt as="secondary">{metier(id!)}</Txt><Txt as="section" testID="village-dit">{dit}</Txt>{r ? <Txt as="secondary" testID="village-registre">{`${r.nom} ${r.caractere}. ${r.depuis}.`}</Txt> : null}</View>
+      {r ? <View>{r.evenements.map((e, i) => <ListRow key={`${e.jour}-${i}`} title={e.titre} note={dateDe(e.jour, vue.jour)} last={i === r.evenements.length - 1} />)}</View> : null}</>);
+  }
+  if (nom === "boite") return cadre(t("village.rang.boite"), <Boite village={village} jour={vue.jour} lire={(c) => ouvrir("courrier", c)} />);
+  if (nom === "courrier") {
+    const c = village.courrier().find((y) => y.id === id);
+    return cadre(c ? titreCourrier(c) : t("village.rang.boite"), c ? <Lettre key={c.id} c={c} village={village} jour={vue.jour} tout={() => ouvrir("boite")} versLien={versLien} /> : <Txt>{t("village.courrier.vide")}</Txt>);
+  }
+  if (nom === "page") {
+    const pages = village.album(), i = pages.findIndex((p) => p.jour === id), p = pages[i];
+    if (!p) return cadre(t("village.album.titre"), <Txt>{t("village.non.autre")}</Txt>);
+    const avant = pages[i - 1], apres = p.ouverte ? pages[i + 1] : undefined;
+    const voisines = avant || apres ? <View style={styles.pages}>{avant ? <Button kind="text" label={t("village.album.avant")} onPress={() => page(avant.jour)} testID="village-page-avant" /> : <View />}{apres ? <Button kind="text" label={t("village.album.apres")} onPress={() => page(apres.jour)} testID="village-page-apres" /> : null}</View> : null;
+    // The only invitation to TITAN+ of the whole village. An iPhone that sells nothing keeps the sentence without its button.
+    if (!p.ouverte) return cadre(t("village.album.titre"), <View style={{ gap: 8 }}><Txt as="section" testID="village-page-fermee">{t("village.album.plus")}</Txt><Txt as="secondary">{t("village.album.plusDetail")}</Txt>
+      {offreVisible(false) ? <Button label={t("village.album.voirPlus")} onPress={versPlus} style={{ marginTop: 8 }} testID="village-voir-plus" /> : null}{voisines}</View>);
+    return cadre(p.titre, <View style={{ gap: 8 }}><Txt as="secondary">{dateDe(p.jour, vue.jour)}</Txt><Txt as="section" testID="village-page">{p.phrase}</Txt>
+      {p.seance ? <Button kind="secondary" label={t("village.album.seance")} onPress={() => versSeance(p.seance!)} style={{ marginTop: 8 }} testID="village-page-seance" /> : null}{voisines}</View>);
+  }
   if (nom === "quete") {
     if (x.quete?.etat !== "offerte") return cadre(t("village.rang.quete"), <Txt>{t("village.non.autre")}</Txt>);
     return cadre(t("village.rang.quete"), <View style={{ gap: 8 }}><Txt as="section">{t("village.quete.phrase", { count: x.quete.but })}</Txt><Txt as="secondary">{t("village.quete.aide")}</Txt>
@@ -259,7 +308,32 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
   </>);
 }
 
+/** All the mail, the latest first. The words are written again each time: a session taken away corrects what spoke of it. */
+function Boite({ village, jour, lire }: { village: Village; jour: string; lire: (id: string) => void }) {
+  const la = village.courrier();
+  return la.length ? <>{la.map((c, i) => <ListRow key={c.id} title={titreCourrier(c)} note={c.neuf ? dateDe(c.jour, jour) : undefined} detail={c.neuf ? undefined : dateDe(c.jour, jour)} alert={c.neuf ? t("village.courrier.neuf") : undefined} onPress={() => lire(c.id)} last={i === la.length - 1} testID={`village-courrier-${c.id}`} />)}</> : <Txt testID="village-courrier-vide">{t("village.courrier.vide")}</Txt>;
+}
+/** One letter. An answer is given once, and whoever wrote will remember it. */
+function Lettre({ c, village, jour, tout, versLien }: { c: VillageCourrierRecu; village: Village; jour: string; tout: () => void; versLien: (href: string) => void }) {
+  const { courrierVu, retenir } = village, ouvert = useRef(c);
+  useEffect(() => { courrierVu(ouvert.current); }, [courrierVu]);
+  const choisi = c.choix?.find((r) => r.id === c.choisi);
+  return (
+    <View style={{ gap: 16 }}>
+      <Txt as="secondary">{dateDe(c.jour, jour)}</Txt>
+      <View style={{ gap: 12 }} testID="village-lettre">{c.texte.split(/\n+/).map((p, i) => <Txt key={i}>{p}</Txt>)}</View>
+      <View style={{ gap: 8 }}>
+        <View accessibilityLiveRegion="polite">{choisi ? <Txt as="secondary" testID="village-choisi">{t("village.courrier.reponse", { texte: choisi.texte })}</Txt> : null}</View>
+        {!choisi && c.lettre ? c.choix?.map((r) => <Button key={r.id} kind="secondary" label={r.texte} onPress={() => retenir({ lettres: [{ id: c.lettre!, jour: c.jour, choix: r.id }] })} testID={`village-repondre-${r.id}`} />) : null}
+        {c.lien ? <Button label={c.lien.libelle} onPress={() => versLien(c.lien!.href)} testID="village-lien" /> : null}
+        <Button kind="text" label={t("village.courrier.tout")} onPress={tout} testID="village-tout-courrier" />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  pages: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 8 },
   root: { flex: 1, backgroundColor: colors.bg },
   barre: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
   titre: { flex: 1, paddingTop: (TARGET - 31) / 2 },

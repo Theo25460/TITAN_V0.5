@@ -3,11 +3,12 @@
 import { readFileSync } from "node:fs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo, BackHandler, Linking } from "react-native";
+import { AccessibilityInfo, BackHandler, Linking, Platform } from "react-native";
 import { around, freshClient } from "../test-fixtures/adventure";
 import { journal, partieVillage, serveurVillage } from "../test-fixtures/village";
 import { VillageListe, VillageMoteur, type VillageEtatJeu } from "../src/core/village";
 import { flagsKey } from "../src/data/flags";
+import { oublierAnnoncesPourLesEssais } from "../src/data/annonces";
 import { setCoverage } from "../src/data/historyCoverage";
 import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
@@ -41,9 +42,9 @@ const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen"),
 const { injecte } = require("react-native-webview") as { injecte: string[] };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-async function ouvrir(depart = partieVillage(), { liste = false, drapeau = true } = {}) {
+async function ouvrir(depart = partieVillage(), { liste = false, drapeau = true, plus = false, memoire = true, annonces = null as unknown[] | null, lettres = [] as { id: string; jour: string }[] } = {}) {
   if (liste) await AsyncStorage.setItem("titan.village-liste.v1", "true");
-  mockServer = serveurVillage(depart); mockLogs = journal(depart.seances);
+  mockServer = serveurVillage(depart); mockServer.plus = plus; mockServer.memoire.lettres = lettres; mockServer.muette = !memoire; oublierAnnoncesPourLesEssais(annonces); mockLogs = journal(depart.seances);
   setCoverage("owner-a", { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
   const qc = freshClient();
   for (const c of [queryClient, qc]) c.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": drapeau, "screens.atlas": drapeau } });
@@ -102,7 +103,7 @@ describe("the isolated view", () => {
     expect(injecte).toEqual([]);
     await dit("pret");
     const [etat] = dits();
-    expect(Object.keys(etat!).sort()).toEqual(["calme", "ecran", "etat", "evenements", "jour", "langue", "textes", "titan", "type", "version", "vie"]);
+    expect(Object.keys(etat!).sort()).toEqual(["calme", "courrier", "ecran", "etat", "evenements", "jour", "langue", "textes", "titan", "type", "version", "vie"]);
     expect(injecte.join()).not.toMatch(/owner-a|secret-token|running|client_event_id|email|heart|weight/);
   });
   test("its data comes from the application, in order, and it is asked for once", async () => {
@@ -368,7 +369,7 @@ describe("the list", () => {
 
 describe("the memory tree", () => {
   const entrer = async (o = {}) => { const v = await ouvrir(partieVillage({ il_y_a: 5, actifs: [0, 2, 4] }), { liste: true, ...o }); await liste(); await touch("village-rang-arbre"); return v; };
-  const envois = (type: string) => dits().filter((d) => d.type === type) as unknown as { entree: { langue: string; souvenirs: { id: string; seance: string | null; page: boolean }[]; masques: string[] } | null; liste: boolean }[];
+  const envois = (type: string) => dits().filter((d) => d.type === type) as unknown as { entree: { langue: string; souvenirs: { id: string; jour: string; seance: string | null; page: boolean }[]; masques: string[] } | null; liste: boolean }[];
   test("alone from the list: neither the game's data nor the village, sentences only", async () => {
     await entrer();
     await dit("pret");
@@ -377,7 +378,7 @@ describe("the memory tree", () => {
     expect(screen.queryByTestId("village-basculer")).toBeNull();
     const { entree } = envois("souvenirs")[0]!;
     expect(entree!.souvenirs.map((s) => s.id)).toContain("village ouverture");
-    expect(entree!.souvenirs.every((s) => !s.page)).toBe(true);
+    expect(new Set(entree!.souvenirs.filter((s) => s.page).map((s) => s.jour)).size).toBeLessThanOrEqual(1); // the first page of the album is for everybody
     expect(injecte.join()).not.toMatch(/owner-a|secret-token|client_event_id|email|heart|weight/);
     await dit("arbre", { ouvert: true });
     expect(dits().map((d) => d.type)).toEqual(["souvenirs"]); // the same thing is not sent twice
@@ -435,7 +436,7 @@ describe("the memory tree", () => {
     expect(envois("souvenirs")[0]!.entree!.langue).toBe(langue);
   });
   test("no network the first time: one sentence, and the list stays", async () => {
-    await ouvrir(undefined, { liste: true });
+    await ouvrir(undefined, { liste: true, memoire: false });
     await liste();
     mockOnline = false;
     await touch("village-rang-arbre");
@@ -479,5 +480,96 @@ describe("the fox's den", () => {
     await ouvrir(batie(0));
     await dit("pret"); await dit("ouvrir", { quoi: "taniere" });
     expect(mockNav.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the mailbox and the album", () => {
+  const vieux = (o = {}) => partieVillage({ il_y_a: 60, actifs: Array.from({ length: 30 }, (_, i) => i * 2), ...o });
+  const ANNONCE = { id: "a1", title: "Le village est ouvert", message: "Il t’attend.\nBonne visite.", type: "info", placement: "mailbox", cta_label: "Voir", cta_url: "/titan-plus", starts_at: new Date(Date.now() - 3_600_000).toISOString(), is_active: true, translations: { en: { title: "The village is open", message: "It is waiting for you.", cta_label: "See" } } };
+  const rangs = () => screen.queryAllByTestId(/^village-courrier-(?!vide)/);
+  const boite = async () => { await touch("village-rang-boite"); };
+
+  test("the flag counts what is new; one touch shows all the mail; a letter opened is no longer new", async () => {
+    await ouvrir(vieux(), { liste: true, annonces: [ANNONCE] });
+    await liste();
+    const n = Number(/(\d+) courriers? à lire/.exec(JSON.stringify(screen.toJSON()))![1]);
+    await boite();
+    expect(rangs().length).toBeGreaterThan(n);
+    expect(rangs()[0]).toHaveTextContent(/^Le village est ouvert/);
+    await act(async () => { fireEvent.press(rangs()[0]!); });
+    expect(screen.getByTestId("village-lettre")).toHaveTextContent("Il t’attend.Bonne visite.");
+    await touch("village-tout-courrier");
+    expect(screen.queryAllByText("Pas encore lu")).toHaveLength(n - 1);
+    await act(async () => { fireEvent.press(rangs()[0]!); });
+    await touch("village-lien");
+    expect(mockNav.navigate).toHaveBeenCalledWith("TitanPlus");
+  });
+  test("TITAN+: a letter asks something; the answer is given once and follows the account", async () => {
+    const depart = vieux();
+    await ouvrir(depart, { liste: true, plus: true, lettres: [{ id: "joren/matin-ou-soir", jour: VillageMoteur.plus(depart.etat.ouvert, 12) }] });
+    await liste();
+    await boite();
+    await touch("village-courrier-lettre/joren/matin-ou-soir");
+    expect(screen.getAllByTestId(/^village-repondre-/)).toHaveLength(2);
+    await touch("village-repondre-soir");
+    expect(screen.queryAllByTestId(/^village-repondre-/)).toHaveLength(0);
+    expect(screen.getByTestId("village-choisi")).toHaveTextContent(/^Ta réponse : /);
+    expect(mockServer.memoire.lettres.find((l) => l.id === "joren/matin-ou-soir")!.choix).toBe("soir");
+    expect(mockServer.memoire.bilans.length).toBeGreaterThan(0); // the month that ended came by itself
+  });
+  test("a resident: what they say, who they are, since when; a building: how long at one's own pace", async () => {
+    await ouvrir(vieux({ pieces: 5000, fin: (e: VillageEtatJeu) => ({ ...e, progres: { ...e.progres, etapes: 60 } }) }), { liste: true });
+    await liste();
+    await touch("village-rang-gens");
+    await touch("village-gens-isaure");
+    expect(screen.getByTestId("village-dit")).toBeTruthy();
+    expect(screen.getByTestId("village-registre")).toHaveTextContent(/^Isaure .+ Au village depuis le .+\.$/);
+    await touch("village-rang-batir");
+    await act(async () => { fireEvent.press(screen.getAllByTestId(/^village-batir-/)[0]!); });
+    expect(screen.getByTestId("village-temps")).toHaveTextContent(/^Environ .+ à ton rythme$/);
+  });
+  test("the album opens from the tree; without TITAN+, the first page whole, then the only invitation", async () => {
+    await ouvrir(vieux(), { liste: true });
+    await liste();
+    await touch("village-rang-arbre");
+    await dit("pret"); await dit("arbre", { ouvert: true });
+    const { souvenirs } = (dits().find((d) => d.type === "souvenirs") as unknown as { entree: { souvenirs: { jour: string; page: boolean }[] } }).entree, une = souvenirs.find((s) => s.page)!;
+    expect(new Set(souvenirs.filter((s) => s.page).map((s) => s.jour)).size).toBe(1);
+    await dit("page", { jour: une.jour });
+    expect(screen.getByTestId("village-page")).toBeTruthy();
+    expect(screen.queryByTestId("village-page-avant")).toBeNull();
+    await touch("village-page-apres");
+    expect(screen.getByText("TITAN+ garde l’histoire de ton village.")).toBeTruthy();
+    expect(screen.queryByTestId("village-page")).toBeNull();
+    expect(mockServer.memoire.pages).toEqual([]);
+    expect(screen.queryByTestId("village-voir-plus")).toBeNull(); // an iPhone that sells nothing keeps the sentence without its button
+    const android = jest.replaceProperty(Platform, "OS", "android");
+    await touch("village-page-avant"); await touch("village-page-apres");
+    await touch("village-voir-plus");
+    android.restore();
+    expect(mockNav.navigate).toHaveBeenCalledWith("TitanPlus");
+  });
+  test("TITAN+: a page opened is kept by the account, and leads to its session", async () => {
+    await ouvrir(vieux(), { liste: true, plus: true });
+    await liste();
+    await touch("village-rang-arbre");
+    await dit("pret"); await dit("arbre", { ouvert: true });
+    const { souvenirs } = (dits().find((d) => d.type === "souvenirs") as unknown as { entree: { souvenirs: { jour: string; page: boolean }[] } }).entree, jours = [...new Set(souvenirs.filter((s) => s.page).map((s) => s.jour))].sort();
+    expect(jours.length).toBeGreaterThan(1);
+    await dit("page", { jour: jours[1] });
+    expect(mockServer.memoire.pages).toEqual([jours[1]]);
+    await touch("village-page-avant");
+    expect(screen.getByTestId("village-page")).toBeTruthy();
+  });
+  test.each(["en", "de"] as const)("%s: the mail, the resident and the album speak the person's language", async (langue) => {
+    setLocaleForTests(langue);
+    await ouvrir(vieux(), { liste: true, annonces: [ANNONCE] });
+    await liste();
+    await boite();
+    expect(rangs()[0]).toHaveTextContent(langue === "en" ? /^The village is open/ : /^Le village est ouvert/); // a missing language is read in French
+    await act(async () => { fireEvent.press(rangs().at(-1)!); });
+    const mot = screen.getByTestId("village-lettre");
+    expect(mot).toHaveTextContent(langue === "en" ? /\b(the|you|I)\b/ : /\b(der|die|das|du|ich)\b/i);
+    expect(mot).not.toHaveTextContent(/\b(le|les|tu|est)\b/);
   });
 });

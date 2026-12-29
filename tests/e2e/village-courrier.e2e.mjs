@@ -14,14 +14,16 @@ async function village(t, { annonces = [], ...options } = {}) {
 const boite = (page) => page.locator('[data-rang="boite"]'), courriers = (page) => feuille(page).locator('[data-vi="courrier"]'), texte = async (l) => plat(await l.innerText());
 
 test("la boîte annonce ce qui est neuf ; un courrier ouvert ne l'est plus, même après un rechargement", async (t) => {
-  const { page, serveur } = await village(t, { annonces: [annonce()] });
-  await boite(page).getByText(/^\d+ courriers à lire$/).waitFor();
-  const n = Number((await texte(boite(page))).match(/(\d+) courriers/)[1]);
+  const vieille = annonce({ id: "00000000-0000-4000-8000-00000000c002", title: "Une vieille nouvelle", starts_at: new Date(Date.now() - 20 * 86400000).toISOString() });
+  const { page, serveur } = await village(t, { annonces: [annonce(), vieille], depart: await partie({ il_y_a: 10, actifs: [0, 2, 4, 6, 8] }) });
+  await boite(page).getByText(/^\d+ courriers? à lire$/).waitFor();
+  const n = Number((await texte(boite(page))).match(/(\d+) courrier/)[1]);
   await boite(page).click();
   await courriers(page).first().waitFor();
-  assert.equal(await courriers(page).count(), n);
+  assert.equal(await courriers(page).count(), n + 1, "un courrier de plus de deux semaines est dans la boîte, sans être compté");
+  assert.ok(n > 2);
   assert.match(await texte(courriers(page).first()), /^Le village est ouvert/, "le plus récent d'abord");
-  assert.match(await texte(courriers(page).last()), /^Un mot de /);
+  assert.match(await texte(courriers(page).nth(1)), /^Un mot de /);
   await axe(page);
   await courriers(page).first().click();
   await feuille(page).getByText("Bonne visite.").waitFor();
@@ -54,7 +56,7 @@ test("TITAN+ : une lettre pose une question ; la réponse se donne une fois et s
 
 test("la fiche d'un habitant : ce qu'il dit, qui il est, depuis quand ; ceux qui ne sont pas là restent une surprise", async (t) => {
   const { page } = await village(t);
-  await boite(page).getByText(/courriers à lire/).waitFor(); // les textes sont là
+  await page.waitForFunction(() => window.TitanVillageLettres && window.TitanVillageEtat.dossier()?.complet); // les textes et le journal sont là
   await page.locator('[data-rang="gens"]').click();
   const nombre = await feuille(page).locator('[data-vi="parler"]').count();
   assert.ok(nombre >= 2 && nombre < 12);

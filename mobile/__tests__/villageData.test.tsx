@@ -3,9 +3,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
 import { journal, partieVillage, serveurVillage } from "../test-fixtures/village";
-import type { VillageAction } from "../src/core/village";
+import { VillageMoteur, type VillageAction } from "../src/core/village";
 import type { TrainingLog } from "../src/core/types";
 import { flagsKey } from "../src/data/flags";
+import { setCoverage } from "../src/data/historyCoverage";
 import { queryClient } from "../src/data/queryClient";
 import { forgetAccountCache } from "../src/lib/storage";
 
@@ -171,4 +172,27 @@ test("hidden without a network, then signed out: the diary goes, the choice wait
   expect(await stored(data.villageCachesKey("owner-a"))).toEqual([]);
   await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
   expect((await AsyncStorage.getAllKeys()).filter((k) => k.endsWith(":owner-a"))).toEqual([]);
+});
+
+test("mail: an answer given without a network is kept at sign-out, then reaches the account once; what TITAN+ alone gives never comes without it", async () => {
+  const depart = partieVillage({ il_y_a: 60, actifs: Array.from({ length: 30 }, (_, i) => i * 2) }), jour = VillageMoteur.plus(depart.etat.ouvert, 12), id = "joren/matin-ou-soir";
+  mockServer = serveurVillage(depart); mockServer.memoire.lettres = [{ id, jour }];
+  setCoverage("owner-a", { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
+  const relever = (tout = false) => { const v = vue(); return act(async () => { await v.relever(tout); }); };
+  await relire(); await relever();
+  expect(mockServer.memoire.bilans).toEqual([]); // no TITAN+: nothing new, and what was received can still be read
+  expect(vue().courrier().some((c) => c.lettre === id)).toBe(true);
+  const n = mockServer.appels.length;
+  await relever();
+  expect(mockServer.appels).toHaveLength(n); // once a day
+  mockOnline = false;
+  const v = vue();
+  await act(async () => { v.retenir({ lettres: [{ id, jour, choix: "soir" }] }); });
+  await act(async () => { await forgetAccountCache("owner-a"); });
+  expect(await stored(data.villageKey("owner-a"))).toBeNull();
+  data.oublierVillagePourLesEssais();
+  mockOnline = true;
+  await relire();
+  expect(mockServer.memoire.lettres).toEqual([{ id, jour, choix: "soir" }]);
+  expect(await stored(data.villageMemoireKey("owner-a"))).toEqual({});
 });

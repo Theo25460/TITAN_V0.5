@@ -1,5 +1,5 @@
 /* The words of the village, and what a screen shows of it. Same sentences as js/app/village.js on the website. */
-import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageEcran, type VillageEvent, type VillageVague } from "../../core/village";
+import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageCourrierRecu, type VillageEcran, type VillageEvent, type VillageVague } from "../../core/village";
 import type { VueVillage } from "../../data/village";
 import { formatDate, getLocale, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -35,6 +35,14 @@ export const retour = (e: VillageEvent, jour: string) => VillageListe.retour(e, 
 const dedans = (nom: string) => (getLocale() === "de" ? nom : nom.toLocaleLowerCase(getLocale()));
 export const liste = (ids: string[]) => ids.map((id) => dedans(nomDe(id))).join(", ");
 export const pieges = (ids: string[]) => ids.map((id) => dedans(piege(id))).join(", ");
+/** « 14 mars », « 14 mars 2027 » when it is another year. */
+export const dateDe = (j: string, depuis: string) => jourMois(j) + (j.slice(0, 4) === depuis.slice(0, 4) ? "" : `${getLocale() === "en" ? ", " : " "}${j.slice(0, 4)}`);
+/** « Une lettre de Marthe »: who writes, never what about. An announcement has its own title. */
+export function titreCourrier(c: VillageCourrierRecu): string {
+  if (c.titre) return c.titre;
+  const nom = { nom: habitant(c.qui!).nom };
+  return c.genre === "mot" ? t("village.courrier.mot", nom) : c.genre === "lettre" ? t("village.courrier.lettre", nom) : t("village.courrier.bilan", nom);
+}
 export const jourDit = (j: string) => formatDate(`${j}T12:00:00`, { weekday: "long", day: "numeric", month: "long" });
 
 /** « Les murs, étape 3 sur 8 ». */
@@ -47,22 +55,22 @@ export function detailBatiment(b: VillageBatiment): string {
   return b.sur > 1 && b.etape > 1 ? etape(b) : b.niveau ? t("village.bati.niveau", { n: b.niveau }) : sert(b.id);
 }
 
-/** What the sheet of a building says, on the screen as in the game. bouton: the only one that spends, or null. */
-export function ficheDe(b: VillageBatiment) {
+/** What the sheet of a building says, on the screen as in the game. bouton: the only one that spends, or null. temps: « Environ deux semaines à ton rythme », or nothing. */
+export function ficheDe(b: VillageBatiment, temps: (id: string) => string) {
   const petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
   return {
     titre: nomDe(b.id), dit: effet(b.id, b.vers ?? b.niveau), prix: b.vers && !b.attend ? b.prix : 0,
     ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : t("village.bati.fini")].filter(Boolean).join(". "),
     bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : detailBatiment(b),
-    alerte: b.fragile ? t("village.bati.fragile") : "",
+    alerte: b.fragile ? t("village.bati.fragile") : "", temps: b.vers && !b.attend ? temps(b.id) : "",
   };
 }
 /** The words of the game: the button of the moment, the sheet of each building, and what changed, said once per visit. */
-export function motsDuJeu(x: VillageEcran, nouvelles: string[], soin = false) {
+export function motsDuJeu(x: VillageEcran, nouvelles: string[], soin: boolean, temps: (id: string) => string) {
   const g = geste(x, soin), { titre, bouton } = g, phrase = soin && x.geste.genre === "reprendre" ? titre : g.phrase,
     // The game shows the sentence alone.
     par = <T>(f: (b: VillageBatiment) => T) => Object.fromEntries(x.batiments.map((b) => [b.id, f(b)]));
-  return { titre, phrase, bouton, nouvelles, noms: par((b) => nomDe(b.id)), fiches: par(ficheDe), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
+  return { titre, phrase, bouton, nouvelles, noms: par((b) => nomDe(b.id)), fiches: par((b) => ficheDe(b, temps)), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
 }
 export const leur = (id: string) => t("village.bati.leur", { le: calcule(`village.le.${id}`) });
 
