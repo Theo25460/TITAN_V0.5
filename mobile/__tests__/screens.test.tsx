@@ -554,7 +554,8 @@ describe("V1.3.1 · grand texte et petit écran", () => {
         fireEvent.press(acces);
         expect((mockNav.navigate as jest.Mock).mock.calls.at(-1)?.[0]).toBe(cible);
       }
-      expect(screen.getByText("Le carnet du passeur").props.numberOfLines).toBeUndefined();
+      // Changé exprès (29/12/2026) : la rangée se nomme « Aventure », comme l'onglet.
+      expect(within(screen.getByTestId("accueil-aventure")).getByText("Aventure").props.numberOfLines).toBeUndefined();
       const adventureShown = show(<S.Adventure />);
       for (const id of ["mission-session", "mission-quests", "map-carnet"]) expect(screen.getByTestId(id)).toBeTruthy();
       fireEvent.press(screen.getByTestId("map-worlds"));
