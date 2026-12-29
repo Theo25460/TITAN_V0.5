@@ -394,7 +394,7 @@ void main(){
   gl_FragColor.a = couv;
 #endif
 #ifdef VOILE
-  gl_FragColor.a = 1. - uVoile.z * smoothstep(uVoile.x, uVoile.y, vP.y + .22 * sin(vP.x * 1.7 + uTemps * .35) + .15 * sin(vP.z * 2.3 - uTemps * .27));
+  gl_FragColor.a = 1. - uVoile.z * smoothstep(uVoile.x, uVoile.y, vP.y + .22 * sin(vP.x * 1.7 + uTemps * .35) + .15 * sin(vP.z * 2.3 - uTemps * .27)); if (gl_FragColor.a < .03) discard;
 #endif
 }`;
 const OEIL_F = GENS_F.replace("gl_FragColor = vec4(finir(c), 1.);", "c += (Ef * o * pow(max(dot(reflect(-lf, n), V), 0.), 90.) * 2.2 + uLuneC * pow(max(dot(reflect(-uLuneD, n), V), 0.), 120.) * 2.) * 1.; gl_FragColor = vec4(finir(c), 1.);");
