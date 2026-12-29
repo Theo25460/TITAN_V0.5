@@ -20,7 +20,8 @@ open_place aventure/village; wait_for 'text="debout' 60; wait_for "Poser l’ét
 read -r x y < <(grep -oE '"Poser l’étape[^"]*"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
 [ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
 adb shell input tap "$x" "$y"
-wait_for 'text="ouvrir\|text="[a-z]*batir\|text="tour\|text="auberge'
+# The screen adds each message to the same line: « debout ouvrir ».
+wait_for 'text="debout[^"]*ouvrir'
 # The phone takes the page's process away, as it does when it is short of memory: the application stays, says so, and the village opens again.
 dead="$(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_process/ { print $1 }')"; app="$(adb shell pidof "$APP" | tr -d '\r')"
 [ -n "$dead" ] || { echo "::error::village: no web process to stop"; exit 1; }
