@@ -269,13 +269,13 @@ describe("F39: the image of a record", () => {
   const far = run("a", "2026-10-01", 20, 130), slow = run("b", "2026-11-01", 10, 60), fast = run("c", "2026-12-01", 10, 51.7), again = run("d", "2026-12-02", 9, 60);
   const ambre = (input: object) => layout(make({ kind: "session", input }), "champ").ops.filter((o: { color?: string }) => o.color === colors.am).map((o: { text: string }) => o.text);
 
-  test("the record and what it beat are the only amber; a first mark and an ordinary session have none", () => {
+  test("what a record beat is the only amber; a first mark and an ordinary session have none", () => {
     const input = story(fast, { logs: [far, slow, fast] });
     expect(input.record).toMatchObject({ value: expect.any(String), previous: expect.any(String) });
     const dits = ambre(input);
-    expect(dits).toHaveLength(2);
-    expect(dits[0]).toMatch(/^Record, /);
-    expect(dits[1]).toContain(`avant ${input.record.previous}`);
+    // F39 (changé exprès, avis du 29/12) : le record est le grand chiffre, sur le cyan ; l'ambre ne dit plus que l'ancien.
+    expect(dits).toHaveLength(1);
+    expect(dits[0]).toMatch(/ avant$/);
     expect(story(far, { logs: [far] }).record).toBeNull();
     expect(ambre(story(far, { logs: [far] }))).toEqual([]);
     expect(ambre(story(again, { logs: [far, slow, fast, again] }))).toEqual([]);

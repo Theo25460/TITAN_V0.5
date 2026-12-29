@@ -144,8 +144,8 @@
     const note = debut(String(log.details?.note || "").trim());
     return `<p class="t-ligne rappel-tete"><span>${ecrire(titre)}</span><span class="t-secondaire">${ecrire(jour(log, root.TitanTraining.at(log), now))}</span></p>${note ? `<p class="t-secondaire pub-note">${esc(note)}</p>` : ""}${mesuresHtml(trois(K().mesures(log).grille))}${imageHtml(log)}`;
   }
-  /** Une séance sans dessin ni carte se raconte en une phrase, la sienne (js/app/accueil.js). */
-  const muette = (log) => !aCarte(log) && !imageHtml(log);
+  /** Une séance sans dessin ni carte se raconte en une phrase, la sienne (js/app/accueil.js). Une note écrite suffit : jamais deux phrases. */
+  const muette = (log) => !String(log.details?.note || "").trim() && !aCarte(log) && !imageHtml(log);
   /** La publication entière. qui : { nom, avatar, id }. phrase : ce que dit la séance quand rien ne la dessine. @param {any} log @param {any} o */
   function html(log, { qui, large = false, now = new Date(), niveau = 2, phrase = "" } = /** @type {any} */ ({})) {
     const id = K().idOf(log), quand = root.TitanTraining.at(log), note = debut(String(log.details?.note || "").trim()), mesures = trois(K().mesures(log).grille);

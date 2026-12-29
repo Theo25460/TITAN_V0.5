@@ -70,11 +70,12 @@ test("Mon année : 52 semaines et trois chiffres, les mêmes que le journal", as
   const attendu = await page.evaluate(() => {
     const P = window.TitanProgress, F = window.TitanFormat, lundi = F.weekStart(new Date()), debut = F.addDays(lundi, -7 * 51);
     const an = P.activeLogs(window.state.history).filter(l => F.weekStart(l.date) >= debut && F.weekStart(l.date) <= lundi);
-    return { seances: an.length, minutes: Math.round(an.reduce((n, l) => n + (P.minutesOf(l).minutes || 0), 0)), semaines: new Set(an.map(l => F.dateKey(F.weekStart(l.date)))).size };
+    return { seances: an.length, temps: F.duration(an.reduce((n, l) => n + (P.minutesOf(l).minutes || 0), 0)), semaines: new Set(an.map(l => F.dateKey(F.weekStart(l.date)))).size };
   });
   const lu = async (id) => plat(await page.locator(`[data-chiffre="${id}"]`).innerText());
   assert.equal(await lu("seances"), `${attendu.seances} séances`);
-  assert.equal(await lu("temps"), `${Math.round(attendu.minutes / 60)} h de sport`);
+  // F39 (changé exprès, avis du 29/12) : le temps s'écrit comme dans Séances et Statistiques, à la minute, et non plus en heures rondes.
+  assert.equal(await lu("temps"), `${plat(attendu.temps)} de sport`);
   assert.equal(await lu("semaines"), `${attendu.semaines} semaines actives`);
   // La lecture au doigt ou au clavier nomme la semaine et son temps.
   const curseur = page.locator("[data-annee] .gr-lecture");

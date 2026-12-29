@@ -277,6 +277,34 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
   } finally { await context.close(); }
 });
 
+/** Des courses notées à la main, la plus récente d'abord : [jours de recul, minutes, kilomètres]. */
+const aLaMain = (courses) => (data) => {
+  const modele = data.history.find((l) => l.sport === "running");
+  data.history = courses.map(([recul, duration, val = 5], n) => {
+    const date = new Date(Date.now() - recul * JOUR - 60000).toISOString(), id = `00000000-0000-4000-8000-00000000080${n}`;
+    return { ...structuredClone(modele), id, client_event_id: id, date, created_at: date, performed_at: date, val, unit: "km", details: { duration } };
+  });
+};
+test("Une séance notée à la main dit une phrase vraie de son détail ; rien quand il n'y a rien à dire (F39)", async () => {
+  for (const [courses, attendue, fichier] of [
+    [[[0, 27], [6, 29], [12, 30]], /^Ton record sur 5 km : 27 min, contre 29 min avant\.$/, false],
+    [[[0, 29.5], [6, 29], [12, 30]], /^Même allure que tes 2 dernières sorties de cette distance\.$/, true],
+    [[[0, 34], [6, 29], [12, 30], [20, 50, 8]], null, true],
+  ]) {
+    const { page, context, erreurs } = await ouvrir({ faite: true, preparer: aLaMain(courses) });
+    try {
+      const pub = page.locator("[data-pub]").first(), id = `00000000-0000-4000-8000-000000000800`;
+      if (fichier) await page.waitForFunction(() => window.TitanReponses && !document.querySelector(".pub-phrase[aria-hidden]"));
+      const vraie = await page.evaluate((id) => { const l = window.state.history.find((x) => x.id === id), p = window.TitanMoment.reussite(l), q = p?.genre === "record" ? p.phrase : window.TitanFiche.phrase(l, window.state.history); return q ? q.fort + q.suite : null; }, id);
+      const lue = await pub.locator("[data-phrase]").count() ? plat(await pub.locator("[data-phrase]").innerText()) : null;
+      assert.equal(lue, vraie === null ? null : plat(vraie));
+      if (attendue) assert.match(lue, attendue); else assert.equal(lue, null, "moins bien que d'habitude : ses chiffres, sans commentaire");
+      assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("/js/core/reponses.js"))), fichier, "un record se dit sans rien charger");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("Une saisie commencée se reprend, ou s'efface après une question", async () => {
   const { page, context, erreurs, aller } = await ouvrir();
   try {

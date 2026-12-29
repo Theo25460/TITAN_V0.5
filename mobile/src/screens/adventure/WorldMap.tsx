@@ -51,7 +51,7 @@ export function WorldMap({ world, part, fresh = false, journey, frame, onBeacon,
 }) {
   const scroll = useRef<ScrollView>(null);
   const p = useMemo(() => plan(frame), [frame]);
-  const states = Carte.balises(part ?? (fresh ? { chapter: 1 } : null)), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
+  const states = Carte.balises(fresh ? { chapter: 1 } : part), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
   const here = states.indexOf("ici"), hidden = p.tall - frame.height;
   const [moved, setMoved] = useState("");
   const key = `${world.id}:${here}`;

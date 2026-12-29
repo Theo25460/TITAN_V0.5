@@ -231,6 +231,34 @@ test("ACC-08 : deux séances et « Toutes »", async () => {
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "sessions" } });
 });
 
+test("F39 : une séance notée à la main dit une phrase vraie ; un tracé en colonnes a son titre et sa valeur ; sinon rien", async () => {
+  const id = () => mockState.logs[0]!.id;
+  mockState.logs = [course(0, 5, 27), course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(screen.getByTestId("phrase-publiee")).toBeTruthy();
+  expect(dit(`publication-${id()}`)).toMatch(/Ton record sur 5 km : 27 min, contre 29 min avant\.$/);
+  screen.unmount();
+  mockState.logs = [course(0, 5, 29.5), course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(plat(lire(screen.toJSON()).join(""))).toContain("Même allure que tes 2 dernières sorties de cette distance.");
+  screen.unmount();
+  // Une note écrite raconte déjà la séance.
+  mockState.logs = [{ ...course(0, 5, 27), details: { duration: 27, note: "Footing tranquille" } } as TrainingLog, course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(screen.queryByTestId("phrase-publiee")).toBeNull();
+  screen.unmount();
+  // Moins bien que d'habitude : ses chiffres, sans commentaire.
+  mockState.logs = [course(0, 5, 34), course(6, 5, 29), course(12, 5, 30), course(20, 8, 50)];
+  await ouvrir();
+  expect(screen.queryByTestId("phrase-publiee")).toBeNull();
+  expect(screen.queryByTestId("titre-colonnes")).toBeNull();
+  screen.unmount();
+  mockState.logs = [log({ id: "km", sport: "running", unit: "km", val: 4, date: jour(0), details: { duration: 22, gpxStats: { splits: [330, 315, 340, 335].map((durationSeconds) => ({ distanceKm: 1, durationSeconds })) } } })];
+  await ouvrir();
+  expect(within(screen.getByTestId("titre-colonnes")).getByText(/La vitesse de chaque/)).toBeTruthy();
+  expect(dit("publication-km")).toMatch(/La vitesse de chaque kilomètre, 5:15 \/km au mieux$/);
+});
+
 test("ACC-09 : un ami, et un bravo qui part une fois", async () => {
   mockState.amis = { moments: [{ id: "p1", kind: "session", title: "12 km de trail", detail: "1 h 20 · record", sport: "trail", created_at: jour(0), mine: false, visibility: "friends", author: { id: "u2", name: "Hélène", avatar: "scout" }, cheers: 0, cheered: false }] };
   await ouvrir();

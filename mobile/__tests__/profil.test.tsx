@@ -93,8 +93,8 @@ test("le site et l'application comptent la même année", () => {
 test("les phrases communes au site et à l'application sont les mêmes", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { TEXTES } = require("../../js/textes/fr.js");
-  // Ce qui se dit autrement ici : l'unité d'un chiffre, un lien envoyé par le téléphone, la page où sont les bilans.
-  const ailleurs = ["heures", "publique.envoyer", "publique.message", "objets.ferme", "objets.pasPorte", "objets.semaineTenueDetail", "objets.reseauAchat", "offre.coachs"];
+  // Ce qui se dit autrement ici : un lien envoyé par le téléphone, la page où sont les bilans.
+  const ailleurs = ["publique.envoyer", "publique.message", "objets.ferme", "objets.pasPorte", "objets.semaineTenueDetail", "objets.reseauAchat", "offre.coachs"];
   const forme = (v: unknown): unknown => (v && typeof v === "object" ? Object.values(v).map(forme) : String(v).replace(/\{(count|n)\}/g, "{n}"));
   const differentes = Object.entries(profil.fr).flatMap(([cle, ici]) => {
     const nom = cle.replace(/^profil\./, ""), site = nom.split(".").reduce((o: unknown, k) => (o as Record<string, unknown> | undefined)?.[k], TEXTES.profil);
@@ -112,7 +112,8 @@ test("PRF-01, 02, 03, 05 : portrait, année, vitrine, puis une rangée par endro
   const a = annee(mockLogs);
   expect(within(screen.getByTestId("profile-year")).getByTestId("chart")).toBeTruthy();
   expect(plat(screen.getByTestId("year-seances").props.accessibilityLabel)).toBe(`${a.seances} séances`);
-  expect(plat(screen.getByTestId("year-temps").props.accessibilityLabel)).toBe(`${plat(Format.hours(a.total))} de sport`);
+  // F39 (changé exprès, avis du 29/12) : la même écriture que dans Séances et Statistiques, à la minute.
+  expect(plat(screen.getByTestId("year-temps").props.accessibilityLabel)).toBe(`${plat(Format.duration(a.total))} de sport`);
   expect(screen.getByTestId("insigne-chapter:aube:1").props.accessibilityLabel).toBe(nomDe("chapter:aube:1"));
   expect(within(screen.getByTestId("insigne-chapter:aube:1")).getByTestId("dessin-aube-1", { includeHiddenElements: true })).toBeTruthy();
   for (const [id, dit, route] of [["profile-coach", "Mon coach", "MyCoach"], ["profile-atelier", "Personnaliser, 1 260 crédits", "Atelier"], ["profile-card", "Carte publique", "PublicCard"]] as const) {

@@ -372,8 +372,11 @@ test("COM-13 : sur un ordinateur, le fil au large et les amis à droite ; rien n
 test("COM-14 : sans compte, une phrase, un bouton, un écran", async () => {
   const { page, context, erreurs } = await ouvrir(null, "/social");
   try {
+    // F39 (changé exprès) : un partage d'exemple montre ce qu'on y trouve. Il est nommé, ne se touche pas, et ses mots se comptent à part.
+    const exemple = page.locator("[data-exemple-partage]"), dits = (await exemple.innerText()).split(/\s+/).filter(Boolean).length;
+    assert.match(await exemple.innerText(), /^Exemple/); assert.equal(await exemple.evaluate((e) => e.inert), true); assert.ok(dits <= 26, String(dits));
     const r = await releve(page);
-    assert.ok(r.ecrans <= 1 && r.mots <= 20, JSON.stringify(r)); assert.equal(r.commandes - await page.locator("main nav a:visible").count(), 1);
+    assert.ok(r.ecrans <= 1 && r.mots - dits <= 20, JSON.stringify(r)); assert.equal(r.commandes - await page.locator("main nav a:visible").count(), 1);
     assert.equal(await page.getByRole("navigation", { name: "Vues de la Communauté" }).isVisible(), false);
     assert.equal(await page.locator("#communaute").getByRole("link").getAttribute("href"), "/login?mode=signup&next=%2Fsocial");
     assert.deepEqual(erreurs, []);

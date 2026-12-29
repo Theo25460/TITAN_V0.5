@@ -57,7 +57,7 @@ export function Publication({ log, owner, lire, moins = 0, phrase = null, onOuvr
   const ouvrir = () => onOuvrir(log.id);
   // Au-dessus des colonnes : ce qu'elles montrent, et leur meilleur kilomètre.
   const vite = useMemo(() => (dessin?.genre === "colonnes" ? kilometres(log, trace.data?.track ?? null).find((k) => k.rapide) : undefined), [dessin, log, trace.data]);
-  const colonnes = vite && !suite && !attend ? { nom: t("image.colonnes"), valeur: t("image.mieux", { v: `${vite.temps} /km` }) } : null, muette = !suite && !attend && !dessin && phrase;
+  const colonnes = vite && !suite && !attend ? { nom: t("image.colonnes"), valeur: t("image.mieux", { v: `${vite.temps} /km` }) } : null, muette = !note && !suite && !attend && !dessin && phrase; // une note écrite suffit : jamais deux phrases
   const texte = (
     <View style={styles.texte}>
       <View style={styles.tete}>
@@ -67,8 +67,8 @@ export function Publication({ log, owner, lire, moins = 0, phrase = null, onOuvr
       </View>
       <View><Txt as="section">{nomSeance(log)}</Txt>{note ? <Txt as="secondary">{note}</Txt> : null}</View>
       <Mesures liste={mesures.map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />
-      {muette ? <Txt testID="publication-phrase"><Txt as="row">{muette.strong}</Txt>{muette.rest}</Txt> : null}
-      {colonnes ? <View style={styles.colonnes} testID="publication-colonnes"><Txt as="secondary">{colonnes.nom}</Txt><Txt as="row">{colonnes.valeur}</Txt></View> : null}
+      {muette ? <Txt testID="phrase-publiee"><Txt as="row">{muette.strong}</Txt>{muette.rest}</Txt> : null}
+      {colonnes ? <View style={styles.colonnes} testID="titre-colonnes"><Txt as="secondary">{colonnes.nom}</Txt><Txt as="row">{colonnes.valeur}</Txt></View> : null}
     </View>
   );
   const label = [nomSeance(log), dit, ...mesures.map((m) => `${m.name} ${m.value}${m.unit ? ` ${m.unit}` : ""}`), ...(muette ? [`${muette.strong}${muette.rest}`] : []), ...(colonnes ? [`${colonnes.nom}, ${colonnes.valeur}`] : [])].join(", ");

@@ -180,28 +180,32 @@ test("the Android app carries an unchanged copy of the module", () => {
 });
 
 /* ---------- F39 (changé exprès, remplace les sommets ambre de F7) : un record garde l'image d'une séance ordinaire ---------- */
-const battu = { sport: "Course à pied", sportId: "running", metrics: [["Distance", "10 km"], ["Durée", "51:42"], ["Allure", "5:10 /km"]], record: { label: "Durée sur 10 km", value: "51 min 42 s", previous: "57 min" }, week, date: "2026-12-23" };
+const battu = { sport: "Course à pied", sportId: "running", metrics: [["Distance", "10 km"], ["Durée", "51:42"], ["Allure", "5:10 /km"]], record: { label: "Durée sur 10 km", value: "51 min 42 s", previous: "57 min", clock: ["51:42", "57:00"] }, week, date: "2026-12-23" };
 const AMBRE = "#F4BB54", CYAN = "#3DD9E8";
 
-test("F39: a record is the image of an ordinary session, with one amber line: « Record » and what it beat", () => {
+test("F39: a record keeps the ground of an ordinary session; its value is the large figure, what it beat the only amber line", () => {
   for (const extra of [{}, { route: gps.route }]) {
     const avec = S.layout(S.session({ ...battu, ...extra }), "champ").ops, sans = S.layout(S.session({ ...battu, ...extra, record: null }), "champ").ops;
     const champ = (ops) => ops.find((o) => o.t === "rect" && o.x === 0 && o.y === 0);
     for (const ops of [avec, sans]) { assert.equal(champ(ops).color, CYAN); assert.equal(champ(ops).cut, 120); assert.equal(ops.find((o) => o.text === S.SITE).color, CYAN); }
-    assert.ok(avec.some((o) => o.t === "text" && o.text === "10") && sans.some((o) => o.t === "text" && o.text === "10"), "the same large figure");
+    // F39 (changé exprès, avis du 29/12) : on partage pour montrer le record. Il était la plus petite ligne ; il est le plus grand chiffre.
+    const grand = (ops) => ops.filter((o) => o.t === "text").sort((a, b) => b.size - a.size)[0].text;
+    assert.equal(grand(avec), "51:42"); assert.equal(grand(sans), "10");
+    assert.ok(avec.some((o) => o.text === "Record sur 10 km") && avec.some((o) => o.text === "Course à pied"));
+    assert.equal(avec.filter((o) => o.text === "51:42").length, 1, "the record is not written twice");
     const ambre = avec.filter((o) => o.color === AMBRE);
-    assert.deepEqual(ambre.map((o) => o.text), ["Record, durée sur 10 km", "51 min 42 s, avant 57 min"]);
+    assert.deepEqual(ambre.map((o) => o.text), ["57:00 avant"]);
     assert.ok(ambre.every((o) => o.y > champ(avec).h), "the amber is read over the dark ground, never over the cyan");
     assert.ok(sans.every((o) => o.color !== AMBRE), "no amber without a record");
   }
   const seul = S.layout(S.achievement({ type: "record", title: "Charge maximale", value: "120 kg", sport: "Musculation", previous: "115 kg" }), "champ").ops;
-  assert.deepEqual(seul.filter((o) => o.color === AMBRE).map((o) => o.text), ["Record personnel", "avant 115 kg"]);
+  assert.deepEqual(seul.filter((o) => o.color === AMBRE).map((o) => o.text), ["115 kg avant"]);
   assert.ok(seul.some((o) => o.text === "Musculation"), "the sport stays above its name");
   assert.ok(S.layout(S.achievement({ type: "milestone", title: "Ma 100e séance", value: "100" }), "champ").ops.every((o) => o.color !== AMBRE));
 });
 
 test("F7: the name of a record is written in lower case inside a line, an acronym keeps its capitals", () => {
-  const said = (label) => ["champ", "feuille", "carnet"].map((style) => S.layout(S.session({ ...battu, record: { ...battu.record, label } }, { style }), style).ops.map((o) => o.text || "").find((x) => x.startsWith("Record, ")));
+  const said = (label) => ["champ", "feuille", "carnet"].map((style) => S.layout(S.session({ ...battu, record: { ...battu.record, label } }, { style }), style).ops).map((ops) => [ops.filter((o) => o.font === "display").map((o) => o.text).join(" "), ...ops.map((o) => o.text || "")].find((x) => x.includes("Record, ")).replace(/^.*?(?=Record, )/, "")); // Le titre du Champ tient sur deux lignes (F39).
   for (const line of said("Plus longue distance")) assert.match(line, /^Record, plus longue distance/);
   for (const line of said("RM estimé")) assert.match(line, /^Record, RM estimé/);
 });

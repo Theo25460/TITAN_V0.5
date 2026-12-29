@@ -102,7 +102,10 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | « Balise allumée » par-dessus le résultat, sur un paysage peint | Le résultat se ferme d'abord ; l'insigne en grand sur le relief calculé, une phrase, un bouton |
 | Cadre Néon : anneau magenta `#d63f9c`, halo `rgba(214, 63, 156, 0.4)` | Cyan, comme le dit la boutique. L'objet, son prix et ceux qui l'ont ne changent pas. Pour revenir en arrière : `css/ascension-app.css` et `mobile/src/core/cosmetics.ts` |
 | Personnaliser sur ordinateur : la moitié basse vide | Les choix en grand, sur toute la hauteur, à côté de l'aperçu |
-| Image d'un record, modèle « Champ » : fond jaune | L'image d'une séance ordinaire, avec « Record » en ambre ; « Feuille » n'a pas changé |
+| Image d'un record, modèle « Champ » : fond jaune | L'image d'une séance ordinaire : « Record sur 5 km », le record en très grand, l'ancien en ambre dessous ; « Feuille » n'a pas changé |
+| Séance notée à la main, sur l'Accueil : trois chiffres | Trois chiffres et la phrase de son détail, quand elle existe et que la personne n'a pas écrit de note |
+| Un temps total : 2 h 50 dans Séances, 3 h 05 dans Statistiques, 3,1 h dans le Profil | Le même partout, écrit « 3 h 05 » : `TitanProgress.minutesOf`, puis `TitanFormat.duration` |
+| En direct, sans carte : le temps à 104 px | Le temps prend la largeur |
 | TITAN+ (page publique) : « Commencer gratuitement » en tête | Dans l'offre Classique, juste dessous, et en bas de page ; la tête garde Google Play et la comparaison |
 | Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
 | Application : « Bilan », au bas de Comparer | Dans Statistiques, entre Comparer et Autres mesures, comme sur le site |

@@ -172,6 +172,15 @@
   /** A name inside a line: « Record, plus longue distance ». An acronym keeps its capitals. */
   const inline = (/** @type {string} */ s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase("fr-FR") + s.slice(1));
 
+  /** « Record sur 5 km », « Record, charge maximale ». @param {string} label */
+  const recordTitle = (label) => { const m = /^(?:Durée sur )?([\d., ]+\s?(?:km|m)|semi-marathon|marathon)$/iu.exec(label); return m ? `Record sur ${m[1]}` : `Record, ${inline(label)}`; };
+  /** What a record shows on « Champ »: its name, its value, the one it beat. Null for a first mark: nothing was beaten. @param {any} model */
+  function beaten(model) {
+    if (model.record) { const [now, before] = model.record.clock || []; return { title: recordTitle(model.record.label), value: now || model.record.value, previous: before || model.record.previous }; }
+    const m = model.kind === "achievement" && model.tone === "amber" && model.hero && /^avant : (.+)$/.exec(model.progress || "");
+    return m ? { title: recordTitle(model.title), value: model.hero.value, previous: m[1] } : null;
+  }
+
   /** @param {any} o @param {{ name: boolean, date: boolean }} opt */
   const common = (o, opt) => ({
     date: opt.date ? dateText(o.date) : null,
@@ -183,7 +192,7 @@
 
   /** The card of one session.
       input: { sport, sportId?, family?, metrics: [label, value][] (the client's own list), extras?: { fields, values } (the
-      discipline's catalogue fields and the session's values), record?: { label, value, previous? } (a record this session set),
+      discipline's catalogue fields and the session's values), record?: { label, value, previous?, clock? } (a record this session set; clock: a time and the one it beat, « 27:10 »),
       route?: { segs } (planar offsets, ends already trimmed), week?: (TitanProgram.week reduced: rows of { label, family, cells }
       and `mark`, the day of this session), date, name, historical? }.
       @param {any} input @param {unknown} [rawOptions] */
@@ -210,7 +219,7 @@
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: lead ? { value: lead[1], label: lead[0], ...splitUnit(lead[1]) } : null,
       facts,
-      record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null } : null,
+      record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null, ...(Array.isArray(rec.clock) ? { clock: rec.clock.slice(0, 2).map((/** @type {unknown} */ v) => clip(v, LIMITS.value)) } : {}) } : null,
       progress: null,
       route,
       week: opt.week ? weekGrid(o.week) : null,
@@ -391,9 +400,11 @@
     };
 
     if (s === "champ") {
-      // F39: a record keeps the image of an ordinary session. The amber is on one line, « Record » and what it beat, over the dark ground.
+      // F39: a record keeps the ground of an ordinary session. Its value is the large figure; what it beat is the one amber line, under it.
       const field = C.cyan, ink = C.cyanInk, record = model.tone === "amber";
-      const soft = alpha(ink, 0.8), hero = model.hero, told = model.facts;
+      const soft = alpha(ink, 0.8), won = beaten(model), hero = won ? { value: won.value, label: "", ...splitUnit(won.value) } : model.hero;
+      // The name of the record already says its distance, and its value is the large figure: neither is written twice.
+      const told = won && model.kind === "session" ? [[model.hero?.label, model.hero?.value], ...model.facts].filter(([, v]) => v && v !== won.value && v !== model.record.value && !won.title.endsWith(` ${v}`)) : model.facts;
       // Ground first, bottom-up: footer, week, record, facts. The field takes the rest of the height.
       /** @type {{ h: number, draw: (y: number) => void }[]} */
       const ground = [];
@@ -406,16 +417,9 @@
           text({ x, y: y + 50, w: col, text: v, font: "figureBold", size: 64, lh: 74, color: C.tx, min: 40 });
         }) });
       }
-      const won = model.record ? { label: `Record, ${inline(model.record.label)}`, value: model.record.previous ? `${model.record.value}, avant ${model.record.previous}` : model.record.value }
-        : record ? { label: "Record personnel", value: (model.progress || "").replace("avant : ", "avant ") } : null;
-      if (won) {
-        ground.push({ h: 64, draw: (y) => {
-          ops.push({ t: "line", x1: L, y1: y, x2: R, y2: y, color: C.line, width: 2 });
-          const label = text({ x: L, y: y + 18, w: W * 0.5, text: won.label, font: "bold", size: 36, lh: 44, color: C.amber, min: 28 });
-          const lw = measure(label.text, "bold", label.size) + 24;
-          if (won.value) text({ x: L + lw, y: y + 14, w: W - lw, text: won.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
-        } });
-      }
+      // The amber line comes first, right under the figure it explains.
+      const under = won ? (won.previous ? `${won.previous} avant` : "") : record ? model.progress || "Record personnel" : "";
+      if (under) ground.unshift({ h: 74, draw: (y) => { text({ x: L, y, w: W, text: under, font: "figureBold", size: 64, lh: 74, color: C.amber, min: 40 }); } });
       if (model.kind === "achievement" && model.progress && !record) {
         const p = wrap(model.progress, "semi", 40, W, 2);
         ground.unshift({ h: p.length * 50, draw: (y) => p.forEach((l, i) => text({ x: L, y: y + i * 50, w: W, text: l, font: "semi", size: 40, lh: 50, color: C.tx, fit: false })) });
@@ -466,12 +470,12 @@
         y -= 28;
       }
       const titleSize = 84;
-      const lines = wrap(model.title, "display", titleSize, W - 92, model.kind === "achievement" ? 3 : 2);
+      const lines = wrap(won ? won.title : model.title, "display", titleSize, W - 92, model.kind === "achievement" ? 3 : 2);
       y -= lines.length * Math.round(titleSize * 1.02);
       const titleTop = y;
       lines.forEach((l, i) => text({ x: L + 92, y: titleTop + i * Math.round(titleSize * 1.02), w: W - 92, text: l, font: "display", size: titleSize, lh: Math.round(titleSize * 1.02), color: ink, min: 56 }));
       ops.push({ t: "icon", name: iconName(model), x: L, y: titleTop + 10, size: 72, color: ink });
-      const above = model.kind !== "achievement" ? "" : record ? model.sport : model.eyebrow;
+      const above = model.kind !== "achievement" ? (won ? model.title : "") : record ? model.sport : model.eyebrow;
       if (above) text({ x: L, y: titleTop - 56, w: W, text: above, font: "bold", size: 38, lh: 46, color: soft, fit: false });
       if (model.route) {
         const top = TOP + 120, bottom = titleTop - 56;

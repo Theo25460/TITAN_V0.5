@@ -182,6 +182,12 @@ test("a start that fails holds nothing back: the session button stays, and the n
   const first = opened(<AdventureScreen />);
   await waitFor(() => expect(textIn("adventure-main")).toMatch(/L’aventure démarrera toute seule, avec ta prochaine séance\./));
   expect(screen.getByTestId("mission-session")).toBeTruthy();
+  await laid();
+  // La première balise est mise en avant avant même le départ, comme sur le site ; elle s'ouvre (F39).
+  expect(screen.getByTestId("beacon-1").props.accessibilityRole).toBe("button");
+  expect(screen.getByTestId("beacon-2").props.accessibilityRole).toBe("image");
+  fireEvent.press(screen.getByTestId("beacon-1"));
+  expect(await screen.findByTestId("beacon-sheet")).toBeTruthy();
   first.unmount(); mockServer.fail = {};
   opened(<AdventureScreen />);
   await screen.findByTestId("mission-depart");
