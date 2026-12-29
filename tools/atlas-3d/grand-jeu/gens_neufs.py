@@ -9,6 +9,7 @@ import time
 
 import numpy as np
 import bpy
+import mathutils
 from scipy.ndimage import gaussian_filter
 import gens as G
 from gens import A, C, I, P, T, X, Y, Z, unit, tube
@@ -415,6 +416,68 @@ def nine():
     couettes(s, ton)
     G.visage(s, ton, s.c.T['head'] + [.3, -4, .1], 1.0)
     G.finir(s, 'nine')
+
+
+# ------------------------------------------------------------------ l'aventurier du joueur, en deux silhouettes
+def corps_aventurier(qui):
+    """Deux personnes ordinaires, sans âge marqué : l'une plus fine, l'autre plus carrée."""
+    if qui == 1:
+        t = [('head/head-oval', .40), ('cheek/l-cheek-volume-incr', .15), ('cheek/r-cheek-volume-incr', .15), ('nose/nose-point-up', .10), (I.U + 'mouth-corner-puller', .32), (I.U + 'eyebrows-left-extern-up', .08), (I.U + 'eyebrows-right-extern-up', .10)]
+        return C.charger(sexe='female', muscle=.62, poids=.42, vieux=0., taille=.52, origines={'caucasian': .40, 'african': .35, 'asian': .25}, plus=I.existe(t))
+    t = [('head/head-oval', .25), ('chin/chin-width-incr', .12), ('nose/nose-scale-horiz-incr', .10), ('neck/neck-scale-horiz-incr', .10), (I.U + 'mouth-corner-puller', .32), (I.U + 'eyebrows-left-extern-up', .10), (I.U + 'eyebrows-right-extern-up', .08)]
+    return C.charger(sexe='male', muscle=.68, poids=.50, vieux=0., taille=.58, origines={'caucasian': .35, 'african': .35, 'asian': .30}, plus=I.existe(t))
+
+
+def vetir_aventurier(qui):
+    """La chemise prend la couleur de la tenue : elle est cousue dans un lin clair, à teindre. Le gilet et la ceinture restent en cuir."""
+    s = vetu(corps_aventurier(qui), 7 if qui == 1 else -7, (.235, .128, .078) if qui == 1 else (.170, .088, .052), (.082, .072, .060), (.44, .42, .38), 1.40 if qui == 1 else 1.55)
+    drap(s, (.165, .098, .050), (.070, .040, .022))
+    G.tombe(s)
+    poser_gilet(s)
+    return s
+
+
+def aventurier(qui):
+    import equipement as Q
+    from voyageurs import cheveux_courts, cheveux_tires, sans_capuche
+    s = G.cousu(f'aventurier_{qui}', lambda: vetir_aventurier(qui))
+    G.cuirs_(s)
+    G.dans_le_pantalon(s, s.che)
+    I.lacer(s, s.gil, P.matiere((.16, .12, .075), 'fil', .9), s.laiton)
+    I.ceinture(s, s.cuir, s.laiton)
+    g = s.gil.copy()                                                           # la cape tombe aussi sur le gilet
+    g.data = s.gil.data.copy()
+    bpy.context.scene.collection.objects.link(g)
+    P.fige(g)
+    Q.cape(s, .80, [g], graine=5 + qui, evase=.26, vent=(.10, .45, 0), force=4, ouvert=66, ouvert_bas=92)      # une cape de marche, au-dessus du genou, qui laisse les bras libres
+    sans_capuche(s)
+    s.cape.data.materials[0].node_tree.nodes['couleur'].outputs[0].default_value = (.034, .092, .096, 1)
+    P.chausser(s)
+    Q.matieres(s)
+    Q.finir_cape(s)
+    Q.fermail(s)
+    ton = (.050, .026, .014) if qui == 1 else (.026, .016, .011)
+    if qui == 1:                                                               # les cheveux relevés en chignon
+        te, haut = s.c.T['head'], s.pose[:, 2].max()
+        arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
+        cheveux_tires(s, ton, 70000, np.array([te[0], arriere + .006, haut - .098]))
+        G.chignon(s, ton, .042)
+    else:
+        cheveux_courts(s, ton, 70000, .060, .9, 4, lien=.40)
+    G.visage(s, ton, s.c.T['head'] + [.3, -4, .05], 1.3)
+    for o in [o for o in bpy.data.objects if o.name.startswith('tee-ourlet')]:      # l'ourlet des poignets flotte sous la manche retroussée
+        x = np.array([(o.matrix_world @ mathutils.Vector(q))[0] for q in o.bound_box])
+        if abs(x.mean()) > .12:
+            bpy.data.objects.remove(o)
+    G.finir(s, f'aventurier_{qui}')
+
+
+def aventurier_1():
+    aventurier(1)
+
+
+def aventurier_2():
+    aventurier(2)
 
 
 if __name__ == '__main__':

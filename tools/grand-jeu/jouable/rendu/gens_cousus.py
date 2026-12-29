@@ -50,8 +50,9 @@ ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, o
               ruben=dict(ecart=.075, bras=18, roulis=2.0, rebond=.016, dos=2, ouvre=10, coude=16), solene=dict(ecart=.060, bras=17, roulis=3.6, rebond=.016, dos=4, ouvre=7, coude=24, dehors=.10),
               basile=dict(ecart=.125, bras=16, roulis=5.2, rebond=.014, dos=-1, ouvre=17, coude=30, dehors=.10), thais=dict(ecart=.100, bras=24, roulis=2.6, rebond=.020, dos=5, ouvre=10, coude=26, dehors=.05),
               cyprien=dict(ecart=.070, bras=13, roulis=2.4, rebond=.012, dos=7, ouvre=12, coude=22), maia=dict(ecart=.050, bras=25, roulis=4.4, rebond=.030, dos=2, ouvre=6, coude=18, dehors=.08),
-              nine=dict(ecart=.050, bras=26, roulis=3.0, rebond=.030, dos=1, ouvre=4, coude=22, dehors=.08, pas=.74))
-TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)      # la hauteur de chacun dans le jeu, coiffe comprise
+              nine=dict(ecart=.050, bras=26, roulis=3.0, rebond=.030, dos=1, ouvre=4, coude=22, dehors=.08, pas=.74),
+              aventurier_1=dict(ecart=.068, bras=22, roulis=3.6, rebond=.019, dos=3, ouvre=7, coude=16, dehors=.02), aventurier_2=dict(ecart=.085, bras=20, roulis=2.6, rebond=.019, dos=3, ouvre=9, coude=17, dehors=.02))
+TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23, aventurier_1=1.70, aventurier_2=1.79)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
 LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))
@@ -385,7 +386,7 @@ def modeles():
     return dict(joueur=joueur, isaure=isaure), village
 
 
-def rentrer_cheveux(V, F, n, cou, jeu=.013):
+def rentrer_cheveux(V, F, n, cou, jeu=.013, nue=False):
     """Sous la capuche, les cheveux restent dessous : ce qui sortirait du drap est ramené à l'intérieur."""
     import bpy
     from etoffe import normales
@@ -413,7 +414,7 @@ def rentrer_cheveux(V, F, n, cou, jeu=.013):
         ra = o.data.attributes['radius'].data                                  # dans la nuque, la cape les cache : ils ne percent jamais le drap
         z = np.zeros(len(ra), np.float32)
         ra.foreach_get('value', z)
-        nuque = V[cou * n:(cou + 1) * n, 2].mean() + .15                       # sous la capuche, ce qui est derrière l'oreille ne se voit d'aucune vue
+        nuque = V[cou * n:(cou + 1) * n, 2].mean() + (.02 if nue else .15)                       # sous la capuche, ce qui est derrière l'oreille ne se voit d'aucune vue
         z[(h[:, 2] < nuque) & (h[:, 1] > V[:cou * n, 1].mean() - .02)] = 0
         z[(h[:, 2] < nuque - .13) & (np.abs(h[:, 0]) > .035)] = 0              # ni au creux de l'épaule
         ra.foreach_set('value', z)
@@ -492,6 +493,40 @@ def patine(s, dose=.16):
 FLOTTE = ('cape', 'jupe', 'tablier')                                        # ce qui se simule pendant le geste
 
 
+def par_la_peau(o, V, ici, corps_, c, Wc, bras):
+    """Les os d'une toile près du corps : ceux de la peau la plus proche qui regarde du même côté. Rend les poids, et ce qui est au tronc sous l'aisselle."""
+    from scipy.sparse import coo_matrix
+    from scipy.spatial import cKDTree
+    from etoffe import normales
+    T = np.array([(q.vertices[0], q.vertices[i], q.vertices[i + 1]) for q in o.data.polygons for i in range(1, len(q.vertices) - 1)])
+    N = normales(V, T)
+    m = {j: i for i, j in enumerate(corps_)}
+    Tc = np.array([(m[f[0]], m[f[i]], m[f[i + 1]]) for f in c.F for i in range(1, len(f) - 1) if all(q in m for q in f)])
+    P_ = ici[corps_]
+    M = normales(P_, Tc)
+    d, j = cKDTree(np.c_[P_, M * .055]).query(np.c_[V, N * .055], 8)
+    w = 1 / (d + .004) ** 2
+    W = np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), Wc[corps_][j])
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    n = len(V)
+    A = coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)).tocsr()
+    g = np.maximum(np.asarray(A.sum(1)).ravel(), 1)[:, None]
+    au_bras = W[:, bras].sum(1)
+    for _ in range(40):                                                        # une île de quelques points suit ses voisins
+        au_bras = .5 * au_bras + .5 * (A @ au_bras) / g[:, 0]
+    bas = V[:, 2] < c.T['upperarm01.R'][2] - .13
+    tronc = bas & (au_bras < .5)
+    manche = bas & (au_bras >= .5)
+    W[np.ix_(tronc, bras)] = 0
+    W[np.ix_(manche, ~bras)] = 0
+    for _ in range(6):
+        W = .4 * W + .6 * (A @ W) / g
+    W[np.ix_(tronc, bras)] = 0
+    e = E[(tronc[E[:, 0]] & manche[E[:, 1]]) | (tronc[E[:, 1]] & manche[E[:, 0]])]
+    print('par la peau :', int(tronc.sum()), 'au tronc,', int(manche.sum()), 'aux manches,', len(e), 'fils entre les deux', flush=True)
+    return W, tronc
+
+
 def coudre(nom):
     import bpy
     import isaure_vive as W_
@@ -533,6 +568,8 @@ def coudre(nom):
         if o in (getattr(s, 'che', None), getattr(s, 'gil', None)):            # sous l'aisselle, le tronc du vêtement ne suit jamais la main qui pend à côté
             from gens import en_bas
             t_ = en_bas(s, o)[0]
+            if nom.startswith('aventurier') and o is getattr(s, 'che', None):   # ses manches touchent le tronc : on regarde la peau que chaque point de toile habille, celle qui est tournée comme lui
+                W, t_ = par_la_peau(o, V, ici, corps_, c, Wc, bras)
             W[np.ix_(t_, bras)] = 0
             W[t_ & (W.sum(1) < 1e-4), rang['spine04']] = 1
         refs[o.name] = (cKDTree(V), W / np.maximum(W.sum(1, keepdims=True), 1e-9))
@@ -621,7 +658,7 @@ def coudre(nom):
             w = 1 / (d + .001) ** 2
             D['J:' + n], D['P:' + n], D['Q:' + n] = j.astype(np.int32), (w / w.sum(1, keepdims=True)).astype(np.float32), np.array(m_)
     if getattr(s, 'cape', None) is not None:
-        rentrer_cheveux(D['V:cape'], [list(p.vertices) for p in s.cape.data.polygons], int(s.cape['cols']), int(s.cape['cou']))
+        rentrer_cheveux(D['V:cape'], [list(p.vertices) for p in s.cape.data.polygons], int(s.cape['cols']), int(s.cape['cou']), nue=nom.startswith('aventurier'))
     # la prise des étoffes : où elles tiennent au corps
     for o in [o for o in bpy.data.objects if o.get('flotte')]:
         V = D['V:' + o.name]
