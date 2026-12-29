@@ -601,9 +601,9 @@
 [data-frame] {
   --fr: none;
 }
-[data-frame="frame-neon"] { --fr: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--cyan), 0 0 14px rgba(61, 217, 232, 0.4); }
+[data-frame="frame-neon"] { --fr: 0 0 0 2px var(--bg), 0 0 0 3.5px #3dd9e8, 0 0 14px rgba(61, 217, 232, 0.45); }
 [data-frame="frame-crimson"] { --fr: 0 0 0 2px var(--bg), 0 0 0 3.5px #d9734a, 0 0 14px rgba(217, 115, 74, 0.42); }
-[data-frame="frame-tide"] { --fr: 0 0 0 2px #2f6fc4, 0 0 0 4px var(--bg), 0 0 0 5.5px #7fb0c6; }
+[data-frame="frame-tide"] { --fr: 0 0 0 2px #2f6fc4, 0 0 0 4px var(--bg), 0 0 0 5.5px #3dd9e8; }
 [data-frame="frame-summit"] { --fr: 0 0 0 2px var(--bg), 0 0 0 4px #e8eef3, 0 0 0 6.5px #2a3440; }
 [data-frame="frame-sentinel"] { --fr: 0 0 0 2px var(--bg), 0 0 0 3.5px #8ea2b3; }
 [data-frame="frame-guardian"] { --fr: 0 0 0 2px var(--bg), 0 0 0 3.5px #57d39b, 0 0 0 6px rgba(87, 211, 155, 0.22); }

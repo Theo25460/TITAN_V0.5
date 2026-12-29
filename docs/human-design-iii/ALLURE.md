@@ -100,7 +100,7 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Communauté sans compte ou sans ami : courbes de niveau | Un partage d'exemple, marqué « Exemple, personne inventée », puis un seul geste |
 | Ordinateur, séance sans carte : « Partager » et « … » posés sur le contenu | Au bout de la ligne du titre |
 | « Balise allumée » par-dessus le résultat, sur un paysage peint | Le résultat se ferme d'abord ; l'insigne en grand sur le relief calculé, une phrase, un bouton |
-| Cadre Néon : anneau magenta `#d63f9c`, halo `rgba(214, 63, 156, 0.4)` | Cyan, comme le dit la boutique. L'objet, son prix et ceux qui l'ont ne changent pas. Pour revenir en arrière : `css/ascension-app.css` et `mobile/src/core/cosmetics.ts` |
+| Cadres, cartes, ambiances et portraits de la boutique | Rien : un objet possédé garde son aspect (`tests/objets-possedes.test.mjs`). Seule la carte par défaut suit le nouveau fond. Derrière une ambiance, le paysage peint est devenu le relief calculé ; son voile et son filtre n'ont pas changé |
 | Personnaliser sur ordinateur : la moitié basse vide | Les choix en grand, sur toute la hauteur, à côté de l'aperçu |
 | Image d'un record, modèle « Champ » : fond jaune | L'image d'une séance ordinaire : « Record sur 5 km », le record en très grand, l'ancien en ambre dessous ; « Feuille » n'a pas changé |
 | Séance notée à la main, sur l'Accueil : trois chiffres | Trois chiffres et la phrase de son détail, quand elle existe et que la personne n'a pas écrit de note |
