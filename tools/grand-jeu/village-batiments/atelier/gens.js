@@ -6,8 +6,8 @@
     if (!tout) { const f = new Moule(7), Q = G.pieces(f); tout = new Choses(m, l.im, f); for (const q of Q) if (!q.cache || window.TOUT || q.nom === "fers") tout.mettre(q.i, mat4(q.x, l.haut(q.x, q.z) + q.h, q.z, q.ry)); window.PIECES = f.I.length / 3; } tout.o.material.visible = true;
     for (const [n, geste, ph, lieu] of D) {
       const q = lieu || G.LIEUX[geste], s = await ch.loadAsync("/village-habitants/" + n + ".glb"), t = await new T.TextureLoader().loadAsync("/village-habitants/" + n + ".png"); t.flipY = false; t.colorSpace = T.SRGBColorSpace; const g = s.scene, mat = L.villageois(t); g.traverse((o) => { if (!o.isMesh) return; o.material = mat; o.frustumCulled = false; o.userData.ombre = po; m.gens.push(o); });
-      g.position.set(q.x, l.haut(q.x, q.z), q.z); g.rotation.y = q.cap; m.scene.add(g); const mx = new T.AnimationMixer(g), a = mx.clipAction(s.animations.find((x) => x.name === ((G.GESTE || {})[geste] || geste))); a.play(); a.time = ph * a.getClip().duration; mx.update(0); la.push(g); g.updateWorldMatrix(true, true);
-      for (const [nom, noeud] of PORTE[n][geste] || []) { if (!MOD[nom] || MOD[nom].ouvrage) continue; const o = new T.Mesh(MOD[nom].f(new O.Forme()).geo(), PEINT), w = g.getObjectByName(noeud); o.frustumCulled = false; w.getWorldPosition(o.position); w.getWorldQuaternion(o.quaternion); m.scene.add(o); la.push(o); }
+      g.position.set(q.x, l.haut(q.x, q.z) + (q.h || 0), q.z); g.rotation.y = q.cap; m.scene.add(g); const mx = new T.AnimationMixer(g), a = mx.clipAction(s.animations.find((x) => x.name === ((G.GESTE || {})[geste] || geste))); a.play(); a.time = ph * a.getClip().duration; mx.update(0); la.push(g); g.updateWorldMatrix(true, true);
+      for (const [nom, noeud] of (PORTE[n] || {})[geste] || []) { if (!MOD[nom] || MOD[nom].ouvrage) continue; const o = new T.Mesh(MOD[nom].f(new O.Forme()).geo(), PEINT), w = g.getObjectByName(noeud); o.frustumCulled = false; w.getWorldPosition(o.position); w.getWorldQuaternion(o.quaternion); m.scene.add(o); la.push(o); }
     }
   };
 })()

@@ -179,8 +179,24 @@ def ecrire(nom, site, m, trou=None, suite=''):
     m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in K] for L in (m.F, m.G, m.U, m.m, m.lisse)); n = W.ecrire(site + nom[-2:], m, ao); f = os.path.join(W.T, 'batiments'); os.makedirs(f, exist_ok=True); os.replace(os.path.join(W.T, site + nom[-2:] + '.glb'), os.path.join(f, nom + suite + '.glb')); return n
 
 
+# les bâtiments que le plan du jeu ne connaît pas encore : x, z, angle. Leur sol n'est pas aplani, ils suivent le terrain ; la base est la hauteur du sol au milieu.
+NEUFS = dict(infirmerie=(-13.5, 23.5, .30), marche=(7.6, 13.2, .10), taniere=(-4.7, -12.8, .05), scene=(-8.2, 1.2, -.25), four=(-12.8, 1.6, .10), moulin=(4.8, 30.4, .0))
+def ou_base(site): return (NEUFS[site], float(W.hauteur(*NEUFS[site][:2]))) if site in NEUFS else (W.SITES[site], W.base(site))
+
+
+class place(local):
+    """Comme local() du village, pour un bâtiment sans site."""
+    def __enter__(s):
+        s.i = len(s.m.V); (a, c, t), s.b = ou_base(s.nom); ca, sa = math.cos(t), math.sin(t); s.f = lambda x, z: (a + x * ca + z * sa, c - x * sa + z * ca)
+        W.lieu.hauteur = lambda x, z: W.hauteur(*s.f(np.asarray(x, float), np.asarray(z, float))) - s.b; return s
+    def __exit__(s, *_):
+        W.lieu.hauteur = W.hauteur
+        for k in range(s.i, len(s.m.V)): x, y, z = s.m.V[k]; X, Z = s.f(x, z); s.m.V[k] = [X, y + s.b, Z]
+
+
 def monde(site, x, y, z):
-    a, c, t = W.SITES[site]; ca, sa = math.cos(t), math.sin(t); return [round(float(v), 2) for v in (a + x * ca + z * sa, y + W.base(site), c - x * sa + z * ca)]
+    (a, c, t), b = ou_base(site); ca, sa = math.cos(t), math.sin(t); return [round(float(v), 2) for v in (a + x * ca + z * sa, y + b, c - x * sa + z * ca)]
+def trous(site, T): return {n: (*monde(site, *t[:3]), t[3]) for n, t in T.items()}
 
 
 def par_blocs(m, f0, ordre, sol=None, pas=1.1, rang=.5):
@@ -204,6 +220,6 @@ def fabriquer(nom, site, niveaux, dessiner, trou=None):
     for n in niveaux:
         for LOIN[0] in (0, 1):
             m, g = P(), np.random.default_rng(31); m.nappes = set()
-            with local(m, site) if site in W.SITES else contextlib.nullcontext(): dessiner(m, g, n)
+            with place(m, site) if site in NEUFS else local(m, site) if site in W.SITES else contextlib.nullcontext(): dessiner(m, g, n)
             ecrire('%s-%d' % (nom, n), site, m, trou.get(n) if isinstance(trou, dict) else trou, '-loin' if LOIN[0] else '')
     LOIN[0] = 0

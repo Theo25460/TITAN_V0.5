@@ -80,6 +80,10 @@ def demi_porte(m, g, x, z, l, h, ouvre, te, k, fer_=0):
     m.t = tuple(np.array(te) * .82); LOIN[0] or [planche(m, o + [0, y, 0] - w * .05 * np.sign(w[2]), o + d + [0, y, 0] - w * .05 * np.sign(w[2]), .10, .035, g, haut=w) for y in (h * .66, h - .16)]
 
 
+def feuille(m, mince, a, b, l, e, g):
+    garde, LOIN[0] = LOIN[0], 1 if mince else LOIN[0]; lame(m, a, b, l, e, g); LOIN[0] = garde
+
+
 def stalles(m, g, k, toit=0):
     """Deux stalles sous un toit d'une seule pente ; la litière, la cloison, le râtelier."""
     k(0); m.t = (.74, .62, .42); nappe(m, [(SX0, .03, SZ), (SX0, .03, SF - .2), (SX1, .03, SF - .2), (SX1, .03, SZ)], [[0, 1, 2, 3]], 'chaume', [[(0, 0), (0, 3), (2.4, 3), (2.4, 0)]])
@@ -90,13 +94,12 @@ def stalles(m, g, k, toit=0):
     for i in range(n): k(.24 + .02 * i); m.t = tuple(np.array([.78, .65, .52]) * g.uniform(.8, 1.1)); y = .16 + 1.55 * (i + .5) / n; planche(m, (SX1 + .02, y, SZ + .05), (SX1 + .02, y, SF - .15), 1.55 / n - .02, .05, g, haut=(1, 0, 0)); i % 2 or planche(m, (M, y, SZ + .1), (M, y, SF - .3), 1.55 / n * 2 - .04, .05, g, haut=(1, 0, 0))
     for x, o in (((SX0 + M) / 2, 1.9), ((SX1 + M) / 2, 2.05)): demi_porte(m, g, x, SZ, M - SX0 - .22, 1.92, o, (.98, .80, .60), lambda u: k(.36 + .1 * u))
     k(.5); m.t = FOIN2; nappe(m, [(SX0 + .2, 1.15, SF - .75), (SX0 + .2, 1.75, SF - .35), (SX1 - .2, 1.75, SF - .35), (SX1 - .2, 1.15, SF - .75)], [[0, 1, 2, 3]], 'chaume')
-    if toit: return
-    x = SX0 - .38
+    x = SX0 - .38                                                                 # sous les bardeaux du niveau 3, les mêmes planches attendent, sans épaisseur
     while x < SX1 + .3:
         l = g.uniform(.22, .32) * (2 if LOIN[0] else 1)
-        for r, (z0, z1) in enumerate(((SF + g.uniform(0, .18), .20 + g.uniform(-.12, .12)), (.42 + g.uniform(-.1, .1), SZ - .38 + g.uniform(-.14, .12)))): k(.55 + .3 * (x - SX0) / 3 + .06 * r); m.t = tuple(np.array([.74, .68, .62] if g.random() < .6 else [1.02, .84, .64]) * g.uniform(.80, 1.12)); dy = .05 + .035 * (1 - r); lame(m, (x + l / 2, pente(z0) + dy - .03 * (r == 0), z0), (x + l / 2, pente(z1) + dy, z1), l - .012, .035, g)
+        for r, (z0, z1) in enumerate(((SF + g.uniform(0, .18), .20 + g.uniform(-.12, .12)), (.42 + g.uniform(-.1, .1), SZ - .38 + g.uniform(-.14, .12)))): k(.55 + .3 * (x - SX0) / 3 + .06 * r); m.t = tuple(np.array([.74, .68, .62] if g.random() < .6 else [1.02, .84, .64]) * g.uniform(.80, 1.12)); dy = .05 + .035 * (1 - r) - .05 * toit; feuille(m, toit, (x + l / 2, pente(z0) + dy - .03 * (r == 0), z0), (x + l / 2, pente(z1) + dy, z1), l - .012, .035, g)
         x += l
-    for x, z in ((1.0, -.9), (2.1, .2), (3.1, -1.2), (2.9, 1.3)): k(.95); m.t = VIEILLE; pierre(m, (x, pente(z) + .13, z), (.15, .08, .12), g, 1, .12, .05, 'ecorce' if math.hypot(x - TROU[1][0], z - TROU[1][2]) < 1.5 else 'roche')
+    for x, z in () if toit else ((1.0, -.9), (2.1, .2), (3.1, -1.2), (2.9, 1.3)): k(.95); m.t = VIEILLE; pierre(m, (x, pente(z) + .13, z), (.15, .08, .12), g, 1, .12, .05, 'ecorce' if math.hypot(x - TROU[1][0], z - TROU[1][2]) < 1.5 else 'roche')
 
 
 ENCLOS = [(.35, -1.95), (.25, -4.55), (1.35, -4.75)], [(2.55, -4.8), (3.75, -4.6), (3.75, -1.85)]

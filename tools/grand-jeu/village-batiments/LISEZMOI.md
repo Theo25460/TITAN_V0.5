@@ -18,7 +18,11 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | ecurie-0 | 2 148 | 412 | 37 Ko |
 | ecurie-1 | 2 117 | 658 | 37 Ko |
 | ecurie-2 | 3 444 | 1 121 | 60 Ko |
-| ecurie-3 | 4 880 | 1 433 | 85 Ko |
+| ecurie-3 | 4 923 | 1 447 | 87 Ko |
+| taniere-0 | 1 200 | 288 | 26 Ko |
+| taniere-1 | 1 449 | 409 | 31 Ko |
+| taniere-2 | 1 662 | 671 | 38 Ko |
+| taniere-3 | 2 232 | 839 | 45 Ko |
 
 ## La forge
 
@@ -49,9 +53,21 @@ Dessinés directement à leur place, sans site : base 0. Le passage de la porte 
 - À retirer du décor : la grange en ruine, et les touffes d'herbe dans les stalles (`x 8,9 à 11,8`, `z -21,4 à -17,5`).
 - Il n'y a pas de chevaux : à faire à part, si le jeu en veut.
 
+## La tanière
+
+Entre le potager et l'abri, à la taille d'un renard : la grande porte ronde fait 0,9 m.
+
+1. Ruine : une souche creuse et un terrier effondré.
+2. Niveau 1 : un chapeau de chaume sur la souche, une petite porte entre les racines.
+3. Niveau 2 : une butte d'herbe, un mur et une porte ronde, une cheminée, un tronc creux, un cerceau, deux haies.
+4. Niveau 3 : une tourelle d'osier, un pont de rondins par-dessus la souche, un perchoir avec son coussin et son fanion.
+
+- `RENARD` : ses places pour dormir et s'asseoir à chaque niveau, et le tour qu'il fait au trot. Il n'a pas de geste de saut : il contourne les haies.
+- L'arbre rouge de droite lui fait de l'ombre presque partout ; l'éclaircir ou le déplacer aiderait.
+
 ## Brancher
 
-- Étapes : `ETAPES[n].pose[k]` est la pose après k journées. Au début des travaux du niveau 2 ou 3, remplacer la forme par la nouvelle à la pose .10 : rien ne bouge, les pièces déjà là ont le tour 0.
+- Étapes : `ETAPES[n].pose[k]` est la pose après k journées. Au début des travaux du niveau 2 ou 3, remplacer la forme par la nouvelle à la pose .10 : rien ne bouge, les pièces déjà là ont le tour 0. Deux détails s'en vont à ce moment : au niveau 3 des remparts, les pieux que le mur cachait ; au niveau 3 de l'écurie, les quatre pierres posées sur les planches.
 - La forme de loin est redessinée par le même code, pas simplifiée après coup.
 - Les faces que la caméra ne voit jamais ne sont pas écrites. Si la caméra apprend à tourner, refaire les fichiers sans ce tri (`YEUX` dans `atelier/commun.py`).
 - Forge, à retirer du décor : la maison en ruine et son lierre. À ajouter au sol battu : la cour, `x 9,5 à 15`, `z -8 à -5,5`.
