@@ -1049,6 +1049,29 @@ def places(V, F, U, n):
     return R
 
 
+def doublure_du_col(d, col):
+    """L'intérieur du col est au fond de la capuche : blanc, il prenait la lumière du ciel et faisait un trou bleu à côté du cou. Il pioche sa couleur dans un coin d'ombre de la chemise.
+    Rend (peinture de chaque point, triangles, points à dédoubler)."""
+    from scipy.ndimage import binary_erosion, uniform_filter
+    P, F, U = pieces(d), d['corps_F'], d['corps_U'].copy()
+    n = len(col)
+    k = np.flatnonzero(P == P.max() - 5)
+    haut = d['corps_V'][k].reshape(-1, 21, 3)[..., 2].mean(1).argmax()
+    rang = np.where(P == P.max() - 5, (np.arange(len(P)) - k[0]) // 21, -1)
+    m = np.isfinite(places(d['corps_V'], F[(P[F] == TEE).all(1)], U, n)[..., 0])
+    g = np.where(m, col.astype(float).mean(2), 0)
+    va = uniform_filter(g * g, 15) - uniform_filter(g, 15) ** 2
+    but = .42 * np.median(g[m])
+    y, x = np.unravel_index(np.where(binary_erosion(m, iterations=9), np.abs(uniform_filter(g, 15) - but) + np.sqrt(np.maximum(va, 0)), 1e9).argmin(), g.shape)
+    t = (rang[F] >= haut).all(1)
+    v, inv = np.unique(F[t], return_inverse=True)
+    F = F.copy()
+    F[t] = inv.reshape(-1, 3) + len(U)
+    q = np.random.default_rng(1).uniform(-4, 4, (len(v), 2))
+    print('doublure du col :', int(t.sum()), 'triangles, couleur', col[y, x])
+    return np.concatenate([U, (np.c_[x + .5 + q[:, 0], n - y - .5 + q[:, 1]] / n).astype(U.dtype)]), F, v
+
+
 def ranger_peau(d, visage=1.6, main=1.1):
     """Le visage n'avait qu'un sixième de l'image de la peau, le reste allait à des morceaux cachés : il est agrandi, tout le reste se serre. Une bande reste libre en haut."""
     from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_edt, map_coordinates

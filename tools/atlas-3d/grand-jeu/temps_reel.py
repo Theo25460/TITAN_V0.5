@@ -708,7 +708,9 @@ def assembler(G, c, petit='', debout=None):
     m = G.matiere('corps', G.image(webp(col, 85), nom='corps-couleur'), G.image(webp(reduire(K.redresser(d['corps_n'])), 86), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
-    G.corps = G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m, fc)
+    U_, F_, du = Fi.doublure_du_col(d, col)
+    plus = lambda A: None if A is None else np.concatenate([A, A[du]])
+    G.corps = G.maillage('corps', plus(d['corps_V']), plus(normales(d['corps_V'], d['corps_F'])), uv(U_), F_, plus(J), plus(W), m, [(q[0], *(plus(x) for x in q[1:])) for q in fc])
     G.nf = len(fc)
     # la tête
     Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
