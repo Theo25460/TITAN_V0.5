@@ -17,5 +17,5 @@ export const ETAPES = {
   2: { pose: etapes(4), noms: ["la souche de pierre", "la chambre de guet et son balcon", "le toit pointu", "la cloche, la porte et la bannière"] },
   3: { pose: etapes(7), noms: ["les bras de bois neuf", "le balcon devient galerie", "l'étage de pierre", "les quatre piles", "la corbeille du feu", "le chapeau de la lanterne", "les lanternes et la poulie"] },
 };
-export const TROU = { 2: { ou: [10.17, 9.6, 22.05], r: 1.05, de: [9.9, 7.9, 21.2], tombe: [0.2, -1], bois: 1 }, 3: { ou: [10.5, 9.0, 21.67], r: 0.95, de: [10.2, 7.9, 20.8], tombe: [0.2, -1], bois: 1 } };
+export const TROU = { 2: { ou: [9.4, 10.17, 21.35], r: 1.26, de: [9.9, 7.9, 21.2], tombe: [0.2, -1], bois: 1 }, 3: { ou: [9.78, 9.67, 20.75], r: 1.2, de: [10.2, 7.9, 20.8], tombe: [0.2, -1], bois: 1 } };
 export const REPARER = { 2: [lieu(1.6, -3.3, 0)], 3: [lieu(1.6, -3.9, 0)] };

@@ -10,7 +10,7 @@ PL, CH, TB, TF = 5.40, 7.35, 2.62, 10.15                                        
 GR, SR = 3.05, 1.18                                                                # la galerie du niveau 3, l'étage de pierre
 S0, S1, FEUX = 7.9, 10.35, 10.95                                                     # l'étage de pierre, puis le feu
 PALE, BOIS, GRIS = (.98, .78, .56), (.74, .58, .44), (.60, .50, .42)
-TROU = {2: (1.05, 8.55, -1.15, 1.05), 3: (1.45, 7.95, -1.45, .95)}
+TROU = {2: (.45, 9.12, -2.00, 1.26), 3: (.95, 8.62, -2.50, 1.20)}                     # le milieu est au-dessus du toit : la boule n'emporte que les bardeaux et le bout des chevrons
 Y = lambda x, z: float(W.lieu.hauteur(x, z))
 
 
@@ -63,7 +63,13 @@ def deux(m, g, e, n):
         k(.95); m.t = (.86, .74, .52); [tube(m, [(s_ * W2, YG + h, -W2), (s_ * 2.5, YG + h - .07, -W2 + .02), (s_ * (GR - .06), YG + h, -W2 + .02)], [.022, .022, .022], 3, 'uni', g, bouts=False) for s_ in (1, -1) for h in (.95, .5)]
     # le toit
     k = e(3); m.t = PALE; k(.05); [planche(m, (c[0] * (TB - .1), CH - .10, c[1] * (TB - .1)), (0, TF - .1, 0), .13, .14, g) for c in C4 if not LOIN[0]]
-    if not LOIN[0]: m.t = (.70, .54, .40); k(.1); nappe(m, [(-w, CH + .03, -w), (w, CH + .03, -w), (w, CH + .03, w), (-w, CH + .03, w)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
+    if not LOIN[0]: m.t = (1.10, .84, .60); k(.1); m.franc = getattr(m, 'franc', {}); m.franc.update({i: .75 for i in range(len(m.V), len(m.V) + 4)}); nappe(m, [(-w, CH + .03, -w), (w, CH + .03, -w), (w, CH + .03, w), (-w, CH + .03, w)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
+    if not LOIN[0]:                                                                # sous le pan de devant : ses chevrons, deux pannes, et ce qui est tombé au grenier ; on ne les voit que par un trou
+        n_, eau = np.array([0, .663, -.749]), lambda x, t, d: np.array([x, CH - .16 + (TF - CH + .16) * t, -TB + TB * t]) - np.array([0, .663, -.749]) * d; v0 = len(m.V)
+        for x in (-1.95, -1.4, -.85, -.3, .25, .8, 1.35, 1.9): k(.08); m.t = tuple(np.array((1.62, 1.26, .86)) * g.uniform(.84, 1.1)); planche(m, eau(x, .02, .25), eau(x, min(.92, 1 - abs(x) / TB - .03), .25), .11, .13, g, haut=n_)
+        for t in (.30, .62): k(.08); m.t = (1.44, 1.10, .76); planche(m, eau(-TB * (1 - t) + .1, t, .66), eau(TB * (1 - t) - .1, t, .66), .17, .17, g, haut=n_)
+        for x, z_, a, b in ((.2, -1.5, 1.1, .5), (.9, -1.75, .3, .2), (1.35, -1.3, 1.9, .55), (-.2, -1.7, 2.6, .12)): k(.1); m.t = tuple(np.array((1.7, 1.36, .96)) * g.uniform(.8, 1.12)); planche(m, (x - math.cos(a) * .42, CH + .09, z_ - math.sin(a) * .3), (x + math.cos(a) * .42, CH + .12 + b, z_ + math.sin(a) * .3), .24, .035, g)
+        m.franc = getattr(m, 'franc', {}); m.franc.update({i: .90 for i in range(v0, len(m.V))})
     for i in range(4): c, d = np.array(C4[i]) * TB, np.array(C4[(i + 1) % 4]) * TB; pointe(m, (c[0], CH - .16, c[1]), (d[0], CH - .16, d[1]), (0, TF, 0), g, (1.0, .82, .62), lambda u: k(.15 + .7 * u), 7, 9)
     k(.9); m.t = (.30, .31, .34); tube(m, [(0, TF - .15, 0), (0, TF + .14, 0), (0, TF + .95, 0)], [.10, .05, .02], 5, 'uni', g)
     # la cloche, à un bras, hors de la chambre : on la voit d'en bas et d'en haut

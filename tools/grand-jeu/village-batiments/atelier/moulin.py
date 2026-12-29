@@ -23,11 +23,31 @@ def tour_(m, g, H, te, k=None, blanc=None):
             if b0 <= a and b1 <= a: continue
             if k: k(max(0, a / HT), i)
             L = 2 * math.pi * RB / n; V = [B(i, a), B(i + 1, a), B(i + 1, max(b1, a)), B(i, max(b0, a))]; crepi = blanc and a > 1.; m.t = tuple(np.array(CHAUX) * g.uniform(.96, 1.03)) if crepi else te(a, i / n)
+            if crepi and not LOIN[0]: continue                                     # de près, le blanc est dessiné par enduit()
             if crepi: m.franc = getattr(m, 'franc', {}); m.franc.update({len(m.V) + q: .80 for q in range(4)})
             elif blanc: V = [(x * 1.045, y, z * 1.045) for x, y, z in V]
             m.ajoute(V, [[3, 2, 1, 0]], [[(i * L + o[0], max(b0, a)), (i * L + L + o[0], max(b1, a)), (i * L + L + o[0], a), (i * L + o[0], a)]], 'toile' if crepi else 'mur', True)
     if blanc: y = pas[2] if LOIN[0] else pas[3]; k(.27, 0); m.t = (.94, .90, .82); _tube(m, [(0, y - .02, 0), (0, y + .03, 0)], [ray(y) * 1.055, ray(y) * .99], n if n > 8 else 8, 'roche', g, bouts=False)
     return n, top
+
+
+def enduit(m, g, k):
+    """Le mur blanchi, de près : bosselé à la truelle, les couches de chaux qui se recouvrent, l'eau qui a coulé sous le toit et sous les fenêtres, le bas humide."""
+    if LOIN[0]: return
+    A, R = 52, 15; y0, y1 = 1.20, HT; a = np.arange(A) / A * 2 * math.pi; y = np.linspace(y0, y1, R); aa, yy = (q.ravel() for q in np.meshgrid(a, y)); r = np.array([ray(q) for q in yy]); p = np.stack([np.sin(aa) * r, yy, -np.cos(aa) * r], 1); n = lambda f, q, e=(1, 1, 1): bruit3(p * f * np.array(e), q)
+    couche = np.clip((n(1.5, 3) + .35 * n(3.6, 4)) * 5 - .3, 0, 1); d = .050 * n(1.25, 1) + .026 * n(3.1, 2) + .030 * couche
+    coule = np.zeros(len(p)); c = np.array(CHAUX) * np.array([1.02, 1.03, 1.05])
+    for q in range(A):
+        l, w = g.uniform(.10, .95) ** 1.3, g.uniform(.15, 1.); coule[aa == a[q]] += w * np.exp(-(y1 - .18 - y) / max(l, .16))
+    for fa, fy in ((-.62, 3.0), (.55, 3.6)):
+        for s_ in (-.26, .24): e = np.abs(aa - (fa + s_ / ray(fy)) % (2 * math.pi)); coule += .75 * np.exp(-(e / .055) ** 2) * (yy < fy) * np.exp(-(fy - yy) / .38)
+    bas = np.clip(1 - (yy - y0) / (.42 + .30 * n(2.2, 7)), 0, 1); T = c * (1 + .055 * n(1.1, 5) + .035 * n(4.2, 6))[:, None] * (1 + couche * .055)[:, None]
+    T *= 1 - np.clip(coule, 0, 1)[:, None] * np.array([.24, .30, .40]); T *= 1 - bas[:, None] * np.array([.36, .31, .48])
+    v0 = len(m.V); F, U = [], []; L = 12. / A                                              # un nombre entier d'images : pas de couture
+    for j in range(R - 1):
+        for i in range(A): i1 = (i + 1) % A; F.append([(j + 1) * A + i, (j + 1) * A + i1, j * A + i1, j * A + i]); U.append([(i * L, y[j + 1]), (i * L + L, y[j + 1]), (i * L + L, y[j]), (i * L, y[j])])
+    m.t = (1, 1, 1); m.ajoute([P_(q, R_ + e, b) for q, R_, e, b in zip(yy, r, d, aa)], F, U, 'toile', True); m.franc = getattr(m, 'franc', {})
+    for i in range(len(p)): m.O[v0 + i] = .20; m.T[v0 + i] = tuple(T[i]); m.franc[v0 + i] = .72
 
 
 def meule(m, c, r, e, ax, g, te=(.86, .84, .80)):
@@ -71,9 +91,10 @@ def entier(m, g):
         def f(u=0.): m.o = (.02 + .33 * u) if j == 1 else (.58 + .40 * u)             # deux journées : la tour, puis le chapeau et ce qui l'entoure
         return f
     k = e(1); te = lambda y, a: tuple((np.array(VIEILLE) * .98 if y < 1.1 + .6 * math.sin(a * 21) else np.array(CHAUX)) * g.uniform(.93, 1.05)); f0 = len(m.F); tour_(m, g, lambda a: HT, te, lambda h, i: k(min(1, h + .04 * (i % 3))), True)
-    m.garde = getattr(m, 'garde', set()) | set(range(f0, len(m.F)))                 # le fond de la tour se voit tant que le toit manque
+    enduit(m, g, k); m.monte = (len(m.V), 5.6)                                      # le mur monte rang par rang
+    m.garde = getattr(m, 'garde', set()) | set(range(f0, len(m.F)))  # le fond de la tour se voit tant que le toit manque
     for a, y in ((-.95, 1.75), (-.22, 4.35), (.92, 2.5), (1.35, 4.0), (-1.5, 3.3)):  # par endroits la chaux est tombée, la pierre se voit
-        for _ in range(0 if LOIN[0] else 5): k(.75); b, h = a + g.uniform(-.14, .14), y + g.uniform(-.22, .22); m.t = tuple(np.array(NEUVE) * g.uniform(.80, 1.02)); pierre(m, P_(h, ray(h) - .072, b), (g.uniform(.20, .32), g.uniform(.13, .19), .12), g, 1, .1, .03, 'mur', rot([0, 1, 0], -b))
+        for _ in range(0 if LOIN[0] else 5): k(1.); b, h = a + g.uniform(-.14, .14), y + g.uniform(-.22, .22); m.t = tuple(np.array(NEUVE) * g.uniform(.80, 1.02)); pierre(m, P_(h, ray(h) - .072, b), (g.uniform(.20, .32), g.uniform(.13, .19), .12), g, 1, .1, .03, 'mur', rot([0, 1, 0], -b))
     z = lambda y: -ray(y) * (1.05 if y < 1.3 else 1.045) - .07; k(.3); W_ = 1.96                                      # la porte, son cadre, son seuil
     m.t = (.10, .09, .10); nappe(m, [(-.50, -.02, z(0)), (.50, -.02, z(0)), (.50, W_ - .25, z(W_)), (0, W_ + .08, z(W_)), (-.50, W_ - .25, z(W_))], [[4, 3, 2, 1, 0]])
     k = e(2); k(.62)
@@ -83,7 +104,7 @@ def entier(m, g):
     m.t = (.92, .74, .56); k(.4); planche(m, (-.74, W_ + .12, z(W_) - .02), (.74, W_ + .12, z(W_) - .02), .20, .17, g)
     for i in range(3): zz = -RB - .24 - .40 * i; yy = Y(0, zz); m.t = tuple(np.array(W.DALLE) * g.uniform(.95, 1.12)); k(.15); bloc(m, (g.uniform(-.05, .05), max(yy + .05, -.02), zz), (1.24 + .10 * (i % 2), .22, .39), g, 'roche', g.uniform(-.05, .05))
     for a, y in ((-.62, 3.0), (.55, 3.6)):                                        # deux fenêtres à volets, tournées vers le village
-        k(.7); c, s = math.cos(a), math.sin(a); r = ray(y) + .02; o = np.array(P_(y, r, a)); t = np.array([c, 0, s]); N_ = np.array([s, 0, -c]); F = lambda x, yy, d=0.: tuple(o + t * x + [0, yy, 0] + N_ * d); m.t = (.20, .19, .22); nappe(m, [F(-.22, 0, .03), F(.22, 0, .03), F(.22, .56, .0), F(-.22, .56, .0)], [[3, 2, 1, 0]]); m.t = (.72, .56, .40); [LOIN[0] or planche(m, F(*q_), F(*w_), .035, .03, g, haut=N_) for q_, w_ in (((0, 0, .04), (0, .56, .02)), ((-.22, .30, .04), (.22, .30, .04)))]; m.t = (.90, .72, .54); planche(m, F(-.34, -.05, .06), F(.34, -.05, .06), .16, .07, g); planche(m, F(-.32, .62, .02), F(.32, .62, .02), .12, .09, g); m.t = BLEU; [planche(m, F(q * .36, -.02, .05), F(q * .36, .58, .02), .24, .04, g, haut=N_) for q in (-1, 1)]
+        k(1.); c, s = math.cos(a), math.sin(a); r = ray(y) + .05; o = np.array(P_(y, r, a)); t = np.array([c, 0, s]); N_ = np.array([s, 0, -c]); F = lambda x, yy, d=0.: tuple(o + t * x + [0, yy, 0] + N_ * d); m.t = (.20, .19, .22); nappe(m, [F(-.22, 0, .03), F(.22, 0, .03), F(.22, .56, .0), F(-.22, .56, .0)], [[3, 2, 1, 0]]); m.t = (.72, .56, .40); [LOIN[0] or planche(m, F(*q_), F(*w_), .035, .03, g, haut=N_) for q_, w_ in (((0, 0, .04), (0, .56, .02)), ((-.22, .30, .04), (.22, .30, .04)))]; m.t = (.90, .72, .54); planche(m, F(-.34, -.05, .06), F(.34, -.05, .06), .16, .07, g); planche(m, F(-.32, .62, .02), F(.32, .62, .02), .12, .09, g); m.t = BLEU; [planche(m, F(q * .36, -.02, .05), F(q * .36, .58, .02), .24, .04, g, haut=N_) for q in (-1, 1)]
     # le chapeau : un cône de bardeaux qui déborde, et l'arbre des ailes
     k = e(2); n_ = 8 if LOIN[0] else 12; ch = [(HT - .10, RH + .34), (HT + .52, 1.30), (HT + 1.12, .86), (HT + 1.66, .42), (HT + 2.05, .02)]; ch = [ch[0], ch[2], ch[4]] if LOIN[0] else ch
     for j in range(len(ch) - 1):

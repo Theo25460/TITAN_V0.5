@@ -1,6 +1,6 @@
 # Bâtiments du village vu de haut
 
-Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai village : `apercu/<nom>.webp` (ruine, niveau 1, chantier du 2, niveau 2, chantier du 3, niveau 3, toit percé, puis refait ou un second trou ; auberge et tour : à partir du chantier du 2).
+Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai village : `apercu/<nom>.webp` (ruine, niveau 1, chantier du 2, niveau 2, chantier du 3, niveau 3, toit percé, puis refait ou un second trou ; auberge et tour : niveaux 2 et 3 finis, l'escalier, les trous).
 
 - `<nom>-0.glb` : la ruine. `-1` à `-3` : une forme entière par niveau. Écrits par `ecrire()` du village, même `_M`, compressés de la même façon.
 - `<nom>.mjs` : ce que le jeu doit savoir. `LIEUX`, `GESTE` (quand le geste ne porte pas le nom du lieu), `CONTACT`, `pieces(f)`, `FEU`, `FUMEE`, `ETAPES`, `TROU`, `REPARER`. Ils importent `places.mjs`, sauf la forge ; aucune autre dépendance.
@@ -31,14 +31,14 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | infirmerie-1 | 2 139 | 486 | 39 Ko |
 | infirmerie-2 | 3 575 | 975 | 70 Ko |
 | infirmerie-3 | 4 908 | 1 271 | 93 Ko |
-| auberge-2 | 3 541 | 1 045 | 57 Ko |
-| auberge-3 | 4 991 | 1 485 | 86 Ko |
-| tour-2 | 2 304 | 792 | 42 Ko |
-| tour-3 | 3 011 | 1 086 | 57 Ko |
+| auberge-2 | 3 539 | 1 045 | 57 Ko |
+| auberge-3 | 4 959 | 1 479 | 85 Ko |
+| tour-2 | 2 438 | 792 | 44 Ko |
+| tour-3 | 3 147 | 1 094 | 59 Ko |
 | four-0 | 241 | 183 | 8 Ko |
 | four-1 | 1 124 | 419 | 22 Ko |
 | moulin-0 | 366 | 123 | 11 Ko |
-| moulin-1 | 1 259 | 359 | 23 Ko |
+| moulin-1 | 2 545 | 359 | 28 Ko |
 | moulin-ailes | 716 | 100 | 7 Ko |
 | scene-0 | 318 | 154 | 9 Ko |
 | scene-1 | 1 082 | 323 | 18 Ko |
@@ -59,7 +59,7 @@ Dessinés directement à leur place, sans site : base 0. Le passage de la porte 
 3. Niveau 2 : le mur remonté en pierre claire sur la vieille pierre sombre, des créneaux, une porte voûtée. Les pieux restent aux deux angles, où la pierre a manqué.
 4. Niveau 3 : deux tours inégales, une chambre de planches, la herse, un chemin de ronde couvert, des ancres de fer, deux paniers de braise.
 
-- Un trou par niveau (`TROU[n]`), toujours dans du bois : l'effet du jeu garde la pierre.
+- Un trou par niveau (`TROU[n]`), toujours dans du bois : l'effet du jeu garde la pierre. À la tour et à l'auberge, son milieu est au-dessus du toit : les bardeaux partent, on voit le plancher du grenier, et à la tour les chevrons cassés.
 - À retirer du décor : les quatre vieux murs et les cinq éboulis. Le sapin en (-2,1 ; -35,1) cache la moitié droite du mur : le déplacer aiderait.
 
 ## L'écurie
@@ -116,6 +116,7 @@ Les niveaux 0 et 1 restent ceux du village.
 2. Niveau 3 : une seconde aile sur un passage voûté, un clocheton de bardeaux, une treille au-dessus des tables, une charrette et ses tonneaux.
 
 - Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur les niveaux 2 et 3 seulement.
+- L'escalier descend tout droit de la galerie vers la place, sans croiser le garde-corps. `ESCALIER.bas` et `ESCALIER.haut` donnent le pied et le palier, pour qui monte.
 - À retirer du décor : la clôture de (-15,0 ; 2,2) à (-18,2 ; 9,8), au pied de l'escalier, et les arbres en (-16,2 ; 6,6) et (-21,6 ; 12,2). Les aperçus sont pris sans eux.
 
 ## La tour, niveaux 2 et 3

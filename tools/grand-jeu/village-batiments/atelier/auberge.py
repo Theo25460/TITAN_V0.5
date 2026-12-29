@@ -11,7 +11,7 @@ PX0, PX1, PZ0, PZ1, PS, PH, PF = -12.55, AX0, -1.75, 2.35, 3.05, 4.75, 6.55     
 CZ = -2.35                                                                         # le colombier, sur le faîte de l'aile
 VOLET = (.30, .50, .62)                                                            # la seule teinte que auberge.mjs sait repeindre
 CHAUX, BOIS, PALE = (1.0, .93, .80), (.55, .42, .32), (.96, .76, .54)
-TROU = {2: (-5.15, 6.15, -1.35, 1.15), 3: (-10.6, 5.75, -.75, 1.05)}
+TROU = {2: (-4.78, 6.49, -1.35, 1.22), 3: (-10.6, 6.32, -1.20, 1.08)}                # le milieu est au-dessus du toit : la boule n'emporte que les bardeaux, le plancher du grenier reste
 Y = lambda x, z: float(W.lieu.hauteur(x, z))
 
 
@@ -90,6 +90,11 @@ def pan(m, a, b, y0, y1, g, k, bois=(), te=CHAUX):
 CADRE = lambda n: [(0, .03, 1, .03), (0, .97, 1, .97)] + [(i / n, 0, i / n, 1) for i in range(n + 1)]
 
 
+def eclairees(m, n, q):
+    """Les n sommets à venir."""
+    m.franc = getattr(m, 'franc', {}); m.franc.update({len(m.V) + i: q for i in range(n)})
+
+
 def deux(m, g, e, n):
     """1 : le bas de l'aile, en pierre. 2 : l'étage, bois et chaux. 3 : le toit de bardeaux et la cheminée. 4 : la galerie, l'escalier, les volets."""
     k = e(1); f0 = len(m.F); m.t = NEUVE; hz = AZ0 + .27
@@ -107,20 +112,21 @@ def deux(m, g, e, n):
     # le toit
     k = e(3); zt, zb = z - .62, AZ1 + .38; m.t = PALE; k(.05)
     for z_ in (zt + .10, -1.6, 1.0) if not LOIN[0] else (zt + .10,): [planche(m, (AM + s * 2.72, AH - .22, z_), (AM, AF - .10, z_), .14, .15, g, haut=(0, 0, 1)) for s in (-1, 1)]
-    if not LOIN[0]: m.t = (.80, .62, .46); k(.1); nappe(m, [(AX0, AH + .02, z), (AX1, AH + .02, z), (AX1, AH + .02, AZ1), (AX0, AH + .02, AZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 6), (0, 6)]])
+    if not LOIN[0]: m.t = (1.20, .92, .66); k(.1); eclairees(m, 4, .8); nappe(m, [(AX0, AH + .02, z), (AX1, AH + .02, z), (AX1, AH + .02, AZ1), (AX0, AH + .02, AZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 6), (0, 6)]])
     for s in (-1, 1): bardeaux(m, (AM + s * 2.78, AH - .28, zt), (AM + s * 2.78, AH - .28, zb), (AM, AF, zb), (AM, AF, zt), 10, 7, g, (.98, .82, .64), ordre=lambda u: k(.2 + .6 * u))
     k(.85); m.t = (.70, .56, .44); planche(m, (AM, AF + .05, zt - .04), (AM, AF + .05, zb + .04), .22, .08, g)
     k(.7); m.t = NEUVE; R = rangs([(4.9, AM - 1.15, 1.75, .46, .40), (8.05, AM - 1.15, 1.75, .40, .35)], .5); souche(m, R, g, lambda y, c: tuple(np.array(NEUVE) * g.uniform(.92, 1.05)), .40); k(.92); m.t = (.7, .7, .72); bloc(m, (AM - 1.15, 8.12, 1.75), (1.02, .13, .90), g, 'roche'); m.t = (.86, .52, .36); [tube(m, [(AM - 1.15 + s * .2, 8.15, 1.75), (AM - 1.15 + s * .2, 8.55, 1.75)], [.13, .10], 7, 'uni', g) for s in (-1, 1)]
     # la galerie : on y arrive par l'escalier, on y secoue les draps
     k = e(4); zg = z - GD; fl = AS + .13; m.t = (.96, .78, .56)
     for i in range(3 if LOIN[0] else 5): k(.05); q = z - GD * (i + .5) / (3 if LOIN[0] else 5); m.t = tuple(np.array((.96, .78, .56)) * g.uniform(.86, 1.1)); _planche(m, (AX0 - .12, fl, q), (AX1 + .12, fl, q), GD / (3 if LOIN[0] else 5) - .012, .06, g, seg=1)
-    xs, xe = AX0 + .15, AX1 - 1.05                                                 # l'escalier monte vers la gauche de l'écran, devant la galerie
-    m.t = (.74, .58, .42); [planche(m, (x, Y(x, zg) - .1, zg + .06), (x, fl + 1.0 if x > xe else fl + 1.0, zg + .06), .15, .15, g, haut=(1, 0, 0)) for x in (AX0 - .04, AM - .55, AX1 + .04)]
-    k(.2); m.t = PALE; ga = [((AX0 - .04), (xe - .05))]; [planche(m, (a, fl + h_, zg + .06), (b, fl + h_, zg + .06), .09, .07, g) for a, b in ga for h_ in (.94, .14)]; [planche(m, (x, fl + .94, zg + .06), (x, fl + .94, z), .09, .07, g) for x in (AX0 - .04, AX1 + .04)]; planche(m, (xe + 1.0, fl + .94, zg + .06), (AX1 + .04, fl + .94, zg + .06), .09, .07, g)
-    for i in range(0 if LOIN[0] else 11): k(.25); x = AX0 + .2 + i * (xe - AX0 - .4) / 10; planche(m, (x, fl + .14, zg + .06), (x, fl + .92, zg + .06), .07, .035, g, haut=(0, 0, 1))
-    zm = zg - .46; y0 = Y(xs, zm); N = 5 if LOIN[0] else 11; m.t = (.80, .62, .46); k(.3); [planche(m, (xs - .1, y0 - .1, zm + s * .40), (xe + .45, fl - .02, zm + s * .40), .22, .06, g, haut=(0, 0, 1)) for s in (-1, 1)]
-    for i in range(N): u = (i + .7) / N; k(.32 + .2 * u); m.t = tuple(np.array(PALE) * g.uniform(.86, 1.1)); x, y = xs + (xe + .45 - xs) * u, y0 + (fl - y0) * u; _planche(m, (x, y, zm - .40), (x, y, zm + .40), .30 if not LOIN[0] else .55, .05, g, seg=1)
-    k(.55); m.t = PALE; [planche(m, (x, y - .1, zm - .42), (x, y + .95, zm - .42), .09, .09, g, haut=(1, 0, 0)) for x, y in ((xs, y0), ((xs + xe) / 2 + .2, (y0 + fl) / 2), (xe + .45, fl))[::2 if LOIN[0] else 1]]; planche(m, (xs - .05, y0 + .92, zm - .42), (xe + .5, fl + .95, zm - .42), .09, .07, g, haut=(0, 0, 1)); _planche(m, (xe + .45, fl, zm - .4), (xe + .45, fl, zg + .1), .75, .06, g, seg=1)
+    xc, le = AX0 + .80, .46                                                        # l'escalier descend tout droit vers la place, entre deux poteaux ; la rampe s'ouvre devant lui
+    m.t = (.74, .58, .42); [planche(m, (x, Y(x, zg) - .1, zg + .06), (x, fl + 1.0, zg + .06), .15, .15, g, haut=(1, 0, 0)) for x in (AX0 - .04, AM - .55, AX1 + .04)]
+    k(.2); m.t = PALE; [planche(m, (a, fl + h_, zg + .06), (b, fl + h_, zg + .06), .09, .07, g) for a, b in ((AX0 - .04, xc - le), (xc + le, AX1 + .04)) for h_ in (.94, .14)]; [planche(m, (x, fl + .94, zg + .06), (x, fl + .94, z), .09, .07, g) for x in (AX0 - .04, AX1 + .04)]
+    for i in range(0 if LOIN[0] else 7): k(.25); x = xc + le + .26 + i * (AX1 - xc - le - .44) / 6; planche(m, (x, fl + .14, zg + .06), (x, fl + .92, zg + .06), .07, .035, g, haut=(0, 0, 1))
+    zf = zg - 2.35; y0 = Y(xc, zf); N = 5 if LOIN[0] else 10; m.t = (.80, .62, .46); k(.3); [planche(m, (xc + s * le, y0 - .12, zf - .12), (xc + s * le, fl - .06, zg + .10), .24, .06, g, haut=(1, 0, 0)) for s in (-1, 1)]
+    for i in range(N): u = (i + .5) / N; k(.32 + .2 * u); m.t = tuple(np.array(PALE) * g.uniform(.88, 1.12)); zz, y = zf + (zg + .05 - zf) * u, y0 + (fl - y0) * (i + 1) / (N + .35); _planche(m, (xc - le + .02, y, zz), (xc + le - .02, y, zz), .285 if not LOIN[0] else .5, .055, g, seg=1)
+    k(.55); m.t = PALE
+    for s in (-1, 1)[LOIN[0]:]: planche(m, (xc + s * (le + .05), y0 - .1, zf + .05), (xc + s * (le + .05), y0 + 1.0, zf + .05), .10, .10, g, haut=(1, 0, 0)); planche(m, (xc + s * (le + .05), y0 + .96, zf), (xc + s * (le + .05), fl + .94, zg + .06), .09, .07, g, haut=(1, 0, 0)); planche(m, (xc + s * (le + .05), fl - .1, zg + .05), (xc + s * (le + .05), fl + 1.0, zg + .05), .10, .10, g, haut=(1, 0, 0))
     # la porte de la galerie, les volets
     k(.7); m.t = VOLET; [planche(m, (AM - .3 + i * .20, fl, z - .06), (AM - .3 + i * .20, fl + 1.78, z - .06), .19, .05, g, haut=(0, 0, 1)) for i in range(4)]; [(k(.8), fenetre(m, AM + s * 1.32, AS + .95, z, g, .34, .80)) for s in (-1, 1)]; k(.85); fenetre(m, AM, AH + .32, z, g, .30, .62)
     k(.9); m.t = (1.0, .96, .88); q = AX0 + 1.35                                   # un drap sur la rampe
@@ -144,7 +150,7 @@ def porche(m, g, e):
     k = e(2); z = PZ0 - .14; pan(m, (PX0 - .08, z), (PX1, z), PS, PH + .05, g, k, CADRE(4) + [(.03, .95, .22, .05), (.97, .95, .78, .05)]); pan(m, (PX0 - .08, PZ1), (PX0 - .08, z), PS, PH + .05, g, k, CADRE(3)); pan(m, (PX1, PZ1), (PX0 - .08, PZ1), PS, PH + .05, g, k, CADRE(2)); k(.8); fenetre(m, xm, PS + .5, z, g, .44, .80)
     zc = (PZ0 + PZ1) / 2 - .07; dz = (PZ1 - PZ0) / 2 + .07; m.t = CHAUX; k(.7); chaux(m, [(PX0 - .08, PH, zc - dz), (PX0 - .08, PH, zc + dz), (PX0 - .08, PF - .12, zc)], [0, 1, 2]); m.t = BOIS; planche(m, (PX0 - .11, PH, zc), (PX0 - .11, PF - .1, zc), .14, .1, g, haut=(1, 0, 0))
     k = e(3); k(.05); m.t = PALE; [planche(m, (x, PH - .25, zc + s * (dz + .42)), (x, PF - .08, zc), .13, .14, g, haut=(1, 0, 0)) for s in (-1, 1) for x in ((PX0 - .42,) if LOIN[0] else (PX0 - .42, xm - .5, xm + .9))]
-    if not LOIN[0]: m.t = (.80, .62, .46); nappe(m, [(PX0, PH + .02, z), (PX1, PH + .02, z), (PX1, PH + .02, PZ1), (PX0, PH + .02, PZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
+    if not LOIN[0]: m.t = (1.20, .92, .66); eclairees(m, 4, .8); nappe(m, [(PX0, PH + .02, z), (PX1, PH + .02, z), (PX1, PH + .02, PZ1), (PX0, PH + .02, PZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
     for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 9, 5, g, (.80, .74, .68), ordre=lambda u: k(.2 + .65 * u))
     k(.92); m.t = (.60, .50, .42); planche(m, (PX0 - .55, PF + .05, zc), (PX1 + 1.3, PF + .05, zc), .20, .08, g)
     # la charrette attend sous l'arc, ses brancards dehors
