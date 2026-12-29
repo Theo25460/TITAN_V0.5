@@ -160,6 +160,8 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
 
 /* Le lac calculé (tools/relief), pour la page introuvable : la même vue qu'à l'entrée, chargée seulement ici. */
 .pub-vue { height: clamp(0px, calc(100svh - 410px - var(--ga4-h, 0px)), 46svh); background: url(/image/relief/accueil-large.webp) center 62% / cover no-repeat; }
+/* « introuvable » reste entier à 320 px, texte doublé. */
+@media (max-width: 767.98px) { .pub-vue + .pub-page-head h1 { font-size: min(var(--t-44), 14vw); } }
 
 /* Listes : des lignes et un filet, pas de cartes. */
 .pub-grid { display: grid; gap: 0 40px; }
