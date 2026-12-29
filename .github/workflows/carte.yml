@@ -39,6 +39,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  # A download that freezes is given up after a minute without a byte; the checkout step then tries again by itself, up to three times.
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
   PMTILES_VERSION: v1.31.2
 
 jobs:

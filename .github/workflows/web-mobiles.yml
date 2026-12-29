@@ -25,6 +25,11 @@ concurrency:
 permissions:
   contents: read
 
+# A download that freezes is given up after a minute without a byte; the checkout step then tries again by itself, up to three times.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   webkit:
     name: WebKit (moteur de Safari)
