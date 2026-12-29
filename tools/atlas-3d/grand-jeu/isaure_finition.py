@@ -938,8 +938,25 @@ def mains(d, c):
     # la forme de la main ouverte, posée par les mêmes os que dans le jeu : rouverte, elle est intacte
     Jq, Wq = TR.quatre(Wf)
     T0 = np.array([np.zeros(3) if r_[2] is None else c.tete[r_[2]] for r_ in TR.TABLE])
-    x = c.V[cur[inv]]
-    nr = TR.normales(c.V, Fc)[cur[inv]]
+    X_ = c.V[cur].astype(float)
+    N_ = TR.normales(c.V, Fc)[cur]
+    for co in 'lr':                                                            # le bout des doigts, froissé par l'allègement autour des ongles, redevient rond
+        for q in range(1, 6):
+            bas, p, u, L_, n = doigt(c, co, q)
+            s = (X_ - p) @ u
+            r = X_ - p - s[:, None] * u
+            b_ = np.flatnonzero((np.linalg.norm(r, axis=1) < .013) & (s > .002) & (s < L_ + .008))
+            for _ in range(2):
+                X_[b_] = X_[b_] * .55 + np.array([X_[vo[i]].mean(0) if len(vo[i]) else X_[i] for i in b_]) * .45
+            s = np.clip((X_[b_] - p) @ u, 0, L_ - .007)
+            m = X_[b_] - p - s[:, None] * u
+            X_[b_] += m * .07
+            m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
+            g = lisse(.002, .009, (X_[b_] - p) @ u)[:, None] * .85
+            N_[b_] = N_[b_] * (1 - g) + m * g
+    x, nr = X_[inv], N_[inv]
+    d['main_ouverte'] = np.full((len(V), 3), 9.)
+    d['main_ouverte'][k] = x
     V[k] = np.einsum('vk,vka->va', Wq, np.einsum('vkab,vkb->vka', d['LB'][Jq], x[:, None] - T0[Jq]) + d['TB'][Jq])
     nb = np.einsum('vk,vka->va', Wq, np.einsum('vkab,vb->vka', d['LB'][Jq], nr))
     d['mains_N'] = (k, nb / (np.linalg.norm(nb, axis=1, keepdims=True) + 1e-9))
@@ -1034,7 +1051,7 @@ def places(V, F, U, n):
 
 def ranger_peau(d, visage=1.6, main=1.1):
     """Le visage n'avait qu'un sixième de l'image de la peau, le reste allait à des morceaux cachés : il est agrandi, tout le reste se serre. Une bande reste libre en haut."""
-    from scipy.ndimage import binary_dilation, distance_transform_edt, map_coordinates
+    from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_edt, map_coordinates
     from scipy.signal import fftconvolve
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
@@ -1099,11 +1116,133 @@ def ranger_peau(d, visage=1.6, main=1.1):
             for h in range(A.shape[2]):
                 B[yy, xx, h] = map_coordinates(A[..., h], co, order=1, mode='nearest')
             vu[yy, xx] = True
-        i = distance_transform_edt(~vu, return_distances=False, return_indices=True)
+        i = distance_transform_edt(~binary_erosion(vu, iterations=2 if n > 1500 else 1), return_distances=False, return_indices=True)      # la cuisson laissait une frange noire au bord
         d[nom] = B[i[0], i[1]]
     d['tete_U'] = neuf.astype(d['tete_U'].dtype)
     print('peau rangée :', len(I_), 'morceaux, visage agrandi', visage, 'fois, damier occupé à', round(float(pris.mean()) * 100), '%', flush=True)
     return net
+
+
+def paumes(d, lin, nor, em):
+    """Là où les doigts fermés touchaient la paume, la peinture n'avait jamais été cuite : des fentes noires. On les remplit de la peau voisine."""
+    from scipy.ndimage import binary_dilation, distance_transform_edt
+    e = em[..., 0] > .5
+    l = d['tete_c'].sum(2)
+    m = np.median(l[e])
+    noir = binary_dilation(e & (l < m * .55), iterations=4) & e
+    i = distance_transform_edt(noir | ~e, return_distances=False, return_indices=True)
+    neuf = np.stack([gaussian_filter(lin[..., h][i[0], i[1]], 3) for h in range(3)], -1)
+    lin[noir] = neuf[noir]
+    # une paume n'a pas deux couleurs : les écarts larges sont adoucis, les plis restent
+    k = gaussian_filter(e.astype(float), 26) + 1e-6
+    large = np.stack([gaussian_filter(lin[..., h] * e, 26) / k for h in range(3)], -1)
+    moy = np.median(lin[e], 0)
+    lin[e] *= ((moy / np.maximum(large, .01)) ** .7).clip(.75, 1.9)[e]
+    v = nor * 2 - 1
+    pe = gaussian_filter(e.astype(float), 9) + 1e-6
+    for h in (0, 1):                                                           # une pente large vient de la main fermée de la cuisson, pas de la peau : on ne garde que le grain et les plis
+        v[..., h] = np.where(e, (v[..., h] - gaussian_filter(np.where(e, v[..., h], 0), 9) / pe) * .8, v[..., h])
+    faux = e & ((v[..., 2] < .45) | (np.abs(np.linalg.norm(v, axis=2) - 1) > .25))      # le relief aussi : un creux tourné vers l'intérieur fait un trou noir
+    faux = binary_dilation(faux, iterations=5)
+    v[..., 2] = np.where(e, np.sqrt(np.clip(1 - v[..., 0] ** 2 - v[..., 1] ** 2, .1, 1)), v[..., 2])
+    nor[e] = (v / np.linalg.norm(v, axis=2, keepdims=True) * .5 + .5)[e]
+    poids = gaussian_filter(faux.astype(float), 2)[..., None].clip(0, 1)
+    poids = np.maximum(poids, faux[..., None])
+    nor[:] = nor * (1 - poids) + np.array([.5, .5, 1]) * poids
+    print('mains :', int(noir.sum()), 'points de peinture refaits,', int(faux.sum()), 'de relief', flush=True)
+
+
+def doigt(c, co, f):
+    """La dernière phalange d'un doigt, main ouverte : (base, tête, direction, longueur, côté de l'ongle)."""
+    a, p = c.tete[f'finger{f}-2.{co.upper()}'], c.tete[f'finger{f}-3.{co.upper()}']
+    b = c.V[c.grp[f'joint-{co}-finger-{f}-4']].mean(0)
+    L_ = np.linalg.norm(b - p)
+    u = (b - p) / L_
+    r = c.V[:13380] - p
+    s = r @ u
+    r = r - s[:, None] * u
+    q = (np.linalg.norm(r, axis=1) < .013) & (s > .006) & (s < .035)
+    n = (r[q] / (np.linalg.norm(r[q], axis=1, keepdims=True) + 1e-9)).mean(0)      # l'ongle est dessiné plus fin que le reste
+    if f == 1:
+        n = p * 0 - (a - (c.tete[f'finger1-1.{co.upper()}'] + p) / 2)
+    n = n - (n @ u) * u
+    return a, p, u, L_, n / np.linalg.norm(n)
+
+
+def ongles(d, c, lin, nor, F, U):
+    """Des ongles courts de quelqu'un qui travaille : une plaque un peu plus claire, le bord, la peau autour."""
+    n = len(lin)
+    m = d['est_main'][F].all(1) & (d['main_ouverte'][F] < 5).all((1, 2))
+    R = places(d['main_ouverte'], F[m], U, n)
+    yy, xx = np.nonzero(np.isfinite(R[..., 0]))
+    P = R[yy, xx].astype(float)
+    teint = np.median(lin[yy, xx], 0)
+    for co in 'lr':
+        for f in range(1, 6):
+            _, p, u, L_, no = doigt(c, co, f)
+            q = P - p
+            s = q @ u
+            a = q - s[:, None] * u
+            r = np.linalg.norm(a, axis=1) + 1e-9
+            la = np.arcsin(np.clip(a @ np.cross(no, u) / r, -1, 1)) * np.minimum(r, .0085)
+            w = {1: .0066, 5: .0040}.get(f, .0050)
+            lo = w * 1.30
+            ce = L_ - .0012 - lo
+            k = (r < .016) & (s > 0) & (a @ no > .15 * r)
+            e = np.where(k, ((np.abs(la) / w) ** 3.2 + (np.abs(s - ce) / lo) ** 3.2) ** (1 / 3.2), 9)      # 1 au bord de l'ongle
+            pl = lisse(1.04, .93, e)
+            bord = np.exp(-((e - 1.02) / .085) ** 2) * (e < 5)
+            bout = pl * lisse(ce + lo * .80, ce + lo * .92, s)
+            lune = pl * lisse(ce - lo * .55, ce - lo * .80, s + 3 * la ** 2 * 60)
+            x = lin[yy, xx]
+            coul = teint * [1.12, 1.10, 1.14]
+            x = x * (1 - .62 * pl[:, None]) + coul * .62 * pl[:, None]
+            x = x * (1 + (.16 * bout + .10 * lune)[:, None]) * (1 - .42 * bord[:, None] * np.array([.8, 1, 1]))
+            lin[yy, xx] = x
+            z = nor[yy, xx]
+            nor[yy, xx] = z * (1 - .8 * pl[:, None]) + np.array([.5, .5, 1]) * .8 * pl[:, None]
+
+
+def poignets(d, TB):
+    """Le poignet, allégé à quatre points, s'étranglait dans la manchette : un manchon ovale, de l'avant-bras à la main."""
+    V, W, U, F = d['tete_V'], d['tete_W'], d['tete_U'], d['tete_F']
+    s = []
+    u_ = np.unique(F)
+    for k in 'RL':
+        a, b, m = (TB[i_(f'{q}_{k}')] for q in ('forearm', 'hand', 'fingers_1'))
+        ax, hd = (b - a) / np.linalg.norm(b - a), (m - b) / np.linalg.norm(m - b)
+        lx = TB[i_(f'index_1_{k}')] - TB[i_(f'pinky_1_{k}')]
+        dos = u_[(W[u_, i_(f'hand_{k}')] > .95)]
+        c0 = dos[np.argmin(np.linalg.norm(V[dos] - (b + (m - b) * .55), axis=1))]
+        Q, Wn, Un = [], [], []
+        ta = np.linspace(0, TAU, 13)
+        for h, n, w, r in ((-.060, ax, (0, 1), (.0290, .0225)), (-.030, ax, (0, 1), (.0280, .0212)), (-.012, unit_(ax * 2 + hd), (.35, .65), (.0272, .0186)), (.004, unit_(ax + hd * 2), (.8, .2), (.0260, .0162)), (.017, hd, (1, 0), (.0215, .0105))):
+            x = unit_(lx - (lx @ n) * n)
+            y = np.cross(n, x)
+            c = b + (ax * h if h < 0 else hd * h)
+            Q.append(c + np.cos(ta)[:, None] * x * r[0] + np.sin(ta)[:, None] * y * r[1])
+            p = np.zeros((13, len(TR.NOMS)), np.float32)
+            p[:, i_(f'hand_{k}')], p[:, i_(f'forearm_twist_{k}')] = w
+            Wn.append(p)
+            Un.append(U[c0] + np.c_[.011 * np.abs(ta / np.pi - 1) - .005, np.full(13, h * .22)])
+        n0 = len(V) + sum(len(q[0]) for q in s)
+        f = np.array([[i * 13 + j, i * 13 + j + 1, (i + 1) * 13 + j + 1, i * 13 + j, (i + 1) * 13 + j + 1, (i + 1) * 13 + j] for i in range(4) for j in range(12)]).reshape(-1, 3)
+        Q = np.concatenate(Q)
+        if (TR.normales(Q, f)[:13] * (Q[:13] - (b - ax * .060))).sum() < 0:
+            f = f[:, ::-1]
+        s.append((Q, np.concatenate(Wn), np.concatenate(Un), f + n0))
+    n = sum(len(q[0]) for q in s)
+    d['tete_V'], d['tete_W'], d['tete_U'] = (np.concatenate([d[t]] + [q[j] for q in s]).astype(d[t].dtype) for j, t in enumerate(('tete_V', 'tete_W', 'tete_U')))
+    d['tete_F'] = np.concatenate([F] + [q[3] for q in s])
+    for t in [t for t in d if t.startswith('f_')] + ['tete_N']:
+        if t in d:
+            d[t] = np.concatenate([d[t], np.zeros((n, *d[t].shape[1:]), d[t].dtype)])
+    d['est_main'] = np.r_[d['est_main'], np.ones(n, d['est_main'].dtype)]
+    d['main_ouverte'] = np.r_[d['main_ouverte'], np.full((n, 3), 9.)]
+
+
+def unit_(v):
+    return v / np.linalg.norm(v)
 
 
 def poils(X, Z, ou, brins, large, force):

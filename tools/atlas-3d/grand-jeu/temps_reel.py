@@ -724,21 +724,25 @@ def assembler(G, c, petit='', debout=None):
     print('vieux globes :', int(seul[F].all(1).sum()), 'triangles retirés')
     d['tete_F'] = F[~seul[F].all(1)]
     net = Fi.ranger_peau(d)
+    nf_ = len(net)
+    Fi.poignets(d, TB)
     n = len(d['tete_c'])
     V, F, U = d['tete_V'], d['tete_F'], d['tete_U']
     ao = grandir(d['tete_a'], n)
-    em = np.nan_to_num(Fi.places(np.repeat(d['est_main'][:, None], 3, 1).astype(float), F[net], U, n)[..., :1])
-    ao = ao * (1 - em) + (.52 + .48 * ao) * em                                 # les creux d'une main fermée ne restent pas noirs quand elle s'ouvre
+    em = np.nan_to_num(Fi.places(np.repeat(d['est_main'][:, None], 3, 1).astype(float), F[:nf_][net], U, n)[..., :1])
+    ao = ao * (1 - em) + (.76 + .24 * ao) * em                                 # les creux d'une main fermée ne restent pas noirs quand elle s'ouvre
     lin = d['tete_c'] * (.40 + .60 * np.clip(ao * 1.1, 0, 1) ** np.array([.8, 1.05, 1.1])) * np.clip((ao - .015) / .06, .06, 1)      # le fond de la bouche et des narines reste noir, même si la lune le traverse
     a = np.ones((n, n))
     orm = np.dstack([np.ones((n, n)), .56 + .06 * gaussian_filter(np.random.default_rng(1).normal(0, 1, (n, n)), 5) * 12, np.zeros((n, n))])
     nor = d['tete_n'].copy()
+    Fi.paumes(d, lin, nor, em)
+    Fi.ongles(d, c, lin, nor, F[:nf_][net], U)
     creux = np.clip(1 - (ao[..., 0] - .015) / .10, 0, 1)
     orm[..., 1] += (1 - orm[..., 1]) * creux                                   # le fond de la bouche ne brille pas
     Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
     tetes = lambda q: (q - Th) @ Lh
     He = tetes(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3)
-    Fi.peindre(lin, nor, orm[..., 1], Fi.places(tetes(V), F[net], U, n), np.array([0, *c.V[c.grp['helper-l-eye']].mean(0)[1:]]), He[:, 0], tetes(d['h_sourcils'].reshape(-1, 6, 4)[:, :3, :3]))
+    Fi.peindre(lin, nor, orm[..., 1], Fi.places(tetes(V), F[:nf_][net], U, n), np.array([0, *c.V[c.grp['helper-l-eye']].mean(0)[1:]]), He[:, 0], tetes(d['h_sourcils'].reshape(-1, 6, 4)[:, :3, :3]))
     # les yeux et les cils, dans la bande libre
     e = int(OEIL[2] * n)
     cx, cy = int(OEIL[0] * n), int((1 - OEIL[1]) * n)
@@ -884,7 +888,7 @@ def assembler(G, c, petit='', debout=None):
     he = d['h_echappees'].reshape(int(d['n_echappees']), 16, 4)
     q = tetes(he[..., :3])
     zq = q[..., 2] - oe['L'][0][2]
-    libre = ~((np.abs(q[..., 0]) < np.where(zq > .012, .052, .0585)) & (zq < .034) & (zq > -.05)).any(1)      # aucune mèche ne traverse l'œil ni la joue
+    libre = (np.abs(q[..., 0]).max(1) < .0735) & ~((np.abs(q[..., 0]) < np.where(zq > .012, .052, .0585)) & (zq < .034) & (zq > -.05)).any(1)      # aucune mèche ne traverse l'œil ni la joue
     print('mèches libres', int(libre.sum()), 'sur', len(he))
     A2 = cartes(he[libre], int(libre.sum()), 16, 22, .0021, 10, ctr, lambda S: np.ones(len(S), bool), 2, 2)
     np.save(dossier('pieces.npy'), Fi.pieces(d))
