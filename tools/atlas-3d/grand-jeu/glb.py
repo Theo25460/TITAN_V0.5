@@ -126,9 +126,11 @@ class Glb:
         I_[:, :3, 3] = -np.einsum('kba,kb->ka', R, P)
         s.j['skins'].append(dict(joints=[base + i for i in range(len(noms))], skeleton=base, inverseBindMatrices=s.acc(I_.transpose(0, 2, 1).reshape(-1, 16), 'MAT4')))
 
-    def vide(s, nom, parent, place):
-        """Un point d'accroche, dans le repère de l'os (Blender)."""
+    def vide(s, nom, parent, place, R=None):
+        """Un point d'accroche, dans le repère de l'os (Blender) ; R : son orientation."""
         s.j['nodes'].append(dict(name=nom, translation=(K @ place).tolist()))
+        if R is not None:
+            s.j['nodes'][-1]['rotation'] = np.ravel(quat((K @ R @ K.T)[None])).tolist()
         s.j['nodes'][s.base + s.noms.index(parent)].setdefault('children', []).append(len(s.j['nodes']) - 1)
 
     def local(s, L, T_):

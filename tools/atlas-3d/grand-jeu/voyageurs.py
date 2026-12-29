@@ -148,7 +148,7 @@ def sans_capuche(s, garde=4):
 def cheveux_dos(s, ton, n, long, gris=0., serre=.6, graine=2):
     """Des cheveux couchés vers l'arrière et le bas, qui suivent le crâne. gris : la part de mèches blanches."""
     from scipy.spatial import cKDTree
-    Q_, M, r = I.racines(s, n, graine, recul)
+    Q_, M, r = I.racines(s, n, graine)
     n, m = len(Q_), 9
     d = np.c_[np.sign(Q_[:, 0]) * .18, np.full(n, .62), np.full(n, -.55)] + r.normal(0, .16, (n, 3))
     d -= (d * M).sum(1, keepdims=True) * M

@@ -867,6 +867,86 @@ def chignon(s, ton, ray0=.037, n=5200):
     s.meches('chignon', Q_, A.poil(ton, 'chignon'), r0=.00022, r1=.00012)
 
 
+# ------------------------------------------------------------------ Marthe
+def corps_marthe():
+    t = [('head/head-square', .25), ('chin/chin-width-incr', .2), ('nose/nose-scale-horiz-incr', .15), ('eyes/l-eye-bag-incr', .4), ('eyes/r-eye-bag-incr', .36), ('neck/neck-scale-horiz-incr', .2),
+         (I.U + 'mouth-corner-puller', .28), (I.U + 'eye-left-slit', .30), (I.U + 'eye-right-slit', .34)]
+    return C.charger(sexe='female', muscle=.84, poids=.52, vieux=.52, taille=.52, origines={'caucasian': .5, 'african': .5}, plus=I.existe(t))
+
+
+def jambes_reunies(s, long):
+    """Ce que le tablier touche quand il n'y a pas de jupe : l'enveloppe des deux jambes, fermée en haut et en bas."""
+    c = s.c
+    zt, ctr = c.T['spine04'][2] + .075, c.T['spine04']
+    ar = P.arbre(tronc(s.corps, s.che, s.pan))
+    n, m = 160, 40
+    J = np.zeros((m, n, 3))
+    for i in range(m):
+        z = zt - long * i / (m - 1)
+        a, r = tour(ar, ctr, z, n)
+        r = gaussian_filter(np.maximum(r, gaussian_filter(r, 8, mode='wrap')), 5, mode='wrap') + .010 + .020 * i / (m - 1)
+        J[i] = np.c_[ctr[0] + np.sin(a) * r, ctr[1] - np.cos(a) * r, np.full(n, z)]
+    o = maille('jupon', J.reshape(-1, 3), [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(m - 1) for j in range(n)] + [list(range(n))[::-1], list(range((m - 1) * n, m * n))])
+    o.hide_render = True
+    return o, zt
+
+
+def vetir_marthe():
+    c = corps_marthe()
+    p = aplomb(c, .30, 7)
+    s = base(c, p, (.215, .108, .060), (.092, .080, .046), (.120, .205, .290), 1.08)
+    tombe(s)
+    rentrer(s, s.che, c.T['spine04'][2] + .045)
+    lg = c.T['spine04'][2] + .075 - (c.T['lowerleg01.L'][2] - .02)
+    s.jupon, zt = jambes_reunies(s, lg + .10)
+    s.jupe = s.pan
+    s.tab = tablier(s, P.etoffe((.205, .118, .050), 'tablier', .94, 900, .22, (.05, .60, .45), .30, .010), zt, lg)
+    epaissir(s.tab, .0022)
+    del s.jupe
+    return s
+
+
+def paille(s, bord=.232, ruban=(.050, .105, .150)):
+    """Le chapeau de paille : large, tressé en anneaux, un peu déformé par la pluie."""
+    c = s.c
+    M, te = c.L['head'], c.T['head']
+    ze = c.V[c.grp['helper-l-eye']][:, 2].mean() - c.tete['head'][2]
+    q = (s.pose - te) @ M
+    q = q[q[:, 2] > ze + .045]                                                 # le crâne, au-dessus du front
+    cx, cy = (q[:, 0].min() + q[:, 0].max()) / 2, (q[:, 1].min() + q[:, 1].max()) / 2
+    rx, ry, top = np.ptp(q[:, 0]) / 2 + .010, np.ptp(q[:, 1]) / 2 + .010, q[:, 2].max()
+    b = ze + .056
+    prof = [(bord, -.026), (bord * .97, -.022), (bord * .82, -.008), (.140, .001), (.112, .005), (.101, .012), (.100, .045), (.094, .074), (.078, .096), (.050, .106), (.022, .106), (.002, .103)]
+    n = 96
+    t = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    V = np.array([np.c_[cx + np.cos(t) * r * rx / .100 * (1 if r < .13 else (.130 + (r - .130) * .100 / rx) / r), cy + np.sin(t) * r * ry / .100 * (1 if r < .13 else (.130 + (r - .130) * .100 / ry) / r),
+                        np.maximum(b + z, np.where(r < .06, top + .010, -9)) + (.016 * np.sin(2 * t + 1.1) + .007 * np.sin(5 * t)) * max(0, (r - .12) / .1)] for r, z in prof])
+    m = P.etoffe((.560, .385, .150), 'chapeau', .92, 420, .30, None, .30, .012)
+    o = maille('chapeau', (te + V.reshape(-1, 3) @ M.T), [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(len(prof) - 1) for j in range(n)], m)
+    epaissir(o, .0040, 2)
+    k = np.array([V[5] + [0, 0, .006], V[5] + [0, 0, .034]])
+    u = (k - [cx, cy, 0])
+    u[..., 2] = 0
+    k = k + u / np.linalg.norm(u, axis=2, keepdims=True) * .0055
+    rb = maille('chapeau-ruban', (te + k.reshape(-1, 3) @ M.T), [[j, (j + 1) % n, n + (j + 1) % n, n + j] for j in range(n)], P.etoffe(ruban, 'chapeau-ruban', .9, 900, .15))
+    epaissir(rb, .0020)
+    return o
+
+
+def marthe():
+    s = cousu('marthe', vetir_marthe)
+    cuirs_(s, (.098, .058, .030))
+    P.chausser(s)
+    revers(s, s.lin)
+    from voyageurs import cheveux_dos
+    ton = (.050, .040, .034)
+    paille(s)
+    nuque(s, ton, lambda a: .030, 16000, .045, .35)
+    chignon(s, ton, .034)
+    visage(s, ton, s.c.T['head'] + [.4, -4, -.1], 1.5)
+    finir(s, 'marthe')
+
+
 # ------------------------------------------------------------------ sortie
 def finir(s, nom):
     for o in list(bpy.data.objects):
@@ -906,5 +986,5 @@ if __name__ == '__main__':
     t = time.time()
     if sys.argv[1] != 'essai':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(joren=joren, lison=lison, balt=balt, tomaz=tomaz, sacha=sacha, odile=odile, essai=essai)[sys.argv[1]](*sys.argv[2:])
+    dict(joren=joren, lison=lison, balt=balt, tomaz=tomaz, sacha=sacha, odile=odile, marthe=marthe, essai=essai)[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)

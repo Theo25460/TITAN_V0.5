@@ -36,13 +36,15 @@ PLAN = {
     'lison': COMMUN + [('pencher', (45,), 10), ('assis', (45,), 6)],
     'sacha': COMMUN + [('pencher', (90,), 10), ('assis', (45,), 6)],
     'joren': COMMUN + [('pencher', (45,), 10), ('sonner', (90,), 10), ('assis', (45,), 6)],
+    'marthe': COMMUN + [('pencher', (45,), 10), ('assis', (45,), 6)],
 }
 # la façon de marcher de chacun : écart des pieds, balancement des bras, roulis du bassin, rebond, dos penché, pointes ouvertes, coude
 ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, ouvre=8, coude=16), isaure=dict(ecart=.060, bras=22, roulis=4.2, rebond=.020, dos=3, ouvre=6, coude=20),
               tomaz=dict(ecart=.100, bras=19, roulis=3.0, rebond=.016, dos=5, ouvre=12, coude=24), odile=dict(ecart=.055, bras=15, roulis=3.4, rebond=.013, dos=6, ouvre=8, coude=26, dehors=.13),
               lison=dict(ecart=.085, bras=17, roulis=5.0, rebond=.016, dos=2, ouvre=11, coude=30, dehors=.11), sacha=dict(ecart=.060, bras=27, roulis=3.0, rebond=.030, dos=4, ouvre=5, coude=16),
-              joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18))
-TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74)      # la hauteur de chacun dans le jeu, coiffe comprise
+              joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18),
+              marthe=dict(ecart=.095, bras=21, roulis=2.6, rebond=.020, dos=4, ouvre=9, coude=20))
+TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
 LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))
@@ -995,7 +997,8 @@ def bouger(nom, *gestes):
             if b in ('jupe', 'tablier'):                                       # les bras passent devant la jupe, jamais dessous
                 P_, N_ = OP[:, ~v.aux_bras], ON[:, ~v.aux_bras]
             if b == 'tablier':                                                 # il repose sur la jupe, déjà tombée
-                j = next(q for q in S if q.startswith('jupe'))
+                j = next((q for q in S if q.startswith('jupe')), None)
+            if b == 'tablier' and j:
                 P_, N_ = np.concatenate([P_, S[j]], 1), np.concatenate([N_, dehors(S[j].astype(float))[0]], 1)
             k = dict(cape=dict(jeu=.013, pli=.22), jupe=dict(jeu=.012, pli=.10), tablier=dict(jeu=.016, pli=.26))[b]
             if b == 'jupe' and nom == 'lison':                                 # une jupe de laine épaisse : elle ondule, elle ne se chiffonne pas
@@ -1018,9 +1021,9 @@ def bouger(nom, *gestes):
                 L = coude_dessous(v, Ms[fin:fin + N], L, F)
             if b == 'jupe' and va:                                             # un genou qui monte ne traverse ni la jupe ni le tablier
                 L = sur_la_jupe(L, F, cuisses(v, geste, N), .012, .12)
-            if b == 'tablier' and geste != 'assis':
+            if b == 'tablier' and j and geste != 'assis':
                 L = sur_la_jupe(L, F, v.jeu[geste][j])
-            if b == 'tablier' and geste == 'assis':
+            if b == 'tablier' and j and geste == 'assis':
                 L = sur_les_genoux(L, F, v.jeu[geste][j])
             v.jeu.setdefault(geste, {})[f] = L
             print(nom, geste, f, len(Ms), 'instants', round(time.time() - t0, 1), 's · raccord', round(float(np.abs(R[fin + N] - R[fin]).max()), 3), 'm · balancement', round(float(np.linalg.norm(L - L.mean(0), axis=2).max()), 3), 'm · écart au squelette', round(float(np.linalg.norm(R - A, axis=2).max()), 2), 'm', flush=True)
