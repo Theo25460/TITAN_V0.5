@@ -133,9 +133,9 @@ const HUITIEME = "It’s the {rang} building. You could almost get lost here now
 const RANGS = { 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth", 11: "eleventh" };
 const COMPLET = ["Everything is built", "Someone was sweeping up wood shavings. Someone else was asking what was for dinner."];
 const ATTAQUE = {
-  tient: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, and the rampart held."], tientSans: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, and nothing broke."],
-  casse: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, then everyone picked up a hammer."],
-  geant: ["The great shadow", "A whole wave was following it. In the shelter, we counted ourselves three times. We were all there."],
+  tient: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and the rampart held."], tientSans: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and nothing broke."],
+  casse: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, then everyone picked up a hammer."],
+  geant: ["The big monster", "A whole wave was following it. In the shelter, we counted ourselves three times. We were all there."],
 };
 const AN = [["One year", "A year ago, there was nothing here but a broken well. Today, {n} people come to drink from it."], ["Two years", "Nobody remembers the silence."], ["Three years", "The children of the first seeds are giving shade."], ["Four years", "We no longer say “the village”. We say “home”."]];
 const SAISON = { hiver: "It’s winter", printemps: "It’s spring", ete: "It’s summer", automne: "It’s autumn" };
@@ -393,9 +393,9 @@ const HUITIEME = "Es ist das {rang} Gebäude. Langsam kann man sich hier verlauf
 const RANGS = { 6: "sechste", 7: "siebte", 8: "achte", 9: "neunte", 10: "zehnte", 11: "elfte" };
 const COMPLET = ["Alles ist gebaut", "Jemand hat Späne zusammengefegt. Jemand anderes hat gefragt, was es zu essen gibt."];
 const ATTAQUE = {
-  tient: ["Die erste Schattenwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und der Wall hat gehalten."], tientSans: ["Die erste Schattenwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und nichts ist kaputtgegangen."],
-  casse: ["Die erste Schattenwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, dann haben alle zum Hammer gegriffen."],
-  geant: ["Der große Schatten", "Eine ganze Welle folgte ihm. Im Unterschlupf haben wir uns dreimal gezählt. Wir waren alle da."],
+  tient: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und der Wall hat gehalten."], tientSans: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und nichts ist kaputtgegangen."],
+  casse: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, dann haben alle zum Hammer gegriffen."],
+  geant: ["Das große Monster", "Eine ganze Welle folgte ihm. Im Unterschlupf haben wir uns dreimal gezählt. Wir waren alle da."],
 };
 const AN = [["Ein Jahr", "Vor einem Jahr gab es hier nur einen kaputten Brunnen. Heute kommen {n} Leute zum Trinken her."], ["Zwei Jahre", "Niemand erinnert sich an die Stille."], ["Drei Jahre", "Die Kinder der ersten Samen spenden Schatten."], ["Vier Jahre", "Wir sagen nicht mehr „das Dorf“. Wir sagen „bei uns“."]];
 const SAISON = { hiver: "Es ist Winter", printemps: "Es ist Frühling", ete: "Es ist Sommer", automne: "Es ist Herbst" };

@@ -67,7 +67,7 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
         comparer("enMain", [s]); comparer("malus", [s]); comparer("fragile", [s]); comparer("rempart", [s], ECO);
         for (const b of BATIMENTS) { comparer("etape", [s, b]); comparer("attend", [s, b, jour]); comparer("fragile", [s, b]); if (E.BATIMENTS[b]) { comparer("rempart", [s, b], ECO); if (E.prochain(s.batiments, b)) comparer("batir", [s, b], ECO); } }
         if (s.attaque.arrive) for (const quoi of ["approche", "prevue", "conseiller"]) comparer(quoi, [s]);
-        if (s.degats) { comparer("laisserFaire", [s]); comparer("reparerTout", [s], ECO); comparer("reparerTout", [{ ...s, caravane: { ...s.caravane, planches: true } }], ECO); comparer("reparerUne", [s, s.degats.choses[0]], ECO); }
+        if (s.degats) { comparer("laisserFaire", [s]); if (FR.onGarde) comparer("onGarde", [s, jour]); comparer("reparerTout", [s], ECO); comparer("reparerTout", [{ ...s, caravane: { ...s.caravane, planches: true } }], ECO); comparer("reparerUne", [s, s.degats.choses[0]], ECO); }
       };
       dire();
       if (s.attaque.arrive) { if (graine % 2) for (const id of Object.keys(R.PIEGES)) { faire({ v: "piege", id }); dire(); } faire({ v: "regarder" }); dire(); }
@@ -86,8 +86,9 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
   for (const e of [{ passent: 0, n: 60 }, { passent: 0, n: 1 }, { passent: 3, crans: 1 }, { passent: 3, crans: 3 }, { passent: 1, crans: 0 }, { passent: 40, crans: 3, fuient: 9 }, { passent: 5, crans: 0, fuient: 1 }]) comparer("apres", [e]);
   // Les nombres écrits en lettres, et les cas d'une vague bien trop forte : tout tombe, des ombres s'enfuient, les habitants réparent plusieurs choses à la fois.
   const LETTRES = { fr: "une deux trois quatre cinq six sept huit neuf dix onze douze", en: "one two three four five six seven eight nine ten eleven twelve", de: "ein zwei drei vier fünf sechs sieben acht neun zehn elf zwölf" };
-  // Les règles 49a965e47 de claude/grand-jeu-progression : là une fois réunies. Avant, le français s'arrête à trois choses.
+  // Les règles 754151eed de claude/grand-jeu-progression : là une fois réunies. Avant, le français s'arrête à trois choses.
   const neuves = Boolean(R.EQUIPE);
+  if (FR.onGarde) assert.ok(vus.has("onGarde"), "jamais dit : onGarde");
   for (let n = 1; n <= 12; n++) {
     const choses = [...BATIMENTS, E.CLOTURE].slice(0, n), s = { ...nouvelle({ ouvert: DEBUT, graine: 2 }), degats: { choses } }, equipe = neuves ? Math.ceil(choses.length / R.EQUIPE) : 1, lettre = (l, k) => new RegExp(`(?<!\\p{L})${LETTRES[l].split(" ")[k - 1]}(?!\\p{L})`, "iu");
     comparer("laisserFaire", [s]);
@@ -160,7 +161,11 @@ test("les phrases du jeu : les mêmes formes partout, dans les deux langues et a
     const dire = (v, ou) => { if (typeof v === "string") { if (v !== "T") propre(L, v, `${L.code} ${ou}`); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) dire(x, `${ou} ${k}`); };
     dire(L.jeu.FICHES, "FICHES"); dire(L.jeu.VIE, "VIE"); dire(L.jeu.T, "T"); dire(L.jeu.VAGUE, "VAGUE"); dire(L.jeu.ABIME, "ABIME");
     for (const g of ["isaure", "nine"]) propre(L, L.jeu.VIE.parle({ avec: g }), "parle");
-    for (const n of [1, 3, 12, 21, 38]) for (const a of [0, 1, n - 1, n]) for (const garde of ["feu", "tour", "deux"]) for (const grande of [false, true]) for (const t of L.jeu.VAGUE.arrive(n, a, grande, garde)) propre(L, t, "arrive");
+    for (const n of [1, 3, 12, 21, 38]) { for (const geant of [false, true]) propre(L, L.jeu.VAGUE.arrive(n, geant), "arrive"); for (const entrent of [0, 1, n - 1, n]) for (const casses of [0, 1, 2, 12]) for (const tout of [false, true]) propre(L, L.jeu.VAGUE.risque({ ombres: n, entrent, tout }, casses), "risque"); }
+    for (const x of [{ arrete: 1 }, { arrete: 7 }, { arrete: 0, affaiblit: true }, { arrete: 0 }]) propre(L, L.jeu.VAGUE.arrete(x), "arrete");
+    for (const G of [["tour"], ["remparts"], ["four", "scene"], Object.keys(L.jeu.FICHES)]) for (const t of [...L.jeu.VAGUE.bilan(G, false), ...L.jeu.VAGUE.bilan(G, true), ...L.jeu.VAGUE.suite(G), L.jeu.VAGUE.reparer(G)]) propre(L, t, "après l'attaque");
+    for (const n of [2, 3, 12]) for (const reste of [0, 1, 5]) { propre(L, L.jeu.ABIME.tous(n), "tous"); L.jeu.ABIME.seuls(n, reste).filter(Boolean).forEach((t) => propre(L, t, "seuls")); assert.equal(Boolean(L.jeu.ABIME.seuls(n, reste)[1]), reste > 0); for (const plus of [0, 270]) propre(L, L.jeu.ABIME.laisserTous(n - 1, plus), "laisserTous"); }
+    assert.equal(L.jeu.ABIME.manque(60, false), L.jeu.T.manque(60)); assert.equal(L.jeu.ABIME.manque(60, true), L.jeu.T.manquePlein(60));
     for (const id of Object.keys(L.jeu.FICHES)) for (const t of [L.jeu.T.niveau(id, 1), L.jeu.T.niveau(id, 3), L.jeu.T.image(id), L.jeu.T.attend(id), L.jeu.T.apres(id, "tour"), L.jeu.T.apres(id, "forge")]) propre(L, t, id);
     for (const p of R.PHASES) for (const t of [L.jeu.T.etape(p, 2, 8), ...L.jeu.T.posee(p, 2, 8)]) propre(L, t, p);
     assert.throws(() => L.jeu.T.etape("la cave", 1, 8), /phase inconnue/);

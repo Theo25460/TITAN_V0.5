@@ -169,11 +169,11 @@ export default {
   "scene-salut": "{a} steigt auf die Bühne, verbeugt sich und geht wieder.",
   repetition: "{a} und {b} proben ein Stück. Niemand kann den Text.",
   // Fausses alertes
-  "ombre-lac": "Ein großer Schatten zieht über den See. Er hält nicht an.",
+  "ombre-lac": "Ein großes Monster zieht über den See. Es hält nicht an.",
   "cloche-nuage": "Ruben schlägt auf seinen Topf. Es war eine Wolke.",
   branche: "{a} hört etwas im Wald. Es war ein Ast.",
   traces: "Große Spuren am See. Sie führen wieder weg.",
-  loin: "Ein kleiner Schatten schaut von Weitem zum Dorf, dann geht er.",
+  loin: "Ein kleines Monster schaut von Weitem zum Dorf, dann geht es.",
   exercice: "Alarmübung: Alle sind im Unterschlupf, außer {a}.",
   "garde-louche": "{a} hält Wache, mit einer Kelle.",
   "feu-baisse": "Das Feuer wird plötzlich klein, dann wieder groß. Isaure sagt nichts.",

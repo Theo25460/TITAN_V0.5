@@ -91,9 +91,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.
 
-**24 juillet 2027, Nine** *(une grande ombre a mené la vague, tendre)*
+**24 juillet 2027, Nine** *(un grand monstre a mené la vague, tendre)*
 
-> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
+> C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 >
 > Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
@@ -118,9 +118,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Le matin** → plus tard : « Tu m’avais dit d’annoncer le matin. Je le fais. Il paraît que je remplace le coq. »
 - **Le soir** → plus tard : « Tu m’avais dit d’annoncer le soir. Tout le monde m’écoute, la bouche pleine de soupe. »
 
-**5 février 2027, Isaure** *(une grande ombre a mené la vague, tendre)*
+**5 février 2027, Isaure** *(un grand monstre a mené la vague, tendre)*
 
-> La grande ombre est passée le 3 février. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+> Le grand monstre est passé le 3 février. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
 > On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 >
@@ -322,13 +322,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.
 
-**Une vague d’ombres a cassé quelque chose** *(inquiet)*
+**Une vague de monstres a cassé quelque chose** *(inquiet)*
 
-> Les ombres sont passées le 12 mars. Elles ont cassé des choses, et ça se répare.
+> Les monstres sont passés le 12 mars. Ils ont cassé des choses, et ça se répare.
 >
-> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
+> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf un monstre, plus petit. Il s’est arrêté à trois pas. Il n’a rien touché.
 >
-> Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
+> Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
 
 **Plus longue marche** *(fier)*
 
@@ -378,9 +378,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.
 
-**Une grande ombre a mené la vague** *(tendre)*
+**Un grand monstre a mené la vague** *(tendre)*
 
-> La grande ombre est passée le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+> Le grand monstre est passé le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
 > On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 >
@@ -516,13 +516,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai pensé que toi non plus, peut-être.
 
-**Une vague d’ombres n’a rien cassé** *(tendre)*
+**Une vague de monstres n’a rien cassé** *(tendre)*
 
-> Une vague d’ombres est sortie du brouillard le 12 mars. Quand on a rouvert le refuge, rien n’était cassé.
+> Une vague de monstres est sortie du brouillard le 12 mars. Quand on a rouvert le refuge, rien n’était cassé.
 >
 > Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 >
-> On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.
+> On m’a dit d’avoir peur des monstres. J’ai essayé toute la journée. De celui-là, je n’y arrive pas.
 
 **L’été** *(court)*
 
@@ -793,9 +793,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Quand quelqu’un en trouve vingt quelque part, je pose mon marteau.
 
-**Une grande ombre a mené la vague** *(inquiet)*
+**Un grand monstre a mené la vague** *(inquiet)*
 
-> La grande ombre est passée le 12 mars, et j’ai encore les bras qui tremblent.
+> Le grand monstre est passé le 12 mars, et j’ai encore les bras qui tremblent.
 >
 > Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 >
@@ -1227,7 +1227,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait une fourmi.
 
-**Une vague d’ombres a cassé quelque chose** *(inquiet)*
+**Une vague de monstres a cassé quelque chose** *(inquiet)*
 
 > La vague du 12 mars a cassé des choses, et c’était moi le guetteur.
 >
@@ -1326,9 +1326,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Ouverts** → plus tard : « Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi. »
 - **Fermés** → plus tard : « Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a. »
 
-**Une grande ombre a mené la vague** *(tendre, si Marthe est là)*
+**Un grand monstre a mené la vague** *(tendre, si Marthe est là)*
 
-> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
+> C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 >
 > Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
@@ -1700,7 +1700,7 @@ La première année de la première personne (une séance par semaine).
 - 24 janvier : **Lison arrive.** Elle a demandé si on pouvait cuire sur le feu. On pouvait.
 - 26 janvier : **Tomaz arrive.** Il a dit bonjour, puis il a posé une poutre. C’était tout son bagage.
 - 30 janvier : **Ruben et Nine arrivent.** Il a choisi le point le plus haut. Elle a choisi un caillou.
-- 1er février : **La première vague d’ombres.** Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu.
+- 1er février : **La première vague de monstres.** Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu.
 - 7 février : **Une tanière pour le renard.** Il a fait semblant de ne pas la voir. Le lendemain, il dormait dedans.
 - 14 février : **Thaïs arrive.** On l’a entendue de loin : elle traînait une enclume.
 - 4 mars : **C’est le printemps.** Le pré est jaune d’un bord à l’autre.

@@ -20,8 +20,8 @@ export function lireJournal(lignes) {
   return out;
 }
 
-/** Une vague d'ombres vient chaque semaine : on ne raconte que la première, la première grande ombre, la première casse, la première fois que tout tient ensuite,
-    puis une grande ombre de temps en temps. avant : les vagues déjà passées. */
+/** Une vague de monstres vient chaque semaine : on ne raconte que la première, la premier grand monstre, la première casse, la première fois que tout tient ensuite,
+    puis un grand monstre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
   const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);
   if (!avant.length) return true;

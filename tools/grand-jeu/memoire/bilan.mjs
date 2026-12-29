@@ -93,7 +93,7 @@ function changements(v, mois, k, an, T) {
   if (b && !v.complet?.startsWith(mois)) dire(2, b.jour, T.BATI[b.id][b.niveau - 1]);
   const [fete] = Object.entries(v.changes).filter(([id, d]) => id.startsWith("fete-") && d.startsWith(mois)).map(([id, d]) => [id.split("-")[1], d]);
   if (fete && FETES.some((f) => f.id === fete[0])) dire(3, fete[1], tour(T.FETE[fete[0]], an));
-  // Une vague d'ombres vient chaque semaine : seules les marquantes se racontent.
+  // Une vague de monstres vient chaque semaine : seules les marquantes se racontent.
   const vague = v.attaques.filter((x) => ici(x) && x.marquante).at(-1), sorte = (x) => (x.grande ? "GRANDE" : x.crans ? "CASSE" : "TIENT");
   if (vague) dire(4, vague.jour, tour(T[sorte(vague)], v.attaques.filter((x) => x.marquante && x.jour < vague.jour && sorte(x) === sorte(vague)).length));
   return out.sort((a, c) => a.poids - c.poids).slice(0, 2).sort((a, c) => nombre(a.jour) - nombre(c.jour)).map((x, i, l) => remplir(T, x.texte, { ...(i && l[0].jour === x.jour && /\{le\}/i.test(l[0].texte) ? T.ceJour : T.jour(x.jour)), ...x.o }));

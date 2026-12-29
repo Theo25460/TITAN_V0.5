@@ -35,9 +35,9 @@ export const HUITIEME = "It’s the {rang} building. You could almost get lost h
 export const RANGS = { 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth", 11: "eleventh" };
 export const COMPLET = ["Everything is built", "Someone was sweeping up wood shavings. Someone else was asking what was for dinner."];
 export const ATTAQUE = {
-  tient: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, and the rampart held."], tientSans: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, and nothing broke."],
-  casse: ["The first wave of shadows", "It came out of the fog. We waited in the shelter, then everyone picked up a hammer."],
-  geant: ["The great shadow", "A whole wave was following it. In the shelter, we counted ourselves three times. We were all there."],
+  tient: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and the rampart held."], tientSans: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and nothing broke."],
+  casse: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, then everyone picked up a hammer."],
+  geant: ["The big monster", "A whole wave was following it. In the shelter, we counted ourselves three times. We were all there."],
 };
 export const AN = [["One year", "A year ago, there was nothing here but a broken well. Today, {n} people come to drink from it."], ["Two years", "Nobody remembers the silence."], ["Three years", "The children of the first seeds are giving shade."], ["Four years", "We no longer say “the village”. We say “home”."]];
 export const SAISON = { hiver: "It’s winter", printemps: "It’s spring", ete: "It’s summer", automne: "It’s autumn" };

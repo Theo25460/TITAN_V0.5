@@ -30,7 +30,7 @@ J’en ai cent douze à faire. Je n’ai pas beaucoup avancé.`],
 Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il brûle. Entre les deux, il y a juste ça.
 
 Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
-    ["la-porte", "grande-ombre", "inquiet", false, `La grande ombre est passée le {date}, et j’ai encore les bras qui tremblent.
+    ["la-porte", "grande-ombre", "inquiet", false, `Le grand monstre est passé le {date}, et j’ai encore les bras qui tremblent.
 
 Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 

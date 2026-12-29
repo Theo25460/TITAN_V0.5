@@ -71,7 +71,7 @@ function moments(seances, jour, complet, nomDuSport, { mots: { enChiffres }, bul
 /** Qui donne son nom à la séance : une première fois passe toujours avant un temps. */
 const RANG = ["premier", "distance", "temps", "plus", "cumul", "compte"];
 const rang = (m) => RANG.findIndex((r) => m.id.startsWith(r));
-/** Ce qui n'a pas sa place dans une bulle : une vague d'ombres raconte des dégâts, une saison revient toute seule. */
+/** Ce qui n'a pas sa place dans une bulle : une vague de monstres raconte des dégâts, une saison revient toute seule. */
 const PAS_ICI = /^(vague|saison-)/;
 
 /**

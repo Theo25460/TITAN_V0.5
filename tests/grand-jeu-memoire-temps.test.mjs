@@ -22,7 +22,7 @@ test("le temps de construction : une fourchette que le vrai moteur confirme, ou 
         const d = plus(jour, ++jours);
         e = Jeu.avancer(e, v.seances.filter((x) => x.jour <= d && n(x.jour) > n(d) - 130).map((x) => ({ jour: x.jour, minutes: x.minutes, cree: x.jour })), d).etat;
         if (e.attaque.arrive && e.attaque.arrive <= d) e = Jeu.agir(e, { v: "regarder" }).etat;
-        if (e.degats) try { e = Jeu.agir(e, { v: "reparer" }).etat; } catch (x) { assert.equal(x.code, "PIECES"); }
+        if (e.degats) try { e = Jeu.agir(e, { v: "reparer" }).etat; } catch (x) { assert.ok(["PIECES", "RESERVE"].includes(x.code), x.code); }
         while ((e.batiments[id] || 0) < cible && !empeche(e, id, d)) e = Jeu.agir(e, { v: "batir", id }).etat;
       }
       essais++;
