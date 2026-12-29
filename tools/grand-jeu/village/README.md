@@ -38,9 +38,17 @@ Jouable du début à la fin, au doigt et à la souris :
   pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
 - **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
   le village se met en rang devant le bâtiment et fait la fête.
+- **Se défendre** : une fois le puits, l'auberge et la tour bâtis, le héron arrive. On choisit une défense d'un appui, des casseroles ou des cordes.
+  Trois habitants décrochent les casseroles du râtelier et tapent dessus avec une louche ; deux tendent la corde. Les autres courent sous la toile de
+  l'abri. Le héron donne un coup de bec, puis repart. Bien choisi : une chose abîmée, et il retrouve ses couleurs. Mal choisi : deux. Personne n'est
+  blessé. L'attaque dure une demi-minute.
+- **Réparer** : un appui, 50 pièces, et trois habitants ramassent les morceaux tombés, dressent une chèvre et referment le toit botte par botte. Ou bien
+  on les laisse faire : c'est gratuit et fini la semaine suivante, puis la remise à neuf coûte 100 pièces, quand on veut.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
 
-L'attaque du héron et la réparation sont écrites mais fermées (`OUVERTE` dans `jeu/attaque.mjs`) tant qu'elles n'ont pas été regardées image par image.
+Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
+
+`OUVERTE` dans `jeu/attaque.mjs` ouvre ou ferme l'attaque ; `node atelier/page.mjs` n'emporte le héron que si elle est ouverte.
 
 ## Règles propres à l'essai
 
@@ -64,17 +72,22 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 | Vue d'ensemble, les trois bâtiments finis | 62 | 109 313 |
 | Au pire du chantier du puits | 50 | 115 686 |
 | Au pire du chantier de l'auberge | 64 | 134 231 |
-| Au pire du chantier de la tour | 66 | 117 498 |
+| Au pire du chantier de la tour | 70 | 114 854 |
+| Au pire de l'attaque et des réparations | 63 | 119 361 |
+| Au pire d'une partie entière, jouée au doigt | 63 | 132 291 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de choses : 145 817 triangles et 70 appels au pire. C'est près de la limite. Pour y tenir, cinq
-habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font plus d'ombre de
-loin, et le décor passe plus tôt à sa forme légère sur un écran large.
+Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 468 triangles et 68 appels au pire, quand les habitants accourent à l'auberge.
+C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
+dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
 
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
+- Le héron n'a qu'un point faible, le bruit. Les règles en prévoient quatre ; deux défenses sur quatre se jouent ici.
+- L'attaque se passe toujours au même endroit, devant l'auberge, et se joue une seule fois.
+- Quand un arbre s'en va, son ombre reste au sol.
 - Un habitant assis dos à la vue, ou qui tient un outil à deux mains, tourne seulement le buste et la tête : on voit son profil, pas son visage.
 - Un habitant qui travaille finit d'abord son geste : on attend parfois une à trois secondes avant qu'il parle. Trois points le montrent.
 - Le toit du puits cache une partie de ce qui se passe derrière lui.
@@ -106,12 +119,13 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Les chemins où l'on peut marcher | `python passages.py` |
 | Les images des fiches | `node vignettes.mjs` |
 
-Deux parties jouées par la machine, sans réseau, en quatre et sept minutes ici : `node atelier/essai.mjs` (normale, au doigt) et
+Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt ; `CHOIX=corde` joue le mauvais choix) et
 `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à la souris). Elles disent ce qui ne marche pas.
 
-`node atelier/contacts.mjs` joue tous les ouvrages et les trois chantiers, et mesure la distance entre l'outil, ou la main, et sa cible au moment du
+`node atelier/contacts.mjs` joue tous les ouvrages, les trois chantiers et trois attaques avec leurs réparations, et mesure la distance entre l'outil, ou la main, et sa cible au moment du
 contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse quelque chose.
-`PARLE=1` refait tout en touchant la personne toutes les cinq secondes. `SEUL=buche,linge` n'en joue que quelques-uns.
+`PARLE=1` refait tout en touchant la personne toutes les cinq secondes. `SEUL=buche,linge` n'en joue que quelques-uns,
+`SEUL=attaque` les attaques seules : personne à moins de 1,50 m du héron, la corde reste dans les mains, les outils reviennent au râtelier.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.

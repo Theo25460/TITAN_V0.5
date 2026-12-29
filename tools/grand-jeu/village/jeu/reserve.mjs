@@ -9,8 +9,8 @@ export const RESERVES = {
   tour: { L: 1.7, etabli: { x: 10.3, z: 18.7, n: 3 }, chevre: { x: 6.75, z: 20.4, quoi: "bois", n: 3 }, toit: { bois: [8.8, 5.2, 21.8] } },
 };
 export class Reserve {
-  constructor(m, im, ch, n, site, graine) {
-    const pl = (this.plan = RESERVES[n]), f = new Moule(graine), S = (this.sol = (x, z) => ch.sol(x, z)), A = (this.A = {}), k = (q, fn) => Array.from({ length: q }, (_, i) => { const p = f.piece(); fn(i); return p; }), fixes = []; this.n = n; this.site = site; this.ch = ch; const L = pl.L, X = [], Z = [];
+  constructor(m, im, ch, n, site, graine, plan = RESERVES[n]) {
+    const pl = (this.plan = plan), f = new Moule(graine), S = (this.sol = (x, z) => ch.sol(x, z)), A = (this.A = {}), k = (q, fn) => Array.from({ length: q }, (_, i) => { const p = f.piece(); fn(i); return p; }), fixes = []; this.n = n; this.site = site; this.ch = ch; const L = pl.L, X = [], Z = [];
     const poutre = (i) => f.barre([-L / 2, 0, 0], [L / 2, 0, 0], 0.13, 0.13, i % 2 ? VIEUX : BOIS, { rabat: 0.12 }), pose = (i, m) => fixes.push([i, m]), clos = []; this.clos = clos;
     // les pierres : taillées, presque carrées, en deux rangs
     A.pierre = []; if (pl.pierres) { const q = pl.pierres; A.pierre = k(q.n, (i) => f.pierre([0, 0.115, 0], [0.185 + (i % 3) * 0.012, 0.118, 0.135], PIERRE, { fin: 2, mat: i % 2 ? "roche" : "mur", rude: 0.05, ech: 1.5, carre: 0.5 })); const gr = pl.murs.length, par = q.n / gr, b = Math.ceil(par * 0.6); this.tasPierre = Array.from({ length: gr }, () => []); A.pierre.forEach((i, r) => { const g = Math.floor(r / par), e = r % par, x = q.x + (g - (gr - 1) / 2) * 1.35, [u, y, v] = e < b ? [(e - (b - 1) / 2) * 0.45, 0, r % 2 ? 0.04 : -0.04] : [(e - b - (par - b - 1) / 2) * 0.45, 0.215, 0]; this.tasPierre[g].push(i); pose(i, mat4(x + u, S(x + u, q.z) - 0.02 + y, q.z + v, r * 0.13 - 0.15)); }); clos.push([q.x - 0.45 - (gr - 1) * 0.68, q.z - 0.2, q.x + 0.45 + (gr - 1) * 0.68, q.z + 0.2]); }
@@ -29,6 +29,8 @@ export class Reserve {
     for (const [a, b, c, d] of clos) { X.push(a, c); Z.push(b, d); } const cx = (Math.min(...X) + Math.max(...X)) / 2, cz = (Math.min(...Z) + Math.max(...Z)) / 2; const c = (this.c = new Choses(m, im, f, { x: cx, z: cz, r: Math.hypot(Math.max(...X) - cx, Math.max(...Z) - cz) + 2.2, loin: 70 })); for (const [i, M] of fixes) c.mettre(i, M);
     this.mains = {}; for (const i of A.pierre) this.mains[i] = c.bords(i, 0.115); if (this.chevre) { c.cacher(A.elingue); this.hisser(0); } this.clore(1);
   }
+  // la chèvre que l'on dresse pour une réparation, puis que l'on range
+  dresser(v) { const { c, A, chevre: h } = this; if (v === !this.couchee) return; this.couchee = !v; if (v) { c.mettre(h.i, mat4(h.x, h.y, h.z)); h.charge = null; this.hisser(0); } else c.cacher(h.i, A.cable, A.crochet, A.tire, A.elingue); this.clore(v ? 1 : -1); }
   clore(v) { for (const q of this.clos) this.ch.bloquer(q, v); this.ferme = v > 0; }
   // s : la corde tirée, en mètres. Le crochet monte d'autant, la corde passe dans les mains
   hisser(s) {

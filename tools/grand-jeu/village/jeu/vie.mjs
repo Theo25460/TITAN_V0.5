@@ -7,6 +7,8 @@ const ROLES = { isaure: ["conter", "ronde"], tomaz: ["buche", "poutre", "charret
 const DEPART = { isaure: 0, tomaz: 0, joren: 2, lison: 2, marthe: 3, sacha: 0 }, PARLE = [[-1.2, 5.6], [2.9, 7.0], [1.6, -5.2], [-2.0, 12.0], [1.4, -10.5]];
 // deux chemins qui se coupent : vont-ils se toucher dans la seconde ? alors l'un des deux laisse passer l'autre
 const croise = (p, o, cap) => { if (!o.e?.aller || Math.cos(o.cap - cap) < -0.75) return false; const a = p.pas * p.lent, b = o.pas * o.lent, x = o.x - p.x, z = o.z - p.z, vx = Math.sin(o.cap) * b - Math.sin(cap) * a, vz = Math.cos(o.cap) * b - Math.cos(cap) * a, w = vx * vx + vz * vz || 1e-6, t = -(x * vx + z * vz) / w; return t > 0 && t < 1.2 && Math.hypot(x + vx * t, z + vz * t) < 0.55; };
+// la largeur d'une personne : deux habitants qui marchent ne s'approchent pas davantage
+const CORPS = 0.46;
 export class Vie {
   constructor(h, ch, metiers) {
     this.h = h; this.ch = ch; this.metiers = metiers; const g = (this.g = hasard(23)); this.entre = ([a, b]) => a + (b - a) * g(); this.prises = {}; metiers.pris = this.prises; this.rencontre = null; this.attente = 9; this.appels = new Set(); this.hote = null;
@@ -77,6 +79,22 @@ export class Vie {
     if (g.s === "retour" && g.k <= 0 && (reste < 0.04 || g.t > 1.6)) { p.gel = null; if (!e) return false; if (e.aller) { p.lent = 0; G(e.par || "marche", { vitesse: p.allure }); } else if (p.assis) { if (g.geste !== p.geste) G(g.geste, { vitesse: g.tv, fondu: 0.5 }); } else { if (!g.tenu) G(g.geste, { vitesse: g.tv, phase: g.tg % 1, fondu: 0.3 }); p.tg = g.tg; p.tv = g.tv; p.touches = g.touches; } }
     e?.tient?.(p); return true;
   }
+  // personne ne passe à travers personne : on tourne autour, du côté libre ; si c'est bouché, on attend un peu
+  glisser(p, x, z, a, but, dt) {
+    let gene = false;
+    for (const o of this.h.tous) {
+      if (o === p || o.absent) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= R || d >= avant) continue; gene = true;
+      const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), uz = (p.z - o.z) / (avant || 1), cote = ux * (z - p.z) - uz * (x - p.x) >= 0 ? 1 : -1; let bon = null;
+      for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !w.absent && Math.hypot(w.x - X, w.z - Z) < Math.min(CORPS - 0.06, Math.hypot(w.x - p.x, w.z - p.z)))) { if (s !== cote && p.bute !== o.nom) continue; bon = [X, Z]; break; } }
+      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5) return; }
+    }
+    if (!gene) { p.patience = 0; p.devie = false; } p.x = x; p.z = z;
+  }
+  // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
+  contourner(p, o) {
+    const b = [o.x - 0.2, o.z - 0.2, o.x + 0.2, o.z + 0.2]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = R.length > 1 || this.ch.vue([p.x, p.z], R[0]); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+    if (!va || l > Math.hypot(p.but[0] - p.x, p.but[1] - p.z) * 1.6 + 6) return false; p.route = R; p.patience = 0; return true;
+  }
   finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }
   avance(dt) {
     this.attente -= dt;
@@ -87,7 +105,7 @@ export class Vie {
     const q = p.route[0]; if (!q) { p.cote = 0; const e = p.e; p.e = null; if (e.fin) e.fin(p); return; } const dx = q[0] - p.x, dz = q[1] - p.z, r = Math.hypot(dx, dz), dernier = p.route.length === 1; if (r < 0.03 || (!dernier && r < 0.35 && (r < 0.08 || this.ch.vue([p.x, p.z], p.route[1])))) { p.route.shift(); return; }
     const cap = Math.atan2(dx, dz), ecart = r < 0.12 ? 0 : this.tourner(p, cap, dt, 5.5); p.lent = Math.min(1, p.lent + dt * 1.8); let v = p.pas * p.lent * (ecart > 1.2 ? 0.15 : ecart > 0.5 ? 0.6 : 1), sx = 0, sz = 0;
     // on contourne celui qui est là, et on laisse passer celui qui marche devant
-    const c = Math.cos(cap), s = Math.sin(cap), vif = Math.max(1, v / 1.36); for (const o of this.h.tous) { if (o === p || o.absent) continue; const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz); const face = o.e?.aller && Math.cos(o.cap - cap) < 0.3 ? 2.1 : 1.15; if (d > face || d < 1e-3) continue; if (croise(p, o, cap)) { if (p.nom > o.nom) v *= 0.05; continue; } const av = -(ox * s + oz * c), lat = ox * c - oz * s, va = !!o.e?.aller && Math.cos(o.cap - cap) > 0.3; if (va && av > 0.12 && d < 1.0) { v *= av > 0.3 ? 0.35 : 0.6; continue; } if (r < 0.8 || av < -0.35 || Math.abs(lat) > 1.0) continue; const k = Math.min(1.15, (face - d) * (face > 2 ? 0.8 : 1)) * 2.4 * vif * (lat < 0 ? -1 : 1); sx += c * k; sz -= s * k; }
-    if ((sx || sz) && this.ch.ferme(p.x + sx * 0.12, p.z + sz * 0.12)) sx = sz = 0; const a = Math.min(r, v * dt); p.x += (dx / r) * a + sx * dt; p.z += (dz / r) * a + sz * dt; const y = this.ch.sol(p.x, p.z); p.y += (y - p.y) * Math.min(1, dt * 12);
+    const c = Math.cos(cap), s = Math.sin(cap), vif = Math.max(1, v / 1.36); for (const o of this.h.tous) { if (o === p || o.absent) continue; const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz); const face = o.e?.aller && Math.cos(o.cap - cap) < 0.3 ? 2.1 : 1.15; if (d > face || d < 1e-3) continue; if (croise(p, o, cap)) { if (p.nom > o.nom && !(o.patience > 0.1 && o.bute === p.nom)) v *= 0.05; continue; } const av = -(ox * s + oz * c), lat = ox * c - oz * s, va = !!o.e?.aller && Math.cos(o.cap - cap) > 0.3; if (va && av > 0.12 && d < 1.0) { v *= av > 0.3 ? 0.35 : 0.6; continue; } if (r < 0.8 || av < -0.35 || Math.abs(lat) > 1.0) continue; const k = Math.min(1.15, (face - d) * (face > 2 ? 0.8 : 1)) * 2.4 * vif * (lat < 0 ? -1 : 1); sx += c * k; sz -= s * k; }
+    if ((sx || sz) && this.ch.ferme(p.x + sx * 0.12, p.z + sz * 0.12)) sx = sz = 0; const a = Math.min(r, v * dt); this.glisser(p, p.x + (dx / r) * a + sx * dt, p.z + (dz / r) * a + sz * dt, a, dernier ? q : p.route.at(-1), dt); const y = this.ch.sol(p.x, p.z); p.y += (y - p.y) * Math.min(1, dt * 12);
   }
 }

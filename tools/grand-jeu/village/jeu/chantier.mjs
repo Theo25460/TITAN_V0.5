@@ -9,6 +9,7 @@ const PLANS = {
 };
 export class Chantier {
   constructor(jeu, n, fin) {
+    if (!jeu) return;                                                             // reparation.mjs reprend les mêmes postes, sans chantier
     Object.assign(this, { jeu, n, fin, plan: PLANS[n], t: 0, etape: "venir", s: jeu.l.sites[n], arrives: 0, k: 0, mis: 0, surBanc: 0, prete: null }); const { m, v, vie, h } = jeu, s = this.s, r = (this.r = jeu.reserves[n]); s.chantier = true; this.ruine = s.e[0]; this.neuf = s.e[1]; this.po = (o) => (m.mobiles.includes(o) || m.mobiles.push(o)); this.ote = (o) => { const i = m.mobiles.indexOf(o); if (i >= 0) m.mobiles.splice(i, 1); };
     this.pierres = (r.tasPierre || []).map((L) => [...L]); this.total = r.A.pierre.length + (r.A.bois?.length || 0) + (r.A.charge?.length || 0);
     this.po(this.ruine); this.neuf.visible = false; const garde = m.porteurs; m.porteurs = garde.filter((o) => o !== this.ruine && o !== this.neuf); m.refaire(); m.porteurs = garde;               // l'ombre de la ruine passe dans l'ombre qui bouge

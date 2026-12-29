@@ -12,14 +12,14 @@ export class Partie {
     if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.values(this.l.sites).some((s) => !s.bati)) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
     // le village est debout : le héron arrive un peu après, quand on ne lit rien
     if (OUVERTE && this.attaque.etape === "loin" && this.libre && Object.values(this.l.sites).every((s) => s.bati)) { this.attaque.charger(); if (this.attaque.pret && (this.patience -= dt) < 0) this.attaque.commencer(); } this.attaque.avance(dt);
-    if (this.finDans > 0 && (this.finDans -= dt) <= 0) this.i.annoncer(...ATTAQUE.fin, 7000);
-    this.sons.avance(); this.cacher(dt);
+    if (this.finDans > 0 && !this.occupe && (this.finDans -= dt) <= 0) this.i.annoncer(...ATTAQUE.fin, 7000);
+    if (this.nuit) this.passer(dt); this.sons.avance(); this.cacher(dt);
   }
   // les arbres s'effacent devant les ruines, les chantiers et la personne que l'on regarde
-  cacher(dt) { const L = this.points; L.length = 0; if (this.v.zoom < 0.93) { for (const s of Object.values(this.l.sites)) L.push({ x: s.x, y: s.y + 1.2, z: s.z, r: 1.6 }); if (this.i.qui) L.push({ x: this.i.qui.x, y: this.i.qui.y + 0.9, z: this.i.qui.z, r: 0.9 }); else if (this.v.zoom < 0.8) for (const h of this.h.tous) L.push({ x: h.x, y: h.y + 0.9, z: h.z, k: 9 }); } this.l.effacer(this.m.camera, dt, L); }
+  cacher(dt) { const L = this.points; L.length = 0; if (this.v.zoom < 0.93) { for (const s of Object.values(this.l.sites)) L.push({ x: s.x, y: s.y + 1.2, z: s.z, r: 1.6 }); if (this.i.qui) L.push({ x: this.i.qui.x, y: this.i.qui.y + 0.9, z: this.i.qui.z, r: 0.9 }); else if (this.v.zoom < 0.8) for (const h of this.h.tous) L.push({ x: h.x, y: h.y + 0.9, z: h.z, k: 4 }); } this.l.effacer(this.m.camera, dt, L); }
   ouvert() { this.etat = "libre"; this.i.jouer(); this.i.montrerDoigt("puits"); }
   debutAppui() { this.sons.ouvrir(); this.recul = 0; if (this.etat === "ouverture") { this.descend = 1; if (!this.v.finir()) { this.v.poser(DEPART.x, DEPART.z, DEPART.zoom); this.ouvert(); } return true; } return false; }
-  get occupe() { return !!this.chantier || !!this.attaque.rep || !["loin", "reste"].includes(this.attaque.etape); }
+  get occupe() { return !!this.nuit || !!this.chantier || !!this.attaque.rep || !["loin", "reste"].includes(this.attaque.etape); }
   get libre() { return this.etat === "libre" && !this.chantier && !this.i.ouverte && !this.i.qui; }
   glisse() { if (!this.enAttaque) this.i.fermer(); }
   get enAttaque() { return !["loin", "reste"].includes(this.attaque.etape); }
@@ -36,10 +36,13 @@ export class Partie {
   get plein() { return this.jours >= GAINS.length; }
   seance() { this.sons.ouvrir(); this.recul = 0; this.journal.suivante(); if (this.plein) { this.i.annoncer(...T.plein, 5200); return; } const n = GAINS[this.jours++]; this.pieces += n; this.i.gagner(n, this.pieces); this.semaineFinie(); this.sons.jouer("piece", { g: 1 }); }
   // pour l'essai seulement : dans TITAN, la semaine suivante arrive toute seule, le lundi
-  semaine() { const L = Object.entries(this.l.sites).filter(([, s]) => s.laisse && this.jours > 0); this.jours = 0; for (const [n, s] of L) { s.laisse = false; this.attaque.guerir(n, 1); } this.semaineFinie(); L.length ? this.i.annoncer(ATTAQUE.bord[L[0][0]][0] + ".", ATTAQUE.bord[L[0][0]][1], 5200) : this.i.annoncer(T.lundi, "", 4200); if (L.length) this.toutRepare(); }
+  semaine() { if (this.nuit) return; const L = Object.entries(this.l.sites).filter(([, s]) => s.laisse && this.jours > 0); if (!L.length) return this.lundi(L); this.i.fermer(); this.nuit = { t: 0, f: () => { this.v.poser(...this.attaque.vue(L[0][0])); this.lundi(L); } }; }
+  // ce que les habitants ont réparé pendant la semaine se découvre quand l'écran revient
+  passer(dt) { const q = this.nuit; q.t += dt; if (q.f && q.t > 0.6) { q.f(); q.f = null; } this.i.assombrir(Math.max(0, Math.min(1, q.t < 0.8 ? q.t / 0.5 : 1 - (q.t - 0.8) / 0.7))); if (q.t > 1.5) this.nuit = null; }
+  lundi(L) { this.jours = 0; for (const [n, s] of L) { s.laisse = false; this.attaque.guerir(n, 1); } this.semaineFinie(); L.length ? this.i.annoncer(ATTAQUE.bord[L[0][0]][0] + ".", ATTAQUE.bord[L[0][0]][1], 5200) : this.i.annoncer(T.lundi, "", 4200); if (L.length) this.toutRepare(); }
   semaineFinie() { this.i.finSemaine(this.plein || (this.jours > 0 && Object.values(this.l.sites).some((s) => s.laisse))); }
   apresAttaque(touches) { this.i.regarder(false); this.i.annonce.hidden = true; this.montrer(touches[0]); }
-  reparer(n) { const s = this.l.sites[n], prix = REPARER * (s.bord ? PLUS_TARD : 1); if (this.occupe || this.pieces < prix) return; this.pieces -= prix; this.i.compter(this.pieces); this.sons.jouer("piece", { g: 0.9 }); s.laisse = false; this.recul = 0; this.i.fermer(); this.i.regarder(true); this.i.annoncer(ATTAQUE.travaux[n], "", 5200); if (s.bord) { s.bord = false; this.attaque.trous[n].uRefait.value.set(0, 0); s.abime = true; } this.attaque.reparer(n, () => { this.i.regarder(false); this.i.annoncer(ATTAQUE.fini[n], "", 4600); this.semaineFinie(); this.toutRepare(); }); }
+  reparer(n) { const s = this.l.sites[n], prix = REPARER * (s.bord ? PLUS_TARD : 1); if (this.occupe || this.pieces < prix) return; this.pieces -= prix; this.i.compter(this.pieces); this.sons.jouer("piece", { g: 0.9 }); s.laisse = false; this.recul = 0; this.i.fermer(); this.i.regarder(true); this.i.annoncer(ATTAQUE.travaux[n], "", 5200); this.attaque.reparer(n, () => { this.i.regarder(false); this.i.annoncer(ATTAQUE.fini[n], "", 4600); this.semaineFinie(); this.toutRepare(); }); }
   laisser(n) { this.l.sites[n].laisse = true; this.i.fermer(); this.i.annoncer(...ATTAQUE.laisse, 5200); this.semaineFinie(); }
   toutRepare() { if (!this.dernier && !Object.values(this.l.sites).some((s) => s.abime)) { this.dernier = 1; this.finDans = 6; this.recul = 5; } }
   construire(n) {
