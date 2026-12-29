@@ -83,7 +83,8 @@ export class Corps {
     this.voix = (this.voix || 0) + (this.parle - (this.voix || 0)) * Math.min(1, dt * 7);
     const t = this.t, bouche = this.parle * Math.max(0, 0.30 + 0.45 * Math.sin(t * 11.3) * Math.sin(t * 4.1 + 1) + 0.25 * Math.sin(t * 17.1)); this.bouche = (this.bouche || 0) + (bouche - (this.bouche || 0)) * Math.min(1, dt * 18);
     for (const k in this.visageV) this.visage[k] = (this.visage[k] || 0) + (this.visageV[k] - (this.visage[k] || 0)) * Math.min(1, dt * 2.6);
-    const ferme = Math.max(cl, this.visage.cligne || 0, this.miclos || 0), M = { cligne: ferme, regard_bas: (this.bas || 0) * (1 - ferme), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
+    let clip = 0; for (const m of this.morphes) { const c = m.morphTargetDictionary.cligne; if (c !== undefined) clip = Math.max(clip, this.poidsClip * (m.userData.nu?.[c] || 0)); }
+    const ferme = Math.max(cl, clip, this.visage.cligne || 0, this.miclos || 0), M = { cligne: ferme, regard_bas: (this.bas || 0) * (1 - ferme), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
       const c = m.morphTargetDictionary[n], geste = this.poidsClip * (m.userData.nu?.[c] || 0), mien = M[n] ?? this.visage[n] ?? 0;
       m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) * 0.50 : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0, this.miclos || 0) : Math.max(geste, mien);
     }

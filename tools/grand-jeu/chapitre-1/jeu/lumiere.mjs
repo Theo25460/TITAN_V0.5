@@ -319,14 +319,14 @@ void main(){
   Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), max(max(peau * .88, lin * .72), oeil * .90));                 // le feu réchauffe la peau, il ne la peint pas en orange
   vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.12, .97, .80), peau * .5);
 #ifdef TETE
-  { float le = dot(alb, vec3(.33)); alb = mix(alb, mix(alb, vec3(le) * vec3(1.05, .96, .86), .62) * mix(.16, .60, smoothstep(.10, .34, le)), oeil); } creux = max(oeil * .72, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (1. - .85 * dos); alb *= mix(.4, 1., creux) * mix(1., .80, bouche); creux *= 1. - bouche;
+  { float le = dot(alb, vec3(.33)); alb = mix(alb, mix(alb, vec3(le) * vec3(1.05, .96, .86), .62) * mix(.16, .60, smoothstep(.10, .34, le)), oeil); } creux = max(oeil * .14, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (1. - .85 * dos); alb *= mix(.4, 1., creux) * mix(1., .80, bouche); creux *= 1. - bouche;
   alb *= 1. - .9 * cil; creux *= 1. - cil;
   { float h = vRe.y, s = abs(vRe.x), z = smoothstep(.004, .010, h) * smoothstep(.046, .036, h) * smoothstep(.006, .012, s) * smoothstep(.068, .058, s) * step(-.05, vRe.z) * (1. - oeil), q = dot(t.rgb, vec3(.33)); alb = mix(alb, vec3(.036, .022, .014), z * smoothstep(.150, .095, q) * .80); }   // des sourcils nets
   { float h = vRe.y, s = abs(vRe.x), f = smoothstep(.016, .044, h + s * .22) * .80, tp = smoothstep(.040, .064, s) * smoothstep(-.075, .005, h) * .72, ar = smoothstep(-.012, -.045, vRe.z) * smoothstep(-.09, -.03, h) * .7, om = (1. - f) * (1. - tp) * (1. - ar); float ob = 1. - smoothstep(.010, .023, length(vec2(s - .0275, h * 1.25 - .002))); om *= 1. - .36 * ob; om = mix(om, 1. - .25 * smoothstep(-.002, .007, h), oeil); alb *= mix(vec3(1.), vec3(om, om * om * .5 + om * .5, om * om * .6 + om * .4), step(-.12, h)); creux *= om; }   // la capuche et les cheveux font de l'ombre sur le front et les tempes                         // les dents restent dans l'ombre de la bouche
 #endif
 #ifdef POIL
   { float y = vRe.y, r = length(vec2(vRe.x - .014, .17 - y)), x = atan(vRe.x - .014, .17 - y) + .5 * r * sin(r * 40.), m = sin(x * 61. + 2.6 * sin(x * 23. + r * 30.)) * .5 + sin(x * 173. + 4. * sin(x * 31. - r * 22.)) * .34 + sin(x * 311. + r * 60.) * .22, w = 1. - smoothstep(.006, .022, fwidth(x)); alb *= mix(1., clamp(.88 + .46 * m, .2, 1.7), w); alb *= mix(.35, 1., smoothstep(.115, .045, y)); }   // des mèches, et le fond de la capuche dans le noir
-  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .04 + .5 * smoothstep(.03, .16, t.g); soleil = .42; cie *= .35; lune *= .6;
+  n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .04 + .5 * smoothstep(.03, .16, t.g); soleil = .42; cie *= .35; lune *= .6; Ef *= mix(vec3(.30, .34, .40), vec3(.62, .66, .74), smoothstep(.10, .02, vRe.y));   // sous la capuche, le feu n'atteint que les mèches du bas
 #endif
 #ifdef LIN
   soleil *= smoothstep(.02, .34, dot(ng, V)); creux *= smoothstep(-.02, .12, dot(ng, V));                          // l'arête d'un pli n'attrape pas le soleil d'en face
@@ -337,12 +337,15 @@ void main(){
   float bord = pow(1. - max(dot(n, V), 0.), 3.);
   // rebond du sol éclairé par le feu, ciel, lune, aube
   c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + Au * uIci.w * soleil * mix(.62, .52, peau) * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .92 + .08, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
+#ifdef TETE
+  c += alb * Au * uIci.w * .20 * (.7 + .3 * n.y) * (1. - oeil * .6);                             // au matin, l'herbe et le ciel éclairent aussi le visage
+#endif
   float g = mix(18., 46., 1. - rude), sp = mix(.34, .10, rude);
   c += creux * sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + lune * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
   c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(.55, .50, peau) * .7 * (1. - oeil);
 #ifdef TETE
   // l'œil est mouillé : la flamme et le ciel s'y voient
-  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 900.) * 1.1) + uCielC * smoothstep(-.1, .9, Re.y) * .16 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 260.) * 1.2); }
+  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 2600.) * 1.6) + uCielC * smoothstep(-.1, .9, Re.y) * .16 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 260.) * 1.2); }
 #endif
   c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
 #ifdef VOILE
@@ -378,7 +381,7 @@ export const decor = (c, r, pas, luisant, l1, l2) => matiere(DECOR_V, DECOR_F, {
 export const parSommet = (c, r, pas, luisant, opt = {}) => matiere(DECOR_V, DECOR_F, { uC: u(c), uR: u(r), uPas: u(pas), uLuisant: u(luisant), uL1: u(null), uL2: u(null), uCouleur: u(V3(1, 1, 1)) }, { SOMMETS: 1 }, { userData: { relief: true }, ...opt });
 export const sol = (t) => matiere(SOL_V, SOL_F, { uHc: u(t.herbeC), uBc: u(t.boueC), uGc: u(t.cheminC), uHr: u(t.herbeR), uBr: u(t.boueR), uGr: u(t.cheminR) }, {}, { userData: { relief: true } });
 export const feuilles = (c) => matiere(FEUILLE_V, FEUILLE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
-export const ronce = u(-1e3);
+export const ronce = u(-8.2);
 export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce }, {}, { side: T.DoubleSide });
 U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)

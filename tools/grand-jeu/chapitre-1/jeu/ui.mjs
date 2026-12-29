@@ -3,7 +3,7 @@ import { noter } from "./memoire.mjs";
 const $ = (n) => document.getElementById(n);
 export class Ui {
   constructor() { this.t = $("toile"); this.doigts = new Map(); this.touches = new Set(); this.moins = matchMedia("(prefers-reduced-motion: reduce)").matches; }
-  sousTitre(l) { const s = $("sous"); clearTimeout(this.ts); if (l) { s.textContent = l; s.classList.add("la"); } else this.ts = setTimeout(() => s.classList.remove("la"), 60); }
+  sousTitre(l, net) { const s = $("sous"); clearTimeout(this.ts); s.style.transition = net ? "none" : ""; if (net) { s.classList.remove("la"); return; } if (l) { s.textContent = l; s.classList.add("la"); } else this.ts = setTimeout(() => s.classList.remove("la"), 60); }
   voile(k, s) { const v = $("voile"); v.style.transition = `opacity ${s}s`; v.style.opacity = k; }
   passer(oui) { $("passer").hidden = !oui; }
   gris(k) { if (k !== this.g0) { this.g0 = k; $("gris").style.opacity = k; } }

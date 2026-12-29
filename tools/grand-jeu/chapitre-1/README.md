@@ -22,6 +22,21 @@ Servir ce dossier (par exemple `python3 -m http.server`) et ouvrir `index.html`.
 
 Les textes viennent de la branche `claude/grand-jeu-histoire`. Ils sont tous dans `jeu/textes.mjs`.
 
+## Ce qui diffère de l'ouverture écrite
+
+L'ouverture écrite est `docs/human-design-iii/grand-jeu/histoire/02-ouverture.md`, sur `claude/grand-jeu-histoire`. Pour y revenir :
+
+| Écrit | Ici | Où le changer |
+|---|---|---|
+| « Celle-là ne fait que passer. » « On l'a oubliée. Elle cherche qui s'en souvient. » | « Celui-là », « oublié », « Il » : le chapitre n'a qu'une bête, le Grand Héron | `bete` dans `jeu/textes.mjs` |
+| Une grande bête grise passe sur la crête | Le héron passe dans le lac, en silhouette, sans attaquer | `ouverture()` et `bete()` dans `jeu/jeu.mjs` |
+| Isaure est de dos, une gamelle à la main, et se retourne à la fin | Assise près de la braise ; on voit son visage dès le début | `ouverture()` |
+| Troisième geste : ouvrir le chemin (1 Élan), avec ses quatre répliques sur l'Élan | Le dernier Élan répare la barque du héron. Le chemin s'ouvre en marchant. « Une fois ouvert, il reste ouvert », « Voilà, plus d'Élan » et « Il revient les jours où tu bouges » ne sont pas dites : la règle de l'Élan reste à placer | `laBarque()` et `leChemin()` |
+| Un compteur d'Élan, de 0 à 4 | Quatre lueurs dans le monde, aucun chiffre | `elanRestant()` |
+| La balise, la version courte de 24 secondes | Pas encore faites | |
+
+Le lac et le héron viennent de `06-aube-completee.md`, le feu jamais allumé de `05-textes-des-marees.md`.
+
 ## Vérifier
 
 - `node atelier/toucher.mjs dossier 0` : joue tout le chapitre au doigt et échoue si un appui reste sans effet plus de 6 secondes, si rien ne guide pendant 9 secondes ou si une étape dure trop.

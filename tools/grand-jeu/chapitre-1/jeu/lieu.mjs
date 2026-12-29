@@ -4,6 +4,7 @@ import * as L from "./lumiere.mjs";
 import { NIVEAUX } from "./moteur.mjs";
 import { image, modele, texte } from "./charge.mjs";
 import { Ouest, creux, loin, nuees } from "./pont.mjs";
+import { planterRonces, milieu } from "./ronces.mjs";
 
 const { U } = L;
 const hasard = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0) >>> 0) / 4294967296;
@@ -121,7 +122,8 @@ export class Lieu {
       n++;
     }
     for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2 || Math.abs(x + 9.8) < 1.7 || Math.hypot(x + 6.9, z - 15.2) < 1.7) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
-    for (let i = 0; i < 210 && ronce.length; i++) { const x = -10.0 - Math.pow(g(), 1.25) * 14.0, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() + g() - 1) * 2.6; if (x < -19.4 && z < 5.4) continue; pose(x, z, 1.25 + g() * 0.7, 0.85 + g() * 0.75, ronce[0], 0.80 + g() * 0.35, 1); }
+    for (let i = 0; i < 210 && ronce.length; i++) { const x = -10.0 - Math.pow(g(), 1.25) * 14.0, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() + g() - 1) * 2.6; if (x < -19.4 && z < 5.4) continue; const bord = Math.abs(z - milieu(x)), devant = x > -14.5; if (devant && bord < 1.15) continue; pose(x, z, (1.25 + g() * 0.7) * (devant ? 0.75 : 1), (0.85 + g() * 0.75) * (devant ? 0.62 : 0.85), ronce[0], 0.80 + g() * 0.35, 1); }
+    this.ronces = planterRonces(this);
     this.touffes = [];
     for (const l of LOTS) {
       if (!l?.length) continue; l.sort(() => g() - 0.5);

@@ -28,6 +28,14 @@ def terrain(x, z, R):
     y = map_coordinates(h, c, order=3, mode='nearest', prefilter=True); dr = map_coordinates(A, c, order=1, mode='nearest')
     # l'eau seule donne des plis réguliers, comme un tissu : la vraie roche a des faces lisses, des bancs couchés, des vires et des éboulis
     pic = rampe(y, 420, 900); lisse = map_coordinates(gaussian_filter(h, 5.0), c, order=1, mode='nearest'); large = map_coordinates(gaussian_filter(h, 1.8), c, order=1, mode='nearest'); n0 = int(np.argmax(h)); gr = np.linspace(-DEMI, DEMI, n); ds = np.hypot(x - gr[n0 % n], z - gr[n0 // n]); som = rampe(ds, 150, 760)
+    # le haut de la Cime : on garde le profil de la pointe, on efface les cannelures que l'eau y a creusées tout autour, et de grands pans rompus les remplacent
+    gx_, gz_ = np.meshgrid(gr, gr); dg = np.hypot(gx_ - gr[n0 % n], gz_ - gr[n0 // n]); cr = np.minimum((dg / 24).astype(int), 90); moy = np.bincount(cr.ravel(), h.ravel(), 91) / np.maximum(np.bincount(cr.ravel(), minlength=91), 1); prof = np.interp(dg, (np.arange(91) + .5) * 24, moy); pointe = map_coordinates((np.interp(dg, (np.arange(91) + .5) * 24, gaussian_filter(moy, 1.6, mode='nearest')) + gaussian_filter(h - prof, 8.5)).astype(np.float32), c, order=1, mode='nearest')
+    hs = rampe(ds, 1150, 520) * pic; y = y + (pointe - y) * hs * .86; som = np.maximum(som, .62)
+    X_, Z_ = x - gr[n0 % n], z - gr[n0 // n]; an = np.arctan2(Z_, X_) - math.atan2(-gr[n0 // n], -gr[n0 % n]) + .55 * (fbm(x / 420 + 7, z / 420, 3, 161) - .5) + .30 * (fbm(ds / 170, y / 230, 3, 163) - .5); an = np.angle(np.exp(1j * an))
+    for a0_, l0, a1_, d0, d1 in ((-1.22, .36, 300, 60, 1000), (-.50, .27, 330, 20, 640), (.02, .20, 170, 180, 760), (.42, .30, 340, 70, 900), (1.12, .38, 310, 30, 1000), (2.3, .6, 260, 60, 900), (-2.4, .6, 260, 60, 900)):      # de vraies arêtes, sept, d'angles et de hauteurs inégaux ; entre elles, des couloirs
+        y = y + a1_ * np.maximum(0, 1 - np.abs(an - a0_) / l0) * rampe(ds, d0, d0 + 240) * rampe(ds, d1 + 260, d1 - 200) * pic
+    y = y - 75 * rampe(np.abs(an + .16 + .10 * np.sin(ds / 90)), .11, .02) * rampe(ds, 120, 320) * rampe(ds, 900, 620) * pic - 60 * rampe(np.abs(an - .72 + .08 * np.sin(ds / 70 + 1)), .09, .02) * rampe(ds, 160, 330) * rampe(ds, 1000, 700) * pic
+    y = y + 210 * (fbm(x / 170 + y / 420, z / 170 - y / 380, 4, 167) - .5) * hs * rampe(ds, 40, 200)
     arete = lambda u, v, o, g: 1 - np.abs(2 * fbm(u, v, o, g) - 1) * 2.4
     face = rampe(fbm(x / 480 + 2, z / 480 + y / 1100, 3, 131), .47, .56); y = y + (large - y) * pic * .55 * som; y = y + (lisse + 40 * (fbm(x / 130 + y / 260, z / 130, 4, 135) - .5) - y) * pic * face * .85 * som
     y = y + pic * som * (105 * (arete(x / 760 + y / 1500, z / 760 - y / 1900, 4, 137) - .1) + 46 * (arete(x / 210 - y / 420, z / 210 + y / 380, 3, 139) - .1))      # des contreforts en travers des plis
