@@ -24,7 +24,7 @@ for (const n of process.argv.slice(2)) {
   const doc = await io.read(path.join(RECU, n + ".glb")), R = doc.getRoot();
   for (const o of R.listNodes()) if (o.getName() === "laine") { o.getMesh()?.dispose(); o.dispose(); }                       // le brin de laine n'est pas dans l'histoire écrite
   for (const m of R.listMaterials()) { m.setMetallicRoughnessTexture(null); m.setOcclusionTexture(null); }                       // ce que notre lumière ne lit pas
-  for (const m of R.listMeshes()) for (const p of m.listPrimitives()) for (const c of p.listTargets()) { c.setAttribute("NORMAL", null); c.setAttribute("TANGENT", null); }
+  for (const m of R.listMeshes()) for (const p of m.listPrimitives()) for (const c of p.listTargets()) { if (m.getName() !== "corps") c.setAttribute("NORMAL", null); c.setAttribute("TANGENT", null); }   // debout, la cape et le pantalon ont besoin des leurs
   await doc.transform(F.prune({ keepLeaves: true, keepAttributes: true }));
   await Promise.all(R.listTextures().map(async (t) => {
     const nom = t.getName() || t.getURI(), r = REGLES.find(([e]) => e.test(nom))[1]; if (!r) return; const im = Buffer.from(t.getImage()), cle = createHash("sha1").update(im).update(JSON.stringify(r)).digest("hex").slice(0, 16), f = path.join(CACHE, cle + ".ktx2");

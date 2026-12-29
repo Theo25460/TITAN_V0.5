@@ -24,7 +24,7 @@ function torsade(g, n, m) { const c = g.attributes.uv; for (let i = 0; i < c.cou
 // un caillou de foyer : rond, un peu cabossé, sans arêtes de polyèdre
 function caillou(R, i) {
   const g = new T.SphereGeometry(R, 14, 10), p = g.attributes.position, c = g.attributes.uv, f = (v) => { const d = v.clone().normalize(), q = 0.90 + 0.13 * Math.sin(d.x * 3.1 + i * 7) * Math.cos(d.z * 2.7 + d.y * 1.9 + i) + 0.05 * Math.sin(d.x * 7 + d.y * 6 + i * 3) * Math.sin(d.z * 8 + i); return d.multiply(V(1.18, 0.76, 1)).multiplyScalar(R * q); }, n = g.attributes.normal;
-  for (let k = 0; k < p.count; k++) { const v = V().fromBufferAttribute(p, k), a = f(v), t = V(0.31, 0.9, 0.2).cross(v).normalize().multiplyScalar(R * 0.05), b = v.clone().cross(t).normalize().multiplyScalar(R * 0.05), m = f(v.clone().add(t)).sub(a).cross(f(v.clone().add(b)).sub(a)).normalize(); p.setXYZ(k, a.x, a.y, a.z); if (m.dot(a) < 0) m.negate(); n.setXYZ(k, m.x, m.y, m.z); c.setXY(k, c.getX(k) * 0.55 + i * 0.13, c.getY(k) * 0.28); }
+  for (let k = 0; k < p.count; k++) { const v = V().fromBufferAttribute(p, k), a = f(v), t = V(0.31, 0.9, 0.2).cross(v).normalize().multiplyScalar(R * 0.05), b = v.clone().cross(t).normalize().multiplyScalar(R * 0.05), m = f(v.clone().add(t)).sub(a).cross(f(v.clone().add(b)).sub(a)).normalize(); p.setXYZ(k, a.x, a.y, a.z); if (m.dot(a) < 0) m.negate(); n.setXYZ(k, m.x, m.y, m.z); c.setXY(k, c.getX(k) * 0.30 + i * 0.137, c.getY(k) * 0.13 + i * 0.07); }
   return g;
 }
 

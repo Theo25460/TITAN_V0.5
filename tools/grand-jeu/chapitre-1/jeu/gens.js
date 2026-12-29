@@ -108,7 +108,7 @@ export function habiller(racine, ici, { voile = null } = {}) {
   racine.traverse((o) => {
     if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;
-    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.55 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: /laine|atlas/.test(n) ? 1 : 0 });
+    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.85 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, vraie: poil ? 0.7 : 0 });
     o.frustumCulled = false; o.userData.ombre = !tete && !oeil && !poil;      // la capuche suffit à l'ombre de la tête
   });
 }

@@ -291,7 +291,7 @@ void main(){
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
   float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
   Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), peau * .88);                 // le feu réchauffe la peau, il ne la peint pas en orange
-  vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.10, .98, .84), peau * .8);
+  vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.12, .97, .80), peau * .5);
 #ifdef TETE
   creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .55, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
 #endif
