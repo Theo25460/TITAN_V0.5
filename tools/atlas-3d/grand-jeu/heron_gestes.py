@@ -274,7 +274,7 @@ def f_reprise():
     P = Piste(3.)
     P.cle(.45, tangage=-12, corps=(0, -.004, -.055)).cle(1.15, tangage=-14, corps=(0, 0, -.045)).cle(1.75, tangage=-40, corps=(0, .034, -.006)).cle(2.25, tangage=-41, corps=(0, .036, -.004)).cle(2.70, tangage=-23, corps=(0, .004, -.012))
     P.cle(.45, cou='rentre', tete0=26).cle(1.15, cou='rentre', tete0=22).cle(1.78, cou='fier', tete0=4).cle(2.25, cou=(50, 90, 98, 92, 76, 42), tete0=0).cle(2.70, cou=(30, 80, 110, 102, 72, 32), tete0=18)
-    P.cle(.45, ouvre=.05, leve=4).cle(.80, ouvre=.12, leve=9).cle(1.22, ouvre=.12, leve=8).cle(1.75, ouvre=.96, leve=34, fleche=-2, vrille=-10, coude=-4, poignet=-10).cle(2.02, ouvre=1., leve=40, vrille=-12, coude=-2, poignet=-4).cle(2.28, ouvre=.98, leve=36, coude=-3, poignet=-6).cle(2.66, ouvre=.30, leve=14, vrille=0, coude=0, poignet=0).cle(2.90, ouvre=.02, leve=1)
+    P.cle(.45, ouvre=.05, leve=4).cle(.80, ouvre=.12, leve=9).cle(1.22, ouvre=.12, leve=8).cle(1.75, ouvre=.96, leve=34, fleche=-2, vrille=-10, coude=-4, poignet=-10).cle(2.02, ouvre=1., leve=40, vrille=-12, coude=-2, poignet=-4).cle(2.28, ouvre=.98, leve=38, coude=-3, poignet=-6).cle(2.66, ouvre=.30, leve=14, vrille=0, coude=0, poignet=0).cle(2.90, ouvre=.02, leve=1)
     P.cle(1.55, souple=-14).cle(1.95, souple=8).cle(2.25, souple=4).cle(2.6, souple=-5)
     P.cle(.50, crete=12).cle(.90, crete=26).cle(1.3, crete=20).cle(1.9, crete=24).cle(2.6, crete=6)
     P.cle(1.7, bec=0).cle(1.95, bec=15).cle(2.2, bec=12).cle(2.4, bec=0)
