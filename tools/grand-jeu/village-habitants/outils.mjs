@@ -16,6 +16,8 @@ export const PORTE = {
   aventurier_1: { bequille: [["bequille", "bequille_R"]], bequille_marche: [["bequille", "bequille_R"]] }, aventurier_2: { bequille: [["bequille", "bequille_R", 1.045]], bequille_marche: [["bequille", "bequille_R", 1.045]] },
   nine: { ...deux(["poupee", "prise_L"]), fleurs: [["bouquet", "manche_L"]] },
 };
+// PARURE : ce qui reste sur la personne pendant tous les gestes. Les lunettes d'Anselme sont sur son nez, remontées sur son front, ou perdues : au jeu de montrer l'un, l'autre, ou rien, selon sa phrase.
+export const PARURE = { anselme: { nez: ["lunettes", "head"], front: ["lunettes_front", "head"] } };
 // OUVRAGE : ce que chacun travaille, et qui doit être là. Posé aux pieds de la personne, tourné comme elle (x à sa gauche, y en haut, z devant). Sans lui, le geste se ferait dans le vide : ne jamais jouer l'un sans l'autre.
 export const OUVRAGE = {
   chauffer: "brasero", entailler: "poteau", piler: "table_mortier", verser: "table_bol", cueillir: "massif", tonneau: "tonneau", remuer: "marmite", essuyer: "table", trancher: "table_pain",
@@ -57,6 +59,16 @@ export const modeles = (T) => {
   const S = (o, c, x, y, z, a, b, d, ry = 0, n = 12, m = 8) => o.pousse(new T.SphereGeometry(1, n, m), c, M(a, b, d, ry, x, y, z));
   const anneau = (o, x, y, z, r, e, c, n = 16) => o.pousse(new T.TorusGeometry(r, e, 6, n), c, new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z));
   const LAITON = [0.56, 0.42, 0.20], NOIR = [0.13, 0.125, 0.13], ACIER = [0.46, 0.48, 0.51], BRAISE = [1.0, 0.42, 0.12], PIERRE = [0.42, 0.40, 0.36], VERT = [0.24, 0.33, 0.17], LIN = [0.66, 0.62, 0.53], EAU = [0.16, 0.26, 0.28], GRES = [0.47, 0.33, 0.24];
+  // deux verres ronds cerclés de laiton, un pont, deux branches jusqu'aux oreilles ; un reflet clair dit qu'il y a du verre. q place un point dans le repère de la tête
+  const OR = [0.36, 0.24, 0.09];
+  const lunettes = (o, q) => {
+    const arc = (cx, r, e, a0, a1, n, c) => { for (let i = 0; i < n; i++) { const p = (k) => { const a = a0 + ((a1 - a0) * k) / n; return q(cx + r * Math.cos(a), 0.033 + r * Math.sin(a), 0.115 - Math.abs(cx + r * Math.cos(a)) * 0.16); }; o.tige(p(i - 0.06), p(i + 1.06), e, c, e, 5); } };
+    for (const s of [-1, 1]) {
+      arc(s * 0.0285, 0.0205, 0.0021, 0, Math.PI * 2, 18, OR); arc(s * 0.0285, 0.0135, 0.0011, 1.9, 2.7, 3, [0.86, 0.90, 0.92]);
+      o.tige(q(s * 0.0488, 0.037, 0.107), q(s * 0.068, 0.040, 0.090), 0.0021, OR, 0.0021, 5).tige(q(s * 0.068, 0.040, 0.090), q(s * 0.082, 0.036, 0.004), 0.0021, OR, 0.0018, 5);
+    }
+    return o.tige(q(-0.0085, 0.037, 0.114), q(0, 0.0405, 0.1175), 0.0022, OR, 0.0022, 5).tige(q(0, 0.0405, 0.1175), q(0.0085, 0.037, 0.114), 0.0022, OR, 0.0022, 5);
+  };
   // la béquille que Tomaz a taillée : un pied, deux montants cintrés, une poignée de cuir, un coussin de peau. q place un point : x en travers, y le long (0 à la poignée), z vers l'avant
   const canne = (o, q) => {
     const F = [0.44, 0.33, 0.22], E = [[-0.46, 0.016], [-0.31, 0.022], [-0.14, 0.050], [0, 0.0605], [0.20, 0.070], [0.425, 0.079]];
@@ -90,6 +102,8 @@ export const modeles = (T) => {
     rame_epaule: { manche: 1, f: (o) => rame(o, -0.42) },
     // une poutre équarrie à la hache : arêtes rabattues, faces qui ondulent, fil du bois, bouts en cernes
     poutre_epaule: { manche: 1, f: poutre },
+    lunettes: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, y, z]) },
+    lunettes_front: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, 0.093 + (y - 0.033) * 0.86 + (z - 0.115) * 0.30, 0.131 - (y - 0.033) * 0.50 + (z - 0.115) * 0.93]) },
     cahier: { manche: 1, f: (o) => o.bloc(0, 0, 0, 0.185, 0.245, 0.030, [0.30, 0.21, 0.16]).bloc(0.004, 0, 0, 0.183, 0.232, 0.022, [0.78, 0.73, 0.60]).bloc(-0.05, 0, 0.001, 0.014, 0.247, 0.032, [0.52, 0.40, 0.25]) },
     lanterne: { pend: 1, f: (o) => { o.tige([-0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0, -0.165, 0], [0, -0.115, 0], 0.088, [0.15, 0.13, 0.11], 0.045, 8).tige([0, -0.345, 0], [0, -0.165, 0], 0.056, [1.0, 0.78, 0.42], 0.056, 8).tige([0, -0.370, 0], [0, -0.340, 0], 0.084, [0.15, 0.13, 0.11], 0.080, 8); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) o.tige([x * 0.05, -0.345, z * 0.05], [x * 0.05, -0.165, z * 0.05], 0.006, [0.15, 0.13, 0.11]); return o; } },
     panier_pommes: { pend: 1, f: (o) => { o.tige([0, -0.40, 0], [0, -0.22, 0], 0.13, OSIER, 0.185, 14).tige([0, -0.225, 0], [0, -0.205, 0], 0.190, BOIS, 0.190, 14).tige([-0.18, -0.21, 0], [-0.09, -0.03, 0], 0.011, BOIS).tige([0.18, -0.21, 0], [0.09, -0.03, 0], 0.011, BOIS).tige([-0.09, -0.03, 0], [0.09, -0.03, 0], 0.012, BOIS);

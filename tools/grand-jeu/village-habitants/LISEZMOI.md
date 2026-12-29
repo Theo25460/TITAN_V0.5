@@ -131,6 +131,10 @@ Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`
 - Au village, les places sont dans `BETES` (`tools/grand-jeu/village-batiments/ecurie.mjs`).
 - En marche et au trot, la pince ne glisse pas (moins de 0,1 cm sur tout l'appui).
 
+## Les lunettes d'Anselme
+
+`PARURE` dans `outils.mjs` : `nez` (outil `lunettes`) ou `front` (outil `lunettes_front`), tous deux accrochés à l'os `head`, comme un outil `manche`. Il les a perdues : n'accrocher ni l'un ni l'autre. Elles restent en place pendant tous les gestes, sans rien percer. Tracées par le code.
+
 ## Les ombres du brouillard : cerf, chien de berger, personne voûtée
 
 Trois formes pour la vague, dessinées pour être vues en noir, puis en couleurs quand la lumière les rend. Aperçu : `apercu/ombres.webp`.
