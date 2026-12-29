@@ -51,8 +51,9 @@ ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, o
               basile=dict(ecart=.125, bras=16, roulis=5.2, rebond=.014, dos=-1, ouvre=17, coude=30, dehors=.10), thais=dict(ecart=.100, bras=24, roulis=2.6, rebond=.020, dos=5, ouvre=10, coude=26, dehors=.05),
               cyprien=dict(ecart=.070, bras=13, roulis=2.4, rebond=.012, dos=7, ouvre=12, coude=22), maia=dict(ecart=.050, bras=25, roulis=4.4, rebond=.030, dos=2, ouvre=6, coude=18, dehors=.08),
               nine=dict(ecart=.050, bras=26, roulis=3.0, rebond=.030, dos=1, ouvre=4, coude=22, dehors=.08, pas=.74),
-              aventurier_1=dict(ecart=.068, bras=22, roulis=3.6, rebond=.019, dos=3, ouvre=7, coude=16, dehors=.02), aventurier_2=dict(ecart=.085, bras=20, roulis=2.6, rebond=.019, dos=3, ouvre=9, coude=17, dehors=.02))
-TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23, aventurier_1=1.70, aventurier_2=1.79)      # la hauteur de chacun dans le jeu, coiffe comprise
+              aventurier_1=dict(ecart=.068, bras=22, roulis=3.6, rebond=.019, dos=3, ouvre=7, coude=16, dehors=.02), aventurier_2=dict(ecart=.085, bras=20, roulis=2.6, rebond=.019, dos=3, ouvre=9, coude=17, dehors=.02),
+              voutee=dict(ecart=.070, bras=7, roulis=3.4, rebond=.008, dos=9, ouvre=12, coude=34, dehors=.05, pas=.76))
+TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23, aventurier_1=1.70, aventurier_2=1.79, voutee=1.62)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
 LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))

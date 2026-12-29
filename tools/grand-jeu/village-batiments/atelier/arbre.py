@@ -126,16 +126,28 @@ def rides(V, F):
 
 
 DEDANS = {}
-def garder(n, V, F, dedans):
-    """Le fond du creux, décollé de son bois : il portera la lumière. Pour chaque point : sa place, et sa profondeur de 0 (la lèvre) à 1."""
-    _, N = rides(V, F); C, l, h = creux(n); K = [f for f in F if dedans[f].min() > .30]; ids = sorted({int(i) for f in K for i in f}); r = {i: k for k, i in enumerate(ids)}; P_ = V[ids] + N[ids] * .012; z = P_[:, 2] - C[2]
-    f_ = np.hypot((P_[:, 0] - C[0] - (P_[:, 1] - C[1]) * .16) / l, (P_[:, 1] - C[1]) / h); prof = np.clip(1.12 - f_, 0, 1) ** .8 * (.55 + .45 * np.clip((z + .12 * GROS[n]) / (.40 * GROS[n]), 0, 1)) * np.clip((z + .24 * GROS[n]) / (.14 * GROS[n]), 0, 1); DEDANS[n] = dict(p=[round(float(q), 3) for p, k in zip(P_, prof) for q in (*p, k)], f=[r[int(i)] for f in K for i in f])
+def garder(n, V, F):
+    """La lumière du creux : une peau lisse tendue juste derrière la lèvre, en amande. Pour chaque point : sa place, et sa force de 0 (la lèvre) à 1. Le bois du fond est fait de grands triangles : seul, il donnait un bord carré."""
+    from mathutils.bvhtree import BVHTree
+    C, l, h = creux(n); G = GROS[n]; A = BVHTree.FromPolygons([tuple(v) for v in V], [tuple(map(int, f)) for f in F]); NA, FF = 28, (0, .30, .55, .74, .88, 1.0, 1.12)
+    def lieu(f, t): y = h * f * math.sin(t); w = l * min(1, max(.2, 1 - .55 * min(1, max(0, y / h)) ** 1.6)); return C[0] + w * f * math.cos(t) + y * .16, C[1] + y
+    zl = []
+    for k in range(NA): x, y = lieu(1.16, k / NA * 2 * math.pi); q = A.ray_cast((x, y, C[2] - 3), (0, 0, 1)); zl.append(q[0].z if q[0] else C[2])
+    zl = np.array(zl); zl = sum(np.roll(zl, d) * w for d, w in ((-2, .1), (-1, .2), (0, .4), (1, .2), (2, .1))); m0 = float(zl.mean()); p, F_ = [], []
+    for f in FF:
+        for k in range(NA if f else 1): x, y = lieu(f, k / NA * 2 * math.pi); z = (zl[k] * f + m0 * (1 - f) if f else m0) + .035 * G + .16 * G * max(0, 1 - f * f); p += [x, y, z, min(1, max(0, 1.05 - f) / .92) ** .85]
+    r = lambda i, k: 0 if i == 0 else 1 + (i - 1) * NA + k % NA
+    for i in range(1, len(FF)):
+        for k in range(NA): F_ += [r(i - 1, k), r(i, k + 1), r(i, k)] if i == 1 else [r(i - 1, k), r(i, k + 1), r(i, k), r(i - 1, k), r(i - 1, k + 1), r(i, k + 1)]
+    if not LOIN[0]: DEDANS[n] = dict(p=[round(float(q), 3) for q in p], f=F_)
+    # le bois du dedans recule derrière cette lumière : un grand triangle du fond passait devant
+    y = V[:, 1] - C[1]; x = V[:, 0] - C[0] - y * .16; w = l * np.clip(1 - .55 * np.clip(y / h, 0, 1) ** 1.6, .2, 1); f = np.hypot(x / w, y / h); t = np.arctan2(y / h, x / w) / (2 * math.pi) * NA % NA; k = t.astype(int) % NA; u = t - np.floor(t); z = (zl[k] * (1 - u) + zl[(k + 1) % NA] * u) * f + m0 * (1 - f) + .035 * G + .16 * G * np.maximum(0, 1 - f * f)
+    q = (f < 1.02) & (V[:, 2] < C[2] + .4 * G); V = V.copy(); V[q, 2] = np.maximum(V[q, 2], z[q] + .07 * G * np.clip((1.02 - f[q]) / .12, 0, 1)); return V
 
 
 def bois(m, g, n):
-    V, F, U_, dedans = peau(n, LOIN[0]); a = len(m.V); m.t = ECORCE; m.ajoute([tuple(v) for v in V], [tuple(map(int, f)) for f in F], U_, 'ecorce', True); c_, _, h_ = creux(n); m.garde = {i for i, f in enumerate(F) if np.linalg.norm(V[f].mean(0) - c_) < h_ * 1.6}      # le creux se voit de tout près : on n'y retire rien
+    V, F, U_, dedans = peau(n, LOIN[0]); V = garder(n, V, F); a = len(m.V); m.t = ECORCE; m.ajoute([tuple(v) for v in V], [tuple(map(int, f)) for f in F], U_, 'ecorce', True); c_, _, h_ = creux(n); m.garde = {i for i, f in enumerate(F) if np.linalg.norm(V[f].mean(0) - c_) < h_ * 1.6}      # le creux se voit de tout près : on n'y retire rien
     H, G = HAUT[n], GROS[n]; cr, _ = rides(V, F)
-    if not LOIN[0]: garder(n, V, F, dedans)
     for i, v in enumerate(V):                                                     # le bois jeune des bouts est plus clair ; l'intérieur du creux est couleur de miel ; la mousse monte du côté de l'ombre
         t = A3(*ECORCE) * (.80 + .32 * min(1, max(0, v[1] / (4.4 * H)))) * (1 + .10 * bruit3((v * 1.7)[None], 3)[0]); t = t * (1 - .55 * max(0, cr[i]) + .22 * max(0, -cr[i])); mo = max(0, bruit3((v * 2.1 + 5)[None], 4)[0] + .10) * max(0, 1 - v[1] / (1.7 * H)) * 1.6; t = t * (1 - min(.75, mo)) + A3(.70, .86, .42) * min(.75, mo)
         C, l_, h_ = creux(n); le = math.exp(-((math.hypot((v[0] - C[0] - (v[1] - C[1]) * .16) / l_, (v[1] - C[1]) / h_) - 1.18) / .20) ** 2) * (v[2] < C[2] + .12 * G); t = t * (1 - .50 * le * (1 - dedans[i]))

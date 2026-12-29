@@ -24,10 +24,10 @@ void main(){ vD = aFond; if (aRole.x > 5.5) { vU = position.xy; vR = 6.; vF = uP
   else if (aRole.x < .5) { float w = sin(t * 1.1 + modelMatrix[3].x * .23 + modelMatrix[3].z * .17) * .6; P += vec3(w, 0., w * .6) * max(aOu.y - 1., 0.) * .018 * uVent + vec3(sin(t * .31 + i * 2.4), sin(t * .43 + i * 1.7), sin(t * .27 + i * 3.1)) * .05;
     f = clamp(uCombien - i, 0., 1.); r *= mix(.4, 1., f); f *= uReste; f *= .74 + .26 * sin(t * (.55 + .05 * mod(i, 5.)) + i * 2.1); }
   else { f = uCreux * (.93 + .05 * sin(t * .8) + .02 * sin(t * 2.3)); }
-  vec3 v = normalize(cameraPosition - P), d = normalize(cross(vec3(0., 1., 0.), v)), h = cross(v, d); vec2 e = position.xy; vU = e; vF = f; vR = aRole.x; if (aRole.x < .5 || aRole.x > 1.5) P += (d * e.x + h * e.y) * r + v * (aRole.x < .5 ? .16 : aRole.x > 4.5 ? .05 : r * .55); vP = P; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
+  vec3 v = normalize(cameraPosition - P), d = normalize(cross(vec3(0., 1., 0.), v)), h = cross(v, d); vec2 e = position.xy; vU = e; vF = f; vR = aRole.x; if (aRole.x < .5 || aRole.x > 1.5) P += (d * e.x + h * e.y) * r + v * (aRole.x < .5 ? .16 : aRole.x > 4.5 ? .05 : min(r * .55, distance(cameraPosition, P) * .4)); vP = P; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (aRole.x > 1.5 && aRole.x < 2.5) gl_Position.z = max(gl_Position.z, -.999 * gl_Position.w); }`;
 const LUEUR_F = /* glsl */ `uniform float uEclat; varying vec2 vU; varying float vF, vR, vD;
 void main(){
-  if (vR > 5.5) { float d = length(vU * vec2(1., 1.25)), k = smoothstep(d * .62, d * .62 + .38, vF); gl_FragColor = vec4(mix(vec3(1., .78, .36), vec3(1., .95, .78), vF * vF) * k, k); return; }
+  if (vR > 5.5) { float d = length(vU * vec2(1., 1.25)), k = smoothstep(d * .38, d * .38 + .38, vF); gl_FragColor = vec4(mix(vec3(1., .985, .66), vec3(1., .95, .78), vF) * k, k); return; }
   float d = length(vU); if (d > 1. || vF < .002) discard; vec3 c; float a;
   if (vR > 4.5) {                                                                  // un fruit : une boule ronde, éclairée par le soleil du jeu
     vec3 v = normalize(cameraPosition - vP), x = normalize(cross(vec3(0., 1., 0.), v)), n = normalize(x * vU.x + cross(v, x) * vU.y + v * sqrt(max(0., 1. - d * d))); vec3 b = mix(vec3(.50, .085, .035), vec3(.62, .30, .055), clamp(vD * .75 + vU.y * .3, 0., 1.)); b *= 1. - .75 * smoothstep(.20, .05, length(vU - vec2(0., .78)));

@@ -131,6 +131,22 @@ Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`
 - Au village, les places sont dans `BETES` (`tools/grand-jeu/village-batiments/ecurie.mjs`).
 - En marche et au trot, la pince ne glisse pas (moins de 0,1 cm sur tout l'appui).
 
+## Les ombres du brouillard : cerf, chien de berger, personne voûtée
+
+Trois formes pour la vague, dessinées pour être vues en noir, puis en couleurs quand la lumière les rend. Aperçu : `apercu/ombres.webp`.
+
+| | En couleurs | Triangles | Pour la foule | Triangles | Pas (`l`, un cycle de `marche`) |
+|---|---|---|---|---|---|
+| Cerf | `cerf.glb` 258 Ko, `cerf.png` | 2 868 | `cerf-ombre.glb` 136 Ko | 766 | 2,40 m en 2,0 s |
+| Chien | `chien.glb` 250 Ko, `chien.png` | 2 724 | `chien-ombre.glb` 125 Ko | 724 | 1,36 m en 1,2 s |
+| Personne voûtée | `voutee.glb` 292 Ko, `voutee.png` | 3 936, plus le bâton | `voutee-ombre.glb` 108 Ko | 765 | 1,03 m en 0,85 s |
+
+- Gestes, les mêmes noms partout : `debout` (5, 4 et 4,4 s, en boucle), `marche` (en boucle, sur place), `leve` (2,4 s, sans boucle : elle lève la tête vers la lumière et y reste).
+- Les fichiers `-ombre` n'ont pas d'image : une matière unie suffit. Mêmes os et mêmes gestes que les grands, on passe donc de l'un à l'autre sans saut.
+- La marche peut se ralentir : le pied ne glisse pas tant que la vitesse au sol suit `l` divisé par la durée jouée. Pour une marche hésitante, la personne voûtée va bien à 1,4 s le cycle.
+- Refaire : `ombres_village.py cerf` ou `chien` ; la personne voûtée passe par `gens_neufs.py`, `gens_cousus.py coudre`, puis `habitants_village.py cuire` et `gestes`.
+- Source : le cerf et le chien sont calculés par le code de ce dépôt. Le corps de la personne voûtée vient de MakeHuman / MPFB2, licence CC0 1.0 ; ses habits et ses gestes, du code. Outil : Blender (`bpy`).
+
 ## L'aventurier du joueur
 
 Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (large, cheveux courts, 1,79 m), cousues par `gens_neufs.py` comme les autres habitants. Elles ont tous les gestes communs. Chaque `.glb` porte trois maillages sur le même squelette.

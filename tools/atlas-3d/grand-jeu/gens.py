@@ -394,6 +394,9 @@ def en_bas(s, o):
         e = E[sous[E].all(1)]
         _, lot = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(V), len(V))), False)
         k = np.flatnonzero(sous & (np.abs(V[:, 0] - T_['spine04'][0]) < .04))
+        if not len(k):                                                         # un corsage court, sans manche : tout ce qui est sous l'aisselle est le tronc
+            sous = tronc = V[:, 2] < haut - .15
+            break
         tronc = lot == np.bincount(lot[k]).argmax()
         if (loin[tronc] < .045).sum() < max(1, .0006 * len(V)) or (creux < .151 and not (loin[sous] < .045).any()):
             break

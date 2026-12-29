@@ -163,6 +163,9 @@ def ecrire(nom, site, m, trou=None, suite=''):
     trou : (x, y, z, rayon) dans le monde. Ce qu'un toit percé laisserait voir est gardé."""
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
     ao = W.occlusion([W.sol(), m]); V, K = np.asarray(m.V, float), []; C = [V[f].mean(0) for f in m.F]; ruine = max(m.O) == 0
+    if getattr(m, 'franc', None):                                                  # un mur derrière ses colombages : un sommet caché par un bois noircissait tout le panneau
+        cle, brut = lambda p: tuple(np.round(np.float32(p), 3)), ao; clair = {cle(m.V[i]): q for i, q in m.franc.items()}
+        def ao(Pn, Nn): return np.maximum(brut(Pn, Nn), np.array([clair.get(cle(p), 0) for p in Pn], np.float32))
     perce = lambda i: trou and m.m[i] not in ('mur', 'roche') and np.linalg.norm(C[i] - trou[:3]) < trou[3] * 1.7
     X = [i for i in range(len(m.F)) if m.O[m.F[i][0]] == 0 and not perce(i)] if ruine or nom[-1] in '23' else []; arbre = BVHTree.FromPolygons([tuple(v) for v in m.V], [m.F[i] for i in X]) if X else None; D = [Vector(d) for d in YEUX]
     def vue(i, n):

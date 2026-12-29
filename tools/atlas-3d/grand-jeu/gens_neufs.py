@@ -480,6 +480,50 @@ def aventurier_2():
     aventurier(2)
 
 
+# ------------------------------------------------------------------ la personne voûtée qui sort du brouillard
+def corps_voutee():
+    """Très âgée, menue, un visage creusé et doux, un peu perdu."""
+    t = [('head/head-oval', .5), ('eyes/l-eye-bag-incr', .5), ('eyes/r-eye-bag-incr', .5), ('nose/nose-point-down', .20), ('eyes/l-eye-height2-incr', .45), ('eyes/r-eye-height2-incr', .45), ('mouth/mouth-angles-up', .5), (I.U + 'mouth-corner-puller', .42), (I.U + 'eyebrows-left-inner-up', .38), (I.U + 'eyebrows-right-inner-up', .34)]
+    return C.charger(sexe='female', muscle=.40, poids=.42, vieux=.92, taille=.44, origines={'caucasian': .70, 'asian': .30}, plus=I.existe(t))
+
+
+def vetir_voutee():
+    s = vetu(corps_voutee(), 8, (.36, .215, .150), (.080, .064, .048), (.40, .36, .28), 1.80, -.035, .30)
+    robe(s, (.098, .060, .040), lambda c: c.T['foot.L'][2] + .10)
+    G.tombe(s)
+    poser_robe(s)
+    G.epaissir(s.jupe, .0022)
+    s.ourlet(s.jupe, .0022)
+    return s
+
+
+def voutee():
+    """Une longue cape de laine bleu nuit, usée, la capuche relevée sur des cheveux blancs."""
+    import equipement as Q
+    from voyageurs import cheveux_dos
+    s = G.cousu('voutee', vetir_voutee)
+    G.cuirs_(s)
+    ceinture_etoffe(s, (.060, .044, .034))
+    g = s.gil.copy()
+    g.data = s.gil.data.copy()
+    bpy.context.scene.collection.objects.link(g)
+    P.fige(g)
+    j = s.jupe.copy()                                                          # la cape tombe aussi sur la jupe
+    j.data = s.jupe.data.copy()
+    bpy.context.scene.collection.objects.link(j)
+    P.fige(j)
+    Q.cape(s, .88, [g, j], graine=11, evase=.34, vent=(.06, .30, 0), force=3, ouvert=40, ouvert_bas=52)
+    s.cape.data.materials[0].node_tree.nodes['couleur'].outputs[0].default_value = (.040, .062, .105, 1)
+    P.chausser(s)
+    Q.matieres(s)
+    Q.finir_cape(s)
+    Q.fermail(s)
+    ton = (.58, .56, .53)
+    cheveux_dos(s, ton, 40000, .026, 0, .9)
+    G.visage(s, ton, s.c.T['head'] + [.2, -4, -.05], 1.2)
+    G.finir(s, 'voutee')
+
+
 if __name__ == '__main__':
     t = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)

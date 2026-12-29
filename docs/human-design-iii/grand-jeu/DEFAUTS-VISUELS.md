@@ -159,6 +159,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Aventurier plâtré : rendu du Profil | plaque de peau sans cheveux derrière l'oreille, doigts dans le bois, ceinture à travers le bras | repris | un petit pli déchiré au poignet droit, de tout près | 524d86b1f |
 | Aventurier plâtré : dans le jeu | manche et avant-bras droits près de la béquille, assis | à revoir | lisible de loin, brouillon de près | 524d86b1f |
 | Aventurier du joueur : peau | main et pieds de la première silhouette plus foncés que le visage (vu par la session de suivi) | à faire | avec le masque de peau et de cheveux, un regard plus doux | |
-| Arbre à souvenirs | aucun arbre avant ; écorce grosse pendant la plongée, creux timide de jour | retouché | le feuillage est fait de cartes, visibles de tout près ; une arête droite se voit dans la lumière du creux, juste avant que l'or couvre tout | 80d0da8ef |
-| Cerf du brouillard | dans le jeu : facettes, jambes en pointe, pas de sabots | premier rendu | le ventre montre ses facettes de tout près | |
-| Chien de berger du brouillard | dans le jeu : un jouet | premier rendu | les mèches du poitrail se lisent comme des triangles de tout près | |
+| Arbre à souvenirs | aucun arbre avant ; écorce grosse pendant la plongée, creux timide de jour | retouché | le feuillage est fait de cartes, visibles de tout près ; une bosse d'écorce garde une arête nette près du creux pendant la plongée | 80d0da8ef |
+| Cerf du brouillard | dans le jeu : facettes, jambes en pointe, pas de sabots | premier rendu | le ventre montre ses facettes de tout près | 0b299abf9 |
+| Chien de berger du brouillard | dans le jeu : un jouet | premier rendu | les mèches du poitrail se lisent comme des triangles de tout près | 0b299abf9 |
+| Personne voûtée du brouillard | dans le jeu : un cône | premier rendu | regard terne de près, bord de cape déchiqueté, un pli fin sur la joue | |

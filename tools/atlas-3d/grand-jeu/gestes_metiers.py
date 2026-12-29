@@ -17,7 +17,7 @@ uni = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 doux = lambda q: (q := min(1., max(0., q))) * q * (3 - 2 * q)
 V = lambda x, y, z: np.array([x, -z, y], float)                                # du jeu vers Blender
 MONDE, FIN, TOUCHE, B = {}, {}, {}, None                                                 # l'échelle et le sol ; le squelette du jeu ; le module habitants_village
-NEUFS = ('ruben', 'solene', 'basile', 'thais', 'cyprien', 'maia', 'nine', 'aventurier_1', 'aventurier_2')
+NEUFS = ('ruben', 'solene', 'basile', 'thais', 'cyprien', 'maia', 'nine', 'aventurier_1', 'aventurier_2', 'voutee')
 
 
 def preparer(module, v, LB, TB):
