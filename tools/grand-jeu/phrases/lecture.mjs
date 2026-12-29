@@ -2,6 +2,7 @@
 // et LANGUES.md : les mêmes en français, en anglais et en allemand, habitant par habitant, pour la relecture.
 //   node tools/grand-jeu/phrases/lecture.mjs            → récrit les deux fichiers
 //   node tools/grand-jeu/phrases/lecture.mjs --verifier → échoue si l'un n'est plus à jour
+import { pageVillage } from "./lecture-village.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { SITUATIONS } from "./situations.mjs";
@@ -9,7 +10,7 @@ import { VOIX, COMMUN } from "./voix/index.mjs";
 import { lire, remplir, traduire } from "./choisir.mjs";
 import { LANGUES } from "./langues/index.mjs";
 
-const FICHIERS = { "PHRASES.md": () => page(), "LANGUES.md": () => pageLangues() };
+const FICHIERS = { "PHRASES.md": () => page(), "LANGUES.md": () => pageLangues(), "LANGUES-VILLAGE.md": () => pageVillage() };
 const chemin = (nom) => fileURLToPath(new URL(nom, import.meta.url));
 export const EXEMPLE = { quand: "la semaine dernière", deQuand: "de la semaine dernière", km: "12,5", metres: "1 500", denivele: "420", minutes: "12", duree: "1 h 45", heure: "5 h 40" };
 const PAR_SITUATION = { tard: { heure: "22 h 15" }, "tres-longue": { duree: "3 h 20" }, "compte-rond": { km: "15" }, "grand-denivele": { denivele: "1 240" }, "longue-velo": { km: "84" }, "longue-duree": { duree: "50 minutes" } };

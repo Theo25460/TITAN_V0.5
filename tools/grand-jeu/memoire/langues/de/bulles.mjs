@@ -37,7 +37,8 @@ export const RECORD = {
   "plus-lourd": ["{valeur} gehoben", "Dein bis dahin schwerstes Gewicht."],
 };
 export const COMPTE = ["{n} Einheit", "Vor dieser gab es schon {avant}."];
-export const CUMUL = { pied: ["{valeur} zu Fuß", "Gelaufen und gegangen, alles zusammengezählt."], velo: ["{valeur} mit dem Rad", "Alle deine Touren, zusammengezählt."], natation: ["{valeur} im Wasser", "Alle deine Bahnen, zusammengezählt."] };
+export const TON_RECORD = "{nom}, dein Rekord";
+export const CUMUL = { pied: ["Insgesamt {valeur} zu Fuß", "Gelaufen und gegangen, alles zusammengezählt."], velo: ["Insgesamt {valeur} mit dem Rad", "Alle deine Touren, zusammengezählt."], natation: ["Insgesamt {valeur} geschwommen", "Alle deine Bahnen, zusammengezählt."] };
 export const AUSSI = "Am selben Tag: {liste}.";
 
 export const ORDINAL = (n) => `${enChiffres(n)}.`;
@@ -47,7 +48,7 @@ export const palier = (m) => (m < 60 ? `${m} Minuten` : m % 60 ? `${Math.floor(m
 export const montee = (m) => `${enChiffres(m, 0)} Höhenmeter`;
 export const series = (n) => `${n} ${n > 1 ? "Sätze" : "Satz"}`;
 /** « erster Lauf », mais « 5 km unter 30 Minuten », « Halbmarathon ». */
-export const petit = (t) => t.replace(/^Erste[rs]?(?= )/, (x) => x.toLowerCase());
+export const petit = (t) => t.replace(/^(?:Erste[rs]?|Insgesamt)(?= )/, (x) => x.toLowerCase());
 export const sport = (nom) => ({ sport: nom });
 
 export const ECRAN = {

@@ -39,7 +39,9 @@ export const RECORD = {
   "plus-lourd": ["{valeur} soulevés", "Ta plus grosse charge jusque-là."],
 };
 export const COMPTE = ["{n} séance", "Il y en a eu {avant} avant celle-ci."];
-export const CUMUL = { pied: ["{valeur} à pied", "En courant et en marchant, tout mis bout à bout."], velo: ["{valeur} à vélo", "Toutes tes sorties, mises bout à bout."], natation: ["{valeur} à la nage", "Toutes tes longueurs, mises bout à bout."] };
+/** La plus longue sortie à ce jour, et elle seule. */
+export const TON_RECORD = "{nom}, ton record";
+export const CUMUL = { pied: ["{valeur} à pied en tout", "En courant et en marchant, tout mis bout à bout."], velo: ["{valeur} à vélo en tout", "Toutes tes sorties, mises bout à bout."], natation: ["{valeur} nagés en tout", "Toutes tes longueurs, mises bout à bout."] };
 export const AUSSI = "Ce jour-là aussi : {liste}.";
 
 /* ---------- ce qui s'accorde ---------- */

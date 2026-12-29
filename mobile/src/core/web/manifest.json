@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "7f3af77d7e65ff109c2d79070b43e9873fd67e52",
+  "sha": "17de2b9d63ec1315503c47c955c0c69a283e22b8",
   "files": {
     "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -117,8 +117,8 @@
     "village-moteur.js": "b709607134fd92b4fc3eea9e6b40d25cb1ef65144446a40ccb30a1328e65ea86",
     "village-vie.js": "caf0235e231c2744d3552abe357ab7c0cb2fad2892735182defea0fedffa7e07",
     "village-phrases.js": "1f439f8cc1537559a3a4423fa247345603e76811afe5c972b0a1349b2552564d",
-    "village-souvenirs.js": "70c9380dbd686a1d4278cf1dc1eb25d55fc906891c51b3a927d7c4e858352429",
-    "village-souvenirs-langues.js": "75aa9a024a88fb442a4d5b16d7a4f1ada4777c0b38a503d465d83b45f0b83560",
+    "village-souvenirs.js": "8d26323b5ce76aba7079b4ffaf865df637c4f4b6f03b36c7333be9afc49b015b",
+    "village-souvenirs-langues.js": "576f48507b44c0f8540e7fb72698f36b40e51246359c6423749da41250f3f974",
     "village-partie.js": "81c792efcae1bbca2e1b3e7b3aa84645445d36d761f9fb4f1961ca7e0b3dad8c",
     "village-liste.js": "d47acb10bae7ce16a5759763d08db788a31cb8c557796b16718025c3474bb385",
     "village-messages.js": "990d0b129de2ec5040f8e95f8cb9f66448a2c76aceeb566ec06dc59e918fb5d0",

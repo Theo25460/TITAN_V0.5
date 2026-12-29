@@ -66,7 +66,7 @@ de TITAN ne garde pas ses kilomètres avec la séance : seul son temps total com
 
 **Une séance, une bulle.** La première fois donne le nom, le reste se lit dedans. Pas de bulle pour une pause, un retour, une vague d'ombres.
 Le masquage est une liste d'identifiants que l'appelant garde ; l'essai ne garde rien. Textes : `textes-bulles.mjs`, `langues/en/bulles.mjs`,
-`langues/de/bulles.mjs`. La page d'essai entre par le vrai arbre, filmé dans le jeu
+`langues/de/bulles.mjs`. Un total le dit (« 25 km nagés en tout »), une séance reste courte, et « ton record » ne se dit que s'il l'est encore. La page d'essai entre par le vrai arbre, filmé dans le jeu
 (`village-essai.mp4`, `village-essai-large.mp4` : la plongée puis le retour ; à refaire si l'arbre change).
 
 **Prêt à brancher (29/12/2026)** : `js/core/village-souvenirs.js`, `js/core/village-souvenirs-langues.js` et `arbre/emballer.mjs`. Rien ne les charge encore.
@@ -94,5 +94,7 @@ Le site connecté est en français seulement. L'application parle français, ang
 
 Le vrai arbre est prêt (`claude/finition-visuelle`, `80d0da8ef`, `village-batiments/arbre.mjs`) : sa caméra entre elle-même dans le creux et finit sur une lumière unie,
 rgb(255, 242, 199). `ouvrirArbre` commence et finit sur cette couleur (`LUMIERE`).
-Les noms des événements des vagues sont fixés par l'installation : `journal.mjs` peut suivre (`regarder` avec `choses`, `crans`, `grande`, `premiere` ; `annonce`,
-`poser`, `retirer` ; `batir` avec `etape`, `sur`, `fini` ; `reprendre`, dont on ne dit jamais la raison ; `defendre` a disparu).
+Les noms des événements suivent l'installation (`regarder` avec `choses`, `crans`, `grande`, `premiere` ; `annonce`, `poser`, `retirer` ; `batir` avec `etape`, `sur`, `fini` ;
+`reprendre`, dont on ne dit jamais la raison).
+
+Les vagues, le repos, les chantiers, les petites choses et les phrases du jeu, en anglais et en allemand : `../phrases/langues/village/`.

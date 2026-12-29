@@ -60,10 +60,22 @@ TITAN récompense la régularité, jamais le surentraînement. Deux séances le 
 Le ton : une ou deux phrases courtes, parfois un mot de plus (« Séance faite. Bon. C'est du solide. »), 90 signes au plus. On tutoie sans
 donner de genre à la personne qui joue, ni à Sacha.
 
+## Le reste du village, en anglais et en allemand
+
+`langues/village/` : les vagues, le repos, les chantiers et les réparations (`progression.mjs`), les 191 petites choses (`surprises.mjs`) et les phrases du
+jeu (`jeu.mjs`). Côte à côte avec le français : [LANGUES-VILLAGE.md](LANGUES-VILLAGE.md). Le français reste dans `progression/`, `economie/` et `village/jeu/`.
+
+- `progression` : les mêmes fonctions, avec les mêmes arguments, que `progression/phrases.mjs` et `economie/phrases.mjs`. Les nombres viennent des règles (`calcul.mjs`).
+- `surprise(prise)` : le texte d'une petite chose déjà choisie par `surprises()`. Changer de langue relit la même, avec les mêmes personnes.
+- `jeu` : les mêmes noms que `village/jeu/textes.mjs` de `claude/vrai-jeu` (référence `83a967bea`), sans les prix. L'essai ne compare la vague et les réparations avec le français
+  qu'une fois ces textes réunis ici. L'application a déjà ses propres libellés d'écran (`mobile/src/i18n/messages/village.ts`) et une partie des phrases du jeu
+  (`tools/village/langues-jeu.mjs`) : mêmes mots ici.
+- Le repos ne dit jamais sa raison. Une petite chose tirée au sort ne donne pas de genre à la personne.
+
 ## Vérifier
 
 ```
-node tools/grand-jeu/phrases/lecture.mjs                      # récrit PHRASES.md et LANGUES.md
-node --test tests/grand-jeu-phrases*.test.mjs                 # quelques secondes
+node tools/grand-jeu/phrases/lecture.mjs                      # récrit PHRASES.md, LANGUES.md et LANGUES-VILLAGE.md
+node --test tests/grand-jeu-phrases*.test.mjs tests/grand-jeu-village-langues.test.mjs   # quelques secondes
 JOURNAUX=30000 node --test tests/grand-jeu-phrases.test.mjs   # plus de journaux tirés au sort, une minute
 ```
