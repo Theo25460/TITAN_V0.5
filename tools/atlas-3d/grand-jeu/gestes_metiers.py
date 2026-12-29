@@ -712,6 +712,25 @@ def caresser(c, t, al, qui=''):
     return toucher(c, p, 'R', qui, (x, dos + .055 * leve, .42), (.75, -.10, .65), (0, -1, 0), (-1, -.1, -.4), B.G.LIBRE * (.9 + .5 * leve), 3)
 
 
+CHEVAL = (-.10, .725)                                                         # où le cheval est posé dans son repère, tourné de +90 degrés ; son flanc est à .305 du milieu
+
+
+def brosser(c, t, al, qui=''):
+    """Il brosse le cheval, de l'épaule vers le flanc, dans le sens du poil : un passage haut, un passage bas. L'autre main reste posée sur le garrot : le cheval sait où il est."""
+    u, bas = (t * 2) % 1, t >= .5
+    tire = u < .64
+    q = doux(u / .64) if tire else 1 - doux((u - .64) / .36)
+    leve = 0. if tire else math.sin(math.pi * (u - .64) / .36)
+    h = (1.00 if bas else 1.15) - .05 * q if tire else np.interp(doux((u - .64) / .36), (0, 1), (.95, 1.15) if bas else (1.10, 1.00))
+    x = .20 - .44 * q
+    z = CHEVAL[1] - np.interp(h, (.95, 1.05, 1.15), (.322, .315, .298)) - .040 - .075 * leve
+    p = corps(c, qui, dos=9 + 5 * (1.15 - h) / .2, tete=12, tourne=2 - 15 * (q - .4), glisse=.015 - .035 * q, avance=-.03, bas=.02 + .03 * (1.15 - h) / .2, ecart=.17, pas=.12, bassin=5)
+    p['paume.L'], p['doigts.L'], p['coude.L'] = (uni(V(-.10, .75, .55)), uni(V(-.05, -.25, 1))), B.G.LIBRE * .6, V(.9, -1, -.3)
+    vers_le_point(c, p, 'L', qui, metre(qui, (.33, 1.235, CHEVAL[1] - .275)), lambda L, T: T[main_('L')] + L[main_('L')] @ FIN[qui]['off']['L'])
+    p['paume.R'], p['doigts.R'], p['coude.R'] = (uni(V(.62, .70, .12)), uni(V(0, -.06, 1))), B.G.LIBRE * 1.1, V(-1, -.7, -.4)
+    return vers_le_point(c, p, 'R', qui, metre(qui, (x, h, z)), lambda L, T: T[main_('R')] + L[main_('R')] @ FIN[qui]['off']['R'])
+
+
 # ------------------------------------------------------------------ l'outil qui les fait reconnaître
 def charge(c, p, t, qui, va):
     e = math.sin(TAU * t)
@@ -754,7 +773,8 @@ def outil_marche(c, t, al, qui=''):
 
 
 COMMUNS = dict(ciel=(ciel, 5.0), ciel_assis=(ciel_assis, 5.0))
-METIERS = dict(ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer=(chauffer, 4.6), entailler=(entailler, 3.6)),
+METIERS = dict(joren=dict(brosser=(brosser, 2.8)),
+               ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer=(chauffer, 4.6), entailler=(entailler, 3.6)),
                solene=dict(piler=(piler, 2.8), verser=(verser, 5.0), cueillir=(cueillir, 3.6), bander=(bander, 2.4)),
                basile=dict(tonneau=(tonneau, 6.4), remuer=(remuer, 4.0), essuyer=(essuyer, 2.6), trancher=(trancher, 3.4)),
                thais=dict(forger=(forger, 1.4), tremper=(tremper, 5.0), limer=(limer, 3.0), attiser=(attiser, 4.0)),
@@ -766,5 +786,7 @@ METIERS = dict(ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer
 def liste(qui):
     r = dict(COMMUNS)
     if qui in METIERS:
-        r.update(METIERS[qui], outil=(outil, 3.6 if qui != 'maia' else 4.0), outil_marche=(outil_marche, 1.0))
+        r.update(METIERS[qui])
+    if qui in METIERS and qui != 'joren':
+        r.update(outil=(outil, 3.6 if qui != 'maia' else 4.0), outil_marche=(outil_marche, 1.0))
     return r

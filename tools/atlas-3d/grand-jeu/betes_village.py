@@ -144,10 +144,10 @@ class Champ:
             d = d * (1 - h) + e * h - k * h * (1 - h)
         return d
 
-    def peau(s, pas):
+    def peau(s, pas, marge=.02):
         from skimage.measure import marching_cubes
-        lo = np.min([np.minimum(f['a'] - f['ra'], f['b'] - f['rb']) if f['t'] == 'c' else f['c'] - f['r'].max() for f in s.f], 0) - .02
-        hi = np.max([np.maximum(f['a'] + f['ra'], f['b'] + f['rb']) if f['t'] == 'c' else f['c'] + f['r'].max() for f in s.f], 0) + .02
+        lo = np.min([np.minimum(f['a'] - f['ra'], f['b'] - f['rb']) if f['t'] == 'c' else f['c'] - f['r'].max() for f in s.f], 0) - marge
+        hi = np.max([np.maximum(f['a'] + f['ra'], f['b'] + f['rb']) if f['t'] == 'c' else f['c'] + f['r'].max() for f in s.f], 0) + marge
         ax = [np.arange(l, h, pas) for l, h in zip(lo, hi)]
         D = np.empty([len(a) for a in ax], np.float32)
         Y, Z = np.meshgrid(ax[1], ax[2], indexing='ij')
@@ -650,6 +650,7 @@ class Corps:
         r, p = np.array(b['queue'][1]), b['queue'][2]
         s.rq = np.interp((.38, .58, .78, .90, 1.), np.linspace(0, 1, len(r)), r) * .85 + p * .20 + b['queue_sol']      # la hauteur de la queue posée au sol, os par os
         s.J, s.ix = J, IX
+        s.pend, s.rentre = b.get('pend'), np.array(b.get('rentre', U(np.array([-.55, .82, -.10])) * .017))      # pend : la queue tombe (le cheval) ; rentre : où l'œil se cache quand il se ferme
         s.j = {n: J[i] for n, i in IX.items()}
         l = lambda a, b: float(np.linalg.norm(s.j[a] - s.j[b]))
         s.lg = {c: {'av': [l(f'{a}_{c}', f'{b}_{c}') for a, b in zip(AVANT, AVANT[1:])], 'ar': [l(f'{a}_{c}', f'{b}_{c}') for a, b in zip(ARRIERE, ARRIERE[1:])]} for c in 'LR'}
@@ -664,7 +665,7 @@ class Corps:
         Rq = Rz(p['hips_tourne']) @ Rx(-p['hips_leve'] * w) @ Ry(p['hips_penche'] * w)      # queue_sol = 1 : la queue suit le sol, pas la croupe
         T['hips'] = j['hips'] + [p['x'], p['y'], p['z']]
         for a, b in zip(AXE, AXE[1:]):
-            T[b] = T[a] + R[a] @ (j[b] - j[a])
+            T[b] = T[a] + R[a] @ (j[b] - j[a]) * (1 + (p.get('cou', 0.) if b in ('neck_2', 'head') else 0.))
             if b == 'spine_2':
                 T[b] = T[b] + R[a] @ [0, 0, p['souffle']]
             R[b] = Rz(p[f'{b}_tourne']) @ R[a] @ Rx(-p[f'{b}_leve']) @ Ry(p[f'{b}_penche'])      # on tourne autour de la verticale : le corps s'enroule à plat
@@ -672,6 +673,9 @@ class Corps:
         for i, n in enumerate(QUEUE):
             T[n] = T[q] + R[q] @ (j[n] - j[q])
             R[n] = Rz(-p[f'{n}_tourne']) @ (Rq if q == 'hips' else R[q]) @ Rx(p[f'{n}_leve'])
+            if s.pend:                                                         # elle balance de côté et se lève en arrière
+                R[n], q = R[q] @ Ry(-p[f'{n}_tourne']) @ Rx(p[f'{n}_leve']), n
+                continue
             v = (j[QUEUE[i + 1]] if i < 4 else j[n] * 2 - j[QUEUE[3]]) - j[n]
             sol = s.rq[i]
             if (T[n] + R[n] @ v)[2] < sol:                                     # la queue ne passe jamais sous le sol : elle s'y couche
@@ -685,7 +689,7 @@ class Corps:
             T[f'ear_{c}'] = T['head'] + R['head'] @ (j[f'ear_{c}'] - j['head'])
             R[f'ear_{c}'] = R['head'] @ Rz(g * p[f'oreille_{c}_tourne']) @ Rx(-p[f'oreille_{c}'])
             o = j[f'eye_{c}'] - j['head']
-            T[f'eye_{c}'] = T['head'] + R['head'] @ (o + U(np.array([-g * .55, .82, -.10])) * .017 * np.clip(p['yeux'], 0, 1))
+            T[f'eye_{c}'] = T['head'] + R['head'] @ (o + s.rentre * [g, 1, 1] * np.clip(p['yeux'], 0, 1))
             R[f'eye_{c}'] = R['head']
             for ch, noms, corps_, sens in (('av', AVANT, 'chest', 1.), ('ar', ARRIERE, 'hips', -1.)):
                 l = s.lg[c][ch]

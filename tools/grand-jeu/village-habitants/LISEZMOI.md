@@ -98,3 +98,24 @@ Un seul squelette de 33 os pour les deux, mêmes noms de gestes, 5 894 et 5 774 
 - `assoir` et `coucher` se jouent à l'envers pour se relever.
 - `caresse` et le `caresser` de Nine partent au même instant. La bête est posée à x = 0,07 et z = 0,42 dans le repère de Nine, tournée de +90 degrés : la main suit le dos, du cou vers la queue.
 - Un seul renard et un seul chat dans le village. Ils arrivent après l'attaque, avec Nine.
+
+## Le cheval
+
+Le même squelette de 33 os que le renard et le chat, un seul corps de 5 614 triangles et deux robes de 512 : `cheval.glb`, avec `cheval-bai.png` ou `cheval-gris.png`. Garrot à 1,43 m. 0,59 Mo avant compression. Il part de `cheval.py` (branche `claude/grand-jeu-batiments`). Tout est calculé, sans modèle ni image extérieurs. Fait par `cheval_village.py`, dans `tools/atlas-3d/grand-jeu`.
+
+| Geste | Durée | Vitesse au sol |
+|---|---|---|
+| `debout` | 8 s | |
+| `brouter`, le nez dans l'herbe | 7 s | |
+| `manger`, le nez à 0,59 m, à 1,33 m devant lui : une auge | 6 s | |
+| `porte`, la tête par-dessus la demi-porte | 9 s | |
+| `marche` | 1,12 s | 1,204 m/s |
+| `trot` | 0,70 s | 3,121 m/s |
+| `brosse`, on le brosse | 5,6 s | |
+| `dort`, debout, un pied au repos | 8 s | |
+
+- Tous les gestes bouclent. Entre deux, un fondu de 0,4 s suffit.
+- `brosse` se joue avec le `brosser` de Joren (2,8 s, deux fois par boucle), au même instant. Le cheval est posé à x = -0,10 et z = 0,725 dans le repère de Joren, tourné de +90 degrés.
+- `PORTE.cheval.charge` : le bât, un tapis, deux paniers et une couverture roulée, pour partir en expédition. Il suit l'os `spine_2`.
+- Au village, les places sont dans `CHEVAUX` (`tools/grand-jeu/village-batiments/ecurie.mjs`).
+- En marche et au trot, la pince ne glisse pas (moins de 0,1 cm sur tout l'appui).
