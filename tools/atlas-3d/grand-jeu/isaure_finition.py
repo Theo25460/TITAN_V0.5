@@ -12,6 +12,9 @@ CAPE, GILET, TEE, PANTALON, CEINTURE = range(5)
 i_ = TR.NOMS.index
 
 
+unit = lambda v: v / np.linalg.norm(v)
+
+
 def pieces(d):
     return np.r_[0, np.cumsum(np.diff(d['corps_I']) < 0)]
 
@@ -292,7 +295,7 @@ def defroisser(d, c, nor, ao):
     from PIL import Image, ImageDraw
     P, F, U = pieces(d), d['corps_F'], d['corps_U']
     n = len(c)
-    for piece, seuil, bas in ((PANTALON, .80, .72), (GILET, .62, .72)):
+    for piece, seuil, bas in ((PANTALON, .80, .72), (GILET, .92, .90)):
         im = Image.new('L', (n, n), 0)
         dr = ImageDraw.Draw(im)
         for f in F[(P[F] == piece).all(1)]:
@@ -305,6 +308,7 @@ def defroisser(d, c, nor, ao):
         c[m] *= gain[m][:, None]
         ao[m] = np.maximum(ao[m], bas)
         e = np.clip((gaussian_filter(np.abs(nor[..., :2] - .5).sum(2) * m, n / 256) - .16) / .10, 0, 1)[..., None] * m[..., None]
+        e = np.maximum(e, (piece == GILET) * m[..., None] * 1.)
         nor[:] = nor * (1 - e * .75) + np.array([.5, .5, 1]) * e * .75
 
 
@@ -328,6 +332,123 @@ def carre_libre(d, piece, w, h, n=512):
     E = np.where(R >= R.max() - .5, E, 1e9)
     y, x = np.unravel_index(E.argmin(), E.shape)
     return (x / n, 1 - (y + b) / n, w, h), float(R.max() / a / b)
+
+
+def tomber(d):
+    """Le gilet et la chemise tombent droit de la poitrine à la ceinture : une laine épaisse ne moule pas."""
+    from scipy.interpolate import griddata
+    P, V = pieces(d), d['corps_V']
+    N = TR.normales(V, d['corps_F'])
+    zc = V[P == CEINTURE][:, 2].mean()
+    tronc = np.isin(P, (GILET, TEE)) & (np.abs(V[:, 0]) < .19) & (V[:, 1] > -.24) & (V[:, 2] > zc - .10) & (V[:, 2] < 1.06)
+    bras = d['corps_W'][:, [i for i, k in enumerate(TR.NOMS) if k.startswith(('upper_arm', 'forearm', 'hand'))]].sum(1)
+    tronc &= bras < .4
+    x, z = np.arange(-.17, .171, .01), np.arange(zc - .02, 1.021, .01)
+    face = V[tronc & (P == GILET) | tronc & (P == TEE) & (np.abs(V[:, 0]) < .06)]
+    Y = np.full((len(x), len(z)), np.nan)
+    for i, a in enumerate(x):
+        for j, b in enumerate(z):
+            k = (np.abs(face[:, 0] - a) < .016) & (np.abs(face[:, 2] - b) < .016)
+            if k.any():
+                Y[i, j] = face[k, 1].min()
+    ok = ~np.isnan(Y)
+    gx, gz = np.meshgrid(x, z, indexing='ij')
+    Y = griddata(np.c_[gx[ok], gz[ok]], Y[ok], (gx, gz), 'nearest')
+    M = gaussian_filter(Y, (2.4, 3.6), mode='nearest')                         # la forme sans ses bosses
+    for i in range(len(x)):                                                    # puis la droite tendue du haut de la poitrine à la taille
+        q = list(range(len(z)))
+        h = [0]
+        while h[-1] < q[-1]:
+            a = h[-1]
+            pente = [(M[i, b] - M[i, a]) / (b - a) for b in range(a + 1, len(z))]
+            h.append(a + 1 + int(np.argmin(pente)))
+        M[i] = M[i] * .25 + .75 * np.interp(q, h, M[i, h])
+    D = gaussian_filter(M - Y, (1.4, 1.4), mode='nearest') * lisse(zc - .02, zc + .05, z) * lisse(1.02, .97, z) * lisse(.17, .125, np.abs(x))[:, None]
+    from scipy.interpolate import RegularGridInterpolator
+    f = RegularGridInterpolator((x, z), np.clip(D, -.05, .025), bounds_error=False, fill_value=0)
+    k = tronc & (N[:, 1] < .1)
+    dy = f(V[k][:, [0, 2]]) * lisse(.05, -.03, V[k][:, 1]) * (1 - bras[k] / .4)
+    V[k, 1] += dy
+    _, inv = np.unique(np.round(d['corps_V'] * 1e5).astype(int), axis=0, return_inverse=True)      # les pointes de la toile s'arrondissent
+    inv = inv.ravel()
+    fg = inv[d['corps_F'][(P[d['corps_F']] == GILET).all(1)]]
+    E = np.concatenate([fg[:, [0, 1]], fg[:, [1, 2]], fg[:, [2, 0]]])
+    _, ie, ne = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True)
+    fixe = np.zeros(inv.max() + 1, bool)
+    fixe[E[ne[ie.ravel()] == 1].ravel()] = True
+    X = np.zeros((inv.max() + 1, 3)); X[inv] = V
+    E = np.concatenate([E, E[:, ::-1]])
+    nb = np.maximum(np.bincount(E[:, 0], minlength=len(X)), 1)[:, None]
+    for _ in range(4):
+        m = np.stack([np.bincount(E[:, 0], X[E[:, 1], q_], len(X)) for q_ in range(3)], 1) / nb
+        X = np.where(fixe[:, None], X, X * .45 + m * .55)
+    k = tronc & (P == GILET)
+    V[k] = X[inv[k]]
+    k = tronc & (P == TEE) & (N[:, 1] < .2)                                    # sous le gilet, la chemise recule
+    V[k, 1] += .010 * lisse(.045, .075, np.abs(V[k, 0])) * lisse(1.03, .99, V[k, 2])
+    print('gilet : la toile avance de', round(float(-dy.min()) * 1000), 'mm et rentre de', round(float(dy.max()) * 1000), 'mm', flush=True)
+
+
+def tisser(d, c, nor, ao):
+    """La trame de la laine et du lin, la patte de boutonnage, ses coutures, ses boutons de corne, et quelques plis."""
+    P, V, F, U = pieces(d), d['corps_V'], d['corps_F'], d['corps_U']
+    n = len(c)
+    g = np.random.default_rng(21)
+    bruit = lambda a, b=None: (lambda q: q / q.std())(gaussian_filter(g.normal(0, 1, (n, n)), (a, b or a), mode='wrap'))
+    yy, xx = np.mgrid[0:n, 0:n]
+    H = np.zeros((n, n))
+    gros, fin = bruit(16), bruit(1.1)
+    R = places(V, F[(P[F] == TEE).all(1)], U, n)
+    m = ~np.isnan(R[..., 0]) & (R[..., 1] < -.05) & (np.abs(R[..., 0]) < .06)
+    lin = np.median(c[m], 0)
+    m = ~np.isnan(places(V, F[(P[F] == P.max()).all(1)], U, n)[..., 0])        # le plastron neuf part d'un lin uni
+    c[m], nor[m] = lin, (.5, .5, 1)
+    ao[m] = .85
+    for piece in (TEE, P.max(), GILET, PANTALON):
+        R = places(V, F[(P[F] == piece).all(1)], U, n)
+        m = ~np.isnan(R[..., 0])
+        R = np.nan_to_num(R)
+        X, Y, Z = R[..., 0], R[..., 1], R[..., 2]
+        if piece in (TEE, P.max()):
+            trame = np.sin(xx * 2.1) * .5 + np.sin(yy * 2.1) * .5 + .7 * fin
+            h, t = trame * .00012, 1 + .030 * trame + .045 * gros
+            v = (Y < -.02) & (np.abs(X) < .10) & (Z > .62) & m
+            x = X - .004
+            # plis qui partent des boutons, et le tissu qui casse au-dessus de la ceinture
+            pli = np.sin(np.abs(x) * 95 + (Z - .8) * 26 + .8 * gros) * lisse(.015, .035, np.abs(x)) * lisse(.99, .93, Z)
+            h = h + v * pli * .0011
+            t = t * (1 + v * .085 * pli)
+            patte = v * (np.abs(x) < .017)
+            h = h + patte * .0011 * lisse(.017, .0155, np.abs(x))
+            bord = np.exp(-((np.abs(x) - .0172) / .0011) ** 2) * v
+            fil = np.exp(-((np.abs(x) - .0140) / .0007) ** 2) * v * (np.sin(Z * 1500) > -.2)
+            t = t * (1 - .42 * bord) * (1 - .30 * fil)
+            c[m] *= t[m][:, None]
+            for z in np.arange(.700, .985, .052):                              # boutons de corne, cousus de deux trous
+                e = np.hypot(x, Z - z)
+                k = v & (e < .0066)
+                o = v * np.exp(-((e - .0070) / .0016) ** 2)
+                c *= (1 - .55 * o)[..., None]
+                b = np.array([.115, .070, .036]) * (.75 + .45 * lisse(.0066, .0030, e) + .5 * np.exp(-((e - .0052) / .0007) ** 2) + .10 * gros)[..., None]
+                trou = (np.hypot(np.abs(x) - .0016, Z - z) < .0009)[..., None]
+                c[k] = (b * (1 - .8 * trou))[k]
+                h = np.where(k, .0020 + .0008 * np.exp(-((e - .0052) / .0008) ** 2), h)
+        elif piece == GILET:
+            chine = np.sin((xx + yy) * 1.05) * .6 + .9 * fin
+            h, t = chine * .00022 + .00030 * bruit(2.4), 1 + .14 * chine + .12 * gros + .10 * bruit(3)
+            c[m] *= np.clip(t, .45, 1.8)[m][:, None]
+        else:
+            h, t = fin * .00014, 1 + .06 * fin + .07 * gros
+            c[m] *= t[m][:, None]
+        pas = np.median(np.linalg.norm(np.diff(R, axis=1), axis=2)[m[:, 1:] & m[:, :-1]])
+        gy, gx = np.gradient(np.where(m, h, 0) / pas)
+        gx, gy = np.clip(gx, -.9, .9), np.clip(gy, -.9, .9)
+        k = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+        v = nor * 2 - 1
+        v = np.dstack([v[..., 0] - gx, v[..., 1] + gy, np.maximum(v[..., 2], .2)])
+        v /= np.linalg.norm(v, axis=2, keepdims=True)
+        nor[k] = (v * .5 + .5)[k]
+        print('trame', piece, 'un point de texture =', round(float(pas) * 1000, 2), 'mm', flush=True)
 
 
 def rayon(V, a, u, x, y, th, h, dh, q, defaut):
@@ -402,15 +523,16 @@ def coudre(d, LB, TB):
     y = np.cross(u, x)                                                         # y : vers l'arrière ; le devant est à -90 degrés
     lg = np.linalg.norm(b - a)
     fr = np.exp(-(((th + math.pi / 2 + math.pi) % TAU - math.pi) / .55) ** 2)  # 1 devant
-    z1 = lg * .42 - .012 * fr
+    z1 = lg * .52 - .010 * fr
     z0 = lg * .10 - .030 * fr
-    cou = np.stack([rayon(peau, a, u, x, y, th, h, .012, .9, .055) for h in (lg * .05, lg * .25, lg * .42)])
-    rb, rm, rh = cou[0], cou[1] + .0045 + .003 * fr, cou[2] + .0050 + .0065 * fr
+    cou = np.stack([rayon(peau, a, u, x, y, th, h, .012, .9, .055) for h in (lg * .05, lg * .28, lg * .50)])
+    rb, rm, rh = cou[0], cou[1] + .0045 + .003 * fr, cou[2] + .0034 + .0065 * fr
     base = np.maximum(rayon(tee, a, u, x, y, th, float(z0.mean()), .014, .6, .07), rb + .006)
     base = np.minimum(base, rb + .022)
     print('cou', rh.round(3)[::5], 'chemise', base.round(3)[::5], 'longueur', round(lg, 3))
     zc = lambda Q: np.interp((np.arctan2((Q - a) @ y, (Q - a) @ x)) % TAU, np.r_[th, TAU], np.r_[z0, z0[:1]])
-    AJ.append(bande(a, u, x, y, th, [(base + .0125, z0 - .020), (base + .0095, z0 - .004), (rm + .0085, (z0 + z1) / 2), (rh + .0070, z1), (rh + .0050, z1 + .0018), (rh + .0025, z1), (rh + .0008, z1 - .016)], lin, poids(None), d))
+    lg_col, z0_col = lg, z0
+    AJ.append(bande(a, u, x, y, th, [(base + .0135, z0 - .020), (base + .0095, z0 - .004), (rm + .0085, (z0 + z1) / 2), (rh + .0070, z1), (rh + .0050, z1 + .0018), (rh + .0025, z1), (rh + .0004, z1 - .010), (np.maximum(rh - .012, .02), z1 - .022)], lin, poids(None), d))
     z = (V[F].mean(1) - a) @ u
     oter |= ft & (z > zc(V[F].mean(1)) + .003) & (np.linalg.norm(np.cross(V[F].mean(1) - a, u), axis=1) < .13)
     s = np.flatnonzero((P == TEE) & (((V - a) @ u) > zc(V) - .014) & (np.linalg.norm(np.cross(V - a, u), axis=1) < .11))      # l'encolure passe sous le col
@@ -426,6 +548,8 @@ def coudre(d, LB, TB):
     R = np.linalg.norm(ra, axis=1)
     m = lisse(.010, -.012, h - zc(peau)) * (R < .20) * (d['tete_W'][:, [i_('hand_L'), i_('hand_R'), i_('forearm_twist_L'), i_('forearm_twist_R'), i_('forearm_L'), i_('forearm_R')]].sum(1) < .01)
     peau -= ra / np.maximum(R, 1e-6)[:, None] * (m * np.minimum(.012, R * .4))[:, None]
+    bas_ = (h < zc(d['tete_V']) - .012) & (R < .20) & (d['tete_W'][:, [i_(f'{q_}_{k}') for q_ in ('hand', 'forearm', 'forearm_twist') for k in 'LR']].sum(1) < .01) & (d['tete_V'][:, 2] > .8)
+    d['tete_F'] = d['tete_F'][~(bas_[d['tete_F']].sum(1) > 1)]                       # et ce qui est dessous ne sert à rien
     # les poignets
     for k in 'LR':
         av = [i_(f'forearm_{k}'), i_(f'forearm_twist_{k}')]
@@ -454,6 +578,60 @@ def coudre(d, LB, TB):
         but = np.interp(np.arctan2(q @ y, q @ x) % TAU, np.r_[th, TAU], np.r_[r0, r0[:1]]) + .0015
         V[s] = a + h[:, None] * u + ra / R[:, None] * np.minimum(R, but + .03 * lisse(lg * .79, lg * .74, h))[:, None]
         d.setdefault('bracelets', []).append((k, a, u, lg))
+    # l'encolure échancrée : un devant de chemise neuf, de la taille du plastron, dans un coin libre de la texture
+    from scipy.interpolate import griddata
+    from PIL import Image, ImageDraw
+    im = Image.new('L', (512, 512), 0)
+    dr = ImageDraw.Draw(im)
+    for q in d['corps_U'][F]:
+        dr.polygon([(a_ * 512, (1 - b_) * 512) for a_, b_ in q], fill=1, outline=1)
+    M = np.pad(np.asarray(im, float).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    for e_ in (1., .95, .9, .85, .8, .7, .6, .5):
+        a_, b_ = int(46 * e_), int(80 * e_)
+        R = M[b_:, a_:] - M[:-b_, a_:] - M[b_:, :-a_] + M[:-b_, :-a_]
+        if R.min() == 0:
+            break
+    yy, xx = np.unravel_index(R.argmin(), R.shape)
+    print('plastron : place libre', a_, 'sur', b_, 'recouvre', R.min())
+    s = (P == TEE) & (np.abs(V[:, 0]) < .13) & (V[:, 1] < -.03) & (V[:, 1] > -.24) & (V[:, 2] > .63) & (W[:, [i_(f'upper_arm_{k}') for k in 'LR']].sum(1) < .3)
+    cx, cz = np.linspace(-.12, .12, 25), np.linspace(.64, 1.05, 42)
+    av = np.array([[(lambda k: V[s][k, 1].min() if k.any() else np.nan)((np.abs(V[s][:, 0] - p_) < .012) & (np.abs(V[s][:, 2] - q_) < .012)) for q_ in cz] for p_ in cx])
+    ok = ~np.isnan(av)
+    mx, mz = np.meshgrid(cx, cz, indexing='ij')
+    nx_, nz_ = 13, 21
+    x0_, x1_ = -.060, .100
+    gx, gz = np.meshgrid(np.linspace(x0_, x1_, nx_), np.linspace(.652, 1.012, nz_), indexing='ij')
+    Y = griddata(np.c_[mx[ok], mz[ok]], av[ok], (gx, gz), 'linear')
+    Y = np.where(np.isnan(Y), griddata(np.c_[mx[ok], mz[ok]], av[ok], (gx, gz), 'nearest'), Y)
+    Y = np.minimum(gaussian_filter(Y, .9, mode='nearest'), Y) - .0036
+    Y += .012 * lisse(.014, 0, np.minimum(gx - x0_, x1_ - gx)) + .006 * lisse(.662, .652, gz)
+    # le haut passe derrière le col
+    h_ = (np.stack([gx, Y, gz], -1) - TB[i_('neck')]) @ (TB[i_('head')] - TB[i_('neck')]) / lg_col
+    Y += .007 * lisse(-.010, .004, h_ - z0_col.min() + .012)
+    Q = np.stack([gx, Y, gz], -1).reshape(-1, 3)
+    t = cKDTree(V[s]).query(Q, 6)[1]
+    f = np.array([[i * nz_ + j, (i + 1) * nz_ + j, (i + 1) * nz_ + j + 1, i * nz_ + j, (i + 1) * nz_ + j + 1, i * nz_ + j + 1] for i in range(nx_ - 1) for j in range(nz_ - 1)]).reshape(-1, 3)
+    if TR.normales(Q, f)[:, 1].mean() > 0:
+        f = f[:, ::-1]
+    AJ.append((Q, f, np.stack([(xx + 1.5 + (a_ - 3) * (gx - x0_) / (x1_ - x0_)) / 512, 1 - (yy + b_ - 1.5 - (b_ - 3) * (gz - .652) / .360) / 512], -1).reshape(-1, 2), W[s][t].mean(1)))
+    # la chemise que le gilet couvre entièrement ne sert à rien, et percerait
+    from mathutils.bvhtree import BVHTree
+    B = BVHTree.FromPolygons(V.tolist(), F[(P[F] == GILET).all(1)].tolist())
+    for X_ in (V, Q):
+        k = np.flatnonzero((P == TEE) & (np.abs(V[:, 0]) < .20) & (V[:, 1] < .0) & (V[:, 1] > -.24) & (V[:, 2] < 1.03) & (W[:, [i_(f'{q_}_{k}') for q_ in ('forearm', 'forearm_twist', 'hand') for k in 'LR']].sum(1) < .1)) if X_ is V else range(len(Q))
+        for i in k:
+            h_ = B.ray_cast((X_[i][0], -.40, X_[i][2]), (0, 1, 0), .6)[0]
+            if h_ is not None and h_[1] - .05 < X_[i][1] < h_[1] + .008:
+                X_[i][1] = h_[1] + .008
+    AJ[-1] = (Q, *AJ[-1][1:])
+    cache = np.zeros(len(V), bool)
+    for i in np.flatnonzero((P == TEE) & (np.abs(V[:, 0]) < .20) & (V[:, 1] < .0) & (V[:, 1] > -.24) & (V[:, 2] < 1.02)):
+        cache[i] = all(B.ray_cast((V[i] + [e_, .012, g_]).tolist(), (0, -1, 0), .07)[0] is not None for e_, g_ in ((0, 0), (.022, 0), (-.022, 0), (.040, 0), (-.040, 0), (0, .016), (0, -.016)))
+    couvert = ft & cache[F].all(1)
+    ce = V[F]
+    couvert |= ft & (ce[..., 0].min(1) > x0_ + .012) & (ce[..., 0].max(1) < x1_ - .012) & (ce[..., 2].min(1) > .660) & (ce[..., 1].max(1) < .0) & (ce[..., 1].min(1) > -.24) & (W[F].sum(1)[:, [i_(f'{q_}_{k}') for q_ in ('upper_arm', 'forearm', 'forearm_twist', 'hand') for k in 'LR']].sum(1) < .3)
+    print('chemise sous le gilet :', int(couvert.sum()), 'triangles')
+    oter |= couvert
     # plus de chemise sous la ceinture
     zc_ = V[P == CEINTURE][:, 2].mean()
     c = V[F].mean(1)
@@ -735,6 +913,8 @@ def texture_nappe(n=1024):
     col = col * (1 + np.array([.35, .12, 0]) * lisse(.55, 1, y)[..., None])
     N = np.zeros((n, n, 4))
     N[..., :3] = TR.srgb(TR.BRUN)
+    m = m.copy()
+    m[..., :3] = np.clip(m[..., :3] * 1.34, 0, 1)
     N[:, :w] = np.asarray(TR.grandir(m, n))[:, ::2] if False else np.repeat(m, 2, 0)[:n, :w]
     N[:, w:] = np.dstack([TR.srgb(col), a])
     H = np.zeros((n, n))
@@ -778,15 +958,15 @@ def nappes(S, peau, Fpeau, xr=.0145, nu=24, nv=12):
         # les cheveux s'ouvrent sur le front et descendent le long des joues : ils ne barrent plus l'œil
         for i in range(nu):
             z = G_[i, :, 2]
-            lim = np.interp(z, [1.44, 1.47, 1.50, 1.53, 1.55, 1.565, 1.58, 1.592, 1.602, 1.612], [.060, .064, .070, .0715, .068, .063, .054, .041, .024, .0]) + .0030 * i
-            lim = np.minimum(lim, .079)
+            lim = np.interp(z, [1.44, 1.47, 1.50, 1.53, 1.55, 1.565, 1.58, 1.592, 1.602, 1.612], [.066, .070, .077, .0800, .079, .075, .067, .055, .037, .0]) + .0030 * i
+            lim = np.minimum(lim, .086)
             av = lisse(-.035, -.075, G_[i, :, 1]) * (np.arange(nv) > 0)
             x = np.abs(G_[i, :, 0])
             nx_ = x + (np.maximum(x, lim) - x) * av
             bouge = nx_ - x
             G_[i, :, 0] = np.where(bouge > 1e-5, sg * nx_, G_[i, :, 0])
             e, j = devant.query(np.c_[nx_, z], 6)
-            ys = P_av[j, 1].min(1) - .0095 + np.clip(nx_ - .068, 0, .02) * 2.2
+            ys = P_av[j, 1].min(1) - .0095 + np.clip(nx_ - .068, 0, .02) * 2.6
             G_[i, :, 1] = np.where(bouge > 1e-5, np.maximum(G_[i, :, 1], ys), G_[i, :, 1])
         q = G_.reshape(-1, 3)
         h = q[:, 2] > ct[2] - .105

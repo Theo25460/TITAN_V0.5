@@ -536,7 +536,7 @@ def iris(n):
     f = (f - f.min()) / np.ptp(f)
     f2 = np.interp(a % TAU, np.linspace(0, TAU, 60), np.r_[q := R.random(59), q[0]])
     cour = np.exp(-((g - 14.5 - 2 * f2) / 2.2) ** 2)[..., None]                 # la couronne, plus claire, autour de la pupille
-    ir = np.array([.105, .050, .020]) * (.45 + .95 * f)[..., None] * (1.15 - .5 * np.clip((g - 12) / 14, 0, 1))[..., None] + np.array([.10, .055, .020]) * cour * f[..., None]
+    ir = np.array([.060, .029, .013]) * (.45 + .95 * f)[..., None] * (1.15 - .5 * np.clip((g - 12) / 14, 0, 1))[..., None] + np.array([.050, .027, .011]) * cour * f[..., None]
     bl = np.array([.50, .44, .39]) * (1 - .30 * np.clip((g - 40) / 45, 0, 1))[..., None]
     v = gaussian_filter(R.normal(0, 1, (n, n)), 2.2)
     v = np.exp(-(v / .035) ** 2) * np.clip((g - 42) / 40, 0, 1) * .30             # quelques veines, au bord
@@ -616,7 +616,7 @@ def cartes(H, n, m, combien, large, seg, ctr, garde, graine=1, voisins=60):
         o -= (o * t).sum(1, keepdims=True) * t
         o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9
         b = np.cross(t, o)
-        l = large * r.uniform(.8, 1.25) * np.interp(np.linspace(0, 1, seg + 1), [0, .3, 1], [.85, 1, .55])[:, None]
+        l = large * r.uniform(.8, 1.25) * np.interp(np.linspace(0, 1, seg + 1), [0, .3, 1], [.85 if large > .012 else .10, 1, .55])[:, None]
         q = int(r.choice(4, p=(.62, .26, .09, .03) if large > .012 else (.30, .35, .22, .13)))
         g = sum(len(v) for v in V)
         for e, c in ((-1, 0), (0, .5), (1, 1)):                                # trois points de large : la mèche est bombée
@@ -674,6 +674,7 @@ def assembler(G, c, petit='', debout=None):
     Fi.assouplir(d)
     Fi.ourler(d)
     Fi.amincir(d, TB)
+    Fi.tomber(d)
     Fi.taille(d)
     Fi.coudre(d, LB, TB)
     Fi.effiler(d)
@@ -687,6 +688,7 @@ def assembler(G, c, petit='', debout=None):
     ao = np.array(grandir(d['corps_a'], n))
     d['corps_c'], d['corps_n'] = np.array(d['corps_c']), np.array(d['corps_n'])
     Fi.defroisser(d, d['corps_c'], d['corps_n'], ao)
+    Fi.tisser(d, d['corps_c'], d['corps_n'], ao)
     col = srgb(d['corps_c'] * (.34 + .66 * np.clip(ao * 1.15, 0, 1)))
     m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(K.redresser(d['corps_n']), 92), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
@@ -777,7 +779,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             DV[q].append(np.zeros_like(Ve)); DN[q].append(np.zeros_like(Ve))
     # les dents et la langue, dans la bande libre elles aussi
-    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.215, .165, .102), 'head', (.700, .955)), ('helper-lower-teeth', (.085, .058, .034), 'jaw', (.760, .955)), ('helper-tongue', (.070, .015, .012), 'jaw', (.820, .955))):
+    for gr, coul, os_, (tx, ty) in (('helper-upper-teeth', (.300, .240, .160), 'head', (.700, .955)), ('helper-lower-teeth', (.085, .058, .034), 'jaw', (.760, .955)), ('helper-tongue', (.110, .026, .021), 'jaw', (.820, .955))):
         Fq = [f for f, g_ in zip(c.F, c.G) if g_ == gr]
         if not Fq:
             print('absent', gr)
@@ -785,7 +787,7 @@ def assembler(G, c, petit='', debout=None):
         ids = np.unique(np.concatenate(Fq))
         rg = {v: i for i, v in enumerate(ids)}
         Fd = np.array([[rg[f[0]], rg[f[i]], rg[f[i + 1]]] for f in Fq for i in range(1, len(f) - 1)])
-        Vr = c.V[ids] + {'helper-upper-teeth': [0, -.0006, -.0036], 'helper-lower-teeth': [0, .0034, -.0034], 'helper-tongue': [0, .0135, -.0065]}[gr]
+        Vr = c.V[ids] + {'helper-upper-teeth': [0, -.0036, -.0084], 'helper-lower-teeth': [0, .0034, -.0034], 'helper-tongue': [0, .0135, -.0065]}[gr]
         Vd = Vr @ Lh.T + Th
         py, px = int((1 - ty) * n), int(tx * n)
         z = int(.024 * n)
@@ -859,7 +861,7 @@ def assembler(G, c, petit='', debout=None):
     av = -Lh[:, 1]
     oy = c.V[c.grp['helper-l-eye']].mean(0)[1:]
 
-    A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 18, .0085, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
+    A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 9, .0050, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
     np.save(dossier('pieces.npy'), Fi.pieces(d))
     Vn, Nn, Un, Fn = Fi.nappes(He, tetes(V), F)
     demi = lambda u_: u_ * [.5, 1]
@@ -886,7 +888,7 @@ def yeux_de(c):
 # ------------------------------------------------------------------ gestes
 from corps import X, Y, Z, rot, unit, repere                                   # noqa: E402
 
-MAINS = dict(molle=((14, 14, 8), (22, 26, 14), (24, 30, 16), (28, 32, 18), (30, 32, 18)), ouverte=((4, 6, 4), (4, 8, 5), (7, 11, 6), (10, 14, 8), (14, 17, 10)), pend=((14, 18, 10), (24, 30, 16), (32, 38, 20), (38, 42, 22), (42, 44, 24)),
+MAINS = dict(molle=((14, 14, 8), (22, 26, 14), (24, 30, 16), (28, 32, 18), (30, 32, 18)), ouverte=((8, 10, 6), (8, 13, 8), (14, 19, 11), (18, 24, 14), (21, 27, 16)), pend=((14, 18, 10), (24, 30, 16), (32, 38, 20), (38, 42, 22), (42, 44, 24)),
              montre=((24, 34, 20), (3, 5, 3), (52, 70, 40), (60, 76, 42), (64, 78, 42)), pince=((22, 26, 16), (40, 42, 22), (44, 44, 24), (40, 40, 22), (34, 36, 20)), tient=((68, 40, 30), (54, 80, 46), (56, 82, 46), (58, 84, 46), (60, 84, 46)))
 # assise : les coudes sur les cuisses, les mains l'une près de l'autre, tournées vers le feu
 BASE = dict(bassin=(8, 0, 0), thorax=(31, 2, 1), tete=(29, 3, 8), oeil=(6, 0),
@@ -979,14 +981,14 @@ def liste():
                                     (4.7, dict(tete=(31, 3, 8), oeil=(6, 1), thorax=(23, 2, 1), f_sourcils_haut=0., fR=np.array(MAINS['molle']) + 5))], (1.45, 2.45, 4.35), None)
     H['assise_raconte'] = (8., True, [
         (0, dict(tete=(16, 2, 0), oeil=(0, 0))),
-        (.75, dict(mR=v(-.215, -.500, .790), dR=(.30, -.90, .30), nR=(.55, .25, .80), fR=MAINS['ouverte'], cR=(-.8, .5, -.7), eR=6., tete=(9, 4, -3), thorax=(17, 2, -3), f_sourcils_haut=.45)),
+        (.75, dict(mR=v(-.215, -.500, .790), dR=(.30, -.90, .30), nR=(.55, .25, .80), fR=MAINS['ouverte'], cR=(-.8, .5, -.7), eR=2., tete=(9, 4, -3), thorax=(17, 2, -3), f_sourcils_haut=.6)),
         (1.55, dict(mR=v(-.265, -.520, .815), dR=(-.25, -.92, .30), nR=(.20, .10, .98), tete=(11, 6, -7), thorax=(16, 3, -6))),
-        (2.45, dict(mR=v(-.095, -.500, .835), dR=(.10, -.95, .28), nR=(.96, .05, .05), cR=(-1, .3, -.55), mL=v(.095, -.500, .828), dL=(-.10, -.95, .28), nL=(-.96, .05, .05), fL=MAINS['ouverte'], cL=(1, .3, -.55), eL=5., tete=(15, 0, 3), thorax=(19, 0, 1), f_sourcils_haut=.1, f_sourcils_fronces=.25)),
-        (3.35, dict(mR=v(-.215, -.500, .875), dR=(-.25, -.90, .40), nR=(.85, -.05, -.45), mL=v(.215, -.500, .868), dL=(.25, -.90, .40), nL=(-.85, -.05, -.45), eR=9., eL=9., tete=(5, -2, 2), thorax=(13, 0, 1), f_sourcils_haut=.7, f_sourcils_fronces=0.)),
-        (4.35, dict(mR=v(-.090, -.360, .905), dR=(.72, -.45, .50), nR=(.35, .90, .10), fR=MAINS['molle'], eR=2., mL=v(.184, -.385, .606), dL=(-.32, -.82, -.42), nL=(-.10, .42, -.92), fL=MAINS['molle'], cL=(1, .35, -.35), eL=2., tete=(20, -3, 5), thorax=(20, 0, 2), oeil=(5, 3), f_sourcils_haut=.15, f_triste=.35)),
-        (5.35, dict(mR=v(-.085, -.370, .890), tete=(24, -2, 7), oeil=(7, 4), thorax=(22, 1, 2))),
-        (6.35, dict(mR=v(-.175, -.490, .735), dR=(.20, -.93, -.05), nR=(.45, .20, .85), fR=MAINS['ouverte'], tete=(12, 3, -1), oeil=(0, 0), f_triste=.10, f_sourire=.35)),
-        (7.3, dict(mR=v(-.158, -.405, .592), dR=(.30, -.84, -.40), nR=(.12, .40, -.92), fR=MAINS['molle'], cR=(-1, .35, -.20), tete=(16, 2, 0), thorax=(23, 2, 1), f_sourcils_haut=0., f_triste=0., f_sourire=.12))], (.45, 1.95, 4.1, 5.9, 7.2), (.25, 7.0))
+        (2.45, dict(mR=v(-.095, -.500, .835), dR=(.10, -.95, .28), nR=(.96, .05, .05), cR=(-1, .3, -.55), mL=v(.095, -.500, .828), dL=(-.10, -.95, .28), nL=(-.96, .05, .05), fL=MAINS['ouverte'], cL=(1, .3, -.55), eL=1.5, tete=(15, 0, 3), thorax=(19, 0, 1), f_sourcils_haut=0., f_sourcils_fronces=.65)),
+        (3.35, dict(mR=v(-.215, -.500, .875), dR=(-.25, -.90, .40), nR=(.85, -.05, -.45), mL=v(.215, -.500, .868), dL=(.25, -.90, .40), nL=(-.85, -.05, -.45), eR=3., eL=3., tete=(5, -2, 2), thorax=(13, 0, 1), f_sourcils_haut=.95, f_sourcils_fronces=0.)),
+        (4.35, dict(mR=v(-.090, -.360, .905), dR=(.72, -.45, .50), nR=(.35, .90, .10), fR=MAINS['molle'], eR=2., mL=v(.184, -.385, .606), dL=(-.32, -.82, -.42), nL=(-.10, .42, -.92), fL=MAINS['molle'], cL=(1, .35, -.35), eL=2., tete=(20, -3, 5), thorax=(20, 0, 2), oeil=(8, 13), f_sourcils_haut=.1, f_triste=.8)),
+        (5.35, dict(mR=v(-.085, -.370, .890), tete=(25, -2, 10), oeil=(9, 11), thorax=(22, 1, 2), f_triste=.85)),
+        (6.35, dict(mR=v(-.175, -.490, .735), dR=(.20, -.93, -.05), nR=(.45, .20, .85), fR=MAINS['ouverte'], tete=(12, 3, -1), oeil=(0, 0), f_triste=.15, f_sourire=.55)),
+        (7.3, dict(mR=v(-.158, -.405, .592), dR=(.30, -.84, -.40), nR=(.12, .40, -.92), fR=MAINS['molle'], cR=(-1, .35, -.20), tete=(16, 2, 0), thorax=(23, 2, 1), f_sourcils_haut=0., f_triste=0., f_sourire=.12))], (.45, 1.95, 4.1, 5.9, 7.2), ((.25, 3.75), (5.75, 7.0)))
     H['assise_montre'] = (2.5, False, [(0, {}), (.18, dict(oeil=(-12, -14))), (.50, dict(tete=(12, 1, -12), oeil=(-6, -10), thorax=(17, 1, -5), mR=v(-.200, -.430, .800), dR=(-.10, -.80, .30), nR=(.60, .20, -.60), cR=(-1, .3, -.5))),
                                        (1.05, dict(mR=v(-.375, -.655, 1.085), dR=(-.32, -.93, .16), nR=(.50, -.10, -.86), fR=MAINS['montre'], cR=(-.9, .3, -.75), eR=0., pR=6., tete=(1, 2, -17), oeil=(-3, -3), thorax=(11, 2, -9), f_sourcils_haut=.35)),
                                        (1.35, dict(mR=v(-.372, -.648, 1.076))), (2.5, dict(mR=v(-.370, -.645, 1.070), oeil=(-2, -2)))], (.30,), None)
@@ -1017,8 +1019,8 @@ def gestes(sortie=None, petit=''):
         no = list(FORMES)
         w[:, no.index('cligne')] = np.maximum(w[:, no.index('cligne')], cligner(tt, duree, cl, boucle))
         if voix:
-            w[:, no.index('bouche_ouverte')] = parole(tt, duree, *voix)
-            w[:, no.index('souffle')] = .30 * parole(tt, duree, *voix, 5) * (w[:, no.index('bouche_ouverte')] < .4)
+            w[:, no.index('bouche_ouverte')] = sum(parole(tt, duree, *v) for v in voix)
+            w[:, no.index('souffle')] = .30 * sum(parole(tt, duree, *v, 5) for v in voix) * (w[:, no.index('bouche_ouverte')] < .4)
         G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: np.tile(np.eye(G.nf)[-1], (len(tt), 1))})
         print(n, len(tt), 'images', 'raccord' if boucle else '', round(float(np.abs(q[0][1] - q[-1][1]).max()), 4) if boucle else '', flush=True)
     for n in ('debout_repos', 'marche', 'se_leve'):
