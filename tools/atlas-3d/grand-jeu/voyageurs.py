@@ -214,7 +214,7 @@ def cheveux_tires(s, ton, n, but, graine=2):
     return s
 
 
-def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1., touffe=260, pres=0., recul=0.):
+def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., tempes=1., touffe=260, pres=0., recul=0., lien=.62):
     """Une vraie coupe : courte sur les côtés et la nuque, plus longue dessus, des touffes qui partent chacune un peu de leur côté."""
     from scipy.spatial import cKDTree
     Q_, M, r = I.racines(s, n, graine, recul)
@@ -245,7 +245,7 @@ def cheveux_courts(s, ton, n, long, boucle=.35, graine=2, gris=0., arriere=0., t
         x = np.where(k < 1, ctr + q / np.maximum(k, 1e-6) * ray, x)
         C.append(x)
     C = np.stack(C, 1)
-    t = np.linspace(0, 1, m)[None, :, None] ** 1.3 * .62
+    t = np.linspace(0, 1, m)[None, :, None] ** 1.3 * lien
     C = C * (1 - t) + (C[pr] + (C[:, :1] - C[pr][:, :1]) * .34) * t
     k = r.random(n) < gris * (1 + (tempes - 1) * np.clip(1.25 - dessus * 1.6, 0, 1))      # les tempes blanchissent d'abord
     s.meches('cheveux', C[~k], A.poil(ton, 'cheveux', .50), r0=.00009, r1=.00004)

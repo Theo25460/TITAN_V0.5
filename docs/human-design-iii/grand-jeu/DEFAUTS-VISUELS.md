@@ -123,7 +123,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 
 | Élément | Défauts vus | État | Reste à corriger | Commit |
 |---|---|---|---|---|
-| Portraits : artisan | style d'image faite par une IA | en cours | visage bon en épreuve ; habit, foulard et décor à juger | |
+| Portraits : artisan | style d'image faite par une IA | en cours | deuxième essai devant la forge ; un regard neuf préférait encore l'ancien au tour précédent : peau trop régulière, épaules trop lisses, bouts du foulard raides | |
 | Portraits : scout, ranger, keeper, navigator, sentinel | id. | à faire | après l'accord sur l'artisan | |
 | Mondes : valley, archipelago, forge, aurora | id. | à faire | le sentier et les balises se posent par-dessus : garder le sol au même endroit | |
 | Gardiens : aube, marees, forge, aurores | id. | à faire | même créature | |
@@ -141,7 +141,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Isaure : col | tache bleue au creux du cou, plaque lisse à facettes | repris | | 6995bee0d |
 | Isaure : manches | gros plis raides | en cours | la droite est assouplie, la gauche s'ouvre au creux du coude si on la détend | 6995bee0d |
 | Joueur : encolure | déchiquetée, la peau et la bretelle traversaient la chemise | repris | | e59d2d29e |
-| Joueur : chemise et poignets | manches coupées net, tissu sans matière | repris | petit trou au creux du coude droit quand le bras se plie | |
+| Joueur : chemise et poignets | manches coupées net, tissu sans matière | repris | petit trou au creux du coude droit quand le bras se plie | a0e61d07d |
 | Joueur : cape | en marchant, la manche gauche la traverse un peu, de face ; bords du drap en pointe sur la bretelle | à faire | | |
 | Joueur : visage | très simple, sourcils en bloc | à faire | utile seulement si une caméra le montre de face | |
 | Héron | œil de jouet, tête en goutte, cou coupé | repris | cou lisse comme un tuyau de tout près | 6c5925293 |
