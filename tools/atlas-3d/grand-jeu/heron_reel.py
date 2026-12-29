@@ -520,8 +520,8 @@ def batir(o, b):
     V, U, F, C, t, N = cartes(lot.P[i], lot.D[i], lot.N[i], lot.L[i] * 1.2, lot.W[i] * 1.4, lot.K[i], 2, 0, lot.C[i], lot.C2[i])
     ajoute(al(V), U, F, poids(len(V), tail=1), C, dr(N))
     i = k0[(np.abs(lot.W - .0095) < 1e-6) & (lot.N[:, 2] < .45)]
-    i = i[r.permutation(len(i))[:110]]
-    V, U, F, C, t, N = cartes(lot.P[i] + lot.N[i] * .010, lot.D[i] + lot.N[i] * .10 + [0, 0, -.12], lot.N[i], lot.L[i] * 1.6, lot.W[i] * 1.5, lot.K[i] + .1, 2, 1, lot.C[i], lot.C2[i])
+    i = i[r.permutation(len(i))[:150]]
+    V, U, F, C, t, N = cartes(lot.P[i] + lot.N[i] * .010, lot.D[i] + lot.N[i] * .03 + [0, 0, -.22], lot.N[i], lot.L[i] * 1.75, lot.W[i] * 1.7, lot.K[i] + .1, 2, 1, lot.C[i], lot.C2[i])
     k = np.repeat(np.clip((.02 - lot.P[i, 1]) / .10, 0, 1), 6)
     ajoute(al(V), U, F, poids(len(V), hips=1 - k, spine=k), C, dr(N), vent=vent(t[:6], len(V), .005))
     # culotte
@@ -556,18 +556,20 @@ def batir(o, b):
     V, U, F, C, t, N = cartes(lt.P[i], lt.D[i], lt.N[i], lt.L[i], np.full(10, .0062), lt.K[i], 4, 2, lt.C[i] * 1.1 + .01, lt.C2[i] * 1.1 + .01)
     ajoute(V @ S['Rt'].T + S['H'], U, F, poids(len(V), head=1), C, N @ S['Rt'].T, vent=vent(t[:10], len(V), .026))
     # herbes du lac
-    for j, (y_, x_, l, bb, ph) in enumerate(o.al_ventre[:26]):
+    for j, (y_, x_, l, bb, ph) in enumerate(o.al_ventre[:26:2]):
         p = al(np.array([[x_, y_, -np.interp(y_, H.YB, H.RB) * .9]]))
         V, U, F, C, t, N = cartes(p, np.array([[bb[0] * 2, bb[1] * 2, -1.]]), np.array([[math.cos(ph), math.sin(ph), 0]]), np.array([l * 1.1]), np.array([.0055]), np.array([.06]), 3, 2, np.array([[.17, .175, .155]]), np.array([[.11, .115, .10]]))
         k = float(np.clip((.02 - y_) / .10, 0, 1))
         ajoute(V, U, F, poids(len(V), hips=1 - k, spine=k), C, N, vent=vent(t, len(V), .030 * l / .2))
-    for cote, q, l, ph, bb in o.al[:18]:
+    for cote, q, l, ph, bb in o.al[:18:2]:
         c = 'L' if cote > 0 else 'R'
         f1, f2, h_, ch, Fo = b.f0[c]
         p = (h_ + (ch - h_) * q * 2 if q < .5 else ch + (Fo - ch) * (q * 2 - 1)) + bb * .4
         V, U, F, C, t, N = cartes(p[None], np.array([[bb[0] * 3, bb[1] * 3, -1.]]), np.array([[math.cos(ph), math.sin(ph), 0]]), np.array([l]), np.array([.0050]), np.array([.05]), 2, 2, np.array([[.17, .175, .155]]), np.array([[.11, .115, .10]]))
         ajoute(V, U, F, poids(len(V), **{(f'thigh_{c}' if q < .5 else f'shin_{c}'): 1}), C, N, vent=vent(t, len(V), .018 * l / .1))
     A = {k: np.concatenate(v) for k, v in A.items()}
+    bas = np.clip((.62 * 1 - (A['V'][:, 2] - A['V'][:, 2].min()) / np.ptp(A['V'][:, 2])) / .22, 0, 1)[:, None]      # trempé : le ventre et les pattes sont plus sombres
+    A['C'] = np.where((A['C'] == 1).all(1, keepdims=True), 1., A['C'] * (.86 - .26 * bas) * np.array([.96, 1., 1.03]))
     if not (np.abs(A['W'].sum(1) - 1) < 1e-3).all():
         A['W'] /= A['W'].sum(1, keepdims=True)
     return A, S

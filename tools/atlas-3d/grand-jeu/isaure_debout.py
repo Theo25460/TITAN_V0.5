@@ -14,6 +14,7 @@ from corps import X, Y, Z, part, rot
 
 TAU = math.tau
 NC = 5
+RETENUE = .11                                                                  # en mètres
 
 
 def matrices(L, T_, LB, TB):
@@ -221,8 +222,12 @@ class Debout:
                 T_ = T_ - [0, 0, v.sol]
                 Q = v.tissu(g, 'cape', i / n)
                 E.append((s.inverse(s.lire(np.asarray(Q, float)), L, T_, s.k) - s.D[s.k]).ravel())
-            s.films[nom] = np.array(E)
-            R.append(np.array(E) * (1 if nom == 'marche' else .4))
+            E = np.array(E).reshape(n, -1, 3)                                  # un coin qui se retrousse retombe : l'écart est retenu en douceur
+            q = np.linalg.norm(E, axis=2, keepdims=True) + 1e-9
+            print('cape', nom, 'écart avant', np.percentile(q, (50, 90, 99, 100)).round(3), flush=True)
+            E = (E * (RETENUE * np.tanh(q / RETENUE) / q)).reshape(n, -1)
+            s.films[nom] = E
+            R.append(E * (1 if nom == 'marche' else .4))
         R = np.concatenate(R)
         U, S, Vt = np.linalg.svd(R, full_matrices=False)
         B = Vt[:NC]
