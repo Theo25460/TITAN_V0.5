@@ -20,7 +20,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | subscription | 6 | 218060 | 218060 |
 | typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
-| worlds | 34 | 2796742 | 2796742 |
+| worlds | 34 | 3606240 | 3606240 |
 
 Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP existe. Les valeurs de distribution indiquent le coût brut des fichiers candidats. Le poids du bundle natif et le trafic du premier écran requièrent leurs propres mesures.
 
@@ -1151,21 +1151,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/velo-petite.webp` | brand | 16404 | 440×722 | retain |
 | `image/produit/velo.webp` | brand | 31540 | 780×1280 | retain |
 | `image/relief/accueil-large.webp` | brand | 57812 | 2400×1350 | retain |
-| `image/relief/archipelago-small.webp` | worlds | 10796 | 800×450 | fix |
-| `image/relief/archipelago-xs.webp` | worlds | 2076 | 240×135 | retain |
-| `image/relief/archipelago.webp` | worlds | 26980 | 1600×900 | retain |
-| `image/relief/aurora-small.webp` | worlds | 13018 | 800×450 | retain |
-| `image/relief/aurora-xs.webp` | worlds | 2764 | 240×135 | retain |
-| `image/relief/aurora.webp` | worlds | 30168 | 1600×900 | retain |
+| `image/relief/archipelago-small.webp` | worlds | 22290 | 800×450 | fix |
+| `image/relief/archipelago-xs.webp` | worlds | 3924 | 240×135 | retain |
+| `image/relief/archipelago.webp` | worlds | 123756 | 2400×1350 | retain |
+| `image/relief/aurora-small.webp` | worlds | 25080 | 800×450 | retain |
+| `image/relief/aurora-xs.webp` | worlds | 4352 | 240×135 | retain |
+| `image/relief/aurora.webp` | worlds | 139280 | 2400×1350 | retain |
 | `image/relief/entree-large.webp` | brand | 49434 | 1440×1800 | retain |
 | `image/relief/entree.webp` | brand | 16902 | 780×560 | retain |
-| `image/relief/forge-small.webp` | worlds | 15404 | 800×450 | fix |
-| `image/relief/forge-xs.webp` | worlds | 3160 | 240×135 | retain |
-| `image/relief/forge.webp` | worlds | 36658 | 1600×900 | retain |
+| `image/relief/forge-small.webp` | worlds | 22690 | 800×450 | fix |
+| `image/relief/forge-xs.webp` | worlds | 4244 | 240×135 | retain |
+| `image/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
 | `image/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
-| `image/relief/valley-small.webp` | worlds | 13676 | 800×450 | fix |
-| `image/relief/valley-xs.webp` | worlds | 2562 | 240×135 | retain |
-| `image/relief/valley.webp` | worlds | 32458 | 1600×900 | retain |
+| `image/relief/valley-small.webp` | worlds | 22440 | 800×450 | fix |
+| `image/relief/valley-xs.webp` | worlds | 3830 | 240×135 | retain |
+| `image/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
@@ -2032,12 +2032,12 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rank/sentinelle-512.webp` | ranks | 39608 | 512×512 | retain |
 | `mobile/assets/rank/titan-256.webp` | ranks | 19226 | 256×256 | retain |
 | `mobile/assets/rank/titan-512.webp` | ranks | 50986 | 512×512 | retain |
-| `mobile/assets/relief/archipelago.webp` | worlds | 26980 | 1600×900 | retain |
-| `mobile/assets/relief/aurora.webp` | worlds | 30168 | 1600×900 | retain |
+| `mobile/assets/relief/archipelago.webp` | worlds | 123756 | 2400×1350 | retain |
+| `mobile/assets/relief/aurora.webp` | worlds | 139280 | 2400×1350 | retain |
 | `mobile/assets/relief/entree.webp` | brand | 49434 | 1440×1800 | retain |
-| `mobile/assets/relief/forge.webp` | worlds | 36658 | 1600×900 | retain |
+| `mobile/assets/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
 | `mobile/assets/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
-| `mobile/assets/relief/valley.webp` | worlds | 32458 | 1600×900 | retain |
+| `mobile/assets/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
 | `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | fix |
 | `mobile/assets/rpg/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
 | `mobile/assets/rpg/aurora-small.webp` | worlds | 92238 | 800×450 | retain |

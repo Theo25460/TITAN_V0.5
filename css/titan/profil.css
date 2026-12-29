@@ -209,6 +209,7 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 12px; }
 .titan .pf-scene { position: relative; display: grid; place-items: center; width: 100%; height: 212px; overflow: hidden; border-radius: 0; background: var(--creux); }
 .titan .pf-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.titan :is(.pf-scene, .pf-vue)[data-ambiance="map-default"] > img { filter: none; }
 .pf-scene > :is(.pf-portrait, .pf-tirage) { position: relative; z-index: 2; }
 /* Le cadre grandit avec le portrait : 80 px dessinés, montrés au double. */
 .titan .pf-scene > .pf-portrait > img { width: 80px; height: 80px; transform: scale(2); filter: none; }
@@ -236,13 +237,25 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 108px); }
 @media (min-width: 700px) { .titan .pf-grille { grid-template-columns: repeat(auto-fill, minmax(max(116px, 5.2rem), 1fr)); } }
 @media (min-width: 1000px) {
-  .titan #atelier.pf-atelier { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
+  .titan #atelier.pf-atelier { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr auto; column-gap: 40px; min-height: var(--page-atelier); --page-atelier: calc(100dvh - 2 * var(--haut) - var(--topbar) - 16px); }
   .pf-atelier > :not([data-zone="scene"]) { grid-column: 2; }
   .pf-atelier > .sq.la { grid-column: 1 / -1; }
   .pf-atelier > [data-zone="scene"] { grid-area: 1 / 1 / span 4; top: var(--haut); align-self: start; margin-inline: 0; }
   .pf-atelier > [data-zone="categories"] { top: 0; margin-inline: 0; padding: 0 0 16px; }
   .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 0; }
-  .titan .pf-scene { height: min(520px, 100dvh - 2 * var(--haut) - var(--topbar)); border-radius: var(--r-grand); }
+  .titan .pf-scene { height: var(--page-atelier); border-radius: var(--r-grand); }
+  /* Les choix remplissent la hauteur : six portraits font deux rangées, vingt cadres défilent. */
+  .pf-atelier > [data-zone="categories"] { grid-row: 1; }
+  .pf-atelier > [data-zone="objets"] { grid-row: 3; display: grid; }
+  .pf-atelier > .pf-gestes { grid-row: 4; }
+  .titan .pf-grille { grid-template-columns: repeat(auto-fill, minmax(max(180px, 10rem), 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 12px; }
+  .titan .pf-grille:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .titan .pf-grille > button { align-content: center; padding: 16px 8px; background: var(--creux); }
+  .titan .pf-grille > button > span:first-child { min-height: 152px; }
+  .titan .pf-grille .pf-portrait > img { width: 144px; height: 144px; }
+  .pf-atelier > .pf-gestes:not(:has(.pf-geste)) { margin: 0; }
+  .titan .pf-grille .pf-vue { width: min(200px, 100%); height: 144px; }
+  .titan .pf-grille .pf-vue > b { font-size: var(--t-28); }
   .titan .pf-scene > .pf-portrait > img { transform: scale(2); }
   .pf-tirage > canvas { height: min(440px, 70dvh); }
   .pf-gestes { bottom: 24px; }

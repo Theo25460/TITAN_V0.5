@@ -95,7 +95,7 @@
   function carteHtml(w, p) {
     const faits = K.allumees(p);
     const chemins = K.CHEMINS.map((d, i) => `<path${i + 1 <= (p.chapter >= 1 && p.chapter <= 9 ? faits : faits - 1) ? ' class="fait"' : ""} d="${d}"/>`).join("");
-    return `<div class="cr-plan"><img class="cr-fond" src="/image/relief/${w.image}.webp" srcset="/image/relief/${w.image}-small.webp 800w, /image/relief/${w.image}.webp 1600w" sizes="(min-width: 1100px) 130vw, (min-width: 700px) 240vw, 370vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" draggable="false">
+    return `<div class="cr-plan"><img class="cr-fond" src="/image/relief/${w.image}.webp" srcset="/image/relief/${w.image}-small.webp 800w, /image/relief/${w.image}.webp 2400w" sizes="(min-width: 1100px) 130vw, (min-width: 700px) 240vw, 370vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" draggable="false">
       <div class="cr-sentier"><svg viewBox="0 0 ${K.LARGEUR} ${K.HAUTEUR}" preserveAspectRatio="none" aria-hidden="true">${chemins}</svg>${lieuxHtml(w)}${balisesHtml(w, p)}</div></div>`;
   }
 

@@ -60,18 +60,21 @@ creux = np.clip((nd.gaussian_filter(fin, 22) - fin) / 260, -0.5, 1)    # le fond
 pente = np.hypot(gx, gy)
 bruit = nd.gaussian_filter(np.random.default_rng(7).normal(size=fin.shape), 3); bruit /= bruit.std()
 arbres = nd.gaussian_filter(np.random.default_rng(11).normal(size=fin.shape), 0.8); arbres /= arbres.std()
+grain = nd.gaussian_filter(np.random.default_rng(5).normal(size=fin.shape), 1.1); grain /= grain.std()
+GRAIN = nd.gaussian_filter(np.random.default_rng(3).normal(size=(1024, 1024)).astype(np.float32), 1.0, mode="wrap"); GRAIN /= GRAIN.std()
 
 def melange(a, b, t): return a + (b - a) * np.clip(t, 0, 1)[..., None]
 def peindre(c, courbes=True):
-    z = fin + bruit * 45
+    z = fin + bruit * c["tache"] + grain * c["grain"]                 # la neige et la forêt ne s'arrêtent pas à une ligne droite
     s = np.broadcast_to(HEX(c["pre"]), fin.shape + (3,)).copy()
     foret = np.clip((pente - 0.16) / 0.16, 0, 1) * np.clip((1650 - z) / 260, 0, 1) * np.clip((z - 455) / 60, 0, 1)
     s = melange(s, HEX(c["foret"]), foret * (0.84 + 0.1 * bruit))
     s *= (1 + 0.05 * arbres * foret)[..., None]
-    s = melange(s, HEX(c["alpage"]), np.clip((z - 1450) / 320, 0, 1))
+    s = melange(s, HEX(c["alpage"]), np.clip((z - c["neiges"] + 310) / 320, 0, 1))
     s = melange(s, HEX(c["roche"]), np.clip((pente - 0.72) / 0.35, 0, 1) * np.clip((z - 950) / 350, 0, 1))
-    s = melange(s, HEX(c["neige"]), np.clip((z - 1760) / 260, 0, 1) * np.clip(1.35 - pente * 0.6, 0.25, 1))
+    s = melange(s, HEX(c["neige"]), np.clip((z - c["neiges"]) / 260, 0, 1) * np.clip(1.35 - pente * 0.6, 0.25, 1))
     lum = (0.30 + 1.12 * soleil) * (1 - 0.42 * portee) * (1 - 0.34 * np.clip(creux, 0, 1))
+    lum = np.clip(lum + (lum - 0.72) * c["contraste"], 0.08, 1.7)
     s = s * lum[..., None] ** c["force"] + HEX(c["ombre"]) * np.clip(1 - lum, 0, 1)[..., None] * c["bleu"]
     # Les courbes de niveau, tous les 100 m, comme sur la carte d'une séance.
     for ecart, ep, fo in ((100, 0.8, 0.18), (500, 1.2, 0.26)) if courbes else ():
@@ -114,6 +117,10 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     ciel = rang >= len(ds); dist = ds[np.minimum(rang, len(ds) - 1)]; loin = np.where(ciel, 1e9, dist)
     px, py = cx + dirx[None] * dist / pas, cy + diry[None] * dist / pas
     img = np.stack([nd.map_coordinates(sol[..., q], [py, px], order=1, mode="nearest") for q in range(3)], 2)
+    if c["detail"]:                                                    # plus fin que les 25 m du relevé : un grain posé sur le sol, plus fort dans la pente
+        g = sum(nd.map_coordinates(GRAIN, [(py * m) % 1024, (px * m) % 1024], order=1, mode="grid-wrap") * q for m, q in ((3.1, 0.5), (7.3, 0.35), (17, 0.25)))
+        pe = nd.map_coordinates(pente, [py, px], order=1, mode="nearest"); terre = 1 - nd.map_coordinates(lacf, [py, px], order=1, mode="nearest")
+        img *= (1 + c["detail"] * g * np.clip(0.35 + pe, 0, 1.1) * terre * ~ciel)[..., None]
     brume = np.minimum(c["brume"], np.clip((dist - 7000) / 27000, 0, 1) ** 0.8)[..., None]
     bas = np.clip(1 - (hz - np.arange(ht)) / (0.34 * w), 0, 1)[:, None, None] ** 1.6
     fond = HEX(c["ciel"]) + (HEX(c["horizon"]) - HEX(c["ciel"])) * bas
@@ -141,26 +148,23 @@ def vue(nom, sol, trait, cam, vers, alt_cam, ouverture, horizon, W, HT, c, quali
     pil.resize((W, HT), Image.LANCZOS).save(f"{SORTIE}/{nom}.webp", quality=qualite, method=6)
     print(nom, W, HT, os.path.getsize(f"{SORTIE}/{nom}.webp") // 1024, "Ko")
 
-# Vus de dessus : les quatre mondes de l'Aventure, quatre massifs autour du lac. Le chemin et les balises se posent dessus, sans courbe ni nom.
-def dessus(nom, sol, lat, lon, km, W, HT, qualite):
-    cx, cy = case(lat, lon); w = km * 1000 / PAS; yy, xx = np.mgrid[0:HT * 2, 0:W * 2].astype(np.float32); e = w / (W * 2)
-    px, py = cx + (xx - W) * e, cy + (yy - HT) * e
-    img = np.stack([nd.map_coordinates(sol[..., q], [py, px], order=1, mode="reflect") for q in range(3)], 2)
-    grand = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
-    for suffixe, l in (("", W), ("-small", 800), ("-xs", 240)):
-        f = f"{SORTIE}/{nom}{suffixe}.webp"; grand.resize((l, round(l * HT / W)), Image.LANCZOS).save(f, quality=qualite, method=6); print(nom + suffixe, os.path.getsize(f) // 1024, "Ko")
-
 NUIT = dict(pre="#22333B", foret="#141F26", alpage="#33454E", roche="#53646E", neige="#B4C2C8", ombre="#05080B", courbe="#9DB2BA", eau="#0A1419", ciel="#090C10", horizon="#16262E", voile="#18272F",
-            force=1.0, bleu=0.25, brume=0.55, relief=1.6, accent="#3DD9E8", bord="#090C10", trait=7)
+            force=1.0, bleu=0.25, brume=0.55, relief=1.6, tache=45, grain=0, detail=0, neiges=1760, contraste=0, accent="#3DD9E8", bord="#090C10", trait=7)
 POINTS = [(45.8890, 6.1690), (45.8640, 6.1900), (45.8330, 6.2560), (45.8300, 6.2868)]   # le bord du lac, Talloires, la Tournette
 VUES = [("entree-large", 1440, 1800, 44, 0.40), ("entree", 780, 560, 50, 0.42), ("accueil-large", 2400, 1350, 62, 0.56)]
 SANS_TRAIT = [("lac", 1200, 640, 62, 0.52)]                        # une fiche publique, une image d'année : aucun parcours, il passerait pour celui de la personne
-MONDES = [("valley", 45.905, 6.335, 17), ("archipelago", 45.850, 6.185, 20), ("forge", 45.690, 6.200, 17), ("aurora", 45.868, 6.405, 13)]
 CAMERA = ((45.8850, 6.1350), (45.8350, 6.2450), 1600)
+# Les quatre mondes de l'Aventure, survolés : de haut, l'horizon presque sorti du cadre, plus clairs que l'entrée, sans trait ni courbe. Le chemin et les balises se posent dessus.
+# nom, d'où, vers où, hauteur, ouverture, horizon, altitude de la neige : les Aravis, le lac, les Bauges, la Tournette.
+SURVOL = dict(NUIT, pre="#34505C", foret="#1D3039", alpage="#4A6370", roche="#6F848F", neige="#9FB2BB", ombre="#081016", eau="#0E3A46", voile="#223B46", horizon="#1A323C", force=0.85, bleu=0.4, brume=0.36, relief=1.5, tache=20, grain=40, detail=0.1, contraste=0.5)
+MONDES = [("valley", (45.935, 6.250), (45.815, 6.420), 5200, 46, -0.29, 1500), ("archipelago", (45.935, 6.085), (45.820, 6.225), 5000, 46, -0.24, 1350),
+          ("forge", (45.775, 6.115), (45.660, 6.245), 5200, 46, -0.29, 1800), ("aurora", (45.905, 6.140), (45.828, 6.290), 4800, 46, -0.29, 1650)]
+def tailles(nom):
+    g = Image.open(f"{SORTIE}/{nom}.webp")
+    for suffixe, l in (("-small", 800), ("-xs", 240)): g.resize((l, l * 9 // 16), Image.LANCZOS).save(f"{SORTIE}/{nom}{suffixe}.webp", quality=80, method=6)
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
-    plan = peindre(dict(NUIT, pre="#2A3D46", foret="#1B2A32", eau="#0D2E38", force=0.9), courbes=False)
-    for m, lat, lon, km in MONDES: dessus(m, plan, lat, lon, km, 1600, 900, 74)
+    for nom, d_ou, vers, haut, ouv, hz, neiges in MONDES: sol = peindre(dict(SURVOL, neiges=neiges), courbes=False); vue(nom, sol, None, d_ou, vers, haut, ouv, hz, 2400, 1350, SURVOL, 78); tailles(nom)
     if "mondes" in sys.argv[3:]: sys.exit()
     trait = chemin(POINTS)
     sol = peindre(NUIT)

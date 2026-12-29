@@ -100,6 +100,8 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Communauté sans compte ou sans ami : courbes de niveau | Un partage d'exemple, marqué « Exemple, personne inventée », puis un seul geste |
 | Ordinateur, séance sans carte : « Partager » et « … » posés sur le contenu | Au bout de la ligne du titre |
 | « Balise allumée » par-dessus le résultat, sur un paysage peint | Le résultat se ferme d'abord ; l'insigne en grand sur le relief calculé, une phrase, un bouton |
+| Cadre Néon : anneau magenta `#d63f9c`, halo `rgba(214, 63, 156, 0.4)` | Cyan, comme le dit la boutique. L'objet, son prix et ceux qui l'ont ne changent pas. Pour revenir en arrière : `css/ascension-app.css` et `mobile/src/core/cosmetics.ts` |
+| Personnaliser sur ordinateur : la moitié basse vide | Les choix en grand, sur toute la hauteur, à côté de l'aperçu |
 | Image d'un record, modèle « Champ » : fond jaune | L'image d'une séance ordinaire, avec « Record » en ambre ; « Feuille » n'a pas changé |
 | TITAN+ (page publique) : « Commencer gratuitement » en tête | Dans l'offre Classique, juste dessous, et en bas de page ; la tête garde Google Play et la comparaison |
 | Application, Statistiques : titre « Totaux » et réglage au-dessus des chiffres | Quatre chiffres sur une ligne, le réglage au bout, comme sur le site |
