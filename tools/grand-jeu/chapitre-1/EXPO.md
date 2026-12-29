@@ -1,7 +1,7 @@
 # Faire entrer le chapitre 1 dans l'application mobile
 
 État au 29/12/2026. **[doc]** : lu dans une documentation. **[code]** : lu dans le code du paquet ou du dépôt. **[mesuré]** : mesuré ici, sur
-ordinateur (Chromium, sans carte graphique). **[à mesurer]** : seul un téléphone peut répondre. Aucun essai sur téléphone n'a encore été fait.
+ordinateur (Chromium, sans carte graphique). **[à mesurer]** : seul un téléphone peut répondre. Un seul essai sur téléphone : Théo a joué au chapitre le 29/12/2026 (commit `3bdebf15d`) et l'a trouvé fluide. C'est un ressenti, sur un modèle inconnu, sans mesure. Les budgets restent : 77 appels de dessin et 150 000 triangles au plus, pour les téléphones moins puissants.
 
 ## Le point de départ
 - L'app : Expo 57, React Native 0.86.3, Android 8 au minimum. Ni `expo-gl`, ni `three`, ni `react-native-webview` ; `@expo/dom-webview` y est déjà, livré avec Expo [code].
