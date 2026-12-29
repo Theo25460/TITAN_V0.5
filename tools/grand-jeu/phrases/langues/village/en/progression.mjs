@@ -12,7 +12,7 @@ export const EFFETS = Object.freeze({
   ecurie: ["one villager leaves on an expedition", "you choose where they go", "two villagers are away at the same time"],
   infirmerie: ["repairs cost 20% less", "35% less", "50% less"],
   renard: ["a first trick", "it follows a trail to a forgotten place", "a trick with one of the villagers"],
-  marche: ["four styles, new ones every week", "six styles", "eight styles"],
+  marche: ["two styles, new ones every week", "four styles, new ones every week", "eight styles"],
 });
 const QUI = { tomaz: "a carpenter", thais: "a blacksmith", solene: "a healer", cyprien: "a merchant", basile: "an innkeeper", maia: "a musician" };
 const pieces = (n) => `${enChiffres(n)} coin${n === 1 ? "" : "s"}`, LETTRES = ["", "One thing", "Two things", "Three things", "Four things", "Five things", "Six things", "Seven things", "Eight things", "Nine things", "Ten things", "Eleven things", "Twelve things"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} and ${L.at(-1)}` : L[0]);
