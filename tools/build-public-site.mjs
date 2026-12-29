@@ -253,7 +253,7 @@ guide({
   h1: "Ton premier jour,<br>en deux minutes",
   eyebrow: "Bien démarrer",
   description: "Choisir ses sports et sa cadence, enregistrer une première séance, lire son QG et sa semaine : le guide du premier jour sur TITAN.",
-  lead: "Pas besoin de tout configurer. Un sport, une séance, et TITAN sait déjà t’aider.",
+  lead: "Choisis un sport, note une séance. Le reste se règle plus tard.",
   sections: [
     ["accueil", "1. Deux gestes", `<p>Ton sport, puis ta première séance. TITAN ne demande rien d’autre au début. Tes autres sports, tes jours de sport par semaine et ta confidentialité se règlent plus tard, quand tu veux, dans Réglages. Tu peux essayer sans compte : tout reste sur ton appareil, clairement signalé comme découverte.</p>`],
     ["seance", "2. Enregistrer ce que tu as vraiment fait", `<p>Choisis le sport, la date, puis les champs utiles : distance et durée pour une course, exercices et séries en musculation, cotations en escalade. Une durée réelle vaut mieux qu’une distance inventée. Tu laisses ton téléphone au vestiaire ? Note sur une <a href="/modele-carnet-entrainement">feuille à imprimer</a>, puis recopie.</p><p class="pub-note">Sans réseau ? Enregistre quand même : la séance part toute seule au retour de la connexion.</p>`],

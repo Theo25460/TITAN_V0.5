@@ -205,12 +205,16 @@ test("ACC-07 : l'Accueil et l'Aventure citent la même mission et la même balis
   try {
     // Ce que chaque écran écrit : le nom de la mission, sa phrase et la balise. Rien n'est lu dans les données.
     const rangee = page.locator("[data-aventure]"), ici = { titre: plat(await rangee.locator(".t-ligne").innerText()), phrase: plat(await rangee.locator(".t-secondaire").innerText()), balise: await rangee.getAttribute("data-balise") };
-    assert.ok(ici.titre && ici.phrase && ici.balise, JSON.stringify(ici));
+    assert.ok(ici.phrase && ici.balise, JSON.stringify(ici));
+    // Changé exprès (29/12/2026) : la rangée se nomme « Aventure », comme l'onglet. Le nom de l'étape ne disait rien à qui ne la connaît pas ;
+    // il se lit sur la carte. La phrase et la balise restent exactement les mêmes des deux côtés.
+    assert.equal(ici.titre, "Aventure");
     await aller("/adventure");
     await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
     const mission = page.locator("[data-mission]"), balise = page.locator('.cr-balise[data-etat="ici"]');
     await balise.first().waitFor();
-    assert.deepEqual({ titre: plat(await mission.locator("h2").innerText()), phrase: plat(await mission.locator("p").first().innerText()), balise: await balise.getAttribute("data-balise") }, ici);
+    assert.ok(plat(await mission.locator("h2").innerText()), "la carte nomme l'étape");
+    assert.deepEqual({ titre: ici.titre, phrase: plat(await mission.locator("p").first().innerText()), balise: await balise.getAttribute("data-balise") }, ici);
   } finally { await context.close(); }
 });
 
