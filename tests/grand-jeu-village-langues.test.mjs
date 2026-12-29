@@ -2,7 +2,7 @@
 // La langue change le texte, jamais le sens : mêmes cas, mêmes nombres, mêmes personnes.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { pageVillage } from "../tools/grand-jeu/phrases/lecture-village.mjs";
 import * as FR from "../tools/grand-jeu/progression/phrases.mjs";
 import * as ECO from "../tools/grand-jeu/economie/phrases.mjs";
@@ -16,6 +16,8 @@ import * as JEU from "../tools/grand-jeu/village/jeu/textes.mjs";
 import { LANGUES } from "../tools/grand-jeu/phrases/langues/village/index.mjs";
 import { DE, poser } from "../tools/grand-jeu/phrases/langues/village/dire.mjs";
 
+// Les fiches des bâtiments du jeu en 3D : là une fois claude/vrai-jeu réunie.
+const FICHE = new URL("../tools/grand-jeu/village/jeu/batiments.mjs", import.meta.url), { FICHES } = existsSync(FICHE) ? await import(FICHE.href) : {};
 const DEBUT = "2026-04-06", AUTRES = Object.values(LANGUES), GENS = Object.keys(HABITANTS), BATIMENTS = Object.keys(R.BATIMENTS);
 const nombres = (t) => (t.match(/\d+(?:[ ,.]\d{3})*/g) || []).map((n) => Number(n.replace(/[ ,.]/g, ""))).sort((a, b) => a - b);
 /** Ce qu'aucune phrase ne doit porter : un trou, un calcul raté, un guillemet droit, un tiret long, plus de douze mots. */
@@ -135,17 +137,22 @@ test("on ne donne pas de genre à une personne tirée au sort, ni à Sacha", () 
 test("les phrases du jeu : les mêmes formes partout, dans les deux langues et avec le français du jeu", () => {
   const forme = (v) => (Array.isArray(v) ? v.map(forme) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, forme(v[k])])) : typeof v);
   const { en, de } = LANGUES;
-  for (const k of ["BATIMENTS", "VIE", "T", "VAGUE", "ABIME"]) assert.deepEqual(forme(en.jeu[k]), forme(de.jeu[k]), k);
+  for (const k of ["FICHES", "VIE", "T", "VAGUE", "ABIME"]) assert.deepEqual(forme(en.jeu[k]), forme(de.jeu[k]), k);
   // Tant que claude/vrai-jeu n'est pas réunie, le français d'ici est celui d'avant la vague : on compare ce qui existe des deux côtés.
   const neuf = Boolean(JEU.VAGUE), AVANT = ["defense"];
   for (const L of AUTRES) {
     for (const k of ["VIE", "T"]) { const la = Object.keys(JEU[k]).filter((x) => !AVANT.includes(x)), ici = Object.keys(L.jeu[k]); assert.deepEqual(la.filter((x) => !ici.includes(x)), [], `${L.code} ${k}`); if (neuf) assert.deepEqual(ici.sort(), la.sort(), `${L.code} ${k}`); for (const x of la) assert.deepEqual(forme(L.jeu[k][x]), forme(JEU[k][x]), `${L.code} ${k} ${x}`); }
     if (neuf) for (const k of ["VAGUE", "ABIME"]) assert.deepEqual(forme(L.jeu[k]), forme(JEU[k]), `${L.code} ${k}`);
-    for (const [id, b] of Object.entries(JEU.BATIMENTS)) assert.deepEqual(Object.keys(L.jeu.BATIMENTS[id]).sort(), Object.keys(b).filter((x) => x !== "prix").sort(), id);
+    for (const [id, b] of Object.entries(FICHES || JEU.BATIMENTS)) for (const k of ["nom", "apporte", "fini", "travaux"]) { assert.ok(L.jeu.FICHES[id][k], `${L.code} ${id} ${k}`); if (FICHES) assert.deepEqual(forme(L.jeu.FICHES[id][k]), forme(b[k]), `${L.code} ${id} ${k}`); }
     const dire = (v, ou) => { if (typeof v === "string") { if (v !== "T") propre(L, v, `${L.code} ${ou}`); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) dire(x, `${ou} ${k}`); };
-    dire(L.jeu.BATIMENTS, "BATIMENTS"); dire(L.jeu.VIE, "VIE"); dire(L.jeu.T, "T"); dire(L.jeu.VAGUE, "VAGUE"); dire(L.jeu.ABIME, "ABIME");
+    dire(L.jeu.FICHES, "FICHES"); dire(L.jeu.VIE, "VIE"); dire(L.jeu.T, "T"); dire(L.jeu.VAGUE, "VAGUE"); dire(L.jeu.ABIME, "ABIME");
     for (const g of ["isaure", "nine"]) propre(L, L.jeu.VIE.parle({ avec: g }), "parle");
     for (const n of [1, 3, 12, 21, 38]) for (const a of [0, 1, n - 1, n]) for (const garde of ["feu", "tour", "deux"]) for (const grande of [false, true]) for (const t of L.jeu.VAGUE.arrive(n, a, grande, garde)) propre(L, t, "arrive");
+    for (const id of Object.keys(L.jeu.FICHES)) for (const t of [L.jeu.T.niveau(id, 1), L.jeu.T.niveau(id, 3), L.jeu.T.image(id), L.jeu.T.attend(id), L.jeu.T.apres(id, "tour"), L.jeu.T.apres(id, "forge")]) propre(L, t, id);
+    for (const p of R.PHASES) for (const t of [L.jeu.T.etape(p, 2, 8), ...L.jeu.T.posee(p, 2, 8)]) propre(L, t, p);
+    assert.throws(() => L.jeu.T.etape("la cave", 1, 8), /phase inconnue/);
+    for (const n of [1, 3, 14]) { propre(L, L.jeu.T.encore(n), "T encore"); propre(L, L.jeu.VAGUE.encore(n), "VAGUE encore"); assert.ok(L.jeu.VAGUE.encore(n).length <= 9, "une petite étiquette"); }
+    for (const G of [["Thaïs"], ["Ruben", "Nine"]]) { propre(L, L.jeu.T.arrive(G), "T arrive"); for (const g of G) assert.ok(L.jeu.T.arrive(G).includes(g)); }
     for (const n of [0, 1, 60]) { propre(L, L.jeu.ABIME.laisserDit(n), "laisserDit"); L.jeu.VAGUE.rien(n).forEach((t) => propre(L, t, "rien")); propre(L, L.jeu.T.manque(n), "manque"); }
   }
 });

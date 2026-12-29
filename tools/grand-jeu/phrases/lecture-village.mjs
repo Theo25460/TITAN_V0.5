@@ -2,7 +2,7 @@
 import * as FR from "../progression/phrases.mjs";
 import * as ECO from "../economie/phrases.mjs";
 import { BATIMENTS as HUIT, plus } from "../economie/regles.mjs";
-import { BATIMENTS, PIEGES } from "../progression/regles.mjs";
+import { BATIMENTS, PHASES, PIEGES } from "../progression/regles.mjs";
 import { agir, avancer, nouvelle } from "../progression/partie.mjs";
 import { SURPRISES } from "../progression/bibliotheque.mjs";
 import { LANGUES } from "./langues/village/index.mjs";
@@ -38,9 +38,11 @@ function progression() {
 }
 const effets = () => Object.entries(HUIT).flatMap(([id, b]) => b.effets.map((e, i) => [`${FR.NOMS[id]}, niveau ${i + 1} : ${e}`, ...AUTRES.map((l) => `${l.progression.NOMS[id]}: ${l.progression.EFFETS[id][i]}`)]));
 /** Le jeu : l'anglais et l'allemand seulement, son français est dans village/jeu/textes.mjs. */
+const EXEMPLES = { parle: [{ avec: "nine" }], niveau: ["auberge", 2], etape: [PHASES[1], 4, 8], posee: [PHASES[2], 7, 8], image: ["forge"], attend: ["forge"], apres: ["ecurie", "forge"], inventee: ["…", "…"], retient: [3, 5] };
+const DOUBLES = { "T encore": [3], "VAGUE encore": [14], "T arrive": [["Ruben", "Nine"]], "VAGUE arrive": [12, 8, true, "tour"] };
 function jeu() {
-  const plat = (v) => (typeof v === "string" ? [v] : typeof v === "function" ? [v.length > 1 ? v.name === "arrive" ? v(12, 8, true, "tour").join(" ") : v.name === "retient" ? v(3, 5) : v("…", "…") : v.name === "parle" ? v({ avec: "nine" }) : [v(60)].flat().join(" ")] : Object.values(v).flatMap(plat));
-  const [a, b] = AUTRES.map((l) => ["BATIMENTS", "VIE", "T", "VAGUE", "ABIME"].flatMap((k) => plat(l.jeu[k])));
+  const plat = (v, groupe, k) => (typeof v === "string" ? [v] : typeof v === "function" ? [[v(...(DOUBLES[`${groupe} ${k}`] || EXEMPLES[k] || [60]))].flat().join(" ")] : Object.entries(v).flatMap(([x, y]) => plat(y, groupe, x)));
+  const [a, b] = AUTRES.map((l) => ["FICHES", "VIE", "T", "VAGUE", "ABIME"].flatMap((g) => plat(l.jeu[g], g)));
   return a.map((t, i) => [`${AUTRES[0].code} : ${t}`, b[i]]);
 }
 export function pageVillage() {
@@ -48,9 +50,9 @@ export function pageVillage() {
   return `${["# Le village en trois langues", "",
     "Français, anglais, allemand. Fichier écrit par `node tools/grand-jeu/phrases/lecture.mjs`.",
     "Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire relire par des personnes dont c’est la langue maternelle.**",
-    "", "**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `83a967bea`) :", "",
-    "- `tools/village/langues-jeu.mjs` est à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, `sonne`, `rallume`, `guet`, `fleurs` et `dalles` sont nouveaux. Les textes sont dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`.",
-    "- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que `village/jeu/textes.mjs` contient `VAGUE`, il compare aussi la vague et les réparations avec leur français. Avant, cette comparaison est faite à la main.",
+    "", "**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `f810c56f5`) :", "",
+    "- `tools/village/langues-jeu.mjs` et `liaison-jeu.mjs` sont à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, une dizaine de gestes et de messages sont nouveaux. `ATTAQUE` est devenu `ABIME`, et `BATIMENTS` les fiches de `batiments.mjs`. Tout est écrit dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`, sous les mêmes noms.",
+    "- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que ces fichiers du jeu sont là, il compare chaque forme avec le français, et refuse un bâtiment ou un geste sans traduction. Avant, cette comparaison est faite à la main.",
     "", "## Les chantiers, les vagues, le repos, les réparations", ...progression().flatMap((x) => bloc(x, codes)),
     "", "## Ce qu’apporte chaque niveau", ...effets().flatMap((x) => bloc(x, codes)),
     "", "## Les petites choses", ...SURPRISES.flatMap((x) => bloc([x.texte, ...AUTRES.map((l) => l.surprises[x.id])], codes)),

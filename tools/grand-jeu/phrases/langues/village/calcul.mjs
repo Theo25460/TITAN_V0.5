@@ -35,3 +35,5 @@ export function rempart(s, id = null) {
   const p = huit(s.batiments, "remparts"), encore = p ? TRAVAUX_AVANT[p.niveau - 1] - travaux(s.batiments) : 0;
   return { apres: Boolean(id) && !rempartFaible(s), niveau: p?.niveau || null, prix: p && encore <= 0 ? prixTravail(s, "remparts") : 0, encore: Math.max(0, encore) };
 }
+/** Le rang d'une phase, que le jeu nomme en français : « les fondations » → 0. */
+export function rangPhase(p) { const i = PHASES.indexOf(p); if (i < 0) throw new Error(`phase inconnue : ${p}`); return i; }

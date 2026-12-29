@@ -2,7 +2,7 @@
 import * as C from "../calcul.mjs";
 import { dateDe as date, enChiffres, grand } from "../../../../memoire/langues/en/mots.mjs";
 
-export const NOMS = Object.freeze({ tour: "the watchtower", remparts: "the rampart", auberge: "the inn", forge: "the forge", ecurie: "the stable", infirmerie: "the infirmary", renard: "the fox’s den", marche: "the market", cloture: "the fence", four: "the oven", moulin: "the mill", scene: "the small stage" });
+export const NOMS = Object.freeze({ puits: "the well", tour: "the watchtower", remparts: "the rampart", auberge: "the inn", forge: "the forge", ecurie: "the stable", infirmerie: "the infirmary", renard: "the fox’s den", marche: "the market", cloture: "the fence", four: "the oven", moulin: "the mill", scene: "the small stage" });
 export const PHASES = ["the foundations", "the walls", "the roof"], NOMS_PIEGES = Object.freeze({ lanternes: "lanterns", clochettes: "little bells", braises: "embers" });
 export const EFFETS = Object.freeze({
   tour: ["its light stops 4 shadows", "its light stops 12 shadows", "its light stops 21 shadows"],

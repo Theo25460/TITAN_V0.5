@@ -2,9 +2,9 @@
 import * as C from "../calcul.mjs";
 import { dateDe as date, enChiffres, grand } from "../../../../memoire/langues/de/mots.mjs";
 
-export const NOMS = Object.freeze({ tour: "der Wachturm", remparts: "der Wall", auberge: "das Gasthaus", forge: "die Schmiede", ecurie: "der Stall", infirmerie: "die Krankenstube", renard: "der Fuchsbau", marche: "der Markt", cloture: "der Zaun", four: "der Backofen", moulin: "die Mühle", scene: "die kleine Bühne" });
+export const NOMS = Object.freeze({ puits: "der Brunnen", tour: "der Wachturm", remparts: "der Wall", auberge: "das Gasthaus", forge: "die Schmiede", ecurie: "der Stall", infirmerie: "die Krankenstube", renard: "der Fuchsbau", marche: "der Markt", cloture: "der Zaun", four: "der Backofen", moulin: "die Mühle", scene: "die kleine Bühne" });
 const cas = (vers) => (id) => { const [article, ...nom] = NOMS[id].split(" "), t = nom.join(" "); return `${vers[article]} ${vers.die === "der" ? t.replace("kleine", "kleinen") : t}`; };
-const den = cas({ der: "den", die: "die", das: "das" }), dem = cas({ der: "dem", die: "der", das: "dem" }); // « den Wall », « nach der kleinen Bühne »
+export const den = cas({ der: "den", die: "die", das: "das" }), dem = cas({ der: "dem", die: "der", das: "dem" }); // « den Wall », « nach der kleinen Bühne »
 export const PHASES = ["das Fundament", "die Mauern", "das Dach"], NOMS_PIEGES = Object.freeze({ lanternes: "Laternen", clochettes: "Glöckchen", braises: "Glut" });
 export const EFFETS = Object.freeze({
   tour: ["sein Licht hält 4 Schatten auf", "sein Licht hält 12 Schatten auf", "sein Licht hält 21 Schatten auf"],

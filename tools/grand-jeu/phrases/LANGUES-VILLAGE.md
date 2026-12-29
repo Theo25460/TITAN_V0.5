@@ -3,10 +3,10 @@
 Français, anglais, allemand. Fichier écrit par `node tools/grand-jeu/phrases/lecture.mjs`.
 Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire relire par des personnes dont c’est la langue maternelle.**
 
-**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `83a967bea`) :
+**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `f810c56f5`) :
 
-- `tools/village/langues-jeu.mjs` est à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, `sonne`, `rallume`, `guet`, `fleurs` et `dalles` sont nouveaux. Les textes sont dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`.
-- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que `village/jeu/textes.mjs` contient `VAGUE`, il compare aussi la vague et les réparations avec leur français. Avant, cette comparaison est faite à la main.
+- `tools/village/langues-jeu.mjs` et `liaison-jeu.mjs` sont à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, une dizaine de gestes et de messages sont nouveaux. `ATTAQUE` est devenu `ABIME`, et `BATIMENTS` les fiches de `batiments.mjs`. Tout est écrit dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`, sous les mêmes noms.
+- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que ces fichiers du jeu sont là, il compare chaque forme avec le français, et refuse un bâtiment ou un geste sans traduction. Avant, cette comparaison est faite à la main.
 
 ## Les chantiers, les vagues, le repos, les réparations
 
@@ -1112,50 +1112,113 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 ## Les phrases du jeu
 
-- en : The well
-  - de : Der Brunnen
-
 - en : The village will have water. It’s a gift.
   - de : Das Dorf bekommt Wasser. Das ist geschenkt.
-
-- en : The repaired well
-  - de : Der reparierte Brunnen
-
-- en : The villagers are repairing the well.
-  - de : Die Bewohner reparieren den Brunnen.
 
 - en : The well is repaired. The village has water.
   - de : Der Brunnen ist repariert. Das Dorf hat Wasser.
 
-- en : The inn
-  - de : Das Gasthaus
+- en : The villagers are repairing the well.
+  - de : Die Bewohner reparieren den Brunnen.
+
+- en : The well
+  - de : Der Brunnen
 
 - en : A traveller stops by every two weeks and offers you a quest.
   - de : Alle zwei Wochen kommt jemand vorbei und bietet dir eine Quest an.
 
-- en : The rebuilt inn
-  - de : Das wieder aufgebaute Gasthaus
+- en : The traveller lets you choose between two quests.
+  - de : Du kannst zwischen zwei Quests wählen.
 
-- en : The villagers are rebuilding the inn.
-  - de : Die Bewohner bauen das Gasthaus wieder auf.
+- en : The quests lead to a hidden place.
+  - de : Die Quests führen an einen versteckten Ort.
 
 - en : The inn is open. A traveller will be here soon.
   - de : Das Gasthaus ist offen. Bald kommt jemand auf der Durchreise.
 
-- en : The watchtower
-  - de : Der Wachturm
+- en : The inn has grown.
+  - de : Das Gasthaus ist gewachsen.
+
+- en : The inn is finished.
+  - de : Das Gasthaus ist fertig.
+
+- en : The inn
+  - de : Das Gasthaus
+
+- en : The villagers are building the inn.
+  - de : Die Bewohner bauen das Gasthaus.
 
 - en : It lights up the shadows from the fog and stops them.
   - de : Er beleuchtet die Schatten aus dem Nebel und hält sie auf.
 
-- en : The finished watchtower
-  - de : Der fertige Wachturm
+- en : Its light reaches further and stops more shadows.
+  - de : Sein Licht reicht weiter und hält mehr Schatten auf.
+
+- en : Two lights stop even more shadows.
+  - de : Zwei Lichter halten noch mehr Schatten auf.
+
+- en : The tower is standing. It lights up the lake.
+  - de : Der Turm steht. Er leuchtet über den See.
+
+- en : The tower sees further.
+  - de : Der Turm sieht weiter.
+
+- en : The tower is finished, with its two lights.
+  - de : Der Turm ist fertig, mit seinen zwei Lichtern.
+
+- en : The watchtower
+  - de : Der Wachturm
 
 - en : The villagers are building the watchtower.
   - de : Die Bewohner bauen den Wachturm.
 
-- en : The tower is standing. Ruben is coming to keep watch.
-  - de : Der Turm steht. Ruben kommt und hält Wache.
+- en : Traps slow the shadows 10% more.
+  - de : Fallen bremsen die Schatten 10 % stärker.
+
+- en : Traps slow the shadows 20% more.
+  - de : Fallen bremsen die Schatten 20 % stärker.
+
+- en : Traps slow the shadows 30% more.
+  - de : Fallen bremsen die Schatten 30 % stärker.
+
+- en : The forge is lit again.
+  - de : In der Schmiede brennt wieder Feuer.
+
+- en : The forge has a proper chimney.
+  - de : Die Schmiede hat einen richtigen Schornstein.
+
+- en : The great furnace is lit.
+  - de : Der große Ofen brennt.
+
+- en : The forge
+  - de : Die Schmiede
+
+- en : The villagers are building the forge.
+  - de : Die Bewohner bauen die Schmiede.
+
+- en : One villager can leave on an expedition.
+  - de : Jemand kann auf Expedition gehen.
+
+- en : You choose where the expedition goes.
+  - de : Du wählst das Ziel der Expedition.
+
+- en : Two villagers can be away at the same time.
+  - de : Zwei können gleichzeitig unterwegs sein.
+
+- en : The stable is open.
+  - de : Der Stall ist offen.
+
+- en : The stable has its barn.
+  - de : Der Stall hat jetzt eine Scheune.
+
+- en : The stable is finished, with its shed.
+  - de : Der Stall ist fertig, mit seinem Schuppen.
+
+- en : The stable
+  - de : Der Stall
+
+- en : The villagers are building the stable.
+  - de : Die Bewohner bauen den Stall.
 
 - en : Is telling a story by the fire.
   - de : Erzählt eine Geschichte am Feuer.
@@ -1219,6 +1282,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - en : Is resting outside the inn.
   - de : Ruht sich vor dem Gasthaus aus.
+
+- en : Is resting under the tree.
+  - de : Ruht sich unter dem Baum aus.
 
 - en : Is walking around the village.
   - de : Geht durch das Dorf.
@@ -1288,6 +1354,27 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - en : Is hopping from stone to stone.
   - de : Hüpft von Stein zu Stein.
+
+- en : Is playing the lute by the fire.
+  - de : Spielt am Feuer auf der Laute.
+
+- en : Is forging a horseshoe.
+  - de : Schmiedet ein Hufeisen.
+
+- en : Is stoking the forge fire.
+  - de : Facht das Schmiedefeuer an.
+
+- en : Is cooling the iron in water.
+  - de : Taucht das Eisen ins Wasser.
+
+- en : Is filing a piece of iron.
+  - de : Feilt an einem Stück Eisen.
+
+- en : Is sweeping the stable yard.
+  - de : Fegt den Hof vor dem Stall.
+
+- en : Is waxing the saddle.
+  - de : Wachst den Sattel.
 
 - en : coins
   - de : Taler
@@ -1361,6 +1448,36 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Touch another ruin to rebuild it.
   - de : Tippe auf eine andere Ruine, um sie wieder aufzubauen.
 
+- en : The inn, level 2
+  - de : Das Gasthaus, Level 2
+
+- en : The walls, step 4 of 8.
+  - de : Die Mauern, Schritt 4 von 8.
+
+- en : The roof is coming along. Step 7 of 8.
+  - de : Das Dach kommt voran. Schritt 7 von 8.
+
+- en : Build this step
+  - de : Diesen Schritt bauen
+
+- en : The forge
+  - de : Die Schmiede
+
+- en : The next step will come on a day when you’re active.
+  - de : Der nächste Schritt kommt, wenn du wieder aktiv bist.
+
+- en : The forge is waiting for someone to arrive.
+  - de : Die Schmiede wartet noch auf jemanden.
+
+- en : The stable will come after the forge.
+  - de : Der Stall kommt nach der Schmiede.
+
+- en : After 3 more levels elsewhere, it will be possible.
+  - de : Noch 3 Level woanders, dann geht es.
+
+- en : Ruben and Nine arrive in the village.
+  - de : Ruben und Nine kommen ins Dorf.
+
 - en : The village is in ruins.
   - de : Das Dorf liegt in Trümmern.
 
@@ -1379,8 +1496,8 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Turn sound on
   - de : Ton einschalten
 
-- en : Twelve shadows are coming. A great shadow leads them. The tower will stop eight.
-  - de : Zwölf Schatten kommen. Ein großer Schatten führt sie an. Der Turm hält acht davon auf.
+- en : Twelve shadows are coming. A great shadow comes last. The tower will stop eight.
+  - de : Zwölf Schatten kommen. Ein großer Schatten kommt zuletzt. Der Turm hält acht davon auf.
 
 - en : Little bells
   - de : Glöckchen
@@ -1400,6 +1517,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Skip
   - de : Überspringen
 
+- en : 14 left
+  - de : Noch 14
+
 - en : The fog has lifted. Nothing is damaged. The village earns 60 coins.
   - de : Der Nebel ist fort. Nichts ist beschädigt. Das Dorf bekommt 60 Taler.
 
@@ -1409,17 +1529,38 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : The lanterns are lit again.
   - de : Die Laternen brennen wieder.
 
+- en : The well is damaged
+  - de : Der Brunnen ist beschädigt
+
+- en : A shadow made a hole in the roof. Nobody is hurt.
+  - de : Ein Schatten hat ein Loch ins Dach gerissen. Niemand ist verletzt.
+
 - en : The inn is damaged
   - de : Das Gasthaus ist beschädigt
 
 - en : A shadow made a hole in the roof. Nobody is hurt.
   - de : Ein Schatten hat ein Loch ins Dach gerissen. Niemand ist verletzt.
 
-- en : The tower is damaged
-  - de : Der Turm ist beschädigt
+- en : The watchtower is damaged
+  - de : Der Wachturm ist beschädigt
 
 - en : A shadow made a hole in the roof. Nobody is hurt.
   - de : Ein Schatten hat ein Loch ins Dach gerissen. Niemand ist verletzt.
+
+- en : The forge is damaged
+  - de : Die Schmiede ist beschädigt
+
+- en : A shadow made a hole in the roof. Nobody is hurt.
+  - de : Ein Schatten hat ein Loch ins Dach gerissen. Niemand ist verletzt.
+
+- en : The stable is damaged
+  - de : Der Stall ist beschädigt
+
+- en : A shadow made a hole in the roof. Nobody is hurt.
+  - de : Ein Schatten hat ein Loch ins Dach gerissen. Niemand ist verletzt.
+
+- en : Well to repair
+  - de : Brunnen reparieren
 
 - en : Inn to repair
   - de : Gasthaus reparieren
@@ -1427,26 +1568,59 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Watchtower to repair
   - de : Wachturm reparieren
 
+- en : Forge to repair
+  - de : Schmiede reparieren
+
+- en : Stable to repair
+  - de : Stall reparieren
+
+- en : The well, with a hole in the roof
+  - de : Der Brunnen, mit einem Loch im Dach
+
 - en : The inn, with a hole in the roof
   - de : Das Gasthaus, mit einem Loch im Dach
 
 - en : The watchtower, with a hole in the roof
   - de : Der Wachturm, mit einem Loch im Dach
 
+- en : The forge, with a hole in the roof
+  - de : Die Schmiede, mit einem Loch im Dach
+
+- en : The stable, with a hole in the roof
+  - de : Der Stall, mit einem Loch im Dach
+
 - en : Repair
   - de : Reparieren
+
+- en : The villagers are repairing the well.
+  - de : Die Bewohner reparieren den Brunnen.
 
 - en : The villagers are repairing the inn.
   - de : Die Bewohner reparieren das Gasthaus.
 
-- en : The villagers are repairing the tower.
-  - de : Die Bewohner reparieren den Turm.
+- en : The villagers are repairing the watchtower.
+  - de : Die Bewohner reparieren den Wachturm.
+
+- en : The villagers are repairing the forge.
+  - de : Die Bewohner reparieren die Schmiede.
+
+- en : The villagers are repairing the stable.
+  - de : Die Bewohner reparieren den Stall.
+
+- en : The roof of the well is repaired.
+  - de : Das Dach vom Brunnen ist repariert.
 
 - en : The roof of the inn is repaired.
   - de : Das Dach vom Gasthaus ist repariert.
 
-- en : The roof of the tower is repaired.
-  - de : Das Dach vom Turm ist repariert.
+- en : The roof of the watchtower is repaired.
+  - de : Das Dach vom Wachturm ist repariert.
+
+- en : The roof of the forge is repaired.
+  - de : Das Dach von der Schmiede ist repariert.
+
+- en : The roof of the stable is repaired.
+  - de : Das Dach vom Stall ist repariert.
 
 - en : Let the villagers do it
   - de : Die Bewohner machen lassen
@@ -1460,14 +1634,32 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : It will be done at the end of an active week.
   - de : Am Ende einer aktiven Woche ist es fertig.
 
+- en : The well is repaired
+  - de : Der Brunnen ist repariert
+
+- en : The villagers patched the hole with old planks.
+  - de : Die Bewohner haben das Loch mit alten Brettern geflickt.
+
 - en : The inn is repaired
   - de : Das Gasthaus ist repariert
 
 - en : The villagers patched the hole with old straw.
   - de : Die Bewohner haben das Loch mit altem Stroh geflickt.
 
-- en : The tower is repaired
-  - de : Der Turm ist repariert
+- en : The watchtower is repaired
+  - de : Der Wachturm ist repariert
+
+- en : The villagers patched the hole with old planks.
+  - de : Die Bewohner haben das Loch mit alten Brettern geflickt.
+
+- en : The forge is repaired
+  - de : Die Schmiede ist repariert
+
+- en : The villagers patched the hole with old planks.
+  - de : Die Bewohner haben das Loch mit alten Brettern geflickt.
+
+- en : The stable is repaired
+  - de : Der Stall ist repariert
 
 - en : The villagers patched the hole with old planks.
   - de : Die Bewohner haben das Loch mit alten Brettern geflickt.
