@@ -1782,21 +1782,34 @@ const COMMUN = commun;
 const VOIX = Object.fromEntries([isaure, tomaz, joren, lison, odile, sacha, marthe, gil, anselme, ruben, solene, basile, thais, cyprien, maia, nine].map((v) => [v.id, v]));
 return { COMMUN, VOIX };
   })();
+  M["phrases/remplir.mjs"] = (() => {
+/* Poser des valeurs dans un texte, avec les espaces qui ne se coupent pas. Sans dépendance : la mémoire du village s'en sert sans charger les phrases. Pur. */
+const TROUS = /\{(\w+)\}/g;
+/** L'espace qui ne se coupe pas : « 12 km », « 5 h 40 », « Impressionnante ! ». */
+const insecable = (t) => t.replace(/(\d) (?=[\dhkm]|minutes)/g, "$1\u00a0").replace(/(h) (?=\d)/g, "$1\u00a0").replace(/ (?=[!?:»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+const remplir = (modele, f) => insecable(modele.replace(TROUS, (_, nom) => f[nom]));
+return { TROUS, remplir };
+  })();
   M["phrases/choisir.mjs"] = (() => {
 /* Ce que dit un habitant quand on le touche. Une fonction pure : même entrée, même phrase. Elle ne lit ni l'horloge, ni le stockage, ni le
    réseau, et n'écrit nulle part. Voir README.md pour l'appel, faits.mjs pour ce qui a le droit d'être dit. */
 const { faits } = M["phrases/faits.mjs"];
 const { SITUATIONS, SITUATION } = M["phrases/situations.mjs"];
 const { VOIX, COMMUN } = M["phrases/voix/index.mjs"];
+const { TROUS, remplir } = M["phrases/remplir.mjs"];
+
 
 const MEMOIRE = 40; // assez pour faire le tour du village sans réentendre une phrase
 const empreinte = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 /** Une phrase s'écrit "texte", ou ["texte", "condition", …] quand elle demande plus que sa situation. */
 const lire = (p) => (Array.isArray(p) ? { modele: p[0], si: p.slice(1) } : { modele: p, si: [] });
-const TROUS = /\{(\w+)\}/g;
-/** L'espace qui ne se coupe pas : « 12 km », « 5 h 40 », « Impressionnante ! ». */
-const insecable = (t) => t.replace(/(\d) (?=[\dhkm]|minutes)/g, "$1\u00a0").replace(/(h) (?=\d)/g, "$1\u00a0").replace(/ (?=[!?:»])/g, "\u00a0").replace(/« /g, "«\u00a0");
-const remplir = (modele, f) => insecable(modele.replace(TROUS, (_, nom) => f[nom]));
+
+/** Le texte d'une phrase déjà choisie, dans une autre langue. Une traduction ou une valeur qui manque arrête tout : jamais du français en silence. */
+function traduire(langue, { habitant, situation, i }, f) {
+  const modele = langue?.textes?.[habitant]?.[situation]?.[i], v = modele && langue.valeurs(f);
+  if (!modele) throw new TypeError(`sans traduction (${langue?.code || langue}) : ${habitant}/${situation}/${i}`);
+  return langue.finir(modele.replace(TROUS, (_, nom) => { if (!v[nom]) throw new TypeError(`valeur manquante (${langue.code}) : ${nom}`); return v[nom]; }));
+}
 
 /** Toutes les phrases vraies pour cet habitant, à cet instant. Une phrase dont une valeur manque n'y est pas. */
 function possibles(habitant, f, voix = VOIX) {
@@ -1809,9 +1822,9 @@ function dansLaVoix(v, f) {
   for (const s of SITUATIONS) {
     const phrases = v.phrases[s.id];
     if (!phrases?.length || !s.vraie(f)) continue;
-    for (const p of phrases) {
+    for (const [i, p] of phrases.entries()) {
       const { modele, si } = lire(p);
-      if (si.every((c) => f[c]) && [...modele.matchAll(TROUS)].every(([, nom]) => f[nom])) liste.push({ id: `${v.id}/${s.id}/${empreinte(modele).toString(36)}`, situation: s.id, rang: s.rang, modele });
+      if (si.every((c) => f[c]) && [...modele.matchAll(TROUS)].every(([, nom]) => f[nom])) liste.push({ id: `${v.id}/${s.id}/${empreinte(modele).toString(36)}`, situation: s.id, rang: s.rang, modele, habitant: v.id, i });
     }
   }
   return liste;
@@ -1834,9 +1847,10 @@ const garder = (liste, test) => { const reste = liste.filter(test); return reste
  * @param {boolean} [entree.complet] Vrai seulement si l'historique contient tout le journal.
  * @param {string} entree.jour Le jour de la personne : « 2026-12-29 ».
  * @param {string[]} [entree.dites] Les « id » déjà rendus, du plus ancien au plus récent. UNE liste pour tout le village, pas une par habitant.
+ * @param {object|null} [entree.langue] Le paquet langues/en/index.mjs ou langues/de/index.mjs ; rien pour le français. Ne change que le texte, jamais l'identifiant.
  * @returns {{id: string, situation: string, texte: string}}
  */
-function phrase({ habitant, derniere = null, historique = [], complet = false, jour, dites = [], voix = VOIX }) {
+function phrase({ habitant, derniere = null, historique = [], complet = false, jour, dites = [], voix = VOIX, langue = null }) {
   const f = faits({ derniere, historique, complet, jour }), recentes = dites.slice(-MEMOIRE), avant = recentes.at(-1) || "", sujet = avant.split("/")[1];
   const cites = reperes(modeleDe(avant, voix)), tirage = (n, ...sel) => empreinte([habitant, jour, f.seance?.id || "", avant, recentes.length, ...sel].join("|")) % n;
   const rare = (p) => SITUATION[p.situation].rare, permis = !recentes.some((id) => SITUATION[id.split("/")[1]]?.rare) && tirage(4, "rare") === 0;
@@ -1851,9 +1865,9 @@ function phrase({ habitant, derniere = null, historique = [], complet = false, j
     reste = reste.filter((p) => p.rang === rang);
   }
   const p = reste[tirage(reste.length)];
-  return { id: p.id, situation: p.situation, texte: remplir(p.modele, f) };
+  return { id: p.id, situation: p.situation, texte: langue ? traduire(langue, p, f) : remplir(p.modele, f) };
 }
-return { MEMOIRE, lire, remplir, possibles, phrase };
+return { remplir, MEMOIRE, lire, traduire, possibles, phrase };
   })();
   M["phrases/depuis-titan.mjs"] = (() => {
 /* D'une séance de TITAN (js/training-store.js, mobile/src/core/types.ts) aux seules choses dont une phrase a besoin.

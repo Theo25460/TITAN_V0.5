@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-FUGcwehY9MLT7HyGkc1b8TjzNnh/h02vHI7OniE+QMY='; style-src 'sha256-LfGrmhOe9ahx6cSNWgE5aIHhicUO4XMMm88tqsiCxn8='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-3RjAtvKzhLd1f6sNLrFDvRjgT0rUS7Y7YljAg8XsTFQ='; style-src 'sha256-LfGrmhOe9ahx6cSNWgE5aIHhicUO4XMMm88tqsiCxn8='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -15724,24 +15724,39 @@ const commun_mjs_1 = prendre("phrases/voix/commun.mjs");
 exports.COMMUN = commun_mjs_1.default;
 exports.VOIX = Object.fromEntries([isaure_mjs_1.default, tomaz_mjs_1.default, joren_mjs_1.default, lison_mjs_1.default, odile_mjs_1.default, sacha_mjs_1.default, marthe_mjs_1.default, gil_mjs_1.default, anselme_mjs_1.default, ruben_mjs_1.default, solene_mjs_1.default, basile_mjs_1.default, thais_mjs_1.default, cyprien_mjs_1.default, maia_mjs_1.default, nine_mjs_1.default].map((v) => [v.id, v]));
 };
+D["phrases/remplir.mjs"] = function (exports) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.remplir = exports.TROUS = void 0;
+exports.TROUS = /\{(\w+)\}/g;
+const insecable = (t) => t.replace(/(\d) (?=[\dhkm]|minutes)/g, "$1\u00a0").replace(/(h) (?=\d)/g, "$1\u00a0").replace(/ (?=[!?:»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+const remplir = (modele, f) => insecable(modele.replace(exports.TROUS, (_, nom) => f[nom]));
+exports.remplir = remplir;
+};
 D["phrases/choisir.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.remplir = exports.lire = exports.MEMOIRE = void 0;
+exports.lire = exports.MEMOIRE = exports.remplir = void 0;
+exports.traduire = traduire;
 exports.possibles = possibles;
 exports.phrase = phrase;
 const faits_mjs_1 = prendre("phrases/faits.mjs");
 const situations_mjs_1 = prendre("phrases/situations.mjs");
 const index_mjs_1 = prendre("phrases/voix/index.mjs");
+const remplir_mjs_1 = prendre("phrases/remplir.mjs");
+Object.defineProperty(exports, "remplir", { enumerable: true, get: function () { return remplir_mjs_1.remplir; } });
 exports.MEMOIRE = 40;
 const empreinte = (t) => { let h = 2166136261; for (const c of t)
     h = Math.imul(h ^ c.codePointAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 const lire = (p) => (Array.isArray(p) ? { modele: p[0], si: p.slice(1) } : { modele: p, si: [] });
 exports.lire = lire;
-const TROUS = /\{(\w+)\}/g;
-const insecable = (t) => t.replace(/(\d) (?=[\dhkm]|minutes)/g, "$1\u00a0").replace(/(h) (?=\d)/g, "$1\u00a0").replace(/ (?=[!?:»])/g, "\u00a0").replace(/« /g, "«\u00a0");
-const remplir = (modele, f) => insecable(modele.replace(TROUS, (_, nom) => f[nom]));
-exports.remplir = remplir;
+function traduire(langue, { habitant, situation, i }, f) {
+    const modele = langue?.textes?.[habitant]?.[situation]?.[i], v = modele && langue.valeurs(f);
+    if (!modele)
+        throw new TypeError(`sans traduction (${langue?.code || langue}) : ${habitant}/${situation}/${i}`);
+    return langue.finir(modele.replace(remplir_mjs_1.TROUS, (_, nom) => { if (!v[nom])
+        throw new TypeError(`valeur manquante (${langue.code}) : ${nom}`); return v[nom]; }));
+}
 function possibles(habitant, f, voix = index_mjs_1.VOIX) {
     const v = voix[habitant] || index_mjs_1.COMMUN, liste = dansLaVoix(v, f);
     return liste.length > 1 || v === index_mjs_1.COMMUN ? liste : [...liste, ...dansLaVoix(index_mjs_1.COMMUN, f)];
@@ -15752,21 +15767,21 @@ function dansLaVoix(v, f) {
         const phrases = v.phrases[s.id];
         if (!phrases?.length || !s.vraie(f))
             continue;
-        for (const p of phrases) {
+        for (const [i, p] of phrases.entries()) {
             const { modele, si } = (0, exports.lire)(p);
-            if (si.every((c) => f[c]) && [...modele.matchAll(TROUS)].every(([, nom]) => f[nom]))
-                liste.push({ id: `${v.id}/${s.id}/${empreinte(modele).toString(36)}`, situation: s.id, rang: s.rang, modele });
+            if (si.every((c) => f[c]) && [...modele.matchAll(remplir_mjs_1.TROUS)].every(([, nom]) => f[nom]))
+                liste.push({ id: `${v.id}/${s.id}/${empreinte(modele).toString(36)}`, situation: s.id, rang: s.rang, modele, habitant: v.id, i });
         }
     }
     return liste;
 }
-const reperes = (modele) => new Set([...[...modele.matchAll(TROUS)].map(([, nom]) => ({ minutes: "duree", deQuand: "quand" })[nom] || nom), ...(/\d km|ilom/.test(modele) ? ["km"] : [])]);
+const reperes = (modele) => new Set([...[...modele.matchAll(remplir_mjs_1.TROUS)].map(([, nom]) => ({ minutes: "duree", deQuand: "quand" })[nom] || nom), ...(/\d km|ilom/.test(modele) ? ["km"] : [])]);
 function modeleDe(id, voix) {
     const [v, s, h] = String(id || "").split("/");
     return ((v === index_mjs_1.COMMUN.id ? index_mjs_1.COMMUN : voix[v])?.phrases[s] || []).map((p) => (0, exports.lire)(p).modele).find((m) => empreinte(m).toString(36) === h) || "";
 }
 const garder = (liste, test) => { const reste = liste.filter(test); return reste.length ? reste : liste; };
-function phrase({ habitant, derniere = null, historique = [], complet = false, jour, dites = [], voix = index_mjs_1.VOIX }) {
+function phrase({ habitant, derniere = null, historique = [], complet = false, jour, dites = [], voix = index_mjs_1.VOIX, langue = null }) {
     const f = (0, faits_mjs_1.faits)({ derniere, historique, complet, jour }), recentes = dites.slice(-exports.MEMOIRE), avant = recentes.at(-1) || "", sujet = avant.split("/")[1];
     const cites = reperes(modeleDe(avant, voix)), tirage = (n, ...sel) => empreinte([habitant, jour, f.seance?.id || "", avant, recentes.length, ...sel].join("|")) % n;
     const rare = (p) => situations_mjs_1.SITUATION[p.situation].rare, permis = !recentes.some((id) => situations_mjs_1.SITUATION[id.split("/")[1]]?.rare) && tirage(4, "rare") === 0;
@@ -15782,7 +15797,7 @@ function phrase({ habitant, derniere = null, historique = [], complet = false, j
         reste = reste.filter((p) => p.rang === rang);
     }
     const p = reste[tirage(reste.length)];
-    return { id: p.id, situation: p.situation, texte: (0, exports.remplir)(p.modele, f) };
+    return { id: p.id, situation: p.situation, texte: langue ? traduire(langue, p, f) : (0, remplir_mjs_1.remplir)(p.modele, f) };
 }
 };
 D["village/jeu/parole.mjs"] = function (exports) {
