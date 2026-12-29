@@ -88,6 +88,7 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Communauté : « Voir les N » à côté du titre de la semaine | Le dernier rond, « Tous », à la suite des visages |
 | Communauté : « Bravo », bouton sous le partage | Au bout de la ligne des mesures ; même geste, même compte |
 | Partager une sortie depuis sa page : une image, rien d'autre | L'image, ou « Montrer à mes amis », comme après une séance (F41, derrière son drapeau) |
+| Application, Fil : « Répondre », « Encourager », « Proposer une séance » dans trois cadres, sur deux lignes | Une ligne de mots, comme sur le site ; la cible garde sa taille. À 320 px ou en grand texte, elle passe à la ligne (F41) |
 | Feuille de partage : dessin en petit, tout en bas, sous deux réglages | La même image que dans le Fil, juste sous « Montrer le tracé » ; trois phrases de moins (F41) |
 | Séance : la note, tout en bas | Sous le titre, avant les mesures |
 | Séance : kilomètres en points | Des barres ; le plus rapide porte l'accent, la montée est écrite à côté |
