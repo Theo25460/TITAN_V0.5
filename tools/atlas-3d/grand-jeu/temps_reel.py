@@ -672,9 +672,11 @@ def assembler(G, c, petit='', debout=None):
     Fi.bouche(d, LB[ih], TB[ih] - LB[ih] @ c.tete['head'])
     Fi.reboucher(d)
     Fi.assouplir(d)
+    Fi.ourler(d)
     Fi.amincir(d, TB)
     Fi.taille(d)
     Fi.coudre(d, LB, TB)
+    Fi.effiler(d)
     fc = ()
     if debout:
         from isaure_debout import Debout
@@ -781,7 +783,7 @@ def assembler(G, c, petit='', debout=None):
         ids = np.unique(np.concatenate(Fq))
         rg = {v: i for i, v in enumerate(ids)}
         Fd = np.array([[rg[f[0]], rg[f[i]], rg[f[i + 1]]] for f in Fq for i in range(1, len(f) - 1)])
-        Vr = c.V[ids] + {'helper-upper-teeth': [0, -.0006, -.0036], 'helper-lower-teeth': [0, .0015, -.0030], 'helper-tongue': [0, .0135, -.0065]}[gr]
+        Vr = c.V[ids] + {'helper-upper-teeth': [0, -.0006, -.0036], 'helper-lower-teeth': [0, .0034, -.0034], 'helper-tongue': [0, .0135, -.0065]}[gr]
         Vd = Vr @ Lh.T + Th
         py, px = int((1 - ty) * n), int(tx * n)
         z = int(.024 * n)
@@ -856,6 +858,7 @@ def assembler(G, c, petit='', debout=None):
     oy = c.V[c.grp['helper-l-eye']].mean(0)[1:]
 
     A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 18, .0085, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
+    np.save(dossier('pieces.npy'), Fi.pieces(d))
     Vn, Nn, Un, Fn = Fi.nappes(He, tetes(V), F)
     demi = lambda u_: u_ * [.5, 1]
     Vh, Nh, Uh = np.concatenate([A2[0], Vn @ Lh.T + Th]), np.concatenate([A2[1], Nn @ Lh.T]), np.concatenate([demi(A2[2]), Un])

@@ -134,15 +134,60 @@ def reboucher(d):
 
 
 def assouplir(d):
-    """La cape était pincée à la taille : ses poids passent en douceur d'un os à l'autre."""
-    k, inv, M = voisins(d, CAPE)
-    n = M.shape[0]
-    W, z = np.zeros((n, d['corps_W'].shape[1])), np.zeros(n)
-    W[inv], z[inv] = d['corps_W'][k], d['corps_V'][k, 2]
-    m = lisse(1.02, .88, z)[:, None]
-    for _ in range(14):
-        W = W * (1 - m * .6) + (M @ W) * (m * .6)
-    d['corps_W'][k] = (W / W.sum(1, keepdims=True))[inv]
+    """Une étoffe ne change pas d'os d'un point à l'autre : les poids passent en douceur, et le bas de la cape suit moins les bras."""
+    bras = [i for i, n in enumerate(TR.NOMS) if n.split('_')[0] in ('upper', 'forearm', 'hand')]
+    for piece, tours in ((CAPE, 34), (TEE, 7), (GILET, 4)):
+        k, inv, M = voisins(d, piece)
+        n = M.shape[0]
+        W, X = np.zeros((n, d['corps_W'].shape[1])), np.zeros((n, 3))
+        W[inv], X[inv] = d['corps_W'][k], d['corps_V'][k]
+        z = X[:, 2]
+        if piece == CAPE:
+            b = W[:, bras].sum(1)
+            f = 1 - .60 * lisse(1.02, .55, z)
+            W[:, bras] *= f[:, None]
+            W[:, TR.NOMS.index('chest')] += b * (1 - f) * lisse(.35, .75, z)
+            W[:, TR.NOMS.index('hips')] += b * (1 - f) * (1 - lisse(.35, .75, z))
+            m = lisse(1.22, 1.02, z)[:, None]
+        elif piece == GILET:
+            b = W[:, bras].sum(1)                                              # un gilet sans manches ne suit pas le bras
+            W[:, bras] = 0
+            W[:, TR.NOMS.index('chest')] += b
+            m = np.ones((n, 1))
+        else:
+            m = np.exp(-(np.minimum(*[np.linalg.norm(X - [sg * .155, .02, .90], axis=1) for sg in (-1, 1)]) / .13) ** 2)[:, None]
+        for _ in range(tours):
+            W = W * (1 - m * .6) + (M @ W) * (m * .6)
+        d['corps_W'][k] = (W / W.sum(1, keepdims=True))[inv]
+
+
+def ourler(d):
+    """Les bords découpés par l'allègement étaient en dents de scie : on les reprend comme un ourlet, et on rabat les pointes."""
+    for piece, tours in ((CAPE, 6), (GILET, 10)):
+        k, inv, M = voisins(d, piece)
+        n = M.shape[0]
+        X = np.zeros((n, 3))
+        X[inv] = d['corps_V'][k]
+        P = pieces(d)
+        f = inv[d['corps_F'][(P[d['corps_F']] == piece).all(1)] - k[0]]
+        E = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+        e, c = np.unique(E, axis=0, return_counts=True)
+        e = e[c == 1]
+        S_, N_ = np.zeros((n, 3)), np.zeros(n)
+        for t in range(tours):
+            S_[:], N_[:] = 0, 0
+            np.add.at(S_, e[:, 0], X[e[:, 1]]); np.add.at(S_, e[:, 1], X[e[:, 0]])
+            np.add.at(N_, e[:, 0], 1); np.add.at(N_, e[:, 1], 1)
+            b = N_ == 2
+            X[b] = X[b] * .5 + S_[b] / N_[b, None] * .5
+        L = X - M @ X
+        l = np.linalg.norm(L, axis=1)
+        for _ in range(3):
+            pointe = l > np.median(l) * 6
+            X[pointe] = (M @ X)[pointe]
+            l = np.linalg.norm(X - M @ X, axis=1)
+        d['corps_V'][k] = X[inv]
+        print('ourlet', piece, 'bord', len(e), 'pointes', int(pointe.sum()))
 
 
 def taille(d, V=None):
@@ -434,11 +479,38 @@ def bouche(d, Lh, Th):
 
 def fond():
     """Une poche sombre derrière les dents, ouverte vers l'avant : (V, F) dans le repère de la tête."""
-    a, b = np.meshgrid(np.linspace(0, TAU, 13), np.linspace(.0, .5 * math.pi, 5), indexing='ij')
-    V = np.stack([.0265 * np.cos(b) * np.cos(a), -.132 + .060 * np.sin(b), 1.486 + .0205 * np.cos(b) * np.sin(a)], -1).reshape(-1, 3)
+    a = np.linspace(0, TAU, 13)[:, None]                                       # plus large que l'arc des dents : la poche passait devant les molaires
+    y, x, z = np.array([-.137, -.124, -.106, -.086, -.074]), np.array([.0265, .0325, .0335, .0240, .0]), np.array([.0185, .0215, .0215, .0160, .0])
+    V = np.stack(np.broadcast_arrays(x * np.cos(a), y[None], 1.486 + z * np.sin(a)), -1).reshape(-1, 3)
     F = np.array([[i * 5 + j, i * 5 + j + 1, (i + 1) * 5 + j + 1, i * 5 + j, (i + 1) * 5 + j + 1, (i + 1) * 5 + j] for i in range(12) for j in range(4)]).reshape(-1, 3)
     N = TR.normales(V, F)
     return V, F if (N * (V - [0, -.12, 1.486])).sum() < 0 else F[:, ::-1]
+
+
+def effiler(d):
+    """Retire les lambeaux de chemise restés sous le bras : petits morceaux isolés et triangles qui ne tiennent que par un côté."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    k, inv, _ = voisins(d, TEE)
+    P, F = pieces(d), d['corps_F']
+    t = np.flatnonzero((P[F] == TEE).all(1))
+    f = inv[F[t] - k[0]]
+    n = inv.max() + 1
+    g = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (n, n)), directed=False)[1][f[:, 0]]
+    nb = np.bincount(g)
+    ok = nb[g] >= 60
+    a0 = len(f)
+    for _ in range(6):
+        E = np.sort(np.stack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], 1), 2)
+        cle = E[..., 0].astype(np.int64) * n + E[..., 1]
+        u, c = np.unique(cle[ok], return_counts=True)
+        seul = np.isin(cle, u[c == 1]).sum(1)
+        m = ok & (seul >= 2)
+        if not m.any():
+            break
+        ok &= ~m
+    d['corps_F'] = np.delete(F, t[~ok], 0)
+    print('chemise : lambeaux', int(a0 - ok.sum()), 'morceaux', np.sort(nb)[::-1][:6])
 
 
 # ------------------------------------------------------------------ peau
@@ -565,8 +637,8 @@ def texture_nappe(n=1024):
     c = np.asarray(C.resize((w, h), 1), float) / 128
     a = np.asarray(A.resize((w, h), 1), float) / 255
     y = np.linspace(0, 1, h)[:, None]
-    a = np.where(y < .62, 1, a)
-    col = TR.BRUN * (c * (.55 + .55 * lisse(0, .16, y) + .12 * np.sin(y * 7)))[..., None] ** 1.05
+    a = np.where(y < .80, 1, a)
+    col = TR.BRUN * 1.7 * (c * (.55 + .55 * lisse(0, .16, y) + .12 * np.sin(y * 7)))[..., None] ** 1.05
     col = col * (1 + np.array([.35, .12, 0]) * lisse(.55, 1, y)[..., None])
     N = np.zeros((n, n, 4))
     N[..., :3] = TR.srgb(TR.BRUN)
@@ -585,6 +657,8 @@ def nappes(S, peau, Fpeau, xr=.0145, nu=24, nv=12):
     ct = np.array([xr, S[:, 0, 1].min() + .085, S[:, 0, 2].max() - .085])
     V_, U_, F_, b = [], [], [], 0
     r = np.random.default_rng(2)
+    P_av = peau[(peau[:, 2] > 1.42) & (peau[:, 1] < -.02) & (np.abs(peau[:, 0]) < .095)]
+    devant = cKDTree(np.c_[np.abs(P_av[:, 0]), P_av[:, 2]])
     for sg in (-1, 1):
         k = (np.abs(S[:, 0, 0] - xr) < .013) & ((S[:, 3, 0] - xr) * sg > .004)
         s = S[k]
@@ -608,6 +682,19 @@ def nappes(S, peau, Fpeau, xr=.0145, nu=24, nv=12):
             m[0] = q[:, 0][np.argmin(np.abs(ph - c))] * .5 + m[0] * .5
             G_.append(m)
         G_ = np.array(G_)
+        # les cheveux s'ouvrent sur le front et descendent le long des joues : ils ne barrent plus l'œil
+        for i in range(nu):
+            z = G_[i, :, 2]
+            lim = np.interp(z, [1.44, 1.47, 1.50, 1.53, 1.55, 1.565, 1.58, 1.592, 1.602, 1.612], [.060, .064, .070, .0715, .068, .063, .054, .041, .024, .0]) + .0030 * i
+            lim = np.minimum(lim, .079)
+            av = lisse(-.035, -.075, G_[i, :, 1]) * (np.arange(nv) > 0)
+            x = np.abs(G_[i, :, 0])
+            nx_ = x + (np.maximum(x, lim) - x) * av
+            bouge = nx_ - x
+            G_[i, :, 0] = np.where(bouge > 1e-5, sg * nx_, G_[i, :, 0])
+            e, j = devant.query(np.c_[nx_, z], 6)
+            ys = P_av[j, 1].min(1) - .0095 + np.clip(nx_ - .068, 0, .02) * 2.2
+            G_[i, :, 1] = np.where(bouge > 1e-5, np.maximum(G_[i, :, 1], ys), G_[i, :, 1])
         q = G_.reshape(-1, 3)
         h = q[:, 2] > ct[2] - .105
         q[h] = dehors(q[h], peau, Fpeau, .0085, 4)
