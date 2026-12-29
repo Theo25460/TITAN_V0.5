@@ -170,7 +170,7 @@ def trois(m, g, E):
     K = 6 if LOIN[0] else 11
     for i in range(K): b = i / K * 6.2832; m.t = tuple(np.array(NEUVE if i % 3 else VIEILLE) * g.uniform(.72, .95)); pierre(m, (x + math.cos(b) * .76, y + 3.06, z + math.sin(b) * .76), (.17, .13, 2.5 / K), g, 1, .15, .06, 'mur', rot([0, 1, 0], -b))
     E(7, .7); k = 10; a = len(m.V); nappe(m, [(x, y + 3.02, z)] + [(x + math.cos(b) * .66, y + 2.93, z + math.sin(b) * .66) for b in np.arange(k) / k * 6.2832], [[0, 1 + (i + 1) % k, 1 + i] for i in range(k)]); m.T[a] = (1.55, .62, .16); m.T[a + 1:a + 1 + k] = [(.80, .24, .11)] * k
-    for i in range(9 if LOIN[0] else 46): b, q = i * 2.39996, .64 * math.sqrt((i + .6) / (9 if LOIN[0] else 46)); eclat(m, (x + math.cos(b) * q, y + 3.035 - .10 * q, z + math.sin(b) * q), g.uniform(.055, .095) * (1.9 if LOIN[0] else 1), g, BRAISE2 if g.random() > .30 + q else (.23, .19, .20), 'uni')
+    for i in range(8 if LOIN[0] else 46): b, q = i * 2.39996, .64 * math.sqrt((i + .6) / (9 if LOIN[0] else 46)); eclat(m, (x + math.cos(b) * q, y + 3.035 - .10 * q, z + math.sin(b) * q), g.uniform(.055, .095) * (1.9 if LOIN[0] else 1), g, BRAISE2 if g.random() > .30 + q else (.23, .19, .20), 'uni')
     # la passerelle : on y monte le minerai et le charbon
     A, B = np.array([4.62, 0, 2.75]), np.array([x + .06, y + 2.93, z + .92]); A[1] = float(W.lieu.hauteur(A[0], A[2])) + .05; m.t = (.86, .70, .52); w = np.array([.38, 0, 0]); E(5, .1)
     for t in (.42, .74): C = A + (B - A) * t; X = float(W.lieu.hauteur(C[0], C[2])); [perche(m, C + w * s_ * 1.25 + [0, X - C[1] - .2, 0], C + w * s_ - [0, .05, 0], .065, g) for s_ in (-1, 1)]; perche(m, (C[0] - .47, X + .35, C[2]), (C[0] + .42, C[1] - .3, C[2]), .04, g)

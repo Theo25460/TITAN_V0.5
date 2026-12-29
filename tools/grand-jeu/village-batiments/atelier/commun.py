@@ -1,6 +1,6 @@
 """Les outils des bâtiments : ceux du village (branche claude/vrai-jeu), lus sans y toucher, plus la souche de cheminée, les bardeaux et les étapes de pose.
 JEU_VILLAGE : le dossier tools/grand-jeu/village du jeu (par défaut, le voisin). JEU_TRAVAIL : où vont les fichiers bruts."""
-import math, os, sys
+import contextlib, math, os, sys
 ICI = os.path.dirname(os.path.abspath(__file__)); VIL = os.environ.get('JEU_VILLAGE') or os.path.join(ICI, '..', '..', 'village'); sys.path.insert(0, os.path.join(VIL, 'atelier'))
 import bpy                                                                       # avant mathutils
 import numpy as np
@@ -40,6 +40,7 @@ def dalle(m, x, z, r, g, te, e=.035):
 
 # De loin : le même bâtiment, redessiné plus gros. LOIN[0] vaut 1 pendant ce dessin. Un simplificateur automatique tordait les toits et étirait les images.
 LOIN = [0]
+BORDS = [1]                                                                      # 0 : de loin, les bardeaux perdent leur tranche
 def pierre(m, c, t, g, n=2, *a, **k): return None if LOIN[0] and max(t) < .125 else _pierre(m, c, t, g, 1 if LOIN[0] else n, *a, **k)
 def planche(m, a, b, l, e, g, *r, **k): return None if LOIN[0] and max(l, e) < .07 else _planche(m, a, b, l, e, g, *r, **{**k, **(dict(seg=1) if LOIN[0] else {})})
 def tube(m, P_, R, n=8, *a, **k): return _tube(m, [P_[0], P_[-1]] if LOIN[0] else P_, [R[0], R[-1]] if LOIN[0] and np.ndim(R) else R, min(n, 4) if LOIN[0] else n, *a, **k)
@@ -109,7 +110,7 @@ def bardeaux(m, a, b, c, d, nu, nv, g, te, lib=lambda x, y, z: True, ordre=None,
             if ordre: ordre(j / nv)
             h0, h1 = ep * g.uniform(1.0, 1.75), .004; m.t = tuple(np.array(te) * g.uniform(.74, 1.18) * (1 + np.array([.05, 0, -.05]) * g.uniform(-1, 1))); w0, k = g.uniform(0, 5), g.uniform(0, 5)
             B = [Q(u0, v0) + n * h0, Q(u1, v0) + n * h0 * g.uniform(.8, 1.2), Q(u1, v1) + n * h1, Q(u0, v1) + n * h1, Q(u0, v0) - n * .01, Q(u1, v0) - n * .01]; l, h = (u1 - u0) * L, (v1 - v0) * H
-            F = [[0, 1, 2, 3], [4, 5, 1, 0]]; s = np.cross(B[1] - B[0], B[3] - B[0]) @ n; F = F if s > 0 else [f[::-1] for f in F]; k0 = len(m.F); uv = {0: (w0, k), 1: (w0, k + l), 2: (w0 + h, k + l), 3: (w0 + h, k), 4: (w0 - .05, k), 5: (w0 - .05, k + l)}; m.ajoute(B, F, [[uv[e] for e in f] for f in F], 'bois'); m.nappes.update(range(k0, len(m.F)))
+            F = [[0, 1, 2, 3], [4, 5, 1, 0]][:2 if BORDS[0] or not LOIN[0] else 1]; s = np.cross(B[1] - B[0], B[3] - B[0]) @ n; F = F if s > 0 else [f[::-1] for f in F]; k0 = len(m.F); uv = {0: (w0, k), 1: (w0, k + l), 2: (w0 + h, k + l), 3: (w0 + h, k), 4: (w0 - .05, k), 5: (w0 - .05, k + l)}; m.ajoute(B, F, [[uv[e] for e in f] for f in F], 'bois'); m.nappes.update(range(k0, len(m.F)))
     m.t = (1, 1, 1)
 
 
@@ -174,6 +175,7 @@ def ecrire(nom, site, m, trou=None, suite=''):
     for i, f in enumerate(m.F):
         q = V[f]; n = sum(np.cross(q[k] - q[0], q[(k + 1) % len(f)] - q[0]) for k in range(len(f))); l = np.linalg.norm(n)
         if l > 1e-7 and (i in m.nappes or (YEUX @ (n / l)).max() > .03) and vue(i, n / l): K.append(i)
+    m.U = [u if max(abs(c) for q in u for c in q) < 20 else [tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]      # l'image se répète : on la ramène près de zéro
     m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in K] for L in (m.F, m.G, m.U, m.m, m.lisse)); n = W.ecrire(site + nom[-2:], m, ao); f = os.path.join(W.T, 'batiments'); os.makedirs(f, exist_ok=True); os.replace(os.path.join(W.T, site + nom[-2:] + '.glb'), os.path.join(f, nom + suite + '.glb')); return n
 
 
@@ -181,12 +183,27 @@ def monde(site, x, y, z):
     a, c, t = W.SITES[site]; ca, sa = math.cos(t), math.sin(t); return [round(float(v), 2) for v in (a + x * ca + z * sa, y + W.base(site), c - x * sa + z * ca)]
 
 
+def par_blocs(m, f0, ordre, sol=None, pas=1.1, rang=.5):
+    """Une maçonnerie (les faces depuis f0) se pose par paquets de pierres, du bas vers le haut, au lieu d'un seul coup. ordre(h) règle m.o ; h : la hauteur au-dessus du sol."""
+    for i in range(f0, len(m.F)):
+        q = np.array([m.V[k] for k in m.F[i]]); x, y, z = q.mean(0); h = y - (sol(x, z) if sol else 0); a, b = math.floor((x + z * .7) / pas), math.floor(h / rang); d = math.sin(a * 12.9898 + b * 78.233) * 43758.5; ordre(max(0, (b + .8 * (d - math.floor(d))) * rang)); n = len(m.V)
+        for k in list(m.F[i]): m.V.append(m.V[k]); m.T.append(m.T[k]); m.O.append(m.o)
+        m.F[i] = type(m.F[i])(range(n, len(m.V)))
+
+
+def pieu(m, x, z, h, r, g, te=(.86, .74, .60), y=None):
+    """Un pieu fendu à la hache : le bois gris, la pointe claire. h : la hauteur de la pointe."""
+    y = float(W.lieu.hauteur(x, z)) if y is None else y; n = 4 if LOIN[0] else 5; a0 = g.uniform(0, 6.3); dx, dz = g.uniform(-.05, .05, 2); t = r * g.uniform(2.2, 3.2); u0, v0 = g.uniform(0, 5, 2); K = tuple(np.array(te) * g.uniform(.74, 1.14)); C = [(math.cos(a0 + i / n * 6.2832), math.sin(a0 + i / n * 6.2832)) for i in range(n)]
+    B = [(x + c * r, y - .25, z + s * r) for c, s in C]; H = [(x + dx + c * r * .94, y + h - t, z + dz + s * r * .94) for c, s in C]; m.t = K; m.ajoute(B + H, [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)], [[(u0, v0 + i * .12), (u0 + h * .5, v0 + i * .12), (u0 + h * .5, v0 + i * .12 + .12), (u0, v0 + i * .12 + .12)] for i in range(n)], 'ecorce')
+    p = (x + dx + g.uniform(-.02, .02), y + h, z + dz + g.uniform(-.02, .02)); m.t = tuple(np.array([1.20, 1.0, .76]) * g.uniform(.85, 1.1)); m.ajoute(H + [p], [[i, n, (i + 1) % n] for i in range(n)], [[(u0, v0), (u0 + t, v0 + .05), (u0, v0 + .1)] for i in range(n)], 'bois')
+
+
 def fabriquer(nom, site, niveaux, dessiner, trou=None):
-    """Chaque niveau, de près puis de loin."""
+    """Chaque niveau, de près puis de loin. site : un nom de SITES, sinon on dessine directement dans le monde. trou : le même partout, ou un par niveau."""
     P.monte = (0, 0)
     for n in niveaux:
         for LOIN[0] in (0, 1):
             m, g = P(), np.random.default_rng(31); m.nappes = set()
-            with local(m, site): dessiner(m, g, n)
-            ecrire('%s-%d' % (nom, n), site, m, trou, '-loin' if LOIN[0] else '')
+            with local(m, site) if site in W.SITES else contextlib.nullcontext(): dessiner(m, g, n)
+            ecrire('%s-%d' % (nom, n), site, m, trou.get(n) if isinstance(trou, dict) else trou, '-loin' if LOIN[0] else '')
     LOIN[0] = 0
