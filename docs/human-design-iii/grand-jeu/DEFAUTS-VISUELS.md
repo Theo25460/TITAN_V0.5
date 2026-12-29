@@ -172,7 +172,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Auberge, tour, moulin : reprises | l'escalier croisait le balcon ; trou du toit net et noir ; blanc du moulin tout plat (vu par la session de suivi) | repris | aux trous de l'auberge, le plancher se voit mais pas de chevrons cassés (budget de triangles atteint) ; le guetteur et l'escalier n'ont pas été essayés avec un villageois qui monte | 5c0933a2c |
 | Auberge, niveaux 1 à 3 : matières | bardeaux en damier, chaume en bandes égales, vitres éteintes la nuit, niveau 1 resté à l'ancien aspect | repris | loin du feu, les vitres du soir tirent sur le blanc ; un rang de chaume se voit encore au milieu du toit | fc7d3acd9 |
 | Tour, niveaux 1 à 3 : matières | planches neuves toutes pareilles, toit raide, lanternes en cubes, toiles rouges unies | repris | la grande planche du toit de la cloche reste raide ; les braises du sommet attendent les flammes du jeu | fc7d3acd9 |
-| Aventurier : cheveux dans le jeu | casques épais, visage caché par la coupe au carré | repris | de tout près, une ou deux mèches montrent leur envers | COMMIT |
-| Renard endormi : écharpe | deux bandes détachées | repris | | COMMIT |
-| Tour, auberge, écurie : la nuit | vitres et lanternes pâles, qui n'éclairaient rien | repris | demande trois lignes et deux lampes du côté du jeu (`nuit-jeu.patch`) | COMMIT |
-| Écurie, trois niveaux | bois neuf d'une seule couleur, bardeaux réguliers | repris | dessin du bois encore un peu répété sur l'appentis | COMMIT |
+| Aventurier : cheveux dans le jeu | casques épais, visage caché par la coupe au carré | repris | de tout près, une ou deux mèches montrent leur envers | f48075a3f |
+| Renard endormi : écharpe | deux bandes détachées | repris | | f48075a3f |
+| Tour, auberge, écurie : la nuit | vitres et lanternes pâles, qui n'éclairaient rien | repris | demande trois lignes et deux lampes du côté du jeu (`nuit-jeu.patch`) | f48075a3f |
+| Écurie, trois niveaux | bois neuf d'une seule couleur, bardeaux réguliers | repris | dessin du bois encore un peu répété sur l'appentis | f48075a3f |
