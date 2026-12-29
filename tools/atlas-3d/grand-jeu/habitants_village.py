@@ -25,7 +25,7 @@ import habitants_du_jeu as H_                                                  #
 G, NOMS, PARENTS, PRIS, VERS, POING, POUCE = H_.G, H_.NOMS, H_.PARENTS, H_.PRIS, H_.VERS, H_.POING, H_.POUCE
 TAU = math.tau
 SORTIE = os.environ.get('VILLAGE_SORTIE', os.path.join(ICI, '..', '..', 'grand-jeu', 'village-habitants'))
-TAILLE = dict(isaure=1.70, joren=1.80, marthe=1.76, lison=1.58, tomaz=1.84, odile=1.66, sacha=1.60, gil=1.82, anselme=1.63, ruben=1.87, zelie=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)               # du sol au sommet de la coiffe
+TAILLE = dict(isaure=1.70, joren=1.80, marthe=1.76, lison=1.58, tomaz=1.84, odile=1.66, sacha=1.60, gil=1.82, anselme=1.63, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)               # du sol au sommet de la coiffe
 TEXTURE = 512
 
 
@@ -155,7 +155,7 @@ PIECES = dict(
     sacha=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), revers=(('revers',), ('revers',), 160), pantalon=(('pantalon',), ('pantalon',), 600), ceinture=(('ceinture',), ('ceinture', 'boucle'), 130)),
     gil=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), revers=(('revers',), ('revers',), 160), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 480), pantalon=(('pantalon',), ('pantalon',), 560), coiffe=(('chapeau',), ('chapeau', 'chapeau-ruban'), 460)),
     ruben=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 620), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'ceinture'), 460), pantalon=(('pantalon',), ('pantalon',), 540), chale=(('chale',), ('chale', 'chale-fibule'), 620)),
-    zelie=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 560), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 300), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 820), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 380), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 130), tresse=(('tresse',), ('tresse',), 440)),
+    solene=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 560), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 300), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 820), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 380), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 130), tresse=(('tresse',), ('tresse',), 440)),
     basile=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 640), revers=(('revers',), ('revers',), 160), pantalon=(('pantalon',), ('pantalon',), 560), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 460), lien=(('lien',), ('lien',), 160)),
     thais=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 620), pantalon=(('pantalon',), ('pantalon',), 560), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 480), bretelle=(('bretelle',), ('bretelle',), 200), lien=(('lien',), ('lien',), 160), foulard=(('foulard',), ('foulard',), 120)),
     cyprien=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 500), pantalon=(('pantalon',), ('pantalon',), 560), coiffe=(('chapeau',), ('chapeau', 'chapeau-ruban'), 440)),
@@ -163,11 +163,11 @@ PIECES = dict(
     nine=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 540), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 280), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 760), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 460), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 120), tresse=(('tresse',), ('tresse',), 560)),
     anselme=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 680), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 520), pantalon=(('pantalon',), ('pantalon',), 560)))
 CHEVEUX = dict(isaure=(.085, .034, .014), joren=(.250, .085, .022), marthe=(.100, .085, .075), lison=(.105, .052, .024), tomaz=(.062, .034, .018), odile=(.022, .016, .013), sacha=(.018, .014, .013), gil=(.34, .32, .29), anselme=(.60, .58, .54),
-               ruben=(.115, .110, .105), zelie=(.022, .017, .015), basile=(.085, .066, .055), thais=(.060, .032, .018), cyprien=(.50, .48, .45), maia=(.060, .032, .019), nine=(.270, .160, .078))
+               ruben=(.015, .012, .011), solene=(.022, .017, .015), basile=(.085, .066, .055), thais=(.060, .032, .018), cyprien=(.50, .48, .45), maia=(.060, .032, .019), nine=(.270, .160, .078))
 RAS = ('ruben',)                                                               # cheveux et barbe ras : peints sur la peau, sans volume posé dessus
-IRIS = dict(ruben=(.040, .020, .011), zelie=(.036, .018, .010), basile=(.058, .030, .015), thais=(.070, .034, .015), cyprien=(.038, .020, .012), maia=(.075, .040, .018), nine=(.095, .070, .038))
+IRIS = dict(ruben=(.040, .020, .011), solene=(.036, .018, .010), basile=(.058, .030, .015), thais=(.070, .034, .015), cyprien=(.038, .020, .012), maia=(.075, .040, .018), nine=(.095, .070, .038))
 COUPE = dict(ruben=.15, cyprien=.24, anselme=.20)                                           # la manche retroussée s'arrête là, entre le coude (0) et le poignet (1)
-TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme', 'ruben', 'zelie', 'basile', 'thais', 'maia', 'nine')                             # ceux-là n'ont rien sur la tête : leurs cheveux sont une vraie masse
+TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme', 'ruben', 'solene', 'basile', 'thais', 'maia', 'nine')                             # ceux-là n'ont rien sur la tête : leurs cheveux sont une vraie masse
 # La lumière du village est forte : chaque pièce est ramenée à sa valeur au soleil, et les quatre personnes n'ont aucune grande tache de la même couleur.
 TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.9, .9, .8), pantalon=(.9, .9, .85)), joren=dict(haut=(.66, .56, .42), gilet=(.26, .42, .78), pantalon=(1.05, .92, .74), coiffe=(.46, .66, .82), barbe=(.50, .50, .62)),
                marthe=dict(haut=(.60, .64, .66), revers=(.60, .64, .66), tablier=(.46, .40, .38), lien=(.46, .40, .34), coiffe=(.84, .78, .92), pantalon=(.8, .75, .6)),
@@ -176,7 +176,7 @@ TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.
                odile=dict(chale=(.66, .76, 1.35), haut=(.8, .78, .72), jupe=(.80, .72, .70), gilet=(.80, .72, .70)),
                sacha=dict(haut=(.92, .58, .52), revers=(.92, .58, .52), pantalon=(1.25, 1.05, .90)),
                gil=dict(coiffe=(.40, .44, .62), gilet=(1.00, .80, .46), pantalon=(.95, .78, .66), haut=(.72, .72, .74), revers=(.72, .72, .74)),
-               ruben={}, zelie={}, basile={}, thais={}, cyprien={}, maia={}, nine={},
+               ruben={}, solene={}, basile={}, thais={}, cyprien={}, maia={}, nine={},
                anselme=dict(gilet=(.52, .72, 1.05), haut=(.78, .74, .66), cheveux=(.62, .62, .64), barbe=(.62, .62, .64)))
 
 
@@ -243,7 +243,7 @@ def teinter(nom, c, d):
     return c
 
 
-CARRURE = dict(isaure=(.98, .98), joren=(1.17, 1.16), marthe=(1.02, 1.0), lison=(1.18, 1.16), tomaz=(1.05, 1.0), odile=(1.0, 1.0), sacha=(.95, .94), gil=(.96, .94), anselme=(1.03, 1.08), ruben=(1., 1.), zelie=(1., 1.), basile=(1., 1.), thais=(1., 1.), cyprien=(1., 1.), maia=(1., 1.), nine=(1., 1.))      # largeur et épaisseur du corps, sous le cou
+CARRURE = dict(isaure=(.98, .98), joren=(1.17, 1.16), marthe=(1.02, 1.0), lison=(1.18, 1.16), tomaz=(1.05, 1.0), odile=(1.0, 1.0), sacha=(.95, .94), gil=(.96, .94), anselme=(1.03, 1.08), ruben=(1., 1.), solene=(1., 1.), basile=(1., 1.), thais=(1., 1.), cyprien=(1., 1.), maia=(1., 1.), nine=(1., 1.))      # largeur et épaisseur du corps, sous le cou
 
 
 def elargir(nom, Q, cou, ctr):
@@ -407,7 +407,7 @@ def cuire(nom):
     arb = cKDTree(VS['corps'])
     ze = VS[cl(('oeil',))[0]][:, 2].mean()
     haut = ze + (.075 if nom not in ('isaure', *TETE_NUE) else .5)                              # sous une coiffe, le crâne ne se voit pas
-    etroit = dict(lison=.185, zelie=.165, nine=.150).get(nom)                                         # un tablier plus étroit laisse voir la jupe : pas de grande tache blanche
+    etroit = dict(lison=.185, solene=.165, nine=.150).get(nom)                                         # un tablier plus étroit laisse voir la jupe : pas de grande tache blanche
     G.droit(c, .22)
     if nom in COUPE:                                                           # la manche a glissé jusqu'au coude pendant la chute du tissu : une lanière en restait pendue
         from types import SimpleNamespace

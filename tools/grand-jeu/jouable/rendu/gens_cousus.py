@@ -47,11 +47,11 @@ ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, o
               joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18),
               marthe=dict(ecart=.095, bras=21, roulis=2.6, rebond=.020, dos=4, ouvre=9, coude=20),
               gil=dict(ecart=.080, bras=15, roulis=2.2, rebond=.014, dos=6, ouvre=9, coude=18), anselme=dict(ecart=.090, bras=11, roulis=3.4, rebond=.012, dos=12, ouvre=14, coude=26),
-              ruben=dict(ecart=.075, bras=18, roulis=2.0, rebond=.016, dos=2, ouvre=10, coude=16), zelie=dict(ecart=.060, bras=17, roulis=3.6, rebond=.016, dos=4, ouvre=7, coude=24, dehors=.10),
+              ruben=dict(ecart=.075, bras=18, roulis=2.0, rebond=.016, dos=2, ouvre=10, coude=16), solene=dict(ecart=.060, bras=17, roulis=3.6, rebond=.016, dos=4, ouvre=7, coude=24, dehors=.10),
               basile=dict(ecart=.125, bras=16, roulis=5.2, rebond=.014, dos=-1, ouvre=17, coude=30, dehors=.10), thais=dict(ecart=.100, bras=24, roulis=2.6, rebond=.020, dos=5, ouvre=10, coude=26, dehors=.05),
               cyprien=dict(ecart=.070, bras=13, roulis=2.4, rebond=.012, dos=7, ouvre=12, coude=22), maia=dict(ecart=.050, bras=25, roulis=4.4, rebond=.030, dos=2, ouvre=6, coude=18, dehors=.08),
               nine=dict(ecart=.050, bras=26, roulis=3.0, rebond=.030, dos=1, ouvre=4, coude=22, dehors=.08, pas=.74))
-TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, zelie=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)      # la hauteur de chacun dans le jeu, coiffe comprise
+TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, solene=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
 LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))

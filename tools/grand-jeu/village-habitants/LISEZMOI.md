@@ -1,6 +1,6 @@
 # Habitants du village vu de haut
 
-Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselme, puis Ruben, Zélie, Basile, Thaïs, Cyprien, Maïa et Nine, au format demandé par la session du jeu (29/12/2026). Aperçus : `apercu/quatre.webp`, `apercu/cinq.webp`, `apercu/neuf-telephone.webp`, `apercu/seize.webp`, `apercu/nouveaux-telephone.webp`, `apercu/metiers.webp`.
+Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselme, puis Ruben, Solène, Basile, Thaïs, Cyprien, Maïa et Nine, au format demandé par la session du jeu (29/12/2026). Aperçus : `apercu/quatre.webp`, `apercu/cinq.webp`, `apercu/neuf-telephone.webp`, `apercu/seize.webp`, `apercu/nouveaux-telephone.webp`, `apercu/metiers.webp`, `apercu/betes.webp`.
 
 - `<nom>.glb` : un seul maillage, 3 725 à 4 985 triangles, une matière, 28 os (`root hips spine chest neck head`, puis épaules, bras, jambes), 4 poids au plus. En mètres, pieds à l'origine, face à +Z, sans compression.
 - `<nom>.png` : 512 x 512, sRGB, couleur seule ; plis et creux déjà peints.
@@ -20,7 +20,7 @@ Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselm
 | Gil | rame | rame_epaule | `manche_R` |
 | Anselme | canne_appui, cahier | pareil | `manche_R`, `poitrine` |
 | Ruben | perche | pareil | `manche_R` |
-| Zélie | panier_herbes | pareil | `prise_L`, à la verticale |
+| Solène | panier_herbes | pareil | `prise_L`, à la verticale |
 | Basile | plateau | pareil | `prise_L` |
 | Thaïs | masse, pince | pareil | `manche_R`, `manche_L` |
 | Cyprien | rouleaux | pareil | `epaule_R` |
@@ -36,16 +36,16 @@ Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselm
 | Qui | Gestes à eux |
 |---|---|
 | Ruben, guetteur | `cor`, `longue_vue`, `chauffer` (brasero), `entailler` (poteau) |
-| Zélie, guérisseuse | `piler`, `verser` (table), `cueillir` (massif), `bander` |
+| Solène, guérisseuse | `piler`, `verser` (table), `cueillir` (massif), `bander` |
 | Basile, aubergiste | `tonneau`, `remuer` (marmite), `essuyer`, `trancher` (table) |
 | Thaïs, forgeronne | `forger` (enclume), `tremper` (cuve), `limer` (étau), `attiser` (foyer) |
 | Cyprien, marchand d'étoffes | `peser`, `auner`, `compter` (étal), `deplier` |
 | Maïa, musicienne | `luth_assis`, `flute`, `tambour`, `accorder` |
-| Nine, sept ans | `papillon`, `sauter` (flaque), `cloche_pied` (dalles), `palets`, `fleurs`, `imiter`, `ecouter` (sur le banc), `caresser` (renard) |
+| Nine, sept ans | `papillon`, `sauter` (flaque), `cloche_pied` (dalles), `palets`, `fleurs`, `imiter`, `ecouter` (sur le banc), `caresser` (renard ou chat) |
 
 - Un geste présent dans `OUVRAGE` ne se joue jamais sans son objet, posé aux pieds de la personne et tourné comme elle : sinon il se fait dans le vide.
 - `CONTACT` donne l'instant et le lieu du contact, en mètres, dans le même repère : l'étincelle, le son ou la gerbe d'eau partent de là.
-- `caresser` demande un renard couché en travers, à 42 cm devant elle, dos à 33 cm du sol. Sans renard, ne pas le jouer.
+- `caresser` se joue avec une bête, voir plus bas. Sans elle, ne pas le jouer.
 - `papillon` et `imiter` se jouent en avançant : `papillon` à la vitesse de `course`, `imiter` à celle de `marche`. Le papillon est à faire battre et voleter.
 - Nine a la vraie silhouette d'une enfant : 1,23 m, tête plus grande, jambes plus courtes. Ses pas sont plus courts et plus rapprochés, sa vitesse est la même que celle des autres : 1,36 m/s en `marche`. Assise, ses pieds ne touchent pas le sol.
 - Pendant l'attaque, Nine court à l'abri la première, avec un adulte (`course`) ; rien ne la touche.
@@ -79,3 +79,21 @@ Refaire (7 s) : `python tools/atlas-3d/grand-jeu/heron_village.py` ; les gestes 
 ## Sources
 
 Corps des habitants : MakeHuman / MPFB2, licence CC0 1.0. Habits, cheveux, gestes et outils : code de ce dépôt. Rendu et cuisson : Blender (`bpy`). Le héron est entièrement dessiné par le code. Aucune image faite par une IA.
+
+## Le renard et le chat
+
+Un seul squelette de 33 os pour les deux, mêmes noms de gestes, 4 194 et 4 074 triangles, une image de 512, 0,4 Mo chacun avant compression. Le renard reprend les formes et la tête du compagnon adulte (branche `claude/f25-trouvailles-compagnon`). Tout est calculé, sans modèle ni image extérieurs. Faits par `betes_village.py renard chat` et `betes_gestes.py`, dans `tools/atlas-3d/grand-jeu`.
+
+| Geste | Durée | Boucle | Vitesse au sol, renard / chat |
+|---|---|---|---|
+| `debout` | 4 s | oui | |
+| `marche` | 0,80 s | oui | 0,644 / 0,550 m/s |
+| `trot` | 0,46 / 0,44 s | oui | 1,840 / 1,636 m/s |
+| `assoir`, de `debout` à `assis` | 1,4 s | non | |
+| `assis` | 6 s | oui | |
+| `coucher`, de `assis` à `dort` | 2,6 s | non | |
+| `dort`, en rond | 6 s | oui | |
+| `caresse` | 2,2 s | oui | |
+
+- `assoir` et `coucher` se jouent à l'envers pour se relever.
+- `caresse` et le `caresser` de Nine partent au même instant. La bête est posée à x = 0,07 et z = 0,42 dans le repère de Nine, tournée de +90 degrés : la main suit le dos, du cou vers la queue.

@@ -17,7 +17,7 @@ uni = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 doux = lambda q: (q := min(1., max(0., q))) * q * (3 - 2 * q)
 V = lambda x, y, z: np.array([x, -z, y], float)                                # du jeu vers Blender
 MONDE, FIN, TOUCHE, B = {}, {}, {}, None                                                 # l'échelle et le sol ; le squelette du jeu ; le module habitants_village
-NEUFS = ('ruben', 'zelie', 'basile', 'thais', 'cyprien', 'maia', 'nine')
+NEUFS = ('ruben', 'solene', 'basile', 'thais', 'cyprien', 'maia', 'nine')
 
 
 def preparer(module, v, LB, TB):
@@ -252,7 +252,7 @@ def entailler(c, t, al, qui=''):
     return saisir(c, p, 'R', qui, but, (.62, .10 - .25 * pousse, .55), (.55, -.25, .8), (-1, -.55, -.2), (0, .135, 0))
 
 
-# ------------------------------------------------------------------ Zélie, la guérisseuse
+# ------------------------------------------------------------------ Solène, la guérisseuse
 def piler(c, t, al, qui=''):
     """Trois coups droits, puis le pilon tourne au fond du mortier."""
     x = t * 2
@@ -706,7 +706,7 @@ def caresser(c, t, al, qui=''):
     aller = doux(t / .62)
     leve = math.sin(math.pi * max(0, (t - .62) / .38)) if t > .62 else 0
     x = .13 - .27 * (aller if t < .62 else 1 - doux((t - .62) / .38))
-    dos = .335 - 1.1 * (x + .02) ** 2
+    dos = .342 - 1.1 * (x + .02) ** 2
     p = accroupie(c, qui, 42 + 4 * math.sin(TAU * t), 34, .36, .12, tourne=-10 * (.13 - x) / .27 + 4, cote=-6)
     toucher(c, p, 'L', qui, (.115, .345, .230), (-.45, -.35, .8), (-.1, -1, -.1), (1, -.1, -.6), B.G.REPOS + 8, 3)
     return toucher(c, p, 'R', qui, (x, dos + .055 * leve, .42), (.75, -.10, .65), (0, -1, 0), (-1, -.1, -.4), B.G.LIBRE * (.9 + .5 * leve), 3)
@@ -716,7 +716,7 @@ def caresser(c, t, al, qui=''):
 def charge(c, p, t, qui, va):
     e = math.sin(TAU * t)
     H = B.TAILLE[qui]
-    if qui == 'zelie':                                                         # le panier d'herbes au creux de la main gauche
+    if qui == 'solene':                                                         # le panier d'herbes au creux de la main gauche
         saisir(c, p, 'L', qui, (.285, .555 * H, .15 + .02 * e * va), (0, .08, -1), (-.35, .30, .1), (.8, -.5, -.7), doigts=B.POING * .9)
     if qui == 'basile':                                                        # le plateau, à hauteur d'épaule
         p['paume.L'], p['doigts.L'], p['coude.L'] = (uni(V(-.20, .10, .70)), uni(V(0, 1, -.08))), B.G.LIBRE * .6, V(.9, -1, -.2)
@@ -755,7 +755,7 @@ def outil_marche(c, t, al, qui=''):
 
 COMMUNS = dict(ciel=(ciel, 5.0), ciel_assis=(ciel_assis, 5.0))
 METIERS = dict(ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer=(chauffer, 4.6), entailler=(entailler, 3.6)),
-               zelie=dict(piler=(piler, 2.8), verser=(verser, 5.0), cueillir=(cueillir, 3.6), bander=(bander, 2.4)),
+               solene=dict(piler=(piler, 2.8), verser=(verser, 5.0), cueillir=(cueillir, 3.6), bander=(bander, 2.4)),
                basile=dict(tonneau=(tonneau, 6.4), remuer=(remuer, 4.0), essuyer=(essuyer, 2.6), trancher=(trancher, 3.4)),
                thais=dict(forger=(forger, 1.4), tremper=(tremper, 5.0), limer=(limer, 3.0), attiser=(attiser, 4.0)),
                cyprien=dict(peser=(peser, 5.4), auner=(auner, 4.4), compter=(compter, 3.4), deplier=(deplier, 5.0)),

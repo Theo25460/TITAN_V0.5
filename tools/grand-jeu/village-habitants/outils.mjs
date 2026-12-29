@@ -6,7 +6,7 @@ export const PORTE = {
   isaure: deux(["baton_haut", "manche_R"]), joren: deux(["seau_plein", "prise_R"], ["seau_plein", "prise_L"]), marthe: { outil: [["beche_posee", "manche_R"]], outil_marche: [["beche_epaule", "manche_R"]] }, lison: deux(["corbeille"]),
   tomaz: deux(["poutre_epaule", "epaule_R"]), odile: deux(["baton_route", "manche_R"], ["panier_pommes", "prise_L"]), sacha: deux(["lanterne", "prise_R"]), gil: { outil: [["rame", "manche_R"]], outil_marche: [["rame_epaule", "manche_R"]] }, anselme: deux(["canne_appui", "manche_R"], ["cahier", "poitrine"]),
   ruben: { ...deux(["perche", "manche_R"]), cor: [["cor", "manche_R"]], longue_vue: [["longue_vue", "manche_R"]], entailler: [["couteau", "manche_R"]] },
-  zelie: { ...deux(["panier_herbes", "prise_L"]), piler: [["pilon", "manche_R"]], verser: [["cruche", "manche_R"]], cueillir: [["serpe", "manche_R"], ["brins", "manche_L"]], bander: [["bande", "manche_L"]] },
+  solene: { ...deux(["panier_herbes", "prise_L"]), piler: [["pilon", "manche_R"]], verser: [["cruche", "manche_R"]], cueillir: [["serpe", "manche_R"], ["brins", "manche_L"]], bander: [["bande", "manche_L"]] },
   basile: { ...deux(["plateau", "prise_L"]), tonneau: [["chope", "manche_L"]], remuer: [["cuillere", "manche_R"]], essuyer: [["chiffon", "prise_R"]], trancher: [["couteau_pain", "manche_R"]] },
   thais: { ...deux(["masse", "manche_R"], ["pince", "manche_L"]), forger: [["masse", "manche_R"], ["pince_fer", "manche_L"]], tremper: [["pince_fer", "manche_R"]], limer: [["lime", "manche_R"]], attiser: [["tisonnier", "manche_R"]] },
   cyprien: { ...deux(["rouleaux", "epaule_R"]), peser: [["balance", "prise_L"]], deplier: [["etoffe"]] },
@@ -25,8 +25,8 @@ export const CONTACT = {
   tambour: { t: [0, 0.75, 1.25], ou: [-0.075, 0.868, 0.415], quoi: "peau", encore: { t: [0.5, 1.0, 1.5, 1.75], ou: [0.075, 0.868, 0.415] } }, cueillir: { t: [1.12], ou: [0.040, 0.185, 0.530], quoi: "herbe" },
   verser: { t: [1.75, 3.1], ou: [0.055, 1.085, 0.425], quoi: "eau" }, tonneau: { t: [1.35, 3.2], ou: [-0.012, 0.70, 0.560], quoi: "eau" }, tremper: { t: [1.05], ou: [0.01, 0.62, 0.62], quoi: "vapeur" }, trancher: { t: [2.72], ou: [-0.012, 0.885, 0.475], quoi: "bois" },
   sauter: { t: [0.99], ou: [0, 0, 0.03], quoi: "eau" }, cloche_pied: { t: [0.605], ou: [-0.045, 0.03, 0.03], quoi: "pierre" }, palets: { t: [0.97, 3.17], ou: [-0.055, 0.03, 0.35], quoi: "pierre" }, fleurs: { t: [1.45], ou: [-0.10, 0.175, 0.38], quoi: "herbe" },
-  // caresser : le dos du renard doit passer là, en travers devant elle, à 33 cm du sol ; sans renard, ne pas jouer ce geste
-  caresser: { t: [0.1], ou: [0, 0.335, 0.42], quoi: "poil" },
+  // caresser : la bête joue « caresse » au même instant, en travers devant elle, posée à (x .07, z .42) et tournée de +90 degrés ; sans renard ni chat, ne pas jouer ce geste
+  caresser: { t: [0.1], ou: [0, 0.342, 0.42], quoi: "poil" },
 };
 const CLAIR = [0.50, 0.41, 0.31], BOIS = [0.38, 0.30, 0.22], FER = [0.31, 0.32, 0.35], OSIER = [0.52, 0.40, 0.25], CROUTE = [0.50, 0.32, 0.20], DOREE = [0.57, 0.39, 0.25], MIE = [0.74, 0.64, 0.50];
 export const modeles = (T) => {
@@ -86,7 +86,7 @@ export const modeles = (T) => {
     cor: { manche: 1, f: (o) => { const P = [], n = 11; for (let i = 0; i <= n; i++) { const u = i / n, a = u * 1.35; P.push([[0, -0.13 + 0.34 * Math.sin(a) / 0.976 * (0.55 + 0.45 * u), -0.16 * (1 - Math.cos(a))], 0.009 + 0.036 * u ** 1.4]); } for (let i = 0; i < n; i++) o.tige(P[i][0], P[i + 1][0], P[i][1], [0.60 - 0.03 * i, 0.50 - 0.03 * i, 0.36 - 0.023 * i], P[i + 1][1], 10); o.tige([0, -0.142, 0], [0, -0.122, 0], 0.013, LAITON, 0.010, 10); const [q, r] = P[n], [k] = P[n - 1]; o.tige(q.map((v, i) => v + (k[i] - v) * 0.5), q, r * 0.98, LAITON, r * 1.08, 12); return o.tige(q, q.map((v, i) => v + (v - k[i]) * 0.02), r * 0.92, NOIR, r * 0.92, 12); } },
     longue_vue: { manche: 1, f: (o) => o.tige([0, 0.055, 0], [0, 0.030, 0], 0.024, LAITON, 0.020, 12).tige([0, 0.030, 0], [0, -0.13, 0], 0.017, LAITON, 0.017, 12).tige([0, -0.13, 0], [0, -0.30, 0], 0.021, LAITON, 0.021, 12).tige([0, -0.28, 0], [0, -0.55, 0], 0.026, [0.25, 0.16, 0.10], 0.027, 12).tige([0, -0.55, 0], [0, -0.58, 0], 0.031, LAITON, 0.031, 12).tige([0, -0.580, 0], [0, -0.582, 0], 0.026, [0.20, 0.27, 0.32], 0.026, 12) },
     couteau: { manche: 1, f: (o) => o.tige([0, -0.055, 0], [0, 0.048, 0], 0.012, BOIS, 0.011).bloc(0, 0.052, 0, 0.018, 0.010, 0.030, FER).bloc(0, 0.095, -0.002, 0.004, 0.080, 0.022, ACIER).pousse(new T.ConeGeometry(0.011, 0.035, 4), ACIER, new T.Matrix4().makeScale(0.35, 1, 1).setPosition(0, 0.152, -0.002)) },
-    // --- Zélie
+    // --- Solène
     pilon: { manche: 1, f: (o) => o.tige([0, -0.125, 0], [0, -0.075, 0], 0.024, PIERRE, 0.019, 10).tige([0, -0.075, 0], [0, 0.055, 0], 0.017, PIERRE, 0.014, 10).pousse(new T.SphereGeometry(0.018, 8, 6), PIERRE, new T.Matrix4().makeTranslation(0, 0.058, 0)) },
     // la cruche : l'anse dans le poing, le ventre devant, le bec au bout
     cruche: { manche: 1, f: (o) => { const c = GRES, z = -0.085; pot(o, 0, -0.105, z, 0.050, 0.070, 0.070, 0.006, c); pot(o, 0, -0.035, z, 0.070, 0.042, 0.080, 0.006, c); pot(o, 0, 0.045, z, 0.042, 0.050, 0.040, 0.006, [0.62, 0.55, 0.42], EAU, 0.2); return o.tige([0, 0.070, z - 0.045], [0, 0.085, -0.155], 0.018, [0.62, 0.55, 0.42], 0.010).tige([0, 0.062, z + 0.045], [0, 0.050, 0], 0.010, c).tige([0, 0.050, 0], [0, -0.045, 0], 0.011, c).tige([0, -0.045, 0], [0, -0.065, z + 0.062], 0.010, c); } },

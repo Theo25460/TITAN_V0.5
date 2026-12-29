@@ -1,7 +1,7 @@
-"""Six habitants de plus pour le village vu de haut : Ruben le guetteur, Zélie la guérisseuse, Basile l'aubergiste, Thaïs la forgeronne, Cyprien le marchand, Maïa la musicienne. Et Nine, sept ans.
+"""Six habitants de plus pour le village vu de haut : Ruben le guetteur, Solène la guérisseuse, Basile l'aubergiste, Thaïs la forgeronne, Cyprien le marchand, Maïa la musicienne. Et Nine, sept ans.
 
 Cousus avec les mêmes outils que ceux de gens.py : corps MakeHuman (CC0), étoffes simulées, visages et cheveux écrits par le code.
-usage : gens_neufs.py ruben | zelie | basile | thais | cyprien | maia | nine        puis gens.py essai [spp] nom…
+usage : gens_neufs.py ruben | solene | basile | thais | cyprien | maia | nine        puis gens.py essai [spp] nom…
 """
 import math
 import sys
@@ -86,8 +86,8 @@ def ceinture_etoffe(s, col):
 
 # ------------------------------------------------------------------ Ruben, le guetteur
 def corps_ruben():
-    t = [('head/head-rectangular', .35), ('chin/chin-prominent-incr', .2), ('nose/nose-scale-horiz-incr', .15), ('neck/neck-scale-vert-incr', .3), ('eyes/l-eye-bag-incr', .25), ('eyes/r-eye-bag-incr', .28), (I.U + 'eye-left-slit', .24), (I.U + 'eye-right-slit', .20)]
-    return C.charger(sexe='male', muscle=.60, poids=.26, vieux=.34, taille=.74, origines={'african': 1.}, plus=I.existe(t))
+    t = [('head/head-rectangular', .35), ('chin/chin-prominent-incr', .2), ('nose/nose-scale-horiz-incr', .15), ('neck/neck-scale-vert-incr', .3), (I.U + 'eye-left-slit', .24), (I.U + 'eye-right-slit', .20)]
+    return C.charger(sexe='male', muscle=.62, poids=.28, vieux=.10, taille=.74, origines={'african': 1.}, plus=I.existe(t))
 
 
 def vetir_ruben():
@@ -114,21 +114,21 @@ def ruben():
     bpy.context.object.name = 'chale-fibule'
     bpy.context.object.data.materials.append(s.laiton)
     P.chausser(s)
-    ton = (.105, .100, .096)                                                   # poivre et sel, ras
+    ton = (.030, .026, .023)                                                   # la quarantaine : ras, encore noir
     cheveux_courts(s, ton, 60000, .016, 1.2, 5, lien=.2)
     T.barbe(s, ton, 16000, .012, 0)
     G.visage(s, ton, s.c.T['head'] + [-.4, -4, .1], 1.6)
     G.finir(s, 'ruben')
 
 
-# ------------------------------------------------------------------ Zélie, la guérisseuse
-def corps_zelie():
+# ------------------------------------------------------------------ Solène, la guérisseuse
+def corps_solene():
     t = [('head/head-oval', .5), ('cheek/l-cheek-volume-incr', .2), ('cheek/r-cheek-volume-incr', .2), (I.U + 'mouth-corner-puller', .30), (I.U + 'eyebrows-left-inner-up', .12), (I.U + 'eyebrows-right-inner-up', .10)]
     return C.charger(sexe='female', muscle=.50, poids=.44, vieux=.10, taille=.58, origines={'african': 1.}, plus=I.existe(t))
 
 
-def vetir_zelie():
-    s = vetu(corps_zelie(), 8, (.112, .056, .033), (.080, .064, .048), (.46, .43, .36), 1.42, -.035, .30)
+def vetir_solene():
+    s = vetu(corps_solene(), 8, (.112, .056, .033), (.080, .064, .048), (.46, .43, .36), 1.42, -.035, .30)
     robe(s, (.115, .046, .098), lambda c: c.T['foot.L'][2] + .17)
     G.tombe(s)
     poser_robe(s)
@@ -168,9 +168,9 @@ def tresse_en_couronne(s, ton):
         tube('tresse', [tuple(v) for v in q], .0088, m, cyc=True, res=2)
 
 
-def zelie():
+def solene():
     from voyageurs import cheveux_dos
-    s = G.cousu('zelie', vetir_zelie)
+    s = G.cousu('solene', vetir_solene)
     G.cuirs_(s)
     ceinture_etoffe(s, (.060, .040, .055))
     P.chausser(s)
@@ -179,7 +179,7 @@ def zelie():
     G.chignon(s, ton, .036)
     tresse_en_couronne(s, ton)
     G.visage(s, ton, s.c.T['head'] + [.3, -4, 0], 1.2)
-    G.finir(s, 'zelie')
+    G.finir(s, 'solene')
 
 
 # ------------------------------------------------------------------ Basile, l'aubergiste
