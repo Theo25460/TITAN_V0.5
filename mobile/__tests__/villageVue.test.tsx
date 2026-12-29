@@ -123,11 +123,16 @@ describe("the isolated view", () => {
     await act(async () => { for (let i = 0; i < 300; i++) fireEvent(jeu(), "message", { nativeEvent: { data: JSON.stringify({ titan: "titan-village", version: 1, type: "geste", n: i, action: { v: "inconnu" } }), url: "about:blank" } }); });
     expect(dits().filter((d) => d.type === "refus").length).toBeLessThan(45);
   });
-  test.each(["error", "httpError", "renderProcessGone", "contentProcessDidTerminate"])("it breaks (%s): the list takes its place", async (panne) => {
+  test.each(["error", "httpError", "renderProcessGone", "contentProcessDidTerminate"])("it breaks (%s): the list takes its place and offers to reopen it", async (panne) => {
     await ouvrir();
     await act(async () => { fireEvent(jeu(), panne, { nativeEvent: {} }); });
     await liste();
     expect(screen.queryByTestId("village-jeu")).toBeNull();
+    await touch("village-rouvrir");
+    jeu();
+    // The list chosen by the person says nothing of the kind.
+    await touch("village-basculer");
+    expect(screen.queryByTestId("village-rouvrir")).toBeNull();
   });
   test("it managed to leave its page: it is taken down at once", async () => {
     await ouvrir();

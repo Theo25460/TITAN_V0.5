@@ -111,6 +111,11 @@ test("le jeu ne répond pas : la liste prend sa place, et l'on joue quand même"
   assert.equal(await f.page.locator("iframe").count(), 0);
   await liste(f.page).getByRole("button").click();
   await feuille(f.page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
+  await f.page.keyboard.press("Escape");
+  // Le jeu s'est arrêté seul : une ligne propose de le rouvrir.
+  await f.page.getByRole("button", { name: "Rouvrir le village" }).click();
+  await f.page.locator(".vi-cadre").waitFor({ state: "attached" });
+  assert.equal(await f.page.getByRole("button", { name: "Rouvrir le village" }).count(), 0);
 });
 
 test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", async (t) => {

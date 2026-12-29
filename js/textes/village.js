@@ -164,6 +164,8 @@
         plusieurs: "{n} personnes au village"
       },
       moment: "{nom} a quelque chose à te montrer",
+      rouvrir: "Rouvrir le village",
+      rouvrirDetail: "Il s’est arrêté. Rien n’est perdu.",
       quete: "Un aventurier est de passage",
       quetePrise: "La quête de l’aventurier",
       queteFait: "Déjà {n} sur {de}",

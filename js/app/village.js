@@ -14,7 +14,7 @@
   const jourProche = (j, depuis) => (root.TitanVillageMoteur.nombre(j) - root.TitanVillageMoteur.nombre(depuis) < 7 ? new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : jourDit(j));
   const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  let hote = null, cadre = null, casse = false, dites = null, feuille = null;
+  let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null;
   /** Hors ligne, le navigateur ne sert pas un cadre isolé depuis le cache du site : la liste prend le relais. Un jeu déjà ouvert continue. */
   const enListe = () => { if (casse || (!cadre && root.navigator.onLine === false)) return true; try { return root.localStorage.getItem(CLE_LISTE) === "1"; } catch { return false; } };
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
@@ -153,7 +153,7 @@
       x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), detail: T("rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
       !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), detail: T(x.pacte || x.malus?.quoi === "pacte" ? "rang.autresPacte" : "rang.autresPause"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
     ].filter(Boolean).join("");
-    return `<div class="vi-liste"><div class="vi-colonne">${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}</div></div>`;
+    return `<div class="vi-liste"><div class="vi-colonne">${arret ? `<div role="status">${l({ titre: T("rang.rouvrir"), detail: T("rang.rouvrirDetail"), attrs: { "data-vi": "basculer", "data-id": "jeu" } })}</div>` : ""}${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}</div></div>`;
   }
 
   /* ---------- Le cadre isolé ---------- */
@@ -167,7 +167,7 @@
     f.setAttribute("allow", "");
     f.referrerPolicy = "no-referrer";
     let pret = false, charges = 0;
-    const abandonner = () => { quitterCadre(); casse = true; dessiner(); };
+    const abandonner = () => { quitterCadre(); casse = arret = true; dessiner(); };
     let minuterie = setTimeout(abandonner, ATTENTE);
     const dire = (type, corps) => f.contentWindow?.postMessage(M().ecrire(type, corps), "*"); // une origine isolée n'a pas de nom ; seul ce cadre reçoit
     function entendre(e) {
@@ -212,6 +212,7 @@
 
   /* ---------- L'écran ---------- */
   function basculer(enListeVoulue) {
+    arret = false;
     if (!enListeVoulue) casse = false;
     try { if (enListeVoulue) root.localStorage.setItem(CLE_LISTE, "1"); else root.localStorage.removeItem(CLE_LISTE); } catch { casse = enListeVoulue; }
     dessiner();

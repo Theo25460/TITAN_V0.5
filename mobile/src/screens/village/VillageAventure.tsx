@@ -102,7 +102,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
           <OfflineBanner />
         </View>
         {!vue ? <Absent statut={statut} relire={relire} />
-          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} faire={raconter} />
+          : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} faire={raconter} rouvrir={casse ? () => { setCasse(false); setVoulue(false); } : null} />
           // Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
           : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} onPanne={() => setCasse(true)} /> : null}
         <MessagePlace active={focused} />
@@ -118,7 +118,7 @@ function Absent({ statut, relire }: { statut: Village["statut"]; relire: () => v
 }
 
 /** Everything there is to do today. One strong button; the rest are rows. */
-function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
+function Liste({ village, vue, vers, ouvrir, faire, rouvrir }: { /** The game stopped by itself: the only way back is a touch, so a phone short of memory never loops. */ rouvrir: (() => void) | null; village: Village; vue: VueVillage; vers: (v: Vers) => void; ouvrir: (n: Nom) => void; faire: (a: VillageAction) => void }) {
   const x = vue.ecran, g = geste(x), [dites] = useState(() => nouvellesDe(vue)), dit = useRef(false);
   useEffect(() => {
     if (dit.current) return;
@@ -138,6 +138,7 @@ function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: V
   ].filter((r) => r !== null);
   return (
     <ScrollView contentContainerStyle={styles.page} testID="village-liste">
+      {rouvrir ? <View accessibilityLiveRegion="polite"><ListRow title={t("village.rang.rouvrir")} detail={t("village.rang.rouvrirDetail")} onPress={rouvrir} last testID="village-rouvrir" /></View> : null}
       {dites.length ? <View style={{ gap: 8 }} testID="village-nouvelles">{dites.map((d) => <Txt key={d}>{d}</Txt>)}</View> : null}
       <View style={{ gap: 8 }} testID={`village-geste-${x.geste.genre}`}>
         <Txt as="section">{g.titre}</Txt><Txt as="secondary">{g.phrase}</Txt>
