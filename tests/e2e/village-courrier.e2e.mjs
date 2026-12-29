@@ -20,7 +20,12 @@ test("la boîte annonce ce qui est neuf ; un courrier ouvert ne l'est plus, mêm
   const n = Number((await texte(boite(page))).match(/(\d+) courrier/)[1]);
   await boite(page).click();
   await courriers(page).first().waitFor();
-  assert.equal(await courriers(page).count(), n + 1, "un courrier de plus de deux semaines est dans la boîte, sans être compté");
+  assert.equal(await courriers(page).count(), n, "le courrier de plus de deux semaines est rangé");
+  await feuille(page).getByRole("button", { name: "Plus anciens" }).click();
+  assert.equal(await courriers(page).count(), n + 1);
+  assert.match(await texte(courriers(page).last()), /^Une vieille nouvelle/);
+  assert.equal(await courriers(page).last().evaluate((e) => e === document.activeElement), true, "le clavier est sur le premier ancien");
+  assert.equal(await feuille(page).getByRole("button", { name: "Plus anciens" }).count(), 0);
   assert.ok(n > 2);
   assert.match(await texte(courriers(page).first()), /^Le village est ouvert/, "le plus récent d'abord");
   assert.match(await texte(courriers(page).nth(1)), /^Un mot de /);
@@ -40,6 +45,7 @@ test("TITAN+ : une lettre pose une question ; la réponse se donne une fois et s
   const depart = await vieux(), jour = depart.V.plus(depart.etat.ouvert, 12);
   const { page, serveur } = await village(t, { depart, plus: true, recu: { lettres: [{ id: "joren/matin-ou-soir", jour }] } });
   await boite(page).click();
+  await feuille(page).getByRole("button", { name: "Plus anciens" }).click();
   await courriers(page).filter({ hasText: "Une lettre de Joren" }).click();
   await feuille(page).getByRole("button", { name: "Le soir" }).click();
   await feuille(page).getByText(/^Ta réponse\s*: Le soir$/).waitFor();
@@ -50,6 +56,7 @@ test("TITAN+ : une lettre pose une question ; la réponse se donne une fois et s
   assert.ok(recu.bilans.length >= 1, "le bilan du mois fini est arrivé seul");
   await page.reload();
   await boite(page).click();
+  await feuille(page).getByRole("button", { name: "Plus anciens" }).click();
   await courriers(page).filter({ hasText: "Une lettre de Joren" }).click();
   await feuille(page).getByText(/^Ta réponse\s*: Le soir$/).waitFor();
 });
@@ -75,6 +82,7 @@ test("un bâtiment : combien de temps à ton rythme, en petit, sous son niveau",
   await page.locator('[data-rang="batir"]').click();
   await feuille(page).locator('[data-id="forge"]').click();
   const delai = feuille(page).locator("[data-delai]");
+  assert.match(await texte(feuille(page)), /À construire 160 pièces\. Possible après \S.* Environ/, "pas construit, le prix, ce qui manque, puis le temps");
   assert.match(await texte(delai), /^Environ .+ à ton rythme$/);
   assert.ok(await delai.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) <= 16);
   await axe(page);
@@ -91,7 +99,7 @@ test("l'album s'ouvre depuis l'arbre ; sans TITAN+, la première page entière, 
   assert.equal(await feuille(page).getByRole("button", { name: "Page d’avant" }).count(), 0);
   await axe(page);
   await feuille(page).getByRole("button", { name: "Page d’après" }).click();
-  await feuille(page).getByText("TITAN+ garde l’histoire de ton village.").waitFor();
+  await feuille(page).getByText("Avec TITAN+, les grands jours de ton village ont leur page.").waitFor();
   assert.equal(await feuille(page).getByRole("link", { name: "Voir TITAN+" }).getAttribute("href"), "/profile#titan-plus");
   assert.equal(await feuille(page).getByRole("button", { name: "Page d’après" }).count(), 0, "l'invitation ne se répète pas");
   await axe(page);

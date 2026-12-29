@@ -32,7 +32,7 @@ export type VillageMemoire = Required<VillageRecus> & { attend: VillageRecus; pl
 /** What the rules of the mail and of the album read. A session gives them no note, no feeling, no heart rate, no place. */
 export type VillageDossier = { v: unknown; jour: string; memoire: VillageMemoire | undefined; complet: boolean; seances: unknown[]; annonces: Annonce[]; langue: string };
 export type Annonce = { id: string; genre: "annonce"; jour: string; titre: string; texte: string; lien: { href: string; libelle: string } | null; maintenance: boolean; boite: boolean; cloche: boolean; bandeau: boolean };
-export type VillageCourrierRecu = { id: string; genre: "annonce" | "mot" | "lettre" | "bilan"; jour: string; qui: string | null; texte: string; neuf: boolean; titre?: string; lien?: Annonce["lien"]; choix?: { id: string; texte: string }[]; choisi?: string | null; lettre?: string; mois?: string };
+export type VillageCourrierRecu = { id: string; genre: "annonce" | "mot" | "lettre" | "bilan"; jour: string; qui: string | null; texte: string; neuf: boolean; recent: boolean; titre?: string; lien?: Annonce["lien"]; choix?: { id: string; texte: string }[]; choisi?: string | null; lettre?: string; mois?: string };
 export type VillagePage = { jour: string; titre: string; phrase: string; seance: string | null; ouverte: boolean };
 export type VillageFicheHabitant = { id: string; nom: string; metier: string; caractere: string; depuis: string; evenements: { jour: string; titre: string }[] };
 /** The memory tree: what the person hid there, and what the account has not received yet. */

@@ -10292,7 +10292,7 @@ function brancher({ paquet, lancer }) {
             this.annonce.hidden = true;
             this.r.classList.add("fiche-ouverte");
             F.className = "fiche";
-            F.innerHTML = `<img src="${image(id)}" alt="" width="132" height="132"><div class="dit"><h2>${html(f.titre)}</h2><p>${html(f.dit)}</p></div>${f.prix ? `<p class="compte"><span class="prix">${interface_mjs_1.PIECE}<b>${html(f.prix)}</b> ${html(Textes.T.pieces)}</span><span class="reste">${html(f.manque || f.ou)}</span></p>` : `<p class="compte"><span class="reste">${html(f.manque || f.ou)}</span></p>`}${f.bouton ? `<button class="bouton construire" type="button">${html(f.bouton)}</button>` : ""}<button class="fermer" type="button" aria-label="${html(Textes.T.fermer)}">×</button>`;
+            F.innerHTML = `<img src="${image(id)}" alt="" width="132" height="132"><div class="dit"><h2>${html(f.titre)}</h2><p>${html(f.dit)}</p></div>${f.prix ? `<p class="compte"><span class="prix">${interface_mjs_1.PIECE}<b>${html(f.prix)}</b> ${html(Textes.T.pieces)}</span><span class="reste">${html(f.manque || f.ou)}</span></p>` : `<p class="compte"><span class="reste">${html(f.manque || f.ou)}</span></p>`}${f.temps ? `<p class="temps">${html(f.temps)}</p>` : ""}${f.bouton ? `<button class="bouton construire" type="button">${html(f.bouton)}</button>` : ""}<button class="fermer" type="button" aria-label="${html(Textes.T.fermer)}">×</button>`;
             F.hidden = false;
             F.querySelector(".fermer").onclick = () => this.fermer();
             if (f.bouton)

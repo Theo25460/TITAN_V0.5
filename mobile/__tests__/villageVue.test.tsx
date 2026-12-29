@@ -539,7 +539,7 @@ describe("the mailbox and the album", () => {
     expect(screen.getByTestId("village-page")).toBeTruthy();
     expect(screen.queryByTestId("village-page-avant")).toBeNull();
     await touch("village-page-apres");
-    expect(screen.getByText("TITAN+ garde l’histoire de ton village.")).toBeTruthy();
+    expect(screen.getByText("Avec TITAN+, les grands jours de ton village ont leur page.")).toBeTruthy();
     expect(screen.queryByTestId("village-page")).toBeNull();
     expect(mockServer.memoire.pages).toEqual([]);
     expect(screen.queryByTestId("village-voir-plus")).toBeNull(); // an iPhone that sells nothing keeps the sentence without its button

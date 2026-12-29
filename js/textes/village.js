@@ -102,6 +102,10 @@
       },
       etape: "{phase}, étape {n} sur {de}",
       fini: "Terminé",
+      aConstruire: "À construire",
+      debout: "Déjà debout, niveau {n}. Voici le niveau {vers}",
+      vague: "Possible après la vague",
+      apresReparer: "Possible après la réparation",
       trouvailles: "Voir les trouvailles",
       manque: {
         un: "Il manque {n} pièce",
@@ -212,15 +216,16 @@
       lettre: "Une lettre de {nom}",
       bilan: "Le mois raconté par {nom}",
       reponse: "Ta réponse : {texte}",
-      tout: "Tout le courrier"
+      tout: "Tout le courrier",
+      anciens: "Plus anciens"
     },
     album: {
       titre: "Album",
       avant: "Page d’avant",
       apres: "Page d’après",
       seance: "Voir la séance de ce jour",
-      plus: "TITAN+ garde l’histoire de ton village.",
-      plusDetail: "La première page est à toi. Tes séances et tes souvenirs aussi.",
+      plus: "Avec TITAN+, les grands jours de ton village ont leur page.",
+      plusDetail: "Tu y retrouves ta séance de ce jour-là. Les habitants t’écrivent aussi des lettres.",
       voirPlus: "Voir TITAN+"
     },
     vague: {

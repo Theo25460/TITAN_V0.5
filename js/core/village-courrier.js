@@ -85,7 +85,7 @@
       for (const r of m.lettres) { const x = L().encoreVraie(r, o); if (x) out.push({ id: `lettre/${r.id}`, genre: "lettre", jour: r.jour, qui: r.id.split("/")[0], texte: x.texte, choix: reponses(r.id, langue), choisi: r.choix || null, lettre: r.id }); }
       for (const mois of m.bilans) { const x = L().bilan({ ...o, mois }); if (x) out.push({ id: `bilan/${mois}`, genre: "bilan", jour: premierApres(mois), qui: x.qui, texte: x.texte, mois }); }
     }
-    return out.map((x) => ({ ...x, neuf: recent(x.jour, jour) && !vus.has(x.id) })).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
+    return out.map((x) => { const r = recent(x.jour, jour); return { ...x, recent: r, neuf: r && !vus.has(x.id) }; }).sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
   }
 
   /* ---------- L'album ---------- */

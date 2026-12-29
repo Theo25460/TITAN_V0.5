@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "eeec44a3b0dfaa84fbe05854b3e2172a5670f713",
+  "sha": "b81d290f820c44bb61bb326758610a1280872069",
   "files": {
     "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -120,7 +120,7 @@
     "village-souvenirs.js": "8d26323b5ce76aba7079b4ffaf865df637c4f4b6f03b36c7333be9afc49b015b",
     "village-souvenirs-langues.js": "576f48507b44c0f8540e7fb72698f36b40e51246359c6423749da41250f3f974",
     "village-lettres.js": "f68ab6b05bdb79f32314560ef03df7641fe82b6210d6c9a49b3b313b1473a99a",
-    "village-courrier.js": "101e0b7a29fdfb7e94c19f361ee06f7ae8b9790e4163830d14f25d4bb1e0948c",
+    "village-courrier.js": "b7e49f57cb768ac4079f74f8b7d7ff29a0a641dcbc082c08d28e7d2fada45cc5",
     "annonces.js": "10834805ee550cec4635ee2d41ce682c40d2d96d82c72dd5632b4e1fb0cbadcb",
     "village-arbre.js": "a57966f7c0c4c020e4d6e08d2704ad05160695ca7ae622eadca8639d0e2bf638",
     "village-partie.js": "502af68f51cbcbe507956b2239f8a0195196955951b99836c01b06c00e7f1eed",
