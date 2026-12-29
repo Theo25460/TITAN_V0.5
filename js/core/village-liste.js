@@ -32,6 +32,10 @@
 
   /** Ce qu'apporte un niveau : la clé de sa phrase. Ces niveaux n'ont, dans les règles, aucun effet : on le dit, sans rien promettre.
       Les tours du renard s'annonceront avec le vrai jeu, quand ils existeront. */
+  /* Décidés le 29/12/2026, à annoncer le jour où le jeu les dessine, pas avant : retirer alors le niveau d'ici et écrire sa phrase.
+     auberge 2 : « Le soir, les habitants s’attablent dehors sous une lanterne. » / « In the evening, villagers sit outside under a lantern. » / « Abends sitzen alle draußen unter einer Laterne. »
+     auberge 3 : « Chaque semaine, un voyageur y dort et parle de son pays. » / « Each week, a traveller sleeps here and talks about home. » / « Jede Woche schläft ein Gast hier und erzählt von daheim. »
+     écurie 2 : « Un habitant promène une seconde monture autour du village. » / « A villager walks a second mount around the village. » / « Jemand führt ein zweites Reittier um das Dorf. » */
   const POUR_LES_YEUX = { auberge: [2, 3], ecurie: [2], renard: [2, 3] };
   const effet = (id, niveau) => (V().BATIMENTS[id].prix.length === 1 || (id === "renard" && niveau === 1) ? `sert.${id}` : POUR_LES_YEUX[id]?.includes(niveau) ? "effet.beau" : `effet.${id}.${niveau}`);
   /** « Construire » pour la toute première étape d'un bâtiment, « Continuer » ensuite. */
