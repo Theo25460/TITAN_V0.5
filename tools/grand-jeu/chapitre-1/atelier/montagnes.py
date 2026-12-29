@@ -1,7 +1,7 @@
 """Les montagnes autour du lac et la Cime, vues du ponton : le relief creusé par l'eau (relief.py), de la roche, de la neige, de vrais sapins, éclairés par Cycles.
 usage : montagnes.py secteur <k> <passes> <finesse>     un douzième du tour, écrit $JEU_TRAVAIL/tour-<k>.npy
         montagnes.py coudre                             recoud le tour : montagnes-1.png (lune | présence et brume), montagnes-2.png (aube | ciel), donnees/cime.json
-L'image est serrée vers la Cime : voir plan() ; la même formule est dans CIEL (jeu/lieu.js)."""
+L'image est serrée vers la Cime : voir plan() ; la même formule est dans CIEL (jeu/lieu.mjs)."""
 import json, math, os, sys, time
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates

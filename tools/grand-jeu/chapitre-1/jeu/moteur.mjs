@@ -1,6 +1,6 @@
 // Le moteur : l'image, l'ombre du feu, la qualité qui suit le téléphone, le compteur.
-import * as T from "../lib/three.js";
-import { U, profondeur, qualiteMatieres } from "./lumiere.js";
+import * as T from "../lib/three.mjs";
+import { U, profondeur, qualiteMatieres } from "./lumiere.mjs";
 
 const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : ""));   // l'adresse d'une page privée ne garde que ce qui suit le #
 export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("qualite") : null, pas: Q.has("pas"), aller: Q.get("aller") || Q.get("acte"), vite: +(Q.get("vite") || 1) };

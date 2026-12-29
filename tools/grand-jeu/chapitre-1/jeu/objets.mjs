@@ -1,7 +1,7 @@
 // Les objets que l'on touche et la petite vie du lieu : treuil, seau, cloche, planches, plume, lanterne, marmite, page de l'Atlas, Élan, lucioles, brume, oiseaux.
-import * as T from "../lib/three.js";
-import * as L from "./lumiere.js";
-import { hasard } from "./lieu.js";
+import * as T from "../lib/three.mjs";
+import * as L from "./lumiere.mjs";
+import { hasard } from "./lieu.mjs";
 const { U } = L, { matiere, u } = L.morceaux, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 export function fusion(l) {
@@ -36,13 +36,13 @@ export class Objets {
     // la plume, longue comme une rame, posée en travers de la margelle
     const plume = toile(256, 1024, (g, l, h) => {
       // une grande penne : lame ardoise, bord sombre, barbes serrées qui montent vers la pointe, deux fentes, duvet au pied
-      const r = hasard(9), larg = (k, c) => l * (c > 0 ? 0.40 : 0.25) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.03 + k * 0.90)), 0.42) * (k < 0.06 ? k / 0.06 : 1), axe = (k) => l * (0.42 + 0.05 * Math.sin(k * 2.6)); g.clearRect(0, 0, l, h); const N = 520, bas = 0.86;
-      for (const c of [-1, 1]) for (let i = 0; i < N; i++) { const k = (i / N) * bas, x = axe(k), w = larg(k / bas, c) * (0.97 + r() * 0.05), y = k * h, y1 = y - w * 0.62, fente = (c > 0 && Math.abs(k - 0.47) < 0.006) || (c < 0 && Math.abs(k - 0.30) < 0.005); const q = g.createLinearGradient(x, 0, x + c * w, 0), t = 0.86 + r() * 0.28 - (k < 0.10 ? 0.25 : 0); const co = (a, b) => `rgb(${a * t * 0.86 + b},${a * t * 0.95 + b},${a * t * 1.1 + b})`; q.addColorStop(0, co(128, 8)); q.addColorStop(0.55, co(96, 4)); q.addColorStop(1, co(54, 2)); g.strokeStyle = q; g.lineWidth = 3.1; g.beginPath(); g.moveTo(x, Math.max(2, y + 5)); g.quadraticCurveTo(x + c * w * 0.55, Math.max(2, y - w * 0.16), x + c * w * (fente ? 0.35 : 1), Math.max(2, y1 + w * 0.12)); g.stroke(); }
+      const r = hasard(9), larg = (k, c) => l * (c > 0 ? 0.47 : 0.17) * Math.min(1, Math.pow(k / (c > 0 ? 0.52 : 0.30), 0.62)) * (1 - 0.30 * Math.pow(Math.max(0, k - 0.62) / 0.38, 2)) * (c > 0 ? 1 - 0.10 * Math.sin(k * 9) : 1), touffe = Array.from({ length: 64 }, () => 0.72 + r() * 0.56), axe = (k) => l * (0.42 + 0.05 * Math.sin(k * 2.6)); g.clearRect(0, 0, l, h); const N = 520, bas = 0.86;
+      for (const c of [-1, 1]) for (let i = 0; i < N; i++) { const k = (i / N) * bas, x = axe(k), w = larg(k / bas, c) * (0.97 + r() * 0.05), y = k * h, y1 = y - w * 0.62, fente = c > 0 ? [[0.17, 0.004], [0.33, 0.008], [0.355, 0.003], [0.56, 0.007], [0.71, 0.004]].some(([a, b]) => Math.abs(k - a) < b) : Math.abs(k - 0.42) < 0.004; const q = g.createLinearGradient(x, 0, x + c * w, 0), t = (0.80 + r() * 0.40) * (touffe[((k * 46) | 0) + (c > 0 ? 0 : 7)] * 0.6 + touffe[((k * 21) | 0) + 9] * 0.4); const co = (a, b) => `rgb(${a * t * 0.86 + b},${a * t * 0.95 + b},${a * t * 1.1 + b})`; q.addColorStop(0, co(168, 8)); q.addColorStop(0.45, co(104, 4)); q.addColorStop(0.86, co(40, 2)); q.addColorStop(1, co(74, 4)); g.strokeStyle = q; g.lineWidth = 3.1; g.beginPath(); g.moveTo(x, Math.max(2, y + 5)); g.quadraticCurveTo(x + c * w * 0.55, Math.max(2, y - w * 0.16), x + c * w * (fente ? 0.35 : 1), Math.max(2, y1 + w * 0.12)); g.stroke(); }
       g.strokeStyle = "rgb(120,128,138)"; g.lineWidth = 2; for (let i = 0; i < 70; i++) { const y = (bas - 0.03 + r() * 0.05) * h, c = r() < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(axe(0.86), y); g.quadraticCurveTo(axe(0.86) + c * 18, y - 4, axe(0.86) + c * (20 + r() * 22), y + 10 - r() * 26); g.stroke(); }
       for (let i = 0; i < h; i += 2) { const k = i / h; g.fillStyle = `rgb(${188 + k * 30},${182 + k * 30},${168 + k * 26})`; g.fillRect(axe(k) - 1.2 - k * 4.5, i, 2.4 + k * 9, 3); }
     });
     const gp = new T.PlaneGeometry(0.50, 2.5, 6, 20); { const p = gp.attributes.position, c = gp.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 2.5 + 0.5, x = p.getX(i); p.setZ(i, Math.sin(y * 2.4) * 0.24 - 0.12 - x * x * 1.6); c.setY(i, 1 - y); } gp.computeVertexNormals(); }
-    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.085, 0.09, 0.105) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.45, 0, 0.6);
+    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.105, 0.120, 0.150) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.45, 0, 0.6);
 
     // la cloche du ponton
     const vc = pour(-3, 30); vc.set(1.1, 0.95, 1, 1.3); this.cloche = new T.Group(); this.cloche.position.set(-2.46, U.uAir.value.w + 3.52, 30.3); const bronze = uni([0.20, 0.145, 0.07], vc, { rude: 0.22 });

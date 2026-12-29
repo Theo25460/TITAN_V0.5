@@ -1,12 +1,12 @@
 // La caméra. Dans l'histoire, des plans posés comme au cinéma, avec une main qui les tient. Dans le jeu, elle suit de près et ne traverse pas les murs.
-import * as T from "../lib/three.js";
+import * as T from "../lib/three.mjs";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lire = (p, t) => (typeof p === "function" ? p(t) : p.isVector3 ? p : V(...p));
 export const aise = { net: (k) => k, doux: (k) => k * k * (3 - 2 * k), part: (k) => 1 - Math.pow(1 - k, 3), sort: (k) => k * k };
 
 export class Camera {
   constructor(moteur, lieu) {
     this.c = moteur.camera; this.l = lieu; this.m = moteur; this.P = V(0, 1.6, 5); this.R = V(0, 1, 0); this.F = 50; this.t = 0;
-    this.plan = null; this.fondu = 0; this.avant = null; this.lacet = 2.6; this.pente = 0.16; this.dist = 3.3; this.reel = 3.3; this.main = 1; this.secousse = 0; this.suivi = null; this.repos = 9; this.biais = 0; this.haut = 0;
+    this.plan = null; this.fondu = 0; this.avant = null; this.lacet = 2.6; this.pente = 0.16; this.dist = 3.3; this.reel = 3.3; this.main = 1; this.secousse = 0; this.suivi = null; this.repos = 9; this.biais = 0; this.haut = 0; this.epaule = 0.34;
     this.calme = matchMedia("(prefers-reduced-motion: reduce)").matches;      // animations réduites : des plans fixes, sans glissade, sans main qui tremble
   }
   // un plan : de [position, regard, focale] vers [position, regard, focale] en `s` secondes. `fondu` : on glisse depuis l'image d'avant au lieu de couper.
@@ -27,7 +27,7 @@ export class Camera {
     for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const mg = 0.42 / Math.hypot(ex, ez); const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -mg && v < 1 + mg) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
     this.reel += (D - this.reel) * Math.min(1, dt * (D < this.reel ? 12 : 1.8));
     P.copy(h).addScaledVector(d, this.reel); const s = Math.max(this.l.sol(P.x, P.z), this.l.eau) + 0.32; if (P.y < s) P.y = s;
-    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12 + this.haut * 0.95; { const q = 0.34 * Math.min(1, this.reel / 2.4), cx = Math.cos(this.lacet) * q, cz = -Math.sin(this.lacet) * q; P.x += cx; P.z += cz; R.x += cx; R.z += cz; } return (et ? 57 : 46) + this.haut * 9;
+    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12 + this.haut * 0.95; { const pres = this.but && Math.hypot(p.x - this.but.x, p.z - this.but.z) < 3.1; this.epaule += ((pres ? 0.92 : 0.34) - this.epaule) * Math.min(1, dt * 1.6); const q = this.epaule * Math.min(1, this.reel / 2.4), cx = Math.cos(this.lacet) * q, cz = -Math.sin(this.lacet) * q; P.x += cx; P.z += cz; R.x += cx; R.z += cz; } return (et ? 57 : 46) + this.haut * 9;
   }
   avance(dt) {
     this.t += dt; const P = V(), R = V(); let F;

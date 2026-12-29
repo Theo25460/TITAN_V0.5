@@ -1,5 +1,5 @@
 // Tout ce qui se télécharge, avec l'avancement et le poids exact.
-import * as T from "../lib/three.js";
+import * as T from "../lib/three.mjs";
 
 const base = new URL("../", import.meta.url).href;
 export const poids = { octets: 0, fichiers: {} };

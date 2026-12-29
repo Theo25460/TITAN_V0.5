@@ -1,7 +1,7 @@
 // Le feu : la flamme simulée dans Blender, les braises, les étincelles, la fumée. Une seule force, de 0 (une braise) à 1.
-import * as T from "../lib/three.js";
-import { U, morceaux } from "./lumiere.js";
-import { hasard } from "./lieu.js";
+import * as T from "../lib/three.mjs";
+import { U, morceaux } from "./lumiere.mjs";
+import { hasard } from "./lieu.mjs";
 
 const { matiere, u } = morceaux;
 const COLS = 9, CASES = 54, LIGNES = 6;
@@ -36,7 +36,7 @@ export class Feu {
         float lit = step(1.5, vB.x), ph = vB.x; vec3 n = normalize(vN); vec2 q = vP.xz * 7. + vP.y * vec2(5., 9.); float a = texture2D(uGrain, q).r, b = texture2D(uGrain, q * 3.1 + ph).r;
         float bat = .72 + .28 * sin(uTemps * (.7 + fract(ph * 7.) * 1.1) + ph * 40. + a * 5.), chaud = (uBraise * bat + uSouffle * .42);
         // la fente : là où le charbon s'ouvre, plus encore dessous et au milieu du tas
-        float fente = 1. - smoothstep(.0, .16, abs(a - .5)), creux = mix(clamp(.62 - n.y * .55, 0., 1.), .55, lit), rouge = chaud * (creux * .75 + fente * .95 + (b - .5) * .6) * (1.2 - .75 * vB.y);
+        float fente = smoothstep(.44, .74, a * .55 + b * .45), creux = mix(clamp(.62 - n.y * .55, 0., 1.), .55, lit), rouge = chaud * (creux * .75 + fente * .95 + (b - .5) * .6) * (1.2 - .75 * vB.y);
         rouge = max(rouge, 0.); rouge *= mix(1., smoothstep(1., .25, vB.y) * .8, lit);
         vec3 croute = mix(vec3(.014, .012, .012), vec3(.34, .31, .29), smoothstep(.50, .86, b * .6 + a * .35 + n.y * .18) * mix(.55, .85, lit)); vec3 c = croute * (uFeuC * mix(2.2, 3.4, lit) + uCielC * .9 + uLuneC * .25);
         c += vec3(1., .17, .018) * rouge * 1.5 + vec3(1., .42, .07) * pow(rouge, 2.) * .75 + vec3(1., .72, .32) * max(rouge - 1.25, 0.) * 1.3; if (lit > .5 && vB.y > .80 + .2 * a) discard; gl_FragColor = vec4(finir(c), 1.); }`, u1, {}, { side: T.DoubleSide })); this.braises.frustumCulled = false; s.add(this.braises);

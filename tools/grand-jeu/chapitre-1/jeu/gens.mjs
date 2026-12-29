@@ -1,7 +1,7 @@
 // Les corps. Un squelette, des poses décrites en degrés dans le repère du personnage, un amorti par articulation : on ne passe jamais d'un geste à l'autre d'un coup.
 // Le regard, le souffle, le clignement et les mains qui visent un point s'ajoutent par-dessus. Un clip venu de Blender peut remplacer la pose, articulation par articulation.
-import * as T from "../lib/three.js";
-import * as L from "./lumiere.js";
+import * as T from "../lib/three.mjs";
+import * as L from "./lumiere.mjs";
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), R = Math.PI / 180, X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 const a = V(), b = V(), c = V(), d = V(), q1 = Q(), q2 = Q(), q3 = Q(), eu = new T.Euler(0, 0, 0, "YXZ");
@@ -74,6 +74,7 @@ export class Corps {
     }
     this.regardQ.slerp(but, 1 - Math.exp(-dt * 4.5)); const n = this.os.neck; if (n) { this.monde(n, Q().slerp(this.regardQ, 0.35)); n.updateMatrixWorld(true); } this.monde(t, Q().slerp(this.regardQ, n ? 0.65 : 1)); t.updateMatrixWorld(true);
     for (const s of ["eye_L", "eye_R"]) { const e = this.os[s]; if (!e) continue; const u = V(0, 0, 1).applyQuaternion(this.repos[s].modele.clone().invert()).applyQuaternion(e.getWorldQuaternion(Q())); let q = Q(); if (this.viseP && this.vise) { const w = this.viseP.clone().add(this.saccade || (this.saccade = V())).sub(e.getWorldPosition(V())).normalize(); q.setFromUnitVectors(u, w); const an = 2 * Math.acos(borne(Math.abs(q.w), 0, 1)); if (an > 0.5) q = Q().slerp(q, 0.5 / an); } this.monde(e, q); e.updateMatrixWorld(true); }
+    if (this.os.eye_L) { const e = V(0, 0, 1).applyQuaternion(this.repos.eye_L.modele.clone().invert()).applyQuaternion(this.os.eye_L.getWorldQuaternion(Q())), h = V(0, 1, 0).applyQuaternion(z.modele.clone().invert()).applyQuaternion(t.getWorldQuaternion(Q())); this.bas = (this.bas || 0) + (borne(-Math.asin(borne(e.dot(h), -1, 1)) / 0.40, 0, 1) - (this.bas || 0)) * Math.min(1, dt * 14); }   // la paupière suit l'œil qui descend
     if ((this.sac = (this.sac || 0) - dt) < 0) { this.sac = 0.5 + Math.random() * 1.9; this.saccade?.set((Math.random() - 0.5) * 0.09, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.09); }
   }
   // le visage : clignements, parole, humeur
@@ -82,7 +83,7 @@ export class Corps {
     this.voix = (this.voix || 0) + (this.parle - (this.voix || 0)) * Math.min(1, dt * 7);
     const t = this.t, bouche = this.parle * Math.max(0, 0.30 + 0.45 * Math.sin(t * 11.3) * Math.sin(t * 4.1 + 1) + 0.25 * Math.sin(t * 17.1)); this.bouche = (this.bouche || 0) + (bouche - (this.bouche || 0)) * Math.min(1, dt * 18);
     for (const k in this.visageV) this.visage[k] = (this.visage[k] || 0) + (this.visageV[k] - (this.visage[k] || 0)) * Math.min(1, dt * 2.6);
-    const M = { cligne: Math.max(cl, this.visage.cligne || 0, this.miclos || 0), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
+    const ferme = Math.max(cl, this.visage.cligne || 0, this.miclos || 0), M = { cligne: ferme, regard_bas: (this.bas || 0) * (1 - ferme), bouche_ouverte: this.bouche * 0.55 + (this.visage.bouche_ouverte || 0), souffle: Math.max(0, Math.sin(t * 1.55)) * 0.5 * this.souffleF }; for (const m of this.morphes) for (const n in m.morphTargetDictionary) {
       const c = m.morphTargetDictionary[n], geste = this.poidsClip * (m.userData.nu?.[c] || 0), mien = M[n] ?? this.visage[n] ?? 0;
       m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) * 0.50 : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0, this.miclos || 0) : Math.max(geste, mien);
     }
@@ -102,13 +103,19 @@ export function poseMarche(ph, v, course = 0) {
     upper_arm_L: [s * A * 0.75 + 2, 0, 8], upper_arm_R: [-s * A * 0.75 + 2, 0, -8], forearm_L: [-16 - 50 * course - g(-s) * 12 * v, 0, 0], forearm_R: [-16 - 50 * course - g(s) * 12 * v, 0, 0], fingers_1: [-16, 0, 0], fingers_2: [-20, 0, 0] };
 }
 
+// ce qui, dans un corps, appartient aux bras et aux jambes : de dos, la cape doit toujours passer devant
+function brasDe(o) {
+  const g = o.geometry, I = g.attributes.skinIndex, P = g.attributes.skinWeight, B = o.skeleton?.bones.map((b) => /arm|hand|index|middle|ring|pinky|thumb|finger/i.test(b.name)); if (!I || !P || !B?.some(Boolean)) return false; const a = new Float32Array(I.count), J = o.skeleton.bones.map((b) => /thigh|shin/i.test(b.name)), Y = g.attributes.position; let n = 0, y0 = 1e9, y1 = -1e9; for (let i = 0; i < I.count; i++) { const y = Y.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let i = 0; i < I.count; i++) { let s = 0, j = 0; for (let k = 0; k < 4; k++) { const b = I.getComponent(i, k), w = P.getComponent(i, k); if (B[b]) s += w; if (J[b]) j += w; } a[i] = s > 0.35 || (j > 0.6 && (Y.getY(i) - y0) / (y1 - y0) > 0.12) ? 1 : 0; n += a[i]; } if (!n) return false; g.setAttribute("aBras", new T.BufferAttribute(a, 1)); return true;
+}
+
 // ---- les matières d'un modèle venu de Blender
 export function habiller(racine, ici, { voile = null, noir = null } = {}) {
-  const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true;
+  const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true; const face = { value: new T.Vector2(0, 1) }, front = V(0, 0, 0); racine.traverse((o) => { if (o.isSkinnedMesh && !front.y) { const B = o.skeleton.bones, a = B.findIndex((b) => b.name === "eye_L"), b = B.findIndex((q) => q.name === "eye_R"); if (a >= 0 && b >= 0) { const M = o.skeleton.boneInverses, e = M[a].clone().invert().elements, f = M[b].clone().invert().elements; front.set((e[12] + f[12]) / 2, (e[13] + f[13]) / 2, (e[14] + f[14]) / 2); } } });
   racine.traverse((o) => {
-    if (!o.isMesh) return; const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
+    if (!o.isMesh) return; const bras = !voile && o.isSkinnedMesh && brasDe(o); const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;
-    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.85 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, noir, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, lin: !tete && !poil && !oeil && !voile, vraie: poil ? 0.7 : 0 });
+    o.material = L.gens({ carte, normale: m.normalMap, deux2: !!m.normalMap?.isCompressedTexture, tete, poil, peau, rude: oeil ? 0.1 : peau ? 0.62 : poil ? 0.85 : 0.92, decoupe: dec, seuil: m.alphaTest || 0.45, couleur: V(m.color.r, m.color.g, m.color.b), oeil, voile, noir, teintes: !!o.geometry.attributes.color, ici: { value: ici }, deux: m.side === T.DoubleSide, lin: !tete && !poil && !oeil && !voile, vraie: poil ? 0.7 : 0, face: bras ? face : null, front }); if (bras) o.onBeforeRender = () => { const e = racine.matrixWorld.elements; face.value.set(e[8], e[10]).normalize(); };
     o.frustumCulled = false; o.userData.ombre = !tete && !oeil && !poil;      // la capuche suffit à l'ombre de la tête
   });
 }

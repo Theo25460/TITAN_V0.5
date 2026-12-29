@@ -1,9 +1,9 @@
 // Le lieu : on charge le décor cuit, on plante l'herbe, on pose l'eau, le ciel et les montagnes. Et on répond à deux questions : où est le sol, où ne peut-on pas passer.
-import * as T from "../lib/three.js";
-import * as L from "./lumiere.js";
-import { NIVEAUX } from "./moteur.js";
-import { image, modele, texte } from "./charge.js";
-import { Ouest, creux, loin, nuees } from "./pont.js";
+import * as T from "../lib/three.mjs";
+import * as L from "./lumiere.mjs";
+import { NIVEAUX } from "./moteur.mjs";
+import { image, modele, texte } from "./charge.mjs";
+import { Ouest, creux, loin, nuees } from "./pont.mjs";
 
 const { U } = L;
 const hasard = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0) >>> 0) / 4294967296;

@@ -1,14 +1,14 @@
 // La mesure : le vrai décor, un personnage qui marche, quatre niveaux. Rien n'est jugé sur un ordinateur : c'est le téléphone qui répond.
-import * as T from "../lib/three.js";
-import { Moteur, NIVEAUX, options } from "./moteur.js";
-import { Lieu } from "./lieu.js";
-import { preparer, modele, poids } from "./charge.js";
-import { Feu } from "./feu.js";
-import { Heure } from "./heure.js";
-import { Objets } from "./objets.js";
-import { lireIci } from "./ici.js";
-import { Corps, POSES, poseMarche, attente, habiller } from "./gens.js";
-import { U } from "./lumiere.js";
+import * as T from "../lib/three.mjs";
+import { Moteur, NIVEAUX, options } from "./moteur.mjs";
+import { Lieu } from "./lieu.mjs";
+import { preparer, modele, poids } from "./charge.mjs";
+import { Feu } from "./feu.mjs";
+import { Heure } from "./heure.mjs";
+import { Objets } from "./objets.mjs";
+import { lireIci } from "./ici.mjs";
+import { Corps, POSES, poseMarche, attente, habiller } from "./gens.mjs";
+import { U } from "./lumiere.mjs";
 const $ = (n) => document.getElementById(n), V = (x, y, z) => new T.Vector3(x, y, z);
 const NOMS = { léger: "Léger", simple: "Simple", moyen: "Moyen", beau: "Beau" };
 // la promenade : du feu au puits, puis au ponton

@@ -1,6 +1,6 @@
 // L'heure : de la nuit à l'aube, sans rien recalculer que des couleurs.
-import * as T from "../lib/three.js";
-import { U } from "./lumiere.js";
+import * as T from "../lib/three.mjs";
+import { U } from "./lumiere.mjs";
 
 const H = {
   nuit: { lune: [0.46, 0.72, 1.06], ciel: [0.052, 0.092, 0.142], aube: [0, 0, 0], zen: [0.006, 0.016, 0.040], hor: [0.036, 0.082, 0.125], air: [0.017, 0.040, 0.062], brume: [0.012, 0.62, 1.6], expo: 1.0, etoiles: 1, luneV: 1 },

@@ -1,5 +1,5 @@
 // Ce qui est posé sur l'image : une ligne de sous-titre, un anneau, un voile. Rien d'autre.
-import { noter } from "./memoire.js";
+import { noter } from "./memoire.mjs";
 const $ = (n) => document.getElementById(n);
 export class Ui {
   constructor() { this.t = $("toile"); this.doigts = new Map(); this.touches = new Set(); this.moins = matchMedia("(prefers-reduced-motion: reduce)").matches; }

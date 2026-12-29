@@ -17,6 +17,7 @@ export const T = {
   trou: ["Il manque des planches. Il y en a près de la barque."],
   immobile: ["Ne bouge pas quand il regarde."],
   cloche: ["C’est l’heure. Il retourne au lac."],
+  poser: ["Il cherche où se poser.", "Il pêchait au ponton, chaque matin."],
   petit: ["Il ne partage pas son poisson."],
   foyer: ["Un feu tout prêt, bois rangé par taille.", "Rien n’a brûlé. Quelqu’un l’a préparé, et n’est pas resté."],
   chemin: ["Le chemin du pont est encore là, sous les ronces.", "Va voir Osmin, au pont. Il grogne, c’est normal.", "Moi, je garde le feu. Quelqu’un doit surveiller la soupe."],

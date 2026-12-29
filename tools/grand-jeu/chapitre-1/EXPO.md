@@ -1,14 +1,14 @@
 # Faire entrer le chapitre 1 dans l'application mobile
 
-État au 28/12/2026. **[doc]** : lu dans une documentation. **[code]** : lu dans le code du paquet ou du dépôt. **[mesuré]** : mesuré ici, sur
+État au 29/12/2026. **[doc]** : lu dans une documentation. **[code]** : lu dans le code du paquet ou du dépôt. **[mesuré]** : mesuré ici, sur
 ordinateur (Chromium, sans carte graphique). **[à mesurer]** : seul un téléphone peut répondre. Aucun essai sur téléphone n'a encore été fait.
 
 ## Le point de départ
 - L'app : Expo 57, React Native 0.86.3, Android 8 au minimum. Ni `expo-gl`, ni `three`, ni `react-native-webview` ; `@expo/dom-webview` y est déjà, livré avec Expo [code].
 - **Règle à lever d'abord** : `mobile/AGENTS.md` dit qu'aucune vue web n'affiche un écran de TITAN. La voie 1 demande donc l'accord du propriétaire.
-- Le jeu entier : 9,0 Mo sans les personnages, 7,5 Mo en zip [mesuré]. Isaure ajoute 1,8 Mo ; le joueur et le héron viendront.
-- Jusqu'à l'écran titre : 6,7 Mo, ou 5,3 Mo si le serveur compresse. Avec les sons : 8,3 ou 6,8 Mo, plus 0,7 Mo de reliefs si le téléphone suit. Dans l'application, rien ne se télécharge [mesuré].
-- Image du titre, sans les personnages définitifs : 76 appels de dessin, 103 000 triangles [mesuré].
+- Le jeu entier, personnages et sons compris : 11,0 Mo, 9,8 Mo en zip [mesuré]. Isaure 1,42 Mo, le héron 0,66 Mo, le joueur 0,60 Mo, les sons 1,5 Mo.
+- Jusqu'à l'écran titre : 7,0 Mo, ou 5,8 Mo si le serveur compresse. Le héron, le joueur, les montagnes du matin et les sons arrivent ensuite, pendant l'ouverture. Dans l'application, rien ne se télécharge [mesuré].
+- Au plus fort du chapitre, qualité haute : 67 appels de dessin, 149 000 triangles [mesuré].
 
 ## Voie 1 : une vue web dans l'application
 
@@ -28,11 +28,11 @@ Chromium, wasm et Worker compris [mesuré]. Mais Android déconseille ce réglag
 Le module maison s'appuie sur l'outil recommandé par Android, `WebViewAssetLoader` [7], et sur `WKURLSchemeHandler` côté iPhone [8]. Capacitor fait
 de même : `https` sur Android, adresse à lui sur iPhone [9]. Le dépôt a déjà un module de ce type : `mobile/modules/titan-pedometer`.
 
-- **Poids ajouté** : le jeu (7,5 Mo aujourd'hui). Le moteur web est celui du téléphone. Le reste : [à mesurer].
-- **Mémoire** : textures, 23 Mo au plus, car elles restent compressées (calculé d'après les fichiers). Total : non mesuré.
-- **Processus web tué** : le système peut l'arrêter pour reprendre de la mémoire, sur iPhone [5] comme sur Android [10]. Il faut recréer la vue. Le jeu doit donc se souvenir de l'étape atteinte.
+- **Poids ajouté** : le jeu (9,8 Mo aujourd'hui). Le moteur web est celui du téléphone. Le reste : [à mesurer].
+- **Mémoire** : textures, 49 Mo, dont 35 qui restent compressés (calculé à partir du jeu lancé). Le reste : non mesuré.
+- **Processus web tué** : le système peut l'arrêter pour reprendre de la mémoire, sur iPhone [5] comme sur Android [10]. Il faut recréer la vue. Le jeu se souvient de l'étape atteinte et propose « Reprendre » [mesuré].
 - **Images par seconde** : iPhone, environ 60, et 30 en économie d'énergie [3]. Le jeu reconnaît ces 30 images régulières et garde sa qualité ; il se limite à environ 60 sur les écrans plus rapides [code, à mesurer].
-- **Sons** : ils s'ouvrent dans l'appui sur « Commencer », comme il faut. Rien ne les coupe quand l'app passe derrière [code]. Bouton silence de l'iPhone, appel reçu : [à mesurer].
+- **Sons** : ils s'ouvrent dans l'appui sur « Commencer », comme il faut. Ils se suspendent quand la page est cachée [code]. Bouton silence de l'iPhone, appel reçu : [à mesurer].
 - **Veille et retour Android** : garder l'écran allumé (`expo-keep-awake`, livré avec Expo) ; retour = pause et question, pas une sortie sèche.
 - **Magasins** : Apple veut une app complète dans son paquet (2.5.2) et plus qu'un site emballé (4.2) [11]. Le jeu doit donc être dans l'app, pas téléchargé. Google Play : règles non vérifiées.
 - **À refaire** : le module, un écran, la pause, la vibration (`expo-haptics` sur iPhone), la reprise si l'image est perdue.
@@ -47,7 +47,7 @@ de même : `https` sur Android, adresse à lui sur iPhone [9]. Le dépôt a déj
 | Avenir | OpenGL ES, abandonné par Apple depuis iOS 12 [13] | Rendu WebGPU de three encore « expérimental » [12] |
 
 - **Cassé dans les deux cas** : React Native n'a pas de Worker. Je n'ai trouvé aucune prise en charge documentée de wasm dans Hermes. Or le décodeur KTX2 et celui des modèles (meshopt) en ont besoin [code].
-- **Mémoire** : sans textures compressées, 94 Mo au lieu de 23 au plus (calculé). Le reste : non mesuré.
+- **Mémoire** : sans textures compressées, environ quatre fois plus (calculé). Le reste : non mesuré.
 - **Sons** : WebAudio absent ; `react-native-audio-api` à ajouter, mais il n'a pas le compresseur que le jeu utilise [code].
 - **À refaire** : chargement, textures, sons, et tout l'habillage HTML (titre, sous-titres, manette, boutons). Le jeu du site et celui de l'app deviendraient deux jeux.
 - **Ce qu'on y gagne** : pas de processus web tué à part. Vitesse : rien ne prouve ici qu'elle serait meilleure.

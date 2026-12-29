@@ -1,15 +1,16 @@
-import { Moteur, options, NIVEAUX } from "./moteur.js";
-import { Lieu } from "./lieu.js";
-import { preparer, modele, poids } from "./charge.js";
-import { Feu } from "./feu.js";
-import { Heure } from "./heure.js";
-import { Sons } from "./sons.js";
-import { Ui } from "./ui.js";
-import { Jeu } from "./jeu.js";
-import { lire, noter } from "./memoire.js";
-const $ = (n) => document.getElementById(n), ui = new Ui(), m = new Moteur($("toile"));
-if (options.ips) { $("ips").hidden = false; m.surIps = () => ($("ips").textContent = `${m.ips.toFixed(0)} i/s  ${NIVEAUX[m.niveau].nom} ×${m.rendu.getPixelRatio().toFixed(2)}\n${m.mesures.appels} dessins\n${Math.round(m.mesures.triangles / 1000)} k triangles\n${(poids.octets / 1048576).toFixed(1)} Mo`); }
+import { Moteur, options, NIVEAUX } from "./moteur.mjs";
+import { Lieu } from "./lieu.mjs";
+import { preparer, modele, poids } from "./charge.mjs";
+import { Feu } from "./feu.mjs";
+import { Heure } from "./heure.mjs";
+import { Sons } from "./sons.mjs";
+import { Ui } from "./ui.mjs";
+import { Jeu } from "./jeu.mjs";
+import { lire, noter } from "./memoire.mjs";
+const $ = (n) => document.getElementById(n), ui = new Ui(); let m = null; try { m = new Moteur($("toile")); } catch (e) { console.error(e); }
+if (options.ips && m) { $("ips").hidden = false; m.surIps = () => ($("ips").textContent = `${m.ips.toFixed(0)} i/s  ${NIVEAUX[m.niveau].nom} ×${m.rendu.getPixelRatio().toFixed(2)}\n${m.mesures.appels} dessins\n${Math.round(m.mesures.triangles / 1000)} k triangles\n${(poids.octets / 1048576).toFixed(1)} Mo`); }
 try {
+  if (!m) throw new Error("pas de 3D");
   preparer(m.rendu, (k) => { const b = $("barre"); if (b) b.firstElementChild.style.transform = `scaleX(${k})`; }, 5.4e6);
   const l = await new Lieu().charger(m), f = new Feu(m, l.feuImage), h = new Heure(m, l), s = new Sons(), j = new Jeu(m, l, f, h, s, ui); await j.distribuer(modele); ui.brancher(j);
   // derrière le titre, le lieu est déjà là
@@ -19,4 +20,4 @@ try {
   $("avec").onclick = () => { if (reprend) j.reprise = vu.etape; else noter({ son: true }); partir(reprend ? vu.son !== false : true); };
   $("sans").onclick = () => { if (reprend) noter({ etape: 0 }); else noter({ son: false }); partir(reprend ? vu.son !== false : false); }; $("avec").focus({ preventScroll: true });
   setTimeout(() => l.relief(m), 400);
-} catch (e) { console.error(e); window.RATE = true; $("barre").hidden = true; $("titre").querySelector("h1").textContent = "Le jeu n’a pas pu se charger."; const b = $("avec"); b.hidden = false; b.textContent = "Réessayer"; b.onclick = () => location.reload(); }
+} catch (e) { console.error(e); window.RATE = true; $("barre").hidden = true; $("titre").querySelector("h1").textContent = m ? "Le jeu n’a pas pu se charger." : "La 3D est coupée sur cet appareil."; const b = $("avec"); b.hidden = false; b.textContent = "Réessayer"; b.onclick = () => location.reload(); }
