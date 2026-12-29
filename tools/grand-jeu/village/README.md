@@ -52,8 +52,11 @@ Jouable du début à la fin, au doigt et à la souris :
   où il en était. Une petite ligne dit toujours ce qu'il fait. Le toucher encore donne une autre phrase.
 - **Toucher de vrais objets** : la bûche se fend, le linge monte sur la corde, le seau se remplit, Isaure prend son bâton contre un piquet, Odile
   pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
-- **Bâtir** : le puits, l'auberge, la tour de guet, la forge et l'écurie ; ces deux-là sur trois niveaux, en 8 puis 14 étapes que l'on voit monter. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
+- **Bâtir** : les douze bâtiments des règles. Le puits a un niveau ; l'auberge, la tour, la forge, l'écurie, les remparts, la tanière, l'infirmerie et le marché en ont trois, en 8 puis 14 étapes que l'on voit monter ; le four, le moulin et la petite scène, un seul, en quatre étapes. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
   le village se met en rang devant le bâtiment et fait la fête.
+- **Travailler** : chaque bâtiment a ses gestes, avec un vrai objet à toucher. Basile tire de la bière, remue la soupe, coupe le pain et met la pâte au four ; Ruben monte à l'échelle de la
+  tour et guette du balcon ; on prend l'air sur la galerie de l'auberge ; Tomaz, Gil et Joren portent les sacs du moulin, dont les ailes tournent ; Maïa joue du luth, de la flûte ou du tambour sur
+  la scène, Anselme y raconte, et ceux qui ont fini leur travail viennent s'asseoir sur les bancs, écouter, puis applaudir.
 - **La vague** : après quatre jours où l'on a bougé, puis une fois par semaine, quel que soit le nombre de bâtiments, le brouillard monte du lac. Une phrase dit combien d'ombres viennent et combien
   seront arrêtées. Sans la tour, c'est le feu de la place qui les arrête, au bord de sa lumière. Ruben sonne du cor, chacun court au refuge : Nine entre la première avec un adulte, Ruben le dernier, et il ferme. Les ombres (cerf,
   chien, personne voûtée, personne qui porte une barque) sortent de l'eau, hésitent, regardent les lanternes. Le faisceau de la tour s'arrête sur
@@ -125,10 +128,10 @@ une forme deux fois plus légère.
 
 - Touchées par la lumière, le cerf et le chien font encore un peu jouet. La session finition visuelle en prépare de plus beaux.
 - Les ombres ne viennent que du lac. Le côté des bois attend les remparts.
-- « Voir une vague » prête des niveaux que l'on ne voit pas encore : pour 38 ombres, le calcul compte un rempart et une tour de niveau 3, mais l'image
-  montre la tour de niveau 1 et aucun rempart. L'auberge et la tour n'ont encore qu'un niveau dessiné.
 - Le son du cor est fabriqué par le code et personne ne l'a encore écouté.
-- Le niveau de la tour change ses faisceaux, pas encore sa forme.
+- Le faisceau de la tour part encore de la hauteur du niveau 1 : `faisceau`, dans `jeu/fiche-tour.mjs`, dit d'où il doit partir à chaque niveau. La vague doit le lire (`jeu/vague.mjs`).
+- À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
+- Au niveau 3 de la tour, la cloche et la poulie barrent la galerie : Ruben reste du côté du village.
 - Quand un arbre s'en va, son ombre reste au sol.
 - Un habitant assis dos à la vue, ou qui tient un outil à deux mains, tourne seulement le buste et la tête : on voit son profil, pas son visage.
 - Un habitant qui travaille finit d'abord son geste : on attend parfois une à trois secondes avant qu'il parle. Trois points le montrent.
@@ -182,7 +185,19 @@ avant.
 4. Vérifier : `SEUL=chantier CHANTIER=<nom> node atelier/contacts.mjs`, `SEUL=<geste>,<geste> node atelier/contacts.mjs` (avec `NIVEAU=1`, `2`, `3`) et
    `node atelier/encore.mjs <nom>`. Puis le regarder de près, le jour et le soir.
 
-Rien d'autre dans le jeu ne nomme un bâtiment.
+Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plus, quand il le faut :
+
+| Champ | Ce que cela fait |
+|---|---|
+| `abords` | des objets que le jeu ajoute autour (le tonneau, la marmite, le tambour : `jeu/meubles.mjs`), par niveau |
+| `clos` | des cases où l'on ne marche plus, par niveau |
+| `reserve`, `chantier` avec `2: {…}`, `3: {…}` | ce qui change pour bâtir ce niveau-là ; `devants` et `photos` : la vue et l'image de la fiche, par niveau |
+| `vit` | une chose qui bouge toute seule : le renard, les ailes du moulin (`jeu/ailes.mjs`) |
+| `etages`, puis `etage` dans un geste | un endroit où l'on monte : `bas`, `haut`, `d` ; avec `barreaux`, c'est une échelle |
+| `flamme` | un feu de plus, comme au sommet de la tour |
+| `faisceau` | d'où part chaque lumière de la tour, par niveau |
+| `presse` dans un geste | on y va dès que l'on a fini ce que l'on faisait : le public d'un concert |
+| `des`, `jusque` dans un geste | à partir de quel niveau, jusqu'à quel niveau |
 
 ## Entrer dans TITAN
 
@@ -221,6 +236,9 @@ quelque chose. Pour une vague, il échoue aussi si le compte annoncé est faux, 
 s'approche à moins de 2,50 m ou traverse un mur, si une lanterne reste éteinte, si trop d'ombres se montrent à la fois ou se marchent dessus, si la
 grande n'est pas seule quand la tour l'éclaire, ou si cela dure trop (33 secondes pour 3 ombres, 55 pour 12, 76 pour 38). `node atelier/groupes.mjs` vérifie les groupes pour toutes les tailles de vague. `PARLE=1` refait tout en touchant
 la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques vagues.
+
+`node atelier/longtemps.mjs [minutes]` laisse vivre le village dans trois états, sans y toucher : aucune erreur, et l'arbre à souvenirs garde ses feuilles. `LENT=6` devant un essai ne dessine qu'une
+image sur six, sans rien changer à ce qui est contrôlé.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.

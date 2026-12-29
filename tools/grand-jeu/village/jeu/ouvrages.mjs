@@ -9,8 +9,12 @@ export class Ouvrages {
     const f = FICHES[n]; if (!f.gestes) return; const o = (this.la[n] ||= new Atelier(this.jeu, n, f)); o.niveau = niveau; o.poser(); if (f.vit && niveau) { o.vit ||= new f.vit(this.jeu); o.vit.ouvrir(niveau); }
     for (const q in this.roles) this.roles[q] = this.roles[q].filter((x) => x.n !== n); for (const [nom, g] of Object.entries(f.gestes)) { if ((g.des && niveau < g.des) || (g.jusque && niveau > g.jusque)) continue; LIEUX[nom] = g.place ? g.place(niveau) : f.modele.LIEUX[g.lieu || nom]; for (const q of g.qui) (this.roles[q] ||= []).push({ n, nom }); }
   }
+  // un bâtiment va être fini : ce qui bouge avec lui (les ailes du moulin) doit être prêt
+  annoncer(n) { const f = FICHES[n]; if (f.vit?.avant) (this.la[n] ||= new Atelier(this.jeu, n, f)).vit ||= new f.vit(this.jeu); }
   de(qui) { return (this.roles[qui] || []).filter((x) => !this.jeu.l.sites[x.n].chantier).map((x) => x.nom); }
-  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) { o.p = p; return this.jeu.l.sites[n].chantier ? null : g.f(o, p, nom); } } return null; }
+  // ce qui n'attend pas (presse, dans la fiche) : on y va dès que l'on a fini ce que l'on faisait
+  presse(qui) { return (this.roles[qui] || []).filter((x) => FICHES[x.n].gestes[x.nom].presse && !this.jeu.l.sites[x.n].chantier).map((x) => x.nom); }
+  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) { o.p = p; o.nom = nom; return this.jeu.l.sites[n].chantier ? null : g.f(o, p, nom); } } return null; }
   get lots() { return Object.values(this.la).map((o) => o.c); }
 }
 class Atelier {
@@ -19,7 +23,7 @@ class Atelier {
     if (f.balai) { const i = moule.piece(); moule.barre([0, -0.26, 0], [0, 0.90, 0], 0.028, 0.028, CLAIR).tour([[0.03, 0.80], [0.062, 0.86], [0.075, 0.95], [0.135, 1.16], [0.02, 1.15]], [LIEN, PAILLE, PAILLE, [0.8, 0.66, 0.42]], { n: 10, mat: "chaume", ech: 2 }); this.P.balai_main = [i]; }
     const s = f.modele.SITE || jeu.l.sites[n]; let r = 3; for (const q of L) r = Math.max(r, Math.hypot(q.x - s.x, q.z - s.z) + 0.8); this.c = new Choses(jeu.m, jeu.l.im, moule, { x: s.x, z: s.z, r, loin: 34 }); this.par = Object.fromEntries(L.map((q) => [q.i, q])); this.vues = new Set();
   }
-  place(q, { dx = 0, dy = 0, dz = 0, ry = 0, rx = 0, rz = 0 } = {}) { return mat4(q.x + dx, this.sol(q.x, q.z) + q.h + dy, q.z + dz, q.ry + ry, rx, rz); }
+  place(q, { dx = 0, dy = 0, dz = 0, ry = 0, rx = 0, rz = 0 } = {}) { return mat4(q.x + dx, (q.y ?? this.sol(q.x, q.z) + q.h) + dy, q.z + dz, q.ry + ry, rx, rz); }
   poser() {
     const { ch } = this.jeu; for (const q of this.L) { const la = (!q.niveaux || q.niveaux.includes(this.niveau)) && !this.f.sans?.includes(q.nom); if (la && !this.vues.has(q.i)) { this.vues.add(q.i); if (!q.cache) this.c.mettre(q.i, this.place(q)); } else if (!la) { this.vues.delete(q.i); this.c.cacher(q.i); } }
     if (this.f.balai && !this.c.vus[this.P.balai_main[0]] && !this.prisBalai) this.c.mettre(this.P.balai_main[0], this.ouBalai());
@@ -33,10 +37,14 @@ class Atelier {
   son(n, p, o) { this.m.son(n, p, o); } souffler(x, y, z, o) { this.jeu.pou.souffler(x, y, z, o); }
   // un point devant la personne : à sa gauche, en haut, devant
   devant(p, a, y, d) { const g = gau(p.cap, a), v = dev(p.cap, d); return new V3(p.x + g.x + v.x, p.y + y, p.z + g.z + v.z); }
-  // l'outil est dans sa main d'habitude (outils-gens.mjs). via : un point par où passer. contacts : { k : le tour du geste (ou s : l'instant, en secondes), d : la durée du regard, mesure : l'écart entre l'outil et ce qu'il touche, fait : ce qui change }
-  geste(nom, { lieu = nom, contacts = [], tours = 1, dit = nom, outil = "soi", via, ...plus } = {}) {
-    const a = this.f.modele.LIEUX[lieu]; return [...(via ? [{ aller: via, dit: "marche" }] : []), { aller: [a.x, a.z], dit: "marche" }, { faire: nom, outil, cap: a.cap, tours, dit, place: [a.x, a.z], touches: contacts.map(({ s, k = s / this.jeu.h.duree(this.p, nom), d = 0.2, mesure, fait, cible, sansSuite }) => ({ k, avant: d, apres: d, nom: dit, va: { cible: cible || ((p, v) => v.copy(this.devant(p, 0, 0.85, 0.55))), mesure: () => mesure(this.jeu.h.par[this.qui]) }, fait, preuve: sansSuite ? undefined : () => this.trace() })), debut: (p) => { this.qui = p.nom; plus.debut?.(p); }, ...plus.etape }];
+  // l'outil est dans sa main d'habitude (outils-gens.mjs). via : un point par où passer. tient : l'outil du début, quand le geste en change en route. contacts : { k : le tour du geste (ou s : l'instant, en secondes), tour : à quel tour du geste, d : la durée du regard, mesure : l'écart entre l'outil et ce qu'il touche, fait : ce qui change }
+  geste(nom, { lieu = nom, contacts = [], tours = 1, dit = nom, outil = "soi", tient, via, ...plus } = {}) {
+    const a = this.f.gestes[this.nom]?.place?.(this.niveau) || this.f.modele.LIEUX[lieu], E = this.etage(this.nom || nom), la = E && this.p.etage === E; return [...(la ? [] : E ? [{ aller: E.bas, dit: "marche" }, ...this.jeu.vie.monter(E)] : []), ...(via ? [{ aller: via, dit: "marche" }] : []), ...(E ? [] : [{ aller: [a.x, a.z], dit: "marche" }]), { haut: E && 1, faire: nom, outil, cap: a.cap, tours, dit, place: [a.x, a.z], touches: [...(tient ? [{ k: 0.004, avant: 0.01, apres: 0.01, fait: (p) => this.tenir(p, tient) }] : []), ...contacts.map(({ s, tour = 0, k = s / this.jeu.h.duree(this.p, nom) + tour, d = 0.2, mesure, fait, cible, sansSuite }) => ({ k, avant: d, apres: d, nom: dit, va: { cible: cible || ((p, v) => v.copy(this.devant(p, 0, 0.85, 0.55))), mesure: () => mesure(this.jeu.h.par[this.qui]) }, fait, preuve: sansSuite ? undefined : () => this.trace() }))], debut: (p) => { this.qui = p.nom; plus.debut?.(p); }, ...plus.etape }];
   }
+  // par où l'on monte pour ce geste-là (etages, dans la fiche), au niveau où l'on est
+  etage(nom) { const e = this.f.gestes[nom]?.etage, E = e && this.f.etages[e]; return E ? E[this.niveau] || E : null; }
+  // l'objet que la personne tient, changé en plein geste : une pelle chargée devient une pelle vide
+  tenir(p, nom) { const { outils } = this.jeu.h, k = p.tenus[0]?.noeud; if (!k || p.tenus[0].nom === nom) return; for (const q of p.tenus) outils.rendre(q); p.tenus = [outils.prendre(nom, k)]; p.tient = "en main " + nom; }
   // l'état de tout ce qui peut changer ici : un contact qui n'y change rien est un geste dans le vide
   trace() { let h = this.jeu.pou.i; for (let i = 0; i < this.c.n; i++) if (this.c.vus[i]) { const e = this.c.ou[i].elements; h += (i + 1) * (e[12] * 3 + e[13] * 5 + e[14] * 7 + e[0] + e[1]); } return h; }
   // des points tout le long de l'outil

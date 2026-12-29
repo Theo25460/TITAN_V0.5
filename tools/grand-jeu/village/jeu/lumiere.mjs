@@ -39,7 +39,8 @@ vec3 finir(vec3 c){
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); return c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 220.;
 }
 vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
-vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
+// près d'une lampe, la nuit ne prend pas les couleurs
+vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P, l = vec3(0.); float d2 = dot(f, f); if (uBrume.w > .001) { l = lampes(P + n * .35); gPale = min(gPale, 1. / (1. + 5. * l.r)); } return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? l * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
 // la couleur des prés : du vert à l'or, par grandes taches ; l'herbe haute et le sol disent la même
 vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, k = smoothstep(.36, .64, a * .68 + b * .32); return mix(vec3(.082, .128, .026), vec3(.285, .196, .050), k) * (.80 + .45 * b); }
 `;

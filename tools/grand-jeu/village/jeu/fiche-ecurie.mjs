@@ -4,7 +4,7 @@ export default {
   modele: M, nom: "L’écurie", le: "l’écurie", de: "de l’écurie", e: "e", apporte: ["Un habitant peut partir en expédition.", "Tu choisis où part l’expédition.", "Deux habitants partent à la fois."], fini: ["L’écurie est ouverte.", "L’écurie a sa grange.", "L’écurie est finie, avec sa remise."],
   degage: { arbres: [[11.6, -32.5, 1.5]] }, haut: 4.0, devant: { x: 8.4, z: -24.2, zoom: 0.55 },
   reserve: { L: 1.7, etabli: { x: 8.4, z: -26.3, n: 3 }, chevre: { x: 11.6, z: -26.2, quoi: "bois", n: 3 }, toit: { bois: [9.0, 3.6, -20.0] } },
-  chantier: { d: 11, base: 0.1, vue: { x: 8.6, z: -21.6, zoom: 0.66 }, tour: 3.6, haut: [3.6, 5.5, 5.5], fete: [4.2, -24.6, 4.6] },
+  chantier: { d: 11, base: 0.1, vue: { x: 8.6, z: -21.6, zoom: 0.66 }, tour: 3.6, haut: [3.6, 5.5, 5.5], fete: [4.2, -24.6, 5.2] },
   lampes: { 1: [{ x: 7.6, z: -22.6, h: 1.9, f: 2 }] },                                       // une lanterne sous le toit, au-dessus des bêtes
   trou: { L: 1.7, monte: [3.3, -18.2], sol: [[9.2, -25.2, 0.10], [7.9, -25.0, -0.30], [8.7, -25.8, 0.25]], attend: [6.9, -26.8], vue: { x: 8.4, z: -22.2, zoom: 0.60 }, haut: 0.5 },
   // autour : des gerbes dressées, du foin tombé, un bout de clôture sur le pré
