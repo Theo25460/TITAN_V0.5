@@ -16,7 +16,7 @@ import { Txt } from "../../ui/Txt";
 import { nomDe, phraseDe, rangement } from "./dire";
 import { OMBRE, Scene, Vignette } from "./Images";
 
-export type Rapporte = { trouvailles: string[]; complete: boolean; etat: EtatTrouvailles; /** What the companion gains, drawn as it is shown. `grand`: it takes the big scene. */ gagne: { titre: string; detail: string; c: CompagnonEtat; grand: boolean } | null };
+export type Rapporte = { trouvailles: string[]; complete: boolean; etat: EtatTrouvailles; /** The fox of the village brings it. */ taniere?: boolean; /** What the companion gains, drawn as it is shown. `grand`: it takes the big scene. */ gagne: { titre: string; detail: string; c: CompagnonEtat; grand: boolean } | null };
 export function SceneTrouvaille({ m, onContinue, onClose }: { m: Rapporte; onContinue: () => void; /** The back button: the scene closes, nothing else happens. */ onClose: () => void }) {
   const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), reduit = useReducedMotion(), [pose, poser] = useState(false), [id, ...autres] = m.trouvailles, g = m.gagne, compagnon = g && (g.grand || !id) ? g : null;
   const gains = compagnon ? m.trouvailles : autres, cote = Math.min(width, height * 0.5);
@@ -28,7 +28,7 @@ export function SceneTrouvaille({ m, onContinue, onClose }: { m: Rapporte; onCon
             <View style={{ width: cote, alignSelf: "center" }}>{compagnon ? <View accessible accessibilityRole="image" accessibilityLabel={compagnon.detail} testID="scene-compagnon"><Scene c={compagnon.c} decor={m.etat.decor} /></View> : <Revele id={id!} pose={pose || reduit} />}</View>
             <View style={styles.texte}>
               <Txt as="opening" accessibilityRole="header" testID="scene-titre">{compagnon ? compagnon.titre : nomDe(id!)}</Txt>
-              <Txt>{compagnon ? compagnon.detail : dit(`${id}.mot`)}</Txt>
+              {m.taniere ? null : <Txt>{compagnon ? compagnon.detail : dit(`${id}.mot`)}</Txt>}
               {compagnon ? null : <Txt as="secondary" testID="scene-rang">{m.complete ? t("trouvailles.complete") : rangement(m.etat.carnet, id!)}</Txt>}
               {gains.map((x) => <View key={x} style={styles.gain} testID={`scene-gain-${x}`}><Vignette id={x} /><View style={{ flex: 1 }}><Txt as="row">{nomDe(x)}</Txt><Txt as="secondary">{rangement(m.etat.carnet, x)}</Txt></View></View>)}
               {compagnon && m.complete ? <Txt as="row">{t("trouvailles.complete")}</Txt> : null}

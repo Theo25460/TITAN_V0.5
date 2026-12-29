@@ -15,6 +15,7 @@ test("les messages du jeu se lisent, reconstruits et sans rien de plus", () => {
   assert.deepEqual(dit("debout", { dessine: ["auberge", "tour"] }), { type: "debout", dessine: ["auberge", "tour"] });
   assert.deepEqual(dit("parler", { id: "isaure" }), { type: "parler", id: "isaure" });
   assert.deepEqual(dit("ouvrir", { quoi: "seance" }), { type: "ouvrir", quoi: "seance" });
+  assert.deepEqual(dit("ouvrir", { quoi: "taniere" }), { type: "ouvrir", quoi: "taniere" });
   assert.deepEqual(dit("vu", { change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true }), { type: "vu", change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true });
   assert.deepEqual(dit("arbre", { ouvert: true }), { type: "arbre", ouvert: true });
   assert.deepEqual(dit("arbre", { ouvert: false, echec: true }), { type: "arbre", ouvert: false, echec: true });

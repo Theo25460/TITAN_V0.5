@@ -4,6 +4,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { flagsKey } from "../src/data/flags";
+import { queryClient } from "../src/data/queryClient";
+import { partieVillage } from "../test-fixtures/village";
 import { setLocaleForTests } from "../src/i18n";
 
 const mock = { logs: [] as Record<string, unknown>[] }, mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
@@ -36,6 +38,8 @@ const { SessionResultScreen } = require("../src/screens/session/SessionResultScr
 const { oublierHameauPourLesEssais } = require("../src/data/hameau");
 const { oublierTrouvaillesPourLesEssais } = require("../src/data/trouvailles");
 const { oublierPersonnagePourLesEssais } = require("../src/data/personnage");
+const village = require("../src/data/village") as typeof import("../src/data/village");
+const { TrouvaillesScreen } = require("../src/screens/trouvailles/Trouvailles");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const cache = { includeHiddenElements: true };
@@ -115,4 +119,47 @@ test("drapeau fermé : rien, et rien de gardé", async () => {
   await terminer();
   expect(screen.queryByTestId("trouvaille-scene", cache)).toBeNull();
   expect(await AsyncStorage.getItem("titan.trouvailles.v1:owner-a")).toBeNull();
+});
+
+/* Le village ouvert, c'est son renard qui rapporte, une fois sa tanière bâtie. « screens.trouvailles » ne change rien. */
+describe("le renard du village", () => {
+  const batir = async (renard: number) => {
+    const { etat } = partieVillage({ fin: (s) => ({ ...s, batiments: { ...(s.batiments as object), ecurie: 1, renard } }) });
+    await AsyncStorage.setItem(village.villageKey("owner-a"), JSON.stringify({ base: { etat, le: etat.jour }, actes: [], vu: { memoire: {}, changes: {}, dites: [] }, montre: null }));
+    queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true } });
+    await act(async () => { await village.relireVillage("owner-a").catch(() => undefined); });
+  };
+  beforeEach(() => { village.oublierVillagePourLesEssais(); });
+  afterEach(() => { queryClient.clear(); });
+
+  test("sans tanière, une séance ne rapporte rien à l'écran", async () => {
+    await batir(0);
+    await finir(4, { "screens.village": true, ...F25 });
+    expect(screen.queryByTestId(/^result-(trouvaille|compagnon)$/)).toBeNull();
+  });
+  test("la tanière bâtie : sa ligne, puis sa scène avec le renard qui porte ; rien n'est noté pour le compagnon du jeu à part", async () => {
+    await batir(1);
+    await finir(12, { "screens.village": true });
+    expect(screen.getByText(/^Ton renard rapporte\s:\s/)).toBeTruthy();
+    await terminer();
+    expect(dit("scene-titre")).toMatch(/^Ton renard te rapporte/);
+    expect(screen.getByTestId("scene-compagnon", cache)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByTestId("trouvaille-continuer", cache)); });
+    const m = await memoire();
+    expect(m.carnet.vues.length).toBeGreaterThan(0);
+    expect(m.compagnon).toBeUndefined();
+  });
+  test("sa page : le titre de la tanière, un seul renard, et rien à choisir", async () => {
+    await batir(1);
+    mock.logs = jours(6);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true } });
+    render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}><TrouvaillesScreen /></SafeAreaProvider></QueryClientProvider>);
+    await act(async () => {}); await act(async () => {});
+    expect(mockNav.setOptions).toHaveBeenCalledWith({ title: "Tanière du renard" });
+    expect(screen.getByTestId("compagnon-renard-assis")).toBeTruthy();
+    expect(screen.queryByTestId("compagnon-choisir")).toBeNull();
+    expect(screen.queryByTestId("compagnon-reste")).toBeNull();
+    expect(mockNav.navigate).not.toHaveBeenCalled();
+  });
 });

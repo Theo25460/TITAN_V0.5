@@ -181,6 +181,11 @@ export function useVillageOuvert(): boolean {
   useSyncExternalStore(subscribe, () => store.statut);
   return q.data?.flags?.[VILLAGE_FLAG] === true && !missing;
 }
+/** The fox's den stands in this account's village: its fox brings the finds. An action still on its way counts. */
+export function useTaniere(): boolean {
+  const owner = useOwner(), open = useVillageOuvert(), s = useSyncExternalStore(subscribe, () => store);
+  return open && !!owner && s.owner === owner && !!s.partie && (Number((s.partie.base.etat.batiments as Record<string, number> | undefined)?.renard) > 0 || s.partie.file.some((x) => x.action.v === "batir" && x.action.id === "renard"));
+}
 export type VueVillage = { etat: VillageEtatJeu; jour: string; attend: number; dites: string[]; nouvelles: VillageNouvelles; vie: VillageVie; ecran: VillageEcran };
 export type Village = {
   vue: VueVillage | null; statut: VillageStatut; refuses: number; plein: boolean;

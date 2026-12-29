@@ -39,7 +39,7 @@
       forge: "Rend tes pièges plus forts",
       ecurie: "Un habitant part en expédition",
       infirmerie: "Réparer coûte moins cher",
-      renard: "Un renard s’y installe",
+      renard: "Un renard s’y installe et rapporte des trouvailles",
       marche: "De nouveaux styles y arrivent",
       four: "Le pain de Lison y cuit",
       moulin: "Il tourne avec le vent",
@@ -102,6 +102,7 @@
       },
       etape: "{phase}, étape {n} sur {de}",
       fini: "Terminé",
+      trouvailles: "Voir les trouvailles",
       manque: {
         un: "Il manque {n} pièce",
         plusieurs: "Il manque {n} pièces"
@@ -187,6 +188,8 @@
       approcheGrande: "La grande ombre arrive {jour}",
       arbre: "Arbre à souvenirs",
       arbreDetail: "Tes premières fois et tes records",
+      taniere: "Trouvailles : {n} sur {sur}",
+      taniereNeuve: "Nouvelle trouvaille : {nom}",
       autres: "Autres choix",
       autresPause: "Mettre en pause",
       autresPacte: "Pause ou pacte"

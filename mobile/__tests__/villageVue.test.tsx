@@ -28,7 +28,7 @@ jest.mock("../src/data/queue", () => ({ ...jest.requireActual("../src/data/queue
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline, onReconnect: () => () => undefined }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => true, reducedMotion: () => true }));
 let mockLogs: unknown[] = [];
-jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src/data/hooks"); return { ...actual, useLogs: () => ({ data: mockLogs, logs: mockLogs, active: mockLogs, archived: [], pending: [], confirmed: mockLogs }), usePrefs: () => actual.prefsOf(null), useGoals: () => ({ data: [] }) }; });
+jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src/data/hooks"); return { ...actual, useLogs: () => ({ data: mockLogs, logs: mockLogs, active: mockLogs, archived: [], pending: [], confirmed: mockLogs, coverage: { complete: true }, isError: false, isFetching: false, refetch: jest.fn() }), usePrefs: () => actual.prefsOf(null), useGoals: () => ({ data: [] }) }; });
 // The real page and the start of the real data, read from this computer instead of the phone.
 jest.mock("../src/screens/village/fichiers", () => {
   const { readFileSync: lire } = jest.requireActual("node:fs"), { join } = jest.requireActual("node:path"), de = (f: string) => lire(join(__dirname, "../assets/village", f));
@@ -454,5 +454,30 @@ describe("the memory tree", () => {
     await act(async () => { await jest.advanceTimersByTimeAsync(12_100); });
     expect(jeu()).toBeTruthy();
     expect(envois("souvenirs").at(-1)!.entree).toBeNull();
+  });
+});
+
+/* Le renard du village : sa tanière garde les trouvailles, et le jeu à part reste fermé. */
+describe("the fox's den", () => {
+  const batie = (niveau: number) => partieVillage({ il_y_a: 5, actifs: [0, 2, 4], fin: (s) => ({ ...s, batiments: { ...(s.batiments as object), ecurie: 1, renard: niveau } }) });
+  test("before it is built, nothing speaks of finds", async () => {
+    await ouvrir(batie(0), { liste: true }); await liste();
+    expect(screen.queryByTestId("village-rang-taniere")).toBeNull();
+  });
+  test("its row counts what the fox brought back, and leads to the screen of the den", async () => {
+    await ouvrir(batie(1), { liste: true }); await liste();
+    expect(await screen.findByText(/^Trouvailles\s:\s\d+\ssur\s80$/)).toBeTruthy();
+    await touch("village-rang-taniere");
+    expect(mockNav.navigate).toHaveBeenCalledWith("Trouvailles");
+  });
+  test("its sheet leads there too, and so does the game", async () => {
+    await ouvrir(batie(1), { liste: true }); await liste();
+    await touch("village-geste"); await touch("village-batir-renard"); await touch("village-trouvailles");
+    expect(mockNav.navigate).toHaveBeenCalledWith("Trouvailles");
+  });
+  test("a game that asks for a den not built is not followed", async () => {
+    await ouvrir(batie(0));
+    await dit("pret"); await dit("ouvrir", { quoi: "taniere" });
+    expect(mockNav.navigate).not.toHaveBeenCalled();
   });
 });

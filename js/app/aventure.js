@@ -17,6 +17,7 @@
   /* ---------- Les pages : l'adresse dit laquelle, le retour du téléphone revient à la précédente ---------- */
   const PAGES = [["carnet", /^#(?:carnet|insignes|distinctions|saison|faction)$/], ["rencontres", /^#(?:rencontres|indices|chroniques|retour|quete-[a-z0-9-]+|partie-[a-z]+-\d+)$/]];
   const PARENT = { hameau: "", trouvailles: "#carnet", carnet: "", rencontres: "#carnet", personnage: "#carnet", sac: "#carnet", histoire: "#carnet", monde: "" };
+  const parent = (nom) => (nom === "trouvailles" && root.titanTaniere?.() ? "" : PARENT[nom] || "");
   const pageDe = (hash) => (hash === "#hameau" && hameau.ouvert() ? "hameau" : hash === "#trouvailles" && trouvailles.ouvert() ? "trouvailles" : null) || PAGES.find(([, re]) => re.test(hash))?.[0] || (atlas.ouvert() && /^#(?:personnage|sac|histoire|monde)$/.test(hash) ? hash.slice(1) : "carte");
 
   /* ---------- L'Atlas (N5) : derrière le drapeau « screens.atlas », il prend la place de la carte et ajoute quatre pages ---------- */
@@ -36,11 +37,12 @@
   /** F25 : les trouvailles et le compagnon, de la même façon. Leur ligne est en haut du Carnet (js/app/aventure-carnet.js). */
   const trouvailles = {
     vue: null, rate: false,
-    ouvert: () => !trouvailles.rate && root.titanFlags?.enabled?.("screens.trouvailles", false) === true,
+    // Le village ouvert, elles sont à la tanière du renard : la page vient de lui, et le Carnet n'en parle pas.
+    ouvert: () => !trouvailles.rate && (root.titanFlags?.enabled?.("screens.trouvailles", false) === true || root.titanTaniere?.() === true),
     charger() { if (trouvailles.ouvert() && !trouvailles.vue) void root.titanTrouvailles?.().then((v) => { trouvailles.vue = v; trouvailles.rate = !v; suivre(); }); },
     /** Sa ligne dans le Carnet, et s'il y a quelque chose que la personne n'a pas vu : { html, neuf }. */
     ligne() {
-      if (!trouvailles.ouvert() || !trouvailles.vue || !compte()) return { html: "", neuf: false };
+      if (!trouvailles.ouvert() || !trouvailles.vue || !compte() || root.titanTaniere?.()) return { html: "", neuf: false };
       const id = compte(), e = trouvailles.vue.lireEtat(id, root.TitanData?.logs?.() || []), n = trouvailles.vue.neuves(id, e);
       return { html: trouvailles.vue.ligneHtml(e, n, trouvailles.vue.attente(id), true), neuf: n.length > 0 };
     },
@@ -247,7 +249,7 @@
       document.body.toggleAttribute("data-fille", fille);
       entete.classList.toggle("fille", fille);
       entete.querySelector("[data-retour]")?.remove();
-      if (fille) entete.insertAdjacentHTML("afterbegin", boutonIcone({ icone: "chevronLeft", nom: UI.texte("commun.retour"), href: `/adventure${PARENT[nom]}`, attrs: { "data-retour": true } }));
+      if (fille) entete.insertAdjacentHTML("afterbegin", boutonIcone({ icone: "chevronLeft", nom: UI.texte("commun.retour"), href: `/adventure${parent(nom)}`, attrs: { "data-retour": true } }));
       for (const p of page.querySelectorAll("[data-page]")) p.hidden = p.dataset.page !== nom;
       if (arrivee) { root.scrollTo(0, 0); requestAnimationFrame(() => entete.querySelector("h1").focus({ preventScroll: true })); }
     }
@@ -504,7 +506,7 @@
     if (d.retour !== undefined) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      if (pas > 0) UI.reculer(); else UI.surLaPage(() => { history.replaceState(null, "", `${location.pathname}${location.search}${PARENT[vue] || ""}`); dessiner(); });
+      if (pas > 0) UI.reculer(); else UI.surLaPage(() => { history.replaceState(null, "", `${location.pathname}${location.search}${parent(vue)}`); dessiner(); });
     } else if (d.ouvrir) FEUILLES[d.ouvrir]?.();
     else if (d.balise) balise(Number(d.balise));
     else if (d.monde) { const id = d.monde; if (feuille) { feuille.d.close(); } choisir(id); }

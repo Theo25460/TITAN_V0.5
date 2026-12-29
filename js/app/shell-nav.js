@@ -302,10 +302,18 @@
   };
   // Une séance enregistrée pendant la convalescence : « Tu reprends ? », depuis n'importe quelle page de saisie.
   window.addEventListener("titan:session-stored", () => void window.titanConvalescence().then((c) => c?.apresSeance()));
-  /** Les trouvailles et le compagnon (F25) : même règle. */
+  /** La tanière du renard est bâtie dans le village de ce compte, comme cet appareil le garde (js/app/village-etat.js). Un geste en route compte. */
+  window.titanTaniere = () => {
+    if (!window.titanFlags.enabled("screens.village", false)) return false;
+    try {
+      const p = JSON.parse(localStorage.getItem(`titan_village_v1:${window.state?.user?.id || ""}`) || "null");
+      return p?.base?.etat?.batiments?.renard > 0 || Boolean(p?.file?.some((x) => x.action?.v === "batir" && x.action.id === "renard"));
+    } catch { return false; }
+  };
+  /** Les trouvailles et le compagnon (F25) : même règle. Le village ouvert, c'est son renard qui les rapporte, une fois sa tanière bâtie. */
   let trouvailles = null;
   window.titanTrouvailles = () => {
-    if (!window.titanFlags.enabled("screens.trouvailles", false)) return Promise.resolve(null);
+    if (!window.titanFlags.enabled("screens.trouvailles", false) && !window.titanTaniere()) return Promise.resolve(null);
     return (trouvailles ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/trouvailles.css?v=1" }),
       ...["/js/core/trouvailles.js?v=1", "/js/core/compagnon.js?v=1", "/js/textes/trouvailles.js?v=1", "/js/app/trouvailles.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
       .then(() => window.TitanTrouvaillesVue, () => { trouvailles = null; return null; }));
