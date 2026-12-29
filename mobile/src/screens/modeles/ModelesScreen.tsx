@@ -12,6 +12,7 @@ import { detailModele, sportModele } from "../../lib/structure";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { Empty, ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { TousSports, VisuelSport } from "../planning/Commun";
@@ -22,7 +23,7 @@ export function ModelesScreen({ navigation }: NativeStackScreenProps<RootParams,
   const [choix, setChoix] = useState(false);
   // Ce qu'un autre appareil a gardé arrive à l'ouverture.
   useEffect(() => { if (ouvert) void envoyerModeles(owner, { lire: true }).catch(() => {}); }, [ouvert, owner]);
-  if (!ouvert) return <Screen><Empty sentence={t("modeles.introuvable")} /></Screen>;
+  if (!ouvert) return <Screen><Empty image={<Lac />} sentence={t("modeles.introuvable")} /></Screen>;
   const n = lib?.templates.length ?? 0;
   const creer = () => { const non = listePleine(lib); if (non) say({ text: non }); else setChoix(true); };
   return (

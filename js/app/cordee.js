@@ -36,7 +36,7 @@
 
   /* ---------- Dans la vue Défis ---------- */
   const adresse = (id) => `/social?vue=cordee&id=${encodeURIComponent(id)}`;
-  const image = (c) => `<span class="cm-vignette"><img src="/assets/renaissance/${paysage(c.route)}-xs.webp" alt="" width="44" height="44" loading="lazy" decoding="async"></span>`;
+  const image = (c) => `<span class="cm-vignette"><img src="/image/relief/${paysage(c.route)}-xs.webp" alt="" width="44" height="44" loading="lazy" decoding="async"></span>`;
   const repart = (c) => c.status !== "active" && suiteOuverte() && Boolean(K()?.suite?.(c)?.proposals.some((p) => p.actions.some((a) => a.action === "accept")));
   const longueurs = (c) => T("longueurs", { n: n(c.total), total: n(c.target) });
   function rangee(c) {
@@ -90,7 +90,7 @@
   }
   function pageHtml({ id }) {
     const c = trouver(id);
-    if (!c || !K()) return !lu.lue() && lu.ouverte() ? (lu.panne() ? C.enPanne(T("erreur"), "cordee") : UI.squelette({ nombre: 4 })) : UI.vide({ phrase: C.dire("CHALLENGE_NOT_FOUND"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
+    if (!c || !K()) return !lu.lue() && lu.ouverte() ? (lu.panne() ? C.enPanne(T("erreur"), "cordee") : UI.squelette({ nombre: 4 })) : UI.vide({ vue: true, phrase: C.dire("CHALLENGE_NOT_FOUND"), bouton: { libelle: C.T("vues.defis"), genre: "second", href: "/social?vue=defis" } });
     const mots = K().explain(c), actif = c.status === "active", dedans = c.myStatus === "joined", invite = actif && c.myStatus === "invited";
     const etat = c.status === "summited" ? T("sommet") : actif ? reste(c.endsAt) : T("terminee");
     const repondre = invite ? `<div class="duo">${recues().find((x) => x.id === id)?.boutons(true) || ""}</div>` : "";
@@ -98,7 +98,7 @@
     // Un seul bouton plein par écran : repartir ensemble passe avant partager.
     const fierte = c.status === "summited" && c.earned ? `<div class="cm-boutons">${UI.bouton({ libelle: T("partager"), icone: "share", genre: /class="bt j/.test(repartir) ? "second" : "principal", attrs: { "data-geste": "cordee-partager", "data-id": id } })}${UI.bouton({ libelle: T("porter", { titre: mots.title }), genre: "second", icone: "medal", attrs: { "data-geste": "cordee-porter", "data-route": c.route } })}</div>` : "";
     return `<article class="cm-cordee" data-cordee="${esc(id)}" data-status="${esc(c.status)}" data-route="${esc(mots.route.id)}">
-      <img class="cm-paysage" src="/assets/renaissance/${paysage(c.route)}-small.webp" srcset="/assets/renaissance/${paysage(c.route)}-xs.webp 480w, /assets/renaissance/${paysage(c.route)}-small.webp 800w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">
+      <img class="cm-paysage" src="/image/relief/${paysage(c.route)}-small.webp" srcset="/image/relief/${paysage(c.route)}-small.webp 800w, /image/relief/${paysage(c.route)}.webp 1600w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">
       ${repondre}<section class="cm-vues"><p class="cm-ligne-tete"><span class="t-section">${ecrire(longueurs(c))}</span><span class="t-secondaire">${ecrire(etat)}</span></p>${UI.barre({ valeur: c.total, max: c.target, nom: T("progression"), ton: "espace" })}${actif ? `<p class="t-texte" data-cordee-goal>${ecrire(mots.goal)}</p><p class="t-texte" data-cordee-mine>${ecrire(mots.mine)}</p>` : ""}${mots.kept ? `<p class="t-secondaire" data-cordee-kept>${ecrire(mots.kept)}</p>` : ""}${mots.together ? `<p class="t-secondaire" data-cordee-alone>${ecrire(mots.together)}</p>` : ""}${campsHtml(c, mots)}</section>
       ${repartir}${fierte}
       <section class="cm-vues" aria-labelledby="cm-membres"><h2 class="t-section" id="cm-membres">${ecrire(T("membres"))}</h2>${membresHtml(c)}${C.signalerRangee("cordee", id)}${actif && dedans && c.mine ? liensHtml(c) : ""}</section>

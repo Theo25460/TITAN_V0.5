@@ -136,7 +136,8 @@ describe("à l'écran", () => {
     const r = Reponses.records(mockState.logs, { sport: "golf" }).liste.find((x) => x.mesure === "coups")!;
     expect([r.valeur, r.sens, r.gain]).toEqual([93, -1, 2]);
     expect(plat(quandEtGain(r, MAINTENANT))).toMatch(/, avant 95 coups$/);
-    expect(plat(dernierRecord(r, MAINTENANT).phrase)).toMatch(/^Ton meilleur score sur 18 trous\. Avant : 95 coups, le \d+(er)? \S+( \d{4})?\.$/);
+    const { nom, suite } = dernierRecord(r, MAINTENANT);
+    expect(plat(`${nom} ${suite}`)).toMatch(/^Ton meilleur score sur 18 trous\. Avant : 95 coups, le \d+(er)? \S+( \d{4})?\.$/);
     await ouvrir(RecordPageScreen, { sport: "golf", id: r.id });
     expect(screen.getByText(/93 coups, contre 95 avant/)).toBeTruthy();
     expect(screen.getByText("Plus haut, c’est mieux")).toBeTruthy();

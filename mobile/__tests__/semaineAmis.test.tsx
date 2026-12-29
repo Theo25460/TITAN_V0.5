@@ -44,7 +44,9 @@ test.each([["l'ancien Fil", FERMEE], ["le Fil de la Cordée", {}]])("%s : qui a 
   await trouver("week-cheer-a");
   expect(await bande()).toEqual(["week-a", "week-e", "week-z"]);
   const dit = lire((await trouver("week-friends")) as never);
-  expect(dit).toMatch(/Cette semaine.*Adam.*A bougé.*Élise.*A bougé.*Zoé.*Aujourd’hui/);
+  // F39 : les visages se passent de titre ; la bande garde son nom.
+  expect(screen.getByTestId("week-friends").props.accessibilityLabel).toBe("Cette semaine");
+  expect(dit).toMatch(/^\s*Adam.*A bougé.*Élise.*A bougé.*Zoé.*Aujourd’hui/);
   expect(dit).not.toMatch(/Privé|Calme|\d|jours|classement|repos/i);
   expect(screen.getByText("Aucune séance partagée ce mois-ci.")).toBeTruthy();
 });

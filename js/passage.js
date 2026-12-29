@@ -4,6 +4,8 @@
    rejection is answered here instead of being reported as an error of the page. */
 (function () {
   "use strict";
+  // TITAN est sombre. Un essai de décembre 2026 gardait un choix clair ou sombre sur l'appareil : il s'oublie, sans rien changer à l'écran.
+  try { localStorage.removeItem("titan_theme_v1"); } catch (e) { /* mémoire fermée */ }
   function quiet(transition) {
     if (!transition) return;
     ["ready", "finished", "updateCallbackDone"].forEach(function (name) {

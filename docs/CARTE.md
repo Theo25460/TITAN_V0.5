@@ -9,7 +9,7 @@ TITAN produit sa carte et l'héberge. Aucun trajet, aucune position ne part chez
 | `fond-….pmtiles` | Routes, sentiers, eau, bâtiments, noms, points utiles, zooms 0 à 15 | 6,4 Go (mesuré le 26/12/2026) |
 | `relief-….pmtiles` | Altitudes, pour l'ombrage, zooms 8 à 11 | environ 1,2 Go (estimé) |
 | `courbes-….pmtiles` | Courbes de niveau tous les 20 m, zooms 11 et 12 | environ 0,2 Go (estimé) |
-| `style-…-fr.json`, `-en`, `-de` | Le dessin, le même pour le site et l'application | 10 Ko |
+| `style-…-fr.json`, `-en`, `-de`, et `style-…-clair-…` | Le dessin, de nuit et de jour, le même pour le site et l’application | 10 Ko |
 | `carte.json` | Dit quelle carte est en service, et laquelle la précédait | 1 Ko |
 
 Trois fichiers et non un seul : le relief est une image, le format PMTiles ne la mélange pas avec des lignes. Le relief et les courbes ne
@@ -85,7 +85,7 @@ sans hébergeur, le tracé se dessine sans fond et une phrase le dit : rien n'at
 | Code | `js/app/carte-plan.js` (fond), `carte.js` (profil, mesures) | `src/components/CartePlan.tsx`, `src/screens/session/CarteSortie.tsx` |
 | Choisir un lieu (zones privées) | `viser`, dans `carte-plan.js` : la carte glisse sous un point fixe | `src/components/CarteVisee.tsx`, mêmes règles |
 | Calculs | `js/core/carte-sortie.js` | La même copie, dans `src/core/web/` |
-| Ce qu'il lit dans `carte.json` | `styles.fr`, `.en`, `.de` | `applications.fr`, `.en`, `.de` |
+| Ce qu’il lit dans `carte.json` | De jour `clairs.fr`, `.en`, `.de` ; de nuit `styles` | De jour `applicationsClaires.fr`, `.en`, `.de` ; de nuit `applications` |
 | Lettres | La police de la page | Le dossier `polices-…`, fait par `tools/carte/polices.mjs` |
 
 L'adresse de la carte est écrite à quatre endroits, vérifiés par les essais : `js/config.js`, `mobile/src/lib/carte.ts`, la CSP de `netlify.toml` et

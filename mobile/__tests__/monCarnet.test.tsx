@@ -77,9 +77,13 @@ test("la rangée « Mon carnet » n'existe que si le drapeau est ouvert", async 
   expect(mockNavigate).toHaveBeenCalledWith("MonCarnet");
 });
 
+// F39 (changé exprès) : ce que contient le fichier se lit toujours avant de l'écrire, à un toucher ; l'avertissement sur les notes reste visible sans rien ouvrir.
 test("l'écran dit ce que contient le fichier avant de l'écrire, puis partage un carnet scellé et relu ici", async () => {
   mockApi.siteFunction.mockResolvedValue({ status: 200, body: await scelle([seance(1, 60), seance(2, 5)], { sante: false }) });
   montrer(<MonCarnetScreen />);
+  expect(screen.getByText("Une note peut nommer un lieu ou une personne. Relis tes notes avant de partager ton carnet.")).toBeTruthy();
+  expect(screen.queryByTestId("carnet-dedans")).toBeNull();
+  await presser("carnet-plus");
   for (const dit of ["Tes notes, telles que tu les as écrites.", "Il ne contient aucun tracé GPS. Il ne dit rien de tes amis, ton coach ou tes messages.", "TITAN scelle ton carnet. Le sceau prouve qu’il vient de TITAN et n’a pas changé. Il ne prouve pas qu’une séance a eu lieu."]) expect(screen.getByText(dit)).toBeTruthy();
   expect(mockShare).not.toHaveBeenCalled();
   await presser("carnet-enregistrer");
@@ -164,6 +168,7 @@ test("la page de lecture : ouverte dans le navigateur, ou gardée en un fichier 
   try {
     globalThis.fetch = jest.fn(async () => ({ ok: true, text: async () => page })) as never;
     montrer(<MonCarnetScreen />);
+    await presser("carnet-plus");
     await presser("carnet-lire");
     expect(mockOpen).toHaveBeenCalledWith("https://titan-app.fr/lire-mon-carnet");
     await presser("carnet-garder");
@@ -346,6 +351,7 @@ test("les trois langues disent le sceau de la même façon : d'où il vient, et 
   for (const [locale, pas] of [["fr", /ne prouve pas/], ["en", /does not prove/], ["de", /beweist nicht/]] as const) {
     setLocaleForTests(locale);
     const { unmount } = montrer(<MonCarnetScreen />);
+    fireEvent.press(screen.getByTestId("carnet-plus"));
     expect(screen.getByTestId("carnet-promesse-scelle")).toHaveTextContent(pas);
     unmount();
   }

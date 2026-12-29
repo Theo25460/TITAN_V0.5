@@ -1,10 +1,10 @@
-/* F7: a success is seen before it is read. A record: the amber ground, its very large figure, a summit above the others. A week kept: its summit.
+/* F7: a success is seen before it is read. A record: its very large amber figure, a summit above the others. A week kept: its summit.
    An ordinary session and a first one: nothing. 400 ms at most, and no movement when the phone asks for none. */
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setLocaleForTests } from "../src/i18n";
-import { colors, motion } from "../src/theme/tokens";
+import { colors, motion, textStyles } from "../src/theme/tokens";
 
 const mock = { logs: [] as Record<string, unknown>[], target: 7, archived: [] as Record<string, unknown>[], complete: true };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -49,13 +49,14 @@ const BEFORE = [run(60, 14.2, 86), run(39, 9.4, 58), run(32, 8, 46)];
 const hidden = { includeHiddenElements: true };
 beforeEach(() => { setLocaleForTests("fr"); mock.target = 7; mock.archived = []; mock.complete = true; });
 
-test("a record: amber, its figure and one summit more", async () => {
+// F39 (changed on purpose): the amber is on the figure and the mountain, over the ground of the screen. Every result has a large figure now; the one of a record stays larger than any other.
+test("a record: its amber figure on the ground of the screen, and one summit more", async () => {
   mock.logs = [...BEFORE, run(0, 15.8, 98)];
   render(result());
   await act(async () => {});
-  expect(StyleSheet.flatten(screen.getByTestId("result-success-record").props.style).backgroundColor).toBe(colors.am);
+  expect(StyleSheet.flatten(screen.getByTestId("result-success-record").props.style).backgroundColor).toBe(colors.bg);
   expect(screen.getByTestId("result-measure").props.accessibilityLabel).toBe("Distance, 15,8 km");
-  expect(StyleSheet.flatten(screen.getByText(/^15,8/).props.style)).toMatchObject({ fontSize: 104, color: colors.amInk });
+  expect(StyleSheet.flatten(screen.getByText(/^15,8/).props.style)).toMatchObject({ fontSize: textStyles.figureGiant.fontSize, color: colors.am });
   expect(screen.getByTestId("result-summit", hidden)).toBeTruthy();
 });
 
@@ -66,7 +67,7 @@ test("an ordinary session and a first one celebrate nothing", async () => {
     await act(async () => {});
     expect(screen.queryByTestId(/^result-success-/)).toBeNull();
     expect(screen.queryByTestId("result-summit", hidden)).toBeNull();
-    expect(StyleSheet.flatten(screen.getByText(/^(8,2|5)/).props.style).fontSize).toBeLessThan(104);
+    expect(StyleSheet.flatten(screen.getByText(/^(8,2|5)/).props.style).fontSize).toBeLessThan(textStyles.figureGiant.fontSize);
     view.unmount();
   }
 });
@@ -86,12 +87,13 @@ test("the very first session is said, only when the whole journal is known and h
   expect(await said([run(50, 6, 40), run(0, 5, 31)])).toBe(false);
 });
 
-test("the week kept puts its summit, on the dark ground", async () => {
+// F39 (changed on purpose): an ordinary session keeps the colour of its sport, the one of the start. Amber stays for a record alone.
+test("the week kept puts its summit, on the colour of the sport", async () => {
   mock.logs = [...BEFORE, run(0, 8.2, 60)];
   mock.target = 1;
   render(result());
   await act(async () => {});
-  expect(StyleSheet.flatten(screen.getByTestId("result-success-semaine").props.style).backgroundColor).toBeUndefined();
+  expect(StyleSheet.flatten(screen.getByTestId("result-success-semaine").props.style).backgroundColor).toBe(colors.tintEndurance);
   expect(screen.getByTestId("result-range-semaine", hidden)).toBeTruthy();
 });
 

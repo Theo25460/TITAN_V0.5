@@ -30,5 +30,5 @@ export function AgeChoice({ value, onChange, error, titled = true }: { value: Ag
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { flexGrow: 1, flexBasis: 136, minHeight: TOUCH, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, alignItems: "center", justifyContent: "center" },
-  on: { borderColor: colors.tx, backgroundColor: colors.bg3 },
+  on: { borderColor: colors.cy, backgroundColor: colors.bg3 },
 });

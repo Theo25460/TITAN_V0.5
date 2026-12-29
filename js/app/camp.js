@@ -99,7 +99,7 @@
   }
   function campHtml() {
     const { ecrire, rangee, icone } = UI(), page = (corps, attrs = "") => `${tete()}<div class="cr-camp"${attrs}>${corps}</div>`;
-    if (worldError) return page(`<p class="t-texte" role="status">${ecrire(worldError === "compte" ? T("compte") : T("erreur"))}</p>${UI().bouton({ libelle: UI().texte("commun.reessayer"), genre: "second", attrs: { "data-act": "reload-world" } })}${retourHtml()}`);
+    if (worldError) return page(`<div class="vue-lac" aria-hidden="true"></div><p class="t-texte" role="status">${ecrire(worldError === "compte" ? T("compte") : T("erreur"))}</p>${UI().bouton({ libelle: UI().texte("commun.reessayer"), genre: "second", attrs: { "data-act": "reload-world" } })}${retourHtml()}`);
     if (!world) return page(UI().squelette({ nombre: 6 }), ' aria-busy="true"');
     const c = cordee(), dernier = c.chapters[c.chapters.length - 1], marches = Object.keys(V().VOIES).filter((id) => W().region(id, world.voies[id]).lands);
     const batiments = Object.values(W().BUILDINGS).map((b) => ({ b, plan: W().buildPlan(b.id, niveauDe(b.id), world.wallet) }));
@@ -107,7 +107,7 @@
     batiments.sort((x, y) => Number(Boolean(y.plan?.affordable)) - Number(Boolean(x.plan?.affordable)) || (x.plan ? reste(x.plan) : 1e9) - (y.plan ? reste(y.plan) : 1e9));
     const ligne = (nom, icn, titre, complement) => rangee({ visuel: `<span class="sp">${icone(icn)}</span>`, titre, complement, action: true, attrs: { "data-camp-voir": nom } });
     const eclats = [world.wallet.eclats, ...Object.values(world.wallet.essences || {})].reduce((t, x) => t + (Number(x) || 0), 0);
-    return page(`<div class="cr-camp-tete"><img src="/assets/renaissance/aurora-small.webp" alt="" width="800" height="450" decoding="async"><h2 class="t-titre">${ecrire(dernier?.title || T("debut"))}</h2><p class="t-texte">${ecrire(dernier?.text || T("debutTexte"))}</p>${c.next ? `<p class="t-secondaire" data-suite>${ecrire(T("suite", { n: c.next - c.score }))}</p>` : ""}</div>
+    return page(`<div class="cr-camp-tete"><img src="/image/relief/aurora-small.webp" alt="" width="800" height="450" decoding="async"><h2 class="t-titre">${ecrire(dernier?.title || T("debut"))}</h2><p class="t-texte">${ecrire(dernier?.text || T("debutTexte"))}</p>${c.next ? `<p class="t-secondaire" data-suite>${ecrire(T("suite", { n: c.next - c.score }))}</p>` : ""}</div>
       ${retourHtml()}
       <section><h2 class="t-section">${ecrire(T("batir"))}</h2><p class="t-secondaire">${ecrire(T("aide"))}</p><div class="cr-batiments">${batiments.map((x) => batiment(x.b)).join("")}</div></section>
       <div data-lignes>${ligne("ressources", "sparkle", T("ressources.titre"), String(eclats))}${ligne("cordee", "mountain", T("cordee"), T("sur", { n: c.unlocked, de: c.of }))}${ligne("marches", "flag", T("marches"), String(marches.length))}${ligne("trouvailles", "star", T("trouvailles"), String(world.collection.length))}</div>`);

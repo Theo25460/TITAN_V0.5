@@ -63,20 +63,20 @@ afterAll(() => { jest.useRealTimers(); });
 afterEach(() => setLocaleForTests("fr"));
 
 /** French texts of the same screens (screens.test.tsx), which must not remain once the language changes. */
-const FRENCH = [/La vallée de l’Aube/, /Le carnet du passeur/, /balise/i, /Fermé pour/, /jours? de sport/, /Faire une séance/, /Changer de monde/, /Quêtes? de la semaine/];
+const FRENCH = [/La vallée de l’Aube/, /Le carnet du passeur/, /balise/i, /Fermé pour/, /jours? de sport/, /Nouvelle séance/, /Changer de monde/, /Quêtes? de la semaine/];
 
 const CASES = [
   {
     locale: "en" as const,
     world: "Valley of Dawn", chapter: "The guide’s notebook", ready: /Everything is ready for beacon 3\./, count: "2 beacons of 9", worlds: "Change world",
     tiles: ["Valley of Dawn, 2 of 9", "Tidal Archipelago, 8 of 9", "Obsidian Forges, Closed for now", "Citadel of Auroras, Closed for now"],
-    guardian: "The Guardian of the Currents", left: /2 more days of sport, with a note\./, record: "Do a session",
+    guardian: "The Guardian of the Currents", left: /2 more days of sport, with a note\./, record: "New session",
   },
   {
     locale: "de" as const,
     world: "Tal der Morgenröte", chapter: "Das Notizbuch des Pfadführers", ready: /Alles ist bereit für Leuchtfeuer 3\./, count: "2 von 9 Leuchtfeuern", worlds: "Welt wechseln",
     tiles: ["Tal der Morgenröte, 2 von 9", "Gezeiten-Archipel, 8 von 9", "Obsidianschmieden, Gerade geschlossen", "Zitadelle der Polarlichter, Gerade geschlossen"],
-    guardian: "Die Wächterin der Strömungen", left: /Noch 2 Sporttage mit einer Notiz\./, record: "Einheit starten",
+    guardian: "Die Wächterin der Strömungen", left: /Noch 2 Sporttage mit einer Notiz\./, record: "Neue Einheit",
   },
 ];
 const ordinary = (x: string) => x.replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");

@@ -55,9 +55,9 @@ export function Txt({ as = "text", tone, color, center, beside = 0, style, child
 }
 
 /** A figure and its unit, half its size: « 11,3 km ». Read as one text. A long unit (« Schritte ») may go under the figure, whole. */
-export function Figure({ value, unit, size = "row", color }: { value: string; unit?: string; size?: "row" | "mid" | "big" | "huge"; color?: string }) {
-  const as = ({ row: "figureRow", mid: "figureMid", big: "figureBig", huge: "figureHuge" } as const)[size];
-  const small = ({ row: "secondary", mid: "section", big: "section", huge: "screen" } as const)[size];
+export function Figure({ value, unit, size = "row", color }: { value: string; unit?: string; size?: "row" | "mid" | "big" | "huge" | "giant"; color?: string }) {
+  const as = ({ row: "figureRow", mid: "figureMid", big: "figureBig", huge: "figureHuge", giant: "figureGiant" } as const)[size];
+  const small = ({ row: "secondary", mid: "section", big: "section", huge: "screen", giant: "screen" } as const)[size];
   return (
     <Txt as={as} color={color}>
       {value}

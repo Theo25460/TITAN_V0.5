@@ -109,7 +109,7 @@ function Views({ owner, params, navigation }: { owner: string; params?: Communit
   return (
     <>
       <View style={styles.views}>
-        <Segmented<Place> testID="community-view" label={t("community.views.label")} value={view} onChange={setView} options={PLACES.map((p) => ({ value: p, label: t(`community.views.${p}`) }))} />
+        <Segmented<Place> tabs testID="community-view" label={t("community.views.label")} value={view} onChange={setView} options={PLACES.map((p) => ({ value: p, label: t(`community.views.${p}`) }))} />
       </View>
       {s ? PLACES.filter((p) => opened.current.has(p)).map((p) => {
         const on = p === view;

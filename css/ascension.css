@@ -10,63 +10,58 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Les anciens noms de couleurs. Leurs valeurs viennent de css/titan/jetons.css, chargée par les mêmes pages : une seule charte. */
+:root,
+body[data-territory],
+[data-space] {
+  --bg: var(--fond);
+  --bg-1: var(--fond-feuille);
+  --bg-2: var(--creux);
+  --bg-3: var(--creux);
+  --bg-4: var(--creux-2);
+  --line: var(--trait);
+  --line-2: var(--trait);
+  --line-3: var(--trait-ctl);
+  --line-4: var(--trait-ctl);
+  --tx: var(--encre);
+  --tx-2: var(--encre-2);
+  --tx-3: var(--encre-2);
+  --tx-4: var(--massif);
+  --cy: var(--cyan);
+  --cy-2: var(--cyan);
+  --cy-ink: var(--sur-cyan);
+  --cy-soft: var(--espace-doux);
+  --cy-line: var(--cyan);
+  --am: var(--ambre);
+  --am-soft: var(--creux);
+  --ok: var(--ok);
+  --warn: var(--attention);
+  --err: var(--erreur);
+  --err-soft: var(--erreur-douce);
+  --signal: var(--citron);
+  --signal-ink: var(--sur-citron);
+  --azur: var(--encre);
+  --craie: var(--encre);
+  --corail: var(--encre);
+  --mousse: var(--massif);
+  --space: var(--espace);
+  --space-hi: var(--espace);
+  --space-ink: var(--sur-espace);
+  --space-soft: var(--espace-doux);
+  --space-line: var(--trait-ctl);
+  --fam-endurance: var(--endurance);
+  --fam-force: var(--force);
+  --fam-technique: var(--technique);
+  --fam-jeu: var(--jeu);
+  --fam-mobilite: var(--mobilite);
+}
 :root {
-  color-scheme: dark;
-  /* The ground and its tones. A panel is one tone above the ground and has no outline. */
-  --bg: #090c10;
-  --bg-1: #0d1116;
-  --bg-2: #131920;
-  --bg-3: #1a222c;
-  --bg-4: #232d39;
-  --line: rgba(226, 234, 236, 0.09);
-  --line-2: rgba(226, 234, 236, 0.17);
-  --line-3: rgba(226, 234, 236, 0.3);
-  /* The edge of a field one types in: 3:1 against the ground (WCAG 1.4.11). */
-  --line-4: rgba(226, 234, 236, 0.42);
-  /* Text. --tx-4 is for marks and disabled states, never for a sentence. */
-  --tx: #f1f3ef;
-  --tx-2: #aeb7bd;
-  --tx-3: #96a4ad;
-  --tx-4: #525c66;
-  /* Progression (XP, level, the ascent): cyan, in every space. */
-  --cy: #3dd9e8;
-  --cy-2: #8ceaf2;
-  --cy-ink: #02181b;
-  --cy-soft: rgba(61, 217, 232, 0.12);
-  --cy-line: rgba(61, 217, 232, 0.38);
-  /* Records and rare moments: amber, in every space. */
-  --am: #f4bb54;
-  --am-soft: rgba(244, 187, 84, 0.12);
-  /* States. */
-  --ok: #57d39b;
-  --warn: #f0a24a;
-  --err: #f2665f;
-  --err-soft: rgba(242, 102, 95, 0.12);
-  /* The space colours: flat and bright, each one carries dark ink. */
-  --signal: #d7f25a;
-  --signal-ink: #161c00;
-  --azur: #9cc3ff;
-  --craie: #e9ede8;
-  --corail: #ff9b7a;
-  --mousse: #7fe0b0;
-  /* The space a page belongs to (QG by default; see « Spaces » below). */
-  --space: var(--cy);
-  --space-hi: var(--cy-2);
-  --space-ink: var(--cy-ink);
-  --space-soft: var(--cy-soft);
-  --space-line: var(--cy-line);
-  /* Sport families (data visualisation, never decoration). */
-  --fam-endurance: #3dd9e8;
-  --fam-force: #7c93ff;
-  --fam-technique: #b693ff;
-  --fam-jeu: #57d39b;
-  --fam-mobilite: #8ea2b3;
   /* Type: one family. Text is the normal width, titles the condensed heavy, figures the extra-condensed. */
   --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
   --w-text: 100%;
-  --w-title: 84%;
-  --w-figure: 62%;
+  --w-title: 100%;
+  --w-figure: 92%;
   /* Spacing (4 px grid). */
   --s1: 4px;
   --s2: 8px;
@@ -76,69 +71,17 @@
   --s6: 24px;
   --s7: 32px;
   --s8: 40px;
-  /* Squared, precise shapes: 4 / 8 / 12. Only avatars and counters are round. */
-  --r1: 4px;
-  --r2: 8px;
-  --r3: 12px;
+  /* Squared, precise shapes: 6 / 12 / 16. Only avatars and counters are round. */
+  --r1: 6px;
+  --r2: 12px;
+  --r3: 16px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-fast: 140ms;
   --t-med: 240ms;
-  --title-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  --title-size: clamp(1.5rem, 2.6vw, 2rem);
   --rule: 1px solid var(--line-2);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-}
-
-/* --space comes from the territory or a local data-space override. */
-body[data-territory="seance"],
-[data-space="seance"] {
-  --space: var(--signal);
-  --space-hi: #e6f892;
-  --space-ink: var(--signal-ink);
-  --space-soft: rgba(215, 242, 90, 0.12);
-  --space-line: rgba(215, 242, 90, 0.4);
-}
-body[data-territory="progres"],
-[data-space="progres"] {
-  --space: var(--azur);
-  --space-hi: #c2daff;
-  --space-ink: #06142e;
-  --space-soft: rgba(156, 195, 255, 0.13);
-  --space-line: rgba(156, 195, 255, 0.42);
-}
-body[data-territory="aventure"],
-[data-space="aventure"] {
-  --space: var(--mousse);
-  --space-hi: #abecd0;
-  --space-ink: #032012;
-  --space-soft: rgba(127, 224, 176, 0.12);
-  --space-line: rgba(127, 224, 176, 0.4);
-}
-body[data-territory="profil"],
-body[data-territory="atelier"],
-body[data-territory="aide"],
-[data-space="profil"] {
-  --space: var(--craie);
-  --space-hi: #ffffff;
-  --space-ink: #0e1216;
-  --space-soft: rgba(233, 237, 232, 0.1);
-  --space-line: rgba(233, 237, 232, 0.36);
-}
-body[data-territory="communaute"],
-body[data-territory="coaching"],
-[data-space="cercle"] {
-  --space: var(--corail);
-  --space-hi: #ffbba4;
-  --space-ink: #2a0b02;
-  --space-soft: rgba(255, 155, 122, 0.12);
-  --space-line: rgba(255, 155, 122, 0.42);
-}
-[data-space="qg"] {
-  --space: var(--cy);
-  --space-hi: var(--cy-2);
-  --space-ink: var(--cy-ink);
-  --space-soft: var(--cy-soft);
-  --space-line: var(--cy-line);
 }
 
 /* ---------- Base ---------- */
@@ -251,7 +194,7 @@ body.asc {
   margin: 0;
   font-family: var(--font-display);
   font-stretch: var(--w-title);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1.04;
   color: var(--tx);
@@ -305,7 +248,7 @@ body.asc {
 .asc-brand-mark {
   width: 26px;
   height: 26px;
-  color: var(--cy);
+  color: var(--marque, #3DD9E8);
 }
 .asc-avatar {
   width: 32px;
@@ -360,7 +303,7 @@ body.asc {
 }
 .asc-page-head .asc-btn-secondary:hover,
 .asc-page-head .asc-btn-ghost:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--creux);
   border-color: var(--space-ink);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
@@ -405,7 +348,7 @@ body.asc {
 .asc-btn-primary {
   background: var(--space);
   color: var(--space-ink);
-  font-weight: 800;
+  font-weight: 600;
 }
 .asc-btn-primary:hover {
   background: var(--space-hi);
@@ -430,8 +373,8 @@ body.asc {
 }
 .asc-btn-danger {
   background: var(--err-soft);
-  border-color: rgba(242, 102, 95, 0.35);
-  color: #ffb3ae;
+  border-color: var(--erreur);
+  color: var(--erreur);
 }
 .asc-btn-sm {
   min-height: 36px;
@@ -549,10 +492,10 @@ button.asc-row:hover .asc-row-title {
 }
 .asc-chip.warn {
   color: var(--warn);
-  background: rgba(240, 162, 74, 0.12);
+  background: var(--creux);
 }
 .asc-chip.err {
-  color: #ff8d87;
+  color: var(--erreur);
   background: var(--err-soft);
 }
 
@@ -708,7 +651,7 @@ button.asc-row:hover .asc-row-title {
   white-space: nowrap;
 }
 .asc-note.warn {
-  background: rgba(240, 162, 74, 0.1);
+  background: var(--creux);
 }
 .asc-note.warn .t-icon {
   color: var(--warn);
@@ -787,7 +730,7 @@ button.asc-row:hover .asc-row-title {
   box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.5);
 }
 .asc-sheet::backdrop {
-  background: rgba(2, 4, 6, 0.72);
+  background: var(--voile);
 }
 .asc-sheet[open] {
   animation: asc-sheet-in var(--t-med) var(--ease);
@@ -1010,7 +953,7 @@ html[data-motion="reduced"] *::after {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(3, 5, 8, 0.86);
+  background: var(--voile);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   opacity: 0;
@@ -1060,7 +1003,7 @@ html[data-motion="reduced"] *::after {
   font-family: var(--font-display, system-ui, sans-serif);
   font-stretch: 75%;
   font-size: 1.7rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: 0;
 }
@@ -1080,7 +1023,7 @@ html[data-motion="reduced"] *::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--cy, #3dd9e8);
+  color: var(--cy);
   font-size: 1.25rem;
   font-style: normal;
 }
@@ -1100,7 +1043,7 @@ html[data-motion="reduced"] *::after {
   font-weight: 700;
   cursor: pointer;
 }
-.titan-guide-primary { width: 100%; border: 0; background: var(--cy, #3dd9e8); color: var(--cy-ink, #02181b); }
+.titan-guide-primary { width: 100%; border: 0; background: var(--cy); color: var(--cy-ink); }
 .titan-guide-secondary { border: 1px solid var(--line-3, rgba(150, 180, 205, 0.32)); background: transparent; color: var(--tx, #eef3f7); }
 .titan-guide-close:focus-visible,
 .titan-guide-primary:focus-visible,
@@ -1214,7 +1157,7 @@ html[data-motion="reduced"] *::after {
   place-items: center;
 }
 .prg-cell.is-mark {
-  background: rgba(226, 234, 236, 0.05);
+  background: var(--creux);
 }
 .prg-ink {
   width: 100%;

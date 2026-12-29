@@ -281,13 +281,13 @@ test("F38 : TITAN+ fini, ou un iPhone qui ne vend rien : les 4 semaines restent,
   expect(dit()).not.toContain("TITAN+");
 });
 
-test("Comparer mène aux deux analyses ; un iPhone qui ne vend rien ne les montre qu'à qui a TITAN+", async () => {
+// F39 : le bilan a quitté Comparer pour Statistiques, comme sur le site ; ses règles sont tenues dans statistiques.test.tsx.
+test("Comparer mène aux périodes, et le bilan n'y est plus", async () => {
   const comparer = () => render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><CompareScreen /></SafeAreaProvider></QueryClientProvider>);
   mockProfil.data = { is_elite: false };
   comparer();
   await toucher("comparer-periodes");
-  await toucher("comparer-bilan");
-  expect(mockAller.mock.calls).toEqual([["Analyse", { kind: "comparison" }], ["Analyse", { kind: "report" }]]);
+  expect(mockAller.mock.calls).toEqual([["Analyse", { kind: "comparison" }]]);
   screen.unmount();
   mockVend = false;
   comparer();
@@ -299,7 +299,7 @@ test("Comparer mène aux deux analyses ; un iPhone qui ne vend rien ne les montr
   mockProfil.data = { is_elite: true };
   comparer();
   expect(screen.getByTestId("comparer-periodes")).toBeTruthy();
-  expect(screen.getByTestId("comparer-bilan")).toBeTruthy();
+  expect(screen.queryByTestId("comparer-bilan")).toBeNull();
 });
 
 test("rien n'est gardé sur le téléphone, et l'application ne nomme ni le site, ni un magasin, ni un prix", () => {

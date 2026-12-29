@@ -26,7 +26,7 @@ jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockS
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
 jest.mock("../src/screens/session/NewSession", () => ({ NewSessionSheet: mockStandIn("new-session") }));
-jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ tools }: { tools: ReactNode }) => { const Screen = mockStandIn("adventure"); return <>{tools}<Screen /></>; } }) /* the map draws the bell and the portrait of the tab itself (L5) */);
+jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ bell, portrait }: { bell: ReactNode; portrait: ReactNode }) => { const Screen = mockStandIn("adventure"); return <>{portrait}{bell}<Screen /></>; } }) /* the map draws the bell and the portrait of the tab itself (L5) */);
 jest.mock("../src/screens/profile/ProfileScreen", () => ({ ProfileScreen: mockStandIn("profile") }));
 jest.mock("../src/screens/settings/SettingsScreen", () => ({ SettingsScreen: mockStandIn("settings") }));
 jest.mock("../src/screens/session/SessionResultScreen", () => ({ SessionResultScreen: mockStandIn("result") }));
@@ -121,6 +121,6 @@ test("L2: another account closes everything: the result, its beacon and its shee
 });
 
 test("PLT-02: the stack is the native one and keeps the swipe back from the edge", () => {
-  expect(stackOptions).toMatchObject({ gestureEnabled: true, headerBackButtonDisplayMode: "minimal" });
-  expect(stackOptions.animation).toBe("default");
+  expect(stackOptions()).toMatchObject({ gestureEnabled: true, headerBackButtonDisplayMode: "minimal" });
+  expect(stackOptions().animation).toBe("default");
 });

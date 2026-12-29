@@ -336,7 +336,7 @@
     },
     html() {
       const o = ongletVu(), l = C.lien();
-      if (C.ici().sportif && !l) return `<div role="status">${UI.vide({ phrase: T("sportif.parti"), bouton: { libelle: T("sportif.retour"), genre: "second", href: C.adresse() } })}</div>`;
+      if (C.ici().sportif && !l) return `<div role="status">${UI.vide({ vue: true, phrase: T("sportif.parti"), bouton: { libelle: T("sportif.retour"), genre: "second", href: C.adresse() } })}</div>`;
       return o === "messages" ? messagesHtml() : o === "programmes" ? programmesHtml() : l ? sportifHtml(l) : sportifsHtml();
     },
     cote() {

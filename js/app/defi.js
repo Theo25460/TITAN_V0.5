@@ -49,7 +49,7 @@
     const C = root.TitanCordee, route = C?.ROUTES?.[p.route], allure = C?.PACES?.[p.pace], vue = VUES[p.route];
     titre(T("titreCordee"));
     montrer(`<article class="cm-defi" data-defi-card data-defi-cordee>
-      ${vue ? `<img class="cm-paysage" src="/assets/renaissance/${vue}-small.webp" srcset="/assets/renaissance/${vue}-xs.webp 480w, /assets/renaissance/${vue}-small.webp 800w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">` : ""}
+      ${vue ? `<img class="cm-paysage" src="/image/relief/${vue}-small.webp" srcset="/image/relief/${vue}-small.webp 800w, /image/relief/${vue}.webp 1600w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">` : ""}
       <div class="cm-defi-tete"><h2 class="t-titre">${esc(p.title)}</h2>${route ? `<p class="t-texte">${esc(route.intro)}</p>` : ""}<p class="t-texte">${ecrire(T("longueurs", { n: F().number(p.target), jour: jour(p.endsAt) }))}</p><p class="t-secondaire">${ecrire([T("membres", { n: Math.max(1, Number(p.participants) || 1) }), allure ? T("allure", { nom: allure.label.toLowerCase() }) : ""].filter(Boolean).join(", "))}</p></div>
       ${lignes([UI.texte("communaute.cordee.compterJour"), UI.texte("communaute.cordee.compterDeux"), UI.texte("communaute.cordee.compterSports"), T("voientCordee"), UI.texte("communaute.cordee.compterAutres")])}
       ${boutons(T("rejoindre"))}</article>`);

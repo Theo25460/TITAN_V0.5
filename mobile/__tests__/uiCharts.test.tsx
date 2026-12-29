@@ -28,18 +28,19 @@ it("the scale stops at the same round number on the Web and in the application",
   }
 });
 
-it("the ridge has the same mountains as the website, at the same places", () => {
+it("the ridge has the same bars as the website, at the same places", () => {
   const html: string = web.crete({ nom: "Crête", minutes: MINUTES, libelles: LABELS });
-  const drawn = [...html.matchAll(/<path class="(m|m ici)" d="([^"]+)"/g)].map((m) => ({ d: m[2], now: m[1] === "m ici" }));
+  const drawn = [...html.matchAll(/<path class="(m|v)( ici)?" d="([^"]+)"/g)].map((m) => ({ d: m[3], now: m[2] === " ici", rest: m[1] === "v" }));
   expect(ridge(MINUTES, 1000, 100)).toEqual(drawn);
-  expect(drawn).toHaveLength(11);
+  expect(drawn).toHaveLength(12);
+  expect(drawn.filter((d) => !d.rest)).toHaveLength(11);
   const places = /data-positions="([^"]+)"/.exec(html)![1].split(" ").map(Number);
   places.forEach((p, k) => expect(ridgeAt(k, MINUTES.length) * 100).toBeCloseTo(p, 1));
 });
 
 it("an empty or a flat period draws nothing impossible", () => {
   expect(ridge([], 300, 96)).toEqual([]);
-  expect(ridge([0, 0, 0], 300, 96)).toEqual([]);
+  expect(ridge([0, 0, 0], 300, 96).map((d) => [d.rest, /NaN|Infinity/.test(d.d)])).toEqual([[true, false], [true, false], [true, false]]);
   render(<Bars sentence="Rien" values={[0, 0]} labels={["a", "b"]} format={String} />); lay();
   render(<LineChart sentence="Un point" values={[5]} labels={["a"]} format={String} />); lay();
   render(<LineChart sentence="Aucun point" values={[]} labels={[]} format={String} />); lay();

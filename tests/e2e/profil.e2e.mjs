@@ -32,21 +32,28 @@ const tenir = (page) => page.evaluate(() => {
 });
 const large = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("Profil : un écran, 55 mots, 11 commandes au plus, tout ce que la mission demande et rien en double", async (t) => {
+// F39 : la grille des dernières séances est un contenu, comme les images d'un fil. Elle se compte à part ; tout le reste garde ses plafonds, et
+// ce qui fait le Profil (qui, combien, quoi) se voit sans défiler.
+test("Profil : ses séances en images, puis 55 mots et 11 commandes au plus, tout ce que la mission demande et rien en double", async (t) => {
   // Ce compte n'accompagne personne : depuis F3, un appareil neuf le demande et montre l'espace coach à qui en a un (coach-juste.e2e.mjs).
   const { page } = await compte(t, "regulier", "/profile", { changer: (d) => { const s = d.rpc.titan_coach_portal.cases.snapshot; s.links = s.links.filter((l) => l.coach_id !== d.owner); s.plan = null; } });
   await page.waitForFunction(() => window.TitanCoachMemoire.lire(window.state.user.id));
-  const r = await releve(page);
-  assert.ok(r.mots <= 55, `${r.mots} mots`);
-  assert.ok(r.ecrans <= 1, `${r.ecrans} écran`);
-  assert.ok(r.commandes <= 11, `${r.commandes} commandes`);
+  const r = await releve(page), cases = page.locator(".pf-tuiles a:visible"), n = await cases.count();
+  const motsDesCases = (await cases.evaluateAll(els => els.map(e => e.innerText).join(" "))).match(/[\p{L}\p{N}]+/gu).length;
+  assert.equal(n, 9);
+  assert.ok(r.mots - motsDesCases <= 55, `${r.mots} mots, dont ${motsDesCases} dans les cases`);
+  assert.ok(r.ecrans <= 2, `${r.ecrans} écrans`);
+  assert.ok(r.commandes - n <= 11, `${r.commandes} commandes, dont ${n} cases`);
   assert.deepEqual(r.petites, []);
-  // Portrait de 88 px, niveau, année visible à l'ouverture, vitrine, quatre rangées ; les réglages derrière la roue.
+  // Portrait de 88 px au moins, les trois chiffres et la première rangée de séances visibles à l'ouverture ; le niveau, l'année, vitrine, quatre rangées ; les réglages derrière la roue.
   const portrait = await page.locator("#profil .pf-moi img").boundingBox();
   assert.ok(portrait.width >= 88 && portrait.height >= 88, JSON.stringify(portrait));
   assert.match(plat(await page.locator("[data-niveau]").innerText()), /^Niveau 14, Gardien$/);
-  const crete = await page.locator("[data-annee] svg").first().boundingBox();
-  assert.ok(crete.y + crete.height < 844, "la crête est visible sans défiler");
+  const bas = async (s) => { const b = await page.locator(s).boundingBox(); return b.y + b.height; };
+  assert.ok(await bas('[data-chiffre="semaines"]') < 844 - 64 && await bas(".pf-tuiles li:nth-child(3)") < 844 - 64, "les chiffres et trois séances se voient sans défiler");
+  assert.equal(await page.locator("[data-annee] svg").first().isVisible(), true);
+  // Chaque case nomme sa séance et l'ouvre.
+  for (const [nom, href] of await cases.evaluateAll(els => els.map(e => [(e.getAttribute("aria-label") || e.textContent).trim(), e.getAttribute("href")]))) { assert.ok(nom.length > 5, nom); assert.match(href, /^\/journal\?session=/); }
   assert.ok(await page.locator("[data-insigne]").count() <= 3);
   assert.deepEqual(await page.locator("[data-rangee]").evaluateAll(els => els.map(e => [e.dataset.rangee, e.getAttribute("href")])), [["coach", "/coaching"], ["personnaliser", "/boutique"], ["public", "#public"], ["titan-plus", "#titan-plus"]]);
   assert.equal(await page.locator('.asc-topbar a[href="/reglages"]').isVisible(), true);
@@ -63,11 +70,12 @@ test("Mon année : 52 semaines et trois chiffres, les mêmes que le journal", as
   const attendu = await page.evaluate(() => {
     const P = window.TitanProgress, F = window.TitanFormat, lundi = F.weekStart(new Date()), debut = F.addDays(lundi, -7 * 51);
     const an = P.activeLogs(window.state.history).filter(l => F.weekStart(l.date) >= debut && F.weekStart(l.date) <= lundi);
-    return { seances: an.length, minutes: Math.round(an.reduce((n, l) => n + (P.minutesOf(l).minutes || 0), 0)), semaines: new Set(an.map(l => F.dateKey(F.weekStart(l.date)))).size };
+    return { seances: an.length, temps: F.duration(an.reduce((n, l) => n + (P.minutesOf(l).minutes || 0), 0)), semaines: new Set(an.map(l => F.dateKey(F.weekStart(l.date)))).size };
   });
   const lu = async (id) => plat(await page.locator(`[data-chiffre="${id}"]`).innerText());
   assert.equal(await lu("seances"), `${attendu.seances} séances`);
-  assert.equal(await lu("temps"), `${Math.round(attendu.minutes / 60)} h de sport`);
+  // F39 (changé exprès, avis du 29/12) : le temps s'écrit comme dans Séances et Statistiques, à la minute, et non plus en heures rondes.
+  assert.equal(await lu("temps"), `${plat(attendu.temps)} de sport`);
   assert.equal(await lu("semaines"), `${attendu.semaines} semaines actives`);
   // La lecture au doigt ou au clavier nomme la semaine et son temps.
   const curseur = page.locator("[data-annee] .gr-lecture");
@@ -268,7 +276,7 @@ test("Pionnier : l'insigne se lit dans le Profil de qui l'a, et nulle part aille
 test("Profil : débuter, sans compte, séances en route, séances perdues, hors ligne", async (t) => {
   const neuf = await compte(t, "nouveau");
   await neuf.page.getByText("Ton année se dessine séance après séance.").waitFor();
-  assert.equal(await neuf.page.locator("[data-annee]").getByRole("link", { name: "Noter une séance" }).getAttribute("href"), "/training");
+  assert.equal(await neuf.page.locator("[data-annee]").getByRole("link", { name: "Nouvelle séance" }).getAttribute("href"), "/training");
   assert.ok((await releve(neuf.page)).petites.length === 0);
   assert.equal(await neuf.page.getByRole("heading", { name: "Ma collection" }).count(), 0, "aucun titre sans rien dessous");
   const sans = await compte(t, null);

@@ -29,9 +29,9 @@ jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockS
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
 /** The map draws its own title under the status bar: it receives the bell and the portrait (its bar: adventureMap.test.tsx). */
-jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ tools }: { tools?: React.ReactNode }) => {
+jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ bell, portrait }: { bell?: React.ReactNode; portrait?: React.ReactNode }) => {
   const Screen = mockStandIn("adventure");
-  return <>{tools}<Screen /></>;
+  return <>{portrait}{bell}<Screen /></>;
 } }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -52,7 +52,7 @@ beforeEach(async () => { await AsyncStorage.clear(); });
 
 const TABS = [["tab-qg", "home", null], ["tab-progress", "sessions", "Progrès"], ["tab-record", "record", "Séance"], ["tab-adventure", "adventure", "Aventure"], ["tab-community", "community", "Communauté"]] as const;
 
-test("every tab has the same bar: one title, the bell, the portrait, nothing else on the right, except the friends of Communauté", async () => {
+test("every tab has the same bar: the portrait, one title, the bell, nothing else, except the friends of Communauté", async () => {
   show();
   for (const [id, name, title] of TABS) {
     // The centre button opens a sheet (rootNavigation.test.tsx); the page of this tab is reached by a link.
@@ -66,7 +66,7 @@ test("every tab has the same bar: one title, the bell, the portrait, nothing els
     if (map) expect(screen.queryByTestId("tab-top-bar")).toBeNull();
     else expect(b.getAllByRole("header")).toHaveLength(1);
     if (title && !map) expect(b.getByRole("header").props.children).toBe(title);
-    expect(b.getAllByRole("button").map((x) => x.props.testID)).toEqual([...(name === "community" ? ["tab-friends-button"] : []), "tab-inbox-button", "tab-profile-button"]);
+    expect(b.getAllByRole("button").map((x) => x.props.testID)).toEqual(["tab-profile-button", ...(name === "community" ? ["tab-friends-button"] : []), "tab-inbox-button"]);
     expect(b.getByTestId("tab-inbox-button").props.accessibilityLabel).toBe("Notifications");
     expect(b.getByTestId("tab-profile-button").props.accessibilityLabel).toBe("Profil");
   }

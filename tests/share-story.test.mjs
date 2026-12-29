@@ -73,7 +73,8 @@ test("« Cacher le point de départ »: on by default, the picture tells the par
     const card = S.session(cachee, choice);
     assert.deepEqual(card.route, S.routeShape(loop));
     assert.deepEqual([card.hero.value, ...card.facts.map(([, v]) => v)], ["8,9 km", "45:30", "5:07 /km", "+120 m"]);
-    assert.deepEqual([card.tone, card.eyebrow, card.record, card.summit], ["amber", "Nouveau record", null, null], "still a record, without its figure");
+    // F39 (changé exprès) : plus aucun sommet sur ces images, donc plus de champ `summit` du tout.
+    assert.deepEqual([card.tone, card.eyebrow, card.record, card.summit ?? null], ["amber", "Nouveau record", null, null], "still a record, without its figure");
     for (const style of S.STYLES) {
       const text = ecrit(card, style);
       assert.doesNotMatch(text, /10,2|52:10|9,8/, style);
@@ -229,44 +230,39 @@ test("the Android app carries an unchanged copy of the module", () => {
   assert.ok(readFileSync(`${root}mobile/scripts/sync-web-core.mjs`, "utf8").includes('"js/core/share-story.js"'));
 });
 
-/* ---------- F7 : le haut de l'image suit l'écran de fin de séance ---------- */
-const battu = { sport: "Course à pied", sportId: "running", metrics: [["Distance", "10 km"], ["Durée", "51:42"], ["Allure", "5:10 /km"]], record: { label: "Durée sur 10 km", value: "51 min 42 s", previous: "57 min", hero: ["10 km", "51:42"], marks: [-61, -57] }, week, date: "2026-12-23" };
+/* ---------- F39 (changé exprès, remplace les sommets ambre de F7) : un record garde l'image d'une séance ordinaire ---------- */
+const battu = { sport: "Course à pied", sportId: "running", metrics: [["Distance", "10 km"], ["Durée", "51:42"], ["Allure", "5:10 /km"]], record: { label: "Durée sur 10 km", value: "51 min 42 s", previous: "57 min", clock: [51.7, 57] }, week, date: "2026-12-23" };
+const AMBRE = "#F4BB54", CYAN = "#3DD9E8";
 
-test("F7: a beaten record keeps its own figure, over the summits of the sessions before it", () => {
-  const sommets = globalThis.TitanSommets;
-  for (const input of [battu, { ...battu, route: gps.route }]) {
-    const ops = S.layout(S.session(input, { style: "champ" }), "champ").ops, peaks = ops.filter((o) => o.t === "summit"), field = ops.find((o) => o.t === "rect" && o.x === 0 && o.y === 0);
-    assert.equal(peaks.length, 3);
-    assert.ok(!ops.some((o) => o.t === "relief" && o.clip.y < field.h) && !field.cut, "the range takes the place of the contour lines and of the cut corner");
-    const top = (o) => o.y, last = peaks.find((o) => o.last);
-    assert.equal(ops.filter((o) => o.t === "relief" && o.clip.y >= S.SIZE.height - S.SAFE.bottom).length, 1, "the bottom the networks cover keeps its relief");
-    assert.equal(peaks.at(-1), last, "the new summit stands in front");
-    assert.ok(peaks.every((o) => o === last || top(o) > top(last)), "and above the others");
-    for (const o of peaks) assert.ok(Math.abs(o.y + o.sy * sommets.H - field.h) < 0.5, "every summit stands on the edge of the field");
-    const big = ops.find((o) => o.t === "text" && o.text === "51:42");
-    assert.ok(big && big.y + big.lh < field.h - (field.h - top(last)) * 0.98 + 1, "the figure stays above the summits");
-    assert.ok(ops.some((o) => o.text === "Distance"), "what the figure replaced is still said");
-    assert.equal(ops.filter((o) => o.text === "51:42").length, 1, "and the figure is said once");
+test("F39: a record keeps the ground of an ordinary session; its value is the large figure, what it beat the only amber line", () => {
+  for (const extra of [{}, { route: gps.route }]) {
+    const avec = S.layout(S.session({ ...battu, ...extra }), "champ").ops, sans = S.layout(S.session({ ...battu, ...extra, record: null }), "champ").ops;
+    const champ = (ops) => ops.find((o) => o.t === "rect" && o.x === 0 && o.y === 0);
+    for (const ops of [avec, sans]) { assert.equal(champ(ops).color, CYAN); assert.equal(champ(ops).cut, 120); assert.equal(ops.find((o) => o.text === S.SITE).color, CYAN); }
+    // F39 (changé exprès, avis du 29/12) : on partage pour montrer le record. Il était la plus petite ligne ; il est le plus grand chiffre.
+    const grand = (ops) => ops.filter((o) => o.t === "text").sort((a, b) => b.size - a.size)[0].text;
+    assert.equal(grand(avec), "51:42"); assert.equal(grand(sans), "10");
+    assert.ok(avec.some((o) => o.text === "Record sur 10 km") && avec.some((o) => o.text === "Course à pied"));
+    assert.equal(avec.filter((o) => o.text === "51:42").length, 1, "the record is not written twice");
+    const ambre = avec.filter((o) => o.color === AMBRE);
+    assert.deepEqual(ambre.map((o) => o.text), ["57:00 avant"]);
+    assert.ok(ambre.every((o) => o.y > champ(avec).h), "the amber is read over the dark ground, never over the cyan");
+    assert.ok(sans.every((o) => o.color !== AMBRE), "no amber without a record");
   }
+  const seul = S.layout(S.achievement({ type: "record", title: "Charge maximale", value: "120 kg", sport: "Musculation", previous: "115 kg" }), "champ").ops;
+  assert.deepEqual(seul.filter((o) => o.color === AMBRE).map((o) => o.text), ["115 kg avant"]);
+  assert.ok(seul.some((o) => o.text === "Musculation"), "the sport stays above its name");
+  // Depuis la page Records aussi, un temps est le grand chiffre du « Champ » ; « Feuille » et « Carnet » gardent son écriture entière.
+  const temps = { type: "record", title: "5 km", value: "27 min 10 s", sport: "Course à pied", previous: "28 min", clock: [27 + 1 / 6, 28] };
+  const champ = S.layout(S.achievement(temps), "champ").ops.map((o) => o.text);
+  assert.ok(champ.includes("Record sur 5 km") && champ.includes("27:10") && champ.includes("28:00 avant"), champ.join(" | "));
+  assert.ok(S.layout(S.achievement({ ...temps, previous: null, clock: [27 + 1 / 6, null] }), "champ").ops.some((o) => o.text === "27:10"));
+  for (const style of ["feuille", "carnet"]) assert.deepEqual(S.layout(S.achievement(temps), style).ops, S.layout(S.achievement({ ...temps, clock: undefined }), style).ops, style);
+  assert.ok(S.layout(S.achievement({ type: "milestone", title: "Ma 100e séance", value: "100" }), "champ").ops.every((o) => o.color !== AMBRE));
 });
 
 test("F7: the name of a record is written in lower case inside a line, an acronym keeps its capitals", () => {
-  const said = (label) => ["champ", "feuille", "carnet"].map((style) => S.layout(S.session({ ...battu, record: { ...battu.record, label } }, { style }), style).ops.map((o) => o.text || "").find((x) => x.startsWith("Record, ")));
+  const said = (label) => ["champ", "feuille", "carnet"].map((style) => S.layout(S.session({ ...battu, record: { ...battu.record, label } }, { style }), style).ops).map((ops) => [ops.filter((o) => o.font === "display").map((o) => o.text).join(" "), ...ops.map((o) => o.text || "")].find((x) => x.includes("Record, ")).replace(/^.*?(?=Record, )/, "")); // Le titre du Champ tient sur deux lignes (F39).
   for (const line of said("Plus longue distance")) assert.match(line, /^Record, plus longue distance/);
   for (const line of said("RM estimé")) assert.match(line, /^Record, RM estimé/);
-});
-
-test("F7: no summit for a first mark, an ordinary session or a milestone; the other styles do not change", () => {
-  const summits = (model, style = "champ") => S.layout(model, style).ops.filter((o) => o.t === "summit").length;
-  assert.equal(summits(S.session({ ...battu, record: { ...battu.record, previous: null } })), 0);
-  assert.equal(summits(S.session({ ...battu, record: null })), 0);
-  assert.equal(summits(S.achievement({ type: "record", title: "5 km", value: "24:10", previous: null })), 0);
-  assert.equal(summits(S.achievement({ type: "milestone", title: "100 séances", value: "100" })), 0);
-  assert.equal(summits(S.achievement({ type: "record", title: "5 km", value: "24:10", previous: "25:00", marks: [-26, -25] })), 3);
-  for (const style of ["feuille", "carnet"]) assert.deepEqual(S.layout(S.session(battu), style).ops, S.layout(S.session({ ...battu, record: { ...battu.record, hero: undefined, marks: undefined } }), style).ops);
-});
-
-test("F7: without the drawing (offline), the card keeps its contour lines", () => {
-  const kept = globalThis.TitanSommets; globalThis.TitanSommets = undefined;
-  try { const ops = S.layout(S.session(battu), "champ").ops; assert.ok(ops.some((o) => o.t === "relief") && !ops.some((o) => o.t === "summit")); } finally { globalThis.TitanSommets = kept; }
 });

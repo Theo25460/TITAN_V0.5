@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line as SvgLine, Path, Polyline, Rect } from "react-native-svg";
+import { Icon, type IconName } from "../components/Icon";
 import { Format } from "../core";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
@@ -26,17 +27,39 @@ export function niceTop(max: number, whole = false): number {
   return 10 * p;
 }
 
-const BASE = 1.75;
-/** One mountain per week in a box of `width` × `height`; a week of rest leaves a gap. */
-export function ridge(minutes: number[], width: number, height: number, recent = 1): { d: string; now: boolean }[] {
-  const step = width / Math.max(1, minutes.length - 1 + BASE), top = Math.max(0, ...minutes) * 1.04;
-  return minutes.flatMap((m, k) => {
-    if (!(m > 0)) return [];
-    const middle = step * (k + BASE / 2), half = (step * BASE) / 2;
-    return [{ d: `M${r1(middle - half)} ${height}L${r1(middle)} ${r1(height - (m / top) * height)}L${r1(middle + half)} ${height}Z`, now: k >= minutes.length - recent }];
+/** One thin bar per week in a box of `width` × `height`; a week of rest is a dot on the ground. The same paths as the website (js/ui/graphiques.js). */
+export function ridge(minutes: number[], width: number, height: number, recent = 1): { d: string; now: boolean; rest: boolean }[] {
+  const step = width / Math.max(1, minutes.length), top = Math.max(0, ...minutes);
+  return minutes.map((m, k) => {
+    const x = r1(step * (k + 0.5)), now = k >= minutes.length - recent;
+    return m > 0 ? { d: `M${x} ${height}V${r1(height - (m / top) * height * 0.94)}`, now, rest: false } : { d: `M${x} ${r1(height * 0.98)}v0`, now, rest: true };
   });
 }
-export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);
+export const ridgeAt = (k: number, n: number) => (k + 0.5) / Math.max(1, n);
+/** 48 % of the place of a week, 2 to 14 points. */
+const thick = (width: number, n: number) => Math.min(14, Math.max(2, (0.48 * width) / Math.max(1, n)));
+
+/** 74 % of the place of a period, flat at the top: the great course of « Statistiques », the current period in the accent. */
+const LargeBars = ({ minutes, width, height, average, format }: { minutes: number[]; width: number; height: number; average: number; format: (m: number) => string }) => {
+  const scale = Math.min(1.6, useWindowDimensions().fontScale), n = minutes.length, top = Math.max(0, ...minutes), high = minutes.indexOf(top), low = height - r1((average / top) * height * 0.94);
+  const x = ridgeAt(high, n) * width, side = x < 48 ? { left: 0 } : x > width - 48 ? { right: 0 } : { left: x - 60, width: 120 };
+  return (
+    <>
+      <Svg width={width} height={height}>
+        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.massif} strokeWidth={m.rest ? 3 : Math.min(72, Math.max(3, (0.74 * width) / n))} strokeLinecap={m.rest ? "round" : "butt"} />)}
+        <SvgLine x1={0} x2={width} y1={low} y2={low} stroke={colors.tx2} strokeWidth={1.5} strokeDasharray="4 4" />
+        <SvgLine x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} stroke={colors.line2} strokeWidth={1} />
+      </Svg>
+      {/* The value of the highest bar gives the scale. */}
+      <Txt as="label" maxFontSizeMultiplier={1.6} numberOfLines={1} center={x >= 48 && x <= width - 48} style={[styles.told, side, { top: height * 0.06 - 24 * scale }]}>{format(top)}</Txt>
+    </>
+  );
+};
+
+/** The bars, inside a drawing: the current period in the accent, several `recent` ones in ink, the others in the grey of the past, a week of rest as a dot. */
+export const RidgeBars = ({ minutes, width, height, recent = 1 }: { minutes: number[]; width: number; height: number; recent?: number }) => (
+  <>{ridge(minutes, width, height, recent).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={m.rest ? colors.line4 : m.now ? colors.cy : colors.massif} strokeWidth={m.rest ? 3 : thick(width, minutes.length)} strokeLinecap="round" />)}</>
+);
 
 /** La phrase d'un graphique, la mesure dont elle parle, et à droite le bouton qui ouvre ses valeurs (ACS-02). */
 export type Title = { sentence: string; detail?: string; /** Which way to read the drawing: « Plus haut, c’est mieux ». */ sense?: string; action?: ReactNode };
@@ -121,27 +144,50 @@ export function RidgeDrawing({ minutes, width, height = 96, grow = false }: { mi
   return (
     <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
       <Svg width={width} height={height}>
-        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+        <RidgeBars minutes={minutes} width={width} height={height} />
       </Svg>
     </AnimatedView>
   );
 }
 
-/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
-export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean }) {
+/** « Do I train regularly? » One bar per week, its height is the time spent. The current week takes the accent. */
+export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false, average = 0 }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean; /** The mean of a finished period: the course takes the full height, with this mark and the value of its highest bar. */ average?: number }) {
+  const { width: window } = useWindowDimensions(), large = average > 0 && minutes.some((m) => m > 0);
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
-      {(width) => <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />}
+    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={large ? chartHeight(window) : height}>
+      {(width) => (large ? <LargeBars minutes={minutes} width={width} height={chartHeight(window)} average={average} format={format} /> : <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />)}
     </Frame>
   );
 }
 
-/** The image of a course to come, for a screen that has nothing yet: the same mountains, all in grey, read by nobody. */
+/** The image of a course to come, for a screen that has nothing yet: the same bars, all in grey, read by nobody. */
 export function GhostRidge({ minutes = [40, 70, 55, 90, 80, 120], height = 96 }: { minutes?: number[]; height?: number }) {
   const [width, setWidth] = useState(0);
   return (
     <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={width} height={height}>{ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={colors.bg4} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}</Svg>
+      <Svg width={width} height={height}>{ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill="none" stroke={colors.bg4} strokeWidth={thick(width, minutes.length)} strokeLinecap="round" />)}</Svg>
+    </View>
+  );
+}
+
+/** The first sessions, one bar each, then the place of the next ones, dashed. Each bar says its value and its day. */
+export function Places({ done, left }: { done: { value: number; text: string; day: string }[]; left: number }) {
+  const { width } = useWindowDimensions(), top = Math.max(1, ...done.map((x) => x.value)), height = chartHeight(width);
+  return (
+    <View style={{ flexDirection: "row", gap: 12 }} testID="chart-places">
+      {done.map((x, k) => (
+        <View key={k} accessible accessibilityLabel={`${x.day}, ${x.text}`} style={{ flex: 1, maxWidth: 140, gap: 6 }}>
+          <Txt as="row">{x.text}</Txt>
+          <View style={{ height, justifyContent: "flex-end" }}><View style={{ maxWidth: 72, height: Math.max(0.06, x.value / top) * height, borderTopLeftRadius: radius.r1, borderTopRightRadius: radius.r1, backgroundColor: k === done.length - 1 ? colors.cy : colors.bg4 }} /></View>
+          <Txt as="secondary">{x.day}</Txt>
+        </View>
+      ))}
+      {Array.from({ length: left }, (_, k) => (
+        <View key={`left-${k}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1, maxWidth: 140, gap: 6 }}>
+          <Txt as="row"> </Txt>
+          <View style={{ height, justifyContent: "flex-end" }}><View style={{ maxWidth: 72, height: height / 2, borderRadius: radius.r1, borderWidth: 2, borderStyle: "dashed", borderColor: colors.line2 }} /></View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -225,7 +271,7 @@ export function Outcomes({ sentence, detail, sense, action, rows, family }: Titl
 }
 
 const STRENGTH = [0, 0.34, 0.56, 0.78, 1];
-export type ProgrammeRow = { name: string; family: string; strengths: number[] };
+export type ProgrammeRow = { name: string; family: string; /** The sport, in place of its name. */ icon?: IconName; strengths: number[] };
 /** « Which sports, which weeks? » One line per sport, one column per week, four strengths of colour. Once only, in Statistiques. */
 export function Programme({ sentence, detail, action, rows, labels, marks = [] }: Title & { rows: ProgrammeRow[]; labels: string[]; marks?: Mark[] }) {
   const [width, setWidth] = useState(0);
@@ -236,9 +282,9 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
     <View style={{ gap: 8 }}>
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
-        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names ? { gap: 4 } : styles.programme}>
-          <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>
-          <View style={names ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names && !r.icon ? { gap: 4 } : styles.programme}>
+          {r.icon ? <View style={styles.programmeIcon}><Icon name={r.icon} size={24} color={colors.tx} /></View> : <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>}
+          <View style={names && !r.icon ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {size > 0 ? (
               <Svg width={width} height={18}>
                 {r.strengths.map((v, k) => strength(v)
@@ -249,23 +295,26 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
           </View>
         </View>
       ))}
-      <View testID="programme-axe" style={names ? undefined : { marginLeft: NOM + ECART }}><Axis marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
+      <View testID="programme-axe" style={rows[0]?.icon ? { marginLeft: 24 + ECART } : names ? undefined : { marginLeft: NOM + ECART }}><Axis marks={marks.length > 2 && rows[0]?.icon ? [marks[0]!, marks.at(-1)!] : marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
     </View>
   );
 }
 
 /** « À quoi va ton temps ? » Une barre couchée par sport, depuis zéro : la plus longue prend toute la place. Le nom et la valeur sont écrits. */
-export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: { name: string; family?: string; value: number; text: string; /** What is read, when it says more. */ said?: string }[]; ink?: string }) {
+export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: { name: string; family?: string; /** The sport, before its name. */ icon?: IconName; value: number; text: string; /** What is read, when it says more. */ said?: string }[]; ink?: string }) {
   const under = useWindowDimensions().fontScale > 1.3;
   const top = Math.max(0, ...rows.map((r) => r.value));
   return (
     <View style={{ gap: layout.titleGap }}>
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
-        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={under ? { gap: 4 } : styles.part}>
-          <Txt as="label" style={under ? undefined : styles.programmeName}>{r.name}</Txt>
-          <View style={{ flexGrow: 1, flexShrink: 1, height: 20 }}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
-          <Txt as="label" style={under ? undefined : styles.partValue}>{r.text}</Txt>
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={{ gap: 4 }}>
+          <View style={[styles.part, under && { flexWrap: "wrap" }]}>
+            {r.icon ? <Icon name={r.icon} size={22} color={ink ?? tint(r.family)} /> : null}
+            <Txt as="row" style={{ flexGrow: 1, flexShrink: 1 }}>{r.name}</Txt>
+            <Txt as="row">{r.text}</Txt>
+          </View>
+          <View style={styles.rail}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
         </View>
       ))}
     </View>
@@ -273,19 +322,21 @@ export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: {
 }
 
 export type KilometreRow = { n: number; nom: string; dit: string; temps: string; vitesse: number; rapide: boolean };
-/** « Kilomètre par kilomètre » : un point par kilomètre, plus à droite quand il est plus rapide, et son temps écrit. Le plus rapide est blanc, et dit. */
-export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: string }) {
+/** « Kilomètre par kilomètre » : une barre par kilomètre, plus longue quand il est plus rapide, son temps et ce qu'il a fait monter. Le plus rapide
+    prend l'accent, et le dit. */
+export function Kilometres({ rows, montees = null }: { rows: KilometreRow[]; montees?: string[] | null }) {
   const { fontScale } = useWindowDimensions();
   const vitesses = rows.map((r) => r.vitesse), bas = Math.min(...vitesses), haut = Math.max(...vitesses);
   const nom = Math.max(20, Math.max(...rows.map((r) => r.nom.length)) * 8) * Math.min(fontScale, 2);
   return (
     <View accessibilityRole="list">
       {rows.map((r) => {
-        const x = haut > bas ? r1(Math.min(1, (r.vitesse - bas) / (haut - bas)) * 100) : 50;
+        const x = haut > bas ? r1(28 + Math.min(1, (r.vitesse - bas) / (haut - bas)) * 72) : 72;
         return (
-          <View key={r.n} accessible accessibilityLabel={r.dit} style={styles.kilometre} testID={`km-${r.n}`}>
+          <View key={r.n} accessible accessibilityLabel={[r.dit, montees?.[r.n - 1]].filter(Boolean).join(", ")} style={styles.kilometre} testID={`km-${r.n}`}>
             <Txt as="secondary" style={{ minWidth: nom }}>{r.nom}</Txt>
-            <View style={styles.piste}><View testID="km-point" style={[styles.point, { left: `${x}%`, backgroundColor: r.rapide ? colors.tx : tint(family) }]} /></View>
+            <View style={styles.piste}><View testID="km-barre" style={[styles.allure, { width: `${x}%`, backgroundColor: r.rapide ? colors.cy : colors.bg4 }]} /></View>
+            {montees ? <Txt as="secondary" style={styles.temps}>{montees[r.n - 1]}</Txt> : null}
             <Txt as="label" style={styles.temps}>{r.temps}</Txt>
           </View>
         );
@@ -294,18 +345,19 @@ export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: st
   );
 }
 
-const POINT = 14, NOM = 100, ECART = 12;
+const NOM = 100, ECART = 12;
 /** L'icône d'un bouton est centrée dans sa cible : ce bord la remet sur la marge, et la cible n'agrandit pas la ligne. */
 const BORD = (24 - TARGET) / 2;
 const styles = StyleSheet.create({
   kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
-  piste: { flex: 1, height: 2, marginRight: POINT, backgroundColor: colors.line2 },
-  point: { position: "absolute", top: (2 - POINT) / 2, width: POINT, height: POINT, borderRadius: POINT / 2 },
+  piste: { flex: 1, height: 14 },
+  allure: { height: 14, borderRadius: radius.r1 },
   temps: { minWidth: 44, textAlign: "right" },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   action: { marginVertical: BORD, marginRight: BORD },
+  rail: { height: 8, borderRadius: radius.r1, backgroundColor: colors.bg2, overflow: "hidden" },
   part: { flexDirection: "row", alignItems: "center", gap: ECART },
-  partValue: { minWidth: 64, textAlign: "right" },
+  told: { position: "absolute" },
   /** Zero has no bar: a sliver would read as a little. */
   none: { minWidth: 0 },
   length: { height: "100%", minWidth: 4, borderTopRightRadius: radius.r1, borderBottomRightRadius: radius.r1 },
@@ -315,6 +367,7 @@ const styles = StyleSheet.create({
   scale: { position: "absolute", textAlign: "right" },
   programme: { flexDirection: "row", alignItems: "center", gap: ECART },
   programmeName: { width: NOM },
+  programmeIcon: { width: 24 },
   outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
   draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },

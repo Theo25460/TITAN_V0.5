@@ -3,17 +3,18 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
-import { colors, familyColors, layout, radius } from "../theme/tokens";
+import { teinte } from "../theme/teintes";
+import { colors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
 
-/** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
-    `framed`: the hollow square used when a sport is being chosen. */
-export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
-  const fill = useContext(FillContext);
+/** The mark of a sport, in ink. `framed`: on the pale ground of its family. The colour never speaks alone: the name of the sport is always beside it. */
+export function Sport({ icon, family, framed = false, large = false, ink }: { icon: IconName; family: string; framed?: boolean; /** Alone at the head of a screen, on its own colour. */ large?: boolean; /** On a colour: its ink. */ ink?: string }) {
+  const fill = useContext(FillContext) ?? colors.bg2;
+  if (large) return <Icon name={icon} size={96} color={ink ?? colors.tx} />;
   return (
-    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
-      <Icon name={icon} size={24} color={ink ?? familyColors[family] ?? colors.tx2} />
+    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: teinte(family) ?? fill }]]}>
+      <Icon name={icon} size={24} color={ink ?? colors.tx} />
     </View>
   );
 }
@@ -89,12 +90,12 @@ export function Section({ title, first = false, children }: { title?: string; fi
 
 /** A tinted block says « this is the priority », and two at most on a screen. Amber is kept for a record. */
 export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
-  const record = tone === "record", inset = useContext(InsetContext);
+  const inset = useContext(InsetContext);
   return (
-    <InkContext.Provider value={record ? colors.bg : null}>
+    <InkContext.Provider value={null}>
       <FillContext.Provider value={colors.bg}>
         <InsetContext.Provider value={inset + 2 * styles.block.padding}>
-          <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+          <View style={[styles.block, { backgroundColor: colors.bg2 }]}>{children}</View>
         </InsetContext.Provider>
       </FillContext.Provider>
     </InkContext.Provider>

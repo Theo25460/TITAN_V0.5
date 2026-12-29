@@ -2,7 +2,7 @@
 import { memo } from "react";
 import { Sports, Training } from "../../core";
 import type { TrainingLog } from "../../core/types";
-import { describeSync } from "../../data/history";
+import { envoiCourt } from "../../data/history";
 import { t } from "../../i18n";
 import { jourSeance, mesureSeance } from "../../lib/ligneSeance";
 import { deuxParLigne } from "../../lib/lignes";
@@ -13,8 +13,7 @@ import { nomSeance } from "../../lib/structure";
 /** Une séance : son sport, son jour, sa mesure. Ce qui attend la personne (envoi, import à confirmer) se dit dessous. */
 export const RangeeSeance = memo(function RangeeSeance({ log, record = false, lien = null, last = false, onOpen }: { log: TrainingLog; record?: boolean; lien?: MatchBadge | null; last?: boolean; onOpen: (id: string) => void }) {
   const m = mesureSeance(log);
-  const envoi = log.syncStatus && log.syncStatus !== "confirmed" ? describeSync({ log, item: { status: log.syncStatus === "error" ? "error" : "pending", attempts: log.syncAttempts, reason: log.syncReason, code: log.syncCode } }).short : "";
-  const alerte = [envoi, lien?.kind === "review" ? lien.label : ""].filter(Boolean).join(", ");
+  const alerte = [envoiCourt(log), lien?.kind === "review" ? lien.label : ""].filter(Boolean).join(", ");
   return (
     <ListRow
       visual={<Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} />}

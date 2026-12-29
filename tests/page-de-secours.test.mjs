@@ -1,5 +1,5 @@
 // AID-04 : la page de secours se rouvre au retour du réseau, jamais sur un réseau qui clignote ni sous une personne qui s'en va
-// (js/app/hors-ligne.js). Rechargée à ce moment-là, elle annulait le lien « Noter une séance » qui venait d'être touché.
+// (js/app/hors-ligne.js). Rechargée à ce moment-là, elle annulait le lien « Nouvelle séance » qui venait d'être touché.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

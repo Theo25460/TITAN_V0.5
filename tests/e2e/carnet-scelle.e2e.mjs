@@ -44,7 +44,11 @@ test("drapeau fermé, puis ouvert en retard : rien ne change, puis la rangée ap
 });
 
 test("scellé : la feuille dit ce que le fichier contient, le télécharge, et il se vérifie avec la seule clé publique", async (t) => {
-  const srv = serveur({ logs: journal() }), { page, erreurs } = await reglages(t, srv), f = await ouvrirMien(page), dit = plat(await f.innerText());
+  const srv = serveur({ logs: journal() }), { page, erreurs } = await reglages(t, srv), f = await ouvrirMien(page);
+  // F39 (changé exprès) : le contenu se lit toujours avant d'enregistrer, derrière « En savoir plus » ; l'avertissement sur les notes reste visible.
+  const court = plat(await f.innerText());
+  assert.match(court, /Une note peut nommer un lieu ou une personne\. Relis tes notes avant de partager ton carnet\./); assert.doesNotMatch(court, /Ce qu’il contient/);
+  await f.getByText("En savoir plus").click(); const dit = plat(await f.innerText());
   for (const x of ["Tes séances, avec leurs exercices et leurs corrections", "Tes notes, telles que tu les as écrites", "aucun tracé GPS", "Il ne dit rien de tes amis, ton coach ou tes messages", "Il ne prouve pas qu’une séance a eu lieu"]) assert.ok(dit.includes(x), x);
   assert.equal(await f.locator("[data-carnet-sante]").isChecked(), false, "sans accord, les mesures de santé restent dehors");
   const { nom, texte } = await enregistrer(page, f), lu = C.lire(texte), v = await C.verifier(lu, { cles, nacl });
@@ -85,7 +89,7 @@ test("la fonction en panne : rien ne s'enregistre sans le dire, puis la personne
 
 test("en avion : la promesse change, et le carnet se fait avec les séances de l'appareil", async (t) => {
   const srv = serveur({ logs: journal() }), { page, context } = await reglages(t, srv), f = await ouvrirMien(page);
-  assert.equal(await f.locator("[data-carnet-promesse]").getAttribute("data-carnet-promesse"), "scelle");
+  assert.equal(await f.locator("[data-carnet-plus]").getAttribute("data-carnet-plus"), "scelle"); assert.equal(await f.locator("[data-carnet-promesse]").count(), 0, "scellé : rien à prévenir");
   await context.setOffline(true);
   await f.locator('[data-carnet-promesse="horsLigne"]').waitFor();
   assert.match(plat(await f.innerText()), /Il contiendra seulement les séances gardées sur cet appareil/);

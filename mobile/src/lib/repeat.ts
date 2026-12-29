@@ -34,11 +34,15 @@ const SHORT: Record<string, MessageKey> = {
 };
 export const shortSport = (id: string) => (SHORT[id] ? t(SHORT[id]!) : Sports.label(id));
 
-function fromLog(log: TrainingLog): Repeat {
+/** « 15,8 km, 1 h 22 »: a session in two measures at most. */
+export function inTwoMeasures(log: TrainingLog): string {
   const minutes = Progress.minutesOf(log);
   const head = sessionHeadline(log);
   const time = minutes.minutes && !minutes.estimated && log.unit !== "min" && log.unit !== "h" ? Format.duration(minutes.minutes) : null;
-  return { key: `repeat-${log.sport}`, sport: log.sport, name: nomSeance(log, shortSport), detail: [head, time].filter(Boolean).join(", "), params: { sport: log.sport, duplicateOf: log.id } };
+  return [head, time].filter(Boolean).join(", ");
+}
+function fromLog(log: TrainingLog): Repeat {
+  return { key: `repeat-${log.sport}`, sport: log.sport, name: nomSeance(log, shortSport), detail: inTwoMeasures(log), params: { sport: log.sport, duplicateOf: log.id } };
 }
 
 /** Three at most: the sports done most often in the last eight weeks, the latest session of each, then the strength routines. One

@@ -24,7 +24,7 @@ test("un écran : la carte, une mission, un bouton, sous les plafonds de l'audit
     assert.equal(Math.round(c.width), 390, "la carte va d'un bord à l'autre");
     assert.equal(await page.locator("main h1").innerText(), "L’archipel des Marées");
     assert.equal(plat(await page.locator("[data-compte]").innerText()), "3 balises sur 9");
-    assert.equal(await mission(page).getByRole("link", { name: "Faire une séance" }).count(), 1);
+    assert.equal(await mission(page).getByRole("link", { name: "Nouvelle séance" }).count(), 1);
     assert.equal(await page.locator("main .bt.j").count(), 1, "un seul bouton plein");
     // Les mots de la progression : cinq au plus, jamais un mot de l'ancien écran.
     const texte = plat(await page.locator("main").innerText());
@@ -268,7 +268,7 @@ test("le serveur ne répond pas : rien d'un débutant, une phrase et un bouton ;
     await page.goto(`${etat.base}/adventure`, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector("[data-mission]")?.dataset.mission === "erreur", null, { timeout: 20000 });
     assert.equal(await page.locator("[data-balise], [data-depart]").count(), 0);
-    assert.doesNotMatch(await page.locator("main").innerText(), /0 balise|Faire une séance/);
+    assert.doesNotMatch(await page.locator("main").innerText(), /0 balise|Nouvelle séance/);
     await page.evaluate(() => { window.srv.mode("snapshot", ""); window.srv.oublier(); });
     await page.getByRole("button", { name: "Réessayer" }).click();
     await page.locator('[data-balise="1"]').waitFor();

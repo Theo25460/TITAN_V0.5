@@ -14,7 +14,7 @@ import { keys } from "../../data/hooks";
 import { t } from "../../i18n";
 import { useSpace } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
-import { Button, TARGET } from "../../ui/Button";
+import { TARGET } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
@@ -25,7 +25,7 @@ import { useAct } from "./useAct";
 import { capital } from "./words";
 
 /** The narrowest place where « Encourager » stays on one line, at the normal text size. */
-const PLACE = 84, GAP = 4;
+const PLACE = 78, GAP = 4;
 type Friend = api.SocialOverview["friends"][number];
 
 /** The friends of the strip. The Fil asks it too: with them on the screen, one share less, and an empty feed says less. */
@@ -40,9 +40,10 @@ export const emptyFeed = (moved: Friend[], friends: Friend[]) => t(moved.length 
 export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onInvite }: { owner: string; friends: Friend[]; moved: Friend[]; refreshing: boolean; onPerson: (p: Person) => void; onInvite: () => void }) {
   const qc = useQueryClient(), space = useSpace(), { data: cheers, refetch } = useWeekCheers(owner, friends.length > 0), { act, busy, notice, forget } = useAct(owner);
   const [all, setAll] = useState(false);
-  // Whole faces on a row that never slides under the finger; « Voir les 20 » opens the rest. A larger text takes more room.
+  // Whole faces on a row that never slides under the finger; « Tous » opens the rest. A larger text takes more room.
   const { width, fontScale } = useWindowDimensions(), fit = Math.min(6, Math.max(2, Math.floor((width - 2 * layout.margin + 8 + GAP) / (PLACE * Math.max(1, fontScale) + GAP))));
-  const names = SemaineAmis.courts(moved), given = new Set(cheers?.given ?? []), { noms, autres } = SemaineAmis.recus(cheers?.received);
+  // Le reste tient dans un dernier rond, à la suite des visages.
+  const tient = moved.length > fit ? fit - 1 : fit, names = SemaineAmis.courts(moved), given = new Set(cheers?.given ?? []), { noms, autres } = SemaineAmis.recus(cheers?.received);
   useEffect(() => { if (refreshing) void refetch(); }, [refreshing, refetch]);
   if (!moved.length && !noms.length) return null;
 
@@ -63,15 +64,11 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
   };
   const open = (f: Friend) => onPerson({ id: f.id, name: f.name, avatar: f.avatar });
   return (
-    <View style={styles.section} testID="week-friends">
-      <View style={styles.head}>
-        <Txt as="section" style={styles.grow}>{t("community.week.title")}</Txt>
-        {moved.length > fit ? <Button kind="text" label={t("community.week.see", { n: moved.length })} onPress={() => { forget(); setAll(true); }} style={styles.see} testID="week-all" /> : null}
-      </View>
+    <View style={styles.section} testID="week-friends" accessibilityLabel={t("community.week.title")}>
       {noms.length ? <Txt testID="week-received">{autres ? t("community.week.fromMany", { names: noms.join(", "), count: autres }) : noms.length > 1 ? t("community.week.fromTwo", { a: noms[0]!, b: noms[1]! }) : t("community.week.fromOne", { name: noms[0]! })}</Txt> : null}
       {moved.length ? (
         <View style={styles.faces} testID="week-strip">
-          {moved.slice(0, fit).map((f) => {
+          {moved.slice(0, tient).map((f) => {
             const who = <><Face id={f.avatar} who={f.id} name={f.name} size={56} /><Txt as="label" numberOfLines={1} center>{names.get(f.id)}</Txt><Txt as="secondary" center>{day(f)}</Txt></>;
             return (
               <View key={f.id} style={[styles.one, { width: `${100 / fit}%` }]} testID={`week-${f.id}`}>
@@ -80,6 +77,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
               </View>
             );
           })}
+          {moved.length > fit ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={`${t("community.week.see")}, ${moved.length}`} onPress={() => { forget(); setAll(true); }} testID="week-all"><View style={styles.free}><Txt as="row">{`+${moved.length - tient}`}</Txt></View><Txt as="label" center>{t("community.week.see")}</Txt></Tap></View> : null}
           {/* One or two friends in all: the free place invites somebody. */}
           {friends.length < 3 ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={t("community.friends.inviteSomebody")} onPress={onInvite} testID="week-invite"><View style={styles.free}><Icon name="plus" size={22} color={colors.tx2} /></View><Txt as="label" center>{t("community.friends.invite")}</Txt></Tap></View> : null}
         </View>
@@ -101,9 +99,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
 
 const styles = StyleSheet.create({
   section: { gap: 12 },
-  head: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 28 },
   grow: { flex: 1 },
-  see: { marginVertical: -10, paddingHorizontal: 0 },
   faces: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, rowGap: 8 },
   one: { paddingHorizontal: GAP / 2, justifyContent: "space-between" },
   who: { alignItems: "center", gap: 4, minHeight: TARGET },

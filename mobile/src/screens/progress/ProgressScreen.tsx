@@ -15,14 +15,17 @@ import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
 import { useLogs, useProfile } from "../../data/hooks";
+import { offreVisible } from "../../lib/offreVisible";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
 import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux, TOTAUX_IDS, totauxMontres } from "../../lib/progresPhrases";
+import { jourAnnee } from "../../lib/recordPhrases";
 import { useTotauxChoisis } from "../../lib/totauxChoisis";
-import { layout } from "../../theme/tokens";
+import { Coupure } from "../../ui/Coupure";
+import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
-import { GhostRidge } from "../../ui/Charts";
+import { GhostRidge, Places } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
@@ -69,8 +72,8 @@ export function ProgressScreen() {
             <CoverageNote coverage={q.coverage} loading={q.isFetching} />
             {pleine ? (
               <>
-                <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
                 <Totaux f={faits} face={avant} owner={owner} />
+                <View>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Coupure /><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
             {q.active.length ? <Suite faits={faits} logs={q.active} /> : null}
@@ -90,25 +93,28 @@ export function ProgressScreen() {
 /** face (ABO-04) : chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
-  const montres = totauxMontres(f, face, choix), grand = useWindowDimensions().fontScale > LARGE;
+  const montres = totauxMontres(f, face, choix), { width, fontScale } = useWindowDimensions(), grand = fontScale > LARGE;
+  // Quatre chiffres sur une ligne dès qu'ils y tiennent ; le réglage est au bout.
+  const enLigne = width / fontScale >= 350;
+  const regler = <View style={styles.regler}><IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" /></View>;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
   return (
-    <Section>
-      <View style={styles.tete}>
-        <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
-        <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
-      </View>
+    <Section first>
+      {face ? <View style={styles.tete}><View style={styles.titre}><Txt as="section" beside={48}>{t("progres.avantTitre", { n: face.semaines })}</Txt></View>{regler}</View> : null}
       {face && face.semaines !== Analyses.FREE_WEEKS ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
-      <View style={styles.grille}>
+      <View style={styles.tete}>
+      <View style={[styles.grille, enLigne && styles.ligne]} accessibilityLabel={t("progres.totaux")}>
         {totaux(f, face, choix).map((x) => (
-          <View key={x.id} style={[styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
+          <View key={x.id} style={[enLigne ? styles.un : styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
             {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}
           </View>
         ))}
+      </View>
+      {face ? null : regler}
       </View>
       {f.estimees ? <Txt as="secondary" testID="progres-estimees">{phraseEstimees(f.estimees)}</Txt> : null}
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} title={t("progres.choisirTotaux")}>
@@ -125,12 +131,14 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
 
 /** Comparer, puis tout le reste dans une feuille : l'écran garde ses 80 mots (TXT-01). */
 function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
-  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false);
+  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false), abonne = useProfile().data?.is_elite === true;
   useEffect(() => setOuvert(false), [owner]);
   return (
     <View style={styles.suite}>
-      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
-      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} testID="progres-autres" />
+      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} style={styles.moitie} testID="mesure-comparer" />
+      {/* Le bilan est ici, comme sur le site (F39). Un iPhone qui ne vend rien ne le montre qu'à qui l'a déjà. */}
+      {offreVisible(abonne) ? <Button kind="secondary" label={abonne ? t("analyses.bilan") : `${t("analyses.bilan")} TITAN+`} accessibilityLabel={`${t("analyses.ouvrirBilan")}${abonne ? "" : ", TITAN+"}`} onPress={() => navigation.navigate("Analyse", { kind: "report" })} style={styles.moitie} testID="mesure-bilan" /> : null}
+      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} style={styles.moitie} testID="progres-autres" />
       <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} tall title={t("progres.autres")}>{ouvert ? <AutresMesures faits={faits} logs={logs} onFermer={() => setOuvert(false)} /> : null}</LocalSheet>
     </View>
   );
@@ -161,12 +169,14 @@ function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: Training
 
 /** Trop peu de séances : un exemple marqué comme tel, ce qu'il manque, un seul bouton. */
 function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; onTout: () => void }) {
+  // Dès la première séance, la vraie barre et la place des suivantes ; l'exemple ne sert qu'à qui n'a encore rien noté.
+  const premieres = faits.premieres ?? [];
   return (
     <View style={styles.vide} testID="progres-vide">
-      <Txt as="legend">{t("progres.exemple")}</Txt>
-      <GhostRidge minutes={EXEMPLE} />
+      {premieres.length ? null : <><Txt as="legend">{t("progres.exemple")}</Txt><GhostRidge minutes={EXEMPLE} /></>}
       {faits.manque && faits.seances ? <Txt as="section">{t("progres.dejaNotees", { seances: t("common.sessions", { count: faits.seances }), duree: ecrireValeur("min", faits.totaux.minutes) })}</Txt> : null}
       {faits.manque && faits.estimees ? <Txt as="secondary">{phraseEstimees(faits.estimees)}</Txt> : null}
+      {premieres.length ? <Places done={premieres.map((x) => ({ value: x.minutes, text: ecrireValeur("min", x.minutes), day: jourAnnee(x.date, new Date()) }))} left={faits.manque} /> : null}
       <Txt>{phraseManque(faits)}</Txt>
       {faits.manque ? <Button session icon="plus" label={t("progres.noter")} onPress={onNoter} testID="progres-noter" /> : <Button kind="secondary" label={t("progres.voirTout")} onPress={onTout} testID="progres-tout" />}
     </View>
@@ -175,12 +185,15 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
-  reponses: { gap: layout.section, paddingTop: 20 },
-  tete: { flexDirection: "row", alignItems: "center" },
+  tete: { flexDirection: "row", alignItems: "flex-start", marginTop: 16 },
   titre: { flex: 1 },
-  grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  regler: { marginRight: -11 },
+  grille: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  ligne: { flexWrap: "nowrap", justifyContent: "space-between", columnGap: 8 },
+  un: { flexShrink: 1 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
-  suite: { marginTop: layout.section, gap: 12 },
+  suite: { flexDirection: "row", flexWrap: "wrap", marginTop: layout.section, gap: 12 },
+  moitie: { flexGrow: 1, flexBasis: 140 },
   pub: { marginTop: layout.section },
   vide: { gap: 16, paddingTop: 8 },
 });

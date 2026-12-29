@@ -456,6 +456,21 @@
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
 
+  /* ---------- Les douze semaines de la colonne (shell-nav.js) ----------
+     Calculées seulement sur l'écran où elles se voient, quand le carnet est lu et que rien d'autre ne presse. */
+  function douzeSemaines() {
+    const u = user(), D = window.TitanData, P = window.TitanProgress, F = window.TitanFormat;
+    if (u.guest || !u.id || !D?.logs || !P?.summarize || !F?.weekStart || !window.matchMedia("(min-width: 1100px) and (min-height: 1040px)").matches) return;
+    const lundi = F.weekStart(new Date()), logs = D.logs();
+    NAV.semaines(u.id, Array.from({ length: 12 }, (_, k) => P.summarize(P.weekLogs(logs, F.addDays(lundi, 7 * (k - 11)))).minutes));
+  }
+  let semainesPrevues = false;
+  window.addEventListener("titan:history-updated", () => {
+    if (semainesPrevues) return;
+    semainesPrevues = true;
+    (window.requestIdleCallback || setTimeout)(() => { semainesPrevues = false; douzeSemaines(); });
+  });
+
   /* ---------- Legacy compatibility ---------- */
   window.titanShell = { refresh, toast, sheet, confirm, user, look, motion, sousEntete, esc };
   window.injectSidebar = refresh;

@@ -87,7 +87,7 @@ test("Retour après une absence : une séance courte, aucune mention du temps pa
 });
 
 test("Première visite : une phrase, un bouton, l'import seulement s'il est ouvert", () => {
-  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Noter une séance");
+  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Nouvelle séance");
   assert.match(plat(V.aujourdhuiHtml({ etat: "premiere" }, { importer: "/reglages#importer" })), /Importer mon historique$/);
 });
 
@@ -139,14 +139,16 @@ test("N6 : Atlas ouvert, l'Accueil dit les balises de l'Atlas, jamais l'ancienne
   assert.equal(plat(V.atlasHtml(V.atlas("moi", { getItem() { throw new Error("refusé"); } }))), "Aventure Ouvrir la carte");
 });
 
-test("ACC-08 : deux rangées au téléphone, un vrai tableau de quatre lignes sur un ordinateur", () => {
+test("ACC-08 : au téléphone, la dernière séance racontée puis une rangée (F39) ; un vrai tableau de trois lignes sur un ordinateur, une seule mesure par séance (F39 : pas plus de mots qu'avant)", () => {
   const liste = Array.from({ length: 6 }, (_, i) => course({ id: `c${i}`, client_event_id: `c${i}` }));
-  assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 2);
+  // La page donne ici les séances d'avant : la plus récente a déjà sa publication, avec sa carte ou son dessin. Deux séances en tout, comme avant.
+  assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 1);
+  assert.match(V.dernieresHtml(liste), /href="\/journal"[^>]*>Toutes</);
   const h = V.dernieresHtml(liste, { large: true });
-  assert.equal((h.match(/<tr>/g) || []).length, 5);
-  assert.equal((h.match(/<th scope="col">/g) || []).length, 5);
+  assert.equal((h.match(/<tr>/g) || []).length, 4);
+  assert.equal((h.match(/<th scope="col">/g) || []).length, 3);
   assert.equal(V.dernieresHtml([]), "");
-  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Tout voir/, "une seule séance : sa rangée se suffit");
+  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Toutes/, "une seule séance : sa rangée se suffit");
 });
 
 test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () => {

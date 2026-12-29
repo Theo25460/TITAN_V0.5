@@ -17,7 +17,7 @@
   const objet = (r) => (r && typeof r === "object" && !Array.isArray(r) ? r : {});
   const lu = lire("titan_crew_v1", objet, { evenement: "titan:commune-updated" });
   /** Le fil, page par page. Une relecture de la première page garde les suivantes déjà ouvertes. */
-  let fil = { liste: [], suite: null }, montres = 0;
+  let fil = { liste: [], suite: null };
   const premiere = lire("titan_feed_v1", (r) => {
     const page = Array.isArray(r?.moments) ? r.moments : [], borne = page.at(-1)?.created_at;
     const anciens = r?.next ? fil.liste.filter((m) => m.created_at < borne) : [];
@@ -78,13 +78,13 @@
     const qui = `${portrait(auteur)}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><time class="t-secondaire" datetime="${esc(m.created_at)}">${ecrire(F().relativeDay(m.created_at))}</time></span>`;
     const ouvre = m.mine ? "cv-sien" : C.connue(auteur.id) ? "personne" : "";
     const tete = ouvre ? `<button type="button" class="cm-qui" data-geste="${ouvre}" data-id="${esc(m.mine ? m.id : auteur.id)}" aria-haspopup="dialog">${qui}</button>` : `<div class="cm-qui">${qui}</div>`;
-    const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "", rep = m.replies || [];
+    const P = root.TitanPublication, rep = m.replies || [];
     const dernieres = rep.slice(-2), toutes = rep.length > 2 ? bouton(T("reponse.toutes", { n: rep.length }), "cv-repondre", { genre: "texte", petit: true, attrs: { "data-id": m.id, ...DIALOGUE } }) : "";
     const action = (libelle, geste, attrs = {}) => `<button type="button" class="cv-action" data-geste="${geste}" data-id="${esc(m.id)}"${UI.attributs(attrs)}>${libelle}</button>`;
     const actions = [action(`<span>${ecrire(T("fil.repondre"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`, "cv-repondre", DIALOGUE),
       m.mine ? "" : action(texteEncourager(n, titre), "cv-encourager", { "aria-pressed": String(m.cheered === true) }),
       m.mine || !C.connue(auteur.id) ? "" : action(`<span>${ecrire(T("fil.proposer"))}</span><span class="hors-ecran">, ${esc(nom)}</span>`, "cv-proposer", { "data-qui": auteur.id, "data-sport": m.sport || "", ...DIALOGUE })].join("");
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}${m.mine ? "" : C.signalerBouton("partage", m.id, nom)}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(titre)}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}${m.mine && n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : ""}</div>
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${P.signe(m)}${m.mine ? "" : C.signalerBouton("partage", m.id, nom)}</div>${P.partage(m, { id: `partage-${m.id}`, large: root.matchMedia("(min-width: 1000px)").matches, geste: m.mine && n ? `<p class="cm-recus" data-recus>${UI.icone("bravo")}${ecrire(T("fil.recus", { n }))}</p>` : "" })}
       ${toutes}${dernieres.length ? `<ul class="cv-reponses">${dernieres.map((r) => reponseHtml(m, r)).join("")}</ul>` : ""}<div class="cv-actions">${actions}</div></article>`;
   }
   function filHtml(f) {
@@ -94,30 +94,24 @@
     const haut = `<div class="cv-haut">${ligneHtml()}${root.TitanSorties?.prochaineHtml?.() || ""}${root.TitanSorties?.propositionsHtml?.() || ""}</div>`;
     if (!premiere.lue()) return `${f.semaine}${haut}${premiere.panne() ? C.enPanne(C.T("etats.erreur"), "fil") : UI.squelette({ nombre: 3 })}`;
     if (!fil.liste.length) return `${f.semaine}${haut}${f.vide()}`;
-    return `${f.semaine}${haut}<section class="cm-fil" aria-label="${esc(C.T("fil.nom"))}">${fil.liste.slice(0, visibles()).map(partageHtml).join("")}</section>${fil.suite || fil.liste.length > visibles() ? bouton(C.T("fil.precedents"), "cv-precedents", { genre: "second" }) : ""}`;
+    return `${f.semaine}${haut}${root.TitanFilContinu.html({ liste: fil.liste, suite: fil.suite, premiers: premiers(), article: partageHtml, demander: pageSuivante })}`;
   }
   /** Sur un téléphone, une sortie ou une proposition au-dessus prend la place d'un partage, et la semaine des amis (F11) celle d'un autre. */
-  const visibles = () => Math.max(montres, C.grand.matches ? 5 : 3 - (root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() ? 1 : 0) - (C.semaine?.la() ? 1 : 0));
+  const premiers = () => (C.grand.matches ? 5 : 3 - (root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() ? 1 : 0) - (C.semaine?.la() ? 1 : 0));
   const moment = (id) => fil.liste.find((m) => m.id === id) || null;
   const signales = (id) => fil.liste.flatMap((m) => (m.replies || []).map((r) => ({ m, r }))).find((x) => x.r.id === id);
   C.signalables.reponse = (id) => { const x = signales(id); return x && !x.r.who?.me ? [{ type: "reply", id }, { type: "profile", id: x.r.who.id, nom: x.r.who.name }] : []; };
   const partageDe = C.signalables.partage;
   C.signalables.partage = (id) => { const m = ouverte() ? moment(id) : null; return m && !m.mine ? [{ type: "moment", id }, { type: "profile", id: m.author?.id, nom: m.author?.name }] : partageDe(id); };
-  /** « Voir les précédents » : ce qui est déjà lu, puis la page suivante du serveur. */
-  gestes["cv-precedents"] = async (b) => {
-    const avant = visibles(), montrer = () => {
-      montres = avant + 10;
-      C.dessiner();
-      const premier = fil.liste[avant];
-      if (premier) document.querySelector(`[data-partage="${CSS.escape(premier.id)}"] button`)?.focus({ preventScroll: true });
-    };
-    if (fil.liste.length > avant || !fil.suite) return montrer();
-    const { ok, valeur } = await faire(b, (j) => rpc("titan_feed_v1", { p_before: fil.suite }, j), { relire: false });
-    if (!ok) return;
-    const deja = new Set(fil.liste.map((m) => m.id)), neufs = (valeur?.moments || []).filter((m) => !deja.has(m.id));
-    fil = { liste: [...fil.liste, ...neufs], suite: valeur?.next || null };
-    montrer();
-  };
+  /** La page suivante du serveur, demandée par js/app/fil-continu.js. */
+  async function pageSuivante() {
+    const j = C.contexte(), avant = fil, page = await rpc("titan_feed_v1", { p_before: fil.suite }, j);
+    // Le compte a changé, ou le Fil vient d'être relu : cette page ne s'ajoute à rien.
+    if (!C.courant(j) || fil !== avant) return false;
+    const deja = new Set(fil.liste.map((m) => m.id));
+    fil = { liste: [...fil.liste, ...(page?.moments || []).filter((m) => !deja.has(m.id))], suite: page?.next || null };
+    return true;
+  }
   gestes["cv-encourager"] = async (b) => {
     const { ok, valeur } = await faire(b, (j) => rpc("titan_moment_cheer", { p_id: b.dataset.id }, j), { relire: false, muet: true, social: true }), m = moment(b.dataset.id);
     if (ok && m) { m.cheered = valeur?.cheered === true; m.cheers = Number(valeur?.count) || 0; C.dessiner(); }
@@ -348,9 +342,9 @@
   const lireTout = (force) => Promise.all([lu.demander(force), root.TitanSorties?.demander?.(force), root.TitanDefisCommuns?.demander?.(force), root.TitanCairnVue?.demander?.(force)]); // les défis reçus comptent dans la cloche
   C.relectures.commune = () => lireTout(true);
   C.relectures.fil = () => premiere.demander(true);
-  const oublier = () => { fil = { liste: [], suite: null }; montres = 0; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanCairnVue?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };
+  const oublier = () => { fil = { liste: [], suite: null }; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanCairnVue?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };
   /** Quelqu'un vient d'être bloqué ou retiré : ses partages, ses réponses et ses jours partent de l'écran tout de suite. */
-  const gensChanges = () => { if (!ouverte()) return; fil = { liste: [], suite: null }; montres = 0; void premiere.demander(true).then(() => C.dessiner()); void lireTout(true); };
+  const gensChanges = () => { if (!ouverte()) return; fil = { liste: [], suite: null }; root.TitanFilContinu.oublier(); void premiere.demander(true).then(() => C.dessiner()); void lireTout(true); };
   const vues = {
     "": { html: (_, f) => filHtml(f), lire: (force) => { premiere.demander(force); C.semaine?.lire(force); lireTout(force); }, veiller: (force) => lu.demander(force), oublier },
     equipe: {

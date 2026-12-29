@@ -123,7 +123,7 @@ export function GarminScreen() {
   return <Screen refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
     <T tone="muted">{t("settings.garmin.intro")}</T>
     {q.isLoading ? <LoadingCards count={1} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} title={t("settings.garmin.unavailableTitle")} /> : <>
-      <Card testID="garmin-states" style={{ gap: 6 }}>
+      <Card tone="plain" testID="garmin-states" style={{ gap: 6 }}>
         <T variant="bodyStrong">{q.data?.linked ? t("settings.garmin.linked") : q.data?.authorized ? t("settings.garmin.authorizedOnly") : t("settings.garmin.notLinked")}</T>
         <T tone="muted" testID="garmin-authorized">{t("settings.garmin.authorization", { state: q.data?.authorized ? t("settings.garmin.given") : t("settings.garmin.notGiven") })}</T>
         {q.data?.dailiesEnabled && q.data.linked ? <T tone="muted">{t("settings.garmin.steps", { state: q.data.dailies_authorized ? t("settings.garmin.stepsAllowed") : t("settings.garmin.stepsNotAllowed") })}</T> : null}

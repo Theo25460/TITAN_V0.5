@@ -86,18 +86,19 @@ test("Accueil : ni grade ni écusson, le portrait mène au Profil ; rien ne sort
   } finally { await context.close(); }
 });
 
-test("onboarding and sign-in open on the valley, usable at 320 px and on a wide screen", async () => {
+test("onboarding and sign-in open on the lake view, usable at 320 px and on a wide screen", async () => {
   for (const [width, height] of [[320, 640], [1440, 900]]) {
     const ob = await open("/onboarding", { width, height });
     try {
-      // L9 (ENT-03) : la vallée est l'image de fond de la page ; les neuf sports se touchent dessous, ou à côté sur ordinateur.
+      // F39 : l'image peinte de la vallée laisse la place au lac calculé depuis un relief ouvert (tools/relief) ; la règle reste la même, une image par
+      // taille d'écran, servie par le site, qui ne couvre rien. L9 (ENT-03) : les neuf sports se touchent dessous, ou à côté sur ordinateur.
       await ob.page.locator(".ob-start").waitFor();
-      const valley = await ob.page.evaluate(() => getComputedStyle(document.querySelector(".auth-image")).backgroundImage.match(/valley[\w-]*\.webp/)?.[0]);
-      assert.equal(valley, width >= 1000 ? "valley.webp" : "valley-xs.webp");
-      assert.equal(await ob.page.evaluate(async (f) => (await fetch("/assets/renaissance/" + f)).ok, valley), true);
+      const valley = await ob.page.evaluate(() => getComputedStyle(document.querySelector(".auth-image")).backgroundImage.match(/relief\/([\w-]*\.webp)/)?.[1]);
+      assert.equal(valley, width >= 1000 ? "entree-large.webp" : "entree.webp");
+      assert.equal(await ob.page.evaluate(async (f) => (await fetch("/image/relief/" + f)).ok, valley), true);
       assert.ok(await overflow(ob.page) <= 0, `onboarding ${width}`);
       const art = await ob.page.locator(".auth-image").boundingBox(), sports = await ob.page.locator(".entree-sports").boundingBox();
-      assert.ok(width >= 1000 ? sports.x >= art.x + art.width : sports.y >= art.y + art.height, "the painting never covers the sports");
+      assert.ok(width >= 1000 ? sports.x >= art.x + art.width : sports.y >= art.y + art.height, "the view never covers the sports");
       await Promise.all([ob.page.waitForURL("**/training?sport=*"), ob.page.locator(".entree-sports a").first().click()]);
     } finally { await ob.context.close(); }
     const auth = await open("/login", { width, height });

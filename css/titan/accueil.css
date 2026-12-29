@@ -1,43 +1,48 @@
-/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4). Le tableau du monde s'assombrit et se fond dans la nuit ; la semaine se lit dessus.
+/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4 ; mission F39). Au téléphone, des bandes séparées par un trait de fond, comme un fil. Sur un
+   ordinateur, la semaine traverse l'écran, la séance prend la grande colonne et le reste la petite.
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 
-.ac-main { position: relative; isolation: isolate; }
 .asc .ac-tete { position: static; }
 .ac-tete > h1 { flex: 1 1 auto; }
-.ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; opacity: .55; mask-image: linear-gradient(var(--fond) 45%, transparent); }
-.ac-ciel[data-world="atlas"] { object-position: 50% 21%; }
 
-.ac { display: grid; gap: var(--m-section); }
-.ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
-.ac [data-partie]:empty, .ac-suite[data-vide] { display: none; }
-.ac-haut { display: grid; gap: 16px; margin-bottom: -12px; }
-.ac-cote { display: grid; gap: 20px; }
+.ac { display: grid; }
+.ac :is(.ac-semaine, .ac-fil, .ac-cote, .ac-suite, [data-partie]) { min-width: 0; }
+.ac [data-partie]:empty, :is(.ac-semaine, .ac-suite)[data-vide] { display: none; }
 
 /* ---------- La semaine ---------- */
-.ac-chiffres { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.ac-semaine { display: grid; gap: 14px; }
+.ac-chiffres { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; }
 .ac-jours { min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
-.ac-temps { display: flex; flex-direction: column; margin: 0 0 6px; text-align: end; }
+.titan .ac-temps { display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--m-cible); color: inherit; text-decoration: none; text-align: end; }
 .ac-premier { margin: 0 0 8px; text-align: end; }
 @media (max-width: 999.98px) { .ac-chiffres > :is(.ac-temps, .ac-premier) { flex: 1 1 min-content; } }
-.ac-habitude { margin: 8px 0 0; }
-.ac-crete { display: block; margin-inline: calc(-1 * var(--pad)); padding-inline: 2px; color: inherit; }
-.ac-crete > .gr { display: block; }
-.ac-crete .gr-dessin { display: block; }
-.ac-crete .gr-x { display: block; }
-.ac-haut:has(.ac-crete.vide) { margin-top: 36px; }
-.ac-crete.vide { height: 96px; padding: 0; }
-.ac-crete.vide svg { width: 100%; height: 100%; }
-.ac-crete.vide path { fill: none; stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.ac-crete.vide .promis { stroke-dasharray: 6 5; }
+.ac-habitude { margin: 4px 0 0; }
+.ac-crete { display: block; color: inherit; }
+.ac-crete :is(.gr, .gr-dessin, .gr-x) { display: block; }
 
 /* Texte agrandi : « 3 jours sur 4 » grandit jusqu'au bord du téléphone, pas au-delà. */
-@media (max-width: 699.98px) { .ac-jours .t-tres-grand-chiffre small { font-size: min(var(--t-28), calc(13vw - 6px)); } }
+@media (max-width: 699.98px) { .ac-jours .t-grand-chiffre small { font-size: min(var(--t-20), calc(13vw - 6px)); } }
+
+/* La semaine en travers d'un ordinateur. */
+.ac-bande { margin-inline: calc(-1 * var(--pad)); padding-inline: calc(var(--pad) - 16px); border-block: 1px solid var(--trait); }
+.ac-bande > li + li { border-inline-start: 1px solid var(--trait); }
+.titan .ac-bande a { display: block; height: 100%; min-height: 76px; padding: 12px 8px 12px 16px; text-align: start; }
+.ac-bande a:hover { background: var(--creux); }
+.ac-bande > [data-auj] { background: var(--creux); }
+.ac-bande > [data-auj] b { color: var(--encre); font-weight: 700; }
+.ac-bande b { display: block; font-size: var(--t-14); }
+.ac-fait { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--t-14); line-height: 1.3; }
+.ac-fait > .i { width: 22px; height: 22px; flex: none; }
+.ac-bande [data-etat="fait"] .i { color: var(--cyan); }
+.ac-bande [data-etat="prevu"] .ac-fait { color: var(--encre-2); }
+.ac-fait strong { font-weight: 600; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; }
 
 /* ---------- Aujourd'hui ---------- */
 .ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .ac-quoi > .c { flex: 1; min-width: 0; }
 .ac-quoi p, .ac-quoi h2 { margin: 0; }
-.ac-quoi > .sp { width: 44px; height: 44px; border-radius: var(--r-moyen); background: var(--fond); }
+.ac-bloc.bloc { padding: 0; border-radius: 0; background: none; }
+.titan .ac-bloc .bt.c { background: var(--creux); }
 .ac-premiere { display: grid; gap: 10px; }
 .ac-premiere > :is(h2, p) { margin: 0; }
 .ac-premiere > p { margin-block: -6px 6px; }
@@ -49,42 +54,57 @@
 .ac-question > :is(h2, p) { margin: 0; }
 .titan .ac-question .puce { color: var(--encre); text-decoration: none; }
 .titan .ac-posee > button.c:not(.bt) { min-height: var(--m-cible); justify-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
-/* La séance prévue est la première rangée de la liste qui suit. */
-.ac-cote > :has(> .ac-posee) { margin-bottom: -20px; border-bottom: 1px solid var(--trait); }
 
 /* ---------- Objectif, aventure, séances, ami ---------- */
 .ac-monde { width: 56px; height: 56px; flex: none; border-radius: var(--r-moyen); object-fit: cover; }
 .ac-monde.atlas { height: auto; object-fit: contain; border-radius: 0; }
-.ac-suite > * + * > .lig { border-top: 1px solid var(--trait); }
-.ac-suite > [data-partie="objectif"]:empty + * > .lig { border-top: 0; }
-.ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.ac-dernieres h2 { margin: 0; }
-.ac [data-partie="dernieres"]:has(> .seule) { margin-top: -12px; }
-.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 650 var(--t-14)/1.3 var(--police); }
+.ac-suite > :not(:empty) ~ :not(:empty) > .lig { border-top: 1px solid var(--trait); }
+.ac :is(.ac-dernieres, .ac-ami) > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.ac :is(.ac-dernieres, .ac-ami) h2 { margin: 0; }
+.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 600 var(--t-14)/1.3 var(--police); }
 .ac-ami .deux { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
 
+/* Au téléphone : une bande par sujet. */
+@media (max-width: 999.98px) {
+  .asc .ac-main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
+  .ac > .ac-suite, .ac > [data-partie="dernieres"] { margin-bottom: -8px; }
+  .ac > :not([data-vide]):not(:empty) ~ :not([data-vide]):not(:empty) { margin-top: 12px; padding-top: 14px; }
+  .ac > :not([data-vide]):not(:empty) ~ :not([data-vide]):not(:empty)::before { content: ""; display: block; height: 8px; margin: -14px calc(-1 * var(--pad)) 14px; background: var(--creux); }
+  .ac > :is(.ac-suite, [data-partie="dernieres"], [data-partie="ami"], [data-partie="messages"])::before { margin-bottom: 4px !important; }
+  .ac > [data-partie="pub"]:has(.im) { padding-bottom: 0; }
+  /* Le premier jour, le relief touche le haut de l'écran. */
+  .ac > [data-vide] + [data-partie="reunir"]:empty + [data-partie="pub"] { margin-top: -8px; }
+}
+
 /* Deux colonnes dès 1 000 px (NAV-21) ; plus de place à partir de 1 100 px, quand la colonne de navigation s'ouvre. */
 @media (min-width: 1000px) {
-  .ac-main { --colonne: 340px; --entre: 40px; }
-  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px var(--entre); align-items: start; }
-  .ac-haut { grid-area: 1 / 1; margin-bottom: 0; }
-  .ac-cote { grid-area: 1 / 2 / span 2; }
-  .ac > [data-partie="dernieres"] { grid-area: 2 / 1; }
-  .ac-cote > [data-partie="aujourdhui"] { order: -1; }
-  /* Sans bloc pour aujourd'hui, les jours descendent sous le tableau, là où ils se lisent. */
-  .ac-cote[data-sans-bloc] { padding-top: 64px; }
-  .ac-cote > [data-partie="ami"]:not(:empty) { margin-top: -20px; border-top: 1px solid var(--trait); }
-  .ac-crete { margin-inline: 0; padding-inline: 0; }
-  .ac-chiffres { justify-content: flex-start; gap: 32px; }
-  .ac-temps { text-align: start; }
+  .ac-main { --colonne: 320px; --entre: 32px; }
+  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); column-gap: calc(2 * var(--entre)); align-items: stretch; position: relative; }
+  .ac > [data-partie="jours"] { grid-column: 1 / -1; }
+  .ac-fil { display: grid; gap: 32px; align-content: start; padding-block: 24px 0; }
+  .ac-cote { position: relative; display: grid; align-content: start; padding-block: 24px 0; }
+  .ac-cote::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(-1 * var(--entre)); border-inline-start: 1px solid var(--trait); }
+  .ac-cote > :not([data-vide]):not(:empty) ~ :not([data-vide]):not(:empty) { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--trait); }
+  .ac-cote > [data-partie="crete"]:not(:empty):not(:empty) { margin-top: 12px; padding-top: 0; border-top: 0; }
+  .ac-cote > :is(.ac-suite, [data-partie="ami"], [data-partie="messages"]):not([data-vide]):not(:empty) { padding-top: 8px; }
+  .ac-cote .gr-crete .gr-dessin { height: 64px; }
+  .ac-cote .ac-chiffres { flex-wrap: nowrap; }
+  .ac[data-forme="premier"] { min-height: calc(100dvh - 88px); }
+  .ac[data-forme="premier"] .ac-premiere { max-width: 420px; }
   .ac-dernieres { container-type: inline-size; }
   .ac-dernieres table { width: 100%; border-collapse: collapse; }
   .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-size: min(var(--t-16), 4cqi); font-weight: 500; white-space: nowrap; }
   .ac-dernieres :is(th, td):is(:first-child, :nth-child(2)) { text-align: start; }
   .ac-dernieres :is(th, td):last-child { padding-inline-end: 0; }
-  .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: min(var(--t-14), 3.5cqi); }
+  /* Une date, une durée, une mesure se reconnaissent : leur titre reste pour un lecteur d'écran. */
+  .ac-dernieres thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: min(var(--t-14), 3.5cqi); }
   .ac-dernieres tbody a { display: flex; align-items: center; gap: 14px; min-height: 24px; color: inherit; white-space: normal; }
 }
 
-@media (min-width: 1100px) { .ac-main { --colonne: 380px; --entre: 56px; } }
+@media (min-width: 1100px) {
+  .ac-main { --colonne: 356px; }
+  /* « Séances » et « Fil » sont dans la colonne, à un geste. */
+  body:has(.coq-groupes) .ac-tout { display: none; }
+}

@@ -229,6 +229,8 @@ for (const page of [...APP_PAGES, 'network-error']) {
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
 for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s', 'guardian-aube-s', 'guardian-marees-s', 'guardian-forge-s', 'guardian-aurores-s', 'valley-small', 'valley-xs', 'archipelago-xs', 'forge-xs', 'aurora-xs']) precache.add(`/assets/renaissance/${img}.webp`);
+// F39 : la vue de l'entrée et de la page sans réseau (css/titan/composants.css, --vue).
+for (const vue of ['entree', 'lac']) precache.add(`/image/relief/${vue}.webp`);
 // F8 : les sept grades et les dessins à plat (js/app/crest.js). Hors ligne, un insigne jamais vu laisse sa place à son dessin à plat.
 precache.add('/assets/insignes/plats.svg');
 for (const rank of ['eclaireur', 'explorateur', 'sentinelle', 'gardien', 'champion', 'titan', 'legende']) precache.add(`/assets/insignes/grade-${rank}-256.webp`);

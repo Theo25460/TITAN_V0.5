@@ -601,8 +601,8 @@
     if (!NAV()) await fichier("/js/core/gps-nav.js?v=1");
     if (!window.TitanCarteSortie) await fichier("/js/core/carte-sortie.js?v=1");
     if (!window.TitanPlan) await fichier("/js/app/carte-plan.js?v=1");
-    if (!window.TitanCarte) await fichier("/js/app/carte.js?v=1");
-    return window.TitanCarte;
+    if (!window.TitanCarteTrace) await fichier("/js/app/carte.js?v=1");
+    return window.TitanCarteTrace;
   })().catch((e) => { outils = null; throw e; }));
   /** N4: the private zones of the account in front of the screen (js/app/zones-privees.js). */
   async function zonesPrivees() {
@@ -625,6 +625,21 @@
   async function apercu(hote, doc, o) {
     if (!hote || !doc || !carteOuverte()) return null;
     try { const T = await outilsCarte(); return hote.isConnected ? T.apercu(hote, { doc, ...o }) : null; } catch { return null; }
+  }
+  /** F39: several outings on one map, then each one small. One map opens for all the pictures (js/app/profil-seances.js). */
+  async function album(o) {
+    if (!carteOuverte()) return false;
+    const T = await outilsCarte();
+    return o.encore() ? T.album(o) : false;
+  }
+  /** F39: the outing flown over in 3D. Loads its screen (and the relief tiles) only when someone asks for it. */
+  async function revoir(doc, o) {
+    if (!doc || !carteOuverte()) return null;
+    try {
+      await outilsCarte();
+      if (!window.TitanSurvol) await fichier("/js/app/survol.js?v=1");
+      return o.encore() ? window.TitanSurvol.ouvrir(doc, o) : null;
+    } catch { window.TitanUI?.message?.({ texte: window.TitanUI.texte("carte.survol.panne") }); return null; }
   }
   /** The explorer of one route. Resolves null when it cannot open: the caller draws the bare trace. */
   async function explorer(hote, ctx, r, doc) {
@@ -1216,5 +1231,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { trace, dessin, apercu, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, apercu, album, revoir, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);
