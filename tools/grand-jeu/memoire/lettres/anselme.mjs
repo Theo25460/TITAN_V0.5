@@ -35,7 +35,7 @@ Ce n’est pas vrai. Je n’écris pas qui a pleuré, ni pourquoi. Je laisse un 
 Il y en a quelques-uns dans tes pages aussi. Je n’ai rien demandé. Ils sont très bien où ils sont.`],
     ["la-mouche", "compte-200", "drole", true, `Deux cents séances. J’en avais compté deux cent une.
 
-J’ai tout relu, page par page, une fois à la lumière du jour, une fois à la bougie. La séance en trop était une mouche écrasée.
+J’ai tout relu, page par page, avec mes lunettes, puis sans. La séance en trop était une mouche écrasée.
 
 J’ai corrigé le total. J’ai gardé la mouche. Elle a l’air de courir.`],
     ["la-marge", "mois-course", "fier", false, `En {mois} l’an dernier, tes courses faisaient environ {a} km. Cette année, {b}.

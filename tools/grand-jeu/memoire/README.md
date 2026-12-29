@@ -9,7 +9,7 @@ aucune base, aucun réseau, aucune IA. Fonctions pures : même entrée, même r�
 |---|---|---|
 | Lire le journal | `lireJournal(lignes)` de `journal.mjs` | les événements, dans l'ordre. Les lignes sont celles de `private.village_events` : `{ day, told }` |
 | L'album | `souvenirs({ village, seances, complet, jour, gardes })` | `{ jour, titre, phrase, taille, poids, sujet, seance, regles, partage }[]` |
-| Une lettre | `lettreDuJour({ village, seances, complet, jour, recues })` de `choisir.mjs` | la lettre du jour, ou `null`. `choix` : vide, ou deux réponses `{ id, reponse }` à toucher |
+| Une lettre | `lettreDuJour({ village, seances, complet, jour, recues, sansRepos })` de `choisir.mjs` | la lettre du jour, ou `null`. `choix` : vide, ou deux réponses `{ id, reponse }` à toucher |
 | Relire une lettre reçue | `encoreVraie(recue, { village, seances, complet })` | la lettre, corrigée s'il le faut, ou `null` : elle se retire, sans message |
 | Le mot d'arrivée | `motsDuJour(village, jour)` | un par habitant arrivé ce jour-là |
 | Le bilan | `bilan({ village, seances, complet, mois })` | une lettre d'Isaure en deux paragraphes, ou `null` avant l'ouverture |
@@ -40,6 +40,8 @@ Les souvenirs, eux, ne se gardent pas : ils se recalculent. `regles` porte la ve
   la première fois que tout tient ensuite, la première grande ombre, puis une grande ombre tous les quatre mois au plus. Le journal les écrit `{ type: "regarder", id, geant, crans }`,
   où `geant` veut dire « menée par une grande ombre ».
 - La première lettre est toujours un accueil, lié aux séances faites depuis l'ouverture. Aucune ne parle de repos avant la quatrième.
+- Une blessure est une donnée de santé : aucun texte n'en parle et rien ici ne la reçoit. Pendant cette période, passer `sansRepos: true` à `lettreDuJour()` : aucune lettre
+  ne parle de jours sans séance.
 - Une lettre sans choix n'attend jamais de réponse.
 - Une à deux lettres par mois, 17 jours d'écart au moins, aucune relue avant quatre ans, jamais deux chutes drôles de suite. Les nombres sont dans `regles.mjs`.
 - Un souvenir partagé (`partage`) ne dit ni pause, ni santé, ni lieu.

@@ -7,7 +7,7 @@ Règle numéro deux : on peut changer la règle numéro un, mais il faut courir 
   lettres: [
     ["contre-personne", "fois-equipe", "drole", true, `{N} séances en équipe ! Ici aussi, on a une équipe : Nine, Joren, l’âne et moi.
 
-On a une pelote de laine, deux seaux pour faire le but et quatorze règles. La quatorzième dit qu’on peut changer les treize autres.
+On a un ballon, deux seaux pour faire le but et quatorze règles. La quatorzième dit qu’on peut changer les treize autres.
 
 Hier, on a gagné contre personne. C’était serré. L’âne a marqué.`],
     ["la-lanterne", "an-sacha", "tendre", false, `Un an que je suis au village, depuis le {date}. C’est long, pour moi.

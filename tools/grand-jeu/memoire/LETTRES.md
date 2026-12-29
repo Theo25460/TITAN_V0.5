@@ -1064,7 +1064,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Vingt-quatre séances en équipe ! Ici aussi, on a une équipe : Nine, Joren, l’âne et moi.
 >
-> On a une pelote de laine, deux seaux pour faire le but et quatorze règles. La quatorzième dit qu’on peut changer les treize autres.
+> On a un ballon, deux seaux pour faire le but et quatorze règles. La quatorzième dit qu’on peut changer les treize autres.
 >
 > Hier, on a gagné contre personne. C’était serré. L’âne a marqué.
 
@@ -1586,7 +1586,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Deux cents séances. J’en avais compté deux cent une.
 >
-> J’ai tout relu, page par page, une fois à la lumière du jour, une fois à la bougie. La séance en trop était une mouche écrasée.
+> J’ai tout relu, page par page, avec mes lunettes, puis sans. La séance en trop était une mouche écrasée.
 >
 > J’ai corrigé le total. J’ai gardé la mouche. Elle a l’air de courir.
 

@@ -277,6 +277,21 @@ test("la première lettre accueille, et le repos attend la quatrième, même pou
   for (const jour of ["2027-07-06", "2028-02-02"]) { const l = lettreDuJour({ ...entree(v, jour) }); assert.equal(l.situation, "debut"); assert.notEqual(l.id, "nine/un-chapeau"); assert.ok(juger(l, v), l.texte); assert.deepEqual(encoreVraie(l, entree(v)), l); }
 });
 
+test("sansRepos : aucune lettre sur des jours sans séance, et aucun texte ne parle de blessure", () => {
+  let evitees = 0;
+  for (const v of VIES) for (const [i, r] of v.recues.entries()) {
+    if (r.situation !== "repos") continue;
+    const e = { ...entree(v, r.jour), recues: v.recues.slice(0, i) };
+    assert.equal(lettreDuJour(e).situation, "repos");
+    const l = lettreDuJour({ ...e, sansRepos: true });
+    assert.notEqual(l?.situation, "repos", `${v.profil.id} ${r.jour}`);
+    if (l) assert.ok(juger(l, v), l.texte);
+    evitees++;
+  }
+  assert.ok(evitees >= 5, String(evitees));
+  for (const [ou, t] of tous()) assert.doesNotMatch(t, /bless|plâtr|béquille|guéri|convalesc|entorse|fractur/iu, ou);
+});
+
 test("deux personnes au rythme proche ne lisent pas les mêmes lettres", () => {
   const commun = (a, b) => { const la = new Set(a.recues.slice(0, 12).map((r) => r.id)); return b.recues.slice(0, 12).filter((r) => la.has(r.id)).length; };
   assert.ok(commun(VIE.une, VIE.debutant) <= 4, `${commun(VIE.une, VIE.debutant)} sur douze`);

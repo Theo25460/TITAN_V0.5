@@ -24,9 +24,10 @@ const ecrire = (l, f, jour) => ({ id: l.id, qui: l.qui, situation: l.situation, 
  * @param {boolean} o.complet  La liste contient tout le journal. Dans le doute, faux : aucune lettre ne parle de sport.
  * @param {string} o.jour  Le jour de la personne, dans son fuseau.
  * @param {{ id: string, jour: string }[]} [o.recues]  Toutes les lettres déjà reçues, de la plus ancienne à la plus récente.
+ * @param {boolean} [o.sansRepos]  Vrai : aucune lettre sur des jours sans séance. L'appelant sait pourquoi ; ici, on ne le demande pas et rien ne le garde.
  * @returns {{ id: string, qui: string, situation: string, jour: string, texte: string, choix: { id: string, reponse: string }[], regles: object } | null}  choix : vide, ou deux réponses courtes. On garde l'identifiant de celle qu'on touche, et rien d'autre.
  */
-export function lettreDuJour({ village, seances, complet, jour, recues = [] }) {
+export function lettreDuJour({ village, seances, complet, jour, recues = [], sansRepos = false }) {
   const n = nombre(jour), age = (r) => n - nombre(r.jour), derniere = recues.at(-1), depuis = derniere ? age(derniere) : Infinity;
   if (n - nombre(village.ouvert) < CADENCE.debut || depuis < CADENCE.ecart || recues.filter((r) => r.jour.slice(0, 7) === jour.slice(0, 7)).length >= CADENCE.parMois) return null;
   const c = contexte({ village, seances, complet, jour, accueil: !recues.length }), deja = recues.map((r) => ({ ...LETTRE[r.id], age: age(r) })).filter((r) => r.id);
@@ -35,7 +36,7 @@ export function lettreDuJour({ village, seances, complet, jour, recues = [] }) {
   for (const l of LETTRES) {
     // La toute première est un accueil. Sans le journal entier, on ne sait rien du sport : c'est alors le village qui parle.
     if (!recues.length && c.c.sur && l.situation !== "debut") continue;
-    if (l.situation === "repos" && recues.length < CADENCE.repos) continue;
+    if (l.situation === "repos" && (sansRepos || recues.length < CADENCE.repos)) continue;
     const reponse = l.apres && deja.findLast((r) => r.id === l.apres);
     if (l.apres && !(reponse?.age <= CADENCE.reponse)) continue;
     if (!c.v.arrivees[l.qui] || n - nombre(c.v.arrivees[l.qui]) < CADENCE.installe || (l.chute && relu?.chute)) continue;
