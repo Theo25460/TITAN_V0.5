@@ -4,6 +4,7 @@ import type { VueVillage } from "../../data/village";
 import { formatDate, getLocale, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { jourMois } from "../../lib/prevoir";
+import { metierDit, vieDite } from "./langues";
 
 /* i18n-dynamic: "village.nom." — the name of each building (core/web/village-moteur.js, BATIMENTS)
    i18n-dynamic: "village.le." — the same, inside « Construire la tour »
@@ -21,14 +22,12 @@ export const sert = (id: string) => calcule(`village.sert.${id}`);
 export const piege = (id: string) => calcule(`village.piege.${id}`);
 export const effet = (id: string, niveau: number) => calcule(`village.${VillageListe.effet(id, niveau)}`);
 export const construire = (id: string, verbe: string, prix: number) => calcule(`village.${verbe}`, { le: calcule(`village.le.${id}`), count: prix });
-export const metier = (id: string) => { const m = VillageVies.HABITANTS[id]!.metier; return m.charAt(0).toLocaleUpperCase("fr-FR") + m.slice(1); };
+export const metier = (id: string) => { const m = metierDit(id); return m.charAt(0).toLocaleUpperCase(getLocale()) + m.slice(1); };
 /** Within the week to come, the name of the day is enough. */
 export const jourProche = (j: string, depuis: string) => (VillageMoteur.nombre(j) - VillageMoteur.nombre(depuis) < 7 ? (getLocale() === "fr" ? "" : getLocale() === "de" ? "am " : "on ") + formatDate(`${j}T12:00:00`, { weekday: "long" }) : jourDit(j));
 /** « le 3 janvier », « on January 3 », « am 3. Januar »: the return of the coins is said by its date. */
 export const leJour = (j: string) => ({ fr: "le ", en: "on ", de: "am " })[getLocale()] + jourMois(j);
 export const habitant = (id: string) => VillageVies.HABITANTS[id]!;
-/** The residents speak French only for now: in another language the village shows their names, never a sentence nobody translated. */
-export const parlent = () => getLocale() === "fr";
 /** What the wave will do, in one sentence; and what is said when the village is back. */
 export const presage = (a: VillageVague) => { const p = VillageListe.presage(a); return calcule(`village.${p.cle}`, p.n ? { count: p.n } : undefined); };
 export const retour = (e: VillageEvent, jour: string) => VillageListe.retour(e, jour).map((p) => calcule(`village.${p.cle}`, p.jour ? { jour: p.cle === "repos.pieces" ? leJour(p.jour) : jourProche(p.jour, jour) } : undefined)).join(" ");
@@ -81,7 +80,8 @@ export function geste({ geste: g, etapes, attaque }: VillageEcran, soin = false)
   }
 }
 /** What changed since the last visit: three lines at most, said once. */
-export function nouvellesDe({ jour, nouvelles: n, vie, ecran: { malus: m, sansPieces } }: VueVillage): string[] {
+export function nouvellesDe({ jour, nouvelles: n, vie: vue, ecran: { malus: m, sansPieces } }: VueVillage): string[] {
+  const vie = vieDite(vue);
   return [sansPieces ? t("village.repos.pieces", { jour: leJour(sansPieces) }) : "", ...n.arrivees.slice(-2).map((id) => t("village.nouvelle.arrivee", { nom: habitant(id).nom })), n.gain ? t("village.nouvelle.gain", { count: n.gain }) : "", n.reparees.length ? t("village.nouvelle.reparees", { choses: liste(n.reparees) }) : "",
-    parlent() && vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m?.quoi === "pacte" ? t("village.malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
+    vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m?.quoi === "pacte" ? t("village.malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
 }

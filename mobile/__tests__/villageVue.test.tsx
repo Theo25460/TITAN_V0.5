@@ -330,13 +330,31 @@ describe("the list", () => {
     expect(screen.getByText("Le village a changé ailleurs. Ton dernier geste est annulé. Tes pièces sont intactes.")).toBeTruthy();
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("500 pièces");
   });
-  test.each([["en", "coins"], ["de", "Taler"]] as const)("in %s: every word is translated, and no French sentence of a resident shows", async (langue, monnaie) => {
+  test.each([["en", "coins", "Scout, keeper of the fire", "Isaure puts two bowls by the fire. Nobody takes the second one.", "Isaure has something to show you"],
+    ["de", "Taler", "Kundschafterin, hütet das Feuer", "Isaure stellt zwei Schalen ans Feuer. Die zweite nimmt niemand.", "Isaure möchte dir etwas zeigen"]] as const)("in %s: every word is translated, the residents speak, and no French sentence shows", async (langue, monnaie, metier, moment, montre) => {
     setLocaleForTests(langue);
+    const francais = () => screen.queryAllByText(/[éèêàçù]|’(?!s |re |ll |ve |s\.)| le | la | une |pièce|village\./i).map((n) => n.props.children).filter((x) => langue === "en" || !/[Ll]e |’/.test(String(x)));
     await ouvrir(partieVillage({ il_y_a: 12, actifs: [0, 2, 9, 12] }), { liste: true });
     await liste();
     expect(screen.getByTestId("village-pieces")).toHaveTextContent(new RegExp(monnaie));
-    expect(screen.queryByTestId("village-rang-gens")).toBeNull();
-    expect(screen.queryAllByText(/[éèêàçù’]| le | la |pièce|village\./i).filter((n) => !/Le /.test(String(n.props.children)) || langue === "en").map((n) => n.props.children)).toEqual([]);
+    expect(screen.getByText(montre)).toBeTruthy();
+    expect(francais()).toEqual([]);
+    await touch("village-rang-gens");
+    expect(screen.getByText(metier)).toBeTruthy();
+    await touch("village-gens-isaure");
+    expect(screen.getByTestId("village-dit")).toHaveTextContent(moment);
+    expect(francais()).toEqual([]);
+  });
+  test.each(["en", "de"] as const)("in %s, the game receives nothing in French, and what a resident answers is translated", async (langue) => {
+    setLocaleForTests(langue);
+    await ouvrir(partieVillage({ il_y_a: 40, actifs: [0, 2, 9, 12, 20, 33, 40] }));
+    await dit("pret"); await dit("debout", { dessine: ["tour"] });
+    const recu = dits().find((d) => d.type === "etat") as unknown as { vie: { change: { texte: string } | null; moment: { texte: string } | null; surprises: { texte: string }[] }; ecran: { moment: { texte: string } | null } };
+    const phrases = [recu.vie.change, recu.vie.moment, recu.ecran.moment, ...recu.vie.surprises].flatMap((x) => (x ? [x.texte] : []));
+    expect(phrases.length).toBeGreaterThan(0);
+    for (const p of phrases) expect(p).not.toMatch(/[éèêàçù]|\b(?:le|les|une|est|dans|avec|pour)\b/);
+    await dit("parler", { id: "isaure" });
+    expect(String(dits().find((d) => d.type === "parole")!.texte)).not.toMatch(/[éèêàçù]|\b(?:le|les|une|est|dans|avec|pour)\b/);
   });
   test("nothing on the phone and no network: said in one sentence, with a way to try again", async () => {
     mockOnline = false;

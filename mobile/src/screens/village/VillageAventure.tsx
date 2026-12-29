@@ -21,7 +21,8 @@ import { ListRow } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, parlent, piege, pieges, presage, retour, type Vers } from "./mots";
+import { detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, type Vers } from "./mots";
+import { ecranDit, vieDite, voix } from "./langues";
 
 type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche";
 /** What is about to be paid: a building repaired, a repair finished, or everything. */
@@ -100,10 +101,10 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   const aller = (v: Vers) => { if ("seance" in v) seance(); else if ("feuille" in v) setFeuille({ nom: v.feuille }); else raconter(v.action); };
   /** What someone says. If they have something to show, it is that: the moment is lived once. The game only gets the sentence, never a session. */
   function motDe(id: string): string {
-    if (!vue || !parlent()) return "";
-    const m = vue.ecran.moment;
+    if (!vue) return "";
+    const m = ecranDit(vue).moment;
     if (m?.qui === id && jouer({ v: "vivre", id: m.id })) return m.texte;
-    const seances = [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(VillagePhrases.seanceDeTitan).filter(Boolean), p = VillagePhrases.phrase({ habitant: id, derniere: seances[0] ?? null, historique: seances.slice(1), jour: vue.jour, dites: vue.dites });
+    const seances = [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(VillagePhrases.seanceDeTitan).filter(Boolean), p = VillagePhrases.phrase({ habitant: id, derniere: seances[0] ?? null, historique: seances.slice(1), jour: vue.jour, dites: vue.dites, langue: voix() });
     village.aVu({ dite: p.id });
     return p.texte;
   }
@@ -113,7 +114,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   // What the game receives: the village and its words. Nothing about the person, the account or a session.
   const [nouvelles, setNouvelles] = useState<string[] | null>(null);
   useEffect(() => { if (vue && focused && !la) setNouvelles((avant) => avant ?? nouvellesDe(vue)); if (!focused) setNouvelles(null); }, [vue, focused, la]);
-  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: vue.ecran, vie: parlent() ? vue.vie : { ...vue.vie, change: null, moment: null, surprises: [] }, evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? [], soin) }, [vue, evenements, calme, nouvelles, soin]);
+  const etat = useMemo(() => vue && { etat: vue.etat, jour: vue.jour, ecran: ecranDit(vue), vie: vieDite(vue.vie), evenements, calme, langue: getLocale(), textes: motsDuJeu(vue.ecran, nouvelles ?? [], soin) }, [vue, evenements, calme, nouvelles, soin]);
   function entendre(m: JeuDit, repondre: Dire) {
     if (entendreArbre(m) || seul) return;
     if (m.type === "geste") {
@@ -121,7 +122,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
     } else if (m.type === "parler") {
       if (vue?.ecran.gens.includes(m.id)) repondre("parole", { id: m.id, texte: motDe(m.id) });
     } else if (m.type === "ouvrir") {
-      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(); else if (m.quoi === "liste") setVoulue(true); else if (m.quoi !== "gens" || parlent()) setFeuille({ nom: m.quoi as Nom });
+      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(); else if (m.quoi === "liste") setVoulue(true); else setFeuille({ nom: m.quoi as Nom });
     } else if (m.type === "vu" && vue) {
       if (m.nouvelles) village.raconte();
       village.aVu({ change: vue.vie.change?.id === m.change ? vue.vie.change : undefined, surprises: vue.vie.surprises.filter((s) => m.surprises?.includes(s.id)), dite: m.dite });
@@ -165,7 +166,7 @@ function Liste({ village, vue, vers, ouvrir, arbre, faire, rouvrir }: { arbre: (
   useEffect(() => {
     if (dit.current) return;
     dit.current = true;
-    if (parlent() && vue.vie.change) village.aVu({ change: vue.vie.change });
+    if (vue.vie.change) village.aVu({ change: vue.vie.change });
     village.raconte();
   }, [village, vue]);
   const rangs = [
@@ -174,7 +175,7 @@ function Liste({ village, vue, vers, ouvrir, arbre, faire, rouvrir }: { arbre: (
     x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
     x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.dehorsDetail", { count: x.expedition.dehors[0]! }) } : null,
     x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
-    parlent() ? { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") } : null,
+    { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") },
     { id: "arbre", title: t("village.rang.arbre"), detail: t("village.rang.arbreDetail"), onPress: arbre },
     x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), detail: t("village.rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), onPress: () => ouvrir("batir") } : null,
     !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), detail: t(x.pacte || x.malus?.quoi === "pacte" ? "village.rang.autresPacte" : "village.rang.autresPause"), onPress: () => ouvrir("autres") } : null,

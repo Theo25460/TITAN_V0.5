@@ -1,6 +1,7 @@
 // Le village : les modules communs au site et à l'application sont produits depuis tools/grand-jeu/. Ici, on refuse une copie en retard, une règle oubliée
 // par l'outil, et on éprouve la mince couche ajoutée aux règles : la forme des gestes, « laisser faire », les moments de vie et le lundi des pièces.
 import test from "node:test";
+import ts from "typescript";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -31,6 +32,14 @@ test("les modules et les règles du serveur sont à jour", () => {
   assert.equal(avecRegles(lire(MIGRATION)), lire(MIGRATION), "node tools/build-village.mjs");
 });
 
+/** En anglais, « fetch » et « window » sont aussi des mots : dans le module des langues, ce contrôle lit le programme sans ses phrases. */
+function sansTextes(m) {
+  const js = lire(m.fichier), source = ts.createSourceFile("m.js", js, ts.ScriptTarget.Latest), hors = [];
+  if (m.nom !== "TitanVillageLangues") return js;
+  const voir = (n) => void (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n) ? hors.push([n.getStart(source), n.end]) : ts.forEachChild(n, voir));
+  voir(source);
+  return hors.reverse().reduce((t, [de, a]) => t.slice(0, de) + t.slice(a), js);
+}
 test("rien n'est perdu en route : chaque export des sources est dans le module, avec la même valeur", async () => {
   const M = { ...W.M, ...P.M, ...S.M, ...L.M };
   assert.ok(Object.keys(M).length >= 18);
@@ -41,7 +50,7 @@ test("rien n'est perdu en route : chaque export des sources est dans le module, 
     for (const nom of ailleurs) assert.ok(nom in source && nom in M["progression/phrases.mjs"], `${chemin} : ${nom} est redit dans progression/phrases.mjs`);
     for (const [nom, v] of Object.entries(source)) if (!ailleurs.includes(nom) && nom !== "Atlas") (chemin.startsWith("memoire/langues/") ? assert.deepEqual(JSON.parse(plat(exports[nom])), JSON.parse(plat(v)), `${chemin} : ${nom}`) /* un module entier : ses clés n'ont pas d'ordre */ : assert.equal(plat(exports[nom]), plat(v), `${chemin} : ${nom}`));
   }
-  assert.ok(MODULES.every((m) => !/\b(document|window\.|fetch|localStorage|Date\.now|Math\.random)\b/.test(lire(m.fichier).replace(/typeof window[^\n]*/g, ""))), "ni page, ni réseau, ni horloge, ni hasard");
+  assert.ok(MODULES.every((m) => !/\b(document|window\.|fetch|localStorage|Date\.now|Math\.random)\b/.test(sansTextes(m).replace(/typeof window[^\n]*/g, ""))), "ni page, ni réseau, ni horloge, ni hasard");
 });
 
 test("un geste a une forme exacte ; le reste est refusé, et ce qui n'est pas ouvert le dit", () => {

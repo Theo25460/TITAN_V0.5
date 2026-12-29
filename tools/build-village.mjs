@@ -16,6 +16,8 @@ export const MODULES = [
   { fichier: "js/core/village-phrases.js", nom: "TitanVillagePhrases", quoi: "ce que disent les habitants quand on les touche", entrees: ["phrases/choisir.mjs", "phrases/depuis-titan.mjs"] },
   { fichier: "js/core/village-souvenirs.js", nom: "TitanVillageSouvenirs", quoi: "les souvenirs que montre l'arbre, et leurs mots français", avec: "TitanVillageVie", entrees: ["memoire/bulles.mjs", "memoire/mesures.mjs", "memoire/acces.mjs", "memoire/langues/arbre/fr.mjs"] },
   { fichier: "js/core/village-souvenirs-langues.js", nom: "TitanVillageSouvenirsLangues", quoi: "les mots de l'arbre à souvenirs en anglais et en allemand", avec: "TitanVillageSouvenirs", entrees: ["memoire/langues/arbre/en.mjs", "memoire/langues/arbre/de.mjs"] },
+  // L'application seule : le site est en français.
+  { fichier: "mobile/src/core/village-langues.generated.js", nom: "TitanVillageLangues", quoi: "tout ce que disent les habitants et le village en anglais et en allemand", avec: "TitanVillageSouvenirsLangues", entrees: ["phrases/langues/index.mjs", "memoire/langues/en/index.mjs", "memoire/langues/de/index.mjs", "phrases/langues/village/en/surprises.mjs", "phrases/langues/village/de/surprises.mjs", "phrases/langues/village/dire.mjs"] },
 ];
 /** Ce que la source dit en une phrase trop longue pour l'application : progression/phrases.mjs le dit en phrases courtes. */
 export const AILLEURS = { "economie/phrases.mjs": ["laisserFaire", "signerPacte", "malus"] };

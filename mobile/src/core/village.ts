@@ -54,7 +54,7 @@ export const VillageVies = g.TitanVillageVie as {
   aVoir(o: { partie: VillageEtatJeu; memoire: VillageVu["memoire"]; changes: VillageVu["changes"] }, o2: { jour: string; bouge?: boolean }): VillageVie;
   vu(o: { partie: VillageEtatJeu; memoire: VillageVu["memoire"]; changes: VillageVu["changes"] }, jour: string, vus: { change?: unknown; surprises?: unknown[] }): { memoire: VillageVu["memoire"]; changes: VillageVu["changes"] };
 };
-export const VillagePhrases = g.TitanVillagePhrases as { seanceDeTitan(l: TrainingLog): unknown; phrase(o: { habitant: string; derniere: unknown; historique: unknown[]; jour: string; dites: string[] }): { id: string; texte: string } };
+export const VillagePhrases = g.TitanVillagePhrases as { seanceDeTitan(l: TrainingLog): unknown; phrase(o: { habitant: string; derniere: unknown; historique: unknown[]; jour: string; dites: string[]; /** Nothing in French; otherwise its pack (screens/village/langues.ts). */ langue?: unknown }): { id: string; texte: string } };
 export const VillagePartie = g.TitanVillagePartie as {
   VU(): VillageVu; lisible(e: unknown): boolean; trace(e: VillageEtatJeu): unknown; lireServeur(v: unknown): { base: VillageBase; vu: VillageVu } | null;
   projeter(p: Pick<VillagePartieGardee, "base" | "file">, s: VillageSeance[], jour: string): { etat: VillageEtatJeu; gardees: VillageAttente[]; perdues: VillageAttente[] };
