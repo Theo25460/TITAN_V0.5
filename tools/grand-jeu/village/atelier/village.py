@@ -119,6 +119,23 @@ def tissu(m, A, B, C, D_, creux, n, g, te, mat='toile', bord=0.):
     m.t = te; m.ajoute(V, F, U, mat, True); m.t = (1, 1, 1)
 
 
+def bache(m, A, B, C, D_, creux, g, te):
+    """Une grande bâche : cinq lés cousus bord à bord, chacun passé à sa façon, des ourlets, deux pièces rapportées. Elle pend entre ses attaches."""
+    A, B, C, D_ = (np.asarray(q, float) for q in (A, B, C, D_)); g.uniform(0, 5, 2); L1, L2 = np.linalg.norm(B - A), np.linalg.norm(D_ - A); te = np.array(te); N = 5
+    def pt(u, v, h=0.):
+        q = A * (1 - u) * (1 - v) + B * u * (1 - v) + C * u * v + D_ * (1 - u) * v; k = u * N % 1
+        return q - np.array([0, creux * 16 * u * (1 - u) * v * (1 - v) + .11 * 4 * k * (1 - k) * (.35 + .65 * abs(2 * v - 1)) - .02 * math.sin(v * 11 + u * 7) - h, 0])
+    def pan(u0, u1, v0, v1, nu, nv, h, t, dep=(0, 0)):
+        V = [pt(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv, h) for i in range(nu + 1) for j in range(nv + 1)]; F, U = [], []
+        for i in range(nu):
+            for j in range(nv): a = i * (nv + 1) + j; F.append([a, a + 1, a + nv + 2, a + nv + 1]); U.append([(dep[0] + (u0 + (i + p) * (u1 - u0) / nu) * L1, dep[1] + (v0 + (j + q) * (v1 - v0) / nv) * L2) for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))])
+        m.t = tuple(np.clip(t, 0, 1.9)); m.ajoute(V, F, U, 'toile', True)
+    for k, f in enumerate((1.0, 1.13, .93, 1.07, .97)): pan(k / N, (k + 1) / N, 0, 1, 4, 7, 0, te * f + np.array([0, .02, .03]) * (k % 2), (k * 1.7, k * .9))
+    for k in range(1, N): pan(k / N - .006, k / N + .006, 0, 1, 1, 7, .014, te * .62)
+    for v in (0., .972): pan(0, 1, v, v + .028, 20, 1, .012, te * .74)
+    pan(.255, .345, .52, .66, 2, 2, .02, np.array((.78, .66, .46))); pan(.655, .73, .22, .37, 2, 2, .02, np.array((.52, .50, .46))); m.t = (1, 1, 1)
+
+
 def linge(m, a, b, g, couleurs):
     a, b = np.asarray(a, float), np.asarray(b, float)
     for p in (a, b): planche_ronde(m, (p[0], p[1] - 2.0, p[2]), p + [0, .06, 0], .045, g)
@@ -201,7 +218,7 @@ def abri(m, g):
     """Une ruine habitée : la toile tendue d'un mur à l'autre, là où dorment les habitants en attendant mieux."""
     quatre_murs(m, g, 2.9, 2.4, .52, [None, lambda t: 1.9 - .8 * r_(t, 1.6, .0) + .1 * math.sin(t * 4), lambda t: 2.5 + .3 * math.sin(t * 1.4) + .1 * math.sin(t * 5), lambda t: 1.8 - .9 * r_(t, 2.6, 4.2) + .12 * math.sin(t * 5)], [(), (), ((3.7, 4.4, 1.0, 1.8),), ()])
     mur(m, (-2.9, -2.4), (-1.7, -2.4), .52, lambda t: 1.0 - .5 * r_(t, .3, 1.2), g, cel=(.33, .22)); eboulis(m, (-1.4, -2.9), .7, 9, g, (.09, .2)); eboulis(m, (3.3, 1.6), .6, 8, g, (.09, .2))
-    tissu(m, (-2.7, 2.35, 2.2), (2.6, 2.45, 2.2), (2.3, 1.75, -1.7), (-2.0, 1.85, -1.9), .16, 8, g, (.86, .42, .26))
+    bache(m, (-2.7, 2.35, 2.2), (2.6, 2.45, 2.2), (2.3, 1.75, -1.7), (-2.0, 1.85, -1.9), .16, g, (.80, .47, .33))
     for x, z, h in ((2.3, -1.72, 1.78), (-2.0, -1.92, 1.88)): planche_ronde(m, (x, -.2, z), (x, h, z), .055, g)
     m.t = (.8, .72, .6); tube(m, [(2.3, 1.75, -1.7), (3.0, .02, -3.3)], .014, 3, 'toile', g, bouts=False); tube(m, [(-2.0, 1.85, -1.9), (-2.6, .02, -3.5)], .014, 3, 'toile', g, bouts=False); m.t = (1, 1, 1)
     tissu(m, (-1.6, .34, 1.6), (-.7, .34, 1.6), (-.7, .30, -.2), (-1.6, .30, -.2), -.02, 4, g, (.40, .55, .66)); tissu(m, (.5, .34, 1.7), (1.4, .34, 1.7), (1.4, .30, 0), (.5, .30, 0), -.02, 4, g, (.86, .72, .42))

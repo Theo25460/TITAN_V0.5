@@ -87,7 +87,7 @@ void main(){
 #ifdef RELIEF
     r = textureGrad(uBoisR, k, dx, dy).ra * 2. - 1.;
 #endif
-  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { t = textureGrad(uEcorce, k, dx, dy); t.rgb *= vec3(2.3, 2.0, 1.7); } else if (vM == 4) t = textureGrad(uChaume, k, dx, dy); else if (vM == 6) t = vec4(1.); else { t = textureGrad(uToile, k, dx, dy); t.rgb = pow(t.rgb, vec3(1.3)); }
+  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { t = textureGrad(uEcorce, k, dx, dy); t.rgb *= vec3(2.3, 2.0, 1.7); } else if (vM == 4) t = textureGrad(uChaume, k, dx, dy); else if (vM == 6) t = vec4(1.); else { t = textureGrad(uToile, k, dx, dy); t.rgb = mix(textureLod(uToile, k, 9.).rgb, t.rgb, .42); vec2 w = vU * 260., f = fwidth(w); t.rgb = pow(t.rgb, vec3(1.3)) * (1. + .10 * sin(w.x) * sin(w.y) * smoothstep(2.4, .8, max(f.x, f.y))); }   // la toile : son usure, plus discrète que sur la photo, et ses fils de tout près
   vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
 #ifdef RELIEF
   if (vM < 2) { vec3 px = dFdx(vP), py = dFdy(vP); vec3 a = cross(py, ng), b = cross(ng, px); vec3 tg = a * dx.x + b * dy.x, bt = a * dx.y + b * dy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); n = normalize(ng + (tg * r.x + bt * r.y) * q * .95); }
@@ -120,7 +120,7 @@ void main(){
   // l'herbe : la même matière à deux échelles, choisie par taches, jamais mélangée en gris
   vec2 u = p / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9), ch = 0.; vec4 h = lire(uHerbe, u, 1., fin - 1.585); float gr = textureLod(uBruit, p * .045, 0.).r;
   if (uLeger < .5) { vec4 h2 = lire(uHerbe, u2, 1., fin - 2.02); ch = smoothstep(-.12, .12, (textureLod(uBruit, p * .083 + .2, 0.).g - .5) * 1.6 + (h2.a - h.a) * .35); h = mix(h, h2, ch); }
-  vec3 n = normalize(vN);
+  vec3 n0 = normalize(vN), n = n0; { vec2 w = (p - uSolR.xy) * uSolR.z + uSolR.w; vec3 e = textureLod(uSolH, w, 0.).rgb; n = normalize(mix(n0, normalize(vec3(e.g, 1., e.b)), smoothstep(.16, .06, abs(e.r - vP.y)) * step(max(abs(w.x - .5), abs(w.y - .5)), .49))); }
   // du milieu du chemin vers le pré : gravier tassé, terre, herbe usée, herbe
   float nu = max(c.r, c.g * .95), roc = smoothstep(.80, .62, n.y), v = nu + (.42 - h.a) * .42 + (b1.z - .5) * .34 + (b2.z - .5) * .20, wp = smoothstep(.36, .47, v), use = smoothstep(.02, .46, nu + (b1.z - .5) * .30) * (1. - wp); vec4 b = vec4(.2), g = vec4(.2, .2, .2, .5); if (wp + roc > .004) { b = lire(uTerre, p, 2.7, fin); g = lire(uChemin, p, 2.3, fin); }                      // chaque matière n'est lue que là où elle se voit
   float coeur = smoothstep(.52, .95, c.r + (g.a - .5) * .35), ourlet = wp * smoothstep(.66, .38, v);
@@ -139,7 +139,7 @@ void main(){
 #endif
   float cendre = 1. - smoothstep(.35, .95, length(p) + ht * .2); alb = mix(alb, vec3(.05, .045, .04) * (.6 + ht), cendre);
   vec2 cr = creux(p); float ao = mix(1., c.a, .55) * (.70 + .30 * smoothstep(.0, .55, mix(hh, g.a, wp))) * (1. - .60 * cr.x) * (1. - .55 * cr.y);
-  vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, normalize(vN), .02) * nuage(p) * (1. - .55 * cr.x) + autour(n) * ao * mix(ao, 1., .3) + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
+  vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n0, .02) * nuage(p) * (1. - .55 * cr.x) + autour(n) * ao * mix(ao, 1., .3) + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
 }`;
 export function sol(im, relief) { return matiere(/* glsl */ `varying vec3 vN; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * P; }`, SOL_F, { uHerbe: u(im.herbe), uTerre: u(im.boue), uChemin: u(im.chemin), uTombees: u(im.tombees) }, relief ? { RELIEF: 1 } : {}); }
 
