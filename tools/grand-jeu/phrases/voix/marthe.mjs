@@ -1,0 +1,68 @@
+// Marthe : jardinière. Radis, limaces, salades. Elle parle de toi comme d’une plante qui se porte bien.
+export default {
+  id: "marthe",
+  nom: "Marthe",
+  phrases: {
+    aucune: ["Bonjour, là-haut. Attention où tu poses ton ombre, c’est semé."],
+    absence: ["Bonjour toi ! Viens voir, il y a des choses qui ont poussé."],
+    retour: ["Ça repart. Comme mes fraises, sans prévenir personne."],
+    premiere: ["Ta première séance est sortie de terre ! J’en parle à mes radis."],
+    deuxieme: ["Et de deux ! C’est comme les radis, ça ne vient jamais seul."],
+    "premier-10": ["Ton premier 10 km ! Choisis un radis, et prends le gros."],
+    "premier-course": ["Tu cours, c’est nouveau ! Je vais prévenir les limaces."],
+    "premier-grimpe": ["Tu grimpes, c’est nouveau ! Mes pois te souhaitent la bienvenue."],
+    "longue-marche": ["Ta plus longue marche. Secoue tes semelles ici, cette terre a voyagé."],
+    "allure-mieux": ["Tu files plus vite que d’habitude ! Mes salades se sont couchées."],
+    "semaine-1": ["Première séance de la semaine. Moi, j’ai planté trois salades."],
+    "semaine-2": [
+      "Deux séances cette semaine. Ça pousse bien, chez toi.",
+      "La deuxième de la semaine est sortie de terre. Je mets un petit piquet.",
+    ],
+    "semaine-3": ["Trois cette semaine. Il va me falloir une étiquette plus grande."],
+    "deux-jours": ["Deux jours de suite. On dirait mes courgettes."],
+    regularite: ["Une semaine, puis une autre, puis une autre. Mes pommiers font pareil."],
+    "plusieurs-sports": ["Plusieurs sports dans la semaine ? On dirait mon potager."],
+    denivele: ["{denivele} m de montée. Il pousse quoi, là-haut ?"],
+    plat: ["Un parcours bien plat. Mes carottes auraient adoré."],
+    tot: ["Une séance à {heure} ! On a dû réveiller le même oiseau."],
+    dimanche: ["Une séance un dimanche. Mes haricots non plus ne connaissent pas les jours."],
+    courte: ["{minutes} minutes. C’est un rang de radis, et j’adore les radis."],
+    course: [
+      "Tu as couru, et tu as fait le tour du potager. Merci.",
+      "Quand tu cours, les limaces te regardent avec envie.",
+    ],
+    marche: [
+      "Tu as marché ? Montre la boue, je te dirai si elle est bonne.",
+      "Tu as marché. Les pissenlits se sont redressés derrière toi.",
+    ],
+    velo: [
+      "Du vélo, et pas une trace dans mes plates-bandes. Je t’aime bien.",
+      ["Ton vélo a laissé une belle ligne. J’y sème des petits pois.", "dehors"],
+    ],
+    muscu: [
+      "De la muscu ? J’ai des pommes de terre qui feraient de très bons poids.",
+      ["Tu soulèves des poids, moi des citrouilles. On se comprend.", "charges"],
+    ],
+    trail: ["Un trail ! Enfin quelqu’un qui s’y connaît en boue."],
+    rando: ["En rando, tu as vu des champignons ? Ne me dis pas où. Si, dis-le."],
+    natation: ["Tu as nagé ? C’est bien, l’arrosage."],
+    yoga: [["Tu t’étires ? Mes haricots font pareil, vers quatre heures.", "etire"]],
+    grimpe: ["Tu grimpes comme mes pois de senteur. C’est un compliment."],
+    combat: ["Un sport de combat ? Il y a une limace que j’aimerais te présenter."],
+    cheval: ["Un cheval ! Et le crottin, tu en fais quoi ? C’est pour mes roses."],
+    lendemain: [
+      "Hier j’ai semé. Aujourd’hui je regarde la terre, c’est passionnant.",
+      "Ta séance d’hier est bien plantée. On n’y touche pas.",
+    ],
+    ordinaire: [
+      "Ta séance a bien pris. Je m’y connais.",
+      "Ta séance {deQuand}, je l’ai dite aux tomates. Elles ont rougi.",
+      "Tu as fait ta séance. Moi j’ai de la terre jusqu’aux coudes, on est bien.",
+    ],
+    calme: [
+      "Pousse un peu ton nuage. Voilà, merci pour les salades.",
+      "Le rouge-gorge te regarde aussi. Il croit que tu as des miettes.",
+      "Tu ne dis rien, les radis non plus. J’aime cette compagnie.",
+    ],
+  },
+};
