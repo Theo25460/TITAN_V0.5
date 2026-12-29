@@ -39,7 +39,7 @@ afterAll(() => { queryClient.clear(); });
 
 test("first opening: the account's village, kept on the phone for the next one", async () => {
   await relire();
-  expect(vue()).toMatchObject({ statut: "pret", vue: { attend: 0, ecran: { pieces: 500, etapes: 1 } } });
+  expect(vue()).toMatchObject({ statut: "pret", vue: { attend: 0, ecran: { pieces: 500, etapes: 2 } } });
   data.oublierVillagePourLesEssais();
   mockOnline = false;
   await relire();

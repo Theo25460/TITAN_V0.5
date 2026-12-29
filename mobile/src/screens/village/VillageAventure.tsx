@@ -199,7 +199,7 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
     if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
     const suite = [t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
     return cadre(t("village.reparer.titre"), <>
-      {d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
+      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
       {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);

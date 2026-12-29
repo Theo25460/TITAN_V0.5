@@ -234,7 +234,7 @@ begin
   v_soon := greatest(p_day + (r ->> 'preavis')::integer, v_from + (r ->> 'souffle')::integer);
   if private.titan_village_monday(v_soon) = private.titan_village_monday(v_from) then v_soon := private.titan_village_monday(v_soon) + 7; end if;
   v_usual := case when v_next is not null then least(v_soon, v_from + 7) else v_soon end;
-  if v_next is not null then v_soon := greatest(v_soon, (a ->> 'finie')::date + (r ->> 'report')::integer); end if;
+  if v_next is not null then v_soon := greatest(v_soon, (a ->> 'finie')::date + (r ->> 'suite')::integer); end if;
   v_back := coalesce(v_soon < v_calm, false);
   if v_back then v_soon := v_calm; end if;
   return s || jsonb_build_object('attaque', a || jsonb_build_object('arrive', v_soon), 'progres', p || jsonb_build_object('suite', null,
@@ -493,6 +493,7 @@ declare
   v_level integer;
   v_rank integer;
   v_steps integer;
+  v_taken integer;
   v_price integer;
   v_done integer := 0;
   v_ok boolean;
@@ -549,14 +550,16 @@ begin
       v_ok := (select coalesce(sum(b.value::integer), 0) from jsonb_each_text(s -> 'batiments') b) >= (r -> 'niveauxAvant' ->> v_level)::integer;
     end if;
     if not v_ok then perform private.titan_village_refuse('TROP_TOT'); end if;
-    if private.titan_village_days(s) <= (s #>> '{progres,etapes}')::integer then perform private.titan_village_refuse('BOUGER'); end if;
-    v_rank := coalesce((s #>> array['progres', 'poses', v_id])::integer, 0) + 1;
     v_steps := jsonb_array_length(v_building -> 'etapes' -> v_level);
+    -- An active day gives two steps. A level built in one go takes both.
+    v_taken := case when v_steps = 1 then (r ->> 'parJour')::integer else 1 end;
+    if private.titan_village_days(s) * (r ->> 'parJour')::integer - (s #>> '{progres,etapes}')::integer < v_taken then perform private.titan_village_refuse('BOUGER'); end if;
+    v_rank := coalesce((s #>> array['progres', 'poses', v_id])::integer, 0) + 1;
     -- A repair left to finish is paid with the first step.
     v_price := (v_building -> 'etapes' -> v_level ->> (v_rank - 1))::integer + case when v_rank = 1 then private.titan_village_later(r, s, v_id) else 0 end
       + case when (s #> '{degats,choses}') ? v_id then private.titan_village_repair(r, s, v_id) else 0 end;
     if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
-    v_new := jsonb_build_object('jour', v_day, 'prix', v_price, 'avant', jsonb_build_object('poses', s #> '{progres,poses}', 'batiments', s -> 'batiments', 'rafistoles', s -> 'rafistoles', 'degats', s -> 'degats', 'malus', s -> 'malus'));
+    v_new := jsonb_build_object('jour', v_day, 'prix', v_price, 'etapes', v_taken, 'avant', jsonb_build_object('pose', s #> '{progres,pose}', 'poses', s #> '{progres,poses}', 'batiments', s -> 'batiments', 'rafistoles', s -> 'rafistoles', 'degats', s -> 'degats', 'malus', s -> 'malus'));
     if v_rank = 1 then
       s := s #- array['rafistoles', v_id];
       if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' = v_id then s := s || '{"malus":null}'; end if;
@@ -565,7 +568,7 @@ begin
       v_things := (s #> '{degats,choses}') - v_id;
       s := case when jsonb_array_length(v_things) > 0 then jsonb_set(s, '{degats,choses}', v_things) else s || '{"degats":null}' end;
     end if;
-    s := jsonb_set(s, '{progres,etapes}', to_jsonb((s #>> '{progres,etapes}')::integer + 1));
+    s := jsonb_set(s, '{progres}', (s -> 'progres') || jsonb_build_object('etapes', (s #>> '{progres,etapes}')::integer + v_taken, 'pose', v_day));
     if v_rank = v_steps then s := jsonb_set(s, array['batiments', v_id], to_jsonb(v_level + 1)) #- array['progres', 'poses', v_id];
     else s := jsonb_set(s, array['progres', 'poses', v_id], to_jsonb(v_rank));
     end if;
@@ -575,8 +578,8 @@ begin
   if v_verb = 'annuler' then
     if (s #>> '{dernier,jour}')::date is distinct from v_day then perform private.titan_village_refuse('TROP_TARD'); end if;
     v_new := s #> '{dernier,avant}';
-    s := jsonb_set(s, '{progres}', (s -> 'progres') || jsonb_build_object('poses', v_new -> 'poses', 'etapes', (s #>> '{progres,etapes}')::integer - 1))
-      || (v_new - 'poses') || jsonb_build_object('dernier', null, 'pieces', v_coins + (s #>> '{dernier,prix}')::integer);
+    s := jsonb_set(s, '{progres}', (s -> 'progres') || jsonb_build_object('pose', v_new -> 'pose', 'poses', v_new -> 'poses', 'etapes', (s #>> '{progres,etapes}')::integer - (s #>> '{dernier,etapes}')::integer))
+      || (v_new - 'pose' - 'poses') || jsonb_build_object('dernier', null, 'pieces', v_coins + (s #>> '{dernier,prix}')::integer);
     if private.titan_village_level(s, 'auberge') = 0 then s := s || '{"quete":null}'; end if;
     return jsonb_build_object('etat', s, 'evenements', '[{"type":"annuler"}]'::jsonb);
   end if;
@@ -943,7 +946,7 @@ grant execute on function public.titan_village_journal_v1(integer, integer), pub
 -- 8. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
 insert into private.village_rules (version, rules) values (1, $village${"version":1,
-"neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,100,160,300],"entraide":[1,1,1,1],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["arret","pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
+"neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,100,160,300],"entraide":[1,1,1,1],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["arret","pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"pose":null,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
 "gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":[],"poser":["piege"],"retirer":["piege"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"partir":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
 "fermes":["choisir","accueillir"],
 "elan":[0,6,10,12,13,14],
@@ -956,7 +959,7 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "primes":{"vague":10,"quete":60,"page":40},
 "expedition":{"jours":3,"partis":[0,1,1,2],"parPage":4,"max":24},
 "grands":["tour","remparts","auberge","forge","ecurie","infirmerie","renard","marche"],
-"batiments":[{"id":"tour","ouvre":null,"etapes":[[70],[190,190,190,180],[200,200,200,200,200,200,230]]},{"id":"remparts","ouvre":null,"etapes":[[110],[210,210,210,220],[240,240,240,240,240,240,210]]},{"id":"auberge","ouvre":null,"etapes":[[130],[200,200,200,210],[200,200,200,200,200,200,180]]},{"id":"forge","ouvre":{"habitant":"thais"},"etapes":[[160],[240,240,240,240],[240,240,240,240,240,240,250]]},{"id":"ecurie","ouvre":{"habitant":"tomaz"},"etapes":[[180],[230,230,230,220],[210,210,210,210,210,210,240]]},{"id":"infirmerie","ouvre":{"habitant":"solene"},"etapes":[[200],[220,220,220,210],[200,200,200,200,200,200,200]]},{"id":"renard","ouvre":{"batiment":"ecurie"},"etapes":[[230],[200,200,200,210],[190,190,190,190,190,190,200]]},{"id":"marche","ouvre":{"habitant":"cyprien"},"etapes":[[250],[240,240,240,220],[210,210,210,210,210,210,210]]},{"id":"four","ouvre":{"habitant":"basile"},"etapes":[[160,160]]},{"id":"moulin","ouvre":{"batiment":"four"},"etapes":[[210,210]]},{"id":"scene","ouvre":{"habitant":"maia"},"etapes":[[260,260]]}],
+"batiments":[{"id":"tour","ouvre":null,"etapes":[[70],[90,90,90,90,90,90,90,120],[100,100,100,100,100,100,100,100,100,100,100,100,100,130]]},{"id":"remparts","ouvre":null,"etapes":[[110],[110,110,110,110,110,110,110,80],[120,120,120,120,120,120,120,120,120,120,120,120,120,90]]},{"id":"auberge","ouvre":null,"etapes":[[130],[100,100,100,100,100,100,100,110],[100,100,100,100,100,100,100,100,100,100,100,100,100,80]]},{"id":"forge","ouvre":{"habitant":"thais"},"etapes":[[160],[120,120,120,120,120,120,120,120],[120,120,120,120,120,120,120,120,120,120,120,120,120,130]]},{"id":"ecurie","ouvre":{"habitant":"tomaz"},"etapes":[[180],[110,110,110,110,110,110,110,140],[110,110,110,110,110,110,110,110,110,110,110,110,110,70]]},{"id":"infirmerie","ouvre":{"habitant":"solene"},"etapes":[[200],[110,110,110,110,110,110,110,100],[100,100,100,100,100,100,100,100,100,100,100,100,100,100]]},{"id":"renard","ouvre":{"batiment":"ecurie"},"etapes":[[230],[100,100,100,100,100,100,100,110],[100,100,100,100,100,100,100,100,100,100,100,100,100,40]]},{"id":"marche","ouvre":{"habitant":"cyprien"},"etapes":[[250],[120,120,120,120,120,120,120,100],[110,110,110,110,110,110,110,110,110,110,110,110,110,40]]},{"id":"four","ouvre":{"habitant":"basile"},"etapes":[[80,80,80,80]]},{"id":"moulin","ouvre":{"batiment":"four"},"etapes":[[110,110,110,90]]},{"id":"scene","ouvre":{"habitant":"maia"},"etapes":[[130,130,130,130]]}],
 "niveauxAvant":[0,2,8],
 "premiere":4,
 "preavis":2,
@@ -964,6 +967,8 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "absence":7,
 "repit":2,
 "sansPieces":5,
+"parJour":2,
+"suite":5,
 "report":3,
 "long":14,
 "reportLong":7,

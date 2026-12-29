@@ -85,6 +85,7 @@ export function agir(etat, action) {
     default:
   }
   const r = faire(etat, action, { jour });
+  for (const e of r.evenements) if (e.type === "batir") delete e.phase; // un mot français : l'écran le tire de prochain(), dans sa langue
   // Une vague se regarde aussi en se mettant au repos, quand les ombres sont déjà là.
   if (!verse(etat)) for (const e of r.evenements) if (e.type === "regarder") { r.etat.pieces -= e.n; e.n = 0; }
   return r;

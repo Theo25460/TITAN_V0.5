@@ -12,6 +12,7 @@ import type { MessageKey } from "../../i18n/messages";
    i18n-dynamic: "village.piege." — the three traps
    i18n-dynamic: "village.vague." — what the wave will do (core/web/village-liste.js, presage)
    i18n-dynamic: "village.repos." — what is said when the village is back (core/web/village-liste.js, retour)
+   i18n-dynamic: "village.bati.phase." — foundations, walls, roof (core/web/village-liste.js, phase)
    i18n-dynamic: "village.malus." — what holds for a while */
 const calcule = (cle: string, v?: Record<string, string | number>) => t(cle as MessageKey, v as { count: number });
 export const nomDe = (id: string) => calcule(`village.nom.${id}`);
@@ -34,12 +35,14 @@ export const liste = (ids: string[]) => ids.map((id) => dedans(nomDe(id))).join(
 export const pieges = (ids: string[]) => ids.map((id) => dedans(piege(id))).join(", ");
 export const jourDit = (j: string) => formatDate(`${j}T12:00:00`, { weekday: "long", day: "numeric", month: "long" });
 
+/** « Les murs, étape 3 sur 8 ». */
+const etape = (b: { phase?: number; etape?: number; sur?: number }) => t("village.bati.etape", { phase: calcule(`village.bati.phase.${b.phase}`), n: b.etape!, de: b.sur! });
 export function detailBatiment(b: VillageBatiment): string {
   if (!b.vers) return t("village.bati.fini");
   if (b.non === "PIECES") return t("village.bati.manque", { count: b.manque });
   if (b.non === "BOUGER") return t("village.bati.bouger");
   if (b.attend) return b.attend.habitant ? t("village.bati.habitant") : b.attend.batiment ? t("village.bati.apres", { nom: nomDe(b.attend.batiment) }) : t("village.bati.niveaux", { count: b.attend.niveaux ?? 0 });
-  return b.sur > 1 && b.etape > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : b.niveau ? t("village.bati.niveau", { n: b.niveau }) : sert(b.id);
+  return b.sur > 1 && b.etape > 1 ? etape(b) : b.niveau ? t("village.bati.niveau", { n: b.niveau }) : sert(b.id);
 }
 
 /** What the sheet of a building says, on the screen as in the game. bouton: the only one that spends, or null. */
@@ -47,7 +50,7 @@ export function ficheDe(b: VillageBatiment) {
   const petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
   return {
     titre: nomDe(b.id), dit: effet(b.id, b.vers ?? b.niveau), prix: b.vers && !b.attend ? b.prix : 0,
-    ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(", "),
+    ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : t("village.bati.fini")].filter(Boolean).join(". "),
     bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : detailBatiment(b),
     alerte: b.fragile ? t("village.bati.fragile") : "",
   };
@@ -63,7 +66,7 @@ export type Vers = { action: { v: string; id?: string } } | { feuille: "batir" }
 /** The one thing to do now: its title, a sentence, its button. The game shows the same words. */
 export function geste({ geste: g, etapes, attaque }: VillageEcran): { titre: string; phrase: string; bouton: string; vers: Vers } {
   switch (g.genre) {
-    case "batir": return { titre: nomDe(g.id!), phrase: g.sur! > 1 ? t("village.bati.etape", { n: g.etape!, de: g.sur! }) : sert(g.id!), bouton: construire(g.id!, g.verbe!, g.prix!), vers: { action: { v: "batir", id: g.id! } } };
+    case "batir": return { titre: nomDe(g.id!), phrase: g.sur! > 1 ? etape(g) : sert(g.id!), bouton: construire(g.id!, g.verbe!, g.prix!), vers: { action: { v: "batir", id: g.id! } } };
     case "choisir": return { titre: t("village.geste.choisir"), phrase: t("village.geste.choisirPhrase", { count: etapes }), bouton: t("village.geste.choisirBouton"), vers: { feuille: "batir" } };
     case "defendre": return { titre: t(attaque?.grande ? "village.geste.defendreGrande" : "village.geste.defendre"), phrase: t("village.geste.defendrePhrase"), bouton: t("village.geste.defendreBouton"), vers: { action: { v: "regarder" } } };
     case "reprendre": return { titre: t("village.geste.reprendre"), phrase: t("village.geste.reprendrePhrase"), bouton: t("village.geste.reprendreBouton"), vers: { action: { v: "reprendre" } } };

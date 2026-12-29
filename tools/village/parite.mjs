@@ -30,11 +30,12 @@ function geste(s, de, p) {
   const pris = (l) => l[Math.floor(de() * l.length)], jour = s.jour, n = de();
   if (n > 0.995) return pris(BETISES);
   if (n > p.soin) return pris([{ v: "batir", id: pris(Object.keys(V.BATIMENTS)) }, { v: "annuler" }, { v: "regarder" }, { v: "poser", piege: pris(PIEGES) }, { v: "retirer", piege: pris(PIEGES) }, { v: "reparer" }, { v: "reparer", id: pris(["cloture", "tour", "auberge", "remparts"]) }, { v: "laisser" }, { v: "finir", id: pris(Object.keys(V.BATIMENTS)) },
-    { v: "vivre", id: pris(MOMENTS).id }, { v: "accepter" }, { v: "refuser" }, { v: "acheter", style: pris(STYLES) }, { v: "rendre", style: pris([...Object.keys(s.styles), ...s.rendus, pris(STYLES)]) }, { v: "lever" }, { v: "pactiser" }, { v: s.pause ? "reprendre" : "pause" }, { v: "reprendre" }, pris(BETISES)]);
+    { v: "vivre", id: pris(MOMENTS).id }, { v: "accepter" }, { v: "refuser" }, { v: "partir" }, { v: "acheter", style: pris(STYLES) }, { v: "rendre", style: pris([...Object.keys(s.styles), ...s.rendus, pris(STYLES)]) }, { v: "lever" }, { v: "pactiser" }, { v: s.pause ? "reprendre" : "pause" }, { v: "reprendre" }, pris(BETISES)]);
   // Au repos, on revient au bout d'un jour, d'une semaine ou de trois, et l'on dépense parfois ce qu'on a.
   if (s.pause) return de() < p.repos ? { v: "reprendre" } : de() < 0.2 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : de() < 0.1 ? { v: "reparer" } : null;
-  if (s.attaque.arrive && s.attaque.arrive <= jour) return de() < 0.03 ? { v: "pause" } : { v: "regarder" };
+  if (s.attaque.arrive && s.attaque.arrive <= jour) { const r = de(); return r < 0.03 ? { v: "pause" } : r < 0.08 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : { v: "regarder" }; }
   if (s.attaque.arrive && V.prevision(s).passent && s.progres.pieges.length < 3 && de() < p.defend) return { v: "poser", piege: pris(PIEGES) };
+  if (s.progres.pieges.length === V.PIEGES_MAX && de() < 0.2) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length && de() < 0.05) return { v: "retirer", piege: pris(s.progres.pieges) };
   if (s.attaque.arrive && de() < 0.04) return { v: "pause" };
   if (s.degats && !p.avare) { const r = de(); if (r < 0.6) return { v: "reparer" }; if (r < 0.75) return { v: "reparer", id: pris(s.degats.choses) }; if (r < 0.9) return { v: "laisser" }; }
@@ -47,6 +48,8 @@ function geste(s, de, p) {
   if (finir.length && de() < 0.3) return { v: "finir", id: pris(finir) };
   const bons = V.choix(s).filter((id) => !V.empeche(s, id, jour));
   if (bons.length && de() < 0.85) return { v: "batir", id: pris(bons) };
+  const finis = Object.keys(V.BATIMENTS).filter((id) => !V.prochain(s, id));
+  if (finis.length && de() < 0.05) return { v: "batir", id: pris(finis) };
   if (de() < 0.08) return { v: "pactiser" };
   if (s.pieces > 500 && de() < 0.2) return { v: "acheter", style: pris([...V.etal(V.lundi(jour), s.batiments.marche || 0), "couleur-" + (1 + Math.floor(de() * 12))]) };
   return de() < 0.03 ? pris([{ v: "annuler" }, { v: "pause" }, { v: "lever" }]) : null;

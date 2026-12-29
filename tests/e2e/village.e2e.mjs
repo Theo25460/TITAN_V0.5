@@ -116,7 +116,7 @@ test("messages hostiles : une autre fenêtre, un autre cadre ou une forme inconn
   await jeu.evaluate((bon) => {
     const envoyer = (m) => parent.postMessage(m, "*");
     for (const m of [null, 3, "geste", [], { ...bon, titan: "autre" }, { ...bon, version: 2 }, { ...bon, type: "constructor" }, { ...bon, type: "__proto__" }, { ...bon, compte: "x" }, { ...bon, n: -1 }, { ...bon, n: "1" }, { ...bon, action: { v: "batir", id: "tour", prix: 0 } },
-      { ...bon, action: { v: "batir", id: "<img src=x onerror=alert(1)>" } }, { ...bon, action: { v: "regarder", defenses: ["eau", "eau", "eau"] } }, { ...bon, type: "ouvrir", action: undefined, n: undefined, quoi: "https://example.com" }]) envoyer(m);
+      { ...bon, action: { v: "batir", id: "<img src=x onerror=alert(1)>" } }, { ...bon, action: { v: "poser", piege: ["lanternes"] } }, { ...bon, type: "ouvrir", action: undefined, n: undefined, quoi: "https://example.com" }]) envoyer(m);
     envoyer({ titan: bon.titan, version: 1, type: "ouvrir", quoi: "javascript:alert(1)" });
     envoyer({ titan: bon.titan, version: 1, type: "vu", change: { id: "x" } });
   }, bon);
@@ -166,7 +166,7 @@ test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", asy
   await page.keyboard.press("Enter");
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').focus();
   await page.keyboard.press("Enter");
-  await feuille(page).getByText("Elle laisse deux défenses possibles sur quatre.").waitFor();
+  await feuille(page).getByText("Sa lumière arrête 4 ombres.").waitFor();
   assert.equal(await compte(page), "500 pièces");
   await feuille(page).locator('[data-vi="batir"]').focus();
   await page.keyboard.press("Enter");
@@ -181,10 +181,10 @@ test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", asy
 });
 
 test("réparer : la ligne montre ce qu'il restera, seul le bouton paie", async (t) => {
-  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 300, gestes: [[0, { v: "batir", id: "tour" }]], fin: (s, { jour, V }) => ({ ...s, pieces: 300, attaque: { ...s.attaque, faites: 1, arrive: null }, degats: { choses: ["tour"], semaine: V.lundi(jour), reste: 1, ferme: true } }) });
+  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 300, gestes: [[0, { v: "batir", id: "tour" }]], fin: (s, { jour, V }) => ({ ...s, pieces: 300, attaque: { ...s.attaque, faites: 1, arrive: null }, degats: { choses: ["tour"], semaine: V.lundi(jour), reste: 1, ferme: false } }) });
   const f = await village(t, { liste: true, depart }), { page } = f, prix = depart.V.note(depart.etat);
-  await page.locator('.vi-geste[data-geste="reparer"]').getByRole("button").click();
-  await feuille(page).getByText("C’est gratuit. En échange, pas de construction jusqu’à la prochaine semaine où tu bouges.").waitFor();
+  await page.locator('[data-rang="reparer"]').click();
+  await feuille(page).getByText("C’est gratuit. Une réparation par semaine où tu bouges.").waitFor();
   await feuille(page).locator('[data-vi="payer"][data-id="reparer.tour"]').click();
   await feuille(page).getByText(`Il te restera ${300 - prix} pièces.`).waitFor();
   assert.deepEqual(await gestes(f, 0), []);
@@ -208,16 +208,55 @@ test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du r
   await debout(f.page);
 });
 
-test("une bête grise est là : on choisit sa défense dans la liste", async (t) => {
-  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 300, gestes: [[0, { v: "batir", id: "tour" }]], fin: (s, { jour }) => ({ ...s, attaque: { ...s.attaque, arrive: jour }, progres: { ...s.progres, dit: jour } }) });
-  const f = await village(t, { liste: true, depart });
-  await f.page.locator('.vi-geste[data-geste="defendre"]').getByRole("button").click();
-  const faible = depart.V.approche(depart.etat).faible, choix = feuille(f.page).locator(".vi-defenses [data-id]");
-  assert.equal(await choix.count(), 4);
-  await feuille(f.page).locator(`[data-id="${faible}"]`).click();
-  await refermee(f.page);
-  await f.page.locator(".toast").getByText(/^Elle est repartie\./).waitFor();
-  assert.deepEqual(await gestes(f, 1), [{ v: "regarder", defenses: [faible] }]);
+/** Une vague trop forte pour ce village, dans tant de jours. */
+const vagueDans = (n) => partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (s, { jour, V }) => ({ ...s, pieces: 300, degats: null, malus: null, batiments: { auberge: 2, forge: 1, marche: 1 }, attaque: { ...s.attaque, faites: 5, finie: V.plus(jour, -6), arrive: V.plus(jour, n) }, progres: { ...s.progres, dit: jour, pieges: [], poses: {} } }) });
+
+test("une vague trop forte est annoncée : un piège se paie en deux touches, et se rend à son prix", async (t) => {
+  const depart = await vagueDans(2), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, a = depart.V.prevision(depart.etat);
+  assert.ok(a.passent > 0 && a.choses.length > 0);
+  await page.locator('[data-rang="vague"]').click();
+  await feuille(page).getByText(`Trop forte : ${a.choses.length} chose`).waitFor();
+  assert.ok(plat(await feuille(page).innerText()).includes(`Réparer coûtera ${a.cout} pièces.`));
+  await axe(page, "village, la vague annoncée");
+  await feuille(page).locator('[data-id="poser.lanternes"]').click();
+  await feuille(page).getByText("Il te restera 250 pièces.").waitFor();
+  assert.deepEqual(await gestes(f, 0), []);
+  await feuille(page).getByRole("button", { name: "Payer 50 pièces" }).click();
+  await refermee(page);
+  await page.locator(".toast").getByText("Des lanternes, c’est posé.").waitFor();
+  assert.equal(await compte(page), "250 pièces");
+  await page.locator('[data-rang="vague"]').click();
+  await feuille(page).getByRole("button", { name: /^Reprendre : des lanternes/ }).click();
+  await refermee(page);
+  assert.equal(await compte(page), "300 pièces");
+  assert.deepEqual(await gestes(f, 2), [{ v: "poser", piege: "lanternes" }, { v: "retirer", piege: "lanternes" }]);
+});
+
+test("les ombres sont là : un seul bouton, et ce qu'elles font est ce qui était prévu", async (t) => {
+  const depart = await vagueDans(0), f = await village(t, { liste: true, depart }), { page } = f, a = depart.V.prevision(depart.etat);
+  await page.locator('.vi-geste[data-geste="defendre"]').getByRole("button").click();
+  await page.locator(".toast").getByText(/^Les ombres sont reparties\.\sÀ réparer\s: /).waitFor();
+  assert.deepEqual(await gestes(f, 1), [{ v: "regarder" }]);
+  assert.deepEqual((await f.serveur()).etat.degats.choses, a.choses);
+});
+
+test("le village se repose : aucune vague montrée, on bâtit quand même, et revenir le jour même ne change rien", async (t) => {
+  const f = await village(t, { liste: true, depart: await vagueDans(2) }), { page } = f;
+  await page.locator('[data-rang="autres"]').click();
+  await feuille(page).getByText("Ni ombre ni pièce, pendant cinq jours au moins.").waitFor();
+  await feuille(page).locator('[data-vi="pause"]').click();
+  await refermee(page);
+  await page.locator('.vi-geste[data-geste="reprendre"]').waitFor();
+  assert.equal(await page.locator('[data-rang="vague"]').count(), 0);
+  await page.locator('[data-rang="batir"]').click();
+  await feuille(page).locator('[data-id="tour"]').click();
+  await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
+  await refermee(page);
+  assert.equal(await compte(page), "230 pièces");
+  await page.locator('.vi-geste[data-geste="reprendre"]').getByRole("button").click();
+  await page.locator(".toast").getByText("Le village reprend. Rien n’a changé.").waitFor();
+  await page.locator('[data-rang="vague"]').waitFor();
+  assert.deepEqual((await gestes(f, 3)).map((g) => g.v), ["pause", "batir", "reprendre"]);
 });
 
 test("hors ligne : le geste s'affiche et attend ; refusé plus tard, une phrase le dit et les pièces reviennent", async (t) => {

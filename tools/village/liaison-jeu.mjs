@@ -133,7 +133,7 @@ export function brancher({ paquet, lancer }) {
     p.pieces = x.pieces;
     i.compter(x.pieces);
     if (gain > 0) { i.bourse.classList.remove("saute"); void i.bourse.offsetWidth; i.bourse.classList.add("saute"); p.sons.jouer("piece", { g: 1 }); }
-    i.seance.innerHTML = `${html(bouton)}<small>${html(phrase)}</small>`;
+    i.seance.innerHTML = `${html(bouton)} <small>${html(phrase)}</small>`;
     i.seance.dataset.geste = x.geste.genre;
     arrives().forEach(arriver);
     for (const id of SITES) {

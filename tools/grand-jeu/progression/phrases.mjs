@@ -11,13 +11,15 @@ import { HABITANTS } from "./habitants.mjs";
 export const NOMS = Object.freeze({ ...HUIT, four: "le four", moulin: "le moulin", scene: "la petite scène" });
 const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), grand = (t) => t[0].toUpperCase() + t.slice(1), pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`;
 
-/** « Tu as bougé : une étape à poser. » Rien à dire quand il n'y en a pas. */
+/** « Tu as bougé : 2 étapes à poser. » Rien à dire quand il n'y en a pas. */
 export const enMain = (s) => { const n = etapesEnMain(s); return n ? `Tu as bougé : ${n > 1 ? `${n} étapes` : "une étape"} à poser.` : ""; };
 /** Le prix de la prochaine étape, avant l'appui. */
 export function etape(s, id) {
   const p = prochain(s, id);
-  return p && `${grand(NOMS[id])}, niveau ${p.niveau} : ${p.sur > 1 ? `étape ${p.etape} sur ${p.sur}, ` : ""}${pieces(p.prix)}.`;
+  return p && `${grand(NOMS[id])}, niveau ${p.niveau} : ${p.sur > 1 ? `${p.phase}, étape ${p.etape} sur ${p.sur}, ` : "les 2 étapes du jour, "}${pieces(p.prix)}.`;
 }
+/** Quand `chantierDabord` le dit, à la place de « tout réparer ». */
+export const etapeDabord = () => "Une étape d’abord ? Les habitants réparent gratuitement pendant ce temps.";
 /** Pourquoi l'étape attend, ou "" si elle peut se poser. Jamais un reproche. */
 export function attend(s, id, jour) {
   const non = empeche(s, id, jour), o = OUVRE[id];

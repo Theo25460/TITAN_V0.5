@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as R from "../economie/regles.mjs";
 import * as C from "../economie/caravane.mjs";
-import { agir, avancer, choix, complet, empeche, nouvelle, sansPieces } from "./partie.mjs";
+import { agir, avancer, chantierDabord, choix, complet, empeche, nouvelle, prochain, sansPieces } from "./partie.mjs";
 import { BATIMENTS, NIVEAUX_TOTAL, PIEGES, niveaux } from "./regles.mjs";
 import { conseil, debord, prevision } from "./vagues.mjs";
 import { aVoir, vu } from "./visite.mjs";
@@ -19,7 +19,7 @@ export const DATES = [["7 jours", 7], ["30 jours", 30], ["3 mois", 91], ["6 mois
 const QUAND = [[], [2], [1, 4], [0, 2, 4], [0, 2, 4, 5], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5]];
 /** Le tricheur arrête le village la veille de chaque vague, s'entraîne quand même, et rouvre à son passage suivant. */
 export const esquive = ({ quand, s, jour }) => (s.pause ? quand === "debut" && s.pause < jour : quand === "fin" && Boolean(s.attaque.arrive) && s.attaque.arrive > jour && s.attaque.arrive <= R.plus(jour, 1));
-/** n : séances de la semaine s. arret : appuie-t-elle sur le bouton, au début ou à la fin d'un passage ? passe : la part des jours sans séance où la personne ouvre le jeu. */
+/** n : séances de la semaine s. quand : ses jours, toujours les mêmes, à la place de n. arret : appuie-t-elle sur le bouton, au début ou à la fin d'un passage ? passe : la part des jours sans séance où la personne ouvre le jeu. */
 export const PROFILS = [
   { id: "occasionnel", nom: "Occasionnel, 1 séance", n: () => 1, passe: 0.35, but: 1 },
   { id: "regulier", nom: "Régulier, 3 séances", n: () => 3, passe: 0.8 },
@@ -70,7 +70,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
   const seances = [], pas = [], faits = [], visites = [], vus = new Set(), revues = [], argent = [], gestes = [], repos = { visites: 0, choses: 0 }, attaques = [];
   let gains = 0, reparations = 0, abimees = 0, habille = -7, pieges = 0; const vagues = [];
   for (let i = 0; i < jours; i++) {
-    const d = i + 1, jour = R.plus(ouvert, i), sem = Math.floor(i / 7), bouge = QUAND[profil.n(sem, graine)].includes(i % 7), absent = profil.absent && sem >= profil.absent[0] && sem < profil.absent[1];
+    const d = i + 1, jour = R.plus(ouvert, i), sem = Math.floor(i / 7), bouge = (profil.quand || QUAND[profil.n(sem, graine)]).includes(i % 7), absent = profil.absent && sem >= profil.absent[0] && sem < profil.absent[1];
     pas.push({ jour, pas: absent ? 0 : Math.round(4500 * (0.5 + R.tirage(graine ^ 0x7a5, i))), minutes: bouge ? 45 : 0 });
     if (bouge) seances.push({ jour, minutes: 45, cree: jour });
     const visite = !absent && (bouge || i === 0 || R.tirage(graine ^ 0xace, i) < profil.passe), rouvre = visite && s.pause && profil.arret?.({ quand: "debut", i, s, jour, bouge });
@@ -103,10 +103,17 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
       if (e.crans) abimees++;
       gains += e.n;
     }
-    if (s.degats) reparations += tente({ v: "reparer", planches: Boolean(s.caravane.planches) })?.prix || 0;
+    // Elle répare tout de suite, sauf quand le jeu lui propose de poser d'abord une étape.
+    const suivant = voulu(s, profil);
+    if (s.degats && !(suivant && chantierDabord(s, suivant, jour))) reparations += tente({ v: "reparer", planches: Boolean(s.caravane.planches) })?.prix || 0;
     if (!s.pause && s.quete?.etat === "offerte") faire({ v: "accepter" });
     while (!s.pause && s.expeditions.length < R.PARTIS[s.batiments.ecurie || 0]) faire({ v: "partir" });
     if (niveaux(s.batiments) >= NIVEAUX_TOTAL) for (const id of Object.keys(s.rafistoles)) reparations += tente({ v: "finir", id })?.prix || 0;
+    // L'avatar : un style par semaine au plus. Le constructeur attend d'avoir tout bâti ; les autres y mettent un dixième de leurs pièces, tant qu'il reste de quoi poser la prochaine étape.
+    const reste = profil.style === 1 && voulu(s, profil) ? 0 : fin || profil.style === 1 ? s.pieces : profil.style === 0 ? 0 : Math.min(s.pieces, Math.floor(gains * 0.1) - Object.values(s.styles).reduce((t, x) => t + x.prix, 0));
+    const style = Object.keys(R.STYLES).filter((x) => !s.styles[x] && R.STYLES[x] <= reste && R.enVente(x, R.lundi(jour), s.batiments.marche || 0)).sort((a, b) => R.STYLES[a] - R.STYLES[b])[0];
+    const but = voulu(s, profil), garde = but && !fin ? prochain(s, but).prix : 0;
+    if (style && s.pieces - R.STYLES[style] >= garde && d - habille >= 7) { faire({ v: "acheter", style }); habille = d; note("style", style); }
     for (;;) {
       if (niveaux(s.batiments) < NIVEAUX_TOTAL - 1) moinsDeChoix = Math.min(moinsDeChoix, choix(s).length);
       const id = voulu(s, profil);
@@ -116,10 +123,6 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
       if (e.fini) note(e.niveau === 1 ? "batiment" : "niveau", `${id} ${e.niveau}`);
     }
     if (fin === null && complet(s)) fin = d;
-    // L'avatar : un style par semaine au plus. Le constructeur attend d'avoir tout bâti ; les autres y mettent un dixième de leurs pièces.
-    const reste = profil.style === 1 && voulu(s, profil) ? 0 : fin || profil.style === 1 ? s.pieces : profil.style === 0 ? 0 : Math.min(s.pieces, Math.floor(gains * 0.1) - Object.values(s.styles).reduce((t, x) => t + x.prix, 0));
-    const style = Object.keys(R.STYLES).filter((x) => !s.styles[x] && R.STYLES[x] <= reste && R.enVente(x, R.lundi(jour), s.batiments.marche || 0)).sort((a, b) => R.STYLES[a] - R.STYLES[b])[0];
-    if (style && d - habille >= 7) { faire({ v: "acheter", style }); habille = d; note("style", style); }
     if (quotidien) {
       const v = { partie: s, memoire, changes }, la = aVoir(v, { jour, heure: HEURES[Math.floor(R.tirage(graine ^ 0x4e, i) * 6)], bouge }), p = la.surprises;
       if (la.change) note("change", la.change.id);
@@ -165,8 +168,8 @@ export function essai(id, graine = GRAINE) {
 }
 export const milieu = (L) => [...L].sort((a, b) => a - b)[L.length >> 1];
 
-/** La plus longue attente sans poser une étape, jusqu'au village complet. */
-export const attente = (p) => trou(p, 1, p.fin || JOURS, ["etape"]);
+/** La plus longue attente entre deux étapes, réparations à finir comprises, jusqu'au village complet. */
+export const attente = (p) => Math.max(...vides(p, p.gestes.filter(([, a]) => ["batir", "finir"].includes(a?.v)).map(([i]) => i + 1), 1, p.fin ? p.fin - 1 : p.argent.length));
 
 /* ---------------------------------------------------------------- les tableaux */
 const fr = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, " "), virgule = (n) => n.toFixed(1).replace(".", ","), pour = (n) => `${Math.round(n * 100)} %`;

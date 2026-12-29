@@ -25,7 +25,7 @@
   function batiment(s, id, jour) {
     const { prochain, ouvert, empeche, debord, OUVRE, NIVEAUX_AVANT, niveaux } = V(), p = prochain(s, id), non = empeche(s, id, jour), niveau = s.batiments[id] || 0;
     const attend = !p || ouvert(s, id) ? null : niveau ? { niveaux: NIVEAUX_AVANT[niveau] - niveaux(s.batiments) } : OUVRE[id];
-    return { id, niveau, vers: p?.niveau || null, etape: p?.etape || 0, sur: p?.sur || 0, prix: p?.prix || 0, manque: Math.max(0, (p?.prix || 0) - s.pieces), commence: Boolean(s.progres.poses[id]), non, attend,
+    return { id, niveau, vers: p?.niveau || null, etape: p?.etape || 0, sur: p?.sur || 0, phase: p?.phase ? V().PHASES.indexOf(p.phase) + 1 : 0, prix: p?.prix || 0, manque: Math.max(0, (p?.prix || 0) - s.pieces), commence: Boolean(s.progres.poses[id]), non, attend,
       // Un village plus grand attire plus d'ombres : le dire avant l'étape qui fait passer la première.
       fragile: Boolean(p) && p.etape === p.sur && !["tour", "remparts"].includes(id) && !debord(s) && debord(s, id) > 0 };
   }
@@ -34,7 +34,7 @@
     if (s.pause) return { genre: "reprendre" };
     if (s.attaque.arrive && s.attaque.arrive <= jour) return { genre: "defendre" };
     const poses = batiments.filter((b) => !b.non), suite = poses.find((b) => b.commence) || (poses.length === 1 ? poses[0] : null);
-    if (suite) return { genre: "batir", id: suite.id, prix: suite.prix, etape: suite.etape, sur: suite.sur, verbe: verbe(suite) };
+    if (suite) return { genre: "batir", id: suite.id, prix: suite.prix, etape: suite.etape, sur: suite.sur, phase: suite.phase, verbe: verbe(suite) };
     if (poses.length) return { genre: "choisir" };
     // Une étape en main, et pas assez de pièces : on dit ce qui manque au chantier commencé, sinon au moins cher.
     const cher = batiments.filter((b) => b.non === "PIECES").sort((a, b) => Number(b.commence) - Number(a.commence) || a.manque - b.manque)[0];
@@ -59,6 +59,8 @@
       laisse: Boolean(s.degats.laisse), total: v.note(s),
       // Laisser faire est gratuit ; finir plus tard se paie une fois par bâtiment, avant son niveau suivant.
       plusTard: s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== v.CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + v.prixPlusTard(id, s.batiments, v.DETTE, s.tarif), 0),
+      // Deux semaines sans étape, et tout réparer empêcherait la suivante : proposer le chantier d'abord. La personne choisit.
+      dabord: (batiments.some((b) => b.commence) ? batiments.filter((b) => b.commence) : batiments).find((b) => b.non === null && v.chantierDabord(s, b.id, jour))?.id || null,
       choses: s.degats.choses.map((id) => { const prix = v.prixReparation(id, s.batiments, s.tarif); return { id, prix, manque: Math.max(0, prix - s.pieces) }; }),
     };
     return {

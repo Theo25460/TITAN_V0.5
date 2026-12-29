@@ -9,7 +9,7 @@
   "use strict";
   const SIGNE = "titan-village", VERSION = 1;
   /** Ce que le jeu peut faire ouvrir à la page : ses feuilles, ou l'écran d'une séance. Jamais une adresse. */
-  const QUOI = Object.freeze(["seance", "batir", "defendre", "reparer", "gens", "quete", "autres", "liste"]);
+  const QUOI = Object.freeze(["seance", "batir", "vague", "reparer", "gens", "quete", "autres", "liste"]);
   const NOM = /^[a-z][a-z0-9-]{0,47}$/, DITE = /^[a-z0-9/-]{1,80}$/, N_MAX = 1e9;
 
   const objet = (x) => Boolean(x) && typeof x === "object" && !Array.isArray(x) && [Object.prototype, null].includes(Object.getPrototypeOf(x));
@@ -17,11 +17,11 @@
   const nom = (x) => typeof x === "string" && NOM.test(x);
   const noms = (x, max) => Array.isArray(x) && x.length <= max && x.every(nom);
 
-  /** Un geste a un verbe, et au plus un identifiant, un style ou des défenses. Le sens, lui, est jugé par les règles. */
+  /** Un geste a un verbe, et au plus un identifiant, un style ou un piège. Le sens, lui, est jugé par les règles. */
   function geste(a) {
-    if (!objet(a) || !cles(a, ["v", "id", "style", "defenses"]) || !nom(a.v)) return null;
-    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("defenses" in a && !noms(a.defenses, 2))) return null;
-    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("defenses" in a && { defenses: [...a.defenses] }) };
+    if (!objet(a) || !cles(a, ["v", "id", "style", "piege"]) || !nom(a.v)) return null;
+    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("piege" in a && !nom(a.piege))) return null;
+    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("piege" in a && { piege: a.piege }) };
   }
   const CORPS = {
     pret: () => ({}),

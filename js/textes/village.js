@@ -95,7 +95,12 @@
     },
     bati: {
       niveau: "Niveau {n}",
-      etape: "Étape {n} sur {de}",
+      phase: {
+        "1": "Les fondations",
+        "2": "Les murs",
+        "3": "Le toit"
+      },
+      etape: "{phase}, étape {n} sur {de}",
       fini: "Terminé",
       manque: {
         un: "Il manque {n} pièce",
@@ -135,8 +140,8 @@
       },
       choisir: "Que construire ?",
       choisirPhrase: {
-        un: "Tu peux construire aujourd’hui.",
-        plusieurs: "Tu peux construire {n} fois."
+        un: "Tu as {n} étape à poser.",
+        plusieurs: "Tu as {n} étapes à poser."
       },
       choisirBouton: "Choisir",
       manque: "Bientôt : {nom}",
@@ -227,6 +232,8 @@
     },
     reparer: {
       titre: "Réparer",
+      dabord: "Une étape d’abord ?",
+      dabordDetail: "Les habitants réparent gratuitement pendant ce temps.",
       tout: "Tout réparer",
       laisser: "Laisser faire les habitants",
       ouvert: "C’est gratuit. Une réparation par semaine où tu bouges.",

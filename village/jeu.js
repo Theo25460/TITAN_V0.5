@@ -16231,13 +16231,13 @@ function brancher({ paquet, lancer }) {
     const P = partie_mjs_1.Partie.prototype, I = interface_mjs_1.Interface.prototype, avant = { commencer: P.commencer, voir: P.voir, construire: P.construire, annoncer: I.annoncer, apres: P.apres, montrer: P.montrer, aller: camera_mjs_1.Vue.prototype.aller };
     const geste = (action) => dire("geste", { n: ++n, action });
     function presser() {
-        const g = S.ecran.geste, quoi = { choisir: "batir", defendre: "defendre", reparer: "reparer", seance: "seance" }[g.genre];
+        const g = S.ecran.geste, quoi = { choisir: "batir", seance: "seance" }[g.genre];
         J.p.sons.ouvrir();
         J.i.cacherDoigt();
         if (quoi)
             dire("ouvrir", { quoi });
         else
-            geste(g.genre === "batir" ? { v: "batir", id: g.id } : { v: g.genre });
+            geste(g.genre === "batir" ? { v: "batir", id: g.id } : { v: g.genre === "defendre" ? "regarder" : g.genre });
     }
     camera_mjs_1.Vue.prototype.aller = function (b, duree, fin) { return avant.aller.call(this, b, S.calme ? 0.01 : duree, fin); };
     Object.assign(P, {
@@ -16346,7 +16346,7 @@ function brancher({ paquet, lancer }) {
             i.bourse.classList.add("saute");
             p.sons.jouer("piece", { g: 1 });
         }
-        i.seance.innerHTML = `${html(bouton)}<small>${html(phrase)}</small>`;
+        i.seance.innerHTML = `${html(bouton)} <small>${html(phrase)}</small>`;
         i.seance.dataset.geste = x.geste.genre;
         arrives().forEach(arriver);
         for (const id of SITES) {

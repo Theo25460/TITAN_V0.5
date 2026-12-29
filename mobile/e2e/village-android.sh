@@ -16,7 +16,7 @@ adb shell am force-stop "$APP"
 open_place aventure/contenu/0; sleep 8; before="$(memory)"; pages_before="$(pages)"
 open_place aventure/village; wait_for 'text="debout' 60; wait_for "Poser l’étape"; photo village; during="$(memory)"; pages_during="$(pages)"
 # A touch in the game reaches the application through the filter.
-read -r x y < <(grep -oE '"Poser l’étape"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
+read -r x y < <(grep -oE '"Poser l’étape[^"]*"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
 [ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
 adb shell input tap "$x" "$y"
 wait_for 'text="ouvrir\|text="[a-z]*batir\|text="tour\|text="auberge'

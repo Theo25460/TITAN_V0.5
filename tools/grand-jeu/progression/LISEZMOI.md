@@ -40,7 +40,8 @@ v = { ...v, partie: agir(v.partie, { v: "batir", id: "tour" }, { jour }).etat };
 ## Bâtir
 
 - `choix(s)` : les bâtiments ouverts. `prochain(s, id)` : `{ niveau, etape, sur, prix }`. `empeche(s, id, jour)` : un code, ou `null` si on peut.
-- `s.progres.poses[id]` : étapes déjà posées. La hauteur du chantier est `poses / sur`.
+- Un jour où l'on a bougé donne deux étapes ; un premier niveau prend les deux.
+- `s.progres.poses[id]` : étapes déjà posées. La hauteur du chantier est `poses / sur`. `prochain(s, id).phase` : « les fondations », « les murs » ou « le toit », à dessiner.
 - Phrases, ici dans `phrases.mjs` : `enMain(s)`, `etape(s, id)`, `attend(s, id, jour)`. **Ne pas prendre `batir` de `../economie/phrases.mjs`** : il annonce le prix du niveau entier.
 - `{ v: "annuler" }` reprend la dernière étape, le jour même.
 
@@ -55,6 +56,7 @@ Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge,
 3. Le jour venu : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
    `premiere: true` pour la première qui abîme. Phrase : `apres(e)`.
 4. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)` (`../economie/phrases.mjs`) et `laisserFaire(s)` (ici). Le village reste ouvert : on peut bâtir ailleurs.
+   Si `chantierDabord(s, id, jour)` est vrai pour le chantier en cours, proposer d'abord l'étape : `etapeDabord()`. La personne reste libre.
 5. Payer : `{ v: "reparer" }`, ou `{ v: "reparer", id }`. Laisser faire : ne rien appeler.
 6. Avant de bâtir : `fragile(s, id)` prévient si les vagues ordinaires passeront. `null` : rien à dire.
 

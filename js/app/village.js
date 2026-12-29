@@ -25,7 +25,7 @@
     return v && { ...v, vie: E().aVoir(), ecran: L().ecran(v.etat, v.jour, { moment: E().aVoir()?.moment }) };
   }
 
-  const presage = (a) => { const p = L().presage(a); return T(p.cle, p.n && { n: p.n }); };
+  const etape = (b) => T("bati.etape", { phase: T(`bati.phase.${b.phase}`), n: b.etape, de: b.sur }), presage = (a) => { const p = L().presage(a); return T(p.cle, p.n && { n: p.n }); };
 
   /* ---------- Jouer ---------- */
   const refusDit = (code) => T(code === "PIECES" ? "non.PIECES" : "non.autre");
@@ -63,7 +63,7 @@
 
   function batimentDetail(b) {
     if (!b.vers) return T("bati.fini");
-    const ou = b.sur > 1 && b.etape > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : b.niveau ? T("bati.niveau", { n: b.niveau }) : T(`sert.${b.id}`);
+    const ou = b.sur > 1 && b.etape > 1 ? etape(b) : b.niveau ? T("bati.niveau", { n: b.niveau }) : T(`sert.${b.id}`);
     if (b.attend) return b.attend.habitant ? T("bati.habitant") : b.attend.batiment ? T("bati.apres", { nom: nom(b.attend.batiment) }) : T("bati.niveaux", { n: b.attend.niveaux });
     return ou;
   }
@@ -72,7 +72,7 @@
     const b = x.batiments.find((y) => y.id === id), petit = root.TitanVillageMoteur.BATIMENTS[id].prix.length === 1;
     return {
       titre: nom(id), dit: T(L().effet(id, b.vers || b.niveau)), prix: b.vers && !b.attend ? b.prix : 0,
-      ou: [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : "") : T("bati.fini")].filter(Boolean).join(", "),
+      ou: [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : T("bati.fini")].filter(Boolean).join(". "),
       bouton: b.non === null ? T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }) : null,
       manque: b.non === null || !b.vers ? "" : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
       alerte: b.fragile ? T("bati.fragile") : "",
@@ -113,7 +113,7 @@
       if (!d) return `<p class="t-texte">${ecrire(T("reparer.fait"))}</p>`;
       const ligne = (titre, prix, manque, attrs) => rangee({ titre, detail: manque ? T("bati.manque", { n: manque }) : "", complement: T("pieces", { n: prix }), action: !manque, attrs: manque ? {} : { "data-vi": "payer", ...attrs } });
       const suite = `${T("reparer.ouvert")}${d.plusTard ? ` ${T("reparer.plusTard", { n: d.plusTard })}` : ""}`;
-      return `<div>${d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-id": "reparer." }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-id": `reparer.${c.id}` })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
+      return `<div>${d.dabord ? rangee({ titre: T("reparer.dabord"), detail: T("reparer.dabordDetail"), action: true, attrs: { "data-vi": "fiche", "data-id": d.dabord } }) : d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-id": "reparer." }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-id": `reparer.${c.id}` })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
     }),
     gens: () => ouvrir("gens", T("rang.gens"), () => {
       const { ecran: x } = lire();
@@ -151,7 +151,7 @@
     const g = x.geste, bloc = (titre, phrase, b) => `<section class="vi-geste" data-geste="${g.genre}"><h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2><p class="t-secondaire">${ecrire(phrase)}</p>${b}</section>`;
     const seance = () => bouton({ libelle: T("seance"), seance: true, href: "/training" });
     switch (g.genre) {
-      case "batir": return bloc(nom(g.id), g.sur > 1 ? T("bati.etape", { n: g.etape, de: g.sur }) : T(`sert.${g.id}`), bouton({ libelle: T(g.verbe, { le: T(`le.${g.id}`), n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
+      case "batir": return bloc(nom(g.id), g.sur > 1 ? etape(g) : T(`sert.${g.id}`), bouton({ libelle: T(g.verbe, { le: T(`le.${g.id}`), n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
       case "choisir": return bloc(T("geste.choisir"), T("geste.choisirPhrase", { n: x.etapes }), bouton({ libelle: T("geste.choisirBouton"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }));
       case "defendre": return bloc(T(x.attaque.grande ? "geste.defendreGrande" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "regarder" } }));
       case "reprendre": return bloc(T("geste.reprendre"), T("geste.reprendrePhrase"), bouton({ libelle: T("geste.reprendreBouton"), attrs: { "data-vi": "reprendre" } }));

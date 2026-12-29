@@ -3,9 +3,12 @@
 import { BATIMENTS as HUIT, PLUS_TARD } from "../economie/regles.mjs";
 
 /* ---------------------------------------------------------------- bâtir */
-/** Un jour où l'on a bougé donne une étape de chantier : cinq par semaine au plus, comme les pièces. Elle ne se perd jamais. */
-export const ETAPES = [1, 4, 7]; // en combien d'étapes se paie un niveau 1, 2 ou 3
-export const ETAPES_PETIT = 2;
+/** Un jour où l'on a bougé donne deux étapes de chantier : dix par semaine au plus, cinq jours payés comme les pièces. Elles ne se perdent jamais.
+    Deux petites plutôt qu'une grosse : à une séance par semaine, on n'attend plus un mois de quoi payer la suivante. */
+export const PAR_JOUR = 2;
+export const ETAPES = [1, 8, 14]; // en combien d'étapes se paie un niveau 1, 2 ou 3
+export const ETAPES_PETIT = 4;
+export const PHASES = ["les fondations", "les murs", "le toit"]; // ce que montre un chantier de plusieurs étapes, un tiers chacune
 
 /** Les trois petits bâtiments : un seul niveau. Ils font vivre le village ; ils ne changent ni les pièces, ni les attaques. */
 export const PETITS = Object.freeze({ four: { prix: [320] }, moulin: { prix: [420] }, scene: { prix: [520] } });
@@ -26,6 +29,11 @@ export const NIVEAUX_AVANT = [0, 2, 8];
 
 export const niveaux = (batiments) => Object.keys(BATIMENTS).reduce((t, id) => t + (batiments[id] || 0), 0);
 export const etapesDe = (id, niveau) => (Object.hasOwn(PETITS, id) ? ETAPES_PETIT : ETAPES[niveau - 1]);
+/** Après tant de jours sans une étape, le jeu propose le chantier avant les réparations, que les habitants font gratuitement. */
+export const CHANTIER_DABORD = 14;
+/** Un premier niveau monte d'un coup : il prend les deux étapes du jour. */
+export const compte = (id, niveau) => (etapesDe(id, niveau) === 1 ? PAR_JOUR : 1);
+export const phase = (id, niveau, k) => { const n = etapesDe(id, niveau); return n === 1 ? null : PHASES[Math.floor(((k - 1) * PHASES.length) / n)]; };
 /** Le prix de la k-ième étape (à partir de 1). Les parts sont rondes ; la dernière prend le reste. */
 export function prixEtape(id, niveau, k) {
   const prix = BATIMENTS[id].prix[niveau - 1], n = etapesDe(id, niveau), part = Math.round(prix / n / 10) * 10;
@@ -63,8 +71,9 @@ export const PREMIERE = 80;
 /** Le repos du village : le bouton « pause » et le bouton « blessure » font la même chose, et le village ne sait pas lequel. Ni vague, ni pièce ; les pièces déjà gagnées se dépensent.
     SANS_PIECES : les pièces reviennent le jour du retour, mais jamais moins de cinq jours après l'appui. Avec moins, se reposer entre deux séances ne coûtait rien et faisait gagner jusqu'à
     deux semaines sur soixante-quinze. Un vrai repos de cinq jours ou plus n'en voit rien.
+    SUITE : jours au moins entre une vague qui avait reculé et la suivante.
     La vague attendue recule une fois : tant de jours au moins après le retour des pièces, davantage après un repos de plus de LONG jours. */
-export const SANS_PIECES = 5, REPORT = 3, LONG = 14, REPORT_LONG = 7;
+export const SANS_PIECES = 5, REPORT = 3, LONG = 14, REPORT_LONG = 7, SUITE = 5;
 
 /* ---------------------------------------------------------------- les habitants */
 /** Quand chacun arrive. jours : jours où l'on a bougé. semaine : la énième semaine où l'on a bougé. Les deux : la première des deux conditions remplie. avec : arrive le même jour. */

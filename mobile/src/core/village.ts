@@ -22,14 +22,14 @@ export type VillageBase = { etat: VillageEtatJeu; le: string };
 export type VillageAttente = { id: string; action: VillageAction; le: string };
 export type VillageVu = { memoire: { vues?: Record<string, string>; inedit?: string }; changes: Record<string, string>; dites: string[] };
 export type VillagePartieGardee = { base: VillageBase; file: VillageAttente[]; actes: []; vu: VillageVu; montre: unknown; vuAttend?: boolean };
-export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; prix: number; manque: number; commence: boolean; fragile: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
+export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; phase: number; prix: number; manque: number; commence: boolean; fragile: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
 /** The wave announced, as it will go if nothing changes. offres: the traps, only when they would help. */
 export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; non: string | null }[]; conseil: { pieges: string[]; prix: number } | null };
 export type VillagePhrase = { cle: string; n?: number; jour?: string };
 export type VillageVerbe = "geste.construire" | "geste.continuer";
 export type VillageEcran = {
-  pieces: number; etapes: number; geste: { genre: "reprendre" | "defendre" | "batir" | "choisir" | "seance"; id?: string; prix?: number; etape?: number; sur?: number; manque?: number; verbe?: VillageVerbe };
-  batiments: VillageBatiment[]; degats: { laisse: boolean; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
+  pieces: number; etapes: number; geste: { genre: "reprendre" | "defendre" | "batir" | "choisir" | "seance"; id?: string; prix?: number; etape?: number; sur?: number; phase?: number; manque?: number; verbe?: VillageVerbe };
+  batiments: VillageBatiment[]; degats: { laisse: boolean; dabord: string | null; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
   finir: { id: string; prix: number; manque: number }[]; attaque: VillageVague | null;
   quete: { etat: string; but: number; fait: number } | null; expedition: { dehors: number[]; libre: boolean } | null; gens: string[]; moment: { id: string; qui: string; texte: string } | null;
   pause: boolean; sansPieces: string | null; malus: { quoi: string; id: string | null; fin: string | null } | null; pacte: boolean; annuler: boolean;
