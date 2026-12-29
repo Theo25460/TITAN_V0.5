@@ -31,13 +31,18 @@ const FREE = [
   "Personnaliser : cadres, ambiances et cartes gagnés avec tes crédits",
   `${N("routines", "gratuit")} routines, suivi par un coach, profil public (optionnel)`,
 ];
+/* Ce qui est ouvert à tout le monde alors que l'application le garde encore derrière un drapeau : « screens.village » s'ajoute ici le jour où le
+   propriétaire ouvre le village, et ses lignes apparaissent dans les listes et le tableau. */
+const OUVERTS = new Set([]);
+const VILLAGE = OUVERTS.has("screens.village") ? ["L’histoire de ton village : un album, des lettres de tes habitants et le bilan du mois"] : [];
 const PLUS = [
   "Tout le Classique, avec exactement les mêmes règles d’XP et de crédits",
   `Comparaisons sur ${S2} ou ${S3} semaines, tous sports ou un sport`,
   "Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé",
-  `${N("vues")} vues d’analyse privées pour retrouver tes filtres`,
+  `${N("vues")} comparaisons ou bilans gardés avec leurs réglages, à rouvrir d’un appui ; toi seul les vois`,
   `${N("routines")} routines nommées au lieu de ${N("routines", "gratuit")}`,
-  "Accès temporaire à Aegis, Givre, Aurores et Obsidienne, aussi gagnables gratuitement avec les crédits d’activité",
+  "Quatre styles de plus pour ton profil et tes images, le temps de l’abonnement ; ils se gagnent aussi gratuitement en faisant du sport",
+  ...VILLAGE,
   // The free Android app shows Google AdMob ads since 2.0; TITAN+ and the coach offers remove them (mobile/src/ads/policy.ts).
   "Aucune publicité avec TITAN+",
 ];
@@ -50,7 +55,7 @@ const planCoach = `<article class="pub-card" data-plan="coach"><p class="pub-eye
 const planUltra = `<article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Accompagne ${N("sportifs", "coach_pro")} sportifs.</h3><p class="pub-price">Tarif affiché par Google Play</p><ul><li>${icon("check")}<span>Toi + ${N("sportifs", "coach_pro")} sportifs avec TITAN+ inclus tant qu’ils sont rattachés à toi</span></li><li>${icon("check")}<span>Exactement la même suite que Coach : tu paies la capacité, pas des fonctions</span></li><li>${icon("check")}<span>TITAN+ pour toi</span></li></ul></article>`;
 const seatRule = `Une place TITAN+ est active seulement tant que le sportif accepte le suivi et que l’offre du coach est active ; ensuite le sportif retrouve ses droits personnels, sans rien perdre de son historique. Suivre des sportifs demande une offre Coach : ${N("sportifs", "coach")} avec Coach, ${N("sportifs", "coach_pro")} avec Coach Ultra ; TITAN+ seul ne le permet pas. Être suivi par un coach reste gratuit. Un coach ne voit aucune donnée privée sans le consentement du sportif, pour chaque donnée partagée. Le tarif applicable à ton compte est affiché par Google Play avant tout achat.`;
 /* /titan-plus lays the lines a person compares with, in the open; the table below it says the rest once. Each paid line opens its own screen. */
-const OUVRE = [[/^Comparaisons/, "/stats#analyses"], [/^Bilans/, "/stats#bilans"], [/vues d’analyse/, "/stats#vues"]];
+const OUVRE = [[/^Comparaisons/, "/stats#analyses"], [/^Bilans/, "/stats#bilans"], [/gardés avec leurs réglages/, "/stats#vues"]];
 const COURT = { gratuit: [0, 1, 2, 3, 5, 8].map((i) => FREE[i]), plus: PLUS.slice(1).map((t) => { const vers = OUVRE.find(([mot]) => mot.test(t))?.[1]; return vers ? `<a href="${vers}">${t}</a>` : t; }) };
 const planContents = (benefits) => `<ul>${benefits.map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul>`;
 const planFree = (compact = false) => `<article class="pub-card"><p class="pub-eyebrow">Classique</p><h3>${compact ? `260 sports et ${N("routines", "gratuit")} routines` : "Tout ce qui fait progresser."}</h3><p class="pub-price">0 € <small>sans limite de durée</small></p>${planContents(compact ? COURT.gratuit : FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Commencer gratuitement</a></article>`;
@@ -289,7 +294,7 @@ const tarifsFaq = faq([
   ["Que se passe-t-il à la fin de TITAN+ ?", `Ton journal, tes analyses de base, ta progression, tes insignes et tes crédits restent. L’accès aux comparaisons sur ${S2} et ${S3} semaines, aux bilans détaillés et à leur CSV agrégé prend fin. Les pièces acquises avec tes crédits restent à toi ; seul l’accès temporaire aux pièces non acquises prend fin. Dans l’application Android, les publicités de la version gratuite s’affichent de nouveau, selon ton choix de consentement.`],
   ["TITAN+ ajoute-t-il des analyses sportives ?", `Oui : la comparaison de ${S2} ou ${S3} semaines complètes avec autant de semaines d’avant, tous sports ou un sport. Sur ${S1} semaines, elle est gratuite. Séances, jours actifs et minutes sont calculés depuis ton historique synchronisé. Le récap, les records et les tendances de base restent gratuits.`],
   ["Que contiennent les bilans TITAN+ ?", "Un bilan mensuel ou annuel réunit tes séances, tes jours actifs, tes minutes, leur répartition par sport et leur calendrier, avec un CSV agrégé. La période courante est provisoire, arrêtée à l’instant du calcul ; la précédente est complète. Les durées estimées sont signalées. Le journal et ses exports CSV et JSON restent gratuits, comme le bilan simple du mois et de l’année dans Progrès. Chaque téléchargement recalcule les données avec ton accès actuel."],
-  ["Que sont les vues sauvegardées TITAN+ ?", "Retrouve 10 vues privées de comparaison ou de bilan par compte : seuls le nom et les paramètres sont sauvegardés, puis les données sont recalculées à l’ouverture avec ton accès actuel. À expiration, les vues sont conservées et peuvent être supprimées ; TITAN+ permet de les ouvrir et de les modifier. Tes favoris, ton historique et tes exports de base restent gratuits."],
+  ["Que se passe-t-il quand je garde une comparaison ou un bilan ?", `TITAN+ en garde ${N("vues")} pour toi : leur nom et leurs réglages, que toi seul vois. Les chiffres se recalculent à chaque ouverture. Si l’abonnement s’arrête, ils sont conservés et peuvent être supprimés ; pour les rouvrir ou les changer, il faut TITAN+. Tes favoris, ton historique et tes exports de base restent gratuits.`],
   ["Les routines au-delà de 5 sont-elles supprimées ?", "Non. Elles restent utilisables. Au-delà de cinq, la création d’une nouvelle routine demande TITAN+ ; tu peux toujours remplacer une routine existante."],
   ["TITAN+ permet-il de suivre des sportifs ?", `Non. Suivre des sportifs demande une offre Coach : ${N("sportifs", "coach")} sportifs avec Coach, ${N("sportifs", "coach_pro")} avec Coach Ultra, avec TITAN+ inclus pour toi et pour eux. Être suivi par un coach est gratuit, avec ou sans abonnement.`],
   ["Déjà abonné sur Android : et sur le Web ?", 'Connecte-toi sur le Web avec le compte TITAN utilisé sur Android. Une fois ton achat confirmé, tu retrouves tes avantages sur ce compte. <a href="/reglages#compte">Vérifier mon abonnement</a>.'],
@@ -297,11 +302,12 @@ const tarifsFaq = faq([
   ["Y a-t-il de la publicité ?", "Le site et l’application Web n’affichent aucune publicité. La version gratuite de l’application Android en affiche, après ton choix de consentement et jamais pendant une séance. TITAN+ et les offres Coach n’en affichent aucune."],
 ]);
 /* The comparison table: one line of the matrix, one row. The words are here; who gets what is not. */
-const PIECES = `Inclus + accès temporaire à ${N("pieces")} pièces`, CAMPAGNES = "4 mondes, 36 chapitres";
+const PIECES = `Inclus, et ${N("pieces")} styles de plus le temps de l’abonnement`, CAMPAGNES = "4 mondes, 36 chapitres";
 const MOTS = {
   comparer: ["Comparer deux périodes de semaines complètes, tous sports ou un sport", { gratuit: `${S1} semaines`, titan_plus: `${S1}, ${S2} ou ${S3} semaines`, coach: `${S1}, ${S2} ou ${S3} semaines` }],
   bilans: ["Bilans mensuels et annuels détaillés (tous les sports, calendrier) et CSV agrégé"],
-  vues: ["Vues d’analyse sauvegardées et privées", { gratuit: "Conservation et suppression à expiration" }],
+  vues: ["Comparaisons et bilans gardés avec leurs réglages"],
+  piecesDuJour: ["Village : les pièces du jour, sans pub"],
   routines: ["Routines nommées"],
   sportifs: ["Sportifs suivis dans l’espace coach", { coach: `${N("sportifs", "coach")} avec Coach, ${N("sportifs", "coach_pro")} avec Coach Ultra` }],
   places: ["TITAN+ pour les sportifs suivis", { coach: "Inclus tant qu’ils sont rattachés" }],
@@ -318,7 +324,9 @@ const MOTS = {
   profil: ["Profil public et images à partager"],
   xp: ["XP, crédits, plafonds", { gratuit: "Identiques", titan_plus: "Identiques", coach: "Identiques" }],
 };
-const lignesOffre = (groupe) => OFFRES.lignes(groupe).map(({ id, acces }) => {
+/** Le village : la première page de l'album est à tout le monde (js/core/village-souvenirs.js, ACCES). */
+const lignesVillage = VILLAGE.length ? [["Village : album, lettres des habitants, bilan du mois", "La première page de l’album", "Inclus", "Inclus"]] : [];
+const lignesOffre = (groupe) => OFFRES.lignes(groupe, (d) => OUVERTS.has(d)).map(({ id, acces }) => {
   const [nom, dit = {}] = MOTS[id];
   // Coach and Coach Ultra share a column: a line that tells them apart has to say so in words.
   if (acces.coach !== acces.coach_pro && !dit.coach) throw new Error(`offres: ${id} differs between the two coach offers`);
@@ -343,7 +351,7 @@ writeFileSync(
         <aside class="tp-never" aria-label="Ce que TITAN+ ne change jamais">${icon("shield")}<div><h3>Ce que TITAN+ ne change jamais</h3><p>${neverChanges}</p></div></aside>
       </div></section>
       <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><h2>Les offres en détail</h2></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach, Coach Ultra</th></tr></thead>${[
-        ["Ce qu’un abonnement ajoute", "is-added", lignesOffre("ajoute")],
+        ["Ce qu’un abonnement ajoute", "is-added", [...lignesOffre("ajoute"), ...lignesVillage]],
         ["Ce qui reste identique, avec ou sans abonnement", "is-same", lignesOffre("identique")],
       ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : b.length > 30 ? ' class="tp-long"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
       <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><h2>Coach ou Coach Ultra</h2><p class="pub-lead">La même suite d’outils : seule la capacité change.</p></div>

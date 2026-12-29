@@ -196,10 +196,10 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
   assert.equal(views, 10);
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} comparaisons ou bilans gardés avec leurs réglages`), name);
   // Changed on purpose: the offer page explains the views once, no longer three times. Every number it gives must still be the server's.
-  assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`));
-  assert.deepEqual([...new Set([...page("titan-plus.html").matchAll(/(\d+) vues/g)].map((m) => Number(m[1])))], [views]);
+  assert.ok(page("titan-plus.html").includes(`TITAN+ en garde ${views} pour toi`));
+  assert.deepEqual([...new Set([...page("titan-plus.html").matchAll(/(\d+) comparaisons ou bilans/g)].map((m) => Number(m[1])))], [views]);
 
   const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");

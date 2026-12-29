@@ -51,6 +51,12 @@ test("une fois l'écran prêt, plus aucune forme d'attente ; aucune image cassé
 for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séances et Records montrent la forme de leur contenu, après le bouton ; la Communauté, un exemple nommé au-dessus du sien`, async (t) => {
   const f = await ouvrir("nouveau", "/journal", { width, height: 844, changer: scout });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  // Une action se propose une fois : quand la page porte « Nouvelle séance », la colonne de l'ordinateur ne la répète pas.
+  for (const chemin of ["/dashboard", "/journal", "/records"]) {
+    await f.aller(chemin);
+    await f.page.locator('main a.bt[href="/training"]').first().waitFor();
+    assert.equal(await f.page.locator('a[href="/training"].bt:visible, .coq-nouvelle:visible').count(), 1, chemin);
+  }
   for (const chemin of ["/journal", "/records"]) {
     await f.aller(chemin);
     const formes = f.page.locator("main .a-venir").first();

@@ -66,9 +66,9 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Alles aus Klassisch, mit genau denselben Regeln für XP und Credits",
     "Vergleiche über 12 oder 26 Wochen, alle Sportarten oder eine Sportart",
     "Ausführliche Monats- und Jahresrückblicke je Sportart, mit Kalender und zusammengefasster CSV",
-    "10 private Analyseansichten, um deine Filter wiederzufinden",
+    "10 Vergleiche oder Rückblicke mit ihren Einstellungen gespeichert; nur du siehst sie",
     "20 benannte Routinen statt 5",
-    "Vorübergehender Zugang zu Aegis, Givre, Aurores und Obsidienne, die man auch kostenlos mit Aktivitäts-Credits verdienen kann",
+    "Vier weitere Stile für dein Profil und deine Bilder, solange das Abo läuft; du kannst sie auch kostenlos mit Sport verdienen",
     "Keine Werbung in der Android-App",
   ];
   const check = (items) => `<ul>${items.map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul>`;

@@ -66,9 +66,9 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "All of Classic, with exactly the same XP and credit rules",
     "Comparisons over 12 or 26 weeks, all sports or one sport",
     "Detailed monthly and yearly reviews by sport, with a calendar and an aggregated CSV",
-    "10 private analysis views to find your filters again",
+    "10 comparisons or reviews kept with their settings, ready to reopen; only you can see them",
     "20 named routines instead of 5",
-    "Temporary access to Aegis, Givre, Aurores and Obsidienne, which can also be earned for free with activity credits",
+    "Four more styles for your profile and images while the subscription runs; you can also earn them for free by doing sport",
     "No ads in the Android app",
   ];
   const check = (items) => `<ul>${items.map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul>`;

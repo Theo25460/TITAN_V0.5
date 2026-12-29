@@ -31,25 +31,21 @@ import { garminStatus, healthConnectStatus, type SourceStatus } from "../../lib/
 import { colors, space } from "../../theme/tokens";
 import { CompteurPas } from "./CompteurPas";
 
-/** Title and status on one line, the explanation under them: a long name never gets squeezed by the status. */
 /** The two margins, the mark, the chevron and what separates them. */
 const BESIDE = 28 + 18 + 2 * space.s3;
 
+/** The name, then its state in one line. The explanation is only written when something has to be done; a screen reader always gets it. */
 function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconName; title: string; status: SourceStatus; onPress: () => void; testID: string; last?: boolean }) {
+  const aFaire = status.tone === "warn" || status.tone === "err";
   return (
     <Tap onPress={onPress} testID={testID} accessibilityLabel={`${title}, ${status.label}. ${status.detail}`}>
       <View style={[styles.row, !last && styles.border]}>
         <View style={styles.icon}>
           <Icon name={icon} size={20} color={colors.tx2} />
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <View style={styles.titleLine}>
-            <T variant="bodyStrong" beside={BESIDE} style={{ flexShrink: 1 }}>
-              {title}
-            </T>
-            <Chip label={status.label} tone={status.tone} />
-          </View>
-          <T variant="small" beside={BESIDE}>{status.detail}</T>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T variant="bodyStrong" beside={BESIDE}>{title}</T>
+          <T variant="small" tone="muted" beside={BESIDE}>{aFaire ? `${status.label}. ${status.detail}` : status.label}</T>
         </View>
         <Icon name="chevron" size={18} color={colors.tx4} />
       </View>
@@ -65,7 +61,6 @@ function SourceCard({ d, entry, busy, resume, onAction, onWithdraw, onArchive }:
   d: SourceDiagnosis; entry: SourceEntry | null; busy: boolean; resume: Resume | null;
   onAction: (a: SourceAction) => void; onWithdraw: () => void; onArchive: () => void;
 }) {
-  const got = d.coverage.fields.filter((f) => f.covered).map((f) => f.label);
   const missing = d.coverage.fields.filter((f) => !f.covered && f.note).map((f) => `${f.label} (${f.note!.replace(/\.$/, "")})`);
   return (
     <Card style={{ gap: 8 }} testID={`center-${d.source}`}>
@@ -76,12 +71,8 @@ function SourceCard({ d, entry, busy, resume, onAction, onWithdraw, onArchive }:
       <T variant="small">{d.detail}</T>
       {d.kind !== "file_batch" ? (
         <View style={{ gap: 2 }}>
-          <T variant="small" tone="muted">{d.lastAttemptText && d.lastAttemptText !== d.lastSuccessText ? t("settings.sources.lastSuccessAttempt", { success: d.lastSuccessText ?? t("settings.sources.none"), attempt: d.lastAttemptText }) : t("settings.sources.lastSuccess", { success: d.lastSuccessText ?? t("settings.sources.none") })}</T>
-          <T variant="small" tone="muted">{t("settings.sources.received", { fields: got.join(", ") })}</T>
           {missing.length ? <T variant="small" tone="muted">{t("settings.sources.notSent", { fields: missing.join(" ; ") })}</T> : null}
-          {d.coverage.sports.length ? <T variant="small" tone="muted">{t("settings.sources.sportsReceived", { sports: d.coverage.sports.map((s) => `${Sports.label(s.sport)} (${s.n})`).join(", ") })}</T> : null}
           {d.exclusions.length ? <T variant="small" tone="warn" testID={`center-${d.source}-excluded`}>{t("settings.sources.excluded", { list: d.exclusions.map((x) => `${x.n} ${x.label}`).join(", ") })}</T> : null}
-          <T variant="small" tone="muted">{d.replayNote}</T>
         </View>
       ) : null}
       {resume?.stage === "ready" && resume.read ? (
@@ -230,24 +221,19 @@ export function SourcesScreen() {
   const gm = garminStatus(garmin.data, !!garmin.error);
   return (
     <Screen>
-      <T tone="muted">{t("settings.sources.intro")}</T>
       {noStepsHere ? (
         <Group title={t("settings.sources.steps")}>
           <T variant="small" tone="muted" style={{ paddingVertical: space.s3 }} testID="source-steps-ios">{t("settings.sources.stepsIos")}</T>
         </Group>
       ) : (
-        <>
         <Group title={t("settings.sources.steps")}>
           <CompteurPas s={steps} last={Platform.OS === "ios"} />
           {Platform.OS === "ios" ? null : <SourceRow icon="heart" title={t("settings.sources.healthConnect")} status={hcSteps} onPress={() => navigation.navigate("HealthConnect")} testID="source-hc" last />}
         </Group>
-        <T variant="small" tone="muted" testID="source-steps-note">{t("settings.steps.honestText")}</T>
-        </>
       )}
       {data ? (
         <View style={{ gap: space.s3 }} testID="source-center">
-          <T variant="h3">{t("settings.sources.centerTitle")}</T>
-          <T variant="small" tone="muted">{t("settings.sources.centerIntro")}</T>
+          <T variant="h3">{t("settings.sources.activities")}</T>
           {list.map((d) => (
             <SourceCard key={d.source} d={d} entry={entryOf(d.source)} busy={busy || !online} resume={resume?.source === d.source ? resume : null}
               onAction={onAction} onWithdraw={withdraw(d)} onArchive={archive(d)} />
@@ -266,16 +252,11 @@ export function SourcesScreen() {
       <Group title={t("settings.sources.files")}>
         <SourceRow icon="route" title={t("settings.sources.gps")} status={{ label: t("settings.sources.gpsLabel"), tone: "default", detail: t("settings.sources.gpsDetail") }} onPress={() => navigation.navigate("Routes")} testID="source-gps" last />
       </Group>
-      <Card tone="flat" style={styles.note}>
-        <T variant="bodyStrong">{t("settings.sources.noteTitle")}</T>
-        <T variant="small">{t("settings.sources.noteBody")}</T>
-      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  note: { gap: 6, paddingVertical: space.s4 },
   row: { flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, minHeight: 64 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
   icon: { width: 28, height: 36, alignItems: "flex-start", justifyContent: "center" },
