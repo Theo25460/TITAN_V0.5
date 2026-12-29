@@ -12,7 +12,8 @@ export const GARDER = [12, 22]; // un mois sans rien de marquant garde quand mê
 
 /* ---------------------------------------------------------------- les lettres */
 export const CADENCE = {
-  debut: 10, // jours après l'ouverture : la première semaine a déjà ses mots d'arrivée
+  debut: 10, // jours après l'ouverture : la première semaine a déjà ses mots d'arrivée. La première lettre est toujours un accueil : la situation « debut »
+  repos: 3, // lettres déjà reçues avant qu'une autre parle de repos : au début, cela ressemblerait à un reproche
   installe: 3, // jours au village avant d'écrire
   ecart: 17, // jours au moins entre deux
   ecartOrdinaire: 28, // quand rien ne vient d'arriver : ce qui dure peut attendre
@@ -29,6 +30,7 @@ export const CADENCE = {
 };
 /* ---------------------------------------------------------------- les souvenirs longs, dits quand on touche un habitant */
 export const LONGS_ECART = 7; // une par semaine au plus, pour tout le village
+export const CHOIX_ATTENDRE = 14; // jours avant qu'un habitant reparle de la réponse qu'on lui a donnée
 /* ---------------------------------------------------------------- l'arbre */
 export const LANTERNES = 12;
 /* ---------------------------------------------------------------- le temps de construction */

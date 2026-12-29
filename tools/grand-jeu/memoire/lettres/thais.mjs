@@ -7,7 +7,7 @@ C’est l’enclume, je n’entends pas toujours si je crie. Je l’ai posée l�
   lettres: [
     ["crochet", "bati-forge", "tendre", false, `La forge est finie depuis le {date} ! J’ai un vrai foyer.
 
-Avant, je travaillais dehors, et quand il pleuvait, je m’arrêtais. Le premier jour, j’ai fait un crochet, pour voir. Il est tordu. Je l’ai planté près de la porte quand même.
+Avant, je travaillais dehors, et quand il pleuvait, je m’arrêtais. Le premier jour, j’ai fait un crochet, pour voir. Il est tordu. Je l’ai planté à l’entrée quand même.
 
 J’en ai forgé de bien plus beaux depuis. Tout le monde pend sa veste au premier.`, { attendre: 8 }],
     ["gertrude", "charge", "drole", true, `En musculation, tu soulevais {a} kg il y a quelques mois. Maintenant, c’est {b} !
@@ -38,5 +38,15 @@ Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.`, { 
     ["marteau-prete", "compte-25", "court", false, `Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
 
 Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.`],
+    ["un-maillon", "fois-velo", "drole", true, `Tu as fait du vélo {n} fois depuis {mois} ! On m’a expliqué comment ça avance : une chaîne, des dents, et ça tourne.
+
+J’ai voulu forger un maillon, pour voir. Un seul. J’y ai passé la matinée et je l’ai montré à tout le monde.
+
+Ensuite, on m’a dit qu’il en fallait plus de cent. Je suis allée m’asseoir.`],
+    ["le-sol", "fois-corps", "drole", true, `Tu as fait {n} séances de renforcement sans rien porter d’autre que toi ! Moi, sans mon marteau, je ne sais pas quoi faire de mes mains.
+
+J’ai essayé quand même. J’ai poussé le sol, comme on m’a montré. Il n’a pas bougé. J’ai insisté. Au bout d’un moment, c’est moi qui étais couchée.
+
+Il est solide, ce sol. Tu peux me croire, c’est mon métier.`],
   ],
 };

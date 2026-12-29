@@ -6,7 +6,7 @@ import { FETES, SAISONS, TEMPS_QUI_PASSE } from "../progression/annee.mjs";
 import { MOMENTS } from "../progression/habitants.mjs";
 import { lundi, nombre, plus } from "../economie/regles.mjs";
 import { ESPACE, GARDER, MOYENS, PAR_MOIS, RECORD_ECART, REGLES_DU_VILLAGE, VERSION } from "./regles.mjs";
-import { chronique } from "./chronique.mjs";
+import { ENTRE_DEUX, chronique } from "./chronique.mjs";
 import { villageAu } from "./journal.mjs";
 import { dateDe, depuisMois, enChiffres, enLettres, grand, moisDe, nomDuJour, remplir } from "./mots.mjs";
 import { AN, ARRIVE, ATTAQUE, AUSSI, BATI, COMPLET, HUITIEME, MOMENT, ORDINAIRE, PREMIER_JOUR, RANGS, SAISON, SPORT, TEMPS } from "./textes-souvenirs.mjs";
@@ -28,7 +28,7 @@ function duSport(seances, { ouvert, jour, complet }) {
     const s = j.seance;
     if (j.jour < ouvert) { dernier[`${j.type} ${j.famille || ""}`] = j.n; continue; }
     if (j.type === "premiere") dire(s, 2, "premiere", {});
-    if (j.type === "compte") dire(s, j.combien >= 50 ? 2 : 1, "compte", { nombre: grand(enLettres(j.combien)), date: `${dateDe(c.seances[0].jour)}${nombre(j.jour) - nombre(c.seances[0].jour) > 300 ? ` ${c.seances[0].jour.slice(0, 4)}` : ""}` });
+    if (j.type === "compte" && !ENTRE_DEUX.includes(j.combien)) dire(s, j.combien >= 50 ? 2 : 1, "compte", { nombre: grand(enLettres(j.combien)), date: `${dateDe(c.seances[0].jour)}${nombre(j.jour) - nombre(c.seances[0].jour) > 300 ? ` ${c.seances[0].jour.slice(0, 4)}` : ""}` });
     if (j.type === "retour" && j.pause >= 21) dire(s, 2, "retour", {}, { prive: true });
     if (j.type === "nouveau-sport") dire(s, 1, "nouveau-sport", { famille: j.famille });
     if (j.type === "seuil") dire(s, 2, "seuil", { famille: j.famille, seuil: enChiffres(j.seuil, 0), valeur: mesure(s) });

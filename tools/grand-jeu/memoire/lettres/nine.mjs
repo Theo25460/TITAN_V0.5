@@ -28,16 +28,39 @@ C’est la branche. L’arbre, il a déjà un nom, mais il ne veut pas le dire.`
 
 Est-ce que tu ouvres les yeux sous l’eau ? Moi oui. J’ai vu une botte.
 
-Réponds vite. Papa va ranger l’encre.`],
+C’est important, parce que Papa dit que c’était un poisson.`, { choix: [
+      ["ouverts", "Ouverts", "Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi."],
+      ["fermes", "Fermés", "Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a."],
+    ] }],
     ["courage", "geant", "tendre", false, `C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
 
 Papa a sonné et tout le monde a couru. Marthe m’a prise par la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 
 Elle l’a encore. Je vais pas lui redemander.`, { avec: ["marthe"] }],
-    ["une-vache", "fois-muscu", "question", true, `C’est Nine. Tu as fait {n} fois de la musculation.
+    ["une-vache", "fois-muscu", "drole", true, `C’est Nine. Tu as fait {n} fois de la musculation.
 
-Est-ce que tu peux porter une poule ? Et un veau ? Et papa ? Et une vache ?
+J’ai fait la liste de ce que tu peux porter, je crois. Une poule, facile. Un veau. Papa. Et une vache, mais pas longtemps.
 
 Marthe dit que pour la vache, on demande d’abord à la vache.`, { avec: ["marthe"] }],
+    ["un-chapeau", "debut", "drole", true, `C’est Nine. C’est papa qui tient la plume.
+
+Il dit que tu as fait {n} séances depuis que le puits marche. J’ai demandé si c’était beaucoup. Il a dit que c’était un début. J’ai demandé combien ça dure, un début. Il réfléchit encore.
+
+Moi, j’ai fait ton portrait dans la terre, avec un bâton. J’ai pas su pour les cheveux, alors tu as un chapeau.`, { si: "peu-de-seances" }],
+    ["les-plumes", "fois-badminton", "drole", true, `C’est Nine. Tu as joué {n} fois au badminton, et papa dit que la balle a des plumes.
+
+J’ai demandé à qui elles étaient. Il ne sait pas. Alors j’ai cherché un oiseau pour lui demander. Il est parti avant la fin de la question.
+
+C’est louche.`],
+    ["ma-pierre", "rempart-pierre", "tendre", false, `C’est Nine. Le rempart est en pierre, maintenant !
+
+J’ai choisi la mienne. Elle est tout en bas, près de la porte, elle ressemble à un pain. Lison dit que non, mais elle a pas bien regardé.
+
+La tienne est juste à côté. Elle est plate. Comme ça, si tu as quelque chose dans les mains, tu peux le poser.`, { avec: ["lison"] }],
+    ["des-cheveux", "an-nine", "drole", true, `C’est Nine. Ça fait un an que je suis au village, alors papa m’a laissée monter tout en haut de la tour !
+
+De là-haut, les gens ont plus de jambes. Ils ont juste des cheveux. Marthe, c’est un chapeau. J’ai crié bonjour, et tout le monde a cherché par terre.
+
+Maintenant, je sais pourquoi papa trébuche. En bas, c’est plein de pieds.`, { si: "tour" }],
   ],
 };

@@ -12,10 +12,10 @@ const la = (v, qui, jour) => Boolean(v.arrivees[qui]) && v.arrivees[qui] <= jour
 /** Le fait d'une lettre, s'il est vrai et si celui qui écrit a pu le voir. */
 function fait(l, c) {
   const { v } = c, f = vraie(l.situation, c, l.qui);
-  if (!f || (l.si && !CONDITIONS[l.si](v)) || !l.avec.every((x) => la(v, x, f.temoin || c.jour))) return null;
+  if (!f || (l.si && !CONDITIONS[l.si](v, c)) || !l.avec.every((x) => la(v, x, f.temoin || c.jour))) return null;
   return f.temoin && !l.archives && !la(v, l.qui, f.temoin) ? null : f;
 }
-const ecrire = (l, f, jour) => ({ id: l.id, qui: l.qui, situation: l.situation, jour, texte: remplir(l.texte, f.v), regles: regles() });
+const ecrire = (l, f, jour) => ({ id: l.id, qui: l.qui, situation: l.situation, jour, texte: remplir(l.texte, f.v), choix: l.choix.map(({ id, reponse }) => ({ id, reponse })), regles: regles() });
 
 /**
  * @param {object} o
@@ -24,15 +24,18 @@ const ecrire = (l, f, jour) => ({ id: l.id, qui: l.qui, situation: l.situation, 
  * @param {boolean} o.complet  La liste contient tout le journal. Dans le doute, faux : aucune lettre ne parle de sport.
  * @param {string} o.jour  Le jour de la personne, dans son fuseau.
  * @param {{ id: string, jour: string }[]} [o.recues]  Toutes les lettres déjà reçues, de la plus ancienne à la plus récente.
- * @returns {{ id: string, qui: string, situation: string, jour: string, texte: string, regles: object } | null}
+ * @returns {{ id: string, qui: string, situation: string, jour: string, texte: string, choix: { id: string, reponse: string }[], regles: object } | null}  choix : vide, ou deux réponses courtes. On garde l'identifiant de celle qu'on touche, et rien d'autre.
  */
 export function lettreDuJour({ village, seances, complet, jour, recues = [] }) {
   const n = nombre(jour), age = (r) => n - nombre(r.jour), derniere = recues.at(-1), depuis = derniere ? age(derniere) : Infinity;
   if (n - nombre(village.ouvert) < CADENCE.debut || depuis < CADENCE.ecart || recues.filter((r) => r.jour.slice(0, 7) === jour.slice(0, 7)).length >= CADENCE.parMois) return null;
-  const c = contexte({ village, seances, complet, jour }), deja = recues.map((r) => ({ ...LETTRE[r.id], age: age(r) })).filter((r) => r.id);
+  const c = contexte({ village, seances, complet, jour, accueil: !recues.length }), deja = recues.map((r) => ({ ...LETTRE[r.id], age: age(r) })).filter((r) => r.id);
   const relu = deja.at(-1) || null, voisins = deja.slice(-CADENCE.auteur).map((r) => r.qui), prets = [];
   let passe = null;
   for (const l of LETTRES) {
+    // La toute première est un accueil. Sans le journal entier, on ne sait rien du sport : c'est alors le village qui parle.
+    if (!recues.length && c.c.sur && l.situation !== "debut") continue;
+    if (l.situation === "repos" && recues.length < CADENCE.repos) continue;
     const reponse = l.apres && deja.findLast((r) => r.id === l.apres);
     if (l.apres && !(reponse?.age <= CADENCE.reponse)) continue;
     if (!c.v.arrivees[l.qui] || n - nombre(c.v.arrivees[l.qui]) < CADENCE.installe || (l.chute && relu?.chute)) continue;
@@ -47,9 +50,9 @@ export function lettreDuJour({ village, seances, complet, jour, recues = [] }) {
     if (f && (reponse || s.rang > 1 || !f.temoin || n - nombre(f.temoin) >= l.attendre)) prets.push({ l, f, s, reponse: Boolean(reponse) });
   }
   if (!prets.length) return null;
-  // Le sport d'abord après une lettre du village, ou tant qu'il fait moins de la moitié ; puis ce qui vient d'arriver ; puis la voix qu'on n'a pas entendue depuis longtemps.
+  // Le sport d'abord après une lettre du village, ou tant qu'il fait moins de la moitié ; puis ce qui vient d'arriver ; puis la voix qu'on n'a pas entendue depuis longtemps ; puis la graine, pour que deux personnes au même rythme ne lisent pas les mêmes.
   const sport = (relu && !SITUATIONS[relu.situation].sport) || deja.filter((r) => SITUATIONS[r.situation].sport).length * 2 <= deja.length, silence = (qui) => deja.findLast((r) => r.qui === qui)?.age ?? 9999;
-  const ordre = (p) => [p.reponse ? 0 : 1, sport && !p.s.sport ? 1 : 0, p.s.rang, p.l.ton === relu?.ton ? 1 : 0, -silence(p.l.qui), empreinte(`${village.graine ?? village.ouvert} ${p.l.id}`)];
+  const ordre = (p) => [p.reponse ? 0 : 1, sport && !p.s.sport ? 1 : 0, p.s.rang, p.l.ton === relu?.ton ? 1 : 0, -Math.min(CADENCE.situation, silence(p.l.qui)), empreinte(`${village.graine ?? village.ouvert} ${p.l.id}`)];
   const [{ l, f }] = prets.map((p) => ({ ...p, o: ordre(p) })).sort((a, b) => { const i = a.o.findIndex((x, k) => x !== b.o[k]); return i < 0 ? 0 : a.o[i] - b.o[i]; });
   return ecrire(l, f, jour);
 }

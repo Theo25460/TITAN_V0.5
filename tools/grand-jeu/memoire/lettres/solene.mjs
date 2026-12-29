@@ -12,7 +12,7 @@ Au bout d’une minute, j’ai senti le thym à gauche, la menthe à droite, et 
 Il est bien meilleur que moi.`],
     ["des-tasses", "bati-infirmerie", "tendre", false, `L’infirmerie est finie depuis le {date}. Personne n’est venu.
 
-J’avais préparé des bocaux, un banc, un petit rideau. Le premier jour, je me suis inquiétée. Le deuxième, j’ai compris que c’était une bonne nouvelle.
+J’avais préparé trois lits, des bocaux et un petit rideau. Le premier jour, je me suis inquiétée. Le deuxième, j’ai compris que c’était une bonne nouvelle.
 
 Alors j’ai enlevé le rideau et j’ai sorti des tasses. Maintenant, il y a du monde tous les après-midi. Ils viennent s’asseoir, et ils parlent.`, { attendre: 8 }],
     ["avant-soleil", "matin", "tendre", false, `Tes séances, c’est souvent avant huit heures.
@@ -35,5 +35,15 @@ Mais quand j’ouvre, ça sent tous les jours à la fois.`],
 Pour aller chercher la sauge, je prends un sentier qui m’a paru long, au début. Je comptais les pierres pour passer le temps. Il y en avait deux cent six.
 
 La semaine dernière, je suis arrivée à la sauge et je n’avais rien compté.`],
+    ["sous-la-neige", "fois-neige", "tendre", false, `{N} sorties dans la neige depuis {mois}.
+
+Quand il neige ici, on croit que tout est fini dans mes plates-bandes. Je m’agenouille et je gratte un peu. Dessous, le thym est toujours vert. Il a même gardé son odeur.
+
+J’en ai un brin dans ma poche. De temps en temps, je le froisse, et je pense à toi là-haut.`],
+    ["la-menthe", "an-solene", "tendre", false, `Un an que je suis au village, depuis le {date}.
+
+Au début, je gardais mon sac prêt, près de la porte. On a toujours besoin de quelqu’un comme moi quelque part. Puis j’ai eu un pied de menthe à mettre quelque part, et pas de pot.
+
+Elle a pris tout le sac. Je ne peux plus partir. Il faudrait la déranger.`],
   ],
 };

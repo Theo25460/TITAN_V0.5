@@ -8,7 +8,9 @@ import { familleDe, genreDe } from "../phrases/sports.mjs";
 export const SEUILS = Object.freeze({
   course: [[5, 7.5], [10, 15], [21, 25], [42, 45]], velo: [[30, 45], [50, 75], [100, 130]], marche: [[8, 12], [15, 22]], natation: [[1000, 1500], [2000, 3000]],
 });
-export const COMPTES = [10, 25, 50, 100, 200, 300, 400, 500, 750, 1000];
+export const COMPTES = [10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000];
+/** Entre deux grands comptes : une lettre peut en parler, l'album et le bilan n'en font pas une page. */
+export const ENTRE_DEUX = [75, 150];
 const MELANGE = Object.keys(SEUILS);
 export const distance = (s) => (s.famille === "natation" ? s.metres : s.km);
 

@@ -9,11 +9,11 @@ aucune base, aucun réseau, aucune IA. Fonctions pures : même entrée, même r�
 |---|---|---|
 | Lire le journal | `lireJournal(lignes)` de `journal.mjs` | les événements, dans l'ordre. Les lignes sont celles de `private.village_events` : `{ day, told }` |
 | L'album | `souvenirs({ village, seances, complet, jour, gardes })` | `{ jour, titre, phrase, taille, poids, sujet, seance, regles, partage }[]` |
-| Une lettre | `lettreDuJour({ village, seances, complet, jour, recues })` de `choisir.mjs` | la lettre du jour, ou `null` |
+| Une lettre | `lettreDuJour({ village, seances, complet, jour, recues })` de `choisir.mjs` | la lettre du jour, ou `null`. `choix` : vide, ou deux réponses `{ id, reponse }` à toucher |
 | Relire une lettre reçue | `encoreVraie(recue, { village, seances, complet })` | la lettre, corrigée s'il le faut, ou `null` : elle se retire, sans message |
 | Le mot d'arrivée | `motsDuJour(village, jour)` | un par habitant arrivé ce jour-là |
-| Le bilan | `bilan({ village, seances, complet, mois })` | une lettre d'Isaure, ou `null` avant l'ouverture |
-| Une phrase plus longue | `souvenirLong({ habitant, village, seances, complet, jour, dits })` | la phrase quand on touche un habitant, ou `null` |
+| Le bilan | `bilan({ village, seances, complet, mois })` | une lettre d'Isaure en deux paragraphes, ou `null` avant l'ouverture |
+| Une phrase plus longue | `souvenirLong({ habitant, village, seances, complet, jour, dits, recues })` | la phrase quand on touche un habitant, ou `null` |
 | Le temps d'un chantier | `tempsDeConstruction(etat, id, seances)` de `temps.mjs` | « Trois à cinq semaines à ton rythme », ou `null` |
 | L'arbre | `lanternes(souvenirs)` de `arbre.mjs` | douze au plus : `{ jour, titre, branche }` |
 | Le registre | `registre(village, jour)` | les habitants, leur arrivée, trois événements chacun |
@@ -24,7 +24,8 @@ fréquence cardiaque, ni lieu. `complet` dit si la liste contient tout le journa
 
 ## Ce que l'appelant garde
 
-- Les lettres reçues : `{ id, jour }` suffit. Le texte se réécrit avec `encoreVraie()`.
+- Les lettres reçues : `{ id, jour, choix }` suffit. Le texte se réécrit avec `encoreVraie()`. `choix` est l'identifiant de la réponse touchée, et rien d'autre ; absent tant
+  qu'on n'a pas répondu. Huit lettres posent une question. Elle ne donne rien, et l'habitant en reparle une fois, deux semaines plus tard au moins.
 - Les phrases longues déjà dites : `{ id, jour }`.
 - Les pages ouvertes (`gardes`) : une page ouverte reste si une séance disparaît, tant que le village a quelque chose à en dire.
 
@@ -35,12 +36,14 @@ Les souvenirs, eux, ne se gardent pas : ils se recalculent. `regles` porte la ve
 - Un fait sur la personne ou sur le village est toujours calculé. Le reste d'une lettre est inventé, et ne contredit jamais l'état du village.
 - Un habitant ne raconte que ce qu'il a pu voir. Les gens qu'il nomme sont là aussi.
 - Une baisse, une absence, un mois vide ne sont jamais commentés. Un mois sans fait nouveau n'a pas de lettre.
+- La première lettre est toujours un accueil, lié aux séances faites depuis l'ouverture. Aucune ne parle de repos avant la quatrième.
+- Une lettre sans choix n'attend jamais de réponse.
 - Une à deux lettres par mois, 17 jours d'écart au moins, aucune relue avant quatre ans, jamais deux chutes drôles de suite. Les nombres sont dans `regles.mjs`.
 - Un souvenir partagé (`partage`) ne dit ni pause, ni santé, ni lieu.
 
 ## Ajouter une lettre
 
-Une ligne dans `lettres/<habitant>.mjs` : `[nom, situation, ton, chute, texte, { avec, si, apres, attendre }]`. Les situations sont dans `situations.mjs`. Puis :
+Une ligne dans `lettres/<habitant>.mjs` : `[nom, situation, ton, chute, texte, { avec, si, apres, attendre, choix }]`. Les situations sont dans `situations.mjs`. Puis :
 
 ```
 node tools/grand-jeu/memoire/lecture.mjs

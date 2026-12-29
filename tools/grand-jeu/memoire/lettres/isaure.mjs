@@ -33,5 +33,30 @@ Je ne l’ai jamais écrite avant. Elle est à toi.`, { attendre: 1 }],
 Moi, une fois par semaine, je fais le tour du village. Je regarde les portes, le bois, le puits. Ça prend une heure.
 
 Le reste de la semaine, je dors bien.`],
+    ["la-lumiere", "debut", "tendre", false, `{N} séances depuis que le puits marche.
+
+J’ai été éclaireuse. Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
+
+La lumière est là. La soupe aussi. Prends ton temps.`],
+    ["samedi", "weekend", "tendre", false, `Tes séances, c’est surtout le samedi et le dimanche.
+
+Toute la semaine, les gens posent leurs affaires sur le tronc près du feu. Des paniers, un manteau, une fois un chou. Le vendredi soir, tout disparaît, et il y a une place.
+
+Je n’ai rien demandé à personne. Je crois qu’ils se sont mis d’accord.`],
+    ["qui-s-en-souvient", "premiere-deux-ans", "tendre", false, `Il y a deux ans, le {date}, tu faisais ta première séance ici.
+
+Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
+
+La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je n’ai rien dit. Ils le racontent mieux que moi.`],
+    ["la-louche", "geant", "tendre", false, `Le géant est passé le {date}. Après, personne n’avait envie de rentrer.
+
+On est restés autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
+
+C’est là que j’ai su que c’était fini.`],
+    ["la-carotte", "bati-ecurie", "tendre", false, `L’écurie est finie depuis le {date}. Avant, l’âne dormait contre mon mur. Je l’entendais respirer à travers les planches.
+
+Maintenant, c’est très silencieux. J’ai mis deux nuits à comprendre ce qui me manquait.
+
+Hier soir, tard, je lui ai porté une carotte. Je suis restée un moment. Je n’en ai pas parlé à Joren.`, { attendre: 4 }],
   ],
 };

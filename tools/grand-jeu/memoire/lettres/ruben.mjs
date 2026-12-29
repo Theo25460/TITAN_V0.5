@@ -12,7 +12,7 @@ J’étais en haut, j’ai sonné. Il a entendu mon cor et il est parti en coura
 Nous en avons parlé longtemps, puis nous avons partagé un fromage. La prochaine grande nouvelle, nous l’annoncerons ensemble : lui les mots, moi le cor.`, { apres: "joren/annonce" }],
     ["ma-tour", "cumul-montee", "drole", true, `J’annonce : plus de {n} m de montée depuis {mois}.
 
-Ma tour en fait neuf. J’ai voulu la gravir autant de fois qu’il faudrait, pour me rendre compte. À la quatrième, Nine m’a demandé ce que je cherchais.
+Je n’ai qu’une tour. J’ai voulu la monter autant de fois qu’il faudrait, pour me rendre compte. À la quatrième, Nine m’a demandé ce que je cherchais.
 
 J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait une fourmi.`, { si: "tour" }],
     ["ronfler", "efface-casse", "inquiet", false, `L’Effacé du {date} a cassé des choses, et c’était moi le guetteur.
@@ -24,7 +24,7 @@ La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis
 
 Elle avait des cailloux plein les poches. Elle en a toujours. Pour le reste, elle a grandi : ses manches s’arrêtent avant ses mains.
 
-J’ai choisi la tour pour voir loin. Depuis quelque temps, le soir, je regarde surtout en bas. Il y a une fenêtre allumée, et c’est la nôtre.`],
+J’ai choisi la tour pour voir loin. Depuis quelque temps, le soir, je regarde surtout en bas. Il y a une lanterne allumée, et c’est la nôtre.`],
     ["a-l-ouest", "longue-course", "fier", false, `J’annonce : {km} km, le {date}. C’est ta plus longue course.
 
 Je l’ai crié au nord, au sud et à l’est. Du côté ouest, Nine dormait. Je l’ai dit tout bas.`],
@@ -33,8 +33,18 @@ Je l’ai crié au nord, au sud et à l’est. Du côté ouest, Nine dormait. Je
 Pour un guetteur, c’est un vrai problème. J’ai demandé à Tomaz d’ajouter un étage à la tour. Il a dit non. J’ai demandé un demi-étage. Il a apporté une chaise.
 
 Je monte donc sur la chaise.`, { si: "tour" }],
-    ["quoi-guetter", "debut", "fier", false, `J’annonce : {n} séances.
+    ["quoi-guetter", "debut", "fier", false, `J’annonce : {n} séances depuis que le puits marche.
 
 En arrivant ici, je me suis demandé ce qu’il y aurait à guetter. La route est vide et le lac est calme. Maintenant, je sais de quel côté regarder.`],
+    ["l-echo", "compte-150", "fier", false, `J’annonce : cent cinquante séances.
+
+J’ai sonné du cor, face à la montagne, et j’ai attendu l’écho. Il met un moment à revenir. Nine compte sur ses doigts.
+
+Ce soir-là, il est revenu deux fois. Je guette depuis longtemps et je n’ai pas d’explication. J’ai salué la montagne, à tout hasard.`],
+    ["le-lit", "bati-infirmerie", "drole", true, `L’infirmerie est finie depuis le {date}. Solène m’a demandé d’essayer un lit, pour savoir s’il grinçait.
+
+Il ne grince pas. Je l’ai essayé de dix heures à midi. Ensuite, j’ai essayé celui d’à côté, par honnêteté.
+
+Je recommande les deux. Pour ce qui est de guetter, je n’ai rien vu venir de toute la matinée.`, { avec: ["solene"], attendre: 3 }],
   ],
 };

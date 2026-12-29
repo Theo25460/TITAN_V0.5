@@ -35,11 +35,26 @@ Si j’arrêtais un pain, c’est celui-là qu’on viendrait me réclamer.`],
 Le premier mois, j’avais peur que personne ne revienne. Le soir, je comptais les pains qui restaient et je les rangeais vite, pour qu’on ne les voie pas.
 
 Hier, il en restait un. Je l’ai laissé sur la table, bien en vue, et je suis allée me coucher.`],
-    ["attends", "ensemble", "question", true, `{N} séances à plusieurs ces deux derniers mois ! J’ai une question.
+    ["attends", "ensemble", "drole", true, `{N} séances à plusieurs ces deux derniers mois ! Il paraît qu’on peut discuter en même temps.
 
-Vous parlez de quoi ? Moi, quand je cours avec quelqu’un, je n’arrive à dire que « attends ».`],
-    ["main-libre", "debut", "court", false, `Déjà {n} séances ! Je voulais t’écrire à la première, mais j’avais de la pâte jusqu’aux coudes. Après aussi.
+Moi, quand je cours avec quelqu’un, je n’arrive à dire que « attends ». Une fois sur le banc, je raconte tout ce que je n’ai pas pu dire. Il y en a pour une heure.`],
+    ["main-libre", "debut", "court", false, `Déjà {n} séances depuis que le puits marche ! Je voulais t’écrire à la première, mais j’avais de la pâte jusqu’aux coudes. Après aussi.
 
 J’ai enfin une main libre. Alors bonjour, et bienvenue.`],
+    ["farine", "fois-cardio", "drole", true, `Tu as fait {n} séances où on souffle fort ! Il y a un nom exact, mais Joren me l’a répété avec un seau dans chaque main.
+
+La brioche, c’est pareil. On pétrit vite, on s’arrête. On pétrit vite, on s’arrête. Si on saute la pause, la pâte se vexe.
+
+Hier, j’ai voulu le faire en chantant. J’ai encore de la farine dans l’oreille.`],
+    ["douze-pas", "fois-course", "drole", true, `Tu as couru {n} fois depuis {mois} ! Moi, je cours tous les jours, mais toujours le même chemin : de la table au feu, quand ça sent le pain cuit.
+
+Ça fait douze pas. Une fois, j’ai essayé de marcher. On a mangé la mie.
+
+Au septième pas, je pense à toi. Au douzième, je pense au pain.`],
+    ["aux-noix", "nouveau-sport", "fier", false, `Tu as essayé un nouveau sport le {date} ! Ça m’a donné envie.
+
+Alors j’ai mis des noix dans la pâte. Le premier pain était dur comme une marche. Le deuxième s’est ouvert en deux en me regardant. Je les ai mangés quand même, debout, avec du fromage.
+
+Le troisième est en train de cuire. Je n’ai aucune idée de ce que ça va donner. J’adore ce moment.`],
   ],
 };

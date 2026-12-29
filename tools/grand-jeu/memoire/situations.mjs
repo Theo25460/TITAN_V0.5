@@ -12,11 +12,11 @@ import { JOURS, dateDe, depuisMois, enChiffres, enLettres, grand, moisDe, nomDuJ
 
 const milieu = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 /** Tout ce qui est vrai ce jour-là, calculé une fois. relire : on vérifie une lettre déjà reçue. Un fait qui est arrivé plus tôt qu’on ne croyait, parce que d’anciennes
-    séances ont été ajoutées, reste un fait : elle n’est pas reprise pour cela. */
-export function contexte({ village, seances, complet, jour, relire = false }) {
+    séances ont été ajoutées, reste un fait : elle n’est pas reprise pour cela. accueil : la personne n’a encore reçu aucune lettre, c’est la première. */
+export function contexte({ village, seances, complet, jour, relire = false, accueil = false }) {
   const v = villageAu(village, jour), c = chronique(seances, { jour, complet }), n = nombre(jour);
   const ici = c.seances.filter((s) => s.jour >= v.ouvert);
-  return { jour, n, v, c, ici, relire, age: n - nombre(v.ouvert), depuis: depuisMois(v.ouvert, jour), jalons: c.jalons.filter((j) => relire || j.jour >= v.ouvert) };
+  return { jour, n, v, c, ici, relire, accueil, age: n - nombre(v.ouvert), depuis: depuisMois(v.ouvert, jour), jalons: c.jalons.filter((j) => relire || j.jour >= v.ouvert) };
 }
 const nb = (n) => ({ n: enLettres(n), N: grand(enLettres(n)) });
 const il = (c, jour) => c.n - nombre(jour);
@@ -78,8 +78,8 @@ const attaque = (test) => (c) => { const a = c.v.attaques.at(-1); return a && il
 const vu = (motif, j) => (c) => { const x = Object.entries(c.v.changes).findLast(([id, le]) => motif.test(id) && recent(c, le, j)); return x && { v: { date: dateDe(x[1]) }, temoin: x[1] }; };
 
 const SPORT = [
-  ["debut", 1, "Les toutes premières séances", (c) => { const p = c.jalons.find((j) => j.type === "premiere"), n = c.ici.length; return p && il(c, p.jour) <= 45 && n >= 3 && n <= 12 && { v: nb(n), temoin: null }; }],
-  ["compte-25", 1, "Vingt-cinq séances", compte(25)], ["compte-50", 1, "Cinquante séances", compte(50)], ["compte-100", 1, "Cent séances", compte(100)], ["compte-200", 1, "Deux cents séances", compte(200)],
+  ["debut", 1, "Les premières séances depuis l’ouverture", (c) => { const n = c.ici.length; return n >= 2 && n <= 999 && (c.relire || c.accueil || (n <= 12 && il(c, c.ici[0].jour) <= 45)) && { v: nb(n), temoin: null }; }],
+  ["compte-25", 1, "Vingt-cinq séances", compte(25)], ["compte-50", 1, "Cinquante séances", compte(50)], ["compte-75", 1, "Soixante-quinze séances", compte(75)], ["compte-100", 1, "Cent séances", compte(100)], ["compte-150", 1, "Cent cinquante séances", compte(150)], ["compte-200", 1, "Deux cents séances", compte(200)],
   ["retour", 1, "Une séance après trois semaines ou plus", (c) => { const j = dernierJalon(c, (x) => x.type === "retour" && x.pause >= 21, 6); return j && { v: { jour: nomDuJour(j.jour), Jour: grand(nomDuJour(j.jour)) }, temoin: j.jour }; }],
   ["velo-retrouve", 1, "Le vélo, après trois mois ou plus", retrouve("velo")], ["nage-retrouvee", 1, "La natation, après trois mois ou plus", retrouve("natation")],
   ["nouveau-sport", 1, "Un sport essayé pour la première fois", (c) => { const j = dernierJalon(c, (x) => x.type === "nouveau-sport", 12); return j && { v: { date: dateDe(j.jour) }, temoin: j.jour }; }],
@@ -89,7 +89,7 @@ const SPORT = [
   ["cumul-nage", 1, "Un cap de distance à la nage", cap((s) => (s.famille === "natation" ? s.metres : 0), [10, 25, 50, 100, 150, 200], 1000)],
   ["cumul-heures", 1, "Un cap d’heures de sport", cap((s) => s.minutes, [25, 50, 100, 200, 300, 500], 60)],
   ["cumul-montee", 1, "Un cap de montée", cap((s) => s.denivele, [2000, 5000, 10000, 20000, 30000], 1)],
-  ["premiere-six-mois", 2, "La première séance, six mois après", anciens("premiere", 178, 200)], ["premiere-un-an", 2, "La première séance, un an après", anciens("premiere", 365, 395)],
+  ["premiere-six-mois", 2, "La première séance, six mois après", anciens("premiere", 178, 200)], ["premiere-un-an", 2, "La première séance, un an après", anciens("premiere", 365, 395)], ["premiere-deux-ans", 2, "La première séance, deux ans après", anciens("premiere", 730, 760)],
   ["seuil-six-mois", 2, "Une première distance en courant, six mois après", anciens("seuil", 178, 200, "course")],
   ["seuil-un-an", 2, "Une première distance en courant, un an après", (c) => { const r = anciens("seuil", 365, 395, "course")(c); return r && r.depuis >= 5 && r; }],
   ["habitude-course", 3, "Une distance de course devenue habituelle", habitude("course")], ["habitude-marche", 3, "Une distance de marche devenue habituelle", habitude("marche")], ["habitude-velo", 3, "Une distance de vélo devenue habituelle", habitude("velo")],
@@ -98,6 +98,10 @@ const SPORT = [
   ["fois-muscu", 3, "Des séances de musculation", fois(genre("muscu"), 10)], ["fois-yoga", 3, "Des séances de yoga", fois((s) => ["yoga", "yoga_mobility"].includes(s.sport), 8)], ["fois-marche", 3, "Des marches", fois(famille("marche"), 12)],
   ["fois-course", 3, "Des courses", fois(famille("course"), 15)], ["fois-nage", 3, "Des séances de natation", fois(famille("natation"), 8)], ["fois-danse", 3, "Des séances de danse", fois(genre("danse"), 6)], ["fois-grimpe", 3, "Des séances d’escalade", fois(genre("grimpe"), 6)],
   ["fois-equipe", 3, "Des séances en équipe", fois(genre("equipe"), 6)], ["fois-raquette", 3, "Des séances de raquette", fois((s) => s.genre === "raquette" && s.sport !== "badminton", 6)], ["fois-combat", 3, "Des séances de sport de combat", fois(genre("combat"), 6)],
+  ["fois-velo", 3, "Des séances de vélo", fois((s) => s.famille === "velo" && !s.plusieurs, 10)], ["fois-rando", 3, "Des randonnées", fois(genre("rando"), 5)], ["fois-tapis", 3, "Des séances sur un tapis de course", fois(genre("tapis"), 6)], ["fois-corps", 3, "Du renforcement sans matériel", fois(genre("corps"), 8)],
+  ["fois-etire", 3, "Des séances pour s’étirer et respirer", fois((s) => ["pilates", "stretching", "taichi", "qigong"].includes(s.sport) && !s.plusieurs, 6)], ["fois-neige", 3, "Des sorties dans la neige", fois(genre("neige"), 3)], ["fois-glisse", 3, "Des séances de patin, de roller ou de planche", fois(genre("glisse"), 5)],
+  ["fois-bateau", 3, "Des sorties sur l’eau", fois(genre("bateau"), 5)], ["fois-rameur", 3, "Des séances de rameur", fois(genre("rameur"), 6)], ["fois-cardio", 3, "Des séances de cardio", fois(genre("cardio"), 8)], ["fois-precision", 3, "Des séances où l’on vise", fois(genre("precision"), 5)],
+  ["fois-cheval", 3, "Des séances à cheval", fois(genre("cheval"), 5)], ["fois-badminton", 3, "Des séances de badminton", fois((s) => s.sport === "badminton" && !s.plusieurs, 6)], ["fois-multi", 3, "Plusieurs sports à la suite", fois((s) => s.genre === "multi", 3)],
   ["semaines", 3, "Le nombre de semaines où la personne a bougé", (c) => { const n = new Set(c.ici.map((s) => Atlas.lundi(s.jour))).size; return n >= 10 && n <= 100 && c.ici.length && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
   ["depuis-moi", 3, "Les séances depuis l’arrivée de celui qui écrit", (c, qui) => { const le = c.v.arrivees[qui], n = le && c.ici.filter((s) => s.jour >= le).length; return n >= 20 && n <= 100 && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
   ["une-par-semaine", 3, "Une séance par semaine, depuis deux mois", (c) => { const l = semainesPleines(c, 8), n = l.reduce((t, s) => t + s.jours.length, 0); return l.every((s) => s.entiere) && l.filter((s) => s.jours.length).length >= 7 && n <= 11 && { v: {}, temoin: null }; }],
@@ -107,6 +111,9 @@ const SPORT = [
     return l.every((s) => s.entiere) && n <= 48 && l.filter((s) => s.jours.includes(d)).length >= 9 && { v: { jour: JOURS[d] }, temoin: null };
   }],
   ["matin", 3, "Des séances avant huit heures", heure((s) => s.minute >= 240 && s.minute < 480)], ["soir", 3, "Des séances après vingt heures", heure((s) => s.minute >= 1200)],
+  ["midi", 3, "Des séances à l’heure du déjeuner", heure((s) => s.minute >= 690 && s.minute < 840)],
+  ["weekend", 3, "Des séances le samedi et le dimanche", (c) => { const l = entre(c, 0, 60), k = l.filter((s) => ["samedi", "dimanche"].includes(nomDuJour(s.jour))).length; return l.length >= 6 && k >= l.length * 0.7 && { v: {}, temoin: null }; }],
+  ["dehors", 3, "Des séances dehors", (c) => { const l = entre(c, 0, 60), k = l.filter((s) => s.dehors).length; return k >= 8 && k >= l.length * 0.6 && { v: {}, temoin: null }; }],
   ["ensemble", 3, "Des séances à plusieurs", (c) => { const n = entre(c, 0, 60, (s) => s.ensemble).length; return n >= 3 && n <= 60 && { v: nb(n), temoin: null }; }],
   ["courtes", 3, "Des séances de vingt minutes ou moins", (c) => { const n = entre(c, 0, 60, (s) => s.minutes >= 5 && s.minutes <= 20).length; return n >= 5 && n <= 60 && { v: nb(n), temoin: null }; }],
   ["sports", 3, "Plusieurs sports essayés", (c) => { const n = new Set(c.ici.map((s) => s.sport)).size; return n >= 5 && n <= 20 && { v: nb(n), temoin: null }; }], // « vingt et un sports » : le jeu n'écrit que le féminin
@@ -134,7 +141,7 @@ const VILLAGE = [
   ["complet", 1, "Tout est bâti", (c) => c.v.complet && il(c, c.v.complet) <= 30 && { v: { date: dateDe(c.v.complet) }, temoin: c.v.complet }],
   ["seize", 1, "Les seize habitants sont là", (c) => { const l = Object.values(c.v.arrivees); return l.length === ARRIVEES.length && il(c, l.sort().at(-1)) <= 30 && { v: {}, temoin: null }; }],
   ["fete-crepes", 1, "Le concours de crêpes", vu(/^fete-crepes-/, 12)], ["fete-table", 1, "La grande table", vu(/^fete-table-/, 12)], ["fete-pommes", 1, "La fête des pommes", vu(/^fete-pommes-/, 12)], ["fete-soupe", 1, "La longue soupe", vu(/^fete-soupe-/, 12)], ["fete-lanternes", 1, "La nuit des lanternes", vu(/^fete-lanternes-/, 12)],
-  ["ete", 2, "L’été", vu(/^saison-ete-/, 20)], ["automne", 2, "L’automne", vu(/^saison-automne-/, 20)], ["hiver", 2, "L’hiver", vu(/^saison-hiver-/, 20)],
+  ["printemps", 2, "Le printemps", vu(/^saison-printemps-/, 20)], ["ete", 2, "L’été", vu(/^saison-ete-/, 20)], ["automne", 2, "L’automne", vu(/^saison-automne-/, 20)], ["hiver", 2, "L’hiver", vu(/^saison-hiver-/, 20)],
   ["arbre", 1, "L’arbre de la place a une branche de plus", vu(/^arbre-1$/, 20)],
   ["an-village", 2, "Un an au village", (c) => c.age >= 365 && c.age <= 400 && { v: {}, temoin: null }],
   ...Object.keys(HABITANTS).filter((id) => id !== "isaure" && id !== "joren").map((id) => [`an-${id}`, 2, `Un an depuis l’arrivée : ${HABITANTS[id].nom}`, anniversaire(id)]),

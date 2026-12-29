@@ -19,7 +19,10 @@ Il y a un deuxième seau.`],
 
 Des pommes que j’ai vues fleurir ! Une pomme, ça a déjà un goût. C’est tout l’intérêt d’une pomme. Je n’ai rien dit devant les autres. J’ai mangé ma part, très lentement, en la regardant.
 
-Dis-moi franchement : avec, ou sans ?`, { attendre: 1, avec: ["lison"] }],
+Dis-moi franchement : avec, ou sans ?`, { attendre: 1, avec: ["lison"], choix: [
+      ["avec", "Avec cannelle", "Avec cannelle, tu m’avais dit. J’en ai remis une pincée. Ne le répète pas à Lison."],
+      ["sans", "Sans cannelle", "Sans cannelle, tu m’avais dit. J’y pense à chaque compote, et ça me fait du bien."],
+    ] }],
     ["ficelle", "mois-marche", "fier", false, `En {mois} l’an dernier, tes marches faisaient environ {a} km. Cette année, c’est {b}.
 
 J’ai une ficelle autour du jeune pommier, avec un nœud là où elle fermait l’an dernier. Cette semaine, elle ne fait plus le tour. Je passe devant tous les matins et je n’avais rien vu.
@@ -33,13 +36,23 @@ On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arriv
     ["fraise", "ete", "court", true, `C’est l’été. J’ai trouvé la première fraise et je te l’ai gardée.
 
 Le rouge-gorge te dit merci.`],
-    ["mains-poches", "debut", "tendre", false, `Tu en es à {n} séances, et ça se voit d’ici.
+    ["mains-poches", "debut", "tendre", false, `{N} séances depuis que le puits marche, et ça se voit d’ici.
 
 Quand un semis sort de terre, on a envie de tirer dessus pour l’aider. J’ai appris à garder les mains dans mes poches. Alors je ne te donne aucun conseil. Je passe, je regarde, je suis contente.
 
 À demain, ou à un autre jour.`],
-    ["un-pied", "fois-yoga", "question", true, `Tu as fait {n} séances de yoga. On m’a dit qu’il y a une posture qui s’appelle l’arbre.
+    ["un-pied", "fois-yoga", "drole", true, `Tu as fait {n} séances de yoga. On m’a dit qu’il y a une posture qui s’appelle l’arbre.
 
-Je suis allée regarder mes arbres. Aucun ne tient sur un pied avec les bras en l’air. Qui a commencé ?`],
+Je suis allée regarder mes arbres. Aucun ne tient sur un pied avec les bras en l’air, et ils avaient tous l’air de se demander ce que je voulais.`],
+    ["les-pois", "fois-etire", "tendre", false, `Tu as fait {n} séances pour t’étirer et respirer.
+
+L’été, mes pois grimpent à une ficelle. Si je tire dessus, ils cassent. Si je les laisse, ils font un tour de plus chaque jour. On ne les voit jamais bouger. On les voit seulement arrivés.
+
+Quand ils dépassent la ficelle, je leur en remets un bout, et je m’excuse du retard.`],
+    ["le-merle", "dehors", "tendre", false, `Tes séances, c’est souvent dehors. Moi aussi, je suis dehors du matin au soir.
+
+On finit par savoir des choses sans les avoir apprises. Quand les feuilles se retournent, il va pleuvoir. Quand le merle se tait, quelqu’un arrive.
+
+J’ai essayé de l’expliquer à ceux qui restent près du feu. Ils ont hoché la tête poliment. Avec toi, je crois que ce n’est pas la peine.`],
   ],
 };

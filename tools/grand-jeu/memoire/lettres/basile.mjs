@@ -29,7 +29,10 @@ Celle-là, je ne sais pas quand je suis censé l’effacer. Je l’ai mise en ha
 
 J’ai donc rangé celle que j’ajoute toujours, au cas où. Je suis allé jusqu’à la réserve. Puis je suis revenu la remettre.
 
-Dis-moi : tu t’assieds plutôt près de la porte, ou près de la marmite ?`],
+Dis-moi : tu t’assieds plutôt près de la porte, ou près de la marmite ?`, { choix: [
+      ["porte", "Près de la porte", "Ta place est près de la porte, comme tu m’as dit. J’ai bouché le courant d’air."],
+      ["marmite", "Près de la marmite", "Ta place est près de la marmite, comme tu m’as dit. C’est aussi la mienne, on se serrera."],
+    ] }],
     ["un-couvert", "retour", "court", true, `J’ai su pour ta séance de {jour}. J’ai mis un couvert de plus.
 
 Il y a de la soupe et du fromage. Personne ne te posera de questions. Moi si, mais au dessert.`],
@@ -38,5 +41,20 @@ Il y a de la soupe et du fromage. Personne ne te posera de questions. Moi si, ma
 À l’auberge, je sais quand une table se connaît bien. Au début, ils se passent le sel en disant s’il te plaît. Plus tard, ils le prennent dans l’assiette du voisin.
 
 Je n’écoute pas ce qu’on se dit. Je regarde la nappe, quand ils sont partis. Les belles soirées, elle est bonne à laver.`],
+    ["le-tour-de-la-salle", "fois-multi", "drole", true, `{N} séances avec plusieurs sports à la suite ! À l’auberge, ça s’appelle une entrée, un plat et un dessert.
+
+J’ai voulu essayer. J’ai mangé la soupe, je me suis levé, j’ai fait le tour de la salle en courant, et je suis revenu pour le fromage.
+
+Au troisième tour, on m’a apporté l’addition. À moi. Dans mon auberge.`],
+    ["la-soupe-de-deux-heures", "midi", "tendre", false, `Tes séances, c’est souvent à l’heure du déjeuner. Je suis aubergiste, j’ai dû m’asseoir.
+
+À midi, chez moi, on noue sa serviette et on ne parle plus. Alors j’ai réfléchi, et j’ai inventé la soupe de deux heures. C’est celle de midi, qui a attendu. Elle est meilleure.
+
+Il y en a toujours un bol sous une assiette. On sait que c’est le tien.`],
+    ["jour-de-fermeture", "repos", "drole", true, `Tu te reposes, ces jours-ci. J’ai voulu faire pareil. J’ai fermé l’auberge.
+
+À dix heures, j’avais recompté les cuillères. À onze heures, j’ai mis mon tablier, juste pour voir. À midi, il y avait une omelette pour neuf.
+
+J’espère que tu t’y prends mieux que moi.`],
   ],
 };

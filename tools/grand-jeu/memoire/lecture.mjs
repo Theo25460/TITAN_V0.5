@@ -18,11 +18,14 @@ const EXEMPLE = { date: "12 mars", jour: "mardi", Jour: "Mardi", mois: "janvier"
 const PAR = {
   debut: { n: "cinq", N: "Cinq" }, "longue-marche": { km: "14,2" }, "longue-course": { km: "12,4" }, "longue-velo": { km: "63,8" }, "longue-nage": { km: "1 600" }, "mois-nage": { a: "800", b: "1 200" }, "mois-velo": { a: "28", b: "41" }, charge: { a: "45", b: "60" },
   "cumul-pied": { n: "500" }, "cumul-velo": { n: "1 000" }, "cumul-nage": { n: "25" }, "cumul-heures": { n: "100" }, "cumul-montee": { n: "5 000" }, "habitude-marche": { km: "8", n: "neuf" }, "habitude-velo": { km: "50", n: "onze" }, "habitude-course": { n: "vingt-trois" }, "seuil-un-an": { n: "dix-neuf" }, allure: { n: "vingt" },
+  "premiere-deux-ans": { date: "4 janvier" }, "fois-neige": { n: "cinq", N: "Cinq" }, "fois-cheval": { n: "huit", N: "Huit" }, "fois-multi": { n: "quatre", N: "Quatre" }, "fois-bateau": { n: "neuf", N: "Neuf" }, "fois-rando": { n: "onze", N: "Onze" },
   sports: { n: "sept", N: "Sept" }, ensemble: { n: "neuf", N: "Neuf" }, courtes: { n: "douze", N: "Douze" }, "premiere-six-mois": { date: "4 janvier" }, "premiere-un-an": { date: "4 janvier" },
 };
 const TON = { drole: "drôle", tendre: "tendre", fier: "fier", inquiet: "inquiet", question: "question", recette: "recette", desaccord: "désaccord", court: "court" };
 export const valeurs = (situation) => ({ ...EXEMPLE, ...PAR[situation] });
 const cite = (t) => t.split("\n").map((l) => `> ${l}`.trimEnd()).join("\n");
+/** Les deux réponses, et ce que l’habitant en dit plus tard. */
+const choix = (l) => (l.choix.length ? ["", ...l.choix.map((c) => `- **${c.reponse}** → plus tard : « ${remplir(c.souvenir, {})} »`)] : []);
 const petit = (t) => t[0].toLowerCase() + t.slice(1);
 const nom = (id) => HABITANTS[id].nom, le = (jour) => `${dateDe(jour)} ${jour.slice(0, 4)}`;
 export const LECTEURS = ["une", "trois", "debutant"];
@@ -37,7 +40,7 @@ export function page() {
   l.push("", "## Trois personnes", "", "Les douze premières lettres de chacune, dans l’ordre où elles arrivent.");
   for (const v of vies) {
     l.push("", `### ${v.profil.nom}`);
-    for (const r of v.recues.slice(0, 12)) l.push("", `**${le(r.jour)}, ${nom(r.qui)}** *(${petit(SITUATIONS[r.situation].titre)}, ${TON[LETTRE[r.id].ton]})*`, "", cite(r.texte));
+    for (const r of v.recues.slice(0, 12)) l.push("", `**${le(r.jour)}, ${nom(r.qui)}** *(${petit(SITUATIONS[r.situation].titre)}, ${TON[LETTRE[r.id].ton]})*`, "", cite(r.texte), ...choix(LETTRE[r.id]));
   }
 
   l.push("", "## Toutes les lettres");
@@ -45,7 +48,7 @@ export function page() {
     l.push("", `### ${nom(qui)}`, "", "**Le mot d’arrivée** *(gratuit)*", "", cite(remplir(MOTS[qui], {})));
     for (const x of LETTRES.filter((y) => y.qui === qui)) {
       const plus = [x.apres && `après la lettre de ${nom(LETTRE[x.apres].qui)}`, x.avec.length && `si ${x.avec.map(nom).join(", ")} ${x.avec.length > 1 ? "sont là" : "est là"}`].filter(Boolean);
-      l.push("", `**${SITUATIONS[x.situation].titre}** *(${[TON[x.ton], ...plus].join(", ")})*`, "", cite(remplir(x.texte, { ...valeurs(x.situation), ...(x.id === "nine/semelle" ? { n: "quarante-deux" } : {}) })));
+      l.push("", `**${SITUATIONS[x.situation].titre}** *(${[TON[x.ton], ...plus].join(", ")})*`, "", cite(remplir(x.texte, { ...valeurs(x.situation), ...(x.id === "nine/semelle" ? { n: "quarante-deux" } : {}) })), ...choix(x));
     }
   }
 
