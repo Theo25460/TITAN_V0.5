@@ -44,7 +44,7 @@ export default {
   ],
   marche: [
     "Du warst zu Fuß unterwegs! Mit Nägeln in den Sohlen würde es klick klick machen.",
-    "Viele Schritte? Ich hatte „Schlitten“ verstanden und den Schnee gesucht.",
+    "Schritte? Ich hatte „Schlitten“ verstanden und den Schnee gesucht.",
   ],
   velo: [
     "Radfahren! Wenn die Kette komisch klingt, haue ich drauf. Ganz sanft.",

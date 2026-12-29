@@ -26,7 +26,7 @@ export default {
   "semaine-1": ["First session of the week, straight ahead! Well, behind us, now."],
   "semaine-2": [
     "Two sessions this week! I checked with the other eye.",
-    "Second one this week ahead! It’s official, I’m wearing my good hat.",
+    "Second one this week, straight ahead! It’s official, I’m wearing my good hat.",
   ],
   "semaine-3": ["Three this week! I held up three fingers. People thought I was waving."],
   regularite: ["All these weeks in a row! I set my watch by you."],

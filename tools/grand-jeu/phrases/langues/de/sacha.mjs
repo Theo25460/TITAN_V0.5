@@ -47,7 +47,7 @@ export default {
   tot: ["Um {heure}? Da weiß ich nicht mal, wie ich heiße."],
   tard: ["Eine Einheit um {heure}! Alle schlafen, das Spielfeld gehört uns."],
   lundi: ["Eine Einheit am Montag! Du hast den Montag besiegt!"],
-  samedi: ["Eine Einheit am Samstag! Da ist der Tag der großen Spiele, wusstest du das?"],
+  samedi: ["Eine Einheit am Samstag! Das ist der Tag der großen Spiele, wusstest du das?"],
   courte: ["{minutes} Minuten? Genau eine Runde Hufeisenwerfen, ich habe gezählt!"],
   longue: ["{duree}! Ich habe ein Spiel erfunden, es gespielt und verloren."],
   course: [

@@ -6,7 +6,7 @@ export default {
     "Oh, du bist es! Ich winke mit dem Ellbogen, ich bin voller Mehl.",
   ],
   retour: ["Du hast wieder angefangen! Vor Freude ist mir das Mehl runtergefallen."],
-  premiere: ["Deine erste Einheit! Das feiern wir, nimm den Knust, er ist noch warm."],
+  premiere: ["Deine erste Einheit! Das feiern wir, nimm das Endstück, es ist noch warm."],
   cap10: ["Deine zehnte Einheit! Ich schrieb eine Zehn ins Mehl, und jemand hat geniest."],
   cap100: ["Hundert Einheiten! Ich wollte hundert Brötchen backen. Zwei habe ich gegessen."],
   "premier-5": ["Deine ersten 5 km am Stück! In der Brioche steckt eine Kerze."],
@@ -22,7 +22,7 @@ export default {
   "longue-duree": ["Deine längste Einheit in diesem Sport! So lange kühlt sonst mein Kuchen ab."],
   "charge-record": ["So schwer hast du noch nie gehoben! Mein Mehlsack lässt grüßen."],
   "allure-mieux": ["Beeindruckend, dein Tempo {deQuand}! Ich habe glatt mein Brot im Ofen vergessen."],
-  "velo-vite": ["Auf dem Rad, bei dem Tempo, käme mein Brot noch kochend heiß an!"],
+  "velo-vite": ["Auf dem Rad, bei dem Tempo, käme mein Brot noch ofenheiß an!"],
   "semaine-pleine": ["Was für eine Woche! Komm, setz dich. Ich knete, und du machst gar nichts."],
   "semaine-1": ["Die erste Einheit der Woche! Das duftet nach dem ersten Blech."],
   "semaine-2": [

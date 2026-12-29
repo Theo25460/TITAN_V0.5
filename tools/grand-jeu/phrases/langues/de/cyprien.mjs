@@ -42,7 +42,7 @@ export default {
     "Du bist {quand} gelaufen, und das umsonst? Ich komme nicht darüber hinweg.",
   ],
   marche: [
-    "Du warst zu Fuß unterwegs! So verging mein Leben, mit geschwätzigem Maultier.",
+    "Du warst zu Fuß unterwegs! So verging mein Leben, mit einem geschwätzigen Maultier.",
     "Ein Spaziergang! Der Weg kostet nichts, das ist mein bestes Geschäft.",
   ],
   velo: [
@@ -57,7 +57,7 @@ export default {
   rando: ["Eine Wanderung! Und oben niemand zum Feilschen? Welche Ruhe."],
   natation: ["Du warst schwimmen! Meine Stoffe auch einmal, und sie sind eingelaufen."],
   yoga: ["Eine Matte! Tausende habe ich gesehen, und deine wird wirklich benutzt."],
-  raquette: ["Ein Ballwechsel nach dem anderen! Und niemand zahlt eine Wechselgebühr."],
+  raquette: ["Ein Ballwechsel nach dem anderen! Tauschen und wechseln, das ist mein Sport."],
   precision: ["Genau treffen, das ist mein ganzer Beruf. Vor allem bei den Preisen."],
   lendemain: [
     "Der Stand ist zu. Ich mache Mittagsschlaf auf dem Samt, eine Ecke ist noch frei.",

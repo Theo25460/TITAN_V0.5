@@ -16,7 +16,7 @@ export default {
   "velo-100": ["A hundred kilometres by bike, your first time! The donkey needs to sit down."],
   "nage-1000": ["Your first kilometre in the water! How many buckets is that?"],
   "premier-course": ["So you run as well now? I’ll let the donkey know."],
-  "premier-velo": ["This bike is new! I’ll go and announce it, but I’m going on foot."],
+  "premier-velo": ["A bike, that’s new! I’ll go and announce it, but I’m going on foot."],
   "premier-nage": ["You swim now? The water and I didn’t see that coming."],
   "premier-grimpe": ["You climb now? And how do you get down?"],
   "premier-sport": ["A new sport! I’ve already told it all wrong, sorry."],

@@ -17,7 +17,7 @@ export default {
   "allure-mieux": ["Schneller als sonst. Deine Schritte klangen schön dicht beieinander."],
   "nage-vite": ["Schneller als sonst im Wasser. Die Forellen reden darüber."],
   "semaine-2": [
-    "Zwei diese Woche. Wie ein guter Hüpfstein, es geht von allein weiter.",
+    "Zwei diese Woche. Wie ein Stein, der übers Wasser hüpft. Es geht von allein weiter.",
     "Die zweite diese Woche. Ich habe es dem See gesagt, ganz leise.",
   ],
   "deux-jours": ["Zwei Tage hintereinander. Komm, wir sehen dem Wasser beim Nichtstun zu."],

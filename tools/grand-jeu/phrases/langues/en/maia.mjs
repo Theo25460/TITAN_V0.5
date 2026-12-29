@@ -45,7 +45,7 @@ export default {
   ],
   marche: [
     "You went for a walk! Walks and drums go together, I was ready.",
-    "You went for a walk {quand}! It rhymes with “hawk”, but I don’t know any.",
+    "{quand}, you went for a walk! That rhymes with “hawk”, but I don’t know any.",
   ],
   velo: [
     "Cycling! Is your bell in C or in D?",

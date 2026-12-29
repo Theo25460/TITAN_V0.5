@@ -1,6 +1,7 @@
 # Ce que disent les habitants quand on les touche
 
 Préparation du grand jeu. Aucun écran ne lit encore ce dossier. **Pour lire les phrases : [PHRASES.md](PHRASES.md).**
+En français, anglais et allemand, côte à côte : [LANGUES.md](LANGUES.md).
 
 ## L'appel
 
@@ -24,6 +25,8 @@ redonne la même phrase dans la journée.
 - `jour` : le jour de la personne, dans son fuseau, pas en UTC.
 - `complet` : vrai seulement si l'historique contient **tout** le journal. Dans le doute, faux : les phrases « jamais », « premier », « ta plus
   longue » et le nombre de séances se taisent.
+- `langue` : rien pour le français. Sinon le paquet `langues/en/index.mjs` ou `langues/de/index.mjs`, que l'écran charge seulement s'il en a besoin
+  (environ 60 Ko chacun). Elle ne change que le texte : même phrase, même `id`. On garde donc les mêmes `dites` quand quelqu'un change de langue.
 - `historique` : les séances les plus récentes, sans trou. « D'habitude » se mesure sur celles qu'on fournit.
 
 ## Ce qui a le droit d'être dit
@@ -50,6 +53,8 @@ TITAN récompense la régularité, jamais le surentraînement. Deux séances le 
   avec `voix/commun.mjs`. Aucune phrase ne nomme un autre habitant : il peut ne pas être encore arrivé.
 - **Une phrase** : dans le fichier de la personne, sous la situation. Si elle demande plus : `["Tu soulèves des poids…", "charges"]`, où le second
   mot est un fait de `faits.mjs`. Valeurs possibles : `{quand}`, `{deQuand}`, `{km}`, `{metres}`, `{denivele}`, `{minutes}`, `{duree}`, `{heure}`.
+- **Dans les deux autres langues** : la même phrase au même rang dans `langues/en/` et `langues/de/`, avec les mêmes valeurs. Changer une phrase
+  française change son `id` et demande de revoir ses deux traductions. Un essai refuse une phrase sans traduction, et une bulle de plus de 90 signes.
 - **Une situation** : une ligne dans `situations.mjs`, quatre voix au moins, et sa règle dans l'essai « chaque phrase dit vrai ».
 
 Le ton : une ou deux phrases courtes, parfois un mot de plus (« Séance faite. Bon. C'est du solide. »), 90 signes au plus. On tutoie sans
@@ -58,7 +63,7 @@ donner de genre à la personne qui joue, ni à Sacha.
 ## Vérifier
 
 ```
-node tools/grand-jeu/phrases/lecture.mjs                      # récrit PHRASES.md
-node --test tests/grand-jeu-phrases.test.mjs                  # quatre secondes
+node tools/grand-jeu/phrases/lecture.mjs                      # récrit PHRASES.md et LANGUES.md
+node --test tests/grand-jeu-phrases*.test.mjs                 # quelques secondes
 JOURNAUX=30000 node --test tests/grand-jeu-phrases.test.mjs   # plus de journaux tirés au sort, une minute
 ```

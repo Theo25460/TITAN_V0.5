@@ -13,7 +13,7 @@ export default {
   "premier-semi": ["Your first half marathon! I cried into the flour, and now it’s sticky."],
   "velo-100": ["Your first 100 km by bike! Did you see the sea, at least?"],
   "premier-velo": ["A bike, that’s new! Does it have a basket?"],
-  "premier-muscu": ["Strength training, that’s new! Wait, I have a sack of flour you should meet."],
+  "premier-muscu": ["Strength training, that’s new! Wait, let me introduce you to a sack of flour."],
   "premier-yoga": ["Peace and quiet on a mat, that’s new! I’ll sing more softly, promise."],
   "premier-sport": ["A new sport! Tell me quickly, before the bread is done."],
   "allure-record": ["Your best pace over this distance! Come here, let me cover you in flour!"],

@@ -46,7 +46,7 @@ export default {
   yoga: ["Du dehnst dich? Meine Bohnen auch, so gegen vier Uhr."],
   grimpe: ["Du kletterst wie meine Wicken. Das ist ein Kompliment."],
   combat: ["Ein Kampfsport? Da gibt es eine Schnecke, die ich dir gern vorstellen würde."],
-  cheval: ["Ein Pferd! Und die Äpfel, was machst du damit? Für meine Rosen."],
+  cheval: ["Ein Pferd! Und die Pferdeäpfel, was machst du damit? Die sind für meine Rosen."],
   lendemain: [
     "Gestern habe ich gesät. Heute schaue ich die Erde an, sehr spannend.",
     "Deine Einheit von gestern ist gut eingepflanzt. Da rühren wir nicht dran.",
