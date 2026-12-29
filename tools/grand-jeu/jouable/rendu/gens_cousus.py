@@ -410,7 +410,7 @@ def rentrer_cheveux(V, F, n, cou, jeu=.013, nue=False):
             p, m = (P_[j] * w[..., None]).sum(1), (M[j] * w[..., None]).sum(1)
             m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
             e = ((h - p) * m).sum(1) + jeu
-            h -= np.clip(e, 0, .12)[:, None] * m * (d[:, 0] < .11)[:, None]
+            h -= np.clip(e, 0, .12)[:, None] * m * ((d[:, 0] < .11) & (('~' not in o.name) | (h[:, 2] < P_[:, 2].max() + .008)))[:, None]      # une coupe au choix : ce qui dépasse du col reste libre, le chignon garde son volume
         a.foreach_set('vector', h.astype(np.float32).ravel())
         ra = o.data.attributes['radius'].data                                  # dans la nuque, la cape les cache : ils ne percent jamais le drap
         z = np.zeros(len(ra), np.float32)

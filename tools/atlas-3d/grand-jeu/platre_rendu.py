@@ -221,7 +221,7 @@ def lumieres():
     L.new(f.outputs[0], mx.inputs[1])
     L.new(f2.outputs[0], mx.inputs[2])
     L.new(mx.outputs[0], N['World Output'].inputs[0])
-    for nom, ou, vers, t, w_, col in (('cle', (2.1, -3.0, 3.1), (0, 0, .95), 1.6, 235, (1, .86, .70)), ('fond', (-2.4, 2.6, 2.7), (0, 0, 1.1), 1.4, 300, (.62, .84, 1.)), ('fond2', (2.6, 2.2, 1.7), (0, 0, 1.0), 1.0, 90, (1., .80, .58)), ('sol', (-2.2, -2.4, .9), (0, 0, .6), 2.0, 95, (.80, .88, 1.))):
+    for nom, ou, vers, t, w_, col in (('cle', (2.1, -3.0, 3.1), (0, 0, .95), 1.6, 235, (1, .86, .70)), ('fond', (-2.4, 2.6, 2.7), (0, 0, 1.1), 1.4, 165, (.62, .84, 1.)), ('fond2', (2.6, 2.2, 1.7), (0, 0, 1.0), 1.0, 90, (1., .80, .58)), ('sol', (-2.2, -2.4, .9), (0, 0, .6), 2.0, 130, (.92, .92, 1.)), ('regard', (-.55, -3.3, 2.15), (0, 0, 1.55), .42, 26, (1., .95, .88))):      # la dernière est petite et proche : elle met un éclat dans chaque œil, et éclaire la main du côté de l'ombre
         d = bpy.data.lights.new(nom, 'AREA')
         d.size, d.energy, d.color = t, w_, col
         o = bpy.data.objects.new(nom, d)
@@ -246,7 +246,7 @@ def camera(pos, vers, large, l, h, focale=70):
     bpy.context.scene.camera = o
 
 
-def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout', geste='bequille', regard=0., masque=0):
+def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout', geste='bequille', regard=0., masque=0, coupe='court'):
     import bpy
     import equipement as Q
     import corps_passeur as P
@@ -333,15 +333,19 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
     if os.environ.get('SANS'):                                                  # pour chercher un défaut : sans une pièce
         for n in os.environ['SANS'].split(','):
             bpy.data.objects[n].hide_render = True
-    for vu in vue.split(','):
-        p, c, lg = VUES[vu]
-        camera(p, c, lg, l, h)
-        sc = reglages_rendu(l, h, spp, rebonds=4)
-        sc.render.filepath = sortie.replace('.png', f'-{vu}.png')
-        bpy.ops.render.render(write_still=True)
+    import coupes
+    coupes.reteindre()
+    for cp in coupe.split(','):
+        coupes.montrer(cp)
+        for vu in vue.split(','):
+            p, c, lg = VUES[vu]
+            camera(p, c, lg, l, h)
+            sc = reglages_rendu(l, h, spp, rebonds=4)
+            sc.render.filepath = sortie.replace('.png', f'-{cp}-{vu}.png')
+            bpy.ops.render.render(write_still=True)
     if masque:
         camera(*VUES['tout'], l, h)
-    if masque:                                                                 # où est la tenue (rouge), où est la cape (vert) : pour y poser la couleur choisie
+    if masque:                                                                 # deux masques par coupe. teintes : la tenue (rouge), la cape (vert). peau : la peau (rouge), les cheveux et les sourcils (vert)
         def uni(nom, col):
             m = bpy.data.materials.new(nom)
             m.use_nodes = True
@@ -350,17 +354,37 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
             m.node_tree.links.new(e_.outputs[0], m.node_tree.nodes['Material Output'].inputs[0])
             return m
         T_ = dict(noir=uni('noir', (0, 0, 0)), tee=uni('rouge', (1, 0, 0)), cape=uni('vert', (0, 1, 0)))
-        for o in bpy.data.objects:
-            if hasattr(o.data, 'materials'):
-                o.data.materials.clear()
-                o.data.materials.append(T_.get(o.name.split('.')[0].split('-')[0], T_['noir']))
+        T2 = dict(noir=T_['noir'], corps=T_['tee'], orteil=T_['tee'], cheveux=T_['cape'], sourcil=T_['cape'])
+        from scipy.spatial import cKDTree                                      # le bord de la cape (bleu) : la même bande que dans l'image du jeu
+        me = bpy.data.objects['cape'].data
+        Vc = np.zeros(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get('co', Vc)
+        Vc = Vc.reshape(-1, 3).astype(float)
+        Fc = np.array([list(p.vertices)[:4] for p in me.polygons if len(p.vertices) == 4])
+        la = me.attributes.new('lisiere', 'FLOAT', 'POINT')
+        la.data.foreach_set('value', np.clip((H.LARGE - cKDTree(H.lisiere(Vc, Fc)).query(Vc)[0]) / .006 + .5, 0, 1).astype(np.float32))
+        bo = uni('lisiere', (0, 1, 0))
+        at, co = bo.node_tree.nodes.new('ShaderNodeAttribute'), bo.node_tree.nodes.new('ShaderNodeCombineColor')
+        at.attribute_name, co.inputs[1].default_value = 'lisiere', 1
+        bo.node_tree.links.new(at.outputs['Fac'], co.inputs[2])
+        bo.node_tree.links.new(co.outputs[0], next(q for q in bo.node_tree.nodes if q.type == 'EMISSION').inputs[0])
+        T_['cape'], T_['cape-ourlet'] = bo, uni('ourlet', (0, 1, 1))
         sc.world = None
         sc.view_settings.view_transform, sc.view_settings.look, sc.cycles.use_denoising, sc.cycles.samples, sc.cycles.use_adaptive_sampling = 'Raw', 'None', False, 32, False
-        sc.render.filepath = sortie.replace('.png', '-teintes.png')
-        bpy.ops.render.render(write_still=True)
+        for quoi, T3 in (('teintes', T_), ('peau', T2)):
+            for o in bpy.data.objects:
+                if hasattr(o.data, 'materials'):
+                    n = o.name.split('.')[0].split('~')[0].rstrip('0123456789')
+                    n = n if n in T3 else 'sourcil' if n.startswith('sourcil') else n.split('-')[0]
+                    o.data.materials.clear()
+                    o.data.materials.append(T3.get(n, T3['noir']))
+            for cp in coupe.split(','):
+                coupes.montrer(cp)
+                sc.render.filepath = sortie.replace('.png', f'-{cp}-{quoi}.png')
+                bpy.ops.render.render(write_still=True)
 
 
 if __name__ == '__main__':
     A = sys.argv[1:]
     k = dict(q.split('=') for q in A[1:])
-    rendre(A[0], int(k.get('l', 600)), int(k.get('h', 800)), int(k.get('spp', 24)), float(k.get('t', .02)), float(k.get('tour', 0)), os.path.abspath(k.get('sortie', 'p.png')), k.get('vue', 'tout'), k.get('geste', 'bequille'), float(k.get('regard', 0)), int(k.get('masque', 0)))
+    rendre(A[0], int(k.get('l', 600)), int(k.get('h', 800)), int(k.get('spp', 24)), float(k.get('t', .02)), float(k.get('tour', 0)), os.path.abspath(k.get('sortie', 'p.png')), k.get('vue', 'tout'), k.get('geste', 'bequille'), float(k.get('regard', 0)), int(k.get('masque', 0)), k.get('coupe', 'court'))

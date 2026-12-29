@@ -121,12 +121,12 @@ def mater(ton):
             o.data.materials[0] = m
 
 
-def visage(s, ton, vers, fort=1):
+def visage(s, ton, vers, fort=1, sourcil=None, **yeux):
     s.teinte = lambda *a, **k: None
     m = poil(tuple(q * .7 for q in ton), 'poil-visage')
-    I.yeux(s, vers)
+    I.yeux(s, vers, **yeux)
     I.cils(s, m)
-    I.sourcils(s, poil(ton, 'sourcil'), int(1500 * fort), .6 + .4 * fort)
+    I.sourcils(s, poil(sourcil or ton, 'sourcil'), int(1500 * fort), .6 + .4 * fort)
     mater(ton)
 
 
@@ -866,12 +866,12 @@ def odile():
     finir(s, 'odile')
 
 
-def chignon(s, ton, ray0=.037, n=5200):
+def chignon(s, ton, ray0=.037, n=5200, plus=(0, 0, 0)):
     """Une torsade enroulée sur elle-même, à l'arrière du crâne : quelques grosses mèches qui se croisent, pas une pelote."""
     r = np.random.default_rng(5)
     te, haut = s.c.T['head'], s.pose[:, 2].max()
     arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
-    ctr = np.array([te[0], arriere + .018, haut - .098])
+    ctr = np.array([te[0], arriere + .018, haut - .098]) + plus
     m = 22
     u = np.linspace(0, 1, m)
     q = r.integers(0, 11, n)                                                   # onze mèches, chacune sa pente et sa hauteur

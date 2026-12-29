@@ -166,7 +166,18 @@ Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (larg
 | `botte` : la botte droite et le bas du pantalon | en temps normal | `aventurier_N.png` |
 | `platre` : le plâtre, les orteils, le revers | blessé, à la place de `botte` | `aventurier_N-platre.png` |
 
-`aventurier_N-teintes.png` dit où poser la couleur choisie : rouge pour la tenue, vert pour la cape. On garde la clarté de l'image et on remplace la teinte.
+Trois maillages de plus, `cheveux_court`, `cheveux_noue`, `cheveux_carre` : n'en montrer qu'un. Leur image, commune aux deux silhouettes : `aventurier-cheveux.png`.
+
+Les couleurs se posent une fois, au chargement, avec `habiller` de `teintes.mjs`, sur l'image du jeu comme sur celle du Profil. Le fichier donne aussi les listes et les noms à afficher.
+
+| Choix | Liste | Où dans l'image |
+|---|---|---|
+| Peau, du très clair au très foncé (gratuit) | `PEAUX`, six | `aventurier_N-peau.png`, rouge ; les orteils du plâtre : `aventurier-platre-peau.png` |
+| Cheveux et sourcils (gratuit) | `CHEVEUX`, six ; `COUPES`, trois | `aventurier_N-peau.png`, vert ; l'image des cheveux : `TOUT_CHEVEUX()` |
+| Tenue | `TENUES`, `couleur-1` à `couleur-12` | `aventurier_N-teintes.png`, rouge |
+| Cape et son bord | `CAPES`, `cape-1` à `cape-4` | `aventurier_N-teintes.png`, vert et bleu |
+
+Repères de lumière : `REF` pour le jeu, `REF_PROFIL` pour l'image fixe. Aperçus : `apercu/aventurier-styles.webp`, `apercu/aventurier-coupes.webp`.
 
 | Geste de blessé | Durée | |
 |---|---|---|
@@ -176,4 +187,5 @@ Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (larg
 
 - La béquille est l'outil `bequille`, à accrocher au nœud `bequille_R` pour les deux premiers gestes. Assis, l'ouvrage `repos` apporte les deux tabourets et la béquille posée debout.
 - Le renard dort à côté : geste `dort`, à (0,55 ; 0 ; 0,30) dans le repère de la personne, tourné de 2,4 radians.
-- `profil/aventurier_N-platre.webp` : l'image fixe du Profil, 600 × 800, 22 Ko au plus. `profil/aventurier_N-platre-teintes.webp` : le même masque de couleurs, au même cadrage. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
+- `profil/aventurier_N-platre-COUPE.webp` (`court`, `noue` ou `carre`) : l'image fixe du Profil, 600 × 800, 19 Ko. Au même cadrage, `…-COUPE-teintes.webp` et `…-COUPE-peau.webp`, les masques. `aventurier_N-platre.webp` est la coupe d'origine de chacun. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
+- Reste à voir : de tout près, les cheveux du jeu sont un volume et non des mèches ; assis, un petit jour blanc à l'épaule de la grande silhouette.

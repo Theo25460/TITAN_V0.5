@@ -419,18 +419,23 @@ def nine():
 
 
 # ------------------------------------------------------------------ l'aventurier du joueur, en deux silhouettes
+# un léger sourire, un peu gêné : les coins montent, les lèvres se retiennent, le milieu des sourcils se lève, les paupières descendent à peine
+GENE = [(I.U + 'mouth-corner-puller', .58), (I.U + 'mouth-compression', .16), (I.U + 'eyebrows-left-inner-up', .34), (I.U + 'eyebrows-right-inner-up', .22), (I.U + 'eye-left-slit', .22), (I.U + 'eye-right-slit', .26)]
+PEAU_AV = (.350, .195, .125)                                                   # la même pour les deux : un ton moyen, que l'application éclaircit ou fonce
+
+
 def corps_aventurier(qui):
     """Deux personnes ordinaires, sans âge marqué : l'une plus fine, l'autre plus carrée."""
     if qui == 1:
-        t = [('head/head-oval', .40), ('cheek/l-cheek-volume-incr', .15), ('cheek/r-cheek-volume-incr', .15), ('nose/nose-point-up', .10), (I.U + 'mouth-corner-puller', .32), (I.U + 'eyebrows-left-extern-up', .08), (I.U + 'eyebrows-right-extern-up', .10)]
+        t = [('head/head-oval', .40), ('cheek/l-cheek-volume-incr', .15), ('cheek/r-cheek-volume-incr', .15), ('nose/nose-point-up', .10), *GENE]
         return C.charger(sexe='female', muscle=.62, poids=.42, vieux=0., taille=.52, origines={'caucasian': .40, 'african': .35, 'asian': .25}, plus=I.existe(t))
-    t = [('head/head-oval', .25), ('chin/chin-width-incr', .12), ('nose/nose-scale-horiz-incr', .10), ('neck/neck-scale-horiz-incr', .10), (I.U + 'mouth-corner-puller', .32), (I.U + 'eyebrows-left-extern-up', .10), (I.U + 'eyebrows-right-extern-up', .08)]
+    t = [('head/head-oval', .25), ('chin/chin-width-incr', .12), ('nose/nose-scale-horiz-incr', .10), ('neck/neck-scale-horiz-incr', .10), *GENE[:4], (I.U + 'eye-left-slit', .05), (I.U + 'eye-right-slit', .08)]
     return C.charger(sexe='male', muscle=.68, poids=.50, vieux=0., taille=.58, origines={'caucasian': .35, 'african': .35, 'asian': .30}, plus=I.existe(t))
 
 
 def vetir_aventurier(qui):
     """La chemise prend la couleur de la tenue : elle est cousue dans un lin clair, à teindre. Le gilet et la ceinture restent en cuir."""
-    s = vetu(corps_aventurier(qui), 7 if qui == 1 else -7, (.235, .128, .078) if qui == 1 else (.170, .088, .052), (.082, .072, .060), (.44, .42, .38), 1.40 if qui == 1 else 1.55)
+    s = vetu(corps_aventurier(qui), 7 if qui == 1 else -7, PEAU_AV, (.082, .072, .060), (.44, .42, .38), 1.40 if qui == 1 else 1.55)
     drap(s, (.165, .098, .050), (.070, .040, .022))
     G.tombe(s)
     poser_gilet(s)
@@ -439,7 +444,8 @@ def vetir_aventurier(qui):
 
 def aventurier(qui):
     import equipement as Q
-    from voyageurs import cheveux_courts, cheveux_tires, sans_capuche
+    import coupes
+    from voyageurs import sans_capuche
     s = G.cousu(f'aventurier_{qui}', lambda: vetir_aventurier(qui))
     G.cuirs_(s)
     G.dans_le_pantalon(s, s.che)
@@ -456,15 +462,12 @@ def aventurier(qui):
     Q.matieres(s)
     Q.finir_cape(s)
     Q.fermail(s)
-    ton = (.050, .026, .014) if qui == 1 else (.026, .016, .011)
-    if qui == 1:                                                               # les cheveux relevés en chignon
-        te, haut = s.c.T['head'], s.pose[:, 2].max()
-        arriere = s.pose[s.pose[:, 2] > haut - .16][:, 1].max()
-        cheveux_tires(s, ton, 70000, np.array([te[0], arriere + .006, haut - .098]))
-        G.chignon(s, ton, .042)
-    else:
-        cheveux_courts(s, ton, 70000, .060, .9, 4, lien=.40)
-    G.visage(s, ton, s.c.T['head'] + [.3, -4, .05], 1.3)
+    G.visage(s, coupes.TON, s.c.T['head'] + [.15, -4, .10], 1.3 if qui == 1 else 2., sourcil=tuple(q * .55 for q in coupes.TON), brun=(.150, .078, .034), blanc_=(.60, .545, .50))      # des yeux noisette, un blanc plus clair : le regard vit
+    a = s.corps.data.attributes['cuir'].data                                   # la racine des cheveux prend la couleur de la peau, à peine ombrée : elle suit la teinte choisie
+    q = np.zeros(len(a), np.float32)
+    a.foreach_get('value', q)
+    a.foreach_set('value', q * .50)
+    coupes.faire(s, qui)                                                       # court, noué, carré : une seule se montre à la fois
     for o in [o for o in bpy.data.objects if o.name.startswith('tee-ourlet')]:      # l'ourlet des poignets flotte sous la manche retroussée
         x = np.array([(o.matrix_world @ mathutils.Vector(q))[0] for q in o.bound_box])
         if abs(x.mean()) > .12:

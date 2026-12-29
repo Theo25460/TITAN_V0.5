@@ -159,7 +159,7 @@ def teinter(s):
 
 
 # ------------------------------------------------------------------ yeux
-def yeux(s, vers):
+def yeux(s, vers, brun=(.070, .032, .013), blanc_=(.46, .40, .355)):
     """Deux globes : cornée bombée, iris brun strié, limbe sombre, blanc jamais blanc, une larme au bord de la paupière."""
     c = s.c
     R = []
@@ -187,8 +187,8 @@ def yeux(s, vers):
         st = lambda x, y: np.clip((g - x) / (y - x), 0, 1)[..., None]
         rg = np.random.default_rng(4)
         strie = .5 + .5 * np.interp(a, np.linspace(0, 2 * math.pi, 90), np.convolve(np.r_[(z := rg.random(89)), z[0]], [.25, .5, .25], 'same'))
-        iris = (np.array([.070, .032, .013]) * (1.25 - .55 * np.clip((g - 12) / 14, 0, 1))[..., None] * (.55 + .8 * strie)[..., None])
-        blanc = np.array([.46, .40, .355]) * (1 - .22 * np.clip((g - 45) / 45, 0, 1))[..., None] * np.array([1, .96, .93])
+        iris = (np.array(brun) * (1.25 - .55 * np.clip((g - 12) / 14, 0, 1))[..., None] * (.55 + .8 * strie)[..., None])
+        blanc = np.array(blanc_) * (1 - .22 * np.clip((g - 45) / 45, 0, 1))[..., None] * np.array([1, .96, .93])
         K = np.array([.002, .002, .002]) * (1 - st(10.5, 12.5)) + iris * st(10.5, 12.5)
         K = K * (1 - st(23, 26.5)) + np.array([.020, .012, .008]) * (st(23, 26.5) - st(27, 32)) + blanc * st(27, 32)
         F = [[i * n1 + j, i * n1 + j + 1, (i + 1) * n1 + j + 1, (i + 1) * n1 + j] for i in range(n2 - 1) for j in range(n1 - 1)]

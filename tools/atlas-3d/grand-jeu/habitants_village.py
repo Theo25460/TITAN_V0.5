@@ -169,10 +169,10 @@ PIECES = dict(
     nine=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 540), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 280), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 760), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 460), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 120), tresse=(('tresse',), ('tresse',), 560)),
     anselme=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 680), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 520), pantalon=(('pantalon',), ('pantalon',), 560)))
 CHEVEUX = dict(isaure=(.085, .034, .014), joren=(.250, .085, .022), marthe=(.100, .085, .075), lison=(.105, .052, .024), tomaz=(.062, .034, .018), odile=(.022, .016, .013), sacha=(.018, .014, .013), gil=(.34, .32, .29), anselme=(.60, .58, .54),
-               ruben=(.015, .012, .011), solene=(.022, .017, .015), basile=(.085, .066, .055), thais=(.060, .032, .018), cyprien=(.50, .48, .45), maia=(.060, .032, .019), nine=(.270, .160, .078), aventurier_1=(.105, .055, .028), aventurier_2=(.052, .031, .021), voutee=(.60, .58, .54))
+               ruben=(.015, .012, .011), solene=(.022, .017, .015), basile=(.085, .066, .055), thais=(.060, .032, .018), cyprien=(.50, .48, .45), maia=(.060, .032, .019), nine=(.270, .160, .078), aventurier_1=(.090, .050, .027), aventurier_2=(.090, .050, .027), voutee=(.60, .58, .54))
 RAS = ('ruben',)                                                               # cheveux et barbe ras : peints sur la peau, sans volume posé dessus
-IRIS = dict(ruben=(.040, .020, .011), solene=(.036, .018, .010), basile=(.058, .030, .015), thais=(.070, .034, .015), cyprien=(.038, .020, .012), maia=(.075, .040, .018), nine=(.095, .070, .038), aventurier_1=(.070, .042, .022), aventurier_2=(.045, .025, .015), voutee=(.030, .019, .012))
-COUPE = dict(ruben=.15, cyprien=.24, anselme=.20)                                           # la manche retroussée s'arrête là, entre le coude (0) et le poignet (1)
+IRIS = dict(ruben=(.040, .020, .011), solene=(.036, .018, .010), basile=(.058, .030, .015), thais=(.070, .034, .015), cyprien=(.038, .020, .012), maia=(.075, .040, .018), nine=(.095, .070, .038), aventurier_1=(.110, .062, .030), aventurier_2=(.110, .062, .030), voutee=(.030, .019, .012))
+COUPE = dict(ruben=.15, cyprien=.24, anselme=.20, aventurier_1=.24, aventurier_2=.13)                                           # la manche retroussée s'arrête là, entre le coude (0) et le poignet (1)
 TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme', 'ruben', 'solene', 'basile', 'thais', 'maia', 'nine', 'aventurier_1', 'aventurier_2')                             # ceux-là n'ont rien sur la tête : leurs cheveux sont une vraie masse
 # La lumière du village est forte : chaque pièce est ramenée à sa valeur au soleil, et les quatre personnes n'ont aucune grande tache de la même couleur.
 TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.9, .9, .8), pantalon=(.9, .9, .85)), joren=dict(haut=(.66, .56, .42), gilet=(.26, .42, .78), pantalon=(1.05, .92, .74), coiffe=(.46, .66, .82), barbe=(.50, .50, .62)),
@@ -300,6 +300,9 @@ def elargir(nom, Q, cou, ctr):
     return Q + (Q - ctr) * e * k
 
 
+COUPES_AU_CHOIX = ('aventurier_1', 'aventurier_2')
+
+
 def poils(v):
     """Les poils de chaque sorte, en points dans la posture de la couture."""
     r = {}
@@ -413,6 +416,13 @@ def cuire(nom):
     cl = lambda k: [n for n in v.O if base(n) in k]
     # la barbe et les cheveux deviennent un volume : la peau, dessous, gonfle jusqu'à eux
     H = poils(v)
+    if nom in COUPES_AU_CHOIX:                                                 # la coiffure se choisit : elle ne gonfle pas le crâne et n'est pas dans l'image du corps
+        import coques
+        N0 = K.normales(VS['corps'], F['corps'])
+        lots_ = {k: coques.volume(k, q, VS['corps'], F['corps'], N0, 760 if k == 'carre' else 620) for k, q in coques.ranger(v).items()}
+        np.savez(TR.dossier(f'v-{nom}-coupes.npz'), **{f'{k}:{a}': x for k, q in lots_.items() for a, x in zip('VFUN', q)})
+        K.dit(nom, 'coupes', {k: len(q[1]) for k, q in lots_.items()})
+        H = {k: q for k, q in H.items() if k == 'sourcil'}
     K.dit(nom, {k: len(q) for k, q in H.items()})
     V = VS['corps']
     N_ = K.normales(V, F['corps'])
@@ -469,7 +479,7 @@ def cuire(nom):
         e, d = c.T[f'lowerarm01.{k}'], c.T[f'wrist.{k}'] - c.T[f'lowerarm01.{k}']
         return (q - e) @ d / (d @ d) < COUPE[nom]
     lots = [(a, cl(f), cl(b), n, (lambda q, n: abs(q[0]) < etroit) if a == 'tablier' and etroit else pas_de_laniere if a == 'haut' and nom in COUPE else None) for a, (f, b, n) in PIECES[nom].items()]
-    lots += [('tete', ['corps'], ['corps'], 620, lambda q, n: crane[arb.query(q)[1]] > .45 and q[2] < haut), ('mains', ['corps'], ['corps'], 1000 if nom == 'voutee' else 520, lambda q, n: main[arb.query(q)[1]] > .5), ('oeil', cl(('oeil',)), cl(('oeil',)), 90, None)]
+    lots += [('tete', ['corps'], ['corps'], 940 if nom in COUPES_AU_CHOIX else 620, lambda q, n: crane[arb.query(q)[1]] > .45 and q[2] < haut), ('mains', ['corps'], ['corps'], 1000 if nom == 'voutee' else 520, lambda q, n: main[arb.query(q)[1]] > .5), ('oeil', cl(('oeil',)), cl(('oeil',)), 90, None)]
     for k, sg in (('G', 1), ('D', -1)):
         cote = lambda m: [n for n in cl(m) if VS[n][:, 0].mean() * sg > 0 and VS[n][:, 2].mean() < .4]
         lots.append((f'botte-{k}', cote(('chaussure', 'tige', 'chaussure-semelle')), cote(BOTTE), 200, None))
@@ -533,7 +543,7 @@ def cuire(nom):
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
-    K.deplier(parts, .006, dict(tete=2.6, mains=1.0, oeil=5., cheveux=2.6) if nom == 'voutee' else dict(tete=1.5, mains=1.0))
+    K.deplier(parts, .006, dict(tete=2.6, mains=1.0, oeil=5., cheveux=2.6) if nom == 'voutee' else dict(tete=2.1 if nom in COUPES_AU_CHOIX else 1.5, mains=1.0))
     n, fois = (TEXTURE * 2, 2) if nom == 'voutee' else (TEXTURE, 4)
     gf = {o['part']: .018 for o in parts}
     gf.update({k: .003 for k in gf if k in ('chignon', 'barbe', 'cheveux', 'corde')}, mains=.006, oeil=.004, lien=.006)
@@ -544,7 +554,9 @@ def cuire(nom):
     N = R['c'].shape[0]
     from scipy.ndimage import gaussian_filter
 
-    def peindre(piece, X_, portee, couleur, fort=1.):
+    sourcils_ = np.zeros((N, N))
+
+    def peindre(piece, X_, portee, couleur, fort=1., garde=None):
         """La couleur du poil là où il pousse, avec des mèches."""
         f = F_[P_[F_[:, 0]] == noms.index(piece)]
         ar = np.linalg.norm(np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]), axis=1)
@@ -558,6 +570,8 @@ def cuire(nom):
         np.maximum.at(h, (np.clip(((1 - B[k, 1]) * N).astype(int), 0, N - 1), np.clip((B[k, 0] * N).astype(int), 0, N - 1)), 1)
         h = np.clip(gaussian_filter(h, N / 500) * 4, 0, fort)[..., None]
         br = gaussian_filter(r_.normal(0, 1, (N, N)), (N / 70, N / 700))[..., None]
+        if garde is not None:
+            garde += h[..., 0]
         R['c'] = R['c'] * (1 - h) + h * np.array(couleur) * np.clip(1 + br / br.std() * .30, .4, 1.9)
     ton = CHEVEUX[nom]
     if nom == 'voutee':
@@ -573,7 +587,7 @@ def cuire(nom):
         peindre('tete', q, .0045 if nom in RAS else .006, ton, .34 if nom in RAS else 1.)
     if 'sourcil' in H:
         fin = nom in M.NEUFS                        # un trait fin, sinon le visage se durcit de loin
-        peindre('tete', H['sourcil'], .0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)
+        peindre('tete', H['sourcil'], *((.0006, tuple(q * .6 for q in ton), .62) if nom in COUPES_AU_CHOIX else (.0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)), sourcils_)
     if nom in IRIS and nom != 'voutee':                                                            # l'iris, trop petit pour la cuisson, blanchissait le regard
         fronts = []
         for k in cl(('oeil',)):
@@ -596,6 +610,8 @@ def cuire(nom):
     for _ in range(2 if fois == 4 else 1):
         R['c'], R['n'] = moitie(R['c']), moitie(R['n'])
     R['n'] = K.redresser(R['n'])
+    if nom in COUPES_AU_CHOIX:
+        R['poil'] = moitie(moitie(sourcils_)) if fois == 4 else moitie(sourcils_)
     np.savez(TR.dossier(f'v-{nom}.npz'), **R, V=V, U=U, W=W, F=F_, P=P_, parts=np.array(noms))
     K.dit('fini', nom, len(F_), 'triangles')
 
@@ -615,6 +631,83 @@ def sans_miettes(d, piece, mini):
     f = i.ravel()[F]
     lot = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, :2].ravel(), f[:, 1:].ravel())), (len(u), len(u))), False)[1][f[:, 0]]
     return F[~(ici & (np.bincount(lot)[lot] < mini))]
+
+
+def cacher(d):
+    """Le tronc de la chemise que le gilet cache s'en va : il le perçait en pointes blanches dès que le buste pliait. À l'épaule, la chemise rentre sous la cape."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    parts, F, V = [str(q) for q in d['parts']], d['F'], d['V'].astype(float).copy()
+    P3 = d['P'][F[:, 0]] if len(d['P']) == len(V) else d['P']
+    arbre = lambda q: BVHTree.FromPolygons(V.tolist(), F[P3 == parts.index(q)].tolist())
+    gi, ca, N = arbre('gilet'), arbre('cape'), TR.normales(V, F)
+    bras = d['W'][:, [i for i, k in enumerate(NOMS) if k.startswith(('upper_arm', 'forearm', 'hand', 'shoulder'))]].sum(1)
+    haut = np.unique(F[P3 == parts.index('haut')])
+    ctr, sous, n = V[haut].mean(0), np.zeros(len(V), bool), 0
+    for i in haut:
+        r = (V[i] - ctr) * [1, 1, 0]
+        r /= np.linalg.norm(r) + 1e-9
+        if bras[i] < .30:                                                      # couvert : le gilet est devant, au-dessus et au-dessous
+            sous[i] = all(gi.ray_cast(Vector(V[i] - r * .05 + [0, 0, z]), Vector(r), .10)[0] is not None for z in (-.022, 0, .022))
+        q = ca.ray_cast(Vector(V[i] - N[i] * .03), Vector(N[i]), .05)
+        if q[0] is not None and V[i][2] > ctr[2] + .10:
+            V[i] -= N[i] * np.clip(.05 - q[3], 0, .022)
+            n += 1
+    k = (P3 == parts.index('haut')) & sous[F].all(1)
+    print('  chemise : cachée', int(k.sum()), 'triangles ; rentrée sous la cape', n, 'points')
+    d['F'], d['V'] = F[~k], V
+    if len(d['P']) != len(V):
+        d['P'] = d['P'][~k]
+    return d
+
+
+def revers(d, c, n=14, bas=.016):
+    """La manche s'arrête juste au-dessus du coude, sur un revers roulé que le haut du bras porte seul : coupée dans le pli, elle se déchirait dès que le bras pliait."""
+    parts, V, F, W, U = [str(q) for q in d['parts']], d['V'].astype(float).copy(), d['F'], d['W'].astype(float).copy(), d['U'].astype(float)
+    P = d['P']
+    ha = parts.index('haut')
+    for k in 'LR':
+        b1, b2 = NOMS.index('upper_arm_' + k), NOMS.index('forearm_' + k)
+        e = c.T['lowerarm01.' + k]
+        u = c.T['upperarm01.' + k] - e
+        u /= np.linalg.norm(u)
+        x = np.cross(u, [0, 1., 0])
+        x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        q = V - e
+        t, a, r = q @ u, np.arctan2(q @ y, q @ x), np.linalg.norm(q - (q @ u)[:, None] * u, axis=1)
+        bras = (P == ha) & (V[:, 0] * e[0] > 0) & (W[:, [b1, b2, NOMS.index('hand_' + k)]].sum(1) > .5) & (r < .13)
+        th = np.arange(n + 1) / n * 2 * np.pi
+        pres = np.where(bras & (t > bas) & (t < .075))[0]
+        R = np.array([np.average(r[pres], weights=np.exp(-(np.angle(np.exp(1j * (a[pres] - h))) / .45) ** 2)) for h in th])      # le tour de la manche, adouci
+        F = F[~(bras[F].all(1) & (t[F] < bas).all(1))]
+        z = bras & (t < .10)                                                   # le bout de la manche suit le haut du bras, comme son revers
+        m = np.clip((.10 - t[z]) / .05, 0, 1)[:, None]
+        plein = np.zeros(W.shape[1])
+        plein[b1] = 1
+        W[z] = W[z] * (1 - m) + plein * m
+        j = z & (t < bas)
+        V[j] += (bas + .008 - t[j])[:, None] * u
+        dr, dt = np.array([-.030, -.020, -.002, .009, .010, .001]), np.array([.020, .002, -.006, .004, .022, .034])      # le profil du rouleau, du dedans vers le dehors
+        pli = 1 + .035 * np.sin(3 * th + 1) + .02 * np.sin(5 * th)
+        pli[-1] = pli[0]
+        G_ = np.array([[e + u * (h + .004 * np.sin(2 * o + 1)) + (x * np.cos(o) + y * np.sin(o)) * (rr * pp + g_) for o, rr, pp in zip(th, R, pli)] for g_, h in zip(dr, dt)]).reshape(-1, 3)
+        T = np.array([w for i in range(5) for s in range(n) for w in ((i * (n + 1) + s, i * (n + 1) + s + 1, (i + 1) * (n + 1) + s + 1), (i * (n + 1) + s, (i + 1) * (n + 1) + s + 1, (i + 1) * (n + 1) + s))])
+        A, B, C = (G_[T[:, i]] for i in range(3))
+        ax = e + u * .014
+        dehors = A - ax - ((A - ax) @ u)[:, None] * u
+        if (np.einsum('ij,ij->i', np.cross(B - A, C - A), dehors)[-4 * n:]).sum() < 0:
+            T = T[:, ::-1]
+        fa = F[(P[F] == ha).all(1) & bras[F].all(1)]                           # la couleur : un coin uni de la manche, dans le plus grand de ses triangles
+        ab, ac = U[fa[:, 1]] - U[fa[:, 0]], U[fa[:, 2]] - U[fa[:, 0]]
+        g = fa[np.argmax(np.abs(ab[:, 0] * ac[:, 1] - ab[:, 1] * ac[:, 0]))]
+        p, h = np.tile(np.abs(np.arange(n + 1) / n * 2 - 1), 6) * .3 + .15, np.repeat(np.linspace(.15, .45, 6), n + 1)
+        Un = U[g[0]] * (1 - p - h)[:, None] + U[g[1]] * p[:, None] + U[g[2]] * h[:, None]
+        F = np.concatenate([F, T + len(V)])
+        V, U = np.concatenate([V, G_]), np.concatenate([U, Un])
+        W, P = np.concatenate([W, np.tile(plein, (len(G_), 1))]), np.concatenate([P, np.full(len(G_), ha)])
+    d.update(V=V, F=F, W=W, U=U.astype(np.float32), P=P)
+    return d
 
 
 def cape_vivante(d, tient=.62, ecart=.030):
@@ -649,18 +742,51 @@ def couleur_de(d, c, piece):
     return np.median(c[np.clip(((1 - u[:, 1]) * n).astype(int), 0, n - 1), np.clip((u[:, 0] * n).astype(int), 0, n - 1)], axis=0)
 
 
-def masque(d, n):
+def masque(d, n, quoi=('haut', 'cape')):
     """Où est la tenue (rouge) et où est la cape (vert) dans l'image : c'est là que la couleur choisie se pose."""
     from PIL import Image, ImageDraw, ImageFilter
     parts, L = list(d['parts']), []
     P3 = d['P'][d['F'][:, 0]] if len(d['P']) == len(d['V']) else d['P']
-    for q in ('haut', 'cape'):
+    for q in quoi:
         m = Image.new('L', (n, n), 0)
         D = ImageDraw.Draw(m)
-        for f in d['F'][P3 == parts.index(q)]:
+        for f in d['F'][np.isin(P3, [parts.index(p) for p in np.atleast_1d(q)])]:
             D.polygon([(float(x * n), float((1 - y) * n)) for x, y in d['U'][f]], fill=255)
         L.append(m.filter(ImageFilter.MaxFilter(5)))
     return Image.merge('RGB', (*L, Image.new('L', (n, n), 0))).resize((256, 256), Image.BOX)
+
+
+def lisiere(V, F):
+    """Les points du bord libre d'une étoffe, serrés, et sa ligne d'épaules exclue."""
+    V0, i = np.unique(np.round(V, 5), axis=0, return_inverse=True)
+    T = i.reshape(-1)[F]
+    E = np.sort(np.concatenate([T[:, [k, (k + 1) % T.shape[1]]] for k in range(T.shape[1])]), 1)
+    E, n = np.unique(E[E[:, 0] != E[:, 1]], axis=0, return_counts=True)
+    E = V0[E[n == 1]]
+    return (E[:, None, 0] + (E[:, 1] - E[:, 0])[:, None] * np.linspace(0, 1, 9)[None, :, None]).reshape(-1, 3)
+
+
+LARGE = .020                                                                   # la bande du bord de la cape
+
+
+def bord_de_cape(d, im):
+    """Le bleu du masque : la bande qui longe le bord de la cape."""
+    from PIL import Image
+    from scipy.ndimage import grey_dilation
+    P3 = d['P'][d['F'][:, 0]] if len(d['P']) == len(d['V']) else d['P']
+    F, V = d['F'][P3 == list(d['parts']).index('cape')], d['V'].astype(float)
+    B = lisiere(V, F)
+    q = np.random.default_rng(0).integers(0, len(F), 900000)
+    w = np.random.default_rng(1).dirichlet((1, 1, 1), len(q))
+    e = cKDTree(B).query(np.einsum('sk,ska->sa', w, V[F][q]))[0]
+    U = np.einsum('sk,ska->sa', w, d['U'][F][q])
+    n = im.size[0]
+    m = np.zeros((n, n))
+    k = e < LARGE
+    np.maximum.at(m, (np.clip(((1 - U[k, 1]) * n).astype(int), 0, n - 1), np.clip((U[k, 0] * n).astype(int), 0, n - 1)), 1)
+    r = np.array(im)
+    r[..., 2] = np.minimum(grey_dilation(m, 3) * 255, r[..., 1])
+    return Image.fromarray(r)
 
 
 def branche(v, d, c, R):
@@ -718,12 +844,17 @@ def alleger_voutee(V, F, W, baton, tete):
 def gestes(nom):
     from glb import Glb
     from PIL import Image
+    from scipy.ndimage import median_filter
     import isaure_corps as I
     G.TAILLE[nom] = TAILLE[nom]
     v = G.Vivant(nom, False)
     d = dict(np.load(TR.dossier(f'v-{nom}.npz')))
     if nom in COUPE:
-        d['F'] = sans_miettes(d, 'haut', 30)
+        d['F'] = sans_miettes(d, 'haut', 60 if nom in COUPES_AU_CHOIX else 30)
+    if nom in COUPES_AU_CHOIX:
+        d = cacher(d)
+        G.droit(v.c, .22)
+        d = revers(d, v.c)
     d = H_.dessous(d)                  # ce qui est dessous rentre un peu : rien ne perce
     if nom == 'thais':                                                         # le bas du tablier se soulève avec la cuisse la plus proche, comme une vraie toile posée dessus
         pt = lambda k: np.unique(d['F'][d['P'][d['F'][:, 0]] == list(d['parts']).index(k)])
@@ -793,6 +924,9 @@ def gestes(nom):
     N_ = TR.normales(V, F_)
     # une seule image : les plis et les creux y sont peints
     ao, pli = np.clip(d['a'][..., :1] * 1.12, 0, 1), np.clip(d['n'][..., 2:3] * 2 - 1, 0, 1)
+    if nom in COUPES_AU_CHOIX:                                                 # quelques rayons d'ombre se perdaient sous la peau : ils laissaient des traits noirs sur la mâchoire et au coin des yeux
+        pe = np.array(masque(d, len(ao), (('tete', 'mains', 'oeil'), 'haut')).resize((len(ao),) * 2))[..., :1] / 255
+        ao = ao * (1 - pe) + pe * np.clip(median_filter(ao, (3, 3, 1)), .62, 1)
     c = teinter(nom, d['c'], d) * (.30 + .70 * ao) * (.50 + .50 * pli ** 2.2)
     os.makedirs(SORTIE, exist_ok=True)
     Image.fromarray((TR.srgb(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(SORTIE, nom + '.png'), optimize=True)
@@ -813,11 +947,27 @@ def gestes(nom):
             g.maillage(n_, ((V - s) * ech)[i], N_[i], np.c_[U[:, 0], 1 - U[:, 1]][i], F2.reshape(-1, 3), J[i], Wq[i], m)
         Vp, Fp, Up, im = FO.pour_le_jeu(couleur_de(d, c, 'mains'), couleur_de(d, c, 'pantalon'))
         im.save(os.path.join(SORTIE, nom + '-platre.png'), optimize=True)
+        pm = Image.new('RGB', (128, 128))                                       # les orteils qui dépassent : la seule peau de cette image, en bas à gauche ; le même masque pour les deux
+        pm.paste((255, 0, 0), (0, round(128 * .94), 64, 128))
+        pm.save(os.path.join(SORTIE, 'aventurier-platre-peau.png'), optimize=True)
         Np = TR.normales(Vp, Fp) @ jambe[0].T
         Wp = np.zeros((len(Vp), len(NOMS)), np.float32)
         Wp[:, NOMS.index('shin_R')] = 1
         g.maillage('platre', (Vp / ech @ jambe[0].T + jambe[1] - s) * ech, Np, np.c_[Up[:, 0], 1 - Up[:, 1]], Fp, *TR.quatre(Wp), g.matiere('platre', (1., 1., 1.), double=True))
-        masque(d, len(c)).save(os.path.join(SORTIE, nom + '-teintes.png'), optimize=True)
+        bord_de_cape(d, masque(d, len(c))).save(os.path.join(SORTIE, nom + '-teintes.png'), optimize=True)
+        pe = np.array(masque(d, len(c), (('tete', 'mains'), 'haut')).resize((256, 256)))      # la peau (rouge) ; les sourcils (vert), là où l'image s'assombrit sur le front
+        so = Image.fromarray((np.clip(d['poil'], 0, 1) * 255).astype(np.uint8)).resize((256, 256), Image.BOX)
+        pe[..., 1] = np.minimum(np.array(so), pe[..., 0])
+        Image.fromarray(pe).save(os.path.join(SORTIE, nom + '-peau.png'), optimize=True)
+        import coques
+        q = np.load(TR.dossier(f'v-{nom}-coupes.npz'))
+        mc = g.matiere('cheveux', (1., 1., 1.), double=True)
+        for k in coques.COUPES:
+            Vh = elargir(nom, q[k + ':V'].astype(float), cou, ctr)
+            Wh = np.zeros((len(Vh), len(NOMS)), np.float32)
+            Wh[:, NOMS.index('head')] = 1
+            g.maillage('cheveux_' + k, (Vh - s) * ech, q[k + ':N'], q[k + ':U'], q[k + ':F'], *TR.quatre(Wh), mc)
+        Image.fromarray((TR.srgb(coques.image()) * 255 + .5).astype(np.uint8)).save(os.path.join(SORTIE, 'aventurier-cheveux.png'), optimize=True)
         print('botte', int(bt.sum()), 'plâtre', len(Fp), 'triangles')
     if nom == 'voutee':                                                        # son bâton fait partie d'elle : une branche un peu tordue, tenue par la main droite
         baton = branche(v, d, c, clips['debout'][0][0, NOMS.index('hand_R')])
