@@ -203,3 +203,21 @@ Ce qui baisse les notes de tous, avant : tête en facettes, sourcils en taches, 
 Ce qui reste à reprendre sur Isaure et Tomaz : à moins d'un mètre, les cheveux gardent des taches ; la capuche a encore des facettes ; le bord du gilet est dentelé sous l'aisselle quand le bras se tend ; la marche est encore celle d'avant.
 
 `apercu/9-temoins.webp` : avant et après, même caméra. `apercu/10-tomaz-bois.webp` et `apercu/11-isaure-feu.webp` : une image toutes les 0,35 s et 0,6 s.
+
+## Les monstres du brouillard
+
+Quatre corps sculptés par le code (`tools/atlas-3d/grand-jeu/monstres.py`), chacun avec son squelette et six gestes. Même famille : chair de fumée sombre, crâne et cornes d'os pâle, yeux bleus.
+
+| | Allure | Triangles, près / loin | Os | Poids | Course : durée, longueur | Coup : durée, instant du choc |
+|---|---|---|---|---|---|---|
+| `rodeur` | petit, à quatre pattes, crête d'épines | 1 970 / 438 | 23 | 49 Ko | 0,50 s, 2,10 m | 1,05 s, 0,50 s |
+| `griffu` | debout, maigre, grands bois, longues griffes | 2 366 / 551 | 22 | 63 Ko | 0,76 s, 2,30 m | 1,35 s, 0,64 s |
+| `massif` | lourd, sur ses poings, cornes de taureau | 2 807 / 665 | 18 | 63 Ko | 0,92 s, 2,50 m | 1,85 s, 1,02 s |
+| `colosse` | le grand, un arbre mort sur le dos, six yeux | 3 925 / 1 352 | 23 | 97 Ko | 2,10 s, 3,40 m | 3,00 s, 1,66 s |
+
+- Les brancher (`jeu/monstres.mjs`) : `M = await new Monstres(m).charger()` ; `q = M.naitre("rodeur", { x, z, y, cap })` ; à chaque image `M.avance(dt)` puis `M.ranger()`. `M.marche(q, metres)` après chaque déplacement, pour que les pattes ne glissent pas.
+- Gestes : `M.jouer(q, "court" | "repos" | "frappe" | "encaisse" | "fuit")`, ou `course`, `debout`, `touche`, `fuite`. `M.jouer(q, "frappe", { choc: ([x, y, z]) => … })` appelle au moment exact du choc, au point touché. `M.portee(nom)` dit à quelle distance se placer du mur.
+- `M.evaporer(q, fini)` : il se défait en fumée en 0,95 s, puis il est retiré tout seul. Les yeux, la fumée et l'ombre au sol sont compris.
+- Trois appels de dessin au plus par espèce, quel que soit le nombre. Seuls les cinq plus proches ont le corps détaillé (`new Monstres(m, { pres: 5 })`).
+- Refaire : `python monstres.py tools/grand-jeu/village/donnees [nom…]`, une minute. Planches : `node atelier/planche-monstres.mjs sortie.png [nom geste | foule 38]`.
+- `apercu/12-monstres.webp` : de haut, de près, et à 38. `apercu/13` à `16` : course, coup, touché, évaporation, fuite, une ligne par geste.

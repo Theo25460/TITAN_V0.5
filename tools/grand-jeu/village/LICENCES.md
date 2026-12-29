@@ -9,6 +9,7 @@
 | La personne qui porte sa barque (`donnees/ombres.bin`), le brouillard, le faisceau | Dessinés par `atelier/ombres.py` et `jeu/ombres.mjs` | À nous |
 | Le cerf et le chien du brouillard, leurs formes et leurs gestes (`donnees/ombres-os.bin`) | Dessinés et animés par le code de `claude/finition-visuelle` (commit `4fd4c0802`) | À nous |
 | La personne voûtée du brouillard (`donnees/ombres-os.bin`) | Corps : MakeHuman et MPFB2. Vêtements et gestes : le code de `claude/finition-visuelle` (commit `4fd4c0802`) | Corps CC0 1.0, le reste à nous |
+| Les quatre monstres du brouillard, leurs formes et leurs gestes (`donnees/monstres/`) | Sculptés et animés par `tools/atlas-3d/grand-jeu/monstres.py` | À nous |
 | L'arbre à souvenirs (`donnees/arbre-*`, `jeu/arbre.mjs`), ses feuilles, ses lanternes, son banc | Dessiné par le code de `claude/finition-visuelle` | À nous |
 | Le refuge (`donnees/refuge.glb`) et sa butte, les pièges, les lanternes | Dessinés par `atelier/refuge.py`, `jeu/refuge.mjs`, `jeu/pieges.mjs` | À nous |
 | Le cor de Ruben | Fabriqué par le code (`jeu/sons.mjs`) | À nous |
