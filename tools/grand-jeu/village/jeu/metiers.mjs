@@ -77,7 +77,7 @@ export class Metiers {
     if (this.citr.every((q) => q !== 1) && !this.pris?.jardin && !this.vu(-2.8, -16.5, 2.5)) this.semerCitrouilles(); if (this.lit.every((q) => q === 3) && !this.pris?.jardin && !this.vu(-6.3, -16.8, 2)) { this.lit = this.lit.map(() => 0); this.lits(); }
   }
   // ce que la personne a sur elle : le marteau à la ceinture de Tomaz
-  ceinture(p) { const o = this.h.prises.prendre(p, { c: this.c, i: this.A.marteau, sorte: "noeud", noeud: "hips", garde: 1 }); p.racine.position.set(0, 0, 0); p.racine.rotation.y = 0; p.racine.updateWorldMatrix(true, true); const h = p.noeud("hips"); h.updateWorldMatrix(true, false); this.hanche = o.local = h.matrixWorld.clone().invert().multiply(cadre(-0.195, 0.93, 0.03, [0, 0, 1], [0.12, 0.99, 0.05])); return o; }
+  ceinture(p) { const o = this.h.prises.prendre(p, { c: this.c, i: this.A.marteau, sorte: "noeud", noeud: "hips", garde: 1 }); p.racine.position.set(0, 0, 0); p.racine.rotation.y = 0; p.racine.updateWorldMatrix(true, true); const h = p.noeud("hips"); h.updateWorldMatrix(true, false); this.hanche = o.local = h.matrixWorld.clone().invert().multiply(cadre(-0.180, 0.90, -0.075, [0, 0, 1], [0.12, 0.99, 0.05])); return o; }
 
   // ------------------------------------------------------------------ les ouvrages : une liste d'étapes, ou rien quand il n'y a rien à faire
   plan(n, p) { return this["f_" + n]?.(p) ?? this.ouvrages?.plan(n, p) ?? null; }

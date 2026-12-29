@@ -155,7 +155,7 @@ class Glb:
         if couleur is not None:                                               # teinte par point, multipliée à la texture (linéaire)
             p['attributes']['COLOR_0'] = s.acc(np.round(np.clip(np.c_[couleur, np.ones(len(V))], 0, 1) * 65535).astype(int), 'VEC4', 5123, c, True)
         if sorte is not None:                                                  # la matière de chaque point (peau, œil, poil, cuir, laine, lin), lue par le jeu
-            p['attributes']['_MAT'] = s.acc(np.asarray(sorte) / 8, 'SCALAR', cible=c)
+            p['attributes']['_MAT'] = s.acc(np.asarray(sorte), 'VEC4', cible=c)
         m = dict(name=nom, primitives=[p])
         if formes:
             p['targets'] = [dict(POSITION=s.acc_forme(d @ K.T, True), **({} if n is None else dict(NORMAL=s.acc_forme(n @ K.T)))) for _, d, n in formes]

@@ -19,9 +19,9 @@ vec3 habit(vec3 alb, vec3 ng, vec3 n, float sorte){
 }`;
 const RELIEF = /* glsl */ `vec3 plis(sampler2D uR, vec2 uvr, vec3 ng, float fort){ vec2 r = texture2D(uR, uvr).ra * 2. - 1.; vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(uvr), uy = dFdy(uvr); vec3 a = cross(py, ng), b = cross(ng, px), tg = a * ux.x + b * uy.x, bt = a * ux.y + b * uy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); return normalize(ng + (tg * r.x - bt * r.y) * q * fort); }`;
 export function villageois(carte, relief) {
-  return L.matiere(L.GENS_V.replace("varying vec2 vU;", "varying vec2 vU; attribute float _mat; varying float vK;").replace("vU = uv;", "vU = uv; vK = _mat;"), HABITS + RELIEF + /* glsl */ `uniform sampler2D uC, uR; uniform float uCligne; uniform vec3 uPaupiere; varying vec2 vU; varying vec3 vN; varying float vK;
+  return L.matiere(L.GENS_V.replace("varying vec2 vU;", "varying vec2 vU; attribute vec4 _mat; varying float vK; varying vec3 vTe;").replace("vU = uv;", "vU = uv; vK = _mat.x; vTe = _mat.yzw;"), HABITS + RELIEF + /* glsl */ `uniform sampler2D uC, uR; uniform float uCligne; uniform vec3 uPaupiere; varying vec2 vU; varying vec3 vN, vTe; varying float vK;
 void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR, vU, ng, 1.); float k = vK;
-  // la teinte est lue un peu plus floue que la clarté : la compression de l'image fait des carrés de couleur, l'œil ne les voit plus
-  vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, abs(k * 8. - 2.5) < 2. ? 3. : 1.7).rgb, c = flou * dot(fin, vec3(.3, .55, .15)) / max(dot(flou, vec3(.3, .55, .15)), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
+  // une étoffe, un cuir, des cheveux : la teinte vient des points, l'image ne donne que la clarté (sa compression fait des carrés de couleur). La peau et l'œil gardent leur image
+  vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, 1.7).rgb, te = vTe * vTe, g = vec3(.3, .55, .15), c = k > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : flou * dot(fin, g) / max(dot(flou, g), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
   gl_FragColor = vec4(finir(habit(c, ng, n, k)), 1.); }`, { uC: L.u(carte), uR: L.u(relief), uCligne: L.u(0), uPaupiere: L.u(new T.Vector3(.4, .22, .15)), uGonfle: L.u(0), uCapuche: L.u(new T.Vector3(8, 9, 0)), uCape: L.u(new T.Vector4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
 }

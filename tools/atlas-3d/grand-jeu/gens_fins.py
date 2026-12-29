@@ -24,7 +24,7 @@ MATIERES = dict(tete=PEAU, mains=PEAU, oeil=OEIL, cheveux=POIL, barbe=POIL, tres
                 foulard=LIN, bretelle=CUIR, corde=LIN)
 AUTRE = dict(gil=dict(coiffe=LIN), marthe=dict(coiffe=LIN), lison=dict(coiffe=LIN), cyprien=dict(coiffe=LIN), basile=dict(tablier=CUIR), thais=dict(tablier=CUIR), odile=dict(gilet=LAINE), maia=dict(gilet=LAINE), nine=dict(gilet=LAINE), solene=dict(gilet=LAINE))
 EPAIS = dict(cape=.010, gilet=.008, haut=.005, revers=.005, tablier=.005, jupe=.008, chale=.009, pantalon=.005, coiffe=.007)      # mètres : ce qu'on voit au bord d'un habit
-PLUS = dict(haut=1.15, gilet=1.25, pantalon=1.05, cape=1.10, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
+PLUS = dict(haut=1.35, gilet=1.2, pantalon=1.05, cape=1.10, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
 IRIS = dict(isaure=(.060, .085, .050), tomaz=(.105, .055, .024))
 lisse = AG.lisse
 
@@ -41,6 +41,12 @@ def couvert(BV, c, n, noms, loin=.055, biais=.75):
         if not any(BV[k].ray_cast(Vector(c + n * 1e-3), Vector(d), loin)[0] is not None for k in noms):
             return False
     return True
+
+
+def se_voit(c, n, arbres, loin=.15, D=np.random.default_rng(5).normal(size=(48, 3))):
+    """Y a-t-il un seul côté d'où l'on voit ce point ? Plus sûr que « couvert » près d'une ouverture : une manche, une capuche."""
+    from mathutils import Vector
+    return any((d @ n) > .10 and all(b.ray_cast(Vector(c - n * 1e-3), Vector(d), loin)[0] is None for b in arbres) for d in D / np.linalg.norm(D, axis=1, keepdims=True))
 
 
 def bords(V, F):
@@ -299,13 +305,15 @@ class Meches:
         return k[a, i], np.clip(la[a, i] / (1.7 * np.maximum(s.l[k[a, i]], .0015)), 0, 1), t[a, i], h[a, i]
 
 
-def masse(K, nom, B, n, r, V, F, lissage=5):
+def masse(K, nom, B, n, r, V, F, lissage=5, caches=(), bas=-9.):
     """La forme pleine des cheveux, sans ce qui touche le crâne."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     ar = BVHTree.FromPolygons(V.tolist(), F)
 
     def dehors(c, m):
+        if c[2] < bas or caches and abs(c[0]) > .108 or caches and not se_voit(np.asarray(c, float), np.asarray(m, float), caches):
+            return False
         q = ar.find_nearest(Vector(c))
         return q[0] is None or ((np.array(c) - np.array(q[0])) @ np.array(q[1]) > -.0012 and not (np.array(m) @ np.array(q[1]) < -.25 and q[3] < .035))
     return tailler(K, nom, [H_.coque(nom, B.reshape(-1, 3)[::3], 0, r, lissage)], n, dehors, 80, None, .6, 10)
@@ -464,6 +472,8 @@ def combler(R, V, U, Fp, N):
         t = AG.Toile(V, U, f, N)
         c = R['c'][t.m]
         vide = c.max(1) < 1e-4
+        if q == 'mains':                                                       # sous la manche, la peau cuite est noircie par l'étoffe qui la touchait
+            vide |= c.mean(1) < .62 * np.median(c.mean(1))
         if vide.any() and (~vide).any():
             j = cKDTree(t.P[t.m][~vide]).query(t.P[t.m][vide])[1]
             c[vide] = c[~vide][j]
@@ -530,14 +540,35 @@ def cuire(nom):
     def visible(a, autre=None):
         noms = [n for n in BV if base(n) in dessus.get(a, ())]
         return (lambda q, n: (autre is None or autre(q, n)) and not (noms and couvert(BV, np.asarray(q, float), np.asarray(n, float), noms)))
-    lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
-    lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, visible('mains', lambda q, n: main[arb.query(q)[1]] > .5))]
+    te = cl(('tee',))[0]                                                       # la chemise elle-même dit où sont les bras : le corps, dessous, n'a pas de ventre
+    bras_, arb_te = (Wd[te] @ Gg)[:, [i for i, k in enumerate(NOMS) if k.startswith(('upper_arm', 'forearm'))]].sum(1), cKDTree(VS[te])
+    aisselle = qui('upper_arm')                                                # pas l'avant-bras : il pend contre la hanche, et l'ourlet de la chemise resterait en lambeaux
+    zr = [VS[n][:, 2].mean() for n in cl(('revers',)) if nom in BRAS_NUS]
+
+    def chemise(q, n, v=visible('haut')):
+        b = bras_[arb_te.query(q)[1]]
+        a_ = aisselle[arb.query(q)[1]]                                             # sous l'aisselle, la chemise reste : le bras se lève. Sous le revers roulé, elle s'arrête
+        return (v(q, n) or b > .14 or a_ > .10) and not (zr and b > .5 and q[2] < max(zr) - .004)
+    lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), chemise if a == 'haut' else visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
+    lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, lambda q, n: main[arb.query(q)[1]] > .5 and se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee']))]
     for k, sg in (('G', 1), ('D', -1)):
         cote = lambda m: [n for n in cl(m) if VS[n][:, 0].mean() * sg > 0 and VS[n][:, 2].mean() < .4]
         lots.append((f'botte-{k}', cote(('chaussure', 'tige', 'chaussure-semelle')), cote(HV.BOTTE), 260, None))
     parts, paires, WL = [], [], []
 
     def ajoute(o, W, hauts):
+        import bmesh
+        m = bmesh.new()                                                        # un trou de quelques mailles n'est pas une ouverture
+        m.from_mesh(o.data)
+        n = len(m.faces)
+        t = bmesh.ops.holes_fill(m, edges=[e for e in m.edges if e.is_boundary], sides=7)['faces']
+        bmesh.ops.triangulate(m, faces=t)
+        for f in m.faces:
+            f.smooth = True
+        if len(m.faces) > n:
+            K.dit(o['part'], 'trous bouchés', len(t))
+            m.to_mesh(o.data)
+        m.free()
         parts.append(o); WL.append(W); paires.append((o, hauts))
         K.dit(o['part'], K.triangles(o), 'triangles')
 
@@ -560,7 +591,8 @@ def cuire(nom):
             Bc = Bc[vu]
         Bc = coiffer(Bc, centre)
         ME['cheveux'] = Meches(Bc, 620 if nue else 320)
-        o = masse(K, 'cheveux', Bc, 860 if nue else 520, .0070, VS['corps'], F['corps'])
+        o = masse(K, 'cheveux', Bc, 860 if nue else 520, .0070, VS['corps'], F['corps'], caches=[] if nue else [BV[n] for n in capuche], bas=-9. if nue else ze - .088)      # sous la capuche : rien plus bas que la mâchoire, la tête tourne et la cape non
+
         Vr, Fr = rubans(ME['cheveux'], 16 if nue else 3, centre)
         A, FA = K.pts(o), [tuple(p.vertices) for p in o.data.polygons]
         BV['cheveux'] = BVHTree.FromPolygons(A.tolist(), FA)
@@ -642,6 +674,54 @@ def cuire(nom):
 TETE, MAIN = 1.075, 1.12                                                       # de haut, un visage et des mains à la taille exacte ne se lisent pas : un rien de plus, sans caricature
 
 
+def enfoncer(d, tours=4, marge=.005):
+    """Après l'allègement, une grande facette de chemise peut encore traverser le gilet entre deux points bien placés : on regarde aussi le milieu des facettes."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    noms, V, F = [str(q) for q in d['parts']], d['V'].astype(float).copy(), d['F']
+    pf = d['P'][F[:, 0]] if len(d['P']) == len(V) else d['P']
+    B = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)], float) / 6
+    for bas, hauts in (('haut', ('gilet', 'cape', 'chale', 'tablier')), ('pantalon', ('gilet', 'jupe', 'haut', 'botte-G', 'botte-D')), ('mains', ('haut',)), ('tete', ('haut',))):
+        for h in hauts:
+            if bas not in noms or h not in noms:
+                continue
+            T_, f, n = BVHTree.FromPolygons(V.tolist(), F[pf == noms.index(h)].tolist()), F[pf == noms.index(bas)], 0
+            _, k_, g_ = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True)
+            bord = cKDTree(bords(V[k_], g_.ravel()[F[pf == noms.index(h)]])) if h == 'gilet' else None      # loin du bord du gilet, la chemise a toute la place de rentrer davantage : les bras bougent
+            for _ in range(tours):
+                N = TR.normales(V, F)
+                e = np.zeros(len(V))
+                for t in f:
+                    q, m = B @ V[t], B @ N[t]
+                    for c, u in zip(q, m):
+                        u = u / (np.linalg.norm(u) + 1e-9)
+                        x = marge + (min(.013, .3 * bord.query(c)[0]) if bord else 0)
+                        r = T_.ray_cast(Vector(c - u * .014), Vector(u), .014 + x)
+                        if r[0] is not None and np.asarray(r[1]) @ u > .2:
+                            e[t] = np.maximum(e[t], x + .014 - r[3])
+                n += int((e > 0).sum())
+                if not e.any():
+                    break
+                V -= N * np.minimum(e, .008)[:, None]
+            if n:
+                print('  ', bas, 'traversait', h, n)
+    # ce qui est sous le gilet bouge comme le gilet : sinon, un bras qui se lève fait ressortir la chemise au travers
+    if 'gilet' in noms and 'haut' in noms:
+        import habitants_village as HV
+        g, W, manche = F[pf == noms.index('gilet')], d['W'].copy(), [i for i, k in enumerate(HV.NOMS) if k.startswith(('upper_arm', 'forearm'))]
+        T_ = BVHTree.FromPolygons(V.tolist(), g.tolist())
+        for i in np.unique(F[pf == noms.index('haut')]):
+            r = T_.find_nearest(Vector(V[i]), .040)
+            if r[0] is not None and (b := d['W'][i][manche].sum()) < .30 and (V[i] - np.asarray(r[0])) @ np.asarray(r[1]) < .001:      # la manche, elle, suit le bras
+                t = g[r[2]]
+                k = 1 / (np.linalg.norm(V[t] - np.asarray(r[0]), axis=1) + 1e-4)
+                b = min(1., (.30 - b) / .15)
+                W[i] = d['W'][i] * (1 - b) + b * (d['W'][t] * (k / k.sum())[:, None]).sum(0)
+        d['W'] = W
+    d['V'] = V
+    return d
+
+
 def proportions(nom, V, W, B1, LB, NOMS, noms_os, prises):
     """La tête grandit depuis la nuque, chaque main depuis son poignet ; les os et les prises suivent. Rend les points, les os, et le facteur de chaque main."""
     V, B2 = V.copy(), B1.copy()
@@ -656,6 +736,30 @@ def proportions(nom, V, W, B1, LB, NOMS, noms_os, prises):
         for j in k:
             B2[j] = p + (B1[j] - p) * MAIN
     return V, B2
+
+
+def teintes(d, c, V, F):
+    """La couleur moyenne de l'étoffe autour de chaque point : le jeu y lit la teinte, et dans l'image seulement la clarté. La compression de l'image fait des carrés de couleur que l'on ne voit plus."""
+    N, U = len(c), d['U']
+    B = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [2, 2, .5], [2, .5, 2], [.5, 2, 2]], float)
+    B /= B.sum(1, keepdims=True)
+    q = np.einsum('sk,fkd->fsd', B, U[F])
+    x = c[np.clip(((1 - q[..., 1]) * N).astype(int), 0, N - 1), np.clip((q[..., 0] * N).astype(int), 0, N - 1)].mean(1)
+    a = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) + 1e-9
+    pf = d['P'][F[:, 0]] if len(d['P']) == len(V) else d['P']
+    pv = np.zeros(len(V), int)
+    pv[F.ravel()] = np.repeat(pf, 3)
+    _, u = np.unique(np.c_[np.round(d['V'], 5), pv], axis=0, return_inverse=True)      # un point coupé par une couture de l'image n'a qu'une teinte
+    u = u.ravel()
+    for _ in range(2):
+        s, p = np.zeros((u.max() + 1, 3)), np.zeros(u.max() + 1)
+        for k in range(3):
+            np.add.at(s, u[F[:, k]], x * a[:, None])
+            np.add.at(p, u[F[:, k]], a)
+        s /= np.maximum(p, 1e-12)[:, None]
+        x = s[u[F]].mean(1)
+    s = s[u]
+    return np.sqrt(np.clip(s / np.maximum(s.max(1, keepdims=True), 1e-4), 0, 1))
 
 
 def images(HV, nom, d):

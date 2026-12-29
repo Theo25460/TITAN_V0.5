@@ -728,6 +728,9 @@ def gestes(nom):
     if nom in COUPE:
         d['F'] = sans_miettes(d, 'haut', 30)
     d = H_.dessous(d)                  # ce qui est dessous rentre un peu : rien ne perce
+    if 'fin' in d:
+        import gens_fins
+        d = gens_fins.enfoncer(d)
     if nom == 'thais':                                                         # le bas du tablier se soulève avec la cuisse la plus proche, comme une vraie toile posée dessus
         pt = lambda k: np.unique(d['F'][d['P'][d['F'][:, 0]] == list(d['parts']).index(k)])
         ta, pa = pt('tablier'), pt('pantalon')
@@ -765,8 +768,11 @@ def gestes(nom):
         import platre
         jambe = platre.tibia(v.c, nom)
         platre.caler(v.c, v.al, nom)
-    clips = {}
-    for n, (f, duree) in ({**LISTE, **M.liste(nom)} if nom != 'voutee' else VOUTEE).items():
+    clips, port = {}, {}
+    if 'fin' in d:
+        import ports
+        port = ports.prendre()
+    for n, (f, duree) in ({**LISTE, **M.liste(nom), **port} if nom != 'voutee' else VOUTEE).items():
         if n in ('marche', 'course', 'porte', 'seau', 'papillon', 'imiter', 'outil_marche'):      # des jambes courtes font des pas plus courts, et plus de pas : la vitesse au sol reste celle du jeu
             duree *= G.ALLURE[nom].get('pas', 1.)
         ni = max(12, int(round(duree * IPS)))
@@ -811,7 +817,7 @@ def gestes(nom):
     g = Glb('TITAN, atelier de finition')
     g.squelette(NOMS, PARENTS, LB, (B1 - s) * ech)
     if jambe is None:
-        g.maillage(nom, (V - s) * ech, N_, np.c_[U[:, 0], 1 - U[:, 1]], F_, J, Wq, g.matiere(nom, (1., 1., 1.), double=True), **(dict(sorte=d['M'], plus=dict(paupiere=[round(float(x), 4) for x in d['paupiere']])) if fin else {}))
+        g.maillage(nom, (V - s) * ech, N_, np.c_[U[:, 0], 1 - U[:, 1]], F_, J, Wq, g.matiere(nom, (1., 1., 1.), double=True), **(dict(sorte=np.c_[d['M'] / 8, gens_fins.teintes(d, c, V, F_)], plus=dict(paupiere=[round(float(x), 4) for x in d['paupiere']])) if fin else {}))
     else:                                                                      # trois maillages sur le même squelette : tout le monde, la botte droite, le plâtre. Le jeu montre l'un ou l'autre des deux derniers
         import platre_formes as FO
         parts = list(d['parts'])
