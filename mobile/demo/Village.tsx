@@ -1,6 +1,6 @@
 /* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game,
    aventure/souvenirs its memory tree, and aventure/evasion a page that tries everything a page can try to get out. What it managed is written on the screen, for e2e/village-android.sh.
-   aventure/vide is the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them. */
+   aventure/rien is this screen without any view, aventure/vide the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them. */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,7 +48,7 @@ function evasion(jeu: string) {
   return [...scripts, ESSAIS + fin.slice(fin.indexOf("</script>"))].join("<script>").replace(/script-src [^;]+/, "script-src 'unsafe-inline'");
 }
 
-export const VUES = ["jeu", "souvenirs", "evasion", "vide", "garde", "cache"] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache"] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
   const evade = vue === "evasion", dedans = vue === "souvenirs";
@@ -59,7 +59,7 @@ export function DemoVillage({ vue }: { vue: DemoVue }) {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {recu.includes("panne") || recu.includes("arbre-sort") || (evade && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || (evade && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }
