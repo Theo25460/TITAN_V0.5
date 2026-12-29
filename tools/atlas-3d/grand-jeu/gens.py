@@ -947,6 +947,64 @@ def marthe():
     finir(s, 'marthe')
 
 
+# ------------------------------------------------------------------ Gil, Anselme
+def corps_gil():
+    t = [('head/head-rectangular', .3), ('nose/nose-hump-incr', .35), ('neck/neck-scale-horiz-decr', .2), ('eyes/l-eye-bag-incr', .3), ('eyes/r-eye-bag-incr', .3), (I.U + 'eye-left-slit', .35), (I.U + 'eye-right-slit', .35)]
+    return C.charger(sexe='male', muscle=.62, poids=.34, vieux=.55, taille=.64, origines={'caucasian': .7, 'african': .1, 'asian': .2}, plus=I.existe(t))
+
+
+def corps_anselme():
+    t = [('head/head-oval', .3), ('nose/nose-scale-horiz-incr', .3), ('eyes/l-eye-bag-incr', .5), ('eyes/r-eye-bag-incr', .5), (I.U + 'mouth-corner-puller', .2)]
+    return C.charger(sexe='male', muscle=.42, poids=.56, vieux=.90, taille=.50, origines={'caucasian': 1.}, plus=I.existe(t))
+
+
+def vetir_gilet(c, sens, ton, pantalon, chemise, manche, col, ourlet=(.060, .032, .018), long=-.040):
+    """Chemise, pantalon, gilet de drap : la tenue de Gil et celle d'Anselme, chacune ses couleurs et ses manches."""
+    p = aplomb(c, .28, sens)
+    s = base(c, p, ton, pantalon, chemise, manche, long)
+    s.peausserie, s.ganse = P.etoffe(col, 'gilet', .94, 1200, .26, None, .30, .011), P.cuir(ourlet, 'ganse', .55, .6)
+    s.gil = I.gilet(s, s.peausserie, s.ganse)
+    tombe(s)
+    s.dessus(s.gil, s.che, .007, 10)
+    s.repasse(s.gil, 40)
+    egaliser(s, s.gil)
+    s.ourlet(s.gil, .0028, s.ganse)
+    return s
+
+
+def finir_gilet(s, nom, ton, coupe, barbe, retrousse):
+    cuirs_(s)
+    dans_le_pantalon(s, s.che)
+    I.lacer(s, s.gil, P.matiere((.16, .12, .075), 'fil', .9), s.laiton)
+    I.ceinture(s, s.cuir, s.laiton)
+    P.chausser(s)
+    if retrousse:
+        revers(s, s.lin)
+    coupe(s)
+    T.barbe(s, ton, 24000, barbe, 0)
+    visage(s, ton, s.c.T['head'] + [.2, -4, 0], 1.6)
+    finir(s, nom)
+
+
+def gil():
+    """Le pêcheur : sec, la barbe grise, les manches retroussées, le chapeau de paille fatigué."""
+    s = cousu('gil', lambda: vetir_gilet(corps_gil(), -7, (.300, .155, .090), (.062, .078, .098), (.46, .43, .36), 1.10, (.090, .112, .128)))
+    ton = (.30, .28, .26)
+
+    def coupe(s):
+        paille(s, .205, (.060, .050, .040))
+        nuque(s, ton, lambda a: .030, 16000, .040, .35)
+    finir_gilet(s, 'gil', ton, coupe, .034, True)
+
+
+def anselme():
+    """Le plus âgé : les cheveux et la barbe blancs, le gilet lie-de-vin, un peu voûté."""
+    from voyageurs import cheveux_courts
+    s = cousu('anselme', lambda: vetir_gilet(corps_anselme(), 7, (.42, .25, .175), (.090, .072, .056), (.42, .37, .28), 1.80, (.150, .052, .042)))
+    ton = (.56, .54, .51)
+    finir_gilet(s, 'anselme', ton, lambda s: cheveux_courts(s, ton, 60000, .050, .45), .052, False)
+
+
 # ------------------------------------------------------------------ sortie
 def finir(s, nom):
     for o in list(bpy.data.objects):
@@ -986,5 +1044,5 @@ if __name__ == '__main__':
     t = time.time()
     if sys.argv[1] != 'essai':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-    dict(joren=joren, lison=lison, balt=balt, tomaz=tomaz, sacha=sacha, odile=odile, marthe=marthe, essai=essai)[sys.argv[1]](*sys.argv[2:])
+    dict(joren=joren, lison=lison, balt=balt, tomaz=tomaz, sacha=sacha, odile=odile, marthe=marthe, gil=gil, anselme=anselme, essai=essai)[sys.argv[1]](*sys.argv[2:])
     print(sys.argv[1], round(time.time() - t, 1), 's', flush=True)
