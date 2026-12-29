@@ -8,6 +8,10 @@
   const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
   const ADRESSE = "/village/", ATTENTE = 12000, SILENCE = 4000, CLE_LISTE = "titan_village_liste";
   const nom = (id) => T(`nom.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
+  /** Une phrase commence par une majuscule, un métier aussi. */
+  const grand = (t) => t.charAt(0).toLocaleUpperCase("fr-FR") + t.slice(1), metier = (id) => grand(W().HABITANTS[id].metier);
+  /** Dans la semaine qui vient, le nom du jour suffit. */
+  const jourProche = (j, depuis) => (root.TitanVillageMoteur.nombre(j) - root.TitanVillageMoteur.nombre(depuis) < 7 ? new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : jourDit(j));
   const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   let hote = null, cadre = null, casse = false, dites = null, feuille = null;
@@ -61,11 +65,22 @@
     batir: () => ouvrir("batir", T("rang.batiments"), () => {
       const { ecran: x } = lire(), rang = (b) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3);
       const lignes = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
-      return `<div>${x.finir.map((r) => rangee({ titre: nom(r.id), detail: r.manque ? T("bati.manque", { n: r.manque }) : T("bati.finir"), complement: T("pieces", { n: r.prix }), action: !r.manque, chevron: false, attrs: r.manque ? {} : { "data-vi": "finir", "data-id": r.id } })).join("")}${lignes.map((b) => rangee({
+      return `<div>${x.finir.map((r) => rangee({ titre: nom(r.id), detail: r.manque ? T("bati.manque", { n: r.manque }) : T("bati.finir"), complement: T("pieces", { n: r.prix }), action: !r.manque, attrs: r.manque ? {} : { "data-vi": "payer", "data-id": `finir.${r.id}` } })).join("")}${lignes.map((b) => rangee({
         titre: nom(b.id), detail: b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
-        complement: b.vers && !b.attend ? T("pieces", { n: b.prix }) : "", action: b.non === null, chevron: false, attrs: { "data-batiment": b.id, ...(b.non === null && { "data-vi": "batir", "data-id": b.id }) },
+        complement: b.vers && !b.attend ? T("pieces", { n: b.prix }) : "", action: true, attrs: { "data-batiment": b.id, "data-vi": "fiche", "data-id": b.id },
       })).join("")}</div>`;
     }),
+    /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
+    fiche: (id) => ouvrir("fiche", nom(id), () => {
+      const b = lire().ecran.batiments.find((x) => x.id === id), petit = root.TitanVillageMoteur.BATIMENTS[id].prix.length === 1;
+      const ou = [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : "") : T("bati.fini")].filter(Boolean).join(" · ");
+      return `<p class="t-titre">${ecrire(T(L().effet(id, b.vers || b.niveau)))}</p><p class="t-secondaire">${ecrire(ou)}</p>${b.non === null ? `<div class="vi-gestes">${bouton({ libelle: T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }), attrs: { "data-vi": "batir", "data-id": id } })}</div>` : b.vers ? `<p class="t-secondaire">${ecrire(b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b))}</p>` : ""}`;
+    }),
+    /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour » ou « reparer. » pour tout. */
+    payer: (quoi) => {
+      const [v, id] = quoi.split("."), { ecran: x } = lire(), prix = v === "finir" ? x.finir.find((r) => r.id === id).prix : id ? x.degats.choses.find((c) => c.id === id).prix : x.degats.total;
+      return ouvrir("payer", id ? nom(id) : T("reparer.tout"), () => `<p class="t-titre">${ecrire(T(v === "finir" ? "bati.finir" : "reparer.titre"))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: prix }), attrs: { "data-vi": v, ...(id && { "data-id": id }) } })}</div>`);
+    },
     defendre: () => ouvrir("defendre", T("defense.titre"), () => {
       const { attaque: a } = lire().ecran;
       if (!a?.la) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
@@ -77,13 +92,13 @@
     reparer: () => ouvrir("reparer", T("reparer.titre"), () => {
       const { degats: d } = lire().ecran;
       if (!d) return `<p class="t-texte">${ecrire(T("reparer.fait"))}</p>`;
-      const ligne = (titre, prix, manque, attrs) => rangee({ titre, detail: manque ? T("bati.manque", { n: manque }) : "", complement: T("pieces", { n: prix }), action: !manque, chevron: false, attrs: manque ? {} : attrs });
-      const suite = [d.ferme ? T("reparer.ferme", { n: d.reste }) : T("reparer.ouvert"), d.plusTard ? T("reparer.plusTard", { n: d.plusTard }) : ""].filter(Boolean).join(" ");
-      return `<div>${d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-vi": "reparer" }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-vi": "reparer", "data-id": c.id })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
+      const ligne = (titre, prix, manque, attrs) => rangee({ titre, detail: manque ? T("bati.manque", { n: manque }) : "", complement: T("pieces", { n: prix }), action: !manque, attrs: manque ? {} : { "data-vi": "payer", ...attrs } });
+      const suite = d.ferme ? T("reparer.ferme", { n: d.reste }) : T("reparer.ouvert");
+      return `<div>${d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-id": "reparer." }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-id": `reparer.${c.id}` })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
     }),
     gens: () => ouvrir("gens", T("rang.gens"), () => {
       const { ecran: x } = lire();
-      return `<div>${x.gens.map((id) => rangee({ titre: gens(id), detail: W().HABITANTS[id].metier, alerte: x.moment?.qui === id ? T("rang.moment", { nom: gens(id) }) : "", action: true, attrs: { "data-vi": "parler", "data-id": id } })).join("")}</div>`;
+      return `<div>${x.gens.map((id) => rangee({ titre: gens(id), detail: metier(id), alerte: x.moment?.qui === id ? T("rang.moment", { nom: gens(id) }) : "", action: true, attrs: { "data-vi": "parler", "data-id": id } })).join("")}</div>`;
     }),
     quete: () => ouvrir("quete", T("rang.quete"), () => {
       const { quete: q } = lire().ecran;
@@ -105,7 +120,7 @@
       dit = p.texte;
       E().aVu({ dite: p.id });
     }
-    ouvrir("parler", gens(id), () => `<p class="t-secondaire">${ecrire(W().HABITANTS[id].metier)}</p><p class="t-titre">${ecrire(dit)}</p>`);
+    ouvrir("parler", gens(id), () => `<p class="t-secondaire">${ecrire(metier(id))}</p><p class="t-titre">${ecrire(dit)}</p>`);
   }
 
   /* ---------- La liste ---------- */
@@ -113,7 +128,7 @@
     const g = x.geste, bloc = (titre, phrase, b) => `<section class="vi-geste" data-geste="${g.genre}"><h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2><p class="t-secondaire">${ecrire(phrase)}</p>${b}</section>`;
     const seance = () => bouton({ libelle: T("seance"), seance: true, href: "/training" });
     switch (g.genre) {
-      case "batir": return bloc(nom(g.id), g.sur > 1 ? T("bati.etape", { n: g.etape, de: g.sur }) : T(`sert.${g.id}`), bouton({ libelle: T("geste.batirBouton", { n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
+      case "batir": return bloc(nom(g.id), g.sur > 1 ? T("bati.etape", { n: g.etape, de: g.sur }) : T(`sert.${g.id}`), bouton({ libelle: T(g.verbe, { le: T(`le.${g.id}`), n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
       case "choisir": return bloc(T("geste.choisir"), T("geste.choisirPhrase", { n: x.etapes }), bouton({ libelle: T("geste.choisirBouton"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }));
       case "defendre": return bloc(T(x.attaque.geant ? "geste.defendreGeant" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "ouvrir", "data-id": "defendre" } }));
       case "reparer": return bloc(T("geste.reparer"), T("geste.reparerPhrase"), bouton({ libelle: T("geste.reparerBouton"), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }));
@@ -124,19 +139,19 @@
   /** Ce qui a changé depuis la dernière fois : trois lignes au plus, dites une fois par visite. */
   function nouvellesDe(v) {
     const n = v.nouvelles, m = v.ecran.malus;
-    return [...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change?.texte,
+    return [...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
       m && ["arret", "rancune", "pacte"].includes(m.quoi) && T(`malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nom(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
   }
   function listeHtml(v) {
     const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
-      x.attaque && !x.attaque.la && rangee({ titre: T(x.attaque.geant ? "rang.approcheGeant" : "rang.approche"), detail: T("rang.arrive", { jour: jourDit(x.attaque.arrive) }), attrs: { "data-approche": true } }),
+      x.attaque && !x.attaque.la && rangee({ titre: T(x.attaque.geant ? "rang.approcheGeant" : "rang.approche", { jour: jourProche(x.attaque.arrive, v.jour) }), detail: T(x.attaque.indices.length < root.TitanVillageMoteur.FAIBLESSES.length ? "rang.approcheTour" : "rang.approcheSans"), attrs: { "data-approche": true } }),
       x.degats && x.geste.genre !== "reparer" && l({ titre: T("reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }),
       x.quete && (x.quete.etat === "offerte" ? l({ titre: T("rang.quete"), detail: T("quete.phrase", { n: x.quete.but }), attrs: { "data-vi": "ouvrir", "data-id": "quete" } }) : rangee({ titre: T("rang.quetePrise"), detail: T("rang.queteFait", { n: x.quete.fait, de: x.quete.but }) })),
-      x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.partirDetail", { n: x.expedition.dehors[0] }) }) : "",
+      x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.dehorsDetail", { n: x.expedition.dehors[0] }) }) : "",
       x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
       l({ titre: T("rang.gens"), detail: x.moment ? "" : T("rang.gensNombre", { n: x.gens.length }), alerte: x.moment ? T("rang.moment", { nom: gens(x.moment.qui) }) : "", attrs: { "data-vi": "ouvrir", "data-id": "gens" } }),
-      x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
-      !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
+      x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), detail: T("rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
+      !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), detail: T(x.pacte || x.malus?.quoi === "pacte" ? "rang.autresPacte" : "rang.autresPause"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
     ].filter(Boolean).join("");
     return `<div class="vi-liste"><div class="vi-colonne">${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}</div></div>`;
   }
@@ -228,6 +243,7 @@
     const { vi, id } = b.dataset;
     if (!vi) return false;
     if (vi === "ouvrir") FEUILLES[id]();
+    else if (vi === "fiche" || vi === "payer") FEUILLES[vi](id);
     else if (vi === "parler") parler(id);
     else if (vi === "basculer") basculer(id === "liste");
     else if (vi === "relire") void E().relire();

@@ -6,7 +6,7 @@ import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { MessagePlace } from "../../components/Toast";
-import { VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
+import { VillageListe, VillageMoteur, VillagePhrases, type VillageAction, type VillageEvent } from "../../core/village";
 import { useVillage, type Village, type VueVillage } from "../../data/village";
 import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -20,9 +20,11 @@ import { ListRow } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { defense, detailBatiment, geste, habitant, jourDit, liste, nomDe, nouvellesDe, parlent, type Vers } from "./mots";
+import { construire, defense, detailBatiment, effet, geste, habitant, jourProche, liste, metier, nomDe, nouvellesDe, parlent, type Vers } from "./mots";
 
-type Nom = "batir" | "defendre" | "reparer" | "gens" | "quete" | "autres" | "parler";
+type Nom = "batir" | "defendre" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche";
+/** What is about to be paid: a building repaired, a repair finished, or everything. */
+type Paiement = { titre: string; prix: number; action: VillageAction };
 const CHOIX = "titan.village-liste.v1";
 const refusDit = (e: unknown) => t((e as { code?: string })?.code === "PIECES" ? "village.non.PIECES" : "village.non.autre");
 
@@ -104,7 +106,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
           // Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
           : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} onPanne={() => setCasse(true)} /> : null}
         <MessagePlace active={focused} />
-        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} /> : null}
+        {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} vue={vue} fermer={() => setFeuille(null)} faire={raconter} parler={parler} ouvrir={(nom, id) => setFeuille({ nom, id })} /> : null}
       </View>
     </SpaceProvider>
   );
@@ -125,14 +127,14 @@ function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: V
     village.raconte();
   }, [village, vue]);
   const rangs = [
-    x.attaque && !x.attaque.la ? { id: "approche", title: t(x.attaque.geant ? "village.rang.approcheGeant" : "village.rang.approche"), detail: t("village.rang.arrive", { jour: jourDit(x.attaque.arrive) }) } : null,
+    x.attaque && !x.attaque.la ? { id: "approche", title: t(x.attaque.geant ? "village.rang.approcheGeant" : "village.rang.approche", { jour: jourProche(x.attaque.arrive, vue.jour) }), detail: t(x.attaque.indices.length < VillageMoteur.FAIBLESSES.length ? "village.rang.approcheTour" : "village.rang.approcheSans") } : null,
     x.degats && x.geste.genre !== "reparer" ? { id: "reparer", title: t("village.reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
     x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
-    x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.partirDetail", { count: x.expedition.dehors[0]! }) } : null,
+    x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.dehorsDetail", { count: x.expedition.dehors[0]! }) } : null,
     x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
     parlent() ? { id: "gens", title: t("village.rang.gens"), ...(x.moment ? { alert: t("village.rang.moment", { nom: habitant(x.moment.qui).nom }) } : { detail: t("village.rang.gensNombre", { count: x.gens.length }) }), onPress: () => ouvrir("gens") } : null,
-    x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), onPress: () => ouvrir("batir") } : null,
-    !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), onPress: () => ouvrir("autres") } : null,
+    x.geste.genre !== "choisir" ? { id: "batir", title: t("village.rang.batiments"), detail: t("village.rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), onPress: () => ouvrir("batir") } : null,
+    !(x.pause && x.malus?.quoi !== "pacte") ? { id: "autres", title: t("village.rang.autres"), detail: t(x.pacte || x.malus?.quoi === "pacte" ? "village.rang.autresPacte" : "village.rang.autresPause"), onPress: () => ouvrir("autres") } : null,
   ].filter((r) => r !== null);
   return (
     <ScrollView contentContainerStyle={styles.page} testID="village-liste">
@@ -147,15 +149,26 @@ function Liste({ village, vue, vers, ouvrir, faire }: { village: Village; vue: V
   );
 }
 
-function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler }: { feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void }) {
+function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvrir }: { feuille: { nom: Nom; id?: string; dit?: string }; vue: VueVillage; fermer: () => void; faire: (a: VillageAction) => void; parler: (id: string) => void; ouvrir: (nom: Nom, id: string) => void }) {
+  const [paie, setPaie] = useState<Paiement | null>(null);
   const x = vue.ecran, [poses, setPoses] = useState<string[]>([]), pieces = (n: number) => t("village.pieces", { count: n });
   const cadre = (titre: string, contenu: ReactNode) => <AdventureSheet visible title={titre} onClose={fermer}>{contenu}</AdventureSheet>;
-  const paye = (cle: string, titre: string, prix: number, manque: number, action: VillageAction, detail?: string) => <ListRow key={cle} title={titre} detail={manque ? t("village.bati.manque", { count: manque }) : detail} note={pieces(prix)} chevron={false} onPress={manque ? undefined : () => faire(action)} testID={`village-${cle}`} />;
+  const paye = (cle: string, titre: string, prix: number, manque: number, action: VillageAction, detail?: string) => <ListRow key={cle} title={titre} detail={manque ? t("village.bati.manque", { count: manque }) : detail} note={pieces(prix)} onPress={manque ? undefined : () => setPaie({ titre, prix, action })} testID={`village-${cle}`} />;
+  // A repair is paid in two touches: its row, then this button that says the price again.
+  if (paie) return cadre(paie.titre, <View style={{ gap: 8 }}><Txt as="section">{t(paie.action.v === "finir" ? "village.bati.finir" : "village.reparer.titre")}</Txt><Txt as="secondary">{t("village.geste.restera", { count: x.pieces - paie.prix })}</Txt>
+    <Button label={t("village.geste.payer", { count: paie.prix })} onPress={() => faire(paie.action)} style={{ marginTop: 8 }} testID="village-payer" /></View>);
+  // A building: what the next level brings, where it stands, and the only button that spends. A row touched by mistake costs nothing.
+  if (nom === "fiche") {
+    const b = x.batiments.find((y) => y.id === id)!, petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
+    const ou = [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(" · ");
+    return cadre(nomDe(b.id), <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{effet(b.id, b.vers ?? b.niveau)}</Txt><Txt as="secondary">{ou}</Txt>
+      {b.non === null ? <Button label={construire(b.id, VillageListe.verbe(b), b.prix)} onPress={() => faire({ v: "batir", id: b.id })} style={{ marginTop: 8 }} testID="village-construire" /> : b.vers ? <Txt as="secondary">{detailBatiment(b)}</Txt> : null}</View>);
+  }
   if (nom === "batir") {
     const rang = (b: (typeof x.batiments)[number]) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3), tous = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
     return cadre(t("village.rang.batiments"), <>
       {x.finir.map((r) => paye(`finir-${r.id}`, nomDe(r.id), r.prix, r.manque, { v: "finir", id: r.id }, t("village.bati.finir")))}
-      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} chevron={false} onPress={b.non === null ? () => faire({ v: "batir", id: b.id }) : undefined} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
+      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} onPress={() => ouvrir("fiche", b.id)} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
     </>);
   }
   if (nom === "defendre") {
@@ -172,15 +185,15 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler }: { f
   if (nom === "reparer") {
     const d = x.degats;
     if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
-    const suite = [d.ferme ? t("village.reparer.ferme", { count: d.reste }) : t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
+    const suite = d.ferme ? t("village.reparer.ferme", { count: d.reste }) : t("village.reparer.ouvert");
     return cadre(t("village.reparer.titre"), <>
       {d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
       {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);
   }
-  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={habitant(g).metier} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
-  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{habitant(id!).metier}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
+  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={metier(g)} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
+  if (nom === "parler") return cadre(habitant(id!).nom, <View style={{ gap: 8 }}><Txt as="secondary">{metier(id!)}</Txt><Txt as="section" testID="village-dit">{dit}</Txt></View>);
   if (nom === "quete") {
     if (x.quete?.etat !== "offerte") return cadre(t("village.rang.quete"), <Txt>{t("village.non.autre")}</Txt>);
     return cadre(t("village.rang.quete"), <View style={{ gap: 8 }}><Txt as="section">{t("village.quete.phrase", { count: x.quete.but })}</Txt><Txt as="secondary">{t("village.quete.aide")}</Txt>

@@ -23,12 +23,18 @@
     if (s.attaque.arrive && s.attaque.arrive <= jour) return { genre: "defendre" };
     if (degats?.ferme && !degats.laisse && degats.possible) return { genre: "reparer" };
     const poses = batiments.filter((b) => !b.non), suite = poses.find((b) => b.commence) || (poses.length === 1 ? poses[0] : null);
-    if (suite) return { genre: "batir", id: suite.id, prix: suite.prix, etape: suite.etape, sur: suite.sur };
+    if (suite) return { genre: "batir", id: suite.id, prix: suite.prix, etape: suite.etape, sur: suite.sur, verbe: verbe(suite) };
     if (poses.length) return { genre: "choisir" };
     // Une étape en main, et pas assez de pièces : on dit ce qui manque au chantier commencé, sinon au moins cher.
     const cher = batiments.filter((b) => b.non === "PIECES").sort((a, b) => Number(b.commence) - Number(a.commence) || a.manque - b.manque)[0];
     return cher ? { genre: "seance", id: cher.id, manque: cher.manque } : { genre: "seance" };
   }
+
+  /** Ce qu'apporte un niveau : la clé de sa phrase. Trois niveaux n'ont, dans les règles, aucun effet : on le dit, sans rien promettre. */
+  const POUR_LES_YEUX = { auberge: [2, 3], ecurie: [2] };
+  const effet = (id, niveau) => (V().BATIMENTS[id].prix.length === 1 ? `sert.${id}` : POUR_LES_YEUX[id]?.includes(niveau) ? "effet.beau" : `effet.${id}.${niveau}`);
+  /** « Construire » pour la toute première étape d'un bâtiment, « Continuer » ensuite. */
+  const verbe = ({ niveau, etape }) => (niveau || etape > 1 ? "geste.continuer" : "geste.construire");
 
   /** Tout l'écran, pour un état déjà amené à « jour ». moment : ce que rend TitanVillageVie.aVoir(). */
   function ecran(s, jour, { moment = null } = {}) {
@@ -50,7 +56,7 @@
     };
   }
 
-  const api = { ecran, refus };
+  const api = { ecran, refus, effet, verbe };
   root.TitanVillageListe = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

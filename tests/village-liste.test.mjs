@@ -71,7 +71,7 @@ test("le site lit le français de l'application ; chaque mot existe en trois lan
   const demandees = new Set([...code.matchAll(/T\("([\w.]+)"/g)].map((m) => m[1]));
   for (const m of code.matchAll(/T\([^()]*?\? "([\w.]+)" : "([\w.]+)"/g)) { demandees.add(m[1]); demandees.add(m[2]); }
   for (const m of code.matchAll(/\bl\("(\w+)", "\w+"\)/g)) { demandees.add(`autres.${m[1]}`); demandees.add(`autres.${m[1]}Detail`); }
-  const calculees = [...Object.keys(V.BATIMENTS).flatMap((id) => [`nom.${id}`, `sert.${id}`]), "nom.cloture", ...V.FAIBLESSES.map((f) => `defense.${f}`), ...["arret", "rancune", "pacte"].map((m) => `malus.${m}`)];
+  const calculees = [...Object.entries(V.BATIMENTS).flatMap(([id, { prix }]) => [`nom.${id}`, `sert.${id}`, `le.${id}`, ...prix.map((_, i) => L.effet(id, i + 1))]), "geste.construire", "geste.continuer", "nom.cloture", ...V.FAIBLESSES.map((f) => `defense.${f}`), ...["arret", "rancune", "pacte"].map((m) => `malus.${m}`)];
   assert.deepEqual([...demandees, ...calculees].filter((c) => !cles.includes(c)), [], "un mot demandé manque");
   assert.deepEqual(cles.filter((c) => !demandees.has(c) && !calculees.includes(c)), [], "un mot ne sert à rien");
 });
@@ -81,4 +81,38 @@ test("une phrase tient en douze mots en français, vingt ailleurs ; aucun reproc
     for (const phrase of x.split(/(?<=[.!?…])\s+/)) assert.ok(phrase.split(/\s+/).filter((m) => /[\p{L}\p{N}{]/u.test(m)).length <= max, `${l} ${c} : ${phrase}`);
     assert.doesNotMatch(x, /TITAN\+|abonn|achet|offre|vite|dépêche|dernière chance|hurry|buy|subscri|kaufen|beeil|calorie|poids/i, `${l} ${c}`);
   }
+});
+
+test("ce que dit la fiche d'un bâtiment est ce que les règles font", () => {
+  const phrase = (id, n) => langues.fr[`village.${L.effet(id, n)}`], nombres = (t) => (t.match(/\d+/g) || []).map(Number), EN_LETTRES = { quatre: 4, six: 6, huit: 8, deux: 2 };
+  const lettres = (t) => (t.toLowerCase().match(/quatre|six|huit|deux/g) || []).map((x) => EN_LETTRES[x]);
+  const eff = { faible: "eau", id: "x", geant: false }, geant = { ...eff, geant: true }, vus = (tour, qui) => V.indices({ batiments: { tour } }, qui).length;
+  assert.deepEqual([vus(0, eff), vus(1, eff), vus(2, eff), vus(2, geant), vus(3, geant)], [4, 2, 1, 2, 1]);
+  assert.deepEqual(lettres(phrase("tour", 1)), [2, 4]);
+  assert.deepEqual(lettres(phrase("tour", 3)), [V.PREAVIS[3]]);
+  assert.deepEqual([1, 2, 3].map((n) => nombres(phrase("infirmerie", n))[0]), [1, 2, 3].map((n) => V.REMISE[n] * 100));
+  assert.deepEqual([1, 2, 3].map((n) => lettres(phrase("marche", n))[0]), [1, 2, 3].map((n) => V.ETAL[n]));
+  assert.ok(V.ARRETE[1] > V.ARRETE[0] && V.POSES[2] === 2 && V.POSES[1] === 1 && V.ARRETE[3] > V.ARRETE[2] && V.VIE.every((v, i) => !i || v > V.VIE[i - 1]));
+  // « Rien d'autre ne change » : ces trois niveaux n'ouvrent vraiment rien dans les règles. Le jour où l'un d'eux ouvre quelque chose, sa phrase doit changer.
+  const PARTIS = V.M["economie/regles.mjs"].PARTIS;
+  assert.equal(PARTIS[1], PARTIS[2]);
+  assert.equal(PARTIS[3], 2);
+  assert.deepEqual(Object.keys(V.BATIMENTS).flatMap((id) => V.BATIMENTS[id].prix.map((_, i) => [id, i + 1])).filter(([id, n]) => L.effet(id, n) === "effet.beau").join(" "), "auberge,2 auberge,3 ecurie,2");
+  // Deux parties pareilles, avec et sans le niveau de plus : au bout de cent jours, rien d'autre ne diffère.
+  const suivre = (id, n) => {
+    const seances = Array.from({ length: 40 }, (_, i) => { const jour = V.plus("2027-01-04", i * 2 + 1); return { jour, minutes: 30, cree: jour }; });
+    let s = { ...V.nouvelle({ ouvert: "2027-01-04", graine: 7, pieces: 200 }), batiments: { tour: 1, [id]: n } };
+    for (let d = 1; d < 100; d++) {
+      s = V.avancer(s, seances, V.plus("2027-01-04", d)).etat;
+      for (const v of ["accepter", "partir"]) if (L.refus(s, { v }) === null) s = V.agir(s, { v }).etat;
+    }
+    return { ...s, batiments: null };
+  };
+  for (const [id, a, b] of [["auberge", 1, 2], ["auberge", 1, 3], ["ecurie", 1, 2]]) assert.deepEqual(suivre(id, a), suivre(id, b), `${id} ${b}`);
+  assert.notDeepEqual(suivre("ecurie", 1), suivre("ecurie", 3), "deux habitants dehors, cela se voit");
+  // Le pacte : trois semaines, un rempart de moins, une page si une bête est venue.
+  assert.equal(V.M["economie/malus.mjs"].MALUS.pacte.jours, nombres(langues.fr["village.autres.pacteDetail"])[0] * 7);
+  // « Construire » une seule fois par bâtiment.
+  assert.equal(L.verbe({ niveau: 0, etape: 1 }), "geste.construire");
+  for (const b of [{ niveau: 0, etape: 2 }, { niveau: 1, etape: 1 }]) assert.equal(L.verbe(b), "geste.continuer");
 });

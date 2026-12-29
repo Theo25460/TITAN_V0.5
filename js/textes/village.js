@@ -33,17 +33,70 @@
       cloture: "Clôture"
     },
     sert: {
-      tour: "Voit venir les Effacés",
+      tour: "Voit venir les bêtes grises",
       remparts: "Protège le village",
       auberge: "Un aventurier s’y arrête",
       forge: "Rend tes défenses plus fortes",
       ecurie: "Un habitant part en expédition",
       infirmerie: "Réparer coûte moins cher",
       renard: "Un renard s’y installe",
-      marche: "Des styles y passent",
+      marche: "De nouveaux styles y arrivent",
       four: "Le pain de Lison y cuit",
       moulin: "Il tourne avec le vent",
       scene: "On y chante le soir"
+    },
+    le: {
+      tour: "la tour",
+      remparts: "le rempart",
+      auberge: "l’auberge",
+      forge: "la forge",
+      ecurie: "l’écurie",
+      infirmerie: "l’infirmerie",
+      renard: "la tanière",
+      marche: "le marché",
+      four: "le four",
+      moulin: "le moulin",
+      scene: "la petite scène"
+    },
+    effet: {
+      tour: {
+        "1": "Elle laisse deux défenses possibles sur quatre.",
+        "2": "Elle montre la bonne défense, sauf contre un géant.",
+        "3": "Elle montre toujours la bonne défense, quatre jours avant."
+      },
+      remparts: {
+        "1": "Les coups abîment moins le village.",
+        "2": "Un mur de pierre. Il résiste encore mieux.",
+        "3": "Pierre et fer. C’est le plus solide."
+      },
+      auberge: {
+        "1": "Un aventurier passe et propose une quête."
+      },
+      forge: {
+        "1": "Une bonne défense arrête plus de dégâts.",
+        "2": "Tu choisis deux défenses au lieu d’une.",
+        "3": "Une bonne défense arrête encore plus de dégâts."
+      },
+      ecurie: {
+        "1": "Un habitant peut partir en expédition.",
+        "3": "Deux habitants peuvent partir en même temps."
+      },
+      infirmerie: {
+        "1": "Réparer coûte 20 % de moins.",
+        "2": "Réparer coûte 35 % de moins.",
+        "3": "Réparer coûte 50 % de moins."
+      },
+      renard: {
+        "1": "Touche le renard, il fait un tour.",
+        "2": "Il montre où se cache la petite chose du jour.",
+        "3": "Il fait un tour avec un habitant."
+      },
+      marche: {
+        "1": "Quatre styles par semaine, en plus des couleurs.",
+        "2": "Six styles par semaine, en plus des couleurs.",
+        "3": "Huit styles par semaine, en plus des couleurs."
+      },
+      beau: "Plus grand, plus beau. Rien d’autre ne change."
     },
     bati: {
       niveau: "Niveau {n}",
@@ -53,28 +106,40 @@
         un: "Il manque {n} pièce",
         plusieurs: "Il manque {n} pièces"
       },
-      bouger: "Une séance donne une étape",
-      habitant: "Attend un nouvel habitant",
-      apres: "Après : {nom}",
+      bouger: "Possible après ta prochaine séance",
+      habitant: "Possible quand un nouvel habitant arrivera",
+      apres: "Possible après : {nom}",
       niveaux: {
-        un: "Encore {n} niveau ailleurs",
-        plusieurs: "Encore {n} niveaux ailleurs"
+        un: "Possible quand le village aura {n} niveau de plus",
+        plusieurs: "Possible quand le village aura {n} niveaux de plus"
       },
       finir: "Finir la réparation",
-      pose: "{nom} : étape {n} sur {de} posée.",
+      pose: "{nom} : étape {n} sur {de} finie.",
       leve: "{nom} : niveau {n} terminé.",
       annuler: "Annuler",
-      annule: "Étape reprise, pièces rendues."
+      annule: "C’est annulé. Tes pièces sont rendues."
     },
     geste: {
-      batirBouton: {
-        un: "Poser l’étape : {n} pièce",
-        plusieurs: "Poser l’étape : {n} pièces"
+      construire: {
+        un: "Construire {le} : {n} pièce",
+        plusieurs: "Construire {le} : {n} pièces"
       },
-      choisir: "Que bâtir maintenant ?",
+      continuer: {
+        un: "Continuer {le} : {n} pièce",
+        plusieurs: "Continuer {le} : {n} pièces"
+      },
+      payer: {
+        un: "Payer {n} pièce",
+        plusieurs: "Payer {n} pièces"
+      },
+      restera: {
+        un: "Il te restera {n} pièce.",
+        plusieurs: "Il te restera {n} pièces."
+      },
+      choisir: "Que construire ?",
       choisirPhrase: {
-        un: "Tu as {n} étape à poser.",
-        plusieurs: "Tu as {n} étapes à poser."
+        un: "Tu peux construire aujourd’hui.",
+        plusieurs: "Tu peux construire {n} fois."
       },
       choisirBouton: "Choisir",
       manque: "Bientôt : {nom}",
@@ -82,21 +147,22 @@
         un: "Il manque {n} pièce. Rien ne presse.",
         plusieurs: "Il manque {n} pièces. Rien ne presse."
       },
-      seance: "Le village t’attend tel quel",
-      seancePhrase: "Ta prochaine séance donne une étape à poser.",
+      seance: "Le village t’attend",
+      seancePhrase: "Tu pourras construire après ta prochaine séance.",
       reprendre: "Le village est en pause",
       reprendrePhrase: "Rien ne s’abîme pendant ce temps.",
       reprendreBouton: "Reprendre",
-      defendre: "Un Effacé est là",
-      defendreGeant: "Un géant est là",
-      defendrePhrase: "Choisis comment le repousser.",
+      defendre: "Une bête grise est là",
+      defendreGeant: "Une bête géante est là",
+      defendrePhrase: "Choisis comment la repousser.",
       defendreBouton: "Défendre",
       reparer: "Le village est abîmé",
-      reparerPhrase: "On répare avant de bâtir.",
+      reparerPhrase: "On répare avant de construire.",
       reparerBouton: "Réparer"
     },
     rang: {
       batiments: "Bâtiments",
+      batimentsDetail: "Construits : {n} sur {de}",
       gens: "Habitants",
       gensNombre: {
         un: "{n} personne au village",
@@ -105,17 +171,24 @@
       moment: "{nom} a quelque chose à te montrer",
       quete: "Un aventurier est de passage",
       quetePrise: "La quête de l’aventurier",
-      queteFait: "{n} sur {de} jours où tu bouges",
+      queteFait: "Déjà {n} sur {de}",
       partir: "Lancer une expédition",
       partirDetail: {
-        un: "Retour après {n} jour où tu bouges",
-        plusieurs: "Retour après {n} jours où tu bouges"
+        un: "Ils rentrent quand tu as bougé {n} jour.",
+        plusieurs: "Ils rentrent quand tu as bougé {n} jours."
       },
       dehors: "Une expédition est en route",
-      approche: "Un Effacé approche",
-      approcheGeant: "Un géant approche",
-      arrive: "Arrivée : {jour}",
-      autres: "Autres choix"
+      dehorsDetail: {
+        un: "Encore {n} jour à bouger, et ils rentrent.",
+        plusieurs: "Encore {n} jours à bouger, et ils rentrent."
+      },
+      approche: "Une bête grise arrive {jour}",
+      approcheGeant: "Une bête géante arrive {jour}",
+      approcheTour: "Ta tour de guet aide à la repousser.",
+      approcheSans: "Tu choisiras comment la repousser.",
+      autres: "Autres choix",
+      autresPause: "Mettre en pause",
+      autresPacte: "Pause ou pacte"
     },
     defense: {
       titre: "Ta défense",
@@ -129,29 +202,25 @@
       bruit: "Le bruit",
       eau: "L’eau",
       corde: "La corde",
-      gagne: "Il est reparti. Rien n’est abîmé.",
-      abime: "Il est reparti. À réparer : {choses}."
+      gagne: "Elle est repartie. Rien n’est abîmé.",
+      abime: "Elle est repartie. À réparer : {choses}."
     },
     reparer: {
       titre: "Réparer",
       tout: "Tout réparer",
       laisser: "Laisser faire les habitants",
       ferme: {
-        un: "Rien à payer. On bâtira après {n} semaine active.",
-        plusieurs: "Rien à payer. On bâtira après {n} semaines actives."
+        un: "C’est gratuit. En échange, pas de construction jusqu’à la prochaine semaine où tu bouges.",
+        plusieurs: "C’est gratuit. En échange, pas de construction avant {n} semaines où tu bouges."
       },
-      ouvert: "Rien à payer.",
-      plusTard: {
-        un: "Remettre à neuf coûtera ensuite {n} pièce.",
-        plusieurs: "Remettre à neuf coûtera ensuite {n} pièces."
-      },
+      ouvert: "C’est gratuit. Ils s’en occupent petit à petit.",
       fait: "C’est réparé.",
       laisse: "Les habitants s’en occupent."
     },
     quete: {
       phrase: {
-        un: "Il demande {n} jour où tu bouges.",
-        plusieurs: "Il demande {n} jours où tu bouges."
+        un: "Bouge {n} jour, à ton rythme.",
+        plusieurs: "Bouge {n} jours, à ton rythme."
       },
       aide: "Aucune date limite. Tu peux aussi dire non.",
       oui: "Accepter",
@@ -162,19 +231,21 @@
     },
     autres: {
       pause: "Mettre le village en pause",
-      pauseDetail: "Aucun Effacé ne vient. Rien ne se perd.",
+      pauseDetail: "Aucune bête ne vient. Rien ne se perd.",
       pacte: "Signer le pacte",
-      pacteDetail: "Un rempart plus faible, puis une page rare.",
+      pacteDetail: "Pendant 3 semaines, ton rempart protège moins. Si une bête vient, tu gagnes une page rare.",
       rompre: "Rompre le pacte",
-      rompreDetail: "Le rempart redevient fort, sans la page."
+      rompreDetail: "Ton rempart protège à nouveau. Tu n’auras pas la page rare."
     },
     malus: {
       arret: "{nom} : la réparation reste à finir.",
-      rancune: "Le prochain Effacé frappera plus fort, une fois.",
+      rancune: "La prochaine bête frappera plus fort, une fois.",
       pacte: "Le pacte tient jusqu’au {jour}."
     },
     nouvelle: {
       arrivee: "{nom} s’installe au village.",
+      vie: "{nom} : {texte}",
+      auVillage: "Au village",
       gain: {
         un: "Tes séances ont rapporté {n} pièce.",
         plusieurs: "Tes séances ont rapporté {n} pièces."

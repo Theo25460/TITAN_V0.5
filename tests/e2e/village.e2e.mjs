@@ -44,7 +44,10 @@ test("poser une étape depuis le jeu : l'état change, le compte la reçoit, les
   assert.equal(await compte(f.page), "500 pièces");
   assert.equal(plat(await bouton.innerText()), "Choisir");
   await bouton.click();
-  await feuille(f.page).locator('[data-vi="batir"][data-id="auberge"]').click();
+  await feuille(f.page).locator('[data-vi="fiche"][data-id="auberge"]').click();
+  // Toucher la ligne montre le bâtiment ; seul le bouton dépense.
+  assert.deepEqual(await gestes(f, 0), []);
+  await feuille(f.page).getByRole("button", { name: "Construire l’auberge : 130 pièces" }).click();
   await refermee(f.page);
   await f.page.getByText("Auberge : niveau 1 terminé.").waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "batir", id: "auberge" }]);
@@ -107,7 +110,7 @@ test("le jeu ne répond pas : la liste prend sa place, et l'on joue quand même"
   await liste(f.page).waitFor();
   assert.equal(await f.page.locator("iframe").count(), 0);
   await liste(f.page).getByRole("button").click();
-  await feuille(f.page).locator('[data-vi="batir"][data-id="auberge"]').waitFor();
+  await feuille(f.page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
 });
 
 test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", async (t) => {
@@ -116,17 +119,34 @@ test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", asy
   assert.equal(await page.locator("iframe").count(), 0);
   await liste(page).getByRole("button").focus();
   await page.keyboard.press("Enter");
-  const tour = feuille(page).locator('[data-vi="batir"][data-id="tour"]');
-  await tour.focus();
+  await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').focus();
+  await page.keyboard.press("Enter");
+  await feuille(page).getByText("Elle laisse deux défenses possibles sur quatre.").waitFor();
+  assert.equal(await compte(page), "500 pièces");
+  await feuille(page).locator('[data-vi="batir"]').focus();
   await page.keyboard.press("Enter");
   await refermee(page);
   await page.getByText("Tour de guet : niveau 1 terminé.").waitFor();
   assert.equal(await compte(page), "430 pièces");
   await page.getByRole("button", { name: "Annuler" }).click();
-  await page.getByText("Étape reprise, pièces rendues.").waitFor();
+  await page.getByText("C’est annulé. Tes pièces sont rendues.").waitFor();
   assert.equal(await compte(page), "500 pièces");
   assert.deepEqual(await gestes(f, 2), [{ v: "batir", id: "tour" }, { v: "annuler" }]);
   await axe(page, "village, en liste");
+});
+
+test("réparer : la ligne montre ce qu'il restera, seul le bouton paie", async (t) => {
+  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 300, gestes: [[0, { v: "batir", id: "tour" }]], fin: (s, { jour, V }) => ({ ...s, pieces: 300, attaque: { ...s.attaque, faites: 1, arrive: null }, degats: { choses: ["tour"], semaine: V.lundi(jour), reste: 1, ferme: true } }) });
+  const f = await village(t, { liste: true, depart }), { page } = f, prix = depart.V.note(depart.etat);
+  await page.locator('.vi-geste[data-geste="reparer"]').getByRole("button").click();
+  await feuille(page).getByText("C’est gratuit. En échange, pas de construction jusqu’à la prochaine semaine où tu bouges.").waitFor();
+  await feuille(page).locator('[data-vi="payer"][data-id="reparer.tour"]').click();
+  await feuille(page).getByText(`Il te restera ${300 - prix} pièces.`).waitFor();
+  assert.deepEqual(await gestes(f, 0), []);
+  await feuille(page).getByRole("button", { name: `Payer ${prix} pièces` }).click();
+  await refermee(page);
+  assert.deepEqual(await gestes(f, 1), [{ v: "reparer", id: "tour" }]);
+  assert.equal(await compte(page), `${300 - prix} pièces`);
 });
 
 test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du réseau", async (t) => {
@@ -143,7 +163,7 @@ test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du r
   await f.jeu().getByRole("button").waitFor();
 });
 
-test("un Effacé est là : on choisit sa défense dans la liste", async (t) => {
+test("une bête grise est là : on choisit sa défense dans la liste", async (t) => {
   const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 300, gestes: [[0, { v: "batir", id: "tour" }]], fin: (s, { jour }) => ({ ...s, attaque: { ...s.attaque, arrive: jour }, progres: { ...s.progres, dit: jour } }) });
   const f = await village(t, { liste: true, depart });
   await f.page.locator('.vi-geste[data-geste="defendre"]').getByRole("button").click();
@@ -151,7 +171,7 @@ test("un Effacé est là : on choisit sa défense dans la liste", async (t) => {
   assert.equal(await choix.count(), 4);
   await feuille(f.page).locator(`[data-id="${faible}"]`).click();
   await refermee(f.page);
-  await f.page.locator(".toast").getByText(/^Il est reparti\./).waitFor();
+  await f.page.locator(".toast").getByText(/^Elle est repartie\./).waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "regarder", defenses: [faible] }]);
 });
 
@@ -161,6 +181,7 @@ test("hors ligne : le geste s'affiche et attend ; refusé plus tard, une phrase 
   await page.waitForFunction(() => window.TitanVillageEtat.statut() === "pret");
   await page.evaluate(() => { villageSrv.mode = "echec"; });
   await liste(page).getByRole("button").click();
+  await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).locator('[data-vi="batir"][data-id="tour"]').click();
   await page.locator('[data-attend="1"]').waitFor();
   assert.equal(await compte(page), "430 pièces");

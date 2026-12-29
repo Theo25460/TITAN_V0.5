@@ -164,20 +164,37 @@ describe("the list", () => {
     await liste();
     await touch("village-geste");
     await touch("village-batir-tour");
+    // Touching the row shows the building; only the button spends.
+    expect(screen.getByTestId("village-effet")).toHaveTextContent("Elle laisse deux défenses possibles sur quatre.");
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("500 pièces");
+    expect(screen.getByText("Construire la tour : 70 pièces")).toBeTruthy();
+    await touch("village-construire");
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("430 pièces");
     expect(screen.getByText("Tour de guet : niveau 1 terminé.")).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText("Annuler")); });
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("500 pièces");
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "batir", id: "tour" }, { v: "annuler" }]));
   });
-  test("an Effacé is there: one defence is chosen, and what it broke is said", async () => {
+  test("a grey beast is there: one defence is chosen, and what it broke is said", async () => {
     await ouvrir(partieVillage({ il_y_a: 40, actifs: [0, 2, 4, 7, 9, 11, 18, 25, 30, 36, 39], pieces: 900, gestes: [[0, { v: "batir", id: "tour" }], [2, { v: "batir", id: "remparts" }]] }), { liste: true });
     await liste();
     expect(screen.getByTestId("village-geste-defendre")).toBeTruthy();
     await touch("village-geste");
     await touch(`village-defense-${VillageMoteur.FAIBLESSES[0]}`);
     expect(mockServer.gestes()[0]).toEqual({ v: "regarder", defenses: [VillageMoteur.FAIBLESSES[0]] });
-    expect(screen.getByText(/^Il est reparti\. (?:Rien n’est abîmé\.|À réparer : \S.+\.)$/)).toBeTruthy();
+    expect(screen.getByText(/^Elle est repartie\. (?:Rien n’est abîmé\.|À réparer : \S.+\.)$/)).toBeTruthy();
+  });
+  test("a repair is paid in two touches: its row, then the button that says the price", async () => {
+    await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], gestes: [[0, { v: "batir", id: "tour" }]], fin: (e) => ({ ...e, pieces: 300, attaque: { ...(e.attaque as object), faites: 1, arrive: null }, degats: { choses: ["tour"], semaine: e.jour, reste: 1, ferme: true } as never }) }), { liste: true });
+    await liste();
+    await touch("village-geste");
+    expect(screen.getByText("C’est gratuit. En échange, pas de construction jusqu’à la prochaine semaine où tu bouges.")).toBeTruthy();
+    await touch("village-reparer-tour");
+    expect(mockServer.gestes()).toEqual([]);
+    expect(screen.getByText("Il te restera 190 pièces.")).toBeTruthy();
+    await touch("village-payer");
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer", id: "tour" }]));
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("190 pièces");
   });
   test("a resident shows their moment once, then speaks of a session", async () => {
     await ouvrir(partieVillage({ il_y_a: 12, actifs: [0, 2, 9, 12] }), { liste: true });
@@ -190,7 +207,7 @@ describe("the list", () => {
     await ouvrir(undefined, { liste: true });
     await liste();
     mockServer.mode = "echec";
-    await touch("village-geste"); await touch("village-batir-tour");
+    await touch("village-geste"); await touch("village-batir-tour"); await touch("village-construire");
     expect(await screen.findByTestId("village-attend")).toHaveTextContent("1 geste partira avec le réseau.");
     mockServer.mode = "VILLAGE_ABIME";
     await act(async () => { await data.relireVillage("owner-a"); });
