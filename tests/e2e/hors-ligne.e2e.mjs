@@ -97,6 +97,57 @@ test("AID-04 : une adresse jamais ouverte ici garde la navigation, une phrase et
   } finally { await site.fermer(); }
 });
 
+test("AID-04 : page de secours : si le réseau revient pendant que l'on part, le lien touché s'ouvre quand même", async () => {
+  const site = await ouvrir(RACINE, "regulier");
+  try {
+    const page = await (await site.contexte(390)).newPage(), secours = `${site.adresse}/network-error`;
+    const revenir = () => page.evaluate(() => { window.memePage = true; dispatchEvent(new Event("online")); }).catch((e) => { if (!/context was destroyed/i.test(e.message)) throw e; });
+    // Un réseau qui va et vient : l'annonce de son retour arrive juste après le toucher, avant le départ.
+    for (const [nom, vers] of [["Aide", "/service"], ["Noter une séance", "/training"]]) {
+      await page.goto(secours);
+      await page.getByRole("main").getByRole("link", { name: nom, exact: true }).evaluate((lien) => { lien.click(); dispatchEvent(new Event("online")); });
+      await page.waitForURL(`**${vers}`, { timeout: 5000 });
+    }
+    // Personne ne part : la page se rouvre d'elle-même. De même après un lien ouvert dans un autre onglet, et au retour en arrière.
+    await page.goto(secours);
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click({ modifiers: ["Control"] });
+    await revenir();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click();
+    await page.waitForURL("**/service");
+    await page.goBack();
+    await page.waitForURL(secours);
+    await revenir();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+    // Un départ qui n'aboutit pas (réponse vide : le navigateur reste sur la page) : « Réessayer » la rouvre toujours.
+    await page.route("**/service", (r) => r.fulfill({ status: 204 }));
+    const vide = page.waitForResponse("**/service");
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click();
+    await vide;
+    await page.evaluate(() => { window.memePage = true; });
+    assert.equal(page.url(), secours);
+    await page.getByRole("link", { name: "Réessayer" }).click();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+  } finally { await site.fermer(); }
+});
+
+test("AID-04 : page de secours : une adresse tapée ou un favori s'ouvre aussi, même si le réseau revient pendant le départ", async () => {
+  const site = await ouvrir(RACINE, "regulier");
+  try {
+    const page = await (await site.contexte(390)).newPage();
+    await page.goto(`${site.adresse}/network-error`);
+    // La page que l'on quitte apprend le retour du réseau pendant le départ ; celle que l'on demande ne répond qu'ensuite.
+    const annonce = page.waitForEvent("console", (m) => m.text() === "réseau revenu");
+    await page.route("**/service", async (r) => { await annonce; await r.continue(); });
+    await page.evaluate(() => addEventListener("beforeunload", () => setTimeout(() => { dispatchEvent(new Event("online")); console.log("réseau revenu"); }), { once: true }));
+    await page.goto(`${site.adresse}/service`);
+    assert.equal(page.url(), `${site.adresse}/service`);
+  } finally { await site.fermer(); }
+});
+
 /** Le site construit derrière une porte que l'essai ferme : le vrai service worker, et le même port au retour du réseau. */
 async function porte(donnees) {
   // Le serveur de derrière annonce son port quand il écoute. Un port tiré au hasard servait parfois déjà à une autre connexion : le serveur

@@ -25,6 +25,9 @@ export function demarrer() {
   after(async () => { await browser?.close(); server?.kill(); });
 }
 
+/** Le navigateur du fichier, pour un contexte qui n'est pas celui d'un compte. */
+export const navigateur = () => browser;
+
 export const pret = async (page) => {
   await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 8000 });
   await page.locator("#contenu [aria-busy=false]").first().waitFor();

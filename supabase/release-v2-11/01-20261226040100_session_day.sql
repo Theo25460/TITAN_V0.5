@@ -562,7 +562,7 @@ begin
   if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
   select g.* into v_guild from public.guild_members gm join public.guilds g on g.id = gm.guild_id where gm.user_id = v_uid limit 1;
   if v_guild.id is null then return null; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', round(x.minutes), 'days', x.days) order by x.minutes desc), '[]'::jsonb),
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', round(x.minutes), 'days', x.days) order by x.minutes desc) filter (where x.user_id <> all (private.titan_my_blocks())), '[]'::jsonb),
          coalesce(sum(x.minutes), 0)
     into v_members, v_total
     from (
@@ -658,7 +658,8 @@ begin
   into v_members
   from public.guild_members gm
   left join public.profiles p on p.id = gm.user_id
-  where gm.guild_id = v_guild.id;
+  where gm.guild_id = v_guild.id
+    and gm.user_id <> all (private.titan_my_blocks());
 
   select count(*)::integer into v_week_sessions
   from public.training_logs tl
@@ -676,6 +677,7 @@ begin
     from public.guild_messages
     where guild_id = v_guild.id
       and hidden is false
+      and sender_id <> all (private.titan_my_blocks())
     order by created_at desc
     limit 80
   ) msg;

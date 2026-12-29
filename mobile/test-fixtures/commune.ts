@@ -1,6 +1,7 @@
 /* Le serveur simulé de la Cordée (N8), pour les essais de l'application. Il a de la mémoire : une action change ce que la lecture suivante rend, comme
    les fonctions de supabase/migrations/20270105210100_community_crew.sql. Le même modèle que tests/e2e/_commune.mjs, côté site. */
 import type { Attente, CairnAmi, Cordee, DefiCommun, InvitationCordee, MembreDefi, MonParcours, Ouvrage, Partage, ProfilSportif, Proposition, Qui, Regularite, ReglagesAvis, Sortie, VueCordee } from "../src/data/commune";
+import type { LeCairn, MienneCairn, MotCairn, PersonneCairn } from "../src/core/cairn";
 import { social as SOCIAL } from "./data";
 
 export const jour = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
@@ -29,9 +30,15 @@ export const partages = (): Partage[] => [
 ] as unknown as Partage[];
 export const membre = (q: Qui, progress: number, x: Partial<MembreDefi> = {}): MembreDefi => ({ ...q, status: "joined", progress, day: null, minutes: null, outcome: null, moves: null, ...x });
 export const defi = (x: Partial<DefiCommun> = {}): DefiCommun => ({ id: "d1", format: "jours", weeks: 2, target: 6, sport: null, trial: null, distanceM: null, line: null, startsAt: jour(-6), endsAt: jour(8), ended: false, mine: true, me: "joined", from: moi, members: [membre(moi, 4), membre(ami(0), 3)], ...x });
+/** F15 : ma mesure, une autre personne, et un cairn de vingt jours. La nageuse, le grimpeur, une coureuse, et quelqu'un au refuge. */
+export const mienne = (x: Partial<MienneCairn> = {}): MienneCairn => ({ sport: "swimming", measure: "nage", exercise: null, since: cle(-20), word: null, days: [], shows: [], figure: null, ...x });
+export const autre = (id: string, name: string, sport: string, measure: string, word: PersonneCairn["word"], x: Partial<PersonneCairn> = {}): PersonneCairn => ({ id, name, me: id === MOI, sport, measure, word, ...x });
+export const cairn = (x: Partial<LeCairn> = {}): LeCairn => ({ id: "cairn-1", alone: false, startsOn: cle(-20), endsOn: cle(7), over: false, stones: 38, before: [], mine: mienne(),
+  people: [autre(MOI, "Camille", "swimming", "nage", null), autre(LINA, "Lina Moreau", "climbing", "cotation", "amelioree"), autre(NOE, "Noé Petit", "running", "allure", "notee"), { id: SACHA, name: "Sacha Roux", me: false, resting: true }], ...x });
 export { ami, LAC, moi };
 
 export type Modele = {
+  /** F15 : le cairn en cours, et les jours que le serveur connaît pour chaque séance. */ cairn: LeCairn | null; seances: Record<string, string>;
   crew: Cordee | null; built: Ouvrage[]; invites: InvitationCordee[]; duo: Qui | null; outings: Sortie[]; proposals: Proposition[]; moments: Partage[]; parPage: number; defis: DefiCommun[]; routes: MonParcours[];
   profil: ProfilSportif | null; profils: Record<string, ProfilSportif | null>; saisons: number; regularite: Regularite; avis: ReglagesAvis; cairns: CairnAmi[]; amis: { id: string; name: string; week_days?: number | null; last_active?: string | null }[];
   /** F11 : qui j'encourage cette semaine, et qui m'encourage. */ semaine: { given: string[]; received: { id: string; name: string }[] };
@@ -44,11 +51,12 @@ type P = Record<string, unknown>;
 const joursDe = (c: Cordee | null, id: string) => { const m = c?.members.find((x) => x.id === id); return m ? { week_days: m.days ? m.days.filter(Boolean).length : null, last_active: m.days ? cle(0) : null } : {}; };
 
 export function serveur(changer: Partial<Modele> = {}) {
-  const m: Modele = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, regularite: { mine: { now: 13, before: 11 }, list: null },
+  const m: Modele = { cairn: null, seances: {}, crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, regularite: { mine: { now: 13, before: 11 }, list: null },
     avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, cairns: [], amis: AMIS, semaine: { given: [], received: [] }, absent: [], refus: {}, plus: {}, ...changer, drapeaux: { "screens.cordee_commune": true, ...changer.drapeaux } };
   const appels: { nom: string; p: P }[] = [];
   const non = (code: string): never => { throw { code: "P0001", message: code }; }, copie = <V,>(x: V): V => JSON.parse(JSON.stringify(x)) as V;
   const vue = (): VueCordee => ({ crew: m.crew, monday: cle(-2), built: m.built, invites: m.invites, duo: m.duo });
+  const leCairn = () => ({ crew: m.crew && { id: m.crew.id, name: m.crew.name }, cairn: m.cairn });
   const nom = (id: unknown) => m.amis.find((a) => a.id === id)?.name ?? "";
   const dedans = () => m.crew ?? non("CREW_NONE"), chantier = () => dedans().work ?? non("WORK_NONE");
   const actes: Record<string, (p: P) => void> = {
@@ -98,6 +106,30 @@ export function serveur(changer: Partial<Modele> = {}) {
     titan_device_v1: (p) => { m.avis.devices = p.p_platform ? 1 : 0; return true; },
     titan_club_refuge_v1: () => ({ seasons: m.saisons }), titan_friend_cairns_v1: () => m.cairns,
     titan_cairn_word_v1: () => true,
+    // « Pierre après pierre » (F15) : les mêmes réponses et les mêmes refus que supabase/migrations/20270105320100_shared_cairn.sql.
+    titan_cairn_v1: () => leCairn(),
+    titan_cairn_act_v1: (q) => {
+      const p = q.p as P, c = m.cairn, mien = () => c?.mine ?? non("CAIRN_GONE");
+      if (p.cairn && p.cairn !== c?.id) non("CAIRN_GONE");
+      if (q.p_action === "choose") {
+        if (!p.cairn && (!c || c.over)) m.cairn = { id: "cairn-neuf", alone: !m.crew, startsOn: cle(0), endsOn: cle(27), over: false, stones: 0, before: c ? [{ endsOn: c.endsOn, stones: c.stones }, ...c.before] : [], mine: null, people: [] };
+        const n = m.cairn!, sport = String(p.sport), measure = String(p.measure);
+        n.mine = { sport, measure, exercise: (p.exercise as string) ?? null, since: cle(0), word: null, days: n.mine?.days ?? [], shows: n.mine?.shows ?? [], figure: null };
+        n.people = [{ id: MOI, name: "Camille", me: true, sport, measure, word: null }, ...n.people.filter((x) => !x.me)];
+      } else if (q.p_action === "leave") { mien(); c!.mine = null; c!.people = c!.people.filter((x) => !x.me); }
+      else if (q.p_action === "show") { if (!c!.people.some((x) => x.id === p.person && !x.me)) non("CAIRN_PERSON_GONE"); mien().shows = [...new Set([...mien().shows, String(p.person)])]; }
+      else { mien().shows = p.person ? mien().shows.filter((x) => x !== p.person) : []; if (!mien().shows.length) mien().figure = null; }
+      return leCairn();
+    },
+    titan_cairn_note_v1: (q) => {
+      const p = q.p as P, c = m.cairn, mots: (MotCairn | null)[] = [null, "notee", "egalee", "amelioree"], mot = (p.word ?? null) as MotCairn | null;
+      if (!c?.mine || c.id !== p.cairn) return non("CAIRN_GONE");
+      for (const id of p.logs as string[]) { const j = m.seances[id]; if (j && !c.mine.days.includes(j)) { c.mine.days.push(j); c.stones++; } }
+      if (c.mine.days.length && mots.indexOf(mot) > mots.indexOf(c.mine.word)) c.mine.word = mot;
+      if (p.figure && c.mine.shows.length) c.mine.figure = p.figure as { log: string; v: number };
+      const x = c.people.find((y) => y.me); if (x) x.word = c.mine.word;
+      return leCairn();
+    },
   };
   /** Une réponse de PostgREST : jamais le même objet, comme sur un vrai réseau. */
   const repondre = (n: string, p: P = {}) => {

@@ -24,6 +24,7 @@ import { SacScreen } from "../screens/atlas/Sac";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
+import { CairnScreen } from "../screens/commune/Cairn";
 import { FriendsScreen } from "../screens/community/FriendsScreen";
 import { CrewTalkScreen, TeamScreen } from "../screens/community/TeamScreen";
 import { SortieScreen } from "../screens/commune/Sorties";
@@ -74,6 +75,7 @@ import { MyCoachScreen } from "../screens/community/MyCoachScreen";
 import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
+import { MonCarnetScreen } from "../screens/settings/MonCarnetScreen";
 import { DataExportScreen } from "../screens/settings/DataExportScreen";
 import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
@@ -224,6 +226,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
       <Stack.Screen name="CrewTalk" component={CrewTalkScreen} options={{ title: "" }} />
       <Stack.Screen name="Outing" component={SortieScreen} options={{ title: "" }} />
+      <Stack.Screen name="Cairn" component={CairnScreen} options={{ title: "" }} />
       <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
       <Stack.Screen name="Cordee" component={CordeeScreen} options={{ title: "" }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
@@ -235,6 +238,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
       <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
       <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
+      <Stack.Screen name="MonCarnet" component={MonCarnetScreen} options={{ title: t("settings.carnet.titre") }} />
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />

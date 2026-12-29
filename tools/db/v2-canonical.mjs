@@ -146,6 +146,12 @@ export const BUNDLES = [
     ].map((m) => ({ ...m, old: null, oldPackage: null, registered: true })),
   },
   {
+    name: "v2-09c", title: "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)", by: "F37 (solidité, 28/12/2026)",
+    requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+    migrations: [{ lot: "F37", old: null, version: "20261226000100", name: "block_and_suspension", oldPackage: null,
+      note: "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself." }],
+  },
+  {
     name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)", by: "R1 (sécurité, 25/12/2026)",
     requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026",
     migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,
@@ -316,6 +322,18 @@ export const BUNDLES = [
     requires: "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
     migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,
       note: "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate." }],
+  },
+  {
+    name: "v2-38", title: "La mesure choisie et le cairn", by: "F15 (le défi à égalité, 28/12/2026)",
+    requires: "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+    migrations: [{ lot: "F15", old: null, version: "20270105320100", name: "shared_cairn", oldPackage: null,
+      note: "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself." }],
+  },
+  {
+    name: "v2-39", title: "Un carnet rend les séances qui manquent", by: "F21 (le Carnet scellé, 28/12/2026)",
+    requires: "v2-37 (F27), qui garde le fuseau d'une séance importée. Les applications marchent avec et sans ce paquet : sans lui, un carnet se relit et se réimporte comme un ancien export, sans exercices ni trente derniers jours. Drapeau : `screens.carnet`, fermé",
+    migrations: [{ lot: "F21", old: null, version: "20270105330100", name: "carnet_scelle", oldPackage: null,
+      note: "Written by F21: three functions bring back, whole, the sessions of a carnet that are missing from the journal. Worth nothing whatever the client sends: xp 0, historical, never counted by a quest, a rank, a challenge, a club or a guild. No double (the file, the session it came from, the same effort). 5 000 sessions and 40 MB a day, by packets, resumed after a cut. One private table: a random mark for each account, deleted with it, and a counter of the day. The two guards of a new session let these through with their own limit; three weekly reads other people see leave historical sessions out. PostgreSQL does not check the seal: the applications do, and the seal gives nothing." }],
   },
 ];
 

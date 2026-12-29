@@ -1,0 +1,120 @@
+// La vie du village : chacun a ses occupations, y va par les chemins, les fait vraiment (metiers.mjs), puis passe à la suite. De temps en temps, deux personnes se retrouvent pour parler.
+import { PAS } from "./gens.mjs"; import { hasard } from "./lieu.mjs"; import { LIEUX, ZONE } from "./metiers.mjs";
+const P = Math.PI, DEVANT = 0.44, borne = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// les moments sans ouvrage : s'asseoir, regarder, attendre. « libre » : on peut l'interrompre
+const REPOS = { bancEst: { faire: "assis", d: [10, 16], assis: 1 }, bancSud: { faire: "assis", d: [10, 16], assis: 1 }, auberge: { faire: "assis", d: [14, 20], assis: 1 }, arbreEst: { faire: "assis", d: [14, 20], assis: 1, dit: "arbre" }, arbreOuest: { faire: "assis", d: [14, 20], assis: 1, dit: "arbre" }, lac: { faire: "guette", d: [8, 12], libre: 1 }, porteSud: { faire: "guette", d: [6, 9], libre: 1 }, guet: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, guetRive: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, musique: { faire: "luth_assis", outil: "soi", d: [20, 30], assis: 1 }, fleurs: { faire: "fleurs", outil: "soi", d: [9, 13], libre: 1 }, bouquet: { faire: "fleurs", outil: "soi", d: [8, 11], libre: 1 } };
+const ROLES = { isaure: ["conter", "ronde"], tomaz: ["buche", "poutre", "charrette", "bancEst"], joren: ["puiser", "arroser", "ponton", "bancSud", "arbreOuest"], lison: ["balayer", "pain", "linge", "bancSud"], marthe: ["becher", "pommes", "potager", "bancEst", "arbreEst"], sacha: ["gerbe", "lanterne", "bancSud", "pierres", "lac"], odile: ["auberge", "pommes", "arbreEst", "rive"], ruben: ["guet", "bancEst", "guetRive", "porteSud"], nine: ["fleurs", "dalles", "bouquet", "dalles"],
+  thais: ["bancEst", "buche", "pierres", "lac"], solene: ["potager", "rive", "bancSud"], cyprien: ["pommes", "porteSud", "auberge"], basile: ["pain", "auberge", "gerbe", "bancSud"], gil: ["ponton", "lac", "bancEst", "rive"], maia: ["musique", "linge", "lac"], anselme: ["bancSud", "porteSud", "auberge", "rive"] };
+const PARLE = [[-1.2, 5.6], [2.2, 4.0], [1.6, -5.2], [-2.0, 12.0], [1.4, -10.5]];
+// deux chemins qui se coupent : vont-ils se toucher dans la seconde ? alors l'un des deux laisse passer l'autre
+const croise = (p, o, cap) => { if (!o.e?.aller || Math.cos(o.cap - cap) < -0.75) return false; const a = p.pas * p.lent, b = o.pas * o.lent, x = o.x - p.x, z = o.z - p.z, vx = Math.sin(o.cap) * b - Math.sin(cap) * a, vz = Math.cos(o.cap) * b - Math.cos(cap) * a, w = vx * vx + vz * vz || 1e-6, t = -(x * vx + z * vz) / w; return t > 0 && t < 1.2 && Math.hypot(x + vx * t, z + vz * t) < 0.55; };
+// la largeur d'une personne : deux habitants qui marchent ne s'approchent pas davantage
+const CORPS = 0.46;
+export class Vie {
+  constructor(h, ch, metiers) {
+    this.h = h; this.ch = ch; this.metiers = metiers; const g = (this.g = hasard(23)); this.entre = ([a, b]) => a + (b - a) * g(); this.prises = {}; metiers.pris = this.prises; this.rencontre = null; this.attente = 9; this.appels = new Set(); this.hote = null;
+    for (const p of h.tous) this.installer(p);
+  }
+  // tout ce que quelqu'un sait faire ici : ses habitudes, et les gestes des bâtiments debout
+  roles(p) { return [...(this.metiers.ouvrages?.de(p.nom) || []), ...ROLES[p.nom]]; }
+  // il était déjà là : on le trouve au milieu de son ouvrage
+  installer(p) {
+    const n = p.nom, g = this.g, R = this.roles(p), ch = this.ch; this.quitter(p); Object.assign(p, { file: [], allure: 0.94 + g() * 0.1, cote: 0, e: null }); if (n === "tomaz" && !p.ports?.length) this.metiers.ceinture(p); if (n === "odile") this.metiers.posees(); let f = null, k = null; for (p.tour = 0; p.tour < R.length && !f; p.tour++) if (!this.prises[ZONE[R[p.tour]] || R[p.tour]]) f = this.plan((k = R[p.tour]), p);
+    const a = f ? LIEUX[k] : { x: 1.6 - g() * 3, z: -6 - g() * 4, cap: 0 }; p.x = a.x; p.z = a.z; p.cap = a.cap; p.y = ch.sol(a.x, a.z); if (f) { p.tour--; this.prendre(p, k); } else p.tour = 0; p.file = f || [{ faire: "debout", d: 3, dit: "pause" }]; if (p.file[0].assis) p.assis = 1; this.debuter(p, REPOS[k] ? g() : 0); if (p.e?.d) p.e.d *= 0.35 + g() * 0.6;
+  }
+  plan(n, p) { const r = REPOS[n], a = LIEUX[n]; return r ? [{ faire: r.faire, outil: r.outil, cap: a.cap, d: this.entre(r.d), dit: r.dit || n, assis: r.assis, vers: r.assis && [a.x, a.z], libre: r.libre }] : this.metiers.plan(n, p); }
+  // l'ouvrage, précédé du chemin qui y mène
+  ouvrage(n, p) { if (!LIEUX[n]) return null; const a = LIEUX[n], r = REPOS[n], f = this.plan(n, p), b = f?.[0].assis ? DEVANT : 0, s = [a.x + Math.sin(a.cap) * b, a.z + Math.cos(a.cap) * b]; if (b) f.unshift({ faire: "debout", cap: a.cap, d: 0.45, dit: "marche" }); if (f && !f[0].aller) f.unshift({ aller: s, par: r?.par, porte: r?.porte, dit: r?.par ? n + "Va" : "marche" }); return f; }
+  prendre(p, n) { p.lieu = n; this.prises[ZONE[n] || n] = p.nom; }
+  // une suite d'étapes : { aller:[x,z], par, porte } ou { faire, cap, d (secondes) ou tours (gestes entiers), outil, touches, dit }
+  debuter(p, phase = 0) {
+    if (p.assis && !p.file[0]?.assis) { const c = p.cap; p.assis = 0; p.file.unshift({ faire: "debout", d: 0.6, leve: 1, vers: [p.x + Math.sin(c) * DEVANT, p.z + Math.cos(c) * DEVANT] }); }      // on se lève par devant le banc
+    const n0 = p.file[0]; if (n0 && !n0.aller && !n0.vers && !n0.assis) { const a = this.place(p, n0), d = a ? Math.hypot(a[0] - p.x, a[1] - p.z) : 0; if (d > 0.035) { const f = (a[0] - p.x) * Math.sin(n0.cap ?? p.cap) + (a[1] - p.z) * Math.cos(n0.cap ?? p.cap), v = Math.min(0.75, 0.35 + d); p.file.unshift({ faire: "marche", cap: n0.cap, d: d / v, vitesse: (f < -0.02 ? -1 : 1) * (v / PAS.marche), vers: a, outil: n0.outil }); } }
+    const e = (p.e = p.file.shift()); if (!e) return; p.t = 0; p.touches = []; if (e.vers) p.de = [p.x, p.z]; if (e.dit) p.dit = e.dit; if (e.debut) e.debut(p);
+    if (e.aller) { const [x, z] = this.place(p, p.file[0], e.aller) || e.aller; p.route = Math.hypot(x - p.x, z - p.z) < 1.3 ? [[x, z]] : this.ch.aller(p.x, p.z, x, z); p.but = [x, z]; const v = e.par || "marche"; this.h.tenir(p, e.porte || null, v); this.h.geste(p, v, { vitesse: p.allure, phase: this.g(), fondu: p.assis ? 0.55 : 0.3 }); p.pas = PAS[v] * p.allure; p.lent = p.assis ? 0 : 1; p.assis = 0; }
+    else { this.h.tenir(p, e.outil || null, e.faire); this.h.geste(p, e.faire, { phase, vitesse: e.vitesse || 1, fondu: e.assis ? 0.6 : 0.35 }); p.assis = e.assis || 0; p.touches = (e.touches || []).map((t) => Object.assign(Object.create(t), { vu: 0 })); }
+  }
+  donner(p, file) { if (typeof p === "string") p = this.h.par[p]; p.gel = null; this.metiers.lacher(p); if (this.hote === p) this.hote = null; this.quitter(p); p.file = file; p.e = null; this.debuter(p); }
+  appeler(noms, plan) { this.finirRencontre(); for (const n of noms) this.appels.add(n); noms.forEach((n, i) => this.donner(n, plan(n, i))); }
+  liberer(noms = [...this.appels]) { for (const n of noms) { this.appels.delete(n); const p = this.h.par[n]; p.file = []; p.e = null; } }
+  // où se tenir pour avoir l'objet à portée de main. pied : la distance voulue entre la personne et ce qu'elle touche
+  place(p, e, de = [p.x, p.z]) {
+    if (!e || e.aller || e.vers) return null; if (e.place) return e.place; if (!e.pied) return null; const L = []; for (const t of e.touches) { const q = t.prend || t.pose; if (!q) continue; const m = q.ou ? q.ou(p, t.k) : q.i !== null && q.c.ou[q.i]; if (!m) return null; L.push(...this.h.prises.mainsPour(p, q, m, e.cap, !!t.pose)); } if (!L.length) return null;
+    const c = e.cap, s = Math.sin(c), k = Math.cos(c), n = L.length, f = L.reduce((a, q) => a + (q[1] - de[0]) * s + (q[2] - de[1]) * k, 0) / n; let l = L.reduce((a, q) => a + (q[1] - de[0]) * k - (q[2] - de[1]) * s, 0) / n; if (L.every((q) => q[0] === L[0][0])) l += L[0][0] === "R" ? 0.14 : -0.14; if (Math.abs(l) < (e.large ?? 0.06)) l = 0; return [de[0] + (f - e.pied) * s + l * k, de[1] + (f - e.pied) * k - l * s];
+  }
+  quitter(p) { const z = p.lieu && (ZONE[p.lieu] || p.lieu); if (z && this.prises[z] === p.nom) delete this.prises[z]; p.lieu = null; }
+  mainsPleines(p) { return !!p.ports?.some((o) => !o.garde); }
+  suite(p) {                                                                       // la prochaine occupation qui n'est prise par personne, et où il y a quelque chose à faire
+    this.quitter(p); const R = this.roles(p), plein = this.mainsPleines(p); if (!plein && this.seRetrouver(p)) return;
+    for (let k = 1; k <= R.length; k++) { const n = plein ? "arroser" : R[(p.tour + k) % R.length]; if (plein && k > 1) break; if (!LIEUX[n] || this.prises[ZONE[n] || n]) continue; const f = this.ouvrage(n, p); if (!f) continue; p.tour = plein ? R.indexOf(n) : (p.tour + k) % R.length; this.prendre(p, n); p.file = f; return this.debuter(p); }
+    p.file = [{ faire: "debout", d: 3, dit: "pause", libre: 1 }]; this.debuter(p);
+  }
+  // entre deux ouvrages, l'un attend, l'autre le rejoint, et ils parlent
+  seRetrouver(p) {
+    if (this.appels.size || this.rencontre || p.nom === "isaure") return false; const q = this.hote; if (q && q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 26) { this.hote = null; this.parler(q, p); this.attente = 20 + this.g() * 14; return true; }
+    if (q || this.attente > 0) return false; const [x, z] = PARLE.reduce((m, a) => (Math.hypot(a[0] - p.x, a[1] - p.z) < Math.hypot(m[0] - p.x, m[1] - p.z) ? a : m)); if (Math.hypot(x - p.x, z - p.z) > 16) return false; this.hote = p; p.lieuParle = [x, z]; p.file = [{ aller: [x, z], dit: "marche" }, { faire: "guette", d: 15, dit: "pause", fin: () => { if (this.hote === p) { this.hote = null; this.attente = 12; } } }]; this.debuter(p); return true;
+  }
+  parler(a, b) {
+    const [x, z] = a.lieuParle, c = this.g() * 6.28, dx = Math.sin(c) * 0.62, dz = Math.cos(c) * 0.62, r = (this.rencontre = { a, b, la: 0, fin: false });
+    for (const [p, s, premier] of [[a, 1, true], [b, -1, false]]) { this.quitter(p); const cap = Math.atan2(-dx * s, -dz * s), tours = []; for (let i = 0; i < 4; i++) tours.push({ faire: (i % 2 === 0) === premier ? "parler" : "debout", cap, d: 3.1, dit: "parle" }); tours.at(-1).fin = () => { if (this.rencontre === r) this.rencontre = null; }; p.file = [{ aller: [x + dx * s, z + dz * s], dit: "marche" }, { faire: "debout", cap, d: 60, dit: "parle", attend: () => { if (!p.compte) { p.compte = 1; r.la++; } return r.la > 1 || r.fin; } }, ...tours]; p.compte = 0; p.avec = p === a ? b.nom : a.nom; this.debuter(p); }
+  }
+  // quelqu'un que l'on ne voit pas et qui est loin prend de l'avance : on n'attend pas
+  rapprocher(p, reste) { if (!p.e?.aller || p.vu) return; const L_ = [[p.x, p.z], ...p.route]; let saut = -reste; for (let i = 1; i < L_.length; i++) saut += Math.hypot(L_[i][0] - L_[i - 1][0], L_[i][1] - L_[i - 1][1]); if (saut < 2) return; while (p.route.length > 1 && saut > 0) { const [a, b] = p.route[0], d = Math.hypot(a - p.x, b - p.z); if (d > saut) { p.x += ((a - p.x) / d) * saut; p.z += ((b - p.z) / d) * saut; saut = 0; } else { p.x = a; p.z = b; p.route.shift(); saut -= d; } } p.y = this.ch.sol(p.x, p.z); }
+  // quelqu'un arrive par la route et entre dans la vie du village
+  arriver(p, x, z) { Object.assign(p, { x, z, cap: 0, y: this.ch.sol(x, z), file: [], tour: 0, allure: 0.98, cote: 0 }); if (p.nom === "tomaz") this.metiers.ceinture(p); const R = this.roles(p); let f = null; for (const n of R) if (!this.prises[ZONE[n] || n] && (f = this.ouvrage(n, p))) { this.prendre(p, n); p.tour = R.indexOf(n); break; } p.file = [...(p.nom === "odile" ? this.metiers.arrivee(p) : []), ...(f || [{ aller: [1.6, -5.2], dit: "route" }])]; this.debuter(p); }
+  // le puits marche : plus besoin de descendre jusqu'au lac
+  puits(x, z, treuil) { Object.assign(LIEUX.puiser, { x, z, cap: P }); this.metiers.puits = true; this.metiers.treuil = treuil; }
+  tirerEau() { const a = LIEUX.puiser, p = this.h.par.joren; p.tour = 0; return [{ aller: [a.x, a.z], dit: "marche" }, ...this.metiers.f_puits(p)]; }
+  // On touche quelqu'un : il finit son geste, lève la tête vers nous, parle, puis reprend là où il en était. dire() montre la phrase et rend le temps qu'il faut pour la lire.
+  ecouter(p, vers, dire) { const g = p.gel; if (g?.s === "parle") { g.t = 0; g.d = dire(); return; } if (g && g.s !== "retour") return; if (g) { g.s = "tourne"; g.t = 0; g.dire = dire; return; } p.gel = { s: "attend", t: 0, k: 0, torsion: 0, vers, dire }; const r = this.rencontre, q = r && p.dit === "parle" && (r.a === p ? r.b : r.b === p ? r.a : null); if (q && !q.gel) q.gel = { s: "attend", t: 0, k: 0, torsion: 0, vers, avec: p }; }
+  taire(p) { const g = p?.gel; if (!g) return; if (g.s === "attend") p.gel = null; else if (g.s !== "retour") { g.s = "retour"; g.t = 0; } }
+  // peut-on l'arrêter ici ? Assis, debout ou en marche, tout de suite ; en plein ouvrage, quand le geste est revenu à son début
+  pret(p) {
+    const e = p.e, u = p.tg, g = p.gel, tour = Math.floor(u) > Math.floor(g.av ?? u); g.av = u; if (!e) return true; if (p.assis) return p.t > 0.7; if (e.aller) return true; if (e.vers || e.leve) return false; const T_ = p.touches; if (!T_.length && !e.tours && !e.eau) return true;
+    if (!tour || (e.tours && e.tours < 2)) return false; const pris = T_.filter((t) => u > t.k - (t.avant ?? 0.2) && u < t.k + (t.tient ?? 0) + (t.apres ?? 0.2)); return !pris.length || (!e.pendant && pris.every((t) => t.va || (t.mains && !t.frappe)));
+  }
+  geler(p, dt) {
+    const g = p.gel, e = p.e, G = (n, o) => this.h.geste(p, n, o); if (g.s === "attend") {
+      if (!this.pret(p)) return false; g.t = 0; g.s = "tourne"; Object.assign(g, { geste: p.geste, tg: p.tg, tv: p.tv, cap: p.cap, touches: p.touches }); const pris = p.touches.some((t) => { const u = p.tg; return u > t.k - (t.avant ?? 0.2) && u < t.k + (t.tient ?? 0) + (t.apres ?? 0.2); }), deux = (p.ports || []).some((o) => o.sorte === "manche"); g.tenu = !!p.assis || deux || pris; g.fige = g.tenu && !p.assis && !!e && !!(e.tours || e.eau); g.appui = (p.ports || []).some((o) => o.noeud === "manche_R");
+      if (p.assis) { if (p.geste !== "assis") G("assis", { fondu: 0.5 }); } else if (!g.tenu) { p.touches = []; G(g.appui ? "outil" : "debout", { fondu: 0.35 }); } else if (g.fige) p.tv = 0;
+    }
+    g.t += dt; const a = Math.atan2(g.vers.x - p.x, g.vers.z - p.z); if (g.fige) p.tg = Math.max(0, g.tg - 0.006 * (1 - Math.cos(g.t * 2.2))); const part = g.s === "retour";
+    let reste = 0; if (!part) { if (!g.tenu) reste = this.tourner(p, a, dt, 5); else { const d = borne(a - g.cap); g.torsion += (Math.sign(d) * Math.min(0.5, Math.max(0, Math.abs(d) - 0.55)) - g.torsion) * Math.min(1, dt * 6); if (!p.assis) this.tourner(p, g.cap + Math.sign(d) * Math.min(0.45, Math.max(0, Math.abs(d) - 1.1)), dt, 2.5); } } else if (e && !e.aller && !p.assis) reste = this.tourner(p, g.cap, dt, 5);
+    g.k = part ? Math.max(0, g.k - dt / 0.4) : reste < 1.2 ? Math.min(1, g.k + dt / 0.35) : g.k;
+    if (g.s === "tourne" && reste < 0.3 && g.k > 0.6) { g.s = "parle"; g.t = 0; g.d = g.dire ? g.dire() : 1e9; if (g.dire && !g.tenu && !p.ports?.length) G("parler", { fondu: 0.3 }); }
+    if (g.s === "parle" && (g.t > g.d || (g.avec && !g.avec.gel))) { g.s = "retour"; g.t = 0; }
+    if (g.s === "retour" && g.k <= 0 && (reste < 0.04 || g.t > 1.6)) { p.gel = null; if (!e) return false; if (e.aller) { p.lent = 0; G(e.par || "marche", { vitesse: p.allure }); } else if (p.assis) { if (g.geste !== p.geste) G(g.geste, { vitesse: g.tv, fondu: 0.5 }); } else { if (!g.tenu) G(g.geste, { vitesse: g.tv, phase: g.tg % 1, fondu: 0.3 }); p.tg = g.tg; p.tv = g.tv; p.touches = g.touches; } }
+    e?.tient?.(p); return true;
+  }
+  // personne ne passe à travers personne : on tourne autour, du côté libre ; si c'est bouché, on attend un peu. Quelqu'un se tient juste là où l'on va : on lui laisse le temps de partir
+  glisser(p, x, z, a, but, dt) {
+    let gene = false;
+    for (const o of this.h.tous) {
+      if (o === p || o.absent) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < CORPS && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; return; } gene = true;
+      const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), uz = (p.z - o.z) / (avant || 1), cote = ux * (z - p.z) - uz * (x - p.x) >= 0 ? 1 : -1; let bon = null;
+      for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !w.absent && Math.hypot(w.x - X, w.z - Z) < Math.min(CORPS - 0.06, Math.hypot(w.x - p.x, w.z - p.z)))) { if (s !== cote && p.bute !== o.nom) continue; bon = [X, Z]; break; } }
+      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5) return; }
+    }
+    if (!gene) { p.patience = 0; p.devie = false; p.occupe = Math.max(0, (p.occupe || 0) - dt * 0.2); } p.x = x; p.z = z;
+  }
+  // un petit pas vers son ouvrage alors que quelqu'un passe juste là : on le laisse passer
+  barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const k = Math.min(1, p.t / e.d), x = p.de[0] + (e.vers[0] - p.de[0]) * k, z = p.de[1] + (e.vers[1] - p.de[1]) * k; if (!this.h.tous.some((o) => { if (o === p || o.absent) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
+  // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
+  contourner(p, o) {
+    const b = [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = !R.coupe && (R.length > 1 || this.ch.vue([p.x, p.z], R[0])); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+    if (!va || l > Math.hypot(p.but[0] - p.x, p.but[1] - p.z) * 1.6 + 6) return false; p.route = R; p.patience = 0; return true;
+  }
+  finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }
+  avance(dt) {
+    this.attente -= dt;
+    for (const p of this.h.tous) { if (p.fixe || (p.gel && this.geler(p, dt))) continue; if (!p.e) { if (p.file.length) this.debuter(p); else if (this.appels.has(p.nom)) continue; else this.suite(p); } const e = p.e; if (!e) continue; p.t += dt; if (e.pendant && !(e.aller && !p.route.length)) e.pendant(p, dt); if (e.aller) this.marcher(p, dt); else { if (e.vers && !this.barre(p, e, dt)) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)), q = e.lie ? k : k * k * (3 - 2 * k); p.x = p.de[0] + (e.vers[0] - p.de[0]) * q; p.z = p.de[1] + (e.vers[1] - p.de[1]) * q; p.y += (this.ch.sol(p.x, p.z) - p.y) * Math.min(1, dt * 12); } if (e.cap !== undefined) this.tourner(p, typeof e.cap === "function" ? e.cap() : e.cap, dt, 4.5); if (e.tours ? p.tg >= e.tours : e.attend ? e.attend(p) : p.t >= e.d) { p.e = null; if (e.fin) e.fin(p); } } }
+  }
+  tourner(p, cap, dt, v) { const d = borne(cap - p.cap); p.cap += Math.sign(d) * Math.min(Math.abs(d), v * dt * Math.min(1, 0.25 + Math.abs(d))); return Math.abs(d); }
+  marcher(p, dt) {
+    const q = p.route[0]; if (!q) { p.cote = 0; const e = p.e; p.e = null; if (e.fin) e.fin(p); return; } const dx = q[0] - p.x, dz = q[1] - p.z, r = Math.hypot(dx, dz), dernier = p.route.length === 1; if (r < 0.03 || (!dernier && r < 0.35 && (r < 0.08 || this.ch.vue([p.x, p.z], p.route[1])))) { p.route.shift(); return; }
+    const cap = Math.atan2(dx, dz), ecart = r < 0.12 ? 0 : this.tourner(p, cap, dt, 5.5); p.lent = Math.min(1, p.lent + dt * 1.8); let v = p.pas * p.lent * (ecart > 1.2 ? 0.15 : ecart > 0.5 ? 0.6 : 1), sx = 0, sz = 0;
+    // on contourne celui qui est là, et on laisse passer celui qui marche devant
+    const c = Math.cos(cap), s = Math.sin(cap), vif = Math.max(1, v / 1.36); for (const o of this.h.tous) { if (o === p || o.absent) continue; const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz); const face = o.e?.aller && Math.cos(o.cap - cap) < 0.3 ? 2.1 : 1.15; if (d > face || d < 1e-3) continue; if (croise(p, o, cap)) { if (p.nom > o.nom && !(o.patience > 0.1 && o.bute === p.nom)) v *= 0.05; continue; } const av = -(ox * s + oz * c), lat = ox * c - oz * s, va = !!o.e?.aller && Math.cos(o.cap - cap) > 0.3; if (va && av > 0.12 && d < 1.0) { v *= av > 0.3 ? 0.35 : 0.6; continue; } if (r < 0.8 || av < -0.35 || Math.abs(lat) > 1.0) continue; const k = Math.min(1.15, (face - d) * (face > 2 ? 0.8 : 1)) * 2.4 * vif * (lat < 0 ? -1 : 1); sx += c * k; sz -= s * k; }
+    if ((sx || sz) && this.ch.ferme(p.x + sx * 0.12, p.z + sz * 0.12)) sx = sz = 0; const a = Math.min(r, v * dt); this.glisser(p, p.x + (dx / r) * a + sx * dt, p.z + (dz / r) * a + sz * dt, a, dernier ? q : p.route.at(-1), dt); const y = this.ch.sol(p.x, p.z); p.y += (y - p.y) * Math.min(1, dt * 12);
+  }
+}

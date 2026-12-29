@@ -564,6 +564,9 @@ direct: {
       exporterToutDetail: "Fichier JSON",
       exporterToutLocal: "Fichier JSON, données de cet appareil",
       exporterSeances: "Mes séances",
+      carnet: "Mon carnet",
+      carnetDetail: "Un fichier qui se lit sans TITAN",
+      carnetEchec: "Ton carnet ne peut pas s’ouvrir. Réessaie avec une connexion.",
       exportEnCours: "Préparation du fichier…",
       envois: "Envois en attente",
       envoisNombre: { un: "{n} séance", plusieurs: "{n} séances" },
@@ -1996,6 +1999,7 @@ direct: {
       etats: {
         erreur: "Impossible de charger la communauté.",
         bientot: "La communauté arrive bientôt.",
+        pasEncore: "Cette page n’est pas encore ouverte.",
         horsLigne: "La communauté revient avec le réseau.",
         session: "Le compte change. La communauté revient dans un instant.",
         aide: "Aide",
@@ -2164,7 +2168,7 @@ direct: {
         retirerOui: "Retirer",
         retire: "{nom} n’est plus ton ami.",
         bloquerTitre: "Bloquer {nom} ?",
-        bloquerPhrase: "Vous ne vous verrez plus dans TITAN.",
+        bloquerPhrase: "Vous ne vous verrez plus dans TITAN, même dans une équipe. Un suivi de coach entre vous s’arrête.",
         bloquerOui: "Bloquer",
         bloque: "{nom} est bloqué.",
         debloquer: "Débloquer",
@@ -2190,7 +2194,7 @@ direct: {
       motifs: { spam: "Publicité", harassment: "Harcèlement ou insultes", inappropriate: "Contenu déplacé", other: "Autre chose" },
       bloques: {
         vide: "Tu n’as bloqué personne.",
-        phrase: "Débloquer ne rétablit pas l’amitié.",
+        phrase: "Débloquer ne rétablit ni l’amitié ni un suivi de coach.",
         depuis: "Bloqué {jour}",
       },
       classement: {

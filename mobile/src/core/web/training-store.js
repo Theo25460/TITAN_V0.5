@@ -358,6 +358,15 @@
     }
     sessionStorage.clear();
   };
+  /** Se déconnecter, ou perdre sa session : les copies de cet appareil partent, celle du journal comprise. Les séances à envoyer et la
+      découverte restent. La promesse se résout toujours : une base qui ne répond pas ne retient personne ici. */
+  root.titanQuitterAppareil = async ({ attente = 3000 } = {}) => {
+    root.titanSafeClearCache();
+    let minuteur;
+    const limite = new Promise((ok) => { minuteur = setTimeout(ok, attente); });
+    await Promise.race([Promise.resolve(root.TitanQueue?.forgetHistory?.()).catch(() => {}), limite]);
+    clearTimeout(minuteur);
+  };
   // Drafts kept by titanSafeClearCache: legacy key, then the session draft/timer of js/app/seance.js.
   root.titanForgetOwnerDrafts = (ownerId) => {
     root.titanInvalidateProfileWrites?.(ownerId);
@@ -476,11 +485,13 @@
      record (saveGuestSession). A block is written again when one of its rows changed what the server can change. */
   const CHUNK_ROWS = 500;
   const written = new Map();
+  let left = false; // the session of this page has ended: an answer still on its way writes no copy of an account
   const byId = (a, b) => (String(a?.id) < String(b?.id) ? -1 : String(a?.id) > String(b?.id) ? 1 : 0);
   const rowSig = (r) => `${r?.id}~${r?.revision ?? ""}~${r?.syncStatus ?? ""}~${r?.archived_at ?? ""}~${r?.status ?? ""}~${r?.is_suspicious ? 1 : 0}~${r?.date ?? ""}~${r?.val ?? ""}~${r?.xp ?? ""}`;
   const chunkKeys = (ownerId, n) => Array.from({ length: Math.max(0, Number(n) || 0) }, (_, i) => `${ownerId}:${i}`);
   async function saveChunked(ownerId, logs, coverage) {
     if (String(ownerId).startsWith("guest_")) return writeForOwner(ownerId, "history", (s) => s.put({ ownerId, logs, coverage }));
+    if (left) return;
     const rows = [...(logs || [])].sort(byId);
     const blocks = [];
     for (let i = 0; i < rows.length; i += CHUNK_ROWS) blocks.push(rows.slice(i, i + CHUNK_ROWS));
@@ -492,7 +503,7 @@
       const tx = db.transaction(["history", "historyChunks"], "readwrite");
       const head = tx.objectStore("history").get(ownerId);
       head.onsuccess = () => {
-        if (head.result?.erased) return;
+        if (head.result?.erased || left) return;
         const chunks = tx.objectStore("historyChunks");
         const known = head.result?.chunked ? before : null;
         blocks.forEach((b, i) => {
@@ -678,6 +689,26 @@
       });
       await refresh(ownerId);
       await forgetTrace(ownerId);
+    },
+    /** The copy of every account leaves the device; the discovery (nowhere else), the queue and the mark of an erased account stay. */
+    forgetHistory: async () => {
+      left = true;
+      written.clear();
+      const db = await open();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(["history", "historyChunks"], "readwrite");
+        tx.objectStore("historyChunks").clear();
+        const request = tx.objectStore("history").openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          if (!cursor.value.erased && !String(cursor.value.ownerId).startsWith("guest_")) cursor.delete();
+          cursor.continue();
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
+      });
     },
     /* V1.6.6: the copy keeps its coverage (js/core/history-window.js): complete or not, from which date, checked when. A write
        without one keeps the coverage this page holds for the owner (a correction does not change what the device covers). */
