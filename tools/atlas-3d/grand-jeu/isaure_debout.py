@@ -40,6 +40,32 @@ def melee(J, W, A, t):
     return np.einsum('vk,vkab->vab', W, A[J]), np.einsum('vk,vka->va', W, t[J])
 
 
+def lambeaux(d, LB, TB, c):
+    """Sous le bras levé, quelques triangles de chemise s'étiraient en lambeaux : le manchon les remplace."""
+    import isaure_finition as Fi
+    J, W = TR.quatre(d['corps_W'])
+    V, F, P = d['corps_V'].astype(float), d['corps_F'], Fi.pieces(d)
+    t = (P[F] == Fi.TEE).all(1)
+    f = F[t]
+    lg = lambda X: np.stack([np.linalg.norm(X[f[:, i]] - X[f[:, j]], axis=1) for i, j in ((0, 1), (1, 2), (2, 0))], 1)
+    l0, oter, oe, gestes = lg(V), np.zeros(len(f), bool), TR.yeux_de(c), TR.liste()
+    TR.bras_souple(c)
+    for nom, instants in (('assise_raconte', (.9, 2.45, 3.35, 4.4)), ('assise_montre', (.5, 1.2)), ('assise_paume', (1.5,))):
+        duree, boucle, cles, _, _ = gestes[nom]
+        tt, R = TR.jouer(cles, duree, boucle)
+        for t_ in instants:
+            i = int(t_ * 30)
+            L, T_ = TR.montrer(c, R, i, tt[i], duree, boucle, oe)[:2]
+            R_, m = melee(J, W, *matrices(L, T_, LB, TB))
+            l = lg(np.einsum('vab,vb->va', R_, V) + m)
+            oter |= ((l > l0 * 1.8 + .008).any(1)) & (l.max(1) > .026)
+    del c.ik
+    garde = np.ones(len(F), bool)
+    garde[np.flatnonzero(t)[oter]] = False
+    d['corps_F'] = F[garde]
+    print('lambeaux :', int(oter.sum()), 'triangles')
+
+
 class Debout:
     def __init__(s, d, LB, TB, assise):
         brancher()
@@ -60,6 +86,7 @@ class Debout:
         s.films = {}
         s.cape_qui_bouge()
         s.cape_au_feu(d, assise)
+        s.cape_au_bras(d, assise)
 
     def etat(s):
         """Les os du jeu ; les yeux suivent la tête."""
@@ -139,7 +166,7 @@ class Debout:
         k = np.flatnonzero(np.isin(s.P, (1, 2)))
         But[q] = S0[q] + (But - S0)[k][cKDTree(S0[k]).query(S0[q], 20)[1]].mean(1)
         arbre = lambda i: BVHTree.FromPolygons(But.tolist(), s.F[(s.P[s.F] == i).all(1)].tolist())
-        for B, jeu, doux in ((arbre(1), .008, 1), (arbre(s.P.max() - 3), .003, 0)):      # le gilet, puis le col
+        for B, jeu, doux in ((arbre(1), .008, 1), (arbre(s.P.max() - 5), .003, 0)):      # le gilet, puis le col
             e = np.zeros(len(q))
             for i, x in enumerate(But[q]):
                 h = B.ray_cast((x[0], x[1] - .3, x[2]), (0, 1, 0), .6)[0]
@@ -293,6 +320,10 @@ class Debout:
             D[s.k] = B[i].reshape(-1, 3) * m[i]
             s.formes.append((f'cape_{i + 1}', D))
         s.films = {k: w / m for k, w in s.films.items()}
+        s.bas = np.concatenate(list(s.films.values())).min(0)                  # aucun dosage négatif : le jeu les ramène à zéro. Le manque passe dans la forme debout
+        for i in range(NC):
+            s.formes[0][1][:] += s.bas[i] * s.formes[1 + i][1]
+        s.films = {k: w - s.bas for k, w in s.films.items()}
 
     def cape_au_feu(s, d, c):
         """Assise, penchée vers le feu : la cape passe par-dessus les cuisses et le dos au lieu de les laisser percer."""
@@ -376,6 +407,148 @@ class Debout:
             print('cape au feu :', q, 'déplacée de', round(float(e.max()) * 1000), 'mm au plus,', int((e > .004).sum()), 'points')
         s.formes.append(('cape_feu', D))
 
+    def cape_au_bras(s, d, c):
+        """Un bras qui se lève emporte la cape au lieu de la percer : le drap est simulé sur chaque geste assis, puis résumé en deux ou trois formes aux dosages positifs."""
+        import isaure_finition as Fi
+        from scipy.ndimage import gaussian_filter1d
+        from scipy.optimize import nnls
+        k, inv, M = Fi.voisins(d, Fi.CAPE)
+        n, feu = M.shape[0], s.formes[-1][1]
+        prem = np.zeros(n, int)
+        prem[inv] = np.arange(len(inv))
+        Fc = inv[s.F[(s.P[s.F] == Fi.CAPE).all(1)] - k[0]]
+        Fc = Fc[(Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 0] != Fc[:, 2])]
+        A = np.unique(np.sort(np.concatenate([Fc[:, [0, 1]], Fc[:, [1, 2]], Fc[:, [2, 0]]]), 1), axis=0)
+        face = {}
+        for f in Fc.tolist():
+            for q in range(3):
+                face.setdefault(tuple(sorted((f[q], f[(q + 1) % 3]))), []).append(f[(q + 2) % 3])
+        P2 = np.array([v[:2] for v in face.values() if len(v) > 1 and v[0] != v[1]])       # les pliures, plus souples que la trame
+        os_ = TR.NOMS.index
+        noms = {e: [os_(f'{q}_{e}') for q in ('upper_arm', 'upper_arm_twist', 'forearm', 'forearm_twist')] for e in 'RL'}
+        manche = {e: np.flatnonzero((s.P == Fi.TEE) & (d['corps_W'][:, noms[e]].sum(1) > .55)) for e in 'RL'}
+        obst = []
+        for piece in (Fi.PANTALON, Fi.GILET, Fi.CEINTURE):
+            f = s.F[(s.P[s.F] == piece).all(1)]
+            q = np.unique(f)
+            rg = np.zeros(len(s.V), int)
+            rg[q] = np.arange(len(q))
+            obst.append((q, rg[f]))
+        s.bras, s.pics, oe = {}, {}, TR.yeux_de(c)
+        TR.bras_souple(c)
+
+        def segments(T_):
+            return [(T_[os_(f'upper_arm_{e}')], T_[os_(f'forearm_{e}')], e, 0) for e in 'RL'] + [(T_[os_(f'forearm_{e}')], T_[os_(f'hand_{e}')], e, 1) for e in 'RL']
+
+        def au_plus_pres(x, p, q):
+            u = q - p
+            t = np.clip((x - p) @ u / (u @ u), 0, 1)
+            return p + t[:, None] * u, t
+        for nom, (duree, boucle, cles, _, _) in TR.liste().items():
+            if nom == 'assise_fige':
+                continue
+            tt, R = TR.jouer(cles, duree, boucle)
+            E = [TR.montrer(c, R, i, t, duree, boucle, oe)[:2] for i, t in enumerate(tt)]
+            nu = lambda i: s.suit(s.V + feu, *E[i])
+            V0 = nu(0)
+            x = V0[k][prem]
+            pose = nom == 'assise_repos'                                       # d'abord la cape se pose, bras au repos : tous les gestes assis partent de là
+            if pose:
+                E, boucle = [E[0]], False
+                x_rep, E_rep = x, E[0]
+            l1, l2 = np.linalg.norm(x_rep[A[:, 0]] - x_rep[A[:, 1]], axis=1), np.linalg.norm(x_rep[P2[:, 0]] - x_rep[P2[:, 1]], axis=1)
+            deg = np.bincount(A.ravel(), minlength=n) + .5 * np.bincount(P2.ravel(), minlength=n) + 1e-9
+            ray = {}
+            for p, q, e, m in segments(E[0][1]):                               # l'épaisseur de la manche, mesurée
+                v = V0[manche[e]]
+                z, t = au_plus_pres(v, p, q)
+                r = np.linalg.norm(v - z, axis=1)
+                ray[e, m] = [float(np.quantile(r[(t > g - .2) & (t < g + .2)], .93)) + .009 for g in (.15, .5, .85)]
+            libre = np.full(n, 9.)                                             # seul bouge ce que les bras approchent
+            for i in range(0, len(E), 5):
+                for p, q, e, m in segments(E[i][1]):
+                    libre = np.minimum(libre, np.linalg.norm(x - au_plus_pres(x, p, q)[0], axis=1))
+            tete = d['corps_W'][k][prem][:, [os_('head'), os_('neck')]].sum(1)
+            libre = Fi.lisse(.34, .20, libre) * Fi.lisse(.30, .05, tete)
+            for _ in range(3):
+                libre = np.minimum(libre, M @ libre)
+            tours = [0] * (70 if pose else 6) + (list(range(len(E) - 1)) * 2 if boucle else list(range(len(E))))
+            film, ch, v = {}, os_('chest'), np.zeros((n, 3))
+            L0, T0 = E[0]
+            for num, i in enumerate(tours):
+                L, T_ = E[i]
+                S_ = nu(i)
+                peau = S_[k][prem]
+                r_ = L[ch] @ L0[ch].T                                          # le drap suit d'abord le buste
+                x = (x - T0[ch]) @ r_.T + T_[ch]
+                v = v @ r_.T
+                L0, T0 = L, T_
+                av = x.copy()
+                x = x + v * .80 + np.array([0, 0, -.0034])
+                for it in range(26):
+                    dx = np.zeros((n, 3))
+                    for a, l, w in ((A, l1, 1.), (P2, l2, .5)):
+                        g = x[a[:, 1]] - x[a[:, 0]]
+                        r = np.linalg.norm(g, axis=1) + 1e-9
+                        e_ = (r - l) / r
+                        g = g * (np.where(e_ > 0, e_, e_ * .35) * .5 * w)[:, None]
+                        for j in range(3):
+                            dx[:, j] += np.bincount(a[:, 0], g[:, j], n) - np.bincount(a[:, 1], g[:, j], n)
+                    x = x + dx / deg[:, None] * 1.7
+                    for p, q, e, m in segments(T_):
+                        z, t = au_plus_pres(x, p, q)
+                        g = x - z
+                        r = np.linalg.norm(g, axis=1)
+                        x = x + g / (r[:, None] + 1e-9) * np.maximum(0, np.interp(t, (.15, .5, .85), ray[e, m]) - r)[:, None] * (t < .999)[:, None]
+                    x = x + (peau - x) * (1 - libre * .985)[:, None]
+                    if it % 13 == 12:
+                        for q, f in obst:
+                            x = np.where(libre[:, None] > .02, Fi.dehors(x, S_[q], f, .012, 1), x)
+                v = np.clip(x - av, -.02, .02)
+                film[i] = (s.inverse(x[inv], L, T_, k) - feu[k]).ravel() if num >= 6 else None
+            if pose:
+                D = np.zeros_like(s.V)
+                D[k] = film[0].reshape(-1, 3)
+                print('cape posée, déplacée de', round(float(np.linalg.norm(D, axis=1).max()) * 1000), 'mm', flush=True)
+                feu = feu + D
+                s.formes[[q[0] for q in s.formes].index('cape_feu')] = ('cape_feu', feu)
+                continue
+            film = np.array([film[i % (len(E) - 1) if boucle else i] for i in range(len(E))])
+            film = gaussian_filter1d(film, 1.5, axis=0, mode='wrap' if boucle else 'nearest')
+            q = np.linalg.norm(film.reshape(len(film), -1, 3), axis=2)
+            film[:, np.repeat(q.max(0) < .004, 3)] = 0
+            if not boucle:                                                     # le geste part de la cape au repos
+                film = film * np.clip(np.arange(len(film)) / 6, 0, 1)[:, None]
+            # quelques images choisies suffisent, mêlées sans jamais retrancher
+            choix, W_ = [], np.zeros((len(film), 0))
+            for _ in range(3 if boucle and nom == 'assise_raconte' else 2):
+                reste = film - (W_ @ film[choix] if choix else 0)
+                choix.append(int((reste ** 2).sum(1).argmax()))
+                B = film[choix].T
+                Q, R_ = np.linalg.qr(B)
+                W_ = np.array([nnls(R_, Q.T @ y)[0] for y in film])
+            W_ = np.clip(gaussian_filter1d(W_, 1.2, axis=0, mode='wrap' if boucle else 'nearest'), 0, 1.15)
+            e = np.linalg.norm((film - W_ @ film[choix]).reshape(len(film), -1, 3), axis=2)
+            print('cape au bras', nom, 'images', choix, 'déplacée de', round(float(q.max()) * 1000), 'mm, résumé à', (np.percentile(e, (95, 99.5)) * 1000).round(1), 'mm', flush=True)
+            for j, i in enumerate(choix):
+                D = np.zeros_like(s.V)
+                D[k] = film[i].reshape(-1, 3)
+                t_ = f'cape_{nom[7:]}_{j + 1}'
+                s.pics[t_] = E[i]
+                s.bras[nom, t_] = W_[:, j]
+                s.formes.append((t_, D))
+        del c.ik
+
+    def poids_assis(s, nom, n):
+        """Le dosage des formes du corps pendant un geste assis."""
+        noms = [q[0] for q in s.formes]
+        w = np.zeros((n, len(noms)))
+        w[:, noms.index('cape_feu')] = 1
+        for (g, t_), q in s.bras.items():
+            if g == nom:
+                w[:, noms.index(t_)] = q
+        return w
+
     def corps_formes(s):
         n0 = TR.normales(s.V, s.F)
 
@@ -387,11 +560,14 @@ class Debout:
             return n_ / (np.linalg.norm(n_, axis=1, keepdims=True) + 1e-9)
         R = []
         deb = posees(s.D, s.L0, s.T0)
+        feu = dict(s.formes)['cape_feu']
         for n, D in s.formes:
             if n == 'debout':
                 N = deb - n0
             elif n == 'cape_feu':
                 N = posees(D, *s.feu) - n0
+            elif n in s.pics:
+                N = posees(feu + D, *s.pics[n]) - posees(feu, *s.pics[n])
             else:
                 N = posees(s.D + D, s.L0, s.T0) - deb
             R.append((n, D, N))
@@ -420,7 +596,7 @@ class Debout:
                 T_ = T_ - [0, 0, v.sol]
                 a = TAU * t
                 s.visage(L, T_, (2, 2 * math.sin(a)) if nom == 'marche' else (2 * math.sin(a + 1), 5 * math.sin(a - .3)))
-                R.append((L, T_, [1.] + (s.films[nom][i % n]).tolist() + [0.], F(cligne=max(.12, cl[i]), sourire=.06)))
+                R.append((L, T_, [1.] + (s.films[nom][i % n]).tolist() + [0.] * (1 + len(s.bras)), F(cligne=max(.12, cl[i]), sourire=.06)))
         else:
             n = 60
             tt = np.arange(n + 1) / 30
@@ -428,7 +604,7 @@ class Debout:
             for i in range(n + 1):
                 L, T_, q = s.leve(tt[i])
                 k = G.lisse((tt[i] - 1.45) / .55)
-                R.append((L, T_, [q] + (s.films['debout_repos'][0] * k).tolist() + [1 - q], F(cligne=max(.12, cl[i]), sourcils_haut=.12 * k, souffle=.25 * math.exp(-((tt[i] - .75) / .25) ** 2))))
+                R.append((L, T_, [q] + ((s.films['debout_repos'][0] + s.bas) * k - s.bas * q).tolist() + [1 - q] + [0.] * len(s.bras), F(cligne=max(.12, cl[i]), sourcils_haut=.12 * k, souffle=.25 * math.exp(-((tt[i] - .75) / .25) ** 2))))
         return [np.stack([np.asarray(r[k]) for r in R]) for k in range(4)]
 
     AVANCE = .40                                                               # assise, ses pieds sont devant ses hanches : debout, elle est au-dessus d'eux

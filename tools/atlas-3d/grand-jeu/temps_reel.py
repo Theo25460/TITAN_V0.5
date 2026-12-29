@@ -694,7 +694,8 @@ def assembler(G, c, petit='', debout=None):
     Fi.effiler(d)
     fc = ()
     if debout:
-        from isaure_debout import Debout
+        from isaure_debout import Debout, lambeaux
+        lambeaux(d, LB, TB, c)
         G.debout = Debout(d, LB, TB, c)
         fc = G.debout.corps_formes()
     # le corps
@@ -704,7 +705,7 @@ def assembler(G, c, petit='', debout=None):
     Fi.defroisser(d, d['corps_c'], d['corps_n'], ao)
     Fi.tisser(d, d['corps_c'], d['corps_n'], ao)
     col = srgb(d['corps_c'] * (.34 + .66 * np.clip(ao * 1.15, 0, 1)))
-    m = G.matiere('corps', G.image(webp(col, 88), nom='corps-couleur'), G.image(webp(reduire(K.redresser(d['corps_n'])), 92), nom='corps-relief'), rug=.92, force=1., double=True)
+    m = G.matiere('corps', G.image(webp(col, 85), nom='corps-couleur'), G.image(webp(reduire(K.redresser(d['corps_n'])), 86), nom='corps-relief'), rug=.92, force=1., double=True)
     J, W = quatre(d['corps_W'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
     G.corps = G.maillage('corps', d['corps_V'], normales(d['corps_V'], d['corps_F']), uv(d['corps_U']), d['corps_F'], J, W, m, fc)
@@ -866,7 +867,7 @@ def assembler(G, c, petit='', debout=None):
         for q in noms:
             x = morts[q][j].mean(1)
             DV[q].append(np.concatenate([x, x, x])); DN[q].append(np.zeros_like(Vb))
-    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(reduire(nor), 92), nom='tete-relief'), G.image(webp(orm[::4, ::4], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
+    mt = G.matiere('tete', G.image(webp(np.dstack([srgb(lin), a]), 91), nom='tete-couleur'), G.image(webp(reduire(nor), 88), nom='tete-relief'), G.image(webp(orm[::4, ::4], 80), nom='tete-orm'), force=.9, alpha=.45, double=True)
     J, W = quatre(np.concatenate(PW))
     N_ = np.concatenate(PN)
     G.tete = G.maillage('tete', np.concatenate(PV), N_ / (np.linalg.norm(N_, axis=1, keepdims=True) + 1e-9), uv(np.concatenate(PU)), np.concatenate(PF), J, W, mt, [(k, np.concatenate(DV[k]), None) for k in noms])       # le jeu ne lit pas les normales des formes du visage
@@ -1050,7 +1051,7 @@ def gestes(sortie=None, petit=''):
         if voix:
             w[:, no.index('bouche_ouverte')] = sum(parole(tt, duree, *v) for v in voix)
             w[:, no.index('souffle')] = .30 * sum(parole(tt, duree, *v, 5) for v in voix) * (w[:, no.index('bouche_ouverte')] < .4)
-        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: np.tile(np.eye(G.nf)[-1], (len(tt), 1))})
+        G.geste(n, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]), {G.tete: np.clip(w, 0, 1), G.corps: G.debout.poids_assis(n, len(tt))})
         print(n, len(tt), 'images', 'raccord' if boucle else '', round(float(np.abs(q[0][1] - q[-1][1]).max()), 4) if boucle else '', flush=True)
     for n in ('debout_repos', 'marche', 'se_leve'):
         L, T_, wc, wt = G.debout.geste(n)

@@ -691,9 +691,9 @@ def coudre(d, LB, TB):
         y = np.cross(u, x)
         main = peau[d['tete_W'][:, [i_(f'hand_{k}'), *av]].sum(1) > .5]
         bras = tee[W[P == TEE][:, av].sum(1) > .5]
-        r1 = np.minimum(rayon(main, a, u, x, y, th, lg * .93, .012, .75, .028), .034)
+        r1 = np.clip(rayon(main, a, u, x, y, th, lg * .93, .012, .75, .020), .018, .0215)   # la main pliée ne compte pas dans le tour du poignet
         r0 = rayon(bras, a, u, x, y, th, lg * .80, .016, .6, .045)
-        r0 = np.clip(r0, r1 + .006, r1 + .020)
+        r0 = np.clip(r0, r1 + .006, r1 + .016)
         o = np.ones(len(th))
         fo = lambda Q: np.eye(len(TR.NOMS), dtype=np.float32)[np.full(len(Q), av[1])]
         AJ.append(bande(a, u, x, y, th, [(r0 + .001, o * lg * .765), (r0 + .0055, o * lg * .790), (r1 * .5 + r0 * .5 + .0055, o * lg * .86), (r1 + .0070, o * lg * .925), (r1 + .0072, o * lg * .975), (r1 + .0055, o * (lg * .975 + .0016)), (r1 + .0032, o * lg * .970), (r1 + .0002, o * lg * .90)], lin, fo, d))
@@ -708,6 +708,21 @@ def coudre(d, LB, TB):
         but = np.interp(np.arctan2(q @ y, q @ x) % TAU, np.r_[th, TAU], np.r_[r0, r0[:1]]) + .0015
         V[s] = a + h[:, None] * u + ra / R[:, None] * np.minimum(R, but + .03 * lisse(lg * .79, lg * .74, h))[:, None]
         d.setdefault('bracelets', []).append((k, a, u, lg))
+    # l'emmanchure : un manchon de toile, du dedans du gilet jusqu'au bras, ferme l'aisselle quand le bras se lève
+    ta = np.linspace(0, TAU, 11)[:-1]
+    for k in 'LR':
+        a, b = TB[i_(f'upper_arm_{k}')], TB[i_(f'forearm_{k}')]
+        u = (b - a) / np.linalg.norm(b - a)
+        lg = np.linalg.norm(b - a)
+        x = np.cross(u, [0, 1., 0]); x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        bras = V[(P == TEE) & (W[:, [i_(f'upper_arm_{k}'), i_(f'upper_arm_twist_{k}')]].sum(1) > .5)]
+        r = [np.clip(rayon(bras, a, u, x, y, ta, lg * h, .03, .5, .055) - .007, .034, .062) for h in (.22, .48)]
+        o = np.ones(len(ta))
+        co, br, to = np.zeros(len(TR.NOMS), np.float32), np.zeros(len(TR.NOMS), np.float32), np.zeros(len(TR.NOMS), np.float32)
+        co[i_('chest')], br[i_(f'upper_arm_{k}')], to[i_(f'upper_arm_twist_{k}')] = 1, 1, 1
+        dedans = lambda Q, a=a, u=u, lg=lg, co=co, br=br: (lambda t: (co * (1 - t) + br * t).astype(np.float32))(lisse(-.12, .20, ((Q - a) @ u) / lg)[:, None])
+        AJ.append(bande(a, u, x, y, ta, [(r[0] * .72, -o * lg * .16), (r[0] * .92, o * lg * .04), (r[0], o * lg * .22), (r[1], o * lg * .46)], lin, dedans, d))
     # l'encolure échancrée : un devant de chemise neuf, de la taille du plastron, dans un coin libre de la texture
     from scipy.interpolate import griddata
     from PIL import Image, ImageDraw
@@ -780,6 +795,17 @@ def coudre(d, LB, TB):
     c = V[F].mean(1)
     bras = W[F].mean(1)[:, [i_(f'{q}_{k}') for q in ('upper_arm', 'upper_arm_twist', 'forearm', 'forearm_twist', 'hand') for k in 'LR']].sum(1)
     oter |= ft & (c[:, 2] < zc_ - .004) & (bras < .3)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, so = np.unique(np.round(V * 1e5).astype(int), axis=0, return_inverse=True)
+    so = so.ravel()
+    g = so[F[ft & ~oter]]
+    n_ = so.max() + 1
+    lot = connected_components(coo_matrix((np.ones(len(g) * 2), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n_, n_)), False)[1]
+    nb = np.bincount(lot[g[:, 0]], minlength=n_)
+    miette = ft & ~oter & (nb[lot[so[F[:, 0]]]] < 40)
+    print('miettes de chemise :', int(miette.sum()), 'triangles')
+    oter |= miette
     print('chemise :', int(oter.sum()), 'triangles retirés')
     b, V_, F_, U_, W_ = len(V), [V], [F[~oter]], [d['corps_U']], [W]
     I_ = [d['corps_I']]
@@ -795,7 +821,7 @@ def poser_col(V, F, P):
     """Le bas du col repose sur la chemise tout autour : son bord est une couture nette, pas le croisement de deux étoffes."""
     from mathutils.bvhtree import BVHTree
     from scipy.ndimage import maximum_filter1d
-    k = np.flatnonzero(P == P.max() - 3)
+    k = np.flatnonzero(P == P.max() - 5)
     A = V[k].reshape(-1, 21, 3)[:, :20].copy()
     c0, u = A[0].mean(0), A[3].mean(0) - A[0].mean(0)
     u /= np.linalg.norm(u)
@@ -833,10 +859,10 @@ def poser_col(V, F, P):
             hh, rr = (autour(fois, i, v[i]) * (1 - l) + autour(fois, i + 1, v[i + 1]) * l for v in (H, R))
             for j, a in enumerate(fois):
                 d = x * math.cos(a) + y * math.sin(a)
-                p = B.ray_cast((c0 + u * hh[j] + d * (rr[j] + .045)).tolist(), (-d).tolist(), .060)[0]
+                p = B.ray_cast((c0 + u * hh[j] + d * (rr[j] + .070)).tolist(), (-d).tolist(), .085)[0]
                 if p is not None:
                     e[j] = max(e[j], (np.asarray(p) - c0) @ d + jeu - rr[j])
-        e = np.minimum(e, .030)
+        e = np.minimum(e, .045)
         e = gaussian_filter1d(maximum_filter1d(e, 13, mode='wrap'), 2.5, mode='wrap')
         for j, a in enumerate(fois):                                           # mais il reste sous les bretelles du gilet
             d = x * math.cos(a) + y * math.sin(a)
