@@ -91,7 +91,7 @@ tu ne perds rien.
 | Dessin | Ce qu'il débloque |
 |---|---|
 | **Nine et Ruben** | Ils arrivent au jour 22 : les premiers dont l'absence se verrait. Nine compte dans 8 surprises et 15 moments de vie |
-| Thaïs, puis Solène, Cyprien, Basile, Maïa | Dans l'ordre où ils arrivent. Avec Ruben, 13 surprises et 44 moments de vie, dont certains demandent aussi autre chose |
+| Thaïs, puis Solène, Cyprien, Basile, Maïa | Dans l'ordre où ils arrivent. Avec Ruben, 13 surprises et 45 moments de vie, dont certains demandent aussi autre chose |
 | La lumière du soir et de la nuit | 13 surprises et deux fêtes |
 | La pluie, la neige, la brume, l'orage | 13 surprises et le visage des saisons |
 | Une flûte, un bol | 12 moments de vie |
@@ -127,6 +127,8 @@ Jour d'arrivée à trois séances par semaine. Le détail des 96 moments est dan
 
 **Comment on les découvre.** Le premier moment de chacun montre une manie, les suivants un lien, le dernier ce qui a changé. Un moment tous les sept jours la première année, tous les huit ensuite. Celui
 d'Anselme, où il lit l'histoire du village, vient après tous les autres. Un moment n'exige jamais un bâtiment : qui ne bâtit pas les vit quand même.
+
+**Ruben et Nine.** Il l'a trouvée en guettant, et il l'élève. Nine le dit une fois, dans son premier moment. Partout ailleurs, il est son père, tout simplement.
 
 **Les noms.** Basile et Solène restent ceux du village. Dans l'histoire, l'Artisan de braise doit s'appeler **Gustave** au lieu de Basile, et la gardienne des phares **Clarisse** au lieu de Solenne : à
 corriger dans les textes de l'histoire et de l'Atlas. Les identifiants `basile` et `solenne` du code restent : la migration de l'Atlas porte déjà `solenne`.

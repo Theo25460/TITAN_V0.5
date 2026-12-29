@@ -131,7 +131,7 @@ export const HABITANTS = Object.freeze({
   nine: { nom: "Nine", metier: "sept ans", manie: "donne un nom à ses cailloux", manque: "savoir écrire le sien", arrive: "Elle descend des épaules de son père. Elle compte les gens.",
     liens: { ruben: "c’est son père", tomaz: "il grave sa taille" }, fil: ["cache ses cailloux partout", "aide à tout, surtout à goûter", "a grandi, et sait écrire son nom"],
     moments: [
-      m("Nine montre ses cailloux. Le gris s’appelle Capitaine.", [], "pencher parler", "", { dessin: "cailloux" }),
+      m("Nine trie ses cailloux. « Ruben m’a trouvée en guettant. C’est sa meilleure trouvaille, il dit. »", ["ruben"], "pencher parler", "", { dessin: "cailloux" }),
       m("Nine a planté un caillou. Marthe l’arrose sans rien dire.", ["marthe"], "seau pencher", "seau", { reste: "un caillou planté au potager", dessin: "caillou planté" }),
       m("Tomaz grave la taille de Nine sur un poteau.", ["tomaz"], "ouvrage debout", "", { reste: "une première marque sur le poteau", dessin: "poteau marqué" }),
       m("Thaïs forge un marteau à la taille de Nine. Il tient dans une poche.", ["thais"], "marteau joie", "marteau"),
