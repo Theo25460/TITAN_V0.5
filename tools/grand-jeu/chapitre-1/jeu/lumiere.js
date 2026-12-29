@@ -273,7 +273,7 @@ void main(){
   // une seule image pour la tête : l'œil est en haut à droite, les cils en haut à gauche
   oeil = step(.835, vU.x) * step(vU.y, .16); float cil = step(vU.x, .61) * step(vU.y, .085), bouche = step(.62, vU.x) * step(vU.x, .838) * step(vU.y, .075); peau *= 1. - max(oeil, cil); rude = mix(rude, .06, oeil);
 #endif
-  vec3 a = t.rgb * uCouleur;
+  vec3 a = t.rgb * uCouleur; a = mix(a, dot(a, vec3(.30, .50, .20)) * vec3(1.44, .92, .70), peau * .55);   // un teint égal : le sang se devine, il ne tache pas
 #ifdef USE_COLOR
   a *= vTe;                                                                                      // chaque plume a sa teinte
 #endif
@@ -291,6 +291,7 @@ void main(){
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
   float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
   Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), peau * .88);                 // le feu réchauffe la peau, il ne la peint pas en orange
+  vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.10, .98, .84), peau * .8);
 #ifdef TETE
   creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .55, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
 #endif
@@ -302,15 +303,18 @@ void main(){
   vec3 c = alb * Ef * dif * o;
   float bord = pow(1. - max(dot(n, V), 0.), 3.);
   // rebond du sol éclairé par le feu, ciel, lune, aube
-  c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + uAubeC * uIci.w * soleil * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .8 + .2, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
+  c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + Au * uIci.w * soleil * mix(.62, .52, peau) * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .92 + .08, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
   float g = mix(18., 46., 1. - rude), sp = mix(.34, .10, rude);
   c += creux * sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + lune * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
-  c += creux * (lune * .55 + cie * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, peau) * .7 * (1. - oeil);
+  c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, peau) * .7 * (1. - oeil);
 #ifdef TETE
   // l'œil est mouillé : la flamme et le ciel s'y voient
   { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 160.) * 3.2 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .22) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }
 #endif
-  c += uAubeC * bord * uIci.w * .35 * max(dot(n, uAubeD) + .4, 0.);
+  c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
+#ifdef VOILE
+  c /= 1. + .9 * max(c.r, max(c.g, c.b));
+#endif
   gl_FragColor = vec4(finir(c), 1.);
 #ifdef VOILE
   gl_FragColor.a = 1. - uVoile.z * smoothstep(uVoile.x, uVoile.y, vP.y + .22 * sin(vP.x * 1.7 + uTemps * .35) + .15 * sin(vP.z * 2.3 - uTemps * .27));

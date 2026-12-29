@@ -23,7 +23,7 @@ export class Camera {
     for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const mg = 0.42 / Math.hypot(ex, ez); const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -mg && v < 1 + mg) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
     this.reel += (D - this.reel) * Math.min(1, dt * (D < this.reel ? 12 : 1.8));
     P.copy(h).addScaledVector(d, this.reel); const s = Math.max(this.l.sol(P.x, P.z), this.l.eau) + 0.32; if (P.y < s) P.y = s;
-    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12; return et ? 57 : 46;
+    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12; { const q = 0.34 * Math.min(1, this.reel / 2.4), cx = Math.cos(this.lacet) * q, cz = -Math.sin(this.lacet) * q; P.x += cx; P.z += cz; R.x += cx; R.z += cz; } return et ? 57 : 46;
   }
   avance(dt) {
     this.t += dt; const P = V(), R = V(); let F;

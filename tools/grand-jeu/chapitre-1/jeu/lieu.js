@@ -103,7 +103,7 @@ export class Lieu {
       else pose(x, z, h * 1.7, h, haute[(g() * haute.length) | 0], 0.8 + g() * 0.45);
       n++;
     }
-    for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
+    for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2 || Math.abs(x + 9.8) < 1.7 || Math.hypot(x + 6.9, z - 15.2) < 1.7) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
     for (let i = 0; i < 74 && ronce.length; i++) { const x = -10.5 - g() * 13.5, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() - 0.5) * 3.2; pose(x, z, 1.35 + g() * 0.5, 0.75 + g() * 0.55, ronce[0], 0.95, 1); }
     this.touffes = [];
     for (const l of LOTS) {
@@ -179,7 +179,7 @@ vec3 ciel(vec3 d, float flou){
   // le tour des montagnes, serré vers la Cime (même formule que atelier/montagnes.py). uM1 : lune | présence et distance ; uM2 : aube | ciel
   vec2 q = plan(d);
   if (q.y > 0.) { float lod = max(0., log2(length(fwidth(d)) * 1100.)) + flou; vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
-    vec3 m = a.r * uLuneC * 1.9 + b.a * uCielC * .8 + b.r * uAubeC * 2.6; m = mix(m, uAirC * 1.25 + uAubeC * .07 * (.4 + ma), clamp(loin * .80 + .42 * exp(-max(d.y, 0.) * 26.), 0., .94)); c = mix(c, m, la); }
+    vec3 m = a.r * uLuneC * 1.9 + b.a * uCielC * .8 + b.r * uAubeC * 2.6; m = mix(m, uAirC * 1.25 + uAubeC * .07 * (.4 + ma), clamp(loin * .80 + .42 * exp(-max(d.y, 0.) * 26.) + .62 * smoothstep(.26, .46, abs(q.x - .5)), 0., .94)); c = mix(c, m, la); }
   return c;
 }
 `;
