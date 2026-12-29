@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1716 | 31606281 | 31606281 |
+| brand | 1716 | 31632245 | 31632245 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -768,13 +768,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/pion/lame-fond.webp` | brand | 5612 | 240×340 | retain |
 | `assets/atlas/pion/lame-ombre.webp` | brand | 6092 | 240×340 | retain |
 | `assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
-| `assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
+| `assets/atlas/scenes/belvedere.webp` | brand | 54904 | 780×1688 | retain |
 | `assets/atlas/scenes/bivouac.webp` | brand | 31136 | 780×1688 | retain |
-| `assets/atlas/scenes/cercle.webp` | brand | 45396 | 780×1688 | retain |
+| `assets/atlas/scenes/cercle.webp` | brand | 49048 | 780×1688 | retain |
 | `assets/atlas/scenes/clairiere.webp` | brand | 43642 | 780×1688 | retain |
 | `assets/atlas/scenes/debut.webp` | brand | 65456 | 780×1688 | retain |
-| `assets/atlas/scenes/halte.webp` | brand | 53908 | 780×1688 | retain |
-| `assets/atlas/scenes/ouvert.webp` | brand | 44576 | 780×1688 | retain |
+| `assets/atlas/scenes/halte.webp` | brand | 57942 | 780×1688 | retain |
+| `assets/atlas/scenes/ouvert.webp` | brand | 47848 | 780×1688 | retain |
 | `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/scenes/refuge.webp` | brand | 61312 | 780×1688 | retain |
@@ -2024,13 +2024,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/pion/lame-fond.webp` | brand | 5612 | 240×340 | retain |
 | `mobile/assets/atlas/pion/lame-ombre.webp` | brand | 6092 | 240×340 | retain |
 | `mobile/assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
-| `mobile/assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/belvedere.webp` | brand | 54904 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/bivouac.webp` | brand | 31136 | 780×1688 | retain |
-| `mobile/assets/atlas/scenes/cercle.webp` | brand | 45396 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/cercle.webp` | brand | 49048 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/clairiere.webp` | brand | 43642 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/debut.webp` | brand | 65456 | 780×1688 | retain |
-| `mobile/assets/atlas/scenes/halte.webp` | brand | 53908 | 780×1688 | retain |
-| `mobile/assets/atlas/scenes/ouvert.webp` | brand | 44576 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/halte.webp` | brand | 57942 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/ouvert.webp` | brand | 47848 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/refuge.webp` | brand | 61312 | 780×1688 | retain |

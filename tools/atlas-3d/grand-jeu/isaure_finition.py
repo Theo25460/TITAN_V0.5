@@ -10,6 +10,7 @@ import temps_reel as TR
 
 TAU = math.tau
 CAPE, GILET, TEE, PANTALON, CEINTURE = range(5)
+NC = 40                                                                       # facettes du col
 i_ = TR.NOMS.index
 
 
@@ -278,6 +279,32 @@ def assouplir(d):
         for _ in range(tours):
             W = W * (1 - m * .6) + (M @ W) * (m * .6)
         d['corps_W'][k] = (W / W.sum(1, keepdims=True))[inv]
+
+
+def detendre(d, tours=8):
+    """La manche droite avait des dents au creux du bras : la toile se détend sans perdre son volume, sauf au poignet et à l'épaule."""
+    k, inv, M = voisins(d, TEE)
+    n = M.shape[0]
+    W, X = np.zeros((n, d['corps_W'].shape[1])), np.zeros((n, 3))
+    W[inv], X[inv] = d['corps_W'][k], d['corps_V'][k]
+    os_ = lambda *q: W[:, [TR.NOMS.index(f'{i}_R') for i in q]].sum(1)          # le bras gauche, plus plié, s'ouvrirait au creux du coude
+    m = (lisse(.35, .8, os_('upper_arm', 'upper_arm_twist', 'forearm', 'forearm_twist')) * (1 - lisse(.25, .7, os_('forearm_twist', 'hand'))))[:, None]
+    f = inv[d['corps_F'][(pieces(d)[d['corps_F']] == TEE).all(1)] - k[0]]
+    e, q = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0, return_counts=True)
+    m[np.unique(e[q == 1])] = 0                                                # les bords libres restent sous les ourlets
+    m = np.minimum(m, .3 * m + .7 * (M @ m))
+    X0 = X.copy()
+    for t in range(tours):
+        X = X + (M @ X - X) * m * (.55 if t % 2 == 0 else -.53)
+    f = inv[d['corps_F'][(pieces(d)[d['corps_F']] == TEE).all(1)] - k[0]]
+    nf = np.cross(X[f[:, 1]] - X[f[:, 0]], X[f[:, 2]] - X[f[:, 0]])
+    N = np.zeros((n, 3))
+    for j in range(3):
+        np.add.at(N, f[:, j], nf)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    X = X + N * m * .0035                                                     # sans quoi le bras affleure au coude
+    d['corps_V'][k] = X[inv]
+    print('manches : détendues de', np.percentile(np.linalg.norm(X - X0, axis=1)[m[:, 0] > .5], (50, 95, 100)).round(4), 'm')
 
 
 def ourler(d):
@@ -632,7 +659,7 @@ def coudre(d, LB, TB):
         lin, plein = carre_libre(d, TEE, w, w * .42)
         if plein > .999:
             break
-    th = np.linspace(0, TAU, 21)[:-1]
+    th = np.linspace(0, TAU, NC + 1)[:-1]
     tee = V[P == TEE]
     peau = d['tete_V']
     AJ, oter = [], np.zeros(len(F), bool)
@@ -681,6 +708,7 @@ def coudre(d, LB, TB):
     bas_ = (h < zc(d['tete_V']) - .012) & (R < .20) & (d['tete_W'][:, [i_(f'{q_}_{k}') for q_ in ('hand', 'forearm', 'forearm_twist') for k in 'LR']].sum(1) < .01) & (d['tete_V'][:, 2] > .8)
     d['tete_F'] = d['tete_F'][~bas_[d['tete_F']].any(1)]                       # et ce qui est dessous ne sert à rien
     # les poignets
+    th = np.linspace(0, TAU, 21)[:-1]                                          # les poignets
     for k in 'LR':
         av = [i_(f'forearm_{k}'), i_(f'forearm_twist_{k}')]
         b, u = TB[i_(f'hand_{k}')], TB[i_(f'hand_{k}')] - TB[av[1]]
@@ -817,12 +845,85 @@ def coudre(d, LB, TB):
 
 
 # ------------------------------------------------------------------ mains et bouche
+def fronces(t):
+    """La phase des fronces du col autour du cou, inégales comme à la main."""
+    return t * 13 + 1.5 * np.sin(t * 3 + .7) + .9 * np.sin(t * 5)
+
+
+def peindre_col(d, c, nor, ao):
+    """Le col a sa propre place dans la texture : pied de col piqué, fronces qui partent de la couture, ourlet."""
+    from PIL import Image, ImageDraw
+    P, F, U, V = pieces(d), d['corps_F'], d['corps_U'], d['corps_V']
+    n = len(c)
+    im = Image.new('L', (512, 512), 0)
+    dr = ImageDraw.Draw(im)
+    for q in U[F[P[F[:, 0]] != P.max() - 5]]:
+        dr.polygon([(a_ * 512, (1 - b_) * 512) for a_, b_ in q], fill=1, outline=1)
+    M = np.pad(np.asarray(im, float).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    for a_, b_ in [(int(l * e), int(h * e)) for e in (1.4, 1.2, 1., .85, .7, .6, .5, .4) for l, h in ((150, 26), (26, 150), (110, 28), (28, 110))]:
+        R = M[b_:, a_:] - M[:-b_, a_:] - M[b_:, :-a_] + M[:-b_, :-a_]
+        if R.min() == 0:
+            break
+    y0, x0 = np.unravel_index(R.argmin(), R.shape)
+    print('col : place libre', a_, 'sur', b_, 'recouvre', R.min())
+    k = np.flatnonzero(P == P.max() - 5)
+    A = V[k].reshape(-1, NC + 1, 3)
+    m = len(A)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A[:, :NC].mean(1), axis=0), axis=1) + np.linalg.norm(np.diff(A[:, 3 * NC // 4], axis=0), axis=1))]
+    s /= s[-1]
+    st, ss = np.meshgrid(np.linspace(0, 1, NC + 1), s)
+    debout = b_ > a_
+    u, v = (ss, st) if debout else (st, ss)
+    U[k] = np.stack([(x0 + 2 + (a_ - 4) * u) / 512, 1 - (y0 + 2 + (b_ - 4) * v) / 512], -1).reshape(-1, 2)
+    q = n / 512
+    X0, Y0, X1, Y1 = (int(round(e * q)) for e in (x0, y0, x0 + a_, y0 + b_))
+    yy, xx = np.mgrid[Y0:Y1, X0:X1] + .5
+    uu, vv = np.clip((xx / q - x0 - 2) / (a_ - 4), 0, 1), np.clip((yy / q - y0 - 2) / (b_ - 4), 0, 1)
+    t, z = (vv * TAU, uu) if debout else (uu * TAU, vv)
+    g = np.random.default_rng(8)
+    bruit = lambda e: (lambda w: w / w.std())(gaussian_filter(g.normal(0, 1, t.shape), e, mode='wrap'))
+    ph = fronces(t)
+    cs = s[1] * .80 + s[2] * .20                                               # la couture du pied de col
+    bas = lisse(cs, cs * .55, z)
+    creux = np.sin(ph) + .45 * np.sin(2.3 * ph + 1) * lisse(cs * .3, cs, z)
+    fr = creux * lisse(cs + .01, cs - .02, z) * (.55 + .45 * lisse(0, cs * .8, z))
+    plis = .35 * bruit(q * 3) * lisse(cs, cs + .06, z)
+    l = lambda e, w: np.exp(-((z - e) / w) ** 2)
+    e_ = max(s[1] / 40, 1.2 / (min(a_, b_) * q))
+    R = places(V, F[(P[F] == P.max() - 5).all(1)], U, n)[Y0:Y1, X0:X1]
+    x, zz, av = np.nan_to_num(R[..., 0], nan=9) - .004, np.nan_to_num(R[..., 2]), np.nan_to_num(R[..., 1]) < -.03
+    patte = av * (z < cs) * (np.abs(x) < .017)
+    bord = av * (z < cs) * np.exp(-((np.abs(x) - .0172) / .0014) ** 2)
+    print('col :', n, 'px, couture à', round(float(np.median(zz[av & (np.abs(z - cs) < .02) & (np.abs(x) < .02)])), 3), 'ourlet', round(float(zz[av & (z < .05) & (np.abs(x) < .02)].mean()), 3))
+    point = np.sin(t * 150) > -.1
+    fr = fr * (1 - .85 * patte)
+    h = .0016 * fr + .0006 * plis + .0008 * patte - .0011 * l(cs, e_ * 1.2) - .0006 * l(s[0] + e_ * 5, e_)
+    trame = .5 * np.sin(xx * 2.1) + .5 * np.sin(yy * 2.1) + .7 * bruit(1.1)
+    lin = np.median(c[~np.isnan(places(V, F[(P[F] == P.max()).all(1)], U, n)[..., 0])], 0)
+    ton = (1 + .030 * trame + .04 * bruit(q * 5)) * (1 + .24 * fr + .05 * plis) * (1 - .42 * bord) * (1 - .45 * l(cs, e_ * 1.3)) * (1 - .28 * (l(cs + e_ * 5, e_ * .8) + l(s[0] + e_ * 7, e_ * .8)) * point) * (1 - .22 * l(cs - e_ * 4, e_ * 4))
+    c[Y0:Y1, X0:X1] = lin * ton[..., None]
+    for zb in (1.012,):
+        e = np.hypot(x, zz - zb)
+        o = av * np.exp(-((e - .0070) / .0018) ** 2)
+        k_ = av & (e < .0066)
+        cc = c[Y0:Y1, X0:X1]
+        cc *= (1 - .5 * o)[..., None]
+        cc[k_] = (np.array([.115, .070, .036]) * (.75 + .45 * lisse(.0066, .0030, e))[..., None])[k_]
+        h = np.where(k_, h + .0016, h)
+    w = .80 + .14 * lisse(cs, s[3], z) - .10 * l(cs, e_ * 5)
+    ao[Y0:Y1, X0:X1] = w[..., None] if ao.ndim == 3 else w
+    pas = TAU * .075 / (max(a_, b_) * q)
+    gy, gx = np.gradient(h / pas)
+    e = np.dstack([-np.clip(gx, -.9, .9), np.clip(gy, -.9, .9), np.ones_like(gx)])
+    nor[Y0:Y1, X0:X1] = e / np.linalg.norm(e, axis=2, keepdims=True) * .5 + .5
+
+
 def poser_col(V, F, P):
     """Le bas du col repose sur la chemise tout autour : son bord est une couture nette, pas le croisement de deux étoffes."""
     from mathutils.bvhtree import BVHTree
     from scipy.ndimage import maximum_filter1d
     k = np.flatnonzero(P == P.max() - 5)
-    A = V[k].reshape(-1, 21, 3)[:, :20].copy()
+    A = V[k].reshape(-1, NC + 1, 3)[:, :NC].copy()
     c0, u = A[0].mean(0), A[3].mean(0) - A[0].mean(0)
     u /= np.linalg.norm(u)
     x = A[0, 0] - c0
@@ -843,8 +944,8 @@ def poser_col(V, F, P):
     s = np.flatnonzero(np.isin(P, (TEE, P.max())))
     t, h, r = polaire(V[s])
     hs, rs = np.array([autour(t, i, H[i]) for i in range(4)]), np.array([autour(t, i, R[i]) for i in range(4)])
-    but = np.array([np.interp(h[i], hs[:, i], rs[:, i]) for i in range(len(s))]) - .004
-    m = lisse(-.002, .010, h - hs[0]) * (h < hs[3]) * (r < rs[0] + .05)
+    but = np.array([np.interp(h[i], hs[:, i], rs[:, i]) for i in range(len(s))]) - .006
+    m = lisse(-.016, -.002, h - hs[0]) * (h < hs[3]) * (r < rs[0] + .05)
     e = np.maximum(r - but, 0) * m
     d = P[s] == P.max()                                                        # le devant neuf est une grille : il s'enfonce en pente douce
     g = e[d].reshape(-1, 21)
@@ -853,9 +954,9 @@ def poser_col(V, F, P):
     # puis l'ourlet se pose sur ce qui dépasse encore
     B = BVHTree.FromPolygons(V.tolist(), F[np.isin(P[F[:, 0]], (TEE, P.max()))].tolist())
     G_ = BVHTree.FromPolygons(V.tolist(), F[(P[F] == GILET).all(1)].tolist())
-    for i, jeu in ((0, .0030), (1, .0035), (2, .0020)):
+    for i, jeu in ((0, .0062), (1, .0045), (2, .0020)):
         e = np.zeros(80)
-        for q, l in ((i, 0), (i, .5)):
+        for q, l in ((i, 0), (i, .25), (i, .5), (i, .75)):
             hh, rr = (autour(fois, i, v[i]) * (1 - l) + autour(fois, i + 1, v[i + 1]) * l for v in (H, R))
             for j, a in enumerate(fois):
                 d = x * math.cos(a) + y * math.sin(a)
@@ -871,7 +972,7 @@ def poser_col(V, F, P):
                 p = G_.ray_cast((c0 + u * hh + d * .03).tolist(), d.tolist(), .11)[0]
                 if p is not None:
                     e[j] = min(e[j], (np.asarray(p) - c0) @ d - .004 - rr)
-        w = np.interp(T[i], np.r_[fois, TAU], np.r_[e, e[:1]])
+        w = np.interp(T[i], np.r_[fois, TAU], np.r_[e, e[:1]]) + (.0052, .0016, 0)[i] * (.5 + .5 * np.sin(fronces(T[i])))
         A[i] += (A[i] - c0 - np.outer(H[i], u)) / R[i][:, None] * w[:, None]
         print('col', i, 'écarté de', (np.array([w.mean(), w.max()]) * 1000).round(1), 'mm')
     V[k] = np.concatenate([A, A[:, :1]], 1).reshape(-1, 3)
@@ -1056,8 +1157,8 @@ def doublure_du_col(d, col):
     P, F, U = pieces(d), d['corps_F'], d['corps_U'].copy()
     n = len(col)
     k = np.flatnonzero(P == P.max() - 5)
-    haut = d['corps_V'][k].reshape(-1, 21, 3)[..., 2].mean(1).argmax()
-    rang = np.where(P == P.max() - 5, (np.arange(len(P)) - k[0]) // 21, -1)
+    haut = d['corps_V'][k].reshape(-1, NC + 1, 3)[..., 2].mean(1).argmax()
+    rang = np.where(P == P.max() - 5, (np.arange(len(P)) - k[0]) // (NC + 1), -1)
     m = np.isfinite(places(d['corps_V'], F[(P[F] == TEE).all(1)], U, n)[..., 0])
     g = np.where(m, col.astype(float).mean(2), 0)
     va = uniform_filter(g * g, 15) - uniform_filter(g, 15) ** 2
