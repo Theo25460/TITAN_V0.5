@@ -73,7 +73,7 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const b = lire().ecran.batiments.find((x) => x.id === id), petit = root.TitanVillageMoteur.BATIMENTS[id].prix.length === 1;
-      const ou = [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : "") : T("bati.fini")].filter(Boolean).join(" · ");
+      const ou = [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : "") : T("bati.fini")].filter(Boolean).join(", ");
       return `<p class="t-titre">${ecrire(T(L().effet(id, b.vers || b.niveau)))}</p><p class="t-secondaire">${ecrire(ou)}</p>${b.non === null ? `<div class="vi-gestes">${bouton({ libelle: T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }), attrs: { "data-vi": "batir", "data-id": id } })}</div>` : b.vers ? `<p class="t-secondaire">${ecrire(b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b))}</p>` : ""}`;
     }),
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour » ou « reparer. » pour tout. */

@@ -10,6 +10,7 @@ import { proposalsQuery, unreadQuery } from "../screens/community/coachReads";
 import { cadenceQuery, heldWeeks } from "../screens/community/reads";
 import type { CadenceStatus, SocialOverview } from "./api";
 import { useAtlasOuvert } from "./atlas";
+import { useVillageOuvert } from "./village";
 import { useOwner } from "./auth";
 import { type FromCoach, proposedTo, type Unread, unreadOf, useCoachMemory } from "./coachMemory";
 import { attenteQuery, type Attente, COMMUNE_FLAG } from "./commune";
@@ -71,7 +72,7 @@ export function useInbox(): { items: InboxItem[]; waiting: number } {
   const flags = useQuery({ ...flagsQuery(owner), enabled: false }).data?.flags;
   const coaching = flags?.["screens.coach_followup"] === true ? inbox : null, memory = useCoachMemory(owner);
   const counts = useQuery({ ...unreadQuery(owner), enabled: false }).data, unread = flags?.["screens.coachtools"] === true ? counts : null;
-  const attente = useQuery({ ...attenteQuery(owner), enabled: false }).data, cordee = flags?.[COMMUNE_FLAG] === true ? attente : null, atlas = useAtlasOuvert();
+  const attente = useQuery({ ...attenteQuery(owner), enabled: false }).data, cordee = flags?.[COMMUNE_FLAG] === true ? attente : null, atlasOuvert = useAtlasOuvert(), village = useVillageOuvert(), atlas = atlasOuvert || village;
   return useMemo(() => {
     const items = inboxItems({ owner, cordee, social, adventure, matches: Array.isArray(matches) ? matches : null, coaching, proposed: proposedTo(memory), messages: unreadOf(memory, unread), cadence, atlas });
     return { items, waiting: items.filter((i) => i.waits).length };

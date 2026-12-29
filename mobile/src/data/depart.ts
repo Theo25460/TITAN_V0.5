@@ -8,12 +8,13 @@ import type { AdventureSnapshot } from "../core/types";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { adventureAction } from "./api";
 import { atlasOuvertPour } from "./atlas";
+import { villageOuvertPour } from "./village";
 import type { adventureQuery } from "./hooks";
 import { queueSnapshot } from "./queue";
 
 type Read = ReturnType<typeof adventureQuery>;
 type Mark = "done" | "again" | null;
-export type Departure = "atlas" | "already" | "started" | "later" | "failed" | "unavailable" | "slow";
+export type Departure = "atlas" | "village" | "already" | "started" | "later" | "failed" | "unavailable" | "slow";
 
 /** How long the first session waits for the start at most. */
 export const WAIT_MS = 6000;
@@ -58,6 +59,7 @@ const flights = new Map<string, Promise<Departure>>();
 /** One start at a time for an account, and never an error for the caller. */
 function ask(qc: QueryClient, owner: string, query: Read, sending: boolean): Promise<Departure> {
   if (atlasOuvertPour(owner)) return Promise.resolve("atlas");
+  if (villageOuvertPour(owner)) return Promise.resolve("village");
   const flying = flights.get(owner);
   if (flying) return flying;
   const flight = leave(qc, owner, query, sending).catch((): Departure => "failed").finally(() => { if (flights.get(owner) === flight) flights.delete(owner); });

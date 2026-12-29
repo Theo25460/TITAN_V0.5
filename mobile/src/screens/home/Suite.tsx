@@ -14,6 +14,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import * as api from "../../data/api";
 import { useAtlas, useAtlasOuvert } from "../../data/atlas";
+import { useVillageOuvert } from "../../data/village";
 import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
@@ -51,7 +52,18 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
 }
 
 /** La mission de l'aventure ; Atlas ouvert (N6), la vallée et ses balises, ou « Ouvrir la carte » tant que ce téléphone n'a rien lu. */
-export const RangeeAventure = () => (useAtlasOuvert() ? <RangeeAtlas /> : <RangeeMission />);
+export function RangeeAventure() {
+  const village = useVillageOuvert(), atlas = useAtlasOuvert();
+  return village ? <RangeeVillage /> : atlas ? <RangeeAtlas /> : <RangeeMission />;
+}
+/** The village has taken the place of the old mission. What it needs is said on its own screen. */
+function RangeeVillage() {
+  const navigation = useNavigation();
+  return (
+    <ListRow visual={<View style={styles.signe}><Icon name="home" size={24} color={colors.tx} /></View>}
+      title={t("accueil.village.titre")} detail={t("accueil.village.ouvrir")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-village" />
+  );
+}
 function RangeeAtlas() {
   const navigation = useNavigation(), { vue } = useAtlas(), n = vue ? Atlas.balises(vue.pack, vue.etat) : 0;
   return (

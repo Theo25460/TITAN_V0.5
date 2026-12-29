@@ -446,8 +446,10 @@
       retryLater();
     }
   }
+  /** Le village a pris la place de l'Atlas et du hameau : lui ouvert, eux restent fermés partout, quoi que dise leur drapeau. */
+  const REMPLACES = new Set(["screens.atlas", "screens.hameau"]);
   window.titanFlags = {
-    enabled: (key, fallback = false) => (typeof flagValues[key] === "boolean" ? flagValues[key] : Boolean(fallback)),
+    enabled: (key, fallback = false) => (flagValues["screens.village"] === true && REMPLACES.has(key) ? false : typeof flagValues[key] === "boolean" ? flagValues[key] : Boolean(fallback)),
     refresh: () => refreshFlags(true),
   };
   window.addEventListener("titan:account-changing", () => { flagsRun++; flagsOwner = undefined; flagValues = {}; flagsAt = 0; });

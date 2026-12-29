@@ -160,7 +160,7 @@ function Feuilles({ feuille: { nom, id, dit }, vue, fermer, faire, parler, ouvri
   // A building: what the next level brings, where it stands, and the only button that spends. A row touched by mistake costs nothing.
   if (nom === "fiche") {
     const b = x.batiments.find((y) => y.id === id)!, petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
-    const ou = [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(" · ");
+    const ou = [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(", ");
     return cadre(nomDe(b.id), <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{effet(b.id, b.vers ?? b.niveau)}</Txt><Txt as="secondary">{ou}</Txt>
       {b.non === null ? <Button label={construire(b.id, VillageListe.verbe(b), b.prix)} onPress={() => faire({ v: "batir", id: b.id })} style={{ marginTop: 8 }} testID="village-construire" /> : b.vers ? <Txt as="secondary">{detailBatiment(b)}</Txt> : null}</View>);
   }

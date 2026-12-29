@@ -1771,6 +1771,7 @@ direct: {
     aventure: {
       titre: "Aventure",
       atlas: { vallee: "La vallée de l’Aube", balises: { un: "{n} balise allumée", plusieurs: "{n} balises allumées" }, ouvrir: "Ouvrir la carte" },
+      village: { titre: "Ton village", ouvrir: "Voir où il en est" },
       carte: "Carte de {nom}",
       compte: { un: "{n} balise sur 9", plusieurs: "{n} balises sur 9" },
       changer: "Changer de monde",

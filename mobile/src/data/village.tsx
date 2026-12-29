@@ -127,6 +127,8 @@ export async function relireVillage(owner: string): Promise<void> {
 /** After a session is confirmed. Asks nothing while the village is closed or was never opened here. */
 export function villageApresSeance(owner: string) { if (openFor(owner) && front(owner)) void relireVillage(owner); }
 
+/** For what is not a screen: the old Adventure no longer starts or advances by itself. */
+export const villageOuvertPour = (owner: string) => openFor(owner);
 /** The server opens it for this account; it reads the answer the app already has and asks for nothing more. */
 export function useVillageOuvert(): boolean {
   const owner = useOwner(), q = useQuery({ ...flagsQuery(owner), enabled: false }, queryClient);

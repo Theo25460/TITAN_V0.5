@@ -207,6 +207,16 @@ test("the account changes during the six seconds: nothing leaves for the first o
   expect(queue.queueSnapshot().items.map((i) => i.payload.details.client_event_id)).toEqual(["s1"]);
 });
 
+test("with the village open the old Adventure no longer starts, and nothing is noted as done", async () => {
+  queryClient.setQueryData(flagsKey("a"), { flags: { "screens.village": true, "screens.atlas": true } });
+  try {
+    await save("s1");
+    expect(await atOpening(qc, "a", adventureQuery("a"))).toBe("village");
+    expect(mockCalls).toEqual(["session s1"]);
+    expect(await mark()).toBeNull();
+  } finally { queryClient.removeQueries({ queryKey: flagsKey("a") }); }
+});
+
 test("N6: with the Atlas open the old Adventure no longer starts, neither at the send nor at the opening", async () => {
   queryClient.setQueryData(flagsKey("a"), { flags: { "screens.atlas": true } });
   try {

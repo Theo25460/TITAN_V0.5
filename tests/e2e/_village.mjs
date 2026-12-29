@@ -51,10 +51,11 @@ export async function partie({ il_y_a = 0, actifs = [], pieces = 200, gestes = [
   return { etat: fin ? fin(etat, { V, jour }) : etat, seances, V, jour };
 }
 /** cadre : false sert une adresse vide à la place du jeu. reglesDuSite : false enlève celles de la page, qui refusent l'outil d'accessibilité. liste : la personne a choisi la liste. */
-export async function ouvrir({ depart = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", ...options } = {}) {
+export async function ouvrir({ depart = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, ...options } = {}) {
   const p = depart || await partie({ actifs: [0] });
   const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
     if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
+    changerAussi?.(data);
     // L'historique du compte dit les mêmes jours que le serveur.
     const modele = data.history[0];
     data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`; return { ...structuredClone(modele), id, client_event_id: id, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: id } }; });

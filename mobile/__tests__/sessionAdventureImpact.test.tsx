@@ -391,14 +391,14 @@ describe("« Terminer »: one overlay at most (V2.0 ads)", () => {
   });
 });
 
-test("N6: while the Atlas is open, the ready beacon of the old Adventure is neither asked for nor shown", async () => {
+test.each([["Atlas", "screens.atlas"], ["village", "screens.village"]])("N6: while the %s is open, the ready beacon of the old Adventure is neither asked for nor shown", async (_nom, drapeau) => {
   mockState.days = 2;
   // The same beacon, with the Atlas closed: it is asked for. So nothing below is a session that was simply not ready.
   const closed = show();
   await waitFor(() => expect(mockState.claim).toHaveBeenCalledTimes(1));
   closed.unmount();
   mockState.claim.mockClear();
-  act(() => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": true } }); });
+  act(() => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { [drapeau]: true } }); });
   show();
   await screen.findByTestId("result-done");
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
