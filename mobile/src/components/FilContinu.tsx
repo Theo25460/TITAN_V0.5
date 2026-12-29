@@ -13,10 +13,11 @@ import { Icon } from "./Icon";
 /** AVANCE : on demande la suite deux écrans avant le bas. PAS : combien de partages de plus à la fois. */
 const AVANCE = 2, PAS = 10;
 type Etat = "" | "vol" | "panne" | "coupe";
-/** lus : combien de partages cet écran a déjà. premiers : combien s'en montrent à l'ouverture. suite : le serveur en a d'autres. demander : lit la page suivante, et dit si elle est arrivée. */
-type Source = { lus: number; premiers: number; suite?: boolean; demander?: () => Promise<boolean> };
+/** lus : combien de partages cet écran a déjà. premiers : combien s'en montrent à l'ouverture. suite : le serveur en a d'autres. demander : lit la page suivante, et dit si elle est arrivée.
+    prevoir : ce qui accompagne les partages de debut à fin, demandé avant qu'ils se montrent (F41). */
+type Source = { lus: number; premiers: number; suite?: boolean; demander?: () => Promise<boolean>; prevoir?: (debut: number, fin: number) => Promise<void> };
 
-export function useFilContinu({ lus, premiers, suite = false, demander }: Source) {
+export function useFilContinu({ lus, premiers, suite = false, demander, prevoir }: Source) {
   const online = useOnline(), [ouverts, setOuverts] = useState(0), [etat, setEtat] = useState<Etat>("");
   const vol = useRef(false), la = useRef(true);
   useEffect(() => { la.current = true; return () => { la.current = false; }; }, []);
@@ -26,7 +27,10 @@ export function useFilContinu({ lus, premiers, suite = false, demander }: Source
 
   const suivre = async (voulu = false) => {
     if (!reste || vol.current || (!voulu && (etat !== "" || AppState.currentState === "background"))) return;
-    if (lus > montres) { setEtat(""); setOuverts(montres + PAS); return; }
+    if (lus > montres) {
+      if (prevoir) { vol.current = true; await prevoir(montres, montres + PAS); vol.current = false; if (!la.current) return; }
+      setEtat(""); setOuverts(montres + PAS); return;
+    }
     if (!isOnline() || !demander) { setEtat("coupe"); return; }
     vol.current = true; setEtat("vol");
     const recue = await demander().catch(() => false);

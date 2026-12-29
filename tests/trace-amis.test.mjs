@@ -14,6 +14,15 @@ test("un dessin du serveur devient un chemin, rien de plus", () => {
   assert.equal(T.chemin({ ...COIN, lines: [[0, 0, 10, 10], [500, 200, 600, 300]] }), "M0 0L10 10M500 200L600 300");
 });
 
+test("le cadre d'une image du Fil : le tracé au milieu, de l'air autour, à la même taille que dans l'image (js/core/image-seance.js)", () => {
+  const I = createRequire(import.meta.url)("../js/core/image-seance.js"), L = 390, H = 160;
+  for (const d of [COIN, { v: 1, w: 200, h: 1000, lines: [[0, 0, 200, 1000]] }, { v: 1, w: 1000, h: 1, lines: [[0, 0, 1000, 1]] }]) {
+    const { boite, k } = T.cadre(d, L, H), [x, y, l, h] = boite.split(" ").map(Number);
+    assert.ok(Math.abs(l / h - L / H) < .02 && x <= 0 && y <= 0, boite);
+    const [a, b] = I.dessin({ sport: "running", trace: d }, { L, H }).formes[1].d.match(/^M([\d.]+) ([\d.]+)/).slice(1).map(Number);
+    assert.ok(Math.abs((d.lines[0][0] - x) * k - a) < 1.5 && Math.abs((d.lines[0][1] - y) * k - b) < 1.5, boite);
+  }
+});
 test("une forme inconnue, trop lourde ou qui déborde ne se dessine pas", () => {
   const non = (o, dit) => assert.equal(T.valide(o), null, dit);
   for (const x of [null, undefined, "x", [], {}]) non(x, JSON.stringify(x));

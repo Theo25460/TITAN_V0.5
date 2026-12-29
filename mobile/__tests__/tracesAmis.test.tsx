@@ -187,7 +187,9 @@ test("allumée, elle montre le dessin exact, départ caché, et le partage part 
   expect(screen.getByLabelText("Le tracé que tes amis verront")).toBeTruthy();
   expect(dessine()).toContain("M0 0L500 250 1000 500");
   expect(screen.getByTestId("trace-cacher").props.accessibilityState).toMatchObject({ checked: true });
-  expect(screen.getByText("Distance, durée et allure de la partie visible. Toi, tu gardes tes vrais chiffres.")).toBeTruthy();
+  // Le dessin est juste sous ce qui le montre, au-dessus de ce qui le change, comme sur le site.
+  expect(dessine().indexOf("trace-montrer")).toBeLessThan(dessine().indexOf("Le tracé que tes amis verront")); expect(dessine().indexOf("Le tracé que tes amis verront")).toBeLessThan(dessine().indexOf("trace-cacher"));
+  expect(screen.getByText("Tes amis voient les chiffres de la partie visible.")).toBeTruthy();
   const bouton = screen.getByTestId("trace-partager");
   await act(async () => { fireEvent.press(bouton); fireEvent.press(bouton); });
   await waitFor(() => expect(appels("titan_moment_share_trace_v1")).toHaveLength(1));
@@ -205,7 +207,7 @@ test("« Cacher le point de départ » décochée : le tracé part entier, avec 
   await resultat(); await amis();
   await screen.findByTestId("trace-montrer"); await cocher(true); await cocher(false, "trace-cacher");
   expect(dessine()).toContain("M0 0L500 250 1000 600");
-  expect(screen.getByText("Le tracé part entier, départ et arrivée compris.")).toBeTruthy();
+  expect(screen.getByText("Le départ et l’arrivée se voient.")).toBeTruthy();
   await toucher("trace-partager");
   await waitFor(() => expect(appels("titan_moment_share_trace_v1")).toHaveLength(1));
   expect(appels("titan_moment_share_trace_v1")[0]).toMatchObject({ p_log_id: SEANCE, p_hide_start: false });
@@ -216,7 +218,7 @@ test("une zone privée reste cachée même départ montré ; éteindre le tracé
   etat.rep.titan_moment_trace_preview_v1 = () => ({ data: { ...APERCU, whole: { ...ENTIER, km: 7.9, s: 3480 } } });
   await resultat(); await amis();
   await screen.findByTestId("trace-montrer"); await cocher(true); await cocher(false, "trace-cacher");
-  expect(screen.getByText("Le tracé part avec son départ. Tes zones privées restent cachées sur le dessin.")).toBeTruthy();
+  expect(screen.getByText("Le départ se voit. Tes zones privées restent cachées.")).toBeTruthy();
   await cocher(false); expect(screen.queryByTestId("trace-cacher")).toBeNull();
   await cocher(true); expect(screen.getByTestId("trace-cacher").props.accessibilityState).toMatchObject({ checked: true });
 });
@@ -225,7 +227,7 @@ test("un groupe, un défi ou une carte publique montre les vrais chiffres : une 
   etat.rep.titan_moment_trace_preview_v1 = () => ({ data: { ...APERCU, elsewhere: true } });
   await resultat(); await amis();
   await screen.findByTestId("trace-montrer"); await cocher(true);
-  const phrase = "Distance, durée et allure de la partie visible. Ton groupe, tes défis ou ta carte publique montrent tes vrais chiffres. À force, un ami très attentif pourrait deviner d’où tu pars.";
+  const phrase = "Chiffres de la partie visible. Ton groupe, tes défis ou ta carte publique montrent les vrais. Ton départ peut se deviner.";
   expect(screen.getByText(phrase)).toBeTruthy();
   await cocher(false, "trace-cacher"); expect(screen.queryByText(phrase)).toBeNull();
 });
@@ -269,7 +271,7 @@ test("un record se partage comme avant ; le partage automatique ne montre jamais
 });
 
 test("les mots existent en trois langues", () => {
-  for (const cle of ["session.trace.montrer", "session.trace.detail", "session.trace.nom", "session.trace.sans", "session.trace.depart", "session.trace.departCache", "session.trace.departDevine", "session.trace.departMontre", "session.trace.departZones"]) {
+  for (const cle of ["session.trace.montrer", "session.trace.nom", "session.trace.sans", "session.trace.depart", "session.trace.departCache", "session.trace.departDevine", "session.trace.departMontre", "session.trace.departZones"]) {
     const mots = (["fr", "en", "de"] as const).map((l) => (CATALOGS[l] as Record<string, string>)[cle]);
     expect(mots.every(Boolean)).toBe(true); expect(new Set(mots).size).toBe(3);
   }

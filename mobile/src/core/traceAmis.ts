@@ -14,6 +14,7 @@ export const TraceAmisRegles = (globalThis as any).TitanTraceAmis as {
   BORNES: { cote: number; points: number; lignes: number; page: number };
   valide(d: unknown): DessinTrace | null;
   chemin(d: DessinTrace): string;
+  cadre(d: DessinTrace, L: number, H: number): { boite: string; k: number };
   lire(reponse: unknown): Record<string, DessinTrace>;
   apercu(reponse: unknown): ApercuTrace | null;
   dire(texte: string | null | undefined, dit: Pick<VueTrace, "km" | "s">, reel: Pick<ApercuTrace, "reelKm" | "reelMin">): string;

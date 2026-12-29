@@ -24,6 +24,12 @@
     for (let i = 0; i < l.length; i += 2) p.push(`${l[i]} ${l[i + 1]}`);
     return `M${p[0]}L${p.slice(1).join(" ")}`;
   }).join("");
+  /** Où poser le tracé dans une image de L sur H, avec le même air autour que dans le Fil (js/core/image-seance.js). boite : le viewBox ; k : un point du
+      dessin vaut k points à l'écran, quand l'image a sa taille. */
+  function cadre(d, L, H) {
+    const k = Math.min((L - 72) / d.w, (H - 48) / d.h), l = L / k, h = H / k;
+    return { boite: [(d.w - l) / 2, (d.h - h) / 2, l, h].map(Math.round).join(" "), k };
+  }
   /** La réponse de titan_moment_traces_v1 : { partage: dessin }, sans ce qui ne se dessine pas. */
   function lire(reponse) {
     const lus = {};
@@ -69,7 +75,7 @@
     return t === lu ? lu : t.replace(new RegExp(`^${E}[,·]${E}`), "").replace(new RegExp(`${E}[,·]?${E}$`), "").replace(/^[^:]{1,20}:$/, "");
   }
 
-  const api = Object.freeze({ BORNES, valide, chemin, lire, apercu, dire });
+  const api = Object.freeze({ BORNES, valide, chemin, cadre, lire, apercu, dire });
   root.TitanTraceAmis = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

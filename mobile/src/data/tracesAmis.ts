@@ -1,11 +1,12 @@
 /* F41 — les tracés que des amis ont choisi de montrer. Même logique que js/app/traces-amis.js, derrière « screens.traces_amis », fermé : rien n'est demandé.
      useTraceAmi(id, vu) → le dessin d'un partage, ou null. Les cartes montrées ensemble se demandent en une fois, vingt au plus ;
+     useTracesFil        → les partages du Fil avec leur dessin, demandé juste avant qu'ils arrivent à l'écran ;
      retirerTrace        → par son auteur ; vrai si un tracé est parti ;
      usePartageTrace     → le dessin exact que les amis verraient, départ caché ou non, et les chiffres à écrire, demandés quand la feuille de partage s'ouvre.
    Rien ne s'écrit sur le téléphone (data/queryClient.ts, NEVER) : un tracé peut être retiré à tout moment. Un serveur sans la migration, une panne ou une
    absence de réseau : pas de tracé, et le reste ne change pas. */
-import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { type QueryClient, queryOptions, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TraceAmisRegles as T, type ApercuTrace, type DessinTrace } from "../core/traceAmis";
 import { useOnline } from "../lib/network";
 import { ownerRpc } from "./api";
@@ -41,6 +42,34 @@ export function useTraceAmi(owner: string, id: string, vu = true): DessinTrace |
   const ouvert = useServerFlag(TRACES_AMIS_FLAG), online = useOnline();
   const q = useQuery({ ...traceQuery(owner, id), enabled: ouvert && online && vu });
   return ouvert ? q.data ?? null : null;
+}
+
+/* ---------- Le Fil ---------- */
+/** Le Fil n'attend pas ses dessins plus longtemps : les mots se montrent, le dessin les rejoint. */
+const PATIENCE_FIL = 700;
+const auPlus = <V,>(p: Promise<V>) => new Promise<void>((fini) => { const fin = setTimeout(fini, PATIENCE_FIL), rendre = () => { clearTimeout(fin); fini(); }; p.then(rendre, rendre); });
+const lus = (rs: UseQueryResult<DessinTrace | null>[]) => ({ dessins: rs.map((r) => r.data ?? null), attend: rs.some((r) => r.isLoading) });
+type DuFil = { id: string; kind?: string };
+/** `montres` : les partages à l'écran, dans l'ordre. pret : faux tant que le tout premier dessin attend, un court instant ; prevoir : les partages qui
+    vont arriver ; relire : on tire pour relire le Fil, un tracé retiré s'en va. Drapeau fermé : rien n'attend. */
+export function useTracesFil<M extends DuFil>(owner: string, montres: M[]): { lignes: (M & { trace?: DessinTrace })[]; pret: boolean; prevoir: (suite: DuFil[]) => Promise<void>; relire: () => void } {
+  const client = useQueryClient(), ouvert = useServerFlag(TRACES_AMIS_FLAG), online = useOnline(), actif = ouvert && online;
+  const seances = useMemo(() => montres.filter((m) => m.kind === "session"), [montres]);
+  const { dessins, attend } = useQueries({ queries: seances.map((m) => ({ ...traceQuery(owner, m.id), enabled: actif })), combine: lus });
+  const [passe, setPasse] = useState(false), la = montres.length > 0;
+  useEffect(() => {
+    if (passe || !la) return;
+    if (!attend) { setPasse(true); return; }
+    const fin = setTimeout(() => setPasse(true), PATIENCE_FIL);
+    return () => clearTimeout(fin);
+  }, [passe, la, attend]);
+  const lignes = useMemo(() => montres.map((m) => { const trace = ouvert ? dessins[seances.indexOf(m)] : null; return trace ? { ...m, trace } : m; }), [montres, seances, dessins, ouvert]);
+  const prevoir = useCallback(async (suite: DuFil[]) => {
+    const ids = actif ? suite.filter((m) => m.kind === "session").map((m) => m.id) : [];
+    if (ids.length) await auPlus(Promise.all(ids.map((id) => client.prefetchQuery(traceQuery(owner, id)))));
+  }, [actif, client, owner]);
+  const relire = () => { if (actif) void client.invalidateQueries({ queryKey: ["traces-amis", owner] }); };
+  return { lignes, pret: passe || !attend, prevoir, relire };
 }
 
 export async function retirerTrace(client: QueryClient, owner: string, id: string): Promise<boolean> {

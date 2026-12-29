@@ -18,9 +18,12 @@ import { Format, Progression, Sports, Training } from "../../core";
 import { Reponses } from "../../core/reponses";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
+import { momentShare } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
+import { useServerFlag } from "../../data/flags";
 import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
 import { useModeles, useStructure } from "../../data/modeles";
+import { partagerAvecTrace, TRACES_AMIS_FLAG, type ChoixTrace } from "../../data/tracesAmis";
 import { formatDate, t, useLocale } from "../../i18n";
 import { exercices, kilometres, lieuEscalade, mesuresDetail, partiesSeance, phraseSeance, type Exercice } from "../../lib/detailSeance";
 import { errorMessage } from "../../lib/errors";
@@ -29,7 +32,7 @@ import { useOnline } from "../../lib/network";
 import { jourLong } from "../../lib/progresPhrases";
 import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recordPhrases";
 import { modeleDe, nomPartie, nomSeance } from "../../lib/structure";
-import { resultXp } from "../../lib/result";
+import { isOld, resultXp } from "../../lib/result";
 import { CarteApercu, useSuite } from "../../components/CarteApercu";
 import { ImageSeance, useDessin } from "../../components/ImageSeance";
 import { LARGEUR_MAX, useLargeur } from "../../components/Publication";
@@ -50,6 +53,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
 import { GarderModele } from "../modeles/GarderModele";
 import { CoachFeedbackList } from "../community/CoachFeedback";
+import { ChoixPartage, titrePartage } from "./ChoixPartage";
 import { routeKey } from "./RoutesScreen";
 
 type Props = NativeStackScreenProps<RootParams, "SessionDetail">;
@@ -104,7 +108,7 @@ function Cadre({ navigation, actions, dessus = false, children }: { navigation: 
   );
 }
 
-type Feuille = "menu" | "km" | "comparables" | "modifications" | "sources" | null;
+type Feuille = "menu" | "partager" | "km" | "comparables" | "modifications" | "sources" | null;
 
 function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: TrainingLog[] }) {
   const langue = useLocale();
@@ -175,7 +179,15 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
     { id: "anomalie", icon: "alert", titre: t("progres.fiche.anomalie"), faire: aller(() => navigation.navigate("Feedback", { seance: { id: eventId ?? log.id, sport: log.sport, date: log.date } })) },
   ];
   const partageable = !archivee && log.syncStatus !== "error" && envoi !== "refused";
-  const partager = () => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) });
+  const image = () => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) });
+  /** Ses amis aussi, quand leur Fil sait montrer un tracé (F41) : la même règle qu'après la séance, trente jours au plus. */
+  const auxAmis = useServerFlag(TRACES_AMIS_FLAG) && online && confirmed && !isDiscovery && !isOld(log);
+  const partager = () => (auxAmis ? setFeuille("partager") : image());
+  async function envoyer(trace: ChoixTrace | null) {
+    const mots = { title: titrePartage(log), detail: null, sport: log.sport, logId: log.id };
+    await (trace ? partagerAvecTrace(owner, trace, mots) : momentShare({ kind: "session", ...mots, visibility: "friends" }));
+    toast({ kind: "ok", title: t("session.result.shared") });
+  }
   const rond = dessine ? styles.rond : undefined, longue = grille.some((m) => (m.valeur + m.unite).length > 11), colonnes = width / fontScale < 200 ? 1 : fontScale > 1.3 || width < 340 || longue ? 2 : 3;
 
   return (
@@ -256,6 +268,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
       </View>
 
       {survol && suite ? <Survol suite={suite} sport={log.sport} nom={nomSeance(log)} onFermer={() => setSurvol(false)} /> : null}
+      <ChoixPartage owner={owner} seance={auxAmis ? log.id : null} visible={feuille === "partager"} onClose={() => setFeuille(null)} onImage={aller(image)} onShare={envoyer} />
       <LocalSheet visible={feuille === "menu"} onClose={() => setFeuille(null)} title={t("progres.menu")}>
         {menu.map((m, k) => <ListRow key={m.id} visual={<Icon name={m.icon} size={24} color={m.faire ? colors.tx : colors.tx4} />} title={m.titre} detail={m.detail} note={m.note} chevron={false} last={k === menu.length - 1} onPress={m.faire} testID={`menu-${m.id}`} />)}
       </LocalSheet>

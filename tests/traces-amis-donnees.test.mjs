@@ -121,13 +121,13 @@ test("retirer : le dessin part de l'écran quand le serveur l'a confirmé, même
   assert.equal(await ferme.A.retirer(id(1)), true);
 });
 
-test("le dessin : un seul chemin, son nom pour qui ne le voit pas, jamais plus haut que large", () => {
+test("le dessin : un trait et son bord sombre, son nom pour qui ne le voit pas, jamais plus haut que large", () => {
   const { A } = page();
   const s = A.dessin(LIGNE, { nom: "Tracé de <Lina>" });
-  assert.match(s, /^<svg class="tr-amis" viewBox="-\d+ -\d+ \d+ \d+" role="img" aria-label="Tracé de &lt;Lina&gt;"><path d="M0 500L1000 0"\/><\/svg>$/);
+  assert.match(s, /^<svg class="tr-amis" viewBox="-\d+ -\d+ \d+ \d+" role="img" aria-label="Tracé de &lt;Lina&gt;"><path class="bord" d="M0 500L1000 0"\/><path d="M0 500L1000 0"\/><\/svg>$/);
   assert.equal(A.dessin({ v: 2 }), "");
   const boite = (d) => A.dessin(d, { nom: "" }).match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
   const [x, , l, h] = boite({ v: 1, w: 300, h: 1000, lines: [[0, 0, 300, 1000]] });
   assert.ok(l >= h * 1.6 && x < 0, "un tracé étroit reste au milieu");
-  assert.deepEqual(boite(LIGNE).slice(2), boite({ v: 1, w: 1000, h: 1, lines: [[0, 0, 1000, 1]] }).slice(2), "la même place pour tous les tracés");
+  for (const d of [LIGNE, { v: 1, w: 1000, h: 1, lines: [[0, 0, 1000, 1]] }, { v: 1, w: 300, h: 1000, lines: [[0, 0, 300, 1000]] }]) { const [, , a, b] = boite(d); assert.ok(Math.abs(a / b - 390 / 160) < .02, "la même place pour tous les tracés"); }
 });

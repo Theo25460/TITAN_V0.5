@@ -9,7 +9,6 @@
 (function (root) {
   "use strict";
   const T = root.TitanTraceAmis, FRAIS = 5 * 60_000, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const LARGE = 390, HAUT = 160, AIR = [72, 48]; // la boîte d'une image du Fil au téléphone, et l'air autour du tracé
   let absent = false, compte = null, vus = new Map(), vols = new Map(); // partage → { d, t } ; partage → la demande en cours
   const contexte = () => ({ owner: root.state?.user?.id || null, client: root.titanClient || null, epoch: root.titanAccountTransition?.epoch });
   const courant = (j) => { const c = contexte(); return Boolean(j.owner && j.client) && !String(j.owner).startsWith("guest_") && !root.titanAccountTransition?.active && j.owner === c.owner && j.client === c.client && j.epoch === c.epoch; };
@@ -62,8 +61,8 @@
   function dessin(d, { nom = "" } = {}) {
     const bon = T.valide(d);
     if (!bon) return "";
-    const k = Math.min((LARGE - AIR[0]) / bon.w, (HAUT - AIR[1]) / bon.h), l = LARGE / k, h = HAUT / k, d_ = T.chemin(bon);
-    return `<svg class="tr-amis" viewBox="${[(bon.w - l) / 2, (bon.h - h) / 2, l, h].map(Math.round).join(" ")}" role="img" aria-label="${esc(nom)}"><path class="bord" d="${d_}"/><path d="${d_}"/></svg>`;
+    const { boite } = T.cadre(bon, 390, 160), d_ = T.chemin(bon);
+    return `<svg class="tr-amis" viewBox="${boite}" role="img" aria-label="${esc(nom)}"><path class="bord" d="${d_}"/><path d="${d_}"/></svg>`;
   }
   root.TitanTracesAmis = { ouverte, lire, connu, apercu, retirer, dessin };
 })(window);
