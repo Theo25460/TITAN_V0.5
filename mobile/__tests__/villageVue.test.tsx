@@ -308,10 +308,10 @@ describe("the list", () => {
     expect(screen.getByText(/^C’est gratuit\. Une réparation par semaine où tu bouges\./)).toBeTruthy();
     await touch("village-reparer-tour");
     expect(mockServer.gestes()).toEqual([]);
-    expect(screen.getByText("Il te restera 200 pièces.")).toBeTruthy();
+    expect(screen.getByText("Il te restera 210 pièces.")).toBeTruthy();
     await touch("village-payer");
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer", id: "tour" }]));
-    expect(screen.getByTestId("village-pieces")).toHaveTextContent("200 pièces");
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("210 pièces");
   });
   test("a resident shows their moment once, then speaks of a session", async () => {
     await ouvrir(partieVillage({ il_y_a: 12, actifs: [0, 2, 9, 12] }), { liste: true });

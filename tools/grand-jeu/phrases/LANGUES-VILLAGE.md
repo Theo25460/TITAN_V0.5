@@ -77,89 +77,121 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : An ordinary wave already gets through. The tower or the rampart would stop it.
   - de : Eine gewöhnliche Welle kommt schon durch. Der Turm oder der Wall könnte sie aufhalten.
 
-- La vague est trop forte pour le village. Deux choses seront à réparer, pour 200 pièces.
-  - en : The wave is too strong for the village. Two things will need repair, for 200 coins.
-  - de : Die Welle ist zu stark für das Dorf. Zwei Schäden werden zu reparieren sein, für 200 Taler.
+- La vague est trop forte pour le village. Deux choses seront à réparer, pour 180 pièces.
+  - en : The wave is too strong for the village. Two things will need repair, for 180 coins.
+  - de : Die Welle ist zu stark für das Dorf. Zwei Schäden werden zu reparieren sein, für 180 Taler.
 
-- Le moins cher : des lanternes, pour 50 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: lanterns, for 50 coins. A little will be left to repair.
-  - de : Am günstigsten: Laternen, für 50 Taler. Es bleibt etwas zu reparieren.
+- Le moins cher : deux fois des clochettes, pour 170 pièces. Rien ne passerait.
+  - en : Cheapest choice: two sets of little bells, for 170 coins. Nothing would get through.
+  - de : Am günstigsten: zweimal Glöckchen, für 170 Taler. Nichts käme durch.
 
-- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 200 pièces à payer.
-  - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 200 coins will be left to pay.
-  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche. Vor dem nächsten Ausbau bleiben 200 Taler zu zahlen.
+- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 180 pièces à payer.
+  - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 180 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche. Vor dem nächsten Ausbau bleiben 180 Taler zu zahlen.
 
-- Laisser faire les habitants : gratuit. Ce sera fait la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 100 pièces à payer.
-  - en : Let the villagers do it: free. It will be done the next week you’re active. Before the next level, 100 coins will be left to pay.
-  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche ist es fertig. Vor dem nächsten Ausbau bleiben 100 Taler zu zahlen.
+- Laisser faire les habitants : gratuit. Ce sera fait la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. It will be done the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche ist es fertig. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
+
+- La vague est trop forte pour le village. Trois choses seront à réparer, pour 270 pièces.
+  - en : The wave is too strong for the village. Three things will need repair, for 270 coins.
+  - de : Die Welle ist zu stark für das Dorf. Drei Schäden werden zu reparieren sein, für 270 Taler.
 
 - Le moins cher : des lanternes, pour 50 pièces. Rien ne passerait.
   - en : Cheapest choice: lanterns, for 50 coins. Nothing would get through.
   - de : Am günstigsten: Laternen, für 50 Taler. Nichts käme durch.
 
-- Tout réparer : 100 pièces.
-  - en : Repair everything: 100 coins.
-  - de : Alles reparieren: 100 Taler.
+- Tout réparer : 270 pièces.
+  - en : Repair everything: 270 coins.
+  - de : Alles reparieren: 270 Taler.
 
-- Réparer la tour de guet seulement : 100 pièces.
-  - en : Repair only the watchtower: 100 coins.
-  - de : Nur den Wachturm reparieren: 100 Taler.
+- Réparer la tour de guet seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the watchtower: 90 coins. The villagers see to the rest.
+  - de : Nur den Wachturm reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
 
-- La vague est trop forte pour le village. Trois choses seront à réparer, pour 300 pièces.
-  - en : The wave is too strong for the village. Three things will need repair, for 300 coins.
-  - de : Die Welle ist zu stark für das Dorf. Drei Schäden werden zu reparieren sein, für 300 Taler.
+- Réparer la forge seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the forge: 90 coins. The villagers see to the rest.
+  - de : Nur die Schmiede reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
 
-- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: lanterns and little bells, for 135 coins. A little will be left to repair.
-  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Es bleibt etwas zu reparieren.
+- Réparer l'écurie seulement : 90 pièces.
+  - en : Repair only the stable: 90 coins.
+  - de : Nur den Stall reparieren: 90 Taler.
 
-- Encore 2 niveaux à finir ailleurs, et ce sera possible.
-  - en : After 2 more levels elsewhere, it will be possible.
-  - de : Noch 2 Level woanders, dann geht es.
+- La vague est trop forte pour le village. Quatre choses seront à réparer, pour 360 pièces.
+  - en : The wave is too strong for the village. Four things will need repair, for 360 coins.
+  - de : Die Welle ist zu stark für das Dorf. Vier Schäden werden zu reparieren sein, für 360 Taler.
 
-- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Rien ne passerait.
-  - en : Cheapest choice: lanterns and little bells, for 135 coins. Nothing would get through.
-  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Nichts käme durch.
+- Le moins cher : deux fois des clochettes, pour 170 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: two sets of little bells, for 170 coins. A little will be left to repair.
+  - de : Am günstigsten: zweimal Glöckchen, für 170 Taler. Es bleibt etwas zu reparieren.
 
-- Réparer l'auberge seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the inn: 100 coins. The villagers see to the rest.
-  - de : Nur das Gasthaus reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent deux choses la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. They repair two things the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie zwei Schäden. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
+
+- Réparer l'auberge seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the inn: 90 coins. The villagers see to the rest.
+  - de : Nur das Gasthaus reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges.
+  - en : Let the villagers do it: free. They repair one thing for each week you’re active.
+  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche.
 
 - 15 ombres sortiront du brouillard le 1er juillet.
   - en : 15 shadows will come out of the fog on 1 July.
   - de : 15 Schatten kommen am 1. Juli aus dem Nebel.
 
+- La vague est trop forte pour le village. Tout sera à réparer, pour 370 pièces.
+  - en : The wave is too strong for the village. Everything will need repair, for 370 coins.
+  - de : Die Welle ist zu stark für das Dorf. Alles wird zu reparieren sein, für 370 Taler.
+
+- Le moins cher : des clochettes, pour 85 pièces. Rien ne passerait.
+  - en : Cheapest choice: little bells, for 85 coins. Nothing would get through.
+  - de : Am günstigsten: Glöckchen, für 85 Taler. Nichts käme durch.
+
 - Le pacte tient jusqu’au 26 juillet. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.
   - en : The pact holds until 26 July. Your rampart loses one level, then you get a rare page. You can break it, without the page.
   - de : Der Pakt gilt bis zum 26. Juli. Ein Level weniger für den Wall, dann eine seltene Seite. Du kannst ihn brechen, ohne die Seite.
 
-- Réparer le rempart seulement : 160 pièces.
-  - en : Repair only the rampart: 160 coins.
-  - de : Nur den Wall reparieren: 160 Taler.
+- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Rien ne passerait.
+  - en : Cheapest choice: lanterns and little bells, for 135 coins. Nothing would get through.
+  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Nichts käme durch.
 
-- Réparer l'écurie seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the stable: 100 coins. The villagers see to the rest.
-  - de : Nur den Stall reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent deux choses la prochaine semaine où tu bouges.
+  - en : Let the villagers do it: free. They repair two things the next week you’re active.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie zwei Schäden.
 
-- Réparer l'auberge seulement : 160 pièces.
-  - en : Repair only the inn: 160 coins.
-  - de : Nur das Gasthaus reparieren: 160 Taler.
+- Le moins cher : deux fois des lanternes, pour 100 pièces. Rien ne passerait.
+  - en : Cheapest choice: two sets of lanterns, for 100 coins. Nothing would get through.
+  - de : Am günstigsten: zweimal Laternen, für 100 Taler. Nichts käme durch.
 
-- Réparer la forge seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the forge: 100 coins. The villagers see to the rest.
-  - de : Nur die Schmiede reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent trois choses la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. They repair three things the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie drei Schäden. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
 
-- Réparer l'écurie seulement : 160 pièces.
-  - en : Repair only the stable: 160 coins.
-  - de : Nur den Stall reparieren: 160 Taler.
+- Réparer la forge seulement : 90 pièces.
+  - en : Repair only the forge: 90 coins.
+  - de : Nur die Schmiede reparieren: 90 Taler.
 
-- Le moins cher : des clochettes, pour 85 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: little bells, for 85 coins. A little will be left to repair.
-  - de : Am günstigsten: Glöckchen, für 85 Taler. Es bleibt etwas zu reparieren.
+- Le moins cher : des lanternes, pour 50 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: lanterns, for 50 coins. A little will be left to repair.
+  - de : Am günstigsten: Laternen, für 50 Taler. Es bleibt etwas zu reparieren.
 
-- Réparer la forge seulement : 100 pièces.
-  - en : Repair only the forge: 100 coins.
-  - de : Nur die Schmiede reparieren: 100 Taler.
+- Réparer l'écurie seulement : 72 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the stable: 72 coins. The villagers see to the rest.
+  - de : Nur den Stall reparieren: 72 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Le moins cher : trois fois des lanternes, pour 150 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: three sets of lanterns, for 150 coins. A little will be left to repair.
+  - de : Am günstigsten: dreimal Laternen, für 150 Taler. Es bleibt etwas zu reparieren.
+
+- Réparer l'infirmerie seulement : 72 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the infirmary: 72 coins. The villagers see to the rest.
+  - de : Nur die Krankenstube reparieren: 72 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Réparer l'infirmerie seulement : 72 pièces.
+  - en : Repair only the infirmary: 72 coins.
+  - de : Nur die Krankenstube reparieren: 72 Taler.
 
 - Une étape d’abord ? Les habitants réparent gratuitement pendant ce temps.
   - en : A step first? The villagers repair for free in the meantime.
@@ -204,6 +236,10 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - Tout le monde est sorti du refuge. Rien de plus n’est cassé.
   - en : Everyone has left the shelter. Nothing more is broken.
   - de : Alle sind wieder aus dem Unterschlupf heraus. Sonst ist nichts kaputt.
+
+- Les ombres se sont enfuies dans la forêt. Tout le monde est sorti du refuge. Douze choses sont à réparer.
+  - en : The shadows have fled into the forest. Everyone has left the shelter. Twelve things need repair.
+  - de : Die Schatten sind in den Wald geflohen. Alle sind wieder aus dem Unterschlupf heraus. Zwölf Schäden sind zu reparieren.
 
 - Le village reprend. Rien n’a changé.
   - en : The village is back. Nothing has changed.

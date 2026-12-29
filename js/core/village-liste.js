@@ -9,13 +9,14 @@
   function refus(etat, action) {
     try { V().agir(etat, action); return null; } catch (e) { return e.code || "INCONNU"; }
   }
+  const ENTIERS = 3; // choses abîmées que l'on nomme encore une à une
   /** La vague annoncée, telle qu'elle arrivera si rien ne change, et les pièges à poser, une fois les ombres là. Une vague pas encore annoncée ne se montre pas ; au repos, elle attend. */
   function vague(s, jour) {
     const v = V(), { arrive } = s.attaque;
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
     const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), mieux = p.passent ? v.conseil(s) : null;
     return {
-      arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, choses: p.choses, cout: p.cout, pieges: poses,
+      arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, fuient: p.fuient, choses: p.choses, cout: p.cout, pieges: poses,
       // plus : ce qu'un piège de plus arrêterait. Rien à vendre quand la tour et le rempart suffisent.
       offres: la && p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],
       conseil: mieux?.pieges.length ? { pieges: mieux.pieges, prix: mieux.prix } : null,
@@ -52,16 +53,22 @@
   /** « Construire » pour la toute première étape d'un bâtiment, « Continuer » ensuite. */
   const verbe = ({ niveau, etape }) => (niveau || etape > 1 ? "geste.continuer" : "geste.construire");
 
+  function toutReparer(s) {
+    try { const e = V().agir(s, { v: "reparer" }).evenements.find((x) => x.type === "reparer"); return { n: e.crans, prix: e.prix }; } catch { return null; }
+  }
   /** Tout l'écran, pour un état déjà amené à « jour ». moment : ce que rend TitanVillageVie.aVoir(). */
   function ecran(s, jour, { moment = null } = {}) {
     const v = V(), batiments = Object.keys(v.BATIMENTS).map((id) => batiment(s, id, jour));
+    const ordre = s.degats && [...new Set([...(s.dabord || []).filter((id) => s.degats.choses.includes(id)), ...s.degats.choses.map((id) => [id, v.prixReparation(id, s.batiments, s.tarif)]).sort((a, b) => a[1] - b[1]).map((x) => x[0])])];
     const degats = s.degats && {
+      // Payer tout ce que la bourse permet, la tour et le rempart d'abord : { n, prix }, ou null. Et ce que les habitants feront la prochaine semaine active.
+      tout: toutReparer(s), aide: Math.ceil(ordre.length / (s.equipe || Infinity)),
       laisse: Boolean(s.degats.laisse), total: v.note(s),
       // Laisser faire est gratuit ; finir plus tard se paie une fois par bâtiment, avant son niveau suivant.
       plusTard: s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== v.CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + v.prixPlusTard(id, s.batiments, v.DETTE, s.tarif), 0),
-      // Deux semaines sans étape, et tout réparer empêcherait la suivante : proposer le chantier d'abord. La personne choisit.
+      // Une semaine sans étape, et tout réparer empêcherait la suivante : proposer le chantier d'abord. La personne choisit.
       dabord: (batiments.some((b) => b.commence) ? batiments.filter((b) => b.commence) : batiments).find((b) => b.non === null && v.chantierDabord(s, b.id, jour))?.id || null,
-      choses: s.degats.choses.map((id) => { const prix = v.prixReparation(id, s.batiments, s.tarif); return { id, prix, manque: Math.max(0, prix - s.pieces) }; }),
+      choses: ordre.map((id) => { const prix = v.prixReparation(id, s.batiments, s.tarif); return { id, prix, manque: Math.max(0, prix - s.pieces) }; }),
     };
     return {
       pieces: s.pieces, etapes: v.etapesEnMain(s), geste: geste(s, jour, batiments), batiments, degats,
@@ -76,11 +83,17 @@
   }
 
   /** Ce que la vague annoncée va faire, en une phrase : { cle, n? }. */
-  const presage = (a) => (!a.passent ? { cle: a.pieges.length ? "vague.suffitPieges" : "vague.suffit" } : a.choses.length ? { cle: "vague.choses", n: a.choses.length } : { cle: "vague.trop" });
+  const presage = (a) => (!a.passent ? { cle: a.pieges.length ? "vague.suffitPieges" : "vague.suffit" } : a.fuient && a.choses.length > 1 ? { cle: "vague.tout" } : a.choses.length ? { cle: "vague.choses", n: a.choses.length } : { cle: "vague.trop" });
+  /** Ce que la vague a fait, une fois passée : { cle, n?, choses? }. e : l'événement de « regarder ». Au-delà de trois, un nombre dit mieux qu'une liste. */
+  function apres(e, s) {
+    if (!e.passent) return e.n ? { cle: "vague.gagnePieces", n: e.n } : { cle: "vague.gagne" };
+    const choses = s.degats?.choses || [], n = choses.length;
+    return e.fuient && n > 1 ? { cle: "vague.fuite", n } : n > ENTIERS ? { cle: "vague.abimes", n } : { cle: "vague.abime", choses };
+  }
   /** Ce qu'on dit quand le village reprend. e : l'événement de « reprendre ». */
   const retour = (e, jour) => (!e.vague ? [{ cle: "repos.rien" }] : [{ cle: "repos.fini" }, e.pieces > jour && { cle: "repos.pieces", jour: e.pieces }, e.vague > jour ? { cle: "repos.vague", jour: e.vague } : { cle: "repos.la" }].filter(Boolean));
 
-  const api = { ecran, refus, effet, verbe, presage, retour };
+  const api = { ecran, refus, effet, verbe, presage, apres, retour, ENTIERS };
   root.TitanVillageListe = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

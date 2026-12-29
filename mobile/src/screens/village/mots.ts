@@ -1,5 +1,5 @@
 /* The words of the village, and what a screen shows of it. Same sentences as js/app/village.js on the website. */
-import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageCourrierRecu, type VillageEcran, type VillageEvent, type VillageVague } from "../../core/village";
+import { VillageListe, VillageMoteur, VillageVies, type VillageBatiment, type VillageCourrierRecu, type VillageEcran, type VillageEtatJeu, type VillageEvent, type VillageVague } from "../../core/village";
 import type { VueVillage } from "../../data/village";
 import { formatDate, getLocale, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -29,6 +29,8 @@ export const jourProche = (j: string, depuis: string) => (VillageMoteur.nombre(j
 export const leJour = (j: string) => ({ fr: "le ", en: "on ", de: "am " })[getLocale()] + jourMois(j);
 export const habitant = (id: string) => VillageVies.HABITANTS[id]!;
 /** What the wave will do, in one sentence; and what is said when the village is back. */
+/** What the wave did, once it is gone: the things by their names up to three, then their number. */
+export const apresVague = (e: VillageEvent, s: VillageEtatJeu) => { const p = VillageListe.apres(e, s); return calcule(`village.${p.cle}`, p.choses ? { choses: liste(p.choses) } : p.n ? { count: p.n } : undefined); };
 export const presage = (a: VillageVague) => { const p = VillageListe.presage(a); return calcule(`village.${p.cle}`, p.n ? { count: p.n } : undefined); };
 export const retour = (e: VillageEvent, jour: string) => VillageListe.retour(e, jour).map((p) => calcule(`village.${p.cle}`, p.jour ? { jour: p.cle === "repos.pieces" ? leJour(p.jour) : jourProche(p.jour, jour) } : undefined)).join(" ");
 /** Inside a sentence, French and English write a name without its capital; German nouns keep theirs. */

@@ -2,6 +2,7 @@
 import * as FR from "../progression/phrases.mjs";
 import * as ECO from "../economie/phrases.mjs";
 import { BATIMENTS as HUIT, plus } from "../economie/regles.mjs";
+import * as REGLES from "../progression/regles.mjs";
 import { BATIMENTS, PIEGES } from "../progression/regles.mjs";
 import { agir, avancer, nouvelle } from "../progression/partie.mjs";
 import { SURPRISES } from "../progression/bibliotheque.mjs";
@@ -32,7 +33,7 @@ function progression() {
   }
   for (const quoi of ["etapeDabord", "signerPacte", "avantArret", "arrete"]) dire(quoi);
   for (const id of Object.keys(PIEGES)) dire("piege", [id]);
-  for (const e of [{ passent: 0, n: 60 }, { passent: 1, crans: 1 }, { passent: 3, crans: 3 }, { passent: 1, crans: 0 }]) dire("apres", [e]);
+  for (const e of [{ passent: 0, n: 60 }, { passent: 1, crans: 1 }, { passent: 3, crans: 3 }, { passent: 1, crans: 0 }, ...(REGLES.EQUIPE ? [{ passent: 40, crans: 12, fuient: 9 }] : [])]) dire("apres", [e]);
   for (const e of [{}, { vague: "2027-01-08", pieces: "2027-01-05" }, { vague: "2026-12-30", pieces: "2026-12-30" }]) dire("rouvert", [e, "2026-12-30"]);
   return [...vues.values(), [FR.RENSEIGNEMENT, ...AUTRES.map((l) => l.progression.RENSEIGNEMENT)], ...Object.keys(ECO.CARAVANE).map((k) => [ECO.CARAVANE[k], ...AUTRES.map((l) => l.progression.CARAVANE[k])])];
 }

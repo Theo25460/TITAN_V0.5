@@ -420,8 +420,10 @@ test("supprimer une séance retire ce qui en parle ; une page ouverte reste si l
 });
 
 test("un souvenir partagé ne dit ni pause, ni santé, ni lieu", () => {
+  const RETOUR = ["revoilà", "repren", "gardé ta place", ...[0, 1, 2].flatMap((k) => TS.SPORT.retour({ k })).map((t) => t.toLowerCase())];
   for (const v of VIES) for (const s of souvenirs(entree(v))) {
-    if (s.sujet === "retour") assert.ok(!s.partage || !/revoilà|repren|place/i.test(`${s.partage.titre} ${s.partage.phrase}`), s.titre);
+    // Un retour ne se partage pas : ni son titre, ni aucune de ses phrases. Le village, lui, peut parler d'une « place » ce jour-là.
+    if (s.sujet === "retour" && s.partage) for (const x of RETOUR) assert.ok(!`${s.partage.titre} ${s.partage.phrase}`.toLowerCase().includes(x), `${s.titre} : ${x}`);
     if (s.partage) { assert.deepEqual(Object.keys(s.partage), ["titre", "phrase"]); assert.doesNotMatch(`${s.partage.titre} ${s.partage.phrase}`, /tu reprenais|te revoilà|fréquence|cardia|(?<!\p{L})bpm/iu); }
   }
   // Rien de tel n'entre : les séances n'ont que des champs sans lieu ni santé.

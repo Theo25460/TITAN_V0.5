@@ -244,31 +244,33 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Il y a un deuxième seau.
 
-**18 avril 2027, Ruben** *(l’infirmerie : le chantier est fini, drôle)*
+**23 avril 2027, Ruben** *(l’infirmerie : le chantier est fini, drôle)*
 
-> L’infirmerie est finie depuis le 14 avril. Solène m’a demandé d’essayer un lit, pour savoir s’il grinçait.
+> L’infirmerie est finie depuis le 20 avril. Solène m’a demandé d’essayer un lit, pour savoir s’il grinçait.
 >
 > Il ne grince pas. Je l’ai essayé de dix heures à midi. Ensuite, j’ai essayé celui d’à côté, par honnêteté.
 >
 > Je recommande les deux. Pour ce qui est de guetter, je n’ai rien vu venir de toute la matinée.
 
-**10 mai 2027, Joren** *(des séances de vingt minutes ou moins, fier)*
+**14 mai 2027, Joren** *(des séances de vingt minutes ou moins, fier)*
 
 > Quatorze séances de vingt minutes ou moins, ces deux derniers mois.
 >
 > Vingt minutes, c’est le temps d’aller au puits et de revenir. J’y vais six fois par jour. Personne ne m’a jamais dit que c’était court. Au bout, il y a de l’eau pour tout le monde.
 
-**8 juin 2027, Cyprien** *(un jour de la semaine qui revient, tendre)*
+**9 juin 2027, Cyprien** *(le marché : le chantier est fini, tendre)*
 
-> Le mardi, c’est ton jour. Presque toutes les semaines, depuis trois mois.
+> J’ai une adresse ! Le marché est fini.
 >
-> J’observe, c’est la moitié du métier. J’ai connu une boutique qui n’ouvrait qu’un jour sur sept. Les gens faisaient le détour, parce qu’ils savaient lequel.
+> Pendant trente ans, j’ai vendu sur une charrette qui grince. Depuis le 1er juin, j’ai une toile rayée au-dessus de la tête, un comptoir et un clou pour mon chapeau.
 >
-> Le mardi, maintenant, je mets ma chaise du côté de la route. Je ne vends rien ces heures-là. Je suis très bien.
+> Le premier jour, j’ai tout rangé par prix. Le lendemain, par couleur. Puis Lison a demandé le sel et on l’a cherché à deux jusqu’au soir.
+>
+> La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.
 
-**25 juin 2027, Lison** *(un sport essayé pour la première fois, fier)*
+**27 juin 2027, Lison** *(un sport essayé pour la première fois, fier)*
 
-> Tu as essayé un nouveau sport le 19 juin ! Ça m’a donné envie.
+> Tu as essayé un nouveau sport le 26 juin ! Ça m’a donné envie.
 >
 > Alors j’ai mis des noix dans la pâte. Le premier pain était dur comme une marche. Le deuxième s’est ouvert en deux en me regardant. Je les ai mangés quand même, debout, avec du fromage.
 >
@@ -1638,13 +1640,13 @@ La première année de la deuxième personne, puis deux mois où quelqu’un n�
 
 > Ce que je retiens de juin, c’est que tu passes facilement d’un sport à l’autre. Il y a eu de la musculation, de la course et du vélo, et ça fait treize séances.
 >
-> Pendant ce temps, au village, Sacha nous a rejoints le 14, et depuis, quelqu’un pense à allumer toutes les lanternes. L’infirmerie a de vrais murs et une cloche depuis le 21, et des herbes sèchent sous la galerie. Joren a voulu montrer qu’il pouvait porter trois seaux, et il a arrosé toute la place.
+> Pendant ce temps, au village, Sacha nous a rejoints le 14, et depuis, quelqu’un pense à allumer toutes les lanternes. L’infirmerie a de vrais murs et une cloche depuis le 16, et des herbes sèchent sous la galerie. Joren a voulu montrer qu’il pouvait porter trois seaux, et il a arrosé toute la place.
 
 **07/2027**
 
 > À la page de juillet, j’ai écrit du vélo, de la course et de la musculation. Ça fait treize séances, et douze heures en tout. Le grand jour, c’était le 14 : tu as soulevé 57,5 kg, ta plus grosse charge jusqu’ici.
 >
-> Ici, l’écurie a une grange depuis le 16, et une poulie qui monte le foin à notre place. Basile est arrivé le 19 avec sa grande marmite, et il met toujours une chaise de plus que le compte. J’ai fait de la soupe malgré la chaleur. Tout le monde s’est plaint, et tout le monde en a repris.
+> Ici, l’écurie a une grange depuis le 14, et une poulie qui monte le foin à notre place. Basile est arrivé le 19 avec sa grande marmite, et il met toujours une chaise de plus que le compte. J’ai fait de la soupe malgré la chaleur. Tout le monde s’est plaint, et tout le monde en a repris.
 
 **08/2027**
 
@@ -1656,13 +1658,13 @@ La première année de la deuxième personne, puis deux mois où quelqu’un n�
 
 > Quand je repense à septembre, je vois un peu de tout : de la musculation, de la course et du vélo. Ça fait treize séances, et un peu plus de douze heures de sport.
 >
-> Au village, Lison a son four depuis le 22, et le matin, toute la place sent le pain chaud. Maïa est arrivée le 27 avec son luth, et le soir, on reste plus longtemps autour du feu. Joren a remonté une grenouille du puits, et elle n’a plus voulu quitter le seau.
+> Au village, Lison a son four depuis le 20, et le matin, toute la place sent le pain chaud. Maïa est arrivée le 27 avec son luth, et le soir, on reste plus longtemps autour du feu. Joren a remonté une grenouille du puits, et elle n’a plus voulu quitter le seau.
 
 **10/2027**
 
 > En octobre, tu as fait treize séances : du vélo, de la course et de la musculation. En tout, ça fait presque quatorze heures de sport. Si je devais garder un seul jour, ce serait le 15, avec 39 km, ta plus longue sortie à vélo jusqu’ici.
 >
-> Pendant ce temps, au village, il y a une scène sur la place depuis le 25, et presque chaque soir, quelqu’un monte dessus. On a creusé des courges le 29, et le soir, elles éclairaient tout le chemin.
+> Pendant ce temps, au village, il y a une scène sur la place depuis le 18, et presque chaque soir, quelqu’un monte dessus. On a creusé des courges le 29, et le soir, elles éclairaient tout le chemin.
 
 **11/2027**
 
@@ -1688,7 +1690,7 @@ Absence :
 
 > À la page de juillet, j’ai écrit trois séances, presque deux heures de sport, et surtout de la course. Tu as repris le 26, et ta place près du feu t’attendait.
 >
-> Ici, j’ai fait de la soupe malgré la chaleur. Tout le monde s’est plaint, et tout le monde en a repris. En août, on vivra dehors du matin au soir.
+> Ici, le rempart est en pierre depuis le 26, avec une porte assez large pour une charrette. J’ai fait de la soupe malgré la chaleur. Tout le monde s’est plaint, et tout le monde en a repris.
 
 ## Les souvenirs
 
@@ -1719,8 +1721,7 @@ La première année de la première personne (une séance par semaine).
 - 4 juillet : **Le prix du pain.** Cyprien marchande un pain avec Lison. Il finit par payer le double.
 - 15 juillet : **La lanterne.** Isaure redresse la lanterne de Sacha. Le lendemain, elle penche encore.
 - 24 juillet : **Basile arrive.** Il a demandé combien on était. Il a sorti une marmite plus grande.
-- 1er août : **Le four est prêt.** Six pains, dorés de tous les côtés.
-- 8 août : **La grande table.** Une seule table traverse la place. Il manque trois chaises.
+- 8 août : **Le four est prêt.** Six pains, dorés de tous les côtés.
 - 22 août : **7,5 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Marthe sème une rangée de plus. Elle ne dit pas pour qui.
 - 29 août : **Gil arrive.** Un matin, une barque était au bord de l’eau. Quelqu’un dormait dedans.
 - 12 septembre : **Le clou tordu.** Tomaz apporte un clou tordu à Thaïs. Elle le redresse d’un coup.
